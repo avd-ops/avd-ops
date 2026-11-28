@@ -20,7 +20,7 @@ Three repos each answer one question about an estate, and two more sit on top of
 | What is there now | [avd-current-state](../repos/avd-current-state.md) | The collector and validator |
 | What it should be, and why | [avd-assess](../repos/avd-assess.md) | The map and the dictionary |
 
-The roles are set in [family roles](https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md). For how these layers close the loop over time, see the [bounded RSI specification](bounded-rsi-spec.md), the [C28 fitness and outcome contract](rsi-fitness-contract.md), the [ITSM and Change-Gate adapter specification](itsm-change-gate-adapter.md), and [decision 0030](../decisions/0030-bounded-rsi-loop.md).
+The roles are set in [family roles](https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md). For how these layers close the loop over time, see the [bounded RSI specification](bounded-rsi-spec.md), the [C35 fitness and outcome contract](rsi-fitness-contract.md), the [ITSM and Change-Gate adapter specification](itsm-change-gate-adapter.md), and [decision 0030](../decisions/0030-bounded-rsi-loop.md).
 
 On top of those sits a Desktop DevOps intelligence and execution layer across AVD, Windows 365 and Intune ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)):
 [avd-second-brain](../repos/avd-second-brain.md) is the why and memory over the desktop estate's whole life, and

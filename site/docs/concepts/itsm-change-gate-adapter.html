@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ITSM and Change-Gate adapter specification | avd-ops docs</title>
-<meta name="description" content="Generalized 5+2 method adapter connecting avd-remediate, avd-swarm, and the C28 RSI loop to any ITSM or GitHub-native change regime, with red-team controls">
+<meta name="description" content="Generalized 5+2 method adapter connecting avd-remediate, avd-swarm, and the C35 RSI loop to any ITSM or GitHub-native change regime, with red-team controls">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/avd-ops.css">
 <link rel="stylesheet" href="../../assets/avd-ops-shell.css">
@@ -33,10 +33,10 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#itsm-and-change-gate-adapter-specification" title="ITSM and Change-Gate adapter specification"><span class="n">1</span><span class="t">ITSM and Change-Gate adapter specification</span></a></li><li><a href="#core-52-adapter-interface" title="Core 5+2 adapter interface"><span class="n">2</span><span class="t">Core 5+2 adapter interface</span></a></li><li><a href="#provider-profiles" title="Provider profiles"><span class="n">3</span><span class="t">Provider profiles</span></a></li><li><a href="#end-to-end-rsi-and-change-gate-lifecycle" title="End-to-end RSI and Change-Gate lifecycle"><span class="n">4</span><span class="t">End-to-end RSI and Change-Gate lifecycle</span></a></li><li><a href="#red-team-threat-model-and-controls" title="Red-team threat model and controls"><span class="n">5</span><span class="t">Red-team threat model and controls</span></a></li><li><a href="#next-steps-across-the-family" title="Next steps across the family"><span class="n">6</span><span class="t">Next steps across the family</span></a></li></ol></nav>
 <section class="screen" id="itsm-and-change-gate-adapter-specification">
 <h1 tabindex="-1">ITSM and Change-Gate adapter specification</h1>
-<p class="bl">A provider-agnostic 5+2 method interface that connects <code>avd-remediate</code>, <code>avd-swarm</code>, and the <code>C28</code> RSI loop to any ticketing or Change Management system.</p>
+<p class="bl">A provider-agnostic 5+2 method interface that connects <code>avd-remediate</code>, <code>avd-swarm</code>, and the <code>C35</code> RSI loop to any ticketing or Change Management system.</p>
 
 <details class="more"><summary>More</summary>
-<p>This specification extends <a href="../decisions/0027-helpdesk-simulator-and-ticket-adapter.html">decision 0027</a> and connects it to the <a href="bounded-rsi-spec.html">bounded RSI specification</a>, <a href="../decisions/0030-bounded-rsi-loop.html">decision 0030</a>, and the <a href="rsi-fitness-contract.html">C28 fitness contract</a>.</p>
+<p>This specification extends <a href="../decisions/0027-helpdesk-simulator-and-ticket-adapter.html">decision 0027</a> and connects it to the <a href="bounded-rsi-spec.html">bounded RSI specification</a>, <a href="../decisions/0030-bounded-rsi-loop.html">decision 0030</a>, and the <a href="rsi-fitness-contract.html">C35 fitness contract</a>.</p>
 </details>
 </section>
 <section class="screen" id="core-52-adapter-interface">
@@ -83,7 +83,7 @@ Method"><code>getTicket(id)</code></td>
 
 Method"><code>addWorkNote(id, body, { internal })</code></td>
 <td data-label="Category">Base (0027)</td>
-<td data-label="Purpose">Attach redacted <code>C24</code>/<code>C9</code> plans or <code>C28</code> PIR evidence</td>
+<td data-label="Purpose">Attach redacted <code>C24</code>/<code>C9</code> plans or <code>C35</code> PIR evidence</td>
 <td data-label="Fallback for simple providers">Required</td>
 </tr>
 <tr>
@@ -107,8 +107,8 @@ Method"><code>isInChangeWindow(id)</code></td>
 
 Method"><code>recordOutcome(id, c28Payload)</code></td>
 <td data-label="Category">Change-Gate</td>
-<td data-label="Purpose">Write structured <code>C28</code> pre/post fitness verdict and PIR close code</td>
-<td data-label="Fallback for simple providers">Calls <code>addWorkNote</code> with formatted <code>C28</code> summary</td>
+<td data-label="Purpose">Write structured <code>C35</code> pre/post fitness verdict and PIR close code</td>
+<td data-label="Fallback for simple providers">Calls <code>addWorkNote</code> with formatted <code>C35</code> summary</td>
 </tr>
 </tbody></table></div>
 </details>
@@ -180,13 +180,13 @@ Provider ID"><code>custom-rest</code></td>
 </section>
 <section class="screen" id="end-to-end-rsi-and-change-gate-lifecycle">
 <h2 tabindex="-1">End-to-end RSI and Change-Gate lifecycle</h2>
-<p class="bl">An incident or <code>C21</code> drift signal moves through triage, dual-gate approval, Ring 0 execution, and objective <code>C28</code> Post-Implementation Review (PIR).</p>
+<p class="bl">An incident or <code>C21</code> drift signal moves through triage, dual-gate approval, Ring 0 execution, and objective <code>C35</code> Post-Implementation Review (PIR).</p>
 
 <details class="more"><summary>More</summary>
 <ol>
-<li><strong>Intake (<code>new</code> → <code>triaging</code>):</strong> <code>listOpenTickets</code> or an <code>avd-current-state</code> drift alert triggers <code>avd-remediate</code> to correlate <code>C11</code>/<code>C21</code> facts and establish <code>preFitness</code> (<code>C28</code>).</li>
+<li><strong>Intake (<code>new</code> → <code>triaging</code>):</strong> <code>listOpenTickets</code> or an <code>avd-current-state</code> drift alert triggers <code>avd-remediate</code> to correlate <code>C11</code>/<code>C21</code> facts and establish <code>preFitness</code> (<code>C35</code>).</li>
 <li><strong>Proposal (<code>triaging</code> → <code>awaiting_approval</code>):</strong> <code>avd-swarm</code> drafts a single-variable Ring 0 <code>C9</code>/<code>C24</code> delta with cost estimate and pre-attached rollback plan, posting a redacted summary via <code>addWorkNote(..., { internal: true })</code>.</li>
-<li><strong>Dual-Gate Approval:</strong> The ITSM Change-Gate approves the CR (<code>isInChangeWindow(id)</code> = <code>true</code>) <strong>and</strong> the owner approves the GitHub Environment gate; neither gate can bypass the other.</li>
+<li><strong>Dual-Gate Approval:</strong> The ITSM Change-Gate approves the CR (<code>isInChangeWindow(id)</code> = <code>true</code>) <strong>and</strong> the owner approves the execution gate (interactive CLI/portal confirmation, Azure PIM, or optional GitHub Environment); neither gate can bypass the other.</li>
 <li><strong>Execution &amp; Verification:</strong> <code>avd-landing-zone</code> / <code>avd-swarm</code> executes Ring 0, runs a post-change probe to compute <code>postFitness</code> and <code>verdict</code>, and calls <code>recordOutcome(id, c28Payload)</code>.</li>
 <li><strong>PIR Closure (<code>resolved</code> or Rollback):</strong> <code>improved</code> closes the ticket/CR and unlocks a Ring 1 promotion PR; <code>regressed</code> blocks promotion and opens a human-gated rollback CR.</li>
 </ol>
@@ -217,7 +217,7 @@ Threat"><strong>Prompt injection via ticket text</strong></td>
 
 Threat"><strong>Approval spoofing</strong></td>
 <td data-label="Attack vector">Attacker posts &quot;approved&quot; in a public comment or sends a forged webhook</td>
-<td data-label="Mandatory control">Read authorization only from the ITSM system&#39;s authoritative status/CAB field over authenticated API, paired with GitHub Environment approval</td>
+<td data-label="Mandatory control">Read authorization only from the ITSM system&#39;s authoritative status/CAB field over authenticated API, paired with out-of-band owner approval (interactive CLI/PIM or optional GitHub Environment)</td>
 </tr>
 <tr>
 <td data-label="
@@ -250,14 +250,14 @@ Threat"><strong>Replay and duplicate runs</strong></td>
 <details class="more"><summary>More</summary>
 <ul>
 <li>Finalize <a href="../decisions/0027-helpdesk-simulator-and-ticket-adapter.html">decision 0027</a> and <a href="../decisions/0030-bounded-rsi-loop.html">decision 0030</a> from <code>proposed</code> to <code>accepted</code>.</li>
-<li>Pin the normalized 5+2 adapter schema and <code>C28</code> outcome schema in <code>avd-second-brain</code> and <code>avd-assess</code>.</li>
+<li>Pin the normalized 5+2 adapter schema and <code>C35</code> outcome schema in <code>avd-second-brain</code> and <code>avd-assess</code>.</li>
 <li>Follow <a href="../getting-started/bounded-rsi-loop.html">Run a bounded RSI loop on a lab estate</a> to exercise the loop in <code>mock</code> or <code>github-native</code> mode first.</li>
 </ul>
 </details>
-<details class="more linked"><summary>Linked from 5 pages</summary>
-<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="bounded-rsi-spec.html">Bounded recursive self-improvement (RSI) specification</a></li><li><a href="rsi-fitness-contract.html">Estate fitness and outcome contract (C28)</a></li><li><a href="../decisions/0027-helpdesk-simulator-and-ticket-adapter.html">0027. Separate helpdesk simulator kit and normalized ticket-adapter boundary</a></li><li><a href="../decisions/0030-bounded-rsi-loop.html">0030. Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates</a></li></ul></details>
+<details class="more linked"><summary>Linked from 6 pages</summary>
+<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="bounded-rsi-spec.html">Bounded recursive self-improvement (RSI) specification</a></li><li><a href="rsi-fitness-contract.html">Estate fitness and outcome contract (C35)</a></li><li><a href="../decisions/0027-helpdesk-simulator-and-ticket-adapter.html">0027. Separate helpdesk simulator kit and normalized ticket-adapter boundary</a></li><li><a href="../decisions/0030-bounded-rsi-loop.html">0030. Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates</a></li><li><a href="../decisions/0032-decouple-adopter-operations-from-github-actions.html">0032. Decouple adopter-tenant operations from GitHub Actions</a></li></ul></details>
 </section>
-<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="glossary.html" data-page="Glossary">Back</a><span class="where">ITSM and Change-Gate adapter specification</span><a class="sc-next" href="rsi-fitness-contract.html" data-page="Estate fitness and outcome contract (C28)">Next<span class="pg">: Estate fitness and outcome contract (C28)</span></a></div></nav>
+<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="glossary.html" data-page="Glossary">Back</a><span class="where">ITSM and Change-Gate adapter specification</span><a class="sc-next" href="rsi-fitness-contract.html" data-page="Estate fitness and outcome contract (C35)">Next<span class="pg">: Estate fitness and outcome contract (C35)</span></a></div></nav>
 </article>
 <script src="../../assets/docs.js" defer></script>
 </div></main>

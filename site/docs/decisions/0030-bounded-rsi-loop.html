@@ -60,15 +60,15 @@
 <p>Why: it compounds operational learning across both the public platform and private adopter estates while preserving human approval, cost caps, rollback safety, and strict tenant-data boundaries.</p>
 <ul>
 <li><strong>Platform RSI (<code>avd-ops</code> and <code>avd-second-brain</code>):</strong> Human edits to <code>C9</code>/<code>C24</code> plans, BYO-LLM fallbacks in the unified <code>avd-assistant</code> (<a href="0025-unify-remediate-and-swarm-assistants.html">decision 0025</a>), and <code>Get-VaultHarvest.ps1</code> outputs are scrubbed via <code>redact.js</code> and proposed as <code>kb-feedback</code> or <code>known-errors.yaml</code> PRs. <code>scripts/kb/validate.py</code>, <code>tests/*.test.mjs</code>, and <code>kb-freshness</code> act as the fitness gate before <code>kb-accepted</code>.</li>
-<li><strong>Estate RSI (adopter private companion repo):</strong> The adopter&#39;s private estate vault scores each <code>avd-current-state</code>, <code>avd-remediate</code>, and <code>avd-benchmark</code> snapshot against a normalized fitness vector (<code>C28</code> proposal) and records pre/post action outcomes (<code>improved</code>, <code>neutral</code>, <code>regressed</code>).</li>
-<li><strong>Bounded execution guardrails:</strong> Every <code>avd-swarm</code> RSI proposal must target a single-variable delta, start at Canary / Ring 0, carry a cost-delta estimate and pre-built rollback plan (<code>C9</code>/<code>C24</code>), require GitHub Environment approval, and schedule a post-change verification probe before proposing Ring 1 promotion.</li>
+<li><strong>Estate RSI (adopter private companion repo):</strong> The adopter&#39;s private estate vault scores each <code>avd-current-state</code>, <code>avd-remediate</code>, and <code>avd-benchmark</code> snapshot against a normalized fitness vector (<code>C35</code> proposal) and records pre/post action outcomes (<code>improved</code>, <code>neutral</code>, <code>regressed</code>).</li>
+<li><strong>Bounded execution guardrails:</strong> Every <code>avd-swarm</code> RSI proposal must target a single-variable delta, start at Canary / Ring 0, carry a cost-delta estimate and pre-built rollback plan (<code>C9</code>/<code>C24</code>), require explicit owner approval (interactive CLI/PIM, ITSM Change-Gate, or optional GitHub Environment), and schedule a post-change verification probe before proposing Ring 1 promotion.</li>
 </ul>
 <h3 id="consequences">Consequences</h3>
 <ul>
 <li>Good, because deterministic <code>avd-assess</code> checks and <code>Guru</code> playbooks improve from real runs, reducing future LLM reliance.</li>
 <li>Good, because <code>avd-swarm</code> gains episodic outcome memory in the adopter&#39;s private vault without repeating failed remediations.</li>
 <li>Good, because unapproved cloud mutations, runaway spend, and tenant-data leaks remain blocked by existing gates.</li>
-<li>Bad, because adopters and maintainers must maintain the <code>C28</code> fitness-and-outcome schema across <code>avd-assess</code>, <code>avd-second-brain</code>, <code>avd-remediate</code>, and <code>avd-swarm</code>.</li>
+<li>Bad, because adopters and maintainers must maintain the <code>C35</code> fitness-and-outcome schema across <code>avd-assess</code>, <code>avd-second-brain</code>, <code>avd-remediate</code>, and <code>avd-swarm</code>.</li>
 </ul>
 </details>
 </section>
@@ -79,14 +79,14 @@
 <details class="more"><summary>More</summary>
 <ul>
 <li>Unified specification and red-team review: <a href="../concepts/bounded-rsi-spec.html">Bounded recursive self-improvement (RSI) specification</a>.</li>
-<li>Proposed fitness and outcome contract specification: <a href="../concepts/rsi-fitness-contract.html">Estate fitness and outcome contract (C28)</a>.</li>
+<li>Proposed fitness and outcome contract specification: <a href="../concepts/rsi-fitness-contract.html">Estate fitness and outcome contract (C35)</a>.</li>
 <li>ITSM and Change-Gate integration spec: <a href="../concepts/itsm-change-gate-adapter.html">ITSM and Change-Gate adapter specification</a>.</li>
 <li>Adopter walkthrough: <a href="../getting-started/bounded-rsi-loop.html">Run a bounded RSI loop on a lab estate</a>.</li>
 <li>Related decisions: <a href="0012-desktop-devops-for-avd-win365-and-intune.html">decision 0012</a> and <a href="0025-unify-remediate-and-swarm-assistants.html">decision 0025</a>.</li>
 </ul>
 </details>
-<details class="more linked"><summary>Linked from 6 pages</summary>
-<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../concepts/bounded-rsi-spec.html">Bounded recursive self-improvement (RSI) specification</a></li><li><a href="../concepts/itsm-change-gate-adapter.html">ITSM and Change-Gate adapter specification</a></li><li><a href="../concepts/rsi-fitness-contract.html">Estate fitness and outcome contract (C28)</a></li><li><a href="index.html">Decision records</a></li><li><a href="../getting-started/bounded-rsi-loop.html">Run a bounded RSI loop on a lab estate</a></li></ul></details>
+<details class="more linked"><summary>Linked from 7 pages</summary>
+<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../concepts/bounded-rsi-spec.html">Bounded recursive self-improvement (RSI) specification</a></li><li><a href="../concepts/itsm-change-gate-adapter.html">ITSM and Change-Gate adapter specification</a></li><li><a href="../concepts/rsi-fitness-contract.html">Estate fitness and outcome contract (C35)</a></li><li><a href="0032-decouple-adopter-operations-from-github-actions.html">0032. Decouple adopter-tenant operations from GitHub Actions</a></li><li><a href="index.html">Decision records</a></li><li><a href="../getting-started/bounded-rsi-loop.html">Run a bounded RSI loop on a lab estate</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="0029-platform-release-standard.html" data-page="0029. Platform release standard and central release notes on avd-ops.dev">Back</a><span class="where">0030. Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates</span><a class="sc-next" href="0031-digital-twin-architecture.html" data-page="0031. Contract-driven Digital Twin architecture">Next<span class="pg">: 0031. Contract-driven Digital Twin architecture</span></a></div></nav>
 </article>

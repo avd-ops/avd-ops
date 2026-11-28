@@ -49,10 +49,11 @@ Describe 'Initialize-AvdPrivateRepo' {
             New-Item -ItemType Directory -Path $tmp -Force | Out-Null
             Initialize-PrivateRepoLayout -TargetPath $tmp
 
-            foreach ($dir in @('runs', 'vault', 'config', 'swarm', (Join-Path '.github' 'workflows'))) {
+            foreach ($dir in @('runs', 'vault', 'config', 'swarm')) {
                 Test-Path -LiteralPath (Join-Path $tmp $dir) | Should -BeTrue
                 Test-Path -LiteralPath (Join-Path $tmp $dir '.gitkeep') | Should -BeTrue
             }
+            Test-Path -LiteralPath (Join-Path $tmp '.github') | Should -BeFalse
             Test-Path -LiteralPath (Join-Path $tmp '.gitignore') | Should -BeTrue
             Test-Path -LiteralPath (Join-Path $tmp 'README.md') | Should -BeTrue
 
@@ -79,9 +80,10 @@ Describe 'Initialize-AvdPrivateRepo' {
             Initialize-PrivateRepoLayout -TargetPath $tmp
 
             Test-Path -LiteralPath (Join-Path $tmp 'vault') | Should -BeFalse
-            foreach ($dir in @('runs', 'config', 'swarm', (Join-Path '.github' 'workflows'))) {
+            foreach ($dir in @('runs', 'config', 'swarm')) {
                 Test-Path -LiteralPath (Join-Path $tmp $dir '.gitkeep') | Should -BeTrue
             }
+            Test-Path -LiteralPath (Join-Path $tmp '.github') | Should -BeFalse
         }
         finally {
             if (Test-Path -LiteralPath $tmp) {
@@ -94,5 +96,22 @@ Describe 'Initialize-AvdPrivateRepo' {
         $tmp = Join-Path ([IO.Path]::GetTempPath()) ("avd-private-whatif-" + [guid]::NewGuid().ToString('N'))
         Initialize-PrivateRepoLayout -TargetPath $tmp -WhatIf
         Test-Path -LiteralPath $tmp | Should -BeFalse
+    }
+
+    It 'scaffolds .github/workflows only when -IncludeWorkflows is set' {
+        $tmp = Join-Path ([IO.Path]::GetTempPath()) ("avd-private-workflows-" + [guid]::NewGuid().ToString('N'))
+        try {
+            New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+            Initialize-PrivateRepoLayout -TargetPath $tmp -IncludeWorkflows
+
+            foreach ($dir in @('runs', 'vault', 'config', 'swarm', (Join-Path '.github' 'workflows'))) {
+                Test-Path -LiteralPath (Join-Path $tmp $dir '.gitkeep') | Should -BeTrue
+            }
+        }
+        finally {
+            if (Test-Path -LiteralPath $tmp) {
+                Remove-Item -LiteralPath $tmp -Recurse -Force
+            }
+        }
     }
 }

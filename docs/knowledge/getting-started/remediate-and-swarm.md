@@ -36,7 +36,7 @@ Inside the `avd-remediate` portal, correlate read-only probes with your vault co
 
 - **Path A:** Copyable PowerShell or Bash fix block with preflight, rollback, and verification output.
 - **Path B:** Plane-routed `C24` (`avd-remediation-plan/v1`) parameter patches for `avd-landing-zone`.
-- **Path C:** An `avd-swarm` plan handoff package for GitHub Environment approval.
+- **Path C:** An `avd-swarm` plan handoff package for interactive, ITSM/Power Platform, or optional GitHub Environment approval.
 
 ## 3. Run the `avd-swarm` S1a spike in a lab (spend-guarded)
 
@@ -52,10 +52,10 @@ Set-Location ~/avd-swarm; git checkout -q main; git pull -q --ff-only
 & ~/avd-swarm/spikes/s1a/Invoke-Spike.ps1 -Provider Anthropic
 ```
 
-## 4. Enable scheduled diagnostic runbooks in a private repo
+## 4. Schedule diagnostic runbooks (zero-Actions or optional private workflow)
 
-Adopters run `avd-swarm`'s read-only diagnostic runbooks (`runbooks/<agent>/<name>.md`) from a private fork or companion repo using the workflow template.
+Adopters run `avd-swarm`'s read-only diagnostic runbooks (`runbooks/<agent>/<name>.md`) on a schedule without depending on GitHub Actions billing or minutes, or optionally via a private workflow.
 
 <!-- more -->
 
-Copy `templates/workflows/runbooks.yml` into your private repo, configure the read-only runner identity and kill switch, and verify runbooks locally before any scheduled run ([avd-swarm runbooks](https://github.com/avd-ops/avd-swarm/blob/main/runbooks/README.md)).
+Run scheduled diagnostics via **Azure Automation**, **Azure Container Apps Jobs**, or local `cron` / Task Scheduler using your private companion repo, or optionally copy `templates/workflows/runbooks.yml` into your private repo with a read-only runner identity and kill switch ([avd-swarm runbooks](https://github.com/avd-ops/avd-swarm/blob/main/runbooks/README.md)).
