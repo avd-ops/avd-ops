@@ -9,6 +9,13 @@
    "section": true
   },
   {
+   "id": "concepts/digital-twin.md",
+   "title": "Digital Twin",
+   "url": "concepts/digital-twin.html",
+   "topic": "concepts",
+   "status": "unverified"
+  },
+  {
    "id": "concepts/glossary.md",
    "title": "Glossary",
    "url": "concepts/glossary.html",
@@ -231,6 +238,13 @@
    "url": "decisions/0029-platform-release-standard.html",
    "topic": "decisions",
    "status": "accepted"
+  },
+  {
+   "id": "decisions/0031-digital-twin-architecture.md",
+   "title": "0031. Contract-driven Digital Twin architecture",
+   "url": "decisions/0031-digital-twin-architecture.html",
+   "topic": "decisions",
+   "status": "proposed"
   },
   {
    "id": "decisions/README.md",
@@ -508,6 +522,54 @@
    "target": "decisions/0016-terraform-as-enterprise-iac-option.md"
   },
   {
+   "source": "concepts/README.md",
+   "target": "concepts/digital-twin.md"
+  },
+  {
+   "source": "concepts/README.md",
+   "target": "decisions/0031-digital-twin-architecture.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "decisions/0031-digital-twin-architecture.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-current-state.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-migrate.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-benchmark.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-assess.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-security.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-second-brain.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "concepts/sandbox-batches.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-remediate.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-swarm.md"
+  },
+  {
    "source": "concepts/glossary.md",
    "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
   },
@@ -740,6 +802,14 @@
    "target": "decisions/0017-platform-decisions-live-in-avd-ops.md"
   },
   {
+   "source": "decisions/0031-digital-twin-architecture.md",
+   "target": "concepts/sandbox-batches.md"
+  },
+  {
+   "source": "decisions/0031-digital-twin-architecture.md",
+   "target": "concepts/digital-twin.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -858,6 +928,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0029-platform-release-standard.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0031-digital-twin-architecture.md"
   },
   {
    "source": "getting-started/cloud-shell.md",

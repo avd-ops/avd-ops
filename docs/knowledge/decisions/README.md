@@ -42,4 +42,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0027](0027-open-source-rpa-workload-engine.md) | Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark | Accepted |
 | [0028](0028-add-avd-security.md) | Add avd-security for AVD security control plane, posture verification, and detection | Accepted |
 | [0029](0029-platform-release-standard.md) | Platform release standard and central release notes on avd-ops.dev | Accepted |
+| [0031](0031-digital-twin-architecture.md) | Contract-driven Digital Twin architecture | Proposed |
 <!-- END GENERATED: decision-index -->
