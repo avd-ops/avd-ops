@@ -68,7 +68,7 @@ Question">What it should be, and why</td>
 <td data-label="Role">The map and the dictionary</td>
 </tr>
 </tbody></table></div>
-<p>The roles are set in <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md">family roles</a>.</p>
+<p>The roles are set in <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md">family roles</a>. For how these layers close the loop over time, see the <a href="concepts/bounded-rsi-spec.html">bounded RSI specification</a>, the <a href="concepts/rsi-fitness-contract.html">C28 fitness and outcome contract</a>, the <a href="concepts/itsm-change-gate-adapter.html">ITSM and Change-Gate adapter specification</a>, and <a href="decisions/0030-bounded-rsi-loop.html">decision 0030</a>.</p>
 <p>On top of those sits a Desktop DevOps intelligence and execution layer across AVD, Windows 365 and Intune (<a href="decisions/0012-desktop-devops-for-avd-win365-and-intune.html">decision 0012</a>):
 <a href="repos/avd-second-brain.html">avd-second-brain</a> is the why and memory over the desktop estate&#39;s whole life, and
 <a href="repos/avd-swarm.html">avd-swarm</a> is the agentic operating layer that proposes GitHub-gated plans.</p>
@@ -159,10 +159,10 @@ These docs use the same format.</p>
 <h2 tabindex="-1">Time zones and time sync</h2>
 <p class="bl">Windows time zone IDs govern Azure schedules, <code>fEnableTimeZoneRedirection</code> follows the user, and <code>W32Time</code> keeps clocks aligned.</p>
 <p>Intake (<code>intake.workingHours.timeZone</code>) uses IANA time zone names, while Azure scaling plans, auto-shutdown schedules, and <code>target-state</code> manifests use DST-aware Windows time zone IDs; <code>avd-landing-zone</code> refuses deployment on mismatch. Golden images and <code>avd-intune</code>&#39;s multi-session baseline enable <code>fEnableTimeZoneRedirection = 1</code> so sessions reflect the client&#39;s local time zone, and <code>W32Time</code> stays protected from WDOT (<code>NT5DS</code> for AD-joined hosts, <code>VMICTimeProvider</code> or <code>NTP</code> for Entra-joined hosts). See <a href="https://github.com/avd-ops/avd-assess/blob/main/dimensions.yaml">avd-assess</a> and <a href="https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/operations/README.md">avd-second-brain&#39;s operations guide</a>.</p>
-<details class="more linked"><summary>Linked from one page</summary>
-<ul class="backlinks"><li><a href="index.html">Get started</a></li></ul></details>
+<details class="more linked"><summary>Linked from 2 pages</summary>
+<ul class="backlinks"><li><a href="concepts/rsi-fitness-contract.html">Estate fitness and outcome contract (C28)</a></li><li><a href="index.html">Get started</a></li></ul></details>
 </section>
-<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="getting-started/standards-and-learning.html" data-page="Standards and learning">Back</a><span class="where">First principles</span><a class="sc-next" href="concepts/glossary.html" data-page="Glossary">Next<span class="pg">: Glossary</span></a></div></nav>
+<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="getting-started/standards-and-learning.html" data-page="Standards and learning">Back</a><span class="where">First principles</span><a class="sc-next" href="concepts/bounded-rsi-spec.html" data-page="Bounded recursive self-improvement (RSI) specification">Next<span class="pg">: Bounded recursive self-improvement (RSI) specification</span></a></div></nav>
 </article>
 <script src="../assets/docs.js" defer></script>
 </div></main>
