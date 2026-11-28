@@ -33,6 +33,7 @@ add it to the topic page it belongs to instead of starting a new file.
 | [getting-started/standards-and-learning.md](getting-started/standards-and-learning.md) | How avd-assess holds the shared standards and contracts, and how avd-learn walks through them interactively | unverified |
 | [concepts/](concepts/README.md) | The ideas the AVD repos share: lifecycle stages, contracts, read-first agents, tenant data boundaries and knowledge capture | verified |
 | [concepts/bounded-rsi-spec.md](concepts/bounded-rsi-spec.md) | End-to-end architecture, ring-promotion state machine, platform learning loop, cross-repo ownership, and red-team hardening for bounded RSI | plan |
+| [concepts/digital-twin.md](concepts/digital-twin.md) | Contract-driven offline State & Simulation Twin ($0), spend-gated Ephemeral Execution Twin, and private-vault Admin Digital Twin | unverified |
 | [concepts/glossary.md](concepts/glossary.md) | One-line definitions of the terms and contracts the AVD repos share, with links to the repo or doc that owns each term | verified |
 | [concepts/itsm-change-gate-adapter.md](concepts/itsm-change-gate-adapter.md) | Generalized 5+2 method adapter connecting avd-remediate, avd-swarm, and the C28 RSI loop to any ITSM or GitHub-native change regime, with red-team controls | plan |
 | [concepts/rsi-fitness-contract.md](concepts/rsi-fitness-contract.md) | Proposed redacted fitness vector and action-outcome schema for bounded recursive self-improvement across avd-assess, avd-second-brain, avd-remediate, and avd-swarm | plan |

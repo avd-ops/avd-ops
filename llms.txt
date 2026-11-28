@@ -27,6 +27,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [Standards and learning](docs/knowledge/getting-started/standards-and-learning.md): How avd-assess holds the shared standards and contracts, and how avd-learn walks through them interactively (status: unverified)
 - [First principles](docs/knowledge/concepts/README.md): The ideas the AVD repos share: lifecycle stages, contracts, read-first agents, tenant data boundaries and knowledge capture (status: verified)
 - [Bounded recursive self-improvement (RSI) specification](docs/knowledge/concepts/bounded-rsi-spec.md): End-to-end architecture, ring-promotion state machine, platform learning loop, cross-repo ownership, and red-team hardening for bounded RSI (status: plan)
+- [Digital Twin](docs/knowledge/concepts/digital-twin.md): Contract-driven offline State & Simulation Twin ($0), spend-gated Ephemeral Execution Twin, and private-vault Admin Digital Twin (status: unverified)
 - [Glossary](docs/knowledge/concepts/glossary.md): One-line definitions of the terms and contracts the AVD repos share, with links to the repo or doc that owns each term (status: verified)
 - [ITSM and Change-Gate adapter specification](docs/knowledge/concepts/itsm-change-gate-adapter.md): Generalized 5+2 method adapter connecting avd-remediate, avd-swarm, and the C28 RSI loop to any ITSM or GitHub-native change regime, with red-team controls (status: plan)
 - [Estate fitness and outcome contract (C28)](docs/knowledge/concepts/rsi-fitness-contract.md): Proposed redacted fitness vector and action-outcome schema for bounded recursive self-improvement across avd-assess, avd-second-brain, avd-remediate, and avd-swarm (status: plan)
@@ -96,6 +97,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0028. Add avd-security for AVD security control plane, posture verification, and detection](docs/knowledge/decisions/0028-add-avd-security.md): accepted
 - [0029. Platform release standard and central release notes on avd-ops.dev](docs/knowledge/decisions/0029-platform-release-standard.md): accepted
 - [0030. Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates](docs/knowledge/decisions/0030-bounded-rsi-loop.md): accepted
+- [0031. Contract-driven Digital Twin architecture](docs/knowledge/decisions/0031-digital-twin-architecture.md): proposed
 
 ## Related knowledge bases
 

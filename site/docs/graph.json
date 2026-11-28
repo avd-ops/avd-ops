@@ -16,6 +16,13 @@
    "status": "plan"
   },
   {
+   "id": "concepts/digital-twin.md",
+   "title": "Digital Twin",
+   "url": "concepts/digital-twin.html",
+   "topic": "concepts",
+   "status": "unverified"
+  },
+  {
    "id": "concepts/glossary.md",
    "title": "Glossary",
    "url": "concepts/glossary.html",
@@ -261,18 +268,17 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0031-digital-twin-architecture.md",
+   "title": "0031. Contract-driven Digital Twin architecture",
+   "url": "decisions/0031-digital-twin-architecture.html",
+   "topic": "decisions",
+   "status": "proposed"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
    "topic": "decisions",
-   "section": true
-  },
-  {
-   "id": "getting-started/README.md",
-   "title": "Get started",
-   "url": "index.html",
-   "topic": "getting-started",
-   "status": "verified",
    "section": true
   },
   {
@@ -567,6 +573,14 @@
    "target": "decisions/0016-terraform-as-enterprise-iac-option.md"
   },
   {
+   "source": "concepts/README.md",
+   "target": "concepts/digital-twin.md"
+  },
+  {
+   "source": "concepts/README.md",
+   "target": "decisions/0031-digital-twin-architecture.md"
+  },
+  {
    "source": "concepts/bounded-rsi-spec.md",
    "target": "decisions/0030-bounded-rsi-loop.md"
   },
@@ -581,6 +595,46 @@
   {
    "source": "concepts/bounded-rsi-spec.md",
    "target": "getting-started/bounded-rsi-loop.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "decisions/0031-digital-twin-architecture.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-current-state.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-migrate.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-benchmark.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-assess.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-security.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-second-brain.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "concepts/sandbox-batches.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-remediate.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-swarm.md"
   },
   {
    "source": "concepts/glossary.md",
@@ -887,6 +941,14 @@
    "target": "decisions/0012-desktop-devops-for-avd-win365-and-intune.md"
   },
   {
+   "source": "decisions/0031-digital-twin-architecture.md",
+   "target": "concepts/sandbox-batches.md"
+  },
+  {
+   "source": "decisions/0031-digital-twin-architecture.md",
+   "target": "concepts/digital-twin.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -1011,76 +1073,8 @@
    "target": "decisions/0030-bounded-rsi-loop.md"
   },
   {
-   "source": "getting-started/README.md",
-   "target": "decisions/0002-avd-ops-is-the-front-door.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "repos/avd-second-brain.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "getting-started/lab-walkthrough.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "getting-started/estate-vault.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "getting-started/remediate-and-swarm.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "getting-started/migrate-and-benchmark.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "repos/avd-swarm.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "getting-started/bounded-rsi-loop.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "concepts/rsi-fitness-contract.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "getting-started/control-planes.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "getting-started/standards-and-learning.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "repos/avd-assess.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "concepts/README.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "getting-started/multi-tenant-lab-bootstrap.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "getting-started/cloud-shell.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "getting-started/shell-options.md"
-  },
-  {
-   "source": "getting-started/README.md",
-   "target": "concepts/sandbox-batches.md"
+   "source": "decisions/README.md",
+   "target": "decisions/0031-digital-twin-architecture.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",
@@ -1341,6 +1335,42 @@
   {
    "source": "repos/README.md",
    "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "getting-started/cloud-shell.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "getting-started/shell-options.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "getting-started/lab-walkthrough.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "getting-started/multi-tenant-lab-bootstrap.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "getting-started/control-planes.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "getting-started/estate-vault.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "getting-started/migrate-and-benchmark.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "getting-started/remediate-and-swarm.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "getting-started/standards-and-learning.md"
   },
   {
    "source": "repos/avd-assess.md",

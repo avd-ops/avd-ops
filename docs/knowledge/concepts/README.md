@@ -123,3 +123,11 @@ The core deployment repos (`avd-landing-zone` and `avd-azure`) use Bicep, PowerS
 Windows time zone IDs govern Azure schedules, `fEnableTimeZoneRedirection` follows the user, and `W32Time` keeps clocks aligned.
 
 Intake (`intake.workingHours.timeZone`) uses IANA time zone names, while Azure scaling plans, auto-shutdown schedules, and `target-state` manifests use DST-aware Windows time zone IDs; `avd-landing-zone` refuses deployment on mismatch. Golden images and `avd-intune`'s multi-session baseline enable `fEnableTimeZoneRedirection = 1` so sessions reflect the client's local time zone, and `W32Time` stays protected from WDOT (`NT5DS` for AD-joined hosts, `VMICTimeProvider` or `NTP` for Entra-joined hosts). See [avd-assess](https://github.com/avd-ops/avd-assess/blob/main/dimensions.yaml) and [avd-second-brain's operations guide](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/operations/README.md).
+
+## Digital Twin
+
+An offline, contract-driven State & Simulation Twin models host-drain capacity and logon-storm envelopes at $0 Azure spend before any lab or change runs.
+
+<!-- more -->
+
+The [Digital Twin](digital-twin.md) ([decision 0031](../decisions/0031-digital-twin-architecture.md)) composes redacted `C11`, `C14`, `C24`, `C25`, `C27`, `C34`, and `C18` contracts with fail-closed redaction, 7-day `C11` freshness TTLs, and explicit `provable-in-state-twin` vs `requires-ephemeral-twin` classification. Admin Twin preferences stay strictly inside the adopter's private `vault/` and never act as an auto-approval proxy.
