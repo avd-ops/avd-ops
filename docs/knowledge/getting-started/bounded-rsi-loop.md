@@ -12,7 +12,7 @@ Use a private companion repo and estate vault to measure your lab AVD estate, ap
 
 <!-- more -->
 
-Everything here is a personal research project: not for production, provided as is, and not affiliated with the author's employer or Microsoft. Follow [decision 0030](../decisions/0030-bounded-rsi-loop.md) and the [C28 fitness contract](../concepts/rsi-fitness-contract.md) in a dedicated throwaway lab subscription.
+Everything here is a personal research project: not for production, provided as is, and not affiliated with the author's employer or Microsoft. Follow [decision 0030](../decisions/0030-bounded-rsi-loop.md) and the [C35 fitness contract](../concepts/rsi-fitness-contract.md) in a dedicated throwaway lab subscription.
 
 ## 1. Sense and ingest a baseline ($0)
 
@@ -43,13 +43,13 @@ Set-Location ~/avd-remediate; git checkout -q main; git pull -q --ff-only
 node ./scripts/server.mjs --vault ~/avd-private/vault --port 8787
 ```
 
-## 3. Approve in GitHub Environments and verify post-change fitness
+## 3. Approve via Change-Gate and verify post-change fitness
 
-Run the approved `C9` plan from your private `avd-swarm` companion repo on Ring 0 only, then re-run `avd-current-state` and `avd-remediate` probes to record `postFitness`.
+Approve and run the `C9` plan on Ring 0 only, then re-run `avd-current-state` and `avd-remediate` probes to record `postFitness`.
 
 <!-- more -->
 
-Never run `avd-swarm` write actions from a public repo. If `postFitness` shows `regressed`, apply the pre-attached rollback plan and keep the failure record in your private vault so `avd-swarm` does not repeat the same change.
+Gate execution via interactive CLI confirmation, your ITSM / Power Platform Change-Gate, or an optional GitHub Environment. Never run `avd-swarm` write actions from a public repo. If `postFitness` shows `regressed`, apply the pre-attached rollback plan and keep the failure record in your private vault so `avd-swarm` does not repeat the same change.
 
 ## 4. Harvest generalized lessons back to `avd-second-brain` ($0)
 

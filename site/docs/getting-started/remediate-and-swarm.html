@@ -30,7 +30,7 @@
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#stand-up-avd-remediate-and-avd-swarm-in-a-lab" title="Stand up avd-remediate and avd-swarm in a lab"><span class="n">1</span><span class="t">Stand up avd-remediate and avd-swarm in a lab</span></a></li><li><a href="#1-launch-avd-remediate-against-your-estate-vault-0" title="1. Launch avd-remediate against your estate vault ($0)"><span class="n">2</span><span class="t">1. Launch avd-remediate against your estate vault ($0)</span></a></li><li><a href="#2-export-a-human-approved-remediation-plan-0" title="2. Export a human-approved remediation plan ($0)"><span class="n">3</span><span class="t">2. Export a human-approved remediation plan ($0)</span></a></li><li><a href="#3-run-the-avd-swarm-s1a-spike-in-a-lab-spend-guarded" title="3. Run the avd-swarm S1a spike in a lab (spend-guarded)"><span class="n">4</span><span class="t">3. Run the avd-swarm S1a spike in a lab (spend-guarded)</span></a></li><li><a href="#4-enable-scheduled-diagnostic-runbooks-in-a-private-repo" title="4. Enable scheduled diagnostic runbooks in a private repo"><span class="n">5</span><span class="t">4. Enable scheduled diagnostic runbooks in a private repo</span></a></li></ol></nav>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#stand-up-avd-remediate-and-avd-swarm-in-a-lab" title="Stand up avd-remediate and avd-swarm in a lab"><span class="n">1</span><span class="t">Stand up avd-remediate and avd-swarm in a lab</span></a></li><li><a href="#1-launch-avd-remediate-against-your-estate-vault-0" title="1. Launch avd-remediate against your estate vault ($0)"><span class="n">2</span><span class="t">1. Launch avd-remediate against your estate vault ($0)</span></a></li><li><a href="#2-export-a-human-approved-remediation-plan-0" title="2. Export a human-approved remediation plan ($0)"><span class="n">3</span><span class="t">2. Export a human-approved remediation plan ($0)</span></a></li><li><a href="#3-run-the-avd-swarm-s1a-spike-in-a-lab-spend-guarded" title="3. Run the avd-swarm S1a spike in a lab (spend-guarded)"><span class="n">4</span><span class="t">3. Run the avd-swarm S1a spike in a lab (spend-guarded)</span></a></li><li><a href="#4-schedule-diagnostic-runbooks-zero-actions-or-optional-private-workflow" title="4. Schedule diagnostic runbooks (zero-Actions or optional private workflow)"><span class="n">5</span><span class="t">4. Schedule diagnostic runbooks (zero-Actions or optional private workflow)</span></a></li></ol></nav>
 <section class="screen" id="stand-up-avd-remediate-and-avd-swarm-in-a-lab">
 <h1 tabindex="-1">Stand up avd-remediate and avd-swarm in a lab</h1>
 <p class="bl">Run <code>avd-remediate</code> locally at <code>$0</code> for guided diagnosis and human-approved fix plans, and try <code>avd-swarm</code>&#39;s spend-guarded S1a spike in a throwaway lab subscription.</p>
@@ -59,7 +59,7 @@ node ./scripts/server.mjs --vault ~/avd-private/vault --port 8787
 <ul>
 <li><strong>Path A:</strong> Copyable PowerShell or Bash fix block with preflight, rollback, and verification output.</li>
 <li><strong>Path B:</strong> Plane-routed <code>C24</code> (<code>avd-remediation-plan/v1</code>) parameter patches for <code>avd-landing-zone</code>.</li>
-<li><strong>Path C:</strong> An <code>avd-swarm</code> plan handoff package for GitHub Environment approval.</li>
+<li><strong>Path C:</strong> An <code>avd-swarm</code> plan handoff package for interactive, ITSM/Power Platform, or optional GitHub Environment approval.</li>
 </ul>
 </details>
 </section>
@@ -75,12 +75,12 @@ Set-Location ~/avd-swarm; git checkout -q main; git pull -q --ff-only
 </code></pre>
 </details>
 </section>
-<section class="screen" id="4-enable-scheduled-diagnostic-runbooks-in-a-private-repo">
-<h2 tabindex="-1">4. Enable scheduled diagnostic runbooks in a private repo</h2>
-<p class="bl">Adopters run <code>avd-swarm</code>&#39;s read-only diagnostic runbooks (<code>runbooks/&lt;agent&gt;/&lt;name&gt;.md</code>) from a private fork or companion repo using the workflow template.</p>
+<section class="screen" id="4-schedule-diagnostic-runbooks-zero-actions-or-optional-private-workflow">
+<h2 tabindex="-1">4. Schedule diagnostic runbooks (zero-Actions or optional private workflow)</h2>
+<p class="bl">Adopters run <code>avd-swarm</code>&#39;s read-only diagnostic runbooks (<code>runbooks/&lt;agent&gt;/&lt;name&gt;.md</code>) on a schedule without depending on GitHub Actions billing or minutes, or optionally via a private workflow.</p>
 
 <details class="more"><summary>More</summary>
-<p>Copy <code>templates/workflows/runbooks.yml</code> into your private repo, configure the read-only runner identity and kill switch, and verify runbooks locally before any scheduled run (<a href="https://github.com/avd-ops/avd-swarm/blob/main/runbooks/README.md">avd-swarm runbooks</a>).</p>
+<p>Run scheduled diagnostics via <strong>Azure Automation</strong>, <strong>Azure Container Apps Jobs</strong>, or local <code>cron</code> / Task Scheduler using your private companion repo, or optionally copy <code>templates/workflows/runbooks.yml</code> into your private repo with a read-only runner identity and kill switch (<a href="https://github.com/avd-ops/avd-swarm/blob/main/runbooks/README.md">avd-swarm runbooks</a>).</p>
 </details>
 <details class="more linked"><summary>Linked from 2 pages</summary>
 <ul class="backlinks"><li><a href="bounded-rsi-loop.html">Run a bounded RSI loop on a lab estate</a></li><li><a href="../repos/index.html">The repos</a></li></ul></details>

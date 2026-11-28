@@ -1,6 +1,6 @@
 ---
 title: "ITSM and Change-Gate adapter specification"
-summary: "Generalized 5+2 method adapter connecting avd-remediate, avd-swarm, and the C28 RSI loop to any ITSM or GitHub-native change regime, with red-team controls"
+summary: "Generalized 5+2 method adapter connecting avd-remediate, avd-swarm, and the C35 RSI loop to any ITSM or GitHub-native change regime, with red-team controls"
 topic: concepts
 status: plan
 last_reviewed: 2026-11-26
@@ -8,11 +8,11 @@ last_reviewed: 2026-11-26
 
 # ITSM and Change-Gate adapter specification
 
-A provider-agnostic 5+2 method interface that connects `avd-remediate`, `avd-swarm`, and the `C28` RSI loop to any ticketing or Change Management system.
+A provider-agnostic 5+2 method interface that connects `avd-remediate`, `avd-swarm`, and the `C35` RSI loop to any ticketing or Change Management system.
 
 <!-- more -->
 
-This specification extends [decision 0027](../decisions/0027-helpdesk-simulator-and-ticket-adapter.md) and connects it to the [bounded RSI specification](bounded-rsi-spec.md), [decision 0030](../decisions/0030-bounded-rsi-loop.md), and the [C28 fitness contract](rsi-fitness-contract.md).
+This specification extends [decision 0027](../decisions/0027-helpdesk-simulator-and-ticket-adapter.md) and connects it to the [bounded RSI specification](bounded-rsi-spec.md), [decision 0030](../decisions/0030-bounded-rsi-loop.md), and the [C35 fitness contract](rsi-fitness-contract.md).
 
 ## Core 5+2 adapter interface
 
@@ -27,10 +27,10 @@ Normalized ticket states are `new`, `triaging`, `awaiting_approval`, and `resolv
 | `createTicket(payload)` | Base (0027) | Open an incident, service request, or change candidate | Required |
 | `listOpenTickets(filter)` | Base (0027) | Poll open items awaiting triage or verification | Required |
 | `getTicket(id)` | Base (0027) | Read normalized metadata, labels, and authoritative state | Required |
-| `addWorkNote(id, body, { internal })` | Base (0027) | Attach redacted `C24`/`C9` plans or `C28` PIR evidence | Required |
+| `addWorkNote(id, body, { internal })` | Base (0027) | Attach redacted `C24`/`C9` plans or `C35` PIR evidence | Required |
 | `transitionTicket(id, targetState)` | Base (0027) | Move item across `new`, `triaging`, `awaiting_approval`, `resolved` | Required |
 | `isInChangeWindow(id)` | Change-Gate | Verify CAB approval and active maintenance window before run | Returns `true` when GitHub Environment gate is used |
-| `recordOutcome(id, c28Payload)` | Change-Gate | Write structured `C28` pre/post fitness verdict and PIR close code | Calls `addWorkNote` with formatted `C28` summary |
+| `recordOutcome(id, c28Payload)` | Change-Gate | Write structured `C35` pre/post fitness verdict and PIR close code | Calls `addWorkNote` with formatted `C35` summary |
 
 ## Provider profiles
 
@@ -49,13 +49,13 @@ The same `avd-remediate` and `avd-swarm` workflows run unchanged across local mo
 
 ## End-to-end RSI and Change-Gate lifecycle
 
-An incident or `C21` drift signal moves through triage, dual-gate approval, Ring 0 execution, and objective `C28` Post-Implementation Review (PIR).
+An incident or `C21` drift signal moves through triage, dual-gate approval, Ring 0 execution, and objective `C35` Post-Implementation Review (PIR).
 
 <!-- more -->
 
-1. **Intake (`new` → `triaging`):** `listOpenTickets` or an `avd-current-state` drift alert triggers `avd-remediate` to correlate `C11`/`C21` facts and establish `preFitness` (`C28`).
+1. **Intake (`new` → `triaging`):** `listOpenTickets` or an `avd-current-state` drift alert triggers `avd-remediate` to correlate `C11`/`C21` facts and establish `preFitness` (`C35`).
 2. **Proposal (`triaging` → `awaiting_approval`):** `avd-swarm` drafts a single-variable Ring 0 `C9`/`C24` delta with cost estimate and pre-attached rollback plan, posting a redacted summary via `addWorkNote(..., { internal: true })`.
-3. **Dual-Gate Approval:** The ITSM Change-Gate approves the CR (`isInChangeWindow(id)` = `true`) **and** the owner approves the GitHub Environment gate; neither gate can bypass the other.
+3. **Dual-Gate Approval:** The ITSM Change-Gate approves the CR (`isInChangeWindow(id)` = `true`) **and** the owner approves the execution gate (interactive CLI/portal confirmation, Azure PIM, or optional GitHub Environment); neither gate can bypass the other.
 4. **Execution & Verification:** `avd-landing-zone` / `avd-swarm` executes Ring 0, runs a post-change probe to compute `postFitness` and `verdict`, and calls `recordOutcome(id, c28Payload)`.
 5. **PIR Closure (`resolved` or Rollback):** `improved` closes the ticket/CR and unlocks a Ring 1 promotion PR; `regressed` blocks promotion and opens a human-gated rollback CR.
 
@@ -68,7 +68,7 @@ Every provider implementation must enforce five fail-closed controls so untruste
 | Threat | Attack vector | Mandatory control |
 |---|---|---|
 | **Prompt injection via ticket text** | Attacker puts instructions in `getTicket` title, description, or comments | Treat all ticket fields as untrusted data; run `avd-assistant` Stage 0 scope gate and `F4` verdict filter; never pass raw ticket text to shell execution |
-| **Approval spoofing** | Attacker posts "approved" in a public comment or sends a forged webhook | Read authorization only from the ITSM system's authoritative status/CAB field over authenticated API, paired with GitHub Environment approval |
+| **Approval spoofing** | Attacker posts "approved" in a public comment or sends a forged webhook | Read authorization only from the ITSM system's authoritative status/CAB field over authenticated API, paired with out-of-band owner approval (interactive CLI/PIM or optional GitHub Environment) |
 | **Tenant or secret leakage** | `addWorkNote` or `createTicket` pushes raw host names, IDs, or tokens to external SaaS | Run `redact.js` fail-closed scrubbing before any outbound adapter call; block if unredacted patterns remain |
 | **Change-window TOCTOU** | CR was approved hours earlier, but the maintenance window closed before execution | Re-verify `isInChangeWindow(id)` and re-read live Azure/Intune state immediately prior to `avd-swarm` execution |
 | **Replay and duplicate runs** | Webhook retries or polling loops re-trigger an already-executed `C9`/`C24` plan | Bind every execution to a unique `(planId, ticketId, idempotencyKey)` recorded in the private estate vault |
@@ -80,5 +80,5 @@ Adopting this spec requires keeping the adapter contract pinned in `avd-second-b
 <!-- more -->
 
 - Finalize [decision 0027](../decisions/0027-helpdesk-simulator-and-ticket-adapter.md) and [decision 0030](../decisions/0030-bounded-rsi-loop.md) from `proposed` to `accepted`.
-- Pin the normalized 5+2 adapter schema and `C28` outcome schema in `avd-second-brain` and `avd-assess`.
+- Pin the normalized 5+2 adapter schema and `C35` outcome schema in `avd-second-brain` and `avd-assess`.
 - Follow [Run a bounded RSI loop on a lab estate](../getting-started/bounded-rsi-loop.md) to exercise the loop in `mock` or `github-native` mode first.

@@ -36,7 +36,7 @@
 <p class="bl">One unified specification for how <code>avd-ops</code> and adopter AVD estates learn from every run without unapproved mutations, runaway spend, or metric thrashing.</p>
 
 <details class="more"><summary>More</summary>
-<p>This specification unifies <a href="../decisions/0030-bounded-rsi-loop.html">decision 0030</a>, the <a href="rsi-fitness-contract.html">C28 fitness contract</a>, the <a href="itsm-change-gate-adapter.html">ITSM and Change-Gate adapter</a>, and the <a href="../getting-started/bounded-rsi-loop.html">lab walkthrough</a>.</p>
+<p>This specification unifies <a href="../decisions/0030-bounded-rsi-loop.html">decision 0030</a>, the <a href="rsi-fitness-contract.html">C35 fitness contract</a>, the <a href="itsm-change-gate-adapter.html">ITSM and Change-Gate adapter</a>, the <a href="digital-twin.html">Digital Twin</a>, and the <a href="../getting-started/bounded-rsi-loop.html">lab walkthrough</a>.</p>
 </details>
 </section>
 <section class="screen" id="dual-loop-architecture">
@@ -60,8 +60,8 @@
 Loop"><strong>Estate Loop</strong></td>
 <td data-label="Where it runs">Adopter&#39;s private companion repo and vault</td>
 <td data-label="Inputs"><code>C11</code>, <code>C21</code>, <code>C25</code>, <code>avd-remediate</code> probes, ITSM tickets</td>
-<td data-label="Outputs">Single-variable <code>C9</code>/<code>C24</code> deltas, <code>C28</code> outcomes</td>
-<td data-label="Fitness gate"><code>C28</code> pre/post verdict + GitHub Environment + ITSM Change-Gate</td>
+<td data-label="Outputs">Single-variable <code>C9</code>/<code>C24</code> deltas, <code>C35</code> outcomes</td>
+<td data-label="Fitness gate"><code>C35</code> pre/simulated/post verdict + owner gate (CLI/PIM or optional GitHub Environment) + ITSM Change-Gate</td>
 </tr>
 <tr>
 <td data-label="
@@ -94,7 +94,7 @@ Loop"><strong>Platform Loop</strong></td>
 
 Stage"><strong>Ring 0 (Canary)</strong></td>
 <td data-label="Scope">Single canary host pool or Ring 0 Intune group</td>
-<td data-label="Entry requirement"><code>preFitness</code> (<code>C28</code>) recorded; pool mutex free; dual-gate approval</td>
+<td data-label="Entry requirement"><code>preFitness</code> (<code>C35</code>) + <code>$0</code> <a href="digital-twin.html">Digital Twin</a> <code>simulatedFitness</code> pass; pool mutex free; dual-gate approval</td>
 <td data-label="Soak &amp; exit requirement">Immediate <code>T+1h</code> sanity probe + <code>T+24h</code> soak; <code>verdict = improved</code> unlocks Ring 1 PR</td>
 </tr>
 <tr>
@@ -111,13 +111,14 @@ Stage"><strong>Ring 1 (Pilot)</strong></td>
 Stage"><strong>Ring 2 (Fleet)</strong></td>
 <td data-label="Scope">Remaining estate pools</td>
 <td data-label="Entry requirement">Ring 1 <code>verdict = improved</code></td>
-<td data-label="Soak &amp; exit requirement">Final <code>C28</code> PIR recorded; eligible for Standard Change graduation after repeated clean runs</td>
+<td data-label="Soak &amp; exit requirement">Final <code>C35</code> PIR recorded; eligible for Standard Change graduation after repeated clean runs</td>
 </tr>
 </tbody></table></div>
 <ul>
+<li><strong>Pre-Ring-0 Digital Twin gate:</strong> Before opening a Ring 0 Change Request, evaluate the candidate delta against the Tier A State &amp; Simulation Twin (<a href="../decisions/0031-digital-twin-architecture.html">decision 0031</a>); <code>requires-ephemeral-twin</code> changes or capacity regressions fail closed before touching live Azure.</li>
 <li><strong>Hysteresis band:</strong> Metrics within <code>±5%</code> (or below minimum sample count) resolve to <code>neutral</code> rather than <code>improved</code> or <code>regressed</code> to prevent noise-driven churn.</li>
 <li><strong>Cooldown &amp; circuit breaker:</strong> After any <code>regressed</code> verdict or rollback, the same <code>changeVariable</code> enters a <code>7</code>-day cooldown; two consecutive regressions trip a circuit breaker requiring manual owner reset.</li>
-<li><strong>Pool mutex:</strong> Only one unsoaked Ring 0 change may run on a given host pool at a time so <code>C28</code> attribution stays unambiguous.</li>
+<li><strong>Pool mutex:</strong> Only one unsoaked Ring 0 change may run on a given host pool at a time so <code>C35</code> attribution stays unambiguous.</li>
 </ul>
 </details>
 </section>
@@ -150,21 +151,21 @@ Stage"><strong>Ring 2 (Fleet)</strong></td>
 <td data-label="
 
 Repo"><code>avd-ops</code></td>
-<td data-label="Responsibility in RSI">MADR <code>0030</code>, <code>C28</code> spec, 5+2 ITSM spec, walkthroughs</td>
-<td data-label="Rollout order">1 (this branch)</td>
+<td data-label="Responsibility in RSI">MADR <code>0030</code>, <code>C35</code> spec, 5+2 ITSM spec, Digital Twin tie-in, walkthroughs</td>
+<td data-label="Rollout order">1</td>
 </tr>
 <tr>
 <td data-label="
 
 Repo"><code>avd-assess</code></td>
-<td data-label="Responsibility in RSI">Canonical <code>C28</code> JSON Schema and updated <code>C21</code> checks</td>
+<td data-label="Responsibility in RSI">Canonical <code>C35</code> JSON Schema and updated <code>C21</code> checks</td>
 <td data-label="Rollout order">2</td>
 </tr>
 <tr>
 <td data-label="
 
 Repo"><code>avd-second-brain</code></td>
-<td data-label="Responsibility in RSI">Pin <code>C28</code>, store vault outcome history, <code>Get-VaultHarvest.ps1</code> <code>C28</code> support</td>
+<td data-label="Responsibility in RSI">Pin <code>C35</code>, store vault outcome history, <code>Get-VaultHarvest.ps1</code> <code>C35</code> support</td>
 <td data-label="Rollout order">3</td>
 </tr>
 <tr>
@@ -209,7 +210,7 @@ Repo"><code>avd-landing-zone</code> / <code>avd-servicenow</code></td>
 
 Attack / failure mode"><strong>Goodhart&#39;s Law (metric gaming)</strong></td>
 <td data-label="How it breaks RSI">Optimizing <code>idleHostHours</code> shuts down hosts too aggressively, spiking <code>logonDurationP95Sec</code></td>
-<td data-label="Mandatory mitigation in this spec"><strong>Pareto non-regression rule:</strong> <code>verdict = improved</code> only if the target metric improves <strong>and</strong> no other <code>C28</code> metric crosses its regression floor</td>
+<td data-label="Mandatory mitigation in this spec"><strong>Pareto non-regression rule:</strong> <code>verdict = improved</code> only if the target metric improves <strong>and</strong> no other <code>C35</code> metric crosses its regression floor</td>
 </tr>
 <tr>
 <td data-label="
@@ -236,7 +237,7 @@ Attack / failure mode"><strong>Vault poisoning from external outages</strong></t
 <td data-label="
 
 Attack / failure mode"><strong>Coupled multi-variable interference</strong></td>
-<td data-label="How it breaks RSI">Two Ring 0 changes run concurrently on the same pool, corrupting <code>C28</code> causal attribution</td>
+<td data-label="How it breaks RSI">Two Ring 0 changes run concurrently on the same pool, corrupting <code>C35</code> causal attribution</td>
 <td data-label="Mandatory mitigation in this spec">Single-variable delta rule + pool-level mutex blocking new Ring 0 proposals while a soak is active</td>
 </tr>
 <tr>
@@ -249,7 +250,7 @@ Attack / failure mode"><strong>Hallucination amplification in Platform RSI</stro
 </tbody></table></div>
 </details>
 <details class="more linked"><summary>Linked from 4 pages</summary>
-<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="itsm-change-gate-adapter.html">ITSM and Change-Gate adapter specification</a></li><li><a href="rsi-fitness-contract.html">Estate fitness and outcome contract (C28)</a></li><li><a href="../decisions/0030-bounded-rsi-loop.html">0030. Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates</a></li></ul></details>
+<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="itsm-change-gate-adapter.html">ITSM and Change-Gate adapter specification</a></li><li><a href="rsi-fitness-contract.html">Estate fitness and outcome contract (C35)</a></li><li><a href="../decisions/0030-bounded-rsi-loop.html">0030. Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="../concepts.html" data-page="First principles">Back</a><span class="where">Bounded recursive self-improvement (RSI) specification</span><a class="sc-next" href="digital-twin.html" data-page="Digital Twin">Next<span class="pg">: Digital Twin</span></a></div></nav>
 </article>

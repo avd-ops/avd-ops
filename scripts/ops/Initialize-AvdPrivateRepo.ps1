@@ -7,12 +7,14 @@ Creates or verifies your single private companion repository (avd-private) and s
 
 .DESCRIPTION
 Implements the single-private-repo layout from docs/private-companion-repo.md:
-  runs/               Run journals, hash manifests, teardown evidence, compressed logs
-  vault/              avd-second-brain estate vault
-  config/             Tenant-specific *.bicepparam, *.tfvars, and Intune policy-as-code exports
-  swarm/              avd-swarm governance config and runbooks
-  .github/workflows/  Private workflows (approve.yml, runbooks.yml, deploy-pages-swa.yml)
+  runs/     Run journals, hash manifests, teardown evidence, compressed logs
+  vault/    avd-second-brain estate vault
+  config/   Tenant-specific *.bicepparam, *.tfvars, and Intune policy-as-code exports
+  swarm/    avd-swarm governance config and runbooks
 
+Defaults to zero GitHub Actions dependencies (no .github/workflows/ folder). Pass
+-IncludeWorkflows to scaffold .github/workflows/ for optional GitHub Actions
+(GitHub-hosted or private/self-hosted runners).
 Refuses to proceed if the target GitHub repository is not private.
 Supports -WhatIf and -SkipGitHub (for offline local scaffolding or testing).
 #>
@@ -34,6 +36,9 @@ param(
 
     [Parameter()]
     [switch]$SkipGitHub,
+
+    [Parameter()]
+    [switch]$IncludeWorkflows,
 
     [Parameter()]
     [switch]$Force
@@ -91,18 +96,20 @@ function Initialize-PrivateRepoLayout {
     [CmdletBinding(SupportsShouldProcess)]
     param(
         [Parameter(Mandatory)][string]$TargetPath,
+        [switch]$IncludeWorkflows,
         [switch]$ForceWrite
     )
 
     $hasRootVault = Test-Path -LiteralPath (Join-Path $TargetPath (Join-Path '.brain' 'state.json'))
-    $folders = @(
-        'runs',
-        'config',
-        'swarm',
-        (Join-Path '.github' 'workflows')
-    )
+    $folders = @('runs', 'config', 'swarm')
+    if ($IncludeWorkflows) {
+        $folders += (Join-Path '.github' 'workflows')
+    }
     if (-not $hasRootVault) {
-        $folders = @('runs', 'vault', 'config', 'swarm', (Join-Path '.github' 'workflows'))
+        $folders = @('runs', 'vault', 'config', 'swarm')
+        if ($IncludeWorkflows) {
+            $folders += (Join-Path '.github' 'workflows')
+        }
     }
 
     foreach ($rel in $folders) {
@@ -153,7 +160,7 @@ function Initialize-PrivateRepoLayout {
             '- `vault/` — `avd-second-brain` estate vault'
             '- `config/` — tenant-specific `*.bicepparam`, `*.tfvars`, and Intune policy-as-code exports'
             '- `swarm/` — `avd-swarm` governance config and runbooks'
-            '- `.github/workflows/` — private workflows (`approve.yml`, `runbooks.yml`, `deploy-pages-swa.yml`)'
+            '- `.github/workflows/` _(optional, via `-IncludeWorkflows`)_ — GitHub Actions workflows with GitHub-hosted or private/self-hosted runners; omitted by default so core operations use zero Actions minutes'
             ''
             'Never commit secrets, keys, or credentials.'
             ''
@@ -193,7 +200,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         }
     }
 
-    Initialize-PrivateRepoLayout -TargetPath $Path -ForceWrite:$Force
+    Initialize-PrivateRepoLayout -TargetPath $Path -IncludeWorkflows:$IncludeWorkflows -ForceWrite:$Force
 
     if ($SecondBrainPath) {
         $vaultScript = Join-Path $SecondBrainPath 'vault' 'avd_second_brain.ps1'

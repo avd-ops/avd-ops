@@ -1,12 +1,12 @@
 ---
-title: "Estate fitness and outcome contract (C28)"
+title: "Estate fitness and outcome contract (C35)"
 summary: "Proposed redacted fitness vector and action-outcome schema for bounded recursive self-improvement across avd-assess, avd-second-brain, avd-remediate, and avd-swarm"
 topic: concepts
 status: plan
 last_reviewed: 2026-11-26
 ---
 
-# Estate fitness and outcome contract (C28)
+# Estate fitness and outcome contract (C35)
 
 A proposed redacted schema (`avd-fitness-outcome/v1`) that measures whether an AVD environment improved after an approved change.
 
@@ -64,5 +64,5 @@ Raw `outcome` records stay in the adopter's private estate vault; only redacted 
 
 <!-- more -->
 
-- Never include tenant IDs, subscription IDs, host names, user UPNs, or IP addresses in `C28` payloads.
+- Never include tenant IDs, subscription IDs, host names, user UPNs, or IP addresses in `C35` payloads.
 - Follow the [bounded RSI walkthrough](../getting-started/bounded-rsi-loop.md) to run this loop in a lab estate, review the [ITSM and Change-Gate adapter specification](itsm-change-gate-adapter.md) for Change Management integration, or review [first principles](README.md) for contract boundaries.

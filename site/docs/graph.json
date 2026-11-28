@@ -38,7 +38,7 @@
   },
   {
    "id": "concepts/rsi-fitness-contract.md",
-   "title": "Estate fitness and outcome contract (C28)",
+   "title": "Estate fitness and outcome contract (C35)",
    "url": "concepts/rsi-fitness-contract.html",
    "topic": "concepts",
    "status": "plan"
@@ -273,6 +273,13 @@
    "url": "decisions/0031-digital-twin-architecture.html",
    "topic": "decisions",
    "status": "proposed"
+  },
+  {
+   "id": "decisions/0032-decouple-adopter-operations-from-github-actions.md",
+   "title": "0032. Decouple adopter-tenant operations from GitHub Actions",
+   "url": "decisions/0032-decouple-adopter-operations-from-github-actions.html",
+   "topic": "decisions",
+   "status": "accepted"
   },
   {
    "id": "decisions/README.md",
@@ -594,7 +601,15 @@
   },
   {
    "source": "concepts/bounded-rsi-spec.md",
+   "target": "concepts/digital-twin.md"
+  },
+  {
+   "source": "concepts/bounded-rsi-spec.md",
    "target": "getting-started/bounded-rsi-loop.md"
+  },
+  {
+   "source": "concepts/bounded-rsi-spec.md",
+   "target": "decisions/0031-digital-twin-architecture.md"
   },
   {
    "source": "concepts/digital-twin.md",
@@ -822,6 +837,10 @@
   },
   {
    "source": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md",
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
+  },
+  {
+   "source": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md",
    "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
   },
   {
@@ -947,6 +966,18 @@
   {
    "source": "decisions/0031-digital-twin-architecture.md",
    "target": "concepts/digital-twin.md"
+  },
+  {
+   "source": "decisions/0032-decouple-adopter-operations-from-github-actions.md",
+   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
+  },
+  {
+   "source": "decisions/0032-decouple-adopter-operations-from-github-actions.md",
+   "target": "decisions/0030-bounded-rsi-loop.md"
+  },
+  {
+   "source": "decisions/0032-decouple-adopter-operations-from-github-actions.md",
+   "target": "concepts/itsm-change-gate-adapter.md"
   },
   {
    "source": "decisions/README.md",
@@ -1075,6 +1106,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0031-digital-twin-architecture.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",

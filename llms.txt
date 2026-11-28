@@ -29,8 +29,8 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [Bounded recursive self-improvement (RSI) specification](docs/knowledge/concepts/bounded-rsi-spec.md): End-to-end architecture, ring-promotion state machine, platform learning loop, cross-repo ownership, and red-team hardening for bounded RSI (status: plan)
 - [Digital Twin](docs/knowledge/concepts/digital-twin.md): Contract-driven offline State & Simulation Twin ($0), spend-gated Ephemeral Execution Twin, and private-vault Admin Digital Twin (status: unverified)
 - [Glossary](docs/knowledge/concepts/glossary.md): One-line definitions of the terms and contracts the AVD repos share, with links to the repo or doc that owns each term (status: verified)
-- [ITSM and Change-Gate adapter specification](docs/knowledge/concepts/itsm-change-gate-adapter.md): Generalized 5+2 method adapter connecting avd-remediate, avd-swarm, and the C28 RSI loop to any ITSM or GitHub-native change regime, with red-team controls (status: plan)
-- [Estate fitness and outcome contract (C28)](docs/knowledge/concepts/rsi-fitness-contract.md): Proposed redacted fitness vector and action-outcome schema for bounded recursive self-improvement across avd-assess, avd-second-brain, avd-remediate, and avd-swarm (status: plan)
+- [ITSM and Change-Gate adapter specification](docs/knowledge/concepts/itsm-change-gate-adapter.md): Generalized 5+2 method adapter connecting avd-remediate, avd-swarm, and the C35 RSI loop to any ITSM or GitHub-native change regime, with red-team controls (status: plan)
+- [Estate fitness and outcome contract (C35)](docs/knowledge/concepts/rsi-fitness-contract.md): Proposed redacted fitness vector and action-outcome schema for bounded recursive self-improvement across avd-assess, avd-second-brain, avd-remediate, and avd-swarm (status: plan)
 - [Sandbox batches](docs/knowledge/concepts/sandbox-batches.md): How test runs that cost money are queued, priced, approved once at an exact total, run one after another, and torn down with evidence (status: verified)
 - [The repos](docs/knowledge/repos/README.md): Each AVD repo, its lifecycle stage and where to read more; every repo is the source of truth for itself (status: verified)
 - [avd-assess](docs/knowledge/repos/avd-assess.md): Foundation, what it should be: an open AVD assessment methodology across all five control planes that links pinned published sources and adds what real runs observed (status: verified)
@@ -98,6 +98,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0029. Platform release standard and central release notes on avd-ops.dev](docs/knowledge/decisions/0029-platform-release-standard.md): accepted
 - [0030. Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates](docs/knowledge/decisions/0030-bounded-rsi-loop.md): accepted
 - [0031. Contract-driven Digital Twin architecture](docs/knowledge/decisions/0031-digital-twin-architecture.md): proposed
+- [0032. Decouple adopter-tenant operations from GitHub Actions](docs/knowledge/decisions/0032-decouple-adopter-operations-from-github-actions.md): accepted
 
 ## Related knowledge bases
 
