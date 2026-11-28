@@ -230,7 +230,7 @@
    "title": "0027. Separate helpdesk simulator kit and normalized ticket-adapter boundary",
    "url": "decisions/0027-helpdesk-simulator-and-ticket-adapter.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/0027-open-source-rpa-workload-engine.md",
@@ -258,7 +258,7 @@
    "title": "0030. Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates",
    "url": "decisions/0030-bounded-rsi-loop.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/README.md",
