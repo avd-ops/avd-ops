@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-18
 decision-makers: [owner]
 ---
@@ -65,3 +65,4 @@ Related assistant, remediation, and near-\$0 hosting decisions.
 - Unified assistant protocol and `avd-remediate` / `avd-swarm` boundary: [decision 0025](0025-unify-remediate-and-swarm-assistants.md).
 - Near-\$0 hosting and GitHub Free limits: [decision 0026](0026-github-free-limits-and-near-zero-azure-hosting.md).
 - Troubleshooting workbench: [avd-remediate](../repos/avd-remediate.md).
+- Generalized 5+2 adapter spec and red-team threat model: [ITSM and Change-Gate adapter specification](../concepts/itsm-change-gate-adapter.md).

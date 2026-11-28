@@ -9,6 +9,13 @@
    "section": true
   },
   {
+   "id": "concepts/bounded-rsi-spec.md",
+   "title": "Bounded recursive self-improvement (RSI) specification",
+   "url": "concepts/bounded-rsi-spec.html",
+   "topic": "concepts",
+   "status": "plan"
+  },
+  {
    "id": "concepts/digital-twin.md",
    "title": "Digital Twin",
    "url": "concepts/digital-twin.html",
@@ -21,6 +28,20 @@
    "url": "concepts/glossary.html",
    "topic": "concepts",
    "status": "verified"
+  },
+  {
+   "id": "concepts/itsm-change-gate-adapter.md",
+   "title": "ITSM and Change-Gate adapter specification",
+   "url": "concepts/itsm-change-gate-adapter.html",
+   "topic": "concepts",
+   "status": "plan"
+  },
+  {
+   "id": "concepts/rsi-fitness-contract.md",
+   "title": "Estate fitness and outcome contract (C28)",
+   "url": "concepts/rsi-fitness-contract.html",
+   "topic": "concepts",
+   "status": "plan"
   },
   {
    "id": "concepts/sandbox-batches.md",
@@ -216,7 +237,7 @@
    "title": "0027. Separate helpdesk simulator kit and normalized ticket-adapter boundary",
    "url": "decisions/0027-helpdesk-simulator-and-ticket-adapter.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/0027-open-source-rpa-workload-engine.md",
@@ -240,6 +261,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0030-bounded-rsi-loop.md",
+   "title": "0030. Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates",
+   "url": "decisions/0030-bounded-rsi-loop.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/0031-digital-twin-architecture.md",
    "title": "0031. Contract-driven Digital Twin architecture",
    "url": "decisions/0031-digital-twin-architecture.html",
@@ -252,6 +280,13 @@
    "url": "decisions/index.html",
    "topic": "decisions",
    "section": true
+  },
+  {
+   "id": "getting-started/bounded-rsi-loop.md",
+   "title": "Run a bounded RSI loop on a lab estate",
+   "url": "getting-started/bounded-rsi-loop.html",
+   "topic": "getting-started",
+   "status": "plan"
   },
   {
    "id": "getting-started/cloud-shell.md",
@@ -499,6 +534,22 @@
   },
   {
    "source": "concepts/README.md",
+   "target": "concepts/bounded-rsi-spec.md"
+  },
+  {
+   "source": "concepts/README.md",
+   "target": "concepts/rsi-fitness-contract.md"
+  },
+  {
+   "source": "concepts/README.md",
+   "target": "concepts/itsm-change-gate-adapter.md"
+  },
+  {
+   "source": "concepts/README.md",
+   "target": "decisions/0030-bounded-rsi-loop.md"
+  },
+  {
+   "source": "concepts/README.md",
    "target": "decisions/0012-desktop-devops-for-avd-win365-and-intune.md"
   },
   {
@@ -528,6 +579,22 @@
   {
    "source": "concepts/README.md",
    "target": "decisions/0031-digital-twin-architecture.md"
+  },
+  {
+   "source": "concepts/bounded-rsi-spec.md",
+   "target": "decisions/0030-bounded-rsi-loop.md"
+  },
+  {
+   "source": "concepts/bounded-rsi-spec.md",
+   "target": "concepts/rsi-fitness-contract.md"
+  },
+  {
+   "source": "concepts/bounded-rsi-spec.md",
+   "target": "concepts/itsm-change-gate-adapter.md"
+  },
+  {
+   "source": "concepts/bounded-rsi-spec.md",
+   "target": "getting-started/bounded-rsi-loop.md"
   },
   {
    "source": "concepts/digital-twin.md",
@@ -584,6 +651,50 @@
   {
    "source": "concepts/glossary.md",
    "target": "concepts/sandbox-batches.md"
+  },
+  {
+   "source": "concepts/itsm-change-gate-adapter.md",
+   "target": "decisions/0027-helpdesk-simulator-and-ticket-adapter.md"
+  },
+  {
+   "source": "concepts/itsm-change-gate-adapter.md",
+   "target": "concepts/bounded-rsi-spec.md"
+  },
+  {
+   "source": "concepts/itsm-change-gate-adapter.md",
+   "target": "decisions/0030-bounded-rsi-loop.md"
+  },
+  {
+   "source": "concepts/itsm-change-gate-adapter.md",
+   "target": "concepts/rsi-fitness-contract.md"
+  },
+  {
+   "source": "concepts/itsm-change-gate-adapter.md",
+   "target": "repos/avd-power-platform.md"
+  },
+  {
+   "source": "concepts/itsm-change-gate-adapter.md",
+   "target": "getting-started/bounded-rsi-loop.md"
+  },
+  {
+   "source": "concepts/rsi-fitness-contract.md",
+   "target": "decisions/0030-bounded-rsi-loop.md"
+  },
+  {
+   "source": "concepts/rsi-fitness-contract.md",
+   "target": "concepts/bounded-rsi-spec.md"
+  },
+  {
+   "source": "concepts/rsi-fitness-contract.md",
+   "target": "getting-started/bounded-rsi-loop.md"
+  },
+  {
+   "source": "concepts/rsi-fitness-contract.md",
+   "target": "concepts/itsm-change-gate-adapter.md"
+  },
+  {
+   "source": "concepts/rsi-fitness-contract.md",
+   "target": "concepts/README.md"
   },
   {
    "source": "concepts/sandbox-batches.md",
@@ -742,6 +853,10 @@
    "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
   },
   {
+   "source": "decisions/0027-helpdesk-simulator-and-ticket-adapter.md",
+   "target": "concepts/itsm-change-gate-adapter.md"
+  },
+  {
    "source": "decisions/0027-open-source-rpa-workload-engine.md",
    "target": "decisions/0011-avd-benchmark-and-assess-corpus.md"
   },
@@ -800,6 +915,30 @@
   {
    "source": "decisions/0029-platform-release-standard.md",
    "target": "decisions/0017-platform-decisions-live-in-avd-ops.md"
+  },
+  {
+   "source": "decisions/0030-bounded-rsi-loop.md",
+   "target": "decisions/0025-unify-remediate-and-swarm-assistants.md"
+  },
+  {
+   "source": "decisions/0030-bounded-rsi-loop.md",
+   "target": "concepts/bounded-rsi-spec.md"
+  },
+  {
+   "source": "decisions/0030-bounded-rsi-loop.md",
+   "target": "concepts/rsi-fitness-contract.md"
+  },
+  {
+   "source": "decisions/0030-bounded-rsi-loop.md",
+   "target": "concepts/itsm-change-gate-adapter.md"
+  },
+  {
+   "source": "decisions/0030-bounded-rsi-loop.md",
+   "target": "getting-started/bounded-rsi-loop.md"
+  },
+  {
+   "source": "decisions/0030-bounded-rsi-loop.md",
+   "target": "decisions/0012-desktop-devops-for-avd-win365-and-intune.md"
   },
   {
    "source": "decisions/0031-digital-twin-architecture.md",
@@ -931,7 +1070,27 @@
   },
   {
    "source": "decisions/README.md",
+   "target": "decisions/0030-bounded-rsi-loop.md"
+  },
+  {
+   "source": "decisions/README.md",
    "target": "decisions/0031-digital-twin-architecture.md"
+  },
+  {
+   "source": "getting-started/bounded-rsi-loop.md",
+   "target": "decisions/0030-bounded-rsi-loop.md"
+  },
+  {
+   "source": "getting-started/bounded-rsi-loop.md",
+   "target": "concepts/rsi-fitness-contract.md"
+  },
+  {
+   "source": "getting-started/bounded-rsi-loop.md",
+   "target": "getting-started/estate-vault.md"
+  },
+  {
+   "source": "getting-started/bounded-rsi-loop.md",
+   "target": "getting-started/remediate-and-swarm.md"
   },
   {
    "source": "getting-started/cloud-shell.md",

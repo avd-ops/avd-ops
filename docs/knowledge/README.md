@@ -18,6 +18,7 @@ add it to the topic page it belongs to instead of starting a new file.
 | Page | What's in it | Status |
 |---|---|---|
 | [getting-started/](getting-started/README.md) | What the AVD repos do, which one to open first, and how to try them safely in a lab | verified |
+| [getting-started/bounded-rsi-loop.md](getting-started/bounded-rsi-loop.md) | Connect avd-current-state, avd-remediate, an estate vault, and avd-swarm into a human-gated recursive self-improvement loop | plan |
 | [getting-started/cloud-shell.md](getting-started/cloud-shell.md) | The conventions every AVD repo follows for Azure Cloud Shell: one self-contained block, pinned sources, nothing kept in the shell, one sign-in, redact before sharing, tear down with evidence | verified |
 | [getting-started/control-planes.md](getting-started/control-planes.md) | How the modular control-plane repos (Entra, Intune, M365, Azure, networking, security, and Power Platform) compose behind avd-landing-zone | unverified |
 | [getting-started/estate-vault.md](getting-started/estate-vault.md) | Create a private companion repo, initialize an adopter estate vault with avd-second-brain, ingest avd-current-state packages, and harvest generalized findings | unverified |
@@ -31,8 +32,11 @@ add it to the topic page it belongs to instead of starting a new file.
 | [getting-started/shell-small-vm.md](getting-started/shell-small-vm.md) | Stand up a B2ats v2 Linux VM with no public IP, reached through Bastion Developer and shut down nightly, for long runs and private network access | partial |
 | [getting-started/standards-and-learning.md](getting-started/standards-and-learning.md) | How avd-assess holds the shared standards and contracts, and how avd-learn walks through them interactively | unverified |
 | [concepts/](concepts/README.md) | The ideas the AVD repos share: lifecycle stages, contracts, read-first agents, tenant data boundaries and knowledge capture | verified |
+| [concepts/bounded-rsi-spec.md](concepts/bounded-rsi-spec.md) | End-to-end architecture, ring-promotion state machine, platform learning loop, cross-repo ownership, and red-team hardening for bounded RSI | plan |
 | [concepts/digital-twin.md](concepts/digital-twin.md) | Contract-driven offline State & Simulation Twin ($0), spend-gated Ephemeral Execution Twin, and private-vault Admin Digital Twin | unverified |
 | [concepts/glossary.md](concepts/glossary.md) | One-line definitions of the terms and contracts the AVD repos share, with links to the repo or doc that owns each term | verified |
+| [concepts/itsm-change-gate-adapter.md](concepts/itsm-change-gate-adapter.md) | Generalized 5+2 method adapter connecting avd-remediate, avd-swarm, and the C28 RSI loop to any ITSM or GitHub-native change regime, with red-team controls | plan |
+| [concepts/rsi-fitness-contract.md](concepts/rsi-fitness-contract.md) | Proposed redacted fitness vector and action-outcome schema for bounded recursive self-improvement across avd-assess, avd-second-brain, avd-remediate, and avd-swarm | plan |
 | [concepts/sandbox-batches.md](concepts/sandbox-batches.md) | How test runs that cost money are queued, priced, approved once at an exact total, run one after another, and torn down with evidence | verified |
 | [repos/](repos/README.md) | Each AVD repo, its lifecycle stage and where to read more; every repo is the source of truth for itself | verified |
 | [repos/avd-assess.md](repos/avd-assess.md) | Foundation, what it should be: an open AVD assessment methodology across all five control planes that links pinned published sources and adds what real runs observed | verified |

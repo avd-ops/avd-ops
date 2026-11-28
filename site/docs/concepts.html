@@ -68,7 +68,7 @@ Question">What it should be, and why</td>
 <td data-label="Role">The map and the dictionary</td>
 </tr>
 </tbody></table></div>
-<p>The roles are set in <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md">family roles</a>.</p>
+<p>The roles are set in <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md">family roles</a>. For how these layers close the loop over time, see the <a href="concepts/bounded-rsi-spec.html">bounded RSI specification</a>, the <a href="concepts/rsi-fitness-contract.html">C28 fitness and outcome contract</a>, the <a href="concepts/itsm-change-gate-adapter.html">ITSM and Change-Gate adapter specification</a>, and <a href="decisions/0030-bounded-rsi-loop.html">decision 0030</a>.</p>
 <p>On top of those sits a Desktop DevOps intelligence and execution layer across AVD, Windows 365 and Intune (<a href="decisions/0012-desktop-devops-for-avd-win365-and-intune.html">decision 0012</a>):
 <a href="repos/avd-second-brain.html">avd-second-brain</a> is the why and memory over the desktop estate&#39;s whole life, and
 <a href="repos/avd-swarm.html">avd-swarm</a> is the agentic operating layer that proposes GitHub-gated plans.</p>
@@ -167,8 +167,10 @@ These docs use the same format.</p>
 <details class="more"><summary>More</summary>
 <p>The <a href="concepts/digital-twin.html">Digital Twin</a> (<a href="decisions/0031-digital-twin-architecture.html">decision 0031</a>) composes redacted <code>C11</code>, <code>C14</code>, <code>C24</code>, <code>C25</code>, <code>C27</code>, <code>C34</code>, and <code>C18</code> contracts with fail-closed redaction, 7-day <code>C11</code> freshness TTLs, and explicit <code>provable-in-state-twin</code> vs <code>requires-ephemeral-twin</code> classification. Admin Twin preferences stay strictly inside the adopter&#39;s private <code>vault/</code> and never act as an auto-approval proxy.</p>
 </details>
+<details class="more linked"><summary>Linked from one page</summary>
+<ul class="backlinks"><li><a href="concepts/rsi-fitness-contract.html">Estate fitness and outcome contract (C28)</a></li></ul></details>
 </section>
-<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" hidden>Back</a><span class="where">First principles</span><a class="sc-next" href="concepts/digital-twin.html" data-page="Digital Twin">Next<span class="pg">: Digital Twin</span></a></div></nav>
+<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" hidden>Back</a><span class="where">First principles</span><a class="sc-next" href="concepts/bounded-rsi-spec.html" data-page="Bounded recursive self-improvement (RSI) specification">Next<span class="pg">: Bounded recursive self-improvement (RSI) specification</span></a></div></nav>
 </article>
 <script src="../assets/docs.js" defer></script>
 </div></main>
