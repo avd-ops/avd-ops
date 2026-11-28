@@ -61,6 +61,6 @@ To keep simulation cheap, deterministic, and safe, the digital twin is split int
 
 ## 5. Build Phases
 
-1. **Phase 1 (Offline State & Simulation Twin prototype):** Pure offline module consuming redacted `C11` + `C25` + `C27` fixtures to compute deterministic host-drain impact and `tp-01` logon-storm envelope checks, with zero Azure spend.
+1. **Phase 1 (Offline State & Simulation Twin prototype — implemented in `scripts/digital_twin/`):** Pure offline module consuming redacted `C11` + `C25` + `C27` fixtures to compute deterministic host-drain impact and `tp-01` logon-storm envelope checks, with zero Azure spend, fail-closed redaction, and 7-day `C11` TTL enforcement. See [concepts/digital-twin.md](knowledge/concepts/digital-twin.md) and [decision 0031](knowledge/decisions/0031-digital-twin-architecture.md).
 2. **Phase 2 (Design-time & Triage integration):** Wire twin checks into `avd-migrate` what-if previews and `avd-remediate` counterfactual validation.
 3. **Phase 3 (Swarm & Security integration — after `avd-swarm` spec §9a step 3):** Expose twin blast-radius diffs to `avd-swarm` specialists, `C34` attack-path queries, and private `vault/` Admin Twin filtering.

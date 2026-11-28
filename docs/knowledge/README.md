@@ -31,6 +31,7 @@ add it to the topic page it belongs to instead of starting a new file.
 | [getting-started/shell-small-vm.md](getting-started/shell-small-vm.md) | Stand up a B2ats v2 Linux VM with no public IP, reached through Bastion Developer and shut down nightly, for long runs and private network access | partial |
 | [getting-started/standards-and-learning.md](getting-started/standards-and-learning.md) | How avd-assess holds the shared standards and contracts, and how avd-learn walks through them interactively | unverified |
 | [concepts/](concepts/README.md) | The ideas the AVD repos share: lifecycle stages, contracts, read-first agents, tenant data boundaries and knowledge capture | verified |
+| [concepts/digital-twin.md](concepts/digital-twin.md) | Contract-driven offline State & Simulation Twin ($0), spend-gated Ephemeral Execution Twin, and private-vault Admin Digital Twin | unverified |
 | [concepts/glossary.md](concepts/glossary.md) | One-line definitions of the terms and contracts the AVD repos share, with links to the repo or doc that owns each term | verified |
 | [concepts/sandbox-batches.md](concepts/sandbox-batches.md) | How test runs that cost money are queued, priced, approved once at an exact total, run one after another, and torn down with evidence | verified |
 | [repos/](repos/README.md) | Each AVD repo, its lifecycle stage and where to read more; every repo is the source of truth for itself | verified |

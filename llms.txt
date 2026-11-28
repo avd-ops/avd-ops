@@ -25,6 +25,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [A small Linux VM as your shell](docs/knowledge/getting-started/shell-small-vm.md): Stand up a B2ats v2 Linux VM with no public IP, reached through Bastion Developer and shut down nightly, for long runs and private network access (status: partial)
 - [Standards and learning](docs/knowledge/getting-started/standards-and-learning.md): How avd-assess holds the shared standards and contracts, and how avd-learn walks through them interactively (status: unverified)
 - [First principles](docs/knowledge/concepts/README.md): The ideas the AVD repos share: lifecycle stages, contracts, read-first agents, tenant data boundaries and knowledge capture (status: verified)
+- [Digital Twin](docs/knowledge/concepts/digital-twin.md): Contract-driven offline State & Simulation Twin ($0), spend-gated Ephemeral Execution Twin, and private-vault Admin Digital Twin (status: unverified)
 - [Glossary](docs/knowledge/concepts/glossary.md): One-line definitions of the terms and contracts the AVD repos share, with links to the repo or doc that owns each term (status: verified)
 - [Sandbox batches](docs/knowledge/concepts/sandbox-batches.md): How test runs that cost money are queued, priced, approved once at an exact total, run one after another, and torn down with evidence (status: verified)
 - [The repos](docs/knowledge/repos/README.md): Each AVD repo, its lifecycle stage and where to read more; every repo is the source of truth for itself (status: verified)
@@ -91,6 +92,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0027. Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark](docs/knowledge/decisions/0027-open-source-rpa-workload-engine.md): accepted
 - [0028. Add avd-security for AVD security control plane, posture verification, and detection](docs/knowledge/decisions/0028-add-avd-security.md): accepted
 - [0029. Platform release standard and central release notes on avd-ops.dev](docs/knowledge/decisions/0029-platform-release-standard.md): accepted
+- [0031. Contract-driven Digital Twin architecture](docs/knowledge/decisions/0031-digital-twin-architecture.md): proposed
 
 ## Related knowledge bases
 

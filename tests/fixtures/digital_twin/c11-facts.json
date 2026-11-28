@@ -1,0 +1,64 @@
+{
+  "schema": "avd-current-state-facts/v1",
+  "estate": "est-3fa2c1d0",
+  "cloud": "commercial",
+  "generatedUtc": "2026-11-25T12:00:00Z",
+  "producer": {
+    "name": "avd_current_state_facts.ps1",
+    "version": "1.0.0"
+  },
+  "sources": [
+    {
+      "kind": "collector",
+      "generatedUtc": "2026-11-25T11:55:00Z",
+      "manifestSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    }
+  ],
+  "subscriptions": [
+    {
+      "id": "sub-11223344",
+      "collectedUtc": "2026-11-25T11:55:00Z",
+      "regions": ["eastus2"],
+      "counts": {
+        "hostPools": 1,
+        "sessionHosts": 10
+      },
+      "hostPools": [
+        {
+          "id": "hp-89ab12cd",
+          "region": "eastus2",
+          "hostPlacement": "azure",
+          "type": "Pooled",
+          "loadBalancer": "DepthFirst",
+          "maxSessionLimit": 16,
+          "insights": {
+            "rttP50": 20.0,
+            "rttP95": 38.0,
+            "inputDelayP95": 54.0,
+            "timeToConnectP95": 24.0,
+            "fslogixReadIopsP95": 18.0,
+            "connectionFailureRate": 0.2,
+            "runningHostFloor": 4
+          },
+          "sessionHosts": {
+            "total": 10,
+            "status": {
+              "Available": 10
+            },
+            "allowNewSession": 10,
+            "sessions": 88
+          }
+        }
+      ],
+      "virtualMachines": [],
+      "storageAccounts": [],
+      "network": {},
+      "keyVaults": [],
+      "logAnalytics": {},
+      "policy": {},
+      "roleAssignments": {}
+    }
+  ],
+  "validations": {},
+  "redactedValues": 0
+}
