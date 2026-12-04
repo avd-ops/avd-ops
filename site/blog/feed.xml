@@ -5,7 +5,34 @@
   <link href="https://avd-ops.dev/blog/feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/blog/"/>
   <id>https://avd-ops.dev/blog/</id>
-  <updated>2026-11-26T00:00:00Z</updated>
+  <updated>2026-12-03T00:00:00Z</updated>
+  <entry>
+    <title>Weekly digest: 2026-11-27 to 2026-12-03</title>
+    <link href="https://avd-ops.dev/blog/2026-12-03-weekly-digest.html"/>
+    <id>https://avd-ops.dev/blog/2026-12-03-weekly-digest.html</id>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <summary>Weekly digest (2026-11-27 to 2026-12-03): 10 feature updates, 2 findings across avd-assess, avd-ops, avd-remediate, avd-second-brain, avd-swarm.</summary>
+    <content type="html">&lt;p&gt;Summary of public updates merged, released, or recorded across the &lt;strong&gt;avd-ops&lt;/strong&gt; repositories for &lt;strong&gt;2026-11-27 to 2026-12-03&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2&gt;Features and updates&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-assess&lt;/code&gt;&lt;/strong&gt; (2026-11-28): &lt;a href=&quot;https://github.com/avd-ops/avd-assess/pull/108&quot;&gt;feat(contracts): add C35 avd-fitness-outcome/v1 schema and example (#108)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-11-28): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/222&quot;&gt;docs(kb): tie Digital Twin into bounded RSI spec and assign C35 (#222)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-11-28): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/221&quot;&gt;docs(kb): bounded RSI spec, C28 fitness contract, 5+2 ITSM adapter, and ADR 0030 (#221)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-11-28): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/220&quot;&gt;feat(digital-twin): offline State &amp;amp; Simulation Twin prototype and KB docs (#220)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-11-28): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/219&quot;&gt;docs: add Digital Twin architecture and red-team spec (#219)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-remediate&lt;/code&gt;&lt;/strong&gt; (2026-11-28): &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/17&quot;&gt;feat(rsi): add C35 fitness scoring and 5+2 Change-Gate adapter (#17)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-swarm&lt;/code&gt;&lt;/strong&gt; (2026-11-28): &lt;a href=&quot;https://github.com/avd-ops/avd-swarm/pull/177&quot;&gt;feat(observer): 3-layer near-zero-cost hardened outside observer (#177)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-swarm&lt;/code&gt;&lt;/strong&gt; (2026-11-28): &lt;a href=&quot;https://github.com/avd-ops/avd-swarm/pull/176&quot;&gt;docs: add near-zero hardened outside observer spec (#176)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-second-brain&lt;/code&gt;&lt;/strong&gt; (2026-11-29): &lt;a href=&quot;https://github.com/avd-ops/avd-second-brain/pull/208&quot;&gt;feat(contracts,vault): pin C35 fitness-outcome and add vault RSI memory (#208)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-swarm&lt;/code&gt;&lt;/strong&gt; (2026-11-29): &lt;a href=&quot;https://github.com/avd-ops/avd-swarm/pull/178&quot;&gt;feat(gate): add bounded RSI ring-promotion gate and C35 evaluator (#178)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Findings and decisions&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-11-28): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0031-digital-twin-architecture.md&quot;&gt;0031. Contract-driven Digital Twin architecture&lt;/a&gt; (Decision record)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-11-28): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0032-decouple-adopter-operations-from-github-actions.md&quot;&gt;0032. Decouple adopter-tenant operations from GitHub Actions&lt;/a&gt; (Decision record)&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
   <entry>
     <title>Weekly digest: 2026-11-20 to 2026-11-26</title>
     <link href="https://avd-ops.dev/blog/2026-11-26-weekly-digest.html"/>
