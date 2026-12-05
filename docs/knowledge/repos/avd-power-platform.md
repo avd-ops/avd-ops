@@ -12,7 +12,7 @@ The Power Platform and Power Automate day-2 workflow control plane for deployed 
 
 <!-- more -->
 
-Bicep enterprise policies, Power Platform environment governance, and unpacked Power Automate solutions that automate self-service access and day-2 host operations for an estate deployed by avd-landing-zone ([decision 0009](../decisions/0009-split-landing-zone-into-five-control-planes.md)).
+Bicep enterprise policies, Power Platform environment governance, and unpacked Power Automate solutions that automate self-service access and day-2 host operations for an estate deployed by avd-landing-zone ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)).
 
 The repo is the source of truth: [avd-ops/avd-power-platform](https://github.com/avd-ops/avd-power-platform). This page says where it fits.
 

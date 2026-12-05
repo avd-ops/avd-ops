@@ -66,7 +66,7 @@ Optional agents and memory. The foundation never needs them.
 <!-- more -->
 
 The list lives in [repos.json](https://github.com/avd-ops/avd-ops/blob/main/repos.json), which the site
-and the family check both read ([decision 0009](../decisions/0009-split-landing-zone-into-five-control-planes.md)).
+and the family check both read ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)).
 
 ## Walkthroughs and guides
 

@@ -37,7 +37,7 @@ Deploy the `dev` parameter file (or orchestrate across the five control planes) 
 <!-- more -->
 
 - **Cost:** Billed by the hour for the session host VM, Premium Azure Files profile share, Log Analytics ingestion, and private endpoints while running; `parameters/dev.bicepparam` schedules daily host shutdown at 20:00 ([auto-shutdown decision 0011](https://github.com/avd-ops/avd-landing-zone/blob/master/build/decisions/0011-auto-shutdown.md)).
-- **Details:** [avd-landing-zone README](https://github.com/avd-ops/avd-landing-zone/blob/master/README.md) and [five control planes decision 0009](../decisions/0009-split-landing-zone-into-five-control-planes.md).
+- **Details:** [avd-landing-zone README](https://github.com/avd-ops/avd-landing-zone/blob/master/README.md) and [five control planes decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md).
 
 ```powershell
 if (-not (Test-Path ~/avd-landing-zone/.git)) { git clone https://github.com/avd-ops/avd-landing-zone.git ~/avd-landing-zone }

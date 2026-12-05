@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: deprecated
 date: 2026-11-28
 decision-makers: [maintainers]
 ---
@@ -7,6 +7,8 @@ decision-makers: [maintainers]
 # 0031. Contract-driven Digital Twin architecture
 
 Split the AVD Digital Twin into an offline $0 State & Simulation Twin, a spend-gated Ephemeral Execution Twin, and a private-vault Admin Digital Twin.
+
+> **Parked (2026-12-05, [decision 0034](0034-consolidate-control-planes-and-park-layers.md)):** On ice until the core deploy, drift, and recovery runs pass end-to-end.
 
 ## Context and Problem Statement
 

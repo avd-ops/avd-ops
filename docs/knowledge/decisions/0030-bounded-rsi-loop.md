@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: deprecated
 date: 2026-11-26
 decision-makers: [maintainers]
 ---
@@ -7,6 +7,8 @@ decision-makers: [maintainers]
 # 0030. Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates
 
 Both `avd-ops` and adopter AVD estates improve through a closed, human-gated loop that scores outcomes before promoting changes.
+
+> **Parked (2026-12-05, [decision 0034](0034-consolidate-control-planes-and-park-layers.md)):** On ice until the core deploy, drift, and recovery runs pass end-to-end.
 
 ## Context and Problem Statement
 

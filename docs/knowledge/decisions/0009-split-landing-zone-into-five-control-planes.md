@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 0034
 date: 2026-10-27
 decision-makers: [owner]
 ---
@@ -7,6 +7,8 @@ decision-makers: [owner]
 # 0009. Split deployment into five control-plane repos orchestrated by avd-landing-zone
 
 avd-landing-zone becomes the top-level orchestrator and deployment portal over five control-plane repos: avd-entra, avd-intune, avd-m365, avd-azure and avd-power-platform.
+
+> **Superseded by [decision 0034](0034-consolidate-control-planes-and-park-layers.md).** Control-plane deployment code folds into `avd-landing-zone/planes/`, with `avd-hcl` as the active Terraform IaC path.
 
 ## Context and Problem Statement
 

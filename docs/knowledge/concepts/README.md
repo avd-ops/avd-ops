@@ -16,7 +16,7 @@ Three repos each answer one question about an estate, and two more sit on top of
 
 | Question | Repo | Role |
 |---|---|---|
-| How it's built and changed from here | [avd-landing-zone](../repos/avd-landing-zone.md) | The deployment orchestrator and portal (over `avd-entra`, `avd-intune`, `avd-m365`, `avd-azure` and `avd-power-platform`, [decision 0009](../decisions/0009-split-landing-zone-into-five-control-planes.md)) |
+| How it's built and changed from here | [avd-landing-zone](../repos/avd-landing-zone.md) | The deployment orchestrator and portal (over `avd-entra`, `avd-intune`, `avd-m365`, `avd-azure` and `avd-power-platform`, [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)) |
 | What is there now | [avd-current-state](../repos/avd-current-state.md) | The collector and validator |
 | What it should be, and why | [avd-assess](../repos/avd-assess.md) | The map and the dictionary |
 
