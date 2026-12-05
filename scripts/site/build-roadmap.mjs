@@ -30,6 +30,7 @@ export const MATURITY = {
   proven: { label: 'Proven', cls: 'm-proven', desc: 'Run for real end to end, more than once, with public lessons and CI guards.' },
   'pre-beta': { label: 'Pre-beta', cls: 'm-pre-beta', desc: 'Built and tested offline, partly run for real; expect breaking changes.' },
   design: { label: 'Design', cls: 'm-design', desc: 'Specified, spikes only; not ready to run.' },
+  parked: { label: 'Parked', cls: 'm-parked', desc: 'Frozen in place until the core loop passes end-to-end.' },
 };
 
 export function resolveRoadmap(reposDoc, roadmapDoc, issuesDoc, { now = '2026-11-09' } = {}) {

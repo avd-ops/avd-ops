@@ -1,22 +1,80 @@
 {
   "$schema": "avd-ops-roadmap/v1",
-  "approvers": ["nickprignano"],
+  "approvers": [
+    "nickprignano"
+  ],
   "themes": [
-    {"id": "front-door", "title": "Front door", "summary": "One place to start, learn, review standards and contribute"},
-    {"id": "foundation", "title": "Foundation and standards", "summary": "Methodology, shared contracts, current-state collection and sovereign cloud parity"},
-    {"id": "control-planes", "title": "Control planes", "summary": "Declarative deployment across Entra, Intune, Microsoft 365, Azure and Power Platform"},
-    {"id": "intelligence", "title": "Intelligence and automation", "summary": "Desktop DevOps second brain and human-gated remediation swarm"}
+    {
+      "id": "front-door",
+      "title": "Front door",
+      "summary": "One place to start, learn, review standards and contribute"
+    },
+    {
+      "id": "foundation",
+      "title": "Foundation and standards",
+      "summary": "Methodology, shared contracts, current-state collection and sovereign cloud parity"
+    },
+    {
+      "id": "control-planes",
+      "title": "Control planes",
+      "summary": "Declarative deployment across Entra, Intune, Microsoft 365, Azure and Power Platform"
+    },
+    {
+      "id": "intelligence",
+      "title": "Intelligence and automation",
+      "summary": "Desktop DevOps second brain and human-gated remediation swarm"
+    }
   ],
   "items": [
-    {"issue": "https://github.com/avd-ops/avd-ops/issues/53", "theme": "front-door", "order": 1, "summary": "One public roadmap across the repos, built from approved issues with no dates."},
-    {"issue": "https://github.com/avd-ops/avd-ops/issues/51", "theme": "front-door", "order": 2, "summary": "One page listing accepted research questions across the public repos, with links to ask or help."},
-    {"issue": "https://github.com/avd-ops/avd-ops/issues/52", "theme": "front-door", "order": 3, "summary": "Render avd-assess methods, claims and sources like a paper with numbered citations and dispute links."},
-    {"issue": "https://github.com/avd-ops/avd-assess/issues/61", "theme": "foundation", "order": 1, "summary": "Add contract C26 (avd-cloud-environments/v1), sovereign pins, and GCC High checks to avd-assess."},
-    {"issue": "https://github.com/avd-ops/avd-current-state/issues/67", "theme": "foundation", "order": 2, "summary": "Add -Cloud usgov support to the current-state collector, validator and assessment portal."},
-    {"issue": "https://github.com/avd-ops/avd-landing-zone/issues/131", "theme": "control-planes", "order": 1, "summary": "Orchestrate Azure US Government and GCC High deployments across the five control planes."},
-    {"issue": "https://github.com/avd-ops/avd-second-brain/issues/138", "theme": "intelligence", "order": 1, "summary": "Add C26 cloud registry, sovereign workload placement rules and lessons to the second brain."}
+    {
+      "issue": "https://github.com/avd-ops/avd-ops/issues/53",
+      "theme": "front-door",
+      "order": 1,
+      "summary": "One public roadmap across the repos, built from approved issues with no dates."
+    },
+    {
+      "issue": "https://github.com/avd-ops/avd-ops/issues/51",
+      "theme": "front-door",
+      "order": 2,
+      "summary": "One page listing accepted research questions across the public repos, with links to ask or help."
+    },
+    {
+      "issue": "https://github.com/avd-ops/avd-ops/issues/52",
+      "theme": "front-door",
+      "order": 3,
+      "summary": "Render avd-assess methods, claims and sources like a paper with numbered citations and dispute links."
+    },
+    {
+      "issue": "https://github.com/avd-ops/avd-assess/issues/61",
+      "theme": "foundation",
+      "order": 1,
+      "summary": "Add contract C26 (avd-cloud-environments/v1), sovereign pins, and GCC High checks to avd-assess."
+    },
+    {
+      "issue": "https://github.com/avd-ops/avd-current-state/issues/67",
+      "theme": "foundation",
+      "order": 2,
+      "summary": "Add -Cloud usgov support to the current-state collector, validator and assessment portal."
+    },
+    {
+      "issue": "https://github.com/avd-ops/avd-landing-zone/issues/131",
+      "theme": "control-planes",
+      "order": 1,
+      "summary": "Orchestrate Azure US Government and GCC High deployments across the five control planes."
+    },
+    {
+      "issue": "https://github.com/avd-ops/avd-second-brain/issues/138",
+      "theme": "intelligence",
+      "order": 1,
+      "summary": "Add C26 cloud registry, sovereign workload placement rules and lessons to the second brain."
+    }
   ],
-  "parked": [],
+  "parked": [
+    {
+      "issue": "https://github.com/avd-ops/avd-second-brain/issues/138",
+      "reason": "Frozen in place (decision 0034) until core deploy, drift, and recovery runs pass."
+    }
+  ],
   "repos": {
     "avd-current-state": {
       "stage": "Live / Proven",
@@ -29,17 +87,17 @@
       "backlog": "Expand GCC High checks (C26), benchmark corpus coverage, and sovereign pin verification."
     },
     "avd-migrate": {
-      "stage": "Built",
+      "stage": "Parked",
       "status": "Offline single-pool C14 baseline designer and manifest writer portal at avd-ops.app/migrate/.",
       "backlog": "Optional LZA .bicepparam starter export and multi-pool migration planning."
     },
     "avd-benchmark": {
-      "stage": "Active",
+      "stage": "Parked",
       "status": "Tier 1 synthetic benchmark harness (storage, logon storm, density, autoscale, BCDR) and C25 explorer.",
       "backlog": "FlaUI workload engine, automated Tier 1 run evidence, and expanded explorer comparisons."
     },
     "avd-learn": {
-      "stage": "Active",
+      "stage": "Parked",
       "status": "Ground-up AVD foundations dataset, CLI, and installable PWA mapped to AZ-104 and AZ-140.",
       "backlog": "Expand interactive lab scenarios, AZ-140 study modules, and cross-links to avd-ops standards."
     },
@@ -69,7 +127,7 @@
       "backlog": "Add Teams VDI optimization verification and automated M365 tenant readiness checks."
     },
     "avd-azure": {
-      "stage": "Bootstrapped",
+      "stage": "Parked",
       "status": "Cloud-native Azure Bicep engine for AVD host pools, workspaces, FSLogix Azure Files, and Private Link.",
       "backlog": "Sovereign cloud parameters, GPU session host SKU templates, and nested Azure Local lab support."
     },
@@ -89,7 +147,7 @@
       "backlog": "Expand self-service access flows and day-2 host lifecycle automation."
     },
     "avd-remediate": {
-      "stage": "Active",
+      "stage": "Parked",
       "status": "5-step guided troubleshooting portal, read-only diagnostic probes, and human-gated remediation workbench.",
       "backlog": "Expand host telemetry collectors, BYO-LLM diagnostic adapters, and remediation runbooks."
     },
@@ -99,12 +157,12 @@
       "backlog": "Companion local log-bundle script and unified probe map shared with avd-current-state."
     },
     "avd-swarm": {
-      "stage": "Design & spike",
+      "stage": "Parked",
       "status": "Desktop DevOps agents across AVD, Windows 365, and Intune; S1a spike runs with human-gated write design.",
       "backlog": "Wire external executor plumbing, approval gates, and helpdesk ticket adapter (ADR 0027)."
     },
     "avd-second-brain": {
-      "stage": "Built",
+      "stage": "Parked",
       "status": "Desktop DevOps knowledge base, contract registry, and cross-repo docs consistency checks.",
       "backlog": "Add C26 cloud registry, sovereign workload placement rules, and automated freshness sweeps."
     },
