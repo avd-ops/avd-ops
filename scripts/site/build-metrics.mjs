@@ -13,7 +13,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const OUT_HTML = 'site/metrics.html';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const MATURITY = { proven: 'Proven', 'pre-beta': 'Pre-beta', design: 'Design' };
+const MATURITY = { proven: 'Proven', 'pre-beta': 'Pre-beta', design: 'Design', parked: 'Parked' };
 
 function repoGuideHref(repoName) {
   return repoName === 'avd-ops' ? 'index.html' : `family/${repoName}.html`;
@@ -78,6 +78,7 @@ ${allLayers.map((l) => `<button class="chip rm-chip-btn" type="button" data-filt
 <button class="chip rm-chip-btn" type="button" data-filter-maturity="proven" aria-pressed="false">Proven</button>
 <button class="chip rm-chip-btn" type="button" data-filter-maturity="pre-beta" aria-pressed="false">Pre-beta</button>
 <button class="chip rm-chip-btn" type="button" data-filter-maturity="design" aria-pressed="false">Design</button>
+<button class="chip rm-chip-btn" type="button" data-filter-maturity="parked" aria-pressed="false">Parked</button>
 </div>
 <div class="rm-filter-row" role="group" aria-label="Sort leaderboard">
 <span class="rm-filter-label">Sort</span>

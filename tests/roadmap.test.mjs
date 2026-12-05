@@ -21,7 +21,7 @@ const routingDoc = JSON.parse(read('submissions/routing.json'));
 
 test('repos.json defines maturity for every repo and routing.json describes all roadmap labels', () => {
   for (const r of reposDoc.repos) {
-    assert.match(r.maturity || '', /^(proven|pre-beta|design)$/, `${r.name}: maturity`);
+    assert.match(r.maturity || '', /^(proven|pre-beta|design|parked)$/, `${r.name}: maturity`);
   }
   for (const l of ['roadmap', 'accepted', 'status:exploring', 'status:planned', 'status:in-progress', 'status:done', 'status:parked']) {
     assert.ok(routingDoc.labels[l], `routing.json describes ${l}`);

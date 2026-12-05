@@ -17,7 +17,7 @@ const OUT_HTML = 'site/releases.html';
 const OUT_FEED = 'site/releases-feed.xml';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const MATURITY = { proven: 'Proven', 'pre-beta': 'Pre-beta', design: 'Design' };
+const MATURITY = { proven: 'Proven', 'pre-beta': 'Pre-beta', design: 'Design', parked: 'Parked' };
 
 function formatBytes(bytes) {
   const n = Number(bytes || 0);

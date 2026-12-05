@@ -26,7 +26,7 @@
       "name": "avd-migrate",
       "repo": "avd-ops/avd-migrate",
       "layer": "assess",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "tag": "v0.1.0",
       "publishedAt": "2026-11-20",
       "releaseUrl": "https://github.com/avd-ops/avd-migrate/releases/tag/v0.1.0"
@@ -71,7 +71,7 @@
       "name": "avd-azure",
       "repo": "avd-ops/avd-azure",
       "layer": "control",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "tag": "v0.1.0",
       "publishedAt": "2026-11-20",
       "releaseUrl": "https://github.com/avd-ops/avd-azure/releases/tag/v0.1.0"
@@ -116,7 +116,7 @@
       "name": "avd-swarm",
       "repo": "avd-ops/avd-swarm",
       "layer": "intelligence",
-      "maturity": "design",
+      "maturity": "parked",
       "tag": "v0.1.0",
       "publishedAt": "2026-11-20",
       "releaseUrl": "https://github.com/avd-ops/avd-swarm/releases/tag/v0.1.0"
@@ -125,7 +125,7 @@
       "name": "avd-second-brain",
       "repo": "avd-ops/avd-second-brain",
       "layer": "intelligence",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "tag": "v0.1.0",
       "publishedAt": "2026-11-20",
       "releaseUrl": "https://github.com/avd-ops/avd-second-brain/releases/tag/v0.1.0"
@@ -134,7 +134,7 @@
       "name": "avd-benchmark",
       "repo": "avd-ops/avd-benchmark",
       "layer": "assess",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "tag": "v0.1.0",
       "publishedAt": "2026-11-20",
       "releaseUrl": "https://github.com/avd-ops/avd-benchmark/releases/tag/v0.1.0"
@@ -143,7 +143,7 @@
       "name": "avd-remediate",
       "repo": "avd-ops/avd-remediate",
       "layer": "operate",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "tag": "v0.1.0",
       "publishedAt": "2026-11-20",
       "releaseUrl": "https://github.com/avd-ops/avd-remediate/releases/tag/v0.1.0"
@@ -161,7 +161,7 @@
       "name": "avd-learn",
       "repo": "avd-ops/avd-learn",
       "layer": "assess",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "tag": "v0.1.0",
       "publishedAt": "2026-11-20",
       "releaseUrl": "https://github.com/avd-ops/avd-learn/releases/tag/v0.1.0"
