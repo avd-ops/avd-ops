@@ -111,7 +111,7 @@
    "title": "0009. Split deployment into five control-plane repos orchestrated by avd-landing-zone",
    "url": "decisions/0009-split-landing-zone-into-five-control-planes.html",
    "topic": "decisions",
-   "status": "accepted"
+   "status": "superseded by 0034"
   },
   {
    "id": "decisions/0010-expand-assess-and-current-state-across-five-control-planes.md",
@@ -240,13 +240,6 @@
    "status": "accepted"
   },
   {
-   "id": "decisions/0027-open-source-rpa-workload-engine.md",
-   "title": "0027. Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark",
-   "url": "decisions/0027-open-source-rpa-workload-engine.html",
-   "topic": "decisions",
-   "status": "accepted"
-  },
-  {
    "id": "decisions/0028-add-avd-security.md",
    "title": "0028. Add avd-security for AVD security control plane, posture verification, and detection",
    "url": "decisions/0028-add-avd-security.html",
@@ -265,19 +258,33 @@
    "title": "0030. Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates",
    "url": "decisions/0030-bounded-rsi-loop.html",
    "topic": "decisions",
-   "status": "accepted"
+   "status": "deprecated"
   },
   {
    "id": "decisions/0031-digital-twin-architecture.md",
    "title": "0031. Contract-driven Digital Twin architecture",
    "url": "decisions/0031-digital-twin-architecture.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "deprecated"
   },
   {
    "id": "decisions/0032-decouple-adopter-operations-from-github-actions.md",
    "title": "0032. Decouple adopter-tenant operations from GitHub Actions",
    "url": "decisions/0032-decouple-adopter-operations-from-github-actions.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
+   "id": "decisions/0033-open-source-rpa-workload-engine.md",
+   "title": "0033. Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark",
+   "url": "decisions/0033-open-source-rpa-workload-engine.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
+   "id": "decisions/0034-consolidate-control-planes-and-park-layers.md",
+   "title": "0034. Consolidate control planes, keep Terraform as the enterprise IaC path, and park premature layers",
+   "url": "decisions/0034-consolidate-control-planes-and-park-layers.html",
    "topic": "decisions",
    "status": "accepted"
   },
@@ -529,7 +536,7 @@
   },
   {
    "source": "concepts/README.md",
-   "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "concepts/README.md",
@@ -657,7 +664,7 @@
   },
   {
    "source": "concepts/glossary.md",
-   "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "concepts/glossary.md",
@@ -714,6 +721,10 @@
   {
    "source": "concepts/sandbox-batches.md",
    "target": "getting-started/cloud-shell.md"
+  },
+  {
+   "source": "decisions/0009-split-landing-zone-into-five-control-planes.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "decisions/0010-expand-assess-and-current-state-across-five-control-planes.md",
@@ -876,18 +887,6 @@
    "target": "concepts/itsm-change-gate-adapter.md"
   },
   {
-   "source": "decisions/0027-open-source-rpa-workload-engine.md",
-   "target": "decisions/0011-avd-benchmark-and-assess-corpus.md"
-  },
-  {
-   "source": "decisions/0027-open-source-rpa-workload-engine.md",
-   "target": "decisions/0021-euc-score-byo-output-adapter.md"
-  },
-  {
-   "source": "decisions/0027-open-source-rpa-workload-engine.md",
-   "target": "decisions/0022-cua-external-executor-plumbing.md"
-  },
-  {
    "source": "decisions/0028-add-avd-security.md",
    "target": "repos/avd-assess.md"
   },
@@ -937,6 +936,10 @@
   },
   {
    "source": "decisions/0030-bounded-rsi-loop.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0030-bounded-rsi-loop.md",
    "target": "decisions/0025-unify-remediate-and-swarm-assistants.md"
   },
   {
@@ -961,6 +964,10 @@
   },
   {
    "source": "decisions/0031-digital-twin-architecture.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0031-digital-twin-architecture.md",
    "target": "concepts/sandbox-batches.md"
   },
   {
@@ -978,6 +985,58 @@
   {
    "source": "decisions/0032-decouple-adopter-operations-from-github-actions.md",
    "target": "concepts/itsm-change-gate-adapter.md"
+  },
+  {
+   "source": "decisions/0033-open-source-rpa-workload-engine.md",
+   "target": "decisions/0011-avd-benchmark-and-assess-corpus.md"
+  },
+  {
+   "source": "decisions/0033-open-source-rpa-workload-engine.md",
+   "target": "decisions/0021-euc-score-byo-output-adapter.md"
+  },
+  {
+   "source": "decisions/0033-open-source-rpa-workload-engine.md",
+   "target": "decisions/0022-cua-external-executor-plumbing.md"
+  },
+  {
+   "source": "decisions/0034-consolidate-control-planes-and-park-layers.md",
+   "target": "decisions/0016-terraform-as-enterprise-iac-option.md"
+  },
+  {
+   "source": "decisions/0034-consolidate-control-planes-and-park-layers.md",
+   "target": "decisions/0030-bounded-rsi-loop.md"
+  },
+  {
+   "source": "decisions/0034-consolidate-control-planes-and-park-layers.md",
+   "target": "decisions/0031-digital-twin-architecture.md"
+  },
+  {
+   "source": "decisions/0034-consolidate-control-planes-and-park-layers.md",
+   "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
+  },
+  {
+   "source": "decisions/0034-consolidate-control-planes-and-park-layers.md",
+   "target": "repos/avd-current-state.md"
+  },
+  {
+   "source": "decisions/0034-consolidate-control-planes-and-park-layers.md",
+   "target": "repos/avd-hcl.md"
+  },
+  {
+   "source": "decisions/0034-consolidate-control-planes-and-park-layers.md",
+   "target": "repos/avd-landing-zone.md"
+  },
+  {
+   "source": "decisions/0034-consolidate-control-planes-and-park-layers.md",
+   "target": "repos/avd-assess.md"
+  },
+  {
+   "source": "decisions/0034-consolidate-control-planes-and-park-layers.md",
+   "target": "repos/avd-linecheck.md"
+  },
+  {
+   "source": "decisions/0034-consolidate-control-planes-and-park-layers.md",
+   "target": "decisions/0028-add-avd-security.md"
   },
   {
    "source": "decisions/README.md",
@@ -1089,10 +1148,6 @@
   },
   {
    "source": "decisions/README.md",
-   "target": "decisions/0027-open-source-rpa-workload-engine.md"
-  },
-  {
-   "source": "decisions/README.md",
    "target": "decisions/0028-add-avd-security.md"
   },
   {
@@ -1110,6 +1165,14 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0033-open-source-rpa-workload-engine.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",
@@ -1205,7 +1268,7 @@
   },
   {
    "source": "getting-started/lab-walkthrough.md",
-   "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "getting-started/migrate-and-benchmark.md",
@@ -1369,7 +1432,7 @@
   },
   {
    "source": "repos/README.md",
-   "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "repos/README.md",
@@ -1449,7 +1512,7 @@
   },
   {
    "source": "repos/avd-azure.md",
-   "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "repos/avd-azure.md",
@@ -1529,7 +1592,7 @@
   },
   {
    "source": "repos/avd-entra.md",
-   "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "repos/avd-entra.md",
@@ -1577,7 +1640,7 @@
   },
   {
    "source": "repos/avd-intune.md",
-   "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "repos/avd-intune.md",
@@ -1609,7 +1672,7 @@
   },
   {
    "source": "repos/avd-landing-zone.md",
-   "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "repos/avd-landing-zone.md",
@@ -1653,7 +1716,7 @@
   },
   {
    "source": "repos/avd-m365.md",
-   "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "repos/avd-m365.md",
@@ -1701,7 +1764,7 @@
   },
   {
    "source": "repos/avd-power-platform.md",
-   "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "repos/avd-power-platform.md",
@@ -1833,7 +1896,7 @@
   },
   {
    "source": "roadmap/README.md",
-   "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "roadmap/README.md",

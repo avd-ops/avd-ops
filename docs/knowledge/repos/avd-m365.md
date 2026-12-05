@@ -12,7 +12,7 @@ The greenfield Microsoft 365 and VDI productivity control plane for Azure Virtua
 
 <!-- more -->
 
-Declarative Microsoft 365 configuration for greenfield tenants so users signing into Azure Virtual Desktop get OneDrive, Microsoft Teams and M365 Apps tuned for virtual desktops ([decision 0009](../decisions/0009-split-landing-zone-into-five-control-planes.md)).
+Declarative Microsoft 365 configuration for greenfield tenants so users signing into Azure Virtual Desktop get OneDrive, Microsoft Teams and M365 Apps tuned for virtual desktops ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)).
 
 The repo is the source of truth: [avd-ops/avd-m365](https://github.com/avd-ops/avd-m365). This page says where it fits.
 

@@ -12,7 +12,7 @@ The Azure ARM and Bicep infrastructure control plane for Azure Virtual Desktop, 
 
 <!-- more -->
 
-The Azure Bicep deployment engine for cloud-native AVD estates: virtual networks, Private Link, Premium Azure Files for FSLogix, Key Vault, host pools, workspaces and session hosts ([decision 0009](../decisions/0009-split-landing-zone-into-five-control-planes.md)).
+The Azure Bicep deployment engine for cloud-native AVD estates: virtual networks, Private Link, Premium Azure Files for FSLogix, Key Vault, host pools, workspaces and session hosts ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)).
 
 The repo is the source of truth: [avd-ops/avd-azure](https://github.com/avd-ops/avd-azure). This page says where it fits.
 

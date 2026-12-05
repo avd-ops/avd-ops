@@ -4,7 +4,7 @@ date: 2026-11-18
 decision-makers: [owner]
 ---
 
-# 0027. Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark
+# 0033. Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark
 
 `avd-benchmark` adopts MIT-licensed FlaUI (`net48`) under the `in-session-uia` category token for sandboxed `rpa-ui-responsiveness` `C25` benchmarks.
 

@@ -12,7 +12,7 @@ The Microsoft Intune policy-as-code and Windows 365 Cloud PC control plane for d
 
 <!-- more -->
 
-Declarative Microsoft Graph Settings Catalog profiles, compliance policies, assignment filters and optional Windows 365 Cloud PC provisioning policies (`deviceManagement/virtualEndpoint`) for Azure Virtual Desktop and Windows 365 ([decision 0009](../decisions/0009-split-landing-zone-into-five-control-planes.md), [decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)).
+Declarative Microsoft Graph Settings Catalog profiles, compliance policies, assignment filters and optional Windows 365 Cloud PC provisioning policies (`deviceManagement/virtualEndpoint`) for Azure Virtual Desktop and Windows 365 ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), [decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)).
 
 The repo is the source of truth: [avd-ops/avd-intune](https://github.com/avd-ops/avd-intune). This page says where it fits.
 

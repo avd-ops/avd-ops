@@ -207,7 +207,7 @@ Summary of public updates merged, released, or recorded across the **avd-ops** r
 - **`avd-ops`** (2026-11-17): [0025. Unify the avd-remediate and avd-swarm assistants at the protocol, UX, and corpus layers](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0025-unify-remediate-and-swarm-assistants.md) (Decision record)
 - **`avd-ops`** (2026-11-17): [0026. Call out GitHub Free private-repo limits and allow near-zero Azure page hosting](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0026-github-free-limits-and-near-zero-azure-hosting.md) (Decision record)
 - **`avd-ops`** (2026-11-18): [0027. Separate helpdesk simulator kit and normalized ticket-adapter boundary](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0027-helpdesk-simulator-and-ticket-adapter.md) (Decision record)
-- **`avd-ops`** (2026-11-18): [0027. Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0027-open-source-rpa-workload-engine.md) (Decision record)
+- **`avd-ops`** (2026-11-18): [0033. Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0033-open-source-rpa-workload-engine.md) (Decision record)
 
 ## Fixes and hardening
 

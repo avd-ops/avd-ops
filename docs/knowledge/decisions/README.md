@@ -20,7 +20,7 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0006](0006-run-anywhere.md) | Every operator script runs from either Cloud Shell prompt and on Windows, macOS and Linux | Accepted |
 | [0007](0007-starters-not-a-theme-repo.md) | The theme ships as starters and a brand profile in avd-ops, not as its own repo or package | Proposed |
 | [0008](0008-code-signing.md) | Family scripts ship as attested, immutable releases; Authenticode only where Windows enforces it | Accepted |
-| [0009](0009-split-landing-zone-into-five-control-planes.md) | Split deployment into five control-plane repos orchestrated by avd-landing-zone | Accepted |
+| [0009](0009-split-landing-zone-into-five-control-planes.md) | Split deployment into five control-plane repos orchestrated by avd-landing-zone | Superseded by 0034 |
 | [0010](0010-expand-assess-and-current-state-across-five-control-planes.md) | Expand avd-assess and avd-current-state natively across all five control planes | Accepted |
 | [0011](0011-avd-benchmark-and-assess-corpus.md) | Split the benchmark platform between avd-assess (profiles and corpus) and avd-benchmark (harness and explorer) | Proposed |
 | [0012](0012-desktop-devops-for-avd-win365-and-intune.md) | Position avd-second-brain and avd-swarm as Desktop DevOps for AVD, Windows 365 and Intune | Accepted |
@@ -39,10 +39,11 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0025](0025-unify-remediate-and-swarm-assistants.md) | Unify the avd-remediate and avd-swarm assistants at the protocol, UX, and corpus layers | Accepted |
 | [0026](0026-github-free-limits-and-near-zero-azure-hosting.md) | Call out GitHub Free private-repo limits and allow near-zero Azure page hosting | Accepted |
 | [0027](0027-helpdesk-simulator-and-ticket-adapter.md) | Separate helpdesk simulator kit and normalized ticket-adapter boundary | Accepted |
-| [0027](0027-open-source-rpa-workload-engine.md) | Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark | Accepted |
 | [0028](0028-add-avd-security.md) | Add avd-security for AVD security control plane, posture verification, and detection | Accepted |
 | [0029](0029-platform-release-standard.md) | Platform release standard and central release notes on avd-ops.dev | Accepted |
-| [0030](0030-bounded-rsi-loop.md) | Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates | Accepted |
-| [0031](0031-digital-twin-architecture.md) | Contract-driven Digital Twin architecture | Proposed |
+| [0030](0030-bounded-rsi-loop.md) | Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates | Deprecated |
+| [0031](0031-digital-twin-architecture.md) | Contract-driven Digital Twin architecture | Deprecated |
 | [0032](0032-decouple-adopter-operations-from-github-actions.md) | Decouple adopter-tenant operations from GitHub Actions | Accepted |
+| [0033](0033-open-source-rpa-workload-engine.md) | Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark | Accepted |
+| [0034](0034-consolidate-control-planes-and-park-layers.md) | Consolidate control planes, keep Terraform as the enterprise IaC path, and park premature layers | Accepted |
 <!-- END GENERATED: decision-index -->

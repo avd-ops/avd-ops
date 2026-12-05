@@ -12,7 +12,7 @@ The Entra ID identity and zero-trust control plane for an AVD estate, orchestrat
 
 <!-- more -->
 
-Declarative Microsoft Graph templates and Cloud Shell scripts that prepare Entra ID for greenfield and brownfield Azure Virtual Desktop deployments ([decision 0009](../decisions/0009-split-landing-zone-into-five-control-planes.md)).
+Declarative Microsoft Graph templates and Cloud Shell scripts that prepare Entra ID for greenfield and brownfield Azure Virtual Desktop deployments ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)).
 
 The repo is the source of truth: [avd-ops/avd-entra](https://github.com/avd-ops/avd-entra). This page says where it fits.
 

@@ -1,6 +1,6 @@
 # Open-Source GUI/RPA Workload Engine Specification (`avd-benchmark`)
 
-Status: proposed (2026-11-18, [decision 0027](knowledge/decisions/0027-open-source-rpa-workload-engine.md)). Remains `proposed` until the pre-flight sandbox run (section 3.2) succeeds.
+Status: proposed (2026-11-18, [decision 0033](knowledge/decisions/0033-open-source-rpa-workload-engine.md)). Remains `proposed` until the pre-flight sandbox run (section 3.2) succeeds.
 
 `avd-benchmark` currently simulates multi-session density using background PowerShell worker processes (CPU, memory, disk I/O, and headless loops) paired with PerfMon counters ([benchmark-platform-spec.md](benchmark-platform-spec.md)), plus an optional BYO output adapter for EUC Score ([decision 0021](knowledge/decisions/0021-euc-score-byo-output-adapter.md)). It lacks an **open-source, deterministic, in-session GUI/RPA workload engine**—an open-source counterpart to commercial VDI synthetic workload products—capable of driving real Windows desktop windows inside active AVD sessions and measuring UI responsiveness without proprietary licenses or closed binaries.
 
