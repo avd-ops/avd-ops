@@ -85,7 +85,7 @@ export function renderCustomizerHtml() {
 <div class="cust-out">
 <div class="cust-actions">
 <span class="cust-copy"><button class="cust-btn ghost" type="button" data-copy-target="adopter-dropin-out">Copy 3-line drop-in</button><span class="cust-tip" role="status"></span></span>
-<span class="note">For <code>templates/page.html</code> and vendored portals (<code>avd-landing-zone</code>, <code>avd-current-state</code>, <code>avd-migrate</code>). Load portals' <code>avd-ops-portal.css</code> before <code>avd-ops-shell.css</code>.</span>
+<span class="note">For <code>templates/page.html</code> and vendored portals (<code>avd-landing-zone</code>, <code>avd-current-state</code>). Load portals' <code>avd-ops-portal.css</code> before <code>avd-ops-shell.css</code>.</span>
 </div>
 <textarea id="adopter-dropin-out" class="cust-code cust-code-sm" readonly aria-label="Drop-in HTML snippet"></textarea>
 </div>

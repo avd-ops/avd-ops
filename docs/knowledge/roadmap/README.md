@@ -14,15 +14,10 @@ Where each repo stands today, in one line each.
 |---|---|
 | [avd-current-state](../repos/avd-current-state.md) | Built: collector, validator and the C11 facts snapshot; expanding across all five control planes ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md)) |
 | [avd-assess](../repos/avd-assess.md) | Public: the methods, with sources pinned, observations growing, and five-plane and `usgov` (`C26`) standards specified ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md), [decision 0013](../decisions/0013-azure-us-government-and-gcc-high-support.md)) |
-| [avd-landing-zone](../repos/avd-landing-zone.md) | Built: top-level orchestrator and deployment portal over the five control-plane repos ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)) |
-| [avd-migrate](../repos/avd-migrate.md) | Built: single-pool `C14` baseline designer and portal; adding optional LZA `.bicepparam` starter export ([decision 0020](../decisions/0020-lza-bicepparam-starter-export.md)) |
-| [avd-entra](../repos/avd-entra.md) | Bootstrapped: Entra ID groups, Conditional Access and Entra Kerberos control plane |
-| [avd-intune](../repos/avd-intune.md) | Bootstrapped: Intune policy-as-code, assignment filters, session-host MDM enrollment and Windows 365 Cloud PC control plane ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)) |
-| [avd-m365](../repos/avd-m365.md) | Bootstrapped: greenfield M365, OneDrive Known Folder Move and Teams VDI control plane |
-| [avd-azure](../repos/avd-azure.md) | Bootstrapped: Azure ARM and Bicep infrastructure control plane |
-| [avd-power-platform](../repos/avd-power-platform.md) | Bootstrapped: Power Platform governance and Power Automate day-2 workflow control plane |
-| [avd-second-brain](../repos/avd-second-brain.md) | Built and growing: Desktop DevOps knowledge base, contracts and docs check across AVD, Windows 365 and Intune ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)) |
-| [avd-swarm](../repos/avd-swarm.md) | Design and spike: Desktop DevOps agents across AVD, Windows 365 and Intune; the S1a spike runs, the write path is designed ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)) |
+| [avd-landing-zone](../repos/avd-landing-zone.md) | Built: top-level orchestrator, folded `planes/` modules, and deployment portal ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)) |
+| [avd-hcl](../repos/avd-hcl.md) | Built: enterprise Terraform + Packer path for native AVD |
+| [avd-second-brain](../repos/avd-second-brain.md) | Parked: Desktop DevOps knowledge base and contracts ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)) |
+| [avd-swarm](../repos/avd-swarm.md) | Parked: Desktop DevOps agents ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)) |
 
 <!-- more -->
 

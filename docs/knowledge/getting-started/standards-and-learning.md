@@ -8,7 +8,7 @@ last_reviewed: 2026-11-20
 
 # Standards and learning
 
-Explore the family's assessment rules, JSON contracts, and guided labs through [avd-assess](../repos/avd-assess.md) and [avd-learn](../repos/avd-learn.md).
+Explore the family's assessment rules and JSON contracts through [avd-assess](../repos/avd-assess.md) (`avd-learn` is retired per [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)).
 
 <!-- more -->
 
@@ -24,9 +24,9 @@ Set-Location ~/avd-assess; git checkout -q main; git pull -q --ff-only
 Get-ChildItem contracts/
 ```
 
-## 2. Follow the guided learning path (`avd-learn`) ($0)
+## 2. Guided learning path (`avd-learn`, retired)
 
-[avd-learn](../repos/avd-learn.md) provides a structured learning track over the AVD architecture, assessment standards, and lab repos before you deploy into a sandbox subscription.
+`avd-learn` has been parked/retired per [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md). Use [avd-assess](../repos/avd-assess.md) for the live standards and contracts.
 
 <!-- more -->
 

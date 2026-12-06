@@ -23,15 +23,6 @@
       "releaseUrl": "https://github.com/avd-ops/avd-assess/releases/tag/v4.0.0"
     },
     {
-      "name": "avd-migrate",
-      "repo": "avd-ops/avd-migrate",
-      "layer": "assess",
-      "maturity": "parked",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-migrate/releases/tag/v0.1.0"
-    },
-    {
       "name": "avd-landing-zone",
       "repo": "avd-ops/avd-landing-zone",
       "layer": "build",
@@ -41,42 +32,6 @@
       "releaseUrl": "https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.0.0"
     },
     {
-      "name": "avd-entra",
-      "repo": "avd-ops/avd-entra",
-      "layer": "control",
-      "maturity": "pre-beta",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-entra/releases/tag/v0.1.0"
-    },
-    {
-      "name": "avd-intune",
-      "repo": "avd-ops/avd-intune",
-      "layer": "control",
-      "maturity": "pre-beta",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-intune/releases/tag/v0.1.0"
-    },
-    {
-      "name": "avd-m365",
-      "repo": "avd-ops/avd-m365",
-      "layer": "control",
-      "maturity": "pre-beta",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-m365/releases/tag/v0.1.0"
-    },
-    {
-      "name": "avd-azure",
-      "repo": "avd-ops/avd-azure",
-      "layer": "control",
-      "maturity": "parked",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-azure/releases/tag/v0.1.0"
-    },
-    {
       "name": "avd-hcl",
       "repo": "avd-ops/avd-hcl",
       "layer": "build",
@@ -84,33 +39,6 @@
       "tag": "v0.1.0",
       "publishedAt": "2026-11-20",
       "releaseUrl": "https://github.com/avd-ops/avd-hcl/releases/tag/v0.1.0"
-    },
-    {
-      "name": "avd-networking",
-      "repo": "avd-ops/avd-networking",
-      "layer": "control",
-      "maturity": "pre-beta",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-networking/releases/tag/v0.1.0"
-    },
-    {
-      "name": "avd-security",
-      "repo": "avd-ops/avd-security",
-      "layer": "control",
-      "maturity": "pre-beta",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-security/releases/tag/v0.1.0"
-    },
-    {
-      "name": "avd-power-platform",
-      "repo": "avd-ops/avd-power-platform",
-      "layer": "control",
-      "maturity": "pre-beta",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-power-platform/releases/tag/v0.1.0"
     },
     {
       "name": "avd-swarm",
@@ -131,15 +59,6 @@
       "releaseUrl": "https://github.com/avd-ops/avd-second-brain/releases/tag/v0.1.0"
     },
     {
-      "name": "avd-benchmark",
-      "repo": "avd-ops/avd-benchmark",
-      "layer": "assess",
-      "maturity": "parked",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-benchmark/releases/tag/v0.1.0"
-    },
-    {
       "name": "avd-remediate",
       "repo": "avd-ops/avd-remediate",
       "layer": "operate",
@@ -156,15 +75,6 @@
       "tag": "v0.1.0",
       "publishedAt": "2026-11-20",
       "releaseUrl": "https://github.com/avd-ops/avd-linecheck/releases/tag/v0.1.0"
-    },
-    {
-      "name": "avd-learn",
-      "repo": "avd-ops/avd-learn",
-      "layer": "assess",
-      "maturity": "parked",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-learn/releases/tag/v0.1.0"
     },
     {
       "name": "avd-ops",

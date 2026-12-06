@@ -18,25 +18,11 @@ export const PORTAL_ROUTES = [
     summary: 'Inspect a Contoso sample estate across Entra, Intune, M365, Azure, and Power Platform.'
   },
   {
-    prefix: '/migrate',
-    upstream: 'https://avd-ops.github.io/avd-migrate/portal',
-    title: 'Migrate',
-    repo: 'avd-migrate',
-    summary: 'Design a single-pool target-state baseline and export a C14 manifest.'
-  },
-  {
     prefix: '/status',
     upstream: 'https://avd-ops.github.io/avd-current-state/status',
     title: 'Status',
     repo: 'avd-current-state',
     summary: 'View the redacted five-plane estate status dashboard on static sample data.'
-  },
-  {
-    prefix: '/benchmark',
-    upstream: 'https://avd-ops.github.io/avd-benchmark/portal',
-    title: 'Benchmark',
-    repo: 'avd-benchmark',
-    summary: 'Explore Tier 1 AVD benchmark profiles and reference corpus results.'
   },
   {
     prefix: '/linecheck',
@@ -88,6 +74,18 @@ export function resolveTarget(url) {
 
   if (pathname === '/customizer/' || pathname === '/customizer/index.html') {
     return { kind: 'customizer' };
+  }
+
+  if (
+    pathname === '/migrate' ||
+    pathname.startsWith('/migrate/') ||
+    pathname === '/benchmark' ||
+    pathname.startsWith('/benchmark/')
+  ) {
+    return {
+      kind: 'redirect',
+      location: 'https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html'
+    };
   }
 
   for (const route of PORTAL_ROUTES) {

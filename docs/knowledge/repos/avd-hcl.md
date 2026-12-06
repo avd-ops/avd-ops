@@ -27,7 +27,7 @@ It deploys native AVD infrastructure and golden images using HashiCorp community
 
 ## How it fits
 
-It is the Terraform and Packer counterpart to [avd-landing-zone](avd-landing-zone.md) and [avd-azure](avd-azure.md) (which remain Bicep and PowerShell for zero-state Azure-native deployments).
+It is the Terraform and Packer counterpart to [avd-landing-zone](avd-landing-zone.md) and [avd-azure](avd-landing-zone.md) (which remain Bicep and PowerShell for zero-state Azure-native deployments).
 
 - Choose **avd-hcl** when your organization wants multi-provider orchestration, explicit state and deletion tracking, `moved` refactoring, or already standardizes on Terraform.
 - Choose **avd-landing-zone** / **avd-azure** when you are Azure-only and want zero state-file management and Day-0 ARM API support.

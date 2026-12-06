@@ -14,7 +14,7 @@ How should the family deploy and operate Azure Virtual Desktop (AVD) Hybrid sess
 
 <!-- more -->
 
-AVD Hybrid (GA September 2026) keeps the AVD brokering, workspace, and host-pool control plane in Azure while allowing session hosts to run on non-Azure infrastructure onboarded as Azure Arc-enabled servers with `Microsoft.AzureVirtualDesktop.CloudDeviceExtension`. Under [decision 0009](0009-split-landing-zone-into-five-control-planes.md), [avd-azure](../repos/avd-azure.md) owns Azure-native Bicep infrastructure and [avd-landing-zone](../repos/avd-landing-zone.md) orchestrates Azure control planes. Bicep cannot provision Google Cloud Compute Engine VMs, VPCs, Cloud NAT, or Google Cloud NetApp Volumes, and AVD Hybrid does not support Windows 10/11 Enterprise multi-session, AVD Autoscale, Start VM on Connect, or Azure VM power management. How should GCP-hosted AVD Hybrid infrastructure be structured?
+AVD Hybrid (GA September 2026) keeps the AVD brokering, workspace, and host-pool control plane in Azure while allowing session hosts to run on non-Azure infrastructure onboarded as Azure Arc-enabled servers with `Microsoft.AzureVirtualDesktop.CloudDeviceExtension`. Under [decision 0009](0009-split-landing-zone-into-five-control-planes.md), [avd-azure](../repos/avd-landing-zone.md) owns Azure-native Bicep infrastructure and [avd-landing-zone](../repos/avd-landing-zone.md) orchestrates Azure control planes. Bicep cannot provision Google Cloud Compute Engine VMs, VPCs, Cloud NAT, or Google Cloud NetApp Volumes, and AVD Hybrid does not support Windows 10/11 Enterprise multi-session, AVD Autoscale, Start VM on Connect, or Azure VM power management. How should GCP-hosted AVD Hybrid infrastructure be structured?
 
 ## Considered Options
 

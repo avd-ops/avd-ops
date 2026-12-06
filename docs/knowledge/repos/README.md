@@ -8,7 +8,7 @@ last_reviewed: 2026-11-11
 
 # The repos
 
-Seventeen public repos across five architectural layers, each the source of truth for itself. Pick one to see where it fits.
+Seven public repos across five architectural layers (plus parked layers per [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)), each the source of truth for itself. Pick one to see where it fits.
 
 ## Assess and plan {#layer-assess}
 
@@ -18,32 +18,15 @@ What is there now, what it should be, and what moves.
 |---|---|---|---|
 | [avd-current-state](avd-current-state.md) | What is there now | Proven | [avd-ops.app/assess](https://avd-ops.app/assess/) |
 | [avd-assess](avd-assess.md) | What it should be, and why | Pre-beta | — |
-| [avd-migrate](avd-migrate.md) | Single-pool target-state baseline designer and manifest writer | Pre-beta | [avd-ops.app/migrate](https://avd-ops.app/migrate/) |
-| [avd-benchmark](avd-benchmark.md) | Active Tier 1 benchmark harness and interactive explorer | Pre-beta | [avd-ops.app/benchmark](https://avd-ops.app/benchmark/) |
-| [avd-learn](avd-learn.md) | Ground-up AVD foundations dataset, CLI and installable PWA mapped to AZ-104 and AZ-140 | Pre-beta | [avd-ops.github.io/avd-learn/site](https://avd-ops.github.io/avd-learn/site/) |
 
 ## Build and change {#layer-build}
 
-One orchestrator deploys the landing zone and every change after it.
+One orchestrator deploys the landing zone (including the folded `planes/` modules) and every change after it.
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-landing-zone](avd-landing-zone.md) | How it's built and changed from here: orchestrator and portal | Proven | [avd-ops.app/deploy](https://avd-ops.app/deploy/) |
-| [avd-hcl](avd-hcl.md) | Enterprise IaC: native AVD | Pre-beta | — |
-
-## Control planes {#layer-control}
-
-Identity, devices, Microsoft 365, Azure, the network and day-2 workflows, as code.
-
-| Repo | Role | Maturity |
-|---|---|---|
-| [avd-entra](avd-entra.md) | Entra ID identity, groups and Conditional Access | Pre-beta |
-| [avd-intune](avd-intune.md) | Intune policy-as-code, session-host enrollment and Windows 365 Cloud PCs | Pre-beta |
-| [avd-m365](avd-m365.md) | Greenfield Microsoft 365, OneDrive and Teams VDI | Pre-beta |
-| [avd-azure](avd-azure.md) | Azure ARM and Bicep infrastructure | Pre-beta |
-| [avd-networking](avd-networking.md) | Platform Connectivity hub VNet, Firewall, DNS and gateways | Pre-beta |
-| [avd-security](avd-security.md) | Defender for Cloud, Sentinel KQL detections, Azure Policy baselines, and posture scoring | Pre-beta |
-| [avd-power-platform](avd-power-platform.md) | Power Platform and Power Automate day-2 workflows | Pre-beta |
+| [avd-landing-zone](avd-landing-zone.md) | How it's built and changed from here: orchestrator, `planes/`, and portal | Proven | [avd-ops.app/deploy](https://avd-ops.app/deploy/) |
+| [avd-hcl](avd-hcl.md) | Enterprise IaC: native AVD (Terraform + Packer) | Pre-beta | — |
 
 ## Operate and support {#layer-operate}
 
@@ -51,7 +34,7 @@ Troubleshoot hosts and check the network a user connects from.
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-remediate](avd-remediate.md) | Troubleshooting, host-level telemetry collection and human-approved remediation workbench | Pre-beta | — |
+| [avd-remediate](avd-remediate.md) | Troubleshooting, host-level telemetry collection and human-approved remediation workbench (parked) | Parked | — |
 | [avd-linecheck](avd-linecheck.md) | End-user browser network check | Pre-beta | [avd-ops.app/linecheck](https://avd-ops.app/linecheck/) |
 
 ## Intelligence, on top {#layer-intelligence}

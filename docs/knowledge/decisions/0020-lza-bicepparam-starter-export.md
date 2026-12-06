@@ -47,4 +47,4 @@ Links to related family decisions and repositories:
 
 - [Decision 0003](0003-the-family-ends-at-its-contracts.md) establishes that the family ends at its contracts and never depends on external repositories.
 - [Decision 0016](0016-terraform-as-enterprise-iac-option.md) establishes the separate-lane pattern (`avd-hcl`) if a full LZA wrapper repo is ever warranted later.
-- [avd-migrate](../repos/avd-migrate.md) implements the `C14` baseline designer and optional LZA `.bicepparam` starter export.
+- [avd-migrate](../decisions/0034-consolidate-control-planes-and-park-layers.md) implements the `C14` baseline designer and optional LZA `.bicepparam` starter export.

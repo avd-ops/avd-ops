@@ -27,16 +27,6 @@
       "docs": "docs/knowledge/repos/avd-assess.md"
     },
     {
-      "name": "avd-migrate",
-      "repo": "avd-ops/avd-migrate",
-      "branch": "main",
-      "maturity": "parked",
-      "layer": "assess",
-      "role": "Single-pool target-state baseline designer and manifest writer",
-      "docs": "docs/knowledge/repos/avd-migrate.md",
-      "portal": "https://avd-ops.app/migrate/"
-    },
-    {
       "name": "avd-landing-zone",
       "repo": "avd-ops/avd-landing-zone",
       "branch": "master",
@@ -47,42 +37,6 @@
       "portal": "https://avd-ops.app/deploy/"
     },
     {
-      "name": "avd-entra",
-      "repo": "avd-ops/avd-entra",
-      "branch": "main",
-      "maturity": "pre-beta",
-      "layer": "control",
-      "role": "Control plane: Entra ID identity, groups and Conditional Access",
-      "docs": "docs/knowledge/repos/avd-entra.md"
-    },
-    {
-      "name": "avd-intune",
-      "repo": "avd-ops/avd-intune",
-      "branch": "main",
-      "maturity": "pre-beta",
-      "layer": "control",
-      "role": "Control plane: Intune policy-as-code, session-host enrollment and Windows 365 Cloud PCs",
-      "docs": "docs/knowledge/repos/avd-intune.md"
-    },
-    {
-      "name": "avd-m365",
-      "repo": "avd-ops/avd-m365",
-      "branch": "main",
-      "maturity": "pre-beta",
-      "layer": "control",
-      "role": "Control plane: greenfield Microsoft 365, OneDrive and Teams VDI",
-      "docs": "docs/knowledge/repos/avd-m365.md"
-    },
-    {
-      "name": "avd-azure",
-      "repo": "avd-ops/avd-azure",
-      "branch": "main",
-      "maturity": "parked",
-      "layer": "control",
-      "role": "Control plane: Azure ARM and Bicep infrastructure",
-      "docs": "docs/knowledge/repos/avd-azure.md"
-    },
-    {
       "name": "avd-hcl",
       "repo": "avd-ops/avd-hcl",
       "branch": "main",
@@ -90,33 +44,6 @@
       "layer": "build",
       "role": "Enterprise IaC: native AVD with Terraform and Packer",
       "docs": "docs/knowledge/repos/avd-hcl.md"
-    },
-    {
-      "name": "avd-networking",
-      "repo": "avd-ops/avd-networking",
-      "branch": "main",
-      "maturity": "pre-beta",
-      "layer": "control",
-      "role": "Control plane: Platform Connectivity hub VNet, Firewall, DNS and gateways",
-      "docs": "docs/knowledge/repos/avd-networking.md"
-    },
-    {
-      "name": "avd-security",
-      "repo": "avd-ops/avd-security",
-      "branch": "main",
-      "maturity": "pre-beta",
-      "layer": "control",
-      "role": "Security control plane: Defender for Cloud, Sentinel KQL detections, Azure Policy baselines, and posture scoring",
-      "docs": "docs/knowledge/repos/avd-security.md"
-    },
-    {
-      "name": "avd-power-platform",
-      "repo": "avd-ops/avd-power-platform",
-      "branch": "main",
-      "maturity": "pre-beta",
-      "layer": "control",
-      "role": "Control plane: Power Platform and Power Automate day-2 workflows",
-      "docs": "docs/knowledge/repos/avd-power-platform.md"
     },
     {
       "name": "avd-swarm",
@@ -137,16 +64,6 @@
       "docs": "docs/knowledge/repos/avd-second-brain.md"
     },
     {
-      "name": "avd-benchmark",
-      "repo": "avd-ops/avd-benchmark",
-      "branch": "main",
-      "maturity": "parked",
-      "layer": "assess",
-      "role": "Active Tier 1 benchmark harness and interactive explorer",
-      "docs": "docs/knowledge/repos/avd-benchmark.md",
-      "portal": "https://avd-ops.app/benchmark/"
-    },
-    {
       "name": "avd-remediate",
       "repo": "avd-ops/avd-remediate",
       "branch": "main",
@@ -164,16 +81,6 @@
       "role": "End-user browser network check",
       "docs": "docs/knowledge/repos/avd-linecheck.md",
       "portal": "https://avd-ops.app/linecheck/"
-    },
-    {
-      "name": "avd-learn",
-      "repo": "avd-ops/avd-learn",
-      "branch": "main",
-      "maturity": "parked",
-      "layer": "assess",
-      "role": "Ground-up AVD foundations dataset, CLI and installable PWA mapped to AZ-104 and AZ-140",
-      "docs": "docs/knowledge/repos/avd-learn.md",
-      "portal": "https://avd-ops.github.io/avd-learn/site/"
     },
     {
       "name": "avd-ops",
