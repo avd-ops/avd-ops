@@ -34,7 +34,7 @@ It thinks for avd-swarm and reads from the foundation repos across all five cont
 <!-- more -->
 
 - Thinks for [avd-swarm](avd-swarm.md), which acts; the brain never holds a write credential ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)).
-- Reads facts from [avd-current-state](avd-current-state.md) and lessons from [avd-landing-zone](avd-landing-zone.md) and [avd-intune](avd-intune.md).
+- Reads facts from [avd-current-state](avd-current-state.md) and lessons from [avd-landing-zone](avd-landing-zone.md) and [avd-intune](avd-landing-zone.md).
 
 ## Read more in the repo
 

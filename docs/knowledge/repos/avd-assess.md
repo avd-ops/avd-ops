@@ -36,7 +36,7 @@ Methods across every pillar and control plane, each step pinned to a published s
 
 The other repos run its methods and cite it. It depends on none of them.
 
-- [avd-current-state](avd-current-state.md) runs its methods from pinned copies it carries; [avd-landing-zone](avd-landing-zone.md) and the five control-plane repos ([avd-entra](avd-entra.md), [avd-intune](avd-intune.md), [avd-m365](avd-m365.md), [avd-azure](avd-azure.md), [avd-power-platform](avd-power-platform.md)) are how an estate gets to the target it describes.
+- [avd-current-state](avd-current-state.md) runs its methods from pinned copies it carries; [avd-landing-zone](avd-landing-zone.md) and the five control-plane repos ([avd-entra](avd-landing-zone.md), [avd-intune](avd-landing-zone.md), [avd-m365](avd-landing-zone.md), [avd-azure](avd-landing-zone.md), [avd-power-platform](avd-landing-zone.md)) are how an estate gets to the target it describes.
 - [avd-second-brain](avd-second-brain.md) cites it and owns the schemas its results use.
 
 ## Read more in the repo

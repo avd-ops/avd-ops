@@ -57,22 +57,6 @@
       }
     },
     {
-      "name": "avd-migrate",
-      "repo": "avd-ops/avd-migrate",
-      "layer": "assess",
-      "maturity": "parked",
-      "stage": "Parked",
-      "status": "Offline single-pool C14 baseline designer and manifest writer portal at avd-ops.app/migrate/.",
-      "backlog": "Optional LZA .bicepparam starter export and multi-pool migration planning.",
-      "portal": "https://avd-ops.app/migrate/",
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
       "name": "avd-landing-zone",
       "repo": "avd-ops/avd-landing-zone",
       "layer": "build",
@@ -89,70 +73,6 @@
       }
     },
     {
-      "name": "avd-entra",
-      "repo": "avd-ops/avd-entra",
-      "layer": "control",
-      "maturity": "pre-beta",
-      "stage": "Bootstrapped",
-      "status": "Declarative Microsoft Graph templates and Cloud Shell scripts for AVD groups, Conditional Access, and Entra Kerberos.",
-      "backlog": "Validate greenfield and brownfield Entra Kerberos flows and sovereign cloud endpoints.",
-      "portal": null,
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
-      "name": "avd-intune",
-      "repo": "avd-ops/avd-intune",
-      "layer": "control",
-      "maturity": "pre-beta",
-      "stage": "Bootstrapped",
-      "status": "Intune policy-as-code, assignment filters, session-host MDM enrollment, and Windows 365 Cloud PC profiles.",
-      "backlog": "Expand baseline policy packs, drift detection, and Windows 365 Cloud PC parity.",
-      "portal": null,
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
-      "name": "avd-m365",
-      "repo": "avd-ops/avd-m365",
-      "layer": "control",
-      "maturity": "pre-beta",
-      "stage": "Bootstrapped",
-      "status": "Greenfield Microsoft 365, OneDrive Known Folder Move, and Teams VDI optimization control plane.",
-      "backlog": "Add Teams VDI optimization verification and automated M365 tenant readiness checks.",
-      "portal": null,
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
-      "name": "avd-azure",
-      "repo": "avd-ops/avd-azure",
-      "layer": "control",
-      "maturity": "parked",
-      "stage": "Parked",
-      "status": "Cloud-native Azure Bicep engine for AVD host pools, workspaces, FSLogix Azure Files, and Private Link.",
-      "backlog": "Sovereign cloud parameters, GPU session host SKU templates, and nested Azure Local lab support.",
-      "portal": null,
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
       "name": "avd-hcl",
       "repo": "avd-ops/avd-hcl",
       "layer": "build",
@@ -160,54 +80,6 @@
       "stage": "Bootstrapped",
       "status": "Enterprise IaC path for native AVD infrastructure alongside the Bicep orchestrator.",
       "backlog": "Align module outputs with shared contracts and add end-to-end lab validation.",
-      "portal": null,
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
-      "name": "avd-networking",
-      "repo": "avd-ops/avd-networking",
-      "layer": "control",
-      "maturity": "pre-beta",
-      "stage": "Bootstrapped",
-      "status": "Platform Connectivity hub VNet, Azure Firewall, central Private DNS, DNS Private Resolver, gateways, and Bastion.",
-      "backlog": "AVD Private Link NSG port rules, hub-peered bypass routes, and multi-region hub templates.",
-      "portal": null,
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
-      "name": "avd-security",
-      "repo": "avd-ops/avd-security",
-      "layer": "control",
-      "maturity": "pre-beta",
-      "stage": "Bootstrapped",
-      "status": "Defender for Cloud plans, Azure Policy baselines, Sentinel AVD KQL detections, and schema-validated posture scoring.",
-      "backlog": "Pin avd-security contracts in avd-assess, wire live C11 fact consumption, and add usgov C19 policy parity.",
-      "portal": null,
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
-      "name": "avd-power-platform",
-      "repo": "avd-ops/avd-power-platform",
-      "layer": "control",
-      "maturity": "pre-beta",
-      "stage": "Bootstrapped",
-      "status": "Power Platform governance, DLP policies, and approval-gated Power Automate day-2 workflows.",
-      "backlog": "Expand self-service access flows and day-2 host lifecycle automation.",
       "portal": null,
       "counts": {
         "now": 0,
@@ -249,22 +121,6 @@
       }
     },
     {
-      "name": "avd-benchmark",
-      "repo": "avd-ops/avd-benchmark",
-      "layer": "assess",
-      "maturity": "parked",
-      "stage": "Parked",
-      "status": "Tier 1 synthetic benchmark harness (storage, logon storm, density, autoscale, BCDR) and C25 explorer.",
-      "backlog": "FlaUI workload engine, automated Tier 1 run evidence, and expanded explorer comparisons.",
-      "portal": "https://avd-ops.app/benchmark/",
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
       "name": "avd-remediate",
       "repo": "avd-ops/avd-remediate",
       "layer": "operate",
@@ -289,22 +145,6 @@
       "status": "End-user browser network check portal at avd-ops.app/linecheck/ measuring latency and endpoint reachability.",
       "backlog": "Companion local log-bundle script and unified probe map shared with avd-current-state.",
       "portal": "https://avd-ops.app/linecheck/",
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
-      "name": "avd-learn",
-      "repo": "avd-ops/avd-learn",
-      "layer": "assess",
-      "maturity": "parked",
-      "stage": "Parked",
-      "status": "Ground-up AVD foundations dataset, CLI, and installable PWA mapped to AZ-104 and AZ-140.",
-      "backlog": "Expand interactive lab scenarios, AZ-140 study modules, and cross-links to avd-ops standards.",
-      "portal": "https://avd-ops.github.io/avd-learn/site/",
       "counts": {
         "now": 0,
         "next": 0,

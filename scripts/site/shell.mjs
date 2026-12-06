@@ -42,7 +42,7 @@ export const GROUPS = [
 ];
 
 // The switcher: the site, then the portals each repo publishes (repos.json "portal" and "status").
-export const SWITCHER = [['Docs', null], ['Deploy', portal('avd-landing-zone')], ['Assess', portal('avd-current-state')], ['Migrate', portal('avd-migrate')], ['Status', status('avd-current-state')]];
+export const SWITCHER = [['Docs', null], ['Deploy', portal('avd-landing-zone')], ['Assess', portal('avd-current-state')], ['Status', status('avd-current-state')]];
 
 // Maturity as the pill says it: a ring that fills as a repo matures (avd-ops.css .mark-badge).
 const MATURITY = { proven: 'Proven', 'pre-beta': 'Pre-beta', design: 'Design' };

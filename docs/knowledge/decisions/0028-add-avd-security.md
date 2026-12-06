@@ -14,7 +14,7 @@ Defender for Cloud, Sentinel AVD detections, Azure Policy baselines, and continu
 
 <!-- more -->
 
-[avd-assess](../repos/avd-assess.md) publishes the security review map (`security-review.yaml`, contract `C20`) and assessment method (`methods/security.md`), while [avd-azure](../repos/avd-azure.md) configures resource-level flags such as Trusted Launch, Key Vault, and Private Endpoints. However, no repository owns cross-cutting security governance and detection: Microsoft Defender for Cloud plans, Microsoft Sentinel AVD analytics and hunting KQL rules, Azure Policy security initiatives, RBAC/PIM least-privilege audits, and automated verification of session-host hardening (RDP redirection restrictions, Screen Capture Protection, Watermarking, Credential Guard, and FSLogix antivirus exclusions). Placing these inside `avd-azure` or `avd-remediate` would mix SecOps RBAC, SIEM content, and compliance baselines into workload deployment or day-2 host remediation. How should `avd-ops` organize deployable security controls, continuous verification, and AVD threat detection?
+[avd-assess](../repos/avd-assess.md) publishes the security review map (`security-review.yaml`, contract `C20`) and assessment method (`methods/security.md`), while [avd-azure](../repos/avd-landing-zone.md) configures resource-level flags such as Trusted Launch, Key Vault, and Private Endpoints. However, no repository owns cross-cutting security governance and detection: Microsoft Defender for Cloud plans, Microsoft Sentinel AVD analytics and hunting KQL rules, Azure Policy security initiatives, RBAC/PIM least-privilege audits, and automated verification of session-host hardening (RDP redirection restrictions, Screen Capture Protection, Watermarking, Credential Guard, and FSLogix antivirus exclusions). Placing these inside `avd-azure` or `avd-remediate` would mix SecOps RBAC, SIEM content, and compliance baselines into workload deployment or day-2 host remediation. How should `avd-ops` organize deployable security controls, continuous verification, and AVD threat detection?
 
 ## Considered Options
 
@@ -33,10 +33,10 @@ Chosen option: "Add `avd-security` spanning `control`, `assess`, and `operate`".
 Why: Enterprise security teams (SecOps / InfoSec) often hold separate RBAC boundaries from AVD platform engineers and require both declarative security guardrails (Policy, Defender, Sentinel) and continuous verification against [avd-assess](../repos/avd-assess.md) claims. Keeping `avd-security` focused on cross-cutting security controls, detections, and read-only posture verification preserves single-purpose boundaries across the existing repos.
 
 - **Clear lane boundaries (no overlap):**
-  - [avd-entra](../repos/avd-entra.md) keeps Entra ID identity, groups, and Conditional Access.
-  - [avd-intune](../repos/avd-intune.md) keeps Intune configuration profiles, compliance, and Windows 365 / session-host enrollment.
-  - [avd-networking](../repos/avd-networking.md) keeps hub VNet, Azure Firewall, Private DNS, Bastion, and VNet Flow Logs.
-  - [avd-azure](../repos/avd-azure.md) keeps AVD host pools, workspaces, session hosts, FSLogix storage, and Key Vault.
+  - [avd-entra](../repos/avd-landing-zone.md) keeps Entra ID identity, groups, and Conditional Access.
+  - [avd-intune](../repos/avd-landing-zone.md) keeps Intune configuration profiles, compliance, and Windows 365 / session-host enrollment.
+  - [avd-networking](../repos/avd-landing-zone.md) keeps hub VNet, Azure Firewall, Private DNS, Bastion, and VNet Flow Logs.
+  - [avd-azure](../repos/avd-landing-zone.md) keeps AVD host pools, workspaces, session hosts, FSLogix storage, and Key Vault.
   - [avd-assess](../repos/avd-assess.md) remains the canonical map of security claims (`C20`) and standards.
 - **Three-pillar scope of `avd-security`:**
   1. **Deployable Security Control Plane (`control`):** Bicep modules and Azure Policy initiatives for Microsoft Defender for Cloud (`VirtualMachines`, `KeyVaults`, `StorageAccounts`), Microsoft Sentinel solution integration with AVD-specific KQL analytics rules (anomalous sign-in/MFA patterns, unexpected redirection/clipboard usage, FSLogix share access anomalies, host tampering), and AVD security policy assignments (Trusted Launch / vTPM, Key Vault soft-delete and purge protection, Storage TLS 1.2 + Private Endpoints, no public IPs on session hosts).

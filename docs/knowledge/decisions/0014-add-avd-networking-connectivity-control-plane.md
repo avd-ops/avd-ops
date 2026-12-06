@@ -14,7 +14,7 @@ How should the family deploy a full enterprise hub-and-spoke connectivity founda
 
 <!-- more -->
 
-Under [decision 0009](0009-split-landing-zone-into-five-control-planes.md), [avd-azure](../repos/avd-azure.md) owns both the AVD workload (host pools, workspaces, session hosts, FSLogix storage, Key Vault) and the AVD spoke VNet (`HubPeered` or `Standalone`). While `avd-azure` already accepts `hubVnetResourceId`, `hubFirewallPrivateIp`, `dnsServers`, and `centralPrivateDnsZoneResourceIds`, nothing in the family deploys the hub itself. Putting Azure Firewall, DNS Private Resolver, central Private DNS zones, ExpressRoute/VPN gateways, and shared Azure Bastion inside `avd-azure` mixes Connectivity subscription RBAC, higher idle spend, and shared enterprise blast radius into the AVD workload lifecycle. How should enterprise hub connectivity be structured?
+Under [decision 0009](0009-split-landing-zone-into-five-control-planes.md), [avd-azure](../repos/avd-landing-zone.md) owns both the AVD workload (host pools, workspaces, session hosts, FSLogix storage, Key Vault) and the AVD spoke VNet (`HubPeered` or `Standalone`). While `avd-azure` already accepts `hubVnetResourceId`, `hubFirewallPrivateIp`, `dnsServers`, and `centralPrivateDnsZoneResourceIds`, nothing in the family deploys the hub itself. Putting Azure Firewall, DNS Private Resolver, central Private DNS zones, ExpressRoute/VPN gateways, and shared Azure Bastion inside `avd-azure` mixes Connectivity subscription RBAC, higher idle spend, and shared enterprise blast radius into the AVD workload lifecycle. How should enterprise hub connectivity be structured?
 
 ## Considered Options
 

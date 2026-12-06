@@ -28,6 +28,14 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
     kind: 'proxy',
     targetUrl: 'https://avd-ops.github.io/avd-swarm/'
   });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/migrate')), {
+    kind: 'redirect',
+    location: 'https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/benchmark/profile')), {
+    kind: 'redirect',
+    location: 'https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html'
+  });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/unknown')), { kind: 'not_found' });
 });
 

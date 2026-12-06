@@ -14,7 +14,7 @@ Testing end-to-end incident triage requires simulating user-reported helpdesk ti
 
 <!-- more -->
 
-Adopters want to exercise how [avd-remediate](../repos/avd-remediate.md), [avd-linecheck](../repos/avd-linecheck.md), [avd-power-platform](../repos/avd-power-platform.md), and [avd-swarm](../repos/avd-swarm.md) respond to realistic helpdesk incidents (FSLogix temporary profiles, reconnect black screens, Teams audio jitter, and pool access requests) at near-\$0 cost. Embedding synthetic ticket generators or vendor-specific Jira/ServiceNow payloads directly inside `avd-remediate` would bloat the troubleshooting workbench and lock workflows to one ticketing API. How should `avd-ops` separate simulated helpdesk intake from remediation tooling while supporting Jira first and `avd-servicenow` later?
+Adopters want to exercise how [avd-remediate](../repos/avd-remediate.md), [avd-linecheck](../repos/avd-linecheck.md), [avd-power-platform](../repos/avd-landing-zone.md), and [avd-swarm](../repos/avd-swarm.md) respond to realistic helpdesk incidents (FSLogix temporary profiles, reconnect black screens, Teams audio jitter, and pool access requests) at near-\$0 cost. Embedding synthetic ticket generators or vendor-specific Jira/ServiceNow payloads directly inside `avd-remediate` would bloat the troubleshooting workbench and lock workflows to one ticketing API. How should `avd-ops` separate simulated helpdesk intake from remediation tooling while supporting Jira first and `avd-servicenow` later?
 
 ## Considered Options
 

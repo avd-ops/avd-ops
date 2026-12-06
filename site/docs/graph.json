@@ -402,30 +402,9 @@
    "status": "verified"
   },
   {
-   "id": "repos/avd-azure.md",
-   "title": "avd-azure",
-   "url": "repos/avd-azure.html",
-   "topic": "repos",
-   "status": "verified"
-  },
-  {
-   "id": "repos/avd-benchmark.md",
-   "title": "avd-benchmark",
-   "url": "repos/avd-benchmark.html",
-   "topic": "repos",
-   "status": "verified"
-  },
-  {
    "id": "repos/avd-current-state.md",
    "title": "avd-current-state",
    "url": "repos/avd-current-state.html",
-   "topic": "repos",
-   "status": "verified"
-  },
-  {
-   "id": "repos/avd-entra.md",
-   "title": "avd-entra",
-   "url": "repos/avd-entra.html",
    "topic": "repos",
    "status": "verified"
   },
@@ -437,13 +416,6 @@
    "status": "verified"
   },
   {
-   "id": "repos/avd-intune.md",
-   "title": "avd-intune",
-   "url": "repos/avd-intune.html",
-   "topic": "repos",
-   "status": "verified"
-  },
-  {
    "id": "repos/avd-landing-zone.md",
    "title": "avd-landing-zone",
    "url": "repos/avd-landing-zone.html",
@@ -451,44 +423,9 @@
    "status": "verified"
   },
   {
-   "id": "repos/avd-learn.md",
-   "title": "avd-learn",
-   "url": "repos/avd-learn.html",
-   "topic": "repos",
-   "status": "verified"
-  },
-  {
    "id": "repos/avd-linecheck.md",
    "title": "avd-linecheck",
    "url": "repos/avd-linecheck.html",
-   "topic": "repos",
-   "status": "verified"
-  },
-  {
-   "id": "repos/avd-m365.md",
-   "title": "avd-m365",
-   "url": "repos/avd-m365.html",
-   "topic": "repos",
-   "status": "verified"
-  },
-  {
-   "id": "repos/avd-migrate.md",
-   "title": "avd-migrate",
-   "url": "repos/avd-migrate.html",
-   "topic": "repos",
-   "status": "verified"
-  },
-  {
-   "id": "repos/avd-networking.md",
-   "title": "avd-networking",
-   "url": "repos/avd-networking.html",
-   "topic": "repos",
-   "status": "verified"
-  },
-  {
-   "id": "repos/avd-power-platform.md",
-   "title": "avd-power-platform",
-   "url": "repos/avd-power-platform.html",
    "topic": "repos",
    "status": "verified"
   },
@@ -503,13 +440,6 @@
    "id": "repos/avd-second-brain.md",
    "title": "avd-second-brain",
    "url": "repos/avd-second-brain.html",
-   "topic": "repos",
-   "status": "verified"
-  },
-  {
-   "id": "repos/avd-security.md",
-   "title": "avd-security",
-   "url": "repos/avd-security.html",
    "topic": "repos",
    "status": "verified"
   },
@@ -628,11 +558,7 @@
   },
   {
    "source": "concepts/digital-twin.md",
-   "target": "repos/avd-migrate.md"
-  },
-  {
-   "source": "concepts/digital-twin.md",
-   "target": "repos/avd-benchmark.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "concepts/digital-twin.md",
@@ -640,7 +566,7 @@
   },
   {
    "source": "concepts/digital-twin.md",
-   "target": "repos/avd-security.md"
+   "target": "repos/avd-landing-zone.md"
   },
   {
    "source": "concepts/digital-twin.md",
@@ -692,7 +618,7 @@
   },
   {
    "source": "concepts/itsm-change-gate-adapter.md",
-   "target": "repos/avd-power-platform.md"
+   "target": "repos/avd-landing-zone.md"
   },
   {
    "source": "concepts/itsm-change-gate-adapter.md",
@@ -760,7 +686,7 @@
   },
   {
    "source": "decisions/0014-add-avd-networking-connectivity-control-plane.md",
-   "target": "repos/avd-azure.md"
+   "target": "repos/avd-landing-zone.md"
   },
   {
    "source": "decisions/0014-add-avd-networking-connectivity-control-plane.md",
@@ -769,10 +695,6 @@
   {
    "source": "decisions/0015-add-avd-gcp-hybrid-control-plane.md",
    "target": "decisions/0009-split-landing-zone-into-five-control-planes.md"
-  },
-  {
-   "source": "decisions/0015-add-avd-gcp-hybrid-control-plane.md",
-   "target": "repos/avd-azure.md"
   },
   {
    "source": "decisions/0015-add-avd-gcp-hybrid-control-plane.md",
@@ -816,7 +738,7 @@
   },
   {
    "source": "decisions/0020-lza-bicepparam-starter-export.md",
-   "target": "repos/avd-migrate.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "decisions/0021-euc-score-byo-output-adapter.md",
@@ -868,7 +790,7 @@
   },
   {
    "source": "decisions/0027-helpdesk-simulator-and-ticket-adapter.md",
-   "target": "repos/avd-power-platform.md"
+   "target": "repos/avd-landing-zone.md"
   },
   {
    "source": "decisions/0027-helpdesk-simulator-and-ticket-adapter.md",
@@ -892,19 +814,7 @@
   },
   {
    "source": "decisions/0028-add-avd-security.md",
-   "target": "repos/avd-azure.md"
-  },
-  {
-   "source": "decisions/0028-add-avd-security.md",
-   "target": "repos/avd-entra.md"
-  },
-  {
-   "source": "decisions/0028-add-avd-security.md",
-   "target": "repos/avd-intune.md"
-  },
-  {
-   "source": "decisions/0028-add-avd-security.md",
-   "target": "repos/avd-networking.md"
+   "target": "repos/avd-landing-zone.md"
   },
   {
    "source": "decisions/0028-add-avd-security.md",
@@ -1216,31 +1126,7 @@
   },
   {
    "source": "getting-started/control-planes.md",
-   "target": "repos/avd-entra.md"
-  },
-  {
-   "source": "getting-started/control-planes.md",
-   "target": "repos/avd-intune.md"
-  },
-  {
-   "source": "getting-started/control-planes.md",
-   "target": "repos/avd-m365.md"
-  },
-  {
-   "source": "getting-started/control-planes.md",
-   "target": "repos/avd-azure.md"
-  },
-  {
-   "source": "getting-started/control-planes.md",
-   "target": "repos/avd-networking.md"
-  },
-  {
-   "source": "getting-started/control-planes.md",
-   "target": "repos/avd-security.md"
-  },
-  {
-   "source": "getting-started/control-planes.md",
-   "target": "repos/avd-power-platform.md"
+   "target": "repos/avd-hcl.md"
   },
   {
    "source": "getting-started/estate-vault.md",
@@ -1356,7 +1242,11 @@
   },
   {
    "source": "getting-started/standards-and-learning.md",
-   "target": "repos/avd-learn.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "repos/README.md",
@@ -1368,51 +1258,11 @@
   },
   {
    "source": "repos/README.md",
-   "target": "repos/avd-migrate.md"
-  },
-  {
-   "source": "repos/README.md",
-   "target": "repos/avd-benchmark.md"
-  },
-  {
-   "source": "repos/README.md",
-   "target": "repos/avd-learn.md"
-  },
-  {
-   "source": "repos/README.md",
    "target": "repos/avd-landing-zone.md"
   },
   {
    "source": "repos/README.md",
    "target": "repos/avd-hcl.md"
-  },
-  {
-   "source": "repos/README.md",
-   "target": "repos/avd-entra.md"
-  },
-  {
-   "source": "repos/README.md",
-   "target": "repos/avd-intune.md"
-  },
-  {
-   "source": "repos/README.md",
-   "target": "repos/avd-m365.md"
-  },
-  {
-   "source": "repos/README.md",
-   "target": "repos/avd-azure.md"
-  },
-  {
-   "source": "repos/README.md",
-   "target": "repos/avd-networking.md"
-  },
-  {
-   "source": "repos/README.md",
-   "target": "repos/avd-security.md"
-  },
-  {
-   "source": "repos/README.md",
-   "target": "repos/avd-power-platform.md"
   },
   {
    "source": "repos/README.md",
@@ -1429,10 +1279,6 @@
   {
    "source": "repos/README.md",
    "target": "repos/avd-second-brain.md"
-  },
-  {
-   "source": "repos/README.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "repos/README.md",
@@ -1488,74 +1334,6 @@
   },
   {
    "source": "repos/avd-assess.md",
-   "target": "repos/avd-entra.md"
-  },
-  {
-   "source": "repos/avd-assess.md",
-   "target": "repos/avd-intune.md"
-  },
-  {
-   "source": "repos/avd-assess.md",
-   "target": "repos/avd-m365.md"
-  },
-  {
-   "source": "repos/avd-assess.md",
-   "target": "repos/avd-azure.md"
-  },
-  {
-   "source": "repos/avd-assess.md",
-   "target": "repos/avd-power-platform.md"
-  },
-  {
-   "source": "repos/avd-assess.md",
-   "target": "repos/avd-second-brain.md"
-  },
-  {
-   "source": "repos/avd-azure.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
-  },
-  {
-   "source": "repos/avd-azure.md",
-   "target": "repos/avd-intune.md"
-  },
-  {
-   "source": "repos/avd-azure.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "repos/avd-azure.md",
-   "target": "repos/avd-networking.md"
-  },
-  {
-   "source": "repos/avd-azure.md",
-   "target": "repos/avd-entra.md"
-  },
-  {
-   "source": "repos/avd-azure.md",
-   "target": "repos/avd-power-platform.md"
-  },
-  {
-   "source": "repos/avd-azure.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
-   "source": "repos/avd-benchmark.md",
-   "target": "decisions/0011-avd-benchmark-and-assess-corpus.md"
-  },
-  {
-   "source": "repos/avd-benchmark.md",
-   "target": "repos/avd-assess.md"
-  },
-  {
-   "source": "repos/avd-benchmark.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
-   "source": "repos/avd-benchmark.md",
-   "target": "repos/avd-remediate.md"
-  },
-  {
-   "source": "repos/avd-benchmark.md",
    "target": "repos/avd-second-brain.md"
   },
   {
@@ -1571,54 +1349,6 @@
    "target": "repos/avd-landing-zone.md"
   },
   {
-   "source": "repos/avd-current-state.md",
-   "target": "repos/avd-entra.md"
-  },
-  {
-   "source": "repos/avd-current-state.md",
-   "target": "repos/avd-intune.md"
-  },
-  {
-   "source": "repos/avd-current-state.md",
-   "target": "repos/avd-m365.md"
-  },
-  {
-   "source": "repos/avd-current-state.md",
-   "target": "repos/avd-azure.md"
-  },
-  {
-   "source": "repos/avd-current-state.md",
-   "target": "repos/avd-power-platform.md"
-  },
-  {
-   "source": "repos/avd-entra.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
-  },
-  {
-   "source": "repos/avd-entra.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "repos/avd-entra.md",
-   "target": "repos/avd-intune.md"
-  },
-  {
-   "source": "repos/avd-entra.md",
-   "target": "repos/avd-m365.md"
-  },
-  {
-   "source": "repos/avd-entra.md",
-   "target": "repos/avd-azure.md"
-  },
-  {
-   "source": "repos/avd-entra.md",
-   "target": "repos/avd-power-platform.md"
-  },
-  {
-   "source": "repos/avd-entra.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
    "source": "repos/avd-hcl.md",
    "target": "decisions/0016-terraform-as-enterprise-iac-option.md"
   },
@@ -1628,10 +1358,6 @@
   },
   {
    "source": "repos/avd-hcl.md",
-   "target": "repos/avd-azure.md"
-  },
-  {
-   "source": "repos/avd-hcl.md",
    "target": "repos/avd-current-state.md"
   },
   {
@@ -1639,34 +1365,6 @@
    "target": "repos/avd-assess.md"
   },
   {
-   "source": "repos/avd-intune.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
-  },
-  {
-   "source": "repos/avd-intune.md",
-   "target": "decisions/0012-desktop-devops-for-avd-win365-and-intune.md"
-  },
-  {
-   "source": "repos/avd-intune.md",
-   "target": "repos/avd-entra.md"
-  },
-  {
-   "source": "repos/avd-intune.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "repos/avd-intune.md",
-   "target": "repos/avd-azure.md"
-  },
-  {
-   "source": "repos/avd-intune.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
-   "source": "repos/avd-intune.md",
-   "target": "repos/avd-assess.md"
-  },
-  {
    "source": "repos/avd-landing-zone.md",
    "target": "repos/avd-current-state.md"
   },
@@ -1679,30 +1377,6 @@
    "target": "repos/avd-second-brain.md"
   },
   {
-   "source": "repos/avd-learn.md",
-   "target": "repos/avd-assess.md"
-  },
-  {
-   "source": "repos/avd-learn.md",
-   "target": "repos/avd-second-brain.md"
-  },
-  {
-   "source": "repos/avd-learn.md",
-   "target": "repos/avd-linecheck.md"
-  },
-  {
-   "source": "repos/avd-learn.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
-   "source": "repos/avd-learn.md",
-   "target": "repos/avd-migrate.md"
-  },
-  {
-   "source": "repos/avd-learn.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
    "source": "repos/avd-linecheck.md",
    "target": "repos/avd-landing-zone.md"
   },
@@ -1713,74 +1387,6 @@
   {
    "source": "repos/avd-linecheck.md",
    "target": "repos/avd-assess.md"
-  },
-  {
-   "source": "repos/avd-m365.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
-  },
-  {
-   "source": "repos/avd-m365.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "repos/avd-m365.md",
-   "target": "repos/avd-entra.md"
-  },
-  {
-   "source": "repos/avd-m365.md",
-   "target": "repos/avd-intune.md"
-  },
-  {
-   "source": "repos/avd-migrate.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
-   "source": "repos/avd-migrate.md",
-   "target": "repos/avd-assess.md"
-  },
-  {
-   "source": "repos/avd-migrate.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "repos/avd-migrate.md",
-   "target": "repos/avd-second-brain.md"
-  },
-  {
-   "source": "repos/avd-migrate.md",
-   "target": "decisions/0020-lza-bicepparam-starter-export.md"
-  },
-  {
-   "source": "repos/avd-networking.md",
-   "target": "decisions/0014-add-avd-networking-connectivity-control-plane.md"
-  },
-  {
-   "source": "repos/avd-networking.md",
-   "target": "repos/avd-azure.md"
-  },
-  {
-   "source": "repos/avd-networking.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "repos/avd-power-platform.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
-  },
-  {
-   "source": "repos/avd-power-platform.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "repos/avd-power-platform.md",
-   "target": "repos/avd-entra.md"
-  },
-  {
-   "source": "repos/avd-power-platform.md",
-   "target": "repos/avd-azure.md"
-  },
-  {
-   "source": "repos/avd-power-platform.md",
-   "target": "repos/avd-swarm.md"
   },
   {
    "source": "repos/avd-remediate.md",
@@ -1800,7 +1406,7 @@
   },
   {
    "source": "repos/avd-remediate.md",
-   "target": "repos/avd-benchmark.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "repos/avd-remediate.md",
@@ -1825,38 +1431,6 @@
   {
    "source": "repos/avd-second-brain.md",
    "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "repos/avd-second-brain.md",
-   "target": "repos/avd-intune.md"
-  },
-  {
-   "source": "repos/avd-security.md",
-   "target": "decisions/0028-add-avd-security.md"
-  },
-  {
-   "source": "repos/avd-security.md",
-   "target": "repos/avd-assess.md"
-  },
-  {
-   "source": "repos/avd-security.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
-   "source": "repos/avd-security.md",
-   "target": "repos/avd-entra.md"
-  },
-  {
-   "source": "repos/avd-security.md",
-   "target": "repos/avd-intune.md"
-  },
-  {
-   "source": "repos/avd-security.md",
-   "target": "repos/avd-networking.md"
-  },
-  {
-   "source": "repos/avd-security.md",
-   "target": "repos/avd-azure.md"
   },
   {
    "source": "repos/avd-swarm.md",
@@ -1900,35 +1474,7 @@
   },
   {
    "source": "roadmap/README.md",
-   "target": "repos/avd-migrate.md"
-  },
-  {
-   "source": "roadmap/README.md",
-   "target": "decisions/0020-lza-bicepparam-starter-export.md"
-  },
-  {
-   "source": "roadmap/README.md",
-   "target": "repos/avd-entra.md"
-  },
-  {
-   "source": "roadmap/README.md",
-   "target": "repos/avd-intune.md"
-  },
-  {
-   "source": "roadmap/README.md",
-   "target": "decisions/0012-desktop-devops-for-avd-win365-and-intune.md"
-  },
-  {
-   "source": "roadmap/README.md",
-   "target": "repos/avd-m365.md"
-  },
-  {
-   "source": "roadmap/README.md",
-   "target": "repos/avd-azure.md"
-  },
-  {
-   "source": "roadmap/README.md",
-   "target": "repos/avd-power-platform.md"
+   "target": "repos/avd-hcl.md"
   },
   {
    "source": "roadmap/README.md",

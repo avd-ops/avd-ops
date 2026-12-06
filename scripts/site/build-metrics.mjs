@@ -16,7 +16,10 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const MATURITY = { proven: 'Proven', 'pre-beta': 'Pre-beta', design: 'Design', parked: 'Parked' };
 
 function repoGuideHref(repoName) {
-  return repoName === 'avd-ops' ? 'index.html' : `family/${repoName}.html`;
+  if (repoName === 'avd-ops') return 'index.html';
+  return existsSync(join(root, 'site', 'family', `${repoName}.html`))
+    ? `family/${repoName}.html`
+    : 'docs/decisions/0034-consolidate-control-planes-and-park-layers.html';
 }
 
 function ciChip(conclusion) {

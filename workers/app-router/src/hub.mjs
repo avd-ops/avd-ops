@@ -30,7 +30,7 @@ export function renderHubHtml() {
 <body class="shell">
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><div class="bar-in"><a class="brand" href="/"><img class="mark" src="/assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">Public demo</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="/deploy/">Deploy</a><a href="/assess/">Assess</a><a href="/migrate/">Migrate</a><a href="/status/">Status</a></nav>
+<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="/deploy/">Deploy</a><a href="/assess/">Assess</a><a href="/status/">Status</a></nav>
 <details class="notice"><summary><strong class="long">Personal project. Research and learning only. Not for production. No warranty.</strong><strong class="short">Not for production</strong></summary>
 <div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
 <li>Public demo runs on static Contoso sample data in your browser. Zero sign-in, zero backend storage, zero Azure spend.</li>

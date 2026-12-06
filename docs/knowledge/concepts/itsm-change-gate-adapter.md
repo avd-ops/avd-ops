@@ -42,7 +42,7 @@ The same `avd-remediate` and `avd-swarm` workflows run unchanged across local mo
 |---|---|---|---|
 | `mock` | Local JSON queue | Simulated approval and window check | `$0` offline |
 | `github-native` | Private repo Issues and PRs | GitHub Environments required reviewers and wait timers | `$0` |
-| `power-platform` | Dataverse and Power Automate | [avd-power-platform](../repos/avd-power-platform.md) Approvals + schedule check | M365 / Power Automate |
+| `power-platform` | Dataverse and Power Automate | [avd-power-platform](../repos/avd-landing-zone.md) Approvals + schedule check | M365 / Power Automate |
 | `jira-jsm` | Jira Service Management | JSM workflow transition (`awaiting_approval` to `resolved`) | `$0` Cloud Free (up to 3 agents) |
 | `servicenow` | `avd-servicenow` | ServiceNow Incident/Change Table API + CMDB maintenance window | Enterprise ServiceNow |
 | `custom-rest` | Any REST or webhook ITSM | Implements the 5+2 interface in a private provider module | Varies |

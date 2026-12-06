@@ -12,6 +12,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 
 - [Knowledge base](docs/knowledge/README.md): What this knowledge base is, how it's organised, and how to add to it safely (status: verified)
 - [Get started](docs/knowledge/getting-started/README.md): What the AVD repos do, which one to open first, and how to try them safely in a lab (status: verified)
+- [Run a bounded RSI loop on a lab estate](docs/knowledge/getting-started/bounded-rsi-loop.md): Connect avd-current-state, avd-remediate, an estate vault, and avd-swarm into a human-gated recursive self-improvement loop (status: plan)
 - [Working from Cloud Shell](docs/knowledge/getting-started/cloud-shell.md): The conventions every AVD repo follows for Azure Cloud Shell: one self-contained block, pinned sources, nothing kept in the shell, one sign-in, redact before sharing, tear down with evidence (status: verified)
 - [Control-plane modules](docs/knowledge/getting-started/control-planes.md): How the modular control-plane repos (Entra, Intune, M365, Azure, networking, security, and Power Platform) compose behind avd-landing-zone (status: unverified)
 - [Stand up and use an estate vault](docs/knowledge/getting-started/estate-vault.md): Create a private companion repo, initialize an adopter estate vault with avd-second-brain, ingest avd-current-state packages, and harvest generalized findings (status: unverified)
@@ -25,27 +26,20 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [A small Linux VM as your shell](docs/knowledge/getting-started/shell-small-vm.md): Stand up a B2ats v2 Linux VM with no public IP, reached through Bastion Developer and shut down nightly, for long runs and private network access (status: partial)
 - [Standards and learning](docs/knowledge/getting-started/standards-and-learning.md): How avd-assess holds the shared standards and contracts, and how avd-learn walks through them interactively (status: unverified)
 - [First principles](docs/knowledge/concepts/README.md): The ideas the AVD repos share: lifecycle stages, contracts, read-first agents, tenant data boundaries and knowledge capture (status: verified)
+- [Bounded recursive self-improvement (RSI) specification](docs/knowledge/concepts/bounded-rsi-spec.md): End-to-end architecture, ring-promotion state machine, platform learning loop, cross-repo ownership, and red-team hardening for bounded RSI (status: plan)
 - [Digital Twin](docs/knowledge/concepts/digital-twin.md): Contract-driven offline State & Simulation Twin ($0), spend-gated Ephemeral Execution Twin, and private-vault Admin Digital Twin (status: unverified)
 - [Glossary](docs/knowledge/concepts/glossary.md): One-line definitions of the terms and contracts the AVD repos share, with links to the repo or doc that owns each term (status: verified)
+- [ITSM and Change-Gate adapter specification](docs/knowledge/concepts/itsm-change-gate-adapter.md): Generalized 5+2 method adapter connecting avd-remediate, avd-swarm, and the C35 RSI loop to any ITSM or GitHub-native change regime, with red-team controls (status: plan)
+- [Estate fitness and outcome contract (C35)](docs/knowledge/concepts/rsi-fitness-contract.md): Proposed redacted fitness vector and action-outcome schema for bounded recursive self-improvement across avd-assess, avd-second-brain, avd-remediate, and avd-swarm (status: plan)
 - [Sandbox batches](docs/knowledge/concepts/sandbox-batches.md): How test runs that cost money are queued, priced, approved once at an exact total, run one after another, and torn down with evidence (status: verified)
 - [The repos](docs/knowledge/repos/README.md): Each AVD repo, its lifecycle stage and where to read more; every repo is the source of truth for itself (status: verified)
 - [avd-assess](docs/knowledge/repos/avd-assess.md): Foundation, what it should be: an open AVD assessment methodology across all five control planes that links pinned published sources and adds what real runs observed (status: verified)
-- [avd-azure](docs/knowledge/repos/avd-azure.md): Control plane: cloud-native Azure ARM and Bicep infrastructure for Azure Virtual Desktop, Private Link, FSLogix Azure Files and session hosts (status: verified)
-- [avd-benchmark](docs/knowledge/repos/avd-benchmark.md): Active Tier 1 benchmark harness and interactive explorer: runs synthetic storage, logon storm, multi-session density, autoscale and BCDR profiles and validates C25 evidence (status: verified)
 - [avd-current-state](docs/knowledge/repos/avd-current-state.md): What is there now: read-only PowerShell that collects an AVD environment across all five control planes, validates it and writes redacted C11 facts (status: verified)
-- [avd-entra](docs/knowledge/repos/avd-entra.md): Control plane: Entra ID security groups, dynamic session-host groups, Conditional Access and Entra Kerberos for Azure Virtual Desktop (status: verified)
 - [avd-hcl](docs/knowledge/repos/avd-hcl.md): Enterprise IaC: native Azure Virtual Desktop deployed and operated with Terraform and Packer (status: verified)
-- [avd-intune](docs/knowledge/repos/avd-intune.md): Control plane: Microsoft Intune policy-as-code, session-host enrollment, assignment filters and Windows 365 Cloud PC provisioning (status: verified)
 - [avd-landing-zone](docs/knowledge/repos/avd-landing-zone.md): How it's built and changed from here: a cloud-native AVD landing zone and deployment portal for multiple pools, workspaces and Private Link (status: verified)
-- [avd-learn](docs/knowledge/repos/avd-learn.md): Ground-up AVD foundations dataset, CLI and installable PWA mapped to AZ-104 and AZ-140 (status: verified)
 - [avd-linecheck](docs/knowledge/repos/avd-linecheck.md): End-user browser network check: measures reachability, regional latency, jitter, setup overhead and download sufficiency from the user's device with zero sign-in (status: verified)
-- [avd-m365](docs/knowledge/repos/avd-m365.md): Control plane: greenfield Microsoft 365 tenant, OneDrive Known Folder Move, Teams VDI optimization and M365 Apps baselines (status: verified)
-- [avd-migrate](docs/knowledge/repos/avd-migrate.md): Single-pool target-state baseline designer and C14 manifest writer: turns C11 facts, C19 intake and optional C27 measured usage into a single pooled desktop pool for avd-landing-zone (status: verified)
-- [avd-networking](docs/knowledge/repos/avd-networking.md): Control plane: Platform Connectivity hub VNet, Azure Firewall, central Private DNS, DNS Private Resolver, gateways and Bastion (status: verified)
-- [avd-power-platform](docs/knowledge/repos/avd-power-platform.md): Control plane: Power Platform environments, DLP policies and Power Automate day-2 workflows for Azure Virtual Desktop (status: verified)
 - [avd-remediate](docs/knowledge/repos/avd-remediate.md): Troubleshooting, host-level telemetry collection and human-approved remediation workbench across all five control planes (status: verified)
 - [avd-second-brain](docs/knowledge/repos/avd-second-brain.md): On top, Desktop DevOps intelligence: the knowledge base, contract registry and fact register across AVD, Windows 365 and Intune (status: verified)
-- [avd-security](docs/knowledge/repos/avd-security.md): Security control plane: Defender for Cloud, Sentinel KQL detections, Azure Policy baselines, and posture scoring (status: verified)
 - [avd-swarm](docs/knowledge/repos/avd-swarm.md): On top, Desktop DevOps execution: agents across AVD, Windows 365 and Intune that read freely and change nothing until a person approves the plan (status: verified)
 - [Known errors](docs/knowledge/troubleshooting/README.md): Errors hit in this project: symptom, cause, fix and source (status: verified)
 - [Roadmap](docs/knowledge/roadmap/README.md): Where each AVD repo is today and what these docs will cover next (status: plan)
@@ -70,7 +64,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0006. Every operator script runs from either Cloud Shell prompt and on Windows, macOS and Linux](docs/knowledge/decisions/0006-run-anywhere.md): accepted
 - [0007. The theme ships as starters and a brand profile in avd-ops, not as its own repo or package](docs/knowledge/decisions/0007-starters-not-a-theme-repo.md): proposed
 - [0008. Family scripts ship as attested, immutable releases; Authenticode only where Windows enforces it](docs/knowledge/decisions/0008-code-signing.md): accepted
-- [0009. Split deployment into five control-plane repos orchestrated by avd-landing-zone](docs/knowledge/decisions/0009-split-landing-zone-into-five-control-planes.md): accepted
+- [0009. Split deployment into five control-plane repos orchestrated by avd-landing-zone](docs/knowledge/decisions/0009-split-landing-zone-into-five-control-planes.md): superseded by 0034
 - [0010. Expand avd-assess and avd-current-state natively across all five control planes](docs/knowledge/decisions/0010-expand-assess-and-current-state-across-five-control-planes.md): accepted
 - [0011. Split the benchmark platform between avd-assess (profiles and corpus) and avd-benchmark (harness and explorer)](docs/knowledge/decisions/0011-avd-benchmark-and-assess-corpus.md): proposed
 - [0012. Position avd-second-brain and avd-swarm as Desktop DevOps for AVD, Windows 365 and Intune](docs/knowledge/decisions/0012-desktop-devops-for-avd-win365-and-intune.md): accepted
@@ -88,11 +82,14 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0024. Provide an optional nested Azure Local 23H2+ lab prerequisite in Terraform](docs/knowledge/decisions/0024-nested-azure-local-lab.md): proposed
 - [0025. Unify the avd-remediate and avd-swarm assistants at the protocol, UX, and corpus layers](docs/knowledge/decisions/0025-unify-remediate-and-swarm-assistants.md): accepted
 - [0026. Call out GitHub Free private-repo limits and allow near-zero Azure page hosting](docs/knowledge/decisions/0026-github-free-limits-and-near-zero-azure-hosting.md): accepted
-- [0027. Separate helpdesk simulator kit and normalized ticket-adapter boundary](docs/knowledge/decisions/0027-helpdesk-simulator-and-ticket-adapter.md): proposed
-- [0027. Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark](docs/knowledge/decisions/0027-open-source-rpa-workload-engine.md): accepted
+- [0027. Separate helpdesk simulator kit and normalized ticket-adapter boundary](docs/knowledge/decisions/0027-helpdesk-simulator-and-ticket-adapter.md): accepted
 - [0028. Add avd-security for AVD security control plane, posture verification, and detection](docs/knowledge/decisions/0028-add-avd-security.md): accepted
 - [0029. Platform release standard and central release notes on avd-ops.dev](docs/knowledge/decisions/0029-platform-release-standard.md): accepted
-- [0031. Contract-driven Digital Twin architecture](docs/knowledge/decisions/0031-digital-twin-architecture.md): proposed
+- [0030. Bounded recursive self-improvement (RSI) loop for avd-ops and AVD estates](docs/knowledge/decisions/0030-bounded-rsi-loop.md): deprecated
+- [0031. Contract-driven Digital Twin architecture](docs/knowledge/decisions/0031-digital-twin-architecture.md): deprecated
+- [0032. Decouple adopter-tenant operations from GitHub Actions](docs/knowledge/decisions/0032-decouple-adopter-operations-from-github-actions.md): accepted
+- [0033. Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark](docs/knowledge/decisions/0033-open-source-rpa-workload-engine.md): accepted
+- [0034. Consolidate control planes, keep Terraform as the enterprise IaC path, and park premature layers](docs/knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md): accepted
 
 ## Related knowledge bases
 
