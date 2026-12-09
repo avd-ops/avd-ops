@@ -43,61 +43,61 @@
 <section class="claim" id="one-identity">
 <p class="claim-head"><a class="mono" href="#one-identity">#one-identity</a> <span class="kind">published</span></p>
 <p class="prose says">The same Entra identity must sign in to the service and to Windows on the session host; a different Windows account, a local account included, isn't supported and can bypass Conditional Access.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-authentication.yaml#one-identity</span></p>
 </section>
 <section class="claim" id="no-ad-only-identities">
 <p class="claim-head"><a class="mono" href="#no-ad-only-identities">#no-ad-only-identities</a> <span class="kind">published</span></p>
 <p class="prose says">Users that exist only in Active Directory, including standalone AD with AD FS, can't use AVD, because the service has to find them in Entra ID.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-authentication.yaml#no-ad-only-identities</span></p>
 </section>
 <section class="claim" id="upn-or-sid-match">
 <p class="claim-head"><a class="mono" href="#upn-or-sid-match">#upn-or-sid-match</a> <span class="kind">published</span></p>
 <p class="prose says">Hybrid identities work only when the UPN or the SID matches between Active Directory and Entra ID.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-authentication.yaml#upn-or-sid-match</span></p>
 </section>
 <section class="claim" id="cloud-only-entra-joined">
 <p class="claim-head"><a class="mono" href="#cloud-only-entra-joined">#cloud-only-entra-joined</a> <span class="kind">published</span></p>
 <p class="prose says">Cloud-only identities are supported on Entra joined session hosts.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-authentication.yaml#cloud-only-entra-joined</span></p>
 </section>
 <section class="claim" id="federated-idp">
 <p class="claim-head"><a class="mono" href="#federated-idp">#federated-idp</a> <span class="kind">published</span></p>
 <p class="prose says">A third-party identity provider must federate with Entra ID, with Entra joined or hybrid joined hosts and Entra authentication to the session host turned on.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-authentication.yaml#federated-idp</span></p>
 </section>
 <section class="claim" id="external-identity-requirements">
 <p class="claim-head"><a class="mono" href="#external-identity-requirements">#external-identity-requirements</a> <span class="kind">published</span></p>
 <p class="prose says">External identities need Entra joined hosts on recent Windows 11 or Windows Server 2025 builds, single sign-on on the host pool and Windows App, and they can't use Kerberos or NTLM to on-premises resources.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-authentication.yaml#external-identity-requirements</span></p>
 </section>
 <section class="claim" id="three-phases">
 <p class="claim-head"><a class="mono" href="#three-phases">#three-phases</a> <span class="kind">published</span></p>
 <p class="prose says">Sign-in has three phases, the AVD service (where Conditional Access applies), the remote session and in-session authentication, each with its own set of supported credentials.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-authentication.yaml#three-phases</span></p>
 </section>
 <section class="claim" id="sso-recommended">
 <p class="claim-head"><a class="mono" href="#sso-recommended">#sso-recommended</a> <span class="kind">guidance</span></p>
 <p class="prose says">Single sign-on with Entra authentication is the recommended way to sign in to Entra joined and hybrid joined hosts; without it users get a credential prompt every connection or must save credentials on the client.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-authentication.yaml#sso-recommended</span></p>
 </section>
 <section class="claim" id="smartcard-needs-kdc">
 <p class="claim-head"><a class="mono" href="#smartcard-needs-kdc">#smartcard-needs-kdc</a> <span class="kind">published</span></p>
 <p class="prose says">Smart cards and Windows Hello for Business sign in to the session host with Kerberos only, so the client needs a line of sight to a domain controller, a VPN or a KDC proxy.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-authentication.yaml#smartcard-needs-kdc</span></p>
 </section>
 <section class="claim" id="in-session-passwordless">
 <p class="claim-head"><a class="mono" href="#in-session-passwordless">#in-session-passwordless</a> <span class="kind">published</span></p>
 <p class="prose says">In-session passwordless sign-in redirects WebAuthn requests to the local device on supported builds and is turned off with the WebAuthn redirection RDP property.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-authentication.yaml#in-session-passwordless</span></p>
 </section>
 

@@ -43,14 +43,14 @@
 <section class="claim" id="fqdn-tag-rules">
 <p class="claim-head"><a class="mono" href="#fqdn-tag-rules">#fqdn-tag-rules</a> <span class="kind">published</span></p>
 <p class="prose says">Allow host pool outbound traffic with the WindowsVirtualDesktop FQDN tag plus rules for the required endpoints; DNS proxy is needed for FQDNs in network rules.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/network.html">Network method</a>. Cite: <span class="mono">avd-assess@8875905:references/firewall-avd.yaml#fqdn-tag-rules</span></p>
 </section>
 <section class="claim" id="bypass-route-for-scale-in">
 <p class="claim-head"><a class="mono" href="#bypass-route-for-scale-in">#bypass-route-for-scale-in</a> <span class="kind">published</span></p>
 <p class="prose says">A default route to Azure Firewall can disconnect sessions during firewall scale-in; add a route for the WindowsVirtualDesktop service tag with next hop Internet so the gateway and broker are reached directly.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span><span class="verdict v-help">help wanted: not yet tested</span></span>
-<p class="note">Cited by <a href="../methods/network.html">Network method</a>. Observations: <span class="verdict v-not-yet-tested">not yet tested</span> <a href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/observations/hub-route-without-avd-bypass.yaml">hub-route-without-avd-bypass</a>. Cite: <span class="mono">avd-assess@8875905:references/firewall-avd.yaml#bypass-route-for-scale-in</span></p>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span><span class="verdict v-help">help wanted: not yet tested</span></span>
+<p class="note">Cited by <a href="../methods/network.html">Network method</a>. Observations: <span class="verdict v-not-yet-tested">not yet tested</span> <span class="kind">untested / none</span> <a href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/observations/hub-route-without-avd-bypass.yaml">hub-route-without-avd-bypass</a>. Cite: <span class="mono">avd-assess@8875905:references/firewall-avd.yaml#bypass-route-for-scale-in</span></p>
 </section>
 
 <div class="card cite-box"><p class="eyebrow">Cite this</p><p class="cite-line"><code>avd-assess@8875905:references/firewall-avd.yaml</code></p>

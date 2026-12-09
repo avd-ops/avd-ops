@@ -43,19 +43,19 @@
 <section class="claim" id="read-only-flag">
 <p class="claim-head"><a class="mono" href="#read-only-flag">#read-only-flag</a> <span class="kind">published</span></p>
 <p class="prose says">Starting the Azure MCP Server with `--read-only` exposes only tools annotated read-only (`readOnlyHint` set to `true`) and refuses write operations across exposed namespaces.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/diagnostics.html">Troubleshooting and diagnostics method</a>. Cite: <span class="mono">avd-assess@8875905:references/azure-mcp.yaml#read-only-flag</span></p>
 </section>
 <section class="claim" id="all-mode-per-tool-allowlist">
 <p class="claim-head"><a class="mono" href="#all-mode-per-tool-allowlist">#all-mode-per-tool-allowlist</a> <span class="kind">published</span></p>
 <p class="prose says">The default `namespace` mode exposes one aggregated tool per service namespace; starting the Azure MCP Server with `--mode all` (or naming tools with `--tool`) exposes individual tool schemas so a caller can enforce a per-tool allowlist and bound prompt token overhead.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/diagnostics.html">Troubleshooting and diagnostics method</a>. Cite: <span class="mono">avd-assess@8875905:references/azure-mcp.yaml#all-mode-per-tool-allowlist</span></p>
 </section>
 <section class="claim" id="typed-vs-cli-wrapper">
 <p class="claim-head"><a class="mono" href="#typed-vs-cli-wrapper">#typed-vs-cli-wrapper</a> <span class="kind">guidance</span></p>
 <p class="prose says">The Azure MCP Server's `virtualdesktop` namespace exposes three typed, read-only tools (`virtualdesktop_hostpool_list`, `virtualdesktop_hostpool_host_list`, and `virtualdesktop_hostpool_host_user-list`), whereas `Azure/azure-api-mcp` (`--readonly`) wraps free-form `az` CLI commands for ad-hoc exploration; deterministic collectors and test harnesses run direct PowerShell or Bicep without MCP.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/collection.html">Collection method</a>, <a href="../methods/diagnostics.html">Troubleshooting and diagnostics method</a>. Cite: <span class="mono">avd-assess@8875905:references/azure-mcp.yaml#typed-vs-cli-wrapper</span></p>
 </section>
 

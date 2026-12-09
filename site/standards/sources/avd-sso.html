@@ -43,43 +43,43 @@
 <section class="claim" id="join-types">
 <p class="claim-head"><a class="mono" href="#join-types">#join-types</a> <span class="kind">published</span></p>
 <p class="prose says">Single sign-on needs Entra joined or Entra hybrid joined hosts; hosts joined only to AD DS or to Entra Domain Services aren't supported.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-sso.yaml#join-types</span></p>
 </section>
 <section class="claim" id="two-way-trust">
 <p class="claim-head"><a class="mono" href="#two-way-trust">#two-way-trust</a> <span class="kind">published</span></p>
 <p class="prose says">Hybrid joined hosts in a different domain from the users need a two-way trust, or connections fall back to older authentication.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-sso.yaml#two-way-trust</span></p>
 </section>
 <section class="claim" id="tenant-rdp-enabled">
 <p class="claim-head"><a class="mono" href="#tenant-rdp-enabled">#tenant-rdp-enabled</a> <span class="kind">published</span></p>
 <p class="prose says">The tenant must allow Entra authentication for Windows by turning on the Remote Desktop protocol setting of the Windows Cloud Login service principal.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/entra.html">Entra ID and identity method</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-sso.yaml#tenant-rdp-enabled</span></p>
 </section>
 <section class="claim" id="consent-prompt">
 <p class="claim-head"><a class="mono" href="#consent-prompt">#consent-prompt</a> <span class="kind">published</span></p>
 <p class="prose says">Users see a consent prompt for each new host, remembered for up to 15 hosts and 30 days, unless the hosts are in a trusted device group on the service principal.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/entra.html">Entra ID and identity method</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-sso.yaml#consent-prompt</span></p>
 </section>
 <section class="claim" id="kerberos-server-object">
 <p class="claim-head"><a class="mono" href="#kerberos-server-object">#kerberos-server-object</a> <span class="kind">published</span></p>
 <p class="prose says">A Kerberos server object is needed for hybrid joined hosts, and for Entra joined hosts that must reach on-premises resources where domain controllers exist.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-sso.yaml#kerberos-server-object</span></p>
 </section>
 <section class="claim" id="host-pool-property">
 <p class="claim-head"><a class="mono" href="#host-pool-property">#host-pool-property</a> <span class="kind">published</span></p>
 <p class="prose says">The host pool turns single sign-on on with the Entra authentication RDP property.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state on" title="A check reads it from built facts">&#10003; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state on" title="A check reads it from built facts">&#10003; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/entra.html">Entra ID and identity method</a>. Checks: <a class="mono" href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/method.json">asm-entra-sso-enabled</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-sso.yaml#host-pool-property</span></p>
 </section>
 <section class="claim" id="disconnect-on-lock">
 <p class="claim-head"><a class="mono" href="#disconnect-on-lock">#disconnect-on-lock</a> <span class="kind">published</span></p>
 <p class="prose says">With single sign-on a locked session disconnects by default instead of showing the remote lock screen.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-sso.yaml#disconnect-on-lock</span></p>
 </section>
 

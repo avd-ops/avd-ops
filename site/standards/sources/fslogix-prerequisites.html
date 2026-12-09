@@ -43,25 +43,25 @@
 <section class="claim" id="av-exclusions">
 <p class="claim-head"><a class="mono" href="#av-exclusions">#av-exclusions</a> <span class="kind">published</span></p>
 <p class="prose says">Configure antivirus and security tools to exclude the FSLogix container files and paths the page lists.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state on" title="An observation with evidence backs it">&#10003; validated</span></span>
-<p class="note">Not cited by a method yet. Observations: <span class="verdict v-agrees">agrees</span> <a href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/observations/fslogix-av-exclusions-applied.yaml">fslogix-av-exclusions-applied</a>. Cite: <span class="mono">avd-assess@8875905:references/fslogix-prerequisites.yaml#av-exclusions</span></p>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span><span class="kind" title="Adopted in IaC or configuration; not empirically measured">adopted in IaC</span></span>
+<p class="note">Not cited by a method yet. Observations: <span class="verdict v-agrees">agrees</span> <span class="kind">design / none</span> <a href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/observations/fslogix-av-exclusions-applied.yaml">fslogix-av-exclusions-applied</a>. Cite: <span class="mono">avd-assess@8875905:references/fslogix-prerequisites.yaml#av-exclusions</span></p>
 </section>
 <section class="claim" id="exclusion-scope">
 <p class="claim-head"><a class="mono" href="#exclusion-scope">#exclusion-scope</a> <span class="kind">published</span></p>
 <p class="prose says">The exclusion table covers FSLogix executables, filter drivers, program and data folders, per-user local data, Cloud Cache folders, temporary VHD files, the containers on the share, the FSLogix registry keys and the mount points.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state on" title="An observation with evidence backs it">&#10003; validated</span></span>
-<p class="note">Not cited by a method yet. Observations: <span class="verdict v-agrees">agrees</span> <a href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/observations/fslogix-exclusions-partial.yaml">fslogix-exclusions-partial</a>. Cite: <span class="mono">avd-assess@8875905:references/fslogix-prerequisites.yaml#exclusion-scope</span></p>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span><span class="kind" title="Observed in an operational case or single run; awaiting replication">observed (single)</span></span>
+<p class="note">Not cited by a method yet. Observations: <span class="verdict v-agrees">agrees</span> <span class="kind">measured / single</span> <a href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/observations/fslogix-exclusions-partial.yaml">fslogix-exclusions-partial</a>. Cite: <span class="mono">avd-assess@8875905:references/fslogix-prerequisites.yaml#exclusion-scope</span></p>
 </section>
 <section class="claim" id="all-layers">
 <p class="claim-head"><a class="mono" href="#all-layers">#all-layers</a> <span class="kind">published</span></p>
 <p class="prose says">Apply the exclusions in every security layer (endpoint antivirus, network scanning, data loss prevention) and check them after each policy deployment.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/fslogix-prerequisites.yaml#all-layers</span></p>
 </section>
 <section class="claim" id="storage-latency">
 <p class="claim-head"><a class="mono" href="#storage-latency">#storage-latency</a> <span class="kind">guidance</span></p>
 <p class="prose says">Network latency, bandwidth and proximity to the storage provider are pivotal to the user's experience.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/fslogix-prerequisites.yaml#storage-latency</span></p>
 </section>
 

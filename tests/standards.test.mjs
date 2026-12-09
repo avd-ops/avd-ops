@@ -68,8 +68,12 @@ test('library.json carries every source, claim and its three node states', () =>
   assert.equal(lib.edition.commit, lock.commit);
   assert.equal(lib.references.length, index.references.length);
   for (const r of lib.references) for (const c of r.claims) {
-    for (const k of ['mapped', 'measurable', 'validated', 'disputed', 'helpWanted']) assert.equal(typeof c.state[k], 'boolean', `${r.id}#${c.id}: ${k}`);
+    for (const k of ['mapped', 'measurable', 'implemented', 'observed', 'validated', 'disputed', 'helpWanted']) assert.equal(typeof c.state[k], 'boolean', `${r.id}#${c.id}: ${k}`);
     assert.ok(!(c.state.validated && !c.state.mapped), `${r.id}#${c.id}: validated implies mapped`);
+  }
+  const repClaims = new Set(lib.observations.filter((o) => o.evidenceKind === 'measured' && (o.replication === 'replicated' || o.replication === 'multi-estate') && (o.verdict === 'agrees' || o.verdict === 'extends')).map((o) => o.claim));
+  for (const r of lib.references) for (const c of r.claims) {
+    assert.equal(c.state.validated, repClaims.has(`ref:${r.id}#${c.id}`), `${r.id}#${c.id}: validated requires measured replicated or multi-estate observation`);
   }
   assert.ok(existsSync(join(root, 'site/standards/index.html')), 'the library has a front page');
   assert.match(read('scripts/site/shell.mjs'), /\['Standards library', 'standards\/index\.html'\]/, 'the side list links the library');

@@ -43,25 +43,25 @@
 <section class="claim" id="two-platform-ips">
 <p class="claim-head"><a class="mono" href="#two-platform-ips">#two-platform-ips</a> <span class="kind">published</span></p>
 <p class="prose says">Session hosts need the instance metadata address and the platform (WireServer) address; losing either breaks provisioning, health reporting and connections.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-fabric-ips.yaml#two-platform-ips</span></p>
 </section>
 <section class="claim" id="never-proxy-or-tunnel">
 <p class="claim-head"><a class="mono" href="#never-proxy-or-tunnel">#never-proxy-or-tunnel</a> <span class="kind">published</span></p>
 <p class="prose says">Traffic to the two platform addresses must not be proxied, inspected, or captured by a full-tunnel VPN or secure web gateway agent; split tunnel or bypass them.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/network.html">Network method</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-fabric-ips.yaml#never-proxy-or-tunnel</span></p>
 </section>
 <section class="claim" id="no-deny-no-route">
 <p class="claim-head"><a class="mono" href="#no-deny-no-route">#no-deny-no-route</a> <span class="kind">published</span></p>
 <p class="prose says">No NSG deny rule may target the AzurePlatformIMDS or AzurePlatformDNS service tags, and no route may target the two addresses.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/network.html">Network method</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-fabric-ips.yaml#no-deny-no-route</span></p>
 </section>
 <section class="claim" id="mostly-in-vm">
 <p class="claim-head"><a class="mono" href="#mostly-in-vm">#mostly-in-vm</a> <span class="kind">published</span></p>
 <p class="prose says">Most failures come from configuration inside the VM (VPN or web gateway agents, proxy and PAC settings, host firewalls, endpoint security), which network-layer checks do not see.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-fabric-ips.yaml#mostly-in-vm</span></p>
 </section>
 

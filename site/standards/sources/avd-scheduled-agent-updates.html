@@ -43,20 +43,20 @@
 <section class="claim" id="off-by-default">
 <p class="claim-head"><a class="mono" href="#off-by-default">#off-by-default</a> <span class="kind">published</span></p>
 <p class="prose says">Scheduled agent updates are off by default, so the agent, side-by-side stack and monitoring agent can update at any time; the setting is per host pool, with one or two maintenance windows.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-scheduled-agent-updates.yaml#off-by-default</span></p>
 </section>
 <section class="claim" id="two-hour-windows">
 <p class="claim-head"><a class="mono" href="#two-hour-windows">#two-hour-windows</a> <span class="kind">published</span></p>
 <p class="prose says">Each maintenance window lasts two hours, in a set time zone or each host's local time.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-scheduled-agent-updates.yaml#two-hour-windows</span></p>
 </section>
 <section class="claim" id="hosts-on-during-window">
 <p class="claim-head"><a class="mono" href="#hosts-on-during-window">#hosts-on-during-window</a> <span class="kind">published</span></p>
 <p class="prose says">An update fails on a host that is shut down or deallocated during the window, so every host must be on then; after four failed windows, or for a critical update, the broker installs it by force.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state on" title="An observation with evidence backs it">&#10003; validated</span></span>
-<p class="note">Not cited by a method yet. Observations: <span class="verdict v-extends">extends</span> <a href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/observations/agent-update-window-while-hosts-off.yaml">agent-update-window-while-hosts-off</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-scheduled-agent-updates.yaml#hosts-on-during-window</span></p>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span><span class="kind" title="Adopted in IaC or configuration; not empirically measured">adopted in IaC</span></span>
+<p class="note">Not cited by a method yet. Observations: <span class="verdict v-extends">extends</span> <span class="kind">design / none</span> <a href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/observations/agent-update-window-while-hosts-off.yaml">agent-update-window-while-hosts-off</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-scheduled-agent-updates.yaml#hosts-on-during-window</span></p>
 </section>
 
 <div class="card cite-box"><p class="eyebrow">Cite this</p><p class="cite-line"><code>avd-assess@8875905:references/avd-scheduled-agent-updates.yaml</code></p>

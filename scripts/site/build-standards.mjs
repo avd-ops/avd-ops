@@ -124,18 +124,43 @@ for (const c of method.checks) for (const cl of c.claims) {
   checksOn.get(key).push(c);
 }
 
-// The three node states from avd-assess's map review: mapped (a pinned source states it), measurable (a check
-// reads it and every fact that check needs is built), validated (an observation with evidence agrees or extends).
+// The node states from avd-assess's two-axis epistemology (evidenceKind x replication): mapped (a pinned source
+// states it), measurable (a check reads it and every fact that check needs is built), implemented (design
+// conformance in IaC), observed (operational case or single measured run), and validated (replicated or
+// multi-estate quantitative C25/C17 evidence agrees or extends).
 const VERDICT = { agrees: 'agrees', extends: 'extends', 'not-yet-tested': 'not yet tested', disagrees: 'disagrees' };
+const EVIDENCE_KIND = { design: 'design', operational: 'operational', measured: 'measured', none: 'untested' };
+const REPLICATION = { none: 'none', single: 'single', replicated: 'replicated', 'multi-estate': 'multi-estate' };
 const KIND = { published: 'published', guidance: 'guidance', prior: 'prior estimate' };
+const obsAxes = (o) => {
+  if (o.evidenceKind && o.replication && o.evidenceKind in EVIDENCE_KIND && o.replication in REPLICATION) {
+    return { evidenceKind: o.evidenceKind, replication: o.replication };
+  }
+  if (o.verdict === 'not-yet-tested') return { evidenceKind: 'none', replication: 'none' };
+  const evs = (o.evidence || []).map(String);
+  if (evs.some((u) => /\/evidence\/(?:[^/]+\/)?bm-[0-9]{8}-[a-z0-9-]+\.json$|\/(?:run-records\/[^/]+|run\.json)$/.test(u))) {
+    return { evidenceKind: 'measured', replication: 'single' };
+  }
+  if (evs.some((u) => /lessons\//.test(u))) return { evidenceKind: 'operational', replication: 'single' };
+  return { evidenceKind: 'design', replication: 'none' };
+};
 const stateOf = (source, claim) => {
   const key = `${source}#${claim}`;
   const checks = checksOn.get(key) || [];
   const os = obsOn.get(key) || [];
+  const pos = os.filter((o) => (o.verdict === 'agrees' || o.verdict === 'extends') && o.evidence?.length);
   return {
     mapped: true,
     measurable: checks.some((c) => c.facts.length > 0 && c.facts.every((f) => facts.get(f)?.status === 'built')),
-    validated: os.some((o) => (o.verdict === 'agrees' || o.verdict === 'extends') && o.evidence?.length),
+    implemented: pos.some((o) => obsAxes(o).evidenceKind === 'design'),
+    observed: pos.some((o) => {
+      const a = obsAxes(o);
+      return a.evidenceKind === 'operational' || (a.evidenceKind === 'measured' && a.replication === 'single');
+    }),
+    validated: pos.some((o) => {
+      const a = obsAxes(o);
+      return a.evidenceKind === 'measured' && (a.replication === 'replicated' || a.replication === 'multi-estate');
+    }),
     disputed: os.some((o) => o.verdict === 'disagrees'),
     helpWanted: os.some((o) => o.verdict === 'not-yet-tested'),
   };
@@ -193,9 +218,13 @@ const edition = (up, file) => `<p class="edition">${file ? `<a class="mono" href
 const marks = (s) => `<span class="states" aria-label="Node state">${[
   ['mapped', s.mapped, 'A pinned source states it'],
   ['measurable', s.measurable, 'A check reads it from built facts'],
-  ['validated', s.validated, 'An observation with evidence backs it'],
-].map(([t, on, why]) => `<span class="state${on ? ' on' : ''}" title="${why}">${on ? '&#10003;' : '&#9675;'} ${t}</span>`).join('')}${s.disputed ? '<span class="verdict v-disagrees">disputed by a run</span>' : ''}${s.helpWanted ? '<span class="verdict v-help">help wanted: not yet tested</span>' : ''}</span>`;
+  ['validated', s.validated, 'Replicated empirical evidence backs it'],
+].map(([t, on, why]) => `<span class="state${on ? ' on' : ''}" title="${why}">${on ? '&#10003;' : '&#9675;'} ${t}</span>`).join('')}${s.observed ? '<span class="kind" title="Observed in an operational case or single run; awaiting replication">observed (single)</span>' : ''}${s.implemented && !s.observed && !s.validated ? '<span class="kind" title="Adopted in IaC or configuration; not empirically measured">adopted in IaC</span>' : ''}${s.disputed ? '<span class="verdict v-disagrees">disputed by a run</span>' : ''}${s.helpWanted ? '<span class="verdict v-help">help wanted: not yet tested</span>' : ''}</span>`;
 const verdict = (v) => `<span class="verdict v-${v}">${known(VERDICT, v, 'verdict')}</span>`;
+const axesBadge = (o) => {
+  const a = obsAxes(o);
+  return `<span class="kind">${esc(known(EVIDENCE_KIND, a.evidenceKind, 'evidenceKind'))} / ${esc(known(REPLICATION, a.replication, 'replication'))}</span>`;
+};
 
 function page(path, title, description, main) {
   const up = '../'.repeat(path.split('/').length - 1);
@@ -240,7 +269,7 @@ ${used.map((s, i) => { const cs = claimsCited(s.id); return `<li id="r-${s.id}">
 ${r.oOrder.length ? `<h2 id="observations">Our observations</h2>
 <p>What our own runs showed about a cited claim. Evidence links are public and pinned.</p>
 <ol class="refs">
-${r.oOrder.map((id, i) => { const o = obs.get(id); const [, s, c] = o.claim.match(/^ref:([^#]+)(?:#(.+))?$/) || []; return `<li id="obs-${id}"><span class="n">[O${i + 1}]</span><span>${verdict(o.verdict)} <a href="${esc(assess(`observations/${id}.yaml`))}">${esc(id)}</a>, on ${s ? `<a href="../sources/${s}.html${c ? `#${esc(c)}` : ''}">${esc(s)}${c ? `#${esc(c)}` : ''}</a>` : esc(o.claim)}, ${esc(o.date)}. ${esc(o.observed)}</span></li>`; }).join('\n')}
+${r.oOrder.map((id, i) => { const o = obs.get(id); const [, s, c] = o.claim.match(/^ref:([^#]+)(?:#(.+))?$/) || []; return `<li id="obs-${id}"><span class="n">[O${i + 1}]</span><span>${verdict(o.verdict)} ${axesBadge(o)} <a href="${esc(assess(`observations/${id}.yaml`))}">${esc(id)}</a>, on ${s ? `<a href="../sources/${s}.html${c ? `#${esc(c)}` : ''}">${esc(s)}${c ? `#${esc(c)}` : ''}</a>` : esc(o.claim)}, ${esc(o.date)}. ${esc(o.observed)}</span></li>`; }).join('\n')}
 </ol>` : ''}
 ${r.gOrder.length ? `<h2 id="gaps">Our own method (gaps)</h2>
 <p>Where no published source covers a step, avd-assess writes the method and says what was searched and not found.</p>
@@ -268,7 +297,7 @@ ${s.claims.map((c) => {
 <p class="claim-head"><a class="mono" href="#${esc(c.id)}">#${esc(c.id)}</a> ${c.kind ? `<span class="kind">${esc(known(KIND, c.kind, 'claim kind'))}</span>` : ''}</p>
 <p class="prose says">${esc(c.says)}</p>
 ${marks(stateOf(s.id, c.id))}
-<p class="note">${by.length ? `Cited by ${by.map((m) => `<a href="../methods/${m.id}.html">${esc(m.title)}</a>`).join(', ')}.` : 'Not cited by a method yet.'}${cs.length ? ` Checks: ${cs.map((k) => `<a class="mono" href="${esc(assess('method.json'))}">${esc(k.id)}</a>`).join(', ')}.` : ''}${os.length ? ` Observations: ${os.map((o) => `${verdict(o.verdict)} <a href="${esc(assess(`observations/${o.id}.yaml`))}">${esc(o.id)}</a>`).join(', ')}.` : ''} Cite: <span class="mono">${esc(cite(`references/${s.id}.yaml`, c.id))}</span></p>
+<p class="note">${by.length ? `Cited by ${by.map((m) => `<a href="../methods/${m.id}.html">${esc(m.title)}</a>`).join(', ')}.` : 'Not cited by a method yet.'}${cs.length ? ` Checks: ${cs.map((k) => `<a class="mono" href="${esc(assess('method.json'))}">${esc(k.id)}</a>`).join(', ')}.` : ''}${os.length ? ` Observations: ${os.map((o) => `${verdict(o.verdict)} ${axesBadge(o)} <a href="${esc(assess(`observations/${o.id}.yaml`))}">${esc(o.id)}</a>`).join(', ')}.` : ''} Cite: <span class="mono">${esc(cite(`references/${s.id}.yaml`, c.id))}</span></p>
 </section>`;
 }).join('\n')}
 ${(citedBy.get(s.id) || []).length ? `<p class="note">The source as a whole is cited by ${citedBy.get(s.id).map((m) => `<a href="../methods/${m.id}.html">${esc(m.title)}</a>`).join(', ')}.</p>` : ''}
@@ -339,11 +368,11 @@ ${edition('')}
 ${byTitle.map((m) => `<li><a href="methods/${m.id}.html">${esc(m.title)}</a><span class="prose">${abstract(m)}</span></li>`).join('\n')}
 </ul>
 <h2 id="states">How far each claim is proven</h2>
-<p>Every claim carries three marks. Of ${counts.claims} claims, ${nState('mapped')} are mapped, ${nState('measurable')} measurable and ${nState('validated')} validated; ${nState('helpWanted')} are waiting on a run that tests them.</p>
+<p>Every claim carries three primary marks plus its observation axes (evidence kind and replication). Of ${counts.claims} claims, ${nState('mapped')} are mapped, ${nState('measurable')} measurable, ${nState('observed')} observed (single operational case or single run), ${nState('implemented')} adopted in IaC, and ${nState('validated')} validated by replicated empirical evidence; ${nState('helpWanted')} are waiting on a run that tests them.</p>
 <dl class="legend">
 <div><dt>${marks({ mapped: true })}</dt><dd>A pinned source states it.</dd></div>
 <div><dt><span class="states"><span class="state on">&#10003; measurable</span></span></dt><dd>A check in method.json reads it, and every fact the check needs is collected today.</dd></div>
-<div><dt><span class="states"><span class="state on">&#10003; validated</span></span></dt><dd>An observation from a real run, with public evidence, agrees with it or extends it.</dd></div>
+<div><dt><span class="states"><span class="state on">&#10003; validated</span></span></dt><dd>Replicated or multi-estate quantitative empirical evidence agrees with it or extends it (single observations and IaC adoption appear as separate neutral badges).</dd></div>
 </dl>
 <h2 id="more">More</h2>
 <ul>
@@ -361,7 +390,10 @@ const library = {
     id: s.id, title: s.title, url: s.url, publisher: publisher(s), pin: s.pin, read: s.read, license: s.license,
     claims: s.claims.map((c) => ({ id: c.id, says: c.says, kind: c.kind, state: stateOf(s.id, c.id), citedBy: (citedBy.get(`${s.id}#${c.id}`) || []).map((m) => m.id) })),
   })),
-  observations: index.observations.map((o) => ({ id: o.id, claim: o.claim, verdict: o.verdict, date: o.date, evidence: o.evidence })),
+  observations: index.observations.map((o) => {
+    const a = obsAxes(o);
+    return { id: o.id, claim: o.claim, verdict: o.verdict, evidenceKind: a.evidenceKind, replication: a.replication, date: o.date, evidence: o.evidence };
+  }),
   gaps: index.gaps.map((g) => ({ id: g.id, title: g.title })),
   checks: method.checks.map((c) => ({ id: c.id, title: c.title, claims: c.claims, facts: c.facts })),
   methods: methods.map((m) => ({ id: m.id, title: m.title })),

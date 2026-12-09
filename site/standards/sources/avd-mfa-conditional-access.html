@@ -43,49 +43,49 @@
 <section class="claim" id="licensing">
 <p class="claim-head"><a class="mono" href="#licensing">#licensing</a> <span class="kind">published</span></p>
 <p class="prose says">Conditional Access needs Entra ID P1 or P2 for the users and can't be used while Security Defaults are on.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-mfa-conditional-access.yaml#licensing</span></p>
 </section>
 <section class="claim" id="target-apps">
 <p class="claim-head"><a class="mono" href="#target-apps">#target-apps</a> <span class="kind">published</span></p>
 <p class="prose says">Target the Azure Virtual Desktop app for the service and gateway, and the Windows Cloud Login app for session host sign-in when single sign-on is on.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state on" title="A check reads it from built facts">&#10003; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state on" title="A check reads it from built facts">&#10003; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/entra.html">Entra ID and identity method</a>. Checks: <a class="mono" href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/method.json">asm-entra-ca-avd-mfa</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-mfa-conditional-access.yaml#target-apps</span></p>
 </section>
 <section class="claim" id="two-aligned-policies">
 <p class="claim-head"><a class="mono" href="#two-aligned-policies">#two-aligned-policies</a> <span class="kind">guidance</span></p>
 <p class="prose says">Create two policies, one per app, with matching conditions except sign-in frequency, so users aren't prompted unexpectedly.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state on" title="A check reads it from built facts">&#10003; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state on" title="A check reads it from built facts">&#10003; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/entra.html">Entra ID and identity method</a>. Checks: <a class="mono" href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/method.json">asm-entra-ca-avd-mfa</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-mfa-conditional-access.yaml#two-aligned-policies</span></p>
 </section>
 <section class="claim" id="feed-app-no-mfa">
 <p class="claim-head"><a class="mono" href="#feed-app-no-mfa">#feed-app-no-mfa</a> <span class="kind">published</span></p>
 <p class="prose says">Never put the AVD Azure Resource Manager provider app, which only retrieves the feed, in a policy that requires MFA.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/entra.html">Entra ID and identity method</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-mfa-conditional-access.yaml#feed-app-no-mfa</span></p>
 </section>
 <section class="claim" id="legacy-clients-off">
 <p class="claim-head"><a class="mono" href="#legacy-clients-off">#legacy-clients-off</a> <span class="kind">guidance</span></p>
 <p class="prose says">Apply the policy to browser and desktop and mobile clients, and leave legacy authentication clients out.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-mfa-conditional-access.yaml#legacy-clients-off</span></p>
 </section>
 <section class="claim" id="per-user-mfa-off">
 <p class="claim-head"><a class="mono" href="#per-user-mfa-off">#per-user-mfa-off</a> <span class="kind">published</span></p>
 <p class="prose says">Legacy per-user MFA alongside Conditional Access breaks sign-in to Entra joined hosts; turn it off and use Conditional Access only.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-mfa-conditional-access.yaml#per-user-mfa-off</span></p>
 </section>
 <section class="claim" id="sign-in-frequency">
 <p class="claim-head"><a class="mono" href="#sign-in-frequency">#sign-in-frequency</a> <span class="kind">published</span></p>
 <p class="prose says">Sign-in frequency decides how often users reauthenticate; &quot;every time&quot; works only on the Windows Cloud Login app with single sign-on, and a running connection isn't interrupted.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-mfa-conditional-access.yaml#sign-in-frequency</span></p>
 </section>
 <section class="claim" id="all-apps-conflicts">
 <p class="claim-head"><a class="mono" href="#all-apps-conflicts">#all-apps-conflicts</a> <span class="kind">published</span></p>
 <p class="prose says">Policies on all cloud apps also hit AVD; check them for device compliance (which Entra joined hosts may not meet), location rules (the IP differs between the two apps) and blocks on the Windows 365 app that Windows App also signs in to.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/entra.html">Entra ID and identity method</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-mfa-conditional-access.yaml#all-apps-conflicts</span></p>
 </section>
 
