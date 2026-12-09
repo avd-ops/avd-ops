@@ -64,7 +64,7 @@ The corpus aggregator (`avd-assess/scripts/build_benchmarks.py`) is pre-register
 
 Before formalizing `C21` scoring weights beyond the current hypothesis (`high: 3, medium: 2, low: 1, warn: 0.5`):
 
-1. **Outcome discrimination:** Audit the `46` checks currently using `onFail: "warn"` vs. `24` using `onFail: "gap"` in `method.json` so structural failures map to `gap` (allowing scores below `0.50` when high-severity controls fail), and test fixture suites covering all four outcomes (`pass`, `warn`, `gap`, `unknown`).
+1. **Outcome discrimination:** Completed offline in `avd-assess` (`7fdba39`, PR #110): moved 22 structural checks in `method.json` from `warn` to `gap` (`46` `gap`, `24` `warn`) and added `tests/check_scoring.py` proving every pillar can score below `0.50` (`pass`, `warn`, `gap`, `unknown`, `not-applicable`). Remaining: bump `avd-current-state` to `7fdba39` (updating the three affected Pester assertions in `Assess.Tests.ps1` / `Facts.Tests.ps1`) and exercise end-to-end fixture suites.
 2. **Test-retest reliability (`H1.3`):** Score two independent clean deployments from identical inputs and verify identical `C21` scores.
 3. **Convergent validity:** Because sandbox environments lack production incident tickets, validate `C21` discrimination against two independent criteria: (a) detection/degradation under planted out-of-band faults (`H1.5`), and (b) conformance with `C25` `p95` experience gates and an independent Well-Architected Assessment criterion (`H2.2`).
 4. **Sensitivity analysis:** Report score stability across alternative severity weightings (e.g., `[1, 2, 3]` vs. `[1, 3, 9]` vs. unweighted) rather than treating weights as ground truth.
