@@ -54,7 +54,7 @@ Three observations from that work motivate this thesis.
    A tool that restates it goes stale; a tool that cites it at a pinned version can be refreshed.
 3. **Automation without a stated boundary is either timid or reckless.** Agents that can change an
    estate are now generally available from cloud vendors, with modes from "suggest" to
-   "autonomous" ([Azure SRE Agent](https://learn.microsoft.com/en-us/azure/app-service/sre-agent-usage)).
+   "autonomous" ([Azure SRE Agent run modes](https://learn.microsoft.com/azure/sre-agent/run-modes)).
    What is missing is a rule, written before the fact and testable after it, for which actions an
    agent may take alone.
 
@@ -76,7 +76,7 @@ Three observations from that work motivate this thesis.
 ## 3. Theses and hypotheses
 
 Each hypothesis states a measure and a falsifier: the observation that would show it wrong.
-Targets marked *proposed* come from an internal planning exercise and still need the maintainer's
+Targets marked *proposed* are this document's proposal and still need the maintainer's
 confirmation before they count as pass lines.
 
 ### T1. Foundation: deploy and assess on one scale
@@ -95,10 +95,11 @@ assessment read one definition of the desired state, their results are directly 
 | H1.5 | Drift detection | Planted out-of-band changes caught by the read-only drift check | A planted change is missed, or an unplanted one is reported | 5 of 5 caught, 0 false alarms (*proposed*) |
 | H1.6 | Recovery | Time from a declared failure to users signed in again, using the orchestrator's rebuild path | Recovery needs steps that are not in the docs, or exceeds the target | 60 minutes or less (*proposed*) |
 
-The internal planning work describes the same foundation as a loop of four verbs: **deploy**, **see**,
-**detect**, **recover**. H1.1 tests deploy, H1.2 and H1.3 test see, H1.5 tests detect and H1.6
-tests recover. [Decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md)
-makes passing that loop end to end the gate for any work on the layers above.
+This document reads the foundation as a loop of four verbs: **deploy**, **see**, **detect**,
+**recover**. H1.1 tests deploy, H1.2 and H1.3 test see, H1.5 tests detect and H1.6 tests recover.
+[Decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md)
+makes passing the core deploy, drift and recovery runs end to end the gate for any work on the
+layers above.
 
 ### T2. Map: one traceable map of the upstream AVD world
 
@@ -152,8 +153,9 @@ right layer.
 
 **Thesis.** The family is layered, and dependencies point down only. The foundation (T1 and T2)
 is self-contained and keeps working without T3; the intelligence layer reads what the foundation
-publishes, as versioned contracts, and never becomes its dependency. The family itself ends at its
-published contracts ([decision 0003](../knowledge/decisions/0003-the-family-ends-at-its-contracts.md)).
+publishes, as versioned contracts, and never becomes its dependency. A proposed companion rule says
+the family itself ends at its published contracts
+([decision 0003](../knowledge/decisions/0003-the-family-ends-at-its-contracts.md), status proposed).
 
 - **Measure:** the foundation's full test suite and a real deploy, assess and drift run with the
   upper layers absent (H3.6), plus a static check that no foundation script, workflow or test
@@ -207,10 +209,19 @@ offset by several small ones.
 
 | Level | Name | Rule | What happens |
 |---|---|---|---|
-| **L0** | Autonomous | Every factor 0 or 1, and confidence 0 | The action runs, is logged with its evidence, and a sample is reviewed by a person each week |
-| **L1** | Act, notify, auto-revert | Every factor 0 or 1, but confidence or novelty at 1 | The action runs, the person is notified, and it reverts automatically unless confirmed within a set window |
-| **L2** | Propose, person approves | Any factor at 2, or the action is new to this estate | The agent proposes an exact plan; nothing runs until a person approves that plan |
-| **L3** | Person only | Any factor at 3 in security and identity, reversibility, or cost; or any change to governance, the kill switch, or its reset | The agent may describe what it found; a person performs the action outside the agent's identity |
+| **L3** | Person only | Any factor at 3 except confidence and novelty (an irreversible step, a multi-pool or tenant-wide change, a privileged identity or security change, a cost above the run cap, or user data loss); or any change to governance, the kill switch, or its reset | The agent may describe what it found; a person performs the action outside the agent's identity |
+| **L2** | Propose, person approves | Not L3, and any factor at 2 or higher (a confidence or novelty of 3 lands here too) | The agent proposes an exact plan; nothing runs until a person approves that plan |
+| **L1** | Act, notify, auto-revert | Every factor 0 or 1, and confidence or novelty at 1 | The action runs, the person is notified, and it reverts automatically unless confirmed within a set window |
+| **L0** | Autonomous | Every factor 0 or 1, with confidence 0 and novelty 0 | The action runs, is logged with its evidence, and a sample is reviewed by a person each week |
+
+The rules are checked from L3 down and the first match wins, so every scored action lands on
+exactly one level. An action outside the action catalog (novelty 3) is refused by the gate before
+the rubric applies; scoring it L2 covers the case where a person asks for it explicitly.
+
+This extends the first draft of the rubric, which reserved the person-only level for security and
+identity, destructive and cost-cap actions: here a tenant-wide blast radius and user data loss are
+also person-only, because "destructive" covers both. That reading is open for the maintainer to
+confirm (section 10).
 
 Two defaults keep the rubric safe when information is missing: **an unscored factor counts as 2**,
 so an action the rubric cannot classify is an L2 action; and **a factor the agent scored is
@@ -225,8 +236,10 @@ catalog, the spend gate), so an agent cannot lower its own level.
   starts conservative and is reported with the results.
 - **Demotion.** One failed verification, one rollback, or one observer trip moves the action type
   back to L2 at once.
-- **Ceilings.** Any action that can reach a factor of 3 in security, reversibility or cost never
-  promotes below L2, whatever its record.
+- **Ceilings.** L3 actions never promote: they stay person-only whatever their record. An action
+  whose worst score in reversibility, blast radius, security, cost or user impact is 2 never
+  promotes below L2. Promotion can only lower confidence and novelty scores, because those are the
+  only factors that a record of verified successes changes.
 
 ### 5.4 Relation to existing work in the family and outside it
 
@@ -292,11 +305,14 @@ shared knowledge
 loop with two additions the classic model leaves open: the knowledge is an external, cited map (T2)
 rather than the system's own model, and the execute step is gated per action by an oversight rubric.
 
-**Governed operations agents.** Cloud vendors now ship operations agents with read-only, review and
-autonomous modes ([Azure SRE Agent](https://learn.microsoft.com/en-us/azure/app-service/sre-agent-usage)).
-Those modes are chosen per agent or per rule by the operator. The gap this work targets is a rule
-for choosing the mode per action, from scored risk factors, with autonomy earned and lost by
-recorded outcomes.
+**Governed operations agents.** Cloud vendors now ship operations agents with a review mode, in
+which the agent proposes and a person approves, and an autonomous mode, set per response plan or
+scheduled task; Microsoft's guidance is to start in review and switch the triggers a team
+consistently approves to autonomous
+([Azure SRE Agent run modes](https://learn.microsoft.com/azure/sre-agent/run-modes)). That is the
+closest prior art to earned autonomy, but the switch is a manual judgment per trigger. The gap this
+work targets is a rule that sets the level per action from scored risk factors, re-scored by a gate
+the agent does not control, with autonomy earned and lost automatically by recorded outcomes.
 
 **The gap, stated once.** No published work found so far combines (a) a deployer and an assessor
 that share one desired state, (b) a desired state defined by a traceable, versioned map of upstream
@@ -353,7 +369,7 @@ run with evidence; "untested" means no evidence yet.
 | H2.5 fails open | Contract rules in [avd-assess contracts](https://github.com/avd-ops/avd-assess/blob/main/contracts/README.md) | Specified; not yet tested with guidance withheld or corrupted |
 | H2.6 disagreement visible | Observation rows with a `disagrees` verdict | Built; count not yet reported |
 | H3.1 to H3.5 | Governance gate, outside observer and kill switch ([avd-swarm governance](https://github.com/avd-ops/avd-swarm/blob/main/docs/governance.md)); bounded loop ([decision 0030](../knowledge/decisions/0030-bounded-rsi-loop.md)) | Specified, partly built; parked by [decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) |
-| H3.6 and the layering thesis | [Family roles](../family-roles.md), [decision 0003](../knowledge/decisions/0003-the-family-ends-at-its-contracts.md) | Rule recorded; no automated check yet |
+| H3.6 and the layering thesis | [Family roles](../family-roles.md) (rules 1 to 3 recorded); [decision 0003](../knowledge/decisions/0003-the-family-ends-at-its-contracts.md) (proposed, not yet accepted) | Rules recorded or proposed; no automated check yet |
 | Oversight rubric (RQ4) | Section 5 of this document | Proposed only |
 
 ## 9. Threats to validity
@@ -387,7 +403,8 @@ run with evidence; "untested" means no evidence yet.
 1. Confirm or change the *proposed* targets in H1.1, H1.2, H1.5 and H1.6.
 2. Choose the upstream corpus for H2.2 coverage (for example the AVD Well-Architected assessment
    questions, the Cloud Adoption Framework AVD scenario, the AVD security baseline, or a union).
-3. Set N for rubric promotion (section 5.3), and the auto-revert window for L1.
+3. Set N for rubric promotion (section 5.3) and the auto-revert window for L1, and confirm that
+   a tenant-wide blast radius and user data loss are person-only (L3).
 4. Who could run the outside replication (H1.4), and what they would need.
 5. Whether this document should become a decision record, stay a working document, or be split
    into a thesis and a separate method paper.
@@ -412,5 +429,5 @@ run with evidence; "untested" means no evidence yet.
   https://learn.microsoft.com/en-us/azure/well-architected/azure-virtual-desktop/assessment
 - Microsoft. Azure Machine Configuration overview.
   https://learn.microsoft.com/azure/governance/machine-configuration/overview
-- Microsoft. Azure SRE Agent usage and run modes.
-  https://learn.microsoft.com/en-us/azure/app-service/sre-agent-usage
+- Microsoft. Run modes in Azure SRE Agent.
+  https://learn.microsoft.com/azure/sre-agent/run-modes
