@@ -197,6 +197,8 @@ test('research projects page shows only accepted research-request issues and lin
   assert.match(html, /Accepted research projects/);
   assert.match(html, /template=research-request\.yml/);
   assert.match(html, /template=research\.yml/);
+  assert.match(html, /docs\/thesis\/thesis\.md/);
+  assert.match(html, /docs\/thesis\/research-design\.md/);
 });
 
 test('roadmap-candidates filters out roadmap-labeled and bot issues', () => {

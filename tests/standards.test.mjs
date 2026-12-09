@@ -76,5 +76,7 @@ test('library.json carries every source, claim and its three node states', () =>
     assert.equal(c.state.validated, repClaims.has(`ref:${r.id}#${c.id}`), `${r.id}#${c.id}: validated requires measured replicated or multi-estate observation`);
   }
   assert.ok(existsSync(join(root, 'site/standards/index.html')), 'the library has a front page');
+  assert.match(read('site/standards/index.html'), /docs\/thesis\/thesis\.md/);
+  assert.match(read('site/standards/index.html'), /docs\/thesis\/research-design\.md/);
   assert.match(read('scripts/site/shell.mjs'), /\['Standards library', 'standards\/index\.html'\]/, 'the side list links the library');
 });
