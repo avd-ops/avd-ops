@@ -43,43 +43,43 @@
 <section class="claim" id="blocking-unsupported">
 <p class="claim-head"><a class="mono" href="#blocking-unsupported">#blocking-unsupported</a> <span class="kind">published</span></p>
 <p class="prose says">Deployments where the listed session host FQDNs and endpoints are blocked are not supported.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-required-fqdn.yaml#blocking-unsupported</span></p>
 </section>
 <section class="claim" id="host-list">
 <p class="claim-head"><a class="mono" href="#host-list">#host-list</a> <span class="kind">published</span></p>
 <p class="prose says">Session hosts need outbound access to a published list of FQDNs, one UDP range (relayed RDP on 3478) and certificate endpoints on TCP 80; no inbound port is needed.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/network.html">Network method</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-required-fqdn.yaml#host-list</span></p>
 </section>
 <section class="claim" id="client-list">
 <p class="claim-head"><a class="mono" href="#client-list">#client-list</a> <span class="kind">published</span></p>
 <p class="prose says">End-user devices need outbound access to their own published list; blocking it is not supported.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/network.html">Network method</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-required-fqdn.yaml#client-list</span></p>
 </section>
 <section class="claim" id="service-and-fqdn-tags">
 <p class="claim-head"><a class="mono" href="#service-and-fqdn-tags">#service-and-fqdn-tags</a> <span class="kind">published</span></p>
 <p class="prose says">AVD has a service tag and an Azure Firewall FQDN tag, both recommended; there is no AVD IP range list, so other firewalls need a dynamic list of Azure addresses.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/network.html">Network method</a>. Cite: <span class="mono">avd-assess@8875905:references/avd-required-fqdn.yaml#service-and-fqdn-tags</span></p>
 </section>
 <section class="claim" id="wildcards-required">
 <p class="claim-head"><a class="mono" href="#wildcards-required">#wildcards-required</a> <span class="kind">published</span></p>
 <p class="prose says">Service traffic needs the wildcard entries; agent FQDNs can be narrowed per region from the agent's event 3701.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-required-fqdn.yaml#wildcards-required</span></p>
 </section>
 <section class="claim" id="identity-endpoints-separate">
 <p class="claim-head"><a class="mono" href="#identity-endpoints-separate">#identity-endpoints-separate</a> <span class="kind">published</span></p>
 <p class="prose says">Microsoft Entra and Microsoft 365 endpoints are not in this list and may be needed on restricted networks.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-required-fqdn.yaml#identity-endpoints-separate</span></p>
 </section>
 <section class="claim" id="url-check-tool">
 <p class="claim-head"><a class="mono" href="#url-check-tool">#url-check-tool</a> <span class="kind">published</span></p>
 <p class="prose says">The AVD Agent URL Tool checks the list from a session host.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/avd-required-fqdn.yaml#url-check-tool</span></p>
 </section>
 

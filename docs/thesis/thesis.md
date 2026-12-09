@@ -348,6 +348,8 @@ where the offline model of Azure was wrong.
 
 **Replication.** H1.4 asks a person other than the author to deploy and assess from the public
 docs alone. This is the strongest single test of T1 and the one most clearly missing today.
+The pre-registered protocol cards, run-level statistical plan, privacy threat model, and
+`make replicate` checklist live in [research-design.md](research-design.md).
 
 ## 8. Claims to evidence
 
@@ -367,7 +369,7 @@ run with evidence; "untested" means no evidence yet.
 | H2.3 freshness | Weekly pin check in avd-assess | Built; freshness not yet reported as a measure |
 | H2.4 portability | Attested, immutable release bundle with offline verifiers | Built and released |
 | H2.5 fails open | Contract rules in [avd-assess contracts](https://github.com/avd-ops/avd-assess/blob/main/contracts/README.md) | Specified; not yet tested with guidance withheld or corrupted |
-| H2.6 disagreement visible | Observation rows with a `disagrees` verdict | Built; count not yet reported |
+| H2.6 disagreement visible | Observation rows with a `disagrees` verdict | Built; 1 operational `disagrees` out of 47 observations (`fslogix-cloud-only-users-work`) |
 | H3.1 to H3.5 | Governance gate, outside observer and kill switch ([avd-swarm governance](https://github.com/avd-ops/avd-swarm/blob/main/docs/governance.md)); bounded loop ([decision 0030](../knowledge/decisions/0030-bounded-rsi-loop.md)) | Specified, partly built; parked by [decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) |
 | H3.6 and the layering thesis | [Family roles](../family-roles.md) (rules 1 to 3 recorded); [decision 0003](../knowledge/decisions/0003-the-family-ends-at-its-contracts.md) (proposed, not yet accepted) | Rules recorded or proposed; no automated check yet |
 | Oversight rubric (RQ4) | Section 5 of this document | Proposed only |

@@ -43,55 +43,55 @@
 <section class="claim" id="four-options">
 <p class="claim-head"><a class="mono" href="#four-options">#four-options</a> <span class="kind">published</span></p>
 <p class="prose says">There are four Shortpath options: managed networks with the listener, managed networks with ICE/STUN, public networks with ICE/STUN, and public networks relayed through TURN.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/configure-rdp-shortpath.yaml#four-options</span></p>
 </section>
 <section class="claim" id="defaults-enabled">
 <p class="claim-head"><a class="mono" href="#defaults-enabled">#defaults-enabled</a> <span class="kind">published</span></p>
 <p class="prose says">All four options are enabled by default on the host pool, and Windows allows UDP and TCP by default on hosts and clients.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/configure-rdp-shortpath.yaml#defaults-enabled</span></p>
 </section>
 <section class="claim" id="listener-for-managed">
 <p class="claim-head"><a class="mono" href="#listener-for-managed">#listener-for-managed</a> <span class="kind">published</span></p>
 <p class="prose says">Only the managed-network option needs the host listener (port 3390 by default) and an inbound allow rule; the other three need neither.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/remote-protocols.html">Remote protocol and session method</a>. Cite: <span class="mono">avd-assess@8875905:references/configure-rdp-shortpath.yaml#listener-for-managed</span></p>
 </section>
 <section class="claim" id="most-restrictive-wins">
 <p class="claim-head"><a class="mono" href="#most-restrictive-wins">#most-restrictive-wins</a> <span class="kind">published</span></p>
 <p class="prose says">Where the host pool and session host settings conflict, the most restrictive setting applies.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/remote-protocols.html">Remote protocol and session method</a>. Cite: <span class="mono">avd-assess@8875905:references/configure-rdp-shortpath.yaml#most-restrictive-wins</span></p>
 </section>
 <section class="claim" id="hostpool-switches">
 <p class="claim-head"><a class="mono" href="#hostpool-switches">#hostpool-switches</a> <span class="kind">published</span></p>
 <p class="prose says">The host pool's networking settings carry one Default, Enabled or Disabled value per option (managedPrivateUDP, directUDP, publicUDP, relayUDP); Default means enabled.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/remote-protocols.html">Remote protocol and session method</a>. Cite: <span class="mono">avd-assess@8875905:references/configure-rdp-shortpath.yaml#hostpool-switches</span></p>
 </section>
 <section class="claim" id="select-transport-policy">
 <p class="claim-head"><a class="mono" href="#select-transport-policy">#select-transport-policy</a> <span class="kind">published</span></p>
 <p class="prose says">A host policy (Select RDP transport protocols) set to TCP only turns UDP off for every option.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/remote-protocols.html">Remote protocol and session method</a>. Cite: <span class="mono">avd-assess@8875905:references/configure-rdp-shortpath.yaml#select-transport-policy</span></p>
 </section>
 <section class="claim" id="port-range">
 <p class="claim-head"><a class="mono" href="#port-range">#port-range</a> <span class="kind">published</span></p>
 <p class="prose says">STUN and TURN use the ephemeral range 49152 to 65535 by default; hosts can be limited to a smaller range between 1024 and 49151.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/remote-protocols.html">Remote protocol and session method</a>. Cite: <span class="mono">avd-assess@8875905:references/configure-rdp-shortpath.yaml#port-range</span></p>
 </section>
 <section class="claim" id="verify-transport">
 <p class="claim-head"><a class="mono" href="#verify-transport">#verify-transport</a> <span class="kind">published</span></p>
 <p class="prose says">The transport in use is shown in the client's connection information, in host event 135, and in Log Analytics; the page queries a UdpUse column with values 1, 2 and 4.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state on" title="An observation with evidence backs it">&#10003; validated</span></span>
-<p class="note">Not cited by a method yet. Observations: <span class="verdict v-extends">extends</span> <a href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/observations/transport-column-names-disagree.yaml">transport-column-names-disagree</a>. Cite: <span class="mono">avd-assess@8875905:references/configure-rdp-shortpath.yaml#verify-transport</span></p>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span><span class="kind" title="Observed in an operational case or single run; awaiting replication">observed (single)</span></span>
+<p class="note">Not cited by a method yet. Observations: <span class="verdict v-extends">extends</span> <span class="kind">measured / single</span> <a href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/observations/transport-column-names-disagree.yaml">transport-column-names-disagree</a>. Cite: <span class="mono">avd-assess@8875905:references/configure-rdp-shortpath.yaml#verify-transport</span></p>
 </section>
 <section class="claim" id="turn-public-cloud-only">
 <p class="claim-head"><a class="mono" href="#turn-public-cloud-only">#turn-public-cloud-only</a> <span class="kind">published</span></p>
 <p class="prose says">STUN for public networks works in the public and Government clouds; TURN only in the public cloud.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/remote-protocols.html">Remote protocol and session method</a>. Cite: <span class="mono">avd-assess@8875905:references/configure-rdp-shortpath.yaml#turn-public-cloud-only</span></p>
 </section>
 

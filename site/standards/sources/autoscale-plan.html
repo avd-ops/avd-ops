@@ -43,61 +43,61 @@
 <section class="claim" id="max-session-limit-required">
 <p class="claim-head"><a class="mono" href="#max-session-limit-required">#max-session-limit-required</a> <span class="kind">published</span></p>
 <p class="prose says">Autoscale on a pooled host pool needs a host pool session limit set by the operator, not left at the default.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/autoscale-plan.yaml#max-session-limit-required</span></p>
 </section>
 <section class="claim" id="role-at-subscription">
 <p class="claim-head"><a class="mono" href="#role-at-subscription">#role-at-subscription</a> <span class="kind">published</span></p>
 <p class="prose says">Autoscale needs the power on and off role (and for dynamic autoscaling the VM contributor role) granted to the service or the host pool's identity at subscription scope; a narrower scope stops it working properly.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span><span class="verdict v-disagrees">disputed by a run</span></span>
-<p class="note">Not cited by a method yet. Observations: <span class="verdict v-disagrees">disagrees</span> <a href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/observations/power-role-at-resource-group-scope.yaml">power-role-at-resource-group-scope</a>. Cite: <span class="mono">avd-assess@8875905:references/autoscale-plan.yaml#role-at-subscription</span></p>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span><span class="verdict v-disagrees">disputed by a run</span></span>
+<p class="note">Not cited by a method yet. Observations: <span class="verdict v-disagrees">disagrees</span> <span class="kind">measured / single</span> <a href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/observations/power-role-at-resource-group-scope.yaml">power-role-at-resource-group-scope</a>. Cite: <span class="mono">avd-assess@8875905:references/autoscale-plan.yaml#role-at-subscription</span></p>
 </section>
 <section class="claim" id="no-other-scaling-tool">
 <p class="claim-head"><a class="mono" href="#no-other-scaling-tool">#no-other-scaling-tool</a> <span class="kind">published</span></p>
 <p class="prose says">Autoscale and scaling through Automation or Logic Apps can't share a host pool.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/autoscale-plan.yaml#no-other-scaling-tool</span></p>
 </section>
 <section class="claim" id="dynamic-needs-host-config">
 <p class="claim-head"><a class="mono" href="#dynamic-needs-host-config">#dynamic-needs-host-config</a> <span class="kind">published</span></p>
 <p class="prose says">Dynamic autoscaling works only on pooled host pools with a session host configuration; other pools use power management autoscaling.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/autoscale-plan.yaml#dynamic-needs-host-config</span></p>
 </section>
 <section class="claim" id="hibernate-not-with-profiles">
 <p class="claim-head"><a class="mono" href="#hibernate-not-with-profiles">#hibernate-not-with-profiles</a> <span class="kind">published</span></p>
 <p class="prose says">Hibernation in personal autoscale isn't supported with FSLogix or App Attach.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/autoscale-plan.yaml#hibernate-not-with-profiles</span></p>
 </section>
 <section class="claim" id="exclusion-tag">
 <p class="claim-head"><a class="mono" href="#exclusion-tag">#exclusion-tag</a> <span class="kind">published</span></p>
 <p class="prose says">Hosts carrying the plan's exclusion tag are not started, stopped or drained by autoscale, but still count toward the minimum percentage of hosts.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/autoscale-plan.yaml#exclusion-tag</span></p>
 </section>
 <section class="claim" id="ramp-up-before-peak">
 <p class="claim-head"><a class="mono" href="#ramp-up-before-peak">#ramp-up-before-peak</a> <span class="kind">guidance</span></p>
 <p class="prose says">Ramp-up starts preparing hosts before peak hours, with breadth-first load balancing recommended in ramp-up.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/autoscale-plan.yaml#ramp-up-before-peak</span></p>
 </section>
 <section class="claim" id="capacity-threshold-example">
 <p class="claim-head"><a class="mono" href="#capacity-threshold-example">#capacity-threshold-example</a> <span class="kind">published</span></p>
 <p class="prose says">The capacity threshold is the share of available sessions in use that makes autoscale start another host; the minimum percentage of hosts stays on whatever the load.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/autoscale-plan.yaml#capacity-threshold-example</span></p>
 </section>
 <section class="claim" id="ramp-down-consolidates">
 <p class="claim-head"><a class="mono" href="#ramp-down-consolidates">#ramp-down-consolidates</a> <span class="kind">published</span></p>
 <p class="prose says">Ramp-down only shuts hosts down when all sessions, active and disconnected, fit on fewer hosts under the capacity threshold; without forced sign-out it waits for hosts with no sessions.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/autoscale-plan.yaml#ramp-down-consolidates</span></p>
 </section>
 <section class="claim" id="off-peak-depth-first">
 <p class="claim-head"><a class="mono" href="#off-peak-depth-first">#off-peak-depth-first</a> <span class="kind">guidance</span></p>
 <p class="prose says">Depth-first load balancing is recommended off peak, so hosts empty and can be turned off.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/autoscale-plan.yaml#off-peak-depth-first</span></p>
 </section>
 

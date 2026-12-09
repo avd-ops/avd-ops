@@ -43,43 +43,43 @@
 <section class="claim" id="versioning-and-replication">
 <p class="claim-head"><a class="mono" href="#versioning-and-replication">#versioning-and-replication</a> <span class="kind">published</span></p>
 <p class="prose says">A gallery versions images and replicates each version to the regions chosen for it.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state on" title="A check reads it from built facts">&#10003; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state on" title="A check reads it from built facts">&#10003; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Checks: <a class="mono" href="https://github.com/avd-ops/avd-assess/blob/8875905528f36907cf397f508f1348c566222f3e/method.json">asm-image-replicated</a>. Cite: <span class="mono">avd-assess@8875905:references/compute-gallery.yaml#versioning-and-replication</span></p>
 </section>
 <section class="claim" id="not-global">
 <p class="claim-head"><a class="mono" href="#not-global">#not-global</a> <span class="kind">guidance</span></p>
 <p class="prose says">A gallery isn't a global resource; for disaster recovery keep at least two galleries in separate regions.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/reliability.html">Reliability method</a>. Cite: <span class="mono">avd-assess@8875905:references/compute-gallery.yaml#not-global</span></p>
 </section>
 <section class="claim" id="replica-per-20-vms">
 <p class="claim-head"><a class="mono" href="#replica-per-20-vms">#replica-per-20-vms</a> <span class="kind">guidance</span></p>
 <p class="prose says">Keep one replica per 20 VMs created at the same time, and one per scale set created at the same time; overprovision rather than under.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/compute-gallery.yaml#replica-per-20-vms</span></p>
 </section>
 <section class="claim" id="zrs-in-zone-regions">
 <p class="claim-head"><a class="mono" href="#zrs-in-zone-regions">#zrs-in-zone-regions</a> <span class="kind">published</span></p>
 <p class="prose says">Replicas default to Standard LRS; Standard ZRS is available in regions with availability zones and survives a zone failure.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Cited by <a href="../methods/reliability.html">Reliability method</a>. Cite: <span class="mono">avd-assess@8875905:references/compute-gallery.yaml#zrs-in-zone-regions</span></p>
 </section>
 <section class="claim" id="replicate-latest-only">
 <p class="claim-head"><a class="mono" href="#replicate-latest-only">#replicate-latest-only</a> <span class="kind">guidance</span></p>
 <p class="prose says">Replicating only the latest version to every region, and keeping older versions in one, saves storage cost.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/compute-gallery.yaml#replicate-latest-only</span></p>
 </section>
 <section class="claim" id="replication-takes-time">
 <p class="claim-head"><a class="mono" href="#replication-takes-time">#replication-takes-time</a> <span class="kind">published</span></p>
 <p class="prose says">Replication can take hours, and a version can be deployed in a region only once its replication there completes.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/compute-gallery.yaml#replication-takes-time</span></p>
 </section>
 <section class="claim" id="limits">
 <p class="claim-head"><a class="mono" href="#limits">#limits</a> <span class="kind">published</span></p>
 <p class="prose says">At most 10,000 image versions per subscription per region and 100 replicas per version.</p>
-<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="An observation with evidence backs it">&#9675; validated</span></span>
+<span class="states" aria-label="Node state"><span class="state on" title="A pinned source states it">&#10003; mapped</span><span class="state" title="A check reads it from built facts">&#9675; measurable</span><span class="state" title="Replicated empirical evidence backs it">&#9675; validated</span></span>
 <p class="note">Not cited by a method yet. Cite: <span class="mono">avd-assess@8875905:references/compute-gallery.yaml#limits</span></p>
 </section>
 
