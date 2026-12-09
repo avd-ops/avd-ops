@@ -175,6 +175,19 @@ test('the site names no partner product (no Liquidware for now)', () => {
   }
 });
 
+test('docs/thesis stays off the published site and holds no vendor comparison tables (M5 scoped boundary)', () => {
+  assert.ok(!pages.some((p) => p.includes('thesis')), 'docs/thesis/ is never published into site/');
+  const thesisFiles = readdirSync(join(root, 'docs/thesis')).filter((f) => f.endsWith('.md'));
+  assert.ok(thesisFiles.includes('thesis.md') && thesisFiles.includes('research-design.md'), 'expected thesis markdown files');
+  for (const f of thesisFiles) {
+    const md = read(`docs/thesis/${f}`);
+    // Vendor names may appear neutrally in scholarly prose under M5, never in markdown feature-comparison tables.
+    for (const row of md.split(/\r?\n/).filter((l) => /^\s*\|/.test(l))) {
+      assert.doesNotMatch(row, /liquidware|nerdio|login ?vsi|goliath|citrix|omnissa|controlup|lakeside/i, `docs/thesis/${f}: no vendor comparison table row`);
+    }
+  }
+});
+
 test('every command block stands alone in Cloud Shell (build/lessons/0015)', () => {
   for (const f of pages) {
     for (const [, block] of read(f).matchAll(/<pre>([\s\S]*?)<\/pre>/g)) {
