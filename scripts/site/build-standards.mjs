@@ -379,6 +379,7 @@ ${byTitle.map((m) => `<li><a href="methods/${m.id}.html">${esc(m.title)}</a><spa
 <li><a href="sources/index.html">All sources</a>, as a bibliography.</li>
 <li><a href="how-to-cite.html">How to cite</a> a claim, an observation, a gap or a check.</li>
 <li><a href="changes.html">What changed</a> in this edition.</li>
+<li><a href="https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/thesis.md">Research thesis</a> and <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/research-design.md">pre-registered research design</a> on GitHub.</li>
 </ul>`));
 
 // The one data file the library and the credits page read.

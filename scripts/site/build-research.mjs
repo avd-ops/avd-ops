@@ -77,7 +77,7 @@ export function buildResearchHtml(reposDoc, roadmapDoc, issuesDoc, routingDoc) {
   const content = `<p class="eyebrow">Research projects</p>
 <h1>Open questions we need sources, measurements or runs to answer.</h1>
 <p class="lede">Accepted research questions across the public avd-ops repositories, grouped by repo and gap, with links to send a pinned source, contribute measured evidence or ask a new question.</p>
-<p>Only issues with the <span class="mono">research-request</span> and <span class="mono">accepted</span> labels appear here. Snapshot as of <span class="mono">${esc(issuesDoc.fetchedAt)}</span>. For work already decided or being built, see the <a href="roadmap.html">roadmap</a>.</p>
+<p>Only issues with the <span class="mono">research-request</span> and <span class="mono">accepted</span> labels appear here. Snapshot as of <span class="mono">${esc(issuesDoc.fetchedAt)}</span>. Read the working <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/thesis.md">research thesis</a> and <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/research-design.md">pre-registered research design</a> on GitHub, or see the <a href="roadmap.html">roadmap</a> for work already decided or being built.</p>
 
 <p class="actions">
 <a class="cta" href="${esc(askOther)}">Ask for research</a>
