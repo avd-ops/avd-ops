@@ -3,8 +3,8 @@
  "schema": "avd-ops-library/v1",
  "edition": {
   "source": "https://github.com/avd-ops/avd-assess",
-  "commit": "8875905528f36907cf397f508f1348c566222f3e",
-  "date": "2026-11-11"
+  "commit": "7fdba3933e051f4f69f78c498dc59de5b1ba44b2",
+  "date": "2026-12-09"
  },
  "references": [
   {
@@ -970,6 +970,7 @@
     {
      "id": "499769ae-67c9-492e-9ca5-cfd4cece5209",
      "says": "Create scaling plans per region (scaling plans, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -984,6 +985,7 @@
     {
      "id": "013ac34e-7c4b-425f-9e0c-216f0cc06181",
      "says": "Create a validation host pool (host pools, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -998,6 +1000,7 @@
     {
      "id": "979ff8be-5f3a-4d8e-9aa3-407ecdd6d6f7",
      "says": "Configure scheduled agent updates for host pools (host pools, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -1012,6 +1015,7 @@
     {
      "id": "939cb85c-102a-4e0a-ab82-5c92116d3778",
      "says": "Use a unique OU when deploying host pools with domain-joined session hosts (host pools, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -1026,6 +1030,7 @@
     {
      "id": "38721758-2cc2-4d6b-b7b7-8b47dadbf7df",
      "says": "Protect stateful session hosts with Azure Site Recovery (host pools, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -1163,7 +1168,7 @@
      "state": {
       "mapped": true,
       "measurable": false,
-      "implemented": false,
+      "implemented": true,
       "observed": false,
       "validated": false,
       "disputed": false,
@@ -1338,7 +1343,7 @@
       "mapped": true,
       "measurable": false,
       "implemented": false,
-      "observed": false,
+      "observed": true,
       "validated": false,
       "disputed": false,
       "helpWanted": false
@@ -1491,8 +1496,8 @@
       "implemented": false,
       "observed": false,
       "validated": false,
-      "disputed": true,
-      "helpWanted": false
+      "disputed": false,
+      "helpWanted": true
      },
      "citedBy": []
     },
@@ -2048,10 +2053,10 @@
       "mapped": true,
       "measurable": true,
       "implemented": false,
-      "observed": true,
+      "observed": false,
       "validated": false,
       "disputed": false,
-      "helpWanted": false
+      "helpWanted": true
      },
      "citedBy": [
       "finops"
@@ -2229,7 +2234,9 @@
       "disputed": false,
       "helpWanted": false
      },
-     "citedBy": []
+     "citedBy": [
+      "network"
+     ]
     },
     {
      "id": "connected-machine-agent",
@@ -2568,10 +2575,10 @@
       "mapped": true,
       "measurable": true,
       "implemented": false,
-      "observed": true,
+      "observed": false,
       "validated": false,
       "disputed": false,
-      "helpWanted": false
+      "helpWanted": true
      },
      "citedBy": []
     },
@@ -3290,7 +3297,7 @@
      "kind": "published",
      "state": {
       "mapped": true,
-      "measurable": false,
+      "measurable": true,
       "implemented": false,
       "observed": false,
       "validated": false,
@@ -3305,7 +3312,7 @@
      "kind": "published",
      "state": {
       "mapped": true,
-      "measurable": false,
+      "measurable": true,
       "implemented": false,
       "observed": false,
       "validated": false,
@@ -3320,7 +3327,7 @@
      "kind": "guidance",
      "state": {
       "mapped": true,
-      "measurable": false,
+      "measurable": true,
       "implemented": false,
       "observed": false,
       "validated": false,
@@ -3335,7 +3342,7 @@
      "kind": "published",
      "state": {
       "mapped": true,
-      "measurable": false,
+      "measurable": true,
       "implemented": false,
       "observed": false,
       "validated": false,
@@ -3350,7 +3357,7 @@
      "kind": "published",
      "state": {
       "mapped": true,
-      "measurable": false,
+      "measurable": true,
       "implemented": false,
       "observed": false,
       "validated": false,
@@ -4818,10 +4825,10 @@
       "mapped": true,
       "measurable": false,
       "implemented": false,
-      "observed": true,
+      "observed": false,
       "validated": false,
       "disputed": false,
-      "helpWanted": false
+      "helpWanted": true
      },
      "citedBy": [
       "reliability"
@@ -5200,6 +5207,7 @@
     {
      "id": "supported-clients",
      "says": "Users connect with Windows App or the Remote Desktop client; AVD doesn't support the RemoteApp and Desktop Connections or Remote Desktop Connection (MSTSC) clients.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -7560,6 +7568,7 @@
     {
      "id": "unit-of-assessment",
      "says": "Each assessment covers one combination of persona, host pool, applications and data, and user profiles, and answers its questions from data.",
+     "kind": "guidance",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -7574,6 +7583,7 @@
     {
      "id": "persona-criteria",
      "says": "Personas come from bucketing users by pooled or personal need, density, performance, GPU, region, business function, user count and peak concurrent sessions.",
+     "kind": "guidance",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -7590,6 +7600,7 @@
     {
      "id": "density-defaults",
      "says": "Its worked example assumes six light users per vCPU, two heavy users per vCPU and 4 GB of RAM per vCPU.",
+     "kind": "prior",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -7604,6 +7615,7 @@
     {
      "id": "application-questions",
      "says": "For each persona, list the required apps and ask whether they need a custom image, Microsoft 365 Apps, a personal pool for multi-session incompatibility, or a back end moved closer for latency.",
+     "kind": "guidance",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -7620,6 +7632,7 @@
     {
      "id": "poc-default-sizes",
      "says": "The proof of concept uses default VM sizes; assessment data then replaces those defaults before production.",
+     "kind": "guidance",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -8840,10 +8853,10 @@
       "mapped": true,
       "measurable": false,
       "implemented": false,
-      "observed": true,
+      "observed": false,
       "validated": false,
       "disputed": false,
-      "helpWanted": false
+      "helpWanted": true
      },
      "citedBy": []
     },
@@ -9109,10 +9122,10 @@
       "mapped": true,
       "measurable": false,
       "implemented": false,
-      "observed": true,
+      "observed": false,
       "validated": false,
       "disputed": false,
-      "helpWanted": false
+      "helpWanted": true
      },
      "citedBy": [
       "finops"
@@ -9326,10 +9339,10 @@
       "mapped": true,
       "measurable": false,
       "implemented": false,
-      "observed": true,
+      "observed": false,
       "validated": false,
       "disputed": false,
-      "helpWanted": false
+      "helpWanted": true
      },
      "citedBy": []
     },
@@ -9870,10 +9883,10 @@
       "mapped": true,
       "measurable": true,
       "implemented": false,
-      "observed": true,
+      "observed": false,
       "validated": false,
       "disputed": false,
-      "helpWanted": false
+      "helpWanted": true
      },
      "citedBy": []
     },
@@ -10161,10 +10174,10 @@
       "mapped": true,
       "measurable": false,
       "implemented": false,
-      "observed": true,
+      "observed": false,
       "validated": false,
       "disputed": false,
-      "helpWanted": false
+      "helpWanted": true
      },
      "citedBy": [
       "reliability"
@@ -11195,10 +11208,10 @@
       "mapped": true,
       "measurable": false,
       "implemented": false,
-      "observed": true,
+      "observed": false,
       "validated": false,
       "disputed": false,
-      "helpWanted": false
+      "helpWanted": true
      },
      "citedBy": []
     },
@@ -12458,6 +12471,32 @@
    ]
   },
   {
+   "id": "kerberos-clock-skew",
+   "title": "Maximum tolerance for computer clock synchronization",
+   "url": "https://learn.microsoft.com/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-tolerance-for-computer-clock-synchronization",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 3781a3939e77300af0299d25b3e16928184faa07, updated_at 2026-04-27",
+   "read": "2026-11-20",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "five-minute-default",
+     "says": "Kerberos timestamps tolerate up to five minutes of clock skew by default between client and domain controller before authentication fails.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
    "id": "log-retention",
    "title": "Manage data retention in a Log Analytics workspace",
    "url": "https://learn.microsoft.com/azure/azure-monitor/logs/data-retention-configure",
@@ -13596,6 +13635,7 @@
     {
      "id": "AZR-000437",
      "says": "Azure.AVD.ScheduleAgentUpdate, define a maintenance window for host pool agent updates (Reliability, important).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -13610,6 +13650,7 @@
     {
      "id": "AZR-000195",
      "says": "Azure.Storage.UseReplication, a storage account on locally redundant storage lives in one zone; use zone or geo replication (Reliability, important).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -14076,10 +14117,10 @@
       "mapped": true,
       "measurable": false,
       "implemented": false,
-      "observed": true,
+      "observed": false,
       "validated": false,
       "disputed": false,
-      "helpWanted": false
+      "helpWanted": true
      },
      "citedBy": [
       "remote-protocols"
@@ -14593,6 +14634,7 @@
     {
      "id": "A01.06",
      "says": "Prepare a local disaster recovery strategy for personal host pool session hosts (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14609,6 +14651,7 @@
     {
      "id": "A03.05",
      "says": "Use zone-redundant storage for Azure Files to maximize resiliency (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -14623,6 +14666,7 @@
     {
      "id": "C01.05",
      "says": "Session host VMs in pooled host pools shouldn't have more than 32 cores (Performance, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14637,6 +14681,7 @@
     {
      "id": "C01.06",
      "says": "Don't offer both full desktops and RemoteApps to the same users from the same host pool (Security, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14651,6 +14696,7 @@
     {
      "id": "E01.05",
      "says": "Consider Start VM on Connect for personal host pools (Cost, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -14668,6 +14714,7 @@
     {
      "id": "E01.10",
      "says": "Configure scheduled agent updates (Reliability, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -14682,6 +14729,7 @@
     {
      "id": "E01.11",
      "says": "Create a validation (canary) host pool (Operations, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14696,6 +14744,7 @@
     {
      "id": "E01.13",
      "says": "Turn session host VMs on at least every 90 days so their tokens refresh (Operations, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14710,6 +14759,7 @@
     {
      "id": "E02.01",
      "says": "Enable monitoring for Azure Virtual Desktop (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -14724,6 +14774,7 @@
     {
      "id": "E02.02",
      "says": "Send diagnostic settings for workspaces, host pools, application groups and host VMs to a Log Analytics workspace (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -14738,6 +14789,7 @@
     {
      "id": "F01.10",
      "says": "Evaluate a private endpoint for the Azure Files share (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -14755,6 +14807,7 @@
     {
      "id": "F01.11",
      "says": "Evaluate RDP Shortpath for clients on managed internal networks (Performance, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14771,6 +14824,7 @@
     {
      "id": "H03.05",
      "says": "Keep the FSLogix profile storage in the same Azure region as the session hosts (Performance, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14787,6 +14841,7 @@
     {
      "id": "H04.03",
      "says": "Review and confirm the configured maximum FSLogix profile size (Cost, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14803,6 +14858,7 @@
     {
      "id": "A01.04",
      "says": "Plan the best resiliency option for the host pool deployment (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -14819,6 +14875,7 @@
     {
      "id": "A03.02",
      "says": "Build a backup protection strategy for profile and Office containers (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -14835,6 +14892,7 @@
     {
      "id": "B01.03",
      "says": "Determine which OS images to use for host pool deployment (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14849,6 +14907,7 @@
     {
      "id": "B01.07",
      "says": "Include the latest FSLogix version in the golden image update process (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14863,6 +14922,7 @@
     {
      "id": "B01.08",
      "says": "Evaluate the desktop optimization tool for the image (Performance, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14877,6 +14937,7 @@
     {
      "id": "B01.10",
      "says": "Determine whether Microsoft Teams will be part of the deployment (Performance, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -14893,6 +14954,7 @@
     {
      "id": "B03.01",
      "says": "Evaluate Gen2 VMs for host pool deployment (Performance, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14907,6 +14969,7 @@
     {
      "id": "B03.02",
      "says": "Consider multimedia redirection for better browser video performance (Performance, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14923,6 +14986,7 @@
     {
      "id": "C01.04",
      "says": "For pooled host pools, select the best load balancing method (Performance, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14937,6 +15001,7 @@
     {
      "id": "C01.10",
      "says": "Run a workload performance test to determine the best VM SKU and size (Performance, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14953,6 +15018,7 @@
     {
      "id": "C01.12",
      "says": "Determine whether session hosts need a GPU (Performance, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14967,6 +15033,7 @@
     {
      "id": "C01.13",
      "says": "Use VM SKUs that support Accelerated Networking (Performance, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -14981,6 +15048,7 @@
     {
      "id": "C03.03",
      "says": "Check quotas and availability for the VM sizes and types in the chosen regions (Reliability, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -14995,6 +15063,7 @@
     {
      "id": "E01.03",
      "says": "Evaluate Intune for session host management (Operations, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15011,6 +15080,7 @@
     {
      "id": "E01.09",
      "says": "Plan an emergency patching and update strategy for session hosts (Operations, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15027,6 +15097,7 @@
     {
      "id": "E02.03",
      "says": "Alert on profile storage high usage and throttling (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15041,6 +15112,7 @@
     {
      "id": "F01.09",
      "says": "Check the network bandwidth needed per user and in total for the VM SKU (Performance, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15057,6 +15129,7 @@
     {
      "id": "H01.02",
      "says": "Enable SMB multichannel on premium file shares that hold FSLogix profiles (Performance, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15071,6 +15144,7 @@
     {
      "id": "H03.01",
      "says": "Determine which managed disk type session hosts will use (Performance, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15085,6 +15159,7 @@
     {
      "id": "H03.02",
      "says": "Determine the storage backend for FSLogix profiles (Performance, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15099,6 +15174,7 @@
     {
      "id": "H03.04",
      "says": "Verify storage scalability limits against host pool requirements (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15113,6 +15189,7 @@
     {
      "id": "H04.06",
      "says": "With FSLogix Cloud Cache, consider putting the cache on the VM's temporary drive (Performance, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15127,6 +15204,7 @@
     {
      "id": "C01.01",
      "says": "Determine the host pool type to use (Cost, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15141,6 +15219,7 @@
     {
      "id": "E01.04",
      "says": "Assess the requirements for host pool autoscaling (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15157,6 +15236,7 @@
     {
      "id": "E01.06",
      "says": "Evaluate an ad-hoc mechanism to shut down personal session hosts (Cost, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15173,6 +15253,7 @@
     {
      "id": "E01.07",
      "says": "Review and adopt the suggested tags for Azure Virtual Desktop (Cost, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15189,6 +15270,7 @@
     {
      "id": "H04.07",
      "says": "Review the use of FSLogix redirections (Cost, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15205,6 +15287,7 @@
     {
      "id": "D02.01",
      "says": "Configure the Azure Files share for Entra Kerberos authentication on Entra joined hosts (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15221,6 +15304,7 @@
     {
      "id": "F01.04",
      "says": "Decide whether to control or restrict internet outbound traffic from session hosts (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15237,6 +15321,7 @@
     {
      "id": "G01.01",
      "says": "Secure RDP sessions with policy (idle and disconnect limits, screen lock) (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15251,6 +15336,7 @@
     {
      "id": "G02.01",
      "says": "Run anti-virus and anti-malware on session hosts (Security, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15265,6 +15351,7 @@
     {
      "id": "G02.02",
      "says": "Assess disk encryption requirements for session hosts (Security, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15279,6 +15366,7 @@
     {
      "id": "G02.03",
      "says": "Enable Trusted launch on Gen2 session hosts (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15295,6 +15383,7 @@
     {
      "id": "G02.04",
      "says": "Trusted launch and a Gen2 image are requirements for Windows 11 (Security, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15309,6 +15398,7 @@
     {
      "id": "G02.05",
      "says": "Consider screen capture protection for sensitive information (Security, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15323,6 +15413,7 @@
     {
      "id": "G02.06",
      "says": "Restrict device redirection and drive mapping (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15337,6 +15428,7 @@
     {
      "id": "G03.01",
      "says": "Prefer RemoteApps over full desktops where possible (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15351,6 +15443,7 @@
     {
      "id": "G03.02",
      "says": "Decide whether to control or restrict users' internet browsing from session hosts (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15365,6 +15458,7 @@
     {
      "id": "G03.03",
      "says": "Users have no local administrator rights on session hosts (Security, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15381,6 +15475,7 @@
     {
      "id": "G03.04",
      "says": "Enable Defender for Cloud for session host security posture (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15397,6 +15492,7 @@
     {
      "id": "G03.05",
      "says": "Enable diagnostic and audit logging (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15413,6 +15509,7 @@
     {
      "id": "G03.06",
      "says": "Assess whether custom RBAC roles are needed for AVD management (Security, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15429,6 +15526,7 @@
     {
      "id": "G03.07",
      "says": "Restrict users from installing unauthorized applications (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15443,6 +15541,7 @@
     {
      "id": "G04.01",
      "says": "Evaluate MFA and Conditional Access for AVD users (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15461,6 +15560,7 @@
     {
      "id": "G05.01",
      "says": "Review and apply Zero Trust principles (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15475,6 +15575,7 @@
     {
      "id": "H04.02",
      "says": "Configure the recommended antivirus exclusions for FSLogix (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15489,6 +15590,7 @@
     {
      "id": "C02.05",
      "says": "Assess and document the RDP settings for every user group (Security, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15505,6 +15607,7 @@
     {
      "id": "F01.01",
      "says": "Decide whether host pools need hybrid connectivity to on-premises (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15521,6 +15624,7 @@
     {
      "id": "F01.02",
      "says": "Decide which virtual network each host pool goes in (Performance, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15537,6 +15641,7 @@
     {
      "id": "F01.03",
      "says": "List the on-premises resources host pools need to reach (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15553,6 +15658,7 @@
     {
      "id": "F01.05",
      "says": "Make sure session hosts can reach the AVD control plane endpoints (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15569,6 +15675,7 @@
     {
      "id": "F01.06",
      "says": "Decide whether to control internet outbound traffic only for users on the hosts (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15583,6 +15690,7 @@
     {
      "id": "F01.07",
      "says": "Review custom routes and NSGs on host pool subnets (Security, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15599,6 +15707,7 @@
     {
      "id": "F01.08",
      "says": "No proxy, SSL termination or deep packet inspection for AVD control plane traffic (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15615,6 +15724,7 @@
     {
      "id": "C02.04",
      "says": "Run a proof of concept to validate end-to-end user experience and the effect of network latency (Performance, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15631,6 +15741,7 @@
     {
      "id": "B01.01",
      "says": "Determine how applications will be deployed to host pools (Operations, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15645,6 +15756,7 @@
     {
      "id": "B01.02",
      "says": "Estimate the number of golden images needed (Operations, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15659,6 +15771,7 @@
     {
      "id": "B01.04",
      "says": "Select the store for custom images (Reliability, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15673,6 +15786,7 @@
     {
      "id": "B01.05",
      "says": "Design the build process for custom images (Operations, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15687,6 +15801,7 @@
     {
      "id": "B01.06",
      "says": "If a custom image is used, follow the recommended practices for building it (Operations, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15701,6 +15816,7 @@
     {
      "id": "B01.09",
      "says": "Determine whether OneDrive will be part of the deployment (Operations, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -15717,6 +15833,7 @@
     {
      "id": "B01.11",
      "says": "Assess the need to support multiple languages (Reliability, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15731,6 +15848,7 @@
     {
      "id": "C01.02",
      "says": "Estimate the number of different host pools to deploy (Performance, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15745,6 +15863,7 @@
     {
      "id": "C01.03",
      "says": "For personal host pools, select the assignment type (Operations, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15759,6 +15878,7 @@
     {
      "id": "C01.07",
      "says": "Estimate the number of application groups needed across all host pools in the tenant (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15773,6 +15893,7 @@
     {
      "id": "C01.08",
      "says": "Estimate the number of applications in each application group (Reliability, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15787,6 +15908,7 @@
     {
      "id": "C01.09",
      "says": "Evaluate FSLogix for personal host pools (Reliability, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15801,6 +15923,7 @@
     {
      "id": "C01.11",
      "says": "Verify the environment against AVD scalability limits (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15815,6 +15938,7 @@
     {
      "id": "C03.01",
      "says": "Determine which Azure regions host pools will be deployed in (Performance, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15829,6 +15953,7 @@
     {
      "id": "C03.02",
      "says": "Determine the metadata location for the AVD service (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15843,6 +15968,7 @@
     {
      "id": "B02.01",
      "says": "Don't put App Attach packages on the storage account or share that holds FSLogix profiles (Performance, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15857,6 +15983,7 @@
     {
      "id": "B02.02",
      "says": "Review the performance considerations for App Attach packages (Performance, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15871,6 +15998,7 @@
     {
      "id": "B02.03",
      "says": "Give session hosts the right permissions on the App Attach share (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15885,6 +16013,7 @@
     {
      "id": "B02.04",
      "says": "Consider vendor MSIX packages for third-party applications (Cost, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15899,6 +16028,7 @@
     {
      "id": "B02.05",
      "says": "Turn off automatic updates for MSIX packages (Operations, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15913,6 +16043,7 @@
     {
      "id": "B02.06",
      "says": "Review which operating systems App Attach supports (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15927,6 +16058,7 @@
     {
      "id": "H01.01",
      "says": "Follow the Azure Files best practices for FSLogix on AVD (Performance, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15941,6 +16073,7 @@
     {
      "id": "H02.01",
      "says": "If Azure NetApp Files is needed, check it is available in the region (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15955,6 +16088,7 @@
     {
      "id": "H02.02",
      "says": "On Azure NetApp Files, turn on Continuous Availability for profile volumes (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15969,6 +16103,7 @@
     {
      "id": "H02.03",
      "says": "On Azure NetApp Files, check the AD site name in the Active Directory connection (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15983,6 +16118,7 @@
     {
      "id": "H03.03",
      "says": "Don't share profile storage between host pools (Performance, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -15997,6 +16133,7 @@
     {
      "id": "H04.01",
      "says": "Don't use Office (ODFC) containers unless they are needed and justified (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16011,6 +16148,7 @@
     {
      "id": "H04.04",
      "says": "Review the FSLogix registry settings and choose which to apply (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16025,6 +16163,7 @@
     {
      "id": "H04.05",
      "says": "Avoid concurrent or multiple FSLogix connections (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16039,6 +16178,7 @@
     {
      "id": "A03.01",
      "says": "Decide which data in profile and Office containers needs protecting (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -16055,6 +16195,7 @@
     {
      "id": "A03.03",
      "says": "Assess profile storage replication and resiliency needs for disaster recovery (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -16071,6 +16212,7 @@
     {
      "id": "A03.04",
      "says": "Review the Azure Files disaster recovery strategy (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -16087,6 +16229,7 @@
     {
      "id": "A03.06",
      "says": "Review the Azure NetApp Files disaster recovery strategy (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16103,6 +16246,7 @@
     {
      "id": "A01.01",
      "says": "Determine the expected high availability SLA for the apps and desktops published through AVD (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16119,6 +16263,7 @@
     {
      "id": "A01.02",
      "says": "Assess the geo disaster recovery requirements for the host pools (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16135,6 +16280,7 @@
     {
      "id": "A01.03",
      "says": "Separate critical applications into different host pools (Reliability, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16151,6 +16297,7 @@
     {
      "id": "A01.05",
      "says": "Assess whether session host VMs need backing up (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16167,6 +16314,7 @@
     {
      "id": "A02.01",
      "says": "Plan for the golden image to be available across regions (Reliability, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16183,6 +16331,7 @@
     {
      "id": "A02.02",
      "says": "Assess infrastructure and application dependencies (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16199,6 +16348,7 @@
     {
      "id": "E01.08",
      "says": "Check Azure Advisor recommendations for AVD periodically (Operations, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16213,6 +16363,7 @@
     {
      "id": "E01.12",
      "says": "Decide the host pool deployment strategy (Operations, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16227,6 +16378,7 @@
     {
      "id": "E02.04",
      "says": "Configure Azure Service Health alerts for AVD (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16241,6 +16393,7 @@
     {
      "id": "D01.03",
      "says": "Review the domain GPOs applied to the session hosts' OU for settings that affect host functions (Operations, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16257,6 +16410,7 @@
     {
      "id": "D01.04",
      "says": "Configure FSLogix settings with the provided ADMX template (Operations, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16271,6 +16425,7 @@
     {
      "id": "D01.01",
      "says": "Run at least two domain controllers in the Azure virtual network close to the host pools (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16285,6 +16440,7 @@
     {
      "id": "D01.02",
      "says": "Give each host pool its own OU in Active Directory (Operations, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16299,6 +16455,7 @@
     {
      "id": "D01.05",
      "says": "Use a dedicated account that may only join VMs to the domain (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16313,6 +16470,7 @@
     {
      "id": "D01.06",
      "says": "Create a domain user group per set of users granted each host pool's application group (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -16329,6 +16487,7 @@
     {
      "id": "D01.07",
      "says": "Check the password expiration policy for the accounts Azure Files AD integration uses (Security, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16343,6 +16502,7 @@
     {
      "id": "D01.08",
      "says": "The Active Directory forest or domain must sync with Entra ID (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16357,6 +16517,7 @@
     {
      "id": "D03.01",
      "says": "An Entra tenant with at least one linked subscription must exist (Reliability, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16371,6 +16532,7 @@
     {
      "id": "D03.02",
      "says": "Review and document the identity scenario (Security, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16387,6 +16549,7 @@
     {
      "id": "D03.03",
      "says": "Assess the user account types and their requirements (Security, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16401,6 +16564,7 @@
     {
      "id": "D03.04",
      "says": "If single sign-on is required, review the supported scenarios and prerequisites (Reliability, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -16417,6 +16581,7 @@
     {
      "id": "D03.05",
      "says": "Choose the right session host join type (Security, high).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16431,6 +16596,7 @@
     {
      "id": "D03.06",
      "says": "Review the limits of Entra Domain Services before using it for AVD (Reliability, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16445,6 +16611,7 @@
     {
      "id": "C02.03",
      "says": "Review the client OS users run and the AVD client type (Performance, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16459,6 +16626,7 @@
     {
      "id": "C02.01",
      "says": "Assess how many users will connect and from which regions (Performance, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16473,6 +16641,7 @@
     {
      "id": "C02.02",
      "says": "Assess each host pool's external dependencies (Performance, medium).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16487,6 +16656,7 @@
     {
      "id": "E01.01",
      "says": "Use the built-in administrative templates to configure AVD settings (Operations, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -16501,6 +16671,7 @@
     {
      "id": "E01.02",
      "says": "Plan the session host configuration management strategy (Operations, low).",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -16809,10 +16980,10 @@
       "mapped": true,
       "measurable": false,
       "implemented": false,
-      "observed": true,
+      "observed": false,
       "validated": false,
       "disputed": false,
-      "helpWanted": false
+      "helpWanted": true
      },
      "citedBy": [
       "baseline-profile",
@@ -16828,10 +16999,10 @@
       "mapped": true,
       "measurable": false,
       "implemented": false,
-      "observed": true,
+      "observed": false,
       "validated": false,
       "disputed": false,
-      "helpWanted": false
+      "helpWanted": true
      },
      "citedBy": [
       "baseline-profile",
@@ -17204,6 +17375,32 @@
    ]
   },
   {
+   "id": "terminal-services-policy-csp",
+   "title": "Policy CSP - ADMX_TerminalServer",
+   "url": "https://learn.microsoft.com/windows/client-management/mdm/policy-csp-admx-terminalserver",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 6e5887a2f20ef9f4a897a01f069534e71a53d71e, updated_at 2026-10-23",
+   "read": "2026-11-20",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "timezone-redirection-policy",
+     "says": "Allowing time zone redirection (fEnableTimeZoneRedirection under SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services) lets supported clients pass their local time zone to the remote session.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": true,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
    "id": "thin-clients",
    "title": "Thin client support (Azure Virtual Desktop)",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/thin-clients",
@@ -17292,7 +17489,7 @@
      "state": {
       "mapped": true,
       "measurable": false,
-      "implemented": false,
+      "implemented": true,
       "observed": false,
       "validated": false,
       "disputed": false,
@@ -17626,7 +17823,7 @@
       "mapped": true,
       "measurable": false,
       "implemented": false,
-      "observed": false,
+      "observed": true,
       "validated": false,
       "disputed": false,
       "helpWanted": false
@@ -18016,8 +18213,8 @@
      "state": {
       "mapped": true,
       "measurable": false,
-      "implemented": true,
-      "observed": false,
+      "implemented": false,
+      "observed": true,
       "validated": false,
       "disputed": false,
       "helpWanted": false
@@ -18680,6 +18877,7 @@
     {
      "id": "RE:04",
      "says": "Define reliability and recovery targets and use them as the base of the health model.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -18699,6 +18897,7 @@
     {
      "id": "RE:05",
      "says": "Add redundancy at several levels, especially for critical flows.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": true,
@@ -18715,6 +18914,7 @@
     {
      "id": "RE:06",
      "says": "Scale on actual or predicted usage with little manual intervention.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -18729,6 +18929,7 @@
     {
      "id": "RE:10",
      "says": "Measure and track health continuously with uptime and reliability indicators.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -18754,6 +18955,7 @@
     {
      "id": "questionnaire",
      "says": "The Well-Architected Review is a self-assessment of about 60 questions across the pillars, with an Azure Virtual Desktop workload variant listed under specialized reviews.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -18770,6 +18972,7 @@
     {
      "id": "advisor-one-scope",
      "says": "It can add Azure Advisor recommendations for one subscription or resource group only.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -18784,6 +18987,7 @@
     {
      "id": "milestones",
      "says": "Brownfield workloads should repeat it on a cadence (every four months is the example), tracked as milestones.",
+     "kind": "guidance",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -18807,6 +19011,7 @@
     {
      "id": "avd-workload-review",
      "says": "Specialized reviews, an Azure Virtual Desktop workload review among them, are taken in addition to the core review, not instead of it.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -18823,6 +19028,7 @@
     {
      "id": "export-to-backlog",
      "says": "The review's recommendations can be exported to CSV, and Microsoft recommends adding them to the workload's backlog so they enter its development lifecycle.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -18839,6 +19045,7 @@
     {
      "id": "prioritize-with-tradeoffs",
      "says": "Owners and stakeholders prioritize the recommendations through their normal work process, weighing applicability and trade-offs; a recommendation may be assigned an owner, postponed or dismissed.",
+     "kind": "guidance",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -18855,6 +19062,7 @@
     {
      "id": "track-until-resolved",
      "says": "Like all planned work, a recommendation is tracked until it is resolved, and the next milestone uses the prior one as its baseline.",
+     "kind": "guidance",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -18882,6 +19090,7 @@
     {
      "id": "collector-avd-json",
      "says": "Start-WARACollector, with -AVD for AVD resource types, runs APRL's queries and writes JSON.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -18899,6 +19108,7 @@
     {
      "id": "reliability-only",
      "says": "WARA covers the Reliability pillar only.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -18915,6 +19125,7 @@
     {
      "id": "report-needs-windows",
      "says": "The analyzer writes an Excel action plan; the reporter writes PowerPoint and needs Windows with PowerPoint.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -19623,6 +19834,62 @@
    ]
   },
   {
+   "id": "windows-vm-time-sync",
+   "title": "Time sync for Windows VMs in Azure",
+   "url": "https://learn.microsoft.com/azure/virtual-machines/windows/time-sync",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 40aaa64a2771acda033ca09289e1e777241f201e, updated_at 2026-06-24",
+   "read": "2026-11-20",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "azure-vm-time-sources",
+     "says": "Azure Windows VMs can sync via host time (VMICTimeProvider), time.windows.com (NTP), or a domain hierarchy (NT5DS), while Azure hosts pull from Stratum 1 GPS-backed servers.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": true,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "ad-domain-hierarchy",
+     "says": "Active Directory domain-joined VMs should follow the AD DS time hierarchy (NT5DS) rather than time.windows.com or host-only sync.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "host-only-avd",
+     "says": "Host-only sync (VMICTimeProvider) avoids outbound public NTP traffic and is suited to environments such as Azure Virtual Desktop when not domain-joined.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
    "id": "wireserver-ip",
    "title": "Azure platform address WireServer, explained",
    "url": "https://learn.microsoft.com/azure/virtual-network/what-is-ip-address-168-63-129-16",
@@ -19730,7 +19997,7 @@
      "kind": "published",
      "state": {
       "mapped": true,
-      "measurable": false,
+      "measurable": true,
       "implemented": false,
       "observed": false,
       "validated": false,
@@ -19909,6 +20176,17 @@
    ]
   },
   {
+   "id": "az-rest-bap-unknown-audience",
+   "claim": "ref:troubleshoot-overview#insights-or-kql",
+   "verdict": "extends",
+   "evidenceKind": "operational",
+   "replication": "single",
+   "date": "2026-11-09",
+   "evidence": [
+    "https://github.com/avd-ops/avd-current-state/blob/cb53adb1b64dc242dac55c63a1d96f83bb107903/docs/reader-identity.md"
+   ]
+  },
+  {
    "id": "budget-alert-needs-a-lock",
    "claim": "ref:cost-management-budgets#alerts-dont-stop",
    "verdict": "extends",
@@ -19923,15 +20201,13 @@
   {
    "id": "defender-cache-maintenance-not-in-image",
    "claim": "ref:defender-av-vdi#cache-maintenance-before-seal",
-   "verdict": "agrees",
-   "evidenceKind": "measured",
-   "replication": "single",
-   "date": "2026-11-10",
+   "verdict": "not-yet-tested",
+   "evidenceKind": "none",
+   "replication": "none",
+   "date": "2026-10-21",
    "evidence": [
     "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/bicep/images/build.bicep",
-    "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/scripts/image/Update-DefenderSignature.ps1",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/host-logon-storm/bm-20261110-host-logon-storm-e4sv5.json",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/host-logon-storm/bm-20261110-host-logon-storm-d8sv5.json"
+    "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/scripts/image/Update-DefenderSignature.ps1"
    ]
   },
   {
@@ -19949,14 +20225,12 @@
   {
    "id": "encryption-at-host-by-default",
    "claim": "ref:disk-encryption-options#encryption-at-host",
-   "verdict": "agrees",
-   "evidenceKind": "measured",
-   "replication": "single",
-   "date": "2026-11-10",
+   "verdict": "not-yet-tested",
+   "evidenceKind": "none",
+   "replication": "none",
+   "date": "2026-10-20",
    "evidence": [
-    "https://github.com/avd-ops/avd-landing-zone/blob/2c441569a5d584ac6beb473162ba1f1420caea3e/bicep/main.bicep",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/storage-fslogix-io/bm-20261110-storage-fslogix-io-e4sv5.json",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/multisession-density/bm-20261110-multisession-density-e4sv5.json"
+    "https://github.com/avd-ops/avd-landing-zone/blob/2c441569a5d584ac6beb473162ba1f1420caea3e/bicep/main.bicep"
    ]
   },
   {
@@ -19985,14 +20259,13 @@
   {
    "id": "files-backup-key-access-off",
    "claim": "ref:files-backup-support#key-access-needed",
-   "verdict": "extends",
-   "evidenceKind": "measured",
-   "replication": "single",
-   "date": "2026-11-10",
+   "verdict": "not-yet-tested",
+   "evidenceKind": "none",
+   "replication": "none",
+   "date": "2026-10-21",
    "evidence": [
     "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/build/specs/recovery-spec.md",
-    "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/bicep/main.bicep",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/bcdr-profile-recovery/bm-20261110-bcdr-profile-recovery-e4sv5.json"
+    "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/bicep/main.bicep"
    ]
   },
   {
@@ -20021,14 +20294,12 @@
   {
    "id": "fslogix-exclusions-partial",
    "claim": "ref:fslogix-prerequisites#exclusion-scope",
-   "verdict": "agrees",
-   "evidenceKind": "measured",
-   "replication": "single",
-   "date": "2026-11-10",
+   "verdict": "not-yet-tested",
+   "evidenceKind": "none",
+   "replication": "none",
+   "date": "2026-10-21",
    "evidence": [
-    "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/scripts/sessionhost/Set-FSLogixConfiguration.ps1",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/host-logon-storm/bm-20261110-host-logon-storm-e4sv5.json",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/host-logon-storm/bm-20261110-host-logon-storm-d8sv5.json"
+    "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/scripts/sessionhost/Set-FSLogixConfiguration.ps1"
    ]
   },
   {
@@ -20041,6 +20312,29 @@
    "evidence": [
     "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/scripts/sessionhost/Set-FSLogixConfiguration.ps1",
     "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/scripts/ops/host/Test-SessionHostReadiness.ps1"
+   ]
+  },
+  {
+   "id": "gcp-hybrid-mig-and-registration-token",
+   "claim": "ref:troubleshoot-agent#event-3277-token",
+   "verdict": "extends",
+   "evidenceKind": "design",
+   "replication": "none",
+   "date": "2026-11-14",
+   "evidence": [
+    "https://github.com/avd-ops/avd-gcp/tree/53bcfdcdde145a4fabe61f4080a5fdaa61af560f/environments/example/01-hybrid"
+   ]
+  },
+  {
+   "id": "hub-firewall-entra-join-fqdns",
+   "claim": "ref:arch-hub-spoke#hub-shared-services",
+   "verdict": "extends",
+   "evidenceKind": "design",
+   "replication": "none",
+   "date": "2026-11-15",
+   "evidence": [
+    "https://github.com/avd-ops/avd-azure/blob/fa0f48ece5068ba34fcd0beed2f62b48a3cebe42/README.md",
+    "https://github.com/avd-ops/avd-networking/blob/f8c3146f04fed423f46b845932703a4ad6f6163c/README.md"
    ]
   },
   {
@@ -20092,29 +20386,25 @@
   {
    "id": "power-role-at-resource-group-scope",
    "claim": "ref:autoscale-plan#role-at-subscription",
-   "verdict": "disagrees",
-   "evidenceKind": "measured",
-   "replication": "single",
-   "date": "2026-11-10",
+   "verdict": "not-yet-tested",
+   "evidenceKind": "none",
+   "replication": "none",
+   "date": "2026-10-22",
    "evidence": [
     "https://github.com/avd-ops/avd-landing-zone/blob/62f1e3460c2654b122238b4b8f92a1002f7aea2f/bicep/modules/controlPlane.bicep",
-    "https://github.com/avd-ops/avd-landing-zone/blob/62f1e3460c2654b122238b4b8f92a1002f7aea2f/bicep/modules/sessionHosts.bicep",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/control-plane-autoscale/bm-20261110-control-plane-autoscale-e4sv5.json",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/control-plane-autoscale/bm-20261110-control-plane-autoscale-d8sv5.json"
+    "https://github.com/avd-ops/avd-landing-zone/blob/62f1e3460c2654b122238b4b8f92a1002f7aea2f/bicep/modules/sessionHosts.bicep"
    ]
   },
   {
    "id": "premium-ssd-os-disk-default",
    "claim": "ref:avd-deploy-host-pool#premium-ssd-os-disk",
-   "verdict": "extends",
-   "evidenceKind": "measured",
-   "replication": "single",
-   "date": "2026-11-10",
+   "verdict": "not-yet-tested",
+   "evidenceKind": "none",
+   "replication": "none",
+   "date": "2026-10-20",
    "evidence": [
     "https://github.com/avd-ops/avd-landing-zone/blob/2c441569a5d584ac6beb473162ba1f1420caea3e/bicep/modules/sessionHosts.bicep",
-    "https://github.com/avd-ops/avd-landing-zone/blob/2c441569a5d584ac6beb473162ba1f1420caea3e/build/decisions/0010-sizing-and-cost.md",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/storage-fslogix-io/bm-20261110-storage-fslogix-io-e4sv5.json",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/storage-fslogix-io/bm-20261110-storage-fslogix-io-d8sv5.json"
+    "https://github.com/avd-ops/avd-landing-zone/blob/2c441569a5d584ac6beb473162ba1f1420caea3e/build/decisions/0010-sizing-and-cost.md"
    ]
   },
   {
@@ -20143,13 +20433,12 @@
   {
    "id": "recovery-tiers-not-yet-tested",
    "claim": "ref:avd-multiregion-bcdr#rto-rpo-by-model",
-   "verdict": "agrees",
-   "evidenceKind": "measured",
-   "replication": "single",
-   "date": "2026-11-10",
+   "verdict": "not-yet-tested",
+   "evidenceKind": "none",
+   "replication": "none",
+   "date": "2026-10-21",
    "evidence": [
-    "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/build/specs/recovery-spec.md",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/bcdr-profile-recovery/bm-20261110-bcdr-profile-recovery-e4sv5.json"
+    "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/build/specs/recovery-spec.md"
    ]
   },
   {
@@ -20189,13 +20478,12 @@
   {
    "id": "run-cost-settles-late",
    "claim": "ref:cost-management-data#data-latency",
-   "verdict": "agrees",
-   "evidenceKind": "measured",
-   "replication": "single",
-   "date": "2026-11-10",
+   "verdict": "not-yet-tested",
+   "evidenceKind": "none",
+   "replication": "none",
+   "date": "2026-10-20",
    "evidence": [
-    "https://github.com/avd-ops/avd-landing-zone/blob/da1464fd59b0a32d7d6921989b6f5c786e19894a/build/specs/run-recorder-spec.md",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/control-plane-autoscale/bm-20261110-control-plane-autoscale-e4sv5.json"
+    "https://github.com/avd-ops/avd-landing-zone/blob/da1464fd59b0a32d7d6921989b6f5c786e19894a/build/specs/run-recorder-spec.md"
    ]
   },
   {
@@ -20214,28 +20502,24 @@
   {
    "id": "scaling-and-start-on-connect-by-default",
    "claim": "ref:avd-autoscale#scales-to-save-cost",
-   "verdict": "agrees",
-   "evidenceKind": "measured",
-   "replication": "single",
-   "date": "2026-11-10",
+   "verdict": "not-yet-tested",
+   "evidenceKind": "none",
+   "replication": "none",
+   "date": "2026-10-20",
    "evidence": [
     "https://github.com/avd-ops/avd-landing-zone/blob/da1464fd59b0a32d7d6921989b6f5c786e19894a/bicep/modules/controlPlane.bicep",
-    "https://github.com/avd-ops/avd-landing-zone/blob/da1464fd59b0a32d7d6921989b6f5c786e19894a/bicep/main.bicep",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/control-plane-autoscale/bm-20261110-control-plane-autoscale-e4sv5.json",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/control-plane-autoscale/bm-20261110-control-plane-autoscale-d8sv5.json"
+    "https://github.com/avd-ops/avd-landing-zone/blob/da1464fd59b0a32d7d6921989b6f5c786e19894a/bicep/main.bicep"
    ]
   },
   {
    "id": "sizing-floor-not-measured",
    "claim": "ref:session-host-sizing#multisession-vcpu-range",
-   "verdict": "extends",
-   "evidenceKind": "measured",
-   "replication": "single",
-   "date": "2026-11-10",
+   "verdict": "not-yet-tested",
+   "evidenceKind": "none",
+   "replication": "none",
+   "date": "2026-10-20",
    "evidence": [
-    "https://github.com/avd-ops/avd-landing-zone/blob/150331e37d66370438bdd7867398693eaa0935aa/build/decisions/0010-sizing-and-cost.md",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/multisession-density/bm-20261110-multisession-density-e4sv5.json",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/multisession-density/bm-20261110-multisession-density-d8sv5.json"
+    "https://github.com/avd-ops/avd-landing-zone/blob/150331e37d66370438bdd7867398693eaa0935aa/build/decisions/0010-sizing-and-cost.md"
    ]
   },
   {
@@ -20253,28 +20537,38 @@
   {
    "id": "symmetric-nat-egress-means-turn",
    "claim": "ref:rdp-shortpath#symmetric-nat-means-turn",
-   "verdict": "agrees",
-   "evidenceKind": "measured",
-   "replication": "single",
-   "date": "2026-11-10",
+   "verdict": "not-yet-tested",
+   "evidenceKind": "none",
+   "replication": "none",
+   "date": "2026-10-21",
    "evidence": [
     "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/bicep/modules/network.bicep",
-    "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/bicep/main.bicep",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/insights-observational/bm-20261110-insights-observational-d8sv5.json"
+    "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/bicep/main.bicep"
+   ]
+  },
+  {
+   "id": "timezone-redirection-in-golden-image",
+   "claim": "ref:terminal-services-policy-csp#timezone-redirection-policy",
+   "verdict": "extends",
+   "evidenceKind": "design",
+   "replication": "none",
+   "date": "2026-11-20",
+   "evidence": [
+    "https://github.com/avd-ops/avd-landing-zone/blob/c3495bd7d0c544c6bb4182d1d0a558c76d412241/scripts/image/Enable-TimeZoneRedirection.ps1",
+    "https://github.com/avd-ops/avd-landing-zone/blob/c3495bd7d0c544c6bb4182d1d0a558c76d412241/scripts/image/Test-GoldenImage.ps1"
    ]
   },
   {
    "id": "transport-column-names-disagree",
    "claim": "ref:configure-rdp-shortpath#verify-transport",
-   "verdict": "extends",
-   "evidenceKind": "measured",
-   "replication": "single",
-   "date": "2026-11-10",
+   "verdict": "not-yet-tested",
+   "evidenceKind": "none",
+   "replication": "none",
+   "date": "2026-11-08",
    "evidence": [
     "https://github.com/avd-ops/avd-second-brain/blob/4f6934160e9d33e2f56f918d44f08532cc63c977/docs/knowledge/agents/README.md",
     "https://github.com/avd-ops/avd-landing-zone/blob/f466762f69a3c850dca3b6eed82ee2330af543ae/scripts/ops/kql/user-connection.kql",
-    "https://github.com/avd-ops/avd-swarm/blob/25e3eb1d76ca0e7bd19b1d707f4710e6e7ff4bf4/catalog/kql/wvd-connection-transport-rtt-24h.kql",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/insights-observational/bm-20261110-insights-observational-d8sv5.json"
+    "https://github.com/avd-ops/avd-swarm/blob/25e3eb1d76ca0e7bd19b1d707f4710e6e7ff4bf4/catalog/kql/wvd-connection-transport-rtt-24h.kql"
    ]
   },
   {
@@ -20304,14 +20598,12 @@
   {
    "id": "users-per-vcpu-adopted",
    "claim": "ref:session-host-sizing#multisession-users-per-vcpu",
-   "verdict": "agrees",
-   "evidenceKind": "measured",
-   "replication": "single",
-   "date": "2026-11-10",
+   "verdict": "not-yet-tested",
+   "evidenceKind": "none",
+   "replication": "none",
+   "date": "2026-10-20",
    "evidence": [
-    "https://github.com/avd-ops/avd-landing-zone/blob/150331e37d66370438bdd7867398693eaa0935aa/build/decisions/0010-sizing-and-cost.md",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/multisession-density/bm-20261110-multisession-density-e4sv5.json",
-    "https://github.com/avd-ops/avd-assess/blob/44169e519345b68ef0b7f9fa41b705c3b5a95564/evidence/multisession-density/bm-20261110-multisession-density-d8sv5.json"
+    "https://github.com/avd-ops/avd-landing-zone/blob/150331e37d66370438bdd7867398693eaa0935aa/build/decisions/0010-sizing-and-cost.md"
    ]
   },
   {
@@ -20337,6 +20629,18 @@
    ]
   },
   {
+   "id": "w32time-protected-from-wdot",
+   "claim": "ref:windows-vm-time-sync#azure-vm-time-sources",
+   "verdict": "extends",
+   "evidenceKind": "design",
+   "replication": "none",
+   "date": "2026-11-20",
+   "evidence": [
+    "https://github.com/avd-ops/avd-landing-zone/blob/c3495bd7d0c544c6bb4182d1d0a558c76d412241/scripts/image/protected-services.json",
+    "https://github.com/avd-ops/avd-landing-zone/blob/c3495bd7d0c544c6bb4182d1d0a558c76d412241/build/specs/image-pipeline-spec.md"
+   ]
+  },
+  {
    "id": "wdot-appx-removal-left-off",
    "claim": "ref:vdi-optimization-guide#sysprep-store-apps",
    "verdict": "agrees",
@@ -20352,8 +20656,8 @@
    "id": "wdot-disk-cleanup-deletes-evidence",
    "claim": "ref:vdi-optimization-guide#test-cleanup-first",
    "verdict": "extends",
-   "evidenceKind": "design",
-   "replication": "none",
+   "evidenceKind": "operational",
+   "replication": "single",
    "date": "2026-10-20",
    "evidence": [
     "https://github.com/avd-ops/avd-landing-zone/blob/150331e37d66370438bdd7867398693eaa0935aa/scripts/image/wdot/README.md"
@@ -20372,6 +20676,17 @@
    ]
   },
   {
+   "id": "win11-patchmode-automatic-by-os",
+   "claim": "ref:autopatch-avd#exclude-multisession",
+   "verdict": "extends",
+   "evidenceKind": "operational",
+   "replication": "single",
+   "date": "2026-11-03",
+   "evidence": [
+    "https://github.com/avd-ops/avd-assess/blob/94196ad84a1fd0886323ea891cc3c9c34ec5d498/gaps/host-baseline-profile.md"
+   ]
+  },
+  {
    "id": "zones-by-default",
    "claim": "ref:avd-multiregion-bcdr#spread-and-overprovision",
    "verdict": "extends",
@@ -20379,7 +20694,7 @@
    "replication": "none",
    "date": "2026-10-21",
    "evidence": [
-    "https://github.com/nickprignano/avd-landing-zone/blob/ae5c2877d53d9af8e1efbf47b85cfdef06c51364/bicep/main.bicep"
+    "https://github.com/avd-ops/avd-landing-zone/blob/150331e37d66370438bdd7867398693eaa0935aa/bicep/main.bicep"
    ]
   }
  ],
@@ -20489,6 +20804,10 @@
    "title": "what a Microsoft 365 VDI productivity assessment can judge, and from where"
   },
   {
+   "id": "migration-readiness",
+   "title": "migration readiness and profile transition paths"
+  },
+  {
    "id": "monitoring-scope",
    "title": "monitoring, operations, scaling and power"
   },
@@ -20515,6 +20834,10 @@
   {
    "id": "sample-check",
    "title": "the sample check"
+  },
+  {
+   "id": "scale-and-sharding",
+   "title": "multi-stamp sharding, storage packing, and wave ceilings"
   },
   {
    "id": "scoring",
@@ -20555,6 +20878,10 @@
   {
    "id": "tune-loop",
    "title": "a repeatable tune and rightsize loop for AVD"
+  },
+  {
+   "id": "ui-step-latency",
+   "title": "UI step-latency thresholds for synthetic desktop benchmarks"
   },
   {
    "id": "use-case-library",
@@ -21332,6 +21659,61 @@
     "intake.complianceProfile",
     "c11.storage.kind",
     "c11.storage.smbChannelEncryption"
+   ]
+  },
+  {
+   "id": "asm-gpu-no-compute-skus",
+   "title": "GPU session hosts use NV-family graphics SKUs rather than NC/ND compute SKUs",
+   "claims": [
+    "ref:avd-gpu-acceleration#no-compute-gpus",
+    "ref:avd-gpu-acceleration#supported-sizes"
+   ],
+   "facts": [
+    "c11.hostPool.sessionHosts.gpuComputeSkus"
+   ]
+  },
+  {
+   "id": "asm-gpu-no-retired-skus",
+   "title": "GPU session hosts do not run retired NVv3 or NVv4 VM sizes",
+   "claims": [
+    "ref:avd-gpu-acceleration#supported-sizes"
+   ],
+   "facts": [
+    "c11.hostPool.sessionHosts.gpuRetiredSkus"
+   ]
+  },
+  {
+   "id": "asm-gpu-driver-extension",
+   "title": "GPU session hosts have an Azure-distributed NVIDIA or AMD GPU driver extension",
+   "claims": [
+    "ref:avd-gpu-acceleration#grid-driver-only"
+   ],
+   "facts": [
+    "c11.hostPool.sessionHosts.gpuHosts",
+    "c11.hostPool.sessionHosts.gpuDriverMissing"
+   ]
+  },
+  {
+   "id": "asm-gpu-grid-session-cap",
+   "title": "Pooled NVIDIA GPU host pools cap maxSessionLimit at 25 concurrent users per GRID license",
+   "claims": [
+    "ref:avd-gpu-acceleration#grid-license-25",
+    "ref:avd-gpu-acceleration#density-tradeoff"
+   ],
+   "facts": [
+    "c11.hostPool.sessionHosts.gpuHosts",
+    "c11.hostPool.sessionHosts.gpuMaxSessionOver25"
+   ]
+  },
+  {
+   "id": "asm-gpu-graphics-diagnostics",
+   "title": "GPU host pools send ConnectionGraphics diagnostics to Log Analytics",
+   "claims": [
+    "ref:wvdconnectiongraphicsdata-table#frame-drops-by-cause"
+   ],
+   "facts": [
+    "c11.hostPool.sessionHosts.gpuHosts",
+    "c11.hostPool.graphicsDiagnosticsEnabled"
    ]
   }
  ],
