@@ -1,6 +1,6 @@
 # Measured, traceable and governed: a research thesis for the avd-ops family
 
-- **Status:** draft 0.1, 2026-12-09. Working document, not a published paper.
+- **Status:** draft 0.2, 2026-12-10. Working document, not a published paper. Aligns with [decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md), [decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), [research-design.md](research-design.md), and the [research writing plan](../research/README.md).
 - **Scope:** the public avd-ops family of repositories for Azure Virtual Desktop (AVD).
 - **Owner:** the maintainer. Changes go through pull requests like the rest of this repo.
 
@@ -37,7 +37,10 @@ The project began as a single Bicep landing zone that deploys AVD from Azure Clo
 into a family: a deployment orchestrator ([avd-landing-zone](https://github.com/avd-ops/avd-landing-zone)),
 a read-only collector and validator ([avd-current-state](https://github.com/avd-ops/avd-current-state)),
 an assessment method and standards map ([avd-assess](https://github.com/avd-ops/avd-assess)),
-an enterprise Terraform and Packer path ([avd-hcl](https://github.com/avd-ops/avd-hcl)), and an
+an active Tier 1 benchmark harness and explorer ([avd-benchmark](https://github.com/avd-ops/avd-benchmark),
+reinstated by [decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)),
+an enterprise Terraform and Packer path ([avd-hcl](https://github.com/avd-ops/avd-hcl)), an
+end-user network check ([avd-linecheck](https://github.com/avd-ops/avd-linecheck)), and an
 intelligence layer made of a knowledge base and reasoning
 ([avd-second-brain](https://github.com/avd-ops/avd-second-brain)) and a governed action layer
 ([avd-swarm](https://github.com/avd-ops/avd-swarm)). The roles and the direction of dependency are
@@ -82,24 +85,28 @@ confirmation before they count as pass lines.
 ### T1. Foundation: deploy and assess on one scale
 
 **Thesis.** A modern greenfield AVD estate can be deployed repeatably and measurably with
-infrastructure as code, and any existing estate can be captured, measured, assessed and validated
-against a desired or optimal state with the same tooling. Because the deployment and the
-assessment read one definition of the desired state, their results are directly comparable.
+infrastructure as code, and an existing deployment can be captured, measured, assessed and
+validated against a desired state using a frozen manifest of recoverable parameters. Because the
+deployer and the assessment share one definition of desired state, their results are directly
+comparable—established on greenfield runs first before generalizing across external brownfield
+estates.
 
 | ID | Hypothesis | Measure | Falsifier | Target |
 |---|---|---|---|---|
-| H1.1 | Repeatable deployment | Clean deploy and teardown runs from a pinned commit, across every control plane the orchestrator manages | A run from the same commit and inputs fails, or leaves a resource behind | Two consecutive clean runs (*proposed*) |
-| H1.2 | Complete capture | Share of the landing zone's own parameters the collector recovers from a live deployment (round trip) | A parameter that the deployment set is reported missing or wrong | 100% of recoverable parameters, zero false failures (*proposed*) |
-| H1.3 | Comparable score | Assessment score of a fresh deployment, measured by the collector and scored by the map | Two clean deployments from the same inputs score differently | Identical score |
-| H1.4 | Replication by a stranger | Someone other than the author follows only the public docs, deploys, and assesses | They cannot finish, or get a different score | One external replication |
-| H1.5 | Drift detection | Planted out-of-band changes caught by the read-only drift check | A planted change is missed, or an unplanted one is reported | 5 of 5 caught, 0 false alarms (*proposed*) |
-| H1.6 | Recovery | Time from a declared failure to users signed in again, using the orchestrator's rebuild path | Recovery needs steps that are not in the docs, or exceeds the target | 60 minutes or less (*proposed*) |
+| H1.1 | Repeatable deployment | Clean deploy and teardown runs (`A0` standalone pinned planes, `A1` folded orchestrator, `A2` `avd-hcl`) across compute/profile/session resources (excluding non-resettable recurring M365/SaaS licenses) | A run from the same commit and inputs fails, or leaves run-scoped resources behind | Three consecutive clean runs initially; expand to $N \ge 5$ per [research-design.md](research-design.md) (*proposed*) |
+| H1.2 | Complete capture | Share of a pre-registered manifest of recoverable parameters the collector recovers from a live deployment (round trip) | A recoverable parameter that the deployment set is reported missing or wrong | 100% of the frozen recoverable-parameter manifest, zero false failures (*proposed*) |
+| H1.3 | Comparable score | Assessment score of a fresh deployment, measured by the collector and scored by the map (plus external convergent checks in [research-design.md §4](research-design.md#4-construct-validity-plan-for-c21-scoring)) | Two clean deployments from identical inputs and SKU score differently | Identical score |
+| H1.4 | Replication by a stranger | Someone other than the author follows only the public docs on a separate subscription/tenant (including preflight quota and license cancel-window checks), deploys, and assesses | They cannot finish from public docs, or get a different score on identical inputs | One external replication |
+| H1.5 | Drift detection | Planted out-of-band changes caught by the read-only drift check across reset cycles | A planted change is missed, or an unplanted one is reported | 5 planted faults across $2$–$3$ reset cycles, 0 false alarms (*proposed*) |
+| H1.6 | Recovery | Time and data integrity (RTO and RPO) from a declared failure to users signed in again, using the orchestrator's rebuild/restore path | Recovery needs undocumented steps, exceeds targets, or leaks resources on abort | RTO $\le 60$ min (*proposed*), RPO verified, 0 leaked resources across $N \ge 3$ drills |
 
 This document reads the foundation as a loop of four verbs: **deploy**, **see**, **detect**,
 **recover**. H1.1 tests deploy, H1.2 and H1.3 test see, H1.5 tests detect and H1.6 tests recover.
 [Decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md)
-makes passing the core deploy, drift and recovery runs end to end the gate for any work on the
-layers above.
+makes proving standalone control planes (`A0`) and passing the core deploy, drift and recovery
+runs end to end the gate for any work on the layers above, while
+[Decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)
+reinstates `avd-benchmark` (`C25`) behind explicit `go batch` spend gates and a Half A rollback trigger.
 
 ### T2. Map: one traceable map of the upstream AVD world
 
@@ -108,16 +115,16 @@ world of AVD knowledge (Microsoft documentation and guidance, published standard
 recognized subject matter experts and sources of truth in the community) to testable checks.
 Every check traces to an upstream claim at a pinned version, so the map is auditable, refreshable
 and portable, and "optimal" in T1 is defined by what the cited sources say, not by the author's
-opinion. Upstream guidance fails open, the way Group Policy does: absent or invalid guidance falls
-back to the foundation's own defaults and never blocks a run.
+opinion. Absent or expired upstream guidance fails open only to recorded foundation defaults (never
+suppressing malformed-input errors or silently passing invalid data).
 
 | ID | Hypothesis | Measure | Falsifier | Target |
 |---|---|---|---|---|
 | H2.1 | Full traceability | Share of map rows whose check points at a pinned upstream claim, an observation with public evidence, or an explicit gap | A row that asserts a value with no source and no gap marker | 100%, enforced by the repo's checks |
-| H2.2 | Coverage | Share of the upstream AVD guidance set (a defined corpus, for example the AVD Well-Architected assessment questions and the Cloud Adoption Framework AVD scenario) that maps to at least one row | A corpus item with no row and no recorded "out of scope" reason | Measured and reported per release; no fixed target yet |
-| H2.3 | Freshness | Median age of pins behind the current upstream version, and time from an upstream change to a map release | Pins drift without being noticed by the weekly pin check | Every stale pin surfaced within one week |
+| H2.2 | Coverage | Share of the defined upstream AVD corpus (`WAF AVD` + `CAF AVD` union) mapped to at least one row or excluded under objective scope rules | A corpus item with no row and no rule-backed "out of scope" reason | 100% accounted for per release (*proposed* union target; coverage % reported per release) |
+| H2.3 | Freshness | Median pin age, time from upstream change to map release, and single-maintainer refresh hours per release | Pins drift unnoticed by weekly checks, or refresh latency/effort exceeds the single-maintainer bound | Stale pins surfaced within 7 days; map refresh within 14 days at $\le 2$ maintainer h/week (*proposed*) |
 | H2.4 | Portability | A consumer outside the authoring repo verifies and uses a release without network access to the source | A release that cannot be verified offline from its manifest | Every release |
-| H2.5 | Fails open | Foundation run with the map's guidance absent, stale, or malformed | The run fails or applies an unchecked value | The run continues on defaults and records which source each value came from |
+| H2.5 | Fails safe on guidance errors | Foundation run when map guidance is absent/stale (fails open to defaults with precedence log) vs. syntactically malformed (fails closed / flags invalid) | A run crashes on absent guidance or silently applies corrupt/malformed values | Continues with precedence log when absent/stale; refuses or flags invalid when malformed |
 | H2.6 | Disagreement is visible | Cases where the family's own evidence contradicts an upstream claim are recorded as observations and reported upstream | A contradiction found in a run that is silently encoded as a different default | Every contradiction has an observation row |
 
 The map rule, "link upstream, never restate", is what makes T2 a research claim and not only a
@@ -136,16 +143,18 @@ foundation never depends on this layer.
 | ID | Hypothesis | Measure | Falsifier | Target |
 |---|---|---|---|---|
 | H3.1 | Self-healing | Injected faults and drift (a known set, planted in a sandbox) detected and recovered | A planted fault is missed, or recovery makes the estate worse | Every planted fault detected; recoveries verified by a fresh foundation assessment |
-| H3.2 | Self-improving | Assessment score of an estate across a series of approved changes | Any change that lowers the score, or a later score below an earlier one, without a recorded rollback | Monotonic score over a defined window, zero unrolled regressions |
+| H3.2 | Self-improving | Assessment score, run cost, and `C25` QoE metrics across a series of approved changes against a pinned map version | Any change lowers the score (under pinned map/baseline), degrades QoE or spend bounds, or stays unrolled | Monotonic score on pinned map with cost/QoE non-regression over a defined window |
 | H3.3 | Oversight holds | Actions taken without approval that the rubric placed at level L2 or L3 | Any such action | Zero |
 | H3.4 | Autonomy is earned | Share of actions per oversight level over time | Promotions to a lower level without the recorded run of verified successes | Shares shift only by the rubric's promotion rule |
 | H3.5 | Kill switch works | Drill: trip each switch position and attempt each kind of write | A write succeeds at a position that forbids it | Zero successful writes |
 | H3.6 | Independence | Foundation run with the intelligence layer removed or halted | Any foundation step fails or changes behavior | No difference |
 
 T3 is deliberately **parked**. [Decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md)
-froze the agent layers and the bounded self-improvement loop
-([decision 0030](../knowledge/decisions/0030-bounded-rsi-loop.md)) until the T1 loop passes end to
-end. This is a methodological choice as much as a practical one: self-healing cannot be evaluated
+and [Decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)
+freeze the upper agent layers until the T1 deploy, drift, and recovery loop passes end to end, while
+keeping [decision 0030](../knowledge/decisions/0030-bounded-rsi-loop.md) and
+[decision 0031](../knowledge/decisions/0031-digital-twin-architecture.md) `status: deprecated` (requiring
+a new MADR rather than unfreezing). This is a methodological choice as much as a practical one: self-healing cannot be evaluated
 before detection and recovery are proven by themselves, or a failure could not be attributed to the
 right layer.
 
@@ -194,12 +203,12 @@ Every proposed action is scored 0 to 3 on seven factors. Anchors make the score 
 
 | Factor | 0 | 1 | 2 | 3 |
 |---|---|---|---|---|
-| **Reversibility** | Undone automatically, no residue | Undone by a scripted rollback, tested | Undone by hand, or rollback untested | Cannot be undone (deletion of the last copy, sent message, key exposure) |
-| **Blast radius** | One non-user-facing object | One session host or one setting in one pool | A whole host pool, or more than one host at a time | Several pools, a subscription, or anything tenant-wide |
-| **Security and identity** | No identity, network or security control touched | Reads security state only | Changes a group membership, role, network rule or security setting in scope | Changes a privileged role, Conditional Access, credentials, or the governance or kill-switch path |
-| **Cost** | No cost change | Under 1% of the monthly cap | Up to the per-run cap | Above the per-run cap, unpriced, or a recurring commitment |
+| **Reversibility** | Undone automatically, zero residual data or billing | Scripted, tested rollback inside an already-allocated resource (no non-refundable minimum/ingress meter started) | Undone by hand, rollback untested, or starts non-refundable hourly/minimum billing | Cannot be undone (deletion of the last copy, sent message, key exposure, or unbudgeted SaaS term commitment) |
+| **Blast radius** | One non-user-facing object | One session host or one non-identity setting in one pool | A whole host pool, or more than one host at a time | Several pools, a subscription, or anything tenant-wide |
+| **Security and identity** | No identity, network or security control touched | Reads security state only | Changes a scoped non-identity network or host setting (excludes roles, security-group memberships, and identity policies unless locked by strict ABAC to non-privileged lab targets) | Changes a group membership, RBAC role, Conditional Access, credentials, or the governance or kill-switch path |
+| **Cost** | Zero incremental spend (`$0`) | Within a pre-approved `go batch <id> $<total>` envelope (`< 1%` of monthly cap, bounded by cumulative envelope ceiling) | Up to the per-run cap within a pre-approved batch (`>= 1%` monthly or starts new resource meters) | Unapproved spend, above the per-run cap, unpriced, or a recurring commitment |
 | **User impact** | None | Possible, outside business hours, users drained first | Users disconnected or slowed in business hours | Data loss for users, or users cannot sign in |
-| **Confidence** (inverted) | Evidence is fresh and the diagnosis is deterministic | Fresh evidence, one plausible cause | Stale evidence or more than one plausible cause | No evidence, or the diagnosis came only from a model |
+| **Confidence** (inverted) | Fresh evidence, deterministic diagnosis | Fresh evidence, one plausible cause | Stale evidence or more than one plausible cause | No evidence, or the diagnosis came only from a model |
 | **Novelty** (inverted) | Same action, same target type, many verified successes | Verified before, fewer than the promotion threshold | Never run in this estate | Never run anywhere, or outside the action catalog |
 
 ### 5.2 From scores to a level
@@ -209,14 +218,16 @@ offset by several small ones.
 
 | Level | Name | Rule | What happens |
 |---|---|---|---|
-| **L3** | Person only | Any factor at 3 except confidence and novelty (an irreversible step, a multi-pool or tenant-wide change, a privileged identity or security change, a cost above the run cap, or user data loss); or any change to governance, the kill switch, or its reset | The agent may describe what it found; a person performs the action outside the agent's identity |
+| **L3** | Person only | Any factor at 3 except confidence and novelty (irreversible data/financial step, multi-pool or tenant-wide change, group membership/RBAC/identity change, unapproved/over-cap spend, or user data loss); or any change to governance, the kill switch, or its reset | The agent may describe what it found; a person performs the action outside the agent's identity |
 | **L2** | Propose, person approves | Not L3, and any factor at 2 or higher (a confidence or novelty of 3 lands here too) | The agent proposes an exact plan; nothing runs until a person approves that plan |
-| **L1** | Act, notify, auto-revert | Every factor 0 or 1, and confidence or novelty at 1 | The action runs, the person is notified, and it reverts automatically unless confirmed within a set window |
-| **L0** | Autonomous | Every factor 0 or 1, with confidence 0 and novelty 0 | The action runs, is logged with its evidence, and a sample is reviewed by a person each week |
+| **L1** | Act, notify, auto-revert | Every factor 0 or 1, and confidence or novelty at 1 (only zero incremental spend or pre-approved batch envelope; financially irreversible resource creations stay L2) | The action runs, the person is notified, and it auto-reverts if unconfirmed or timed out; revert failure halts promotion, demotes the action type to L2, and alerts |
+| **L0** | Autonomous | Every factor 0 or 1, with Cost 0, Confidence 0, and Novelty 0 | The action runs inside read/idempotent `$0` bounds, is logged with its evidence, and a sample is reviewed weekly |
 
 The rules are checked from L3 down and the first match wins, so every scored action lands on
-exactly one level. An action outside the action catalog (novelty 3) is refused by the gate before
-the rubric applies; scoring it L2 covers the case where a person asks for it explicitly.
+exactly one level. Out-of-catalog actions (`novelty 3`) are rejected by the gate; an explicit
+operator override runs at **L3** (person-executed outside the agent's identity), never at L2 under
+the agent's identity. Updating `AGENTS.md` and `docs/family-roles.md` (which currently prohibit
+unapproved mutations) is an explicit prerequisite before any `L0` or `L1` execution goes live.
 
 This extends the first draft of the rubric, which reserved the person-only level for security and
 identity, destructive and cost-cap actions: here a tenant-wide blast radius and user data loss are
@@ -238,8 +249,8 @@ catalog, the spend gate), so an agent cannot lower its own level.
   back to L2 at once.
 - **Ceilings.** L3 actions never promote: they stay person-only whatever their record. An action
   whose worst score in reversibility, blast radius, security, cost or user impact is 2 never
-  promotes below L2. Promotion can only lower confidence and novelty scores, because those are the
-  only factors that a record of verified successes changes.
+  promotes below L2. Promotion lowers **Novelty only**; **Confidence** is always evaluated fresh
+  per incident by the gate from current telemetry so past wins never mask missing or stale evidence.
 
 ### 5.4 Relation to existing work in the family and outside it
 
@@ -260,9 +271,8 @@ catalog, the spend gate), so an agent cannot lower its own level.
 
 ### 5.5 How the rubric is tested (RQ4)
 
-1. **Inter-rater agreement.** Two or more people score the same set of real and synthetic actions
-   independently; agreement is reported (for example with Cohen's kappa). Disagreements become
-   sharper anchors.
+1. **Inter-rater agreement.** Two or more people score a shared development set to sharpen anchors,
+   then score a held-out action set independently against a pre-registered target of Cohen's $\kappa \ge 0.75$ (*proposed*).
 2. **Enforcement.** The gate is given actions at every level, including adversarial ones that
    under-report their own factors; the measure is the share it classifies correctly from data the
    agent cannot edit.
@@ -327,13 +337,21 @@ map, gate, rubric) evaluated for utility against stated goals
 evaluated, and revised in cycles; each cycle leaves a decision record, a lesson, or both.
 
 **Evaluation environment.** A personal sandbox subscription paid by the maintainer, smallest sizes,
-torn down after each run. Every run needs a written cost estimate and an exact typed approval
-before it spends, carries a deadline teardown, and writes its run record and teardown evidence to a
-store outside the deployment
+torn down after each run. Every spend-bearing run (including provisioned labs and `-Mode ExistingHostPool`)
+needs a written cost estimate covering deadline hours and fixed/stepped meters (100 GiB Premium
+Files minimum, NAT Gateway hourly/GB, Private Link, OS disks, and Log Analytics ingestion caps sized
+above `H1.5`/`host-logon-storm` volume), exact typed approval (`go batch <id> $<total>`), deadline
+teardown, and evidence stored in a standing run store bounded by explicit lifecycle retention TTL
+and monthly GiB/dollar caps rather than claiming literally `$0/mo` idle storage
 ([sandbox runs](https://github.com/avd-ops/avd-landing-zone/blob/master/docs/sandbox-runs.md),
 [never leave the meter running](../never-leave-the-meter-running.md),
-[never delete the last copy](../never-delete-the-last-copy.md)). The run record format is contract
-C17 in avd-assess, so a run is evidence in a fixed shape.
+[never delete the last copy](../never-delete-the-last-copy.md)). Automated `-DiscardLastCopy` and
+Recovery Services Vault soft-delete purges apply **strictly** inside tagged ephemeral synthetic
+sandbox resource groups (never external `H1.4` or real estates), followed by post-TTL orphan/billing
+checks within the Azure Cost Management / Consumption settlement window. Non-resettable recurring
+M365/Entra P1/Marketplace licenses stay outside automated H1.1 teardown claims, and external
+LLM/GitHub Actions quotas follow [decision 0026](../knowledge/decisions/0026-github-free-limits-and-near-zero-azure-hosting.md).
+The run record format is contract C17 in avd-assess (`C25` for benchmarks), so every run is evidence in a fixed shape.
 
 **Offline evaluation.** Pure check functions tested offline with fixtures that omit empty
 properties the way Azure Resource Manager does; template guards; schema checks on every contract.
@@ -358,19 +376,20 @@ run with evidence; "untested" means no evidence yet.
 
 | Claim | Artifact | Status |
 |---|---|---|
-| H1.1 repeatable deployment | Orchestrator, run recorder and batch runner ([landing zone decision 0020](https://github.com/avd-ops/avd-landing-zone/tree/master/build/decisions), deadline teardown decision 0021) | Built; partly run (single-plane runs, not yet two clean runs across every plane) |
-| H1.2 complete capture | Rebuild-fidelity spec and round-trip test ([current-state docs](https://github.com/avd-ops/avd-current-state/tree/main/docs)) | Built offline; partly run |
-| H1.3 comparable score | Assessment contract C21 and check catalog C22 ([contracts](https://github.com/avd-ops/avd-assess/tree/main/contracts)) | Built; untested on two fresh deployments |
-| H1.4 replication | Public docs at avd-ops.dev | Untested |
+| H1.1 repeatable deployment | Orchestrator, run recorder and batch runner ([landing zone decision 0020](https://github.com/avd-ops/avd-landing-zone/tree/master/build/decisions), deadline teardown decision 0021) | Built; partly run (single-plane runs, not yet consecutive clean runs across `A0`–`A2`) |
+| H1.2 complete capture | Rebuild-fidelity spec and round-trip test ([current-state docs](https://github.com/avd-ops/avd-current-state/tree/main/docs)) | Built offline; partly run; closed recoverable-parameter manifest pending |
+| H1.3 comparable score | Assessment contract C21 and check catalog C22 ([contracts](https://github.com/avd-ops/avd-assess/tree/main/contracts)); scoring discrimination checks (`tests/check_scoring.py`) | Built offline (`avd-assess` `7fdba39`); untested on two fresh deployments |
+| H1.4 replication | Public docs at avd-ops.dev & `make replicate` checklist ([research-design.md §5](research-design.md#5-independent-external-replication-h14--make-replicate-checklist)) | Untested |
 | H1.5 drift detection | Read-only drift check (drift spec in avd-current-state) | Built offline; untested against planted drift |
 | H1.6 recovery | Rebuild and blue/green paths in the landing zone | Untested |
 | H2.1 traceability | Map rows, each citing a pinned claim, an observation or a gap; enforced by avd-assess checks (22 pillars, about 190 rows at this writing) | Built and enforced in CI |
-| H2.2 coverage | Coverage against a fixed upstream corpus | Untested; corpus not yet chosen |
-| H2.3 freshness | Weekly pin check in avd-assess | Built; freshness not yet reported as a measure |
+| H2.2 coverage | Coverage against the `WAF AVD` + `CAF AVD` union corpus ([research-design.md §1](research-design.md#1-pre-registered-protocol-cards-t1-and-t2)) | Proposed corpus; coverage audit not yet measured per release |
+| H2.3 freshness | Weekly pin check in avd-assess | Built; freshness & maintainer-effort metrics not yet reported |
 | H2.4 portability | Attested, immutable release bundle with offline verifiers | Built and released |
-| H2.5 fails open | Contract rules in [avd-assess contracts](https://github.com/avd-ops/avd-assess/blob/main/contracts/README.md) | Specified; not yet tested with guidance withheld or corrupted |
+| H2.5 fails open | Contract rules in [avd-assess contracts](https://github.com/avd-ops/avd-assess/blob/main/contracts/README.md) | Specified; fault/malformed-guidance suite not yet tested |
 | H2.6 disagreement visible | Observation rows with a `disagrees` verdict | Built; 1 operational `disagrees` out of 47 observations (`fslogix-cloud-only-users-work`) |
-| H3.1 to H3.5 | Governance gate, outside observer and kill switch ([avd-swarm governance](https://github.com/avd-ops/avd-swarm/blob/main/docs/governance.md)); bounded loop ([decision 0030](../knowledge/decisions/0030-bounded-rsi-loop.md)) | Specified, partly built; parked by [decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) |
+| `C25` benchmark corpus | Tier 1 harness (`avd-benchmark` active under [decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)) & aggregator (`avd-assess`) | Active harness; `benchmarks/corpus.json` at `0` traced records (legacy fixtures quarantined) |
+| H3.1 to H3.5 | Governance gate, outside observer and kill switch ([avd-swarm governance](https://github.com/avd-ops/avd-swarm/blob/main/docs/governance.md)); deprecated RSI/Twin specs ([0030](../knowledge/decisions/0030-bounded-rsi-loop.md), [0031](../knowledge/decisions/0031-digital-twin-architecture.md)) | Specified, partly built; upper layers parked by [decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) / [0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md) |
 | H3.6 and the layering thesis | [Family roles](../family-roles.md) (rules 1 to 3 recorded); [decision 0003](../knowledge/decisions/0003-the-family-ends-at-its-contracts.md) (proposed, not yet accepted) | Rules recorded or proposed; no automated check yet |
 | Oversight rubric (RQ4) | Section 5 of this document | Proposed only |
 
@@ -379,7 +398,9 @@ run with evidence; "untested" means no evidence yet.
 - **Circularity (internal).** The same author writes the deployer and the checks. A deployment that
   passes its own author's checks proves little. Mitigations: T2's rule that every check traces to an
   upstream source; H2.2's coverage against an outside corpus; H1.4's outside replication; and
-  scoring the deployment with an independent upstream assessment as an external criterion.
+  convergent validation against independent planted faults (`H1.5`) and external operational/QoE
+  outcomes ([research-design.md §4](research-design.md#4-construct-validity-plan-for-c21-scoring))
+  rather than only the same corpus used to construct the map.
 - **Construct validity: what "optimal" means.** The map defines optimal as "what cited sources
   say", but sources conflict, lag the product, and are silent on cost trade-offs. The map must show
   conflicts and gaps rather than resolve them silently, and "optimal" should be read as
@@ -402,14 +423,11 @@ run with evidence; "untested" means no evidence yet.
 
 ## 10. Open questions for the maintainer
 
-1. Confirm or change the *proposed* targets in H1.1, H1.2, H1.5 and H1.6.
-2. Choose the upstream corpus for H2.2 coverage (for example the AVD Well-Architected assessment
-   questions, the Cloud Adoption Framework AVD scenario, the AVD security baseline, or a union).
-3. Set N for rubric promotion (section 5.3) and the auto-revert window for L1, and confirm that
-   a tenant-wide blast radius and user data loss are person-only (L3).
+1. Confirm or change the *proposed* targets in H1.1–H1.2, H1.5–H1.6, H2.3, and freeze the H1.2 recoverable-parameter manifest and regional quota budget before Half A/Half B runs.
+2. Confirm the `WAF AVD` + `CAF AVD` union corpus and objective exclusion rules for H2.2 ([research-design.md §1](research-design.md#1-pre-registered-protocol-cards-t1-and-t2)).
+3. Define the config source and exact numbers for `monthly cap`, `per-run cap`, L1 auto-revert timeout window, `N` for rubric promotion (section 5.3), held-out Cohen's $\kappa$ threshold (section 5.5), and the required `AGENTS.md` / `docs/family-roles.md` amendments before T3 unparks.
 4. Who could run the outside replication (H1.4), and what they would need.
-5. Whether this document should become a decision record, stay a working document, or be split
-   into a thesis and a separate method paper.
+5. Whether section 5 should become a formal decision record alongside [decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), stay a working document, or be split into a thesis and a separate method paper.
 
 ## References
 
