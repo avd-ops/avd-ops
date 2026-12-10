@@ -12,7 +12,7 @@ The front door for the AVD repos, published at **<https://avd-ops.dev/>**: the o
 
 ## The family
 
-Sixteen public repos across five architectural layers, each the source of truth for itself ([docs/knowledge/repos/](docs/knowledge/repos/README.md)):
+Ten public repos across five architectural layers (nine sibling repos below plus `avd-ops` as the front door), each the source of truth for itself ([docs/knowledge/repos/](docs/knowledge/repos/README.md)):
 
 <!-- generated:family begin -->
 | Layer | Repo | Role | Docs |

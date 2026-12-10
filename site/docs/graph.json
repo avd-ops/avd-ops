@@ -576,6 +576,10 @@
   },
   {
    "source": "concepts/digital-twin.md",
+   "target": "repos/avd-benchmark.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
    "target": "repos/avd-assess.md"
   },
   {
