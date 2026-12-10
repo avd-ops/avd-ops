@@ -28,7 +28,7 @@
 <div class="tools"><button class="iconbtn theme" type="button" aria-label="Switch theme"><svg class="sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 12.4A7 7 0 0 1 7.6 3.5a7 7 0 1 0 8.9 8.9Z"/></svg></button><button class="iconbtn menu" type="button" aria-label="Pages" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg></button></div></div></header>
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="index.html">Get started</a><a href="architecture.html">Architecture</a><a href="blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">9</span></summary><div class="side-links"><a href="docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and plan<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-current-state.html">avd-current-state</a><a href="family/avd-assess.html">avd-assess</a></div></details><details class="side-group"><summary class="group">Build and change<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-landing-zone.html">avd-landing-zone</a><a href="family/avd-hcl.html">avd-hcl</a></div></details><details class="side-group"><summary class="group">Control planes<span class="side-count">0</span></summary><div class="side-links"></div></details><details class="side-group"><summary class="group">Operate and support<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-remediate.html">avd-remediate</a><a href="family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Intelligence, on top<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-swarm.html">avd-swarm</a><a href="family/avd-second-brain.html">avd-second-brain</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">10</span></summary><div class="side-links"><a href="docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and plan<span class="side-count">3</span></summary><div class="side-links"><a href="family/avd-current-state.html">avd-current-state</a><a href="family/avd-assess.html">avd-assess</a><a href="family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Build and change<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-landing-zone.html">avd-landing-zone</a><a href="family/avd-hcl.html">avd-hcl</a></div></details><details class="side-group"><summary class="group">Control planes<span class="side-count">0</span></summary><div class="side-links"></div></details><details class="side-group"><summary class="group">Operate and support<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-remediate.html">avd-remediate</a><a href="family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Intelligence, on top<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-swarm.html">avd-swarm</a><a href="family/avd-second-brain.html">avd-second-brain</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="security.html">Security review</a><a href="standards/index.html">Standards library</a><a href="docs/decisions/index.html">Decisions</a><a href="roadmap.html" aria-current="page">Roadmap</a><a href="docs/roadmap.html">Docs roadmap</a><a href="research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">8</span></summary><div class="side-links"><a href="docs/concepts.html">First principles</a><a href="design/index.html">Design system</a><a href="docs/graph.html">Graph</a><a href="story.html">Story</a><a href="releases.html">Release notes</a><a href="metrics.html">Metrics</a><a href="credits.html">Credits</a><a href="legal.html">Legal notice</a></div></details>
 </nav>
@@ -36,11 +36,11 @@
 <main id="main" class="roadmap">
 <p class="eyebrow">Roadmap</p>
 <h1>Backlog and status across the avd-ops project.</h1>
-<p class="lede">Where each of the 9 repositories stands today, what is in its backlog, and what is being built, explored and shipped. Direction, not a promise. No dates.</p>
+<p class="lede">Where each of the 10 repositories stands today, what is in its backlog, and what is being built, explored and shipped. Direction, not a promise. No dates.</p>
 <p>Every board item below is a public GitHub issue approved with the <span class="mono">roadmap</span> and <span class="mono">accepted</span> labels, plus a <span class="mono">status:*</span> label. Snapshot as of <span class="mono">2026-11-09</span>.</p>
 
 <nav class="rm-jump" aria-label="Page sections">
-<a class="chip" href="#repos">Repo status &amp; backlog (9)</a>
+<a class="chip" href="#repos">Repo status &amp; backlog (10)</a>
 <a class="chip" href="#board">Feature board (7)</a>
 <a class="chip" href="#col-now">Now (2)</a>
 <a class="chip" href="#col-next">Next (2)</a>
@@ -52,7 +52,7 @@
 <p>Maturity is separate from task progress: an in-progress item in a design-stage repo is still early design work. Select any repo with board items to filter the feature board below, or open its GitHub issues for the full backlog.</p>
 <div class="rm-layers">
 <section class="rm-layer" id="layer-assess">
-<div class="rm-layer-head"><h3>Assess and plan <span class="mono">(2)</span></h3><p>What is there now, what it should be, and what moves.</p></div>
+<div class="rm-layer-head"><h3>Assess and plan <span class="mono">(3)</span></h3><p>What is there now, what it should be, and what moves.</p></div>
 <div class="rm-repo-grid">
 <article class="card rm-repo-card" id="avd-current-state" data-layer="assess">
 <div class="rm-top"><a href="family/avd-current-state.html">avd-current-state</a> <span class="mark-badge m-proven">Proven</span><span class="rm-stage">Live / Proven</span></div>
@@ -65,6 +65,12 @@
 <p class="rm-status"><b>Status:</b> Open AVD assessment methodology across five control planes, pinned sources, and C25/C26 contracts.</p>
 <p class="rm-backlog"><b>Backlog:</b> Expand GCC High checks (C26), benchmark corpus coverage, and sovereign pin verification.</p>
 <p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-assess">1 next</button><a href="https://github.com/avd-ops/avd-assess/issues">Issues</a></p>
+</article>
+<article class="card rm-repo-card" id="avd-benchmark" data-layer="assess">
+<div class="rm-top"><a href="family/avd-benchmark.html">avd-benchmark</a> <span class="mark-badge m-pre-beta">Pre-beta</span><span class="rm-stage">Built</span></div>
+<p class="rm-status"><b>Status:</b> Tier 1 synthetic benchmark harness (storage, logon storm, density, autoscale, BCDR) and C25 explorer.</p>
+<p class="rm-backlog"><b>Backlog:</b> FlaUI workload engine, automated Tier 1 run evidence, and expanded explorer comparisons.</p>
+<p class="rm-links"><a href="https://github.com/avd-ops/avd-benchmark/issues">Issues</a> &middot; <a href="https://avd-ops.app/benchmark/">Portal</a></p>
 </article>
 </div>
 </section>
@@ -253,7 +259,7 @@
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="docs/repos/index.html">Browse all 9 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="docs/repos/index.html">Browse all 10 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><a href="legal.html">Legal notice &amp; trademarks</a><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

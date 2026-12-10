@@ -8,7 +8,7 @@ last_reviewed: 2026-11-11
 
 # The repos
 
-Seven public repos across five architectural layers (plus parked layers per [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)), each the source of truth for itself. Pick one to see where it fits.
+Nine sibling public repos across five layers ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)), each its own source of truth.
 
 ## Assess and plan {#layer-assess}
 
@@ -18,6 +18,7 @@ What is there now, what it should be, and what moves.
 |---|---|---|---|
 | [avd-current-state](avd-current-state.md) | What is there now | Proven | [avd-ops.app/assess](https://avd-ops.app/assess/) |
 | [avd-assess](avd-assess.md) | What it should be, and why | Pre-beta | — |
+| [avd-benchmark](avd-benchmark.md) | Active Tier 1 benchmark harness and interactive explorer | Pre-beta | [avd-ops.app/benchmark](https://avd-ops.app/benchmark/) |
 
 ## Build and change {#layer-build}
 
