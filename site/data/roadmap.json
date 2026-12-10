@@ -57,6 +57,22 @@
       }
     },
     {
+      "name": "avd-benchmark",
+      "repo": "avd-ops/avd-benchmark",
+      "layer": "assess",
+      "maturity": "pre-beta",
+      "stage": "Built",
+      "status": "Tier 1 synthetic benchmark harness (storage, logon storm, density, autoscale, BCDR) and C25 explorer.",
+      "backlog": "FlaUI workload engine, automated Tier 1 run evidence, and expanded explorer comparisons.",
+      "portal": "https://avd-ops.app/benchmark/",
+      "counts": {
+        "now": 0,
+        "next": 0,
+        "later": 0,
+        "done": 0
+      }
+    },
+    {
       "name": "avd-landing-zone",
       "repo": "avd-ops/avd-landing-zone",
       "layer": "build",

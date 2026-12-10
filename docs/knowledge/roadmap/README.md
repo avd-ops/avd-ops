@@ -14,6 +14,7 @@ Where each repo stands today, in one line each.
 |---|---|
 | [avd-current-state](../repos/avd-current-state.md) | Built: collector, validator and the C11 facts snapshot; expanding across all five control planes ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md)) |
 | [avd-assess](../repos/avd-assess.md) | Public: the methods, with sources pinned, observations growing, and five-plane and `usgov` (`C26`) standards specified ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md), [decision 0013](../decisions/0013-azure-us-government-and-gcc-high-support.md)) |
+| [avd-benchmark](../repos/avd-benchmark.md) | Built: active Tier 1 synthetic benchmark harness (`C25`) and interactive explorer ([decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)) |
 | [avd-landing-zone](../repos/avd-landing-zone.md) | Built: top-level orchestrator, folded `planes/` modules, and deployment portal ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)) |
 | [avd-hcl](../repos/avd-hcl.md) | Built: enterprise Terraform + Packer path for native AVD |
 | [avd-second-brain](../repos/avd-second-brain.md) | Parked: Desktop DevOps knowledge base and contracts ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)) |

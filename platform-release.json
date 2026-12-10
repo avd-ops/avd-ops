@@ -23,6 +23,15 @@
       "releaseUrl": "https://github.com/avd-ops/avd-assess/releases/tag/v4.0.0"
     },
     {
+      "name": "avd-benchmark",
+      "repo": "avd-ops/avd-benchmark",
+      "layer": "assess",
+      "maturity": "pre-beta",
+      "tag": "v0.1.0",
+      "publishedAt": "2026-11-20",
+      "releaseUrl": "https://github.com/avd-ops/avd-benchmark/releases/tag/v0.1.0"
+    },
+    {
       "name": "avd-landing-zone",
       "repo": "avd-ops/avd-landing-zone",
       "layer": "build",

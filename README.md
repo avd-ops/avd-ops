@@ -12,13 +12,14 @@ The front door for the AVD repos, published at **<https://avd-ops.dev/>**: the o
 
 ## The family
 
-Sixteen public repos across five architectural layers, each the source of truth for itself ([docs/knowledge/repos/](docs/knowledge/repos/README.md)):
+Ten public repos across five architectural layers (nine sibling repos below plus `avd-ops` as the front door), each the source of truth for itself ([docs/knowledge/repos/](docs/knowledge/repos/README.md)):
 
 <!-- generated:family begin -->
 | Layer | Repo | Role | Docs |
 |---|---|---|---|
 | Assess | [avd-current-state](https://github.com/avd-ops/avd-current-state#readme) | What is there now | [page](docs/knowledge/repos/avd-current-state.md) |
 | Assess | [avd-assess](https://github.com/avd-ops/avd-assess#readme) | Foundation: what it should be | [page](docs/knowledge/repos/avd-assess.md) |
+| Assess | [avd-benchmark](https://github.com/avd-ops/avd-benchmark#readme) | Active Tier 1 benchmark harness and interactive explorer | [page](docs/knowledge/repos/avd-benchmark.md) |
 | Build | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | How it's built and changed from here: orchestrator and portal | [page](docs/knowledge/repos/avd-landing-zone.md) |
 | Build | [avd-hcl](https://github.com/avd-ops/avd-hcl#readme) | Enterprise IaC: native AVD with Terraform and Packer | [page](docs/knowledge/repos/avd-hcl.md) |
 | Operate | [avd-remediate](https://github.com/avd-ops/avd-remediate#readme) | Troubleshooting, host-level telemetry collection and human-approved remediation workbench | [page](docs/knowledge/repos/avd-remediate.md) |

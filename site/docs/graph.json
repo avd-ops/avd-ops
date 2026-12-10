@@ -289,6 +289,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md",
+   "title": "0035. Un-retire avd-benchmark and formalize research boundaries",
+   "url": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -398,6 +405,13 @@
    "id": "repos/avd-assess.md",
    "title": "avd-assess",
    "url": "repos/avd-assess.html",
+   "topic": "repos",
+   "status": "verified"
+  },
+  {
+   "id": "repos/avd-benchmark.md",
+   "title": "avd-benchmark",
+   "url": "repos/avd-benchmark.html",
    "topic": "repos",
    "status": "verified"
   },
@@ -559,6 +573,10 @@
   {
    "source": "concepts/digital-twin.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "repos/avd-benchmark.md"
   },
   {
    "source": "concepts/digital-twin.md",
@@ -949,6 +967,26 @@
    "target": "decisions/0028-add-avd-security.md"
   },
   {
+   "source": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md",
+   "target": "decisions/0011-avd-benchmark-and-assess-corpus.md"
+  },
+  {
+   "source": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md",
+   "target": "decisions/0021-euc-score-byo-output-adapter.md"
+  },
+  {
+   "source": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md",
+   "target": "decisions/0030-bounded-rsi-loop.md"
+  },
+  {
+   "source": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md",
+   "target": "decisions/0031-digital-twin-architecture.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -1083,6 +1121,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",
@@ -1250,11 +1292,19 @@
   },
   {
    "source": "repos/README.md",
+   "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
+  },
+  {
+   "source": "repos/README.md",
    "target": "repos/avd-current-state.md"
   },
   {
    "source": "repos/README.md",
    "target": "repos/avd-assess.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "repos/avd-benchmark.md"
   },
   {
    "source": "repos/README.md",
@@ -1334,6 +1384,30 @@
   },
   {
    "source": "repos/avd-assess.md",
+   "target": "repos/avd-second-brain.md"
+  },
+  {
+   "source": "repos/avd-benchmark.md",
+   "target": "decisions/0011-avd-benchmark-and-assess-corpus.md"
+  },
+  {
+   "source": "repos/avd-benchmark.md",
+   "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
+  },
+  {
+   "source": "repos/avd-benchmark.md",
+   "target": "repos/avd-assess.md"
+  },
+  {
+   "source": "repos/avd-benchmark.md",
+   "target": "repos/avd-current-state.md"
+  },
+  {
+   "source": "repos/avd-benchmark.md",
+   "target": "repos/avd-remediate.md"
+  },
+  {
+   "source": "repos/avd-benchmark.md",
    "target": "repos/avd-second-brain.md"
   },
   {
@@ -1463,6 +1537,14 @@
   {
    "source": "roadmap/README.md",
    "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+  },
+  {
+   "source": "roadmap/README.md",
+   "target": "repos/avd-benchmark.md"
+  },
+  {
+   "source": "roadmap/README.md",
+   "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
   },
   {
    "source": "roadmap/README.md",

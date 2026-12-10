@@ -86,6 +86,11 @@
       "status": "Open AVD assessment methodology across five control planes, pinned sources, and C25/C26 contracts.",
       "backlog": "Expand GCC High checks (C26), benchmark corpus coverage, and sovereign pin verification."
     },
+    "avd-benchmark": {
+      "stage": "Built",
+      "status": "Tier 1 synthetic benchmark harness (storage, logon storm, density, autoscale, BCDR) and C25 explorer.",
+      "backlog": "FlaUI workload engine, automated Tier 1 run evidence, and expanded explorer comparisons."
+    },
     "avd-landing-zone": {
       "stage": "Live / Proven",
       "status": "Top-level orchestrator and deployment portal at avd-ops.app/deploy/ across the control-plane repos.",

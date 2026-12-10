@@ -27,6 +27,16 @@
       "docs": "docs/knowledge/repos/avd-assess.md"
     },
     {
+      "name": "avd-benchmark",
+      "repo": "avd-ops/avd-benchmark",
+      "branch": "main",
+      "maturity": "pre-beta",
+      "layer": "assess",
+      "role": "Active Tier 1 benchmark harness and interactive explorer",
+      "docs": "docs/knowledge/repos/avd-benchmark.md",
+      "portal": "https://avd-ops.app/benchmark/"
+    },
+    {
       "name": "avd-landing-zone",
       "repo": "avd-ops/avd-landing-zone",
       "branch": "master",
