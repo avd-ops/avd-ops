@@ -5,7 +5,7 @@ The front door for the AVD repos, published at **<https://avd-ops.dev/>**: the o
 > [!WARNING]
 > **Community research project. Use at your own risk. No warranty.**
 >
-> - This is my own personal project, built on my own time **for research and learning**. It is **not affiliated with, endorsed by or supported by my employer**, Liquidware or Microsoft, and it does not represent their views, products or guidance.
+> - This is my own personal project, built on my own time **for research and learning**. It is **not affiliated with, endorsed by or supported by my employer**, Liquidware, ServiceNow or Microsoft, and it does not represent their views, products or guidance.
 > - Test it first in a dedicated lab subscription and tenant before using it in production; you are responsible for reviewing the code and validating it for your environment.
 > - It is provided **"as is", without warranty of any kind**, under the [MIT License](LICENSE). You use it at your own risk.
 > - **Contributions and forks are welcome and encouraged.** See [Contributing](#contributing).
@@ -80,8 +80,8 @@ Which repo answers which question, and why the foundation never depends on the l
 
 ## Contributing
 
-Fork it, open an issue or a pull request. Run `npm ci`, `node --test "tests/*.test.mjs"` and the knowledge base checks in [AGENTS.md](AGENTS.md) before pushing (CI runs the same). Keep the notice on every page, name no partner product on the site, and put no tenant data, secrets or customer names anywhere. Contributions are accepted under the [MIT License](LICENSE).
+Fork it, open an issue or a pull request. Run `npm ci`, `node --test "tests/*.test.mjs"` and the knowledge base checks in [AGENTS.md](AGENTS.md) before pushing (CI runs the same). Keep the notice on every page, keep vendor references neutral with no implied endorsement, and put no tenant data, secrets or customer names anywhere. Contributions are accepted under the [MIT License](LICENSE).
 
 ## License and disclaimer
 
-[MIT](LICENSE). Community research project, provided as is, use at your own risk, not affiliated with the author's employer, Liquidware or Microsoft.
+[MIT](LICENSE). Community research project, provided as is, use at your own risk, not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.

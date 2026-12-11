@@ -14,7 +14,6 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const BLOG_DIR = join(root, 'docs/blog');
 const DECISIONS_DIR = join(root, 'docs/knowledge/decisions');
-const PARTNER_RE = /\b(liquidware|nerdio|login ?vsi|goliath)\b/gi;
 const BOT_LOGINS = new Set(['dependabot[bot]', 'github-actions[bot]', 'renovate[bot]']);
 
 export function defaultDate(now = new Date()) {
@@ -31,7 +30,6 @@ export function defaultWeekRange(now = new Date()) {
 
 export function sanitizeText(text, banned = []) {
   let out = String(text || '').replace(/\r?\n+/g, ' ').trim();
-  out = out.replace(PARTNER_RE, '[redacted]');
   out = out.replace(/\bAVD (?:repo )?family\b/gi, 'avd-ops repos');
   if (banned.length) {
     const re = new RegExp(`(?<![\\w-])(${banned.map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w-])`, 'gi');

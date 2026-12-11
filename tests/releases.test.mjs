@@ -17,14 +17,14 @@ test('site/releases.html and site/releases-feed.xml are up to date (scripts/site
   assert.ok(existsSync(join(root, 'site/releases-feed.xml')), 'site/releases-feed.xml');
 });
 
-test('sanitizeReleaseBody removes partner names and banned terms', () => {
+test('sanitizeReleaseBody removes banned terms while preserving neutral vendor names and disclaimers', () => {
   const raw = 'Not affiliated with the author\'s employer, Liquidware or Microsoft. Also mentions Nerdio and banned-term and AVD family.';
   const clean = sanitizeReleaseBody(raw, ['banned-term']);
-  assert.doesNotMatch(clean, /liquidware/i);
-  assert.doesNotMatch(clean, /nerdio/i);
+  assert.match(clean, /Liquidware/);
+  assert.match(clean, /Nerdio/);
   assert.doesNotMatch(clean, /\bbanned-term\b/i);
   assert.doesNotMatch(clean, /AVD family/i);
-  assert.match(clean, /or Microsoft\./);
+  assert.match(clean, /Liquidware or Microsoft\./);
 });
 
 test('normalizeApiRelease normalizes tag, prerelease flag, and assets', () => {

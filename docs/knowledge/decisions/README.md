@@ -47,4 +47,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0033](0033-open-source-rpa-workload-engine.md) | Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark | Accepted |
 | [0034](0034-consolidate-control-planes-and-park-layers.md) | Consolidate control planes, keep Terraform as the enterprise IaC path, and park premature layers | Accepted |
 | [0035](0035-unretire-avd-benchmark-and-formalize-research-boundaries.md) | Un-retire avd-benchmark and formalize research boundaries | Accepted |
+| [0036](0036-relax-vendor-and-greenfield-stance-for-research.md) | Relax third-party vendor wording and greenfield-only scope for research | Accepted |
 <!-- END GENERATED: decision-index -->

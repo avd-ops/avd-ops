@@ -17,7 +17,7 @@
 <header class="bar"><div class="bar-in"><a class="brand" href="../../index.html"><img class="mark" src="../../assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">Deploy quietly</span></span></a>
 <nav class="switcher" aria-label="avd-ops tools"><a href="../../index.html" aria-current="true">Docs</a><a href="https://avd-ops.app/deploy/">Deploy</a><a href="https://avd-ops.app/assess/">Assess</a><a href="https://avd-ops.app/status/">Status</a></nav>
 <details class="notice"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
-<div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
+<div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer, Liquidware, ServiceNow or Microsoft.</li>
 <li>Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first.</li>
 <li>Provided "as is", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs.</li>
 <li><strong>Contributions and forks are welcome and encouraged.</strong> See <a href="../../index.html#contribute">Contribute</a>.</li></ul></div></details>
@@ -58,6 +58,7 @@
 <ul>
 <li>With <a href="avd-current-state.html">avd-current-state</a> it forms a self-contained pair that never depends on the layer on top, orchestrating five control-plane repos (<code>avd-entra</code>, <code>avd-intune</code>, <code>avd-m365</code>, <code>avd-azure</code> and <code>avd-power-platform</code>) for greenfield and brownfield estates (<a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>).</li>
 <li>Can read a C14 target-state manifest from <a href="avd-second-brain.html">avd-second-brain</a> when one exists, and works without one.</li>
+<li>Under <a href="../decisions/0036-relax-vendor-and-greenfield-stance-for-research.html">decision 0036</a>, the <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/brownfield-and-multi-vendor-landing-zone-spec.md">brownfield and multi-vendor landing-zone spec</a> (post-Half-A scope) defines optional brownfield attachment, AD DS / Hybrid Entra ID join, and foundation-only overlay modes alongside the proven cloud-native path above.</li>
 <li>Its lessons are recorded in avd-second-brain&#39;s knowledge base.</li>
 </ul>
 </section>

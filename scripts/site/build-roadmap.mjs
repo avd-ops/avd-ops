@@ -37,7 +37,7 @@ export function resolveRoadmap(reposDoc, roadmapDoc, issuesDoc, { now = '2026-11
   const publicRepos = new Map(reposDoc.repos.map((r) => [r.name, r]));
   const repoByFull = new Map(reposDoc.repos.map((r) => [r.repo, r]));
   const approvers = new Set(roadmapDoc.approvers || []);
-  const bannedList = [...(reposDoc.banned || []), 'nerdio', 'goliath', 'terraform', 'packer'];
+  const bannedList = [...(reposDoc.banned || [])];
   const bannedRe = new RegExp(`(?<![\\w-])(${bannedList.join('|')})(?![\\w-])`, 'i');
 
   const checkUrl = (u) => {

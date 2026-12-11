@@ -142,7 +142,7 @@ test('roadmap rejects banned terms in titles or summaries and rejects URLs outsi
         repo: 'avd-ops',
         number: 99,
         url: 'https://github.com/avd-ops/avd-ops/issues/99',
-        title: 'Add terraform module',
+        title: `Add ${reposDoc.banned[0]} integration`,
         state: 'open',
         labels: [
           { name: 'roadmap', by: 'nickprignano', at: '2026-11-01T10:00:00Z' },
@@ -163,7 +163,7 @@ test('roadmap rejects banned terms in titles or summaries and rejects URLs outsi
     ...roadmapDoc,
     repos: {
       ...roadmapDoc.repos,
-      'avd-ops': { stage: 'Active', status: 'Uses terraform', backlog: 'More' },
+      'avd-ops': { stage: 'Active', status: `Uses ${reposDoc.banned[0]}`, backlog: 'More' },
     },
   };
   assert.throws(() => resolveRoadmap(reposDoc, badRepoOverride, issuesDoc), /banned term/);

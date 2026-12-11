@@ -166,8 +166,8 @@ Run this before a draft becomes `own-draft-done`, and again before `published`.
 - [ ] Nothing from a private repository, private notes, a private run vault or the potentially
       paid roadmap. Quote only public red-team findings, decisions and lessons.
 - [ ] No project named in the `banned` list of [repos.json](../../repos.json).
-- [ ] No partner or vendor product names in a post that publishes to the site; products appear as
-      categories. (The scoped exception for prior art applies only to `docs/thesis/`.)
+- [ ] Third-party vendor or product names appear neutrally and factually (decision 0036) with no
+      endorsement, SLA, or affiliation implied.
 - [ ] Every result names its run record and every claim its source; nothing is called proven
       unless thesis section 8 says it ran with evidence kept.
 - [ ] Topic 18 (tripwires and decoys) stays at the level of the public tripwire spec; no decoy

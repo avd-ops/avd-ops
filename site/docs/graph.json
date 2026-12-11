@@ -296,6 +296,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md",
+   "title": "0036. Relax third-party vendor wording and greenfield-only scope for research",
+   "url": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -987,6 +994,26 @@
    "target": "decisions/0031-digital-twin-architecture.md"
   },
   {
+   "source": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md",
+   "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
+  },
+  {
+   "source": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md",
+   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
+  },
+  {
+   "source": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md",
+   "target": "decisions/0020-lza-bicepparam-starter-export.md"
+  },
+  {
+   "source": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md",
+   "target": "decisions/0021-euc-score-byo-output-adapter.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -1125,6 +1152,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",
@@ -1416,6 +1447,10 @@
   },
   {
    "source": "repos/avd-current-state.md",
+   "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
+  },
+  {
+   "source": "repos/avd-current-state.md",
    "target": "repos/avd-second-brain.md"
   },
   {
@@ -1449,6 +1484,10 @@
   {
    "source": "repos/avd-landing-zone.md",
    "target": "repos/avd-second-brain.md"
+  },
+  {
+   "source": "repos/avd-landing-zone.md",
+   "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
   },
   {
    "source": "repos/avd-linecheck.md",

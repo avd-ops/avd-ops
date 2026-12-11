@@ -40,10 +40,10 @@ test('draft-blog filters bot/noise PRs and classifies updates', () => {
   assert.equal(classifyPr({ title: 'feat: add auto-blog', labels: [] }), 'features');
 });
 
-test('draft-blog sanitizes banned terms and partner names and formats Markdown', () => {
+test('draft-blog sanitizes banned terms and normalizes family wording', () => {
   const clean = sanitizeText('Update for AVD family and banned-term and Nerdio', ['banned-term']);
   assert.doesNotMatch(clean, /\bbanned-term\b/i);
-  assert.doesNotMatch(clean, /nerdio/i);
+  assert.match(clean, /Nerdio/);
   assert.doesNotMatch(clean, /AVD family/i);
 
   const md = formatDigestMarkdown({

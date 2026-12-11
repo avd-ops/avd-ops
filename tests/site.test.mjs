@@ -1,6 +1,6 @@
 // The avd-ops site (site/, published at https://avd-ops.dev/ by .github/workflows/pages.yml).
 // Every page keeps the research-only notice and the invitation to contribute and fork, every relative link
-// resolves, and the site names no partner product and no HCL tooling.
+// resolves, and private repo names stay off the site (decision 0036 allows neutral third-party vendor names).
 // Run: node --test "tests/*.test.mjs"
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,7 +33,7 @@ test('every page carries the avd-ops name', () => {
 test('every page shows the notice before its first section', () => {
   for (const f of pages) {
     const top = read(f).split('<h2')[0];
-    for (const re of [/Community research project\. Use at your own risk\. No warranty\./, /Not affiliated with, endorsed by or supported by my employer/, /Don't run any of it in production/, /"as is", without warranty of any kind/, /Contributions and forks are welcome and encouraged\./]) {
+    for (const re of [/Community research project\. Use at your own risk\. No warranty\./, /Not affiliated with, endorsed by or supported by my employer, Liquidware, ServiceNow or Microsoft\./, /Don't run any of it in production/, /"as is", without warranty of any kind/, /Contributions and forks are welcome and encouraged\./]) {
       assert.match(top, re, `${f} is missing ${re}`);
     }
   }
@@ -169,22 +169,27 @@ test('relative links resolve to files in site/', () => {
   }
 });
 
-test('the site names no partner product (no Liquidware for now)', () => {
-  for (const f of [...pages, 'site/assets/site.css', 'site/assets/avd-ops-shell.css', 'site/assets/theme.js']) {
-    assert.doesNotMatch(read(f), /liquidware|nerdio|login ?vsi|goliath/i, f);
-  }
-});
-
 test('docs/thesis stays off the published site and holds no vendor comparison tables (M5 scoped boundary)', () => {
   assert.ok(!pages.some((p) => p.includes('thesis')), 'docs/thesis/ is never published into site/');
   const thesisFiles = readdirSync(join(root, 'docs/thesis')).filter((f) => f.endsWith('.md'));
   assert.ok(thesisFiles.includes('thesis.md') && thesisFiles.includes('research-design.md'), 'expected thesis markdown files');
   for (const f of thesisFiles) {
     const md = read(`docs/thesis/${f}`);
-    // Vendor names may appear neutrally in scholarly prose under M5, never in markdown feature-comparison tables.
+    // Vendor names may appear neutrally in scholarly prose under M5/0036, never in markdown feature-comparison tables.
     for (const row of md.split(/\r?\n/).filter((l) => /^\s*\|/.test(l))) {
       assert.doesNotMatch(row, /liquidware|nerdio|login ?vsi|goliath|citrix|omnissa|controlup|lakeside/i, `docs/thesis/${f}: no vendor comparison table row`);
     }
+  }
+});
+
+test('the site keeps third-party trademark neutrality and implies no vendor endorsement or SLA (decision 0036)', () => {
+  assert.match(read('site/legal.html'), /third-party product names or trademarks mentioned belong to their respective owners/i, 'site/legal.html: missing third-party trademark notice');
+  for (const t of ['templates/page.html', 'templates/artifact.html']) {
+    assert.match(read(t), /Third-party product names and trademarks belong to their respective owners/, `${t}: missing third-party trademark notice`);
+  }
+  for (const f of pages) {
+    const html = read(f);
+    assert.doesNotMatch(html, /\b(?:official partner|certified partner|SLA guarantee)\b/i, `${f}: prohibited endorsement/SLA wording`);
   }
 });
 

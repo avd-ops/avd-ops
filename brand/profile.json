@@ -527,7 +527,7 @@
  "required": [
   {
    "id": "notice",
-   "text": "Community research project. Use at your own risk. No warranty. Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft. Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first. Provided \"as is\", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs. Contributions and forks are welcome and encouraged.",
+   "text": "Community research project. Use at your own risk. No warranty. Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer, Liquidware, ServiceNow or Microsoft. Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first. Provided \"as is\", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs. Contributions and forks are welcome and encouraged.",
    "where": "before the first section: the notice in the shell's brand bar, which opens to the full text"
   },
   {
@@ -561,7 +561,7 @@
   "--brand is for brand surfaces; text and links use --accent.",
   "Fonts are self-hosted on pages; only an artifact loads them from Google Fonts.",
   "Pages never load avd-ops.dev or a CDN at run time; repos take a pinned copy.",
-  "No partner names on avd-ops.dev for now.",
+  "Neutral third-party product names are allowed with non-affiliation notices; no endorsements or private repo names.",
   "Private repos don't use this brand.",
   "Touch targets at least 44px; no sideways scroll at 390px; light and dark both designed.",
   "Structure is drawn with 1px hairlines (--hairline, --line, --line-strong), not shadows; --shadow-2 only for things that float.",
