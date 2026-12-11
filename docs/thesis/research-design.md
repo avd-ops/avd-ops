@@ -1,10 +1,10 @@
 # Pre-registered research design and experimental protocol
 
 - **Status:** draft 0.2, 2026-12-10. Companion execution protocol to [thesis.md](thesis.md).
-- **Scope:** Foundation evaluation (`T1`, `T2`), statistical corpus aggregation (`C25`), `C21` scoring validity, privacy threat modeling, and external replication (`H1.4`) under [decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) and [decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md).
+- **Scope:** Foundation evaluation (`T1`, `T2`), statistical corpus aggregation (`C25`), `C21` scoring validity, privacy threat modeling, and external replication (`H1.4`) under [decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md), [decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), and [decision 0036](../knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md).
 
 > Personal project, not for production, as is, not affiliated with the author's employer,
-> Liquidware or Microsoft. Every cloud run uses priced sandbox batches and explicit owner
+> Liquidware, ServiceNow or Microsoft. Every cloud run uses priced sandbox batches and explicit owner
 > approval (`go batch <id> $<total>`).
 
 ---
@@ -65,7 +65,7 @@ The corpus aggregator (`avd-assess/scripts/build_benchmarks.py`) is pre-register
 
 Before formalizing `C21` scoring weights beyond the current hypothesis (`high: 3, medium: 2, low: 1, warn: 0.5`):
 
-1. **Outcome discrimination:** Completed offline in `avd-assess` (`7fdba39`, PR #110): moved 22 structural checks in `method.json` from `warn` to `gap` (`46` `gap`, `24` `warn`) and added `tests/check_scoring.py` proving every pillar can score below `0.50` (`pass`, `warn`, `gap`, `unknown`, `not-applicable`). Remaining: bump `avd-current-state` to `7fdba39` (updating the three affected Pester assertions in `Assess.Tests.ps1` / `Facts.Tests.ps1`) and exercise end-to-end fixture suites.
+1. **Outcome discrimination:** Completed offline in `avd-assess` (`7fdba39`, PR #110): moved 22 structural checks in `method.json` from `warn` to `gap` (`46` `gap`, `24` `warn`) and added `tests/check_scoring.py` proving every pillar can score below `0.50` (`pass`, `warn`, `gap`, `unknown`, `not-applicable`). `avd-current-state` now pins `7fdba393` (`v4.1.0` in `assess/PINS.json`); remaining work is exercising the end-to-end live Half A fixture/sandbox suites.
 2. **Test-retest reliability (`H1.3`):** Score two independent clean deployments from identical inputs and verify identical `C21` scores.
 3. **Convergent validity:** Because sandbox environments lack production incident tickets, validate `C21` discrimination against two external criteria rather than author-authored gates alone: (a) detection/degradation under planted out-of-band faults (`H1.5`), and (b) conformance with an independent Well-Architected Assessment criterion (`H2.2`), plus independent `C25` latency/throughput metrics once Half B benchmarks clear `0034`.
 4. **Sensitivity analysis:** Report score stability across alternative severity weightings (e.g., `[1, 2, 3]` vs. `[1, 3, 9]` vs. unweighted) rather than treating weights as ground truth.
@@ -99,7 +99,7 @@ Public `C11` and `C25` records contain no tenant IDs, GUIDs, domains, IPs, or ho
 ## 7. Related work search protocol & scoped wording boundary
 
 1. **Structured literature search:** Extend [thesis.md §6](thesis.md#6-related-work-and-gap) across **ACM Digital Library**, **IEEE Xplore**, **USENIX**, and **Google Scholar** alongside Microsoft Learn for: (a) VDI/cloud-desktop workload modeling and QoE, (b) remote display protocol performance under NAT/WAN constraints, (c) multi-session VM interference and bin-packing, (d) declarative IaC drift detection, and (e) bounded MAPE-K / human-in-the-loop operations. Record search queries, dates, inclusion/exclusion counts, and DOIs.
-2. **Scoped wording policy ([Decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), amended by [Decision 0036](../knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md)):** Private repo names in `repos.json` (`banned`) stay forbidden everywhere—including `docs/thesis/`—and `docs/thesis/` stays unpublished outside `site/`. Neutral, factual naming of third-party VDI/AVD vendors and products (Citrix, Nerdio, Omnissa, Login VSI / Login Enterprise, Parallels, Liquidware / FleetCTRL, etc.) is permitted across `avd-ops.dev` and research specs with no implied endorsement or affiliation, while `docs/thesis/` Related Work keeps prose-only scholarly framing without marketing feature-comparison tables. (`avd-assess/tests/wording.json` alignment follows in a separate gated PR.)
+2. **Scoped wording policy ([Decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), amended by [Decision 0036](../knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md)):** Private repo names in `repos.json` (`banned`) stay forbidden everywhere—including `docs/thesis/`—and `docs/thesis/` stays unpublished outside `site/`. Neutral, factual naming of released third-party VDI/AVD vendors and products (Citrix, Nerdio, Omnissa, Login VSI / Login Enterprise, Parallels, Goliath, and released Liquidware tools) is permitted across `avd-ops.dev` and research specs with no implied endorsement or affiliation, while `docs/thesis/` Related Work keeps prose-only scholarly framing without marketing feature-comparison tables. (`avd-assess/tests/wording.json` alignment follows in a separate gated PR.)
 
 ---
 
