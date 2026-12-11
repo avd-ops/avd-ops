@@ -10,7 +10,7 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 | `/assets/*` | `https://avd-ops.dev/assets/*` |
 | `/deploy/*` | `https://avd-ops.github.io/avd-landing-zone/portal/*` |
 | `/assess/*` | `https://avd-ops.github.io/avd-current-state/portal/*` |
-| `/migrate/*` | `https://avd-ops.github.io/avd-migrate/portal/*` |
+| `/migrate/*` | Redirects to Decision `0034` (`https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html`) |
 | `/status/*` | `https://avd-ops.github.io/avd-current-state/status/*` |
 | `/benchmark/*` | `https://avd-ops.github.io/avd-benchmark/portal/*` |
 | `/linecheck/*` | `https://avd-ops.github.io/avd-linecheck/*` |

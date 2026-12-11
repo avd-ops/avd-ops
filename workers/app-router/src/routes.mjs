@@ -25,6 +25,13 @@ export const PORTAL_ROUTES = [
     summary: 'View the redacted five-plane estate status dashboard on static sample data.'
   },
   {
+    prefix: '/benchmark',
+    upstream: 'https://avd-ops.github.io/avd-benchmark/portal',
+    title: 'Benchmark',
+    repo: 'avd-benchmark',
+    summary: 'Explore Tier 1 AVD benchmark profiles and reference corpus results.'
+  },
+  {
     prefix: '/linecheck',
     upstream: 'https://avd-ops.github.io/avd-linecheck',
     title: 'Linecheck',
@@ -76,12 +83,7 @@ export function resolveTarget(url) {
     return { kind: 'customizer' };
   }
 
-  if (
-    pathname === '/migrate' ||
-    pathname.startsWith('/migrate/') ||
-    pathname === '/benchmark' ||
-    pathname.startsWith('/benchmark/')
-  ) {
+  if (pathname === '/migrate' || pathname.startsWith('/migrate/')) {
     return {
       kind: 'redirect',
       location: 'https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html'
