@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { PORTAL_ROUTES, resolveTarget } from '../src/routes.mjs';
 import { renderHubHtml } from '../src/hub.mjs';
 import { handleRequest } from '../src/index.mjs';
@@ -73,9 +74,11 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
   assert.equal(await proxyRes.text(), 'ok');
 });
 
-test('renderHubHtml stays clean of inline styles and banned terms', () => {
+test('renderHubHtml stays clean of inline styles and private banned terms', () => {
   const html = renderHubHtml();
+  const { banned } = JSON.parse(readFileSync(new URL('../../../repos.json', import.meta.url), 'utf8'));
+  const re = new RegExp(`(?<![\\w-])(${banned.join('|')})(?![\\w-])`, 'i');
   assert.match(html, /class="iconbtn customize"/);
   assert.doesNotMatch(html, /<style|style="/);
-  assert.doesNotMatch(html, /liquidware|nerdio|login ?vsi|goliath/i);
+  assert.doesNotMatch(html, re);
 });

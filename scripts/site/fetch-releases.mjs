@@ -11,13 +11,9 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const OUT = join(root, 'site/data/releases.json');
-const PARTNER_RE = /\b(liquidware|nerdio|login ?vsi|goliath)\b/gi;
 
 export function sanitizeReleaseBody(text, banned = []) {
   let out = String(text || '').replace(/\r\n/g, '\n').trim();
-  // Normalize the avd-assess disclaimer so the site keeps its no-partner rule.
-  out = out.replace(/,\s*Liquidware\s+or\s+Microsoft\b/gi, ' or Microsoft');
-  out = out.replace(PARTNER_RE, '[redacted]');
   out = out.replace(/\bAVD (?:repo )?family\b/gi, 'avd-ops repos');
   if (banned.length) {
     const re = new RegExp(`(?<![\\w-])(${banned.map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w-])`, 'gi');

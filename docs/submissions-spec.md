@@ -245,7 +245,7 @@ forward-first, draft-only path, and Nick sends every answer.
 The sponsorship button links the planned funding page, `https://avd-ops.dev/funding.html`, and
 waits on the same go as that page. The text beside the sponsorship button reuses the sponsorship page's wording on what funding does and does
 not buy (owned by that page, linked, not restated here). It must never imply paid support, an
-SLA, priority or roadmap influence, and names no partner, private project or paid plan. A
+SLA, priority or roadmap influence, and names no private project or paid plan. A
 sponsor appears on the credits page only with their written yes.
 
 ## 6. Forms live in each repo, vendored from here

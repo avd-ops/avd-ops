@@ -3,7 +3,7 @@ title: "avd-current-state"
 summary: "What is there now: read-only PowerShell that collects an AVD environment across all five control planes, validates it and writes redacted C11 facts"
 topic: repos
 status: verified
-last_reviewed: 2026-11-11
+last_reviewed: 2026-12-11
 ---
 
 # avd-current-state
@@ -24,6 +24,7 @@ It collects evidence, checks a deployment before and after across selected contr
 - The validator runs preflight and post-deployment checks across `-Planes` and writes a pass/fail report, optionally reading the stage handoff manifests (`entra-manifest.json`, `intune-manifest.json`, `m365-manifest.json`, `azure-outputs.json`, `power-platform-manifest.json`).
 - Only `GET`, `Get-` and `Test-` calls with zero write scopes, pinned in `rebuild/scope.json` and guarded in CI. Nothing is created, changed or deleted.
 - The facts script turns packages into one redacted snapshot (contract C11) with plane-scoped namespaces (`c11.entra.*`, `c11.intune.*`, `c11.m365.*`, `c11.powerPlatform.*` and Azure paths): counts, public values and pseudonyms, no names or IDs, and `-StatusReport` emits a redacted five-plane Markdown and single-file offline HTML estate status dashboard.
+- Under [decision 0036](../decisions/0036-relax-vendor-and-greenfield-stance-for-research.md), the [any-estate current-state spec](../../any-estate-current-state-spec.md) (post-Half-A scope) expands collection, `C11` fingerprinting, validation, and drift detection to cover any Azure AVD or VDI deployment (including Citrix, Nerdio, Omnissa, Login VSI / Login Enterprise, Parallels, and released Liquidware tools).
 
 ## How it fits
 

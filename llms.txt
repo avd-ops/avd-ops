@@ -92,6 +92,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0033. Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark](docs/knowledge/decisions/0033-open-source-rpa-workload-engine.md): accepted
 - [0034. Consolidate control planes, keep Terraform as the enterprise IaC path, and park premature layers](docs/knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md): accepted
 - [0035. Un-retire avd-benchmark and formalize research boundaries](docs/knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md): accepted
+- [0036. Relax third-party vendor wording and greenfield-only scope for research](docs/knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md): accepted
 
 ## Related knowledge bases
 
