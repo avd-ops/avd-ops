@@ -1,11 +1,11 @@
 # Measured, traceable and governed: a research thesis for the avd-ops family
 
-- **Status:** pre-registered 1.0 (targets and §5 parameters locked 2026-12-10; working manuscript, not a published paper). Aligns with [decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md), [decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), [research-design.md](research-design.md), and the [research writing plan](../research/README.md).
+- **Status:** pre-registered 1.0 (targets and §5 parameters locked 2026-12-10; working manuscript, not a published paper). Aligns with [decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md), [decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), [decision 0036](../knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md), [research-design.md](research-design.md), and the [research writing plan](../research/README.md).
 - **Scope:** the public avd-ops family of repositories for Azure Virtual Desktop (AVD).
 - **Owner:** the maintainer. Changes go through pull requests like the rest of this repo.
 
 > Personal project, not for production, as is, not affiliated with the author's employer,
-> Liquidware or Microsoft. This document states claims the project intends to test. A claim
+> Liquidware, ServiceNow or Microsoft. This document states claims the project intends to test. A claim
 > listed here is not a claim that the project has already proven it; section 8 says which ones
 > have evidence today.
 
