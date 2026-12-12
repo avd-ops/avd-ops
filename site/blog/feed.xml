@@ -5,7 +5,86 @@
   <link href="https://avd-ops.dev/blog/feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/blog/"/>
   <id>https://avd-ops.dev/blog/</id>
-  <updated>2026-12-03T00:00:00Z</updated>
+  <updated>2026-12-11T00:00:00Z</updated>
+  <entry>
+    <title>Weekly digest: 2026-12-05 to 2026-12-11</title>
+    <link href="https://avd-ops.dev/blog/2026-12-11-weekly-digest.html"/>
+    <id>https://avd-ops.dev/blog/2026-12-11-weekly-digest.html</id>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <summary>Weekly digest (2026-12-05 to 2026-12-11): 1 release, 38 feature updates, 3 findings, 16 fixes across avd-assess, avd-benchmark, avd-current-state, avd-hcl, avd-landing-zone, avd-linecheck, avd-ops, avd-second-brain, avd-swarm.</summary>
+    <content type="html">&lt;p&gt;Summary of public updates merged, released, or recorded across the &lt;strong&gt;avd-ops&lt;/strong&gt; repositories for &lt;strong&gt;2026-12-05 to 2026-12-11&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2&gt;Releases&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-assess&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-assess/releases/tag/v4.1.0&quot;&gt;v4.1.0 — avd-assess 4.1.0&lt;/a&gt; (release)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Features and updates&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-05): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/229&quot;&gt;chore(roadmap): mark parked repos and items per decision 0034 (#229)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-05): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/228&quot;&gt;docs(decisions): consolidate control planes (0034), park 0030/0031, renumber 0027-&amp;gt;0033 (#228)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-benchmark&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/16&quot;&gt;Add retirement notice banner to README (#16)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-current-state&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/123&quot;&gt;Remove retired Migrate link from portal switcher (#123)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-landing-zone&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/204&quot;&gt;Remove retired Migrate link from portal switcher (#204)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-landing-zone&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/203&quot;&gt;Wire folded planes/ into orchestrator, contracts, portal, and CI (#203)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-landing-zone&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/202&quot;&gt;feat(planes): import avd-security into planes/security/ (#202)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-landing-zone&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/201&quot;&gt;feat(planes): import avd-networking into planes/networking/ (#201)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-landing-zone&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/200&quot;&gt;feat(planes): import avd-power-platform into planes/power-platform/ (#200)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-landing-zone&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/199&quot;&gt;feat(planes): import avd-m365 into planes/m365/ (#199)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-landing-zone&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/198&quot;&gt;feat(planes): import avd-intune into planes/intune/ (#198)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-landing-zone&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/197&quot;&gt;feat(planes): import avd-entra into planes/entra/ (#197)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-linecheck&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/26&quot;&gt;Remove retired Migrate link from switcher (#26)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/230&quot;&gt;Retire folded plane repos and parked sidecars from avd-ops (#230)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-assess&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-assess/pull/109&quot;&gt;feat(assess): split observation epistemology, quarantine unproven C25 files, and add run-level corpus stats (#109)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-current-state&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/125&quot;&gt;chore(pins): sync contracts and assess bundle to avd-assess v4.1.0 (#125)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-current-state&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/124&quot;&gt;feat(rebuild): add multi-plane rebuild blueprint and sync portal test (#124)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/238&quot;&gt;docs(research): plan and tracker for academic posts on the thesis (#238)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/237&quot;&gt;docs(site): link thesis and research design from research and standards pages (#237)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/235&quot;&gt;docs,tests: enforce M5 thesis wording boundary and sync H5 status (#235)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/234&quot;&gt;chore(standards): pin avd-assess at 7fdba39 and rebuild library (#234)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/233&quot;&gt;feat(standards,thesis): split epistemic observation badges and add pre-registered research design (#233)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/232&quot;&gt;docs(thesis): draft research thesis for the avd-ops family (#232)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-second-brain&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-second-brain/pull/212&quot;&gt;docs(agents): capture Foundry container root and teardown lessons (#212)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-second-brain&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-second-brain/pull/211&quot;&gt;docs(agents): Foundry hosted-agent MVP gateway and OpenAI lessons (#211)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-swarm&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-swarm/pull/182&quot;&gt;feat(foundry): keyless OpenAI hosted-agent MVP and gateway controls (#182)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-benchmark&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/17&quot;&gt;chore: remove retirement banner and reinstate avd-benchmark (#17)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/240&quot;&gt;docs(thesis): align thesis.md with ADRs 0034/0035 and red-team findings (#240)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/239&quot;&gt;feat: reinstate avd-benchmark (ADR 0035) and align research design (#239)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-second-brain&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-second-brain/pull/216&quot;&gt;docs(kb): record MCP Container App cold-start timeout lesson (#216)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-second-brain&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-second-brain/pull/215&quot;&gt;docs(kb): record spend_guard 429 retry window lesson (#215)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-second-brain&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-second-brain/pull/214&quot;&gt;docs(agents): Foundry runId suffix lesson (#214)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-second-brain&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-second-brain/pull/213&quot;&gt;docs(agents): Foundry project propagation retry lesson (#213)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-11): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/245&quot;&gt;docs: add proposed near-zero SIEM spec (Path 1+2 -&amp;gt; avd-swarm triage) (#245)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-11): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/244&quot;&gt;docs(thesis): align disclaimers, wording, and PINS status with Decision 0036 (#244)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-11): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/243&quot;&gt;docs(decisions): adopt Decision 0036 and harden research specs (#243)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-11): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/242&quot;&gt;feat(app-router): restore /benchmark/ route, fix site counts, link H1.2 manifest (#242)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-11): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/pull/241&quot;&gt;docs(thesis): lock section 10 pre-registered parameters and staged H1.4 (#241)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Findings and decisions&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-05): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md&quot;&gt;0034. Consolidate control planes, keep Terraform as the enterprise IaC path, and park premature layers&lt;/a&gt; (Decision record)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md&quot;&gt;0035. Un-retire avd-benchmark and formalize research boundaries&lt;/a&gt; (Decision record)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-ops&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md&quot;&gt;0036. Relax third-party vendor wording and greenfield-only scope for research&lt;/a&gt; (Decision record)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Fixes and hardening&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-hcl&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/42&quot;&gt;fix(verify): query sessionHosts and scalingPlans via az rest (#42)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-hcl&lt;/code&gt;&lt;/strong&gt; (2026-12-06): &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/41&quot;&gt;fix(session-hosts): skip VM login role assignments when host_count is 0 (#41)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-assess&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-assess/pull/110&quot;&gt;fix(assess): audit C21 onFail tiers, add archive lookup, classify claim kinds (#110)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-current-state&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/128&quot;&gt;fix(rebuild): support batch-suffixed host pools and region overrides in round-trip check (#128)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-landing-zone&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/210&quot;&gt;fix(ops): resolve Azure.ETag from BlobRequestConditions for Az.Accounts ALC (#210)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-landing-zone&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/209&quot;&gt;fix(ops): round binary floats before decimal cast in ConvertTo-AvdBatchCanonical (#209)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-swarm&lt;/code&gt;&lt;/strong&gt; (2026-12-09): &lt;a href=&quot;https://github.com/avd-ops/avd-swarm/pull/186&quot;&gt;fix(s1a): guard container root path in gateway_guard and harden purge/evals (#186)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-current-state&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/130&quot;&gt;fix(rebuild-map): scope monthlyBudgetAmount to landing-zone budget-&lt;baseName&gt; (#130)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-current-state&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/129&quot;&gt;fix(rebuild): catch REST invoker exceptions in Invoke-RebuildRestRead (#129)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-landing-zone&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/211&quot;&gt;fix(recovery): fail notready when host pool is missing for T-config and T-image (#211)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-swarm&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-swarm/pull/190&quot;&gt;fix(s1a): set 120s timeout and cold-start retry for MCP calls (#190)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-swarm&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-swarm/pull/189&quot;&gt;fix(spend): expand Cost Management 429 retry window in spend_guard (#189)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-swarm&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-swarm/pull/188&quot;&gt;fix(s1a): include runId in Bicep suffix to avoid stale Foundry route (#188)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-swarm&lt;/code&gt;&lt;/strong&gt; (2026-12-10): &lt;a href=&quot;https://github.com/avd-ops/avd-swarm/pull/187&quot;&gt;fix(s1a): retry transient 404 Project not found in test_models.py (#187)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-linecheck&lt;/code&gt;&lt;/strong&gt; (2026-12-11): &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/25&quot;&gt;fix(served): probe the site&amp;#39;s own path for the HTTPS redirect (#25)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-linecheck&lt;/code&gt;&lt;/strong&gt; (2026-12-11): &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/27&quot;&gt;fix(ci): update shell switcher test and served Pages subpath check (#27)&lt;/a&gt; (merged PR)&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
   <entry>
     <title>Weekly digest: 2026-11-27 to 2026-12-03</title>
     <link href="https://avd-ops.dev/blog/2026-12-03-weekly-digest.html"/>
