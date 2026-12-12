@@ -303,6 +303,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0037-maester-companion-and-custom-test-pack.md",
+   "title": "0037. Position Maester as an optional companion and planned custom AVD test pack",
+   "url": "decisions/0037-maester-companion-and-custom-test-pack.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -1014,6 +1021,42 @@
    "target": "decisions/0021-euc-score-byo-output-adapter.md"
   },
   {
+   "source": "decisions/0037-maester-companion-and-custom-test-pack.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0037-maester-companion-and-custom-test-pack.md",
+   "target": "repos/avd-current-state.md"
+  },
+  {
+   "source": "decisions/0037-maester-companion-and-custom-test-pack.md",
+   "target": "repos/avd-assess.md"
+  },
+  {
+   "source": "decisions/0037-maester-companion-and-custom-test-pack.md",
+   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
+  },
+  {
+   "source": "decisions/0037-maester-companion-and-custom-test-pack.md",
+   "target": "decisions/0006-run-anywhere.md"
+  },
+  {
+   "source": "decisions/0037-maester-companion-and-custom-test-pack.md",
+   "target": "decisions/0021-euc-score-byo-output-adapter.md"
+  },
+  {
+   "source": "decisions/0037-maester-companion-and-custom-test-pack.md",
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+  },
+  {
+   "source": "decisions/0037-maester-companion-and-custom-test-pack.md",
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
+  },
+  {
+   "source": "decisions/0037-maester-companion-and-custom-test-pack.md",
+   "target": "roadmap/README.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -1156,6 +1199,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0037-maester-companion-and-custom-test-pack.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",
@@ -1612,6 +1659,10 @@
   {
    "source": "roadmap/README.md",
    "target": "concepts/glossary.md"
+  },
+  {
+   "source": "roadmap/README.md",
+   "target": "decisions/0037-maester-companion-and-custom-test-pack.md"
   }
  ]
 }

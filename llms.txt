@@ -93,6 +93,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0034. Consolidate control planes, keep Terraform as the enterprise IaC path, and park premature layers](docs/knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md): accepted
 - [0035. Un-retire avd-benchmark and formalize research boundaries](docs/knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md): accepted
 - [0036. Relax third-party vendor wording and greenfield-only scope for research](docs/knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md): accepted
+- [0037. Position Maester as an optional companion and planned custom AVD test pack](docs/knowledge/decisions/0037-maester-companion-and-custom-test-pack.md): accepted
 
 ## Related knowledge bases
 
