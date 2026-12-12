@@ -58,6 +58,7 @@ Related governance records, prior art, and deferred work tracking.
 <!-- more -->
 
 - Decision criteria and prior-art log: [build-or-adopt.md](../../build-or-adopt.md) and `credits.json` (`prior_art`).
+- Technical specification (awaiting red-team review): [maester-pack-and-adapter-spec.md](../../maester-pack-and-adapter-spec.md).
 - Deferred execution gate: [Decision 0034](0034-consolidate-control-planes-and-park-layers.md) Half A and [Roadmap](../roadmap/README.md).
 - BYO provenance precedent: [Decision 0021](0021-euc-score-byo-output-adapter.md) (`euc-score-byo`).
 - Sovereign cloud and zero-Actions parity: [Decision 0013](0013-azure-us-government-and-gcc-high-support.md) and [Decision 0032](0032-decouple-adopter-operations-from-github-actions.md).
