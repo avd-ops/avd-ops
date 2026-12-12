@@ -261,6 +261,12 @@
       "url": "https://rdanalyzer.com/",
       "license": "Proprietary / Freemium with license file",
       "why": "Live RDP and display protocol telemetry utility. Serves as prior art and a parity checklist for avd-remediate and avd-linecheck"
+    },
+    {
+      "name": "Maester",
+      "url": "https://github.com/maester365/maester",
+      "license": "MIT",
+      "why": "Complementary MIT-licensed M365, Entra, Intune, and Defender security test framework. Kept outside avd-current-state's zero-install Cloud Shell loop; an optional custom AVD Conditional Access What-If test pack and redacted BYO adapter are planned after Decision 0034 Half A (decision 0037)"
     }
   ],
   "references": {

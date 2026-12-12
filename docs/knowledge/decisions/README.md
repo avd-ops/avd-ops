@@ -48,4 +48,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0034](0034-consolidate-control-planes-and-park-layers.md) | Consolidate control planes, keep Terraform as the enterprise IaC path, and park premature layers | Accepted |
 | [0035](0035-unretire-avd-benchmark-and-formalize-research-boundaries.md) | Un-retire avd-benchmark and formalize research boundaries | Accepted |
 | [0036](0036-relax-vendor-and-greenfield-stance-for-research.md) | Relax third-party vendor wording and greenfield-only scope for research | Accepted |
+| [0037](0037-maester-companion-and-custom-test-pack.md) | Position Maester as an optional companion and planned custom AVD test pack | Accepted |
 <!-- END GENERATED: decision-index -->
