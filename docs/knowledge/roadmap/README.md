@@ -31,7 +31,7 @@ Three pages come next: a lab walkthrough, a glossary, and repo pages built from 
 - [A walkthrough from an empty lab subscription to a validated landing zone](../getting-started/lab-walkthrough.md).
 - [A glossary of the terms the repos share](../concepts/glossary.md).
 - Per-repo pages rendered from each README at the commit pinned in `repos.json`.
-- Optional custom AVD Maester test pack (Conditional Access What-If) and redacted BYO `C34` posture adapter, queued after Decision 0034 Half A ([decision 0037](../decisions/0037-maester-companion-and-custom-test-pack.md)).
+- Optional custom AVD Maester test pack and redacted BYO `C34` posture adapter — candidate gated behind Decision 0034 Half A and `C34` `v1.1` contract alignment ([decision 0037](../decisions/0037-maester-companion-and-custom-test-pack.md), [specification](../../maester-pack-and-adapter-spec.md)).
 
 ## Family roadmap and research projects
 

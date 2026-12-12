@@ -1,119 +1,138 @@
 # Maester Pack (`MP.AVDOPS.*`), Upstream Security Checks, and BYO `C34` Adapter Specification
 
-Status: draft (2026-12-12; awaiting adversarial red-team review; implementation gated behind [Decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) Half A under [Decision 0037](knowledge/decisions/0037-maester-companion-and-custom-test-pack.md)).
+Status: draft (2026-12-12; red-team hardened; implementation gated behind [Decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) Half A and `avd-assess` `C34` `v1.1` under [Decision 0037](knowledge/decisions/0037-maester-companion-and-custom-test-pack.md)).
 
 > Personal project, not for production, as is, not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
 
-This specification defines how `avd-ops` integrates [Maester](https://github.com/maester365/maester) (`maester365/maester`, MIT license) **outside** the core `avd-current-state` and `avd-landing-zone` runtime loop.
+This specification defines how `avd-ops` integrates [Maester](https://github.com/maester365/maester) (`maester365/maester`, MIT license) **outside** the core `avd-current-state` and `avd-landing-zone` runtime loop across three deliverables:
 
-It covers three deliverables:
-
-1. **A standalone `avd-ops` Maester Pack (`avd-ops.avd-security`, code `AVDOPS`, test prefix `MP.AVDOPS.*`)** covering AVD, Windows 365, and Intune VDI security posture—including Graph Conditional Access What-If simulation (`Test-MtConditionalAccessWhatIf`).
-2. **An optional offline BYO `C34` posture adapter (`Import-AvdMaesterPosture.ps1`)** that converts an operator-supplied `Invoke-Maester -OutputJsonFile` export into strictly redacted `avd-security-posture/v1` summaries with zero `Maester` runtime dependency.
-3. **Selective upstream PRs (`MT.*`)** contributing universal, vendor-neutral AVD and Windows 365 security checks to `maester365/maester`, where zero AVD or `virtualEndpoint` checks currently exist.
+1. **A standalone `avd-ops` Maester Pack (`packs/maester/`, ID `avd-ops.avd-ca-whatif`, code `AVDOPS`, tests `MP.AVDOPS.1001`–`1004`)** focused strictly on Graph Conditional Access What-If simulation (`Test-MtConditionalAccessWhatIf`) and break-glass validation that static `GET` checks cannot prove.
+2. **An optional offline BYO `C34` adapter (`packs/maester/Import-AvdMaesterPosture.ps1`)** emitting `avd-security-posture/v1` (`v1.1` contract with `mode: "external-runner"` and `extensions.externalRunner`) from an operator-supplied `Invoke-Maester -OutputJsonFile` export (`SchemaVersion == "2.1"`).
+3. **Selective upstream PRs (`MT.*`)** contributing universal, vendor-neutral AVD and Windows 365 static security checks to `maester365/maester`, completely decoupled from `avd-ops` contracts.
 
 ---
 
 ## 1. Non-negotiable invariants
 
-1. **Zero core dependency ([Decision 0003](knowledge/decisions/0003-the-family-ends-at-its-contracts.md), [Decision 0037](knowledge/decisions/0037-maester-companion-and-custom-test-pack.md)).**
-   `avd-current-state`, `avd-landing-zone`, `avd-hcl`, and `avd-assess` never install, import, download, or invoke `Maester`, `Microsoft.Graph.Authentication`, or `Pester` at runtime, preserving PowerShell `7.2+` Cloud Shell execution ([Decision 0006](knowledge/decisions/0006-run-anywhere.md)) and `avd-current-state`'s `rebuild/scope.json` minimal-read surface.
-2. **MIT core only; zero commercial SaaS coupling ([build-or-adopt.md](build-or-adopt.md)).**
-   Every test, pack manifest, and adapter targets the open-source MIT `maester365/maester` module (`RequiresMaester: ">=3.0"`). Commercial Maester Cloud endpoints, tokens, or schemas are never referenced or required.
-3. **Strict read-only scopes and zero remote fetches (`Network: []`).**
-   `maester-pack.json` declares `Uses.Network = []` and strictly read-only `Uses.GraphScopes`. No test invokes `New-*`, `Set-*`, `Update-*`, `Remove-*`, or mutating Graph/ARM calls (only `GET`, Resource Graph `SELECT`/`PROJECT`, and Graph's read-only Conditional Access evaluation endpoint wrapped by `Test-MtConditionalAccessWhatIf`).
-4. **Sovereign cloud (`usgov`) and zero-Actions parity ([Decision 0013](knowledge/decisions/0013-azure-us-government-and-gcc-high-support.md), [Decision 0032](knowledge/decisions/0032-decouple-adopter-operations-from-github-actions.md)).**
-   Pack tests resolve first-party service principals dynamically (`servicePrincipals` by `appId` with graceful skip when absent in a tenant or sovereign cloud) and rely on Maester's active `Connect-Maester -Environment USGov -AzureEnvironment AzureUSGovernment` context rather than hardcoding `.com` URIs or requiring GitHub Actions.
-5. **Allowlist-only `C34` redaction boundary.**
-   Maester's built-in `-ExcludeAffectedObjects` and `-RedactUserIdentity AllOutputs` switches mask user accounts only; Azure subscription identifiers, policy names, and resource paths still appear in per-check detail text and instance titles. The BYO adapter MUST parse only an explicit field allowlist, drop all rich detail and tenant properties, collapse multi-instance outcomes into estate-level aggregates, and run `avd-current-state`'s regex leak scanner so any matching identifier aborts output.
+1. **Zero core dependency & CI guard ([Decision 0003](knowledge/decisions/0003-the-family-ends-at-its-contracts.md), [Decision 0037](knowledge/decisions/0037-maester-companion-and-custom-test-pack.md)).**
+   `avd-current-state`, `avd-landing-zone`, `avd-hcl`, and `avd-assess` never install, import, download, or invoke `Maester`, `Microsoft.Graph.Authentication`, or `Pester` at runtime, preserving PowerShell `7.2+` Cloud Shell execution ([Decision 0006](knowledge/decisions/0006-run-anywhere.md)) and `avd-current-state`'s `rebuild/scope.json` minimal-read surface. Add a `lanes`-style CI grep across `avd-current-state`, `avd-landing-zone`, and `avd-assess` rejecting references to `Maester`, `Invoke-Maester`, or `Install-MtPack` outside docs/adapter boundary notes.
+2. **MIT core only & telemetry disabled by default ([build-or-adopt.md](build-or-adopt.md)).**
+   Every test, pack manifest, and adapter targets the open-source MIT `maester365/maester` module (`RequiresMaester: ">=3.0 <4.0"`). Commercial Maester Cloud endpoints, tokens, or schemas are never referenced or required. Because Maester's telemetry helper sends a SHA-256 tenant hash, pack metadata, and a legacy analytics event by default—and checks upstream versions—every documented command MUST set `$env:MAESTER_DISABLE_TELEMETRY = '1'` and pass `-DisableTelemetry -SkipVersionCheck`. State plainly that `Uses.Network = []` restricts only the pack's own scripts, not Maester's own egress.
+3. **No mutating calls (`GET` + bounded `POST` allowlist).**
+   `maester-pack.json` declares `Uses.Network = []` and strictly read-only `Uses.GraphScopes`. No pack test invokes mutating Graph or ARM methods (`New-*`, `Set-*`, `Update-*`, `Remove-*`, `PATCH`, `PUT`, `DELETE`). Allowed requests are limited to Graph `GET` endpoints and Microsoft Graph's read-only Conditional Access evaluation endpoint (`POST /beta/identity/conditionalAccess/evaluate` wrapped by `Test-MtConditionalAccessWhatIf`), noting its `/beta` status and pinning its request/response shape in offline pack unit tests. Pack CI enforces both a Graph-scope allowlist and a Graph-URI allowlist.
+4. **Sovereign cloud matrix & cross-cloud guard ([Decision 0013](knowledge/decisions/0013-azure-us-government-and-gcc-high-support.md), [Decision 0032](knowledge/decisions/0032-decouple-adopter-operations-from-github-actions.md)).**
+   Map `avd-ops` profiles explicitly to Maester environments, declare `Cloud` on every `[MaesterTest(...)]` attribute, and add a pack pre-check verifying `Get-MgContext.Environment` matches the declared profile (returning `Skipped` with `NotSupported` on mismatch):
+
+   | `avd-ops` profile | Microsoft 365 / Entra plane | Maester `-Environment` | Pack `Cloud` support |
+   |---|---|---|---|
+   | `commercial` | Commercial (`graph.microsoft.com`) | `Global` (default) | Supported |
+   | `gcc` (optional) | GCC (`graph.microsoft.com` identity plane) | `Global` / `USGov` per Graph cloud | Supported (`GCC`) |
+   | `usgov` | GCC High (`graph.microsoft.us`) | `USGov` | Supported (`GCCHigh`; app IDs inferred identical until Gov-lab confirmed, guarded by `servicePrincipals` lookup) |
+   | `dod` (out of `usgov` scope) | DoD | `USGovDoD` | Excluded / `NotSupported` (`virtualEndpoint/userSettings` unsupported in DoD) |
+
+   All packs and adapters run standalone without GitHub Actions.
+5. **No input string reaches `C34` output (allowlist + known-names guard).**
+   Maester's `-ExcludeAffectedObjects` and `-RedactUserIdentity AllOutputs` switches mask user accounts only, leaving Azure subscription identifiers, policy names, and resource identifiers in detail markdown, skip reasons, and dot-bearing instance `Id` suffixes. Therefore, the BYO adapter MUST copy zero input strings to output: all output text comes from static constants, multi-instance rows group by `ParentId` (`SchemaVersion == '2.1'`) or exact catalog `Id` match, a `knownNames` set collected from the discarded input is checked alongside ported leak patterns before emitting `C34`, and any match aborts cleanly.
 
 ---
 
-## 2. Lane A: Standalone Maester Pack (`avd-ops.avd-security`)
+## 2. Lane A: Standalone Maester Pack (`packs/maester/`)
 
-### 2.1 Packaging & repository placement (post-Half A)
+### 2.1 Home, manifest & supply-chain controls
 
-Publish the pack as a dedicated MIT repository (`avd-ops/maester-pack-avd`, outside the core `avd-current-state` / `avd-landing-zone` runtime) scaffolded with Maester 3.0's `New-MtPack` conventions:
-
-- **Pack manifest (`maester-pack.json`):**
+- **Repository placement (Q1):** Place the pack inside `avd-ops` at `packs/maester/` until [Decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) Half A passes, avoiding a sixth active public repository. Note: Maester's `Install-MtPack <owner>/<repo>` expects `maester-pack.json` at repository root; during the pre-spin-out phase, operators run the pack from a cloned `avd-ops` working tree via `Invoke-Maester -Path ./packs/maester`, and spinning out `avd-ops/maester-pack-avd` is revisited only after Half A passes and demand warrants a standalone release repo.
+- **Full pack manifest (`packs/maester/maester-pack.json`):**
   - `$schema`: `https://maester.dev/schemas/maester-pack-1.0.json`
-  - `Id`: `avd-ops.avd-security`
-  - `Code`: `AVDOPS` (test IDs: `MP.AVDOPS.1001`–`MP.AVDOPS.1010`)
-  - `License`: `MIT`
-  - `RequiresMaester`: `>=3.0`
-  - `Suites`: `["tests"]` (`tests/suite.json` with `Id: "AVDOPS.AvSecurity"`, `Name: "AVD and Windows 365 Security"`)
+  - `Id`: `avd-ops.avd-ca-whatif`, `Guid`: generated stable UUID, `Name`: `AVD and Windows 365 Conditional Access What-If`, `Version`: `0.1.0`, `Publisher`: `avd-ops`, `License`: `MIT`, `Listed`: `false` (avoids unsolicited pack-index listing)
+  - `Code`: `AVDOPS`, `RequiresMaester`: `>=3.0 <4.0`, `Suites`: `["tests"]` (`tests/suite.json`)
   - `Uses`:
-    - `Services`: `["Graph", "Azure"]`
-    - `GraphScopes`: `["Policy.Read.All", "Application.Read.All", "Directory.Read.All", "DeviceManagementConfiguration.Read.All", "DeviceManagementManagedDevices.Read.All", "CloudPC.Read.All"]`
-    - `Network`: `[]`
-    - `Modules`: `[]`
-- **File format & encoding:** Native Maester 3.0 `[MaesterTest(...)]` tests (`Test.MP.AVDOPS.<NNNN>.ps1` + `Test.MP.AVDOPS.<NNNN>.md`, UTF-8 with BOM on `.ps1` files per `New-MtPack.ps1`). Native `[MaesterTest]` is chosen over Pester so tests run via `Invoke-Maester -Pack AVDOPS -SkipBuiltIn`, use Maester's built-in `Service` and `License` gating (cleanly skipping on Entra Free labs without raising errors), and translate directly to upstream `tests/maester/` PRs.
-- **Supply-chain pinning:** Releases use immutable version tags (`v0.x.y`) with checksums / release attestations ([Decision 0008](knowledge/decisions/0008-code-signing.md)); docs instruct operators to inspect `maester-pack.json` and pin releases rather than blindly pulling mutable branches.
+    - `Services`: `["Graph"]` (zero `Azure` / `Az.Accounts` dependency)
+    - `GraphScopes`: `["Policy.Read.All", "Directory.Read.All"]` (`Policy.Read.All` covers Conditional Access policies, `conditionalAccess/evaluate`, and `policies/authenticationStrengthPolicies/{id}`; `Directory.Read.All` covers `servicePrincipals` and user/group lookup—dropping `Application.Read.All`, `CloudPC.Read.All`, and `DeviceManagement*`)
+    - `Network`: `[]`, `Modules`: `[]`
+  - `Settings`:
+    - `AVDOPS.TargetUserIds`: `string[]`, `Kind: Entra.User`, `Sensitive: true` (at least one non-privileged persona per AVD user assignment group)
+    - `AVDOPS.BreakGlassIds`: `string[]`, `Sensitive: true` (emergency-access user or group object IDs)
+    - `AVDOPS.SimulatedCountry`: `string` (optional 2-letter ISO code), `AVDOPS.SimulatedIpAddress`: `string` (`Sensitive: true`, optional)
+- **Authentication & supply-chain pinning:**
+  - Pin Maester with `Save-Module Maester -RequiredVersion 3.0.x` and record its package hash in `packs/maester/README.md`.
+  - Instruct operators to sign in with `Connect-MgGraph -Scopes "Policy.Read.All","Directory.Read.All"` (and `-Environment USGov` for GCC High) instead of `Connect-Maester` (which requests 27 default scopes), and pass `-SkipGraphConnect` or direct session reuse cleanly. Set `Permission = 'Policy.Read.All, Directory.Read.All'` on every test.
+  - Once packaged as immutable attested releases ([Decision 0008](knowledge/decisions/0008-code-signing.md)), install with `Install-MtPack ... -Version x.y.z -AcceptRisk Low` (never `-IncludeRecent`), publish release digests, commit `maester-packs.lock.json`, and run with `-PackLock`.
+  - Author native Maester 3.0 `[MaesterTest(...)]` tests (`Test.MP.AVDOPS.<NNNN>.ps1` + `.md`, UTF-8 with BOM on `.ps1` files per `New-MtPack.ps1`).
 
-### 2.2 Test catalog (`MP.AVDOPS.*`)
+### 2.2 Narrowed test catalog (`MP.AVDOPS.1001`–`1004`)
 
-Scope is strictly **security posture** across AVD, Windows 365, and Intune VDI configuration. Non-security operations (FSLogix capacity/latency, autoscale/FinOps, Insights RTT, deployment manifest diffs) remain exclusively in `avd-current-state` and `avd-assess`.
+Checks `1005`–`1010` from the initial draft are **cut** from `MP.AVDOPS` because `avd-current-state` already collects and scores them statically in `C11` (`localAdminDisabled`, `ssoEnabledOnAllPolicies`, `noPolicyMeansNoncompliant`, platform filters, `hostPublicRdp`, `trustedLaunch`, `entraSso`, and `redirection`), avoiding duplicate `asm-*` verdicts, Intune/CloudPC scopes, and `Az.Accounts`. Universal static checks can still be contributed upstream to `maester365/maester` (Section 4).
 
-| Test ID | `Service` | `License` | Check summary | `avd-assess` check | Upstream `MT.*`? |
-|---|---|---|---|---|---|
-| `MP.AVDOPS.1001` | `Graph` | `AAD_PREMIUM` | Conditional Access What-If (`Test-MtConditionalAccessWhatIf`): non-exempt AVD user (`-IncludeApplications '9cdead84-a844-4324-93f2-b2e6bb768d07'`, `ClientAppType: 'mobileAppsAndDesktopClients'`) requires enforced MFA or auth strength | `asm-entra-ca-avd-mfa` | Yes |
-| `MP.AVDOPS.1002` | `Graph` | `AAD_PREMIUM` | Conditional Access What-If: Windows Cloud Login first-party app enforces consistent MFA / compliant-device posture matching AVD Gateway (`9cdead84-...`) | `asm-entra-ca-avd-mfa` | Yes |
-| `MP.AVDOPS.1003` | `Graph` | `AAD_PREMIUM` | Conditional Access What-If: simulated non-compliant Windows device (`-DevicePlatform 'windows' -DeviceInfo @{ isCompliant = 'false' }`) does not bypass AVD or Windows 365 access when compliance CA is expected | `asm-entra-ca-avd-compliant-device` | Pack-first |
-| `MP.AVDOPS.1004` | `Graph` | `AAD_PREMIUM` | All enabled CA policies targeting AVD, Windows Cloud Login, or Windows 365 exclude at least one break-glass account/group (`excludeUsers` / `excludeGroups` non-empty) | `asm-entra-ca-break-glass-excluded` | Yes |
-| `MP.AVDOPS.1005` | `Graph` | `None` | Windows 365 `virtualEndpoint/userSettings` policies disable local administrator (`localAdminEnabled == false`) | `asm-win365-no-local-admin` | Yes |
-| `MP.AVDOPS.1006` | `Graph` | `None` | Windows 365 `virtualEndpoint/provisioningPolicies` enable Entra Single Sign-On (`enableSingleSignOn == true`) | `asm-win365-sso-enabled` | Yes |
-| `MP.AVDOPS.1007` | `Graph` | `None` | Intune tenant `deviceManagement/settings` sets `secureByDefault == true` and platform filters separate `ServerRdsh` / `Cloud PC` from unfiltered `All Devices` assignments | `asm-intune-secure-by-default`, `asm-intune-assignment-filters-separate-platforms` | Pack-only |
-| `MP.AVDOPS.1008` | `Azure` | `None` | AVD session host VMs (`Invoke-MtAzureResourceGraphRequest`) have zero attached Public IP addresses (`networkInterfaces` -> `publicIPAddress`) | `asm-network-no-host-public-ip` | Yes |
-| `MP.AVDOPS.1009` | `Azure` | `None` | AVD session host VMs use Trusted Launch (`securityProfile.securityType == 'TrustedLaunch'` with `secureBootEnabled` and `vTpmEnabled`) | `asm-hosts-trusted-launch` | Yes |
-| `MP.AVDOPS.1010` | `Azure` | `None` | AVD host pools set Entra SSO (`enablerdsaadauth:i:1` when Entra-joined) and disable unsafe RDP device redirection (`drivestoredirect:s:0`, `redirectclipboard:i:0`, `usbdevicestoredirect:s:0`) in `customRdpProperty` | `asm-entra-sso-enabled`, `asm-drive-usb-redirection-off` | Pack-only |
+| Test ID | `Service` | `License` | Check summary | `avd-assess` check |
+|---|---|---|---|---|
+| `MP.AVDOPS.1001` | `Graph` | `AAD_PREMIUM` | **AVD Conditional Access What-If matrix:** For each persona in `AVDOPS.TargetUserIds`, evaluate `Test-MtConditionalAccessWhatIf` targeting AVD (`9cdead84-a844-4324-93f2-b2e6bb768d07`) across `ClientAppType` (`browser`, `mobileAppsAndDesktopClients`) × `DevicePlatform` (`windows`, `macOS`, `iOS`, `android`). Passes only if **every** matrix cell is covered by an applying policy meeting the strict MFA rule (Section 2.3). | `asm-entra-ca-avd-mfa` (`fail`/`warn` only) |
+| `MP.AVDOPS.1002` | `Graph` | `AAD_PREMIUM` | **Windows Cloud Login SSO What-If parity:** Gated on SSO usage (skips if no Entra-joined AVD host pool or Windows 365 SSO policy is present/configured). Evaluates What-If for Windows Cloud Login (`270efc09-cd0d-444b-a71f-39af4910ec45`) across `browser` and `mobileAppsAndDesktopClients`, requiring MFA on both apps and sign-in frequency on Cloud Login ≥ AVD Gateway. Drops compliant-device checking from `1002`. | `asm-entra-ca-avd-mfa` (`fail`/`warn` only) |
+| `MP.AVDOPS.1003` | `Graph` | `AAD_PREMIUM` | **Compliant-device grant check:** Verifies an `enabled`, applying CA policy requires `compliantDevice` (using `operator == 'AND'` or sole control, never `OR`'d with `mfa`) across operator-declared managed platforms for AVD (`9cdead84-...`) and provisioned Windows 365 (`0af06dc6-e4b5-4f28-818e-e78e62d137a5`). Optional `-DeviceInfo @{ isCompliant = $false }` boolean simulation runs only when device-filter rules are present. | `asm-intune-hosts-compliant` (or proposed `avd-assess` check before build) |
+| `MP.AVDOPS.1004` | `Graph` | `AAD_PREMIUM` | **Break-glass & guest exclusion verification:** Checks all `enabled` CA policies targeting AVD, Windows Cloud Login, or Windows 365 (plus optional What-If simulation against `AVDOPS.BreakGlassIds`) to verify every configured emergency-access ID is excluded (`excludeUsers` / `excludeGroups` / `excludeRoles`) and never blocked or MFA-gated; reports `excludeGuestsOrExternalUsers` coverage for external B2B users. | `asm-entra-ca-break-glass-excluded` |
 
-### 2.3 Conditional Access What-If mechanics (`MP.AVDOPS.1001`–`1003`)
+### 2.3 Conditional Access What-If mechanics & verdict ceiling
 
-Inspection of `Test-MtConditionalAccessWhatIf.ps1` reveals three operational constraints the pack MUST enforce:
-
-1. **Explicit target user parameter (`TestSettings`):** `Test-MtConditionalAccessWhatIf` requires a mandatory `-UserId` GUID. Tests MUST NEVER guess a tenant user, hardcode a domain, or pick an arbitrary directory account (which may be a break-glass account, service account, or guest). Instead, `MP.AVDOPS.1001`–`1003` accept `[string]$TargetUserId` (GUID) via `maester-config.json` `TestSettings` (for a dedicated non-privileged AVD test persona) and skip cleanly with `Add-MtTestResultDetail -SkippedBecause Custom` when `$TargetUserId` is unset or invalid.
-2. **Strict `enabled` vs `reportOnly` filtering:** `Test-MtConditionalAccessWhatIf` returns applied policies **including `enabledForReportingButNotEnforced` (report-only) and `disabled`**. Tests MUST verify `policyApplies -eq $true` AND `state -eq 'enabled'` before counting a policy as enforcing MFA or device compliance—report-only policies MUST NOT yield a false `Pass`.
-3. **App-ID resolution guard:** Before calling What-If, each test resolves the Microsoft first-party service principals (AVD, Windows Cloud Login, Windows 365 per pinned `avd-assess` reference) via `servicePrincipals`. If the target principal is not provisioned in the tenant (e.g., Windows 365 not licensed or `Microsoft.DesktopVirtualization` not registered), the test skips cleanly rather than flagging a false failure.
+1. **Strict MFA evaluation rule:** A policy counts as enforcing MFA **only** when `state -eq 'enabled'` AND `policyApplies -eq $true` AND either:
+   - `'mfa'` is in `grantControls.builtInControls` with `grantControls.operator -eq 'AND'` (or `'mfa'` is the sole control), OR
+   - `grantControls.authenticationStrength` resolves via `GET /policies/authenticationStrengthPolicies/{id}` to `requirementsSatisfied -eq 'mfa'` (with `operator -eq 'AND'` or sole control—never accepting single-factor custom strengths).
+   Policies with `state -eq 'enabledForReportingButNotEnforced'` (`reportOnly`), `block`-only without exclusion checks, or `'OR'` combinations allowing bypass without MFA never yield `Passed`.
+2. **Location & permission edge cases:**
+   - If any applying policy contains `conditions.locations` and `AVDOPS.SimulatedCountry` / `AVDOPS.SimulatedIpAddress` are unset, return `unknown` (`Skipped` / `Investigate` noting unsimulated location conditions) rather than a confident pass.
+   - Catch HTTP `403` inside tests and return `Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'LimitedPermissions'`; let persistent `429` throttling surface as `Error` (mapped to `unknown` in Section 3).
+   - Check `servicePrincipals` for target app IDs before calling What-If; skip cleanly (`NoInstances` / `NotSupported`) when absent.
+3. **Verdict ceiling (Q6):** Because What-If proves behavior only for sampled personas (`AVDOPS.TargetUserIds`), `MP.AVDOPS.1001`–`1002` may raise `fail` or `warn` in `C34`, **never `pass`** for tenant-wide `asm-entra-ca-avd-mfa` (`pass` remains owned by `avd-current-state`'s `C11` evaluation).
 
 ---
 
-## 3. Lane B: Optional Redacted BYO `C34` Adapter (`Import-AvdMaesterPosture.ps1`)
+## 3. Lane B: Contract First (`C34` `v1.1`) & Optional Offline BYO Adapter
 
-Following [Decision 0021](knowledge/decisions/0021-euc-score-byo-output-adapter.md)'s zero-bundling BYO provenance pattern:
+### 3.1 Contract change first (`avd-assess` `C34` `v1.1`)
 
-- **Invocation & isolation:** Operators run Maester on their own workstation or runner (`PowerShell 7.4+`) exporting JSON via `-OutputJsonFile`, then pass that file offline to `Import-AvdMaesterPosture.ps1 -MaesterJsonPath <path> -OutputPath <path>`. The adapter is a pure offline `PowerShell 7.2+` JSON transform with zero network access, zero Graph/Az modules, and zero `Maester` imports.
-- **Input allowlist & bounds:** Reject files larger than 25 MB. Read only top-level version/timestamp metadata and per-check `Id` (matching `^(MP\.AVDOPS|MT|EIDSCA|CISA|CIS)\.[A-Za-z0-9._-]+$`, stripping any trailing instance suffix), `Result`, `Severity`, and `SkippedBecause` reason code. Ignore all detail text, object arrays, parameters, and tenant metadata.
-- **Estate rollup & `C34` emission:** Collapse multi-instance checks into one estate-level outcome (`fail` if any instance failed, `warn` if mixed/skipped, `pass` when all ran and passed), map recognized checks to `avd-assess` check IDs and `claimRef`s, and run the regex leak scanner before emitting `avd-security-posture/v1` (`mode: "maester-byo"`, `extensions.maesterByo: { maesterVersion, packId, packCode, exportSha256, inputRedacted: true }`).
+`avd-assess/contracts/schemas/security-posture.schema.json` (`avd-security-posture/v1`) currently sets `"additionalProperties": false` at root, restricts `mode` to `["c11-facts", "self-reported", "offline", "live"]`, and defines no `extensions` object—while `avd-landing-zone/planes/security/contracts/avd-security-posture.schema.json` already diverges on title, `$id`, and root `additionalProperties`. Before any adapter code lands:
+
+1. Open an `avd-assess` PR bumping `C34` (`security-posture.schema.json`) to additive `v1.1`:
+   - Add `"external-runner"` to `mode` enum (neutral category token matching `avd-assess` wording rules, rather than naming a vendor/tool in the schema enum).
+   - Add an optional closed `extensions.externalRunner` object: `{ kind: "maester-byo", runnerVersion, packId, packCode, exportSha256, inputRedacted: true }` (recording `"maester-byo"` under a Decision `0021`-style `wording.json` exception if required).
+2. Re-pin byte-identical schema copies in `avd-current-state` and `avd-landing-zone/planes/security/contracts/`, backed by a SHA-256 parity test.
+3. Enforce a precedence rule in `avd-ops` consumers: `c11-facts` and `external-runner` documents remain **separate** `C34` files (never merged), and an `external-runner` result never overrides a `c11-facts` `fail` for the same `assessCheckId`.
+
+### 3.2 Adapter placement, capture command & raw-file rules
+
+- **Location (Q2):** `packs/maester/Import-AvdMaesterPosture.ps1` lives alongside the pack (not in `avd-current-state`). It runs pure offline PowerShell `7.2+` with zero network calls, zero `Az`/`Graph` modules, and zero `Maester` imports.
+- **Documented capture command (telemetry & object lists suppressed):**
+  `pwsh -NoLogo -Command '$env:MAESTER_DISABLE_TELEMETRY="1"; Invoke-Maester -Path ./packs/maester -ExcludeAffectedObjects -RedactUserIdentity AllOutputs -DisableTelemetry -SkipVersionCheck -NonInteractive -OutputJsonFile ./output/maester-avdops.json'`
+- **Raw-file rules:** Raw Maester exports stay strictly in a git-ignored `output/` folder on the operator's machine, are never committed, uploaded, or attached to issues, and are never deleted by `Import-AvdMaesterPosture.ps1` (preserving the operator's copy).
+
+### 3.3 Strict `SchemaVersion 2.1` parser, rollup & leak guard
+
+1. **Input bounds & pinned schema:** Reject files over `25 MB`; require `SchemaVersion -eq '2.1'` and abort on any unknown schema version.
+2. **Closed field allowlist:** Read only top-level `CurrentVersion` and `ExecutedAt`, plus `Tests[].{ Id, ParentId, Result, Severity, ResultDetail.TestSkipped }`. Explicitly drop `TenantId`, `TenantName`, `Account`, `MachineName`, `UserName`, `UserDomain`, `Scopes`, `Parameters`, `MaesterConfig`, `ResultDetail.SkippedReason`, `ResultDetail.TestResult`, `AffectedObjects`, and `Title`.
+3. **Strict ID matching (no suffix parsing on `Id`):** Group multi-instance rows by `ParentId` when present; otherwise `Id` must equal an exact entry in the adapter's closed catalog (`MP.AVDOPS.1001`–`1004` and explicitly mapped `MT.*`), dropping all unrecognized rows.
+4. **Deterministic `Result` rollup:** Map Maester `Tests[].Result` (`Passed`, `Failed`, `Skipped`, `Error`, `Investigate`, `NotRun`):
+   - Any `Failed` -> `fail`
+   - All `Passed` (with `>= 1` instance and subject to Section 2.3 verdict ceiling) -> `pass` (or `warn` for What-If persona samples)
+   - All other combinations (`Skipped`, `NotRun`, `Error`, `Investigate`, empty) -> `unknown` (`Error` never maps to `pass` or `warn`).
+5. **Constant outputs & two-layer leak scan:** Every `C34` check field (`id`, `assessCheckId`, `pillar`, `claimRef`, `message`, `remediationHint`) comes from static constants with **zero** instance counts (preventing small-cell fingerprinting). Before discarding the raw JSON, harvest a `knownNames` set from `TenantName`, `Account`, every `Title`, every `Id` instance suffix, and display names inside `ResultDetail`; port `Find-Leak` regexes directly into the adapter (no runtime coupling to `avd_current_state_facts.ps1`) and scan the serialized `C34` JSON against both `knownNames` and regex patterns before creating `-OutputPath`. Document that `exportSha256` links the `C34` document back to the operator's local raw JSON file.
 
 ---
 
 ## 4. Lane C: Selective Upstream Contributions (`maester365/maester`)
 
-After the `MP.AVDOPS.*` Pack passes offline tests and lab validation, cherry-pick universally applicable security checks (`MP.AVDOPS.1001`, `1002`, `1004`, `1005`, `1006`, `1008`, `1009`) for upstream PRs to `maester365/maester` (`tests/maester/entra/`, `tests/maester/intune/`, `tests/maester/azure/`).
+After `MP.AVDOPS.1001`–`1004` pass offline and lab checks, universal AVD and Windows 365 security checks (both What-If checks `1001`, `1002`, `1004` and universal static checks equivalent to `1005`, `1006`, `1008`, `1009`) can be proposed upstream to `maester365/maester` (`MT.*`):
 
-- Submit under the maintainer's personal GitHub account per `credits.json` conventions.
-- Omit `avd-ops`-specific check IDs (`asm-*`) and contract references so upstream tests match Maester's attribute rubric and repository layout tests.
-- Keep upstream PR descriptions and test fixtures strictly public-safe per [guardrails.md](guardrails.md).
-
----
-
-## 5. Red-team checklist (for adversarial review before build)
-
-Before moving from `draft` to implementation after Half A, reviewers should attack this spec on six axes:
-
-1. **Data leakage (`C34` BYO adapter):** Can any Maester JSON field carry subscription identifiers, tenant domains, policy names, or user principal names past the field filter and regex guard?
-2. **Conditional Access What-If false passes & blast radius:** Does `MP.AVDOPS.1001`–`1003` handle `enabledForReportingButNotEnforced`, excluded user groups, guest users, legacy client app types (`browser` vs `mobileAppsAndDesktopClients`), and Entra Free (`AAD_PREMIUM` missing) without false `Pass` verdicts or Graph throttling?
-3. **Supply-chain & pack execution safety:** What prevents a compromised upstream pack update or unpinned `Install-MtPack` call from running unreviewed PowerShell on an operator workstation?
-4. **Sovereign cloud (`usgov`) divergence:** Do the first-party app principals and `Test-MtConditionalAccessWhatIf` behave identically on `graph.microsoft.us`, and do tests skip cleanly when unsupported?
-5. **Scope & read-only boundary (`avd-current-state` vs Pack):** Could `Uses.GraphScopes` trigger admin-consent fatigue, or could future `avd-current-state` PRs accidentally couple to `Maester`?
-6. **License & commercial neutrality:** Does anything imply commercial Maester Cloud dependency or violate [Decision 0036](knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md) / [build-or-adopt.md](build-or-adopt.md)?
+- Follow `avd-second-brain`'s `docs/knowledge/microsoft/upstream-contributions.md` process (drafted and reviewed before the owner submits under their personal GitHub account).
+- Follow `maester365/maester`'s `AGENTS.md`, attribute rubric, and `RepositoryLayout.Tests.ps1`: place Azure checks in `tests/maester/azure/`, Entra checks in `tests/maester/entra/`, and Windows 365 checks in `tests/maester/intune/` (since Maester currently has no `windows-365` service/folder, unless upstream adds one to their service registry and unit tests).
+- Strip all `avd-ops` check IDs (`asm-*`), contracts, and private notes ([Guardrail 1](guardrails.md#1-nothing-public-identifies-a-real-account-or-project-ci-gitleaks-validatepy)).
 
 ---
 
-## 6. Post-Half-A implementation & verification sequence
+## 5. Red-team resolution & remaining pre-implementation gates
 
-1. Complete [Decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) Half A core proof runs (`A0`–`A2`).
-2. Perform red-team review on this spec and update it with any resolved issues prior to implementation.
-3. Create `avd-ops/maester-pack-avd` using `New-MtPack`, add `MP.AVDOPS.1001` through `MP.AVDOPS.1010`, and run offline checks with mocked Graph, Resource Graph, and Conditional Access What-If test cases.
-4. Build `Import-AvdMaesterPosture.ps1` with negative leak checks and `avd-security-posture/v1` schema validation.
-5. Verify against a lab tenant, record redacted evidence, and open selected `MT.*` PRs upstream in `maester365/maester`.
+1. **Contract & schema (`Resolved in spec`):** Added §3.1 (`avd-assess` `C34` `v1.1` `external-runner` mode + `avd-landing-zone` hash sync gate).
+2. **PII / suffix leakage & `SchemaVersion 2.1` mapping (`Resolved in spec`):** Enforced constant-only outputs, `ParentId`/closed-catalog matching, harvested `knownNames` + ported leak scanner, and exact `2.1` Result/TestSkipped mapping (§1.5, §3.3).
+3. **CA What-If accuracy (`Resolved in spec`):** Added strict MFA (`AND` / `requirementsSatisfied == 'mfa'`), client × platform matrix, SSO gating on `1002`, grant-based rewrite of `1003`, `Sensitive` pack `Settings`, location `unknown` rule, `403` skip handling, and persona verdict ceiling (§2.2–§2.3).
+4. **Catalog scope, telemetry, supply chain & cloud parity (`Resolved in spec`):** Cut `1005`–`1010` from `MP.AVDOPS`, mandated `-DisableTelemetry -SkipVersionCheck`, replaced `Connect-Maester` with least-privilege `Connect-MgGraph`, added `Cloud` matrix + pre-check, added Maester lock-file/version pinning, placed pack + adapter in `packs/maester/`, and added core-repo CI guard (§1–§2).
+5. **Remaining pre-implementation gates:**
+   - Complete [Decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) Half A core proof runs (`A0`–`A2`).
+   - Land the `avd-assess` `C34` `v1.1` contract PR and re-pin consumers.
+   - Verify first-party app IDs (`9cdead84-...`, `270efc09-...`, `0af06dc6-e4b5-4f28-818e-e78e62d137a5`) in a `usgov` (GCC High) lab and prove pack + adapter offline tests before any live run.
