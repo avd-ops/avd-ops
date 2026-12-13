@@ -62,6 +62,6 @@ Step-by-step walkthroughs for running the repos in a lab, from Cloud Shell setup
 - [Lab walkthrough](../getting-started/lab-walkthrough.md) and [multi-tenant lab bootstrap](../getting-started/multi-tenant-lab-bootstrap.md)
 - [Control-plane modules](../getting-started/control-planes.md)
 - [Estate vault walkthrough](../getting-started/estate-vault.md)
-- [Migrate, benchmark, and linecheck](../getting-started/migrate-and-benchmark.md)
+- [Benchmark and linecheck (`avd-migrate` retired)](../getting-started/migrate-and-benchmark.md)
 - [avd-remediate and avd-swarm](../getting-started/remediate-and-swarm.md)
 - [Standards and learning](../getting-started/standards-and-learning.md)

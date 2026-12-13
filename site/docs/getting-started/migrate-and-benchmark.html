@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Size with avd-migrate, benchmark with avd-benchmark, and check client networks | avd-ops docs</title>
-<meta name="description" content="Generate a single-pool target-state manifest offline with avd-migrate, run an offline or lab benchmark with avd-benchmark, and collect client network verdicts with avd-linecheck">
+<title>Benchmark with avd-benchmark and check client networks (avd-migrate retired) | avd-ops docs</title>
+<meta name="description" content="Run offline or lab benchmarks with avd-benchmark (avd-ops.app/benchmark/) and collect client network verdicts with avd-linecheck; avd-migrate is retired per decision 0034">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/avd-ops.css">
 <link rel="stylesheet" href="../../assets/avd-ops-shell.css">
@@ -30,53 +30,45 @@
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#size-with-avd-migrate-benchmark-with-avd-benchmark-and-check-client-networks" title="Size with avd-migrate, benchmark with avd-benchmark, and check client networks"><span class="n">1</span><span class="t">Size with avd-migrate, benchmark with avd-benchmark, and check client networks</span></a></li><li><a href="#1-size-a-single-pool-baseline-with-avd-migrate-0" title="1. Size a single-pool baseline with avd-migrate ($0)"><span class="n">2</span><span class="t">1. Size a single-pool baseline with avd-migrate ($0)</span></a></li><li><a href="#2-render-bicepparam-for-avd-landing-zone-0" title="2. Render .bicepparam for avd-landing-zone ($0)"><span class="n">3</span><span class="t">2. Render .bicepparam for avd-landing-zone ($0)</span></a></li><li><a href="#3-run-an-offline-or-lab-benchmark-with-avd-benchmark-0-offline" title="3. Run an offline or lab benchmark with avd-benchmark ($0 offline)"><span class="n">4</span><span class="t">3. Run an offline or lab benchmark with avd-benchmark ($0 offline)</span></a></li><li><a href="#4-check-end-user-client-networks-with-avd-linecheck-0" title="4. Check end-user client networks with avd-linecheck ($0)"><span class="n">5</span><span class="t">4. Check end-user client networks with avd-linecheck ($0)</span></a></li></ol></nav>
-<section class="screen" id="size-with-avd-migrate-benchmark-with-avd-benchmark-and-check-client-networks">
-<h1 tabindex="-1">Size with avd-migrate, benchmark with avd-benchmark, and check client networks</h1>
-<p class="bl">Turn <code>avd-current-state</code> facts into a sized <code>.bicepparam</code> with <code>avd-migrate</code>, validate host performance with <code>avd-benchmark</code>, and measure end-user network paths with <code>avd-linecheck</code>.</p>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#benchmark-with-avd-benchmark-and-check-client-networks-avd-migrate-retired" title="Benchmark with avd-benchmark and check client networks (avd-migrate retired)"><span class="n">1</span><span class="t">Benchmark with avd-benchmark and check client networks (avd-migrate retired)</span></a></li><li><a href="#1-starter-bicepparam-generation-avd-migrate-retired-0" title="1. Starter .bicepparam generation (avd-migrate retired) ($0)"><span class="n">2</span><span class="t">1. Starter .bicepparam generation (avd-migrate retired) ($0)</span></a></li><li><a href="#2-run-an-offline-or-lab-benchmark-with-avd-benchmark-0-offline" title="2. Run an offline or lab benchmark with avd-benchmark ($0 offline)"><span class="n">3</span><span class="t">2. Run an offline or lab benchmark with avd-benchmark ($0 offline)</span></a></li><li><a href="#3-check-end-user-client-networks-with-avd-linecheck-0" title="3. Check end-user client networks with avd-linecheck ($0)"><span class="n">4</span><span class="t">3. Check end-user client networks with avd-linecheck ($0)</span></a></li></ol></nav>
+<section class="screen" id="benchmark-with-avd-benchmark-and-check-client-networks-avd-migrate-retired">
+<h1 tabindex="-1">Benchmark with avd-benchmark and check client networks (avd-migrate retired)</h1>
+<p class="bl">Validate host performance with <code>avd-benchmark</code> and measure end-user network paths with <code>avd-linecheck</code>; <code>avd-migrate</code> (<code>migrate.avd-ops.dev</code>) is retired under <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>.</p>
 
 <details class="more"><summary>More</summary>
-<p>All three tools can be tried at <code>$0</code> using offline fixtures or read-only browser checks (<a href="cloud-shell.html">working from Cloud Shell</a>).</p>
+<blockquote>
+<p>[!NOTE]
+Per <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>, <code>avd-migrate</code> is retired and <code>.bicepparam</code> rendering lives in <code>avd-landing-zone</code>. Per <a href="../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.html">decision 0035</a>, <code>avd-benchmark</code> is active again at <a href="https://avd-ops.app/benchmark/">avd-ops.app/benchmark/</a>.</p>
+</blockquote>
+<p>Both active tools can be tried at <code>$0</code> using offline fixtures or read-only browser checks (<a href="cloud-shell.html">working from Cloud Shell</a>).</p>
 </details>
 </section>
-<section class="screen" id="1-size-a-single-pool-baseline-with-avd-migrate-0">
-<h2 tabindex="-1">1. Size a single-pool baseline with <code>avd-migrate</code> ($0)</h2>
-<p class="bl">Feed <code>C11</code> current-state facts and <code>C19</code> estate intake answers into <code>ConvertTo-AvdTargetState.ps1</code> to emit a <code>C14</code> (<code>avd-target-state/v1</code>) manifest offline.</p>
+<section class="screen" id="1-starter-bicepparam-generation-avd-migrate-retired-0">
+<h2 tabindex="-1">1. Starter <code>.bicepparam</code> generation (<code>avd-migrate</code> retired) ($0)</h2>
+<p class="bl"><code>avd-migrate</code> is archived read-only and <a href="https://migrate.avd-ops.dev">migrate.avd-ops.dev</a> is retired; use <code>avd-landing-zone</code> directly to render starter <code>.bicepparam</code> files from <code>C14</code> manifests.</p>
 
 <details class="more"><summary>More</summary>
-<p>You can also use the zero-network browser portal at <a href="https://migrate.avd-ops.dev">migrate.avd-ops.dev</a>.</p>
-<pre><code class="language-powershell">if (-not (Test-Path ~/avd-migrate/.git)) { git clone https://github.com/avd-ops/avd-migrate.git ~/avd-migrate }
-Set-Location ~/avd-migrate; git checkout -q main; git pull -q --ff-only
-./ConvertTo-AvdTargetState.ps1 -CurrentStatePath ./samples/current-state-facts.json -IntakePath ./samples/intake.json -OutputDirectory ./out
-</code></pre>
-</details>
-</section>
-<section class="screen" id="2-render-bicepparam-for-avd-landing-zone-0">
-<h2 tabindex="-1">2. Render <code>.bicepparam</code> for <code>avd-landing-zone</code> ($0)</h2>
-<p class="bl">Convert the <code>C14</code> manifest and approval file from <code>avd-migrate</code> into a <code>avd-landing-zone</code> parameter file before deploying.</p>
-
-<details class="more"><summary>More</summary>
-<p>Pass your target subscription ID and Entra group object IDs when rendering for a real lab deployment (<a href="https://github.com/avd-ops/avd-migrate#readme">avd-migrate README</a>).</p>
+<p>Check help in <code>avd-landing-zone</code> before editing parameters for a real lab deployment:</p>
 <pre><code class="language-powershell">if (-not (Test-Path ~/avd-landing-zone/.git)) { git clone https://github.com/avd-ops/avd-landing-zone.git ~/avd-landing-zone }
 Set-Location ~/avd-landing-zone; git checkout -q master; git pull -q --ff-only
 Get-Help ./scripts/ConvertFrom-AvdTargetState.ps1 -Detailed
 </code></pre>
 </details>
 </section>
-<section class="screen" id="3-run-an-offline-or-lab-benchmark-with-avd-benchmark-0-offline">
-<h2 tabindex="-1">3. Run an offline or lab benchmark with <code>avd-benchmark</code> ($0 offline)</h2>
-<p class="bl">Run Tier 1 synthetic benchmarks (<code>storage-fslogix-io</code>, <code>host-logon-storm</code>, <code>multisession-density</code>, <code>control-plane-autoscale</code>, <code>bcdr-profile-recovery</code>) to emit redacted <code>C25</code> (<code>avd-benchmark-result/v1</code>) evidence.</p>
+<section class="screen" id="2-run-an-offline-or-lab-benchmark-with-avd-benchmark-0-offline">
+<h2 tabindex="-1">2. Run an offline or lab benchmark with <code>avd-benchmark</code> ($0 offline)</h2>
+<p class="bl">Run Tier 1 synthetic benchmarks to emit redacted <code>C25</code> (<code>avd-benchmark-result/v1</code>) evidence locally or in a lab.</p>
 
 <details class="more"><summary>More</summary>
-<p><code>-Mode OfflineFixture</code> runs at <code>$0</code> with no cloud calls; never run active synthetic load profiles against production session hosts, and use <code>-SandboxBatchApproval</code> for any costed lab batch (<a href="https://github.com/avd-ops/avd-benchmark#readme">avd-benchmark README</a>).</p>
+<p>Supported profiles include <code>storage-fslogix-io</code>, <code>host-logon-storm</code>, <code>multisession-density</code>, <code>rpa-ui-responsiveness</code>, <code>control-plane-autoscale</code>, and <code>bcdr-profile-recovery</code>; explore them at <a href="https://avd-ops.app/benchmark/">avd-ops.app/benchmark/</a>. <code>-Mode OfflineFixture</code> runs at <code>$0</code> with no cloud calls; never run active synthetic load profiles against production session hosts, and use <code>-SandboxBatchApproval</code> for any costed lab batch (<a href="https://github.com/avd-ops/avd-benchmark#readme">avd-benchmark README</a>).</p>
 <pre><code class="language-powershell">if (-not (Test-Path ~/avd-benchmark/.git)) { git clone https://github.com/avd-ops/avd-benchmark.git ~/avd-benchmark }
 Set-Location ~/avd-benchmark; git checkout -q main; git pull -q --ff-only
 pwsh -NoLogo -File ./Invoke-AvdBenchmark.ps1 -ProfileId multisession-density -WorkloadClass medium -VmSku Standard_E4s_v5 -Mode OfflineFixture -OutputPath ./out
 </code></pre>
 </details>
 </section>
-<section class="screen" id="4-check-end-user-client-networks-with-avd-linecheck-0">
-<h2 tabindex="-1">4. Check end-user client networks with <code>avd-linecheck</code> ($0)</h2>
+<section class="screen" id="3-check-end-user-client-networks-with-avd-linecheck-0">
+<h2 tabindex="-1">3. Check end-user client networks with <code>avd-linecheck</code> ($0)</h2>
 <p class="bl">Have a user open the static browser check to measure regional RTT, jitter, download sufficiency, and proxy/tunnel caveats without sign-in or keys.</p>
 
 <details class="more"><summary>More</summary>
@@ -85,7 +77,7 @@ pwsh -NoLogo -File ./Invoke-AvdBenchmark.ps1 -ProfileId multisession-density -Wo
 <details class="more linked"><summary>Linked from one page</summary>
 <ul class="backlinks"><li><a href="../repos/index.html">The repos</a></li></ul></details>
 </section>
-<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="lab-walkthrough.html" data-page="Lab walkthrough: empty subscription to validated landing zone">Back</a><span class="where">Size with avd-migrate, benchmark with avd-benchmark, and check client networks</span><a class="sc-next" href="multi-tenant-lab-bootstrap.html" data-page="Multi-tenant and multi-subscription lab bootstrap">Next<span class="pg">: Multi-tenant and multi-subscription lab bootstrap</span></a></div></nav>
+<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="lab-walkthrough.html" data-page="Lab walkthrough: empty subscription to validated landing zone">Back</a><span class="where">Benchmark with avd-benchmark and check client networks (avd-migrate retired)</span><a class="sc-next" href="multi-tenant-lab-bootstrap.html" data-page="Multi-tenant and multi-subscription lab bootstrap">Next<span class="pg">: Multi-tenant and multi-subscription lab bootstrap</span></a></div></nav>
 </article>
 <script src="../../assets/docs.js" defer></script>
 </div></main>

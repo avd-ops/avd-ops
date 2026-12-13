@@ -353,7 +353,7 @@
   },
   {
    "id": "getting-started/migrate-and-benchmark.md",
-   "title": "Size with avd-migrate, benchmark with avd-benchmark, and check client networks",
+   "title": "Benchmark with avd-benchmark and check client networks (avd-migrate retired)",
    "url": "getting-started/migrate-and-benchmark.html",
    "topic": "getting-started",
    "status": "unverified"
@@ -582,11 +582,11 @@
   },
   {
    "source": "concepts/digital-twin.md",
-   "target": "repos/avd-current-state.md"
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "concepts/digital-twin.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+   "target": "repos/avd-current-state.md"
   },
   {
    "source": "concepts/digital-twin.md",
@@ -1278,6 +1278,14 @@
   },
   {
    "source": "getting-started/migrate-and-benchmark.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "getting-started/migrate-and-benchmark.md",
+   "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
+  },
+  {
+   "source": "getting-started/migrate-and-benchmark.md",
    "target": "getting-started/cloud-shell.md"
   },
   {
@@ -1303,6 +1311,10 @@
   {
    "source": "getting-started/multi-tenant-lab-bootstrap.md",
    "target": "concepts/sandbox-batches.md"
+  },
+  {
+   "source": "getting-started/remediate-and-swarm.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "getting-started/shell-cloud-shell-storage.md",
@@ -1579,6 +1591,10 @@
   {
    "source": "repos/avd-second-brain.md",
    "target": "decisions/0012-desktop-devops-for-avd-win365-and-intune.md"
+  },
+  {
+   "source": "repos/avd-second-brain.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "repos/avd-second-brain.md",

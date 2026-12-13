@@ -3,7 +3,7 @@ title: "A small Linux VM as your shell"
 summary: "Stand up a B2ats v2 Linux VM with no public IP, reached through Bastion Developer and shut down nightly, for long runs and private network access"
 topic: getting-started
 status: partial
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-12
 sources:
   - https://learn.microsoft.com/azure/virtual-machines/linux/quick-create-portal
   - https://learn.microsoft.com/azure/bastion/quickstart-host-portal
@@ -29,7 +29,7 @@ About $0.0094 an hour while it runs, plus about $2.40 a month for its disk, whet
 
 <!-- more -->
 
-- **Compute:** Standard_B2ats_v2 Linux, $0.0094 an hour (East US 2 retail on 2026-11-23). Forty
+- **Compute:** Standard_B2ats_v2 Linux, $0.0094 an hour (East US 2 retail on 2026-12-12). Forty
   hours a month is about $0.38; left on all month it's about $6.86.
 - **Disk:** a 32 GiB Standard SSD (E4) is $2.40 a month. It bills while the VM is stopped, until you
   delete it.
