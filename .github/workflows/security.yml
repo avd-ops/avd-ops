@@ -44,4 +44,5 @@ jobs:
       npm-audit: true
       pip-audit: true
       dependency-review: true
-      codeql-languages: 'javascript-typescript,python,actions'
+      # GitHub CodeQL Default Setup is already configured on avd-ops (actions, javascript-typescript, python).
+      codeql-languages: ''

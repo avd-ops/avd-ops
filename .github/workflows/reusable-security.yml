@@ -243,30 +243,16 @@ jobs:
       security-events: write
       actions: read
     steps:
-      - name: Check whether GitHub CodeQL default setup is already enabled
-        id: default-setup
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          state=$(gh api "repos/$GITHUB_REPOSITORY/code-scanning/default-setup" --jq '.state // "not-configured"' 2>/dev/null || echo "not-configured")
-          echo "state=$state" >> "$GITHUB_OUTPUT"
-          if [ "$state" = "configured" ]; then
-            echo "CodeQL default setup is already configured on $GITHUB_REPOSITORY; skipping redundant advanced CodeQL run."
-          fi
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: ${{ steps.default-setup.outputs.state != 'configured' }}
         with:
           persist-credentials: false
 
       - name: Initialize CodeQL
-        if: ${{ steps.default-setup.outputs.state != 'configured' }}
         uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: ${{ inputs.codeql-languages }}
 
       - name: Perform CodeQL Analysis
-        if: ${{ steps.default-setup.outputs.state != 'configured' }}
         uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: "/language:${{ inputs.codeql-languages }}"
