@@ -317,6 +317,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0039-avd-assess-self-maintenance-loop.md",
+   "title": "0039. Bounded self-maintenance loop for avd-assess",
+   "url": "decisions/0039-avd-assess-self-maintenance-loop.html",
+   "topic": "decisions",
+   "status": "proposed"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -1080,6 +1087,34 @@
    "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
   },
   {
+   "source": "decisions/0039-avd-assess-self-maintenance-loop.md",
+   "target": "decisions/0030-bounded-rsi-loop.md"
+  },
+  {
+   "source": "decisions/0039-avd-assess-self-maintenance-loop.md",
+   "target": "decisions/0031-digital-twin-architecture.md"
+  },
+  {
+   "source": "decisions/0039-avd-assess-self-maintenance-loop.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0039-avd-assess-self-maintenance-loop.md",
+   "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
+  },
+  {
+   "source": "decisions/0039-avd-assess-self-maintenance-loop.md",
+   "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
+  },
+  {
+   "source": "decisions/0039-avd-assess-self-maintenance-loop.md",
+   "target": "decisions/0038-ci-security-gates-and-sbom-automation.md"
+  },
+  {
+   "source": "decisions/0039-avd-assess-self-maintenance-loop.md",
+   "target": "repos/avd-assess.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -1230,6 +1265,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0038-ci-security-gates-and-sbom-automation.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0039-avd-assess-self-maintenance-loop.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",
