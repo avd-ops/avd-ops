@@ -310,6 +310,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0038-ci-security-gates-and-sbom-automation.md",
+   "title": "0038. Automated CVE, SAST, and SBOM verification gates across avd-ops",
+   "url": "decisions/0038-ci-security-gates-and-sbom-automation.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -1057,6 +1064,22 @@
    "target": "roadmap/README.md"
   },
   {
+   "source": "decisions/0038-ci-security-gates-and-sbom-automation.md",
+   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
+  },
+  {
+   "source": "decisions/0038-ci-security-gates-and-sbom-automation.md",
+   "target": "decisions/0029-platform-release-standard.md"
+  },
+  {
+   "source": "decisions/0038-ci-security-gates-and-sbom-automation.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0038-ci-security-gates-and-sbom-automation.md",
+   "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -1203,6 +1226,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0037-maester-companion-and-custom-test-pack.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0038-ci-security-gates-and-sbom-automation.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",

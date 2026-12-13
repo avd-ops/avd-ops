@@ -1,7 +1,7 @@
 {
   "$comment": "The one list of credits on avd-ops.dev/credits.html, built by scripts/site/build-credits.mjs. Link upstream and say what we use it for in our own words; never restate the source. A license is what the repo's LICENSE file says, read on the date in 'checked'. Name a person only if they are a public contributor to these repos or have said yes. Neutral third-party names are allowed per decision 0036 (no endorsements or private repo names). Public sources only.",
   "org": "avd-ops",
-  "checked": "2026-11-16",
+  "checked": "2026-12-13",
   "adopted": [
     {
       "name": "Azure Verified Modules",
@@ -187,6 +187,30 @@
       "url": "https://github.com/gitleaks/gitleaks",
       "license": "MIT",
       "job": "Secret scanning before anything is pushed"
+    },
+    {
+      "name": "Trivy",
+      "url": "https://github.com/aquasecurity/trivy",
+      "license": "Apache-2.0",
+      "job": "Scans filesystems, SBOMs, container images, and IaC for CVEs and misconfigurations in CI"
+    },
+    {
+      "name": "CodeQL",
+      "url": "https://github.com/github/codeql-action",
+      "license": "MIT",
+      "job": "Static application security testing (SAST) for JavaScript, Python, and GitHub Actions workflows"
+    },
+    {
+      "name": "Dependency Review Action",
+      "url": "https://github.com/actions/dependency-review-action",
+      "license": "MIT",
+      "job": "Blocks pull requests introducing high or critical dependency CVEs"
+    },
+    {
+      "name": "pip-audit",
+      "url": "https://github.com/pypa/pip-audit",
+      "license": "Apache-2.0",
+      "job": "Audits pinned Python requirements against PyPI and OSV vulnerability advisories"
     },
     {
       "name": "marked",

@@ -1,0 +1,259 @@
+name: Reusable security gates
+
+# Shared CVE, SAST, dependency review, and SBOM verification workflow for avd-ops repositories.
+# Free and open-source tooling only (docs/guardrails.md rule 5); public-only GitHub Security API
+# steps (CodeQL, Dependency Review, SARIF upload) skip cleanly on private GitHub Free repos (ADR 0026).
+
+on:
+  workflow_call:
+    inputs:
+      severity:
+        description: 'Trivy severities that fail the build'
+        type: string
+        required: false
+        default: 'HIGH,CRITICAL'
+      scan-fs:
+        description: 'Run Trivy filesystem vulnerability and IaC misconfiguration scan'
+        type: boolean
+        required: false
+        default: true
+      scan-sbom:
+        description: 'Scan sbom.spdx.json with Trivy when present'
+        type: boolean
+        required: false
+        default: true
+      check-sbom-sync:
+        description: 'Verify sbom.spdx.json is in sync with workflows and lockfiles/manifests'
+        type: boolean
+        required: false
+        default: false
+      npm-audit:
+        description: 'Run npm audit --audit-level=high when package-lock.json is present'
+        type: boolean
+        required: false
+        default: true
+      pip-audit:
+        description: 'Run pip-audit against requirements*.txt files when present'
+        type: boolean
+        required: false
+        default: true
+      dependency-review:
+        description: 'Run actions/dependency-review-action on pull requests in public repos'
+        type: boolean
+        required: false
+        default: true
+      codeql-languages:
+        description: 'Comma-separated CodeQL languages (e.g. javascript-typescript,python,actions); empty disables CodeQL'
+        type: string
+        required: false
+        default: ''
+      container-image:
+        description: 'Optional container image reference or tar path to scan with Trivy'
+        type: string
+        required: false
+        default: ''
+      trivy-ignores:
+        description: 'Optional comma-separated paths to .trivyignore / .trivyignore.yaml'
+        type: string
+        required: false
+        default: ''
+      skip-dirs:
+        description: 'Comma-separated directories skipped by Trivy filesystem scan'
+        type: string
+        required: false
+        default: 'node_modules,.git,.cache'
+
+permissions: {}
+
+jobs:
+  trivy:
+    name: Trivy CVE, IaC & SBOM scan
+    if: ${{ inputs.scan-fs || inputs.scan-sbom || inputs.container-image != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Trivy filesystem SARIF (all severities advisory)
+        if: ${{ inputs.scan-fs && !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork != true) }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'vuln,misconfig'
+          format: 'sarif'
+          output: 'trivy-fs.sarif'
+          severity: 'UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL'
+          exit-code: '0'
+          skip-dirs: ${{ inputs.skip-dirs }}
+          trivyignores: ${{ inputs.trivy-ignores }}
+          hide-progress: true
+
+      - name: Upload Trivy SARIF to Code Scanning
+        if: ${{ always() && inputs.scan-fs && !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork != true) && hashFiles('trivy-fs.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: 'trivy-fs.sarif'
+          category: 'trivy-fs'
+
+      - name: Trivy filesystem gate (${{ inputs.severity }})
+        if: ${{ inputs.scan-fs }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'vuln,misconfig'
+          format: 'table'
+          severity: ${{ inputs.severity }}
+          exit-code: '1'
+          ignore-unfixed: false
+          skip-dirs: ${{ inputs.skip-dirs }}
+          trivyignores: ${{ inputs.trivy-ignores }}
+          hide-progress: true
+
+      - name: Check for sbom.spdx.json
+        id: sbom-check
+        shell: bash
+        run: |
+          if [ -f sbom.spdx.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trivy SBOM CVE gate (${{ inputs.severity }})
+        if: ${{ inputs.scan-sbom && steps.sbom-check.outputs.exists == 'true' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'sbom'
+          scan-ref: 'sbom.spdx.json'
+          format: 'table'
+          severity: ${{ inputs.severity }}
+          exit-code: '1'
+          ignore-unfixed: false
+          trivyignores: ${{ inputs.trivy-ignores }}
+          hide-progress: true
+
+      - name: Trivy container image gate (${{ inputs.severity }})
+        if: ${{ inputs.container-image != '' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: ${{ inputs.container-image }}
+          format: 'table'
+          severity: ${{ inputs.severity }}
+          exit-code: '1'
+          ignore-unfixed: false
+          trivyignores: ${{ inputs.trivy-ignores }}
+          hide-progress: true
+
+  ecosystem-audits:
+    name: npm, pip & SBOM audits
+    if: ${{ inputs.npm-audit || inputs.pip-audit || inputs.check-sbom-sync }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch avd-ops SBOM tool (when not in local repo)
+        if: ${{ inputs.check-sbom-sync && hashFiles('scripts/ops/sbom.py') == '' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: 'avd-ops/avd-ops'
+          ref: 'main'
+          path: '.avd-ops-tools'
+          sparse-checkout: 'scripts/ops/sbom.py'
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ inputs.npm-audit && hashFiles('package-lock.json') != '' }}
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ inputs.check-sbom-sync || (inputs.pip-audit && hashFiles('**/requirements*.txt') != '') }}
+        with:
+          python-version: '3.12'
+
+      - name: Verify sbom.spdx.json is in sync
+        if: ${{ inputs.check-sbom-sync }}
+        shell: bash
+        run: |
+          if [ -f scripts/ops/sbom.py ]; then
+            python3 scripts/ops/sbom.py --root . --check
+          else
+            python3 .avd-ops-tools/scripts/ops/sbom.py --root . --repo "${{ github.repository }}" --check
+          fi
+
+      - name: npm audit (high/critical)
+        if: ${{ inputs.npm-audit && hashFiles('package-lock.json') != '' }}
+        shell: bash
+        run: npm audit --audit-level=high
+
+      - name: pip-audit on requirements files
+        if: ${{ inputs.pip-audit && hashFiles('**/requirements*.txt') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pip-audit==2.10.1
+          mapfile -t reqs < <(find . -type f \( -name 'requirements.txt' -o -name 'requirements-*.txt' \) \
+            -not -path './.git/*' -not -path './node_modules/*' -not -path './.venv/*' | sort)
+          if [ "${#reqs[@]}" -eq 0 ]; then
+            echo "No requirements files found."
+            exit 0
+          fi
+          for req in "${reqs[@]}"; do
+            echo "Auditing $req"
+            python3 -m pip_audit -r "$req" --progress-spinner off
+          done
+
+  dependency-review:
+    name: PR dependency review
+    if: ${{ inputs.dependency-review && github.event_name == 'pull_request' && !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Dependency Review (fail on high/critical)
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: 'high'
+          show-patched-versions: true
+          warn-only: false
+
+  codeql:
+    name: CodeQL SAST (${{ inputs.codeql-languages }})
+    if: ${{ inputs.codeql-languages != '' && !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ inputs.codeql-languages }}
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: "/language:${{ inputs.codeql-languages }}"
+          upload: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork != true) && 'always' || 'never' }}

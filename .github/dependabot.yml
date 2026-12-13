@@ -38,3 +38,7 @@ updates:
         update-types:
           - "minor"
           - "patch"
+  - package-ecosystem: "terraform"
+    directory: "/labs/azure-local-nested"
+    schedule:
+      interval: "weekly"
