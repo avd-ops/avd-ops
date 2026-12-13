@@ -102,6 +102,7 @@ The owner's ask (2026-10-22): the square logo becomes the favicon in the design 
 | Plan | Resume when | Detail |
 |---|---|---|
 | avd-linecheck v0 | The owner runs spikes S1, S3 and S4 on the owner's own devices, then gives the go for v0 ([items below](#avd-linecheck-pick-up-list)) | [avd-linecheck `docs/spec.md`](https://github.com/avd-ops/avd-linecheck/blob/main/docs/spec.md) |
+| Intelligent AVD Insights diagnostics UI | Decision 0034 core-loop unfreeze (`avd-landing-zone` / `avd-current-state` deploy, drift, and recovery drills pass), plus additive `C26` `logAnalyticsApi` PR in `avd-assess` for Phase 2 | [`docs/avd-insights-diagnostics-spec.md`](avd-insights-diagnostics-spec.md) |
 
 ## avd-linecheck pick-up list
 
