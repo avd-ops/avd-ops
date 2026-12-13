@@ -35,7 +35,7 @@ Why: Combining GitHub-native public scanning (CodeQL, Dependency Review) with Ap
 ### 1. Severity gate and reporting policy
 
 - **Blocking gate (`HIGH` and `CRITICAL`):** Pull requests and default-branch pushes fail when Trivy (`fs`, `sbom`, or `image`), `actions/dependency-review-action`, `npm audit --audit-level=high`, or `pip-audit` detects a `HIGH` or `CRITICAL` vulnerability or IaC misconfiguration.
-- **Advisory visibility (`LOW` and `MEDIUM`):** On public repositories (excluding fork pull requests with read-only tokens), Trivy uploads full SARIF (`UNKNOWN` through `CRITICAL`) and CodeQL uploads SAST results to GitHub Code Scanning so lower-severity findings stay visible without blocking unrelated pull requests.
+- **Advisory visibility (`LOW` and `MEDIUM`):** On public repositories (excluding fork pull requests with read-only tokens), Trivy uploads full SARIF (`UNKNOWN` through `CRITICAL`) and CodeQL uploads SAST results to GitHub Code Scanning so lower-severity findings stay visible without blocking unrelated pull requests. When a repository already uses GitHub CodeQL default setup (as `avd-ops` does for `actions`, `javascript-typescript`, and `python`), `reusable-security.yml` detects `code-scanning/default-setup` and skips the redundant advanced CodeQL upload to avoid Code Scanning conflicts.
 - **Scheduled drift and CVE sweep:** `.github/workflows/security.yml` runs on every pull request, push to `main`, and every Monday morning (`cron`) so newly disclosed CVEs and IaC advisories surface even when no code PR is open.
 
 ### 2. Automated SPDX 2.3 SBOM and ecosystem coverage
