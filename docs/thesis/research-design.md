@@ -53,7 +53,7 @@ The corpus aggregator (`avd-assess/scripts/build_benchmarks.py`) is pre-register
 2. **Corpus maturity gates:**
    * `pilot`: Fewer than 5 distinct `runRecordRef`s in a cell.
    * `replicated`: $\ge 5$ distinct `runRecordRef`s in the same configuration cell, each carrying `n` and dispersion (`stddev`, `iqr`, `ci95`, or `p25`+`p75`) plus `rawArtifactSha256`.
-   * `field-validated`: $\ge 5$ distinct `source: estate` records that have cleared the §6 quarantine ($k$-anonymity / $l$-diversity verified across all 7 quasi-identifiers and maintainer-verified consent).
+   * `field-validated`: $\ge 5$ distinct `source: estate` records that have cleared the §6 quarantine ($k$-anonymity / $l$-diversity verified across all 7 quasi-identifiers and maintainer-verified consent). *(Pre-registration note, 2026-12-13: `build_benchmarks.py` initially shipped with `estate_count >= 3` and `check_evidence.py` initially accepted `replications >= 3` / `sampleSessionsBand: "3-9"` while `corpus.json` held `0` records; corrected to `>= 5` distinct quarantine-cleared estates and `"10-25"` session floor before data collection per [Decision 0039](../knowledge/decisions/0039-avd-assess-self-maintenance-loop.md).)*
 3. **Arm-level A/B comparisons:** For paired `baseline` vs. `treatment` arms sharing a `factor`, compute over per-run `p95` and `p50` summaries:
    * Run-level **Welch's $t$** with Welch-Satterthwaite degrees of freedom (`df`, typically $4$–$8$ for $N=5$),
    * Deterministic **95% percentile bootstrap confidence interval** (`bootstrapDiffCi95`, 2,000 resamples, fixed seed) on the difference of run medians,
