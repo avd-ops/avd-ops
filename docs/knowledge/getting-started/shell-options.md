@@ -3,7 +3,7 @@ title: "Cloud Shell and its alternatives"
 summary: "What Azure Cloud Shell keeps and loses, and the near-free options (Codespaces, a small VM, your own PC) with costs, persistence, setup and security compared"
 topic: getting-started
 status: partial
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-12
 sources:
   - https://learn.microsoft.com/azure/cloud-shell/faq-troubleshooting
   - https://learn.microsoft.com/azure/cloud-shell/persisting-shell-storage
@@ -23,7 +23,7 @@ that's enough. When it isn't, use GitHub Codespaces first, then a small VM.
 Every AVD repo runs from Azure Cloud Shell, so this is where most people hit its limits: a tab that
 loses focus, a 20-minute idle timeout, or tools that seem to vanish. This page says what Cloud
 Shell really keeps, compares the near-free alternatives, and links a how-to for each one we
-recommend. Prices and limits were checked against the official pages on 2026-11-23 and change over
+recommend. Prices and limits were checked against the official pages on 2026-12-12 and change over
 time, so follow the links before you rely on a number.
 
 ## What Cloud Shell keeps and what it loses
@@ -67,7 +67,7 @@ dollars a month, and your own PC is free.
 | Small Azure VM | About $0.0094 an hour (B2ats v2 Linux) plus about $2.40 a month for its disk | Everything, including running work, until you stop it | 30 minutes | High: you patch it and guard access | Through the portal with Bastion Developer; not yet tested on an iPad |
 | Your own PC or Mac | $0 | Everything | 15 minutes | Your device's | No |
 
-Prices are US retail in East US 2 and GitHub's list price on 2026-11-23
+Prices are US retail in East US 2 and GitHub's list price on 2026-12-12
 ([Codespaces billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces),
 [Bastion SKUs](https://learn.microsoft.com/azure/bastion/bastion-sku-comparison)). The VM's compute
 is free for 750 hours a month in the first 12 months of an Azure free account

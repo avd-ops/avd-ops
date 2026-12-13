@@ -3,7 +3,7 @@ title: "avd-second-brain"
 summary: "On top, Desktop DevOps intelligence: the knowledge base, contract registry and fact register across AVD, Windows 365 and Intune"
 topic: repos
 status: verified
-last_reviewed: 2026-11-02
+last_reviewed: 2026-12-12
 ---
 
 # avd-second-brain
@@ -24,7 +24,9 @@ A Desktop DevOps knowledge base, private vaults for each estate, and the contrac
 
 - A knowledge base of generalized Desktop DevOps facts: workload placement rules (pooled AVD vs. personal AVD vs. Windows 365 Enterprise vs. Frontline), Intune policy-as-code and assignment filter rules, app catalog, sizing calibration and shared runbooks.
 - Estate vaults keep one adopter's estate in that adopter's own private repo. Tenant data never comes back here.
-- The contract registry and fact register (`C9`, `C10`, `C11`, `C14`, `C15`, `C18`, `C19`) that every repo boundary uses across AVD, Windows 365 and Intune.
+- The contract registry and fact register (`C9`, `C10`, `C11`, `C14`, `C15`, `C18`, `C19`, `C35` `avd-fitness-outcome/v1`) that every repo boundary uses across AVD, Windows 365 and Intune.
+- Operational runbooks and known-error records, including cross-tenant MCA subscription creation and billing transfer guidance (`avd-second-brain` KB).
+- Per [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), `avd-second-brain` agent and vault tooling is parked behind the Half A core loop while its KB and contract checks remain open.
 - A docs consistency check every repo calls. Each repo's page lives here on avd-ops; the brain's old generated handbook is retired.
 
 ## How it fits

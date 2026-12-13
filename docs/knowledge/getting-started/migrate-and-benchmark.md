@@ -1,40 +1,29 @@
 ---
-title: "Size with avd-migrate, benchmark with avd-benchmark, and check client networks"
-summary: "Generate a single-pool target-state manifest offline with avd-migrate, run an offline or lab benchmark with avd-benchmark, and collect client network verdicts with avd-linecheck"
+title: "Benchmark with avd-benchmark and check client networks (avd-migrate retired)"
+summary: "Run offline or lab benchmarks with avd-benchmark (avd-ops.app/benchmark/) and collect client network verdicts with avd-linecheck; avd-migrate is retired per decision 0034"
 topic: getting-started
 status: unverified
-last_reviewed: 2026-11-20
+last_reviewed: 2026-12-12
 ---
 
-# Size with avd-migrate, benchmark with avd-benchmark, and check client networks
+# Benchmark with avd-benchmark and check client networks (avd-migrate retired)
 
-Turn `avd-current-state` facts into a sized `.bicepparam` with `avd-migrate`, validate host performance with `avd-benchmark`, and measure end-user network paths with `avd-linecheck`.
-
-<!-- more -->
-
-All three tools can be tried at `$0` using offline fixtures or read-only browser checks ([working from Cloud Shell](cloud-shell.md)).
-
-## 1. Size a single-pool baseline with `avd-migrate` ($0)
-
-Feed `C11` current-state facts and `C19` estate intake answers into `ConvertTo-AvdTargetState.ps1` to emit a `C14` (`avd-target-state/v1`) manifest offline.
+Validate host performance with `avd-benchmark` and measure end-user network paths with `avd-linecheck`; `avd-migrate` (`migrate.avd-ops.dev`) is retired under [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md).
 
 <!-- more -->
 
-You can also use the zero-network browser portal at [migrate.avd-ops.dev](https://migrate.avd-ops.dev).
+> [!NOTE]
+> Per [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), `avd-migrate` is retired and `.bicepparam` rendering lives in `avd-landing-zone`. Per [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), `avd-benchmark` is active again at [avd-ops.app/benchmark/](https://avd-ops.app/benchmark/).
 
-```powershell
-if (-not (Test-Path ~/avd-migrate/.git)) { git clone https://github.com/avd-ops/avd-migrate.git ~/avd-migrate }
-Set-Location ~/avd-migrate; git checkout -q main; git pull -q --ff-only
-./ConvertTo-AvdTargetState.ps1 -CurrentStatePath ./samples/current-state-facts.json -IntakePath ./samples/intake.json -OutputDirectory ./out
-```
+Both active tools can be tried at `$0` using offline fixtures or read-only browser checks ([working from Cloud Shell](cloud-shell.md)).
 
-## 2. Render `.bicepparam` for `avd-landing-zone` ($0)
+## 1. Starter `.bicepparam` generation (`avd-migrate` retired) ($0)
 
-Convert the `C14` manifest and approval file from `avd-migrate` into a `avd-landing-zone` parameter file before deploying.
+`avd-migrate` is archived read-only and [migrate.avd-ops.dev](https://migrate.avd-ops.dev) is retired; use `avd-landing-zone` directly to render starter `.bicepparam` files from `C14` manifests.
 
 <!-- more -->
 
-Pass your target subscription ID and Entra group object IDs when rendering for a real lab deployment ([avd-migrate README](https://github.com/avd-ops/avd-migrate#readme)).
+Check help in `avd-landing-zone` before editing parameters for a real lab deployment:
 
 ```powershell
 if (-not (Test-Path ~/avd-landing-zone/.git)) { git clone https://github.com/avd-ops/avd-landing-zone.git ~/avd-landing-zone }
@@ -42,13 +31,13 @@ Set-Location ~/avd-landing-zone; git checkout -q master; git pull -q --ff-only
 Get-Help ./scripts/ConvertFrom-AvdTargetState.ps1 -Detailed
 ```
 
-## 3. Run an offline or lab benchmark with `avd-benchmark` ($0 offline)
+## 2. Run an offline or lab benchmark with `avd-benchmark` ($0 offline)
 
-Run Tier 1 synthetic benchmarks (`storage-fslogix-io`, `host-logon-storm`, `multisession-density`, `control-plane-autoscale`, `bcdr-profile-recovery`) to emit redacted `C25` (`avd-benchmark-result/v1`) evidence.
+Run Tier 1 synthetic benchmarks to emit redacted `C25` (`avd-benchmark-result/v1`) evidence locally or in a lab.
 
 <!-- more -->
 
-`-Mode OfflineFixture` runs at `$0` with no cloud calls; never run active synthetic load profiles against production session hosts, and use `-SandboxBatchApproval` for any costed lab batch ([avd-benchmark README](https://github.com/avd-ops/avd-benchmark#readme)).
+Supported profiles include `storage-fslogix-io`, `host-logon-storm`, `multisession-density`, `rpa-ui-responsiveness`, `control-plane-autoscale`, and `bcdr-profile-recovery`; explore them at [avd-ops.app/benchmark/](https://avd-ops.app/benchmark/). `-Mode OfflineFixture` runs at `$0` with no cloud calls; never run active synthetic load profiles against production session hosts, and use `-SandboxBatchApproval` for any costed lab batch ([avd-benchmark README](https://github.com/avd-ops/avd-benchmark#readme)).
 
 ```powershell
 if (-not (Test-Path ~/avd-benchmark/.git)) { git clone https://github.com/avd-ops/avd-benchmark.git ~/avd-benchmark }
@@ -56,7 +45,7 @@ Set-Location ~/avd-benchmark; git checkout -q main; git pull -q --ff-only
 pwsh -NoLogo -File ./Invoke-AvdBenchmark.ps1 -ProfileId multisession-density -WorkloadClass medium -VmSku Standard_E4s_v5 -Mode OfflineFixture -OutputPath ./out
 ```
 
-## 4. Check end-user client networks with `avd-linecheck` ($0)
+## 3. Check end-user client networks with `avd-linecheck` ($0)
 
 Have a user open the static browser check to measure regional RTT, jitter, download sufficiency, and proxy/tunnel caveats without sign-in or keys.
 

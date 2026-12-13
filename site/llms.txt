@@ -17,7 +17,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [Control-plane modules](docs/knowledge/getting-started/control-planes.md): How the modular control-plane repos (Entra, Intune, M365, Azure, networking, security, and Power Platform) compose behind avd-landing-zone (status: unverified)
 - [Stand up and use an estate vault](docs/knowledge/getting-started/estate-vault.md): Create a private companion repo, initialize an adopter estate vault with avd-second-brain, ingest avd-current-state packages, and harvest generalized findings (status: unverified)
 - [Lab walkthrough: empty subscription to validated landing zone](docs/knowledge/getting-started/lab-walkthrough.md): Take an empty lab subscription to a deployed Azure Virtual Desktop landing zone and validate it with avd-current-state using self-contained Cloud Shell blocks (status: verified)
-- [Size with avd-migrate, benchmark with avd-benchmark, and check client networks](docs/knowledge/getting-started/migrate-and-benchmark.md): Generate a single-pool target-state manifest offline with avd-migrate, run an offline or lab benchmark with avd-benchmark, and collect client network verdicts with avd-linecheck (status: unverified)
+- [Benchmark with avd-benchmark and check client networks (avd-migrate retired)](docs/knowledge/getting-started/migrate-and-benchmark.md): Run offline or lab benchmarks with avd-benchmark (avd-ops.app/benchmark/) and collect client network verdicts with avd-linecheck; avd-migrate is retired per decision 0034 (status: unverified)
 - [Multi-tenant and multi-subscription lab bootstrap](docs/knowledge/getting-started/multi-tenant-lab-bootstrap.md): Bootstrap checklist for the 4-subscription ALZ primary tenant and secondary T2T Entra tenant at $0/mo idle cost (status: plan)
 - [Stand up avd-remediate and avd-swarm in a lab](docs/knowledge/getting-started/remediate-and-swarm.md): Launch the avd-remediate local troubleshooting portal against an estate vault, and run the spend-guarded avd-swarm S1a spike in a dedicated lab (status: unverified)
 - [Keep your files in Cloud Shell](docs/knowledge/getting-started/shell-cloud-shell-storage.md): Mount a storage account so Cloud Shell keeps your home folder, and add a start-up profile that checks the session and reinstalls missing modules (status: partial)
@@ -93,6 +93,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0034. Consolidate control planes, keep Terraform as the enterprise IaC path, and park premature layers](docs/knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md): accepted
 - [0035. Un-retire avd-benchmark and formalize research boundaries](docs/knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md): accepted
 - [0036. Relax third-party vendor wording and greenfield-only scope for research](docs/knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md): accepted
+- [0037. Position Maester as an optional companion and planned custom AVD test pack](docs/knowledge/decisions/0037-maester-companion-and-custom-test-pack.md): accepted
 
 ## Related knowledge bases
 

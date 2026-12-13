@@ -3,7 +3,7 @@ title: "Keep your files in Cloud Shell"
 summary: "Mount a storage account so Cloud Shell keeps your home folder, and add a start-up profile that checks the session and reinstalls missing modules"
 topic: getting-started
 status: partial
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-12
 sources:
   - https://learn.microsoft.com/azure/cloud-shell/get-started/new-storage
   - https://learn.microsoft.com/azure/cloud-shell/persisting-shell-storage
@@ -32,7 +32,7 @@ required".
   ([new storage](https://learn.microsoft.com/azure/cloud-shell/get-started/new-storage)).
 - **Already ephemeral:** select **Settings**, then **Reset User Settings**, and you get the
   first-run screen again. Resetting closes the current session.
-- **Cost:** standard Azure Files at $0.06 per GB-month (East US 2 retail on 2026-11-23), so a
+- **Cost:** standard Azure Files at $0.06 per GB-month (East US 2 retail on 2026-12-12), so a
   5 GiB share is about $0.30 a month plus small transaction charges.
 - **Keep it private.** The share holds your `$HOME` image, which can hold tokens and keys. Use a
   storage account of your own, and remember that anyone with enough rights on its subscription can

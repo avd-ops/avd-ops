@@ -3,7 +3,7 @@ title: "Run the AVD repos in GitHub Codespaces"
 summary: "Set up a GitHub codespace with PowerShell 7, Azure CLI and Bicep for the AVD repos, kept at $0 inside the free monthly allowance"
 topic: getting-started
 status: partial
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-12
 sources:
   - https://docs.github.com/en/billing/concepts/product-billing/github-codespaces
   - https://docs.github.com/en/codespaces/setting-your-user-preferences/setting-your-timeout-period-for-github-codespaces
@@ -22,7 +22,7 @@ This is the second of the [options](shell-options.md). A personal GitHub account
 (60 hours on the 2-core machine) and 15 GB-month of storage a month at no cost, and without a
 payment method on file GitHub blocks use at that quota instead of billing you
 ([Codespaces billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces),
-checked 2026-11-23).
+checked 2026-12-12).
 
 ## 1. Put the setup in a repo you own ($0)
 

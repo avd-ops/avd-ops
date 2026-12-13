@@ -3,7 +3,7 @@ title: "Standards and learning"
 summary: "How avd-assess holds the shared standards and contracts, and how avd-learn walks through them interactively"
 topic: getting-started
 status: unverified
-last_reviewed: 2026-11-20
+last_reviewed: 2026-12-12
 ---
 
 # Standards and learning
@@ -14,7 +14,7 @@ Explore the family's assessment rules and JSON contracts through [avd-assess](..
 
 ## 1. Read the shared standards and contracts (`avd-assess`) ($0)
 
-[avd-assess](../repos/avd-assess.md) is the source of truth for assessment methods, cited Microsoft Learn claims, and versioned JSON schemas (`C11`–`C31`) pinned across the family.
+[avd-assess](../repos/avd-assess.md) is the source of truth for assessment methods, cited Microsoft Learn claims, and versioned JSON schemas (`C11`–`C35`) pinned across the family.
 
 <!-- more -->
 
