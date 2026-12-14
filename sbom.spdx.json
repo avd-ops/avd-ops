@@ -5,7 +5,7 @@
   "name": "avd-ops/avd-ops",
   "documentNamespace": "https://github.com/avd-ops/avd-ops/sbom/spdx-2.3",
   "creationInfo": {
-    "created": "2026-12-14T14:23:21Z",
+    "created": "2026-12-14T14:27:26Z",
     "creators": [
       "Organization: avd-ops",
       "Tool: avd-ops-sbom-generator-1.1.0"
@@ -150,9 +150,9 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-actions-setup-node-v7.1.0--949feb2413d6",
+      "SPDXID": "SPDXRef-Package-actions-setup-node-v7.2.0--8fccf151e3ba",
       "name": "actions/setup-node",
-      "versionInfo": "v7.1.0 (949feb2413d6)",
+      "versionInfo": "v7.2.0 (8fccf151e3ba)",
       "downloadLocation": "https://github.com/actions/setup-node",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -162,7 +162,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:github/actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1"
+          "referenceLocator": "pkg:github/actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"
         }
       ]
     },
@@ -413,7 +413,7 @@
       "relatedSpdxElement": "SPDXRef-Package-avd-ops"
     },
     {
-      "spdxElementId": "SPDXRef-Package-actions-setup-node-v7.1.0--949feb2413d6",
+      "spdxElementId": "SPDXRef-Package-actions-setup-node-v7.2.0--8fccf151e3ba",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "relatedSpdxElement": "SPDXRef-Package-avd-ops"
     },
