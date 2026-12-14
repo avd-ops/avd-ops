@@ -5,7 +5,7 @@
   "name": "avd-ops/avd-ops",
   "documentNamespace": "https://github.com/avd-ops/avd-ops/sbom/spdx-2.3",
   "creationInfo": {
-    "created": "2026-12-13T17:45:52Z",
+    "created": "2026-12-14T14:20:40Z",
     "creators": [
       "Organization: avd-ops",
       "Tool: avd-ops-sbom-generator-1.1.0"
@@ -320,9 +320,9 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-terraform-hashicorp-azurerm-5.14.0",
+      "SPDXID": "SPDXRef-Package-terraform-hashicorp-azurerm-5.16.0",
       "name": "registry.terraform.io/hashicorp/azurerm",
-      "versionInfo": "5.14.0",
+      "versionInfo": "5.16.0",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -332,7 +332,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:terraform/hashicorp/azurerm@5.14.0"
+          "referenceLocator": "pkg:terraform/hashicorp/azurerm@5.16.0"
         }
       ]
     },
@@ -463,7 +463,7 @@
       "relatedSpdxElement": "SPDXRef-Package-avd-ops"
     },
     {
-      "spdxElementId": "SPDXRef-Package-terraform-hashicorp-azurerm-5.14.0",
+      "spdxElementId": "SPDXRef-Package-terraform-hashicorp-azurerm-5.16.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-avd-ops"
     },
