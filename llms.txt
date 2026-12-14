@@ -95,7 +95,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0036. Relax third-party vendor wording and greenfield-only scope for research](docs/knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md): accepted
 - [0037. Position Maester as an optional companion and planned custom AVD test pack](docs/knowledge/decisions/0037-maester-companion-and-custom-test-pack.md): accepted
 - [0038. Automated CVE, SAST, and SBOM verification gates across avd-ops](docs/knowledge/decisions/0038-ci-security-gates-and-sbom-automation.md): accepted
-- [0039. Bounded self-maintenance loop for avd-assess](docs/knowledge/decisions/0039-avd-assess-self-maintenance-loop.md): proposed
+- [0039. Bounded self-maintenance loop for avd-assess](docs/knowledge/decisions/0039-avd-assess-self-maintenance-loop.md): accepted
 
 ## Related knowledge bases
 
