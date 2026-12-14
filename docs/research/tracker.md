@@ -28,7 +28,7 @@ Thesis sections refer to [thesis.md](../thesis/thesis.md) (`§`) and
 | 16 | Self-improving without regressing | Safe adaptation loops, hysteresis and cooldowns, and how to show a baseline improves. | T3 | §3 T3 (H3.2), §6 self-adaptive systems | waits | | [S16](sources.md#topic-16) | | idea | | | The bounded loop (decision 0030) is parked by 0034; no runs exist |
 | 17 | Governing agents | Gates, outside observers and a kill switch only a human resets, as a safety case. | T3 | §3 T3 (H3.3, H3.5), §5.4 | ready | | [S17](sources.md#topic-17) | | idea | | | Ready as a design argument; the kill switch drill (H3.5) has not run |
 | 18 | Tripwires and decoys | Using deception to detect agent misbehavior, and why some decoys stay private. | T3 | §3 T3 (H3.5), §5.4 | ready | | [S18](sources.md#topic-18) | | idea | | | Public level only: the tripwire spec is a design, nothing is built |
-| 19 | Why I am treating a side project like a thesis | The motivation, the three theses, and what changes when you pre-register. | Meta | Abstract, §1, §2, RD §1 | ready | | [S19](sources.md#topic-19) | | idea | | | |
+| 19 | Why I am treating a side project like a thesis | The motivation, the three theses, and what changes when you pre-register. | Meta | Abstract, §1, §2, RD §1 | ready | P01 | [S19](sources.md#topic-19) | | reading | 2026-12-14 | | | |
 | 20 | Red-teaming your own plan | What an adversarial model review found in the project, including the findings that stung. | Meta | §7 adversarial review, RD §8 | ready | | [S20](sources.md#topic-20) | | idea | | | Quote only public red-team reviews and the public changes they caused |
 | 21 | Pilots are not replications | A candid look at small-n, single-tenant evidence and the statistics that stop you fooling yourself. | Meta | §9 conclusion validity, RD §2, RD §3 | framing | | [S21](sources.md#topic-21) | | idea | | | The analysis plan is ready; results wait on the Half A runs; the corpus holds 0 traced runs today |
 | 22 | Single builder, single tenant | The honest threats to validity of a solo, AI-assisted research effort. | Meta | §9, RD §8 | ready | | [S22](sources.md#topic-22) | | idea | | | |
@@ -42,7 +42,7 @@ post ID to each topic's "Covered in posts" cell above.
 
 | Post | Working title | Topics | Thesis | Draft | Status | Started | Finished | Published | AI edit record | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| P01 | | | | | idea | | | | | |
+| P01 | Why I am treating a side project like a thesis | 19 | Meta | | reading | 2026-12-14 | | | | Reading packet loaded in Zotero (`avd-ops research/Meta`, tagged `post-01`) |
 
 "AI edit record" holds the commit range from the `own-draft:` commit to the last `ai-edit:`
 commit, or `none`.

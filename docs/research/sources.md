@@ -21,9 +21,12 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | [Sandbox runs](https://github.com/avd-ops/avd-landing-zone/blob/e089ce24452d9ca59e9091bab05b2d46c4718184/docs/sandbox-runs.md) (avd-landing-zone `docs/sandbox-runs.md`) | family | verified path | | |
 | [Decision 0020: sandbox runs in the package](https://github.com/avd-ops/avd-landing-zone/blob/e089ce24452d9ca59e9091bab05b2d46c4718184/build/decisions/0020-sandbox-runs-in-the-package.md) (avd-landing-zone `build/decisions/0020-sandbox-runs-in-the-package.md`) | family | verified path | | |
 | [Lesson 0020: hermetic harness](https://github.com/avd-ops/avd-landing-zone/blob/e089ce24452d9ca59e9091bab05b2d46c4718184/build/lessons/0020-hermetic-harness.md) (avd-landing-zone `build/lessons/0020-hermetic-harness.md`) | family | verified path | | |
-| Search: reproducibility vs repeatability vs replicability (ACM artifact badging terms) | external | lead | | |
+| ACM (2020), "Artifact Review and Badging - Current (Version 1.1)", `https://www.acm.org/publications/policies/artifact-review-and-badging-current` | external | lead | 6CI9JUFA | |
 | Collberg and Proebsting (2016), "Repeatability in computer systems research", Communications of the ACM | external | lead | | |
-| Hummer et al. (2013), "Testing idempotence for infrastructure as code", Middleware | external | lead | | |
+| Hummer, Rosenberg, Oliveira, and Eilam (2013), "Testing Idempotence for Infrastructure as Code", Middleware '13, `https://doi.org/10.1007/978-3-642-45065-5_19` | external | lead | EK68D3RN | |
+| Rahman, Mahdavi-Hezaveh, and Williams (2019), "A systematic mapping study of infrastructure as code research", Information and Software Technology, `https://doi.org/10.1016/j.infsof.2018.12.004` | external | lead (in thesis references; not yet read for this topic) | B3X24NAX | |
+| Guerriero, Garriga, Tamburri, and Palomba (2019), "Adoption, Support, and Challenges of Infrastructure-as-Code: Insights from Industry", IEEE ICSME, `https://doi.org/10.1109/ICSME.2019.00092` | external | lead | IQ7APHK9 | |
+| Dai, Karve, Koper, and Zeng (2020), "Automatically Detecting Risky Scripts in Infrastructure Code", ACM SoCC '20, `https://doi.org/10.1145/3419111.3421303` | external | lead | T53F53U3 | |
 | Search: Kief Morris, Infrastructure as Code (O'Reilly), on reproducible environments | external | lead | | |
 
 ## Topic 02
@@ -100,8 +103,13 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | [Evidence intake](https://github.com/avd-ops/avd-assess/blob/7fdba3933e051f4f69f78c498dc59de5b1ba44b2/evidence/README.md) (avd-assess `evidence/README.md`) | family | verified path | | |
 | [avd-assess PR 109](https://github.com/avd-ops/avd-assess/pull/109): observation epistemology split, unproven C25 files quarantined | family | verified path | | |
 | [Roadmap maturity labels (proven, pre-beta, design)](../knowledge/roadmap/README.md) (avd-ops `docs/knowledge/roadmap/README.md`) | family | verified path | | |
-| Search: technology readiness levels (NASA TRL) as a claim ladder | external | lead | | |
-| Search: levels of evidence (evidence-based medicine evidence hierarchy) | external | lead | | |
+| Mankins (1995), "Technology Readiness Levels: A White Paper", NASA Advanced Concepts Office | external | lead | HG2QMFXD | |
+| NASA (2016), NASA Systems Engineering Handbook (NASA/SP-2016-6105 Rev 2), `https://ntrs.nasa.gov/search.jsp?R=20170001761` | external | lead | 2VUE5FGV | |
+| NASA (2020), Technology Readiness Assessment Best Practices Guide (SP-20205003605), `https://ntrs.nasa.gov/citations/20205003605` | external | lead | SQCSEU9A | |
+| ISO 16290:2013, Space systems - Definition of the Technology Readiness Levels (TRLs) and their criteria of assessment, `https://www.iso.org/standard/56064.html` | external | lead | NIVSPME8 | |
+| Guyatt et al. (2008), "GRADE: an emerging consensus on rating quality of evidence and strength of recommendations", BMJ, `https://doi.org/10.1136/bmj.39489.470347.AD` | external | lead | VDPJ3DWA | |
+| OCEBM Levels of Evidence Working Group (2011), "The 2011 Oxford CEBM Levels of Evidence", `https://www.cebm.ox.ac.uk/resources/levels-of-evidence/` | external | lead | Q8S68F2Q | |
+| ACM (2020), "Artifact Review and Badging - Current (Version 1.1)", `https://www.acm.org/publications/policies/artifact-review-and-badging-current` | external | lead | 6CI9JUFA | |
 
 ## Topic 07
 
@@ -169,8 +177,9 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | [Thesis §8 claims to evidence](../thesis/thesis.md#8-claims-to-evidence) | thesis | verified path | | |
 | [Research design §1 protocol cards](../thesis/research-design.md) | thesis | verified path | | |
 | [Dimension register (ref, obs, gap)](https://github.com/avd-ops/avd-assess/blob/7fdba3933e051f4f69f78c498dc59de5b1ba44b2/dimensions.yaml) (avd-assess `dimensions.yaml`) | family | verified path | | |
-| Search: assurance cases and Goal Structuring Notation (Kelly and Weaver, 2004) | external | lead | | |
-| Search: requirements traceability matrices in software engineering | external | lead | | |
+| Kelly and Weaver (2004), "The Goal Structuring Notation - A Safety Argument Notation", DSN Workshop on Assurance Cases, `https://www.researchgate.net/publication/228990118_The_goal_structuring_notation-a_safety_argument_notation` | external | lead | A782GP9V | |
+| SCSC Assurance Case Working Group (2021), Goal Structuring Notation Community Standard (Version 3), `https://scsc.uk/r1386.pdf` | external | lead | QHMCZWDK | |
+| Gotel and Finkelstein (1994), "An analysis of the requirements traceability problem", IEEE ICRE '94, `https://doi.org/10.1109/ICRE.1994.292398` | external | lead | 5QANK264 | |
 
 ## Topic 12
 
@@ -194,12 +203,15 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 |---|---|---|---|---|
 | [Thesis §5 oversight rubric](../thesis/thesis.md#5-method-for-t3-the-human-in-the-loop-oversight-rubric) | thesis | verified path | | |
 | [Governance](https://github.com/avd-ops/avd-swarm/blob/15dae8101c9bd9510f921d2f89aa43fa713197f4/docs/governance.md) (avd-swarm `docs/governance.md`) | family | verified path | | |
-| Parasuraman, Sheridan and Wickens (2000), types and levels of human interaction with automation | external | lead (in thesis references; not yet read for this topic) | | |
-| EU AI Act, Article 14, human oversight | external | lead (in thesis references; not yet read for this topic) | | |
-| Microsoft Learn, Azure SRE Agent run modes | external | lead (in thesis references; not yet read for this topic) | | |
-| Bainbridge (1983), "Ironies of automation", Automatica | external | lead | | |
-| Lee and See (2004), "Trust in automation: designing for appropriate reliance", Human Factors | external | lead | | |
-| Search: Cohen's kappa and inter-rater agreement (for RQ4) | external | lead | | |
+| Parasuraman, Sheridan, and Wickens (2000), "A model for types and levels of human interaction with automation", IEEE Trans. SMC-A, `https://doi.org/10.1109/3468.844354` | external | lead (in thesis references; not yet read for this topic) | IBTT4BGQ | |
+| European Union (2024), Regulation (EU) 2024/1689 (Artificial Intelligence Act), Article 14, `https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024R1689` | external | lead (in thesis references; not yet read for this topic) | VC94EAEQ | |
+| NIST, Artificial Intelligence Risk Management Framework (AI RMF 1.0), NIST AI 100-1, `https://doi.org/10.6028/NIST.AI.100-1` | external | lead | BX8CHUPW | |
+| Microsoft Learn, "Run modes in Azure SRE Agent", `https://learn.microsoft.com/azure/sre-agent/run-modes` (accessed 2026-12-14) | external | lead (in thesis references; not yet read for this topic) | FC6MZ4Q9 | |
+| Bainbridge (1983), "Ironies of automation", Automatica, `https://doi.org/10.1016/0005-1098(83)90046-8` | external | lead | Z84NA78M | |
+| Lee and See (2004), "Trust in Automation: Designing for Appropriate Reliance", Human Factors, `https://doi.org/10.1518/hfes.46.1.50_30392` | external | lead | 3QBKTIVB | |
+| Cleland-Huang, Agrawal, Vierhauser, Murphy, and Prieto (2022), "Extending MAPE-K to support Human-Machine Teaming", SEAMS '22, `https://doi.org/10.1145/3524844.3528054` | external | lead | IUPEUUPS | |
+| Cohen (1960), "A Coefficient of Agreement for Nominal Scales", Educational and Psychological Measurement, `https://doi.org/10.1177/001316446002000104` | external | lead | K3U8HNUM | |
+| Landis and Koch (1977), "The Measurement of Observer Agreement for Categorical Data", Biometrics, `https://doi.org/10.2307/2529310` | external | lead | PJ249KMJ | |
 
 ## Topic 14
 
@@ -209,7 +221,7 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 |---|---|---|---|---|
 | [Thesis §5.3 earning and losing autonomy](../thesis/thesis.md#53-earning-and-losing-autonomy) | thesis | verified path | | |
 | [Decision 0034: T3 parked](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) (avd-ops `docs/knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md`) | family | verified path | | |
-| Microsoft Learn, Azure SRE Agent run modes (review vs autonomous) | external | lead (in thesis references; not yet read for this topic) | | |
+| Microsoft Learn, "Run modes in Azure SRE Agent" (review vs autonomous), `https://learn.microsoft.com/azure/sre-agent/run-modes` (accessed 2026-12-14) | external | lead (in thesis references; not yet read for this topic) | FC6MZ4Q9 | |
 | Search: sequential testing and the "rule of three" for zero observed failures | external | lead | | |
 | Search: progressive delivery and canary promotion criteria | external | lead | | |
 
@@ -222,8 +234,10 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | [Research design §1 H1.5 drift injection protocol](../thesis/research-design.md) | thesis | verified path | | |
 | [Drift spec](https://github.com/avd-ops/avd-current-state/blob/2f3af4d68730ba925292ff7db775327e30ff5bc4/docs/drift-spec.md) (avd-current-state `docs/drift-spec.md`) | family | verified path | | |
 | [Thesis §3 T3 H3.1](../thesis/thesis.md#t3-intelligence-self-healing-and-self-improving-with-a-person-in-the-loop-for-what-matters) | thesis | verified path | | |
-| Kephart and Chess (2003), "The vision of autonomic computing" | external | lead (in thesis references; not yet read for this topic) | | |
+| Kephart and Chess (2003), "The vision of autonomic computing", Computer, `https://doi.org/10.1109/MC.2003.1160055` | external | lead (in thesis references; not yet read for this topic) | VMMNN47E | |
 | Basiri et al. (2016), "Chaos engineering", IEEE Software | external | lead | | |
+| Yang et al. (2025), "Automated Cloud Infrastructure-as-Code Reconciliation with AI Agents", arXiv:2510.20211 preprint, `https://arxiv.org/abs/2510.20211` | external | lead | 7GNN7PSB | |
+| Bhagvanthakur (2026), "Demo: tfdrift - A Severity Taxonomy and Risk Classification Framework for Infrastructure Drift Detection", arXiv:2608.18173 preprint, `https://arxiv.org/abs/2608.18173` | external | lead | 6RKN5CST | |
 | Search: fault injection experiments and detection recall | external | lead | | |
 
 ## Topic 16
@@ -236,7 +250,9 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | [Bounded loop spec](../knowledge/concepts/bounded-rsi-spec.md) (avd-ops `docs/knowledge/concepts/bounded-rsi-spec.md`) | family | verified path | | |
 | [Fitness contract](../knowledge/concepts/rsi-fitness-contract.md) (avd-ops `docs/knowledge/concepts/rsi-fitness-contract.md`) | family | verified path | | |
 | [Decision 0034: parked](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) (avd-ops `docs/knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md`) | family | verified path | | |
-| Salehie and Tahvildari (2009), "Self-adaptive software: landscape and research challenges", ACM TAAS | external | lead | | |
+| Salehie and Tahvildari (2009), "Self-Adaptive Software: Landscape and Research Challenges", ACM TAAS, `https://doi.org/10.1145/1516533.1516538` | external | lead | P4MFEGTF | |
+| Calinescu, Ghezzi, Kwiatkowska, and Mirandola (2012), "Self-Adaptive Software Needs Quantitative Verification at Runtime", Communications of the ACM, `https://doi.org/10.1145/2330667.2330686` | external | lead | TMWMMCMS | |
+| Weyns et al. (2013), "On Patterns for Decentralized Control in Self-Adaptive Systems", Software Engineering for Self-Adaptive Systems II, `https://doi.org/10.1007/978-3-642-35813-5_4` | external | lead | 9EKHJSPG | |
 | Search: hysteresis and cooldowns in autoscaling controllers | external | lead | | |
 | Search: Kohavi, Tang and Xu (2020), Trustworthy Online Controlled Experiments | external | lead | | |
 
@@ -273,8 +289,10 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 |---|---|---|---|---|
 | [Thesis abstract, §1, §2](../thesis/thesis.md#1-background-and-motivation) | thesis | verified path | | |
 | [Research design §1 and §2](../thesis/research-design.md) | thesis | verified path | | |
-| Hevner, March, Park and Ram (2004), design science in information systems research | external | lead (in thesis references; not yet read for this topic) | | |
-| Nosek et al. (2018), "The preregistration revolution", PNAS | external | lead | | |
+| Hevner, March, Park, and Ram (2004), "Design Science in Information Systems Research", MIS Quarterly, `https://doi.org/10.2307/25148625` | external | lead (in thesis references; not yet read for this topic) | FC9K5TKR | |
+| Peffers, Tuunanen, Rothenberger, and Chatterjee (2007), "A Design Science Research Methodology for Information Systems Research", Journal of Management Information Systems, `https://doi.org/10.2753/MIS0742-1222240302` | external | lead | 3FBEF3KE | |
+| Wieringa (2014), Design Science Methodology for Information Systems and Software Engineering, Springer, `https://doi.org/10.1007/978-3-662-43839-8` | external | lead | 6SHGG3R5 | |
+| Nosek, Ebersole, DeHaven, and Mellor (2018), "The Preregistration Revolution", PNAS, `https://doi.org/10.1073/pnas.1708274114` | external | lead | ZVH4FRH9 | |
 
 ## Topic 20
 
@@ -342,3 +360,46 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | [Sandbox batches](../knowledge/concepts/sandbox-batches.md) (avd-ops `docs/knowledge/concepts/sandbox-batches.md`) | family | verified path | | |
 | [Brain decision 0026: runs check and clean before they spend](https://github.com/avd-ops/avd-second-brain/blob/4ef89194e3dbab87347251f2c18f26466e699a02/docs/knowledge/decisions/0026-runs-check-and-clean-before-they-spend.md) (avd-second-brain `docs/knowledge/decisions/0026-runs-check-and-clean-before-they-spend.md`) | family | verified path | | |
 | Search: FinOps Foundation framework, cost of cloud experiments | external | lead | | |
+
+## Thesis §6 literature leads (research design §7.1)
+
+Verified external leads from the 2026-12-14 structured search under [research-design.md §7.1](../thesis/research-design.md#7-related-work-search-protocol--scoped-wording-boundary) (domains d and e also map to [Topic 01](#topic-01), [Topic 13](#topic-13), [Topic 15](#topic-15), [Topic 16](#topic-16), and [Topic 19](#topic-19) above).
+
+### Domain (a): VDI and cloud-desktop workload modeling and QoE
+
+| Source | Kind | State | Zotero key | Note |
+|---|---|---|---|---|
+| Casalicchio, Iannucci, and Silvestri (2015), "Cloud Desktop Workload: A Characterization Study", IEEE IC2E, `https://doi.org/10.1109/IC2E.2015.25` | external | lead | 2UHX8NZI | |
+| Xu, Calyam, Welling, Mohan, Berryman, and Ramnath (2013), "Human-Centric Composite-Quality Modeling and Assessment for Virtual Desktop Clouds", ZTE Communications 11(3) | external | lead | IT8UXW46 | |
+| Makarov, Calyam, Sukhov, and Samykin (2014), "Time-based criteria for performance comparison of resource-intensive user tasks in virtual desktops", ICNC, `https://doi.org/10.1109/ICCNC.2014.6785315` | external | lead | WVA2HCKF | |
+| Zhang, Fan, Hao, Wu, and Zhang (2022), "CAFE and SOUP: Toward Adaptive VDI Workload Prediction", ACM TIST, `https://doi.org/10.1145/3529536` | external | lead | WZW6HZAZ | |
+| Magana, Sesma, Morato, and Izal (2019), "Remote access protocols for Desktop-as-a-Service solutions", PLOS ONE, `https://doi.org/10.1371/journal.pone.0207512` | external | lead | KWV7VP89 | |
+
+### Domain (b): Remote display protocol performance under NAT and WAN constraints
+
+| Source | Kind | State | Zotero key | Note |
+|---|---|---|---|---|
+| Nieh, Yang, and Novik (2003), "Measuring Thin-Client Performance Using Slow-Motion Benchmarking", ACM TOCS, `https://doi.org/10.1145/592637.592640` | external | lead | 6ZZ4XU26 | |
+| Baratto, Kim, and Nieh (2005), "THINC: a virtual display architecture for thin-client computing", ACM SOSP '05, `https://doi.org/10.1145/1095809.1095837` | external | lead | ADMGQQGP | |
+| Lange, Dinda, and Rossoff (2008), "Experiences with Client-based Speculative Remote Display", USENIX ATC '08, `https://www.usenix.org/conference/usenix-08/experiences-client-based-speculative-remote-display` | external | lead | B8QQBBEP | |
+| Xie, Mehrotra, Li, and Hu (2013), "URCP: Universal Rate Control Protocol for Real-Time Communication Applications", Microsoft Research MSR-TR-2013-64, `https://www.microsoft.com/research/publication/urcp-universal-rate-control-protocol-for-real-time-communication-applications/` | external | lead | GS2D662H | |
+| IETF RFC 8445, "Interactive Connectivity Establishment (ICE)", `https://www.rfc-editor.org/info/rfc8445` | external | lead | 8EBBWNDH | |
+| IETF RFC 8489, "Session Traversal Utilities for NAT (STUN)", `https://www.rfc-editor.org/info/rfc8489` | external | lead | 2V8JMH8U | |
+| IETF RFC 8656, "Traversal Using Relays around NAT (TURN)", `https://www.rfc-editor.org/info/rfc8656` | external | lead | FUBDJTE5 | |
+| Microsoft Learn, "DS Shortpath for Azure Virtual Desktop", `https://learn.microsoft.com/azure/virtual-desktop/rdp-shortpath` (accessed 2026-12-14) | external | lead | 4E84SQV8 | |
+| Microsoft Learn, "Use DS Multipath to improve connection reliability to Azure Virtual Desktop", `https://learn.microsoft.com/azure/virtual-desktop/rdp-multipath` (accessed 2026-12-14) | external | lead | PKSWJF59 | |
+| Microsoft Learn, "Configure DS Shortpath for Azure Virtual Desktop", `https://learn.microsoft.com/azure/virtual-desktop/configure-rdp-shortpath` (accessed 2026-12-14) | external | lead | CQT3EXR3 | |
+| Microsoft Open Specifications, "[MS-RDPEUDP2]: Remote Desktop Protocol: UDP Transport Extension Version 2", `https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-rdpeudp2/` (accessed 2026-12-14) | external | lead | 7UNMKN68 | |
+
+### Domain (c): Multi-session VM interference, FSLogix/storage I/O, and bin-packing
+
+| Source | Kind | State | Zotero key | Note |
+|---|---|---|---|---|
+| Wood, Shenoy, Venkataramani, and Yousif (2007), "Black-box and Gray-box Strategies for Virtual Machine Migration", USENIX NSDI '07, `https://www.usenix.org/conference/nsdi-07/black-box-and-gray-box-strategies-virtual-machine-migration` | external | lead | F24EVX2F | |
+| Soundararajan and Anderson (2010), "The Impact of Management Operations on the Virtualized Datacenter", ACM ISCA '10, `https://doi.org/10.1145/1815961.1816001` | external | lead | WJ59FNFV | |
+| Novakovic, Vasic, Novakovic, Kostic, and Bianchini (2013), "DeepDive: Transparently Identifying and Managing Performance Interference in Virtualized Environments", USENIX ATC '13, `https://www.usenix.org/conference/atc13/technical-sessions/presentation/novakovi%C4%87` | external | lead | FNSTZXVD | |
+| Roytman, Kansal, Govindan, Liu, and Nath (2013), "PACMan: Performance Aware Virtual Machine Consolidation", USENIX ICAC '13, `https://www.usenix.org/conference/icac13/technical-sessions/presentation/roytman` | external | lead | UMAIU5J3 | |
+| Kwon, Gouk, Lee, Kim, Hwang, and Jung (2020), "DC-Store: Eliminating Noisy Neighbor Containers using Deterministic I/O Performance and Resource Isolation", USENIX FAST '20, `https://www.usenix.org/conference/fast20/presentation/kwon` | external | lead | NC4ZTQKM | |
+| Microsoft Learn, "Azure Files guidance for virtual desktop workloads", `https://learn.microsoft.com/azure/storage/files/virtual-desktop-workloads` (accessed 2026-12-14) | external | lead | EN2VTDSN | |
+| Microsoft Learn, "User profile management for Azure Virtual Desktop with FSLogix profile containers", `https://learn.microsoft.com/azure/virtual-desktop/fslogix-profile-containers` (accessed 2026-12-14) | external | lead | 86D5TBA5 | |
+| Microsoft Learn, "Session host virtual machine sizing guidelines for Azure Virtual Desktop and Remote Desktop Services", `https://learn.microsoft.com/windows-server/remote/remote-desktop-services/session-host-virtual-machine-sizing-guidelines` (accessed 2026-12-14) | external | lead | G2CQJ9X2 | |
