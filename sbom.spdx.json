@@ -5,7 +5,7 @@
   "name": "avd-ops/avd-ops",
   "documentNamespace": "https://github.com/avd-ops/avd-ops/sbom/spdx-2.3",
   "creationInfo": {
-    "created": "2026-12-13T17:45:52Z",
+    "created": "2026-12-14T14:20:32Z",
     "creators": [
       "Organization: avd-ops",
       "Tool: avd-ops-sbom-generator-1.1.0"
@@ -286,9 +286,9 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-npm-marked-18.4.0",
+      "SPDXID": "SPDXRef-Package-npm-marked-18.4.1",
       "name": "marked",
-      "versionInfo": "18.4.0",
+      "versionInfo": "18.4.1",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "MIT",
@@ -298,7 +298,7 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/marked@18.4.0"
+          "referenceLocator": "pkg:npm/marked@18.4.1"
         }
       ]
     },
@@ -453,7 +453,7 @@
       "relatedSpdxElement": "SPDXRef-Package-avd-ops"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm-marked-18.4.0",
+      "spdxElementId": "SPDXRef-Package-npm-marked-18.4.1",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "relatedSpdxElement": "SPDXRef-Package-avd-ops"
     },
