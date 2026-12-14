@@ -50,4 +50,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0036](0036-relax-vendor-and-greenfield-stance-for-research.md) | Relax third-party vendor wording and greenfield-only scope for research | Accepted |
 | [0037](0037-maester-companion-and-custom-test-pack.md) | Position Maester as an optional companion and planned custom AVD test pack | Accepted |
 | [0038](0038-ci-security-gates-and-sbom-automation.md) | Automated CVE, SAST, and SBOM verification gates across avd-ops | Accepted |
+| [0039](0039-avd-assess-self-maintenance-loop.md) | Bounded self-maintenance loop for avd-assess | Accepted |
 <!-- END GENERATED: decision-index -->
