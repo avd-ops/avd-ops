@@ -51,4 +51,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0037](0037-maester-companion-and-custom-test-pack.md) | Position Maester as an optional companion and planned custom AVD test pack | Accepted |
 | [0038](0038-ci-security-gates-and-sbom-automation.md) | Automated CVE, SAST, and SBOM verification gates across avd-ops | Accepted |
 | [0039](0039-avd-assess-self-maintenance-loop.md) | Bounded self-maintenance loop for avd-assess | Accepted |
+| [0040](0040-serverless-avd-alz-alert-paging.md) | Serverless OSS and Azure-native alert paging for AVD and ALZ | Proposed |
 <!-- END GENERATED: decision-index -->

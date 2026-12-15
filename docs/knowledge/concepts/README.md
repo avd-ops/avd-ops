@@ -131,3 +131,11 @@ An offline, contract-driven State & Simulation Twin models host-drain capacity a
 <!-- more -->
 
 The [Digital Twin](digital-twin.md) ([decision 0031](../decisions/0031-digital-twin-architecture.md)) composes redacted `C11`, `C14`, `C24`, `C25`, `C27`, `C34`, and `C18` contracts with fail-closed redaction, 7-day `C11` freshness TTLs, and explicit `provable-in-state-twin` vs `requires-ephemeral-twin` classification. Admin Twin preferences stay strictly inside the adopter's private `vault/` and never act as an auto-approval proxy.
+
+## Serverless alert paging
+
+A near-zero (\$0–\$2/month), failure-isolated paging and escalation router for AVD and ALZ alerts using Action Groups, Flex Consumption Durable Functions, and Azure Table Storage.
+
+<!-- more -->
+
+The [serverless AVD and ALZ alert paging specification](serverless-alert-paging-spec.md) sits downstream of Azure Monitor Baseline Alerts (AMBA) in a secondary `platform-management` region, pairing native Action Group SMS/Voice fallback with Durable Functions escalation timers and an optional redacted hook into the [ITSM and Change-Gate adapter](itsm-change-gate-adapter.md).
