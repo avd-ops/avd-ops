@@ -122,6 +122,10 @@ when a post or the thesis needs a reference list.
    (a key like `hevner2004design`). Without it, use the Zotero item key. Whichever is used goes in
    the `Zotero key` column of [sources.md](sources.md).
 4. Turn on automatic snapshots for web pages, so every web source keeps a copy as it was read.
+5. For items that still have no PDF, run
+   [zotero_attach_pdfs.py](../../scripts/research/zotero-attach-pdfs/README.md) after Zotero's
+   "Find Full Text". It downloads the PDF or prints the page to one, skips paywalled sites, and
+   uploads nothing until a dry run has been checked.
 
 ### Rules
 
