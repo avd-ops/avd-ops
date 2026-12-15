@@ -314,7 +314,7 @@ Resource"><strong>OSS Notification Channels</strong></td>
 </section>
 <section class="screen" id="cross-repo-rollout-and-proving-checks">
 <h2 tabindex="-1">Cross-repo rollout and proving checks</h2>
-<p class="bl"><code>avd-ops</code> owns this specification and Decision <code>0040</code>, <code>avd-hcl</code> owns the v1 Terraform and Python implementation, and six falsifiable proving checks gate non-production/research validation.</p>
+<p class="bl"><code>avd-ops</code> owns this spec; <code>avd-hcl</code> owns Terraform + Python apps, and <code>avd-landing-zone</code> (<code>planes/platform/</code>) adds Bicep parity via the pinned bundle.</p>
 
 <details class="more"><summary>More</summary>
 <div class="tbl"><table class="stacked">
@@ -336,15 +336,15 @@ Repo"><code>avd-ops</code></td>
 <td data-label="
 
 Repo"><code>avd-hcl</code></td>
-<td data-label="Artifact">Terraform module + Python Flex Consumption Function Apps (<code>intake</code>, <code>ack</code>, <code>guard</code>)</td>
-<td data-label="Status &amp; gating">Primary v1 implementation in <code>platform-management</code></td>
+<td data-label="Artifact">Terraform module + canonical Python Flex Consumption Function Apps (<code>intake</code>, <code>ack</code>, <code>guard</code>)</td>
+<td data-label="Status &amp; gating">Primary v1 Terraform + Python implementation in <code>platform-management</code></td>
 </tr>
 <tr>
 <td data-label="
 
 Repo"><code>avd-landing-zone</code></td>
-<td data-label="Artifact">Optional Bicep + native Action Group / PowerShell parity module</td>
-<td data-label="Status &amp; gating">Optional parity per <a href="../decisions/0040-serverless-avd-alz-alert-paging.html">Decision 0040</a> after <code>avd-hcl</code> checks pass</td>
+<td data-label="Artifact"><code>planes/platform/</code> Bicep + PowerShell Cloud Shell parity + <code>workload-paging-bridge</code> consuming pinned Python bundle</td>
+<td data-label="Status &amp; gating">Bicep-first parity via <code>contracts/paging-python-pin.json</code>; live spend gated on Proving Checks 1–6</td>
 </tr>
 <tr>
 <td data-label="
@@ -374,8 +374,8 @@ Repo"><code>avd-remediate</code></td>
 <li>Round-12 edits resolved: changed <code>ag-paging-budget-stop</code> to a <code>useAadAuth = true</code> <code>WebhookReceiver</code> on dedicated-<code>aud</code> <code>func-paging-guard</code>; split fallback into <code>ag-paging-fallback-free</code> and optional <code>ag-paging-fallback-pstn</code> paired with <code>apr-budget-halt</code> + <code>apr-budget-halt-fallback</code>; removed <code>TimerTrigger</code> and automated teardown from <code>func-paging-guard</code> (keeping expiry and circuit-breaker reset in owner-approved ephemeral Cloud Shell runbooks); separated <code>test-notifications create</code> from live <code>paging-canary</code> archival via direct Table Storage helper; committed <code>IncidentLocks.state = &quot;acked&quot;</code> before <code>raise_event(&quot;Ack&quot;)</code> and specified <code>Resolved</code> handling in Steps 3–4; fixed Hot LRS <code>Blob Class 2 Read</code> to <code>$0.004/10K</code>; tightened Check 2 <code>AppServiceHTTPLogs</code> disabled verification, <code>csrfKid</code>/<code>csrfExp</code> validation, Check 4/5 retry-multiplier and <code>VmHWM</code> profiling math, teardown ordering (<code>ag-paging-budget-*</code> in Step 6, <code>--force</code> LA purge, external run-store tracking), and <code>4</code>-series <code>Guard-job-failure</code> Metric Alert accounting.</li>
 </ul>
 </details>
-<details class="more linked"><summary>Linked from 2 pages</summary>
-<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../decisions/0040-serverless-avd-alz-alert-paging.html">0040. Serverless OSS and Azure-native alert paging for AVD and ALZ</a></li></ul></details>
+<details class="more linked"><summary>Linked from 3 pages</summary>
+<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../decisions/0040-serverless-avd-alz-alert-paging.html">0040. Serverless OSS and Azure-native alert paging for AVD and ALZ</a></li><li><a href="../repos/avd-landing-zone.html">avd-landing-zone</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="sandbox-batches.html" data-page="Sandbox batches">Back</a><span class="where">Serverless AVD and ALZ alert paging specification</span><a class="sc-next" href="../roadmap.html" data-page="Roadmap">Next<span class="pg">: Roadmap</span></a></div></nav>
 </article>

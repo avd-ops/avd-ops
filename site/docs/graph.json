@@ -1681,6 +1681,14 @@
    "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
   },
   {
+   "source": "repos/avd-landing-zone.md",
+   "target": "concepts/serverless-alert-paging-spec.md"
+  },
+  {
+   "source": "repos/avd-landing-zone.md",
+   "target": "decisions/0040-serverless-avd-alz-alert-paging.md"
+  },
+  {
    "source": "repos/avd-linecheck.md",
    "target": "repos/avd-landing-zone.md"
   },

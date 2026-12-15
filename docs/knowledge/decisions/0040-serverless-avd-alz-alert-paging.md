@@ -6,7 +6,7 @@ decision-makers: [owner]
 
 # 0040. Serverless OSS and Azure-native alert paging for AVD and ALZ
 
-Adopt a split-surface, strictly OSS and Azure-native serverless paging router in `avd-hcl` (Terraform + Python Flex Consumption Durable Functions), keeping `avd-remediate` parked.
+Adopt a split-surface OSS serverless paging router in `avd-hcl` (Terraform + Python) with Bicep parity in `avd-landing-zone` (`planes/platform/`), keeping `avd-remediate` parked.
 
 ## Context and Problem Statement
 
@@ -30,11 +30,11 @@ Chosen option: "Deploy a split-surface Python Durable Functions router on Flex C
 
 <!-- more -->
 
-Why: This satisfies the `$0–$2/month` envelope, isolates paging in a secondary `platform-management` region away from the AVD workload VNet and hub firewall, honors [Guardrail 5](https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision) by deferring paid Pushover/Twilio/ACS PSTN channels to a future MADR, and places Terraform + Python delivery in `avd-hcl` without modifying `avd-landing-zone`'s Bicep/PowerShell lane or unfreezing `avd-remediate`.
+Why: This satisfies the `$0–$2/month` envelope, isolates paging in a secondary `platform-management` region away from the AVD workload VNet and hub firewall, and honors [Guardrail 5](https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision) by deferring paid Pushover/Twilio/ACS PSTN channels to a future MADR. Keeping one canonical Python Flex Consumption application bundle in `avd-hcl` while `avd-landing-zone` (`planes/platform/`) deploys the matching Bicep infrastructure and PowerShell Cloud Shell runbooks against a SHA-pinned bundle lets both IaC paths run v1 in Python without duplicating security-critical state-machine code or unfreezing `avd-remediate`.
 
 ### Consequences
 
-- Good, because `avd-hcl` owns one cohesive Terraform + Python module for `platform-management` while `avd-landing-zone` may add optional Bicep + native Action Group / PowerShell parity later without taking on Python dependencies.
+- Good, because `avd-hcl` owns the Terraform module (`modules/alert-paging/`) and one canonical Python Flex Consumption application codebase, while `avd-landing-zone` (`planes/platform/`) offers full Bicep + PowerShell Cloud Shell parity for Bicep-first adopters without duplicating `paging_core` source files.
 - Good, because `avd-remediate` stays `parked` under [Decision 0034](0034-consolidate-control-planes-and-park-layers.md); any optional [Decision 0027](0027-helpdesk-simulator-and-ticket-adapter.md) ticket hook remains gated until unfreeze criteria clear.
 - Bad, because `always-ready = 0` introduces cold-start latency that must be benchmarked against Flex Consumption's 30-second init timeout, and non-US subscriptions may incur per-SMS/Voice charges outside US free allowances.
 
