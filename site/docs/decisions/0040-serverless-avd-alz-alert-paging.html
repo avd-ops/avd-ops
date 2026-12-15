@@ -33,7 +33,7 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#0040-serverless-oss-and-azure-native-alert-paging-for-avd-and-alz" title="0040. Serverless OSS and Azure-native alert paging for AVD and ALZ"><span class="n">1</span><span class="t">0040. Serverless OSS and Azure-native alert paging for AVD and ALZ</span></a></li><li><a href="#context-and-problem-statement" title="Context and Problem Statement"><span class="n">2</span><span class="t">Context and Problem Statement</span></a></li><li><a href="#considered-options" title="Considered Options"><span class="n">3</span><span class="t">Considered Options</span></a></li><li><a href="#decision-outcome" title="Decision Outcome"><span class="n">4</span><span class="t">Decision Outcome</span></a></li><li><a href="#more-information" title="More Information"><span class="n">5</span><span class="t">More Information</span></a></li></ol></nav>
 <section class="screen" id="0040-serverless-oss-and-azure-native-alert-paging-for-avd-and-alz">
 <h1 tabindex="-1">0040. Serverless OSS and Azure-native alert paging for AVD and ALZ</h1>
-<p class="bl">Adopt a split-surface, strictly OSS and Azure-native serverless paging router in <code>avd-hcl</code> (Terraform + Python Flex Consumption Durable Functions), keeping <code>avd-remediate</code> parked.</p>
+<p class="bl">Adopt a split-surface OSS serverless paging router in <code>avd-hcl</code> (Terraform + Python) with Bicep parity in <code>avd-landing-zone</code> (<code>planes/platform/</code>), keeping <code>avd-remediate</code> parked.</p>
 </section>
 <section class="screen" id="context-and-problem-statement">
 <h2 tabindex="-1">Context and Problem Statement</h2>
@@ -57,10 +57,10 @@
 <p class="bl">Chosen option: &quot;Deploy a split-surface Python Durable Functions router on Flex Consumption in avd-hcl using strictly OSS and Azure-native delivery (0040)&quot;.</p>
 
 <details class="more"><summary>More</summary>
-<p>Why: This satisfies the <code>$0–$2/month</code> envelope, isolates paging in a secondary <code>platform-management</code> region away from the AVD workload VNet and hub firewall, honors <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision">Guardrail 5</a> by deferring paid Pushover/Twilio/ACS PSTN channels to a future MADR, and places Terraform + Python delivery in <code>avd-hcl</code> without modifying <code>avd-landing-zone</code>&#39;s Bicep/PowerShell lane or unfreezing <code>avd-remediate</code>.</p>
+<p>Why: This satisfies the <code>$0–$2/month</code> envelope, isolates paging in a secondary <code>platform-management</code> region away from the AVD workload VNet and hub firewall, and honors <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision">Guardrail 5</a> by deferring paid Pushover/Twilio/ACS PSTN channels to a future MADR. Keeping one canonical Python Flex Consumption application bundle in <code>avd-hcl</code> while <code>avd-landing-zone</code> (<code>planes/platform/</code>) deploys the matching Bicep infrastructure and PowerShell Cloud Shell runbooks against a SHA-pinned bundle lets both IaC paths run v1 in Python without duplicating security-critical state-machine code or unfreezing <code>avd-remediate</code>.</p>
 <h3 id="consequences">Consequences</h3>
 <ul>
-<li>Good, because <code>avd-hcl</code> owns one cohesive Terraform + Python module for <code>platform-management</code> while <code>avd-landing-zone</code> may add optional Bicep + native Action Group / PowerShell parity later without taking on Python dependencies.</li>
+<li>Good, because <code>avd-hcl</code> owns the Terraform module (<code>modules/alert-paging/</code>) and one canonical Python Flex Consumption application codebase, while <code>avd-landing-zone</code> (<code>planes/platform/</code>) offers full Bicep + PowerShell Cloud Shell parity for Bicep-first adopters without duplicating <code>paging_core</code> source files.</li>
 <li>Good, because <code>avd-remediate</code> stays <code>parked</code> under <a href="0034-consolidate-control-planes-and-park-layers.html">Decision 0034</a>; any optional <a href="0027-helpdesk-simulator-and-ticket-adapter.html">Decision 0027</a> ticket hook remains gated until unfreeze criteria clear.</li>
 <li>Bad, because <code>always-ready = 0</code> introduces cold-start latency that must be benchmarked against Flex Consumption&#39;s 30-second init timeout, and non-US subscriptions may incur per-SMS/Voice charges outside US free allowances.</li>
 </ul>
@@ -78,8 +78,8 @@
 <li>Normalized ticket adapter boundary: <a href="0027-helpdesk-simulator-and-ticket-adapter.html">Decision 0027</a>.</li>
 </ul>
 </details>
-<details class="more linked"><summary>Linked from 2 pages</summary>
-<ul class="backlinks"><li><a href="../concepts/serverless-alert-paging-spec.html">Serverless AVD and ALZ alert paging specification</a></li><li><a href="index.html">Decision records</a></li></ul></details>
+<details class="more linked"><summary>Linked from 3 pages</summary>
+<ul class="backlinks"><li><a href="../concepts/serverless-alert-paging-spec.html">Serverless AVD and ALZ alert paging specification</a></li><li><a href="index.html">Decision records</a></li><li><a href="../repos/avd-landing-zone.html">avd-landing-zone</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="0039-avd-assess-self-maintenance-loop.html" data-page="0039. Bounded self-maintenance loop for avd-assess">Back</a><span class="where">0040. Serverless OSS and Azure-native alert paging for AVD and ALZ</span><a class="sc-next" href="../getting-started/bounded-rsi-loop.html" data-page="Run a bounded RSI loop on a lab estate">Next<span class="pg">: Run a bounded RSI loop on a lab estate</span></a></div></nav>
 </article>
