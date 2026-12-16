@@ -16,7 +16,7 @@ Agents never get Azure credentials, sandbox access or access to any other repo, 
 
 ## The main branch ruleset
 
-The `default` ruleset blocks deletion and force-push and requires a PR. The owner tightens it so that nothing merges without an approving review and green CI: one approval, stale approvals dismissed on push, the last push approved by someone else, and the checks `test`, `engine (windows-latest)`, `engine (macos-latest)`, `gitleaks` and `privacy` required. Org admins can bypass only through a pull request, so the owner can still merge their own PRs. Run in Cloud Shell, signed in to `gh` as the owner:
+The `default` ruleset blocks deletion and force-push and requires a PR. The owner tightens it so that nothing merges without an approving review and green CI: one approval, stale approvals dismissed on push, the last push approved by someone else, and the checks `test`, `engine (windows-latest)`, `gitleaks` and `privacy` required (`engine (macos-latest)` runs at release time). Org admins can bypass only through a pull request, so the owner can still merge their own PRs. Run in Cloud Shell, signed in to `gh` as the owner:
 
 ```bash
 cat > /tmp/ruleset.json <<'EOF'
@@ -40,7 +40,6 @@ cat > /tmp/ruleset.json <<'EOF'
         "required_status_checks": [
           { "context": "test" },
           { "context": "engine (windows-latest)" },
-          { "context": "engine (macos-latest)" },
           { "context": "gitleaks" },
           { "context": "privacy" } ] } }
   ]

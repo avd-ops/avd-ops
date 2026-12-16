@@ -169,18 +169,19 @@ No new harness: GitHub Actions' OS matrix with the tools each repo already uses.
 check for this is avd-second-brain's `kb-prior-art` run of 2026-10-21; what it found is noted in
 the pull request that adds this page.
 
-- **PowerShell**: a `strategy.matrix.os: [ubuntu-latest, windows-latest, macos-latest]` job runs
-  `Invoke-Pester` and `Invoke-ScriptAnalyzer` with `shell: pwsh`. Repos that claim Windows
-  PowerShell add a `windows-latest` job with `shell: powershell` for those files. Offline mocks
-  stay pure PowerShell, so they run on every OS; a fake tool written as a Bash script (for example
-  a fake `az`) gets a `.ps1` or `.cmd` sibling, or the test is marked to skip on Windows with the
-  reason.
-- **Bash**: `shellcheck` on Linux as today, plus a `macos-latest` step that runs each `.sh` with
-  `/bin/bash` (3.2) to the point where it checks its Bash version, and a `windows-latest` step with
-  Git Bash, both with a fake `az` on `PATH`. No step signs in to Azure.
-- **Python and Node**: the existing unit tests on the same three OSes.
-- **Cost**: GitHub-hosted runners are free for public repos; macOS runs are slower, so the matrix
-  runs on pull requests that touch scripts and weekly on main, not on every docs change.
+- **PowerShell**: `ubuntu-latest` and `windows-latest` run `Invoke-Pester` and `Invoke-ScriptAnalyzer`
+  with `shell: pwsh` on pull requests and default-branch pushes; `macos-latest` runs as a release
+  gate on tag pushes (`v*`) and `workflow_dispatch`. Repos that claim Windows PowerShell add a
+  `windows-latest` job with `shell: powershell` for those files. Offline mocks stay pure PowerShell,
+  so they run on every OS; a fake tool written as a Bash script (for example a fake `az`) gets a
+  `.ps1` or `.cmd` sibling, or the test is marked to skip on Windows with the reason.
+- **Bash**: `shellcheck` on Linux and Git Bash on `windows-latest` run on pull requests, while the
+  `macos-latest` step that tests each `.sh` against `/bin/bash` (3.2) and Homebrew Bash runs at
+  release time (`v*` tags / `workflow_dispatch`), both with a fake `az` on `PATH`. No step signs in to Azure.
+- **Python and Node**: the existing unit tests run on `ubuntu-latest` and `windows-latest` on pull
+  requests, and on `macos-latest` on release tags / manual dispatch.
+- **Cost**: GitHub bills `macos-latest` at 10× minutes, so `macos-latest` is reserved for release
+  gates and `workflow_dispatch` rather than every pull request.
 
 ## 6a. Linters, hooks and editor settings
 

@@ -6,6 +6,8 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ['v*', '*-v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -28,13 +30,30 @@ jobs:
       - name: node --test
         run: node --test "tests/*.test.mjs"
 
-  # The portal engine runs anywhere (decision 0006): its tests and manifest on Windows and macOS too.
+  # The portal engine runs anywhere (decision 0006): Windows runs on every PR/push;
+  # macOS runs on release tag pushes and manual dispatch to avoid 10x Actions minute burn on PRs.
   engine:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest]
     runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: engine tests
+        run: node --test tests/engine.test.mjs
+      - name: engine manifest
+        run: node scripts/site/engine-manifest.mjs --check
+
+  engine-macos:
+    name: engine (macos-latest)
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
