@@ -1,6 +1,6 @@
 # Near-Zero SIEM Specification: Hot Free Signal + Cold Object-Storage Lake -> `avd-swarm` Triage
 
-Status: proposed (2026-12-13, revised after Phase A implementation red-team review).
+Status: Phase A sandbox-verified (2026-12-16, provisional cost settlement pending 3-day Cost Management window); Phase B proposed (parked pending decision 0034).
 
 > [!NOTE]
 > Personal community research project, not for production, provided "as is" with no warranty, and not affiliated with the author's employer, Liquidware, ServiceNow, or Microsoft.
@@ -186,6 +186,7 @@ Once unfrozen, `secops-triage` runs strictly on adopter-tenant compute (zero Act
      3. A synthetic test Activity Log Alert fires end-to-end.
      4. Pushing synthetic billable ingestion (e.g., via a free DCE/DCR custom table) past `dailyQuotaGb` triggers the Phase A `_LogOperation` `OverQuota` saturation detection and shows up in `C11`/`C34`.
      5. **Cost threshold:** `standing-cost-ledger.json` + 7-day sandbox `run-cost.json` stay **`<= $1.00` idle / `<= $0.50` Phase A sandbox test** (computed live via Retail Prices API meters), followed by sole-copy teardown abort without `-DiscardLastCopy` and `0` leftover resources after `-DiscardLastCopy`.
+   - **Live sandbox verification record (2026-12-16 UTC, `b20261216-1646` `G1`, `centralus`):** Passed end-to-end (`0.2 h` runtime, `$0.48` approved estimate, actual cost settles after the 3-day Cost Management window) against `avd-ops/avd-landing-zone@4871c31cea85` and `avd-ops/avd-current-state@61a59d9e32e6`: `AvdSecurity.Tests.ps1` (`15/15`), `Test-AvdBlobLogPath.ps1` `PT1H.json` (`insights-activity-logs`, `category=activity-log`, zero self-targeting diagnostics), Activity Log Alert firing, DCE/DCR custom-table burst triggering `_LogOperation` `OverQuota`, `C11` facts (`0` value redactions needed) + `C34` `avd-security-posture/v1` (`sentinelEnabled=false`, `dailyQuotaGb=0.05`, `uncappedWorkspaces=0`, `quotaQueryStatus=ok`, `quotaSaturatedDetected=true`, `activityLogAlertCount=4`, `lakeSelfLoggingDetected=false`, `billingAccountHeadroomStatus=warning-unverified-billing-read`), sole-copy teardown guard refusal without `-DiscardLastCopy`, clean teardown (`0` leftovers), and clean baseline closeout (`15/15` baseline resources).
 3. **Phase B proof (post-0034 unfreeze only):**
    - Evaluate Stage 2 `expected-change` suppression (`>= 300` negative/spoofed fixtures -> `0` false suppressions, upper 95% CI `<= 0.01` via rule of three) and Stage 3 incident triage (`>= 50` seeded attack positives + held-out OOD split -> `0` false negatives, precision `>= 0.95` on escalation decision with reported Clopper-Pearson 95% CIs).
    - Verify `PT1H.json` finalization + zero-event-hour test, Prompt Shields `403`/`429` fallback test, full `F4` + plain-text UI/CLI escaping, Key Vault HMAC pseudonym resolution, and `C9` rollback/`C10`/`dataLossGuard`/Decision `0032` gate tests.
