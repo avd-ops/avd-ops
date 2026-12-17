@@ -1115,6 +1115,10 @@
    "target": "decisions/0021-euc-score-byo-output-adapter.md"
   },
   {
+   "source": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
    "source": "decisions/0037-maester-companion-and-custom-test-pack.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
@@ -1272,7 +1276,11 @@
   },
   {
    "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
-   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "decisions/0006-run-anywhere.md"
   },
   {
    "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
@@ -1280,7 +1288,7 @@
   },
   {
    "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
-   "target": "decisions/0006-run-anywhere.md"
+   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
   },
   {
    "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
@@ -1293,6 +1301,10 @@
   {
    "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
    "target": "repos/avd-landing-zone.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "repos/avd-hcl.md"
   },
   {
    "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
