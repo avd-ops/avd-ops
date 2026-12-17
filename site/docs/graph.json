@@ -352,6 +352,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md",
+   "title": "0043. Microsoft Foundry is an optional host for avd-swarm's agents, not a second AVD ops agent",
+   "url": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.html",
+   "topic": "decisions",
+   "status": "proposed"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -1315,6 +1322,18 @@
    "target": "concepts/serverless-alert-paging-spec.md"
   },
   {
+   "source": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md",
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
+  },
+  {
+   "source": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md",
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -1481,6 +1500,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",
