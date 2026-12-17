@@ -3,7 +3,7 @@ title: "avd-swarm"
 summary: "On top, Desktop DevOps execution: agents across AVD, Windows 365 and Intune that read freely and change nothing until a person approves the plan"
 topic: repos
 status: verified
-last_reviewed: 2026-11-02
+last_reviewed: 2026-12-17
 ---
 
 # avd-swarm
@@ -27,6 +27,7 @@ Specialist Desktop DevOps agents read and propose. Every write is an approved pl
 - Writes go through `C9` plans approved in GitHub Environments, with a `dataLossGuard` on destructive actions and one layered kill switch only the owner resets.
 - The write path never runs in the public repo; adopters run it from a private repo synced from a release tag.
 - Today only the S1a spike runs. Everything after the first two write actions is designed, not scheduled.
+- Unfreeze prerequisites before enabling live writes (`S2`): switching Prompt Shields from default `off`/`observe` (`spikes/s1a/infra/main.bicep`) to `enforce`, requiring digest-pinned container images (no runtime tarball/`pip install` startup path) with an egress allowlist proxy/firewall, confirming the private adopter repo enforces required reviewers on `environment: approve` (GitHub Pro, Team, or Enterprise; use Cloud Shell or ITSM approval on GitHub Free), moving job/plan/switch state out of process memory, and running the live kill-switch drill plus immutable audit sink before assigning write roles.
 
 ## How it fits
 
