@@ -53,4 +53,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0039](0039-avd-assess-self-maintenance-loop.md) | Bounded self-maintenance loop for avd-assess | Accepted |
 | [0040](0040-serverless-avd-alz-alert-paging.md) | Serverless OSS and Azure-native alert paging for AVD and ALZ | Proposed |
 | [0041](0041-platform-agnostic-dual-ended-benchmark.md) | Platform-agnostic, near-zero, correlated dual-ended benchmark architecture (avd-benchmark v2) | Proposed |
+| [0042](0042-foundry-is-an-optional-host-for-avd-swarm-agents.md) | Microsoft Foundry is an optional host for avd-swarm's agents, not a second AVD ops agent | Proposed |
 <!-- END GENERATED: decision-index -->
