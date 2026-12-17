@@ -377,7 +377,7 @@ run with evidence; "untested" means no evidence yet.
 | H1.3 comparable score | Assessment contract C21 and check catalog C22 ([contracts](https://github.com/avd-ops/avd-assess/tree/main/contracts)); scoring discrimination checks (`tests/check_scoring.py`) | Built offline (`avd-assess` `7fdba39`); untested on two fresh deployments |
 | H1.4 replication | Public docs at avd-ops.dev & `make replicate` checklist ([research-design.md §5](research-design.md#5-staged-replication-h14--make-replicate-checklist)) | Untested (`H1.4a` clean-room pass scheduled before `H1.4b` external colleague) |
 | H1.5 drift detection | Read-only drift check (drift spec in avd-current-state) | Built offline; untested against planted drift |
-| H1.6 recovery | Rebuild and blue/green paths in the landing zone | Untested |
+| H1.6 recovery | Timed `T-profile` restore (`enableProfileBackup = true` + scheduled `02:00 UTC` recovery point) and blue/green rotation (`Invoke-AvdHostRotation.ps1`), distinct from fast `T-config` / `T-image` snapshot/host checks (`Start-AvdRecoveryTest.ps1`) | Built; untested timed drills |
 | H2.1 traceability | Map rows, each citing a pinned claim, an observation or a gap; enforced by avd-assess checks (22 pillars, about 190 rows at this writing) | Built and enforced in CI |
 | H2.2 coverage | Coverage against the locked `WAF AVD` + `CAF AVD` union corpus ([research-design.md §1](research-design.md#1-pre-registered-protocol-cards-t1-and-t2)) | Locked corpus; baseline coverage audit not yet measured per release |
 | H2.3 freshness | Weekly pin check in avd-assess | Built; freshness & maintainer-effort metrics not yet reported |
