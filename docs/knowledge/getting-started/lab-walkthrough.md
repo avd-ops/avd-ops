@@ -1,38 +1,61 @@
 ---
 title: "Lab walkthrough: empty subscription to validated landing zone"
-summary: "Take an empty lab subscription to a deployed Azure Virtual Desktop landing zone and validate it with avd-current-state using self-contained Cloud Shell blocks"
+summary: "Take an empty lab subscription to a deployed Azure Virtual Desktop landing zone, validate it with avd-current-state, and run the clean-room replication checklist from Cloud Shell"
 topic: getting-started
 status: verified
-last_reviewed: 2026-11-11
+last_reviewed: 2026-12-17
 ---
 
 # Lab walkthrough: empty subscription to validated landing zone
 
-Go from an empty lab subscription to a deployed Azure Virtual Desktop landing zone, validate it with `avd-current-state`, and tear it down cleanly from Azure Cloud Shell.
+Go from an empty lab subscription to a deployed Azure Virtual Desktop landing zone, validate it with `avd-current-state`, archive raw evidence in your private companion repo, and tear down cleanly.
 
 <!-- more -->
 
-This walkthrough connects [avd-landing-zone](../repos/avd-landing-zone.md) and [avd-current-state](../repos/avd-current-state.md) in five self-contained Azure Cloud Shell (PowerShell) steps. Every command block clones or updates its repo, moves into it, and runs the step so a disconnected tab never leaves you stuck ([working from Cloud Shell](cloud-shell.md), [landing zone lesson 0015](https://github.com/avd-ops/avd-landing-zone/blob/master/build/lessons/0015-cloud-shell-ergonomics.md)). For interactive command generation and output analysis, open the [Deployment Portal](https://avd-ops.github.io/avd-landing-zone/portal/) and the [Assessment Portal](https://avd-ops.github.io/avd-current-state/portal/).
+This walkthrough connects [avd-landing-zone](../repos/avd-landing-zone.md), [avd-current-state](../repos/avd-current-state.md), and [avd-assess](../repos/avd-assess.md) in self-contained Azure Cloud Shell (PowerShell) steps ([working from Cloud Shell](cloud-shell.md), [landing zone lesson 0015](https://github.com/avd-ops/avd-landing-zone/blob/master/build/lessons/0015-cloud-shell-ergonomics.md)). It requires zero standing Azure run store and zero GitHub Actions OIDC ([decision 0026](../decisions/0026-github-free-limits-and-near-zero-azure-hosting.md), [decision 0032](../decisions/0032-decouple-adopter-operations-from-github-actions.md)).
 
-## 1. Preflight and retail cost estimate ($0)
+## 0. Create a private companion repo and print the replication checklist ($0)
 
-Check subscription readiness, Entra groups, regional quotas, and retail Azure pricing before creating a single resource.
+Initialize your private companion repo and print the runnable `make replicate` checklist for your target subscription before creating any Azure resources.
 
 <!-- more -->
 
-- **Cost:** $0 (read-only checks against Azure Resource Manager, Microsoft Graph, and the public Azure Retail Prices API).
+- **Cost:** $0. Raw outputs (`C17` run folder, `-TeardownLogs Keep` exports, and proposed drift baseline) stay in your private companion repo ([your private companion repo](../../private-companion-repo.md)).
+- **Details:** Run `make replicate` locally or paste the block below in Cloud Shell (`Invoke-AvdReplication.ps1`). Pass `-Planes azure` when skipping Microsoft Graph read consent, or `-Planes azure,entra` after `Connect-AvdLandingZone.ps1`.
+
+```powershell
+if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
+Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
+./scripts/ops/Initialize-AvdPrivateRepo.ps1 -RepoName avd-private
+./scripts/ops/Invoke-AvdReplication.ps1 -SubscriptionName "my-lab-sub" -Location centralus -Planes azure -PrivateRepo "owner/avd-private"
+```
+
+## 1. Preflight, 2x vCPU headroom, groups, and Key Vault recovery ($0)
+
+Verify 2x regional vCPU quota headroom (for rotation and recovery), look up or create `AVD Users` and `AVD Admins`, recover any soft-deleted Key Vault, and start a local `C17` run folder.
+
+<!-- more -->
+
+- **Cost:** $0 (read-only checks against ARM, Microsoft Graph, and Azure Retail Prices; `-Local` writes `C17` run state locally with no standing Azure run store).
 - **Details:** [avd-landing-zone deployment guide](https://github.com/avd-ops/avd-landing-zone/blob/master/docs/deploy.md) and [cost estimates decision 0010](https://github.com/avd-ops/avd-landing-zone/blob/master/build/decisions/0010-cost-estimates.md).
 
 ```powershell
 if (-not (Test-Path ~/avd-landing-zone/.git)) { git clone https://github.com/avd-ops/avd-landing-zone.git ~/avd-landing-zone }
 Set-Location ~/avd-landing-zone; git checkout -q master; git pull -q --ff-only
+./scripts/ops/Start-AvdRunRecorder.ps1 -Local -ParameterFile parameters/dev.bicepparam -Location centralus
 ./scripts/ops/Connect-AvdLandingZone.ps1
-./scripts/ops/Test-AvdSubscriptionReadiness.ps1 -ParameterFile parameters/dev.bicepparam -Location eastus2 -Fix
+./scripts/ops/Test-AvdLandingZoneReadiness.ps1 -PreDeployment -ParameterFile parameters/dev.bicepparam -Location centralus -UsersGroup 'AVD Users' -AdminsGroup 'AVD Admins' -SessionHostCount 2 -Fix -AddMeToGroups
+```
+
+```powershell
+if (-not (Test-Path ~/avd-current-state/.git)) { git clone https://github.com/avd-ops/avd-current-state.git ~/avd-current-state }
+Set-Location ~/avd-current-state; git checkout -q main; git pull -q --ff-only
+./avd_deployment_validator.ps1 -Mode PreDeployment -SubscriptionName "my-lab-sub" -Location centralus -SessionHostCount 2 -SessionHostVmSize Standard_E4as_v5 -OutputPath ~/avd-private/runs/raw
 ```
 
 ## 2. Deploy the dev landing zone (~$0.35 to $0.60/hour while running)
 
-Deploy the `dev` parameter file (or orchestrate across the five control planes) with daily auto-shutdown enabled by default.
+Deploy the `dev` parameter file into your isolated target subscription with daily auto-shutdown enabled by default.
 
 <!-- more -->
 
@@ -42,7 +65,7 @@ Deploy the `dev` parameter file (or orchestrate across the five control planes) 
 ```powershell
 if (-not (Test-Path ~/avd-landing-zone/.git)) { git clone https://github.com/avd-ops/avd-landing-zone.git ~/avd-landing-zone }
 Set-Location ~/avd-landing-zone; git checkout -q master; git pull -q --ff-only
-bash ./scripts/deploy/deploy.sh -p parameters/dev.bicepparam -l eastus2
+bash ./scripts/deploy/deploy.sh -p parameters/dev.bicepparam -l centralus --users-group "AVD Users" --admins-group "AVD Admins"
 ```
 
 ## 3. Post-deployment setup and readiness check ($0 extra)
@@ -51,7 +74,7 @@ Configure the FSLogix storage Kerberos app, harden the share ACL, and verify ses
 
 <!-- more -->
 
-- **Cost:** $0 beyond the running deployment.
+- **Cost:** $0 beyond the running deployment. Pass `-SkipTenant` if you do not have Entra admin roles for Conditional Access / storage app consent.
 - **Details:** [avd-landing-zone operations guide](https://github.com/avd-ops/avd-landing-zone/blob/master/docs/operations.md).
 
 ```powershell
@@ -61,34 +84,45 @@ Set-Location ~/avd-landing-zone; git checkout -q master; git pull -q --ff-only
 ./scripts/ops/Test-AvdLandingZoneReadiness.ps1 -NamePrefix avdlz -Environment dev -Fix -AllowHostStart
 ```
 
-## 4. Validate and emit redacted facts with `avd-current-state` ($0)
+## 4. Collect, assess (`C21`), propose drift baseline, and validate ($0)
 
-Run the independent read-only deployment validator and generate a redacted `C11` (`avd-current-state-facts/v1`) snapshot.
+Scope the collector with `-SubscriptionNames` and explicit `-Planes` so sibling subscriptions or unconsented tenant planes never alter `C21` scores, then propose a drift baseline.
 
 <!-- more -->
 
-- **Cost:** $0 (read-only queries through Azure Resource Graph, ARM GET, and Microsoft Graph GET).
+- **Cost:** $0 (read-only queries through Azure Resource Graph, ARM GET, and explicitly consented Microsoft Graph GET).
 - **Details:** [avd-current-state README](https://github.com/avd-ops/avd-current-state/blob/main/README.md) and [assessment portal](https://avd-ops.github.io/avd-current-state/portal/).
 
 ```powershell
 if (-not (Test-Path ~/avd-current-state/.git)) { git clone https://github.com/avd-ops/avd-current-state.git ~/avd-current-state }
 Set-Location ~/avd-current-state; git checkout -q main; git pull -q --ff-only
-./avd_deployment_validator.ps1 -OutputPath ~/clouddrive/avd-validation
-./avd_current_state_collector.ps1 -OutputDirectory ~/clouddrive/avd-collector
-./avd_current_state_facts.ps1 -InputPath ~/clouddrive/avd-collector -OutputPath ~/clouddrive/avd-facts.json
+./avd_current_state_collector.ps1 -SubscriptionNames "my-lab-sub" -Planes azure -OutputPath ~/avd-private/runs/raw
+./avd_deployment_validator.ps1 -Mode PostDeployment -SubscriptionName "my-lab-sub" -Planes azure -OutputPath ~/avd-private/runs/raw
+./avd_current_state_facts.ps1 -PackagePath ~/avd-private/runs/raw -KeyPath ~/avd-private/vault/.brain/facts.key -NewKey -OutputPath ~/avd-private/runs/redacted -Assess
+./avd_current_state_drift.ps1 -ProposeBaseline -OutputPath ~/avd-private/config
 ```
 
-## 5. Tear down the lab and verify zero leftovers ($0 after removal)
+Validate any redacted `C11` or `C25` summary offline with `avd-assess/scripts/check_evidence.py` before opening a public submission PR or issue.
 
-Remove every billable resource when your lab run is finished while keeping run logs and evidence in the run store.
+```powershell
+if (-not (Test-Path ~/avd-assess/.git)) { git clone https://github.com/avd-ops/avd-assess.git ~/avd-assess }
+Set-Location ~/avd-assess; git checkout -q main; git pull -q --ff-only
+python3 ./scripts/check_evidence.py ~/avd-private/runs/redacted/submission.json
+```
+
+## 5. Tear down the lab and archive raw evidence (`-TeardownLogs Keep`)
+
+Export diagnostics logs before cleanup, remove every billable resource, and copy the `C17` run folder and logs to your private companion repo.
 
 <!-- more -->
 
 - **Cost:** Stops all compute, storage, and networking meters once deletion completes.
-- **Safety:** Teardown keeps the last copy of user profiles, backups, and run evidence unless you explicitly pass `-DiscardLastCopy` ([never delete the last copy](https://github.com/avd-ops/avd-ops/blob/main/docs/never-delete-the-last-copy.md), [never leave the meter running](https://github.com/avd-ops/avd-ops/blob/main/docs/never-leave-the-meter-running.md)).
+- **Safety:** Export logs first (`Stop-AvdRunRecorder.ps1 -Local -BeforeCleanup`) and copy to `avd-private` (`-CopyTo github`) so `-TeardownLogs Keep` evidence survives cleanup ([never delete the last copy](https://github.com/avd-ops/avd-ops/blob/main/docs/never-delete-the-last-copy.md), [never leave the meter running](https://github.com/avd-ops/avd-ops/blob/main/docs/never-leave-the-meter-running.md)).
 
 ```powershell
 if (-not (Test-Path ~/avd-landing-zone/.git)) { git clone https://github.com/avd-ops/avd-landing-zone.git ~/avd-landing-zone }
 Set-Location ~/avd-landing-zone; git checkout -q master; git pull -q --ff-only
-./scripts/ops/Remove-Avd.ps1 -NamePrefix avdlz -Environment dev -DiscardLastCopy -Force
+./scripts/ops/Stop-AvdRunRecorder.ps1 -Local -BeforeCleanup -NamePrefix avdlz -Environment dev
+./scripts/ops/Remove-AvdDemo.ps1 -NamePrefix avdlz -Environment dev -IncludeLandingZone -DiscardLastCopy -Force
+./scripts/ops/Stop-AvdRunRecorder.ps1 -Local -Status torn-down -CopyTo github -PrivateRepo "owner/avd-private"
 ```
