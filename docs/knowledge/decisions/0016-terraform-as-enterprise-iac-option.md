@@ -44,3 +44,4 @@ Cross-references to the family knowledge base and `avd-hcl` decision log:
 
 - Also recorded in `avd-second-brain` as [decision 0028](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0028-terraform-as-enterprise-iac-option.md).
 - See [avd-hcl decision 0001](https://github.com/avd-ops/avd-hcl/blob/main/docs/knowledge/decisions/0001-native-avd-with-the-hashicorp-stack.md).
+- Proposed amendment: [Decision 0042](0042-native-first-iac-park-avd-hcl-opentofu-port.md) parks `avd-hcl` behind live Bicep proofs and shifts the HCL release target to OpenTofu (`>= 1.11`).

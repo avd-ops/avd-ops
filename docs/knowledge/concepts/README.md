@@ -113,10 +113,10 @@ These docs use the same format.
 
 ## Toolchain lanes
 
-Bicep and PowerShell in the core control-plane repos; Terraform and Packer in `avd-hcl`.
+Bicep and PowerShell in the core control-plane repos; HCL (porting to OpenTofu) in `avd-hcl`.
 
-The core deployment repos (`avd-landing-zone` and `avd-azure`) use Bicep, PowerShell, and native Azure, Entra, and Microsoft 365 tooling only. For enterprise estates that prefer Terraform and Packer, [avd-hcl](../repos/avd-hcl.md) provides the parallel HCL path ([decision 0016](../decisions/0016-terraform-as-enterprise-iac-option.md)), while keeping HCL out of the Bicep repos per avd-second-brain's lane rules
-([decision 0012](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0012-family-format-project-lanes.md)).
+The core deployment repos (`avd-landing-zone` and `avd-azure`) use Bicep, PowerShell, and native Azure, Entra, and Microsoft 365 tooling only (with a proposed scoped exception in [decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md) for the canonical [decision 0040](../decisions/0040-serverless-avd-alz-alert-paging.md) Python Flex Consumption paging bundle inside `avd-landing-zone/planes/platform/`). For enterprise estates that prefer HCL, [avd-hcl](../repos/avd-hcl.md) provides the parallel HCL path ([decision 0016](../decisions/0016-terraform-as-enterprise-iac-option.md)), while keeping HCL out of the Bicep repos per avd-second-brain's lane rules
+([decision 0012](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0012-family-format-project-lanes.md)). Proposed [decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md) sequences cloud work native-first (Bicep for Azure, native stateful IaC/CLI first for AWS and GCP), parks `avd-hcl` until core Bicep proofs clear, and targets OpenTofu-compatible HCL (`>= 1.11`) for release ports.
 
 ## Time zones and time sync
 

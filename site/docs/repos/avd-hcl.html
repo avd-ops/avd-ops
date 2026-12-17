@@ -57,6 +57,7 @@
 <li>Choose <strong>avd-hcl</strong> when your organization wants multi-provider orchestration, explicit state and deletion tracking, <code>moved</code> refactoring, or already standardizes on Terraform.</li>
 <li>Choose <strong>avd-landing-zone</strong> / <strong>avd-azure</strong> when you are Azure-only and want zero state-file management and Day-0 ARM API support.</li>
 <li>Checked by <a href="avd-current-state.html">avd-current-state</a> and aligned with <a href="avd-assess.html">avd-assess</a> standards.</li>
+<li>Under proposed <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a>, active work stays Bicep-first in <code>avd-landing-zone</code> while <code>avd-hcl</code> pauses behind live Bicep proofs and targets OpenTofu (<code>&gt;= 1.11</code>) when unparked.</li>
 </ul>
 </section>
 <section class="screen" id="read-more-in-the-repo">
@@ -65,8 +66,8 @@
 <ul>
 <li><a href="https://github.com/avd-ops/avd-hcl/blob/main/README.md">README and layout</a></li>
 </ul>
-<details class="more linked"><summary>Linked from 7 pages</summary>
-<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../decisions/0016-terraform-as-enterprise-iac-option.html">0016. Position Terraform (avd-hcl) as the enterprise IaC option alongside Bicep</a></li><li><a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">0034. Consolidate control planes, keep Terraform as the enterprise IaC path, and park premature layers</a></li><li><a href="../getting-started/control-planes.html">Control-plane modules</a></li><li><a href="../getting-started/multi-tenant-lab-bootstrap.html">Multi-tenant and multi-subscription lab bootstrap</a></li><li><a href="index.html">The repos</a></li><li><a href="../roadmap.html">Roadmap</a></li></ul></details>
+<details class="more linked"><summary>Linked from 8 pages</summary>
+<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../decisions/0016-terraform-as-enterprise-iac-option.html">0016. Position Terraform (avd-hcl) as the enterprise IaC option alongside Bicep</a></li><li><a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">0034. Consolidate control planes, keep Terraform as the enterprise IaC path, and park premature layers</a></li><li><a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">0042. Native-first IaC before OpenTofu HCL release ports; park avd-hcl</a></li><li><a href="../getting-started/control-planes.html">Control-plane modules</a></li><li><a href="../getting-started/multi-tenant-lab-bootstrap.html">Multi-tenant and multi-subscription lab bootstrap</a></li><li><a href="index.html">The repos</a></li><li><a href="../roadmap.html">Roadmap</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="avd-current-state.html" data-page="avd-current-state">Back</a><span class="where">avd-hcl</span><a class="sc-next" href="avd-landing-zone.html" data-page="avd-landing-zone">Next<span class="pg">: avd-landing-zone</span></a></div></nav>
 </article>
