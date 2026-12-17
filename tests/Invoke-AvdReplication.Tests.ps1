@@ -1,0 +1,53 @@
+# Personal project, not for production, provided as is; not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+
+BeforeAll {
+    . (Join-Path $PSScriptRoot '..' 'scripts' 'ops' 'Invoke-AvdReplication.ps1')
+}
+
+Describe 'Invoke-AvdReplication (H1.4 make replicate)' {
+    It 'enforces explicit -SubscriptionName, explicit -Planes (no all), and -TeardownLogs Keep' {
+        { Test-AvdReplicationConfig -SubscriptionName '' -Planes @('azure') } | Should -Throw '*SubscriptionName*'
+        { Test-AvdReplicationConfig -SubscriptionName 'sub-1' -Planes @('all') } | Should -Throw '*Explicit -Planes required*'
+        { Test-AvdReplicationConfig -SubscriptionName 'sub-1' -Planes @() } | Should -Throw '*at least one explicit plane*'
+        { Test-AvdReplicationConfig -SubscriptionName 'sub-1' -Planes @('azure') -TeardownLogs 'Delete' } | Should -Throw '*TeardownLogs Keep*'
+        { Test-AvdReplicationConfig -SubscriptionName '<target-subscription>' -Planes @('azure') -PrivateRepo 'owner/avd-private' -RequireConcrete } | Should -Throw '*concrete -SubscriptionName*'
+
+        $cfg = Test-AvdReplicationConfig -SubscriptionName 'sub-1' -Planes @('azure', 'entra') -PrivateRepo 'owner/avd-private' -RequireConcrete
+        $cfg.RequiresGraph | Should -BeTrue
+        $cfg.Planes | Should -Be @('azure', 'entra')
+    }
+
+    It 'builds explicit preflight checks for 2x vCPU headroom, AVD groups, Key Vault -Fix, and Graph vs -Planes azure' {
+        $items = Get-AvdReplicationPreflightChecklist -SubscriptionName 'sub-1' -Location 'centralus' -Planes @('azure') -SessionHostCount 2 -SessionHostVmSize 'Standard_E4as_v5'
+        ($items | Where-Object Id -eq 'preflight-quota-2x').Check | Should -Match '4 x Standard_E4as_v5'
+        ($items | Where-Object Id -eq 'preflight-entra-groups').Check | Should -Match 'AVD Users.*AVD Admins'
+        ($items | Where-Object Id -eq 'preflight-keyvault-recover').Check | Should -Match 'Key Vault.*-Fix'
+        ($items | Where-Object Id -eq 'preflight-graph-scope').Detail | Should -Match '-Planes azure'
+    }
+
+    It 'generates runnable zero-OIDC / zero-standing-run-store commands storing raw outputs in the private companion repo and validating via check_evidence.py' {
+        $stages = Get-AvdReplicationPlan -SubscriptionName 'sub-clean' -Location 'centralus' -Planes @('azure') -PrivateRepo 'contoso/avd-private'
+        $allCmds = ($stages | ForEach-Object { $_.Commands }) -join "`n"
+
+        $allCmds | Should -Match "git -C '.*avd-landing-zone' checkout -q master"
+        $allCmds | Should -Match "git -C '.*avd-current-state' fetch --tags.*checkout -q v1\.1\.0"
+        $allCmds | Should -Match "git -C '.*avd-assess' fetch --tags.*checkout -q v4\.3\.0"
+        $allCmds | Should -Match 'Initialize-AvdPrivateRepo\.ps1'
+        $allCmds | Should -Match 'Start-AvdRunRecorder\.ps1 -Local'
+        $allCmds | Should -Match '-SessionHostCount 2'
+        $allCmds | Should -Match "avd_current_state_collector\.ps1 -SubscriptionNames 'sub-clean' -Planes azure"
+        $allCmds | Should -Match 'avd_current_state_facts\.ps1.*-Assess'
+        $allCmds | Should -Match 'avd_current_state_drift\.ps1 -ProposeBaseline'
+        $allCmds | Should -Match 'Stop-AvdRunRecorder\.ps1 -Local -BeforeCleanup'
+        $allCmds | Should -Match 'Remove-AvdDemo\.ps1.*-IncludeLandingZone -DiscardLastCopy -Force'
+        $allCmds | Should -Match 'Stop-AvdRunRecorder\.ps1 -Local -Status torn-down -CopyTo github'
+        $allCmds | Should -Match 'avd-assess/scripts/check_evidence\.py'
+
+        # Must not depend on standing run store, GitHub Actions OIDC, or banned private repo names
+        $allCmds | Should -Not -Match 'Initialize-AvdRunStore'
+        $allCmds | Should -Not -Match 'azure/login'
+
+        $overridden = Get-AvdReplicationPlan -SubscriptionName 'sub-clean' -Location 'centralus' -Planes @('azure') -PrivateRepo 'contoso/avd-private' -LandingZoneRef 'v1.1.0'
+        ($overridden[0].Commands -join "`n") | Should -Match "git -C '.*avd-landing-zone' fetch --tags.*checkout -q v1\.1\.0"
+    }
+}

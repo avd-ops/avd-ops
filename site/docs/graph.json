@@ -1445,7 +1445,19 @@
   },
   {
    "source": "getting-started/lab-walkthrough.md",
+   "target": "repos/avd-assess.md"
+  },
+  {
+   "source": "getting-started/lab-walkthrough.md",
    "target": "getting-started/cloud-shell.md"
+  },
+  {
+   "source": "getting-started/lab-walkthrough.md",
+   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
+  },
+  {
+   "source": "getting-started/lab-walkthrough.md",
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
   },
   {
    "source": "getting-started/lab-walkthrough.md",
