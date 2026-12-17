@@ -1,6 +1,8 @@
 # OpenBenchmarking-Style Benchmark Platform and `avd-assess` Content Roadmap
 
-Status: proposed (2026-10-28, [decision 0011](knowledge/decisions/0011-avd-benchmark-and-assess-corpus.md)).
+Status: superseded by [avd-benchmark-v2-spec.md](avd-benchmark-v2-spec.md) (2026-12-17, [decision 0041](knowledge/decisions/0041-platform-agnostic-dual-ended-benchmark.md)); originally proposed 2026-10-28 ([decision 0011](knowledge/decisions/0011-avd-benchmark-and-assess-corpus.md)).
+
+> **Superseded by [avd-benchmark-v2-spec.md](avd-benchmark-v2-spec.md) ([Decision 0041](knowledge/decisions/0041-platform-agnostic-dual-ended-benchmark.md)).** Kept for historical context and `avd-assess` Track A–C provenance links.
 
 This specification defines:
 1. **What is needed to flesh out `avd-assess` content-wise** so every claim, checklist item, observation, and baseline moves from `mapped` or `prior` to `measurable` and `validated`.

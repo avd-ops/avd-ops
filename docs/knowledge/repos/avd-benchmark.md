@@ -3,16 +3,16 @@ title: "avd-benchmark"
 summary: "Active Tier 1 benchmark harness and interactive explorer: runs synthetic storage, logon storm, multi-session density, autoscale and BCDR profiles and validates C25 evidence"
 topic: repos
 status: verified
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-17
 ---
 
 # avd-benchmark
 
-Active Tier 1 synthetic and control-plane benchmark harness and interactive benchmark explorer for Azure Virtual Desktop ([decision 0011](../decisions/0011-avd-benchmark-and-assess-corpus.md), reinstated by [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)).
+Active Tier 1 synthetic and control-plane benchmark harness and interactive benchmark explorer for Azure Virtual Desktop (proposed [decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md), reinstated by [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)).
 
 <!-- more -->
 
-It runs versioned synthetic and control-plane benchmark profiles (`storage-fslogix-io`, `host-logon-storm`, `multisession-density`, `control-plane-autoscale` and `bcdr-profile-recovery`) and hosts the browser-based Benchmark Explorer and `C25` evidence validator.
+It runs versioned synthetic and control-plane benchmark profiles (`storage-fslogix-io`, `host-logon-storm`, `multisession-density`, `rpa-ui-responsiveness`, `control-plane-autoscale` and `bcdr-profile-recovery`) and hosts the browser-based Benchmark Explorer and `C25` evidence validator, with a proposed v2 architecture ([decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md)) expanding to platform-agnostic dual-ended scenarios including `gpu-remoting-ux` and `knowledge-worker-multiapp`.
 
 The repo is the source of truth: [avd-ops/avd-benchmark](https://github.com/avd-ops/avd-benchmark). This page says where it fits.
 
@@ -43,4 +43,4 @@ The repo has the full detail. Start here:
 
 - [Benchmark Explorer & Runner Portal](https://avd-ops.app/benchmark/)
 - [README and quick start](https://github.com/avd-ops/avd-benchmark/blob/main/README.md)
-- [Benchmark platform specification](https://github.com/avd-ops/avd-ops/blob/main/docs/benchmark-platform-spec.md)
+- [Platform-agnostic benchmark v2 specification](https://github.com/avd-ops/avd-ops/blob/main/docs/avd-benchmark-v2-spec.md) ([decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md), superseding [benchmark-platform-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/benchmark-platform-spec.md))

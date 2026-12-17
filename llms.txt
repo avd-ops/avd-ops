@@ -68,7 +68,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0008. Family scripts ship as attested, immutable releases; Authenticode only where Windows enforces it](docs/knowledge/decisions/0008-code-signing.md): accepted
 - [0009. Split deployment into five control-plane repos orchestrated by avd-landing-zone](docs/knowledge/decisions/0009-split-landing-zone-into-five-control-planes.md): superseded by 0034
 - [0010. Expand avd-assess and avd-current-state natively across all five control planes](docs/knowledge/decisions/0010-expand-assess-and-current-state-across-five-control-planes.md): accepted
-- [0011. Split the benchmark platform between avd-assess (profiles and corpus) and avd-benchmark (harness and explorer)](docs/knowledge/decisions/0011-avd-benchmark-and-assess-corpus.md): proposed
+- [0011. Split the benchmark platform between avd-assess (profiles and corpus) and avd-benchmark (harness and explorer)](docs/knowledge/decisions/0011-avd-benchmark-and-assess-corpus.md): superseded by 0041
 - [0012. Position avd-second-brain and avd-swarm as Desktop DevOps for AVD, Windows 365 and Intune](docs/knowledge/decisions/0012-desktop-devops-for-avd-win365-and-intune.md): accepted
 - [0013. Support Azure US Government and Microsoft 365 GCC High across all five control planes](docs/knowledge/decisions/0013-azure-us-government-and-gcc-high-support.md): accepted
 - [0014. Add avd-networking as the Connectivity control-plane repo](docs/knowledge/decisions/0014-add-avd-networking-connectivity-control-plane.md): accepted
@@ -98,6 +98,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0038. Automated CVE, SAST, and SBOM verification gates across avd-ops](docs/knowledge/decisions/0038-ci-security-gates-and-sbom-automation.md): accepted
 - [0039. Bounded self-maintenance loop for avd-assess](docs/knowledge/decisions/0039-avd-assess-self-maintenance-loop.md): accepted
 - [0040. Serverless OSS and Azure-native alert paging for AVD and ALZ](docs/knowledge/decisions/0040-serverless-avd-alz-alert-paging.md): proposed
+- [0041. Platform-agnostic, near-zero, correlated dual-ended benchmark architecture (avd-benchmark v2)](docs/knowledge/decisions/0041-platform-agnostic-dual-ended-benchmark.md): proposed
 
 ## Related knowledge bases
 

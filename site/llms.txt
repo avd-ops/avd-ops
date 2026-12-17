@@ -16,7 +16,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [Working from Cloud Shell](docs/knowledge/getting-started/cloud-shell.md): The conventions every AVD repo follows for Azure Cloud Shell: one self-contained block, pinned sources, nothing kept in the shell, one sign-in, redact before sharing, tear down with evidence (status: verified)
 - [Control-plane modules](docs/knowledge/getting-started/control-planes.md): How the modular control-plane repos (Entra, Intune, M365, Azure, networking, security, and Power Platform) compose behind avd-landing-zone (status: unverified)
 - [Stand up and use an estate vault](docs/knowledge/getting-started/estate-vault.md): Create a private companion repo, initialize an adopter estate vault with avd-second-brain, ingest avd-current-state packages, and harvest generalized findings (status: unverified)
-- [Lab walkthrough: empty subscription to validated landing zone](docs/knowledge/getting-started/lab-walkthrough.md): Take an empty lab subscription to a deployed Azure Virtual Desktop landing zone and validate it with avd-current-state using self-contained Cloud Shell blocks (status: verified)
+- [Lab walkthrough: empty subscription to validated landing zone](docs/knowledge/getting-started/lab-walkthrough.md): Take an empty lab subscription to a deployed Azure Virtual Desktop landing zone, validate it with avd-current-state, and run the clean-room replication checklist from Cloud Shell (status: verified)
 - [Benchmark with avd-benchmark and check client networks (avd-migrate retired)](docs/knowledge/getting-started/migrate-and-benchmark.md): Run offline or lab benchmarks with avd-benchmark (avd-ops.app/benchmark/) and collect client network verdicts with avd-linecheck; avd-migrate is retired per decision 0034 (status: unverified)
 - [Multi-tenant and multi-subscription lab bootstrap](docs/knowledge/getting-started/multi-tenant-lab-bootstrap.md): Bootstrap checklist for the 4-subscription ALZ primary tenant and secondary T2T Entra tenant at $0/mo idle cost (status: plan)
 - [Stand up avd-remediate and avd-swarm in a lab](docs/knowledge/getting-started/remediate-and-swarm.md): Launch the avd-remediate local troubleshooting portal against an estate vault, and run the spend-guarded avd-swarm S1a spike in a dedicated lab (status: unverified)
@@ -32,6 +32,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [ITSM and Change-Gate adapter specification](docs/knowledge/concepts/itsm-change-gate-adapter.md): Generalized 5+2 method adapter connecting avd-remediate, avd-swarm, and the C35 RSI loop to any ITSM or GitHub-native change regime, with red-team controls (status: plan)
 - [Estate fitness and outcome contract (C35)](docs/knowledge/concepts/rsi-fitness-contract.md): Proposed redacted fitness vector and action-outcome schema for bounded recursive self-improvement across avd-assess, avd-second-brain, avd-remediate, and avd-swarm (status: plan)
 - [Sandbox batches](docs/knowledge/concepts/sandbox-batches.md): How test runs that cost money are queued, priced, approved once at an exact total, run one after another, and torn down with evidence (status: verified)
+- [Serverless AVD and ALZ alert paging specification](docs/knowledge/concepts/serverless-alert-paging-spec.md): Near-zero, strictly OSS and Azure-native alert paging specification using AMBA, Action Groups, split Flex Consumption Durable Functions, and isolated Table Storage (status: plan)
 - [The repos](docs/knowledge/repos/README.md): Each AVD repo, its lifecycle stage and where to read more; every repo is the source of truth for itself (status: verified)
 - [avd-assess](docs/knowledge/repos/avd-assess.md): Foundation, what it should be: an open AVD assessment methodology across all five control planes that links pinned published sources and adds what real runs observed (status: verified)
 - [avd-benchmark](docs/knowledge/repos/avd-benchmark.md): Active Tier 1 benchmark harness and interactive explorer: runs synthetic storage, logon storm, multi-session density, autoscale and BCDR profiles and validates C25 evidence (status: verified)
@@ -67,7 +68,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0008. Family scripts ship as attested, immutable releases; Authenticode only where Windows enforces it](docs/knowledge/decisions/0008-code-signing.md): accepted
 - [0009. Split deployment into five control-plane repos orchestrated by avd-landing-zone](docs/knowledge/decisions/0009-split-landing-zone-into-five-control-planes.md): superseded by 0034
 - [0010. Expand avd-assess and avd-current-state natively across all five control planes](docs/knowledge/decisions/0010-expand-assess-and-current-state-across-five-control-planes.md): accepted
-- [0011. Split the benchmark platform between avd-assess (profiles and corpus) and avd-benchmark (harness and explorer)](docs/knowledge/decisions/0011-avd-benchmark-and-assess-corpus.md): proposed
+- [0011. Split the benchmark platform between avd-assess (profiles and corpus) and avd-benchmark (harness and explorer)](docs/knowledge/decisions/0011-avd-benchmark-and-assess-corpus.md): superseded by 0041
 - [0012. Position avd-second-brain and avd-swarm as Desktop DevOps for AVD, Windows 365 and Intune](docs/knowledge/decisions/0012-desktop-devops-for-avd-win365-and-intune.md): accepted
 - [0013. Support Azure US Government and Microsoft 365 GCC High across all five control planes](docs/knowledge/decisions/0013-azure-us-government-and-gcc-high-support.md): accepted
 - [0014. Add avd-networking as the Connectivity control-plane repo](docs/knowledge/decisions/0014-add-avd-networking-connectivity-control-plane.md): accepted
@@ -95,6 +96,9 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0036. Relax third-party vendor wording and greenfield-only scope for research](docs/knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md): accepted
 - [0037. Position Maester as an optional companion and planned custom AVD test pack](docs/knowledge/decisions/0037-maester-companion-and-custom-test-pack.md): accepted
 - [0038. Automated CVE, SAST, and SBOM verification gates across avd-ops](docs/knowledge/decisions/0038-ci-security-gates-and-sbom-automation.md): accepted
+- [0039. Bounded self-maintenance loop for avd-assess](docs/knowledge/decisions/0039-avd-assess-self-maintenance-loop.md): accepted
+- [0040. Serverless OSS and Azure-native alert paging for AVD and ALZ](docs/knowledge/decisions/0040-serverless-avd-alz-alert-paging.md): proposed
+- [0041. Platform-agnostic, near-zero, correlated dual-ended benchmark architecture (avd-benchmark v2)](docs/knowledge/decisions/0041-platform-agnostic-dual-ended-benchmark.md): proposed
 
 ## Related knowledge bases
 

@@ -22,7 +22,7 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0008](0008-code-signing.md) | Family scripts ship as attested, immutable releases; Authenticode only where Windows enforces it | Accepted |
 | [0009](0009-split-landing-zone-into-five-control-planes.md) | Split deployment into five control-plane repos orchestrated by avd-landing-zone | Superseded by 0034 |
 | [0010](0010-expand-assess-and-current-state-across-five-control-planes.md) | Expand avd-assess and avd-current-state natively across all five control planes | Accepted |
-| [0011](0011-avd-benchmark-and-assess-corpus.md) | Split the benchmark platform between avd-assess (profiles and corpus) and avd-benchmark (harness and explorer) | Proposed |
+| [0011](0011-avd-benchmark-and-assess-corpus.md) | Split the benchmark platform between avd-assess (profiles and corpus) and avd-benchmark (harness and explorer) | Superseded by 0041 |
 | [0012](0012-desktop-devops-for-avd-win365-and-intune.md) | Position avd-second-brain and avd-swarm as Desktop DevOps for AVD, Windows 365 and Intune | Accepted |
 | [0013](0013-azure-us-government-and-gcc-high-support.md) | Support Azure US Government and Microsoft 365 GCC High across all five control planes | Accepted |
 | [0014](0014-add-avd-networking-connectivity-control-plane.md) | Add avd-networking as the Connectivity control-plane repo | Accepted |
@@ -52,4 +52,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0038](0038-ci-security-gates-and-sbom-automation.md) | Automated CVE, SAST, and SBOM verification gates across avd-ops | Accepted |
 | [0039](0039-avd-assess-self-maintenance-loop.md) | Bounded self-maintenance loop for avd-assess | Accepted |
 | [0040](0040-serverless-avd-alz-alert-paging.md) | Serverless OSS and Azure-native alert paging for AVD and ALZ | Proposed |
+| [0041](0041-platform-agnostic-dual-ended-benchmark.md) | Platform-agnostic, near-zero, correlated dual-ended benchmark architecture (avd-benchmark v2) | Proposed |
 <!-- END GENERATED: decision-index -->
