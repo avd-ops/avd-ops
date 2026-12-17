@@ -349,7 +349,7 @@
    "title": "0042. Native-first IaC before OpenTofu HCL release ports; park avd-hcl",
    "url": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/README.md",
@@ -759,6 +759,10 @@
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
+   "source": "concepts/serverless-alert-paging-spec.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
    "source": "decisions/0009-split-landing-zone-into-five-control-planes.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
@@ -1104,6 +1108,10 @@
   },
   {
    "source": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
+   "source": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md",
    "target": "decisions/0003-the-family-ends-at-its-contracts.md"
   },
   {
@@ -1113,10 +1121,6 @@
   {
    "source": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md",
    "target": "decisions/0021-euc-score-byo-output-adapter.md"
-  },
-  {
-   "source": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md",
-   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
   },
   {
    "source": "decisions/0037-maester-companion-and-custom-test-pack.md",
@@ -1804,6 +1808,10 @@
   },
   {
    "source": "repos/avd-hcl.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
+   "source": "repos/avd-hcl.md",
    "target": "decisions/0016-terraform-as-enterprise-iac-option.md"
   },
   {
@@ -1817,10 +1825,6 @@
   {
    "source": "repos/avd-hcl.md",
    "target": "repos/avd-assess.md"
-  },
-  {
-   "source": "repos/avd-hcl.md",
-   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
   },
   {
    "source": "repos/avd-landing-zone.md",
@@ -1845,6 +1849,10 @@
   {
    "source": "repos/avd-landing-zone.md",
    "target": "decisions/0040-serverless-avd-alz-alert-paging.md"
+  },
+  {
+   "source": "repos/avd-landing-zone.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
   },
   {
    "source": "repos/avd-linecheck.md",
@@ -1957,6 +1965,10 @@
   {
    "source": "roadmap/README.md",
    "target": "repos/avd-hcl.md"
+  },
+  {
+   "source": "roadmap/README.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
   },
   {
    "source": "roadmap/README.md",

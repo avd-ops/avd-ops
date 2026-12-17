@@ -48,4 +48,4 @@ Technical specification and related governance decisions.
 - Near-zero Azure hosting guardrail: [Decision 0026](0026-github-free-limits-and-near-zero-azure-hosting.md).
 - Consolidated control planes and parked `avd-remediate` layer: [Decision 0034](0034-consolidate-control-planes-and-park-layers.md).
 - Normalized ticket adapter boundary: [Decision 0027](0027-helpdesk-simulator-and-ticket-adapter.md).
-- Proposed amendment: [Decision 0042](0042-native-first-iac-park-avd-hcl-opentofu-port.md) relocates canonical Python paging bundle ownership to `avd-landing-zone/planes/platform/` while `avd-hcl` is parked.
+- Amended by [Decision 0042](0042-native-first-iac-park-avd-hcl-opentofu-port.md): relocates canonical Python paging bundle ownership to `avd-landing-zone/planes/platform/` while `avd-hcl` is parked.

@@ -213,7 +213,7 @@
       "name": "avd-hcl",
       "repo": "avd-ops/avd-hcl",
       "layer": "build",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "stars": 0,
       "openIssues": 0,
       "pushedAt": "2026-11-20",

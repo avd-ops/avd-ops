@@ -21,7 +21,7 @@ Ten public repos across five architectural layers (nine sibling repos below plus
 | Assess | [avd-assess](https://github.com/avd-ops/avd-assess#readme) | Foundation: what it should be | [page](docs/knowledge/repos/avd-assess.md) |
 | Assess | [avd-benchmark](https://github.com/avd-ops/avd-benchmark#readme) | Active Tier 1 benchmark harness and interactive explorer | [page](docs/knowledge/repos/avd-benchmark.md) |
 | Build | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | How it's built and changed from here: orchestrator and portal | [page](docs/knowledge/repos/avd-landing-zone.md) |
-| Build | [avd-hcl](https://github.com/avd-ops/avd-hcl#readme) | Enterprise IaC: native AVD with Terraform and Packer | [page](docs/knowledge/repos/avd-hcl.md) |
+| Build | [avd-hcl](https://github.com/avd-ops/avd-hcl#readme) | Enterprise IaC: native AVD with HCL (parked; OpenTofu port post-Half A) | [page](docs/knowledge/repos/avd-hcl.md) |
 | Operate | [avd-remediate](https://github.com/avd-ops/avd-remediate#readme) | Troubleshooting, host-level telemetry collection and human-approved remediation workbench | [page](docs/knowledge/repos/avd-remediate.md) |
 | Operate | [avd-linecheck](https://github.com/avd-ops/avd-linecheck#readme) | End-user browser network check | [page](docs/knowledge/repos/avd-linecheck.md) |
 | Intelligence | [avd-swarm](https://github.com/avd-ops/avd-swarm#readme) | On top: Desktop DevOps agents across AVD, Windows 365 and Intune | [page](docs/knowledge/repos/avd-swarm.md) |

@@ -97,9 +97,9 @@
       "backlog": "Azure US Government & GCC High orchestration (C26), autoscale power-role validation, and Private Link NSG guards."
     },
     "avd-hcl": {
-      "stage": "Bootstrapped",
-      "status": "Enterprise IaC path for native AVD infrastructure alongside the Bicep orchestrator.",
-      "backlog": "Align module outputs with shared contracts and add end-to-end lab validation."
+      "stage": "Parked",
+      "status": "Enterprise HCL IaC path for native AVD, parked behind live Bicep proofs (decision 0042).",
+      "backlog": "Unpark after Half A A0–A1 proofs clear, port settled Bicep design to OpenTofu (>= 1.11), and validate live."
     },
     "avd-remediate": {
       "stage": "Parked",

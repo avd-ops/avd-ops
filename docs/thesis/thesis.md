@@ -39,7 +39,7 @@ a read-only collector and validator ([avd-current-state](https://github.com/avd-
 an assessment method and standards map ([avd-assess](https://github.com/avd-ops/avd-assess)),
 an active Tier 1 benchmark harness and explorer ([avd-benchmark](https://github.com/avd-ops/avd-benchmark),
 reinstated by [decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)),
-an enterprise Terraform and Packer path ([avd-hcl](https://github.com/avd-ops/avd-hcl)), an
+an enterprise HCL path ([avd-hcl](https://github.com/avd-ops/avd-hcl), parked behind `A0`–`A1` Bicep proofs under [decision 0042](../knowledge/decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)), an
 end-user network check ([avd-linecheck](https://github.com/avd-ops/avd-linecheck)), and an
 intelligence layer made of a knowledge base and reasoning
 ([avd-second-brain](https://github.com/avd-ops/avd-second-brain)) and a governed action layer
@@ -92,18 +92,19 @@ estates.
 
 | ID | Hypothesis | Measure | Falsifier | Target |
 |---|---|---|---|---|
-| H1.1 | Repeatable deployment | Clean deploy and teardown runs (`A0` standalone pinned planes, `A1` folded orchestrator, `A2` `avd-hcl`) across compute/profile/session resources (excluding non-resettable recurring M365/SaaS licenses) | A run from the same commit and inputs fails, or leaves run-scoped resources behind | Three consecutive clean runs initially; expand to $N \ge 5$ per [research-design.md](research-design.md) |
+| H1.1 | Repeatable deployment | Clean deploy and teardown runs (`A0` standalone pinned planes, `A1` folded orchestrator; `A2` `avd-hcl` OpenTofu parity post-unpark per [decision 0042](../knowledge/decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)) across compute/profile/session resources (excluding non-resettable recurring M365/SaaS licenses) | A run from the same commit and inputs fails, or leaves run-scoped resources behind | Three consecutive clean runs initially; expand to $N \ge 5$ per [research-design.md](research-design.md) |
 | H1.2 | Complete capture | Share of the frozen 55-parameter manifest ([`avd-current-state/rebuild/lz-parameters.json`](https://github.com/avd-ops/avd-current-state/blob/main/rebuild/lz-parameters.json) at `2c441569`) recovered from a live deployment (round trip) | A non-secret, non-deployTime manifest parameter is missing or wrong | 100% of the frozen 55-parameter manifest, zero false failures |
-| H1.3 | Comparable score | Assessment score of a fresh deployment, measured by the collector and scored by the map (plus external convergent checks in [research-design.md §4](research-design.md#4-construct-validity-plan-for-c21-scoring)) | Two clean deployments from identical inputs and SKU score differently | Identical score |
-| H1.4 | Staged replication (`H1.4a` clean-room → `H1.4b` external) | **Stage 1 (`H1.4a`):** clean-room secondary subscription/tenant using public docs only; **Stage 2 (`H1.4b`):** independent external colleague on their own subscription/tenant | Either stage cannot finish from public docs, or gets a different score on identical inputs | Passing `H1.4a` clean-room run, then $N \ge 1$ `H1.4b` external replication |
+| H1.3 | Comparable score | Assessment score of a fresh deployment (`avd-landing-zone` in `T1`/`A1`; `avd-hcl` post-unpark at `A2`), measured by the collector and scored by the map (plus external convergent checks in [research-design.md §4](research-design.md#4-construct-validity-plan-for-c21-scoring)) | Two clean deployments from identical inputs and SKU score differently | Identical score |
+| H1.4 | Staged replication (`H1.4a` clean-room → `H1.4b` external) | **Stage 1 (`H1.4a`):** clean-room secondary subscription/tenant using public docs only; **Stage 2 (`H1.4b`):** independent external colleague on their own subscription/tenant (`avd-landing-zone` + `avd-current-state` + `avd-assess` in `T1`/`A1`; `avd-hcl` parity post-unpark at `A2`) | Either stage cannot finish from public docs, or gets a different score on identical inputs | Passing `H1.4a` clean-room run, then $N \ge 1$ `H1.4b` external replication |
 | H1.5 | Drift detection | Planted out-of-band changes caught by the read-only drift check across reset cycles | A planted change is missed, or an unplanted one is reported | 5 planted faults across $2$–$3$ reset cycles, 0 false alarms |
 | H1.6 | Recovery | Time and data integrity (RTO and RPO) from a declared failure to users signed in again, using the orchestrator's rebuild/restore path | Recovery needs undocumented steps, exceeds targets, or leaks resources on abort | RTO $\le 60$ min, RPO verified, 0 leaked resources across $N \ge 3$ drills |
 
 This document reads the foundation as a loop of four verbs: **deploy**, **see**, **detect**,
 **recover**. H1.1 tests deploy, H1.2 and H1.3 test see, H1.5 tests detect and H1.6 tests recover.
-[Decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md)
-makes proving standalone control planes (`A0`) and passing the core deploy, drift and recovery
-runs end to end the gate for any work on the layers above, while
+[Decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) and
+[Decision 0042](../knowledge/decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)
+make proving standalone control planes (`A0`) and passing the folded `avd-landing-zone/planes/` (`A1`) core deploy, drift and recovery
+runs end to end the gate before unparking `avd-hcl` (`A2` OpenTofu parity) or upper layers, while
 [Decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)
 reinstates `avd-benchmark` (`C25`) behind explicit `go batch` spend gates and a Half A rollback trigger.
 
@@ -372,7 +373,7 @@ run with evidence; "untested" means no evidence yet.
 
 | Claim | Artifact | Status |
 |---|---|---|
-| H1.1 repeatable deployment | Orchestrator, run recorder and batch runner ([landing zone decision 0020](https://github.com/avd-ops/avd-landing-zone/tree/master/build/decisions), deadline teardown decision 0021) | Built; partly run (single-plane runs, not yet consecutive clean runs across `A0`–`A2`) |
+| H1.1 repeatable deployment | Orchestrator, run recorder and batch runner ([landing zone decision 0020](https://github.com/avd-ops/avd-landing-zone/tree/master/build/decisions), deadline teardown decision 0021) | Built; partly run (single-plane runs, not yet consecutive clean runs across `A0`–`A1`; `A2` `avd-hcl` deferred post-unpark per [decision 0042](../knowledge/decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)) |
 | H1.2 complete capture | Rebuild-fidelity spec, frozen 55-parameter manifest ([`rebuild/lz-parameters.json`](https://github.com/avd-ops/avd-current-state/blob/main/rebuild/lz-parameters.json)), and `RebuildMap.Tests.ps1` | Built and CI-enforced offline; partly run live |
 | H1.3 comparable score | Assessment contract C21 and check catalog C22 ([contracts](https://github.com/avd-ops/avd-assess/tree/main/contracts)); scoring discrimination checks (`tests/check_scoring.py`) | Built offline (`avd-assess` `7fdba39`); untested on two fresh deployments |
 | H1.4 replication | Public docs at avd-ops.dev & `make replicate` checklist ([research-design.md §5](research-design.md#5-staged-replication-h14--make-replicate-checklist)) | Untested (`H1.4a` clean-room pass scheduled before `H1.4b` external colleague) |
