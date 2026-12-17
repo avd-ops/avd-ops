@@ -151,9 +151,9 @@ These docs use the same format.</p>
 </section>
 <section class="screen" id="toolchain-lanes">
 <h2 tabindex="-1">Toolchain lanes</h2>
-<p class="bl">Bicep and PowerShell in the core control-plane repos; Terraform and Packer in <code>avd-hcl</code>.</p>
-<p>The core deployment repos (<code>avd-landing-zone</code> and <code>avd-azure</code>) use Bicep, PowerShell, and native Azure, Entra, and Microsoft 365 tooling only. For enterprise estates that prefer Terraform and Packer, <a href="repos/avd-hcl.html">avd-hcl</a> provides the parallel HCL path (<a href="decisions/0016-terraform-as-enterprise-iac-option.html">decision 0016</a>), while keeping HCL out of the Bicep repos per avd-second-brain&#39;s lane rules
-(<a href="https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0012-family-format-project-lanes.md">decision 0012</a>).</p>
+<p class="bl">Bicep and PowerShell in the core control-plane repos; HCL (porting to OpenTofu) in <code>avd-hcl</code>.</p>
+<p>The core deployment repos (<code>avd-landing-zone</code> and <code>avd-azure</code>) use Bicep, PowerShell, and native Azure, Entra, and Microsoft 365 tooling only (with a proposed scoped exception in <a href="decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a> for the canonical <a href="decisions/0040-serverless-avd-alz-alert-paging.html">decision 0040</a> Python Flex Consumption paging bundle inside <code>avd-landing-zone/planes/platform/</code>). For enterprise estates that prefer HCL, <a href="repos/avd-hcl.html">avd-hcl</a> provides the parallel HCL path (<a href="decisions/0016-terraform-as-enterprise-iac-option.html">decision 0016</a>), while keeping HCL out of the Bicep repos per avd-second-brain&#39;s lane rules
+(<a href="https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0012-family-format-project-lanes.md">decision 0012</a>). Proposed <a href="decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a> sequences cloud work native-first (Bicep for Azure, native stateful IaC/CLI first for AWS and GCP), parks <code>avd-hcl</code> until core Bicep proofs clear, and targets OpenTofu-compatible HCL (<code>&gt;= 1.11</code>) for release ports.</p>
 </section>
 <section class="screen" id="time-zones-and-time-sync">
 <h2 tabindex="-1">Time zones and time sync</h2>
@@ -175,8 +175,8 @@ These docs use the same format.</p>
 <details class="more"><summary>More</summary>
 <p>The <a href="concepts/serverless-alert-paging-spec.html">serverless AVD and ALZ alert paging specification</a> sits downstream of Azure Monitor Baseline Alerts (AMBA) in a secondary <code>platform-management</code> region, pairing native Action Group SMS/Voice fallback with Durable Functions escalation timers and an optional redacted hook into the <a href="concepts/itsm-change-gate-adapter.html">ITSM and Change-Gate adapter</a>.</p>
 </details>
-<details class="more linked"><summary>Linked from 2 pages</summary>
-<ul class="backlinks"><li><a href="concepts/rsi-fitness-contract.html">Estate fitness and outcome contract (C35)</a></li><li><a href="decisions/0040-serverless-avd-alz-alert-paging.html">0040. Serverless OSS and Azure-native alert paging for AVD and ALZ</a></li></ul></details>
+<details class="more linked"><summary>Linked from 3 pages</summary>
+<ul class="backlinks"><li><a href="concepts/rsi-fitness-contract.html">Estate fitness and outcome contract (C35)</a></li><li><a href="decisions/0040-serverless-avd-alz-alert-paging.html">0040. Serverless OSS and Azure-native alert paging for AVD and ALZ</a></li><li><a href="decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">0042. Native-first IaC before OpenTofu HCL release ports; park avd-hcl</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" hidden>Back</a><span class="where">First principles</span><a class="sc-next" href="concepts/bounded-rsi-spec.html" data-page="Bounded recursive self-improvement (RSI) specification">Next<span class="pg">: Bounded recursive self-improvement (RSI) specification</span></a></div></nav>
 </article>

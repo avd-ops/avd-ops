@@ -345,6 +345,13 @@
    "status": "proposed"
   },
   {
+   "id": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "title": "0042. Native-first IaC before OpenTofu HCL release ports; park avd-hcl",
+   "url": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html",
+   "topic": "decisions",
+   "status": "proposed"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -570,6 +577,14 @@
   {
    "source": "concepts/README.md",
    "target": "decisions/0006-run-anywhere.md"
+  },
+  {
+   "source": "concepts/README.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
+   "source": "concepts/README.md",
+   "target": "decisions/0040-serverless-avd-alz-alert-paging.md"
   },
   {
    "source": "concepts/README.md",
@@ -804,8 +819,16 @@
    "target": "decisions/0014-add-avd-networking-connectivity-control-plane.md"
   },
   {
+   "source": "decisions/0015-add-avd-gcp-hybrid-control-plane.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
    "source": "decisions/0016-terraform-as-enterprise-iac-option.md",
    "target": "repos/avd-hcl.md"
+  },
+  {
+   "source": "decisions/0016-terraform-as-enterprise-iac-option.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
   },
   {
    "source": "decisions/0018-split-project-site-and-public-demo-domains.md",
@@ -1048,6 +1071,10 @@
    "target": "decisions/0028-add-avd-security.md"
   },
   {
+   "source": "decisions/0034-consolidate-control-planes-and-park-layers.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
    "source": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
@@ -1188,6 +1215,10 @@
    "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
   },
   {
+   "source": "decisions/0040-serverless-avd-alz-alert-paging.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
    "source": "decisions/0041-platform-agnostic-dual-ended-benchmark.md",
    "target": "decisions/0011-avd-benchmark-and-assess-corpus.md"
   },
@@ -1214,6 +1245,58 @@
   {
    "source": "decisions/0041-platform-agnostic-dual-ended-benchmark.md",
    "target": "decisions/0021-euc-score-byo-output-adapter.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "decisions/0016-terraform-as-enterprise-iac-option.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "decisions/0015-add-avd-gcp-hybrid-control-plane.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "decisions/0040-serverless-avd-alz-alert-paging.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "decisions/0024-nested-azure-local-lab.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "decisions/0008-code-signing.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "decisions/0006-run-anywhere.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "concepts/README.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "roadmap/README.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "repos/avd-landing-zone.md"
+  },
+  {
+   "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "concepts/serverless-alert-paging-spec.md"
   },
   {
    "source": "decisions/README.md",
@@ -1378,6 +1461,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0041-platform-agnostic-dual-ended-benchmark.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",
@@ -1718,6 +1805,10 @@
   {
    "source": "repos/avd-hcl.md",
    "target": "repos/avd-assess.md"
+  },
+  {
+   "source": "repos/avd-hcl.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
   },
   {
    "source": "repos/avd-landing-zone.md",

@@ -32,6 +32,7 @@ It is the Terraform and Packer counterpart to [avd-landing-zone](avd-landing-zon
 - Choose **avd-hcl** when your organization wants multi-provider orchestration, explicit state and deletion tracking, `moved` refactoring, or already standardizes on Terraform.
 - Choose **avd-landing-zone** / **avd-azure** when you are Azure-only and want zero state-file management and Day-0 ARM API support.
 - Checked by [avd-current-state](avd-current-state.md) and aligned with [avd-assess](avd-assess.md) standards.
+- Under proposed [decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md), active work stays Bicep-first in `avd-landing-zone` while `avd-hcl` pauses behind live Bicep proofs and targets OpenTofu (`>= 1.11`) when unparked.
 
 ## Read more in the repo
 
