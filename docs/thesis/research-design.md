@@ -42,6 +42,8 @@ Every run enters the empirical record only when committed before execution with 
 2. **Half B (Tier 1 A/B trials — deferred until 0034 gate clears):**
    * Single-factor controlled A/B experiments (`multisession-density`, `storage-fslogix-io`, `host-logon-storm`) executed via `avd-benchmark` under explicit per-batch spend and host/session ceilings, changing **one factor per comparison** (`wdotProfile`, `encryptionAtHost`, `osDiskType`, `defenderCacheMaintained`, or `vmSku`) while holding all other parameters constant.
    * **Replication count $N$ policy:** Conduct a **3-run variance pilot** per profile to measure between-run dispersion ($\hat{\sigma}_{\text{run}}$) of the primary `p95` metric, then set $N$ by power calculation with a hard floor of **$N \ge 5$ distinct run records per arm**.
+3. **Staged replication (`H1.4` — deferred until platform build-out completes):**
+   * Execute `H1.4` (`H1.4a` clean-room pass and `H1.4b` external colleague replication) **only after the full platform build-out—including Half A and `avd-benchmark` (`Half B` / `C25` completion)—is finished**, so replication validates a settled platform release rather than a moving target.
 
 ---
 
@@ -73,6 +75,8 @@ Before formalizing `C21` scoring weights beyond the current hypothesis (`high: 3
 ---
 
 ## 5. Staged replication (`H1.4`) & `make replicate` checklist
+
+> **Execution gate:** Do **not** run `H1.4` (`H1.4a` or `H1.4b`) until the platform build-out—including `avd-benchmark` (`Half B` / `C25` completion)—is finished, so replication tests the completed platform rather than a moving target.
 
 To test `T1` without author state leakage, replication runs in two stages using **only public documentation and pinned releases** via `make replicate` ([`scripts/ops/Invoke-AvdReplication.ps1`](../../scripts/ops/Invoke-AvdReplication.ps1) and the [Lab walkthrough](../knowledge/getting-started/lab-walkthrough.md)): first an internal clean-room pass on a secondary subscription and tenant (`H1.4a`), followed by an independent external colleague on their own subscription (`H1.4b`). Consistent with [Decision 0026](../knowledge/decisions/0026-github-free-limits-and-near-zero-azure-hosting.md) and [Decision 0032](../knowledge/decisions/0032-decouple-adopter-operations-from-github-actions.md), `make replicate` runs directly in Azure Cloud Shell or local `pwsh` with **no dependency on a standing Azure run store or GitHub Actions OIDC**, using a private replication repository initialized with **`-PublicSafe` (`Initialize-AvdPrivateRepo.ps1 -PublicSafe`) so it stays open-source-safe from commit 1** and can be moved to **public under `avd-ops`** once replication completes and passes a full-history leak check:
 
