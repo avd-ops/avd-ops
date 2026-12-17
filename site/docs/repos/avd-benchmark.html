@@ -33,10 +33,10 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#avd-benchmark" title="avd-benchmark"><span class="n">1</span><span class="t">avd-benchmark</span></a></li><li><a href="#what-it-does" title="What it does"><span class="n">2</span><span class="t">What it does</span></a></li><li><a href="#how-it-fits" title="How it fits"><span class="n">3</span><span class="t">How it fits</span></a></li><li><a href="#read-more-in-the-repo" title="Read more in the repo"><span class="n">4</span><span class="t">Read more in the repo</span></a></li></ol></nav>
 <section class="screen" id="avd-benchmark">
 <h1 tabindex="-1">avd-benchmark</h1>
-<p class="bl">Active Tier 1 synthetic and control-plane benchmark harness and interactive benchmark explorer for Azure Virtual Desktop (<a href="../decisions/0011-avd-benchmark-and-assess-corpus.html">decision 0011</a>, reinstated by <a href="../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.html">decision 0035</a>).</p>
+<p class="bl">Active Tier 1 synthetic and control-plane benchmark harness and interactive benchmark explorer for Azure Virtual Desktop (proposed <a href="../decisions/0041-platform-agnostic-dual-ended-benchmark.html">decision 0041</a>, reinstated by <a href="../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.html">decision 0035</a>).</p>
 
 <details class="more"><summary>More</summary>
-<p>It runs versioned synthetic and control-plane benchmark profiles (<code>storage-fslogix-io</code>, <code>host-logon-storm</code>, <code>multisession-density</code>, <code>control-plane-autoscale</code> and <code>bcdr-profile-recovery</code>) and hosts the browser-based Benchmark Explorer and <code>C25</code> evidence validator.</p>
+<p>It runs versioned synthetic and control-plane benchmark profiles (<code>storage-fslogix-io</code>, <code>host-logon-storm</code>, <code>multisession-density</code>, <code>rpa-ui-responsiveness</code>, <code>control-plane-autoscale</code> and <code>bcdr-profile-recovery</code>) and hosts the browser-based Benchmark Explorer and <code>C25</code> evidence validator, with a proposed v2 architecture (<a href="../decisions/0041-platform-agnostic-dual-ended-benchmark.html">decision 0041</a>) expanding to platform-agnostic dual-ended scenarios including <code>gpu-remoting-ux</code> and <code>knowledge-worker-multiapp</code>.</p>
 <p>The repo is the source of truth: <a href="https://github.com/avd-ops/avd-benchmark">avd-ops/avd-benchmark</a>. This page says where it fits.</p>
 </details>
 </section>
@@ -71,7 +71,7 @@
 <ul>
 <li><a href="https://avd-ops.app/benchmark/">Benchmark Explorer &amp; Runner Portal</a></li>
 <li><a href="https://github.com/avd-ops/avd-benchmark/blob/main/README.md">README and quick start</a></li>
-<li><a href="https://github.com/avd-ops/avd-ops/blob/main/docs/benchmark-platform-spec.md">Benchmark platform specification</a></li>
+<li><a href="https://github.com/avd-ops/avd-ops/blob/main/docs/avd-benchmark-v2-spec.md">Platform-agnostic benchmark v2 specification</a> (<a href="../decisions/0041-platform-agnostic-dual-ended-benchmark.html">decision 0041</a>, superseding <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/benchmark-platform-spec.md">benchmark-platform-spec.md</a>)</li>
 </ul>
 </details>
 <details class="more linked"><summary>Linked from 3 pages</summary>

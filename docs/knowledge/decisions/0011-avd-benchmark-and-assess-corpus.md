@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: superseded by 0041
 date: 2026-10-28
 decision-makers: [owner]
 ---
@@ -7,6 +7,8 @@ decision-makers: [owner]
 # 0011. Split the benchmark platform between avd-assess (profiles and corpus) and avd-benchmark (harness and explorer)
 
 avd-assess owns benchmark profile definitions, schemas and the public evidence corpus; a new foundation repo, avd-benchmark, runs the active test harness and hosts the interactive benchmark explorer.
+
+> **Superseded by [decision 0041](0041-platform-agnostic-dual-ended-benchmark.md).** `avd-benchmark` expands to a platform-agnostic, near-zero, correlated dual-ended architecture (`avd` first) while preserving `avd-assess` as the `C25` research corpus owner.
 
 ## Context and Problem Statement
 

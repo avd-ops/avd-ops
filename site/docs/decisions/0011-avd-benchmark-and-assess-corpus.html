@@ -34,6 +34,9 @@
 <section class="screen" id="0011-split-the-benchmark-platform-between-avd-assess-profiles-and-corpus-and-avd-benchmark-harness-and-explorer">
 <h1 tabindex="-1">0011. Split the benchmark platform between avd-assess (profiles and corpus) and avd-benchmark (harness and explorer)</h1>
 <p class="bl">avd-assess owns benchmark profile definitions, schemas and the public evidence corpus; a new foundation repo, avd-benchmark, runs the active test harness and hosts the interactive benchmark explorer.</p>
+<blockquote>
+<p><strong>Superseded by <a href="0041-platform-agnostic-dual-ended-benchmark.html">decision 0041</a>.</strong> <code>avd-benchmark</code> expands to a platform-agnostic, near-zero, correlated dual-ended architecture (<code>avd</code> first) while preserving <code>avd-assess</code> as the <code>C25</code> research corpus owner.</p>
+</blockquote>
 </section>
 <section class="screen" id="context-and-problem-statement">
 <h2 tabindex="-1">Context and Problem Statement</h2>
@@ -85,8 +88,8 @@
 <li>Builds on <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md">family roles</a>, <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/build-or-adopt.md">build or adopt</a>, and <a href="0004-submissions-are-github-issue-forms.html">decision 0004</a>.</li>
 </ul>
 </details>
-<details class="more linked"><summary>Linked from 6 pages</summary>
-<ul class="backlinks"><li><a href="0021-euc-score-byo-output-adapter.html">0021. Allow EUC Score as a named BYO output-adapter provenance (`euc-score-byo`)</a></li><li><a href="0033-open-source-rpa-workload-engine.html">0033. Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark</a></li><li><a href="0035-unretire-avd-benchmark-and-formalize-research-boundaries.html">0035. Un-retire avd-benchmark and formalize research boundaries</a></li><li><a href="index.html">Decision records</a></li><li><a href="../repos/avd-assess.html">avd-assess</a></li><li><a href="../repos/avd-benchmark.html">avd-benchmark</a></li></ul></details>
+<details class="more linked"><summary>Linked from 5 pages</summary>
+<ul class="backlinks"><li><a href="0021-euc-score-byo-output-adapter.html">0021. Allow EUC Score as a named BYO output-adapter provenance (`euc-score-byo`)</a></li><li><a href="0033-open-source-rpa-workload-engine.html">0033. Adopt FlaUI (.NET Framework 4.8) for open-source RPA workloads in avd-benchmark</a></li><li><a href="0035-unretire-avd-benchmark-and-formalize-research-boundaries.html">0035. Un-retire avd-benchmark and formalize research boundaries</a></li><li><a href="0041-platform-agnostic-dual-ended-benchmark.html">0041. Platform-agnostic, near-zero, correlated dual-ended benchmark architecture (avd-benchmark v2)</a></li><li><a href="index.html">Decision records</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="0010-expand-assess-and-current-state-across-five-control-planes.html" data-page="0010. Expand avd-assess and avd-current-state natively across all five control planes">Back</a><span class="where">0011. Split the benchmark platform between avd-assess (profiles and corpus) and avd-benchmark (harness and explorer)</span><a class="sc-next" href="0012-desktop-devops-for-avd-win365-and-intune.html" data-page="0012. Position avd-second-brain and avd-swarm as Desktop DevOps for AVD, Windows 365 and Intune">Next<span class="pg">: 0012. Position avd-second-brain and avd-swarm as Desktop DevOps for AVD, Windows 365 and Intune</span></a></div></nav>
 </article>
