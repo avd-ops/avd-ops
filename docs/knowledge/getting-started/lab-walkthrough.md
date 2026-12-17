@@ -21,7 +21,7 @@ Initialize your private companion repo and print the runnable `make replicate` c
 <!-- more -->
 
 - **Cost:** $0. Raw outputs (`C17` run folder, `-TeardownLogs Keep` exports, and proposed drift baseline) stay in your private companion repo ([your private companion repo](../../private-companion-repo.md)).
-- **Details:** Run `make replicate` locally or paste the block below in Cloud Shell (`Invoke-AvdReplication.ps1`). Pass `-Planes azure` when skipping Microsoft Graph read consent, or `-Planes azure,entra` after `Connect-AvdLandingZone.ps1`.
+- **Details:** Run `make replicate` locally or paste the block below in Cloud Shell (`Invoke-AvdReplication.ps1`). Pass `-Planes azure` when skipping Microsoft Graph read consent, or `-Planes azure,entra` after `Connect-AvdLandingZone.ps1`. Replication pins immutable release tags `v1.1.0` (`avd-current-state`), `v4.3.0` (`avd-assess`), and `v0.2.0` (`avd-hcl` for `A2`), while keeping `avd-landing-zone` on `master` until live verification completes (`-LandingZoneRef` overrides when ready).
 
 ```powershell
 if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
@@ -50,6 +50,7 @@ Set-Location ~/avd-landing-zone; git checkout -q master; git pull -q --ff-only
 ```powershell
 if (-not (Test-Path ~/avd-current-state/.git)) { git clone https://github.com/avd-ops/avd-current-state.git ~/avd-current-state }
 Set-Location ~/avd-current-state; git checkout -q main; git pull -q --ff-only
+git fetch --tags --force -q origin; git checkout -q v1.1.0
 ./avd_deployment_validator.ps1 -Mode PreDeployment -SubscriptionName "my-lab-sub" -Location centralus -SessionHostCount 2 -SessionHostVmSize Standard_E4as_v5 -OutputPath ~/avd-private/runs/raw
 ```
 
@@ -96,6 +97,7 @@ Scope the collector with `-SubscriptionNames` and explicit `-Planes` so sibling 
 ```powershell
 if (-not (Test-Path ~/avd-current-state/.git)) { git clone https://github.com/avd-ops/avd-current-state.git ~/avd-current-state }
 Set-Location ~/avd-current-state; git checkout -q main; git pull -q --ff-only
+git fetch --tags --force -q origin; git checkout -q v1.1.0
 ./avd_current_state_collector.ps1 -SubscriptionNames "my-lab-sub" -Planes azure -OutputPath ~/avd-private/runs/raw
 ./avd_deployment_validator.ps1 -Mode PostDeployment -SubscriptionName "my-lab-sub" -Planes azure -OutputPath ~/avd-private/runs/raw
 ./avd_current_state_facts.ps1 -PackagePath ~/avd-private/runs/raw -KeyPath ~/avd-private/vault/.brain/facts.key -NewKey -OutputPath ~/avd-private/runs/redacted -Assess
@@ -107,6 +109,7 @@ Validate any redacted `C11` or `C25` summary offline with `avd-assess/scripts/ch
 ```powershell
 if (-not (Test-Path ~/avd-assess/.git)) { git clone https://github.com/avd-ops/avd-assess.git ~/avd-assess }
 Set-Location ~/avd-assess; git checkout -q main; git pull -q --ff-only
+git fetch --tags --force -q origin; git checkout -q v4.3.0
 python3 ./scripts/check_evidence.py ~/avd-private/runs/redacted/submission.json
 ```
 

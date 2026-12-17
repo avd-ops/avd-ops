@@ -10,6 +10,9 @@ ENV ?= dev
 PARAM ?= parameters/dev.bicepparam
 HOSTS ?= 1
 VM_SIZE ?= Standard_E4as_v5
+LZ_REF ?= master
+CS_REF ?= v1.1.0
+ASSESS_REF ?= v4.3.0
 
 .PHONY: replicate
 replicate:
@@ -22,4 +25,7 @@ replicate:
 		-Environment "$(ENV)" \
 		-ParameterFile "$(PARAM)" \
 		-SessionHostCount $(HOSTS) \
-		-SessionHostVmSize "$(VM_SIZE)"
+		-SessionHostVmSize "$(VM_SIZE)" \
+		-LandingZoneRef "$(LZ_REF)" \
+		-CurrentStateRef "$(CS_REF)" \
+		-AssessRef "$(ASSESS_REF)"

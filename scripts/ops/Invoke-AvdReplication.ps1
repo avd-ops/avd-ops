@@ -81,6 +81,18 @@ param(
     [string]$WorkspaceRoot = $HOME,
 
     [Parameter()]
+    [ValidatePattern('^[A-Za-z0-9._/-]+$')]
+    [string]$LandingZoneRef = 'master',
+
+    [Parameter()]
+    [ValidatePattern('^[A-Za-z0-9._/-]+$')]
+    [string]$CurrentStateRef = 'v1.1.0',
+
+    [Parameter()]
+    [ValidatePattern('^[A-Za-z0-9._/-]+$')]
+    [string]$AssessRef = 'v4.3.0',
+
+    [Parameter()]
     [switch]$Execute,
 
     [Parameter()]
@@ -101,6 +113,9 @@ function Test-AvdReplicationConfig {
         [Parameter(Mandatory)][AllowEmptyCollection()][string[]]$Planes,
         [string]$TeardownLogs = 'Keep',
         [string]$PrivateRepo = '',
+        [string]$LandingZoneRef = 'master',
+        [string]$CurrentStateRef = 'v1.1.0',
+        [string]$AssessRef = 'v4.3.0',
         [switch]$RequireConcrete
     )
     if ([string]::IsNullOrWhiteSpace($SubscriptionName)) {
@@ -136,7 +151,23 @@ function Test-AvdReplicationConfig {
         RequiresGraph      = $needsGraph
         TeardownLogs       = $TeardownLogs
         PrivateRepo        = $PrivateRepo
+        Pins               = [ordered]@{
+            LandingZoneRef  = $LandingZoneRef
+            CurrentStateRef = $CurrentStateRef
+            AssessRef       = $AssessRef
+        }
     }
+}
+
+function Format-AvdRepoRefSync {
+    param(
+        [Parameter(Mandatory)][string]$RepoDir,
+        [Parameter(Mandatory)][string]$Ref
+    )
+    if ($Ref -in @('main', 'master')) {
+        return "git -C '$RepoDir' checkout -q $Ref && git -C '$RepoDir' pull -q --ff-only"
+    }
+    return "git -C '$RepoDir' fetch --tags --force -q origin && git -C '$RepoDir' checkout -q $Ref"
 }
 
 function Get-AvdReplicationPreflightChecklist {
@@ -210,7 +241,10 @@ function Get-AvdReplicationPlan {
         [string]$UsersGroup = 'AVD Users',
         [string]$AdminsGroup = 'AVD Admins',
         [string]$PrivateRepo = '<owner>/avd-private',
-        [string]$WorkspaceRoot = '$HOME'
+        [string]$WorkspaceRoot = '$HOME',
+        [string]$LandingZoneRef = 'master',
+        [string]$CurrentStateRef = 'v1.1.0',
+        [string]$AssessRef = 'v4.3.0'
     )
     $repoParts = $PrivateRepo -split '/', 2
     $privateOwner = if ($repoParts.Count -eq 2) { $repoParts[0] } else { '<owner>' }
@@ -257,8 +291,11 @@ function Get-AvdReplicationPlan {
     return @(
         [pscustomobject]@{
             Stage    = '0-private-companion-and-c17'
-            Title    = 'Initialize private companion repo and local C17 run recorder (no standing run store or OIDC)'
+            Title    = 'Pin release tags/refs, initialize private companion repo, and start local C17 run recorder'
             Commands = @(
+                (Format-AvdRepoRefSync -RepoDir $lzDir -Ref $LandingZoneRef)
+                (Format-AvdRepoRefSync -RepoDir $csDir -Ref $CurrentStateRef)
+                (Format-AvdRepoRefSync -RepoDir $assessDir -Ref $AssessRef)
                 "Set-Location '$opsDir'"
                 "./scripts/ops/Initialize-AvdPrivateRepo.ps1 -RepoName '$privateName' -Owner '$privateOwner' -Path '$privDir'"
                 "Set-Location '$lzDir'"
@@ -305,10 +342,10 @@ function Get-AvdReplicationPlan {
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
-    $cfg = Test-AvdReplicationConfig -SubscriptionName $SubscriptionName -Planes $Planes -TeardownLogs $TeardownLogs -PrivateRepo $PrivateRepo -RequireConcrete:$Execute
+    $cfg = Test-AvdReplicationConfig -SubscriptionName $SubscriptionName -Planes $Planes -TeardownLogs $TeardownLogs -PrivateRepo $PrivateRepo -LandingZoneRef $LandingZoneRef -CurrentStateRef $CurrentStateRef -AssessRef $AssessRef -RequireConcrete:$Execute
     $checklist = Get-AvdReplicationPreflightChecklist -SubscriptionName $cfg.SubscriptionName -Location $Location -Planes $cfg.Planes -SessionHostCount $SessionHostCount -SessionHostVmSize $SessionHostVmSize -UsersGroup $UsersGroup -AdminsGroup $AdminsGroup
     $effectivePrivateRepo = if ($cfg.PrivateRepo) { $cfg.PrivateRepo } else { '<owner>/avd-private' }
-    $stages = Get-AvdReplicationPlan -SubscriptionName $cfg.SubscriptionName -Location $Location -Planes $cfg.Planes -NamePrefix $NamePrefix -Environment $Environment -ParameterFile $ParameterFile -SessionHostCount $SessionHostCount -SessionHostVmSize $SessionHostVmSize -UsersGroup $UsersGroup -AdminsGroup $AdminsGroup -PrivateRepo $effectivePrivateRepo -WorkspaceRoot $WorkspaceRoot
+    $stages = Get-AvdReplicationPlan -SubscriptionName $cfg.SubscriptionName -Location $Location -Planes $cfg.Planes -NamePrefix $NamePrefix -Environment $Environment -ParameterFile $ParameterFile -SessionHostCount $SessionHostCount -SessionHostVmSize $SessionHostVmSize -UsersGroup $UsersGroup -AdminsGroup $AdminsGroup -PrivateRepo $effectivePrivateRepo -WorkspaceRoot $WorkspaceRoot -LandingZoneRef $LandingZoneRef -CurrentStateRef $CurrentStateRef -AssessRef $AssessRef
 
     if (-not $Execute) {
         Write-Host "H1.4 Clean-Room Replication Checklist (make replicate) [$($cfg.Planes -join ',')]" -ForegroundColor White
@@ -316,6 +353,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         Write-Host "  Location      : $Location"
         Write-Host "  TeardownLogs  : $($cfg.TeardownLogs)"
         Write-Host "  PrivateRepo   : $effectivePrivateRepo"
+        Write-Host "  Pins          : avd-landing-zone=$LandingZoneRef, avd-current-state=$CurrentStateRef, avd-assess=$AssessRef"
         Write-Host ''
         Write-Host 'Explicit Preflight Checks:' -ForegroundColor Cyan
         foreach ($item in $checklist) {

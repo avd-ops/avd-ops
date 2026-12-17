@@ -46,7 +46,7 @@
 <details class="more"><summary>More</summary>
 <ul>
 <li><strong>Cost:</strong> $0. Raw outputs (<code>C17</code> run folder, <code>-TeardownLogs Keep</code> exports, and proposed drift baseline) stay in your private companion repo (<a href="https://github.com/avd-ops/avd-ops/blob/main/docs/private-companion-repo.md">your private companion repo</a>).</li>
-<li><strong>Details:</strong> Run <code>make replicate</code> locally or paste the block below in Cloud Shell (<code>Invoke-AvdReplication.ps1</code>). Pass <code>-Planes azure</code> when skipping Microsoft Graph read consent, or <code>-Planes azure,entra</code> after <code>Connect-AvdLandingZone.ps1</code>.</li>
+<li><strong>Details:</strong> Run <code>make replicate</code> locally or paste the block below in Cloud Shell (<code>Invoke-AvdReplication.ps1</code>). Pass <code>-Planes azure</code> when skipping Microsoft Graph read consent, or <code>-Planes azure,entra</code> after <code>Connect-AvdLandingZone.ps1</code>. Replication pins immutable release tags <code>v1.1.0</code> (<code>avd-current-state</code>), <code>v4.3.0</code> (<code>avd-assess</code>), and <code>v0.2.0</code> (<code>avd-hcl</code> for <code>A2</code>), while keeping <code>avd-landing-zone</code> on <code>master</code> until live verification completes (<code>-LandingZoneRef</code> overrides when ready).</li>
 </ul>
 <pre><code class="language-powershell">if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
 Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
@@ -72,6 +72,7 @@ Set-Location ~/avd-landing-zone; git checkout -q master; git pull -q --ff-only
 </code></pre>
 <pre><code class="language-powershell">if (-not (Test-Path ~/avd-current-state/.git)) { git clone https://github.com/avd-ops/avd-current-state.git ~/avd-current-state }
 Set-Location ~/avd-current-state; git checkout -q main; git pull -q --ff-only
+git fetch --tags --force -q origin; git checkout -q v1.1.0
 ./avd_deployment_validator.ps1 -Mode PreDeployment -SubscriptionName &quot;my-lab-sub&quot; -Location centralus -SessionHostCount 2 -SessionHostVmSize Standard_E4as_v5 -OutputPath ~/avd-private/runs/raw
 </code></pre>
 </details>
@@ -118,6 +119,7 @@ Set-Location ~/avd-landing-zone; git checkout -q master; git pull -q --ff-only
 </ul>
 <pre><code class="language-powershell">if (-not (Test-Path ~/avd-current-state/.git)) { git clone https://github.com/avd-ops/avd-current-state.git ~/avd-current-state }
 Set-Location ~/avd-current-state; git checkout -q main; git pull -q --ff-only
+git fetch --tags --force -q origin; git checkout -q v1.1.0
 ./avd_current_state_collector.ps1 -SubscriptionNames &quot;my-lab-sub&quot; -Planes azure -OutputPath ~/avd-private/runs/raw
 ./avd_deployment_validator.ps1 -Mode PostDeployment -SubscriptionName &quot;my-lab-sub&quot; -Planes azure -OutputPath ~/avd-private/runs/raw
 ./avd_current_state_facts.ps1 -PackagePath ~/avd-private/runs/raw -KeyPath ~/avd-private/vault/.brain/facts.key -NewKey -OutputPath ~/avd-private/runs/redacted -Assess
@@ -126,6 +128,7 @@ Set-Location ~/avd-current-state; git checkout -q main; git pull -q --ff-only
 <p>Validate any redacted <code>C11</code> or <code>C25</code> summary offline with <code>avd-assess/scripts/check_evidence.py</code> before opening a public submission PR or issue.</p>
 <pre><code class="language-powershell">if (-not (Test-Path ~/avd-assess/.git)) { git clone https://github.com/avd-ops/avd-assess.git ~/avd-assess }
 Set-Location ~/avd-assess; git checkout -q main; git pull -q --ff-only
+git fetch --tags --force -q origin; git checkout -q v4.3.0
 python3 ./scripts/check_evidence.py ~/avd-private/runs/redacted/submission.json
 </code></pre>
 </details>

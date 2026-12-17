@@ -29,6 +29,9 @@ Describe 'Invoke-AvdReplication (H1.4 make replicate)' {
         $stages = Get-AvdReplicationPlan -SubscriptionName 'sub-clean' -Location 'centralus' -Planes @('azure') -PrivateRepo 'contoso/avd-private'
         $allCmds = ($stages | ForEach-Object { $_.Commands }) -join "`n"
 
+        $allCmds | Should -Match "git -C '.*avd-landing-zone' checkout -q master"
+        $allCmds | Should -Match "git -C '.*avd-current-state' fetch --tags.*checkout -q v1\.1\.0"
+        $allCmds | Should -Match "git -C '.*avd-assess' fetch --tags.*checkout -q v4\.3\.0"
         $allCmds | Should -Match 'Initialize-AvdPrivateRepo\.ps1'
         $allCmds | Should -Match 'Start-AvdRunRecorder\.ps1 -Local'
         $allCmds | Should -Match '-SessionHostCount 2'
@@ -43,5 +46,8 @@ Describe 'Invoke-AvdReplication (H1.4 make replicate)' {
         # Must not depend on standing run store, GitHub Actions OIDC, or banned private repo names
         $allCmds | Should -Not -Match 'Initialize-AvdRunStore'
         $allCmds | Should -Not -Match 'azure/login'
+
+        $overridden = Get-AvdReplicationPlan -SubscriptionName 'sub-clean' -Location 'centralus' -Planes @('azure') -PrivateRepo 'contoso/avd-private' -LandingZoneRef 'v1.1.0'
+        ($overridden[0].Commands -join "`n") | Should -Match "git -C '.*avd-landing-zone' fetch --tags.*checkout -q v1\.1\.0"
     }
 }
