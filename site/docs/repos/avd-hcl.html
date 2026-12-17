@@ -33,7 +33,7 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#avd-hcl" title="avd-hcl"><span class="n">1</span><span class="t">avd-hcl</span></a></li><li><a href="#what-it-does" title="What it does"><span class="n">2</span><span class="t">What it does</span></a></li><li><a href="#how-it-fits" title="How it fits"><span class="n">3</span><span class="t">How it fits</span></a></li><li><a href="#read-more-in-the-repo" title="Read more in the repo"><span class="n">4</span><span class="t">Read more in the repo</span></a></li></ol></nav>
 <section class="screen" id="avd-hcl">
 <h1 tabindex="-1">avd-hcl</h1>
-<p class="bl">Native Azure Virtual Desktop deployed and operated with Terraform and Packer—the recommended enterprise IaC option alongside Bicep.</p>
+<p class="bl">Native Azure Virtual Desktop deployed and operated with HCL—currently <strong>parked</strong> behind Half A <code>A0</code>–<code>A1</code> live Bicep proofs under <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a>, and targeting OpenTofu (<code>&gt;= 1.11</code>) when unparked.</p>
 
 <details class="more"><summary>More</summary>
 <p>For enterprise platform teams, Terraform is the stronger IaC option: it orchestrates Azure alongside Entra ID, GitHub, DNS, monitoring, and multi-cloud or SaaS providers in one dependency graph, tracks explicit state for deterministic <code>plan</code> diffs and clean deletion, and standardizes on HCL and mature policy-as-code tooling (<a href="../decisions/0016-terraform-as-enterprise-iac-option.html">decision 0016</a>).</p>
@@ -57,7 +57,7 @@
 <li>Choose <strong>avd-hcl</strong> when your organization wants multi-provider orchestration, explicit state and deletion tracking, <code>moved</code> refactoring, or already standardizes on Terraform.</li>
 <li>Choose <strong>avd-landing-zone</strong> / <strong>avd-azure</strong> when you are Azure-only and want zero state-file management and Day-0 ARM API support.</li>
 <li>Checked by <a href="avd-current-state.html">avd-current-state</a> and aligned with <a href="avd-assess.html">avd-assess</a> standards.</li>
-<li>Under proposed <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a>, active work stays Bicep-first in <code>avd-landing-zone</code> while <code>avd-hcl</code> pauses behind live Bicep proofs and targets OpenTofu (<code>&gt;= 1.11</code>) when unparked.</li>
+<li>Under accepted <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a>, active work stays Bicep-first in <code>avd-landing-zone</code> while <code>avd-hcl</code> is <strong>parked</strong> until Half A <code>A0</code>–<code>A1</code> live Bicep proofs pass, then unparks against a red-teamed spec targeting OpenTofu-compatible HCL (<code>&gt;= 1.11</code>).</li>
 </ul>
 </section>
 <section class="screen" id="read-more-in-the-repo">

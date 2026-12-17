@@ -3,7 +3,7 @@ title: "avd-landing-zone"
 summary: "How it's built and changed from here: a cloud-native AVD landing zone and deployment portal for multiple pools, workspaces and Private Link"
 topic: repos
 status: verified
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-17
 ---
 
 # avd-landing-zone
@@ -34,7 +34,7 @@ It pairs with avd-current-state and works without anything on top.
 - With [avd-current-state](avd-current-state.md) it forms a self-contained pair that never depends on the layer on top, orchestrating five control-plane repos (`avd-entra`, `avd-intune`, `avd-m365`, `avd-azure` and `avd-power-platform`) for greenfield and brownfield estates ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)).
 - Can read a C14 target-state manifest from [avd-second-brain](avd-second-brain.md) when one exists, and works without one.
 - Under [decision 0036](../decisions/0036-relax-vendor-and-greenfield-stance-for-research.md), the [brownfield and multi-vendor landing-zone spec](../../brownfield-and-multi-vendor-landing-zone-spec.md) (post-Half-A scope) defines optional brownfield attachment, AD DS / Hybrid Entra ID join, and foundation-only overlay modes alongside the proven cloud-native path above.
-- Adds optional `planes/platform/` Bicep + PowerShell Cloud Shell parity for the [serverless alert paging router](../concepts/serverless-alert-paging-spec.md) ([Decision 0040](../decisions/0040-serverless-avd-alz-alert-paging.md)), consuming the pinned Python Flex Consumption app bundle from `avd-hcl` (`contracts/paging-python-pin.json`) in a secondary `platform-management` region.
+- Adds optional `planes/platform/` Bicep + PowerShell Cloud Shell parity for the [serverless alert paging router](../concepts/serverless-alert-paging-spec.md) ([Decision 0040](../decisions/0040-serverless-avd-alz-alert-paging.md)); under [Decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md), canonical ownership of the Python Flex Consumption app bundle relocates from `avd-hcl` into `avd-landing-zone/planes/platform/` (retiring `contracts/paging-python-pin.json` in the follow-up `avd-landing-zone` PR) so `planes/platform/` never depends on a parked repository.
 - Its lessons are recorded in avd-second-brain's knowledge base.
 
 ## Read more in the repo

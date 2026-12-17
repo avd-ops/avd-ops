@@ -314,7 +314,7 @@ Resource"><strong>OSS Notification Channels</strong></td>
 </section>
 <section class="screen" id="cross-repo-rollout-and-proving-checks">
 <h2 tabindex="-1">Cross-repo rollout and proving checks</h2>
-<p class="bl"><code>avd-ops</code> owns this spec; <code>avd-hcl</code> owns Terraform + Python apps, and <code>avd-landing-zone</code> (<code>planes/platform/</code>) adds Bicep parity via the pinned bundle.</p>
+<p class="bl"><code>avd-ops</code> owns this spec; <code>avd-landing-zone</code> (<code>planes/platform/</code>) owns the canonical Python Flex Consumption apps alongside Bicep/PowerShell, and <code>avd-hcl</code> stays parked (<a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042</a>).</p>
 
 <details class="more"><summary>More</summary>
 <div class="tbl"><table class="stacked">
@@ -329,22 +329,22 @@ Resource"><strong>OSS Notification Channels</strong></td>
 <td data-label="
 
 Repo"><code>avd-ops</code></td>
-<td data-label="Artifact">This spec + <a href="../decisions/0040-serverless-avd-alz-alert-paging.html">Decision 0040 (proposed)</a></td>
-<td data-label="Status &amp; gating"><code>plan</code> / <code>proposed</code> pending maintainer approval</td>
-</tr>
-<tr>
-<td data-label="
-
-Repo"><code>avd-hcl</code></td>
-<td data-label="Artifact">Terraform module + canonical Python Flex Consumption Function Apps (<code>intake</code>, <code>ack</code>, <code>guard</code>)</td>
-<td data-label="Status &amp; gating">Primary v1 Terraform + Python implementation in <code>platform-management</code></td>
+<td data-label="Artifact">This spec + <a href="../decisions/0040-serverless-avd-alz-alert-paging.html">Decision 0040 (proposed)</a> + <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042 (accepted)</a></td>
+<td data-label="Status &amp; gating"><code>plan</code> / <code>proposed</code> (<code>0040</code>), <code>accepted</code> (<code>0042</code>)</td>
 </tr>
 <tr>
 <td data-label="
 
 Repo"><code>avd-landing-zone</code></td>
-<td data-label="Artifact"><code>planes/platform/</code> Bicep + PowerShell Cloud Shell parity + <code>workload-paging-bridge</code> consuming pinned Python bundle</td>
-<td data-label="Status &amp; gating">Bicep-first parity via <code>contracts/paging-python-pin.json</code>; live spend gated on Proving Checks 1–6</td>
+<td data-label="Artifact"><code>planes/platform/</code> Bicep + PowerShell Cloud Shell + canonical Python Flex Consumption Function Apps (<code>intake</code>, <code>ack</code>, <code>guard</code>) + <code>workload-paging-bridge</code></td>
+<td data-label="Status &amp; gating">Primary active Bicep + Python implementation in <code>platform-management</code> (retiring <code>contracts/paging-python-pin.json</code> in follow-up PR); live spend gated on Proving Checks 1–6</td>
+</tr>
+<tr>
+<td data-label="
+
+Repo"><code>avd-hcl</code></td>
+<td data-label="Artifact">OpenTofu (<code>&gt;= 1.11</code>) module consuming released <code>paging_core</code> bundle via reverse SHA-256 pin</td>
+<td data-label="Status &amp; gating">Parked under <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042</a>; on unpark, <code>modules/alert-paging</code> either stays outside initial AVD core unpark or runs Proving Checks <code>1b</code>–<code>5</code> under its own <code>go batch</code> cap</td>
 </tr>
 <tr>
 <td data-label="

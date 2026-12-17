@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-17
 decision-makers: [owner]
 ---
@@ -63,12 +63,10 @@ Why: Proving an architecture once against real cloud runs before translating it 
 - Good, because existing `avd-hcl` modules, tests, and schema remain preserved in git, and `avd-landing-zone/planes/platform/` loses its dependency on a parked repo.
 - Bad, because enterprise HCL adopters wait for `avd-hcl` to unpark after `A0`–`A1` live Bicep proofs clear, and unparking requires a full red-teamed spec covering AIB, OpenTofu state encryption/teardown, and Cloud Shell staging.
 
-### Acceptance sync checklist (follow-up PRs once accepted)
+### Acceptance sync checklist (follow-up PRs)
 
-- Update `repos.json` (`avd-hcl` `"maturity": "parked"`), `platform-release.json`, `roadmap.json`, and [Roadmap](../roadmap/README.md).
-- Update [Decision 0036](0036-relax-vendor-and-greenfield-stance-for-research.md) §2, `docs/thesis/thesis.md` (`H1.1`/`H1.6`/`T1`), `docs/thesis/research-design.md` (§1–§2 `H1.3`/`H1.4`), [First principles](../concepts/README.md#toolchain-lanes), [avd-landing-zone](../repos/avd-landing-zone.md), [avd-hcl](../repos/avd-hcl.md), and [serverless-alert-paging-spec.md](../concepts/serverless-alert-paging-spec.md).
-- Relocate `modules/alert-paging/python/` to `avd-landing-zone/planes/platform/`, retire `paging-python-pin.json`, decouple `avd-hcl` offline tests before removing the duplicate `python/` copy, add the parked notice, and pause scheduled CI in `avd-hcl`.
-- Run `python3 scripts/kb/build.py`, `node scripts/site/build-docs.mjs`, `python3 scripts/kb/validate.py`, `python3 -m unittest discover -s scripts/kb`, and `node --test "tests/*.test.mjs"` across follow-up `avd-ops` PRs.
+- **Completed in the `avd-ops` acceptance PR:** Updated `repos.json` (`avd-hcl` `"maturity": "parked"`), `platform-release.json`, `roadmap.json`, `site/data/metrics.json`, [Roadmap](../roadmap/README.md), [Decision 0036](0036-relax-vendor-and-greenfield-stance-for-research.md) §2, `docs/thesis/thesis.md` (`H1.1`/`H1.6`/`T1`), `docs/thesis/research-design.md` (§1–§2 `H1.3`/`H1.4`), [First principles](../concepts/README.md#toolchain-lanes), [avd-landing-zone](../repos/avd-landing-zone.md), [avd-hcl](../repos/avd-hcl.md), [serverless-alert-paging-spec.md](../concepts/serverless-alert-paging-spec.md), and regenerated KB/site outputs.
+- **Sibling-repo follow-up PRs (`avd-landing-zone` and `avd-hcl`):** Relocate `modules/alert-paging/python/` to `avd-landing-zone/planes/platform/`, retire `paging-python-pin.json`, decouple `avd-hcl` offline tests before removing the duplicate `python/` copy, add the parked notice, and pause scheduled CI in `avd-hcl`.
 
 ## More Information
 
