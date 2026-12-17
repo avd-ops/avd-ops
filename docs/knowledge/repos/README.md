@@ -27,7 +27,7 @@ One orchestrator deploys the landing zone (including the folded `planes/` module
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
 | [avd-landing-zone](avd-landing-zone.md) | How it's built and changed from here: orchestrator, `planes/`, and portal | Proven | [avd-ops.app/deploy](https://avd-ops.app/deploy/) |
-| [avd-hcl](avd-hcl.md) | Enterprise IaC: native AVD (Terraform + Packer) | Pre-beta | — |
+| [avd-hcl](avd-hcl.md) | Enterprise IaC: native AVD with HCL (parked; OpenTofu port post-Half A) | Parked | — |
 
 ## Operate and support {#layer-operate}
 

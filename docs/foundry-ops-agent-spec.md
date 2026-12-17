@@ -1,6 +1,6 @@
 # Spec: a Microsoft Foundry agent that builds, maintains, heals and protects AVD estates, compared with avd-swarm
 
-Status: Proposed, red-teamed 2026-12-17 (Fable, Needs-Fixes, 24 findings; all text fixes folded in, section 9) ([decision 0042](knowledge/decisions/0042-foundry-is-an-optional-host-for-avd-swarm-agents.md)). Spec only: nothing here is built, deployed or scheduled, and no sandbox run is asked for.
+Status: Proposed, red-teamed 2026-12-17 (Fable, Needs-Fixes, 24 findings; all text fixes folded in, section 9) ([decision 0043](knowledge/decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md)). Spec only: nothing here is built, deployed or scheduled, and no sandbox run is asked for.
 
 > [!NOTE]
 > Personal community research project, not for production, provided "as is" with no warranty, and not affiliated with the author's employer, Liquidware, ServiceNow, or Microsoft.
@@ -252,7 +252,7 @@ Nothing starts until decision 0034's unfreeze gate passes (core deploy, drift an
 
 | Phase | Builds | Spend | Exit |
 |---|---|---|---|
-| **P0** (this PR) | This spec and proposed decision 0042 | $0 | Owner answers section 8 |
+| **P0** (this PR) | This spec and proposed decision 0043 | $0 | Owner answers section 8 |
 | **P1** Read-only diagnose | avd-swarm adapter manifests updated: `model-host: foundry` (two hosted agents, Hosts and Cost), new `scheduler: foundry-routines`; adapter check refuses creator identity, event triggers, the reminder tool, a toolbox, egress not default-deny, conversation or session reuse, content capture, the Anthropic-hosted Claude version, and any role outside section 3.4; the reaper and the Git-diff watchdog | $0 offline, then one sandbox proof (section 6) on the exact go | Hosts and Cost answers cite evidence in 80% or more of eval questions; every `halt-agents` drill row passes, including the one with the flag check removed (or the spec says plainly there is no outer layer); the outer spend wall is answered; teardown evidence shows no session, routine or registry left billing |
 | **P2** Reports | Drift and cost reports on routines; findings as issues only when the outcome changes | Inside P1's caps | Two weeks of reports with zero unplanned spend |
 | **P3** Allowlisted self-heal | The section 3.3 allowlist through avd-swarm's write path (its build step 3), sandbox first, each plan opened by an operator | Per-plan estimate | Ten approved, verified changes (avd-swarm S2 exit); zero watchdog trips not explained by a drill |
@@ -283,7 +283,7 @@ Fable red-teamed this spec read-only on 2026-12-17 before the PR: **Needs-Fixes,
 | FR5 (H) "three readers only" can't run; Policy deny scope not enforced | Section 3.4, section 10 |
 | FR6 (H) levels didn't match the thesis rubric | Section 3.2 and 3.3 relabeled (L2, L3) |
 | FR7 (H) Git doesn't govern Foundry's data plane | Section 3.4 (PIM only, hourly Git diff, no exec) |
-| FR8 (H) Azure data boundary only for Hosted on Azure | F14, gap table, decision 0042 |
+| FR8 (H) Azure data boundary only for Hosted on Azure | F14, gap table, decision 0043 |
 | FR9 (H) run text persists in four Foundry stores | Section 3.7, Q5 |
 | FR10 to FR18 (M) | Build path, scheduled self-heal as finding only, Protect unscheduled, watchdog wording, egress required, P1 license and token revocation, F2 limits, routines preview, decision 0032 order |
 | FR19 to FR24 (L) | Cost table lines, F11 wording, section 10 items, decision 0030 link, KB build run, no toolbox in P1 |

@@ -3,7 +3,7 @@ title: "Serverless AVD and ALZ alert paging specification"
 summary: "Near-zero, strictly OSS and Azure-native alert paging specification using AMBA, Action Groups, split Flex Consumption Durable Functions, and isolated Table Storage"
 topic: concepts
 status: plan
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-17
 ---
 
 # Serverless AVD and ALZ alert paging specification
@@ -105,15 +105,15 @@ Real-time platform caps enforce the `$0–$2/month` US-region `LRS` baseline ahe
 
 ## Cross-repo rollout and proving checks
 
-`avd-ops` owns this spec; `avd-hcl` owns Terraform + Python apps, and `avd-landing-zone` (`planes/platform/`) adds Bicep parity via the pinned bundle.
+`avd-ops` owns this spec; `avd-landing-zone` (`planes/platform/`) owns the canonical Python Flex Consumption apps alongside Bicep/PowerShell, and `avd-hcl` stays parked ([Decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)).
 
 <!-- more -->
 
 | Repo | Artifact | Status & gating |
 |---|---|---|
-| `avd-ops` | This spec + [Decision 0040 (proposed)](../decisions/0040-serverless-avd-alz-alert-paging.md) | `plan` / `proposed` pending maintainer approval |
-| `avd-hcl` | Terraform module + canonical Python Flex Consumption Function Apps (`intake`, `ack`, `guard`) | Primary v1 Terraform + Python implementation in `platform-management` |
-| `avd-landing-zone` | `planes/platform/` Bicep + PowerShell Cloud Shell parity + `workload-paging-bridge` consuming pinned Python bundle | Bicep-first parity via `contracts/paging-python-pin.json`; live spend gated on Proving Checks 1–6 |
+| `avd-ops` | This spec + [Decision 0040 (proposed)](../decisions/0040-serverless-avd-alz-alert-paging.md) + [Decision 0042 (accepted)](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md) | `plan` / `proposed` (`0040`), `accepted` (`0042`) |
+| `avd-landing-zone` | `planes/platform/` Bicep + PowerShell Cloud Shell + canonical Python Flex Consumption Function Apps (`intake`, `ack`, `guard`) + `workload-paging-bridge` | Primary active Bicep + Python implementation in `platform-management` (retiring `contracts/paging-python-pin.json` in follow-up PR); live spend gated on Proving Checks 1–6 |
+| `avd-hcl` | OpenTofu (`>= 1.11`) module consuming released `paging_core` bundle via reverse SHA-256 pin | Parked under [Decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md); on unpark, `modules/alert-paging` either stays outside initial AVD core unpark or runs Proving Checks `1b`–`5` under its own `go batch` cap |
 | `avd-remediate` | Optional `0027` webhook consumer | Gated behind [Decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md) unfreeze criteria (`parked` in `repos.json`) |
 
 - **Proving Check 1 (Lifecycle, `ETag` races & `512 MB` soak):** Split into (a) deterministic unit/emulator fault-injection tests covering `10` concurrent `Fired`/`Ack`/`Resolved` payloads (`If-None-Match: *`, `409`->`404` retry loop, `412` -> `HTTP 429` after 3 retries, `start_new` `HTTP 429` retry + `InstanceAlreadyExists`, `AckNonces` `60s` `"pending"` reclaim/rollback with `state = "acked"` commit before `raise_event`, `ack-events` `instanceId` re-verification, `ack-events-poison` recovery/archival, `ResolvedTombstones` `now <= expiresAtUtc` + newer-`resolvedDateTime` `ETag` guard + post-insert re-check, `18h` `ackUrl` `exp` + `20h` `expiresAtUtc` + `16h` `acked` -> `12h` post-Ack wait, `Resolved` in Steps 3/4, and unique `<dedupKey>_<instanceId>` history keys), and (b) live staging `512 MB` soak (`50` multi-cycle incidents, `2` escalations + `Ack` + `Resolved` each, in `10`-incident bursts over `4h`, monitored via temporary explicit-RG-scoped staging App Insights/LA removed in Step 5) confirming zero OOM (`exit code 137`), `50/50` terminal `history` completeness, and empirically measuring per-incident Storage ops for Check 4.

@@ -99,6 +99,8 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0039. Bounded self-maintenance loop for avd-assess](docs/knowledge/decisions/0039-avd-assess-self-maintenance-loop.md): accepted
 - [0040. Serverless OSS and Azure-native alert paging for AVD and ALZ](docs/knowledge/decisions/0040-serverless-avd-alz-alert-paging.md): proposed
 - [0041. Platform-agnostic, near-zero, correlated dual-ended benchmark architecture (avd-benchmark v2)](docs/knowledge/decisions/0041-platform-agnostic-dual-ended-benchmark.md): proposed
+- [0042. Native-first IaC before OpenTofu HCL release ports; park avd-hcl](docs/knowledge/decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md): accepted
+- [0043. Microsoft Foundry is an optional host for avd-swarm's agents, not a second AVD ops agent](docs/knowledge/decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md): proposed
 
 ## Related knowledge bases
 

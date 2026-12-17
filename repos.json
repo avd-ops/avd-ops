@@ -50,9 +50,9 @@
       "name": "avd-hcl",
       "repo": "avd-ops/avd-hcl",
       "branch": "main",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "layer": "build",
-      "role": "Enterprise IaC: native AVD with Terraform and Packer",
+      "role": "Enterprise IaC: native AVD with HCL (parked; OpenTofu port post-Half A)",
       "docs": "docs/knowledge/repos/avd-hcl.md"
     },
     {

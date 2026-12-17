@@ -4,7 +4,7 @@ date: 2026-12-17
 decision-makers: [owner]
 ---
 
-# 0042. Microsoft Foundry is an optional host for avd-swarm's agents, not a second AVD ops agent
+# 0043. Microsoft Foundry is an optional host for avd-swarm's agents, not a second AVD ops agent
 
 Run avd-swarm's existing agents on Foundry only as optional, off-by-default adapters; never build a separate Foundry agent with its own approvals, and keep it parked under decision 0034.
 

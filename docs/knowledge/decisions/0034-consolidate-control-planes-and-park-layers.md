@@ -68,3 +68,4 @@ Related decisions superseded, narrowed, aligned, or parked by this record.
 - Supersedes [decision 0009](0009-split-landing-zone-into-five-control-planes.md) and narrows [decision 0028](0028-add-avd-security.md).
 - Aligns with [decision 0016](0016-terraform-as-enterprise-iac-option.md).
 - Parks [decision 0030](0030-bounded-rsi-loop.md) and [decision 0031](0031-digital-twin-architecture.md).
+- Amended by [Decision 0042](0042-native-first-iac-park-avd-hcl-opentofu-port.md): moves `avd-hcl` into the `parked` set until Half A `A0`–`A1` live Bicep proofs clear and shifts HCL release ports to OpenTofu (`>= 1.11`).
