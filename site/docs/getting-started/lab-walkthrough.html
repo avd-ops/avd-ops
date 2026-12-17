@@ -30,7 +30,7 @@
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#lab-walkthrough-empty-subscription-to-validated-landing-zone" title="Lab walkthrough: empty subscription to validated landing zone"><span class="n">1</span><span class="t">Lab walkthrough: empty subscription to validated landing zone</span></a></li><li><a href="#0-create-a-private-companion-repo-and-print-the-replication-checklist-0" title="0. Create a private companion repo and print the replication checklist ($0)"><span class="n">2</span><span class="t">0. Create a private companion repo and print the replication checklist ($0)</span></a></li><li><a href="#1-preflight-2x-vcpu-headroom-groups-and-key-vault-recovery-0" title="1. Preflight, 2x vCPU headroom, groups, and Key Vault recovery ($0)"><span class="n">3</span><span class="t">1. Preflight, 2x vCPU headroom, groups, and Key Vault recovery ($0)</span></a></li><li><a href="#2-deploy-the-dev-landing-zone-035-to-060hour-while-running" title="2. Deploy the dev landing zone (~$0.35 to $0.60/hour while running)"><span class="n">4</span><span class="t">2. Deploy the dev landing zone (~$0.35 to $0.60/hour while running)</span></a></li><li><a href="#3-post-deployment-setup-and-readiness-check-0-extra" title="3. Post-deployment setup and readiness check ($0 extra)"><span class="n">5</span><span class="t">3. Post-deployment setup and readiness check ($0 extra)</span></a></li><li><a href="#4-collect-assess-c21-propose-drift-baseline-and-validate-0" title="4. Collect, assess (C21), propose drift baseline, and validate ($0)"><span class="n">6</span><span class="t">4. Collect, assess (C21), propose drift baseline, and validate ($0)</span></a></li><li><a href="#5-tear-down-the-lab-and-archive-raw-evidence--teardownlogs-keep" title="5. Tear down the lab and archive raw evidence (-TeardownLogs Keep)"><span class="n">7</span><span class="t">5. Tear down the lab and archive raw evidence (-TeardownLogs Keep)</span></a></li></ol></nav>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#lab-walkthrough-empty-subscription-to-validated-landing-zone" title="Lab walkthrough: empty subscription to validated landing zone"><span class="n">1</span><span class="t">Lab walkthrough: empty subscription to validated landing zone</span></a></li><li><a href="#0-create-a-private-companion-repo-and-print-the-replication-checklist-0" title="0. Create a private companion repo and print the replication checklist ($0)"><span class="n">2</span><span class="t">0. Create a private companion repo and print the replication checklist ($0)</span></a></li><li><a href="#1-preflight-2x-vcpu-headroom-groups-and-key-vault-recovery-0" title="1. Preflight, 2x vCPU headroom, groups, and Key Vault recovery ($0)"><span class="n">3</span><span class="t">1. Preflight, 2x vCPU headroom, groups, and Key Vault recovery ($0)</span></a></li><li><a href="#2-deploy-the-dev-landing-zone-035-to-060hour-while-running" title="2. Deploy the dev landing zone (~$0.35 to $0.60/hour while running)"><span class="n">4</span><span class="t">2. Deploy the dev landing zone (~$0.35 to $0.60/hour while running)</span></a></li><li><a href="#3-post-deployment-setup-and-readiness-check-0-extra" title="3. Post-deployment setup and readiness check ($0 extra)"><span class="n">5</span><span class="t">3. Post-deployment setup and readiness check ($0 extra)</span></a></li><li><a href="#4-collect-assess-c21-propose-drift-baseline-and-validate-0" title="4. Collect, assess (C21), propose drift baseline, and validate ($0)"><span class="n">6</span><span class="t">4. Collect, assess (C21), propose drift baseline, and validate ($0)</span></a></li><li><a href="#5-tear-down-the-lab-archive-locally--teardownlogs-keep-and-leak-check-before-open-sourcing" title="5. Tear down the lab, archive locally (-TeardownLogs Keep), and leak-check before open sourcing"><span class="n">7</span><span class="t">5. Tear down the lab, archive locally (-TeardownLogs Keep), and leak-check before open sourcing</span></a></li></ol></nav>
 <section class="screen" id="lab-walkthrough-empty-subscription-to-validated-landing-zone">
 <h1 tabindex="-1">Lab walkthrough: empty subscription to validated landing zone</h1>
 <p class="bl">Go from an empty lab subscription to a deployed Azure Virtual Desktop landing zone, validate it with <code>avd-current-state</code>, archive raw evidence in your private companion repo, and tear down cleanly.</p>
@@ -41,16 +41,16 @@
 </section>
 <section class="screen" id="0-create-a-private-companion-repo-and-print-the-replication-checklist-0">
 <h2 tabindex="-1">0. Create a private companion repo and print the replication checklist ($0)</h2>
-<p class="bl">Initialize your private companion repo and print the runnable <code>make replicate</code> checklist for your target subscription before creating any Azure resources.</p>
+<p class="bl">Initialize your private companion repo (with <code>-PublicSafe</code> so history stays safe to open source) and print <code>make replicate</code>.</p>
 
 <details class="more"><summary>More</summary>
 <ul>
-<li><strong>Cost:</strong> $0. Raw outputs (<code>C17</code> run folder, <code>-TeardownLogs Keep</code> exports, and proposed drift baseline) stay in your private companion repo (<a href="https://github.com/avd-ops/avd-ops/blob/main/docs/private-companion-repo.md">your private companion repo</a>).</li>
+<li><strong>Cost:</strong> $0. Raw outputs (<code>runs/raw/</code>, <code>-TeardownLogs Keep</code> exports, local <code>C17</code> run folder, and proposed drift baseline) stay gitignored on local disk (or in a separate forever-private archive repo via <code>-RawArchiveRepo</code>), while <code>runs/redacted/</code> and pinned manifests stay open-source-safe from commit 1 for a leak check and move to public under <code>avd-ops</code> (<a href="https://github.com/avd-ops/avd-ops/blob/main/docs/private-companion-repo.md">your private companion repo</a>).</li>
 <li><strong>Details:</strong> Run <code>make replicate</code> locally or paste the block below in Cloud Shell (<code>Invoke-AvdReplication.ps1</code>). Pass <code>-Planes azure</code> when skipping Microsoft Graph read consent, or <code>-Planes azure,entra</code> after <code>Connect-AvdLandingZone.ps1</code>. Replication pins immutable release tags <code>v1.1.0</code> (<code>avd-current-state</code>), <code>v4.3.0</code> (<code>avd-assess</code>), and <code>v0.2.0</code> (<code>avd-hcl</code> for <code>A2</code>), while keeping <code>avd-landing-zone</code> on <code>master</code> until live verification completes (<code>-LandingZoneRef</code> overrides when ready).</li>
 </ul>
 <pre><code class="language-powershell">if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
 Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
-./scripts/ops/Initialize-AvdPrivateRepo.ps1 -RepoName avd-private
+./scripts/ops/Initialize-AvdPrivateRepo.ps1 -RepoName avd-private -PublicSafe
 ./scripts/ops/Invoke-AvdReplication.ps1 -SubscriptionName &quot;my-lab-sub&quot; -Location centralus -Planes azure -PrivateRepo &quot;owner/avd-private&quot;
 </code></pre>
 </details>
@@ -133,20 +133,22 @@ python3 ./scripts/check_evidence.py ~/avd-private/runs/redacted/submission.json
 </code></pre>
 </details>
 </section>
-<section class="screen" id="5-tear-down-the-lab-and-archive-raw-evidence--teardownlogs-keep">
-<h2 tabindex="-1">5. Tear down the lab and archive raw evidence (<code>-TeardownLogs Keep</code>)</h2>
-<p class="bl">Export diagnostics logs before cleanup, remove every billable resource, and copy the <code>C17</code> run folder and logs to your private companion repo.</p>
+<section class="screen" id="5-tear-down-the-lab-archive-locally--teardownlogs-keep-and-leak-check-before-open-sourcing">
+<h2 tabindex="-1">5. Tear down the lab, archive locally (<code>-TeardownLogs Keep</code>), and leak-check before open sourcing</h2>
+<p class="bl">Export diagnostics locally, delete every billable resource, and leak-check redacted outputs before making the repo public on <code>avd-ops</code>.</p>
 
 <details class="more"><summary>More</summary>
 <ul>
 <li><strong>Cost:</strong> Stops all compute, storage, and networking meters once deletion completes.</li>
-<li><strong>Safety:</strong> Export logs first (<code>Stop-AvdRunRecorder.ps1 -Local -BeforeCleanup</code>) and copy to <code>avd-private</code> (<code>-CopyTo github</code>) so <code>-TeardownLogs Keep</code> evidence survives cleanup (<a href="https://github.com/avd-ops/avd-ops/blob/main/docs/never-delete-the-last-copy.md">never delete the last copy</a>, <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/never-leave-the-meter-running.md">never leave the meter running</a>).</li>
+<li><strong>Safety:</strong> Export logs first (<code>Stop-AvdRunRecorder.ps1 -Local -BeforeCleanup</code>) so <code>-TeardownLogs Keep</code> evidence survives cleanup locally (pass <code>-CopyTo github -PrivateRepo &quot;owner/avd-private-raw&quot;</code> only to a separate forever-private archive repo—never onto a replication repo you intend to flip public; see <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/never-delete-the-last-copy.md">never delete the last copy</a>, <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/never-leave-the-meter-running.md">never leave the meter running</a>).</li>
 </ul>
 <pre><code class="language-powershell">if (-not (Test-Path ~/avd-landing-zone/.git)) { git clone https://github.com/avd-ops/avd-landing-zone.git ~/avd-landing-zone }
 Set-Location ~/avd-landing-zone; git checkout -q master; git pull -q --ff-only
 ./scripts/ops/Stop-AvdRunRecorder.ps1 -Local -BeforeCleanup -NamePrefix avdlz -Environment dev
 ./scripts/ops/Remove-AvdDemo.ps1 -NamePrefix avdlz -Environment dev -IncludeLandingZone -DiscardLastCopy -Force
-./scripts/ops/Stop-AvdRunRecorder.ps1 -Local -Status torn-down -CopyTo github -PrivateRepo &quot;owner/avd-private&quot;
+./scripts/ops/Stop-AvdRunRecorder.ps1 -Local -Status torn-down
+git -C ~/avd-private add runs/redacted/ &amp;&amp; git -C ~/avd-private commit -m &quot;Record H1.4 redacted replication summary&quot;
+gitleaks detect --source ~/avd-private
 </code></pre>
 </details>
 <details class="more linked"><summary>Linked from 3 pages</summary>

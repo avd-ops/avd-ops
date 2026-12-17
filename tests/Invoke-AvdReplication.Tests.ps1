@@ -12,6 +12,8 @@ Describe 'Invoke-AvdReplication (H1.4 make replicate)' {
         { Test-AvdReplicationConfig -SubscriptionName 'sub-1' -Planes @('azure') -TeardownLogs 'Delete' } | Should -Throw '*TeardownLogs Keep*'
         { Test-AvdReplicationConfig -SubscriptionName '<target-subscription>' -Planes @('azure') -PrivateRepo 'owner/avd-private' -RequireConcrete } | Should -Throw '*concrete -SubscriptionName*'
 
+        { Test-AvdReplicationConfig -SubscriptionName 'sub-1' -Planes @('azure') -PrivateRepo 'owner/avd-repl' -RawArchiveRepo 'owner/avd-repl' } | Should -Throw '*separate forever-private repo*'
+
         $cfg = Test-AvdReplicationConfig -SubscriptionName 'sub-1' -Planes @('azure', 'entra') -PrivateRepo 'owner/avd-private' -RequireConcrete
         $cfg.RequiresGraph | Should -BeTrue
         $cfg.Planes | Should -Be @('azure', 'entra')
@@ -25,14 +27,14 @@ Describe 'Invoke-AvdReplication (H1.4 make replicate)' {
         ($items | Where-Object Id -eq 'preflight-graph-scope').Detail | Should -Match '-Planes azure'
     }
 
-    It 'generates runnable zero-OIDC / zero-standing-run-store commands storing raw outputs in the private companion repo and validating via check_evidence.py' {
-        $stages = Get-AvdReplicationPlan -SubscriptionName 'sub-clean' -Location 'centralus' -Planes @('azure') -PrivateRepo 'contoso/avd-private'
+    It 'generates public-safe-from-commit-1 replication commands keeping raw logs out of the replication repo' {
+        $stages = Get-AvdReplicationPlan -SubscriptionName 'sub-clean' -Location 'centralus' -Planes @('azure') -PrivateRepo 'contoso/avd-replication'
         $allCmds = ($stages | ForEach-Object { $_.Commands }) -join "`n"
 
         $allCmds | Should -Match "git -C '.*avd-landing-zone' checkout -q master"
         $allCmds | Should -Match "git -C '.*avd-current-state' fetch --tags.*checkout -q v1\.1\.0"
         $allCmds | Should -Match "git -C '.*avd-assess' fetch --tags.*checkout -q v4\.3\.0"
-        $allCmds | Should -Match 'Initialize-AvdPrivateRepo\.ps1'
+        $allCmds | Should -Match 'Initialize-AvdPrivateRepo\.ps1.*-PublicSafe'
         $allCmds | Should -Match 'Start-AvdRunRecorder\.ps1 -Local'
         $allCmds | Should -Match '-SessionHostCount 2'
         $allCmds | Should -Match "avd_current_state_collector\.ps1 -SubscriptionNames 'sub-clean' -Planes azure"
@@ -40,14 +42,18 @@ Describe 'Invoke-AvdReplication (H1.4 make replicate)' {
         $allCmds | Should -Match 'avd_current_state_drift\.ps1 -ProposeBaseline'
         $allCmds | Should -Match 'Stop-AvdRunRecorder\.ps1 -Local -BeforeCleanup'
         $allCmds | Should -Match 'Remove-AvdDemo\.ps1.*-IncludeLandingZone -DiscardLastCopy -Force'
-        $allCmds | Should -Match 'Stop-AvdRunRecorder\.ps1 -Local -Status torn-down -CopyTo github'
+        $allCmds | Should -Match 'Stop-AvdRunRecorder\.ps1 -Local -Status torn-down'
+        $allCmds | Should -Not -Match 'Stop-AvdRunRecorder\.ps1.*-CopyTo github'
+        $allCmds | Should -Match 'git -C .* add runs/redacted/'
         $allCmds | Should -Match 'avd-assess/scripts/check_evidence\.py'
+        $allCmds | Should -Match 'gitleaks detect'
 
         # Must not depend on standing run store, GitHub Actions OIDC, or banned private repo names
         $allCmds | Should -Not -Match 'Initialize-AvdRunStore'
         $allCmds | Should -Not -Match 'azure/login'
 
-        $overridden = Get-AvdReplicationPlan -SubscriptionName 'sub-clean' -Location 'centralus' -Planes @('azure') -PrivateRepo 'contoso/avd-private' -LandingZoneRef 'v1.1.0'
+        $overridden = Get-AvdReplicationPlan -SubscriptionName 'sub-clean' -Location 'centralus' -Planes @('azure') -PrivateRepo 'contoso/avd-replication' -RawArchiveRepo 'contoso/avd-private-raw' -LandingZoneRef 'v1.1.0'
         ($overridden[0].Commands -join "`n") | Should -Match "git -C '.*avd-landing-zone' fetch --tags.*checkout -q v1\.1\.0"
+        ($overridden[4].Commands -join "`n") | Should -Match "Stop-AvdRunRecorder\.ps1 -Local -Status torn-down -CopyTo github -PrivateRepo 'contoso/avd-private-raw'"
     }
 }

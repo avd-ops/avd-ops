@@ -5,17 +5,18 @@
 .SYNOPSIS
     Runnable Cloud Shell / local pwsh helper and checklist for H1.4 clean-room replication (make replicate).
 
-.DESCRIPTION
+    .DESCRIPTION
     Executes or prints the self-contained H1.4 replication checklist with zero dependency on any
     standing Azure run store, GitHub Actions OIDC, or private maintainer tooling (Decisions 0026 and 0032):
-      - Stores raw outputs (-TeardownLogs Keep, local C17 run folder, proposed drift baseline) in a
-        fresh empty private companion repo via Initialize-AvdPrivateRepo.ps1 and Stop-AvdRunRecorder.ps1 -Local -CopyTo github.
+      - Initializes a private replication repo with -PublicSafe so git history stays open-source-safe
+        from commit 1 (raw outputs stay gitignored/local or in an optional forever-private -RawArchiveRepo;
+        after replication completes and passes a full-history leak check, the repo can be moved public on avd-ops).
       - Makes preflight checks explicit before deploy: 2x regional vCPU quota headroom (for rotation
         and recovery), "AVD Users" / "AVD Admins" group lookup or creation, soft-deleted Key Vault
         recovery (-Fix), and explicit Graph consent vs -Planes azure.
       - Enforces -SubscriptionNames <target> and explicit -Planes on avd_current_state_collector.ps1 so
         sibling subscriptions or unrelated tenant policies do not bleed into C21 scores.
-      - Wires avd-assess/scripts/check_evidence.py at the end for public submission validation.
+      - Wires avd-assess/scripts/check_evidence.py and a full-history leak check before open sourcing.
 
     Default mode prints the $0 preflight checklist and exact runnable commands. Pass -Execute to run
     the workflow interactively in Cloud Shell / local pwsh (supports -WhatIf).
@@ -74,6 +75,9 @@ param(
     [string]$PrivateRepo = '',
 
     [Parameter()]
+    [string]$RawArchiveRepo = '',
+
+    [Parameter()]
     [ValidateSet('Keep')]
     [string]$TeardownLogs = 'Keep',
 
@@ -113,6 +117,7 @@ function Test-AvdReplicationConfig {
         [Parameter(Mandatory)][AllowEmptyCollection()][string[]]$Planes,
         [string]$TeardownLogs = 'Keep',
         [string]$PrivateRepo = '',
+        [string]$RawArchiveRepo = '',
         [string]$LandingZoneRef = 'master',
         [string]$CurrentStateRef = 'v1.1.0',
         [string]$AssessRef = 'v4.3.0',
@@ -141,8 +146,14 @@ function Test-AvdReplicationConfig {
     if ($PrivateRepo -and $PrivateRepo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9._-]+$') {
         throw "PrivateRepo must be in '<owner>/<repo>' format (got '$PrivateRepo')."
     }
+    if ($RawArchiveRepo -and $RawArchiveRepo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9._-]+$') {
+        throw "RawArchiveRepo must be in '<owner>/<repo>' format (got '$RawArchiveRepo')."
+    }
+    if ($RawArchiveRepo -and $PrivateRepo -and ($RawArchiveRepo -eq $PrivateRepo)) {
+        throw 'RawArchiveRepo must be a separate forever-private repo so raw C17/log exports never enter the public-safe replication repo.'
+    }
     if ($RequireConcrete -and ([string]::IsNullOrWhiteSpace($PrivateRepo) -or $PrivateRepo -match '^<.*>/')) {
-        throw 'Pass a concrete -PrivateRepo "<owner>/<repo>" for storing raw outputs.'
+        throw 'Pass a concrete -PrivateRepo "<owner>/<repo>" for storing open-source-safe replication artifacts.'
     }
     $needsGraph = @($cleanPlanes | Where-Object { $_ -in @('entra', 'intune', 'm365') }).Count -gt 0
     return [pscustomobject]@{
@@ -151,6 +162,7 @@ function Test-AvdReplicationConfig {
         RequiresGraph      = $needsGraph
         TeardownLogs       = $TeardownLogs
         PrivateRepo        = $PrivateRepo
+        RawArchiveRepo     = $RawArchiveRepo
         Pins               = [ordered]@{
             LandingZoneRef  = $LandingZoneRef
             CurrentStateRef = $CurrentStateRef
@@ -241,6 +253,7 @@ function Get-AvdReplicationPlan {
         [string]$UsersGroup = 'AVD Users',
         [string]$AdminsGroup = 'AVD Admins',
         [string]$PrivateRepo = '<owner>/avd-private',
+        [string]$RawArchiveRepo = '',
         [string]$WorkspaceRoot = '$HOME',
         [string]$LandingZoneRef = 'master',
         [string]$CurrentStateRef = 'v1.1.0',
@@ -288,16 +301,27 @@ function Get-AvdReplicationPlan {
         "./avd_current_state_drift.ps1 -ProposeBaseline -OutputPath '$privDir/config'"
     )
 
+    $stage4Commands = @(
+        "Set-Location '$lzDir'"
+        "./scripts/ops/Stop-AvdRunRecorder.ps1 -Local -BeforeCleanup -NamePrefix '$NamePrefix' -Environment '$Environment'"
+        "./scripts/ops/Remove-AvdDemo.ps1 -NamePrefix '$NamePrefix' -Environment '$Environment' -IncludeLandingZone -DiscardLastCopy -Force"
+        "./scripts/ops/Stop-AvdRunRecorder.ps1 -Local -Status torn-down"
+    )
+    if ($RawArchiveRepo) {
+        $stage4Commands += "./scripts/ops/Stop-AvdRunRecorder.ps1 -Local -Status torn-down -CopyTo github -PrivateRepo '$RawArchiveRepo'"
+    }
+    $stage4Commands += "git -C '$privDir' add runs/redacted/ && git -C '$privDir' commit -m 'Record H1.4 redacted replication summary' && git -C '$privDir' push"
+
     return @(
         [pscustomobject]@{
             Stage    = '0-private-companion-and-c17'
-            Title    = 'Pin release tags/refs, initialize private companion repo, and start local C17 run recorder'
+            Title    = 'Pin release tags/refs, initialize public-safe replication repo, and start local C17 run recorder'
             Commands = @(
                 (Format-AvdRepoRefSync -RepoDir $lzDir -Ref $LandingZoneRef)
                 (Format-AvdRepoRefSync -RepoDir $csDir -Ref $CurrentStateRef)
                 (Format-AvdRepoRefSync -RepoDir $assessDir -Ref $AssessRef)
                 "Set-Location '$opsDir'"
-                "./scripts/ops/Initialize-AvdPrivateRepo.ps1 -RepoName '$privateName' -Owner '$privateOwner' -Path '$privDir'"
+                "./scripts/ops/Initialize-AvdPrivateRepo.ps1 -RepoName '$privateName' -Owner '$privateOwner' -Path '$privDir' -PublicSafe"
                 "Set-Location '$lzDir'"
                 "./scripts/ops/Start-AvdRunRecorder.ps1 -Local -ParameterFile '$ParameterFile' -Location '$Location'"
             )
@@ -322,30 +346,25 @@ function Get-AvdReplicationPlan {
         }
         [pscustomobject]@{
             Stage    = '4-teardown-keep-logs'
-            Title    = 'Export logs before cleanup (-TeardownLogs Keep), tear down, and archive raw C17 + baseline to private repo'
-            Commands = @(
-                "Set-Location '$lzDir'"
-                "./scripts/ops/Stop-AvdRunRecorder.ps1 -Local -BeforeCleanup -NamePrefix '$NamePrefix' -Environment '$Environment'"
-                "./scripts/ops/Remove-AvdDemo.ps1 -NamePrefix '$NamePrefix' -Environment '$Environment' -IncludeLandingZone -DiscardLastCopy -Force"
-                "./scripts/ops/Stop-AvdRunRecorder.ps1 -Local -Status torn-down -CopyTo github -PrivateRepo '$PrivateRepo'"
-                "git -C '$privDir' add config/ runs/ && git -C '$privDir' commit -m 'Record H1.4 replication baseline and C17 run' && git -C '$privDir' push"
-            )
+            Title    = 'Export logs locally (-TeardownLogs Keep), tear down, and commit only redacted summaries'
+            Commands = $stage4Commands
         }
         [pscustomobject]@{
-            Stage    = '5-validate-public-submission'
-            Title    = 'Validate redacted public submission artifacts offline with avd-assess/scripts/check_evidence.py'
+            Stage    = '5-validate-and-open-source'
+            Title    = 'Validate redacted evidence, run full-history leak check, and publish to avd-ops'
             Commands = @(
                 "python3 '$assessDir/scripts/check_evidence.py' '$redactedOut/submission.json'"
+                "git -C '$privDir' log -p --all | rg -n '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}' ; gitleaks detect --source '$privDir'"
             )
         }
     )
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
-    $cfg = Test-AvdReplicationConfig -SubscriptionName $SubscriptionName -Planes $Planes -TeardownLogs $TeardownLogs -PrivateRepo $PrivateRepo -LandingZoneRef $LandingZoneRef -CurrentStateRef $CurrentStateRef -AssessRef $AssessRef -RequireConcrete:$Execute
+    $cfg = Test-AvdReplicationConfig -SubscriptionName $SubscriptionName -Planes $Planes -TeardownLogs $TeardownLogs -PrivateRepo $PrivateRepo -RawArchiveRepo $RawArchiveRepo -LandingZoneRef $LandingZoneRef -CurrentStateRef $CurrentStateRef -AssessRef $AssessRef -RequireConcrete:$Execute
     $checklist = Get-AvdReplicationPreflightChecklist -SubscriptionName $cfg.SubscriptionName -Location $Location -Planes $cfg.Planes -SessionHostCount $SessionHostCount -SessionHostVmSize $SessionHostVmSize -UsersGroup $UsersGroup -AdminsGroup $AdminsGroup
     $effectivePrivateRepo = if ($cfg.PrivateRepo) { $cfg.PrivateRepo } else { '<owner>/avd-private' }
-    $stages = Get-AvdReplicationPlan -SubscriptionName $cfg.SubscriptionName -Location $Location -Planes $cfg.Planes -NamePrefix $NamePrefix -Environment $Environment -ParameterFile $ParameterFile -SessionHostCount $SessionHostCount -SessionHostVmSize $SessionHostVmSize -UsersGroup $UsersGroup -AdminsGroup $AdminsGroup -PrivateRepo $effectivePrivateRepo -WorkspaceRoot $WorkspaceRoot -LandingZoneRef $LandingZoneRef -CurrentStateRef $CurrentStateRef -AssessRef $AssessRef
+    $stages = Get-AvdReplicationPlan -SubscriptionName $cfg.SubscriptionName -Location $Location -Planes $cfg.Planes -NamePrefix $NamePrefix -Environment $Environment -ParameterFile $ParameterFile -SessionHostCount $SessionHostCount -SessionHostVmSize $SessionHostVmSize -UsersGroup $UsersGroup -AdminsGroup $AdminsGroup -PrivateRepo $effectivePrivateRepo -RawArchiveRepo $cfg.RawArchiveRepo -WorkspaceRoot $WorkspaceRoot -LandingZoneRef $LandingZoneRef -CurrentStateRef $CurrentStateRef -AssessRef $AssessRef
 
     if (-not $Execute) {
         Write-Host "H1.4 Clean-Room Replication Checklist (make replicate) [$($cfg.Planes -join ',')]" -ForegroundColor White
@@ -385,8 +404,8 @@ if ($MyInvocation.InvocationName -ne '.') {
     $initPrivate = Join-Path $PSScriptRoot 'Initialize-AvdPrivateRepo.ps1'
     $repoParts = $cfg.PrivateRepo -split '/', 2
     $privDir = Join-Path $WorkspaceRoot $repoParts[1]
-    if ($PSCmdlet.ShouldProcess($cfg.PrivateRepo, 'Initialize private companion repo and local C17 run folder')) {
-        & $initPrivate -RepoName $repoParts[1] -Owner $repoParts[0] -Path $privDir
+    if ($PSCmdlet.ShouldProcess($cfg.PrivateRepo, 'Initialize public-safe replication repo and local C17 run folder')) {
+        & $initPrivate -RepoName $repoParts[1] -Owner $repoParts[0] -Path $privDir -PublicSafe
         & (Join-Path $lzRoot 'scripts/ops/Start-AvdRunRecorder.ps1') -Local -ParameterFile (Join-Path $lzRoot $ParameterFile) -Location $Location
     }
 
