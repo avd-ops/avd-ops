@@ -41,6 +41,9 @@ param(
     [switch]$IncludeWorkflows,
 
     [Parameter()]
+    [switch]$PublicSafe,
+
+    [Parameter()]
     [switch]$Force
 )
 
@@ -97,16 +100,23 @@ function Initialize-PrivateRepoLayout {
     param(
         [Parameter(Mandatory)][string]$TargetPath,
         [switch]$IncludeWorkflows,
+        [switch]$PublicSafe,
         [switch]$ForceWrite
     )
 
     $hasRootVault = Test-Path -LiteralPath (Join-Path $TargetPath (Join-Path '.brain' 'state.json'))
     $folders = @('runs', 'config', 'swarm')
+    if ($PublicSafe) {
+        $folders += (Join-Path 'runs' 'redacted')
+    }
     if ($IncludeWorkflows) {
         $folders += (Join-Path '.github' 'workflows')
     }
     if (-not $hasRootVault) {
         $folders = @('runs', 'vault', 'config', 'swarm')
+        if ($PublicSafe) {
+            $folders += (Join-Path 'runs' 'redacted')
+        }
         if ($IncludeWorkflows) {
             $folders += (Join-Path '.github' 'workflows')
         }
@@ -129,7 +139,7 @@ function Initialize-PrivateRepoLayout {
 
     $gitignorePath = Join-Path $TargetPath '.gitignore'
     if ($ForceWrite -or -not (Test-Path -LiteralPath $gitignorePath)) {
-        $gitignoreContent = @(
+        $gitignoreLines = @(
             '# Secrets, keys, and local state (never commit)'
             '*.key'
             '.brain/facts.key'
@@ -140,8 +150,22 @@ function Initialize-PrivateRepoLayout {
             '.env.*'
             '*.pfx'
             '*.pem'
-            ''
-        ) -join "`n"
+        )
+        if ($PublicSafe) {
+            $gitignoreLines += @(
+                ''
+                '# Raw unredacted replication outputs (keep git history public-safe from commit 1)'
+                'runs/raw/'
+                'runs/logs/'
+                'config/'
+                'vault/'
+                '.brain/'
+                '*.log'
+                '*.zip'
+                '*.tar.gz'
+            )
+        }
+        $gitignoreContent = ($gitignoreLines + '') -join "`n"
         if ($PSCmdlet.ShouldProcess($gitignorePath, 'Write .gitignore')) {
             Set-Content -LiteralPath $gitignorePath -Value $gitignoreContent -Encoding utf8NoBOM -NoNewline
         }
@@ -149,7 +173,7 @@ function Initialize-PrivateRepoLayout {
 
     $readmePath = Join-Path $TargetPath 'README.md'
     if ($ForceWrite -or -not (Test-Path -LiteralPath $readmePath)) {
-        $readmeContent = @(
+        $readmeLines = @(
             '# Private AVD Companion Repository'
             ''
             'Personal project, not for production, provided as is; not affiliated with the author''s employer, Liquidware or Microsoft.'
@@ -161,10 +185,14 @@ function Initialize-PrivateRepoLayout {
             '- `config/` — tenant-specific `*.bicepparam`, `*.tfvars`, and Intune policy-as-code exports'
             '- `swarm/` — `avd-swarm` governance config and runbooks'
             '- `.github/workflows/` _(optional, via `-IncludeWorkflows`)_ — GitHub Actions workflows with GitHub-hosted or private/self-hosted runners; omitted by default so core operations use zero Actions minutes'
-            ''
-            'Never commit secrets, keys, or credentials.'
-            ''
-        ) -join "`n"
+        )
+        if ($PublicSafe) {
+            $readmeLines += @(
+                ''
+                'Initialized with `-PublicSafe`: git history stays open-source-safe from commit 1 (raw `runs/raw/`, `runs/logs/`, `config/`, `vault/`, `.brain/`, and keys are gitignored; commit only redacted `runs/redacted/` and pinned replication artifacts, then run a full-history leak check before publishing to `avd-ops`).'
+            )
+        }
+        $readmeContent = ($readmeLines + @('', 'Never commit secrets, keys, or credentials.', '')) -join "`n"
         if ($PSCmdlet.ShouldProcess($readmePath, 'Write README.md')) {
             Set-Content -LiteralPath $readmePath -Value $readmeContent -Encoding utf8NoBOM -NoNewline
         }
@@ -200,7 +228,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         }
     }
 
-    Initialize-PrivateRepoLayout -TargetPath $Path -IncludeWorkflows:$IncludeWorkflows -ForceWrite:$Force
+    Initialize-PrivateRepoLayout -TargetPath $Path -IncludeWorkflows:$IncludeWorkflows -PublicSafe:$PublicSafe -ForceWrite:$Force
 
     if ($SecondBrainPath) {
         $vaultScript = Join-Path $SecondBrainPath 'vault' 'avd_second_brain.ps1'

@@ -114,4 +114,26 @@ Describe 'Initialize-AvdPrivateRepo' {
             }
         }
     }
+
+    It 'gitignores raw state and scaffolds runs/redacted when -PublicSafe is set' {
+        $tmp = Join-Path ([IO.Path]::GetTempPath()) ("avd-private-publicsafe-" + [guid]::NewGuid().ToString('N'))
+        try {
+            New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+            Initialize-PrivateRepoLayout -TargetPath $tmp -PublicSafe
+
+            Test-Path -LiteralPath (Join-Path $tmp (Join-Path 'runs' 'redacted') '.gitkeep') | Should -BeTrue
+            $gitignore = Get-Content -LiteralPath (Join-Path $tmp '.gitignore') -Raw
+            $gitignore | Should -Match 'runs/raw/'
+            $gitignore | Should -Match 'config/'
+            $gitignore | Should -Match 'vault/'
+            $gitignore | Should -Match '\*\.log'
+            $gitignore | Should -Match '\*\.zip'
+            (Get-Content -LiteralPath (Join-Path $tmp 'README.md') -Raw) | Should -Match '-PublicSafe'
+        }
+        finally {
+            if (Test-Path -LiteralPath $tmp) {
+                Remove-Item -LiteralPath $tmp -Recurse -Force
+            }
+        }
+    }
 }
