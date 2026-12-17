@@ -221,3 +221,19 @@ errors:
     applies_to: labs/azure-local-nested/main.tf, labs/azure-local-nested/variables.tf
     status: verified
     added: "2026-11-17"
+  - id: dependabot-sbom-spdx-out-of-date
+    symptom: "`gates / npm, pip & SBOM audits` fails on Dependabot GitHub Actions PRs with `sbom.spdx.json is out of date with workflows/manifests. Run: python3 scripts/ops/sbom.py`."
+    cause: "Dependabot bumps 40-character SHA-pinned `uses` refs in `.github/workflows/*.yml` without regenerating `sbom.spdx.json`; merging multiple workflow PRs out of order leaves earlier action pins out of sync."
+    fix: "Merge `origin/main` into each Dependabot Actions PR sequentially, run `python3 scripts/ops/sbom.py --root . --repo avd-ops/<repo>` (or `scripts/ops/sbom.py --root .` inside `avd-ops`), push onto the Dependabot branch to keep `dependabot[bot]` authorship for `kb-capture`, and merge before updating the next PR."
+    source: https://github.com/avd-ops/avd-benchmark/pull/20
+    applies_to: scripts/ops/sbom.py, .github/workflows/reusable-security.yml
+    status: verified
+    added: "2026-12-17"
+  - id: dependabot-nuget-linux-lockfile-nu1004
+    symptom: "`.NET` `Build RPA Worker` job fails on `windows-latest` after a Dependabot NuGet PR with `error NU1004: Project's runtime identifiers: win-x86, lock file's runtime identifiers .`."
+    cause: "The `.csproj` enables `RestorePackagesWithLockFile=true` without an explicit `RuntimeIdentifier` or checked-in lockfile, so Dependabot restores on Linux without `win-x86` and commits a RID-less `packages.lock.json` that fails `RestoreLockedMode=true` on Windows `net48` `Exe` builds."
+    fix: "Remove the Linux-generated `packages.lock.json` on the Dependabot PR when `main` builds unlocked, or declare explicit `RuntimeIdentifiers` (`win-x86`) and maintain a Windows-generated `packages.lock.json`."
+    source: https://github.com/avd-ops/avd-benchmark/pull/23
+    applies_to: src/AvdBenchmark.RpaWorker/AvdBenchmark.RpaWorker.csproj, .github/workflows/build-rpa-worker.yml
+    status: verified
+    added: "2026-12-17"
