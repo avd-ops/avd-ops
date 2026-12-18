@@ -6,13 +6,16 @@
 //
 //   node scripts/site/build-security.mjs           # write site/security.html
 //   node scripts/site/build-security.mjs --check   # fail if site/security.html is out of date (CI)
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+//   node scripts/site/build-security.mjs --bundle  # write single-file offline bundle to dist/avd-ops-security-review.html
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyShell } from './apply-shell.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const OUT = 'site/security.html';
+const DEFAULT_BUNDLE = 'dist/avd-ops-security-review.html';
+const SITE_URL = 'https://avd-ops.dev/';
 const map = JSON.parse(readFileSync(join(root, 'site/data/security-review.json'), 'utf8'));
 const lock = JSON.parse(readFileSync(join(root, 'site/data/security-review.lock.json'), 'utf8'));
 
@@ -146,7 +149,32 @@ ${content}
 </html>
 `, 'security.html');
 
-if (process.argv.includes('--check')) {
+if (process.argv.includes('--bundle')) {
+  const outIdx = process.argv.indexOf('--out');
+  const bundlePath = outIdx !== -1 && process.argv[outIdx + 1]
+    ? resolve(process.argv[outIdx + 1])
+    : join(root, DEFAULT_BUNDLE);
+  const asset = (f) => readFileSync(join(root, 'site/assets', f), 'utf8');
+  const inlineScript = (code) => code.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+  const dataUri = (f) => `data:image/svg+xml;base64,${Buffer.from(asset(f)).toString('base64')}`;
+  const css = [
+    asset('avd-ops.css').replace(/^@font-face\{[^\n]*\}\r?\n?/gm, '').trim(),
+    asset('avd-ops-shell.css').trim(),
+    asset('site.css').trim(),
+  ].join('\n');
+  const builtDate = new Date().toISOString().slice(0, 10);
+  const provenance = `<p class="note">Offline review bundle · built ${esc(builtDate)} · avd-assess commit <span class="mono">${esc(lock.commit.slice(0, 7))}</span> · opens from disk with no server or network requests.</p>`;
+  let bundled = html
+    .replace('<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">', `<link rel="icon" href="${dataUri('brand/favicon.svg')}" type="image/svg+xml">`)
+    .replace('<link rel="stylesheet" href="assets/avd-ops.css">\n<link rel="stylesheet" href="assets/avd-ops-shell.css">\n<link rel="stylesheet" href="assets/site.css">', `<style>\n${css}\n</style>`)
+    .replace('<script src="assets/theme.js"></script>', `<script>\n${inlineScript(asset('theme.js'))}\n</script>`)
+    .replace('src="assets/brand/mark.svg"', `src="${dataUri('brand/mark.svg')}"`)
+    .replace('<p class="eyebrow kicker">Security review</p>', `<p class="eyebrow kicker">Security review</p>\n${provenance}`)
+    .replace(/\bhref="([^"]+)"/g, (m, href) => (/^(https?:|mailto:|data:|#)/i.test(href) ? m : `href="${SITE_URL}${href}"`));
+  mkdirSync(dirname(bundlePath), { recursive: true });
+  writeFileSync(bundlePath, bundled);
+  console.log(`wrote ${bundlePath} (${Math.round(Buffer.byteLength(bundled) / 1024)} KB): offline single-file bundle`);
+} else if (process.argv.includes('--check')) {
   if (!existsSync(join(root, OUT)) || readFileSync(join(root, OUT), 'utf8') !== html) {
     console.error(`${OUT} is out of date; run node scripts/site/build-security.mjs`);
     process.exit(1);

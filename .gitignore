@@ -5,3 +5,4 @@ freshness.md
 gitleaks.json
 gitleaks.log
 node_modules/
+dist/

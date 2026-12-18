@@ -1,7 +1,7 @@
 {
   "$comment": "The one list of credits on avd-ops.dev/credits.html, built by scripts/site/build-credits.mjs. Link upstream and say what we use it for in our own words; never restate the source. A license is what the repo's LICENSE file says, read on the date in 'checked'. Name a person only if they are a public contributor to these repos or have said yes. Neutral third-party names are allowed per decision 0036 (no endorsements or private repo names). Public sources only.",
   "org": "avd-ops",
-  "checked": "2026-12-13",
+  "checked": "2026-12-17",
   "adopted": [
     {
       "name": "Azure Verified Modules",
@@ -291,6 +291,12 @@
       "url": "https://github.com/maester365/maester",
       "license": "MIT",
       "why": "Complementary MIT-licensed M365, Entra, Intune, and Defender security test framework. Kept outside avd-current-state's zero-install Cloud Shell loop; an optional custom AVD Conditional Access What-If test pack and redacted BYO adapter are planned after Decision 0034 Half A (decision 0037)"
+    },
+    {
+      "name": "LASR (Layered Attack Surface Reduction)",
+      "url": "https://github.com/Nextron-Labs/LASR",
+      "license": "MIT",
+      "why": "Working-draft defensive-minimalism map (nine layers by six strategies, pinned at commit 2156bae) from Nextron Labs. Referenced in avd-assess as a starting-point attack-surface-reduction lens complementing baseline compliance checklists, and prior art for single-file offline HTML review bundles"
     }
   ],
   "references": {
