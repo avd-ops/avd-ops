@@ -237,3 +237,11 @@ errors:
     applies_to: src/AvdBenchmark.RpaWorker/AvdBenchmark.RpaWorker.csproj, .github/workflows/build-rpa-worker.yml
     status: verified
     added: "2026-12-17"
+  - id: aca-runner-job-exits-without-registering
+    symptom: "A Container Apps job built from the github-private-runner template starts when a workflow is queued, exits within seconds, and the workflow keeps waiting for a self-hosted runner."
+    cause: The official ghcr.io/actions/actions-runner image has no entrypoint that registers a runner; it expects a controller to pass a just-in-time config. The template passed GITHUB_PAT and GH_URL but nothing used them.
+    fix: Use the template version that runs its own startup script (registration token from the PAT, --ephemeral, run.sh), or build an image with an entrypoint as in Microsoft's Container Apps runner tutorial.
+    source: https://github.com/actions/runner/blob/main/images/Dockerfile
+    applies_to: avd-ops templates/github-private-runner before this fix
+    status: unverified
+    added: "2026-12-18"
