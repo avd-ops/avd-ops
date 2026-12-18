@@ -9,10 +9,13 @@ and [never leave the meter running](never-leave-the-meter-running.md). The decis
 
 Anyone with a browser, a Windows PC or a Mac can run every operator script in the family.
 
-- **Azure Cloud Shell is the first place a script runs.** It opens in PowerShell, people use it from
+- **Azure Cloud Shell is the primary adopter UX target.** It opens in PowerShell, people use it from
   an iPad, and a command block is pasted once after a clean prompt (avd-landing-zone lesson 0015).
   Both Cloud Shell prompts, PowerShell and Bash, have `pwsh`, `bash`, `az` and the Az modules, so a
   script started from either prompt behaves the same.
+- **Maintainer dev work and sustained attended runs use a local terminal (`pwsh 7` / local shell)**
+  to avoid Cloud Shell's 20-minute inactivity timeout, while keeping Cloud Shell as the adopter UX
+  target verified via targeted parity checks ([avd-ops decision 0044](knowledge/decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md)).
 - **Anything that runs on a person's own machine runs on Windows, macOS and Linux**, with the
   prerequisites printed next to the command.
 - **CI proves it.** A claim that a script runs on an OS is "tested" only when a CI job or a recorded
