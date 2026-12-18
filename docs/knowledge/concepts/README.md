@@ -139,3 +139,11 @@ A near-zero (\$0–\$2/month), failure-isolated paging and escalation router for
 <!-- more -->
 
 The [serverless AVD and ALZ alert paging specification](serverless-alert-paging-spec.md) sits downstream of Azure Monitor Baseline Alerts (AMBA) in a secondary `platform-management` region, pairing native Action Group SMS/Voice fallback with Durable Functions escalation timers and an optional redacted hook into the [ITSM and Change-Gate adapter](itsm-change-gate-adapter.md).
+
+## Defensive minimalism
+
+A starting-point attack-surface-reduction lens that complements baseline compliance checks and inspires single-file offline review bundles.
+
+<!-- more -->
+
+Read [defensive minimalism and LASR](defensive-minimalism-lasr.md) for how Nextron Labs' Layered Attack Surface Reduction (LASR) maps onto three AVD attacker starting points, four high-leverage attack-surface gaps in [avd-assess](../repos/avd-assess.md), and the offline security review bundle mode.
