@@ -1,13 +1,13 @@
 {
   "description": "site/data/standards/ holds byte-identical copies of these avd-assess files at commit (contracts/fact-register.json is stored as fact-register.json); tests/standards.test.mjs checks every hash. To update, run node scripts/site/build-standards.mjs --pin <avd-assess checkout>, then node scripts/site/build-standards.mjs, in one PR.",
   "source": "https://github.com/avd-ops/avd-assess",
-  "commit": "7fdba3933e051f4f69f78c498dc59de5b1ba44b2",
-  "date": "2026-12-09",
+  "commit": "df74f1be35c069d82c1044eb5393bcce0ff0568a",
+  "date": "2026-12-17",
   "files": {
-    "index.json": "f4b3f49fd90cae1e4165b8f5f2901d7aeefdb34f963d1deb346207a1d4cd171c",
-    "method.json": "57fe8be506a1bcd04a2a8461fd57f2073db3779e3f28616b9be5f1f0a2708564",
-    "contracts/fact-register.json": "19bb33fa2b1288971b8b38166bd0a9adf3f7c826cb1cc2ac783d2e4da63af65c",
-    "methods/assessment.md": "bbb666c60c86e5588e2c3385d23e6bb4f1ec487630bf02ed81f3b34a3b1f36a8",
+    "index.json": "4c72e8f1aa57efc6c6d2e4575917ea8b94b043dd72db38347c98ec5234a29bbe",
+    "method.json": "1a8579618e654b28c680fff3ecb714d7565e1ceb5d4c316652e328667a7e9d47",
+    "contracts/fact-register.json": "32b10c692133d70ea6236d67607844be390835936f2fa48eb92f3f0161b6494c",
+    "methods/assessment.md": "ab8f92aa64c18758854ffdcc151c864ab272390da257fdf74f9233a3cca5dc86",
     "methods/baseline-profile.md": "1a094f67e91752d94deea1b7b3ebf5fede4652fb4f1999588914e7e984bbccfe",
     "methods/collection.md": "af1d196fec594e29ad2f9130e9bace2cd4e1f21b9141d4533af29abeb6c776a1",
     "methods/desktop-devops.md": "c9d1ecf1ddf539c6e74839dfe85b0c310e045b32f29bcecaa91db444863752c7",
@@ -23,7 +23,7 @@
     "methods/remote-protocols.md": "2065586d869bd2994b98e0dbc2360b2c0fe6989a010e221971752aea87f6ed92",
     "methods/sample-check.md": "88c092001ad905b887b3b9b65396e5b9ff0a51cd2d14d3c67ab749c6f7983905",
     "methods/scoring.md": "6540168bf3900523b93e6a9323100dea0b45ece34e531f6f68d0beff9c93a3e8",
-    "methods/security.md": "0b034ccc2aecc4193651051ecbf32dfad53699da13a4240c80b6171a4e65033a",
+    "methods/security.md": "7730fcdfdefe205d92751ac0ca46ea3dca7397e726748f6c6f23203c8fa88508",
     "methods/targets-benchmarks.md": "fa7ba2223518eab75ce538bbd5b5d395267916d7d230d90d90e4d622283824cf",
     "methods/tune-rightsize.md": "59050a05a974a7fa13d3a17ca184ec0bbcd9d2001df7feec32eacf926837ae07",
     "methods/use-cases.md": "5471933d810a933d5fccbf723c05b7480aaf50fbc30b3eb5fe475b567597d4f1"
