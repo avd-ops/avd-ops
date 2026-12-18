@@ -3,8 +3,8 @@
  "schema": "avd-ops-library/v1",
  "edition": {
   "source": "https://github.com/avd-ops/avd-assess",
-  "commit": "7fdba3933e051f4f69f78c498dc59de5b1ba44b2",
-  "date": "2026-12-09"
+  "commit": "df74f1be35c069d82c1044eb5393bcce0ff0568a",
+  "date": "2026-12-17"
  },
  "references": [
   {
@@ -2287,6 +2287,47 @@
      "id": "local-smb-for-profiles",
      "says": "FSLogix profile containers on Azure Local use an on-premises SMB share - a clustered file server on the instance, or an external SMB share on the same network for larger deployments.",
      "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
+   "id": "avd-connection-latency",
+   "title": "Analyze connection quality in Azure Virtual Desktop",
+   "url": "https://learn.microsoft.com/azure/virtual-desktop/connection-latency",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-16",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "graphics-bands",
+     "says": "ConnectionGraphicsDataPreview classifies an interval as Okay or Bad when end-to-end delay reaches 150 ms (Bad over 300 ms), or dropped frames reach 10% below 15 fps (Bad over 15%) or 20% above 15 fps (Bad over 50%).",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "graphics-baseline-caveat",
+     "says": "ConnectionGraphicsDataPreview emits at most once every two minutes only when quality is Okay or Bad, never for Good intervals, so it is not a reliable environment baseline.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -4989,7 +5030,7 @@
      "kind": "published",
      "state": {
       "mapped": true,
-      "measurable": false,
+      "measurable": true,
       "implemented": false,
       "observed": false,
       "validated": false,
@@ -7808,7 +7849,7 @@
      "kind": "guidance",
      "state": {
       "mapped": true,
-      "measurable": true,
+      "measurable": false,
       "implemented": false,
       "observed": false,
       "validated": false,
@@ -7993,7 +8034,7 @@
      "kind": "guidance",
      "state": {
       "mapped": true,
-      "measurable": true,
+      "measurable": false,
       "implemented": false,
       "observed": false,
       "validated": false,
@@ -12493,6 +12534,68 @@
       "helpWanted": false
      },
      "citedBy": []
+    }
+   ]
+  },
+  {
+   "id": "lasr",
+   "title": "LASR - Layered Attack Surface Reduction (Nextron Labs)",
+   "url": "https://github.com/Nextron-Labs/LASR",
+   "publisher": "GitHub, Nextron-Labs/LASR",
+   "pin": "https://github.com/Nextron-Labs/LASR/tree/2156baeee904d7e88a5de18728d652a2eceefd58",
+   "read": "2026-12-17",
+   "license": "MIT",
+   "claims": [
+    {
+     "id": "layered-model",
+     "says": "Maps attack surface reduction across nine architectural layers and six defensive-minimalism strategies (eliminate, restrict, isolate, choke points, substitute, limit time) rather than assigning a compliance score.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "security"
+     ]
+    },
+    {
+     "id": "starting-points",
+     "says": "Walks layers from a chosen attacker starting point, such as an anonymous internet user, a compromised user account, or a build runner, to identify high-leverage removals or choke points before hardening remaining surfaces.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "security"
+     ]
+    },
+    {
+     "id": "working-draft",
+     "says": "Published as a working draft (December 2026) whose layer boundaries and AI-assisted measures are still evolving, making it a complementary review lens rather than a fixed scoring schema.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "security"
+     ]
     }
    ]
   },
@@ -20728,6 +20831,10 @@
    "title": "decision readiness"
   },
   {
+   "id": "defensive-minimalism-starting-points",
+   "title": "defensive-minimalism starting points and high-leverage AVD attack surface reductions"
+  },
+  {
    "id": "deployment-dimensions",
    "title": "a register of deployment dimensions and their baselines"
   },
@@ -21013,7 +21120,6 @@
    "title": "Application groups use group-based assignment with no direct user assignments",
    "claims": [
     "ref:avd-rbac#user-role",
-    "ref:caf-avd-identity#groups-not-users",
     "ref:review-checklists-avd#D01.06"
    ],
    "facts": [
@@ -21515,7 +21621,7 @@
    "id": "asm-pooled-hosts-not-backed-up",
    "title": "Pooled host pools do not back up stateless session host VMs with Azure Backup",
    "claims": [
-    "ref:caf-avd-bcdr#hosts-stateless-no-vm-backup",
+    "ref:avd-multiregion-bcdr#pool-types-state",
     "ref:review-checklists-avd#A03.03"
    ],
    "facts": [
