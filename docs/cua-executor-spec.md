@@ -55,7 +55,21 @@ Every CUA task proposed through `avd-swarm` must satisfy the same controls as an
 
 ---
 
-## 5. Rollout Sequence
+## 5. Self-Hosted External Executor Prior Art (Parked)
+
+[NVIDIA Open Computer Agent (NOCA)](https://github.com/NVIDIA/NOCA) (`Apache-2.0`, `v0.0.1`, pinned at commit `c0b61d3`) is tracked neutrally ([decision 0036](knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md)) as a **parked, self-hosted BYO `external-executor` prior-art candidate** alongside Microsoft's `Windows 365 for Agents` — never as a dependency of any public repo ([decision 0003](knowledge/decisions/0003-the-family-ends-at-its-contracts.md), [decision 0044](knowledge/decisions/0044-noca-external-cua-executor-prior-art.md)).
+
+- **Decoupled architecture fit:** NOCA splits into three standalone HTTPS target controllers (`computer_controller` on `:8000` with `windows_uia` and Win32 `SendInput`, `browser_controller` on `:8001`, and `terminal_controller` on `:8002`), an OpenShell-sandboxed Python agent (`ghcr.io/nvidia/noca`), and a Go CLI with a host-side Model Router that keeps provider API keys out of the sandbox. Running **only** `computer_controller` (`:8000`) and omitting `terminal_controller` / `browser_controller` honors section 4's isolated host pool baseline (no local shell or browser DevTools). NOCA's **Lite mode** provides deterministic direct HTTP control without model calls.
+- **Mandatory wrapper controls any external adapter must supply:**
+  - *Guardrails gap:* NOCA's optional NeMo Guardrails integration inspects **text user input only** — not screenshots, tool arguments, tool results, or model output.
+  - *Screenshot and audit privacy:* While `windows_uia` redacts `IsPassword` fields fail-closed, NOCA's audit traces and screenshots can still capture private content; section 4's out-of-band login/MFA on paused frames and fail-closed redaction before `C10` `executor-evidence` export remain mandatory.
+  - *Approval and kill-switch supremacy:* `avd-swarm`'s out-of-chat `C9` approval and layered kill switch (`halt-actions`, `halt-agents`, `halt-all`) sit above NOCA's local `noca task stop` and interactive approvals.
+  - *Operator host boundary:* The NOCA Go CLI requires Linux/macOS (or WSL2 on Windows) plus Docker, OpenShell, `cosign`, and `systemd --user` / `launchd` — incompatible with Azure Cloud Shell ([decision 0006](knowledge/decisions/0006-run-anywhere.md)).
+- **Parking gate:** Parked under [decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) until `avd-swarm` unfreezes (or a post-Half-A CUA-on-AVD research track opens) and NOCA closes its `v0.0.1` open-source checklist and Windows/RDP VM qualification (mixed-DPI, lock/disconnect, and secure-desktop transitions).
+
+---
+
+## 6. Rollout Sequence
 
 1. **`avd-ops` (this spec + ADR `0022`):** Establishes the public boundary and naming (`isolated host pool`, `external-executor`, `executor-evidence`).
 2. **`avd-landing-zone`:** Adds the standalone isolated host pool flavor and image-baseline parameters, tested independently via Cloud Shell and Pester/Bicep checks.
