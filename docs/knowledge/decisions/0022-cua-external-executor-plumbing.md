@@ -51,4 +51,5 @@ Links and related platform decisions.
 <!-- more -->
 
 - Full plumbing specification: [docs/cua-executor-spec.md](../../cua-executor-spec.md).
+- Parked self-hosted external-executor prior art and evaluation lessons (`NVIDIA/NOCA`): [decision 0045](0045-noca-external-cua-executor-prior-art.md).
 - Builds on [decision 0003](0003-the-family-ends-at-its-contracts.md), [decision 0012](0012-desktop-devops-for-avd-win365-and-intune.md), and [decision 0017](0017-platform-decisions-live-in-avd-ops.md).
