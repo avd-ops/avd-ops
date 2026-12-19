@@ -373,6 +373,13 @@
    "status": "proposed"
   },
   {
+   "id": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md",
+   "title": "0044. Use a local terminal for sustained dev work while keeping Cloud Shell as the adopter UX target",
+   "url": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -1400,6 +1407,10 @@
    "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
   },
   {
+   "source": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md",
+   "target": "decisions/0006-run-anywhere.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -1570,6 +1581,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",
