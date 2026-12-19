@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Near-zero-cost controls for staff AI use in AVD | avd-ops docs</title>
-<meta name="description" content="Inventory, tiered controls ladder, license-matched recommendation, pilot plan, and red-team findings for securing staff AI use on AVD session hosts">
+<meta name="description" content="avd-ops v1 reference design for securing staff AI use in AVD: M365 Copilot with EDP, strict RDP controls, controls ladder, pilot plan, and red-team fixes">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/avd-ops.css">
 <link rel="stylesheet" href="../../assets/avd-ops-shell.css">
@@ -30,7 +30,7 @@
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#near-zero-cost-controls-for-staff-ai-use-in-avd" title="Near-zero-cost controls for staff AI use in AVD"><span class="n">1</span><span class="t">Near-zero-cost controls for staff AI use in AVD</span></a></li><li><a href="#1-inventory-seeing-ai-use-from-session-hosts-today" title="1. Inventory: seeing AI use from session hosts today"><span class="n">2</span><span class="t">1. Inventory: seeing AI use from session hosts today</span></a></li><li><a href="#2-controls-ladder-cheapest-first" title="2. Controls ladder (cheapest first)"><span class="n">3</span><span class="t">2. Controls ladder (cheapest first)</span></a></li><li><a href="#3-recommended-minimum-stack-and-residual-gaps" title="3. Recommended minimum stack and residual gaps"><span class="n">4</span><span class="t">3. Recommended minimum stack and residual gaps</span></a></li><li><a href="#4-pilot-plan-one-host-pool" title="4. Pilot plan (one host pool)"><span class="n">5</span><span class="t">4. Pilot plan (one host pool)</span></a></li><li><a href="#5-red-team-review-and-revisions" title="5. Red-team review and revisions"><span class="n">6</span><span class="t">5. Red-team review and revisions</span></a></li><li><a href="#6-open-questions-only-the-owner-can-answer" title="6. Open questions only the owner can answer"><span class="n">7</span><span class="t">6. Open questions only the owner can answer</span></a></li></ol></nav>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#near-zero-cost-controls-for-staff-ai-use-in-avd" title="Near-zero-cost controls for staff AI use in AVD"><span class="n">1</span><span class="t">Near-zero-cost controls for staff AI use in AVD</span></a></li><li><a href="#1-inventory-seeing-ai-use-from-session-hosts-today" title="1. Inventory: seeing AI use from session hosts today"><span class="n">2</span><span class="t">1. Inventory: seeing AI use from session hosts today</span></a></li><li><a href="#2-controls-ladder-cheapest-first" title="2. Controls ladder (cheapest first)"><span class="n">3</span><span class="t">2. Controls ladder (cheapest first)</span></a></li><li><a href="#3-recommended-minimum-stack-and-residual-gaps" title="3. Recommended minimum stack and residual gaps"><span class="n">4</span><span class="t">3. Recommended minimum stack and residual gaps</span></a></li><li><a href="#4-pilot-plan-one-host-pool" title="4. Pilot plan (one host pool)"><span class="n">5</span><span class="t">4. Pilot plan (one host pool)</span></a></li><li><a href="#5-red-team-review-and-revisions" title="5. Red-team review and revisions"><span class="n">6</span><span class="t">5. Red-team review and revisions</span></a></li><li><a href="#6-v1-scope-decisions-and-adopter-checklist" title="6. v1 scope decisions and adopter checklist"><span class="n">7</span><span class="t">6. v1 scope decisions and adopter checklist</span></a></li></ol></nav>
 <section class="screen" id="near-zero-cost-controls-for-staff-ai-use-in-avd">
 <h1 tabindex="-1">Near-zero-cost controls for staff AI use in AVD</h1>
 <p class="bl">A near-zero-cost controls ladder for seeing, steering, and limiting staff AI use in AVD using included Microsoft 365 and Azure capabilities first.</p>
@@ -43,7 +43,7 @@
 <li><strong>Endpoint and browser controls:</strong> Run inside the managed OS and browser <em>before</em> encryption. They see the signed-in user, target site, and pasted/uploaded content with no CA deployment and work on any egress path—making them the best near-zero fit for AVD session hosts.</li>
 </ul>
 <h3 id="baseline-assumptions-from-avd-ops-and-licensing-checked-2026-12-19">Baseline assumptions from <code>avd-ops</code> and licensing (checked 2026-12-19)</h3>
-<p>Because actual tenant SKUs, egress topology, and approved AI service(s) (<code>not decided</code>) are not visible from this public repo, this design maps each control to the standard AVD license tiers documented in <a href="https://learn.microsoft.com/azure/virtual-desktop/licensing">Licensing Azure Virtual Desktop</a> and commercial annual list pricing (checked 2026-12-19; actual EA/CSP agreements vary). Because this page has <code>status: plan</code>, the automated 90-day <code>kb-freshness</code> check does not track it yet—re-verify SKU, pricing, and preview claims every 90 days or split them into a <code>verified</code> reference page after owner confirmation.</p>
+<p>This page is an <strong><code>avd-ops</code> v1 reference design</strong> targeting <a href="../repos/avd-landing-zone.html">avd-landing-zone</a>—not an audit of a specific existing tenant. <strong>v1 approves Microsoft 365 Copilot / Microsoft Copilot Chat (with Enterprise Data Protection) as the sole sanctioned AI service</strong>, locks strict RDP/Direct Stream defaults (drive, USB, COM, and printer redirection disabled; server-to-client clipboard off; Screen Capture Protection on), and <strong>defers cooperative API gateways (<code>2g</code>) to v2</strong>. Because no specific tenant license is assumed for <code>avd-ops</code> adopters, the matrix below maps controls to the standard AVD license tiers documented in <a href="https://learn.microsoft.com/azure/virtual-desktop/licensing">Licensing Azure Virtual Desktop</a> and commercial annual list pricing (checked 2026-12-19; actual EA/CSP agreements vary). Because this page has <code>status: plan</code>, the automated 90-day <code>kb-freshness</code> check does not track it yet—re-verify SKU, pricing, and preview claims every 90 days or split them into a <code>verified</code> reference page after adopter validation.</p>
 <div class="tbl"><table class="stacked">
 <thead>
 <tr>
@@ -57,28 +57,35 @@
 
 License tier (Windows 11 Enterprise multi-session eligible)">Microsoft 365 Business Premium (max 300 users)</td>
 <td data-label="Commercial list (annual, per user/mo)"><code>$22.00</code></td>
-<td data-label="Key AI-control inclusions relevant here">Entra ID P1, Intune, Defender for Business (Web Content Filtering), Edge MAM DLP. Does <strong>not</strong> include Defender for Cloud Apps or Purview inline/Endpoint DLP.</td>
+<td data-label="Key AI-control inclusions relevant here">Entra ID P1, Intune, Defender for Business (Web Content Filtering), Edge MAM DLP, <strong>Copilot Chat with EDP (<code>$0</code> incremental)</strong>. Does <strong>not</strong> include Defender for Cloud Apps or Purview inline/Endpoint DLP.</td>
 </tr>
 <tr>
 <td data-label="
 
 License tier (Windows 11 Enterprise multi-session eligible)">Microsoft 365 E3 (with Teams / without Teams)</td>
 <td data-label="Commercial list (annual, per user/mo)"><code>$39.00</code> / <code>$30.45</code></td>
-<td data-label="Key AI-control inclusions relevant here">Entra ID P1, Cloud App Discovery (log upload), Intune, MDE Plan 1 (Web Content Filtering), Edge MAM DLP (no Purview inline/Endpoint DLP)</td>
+<td data-label="Key AI-control inclusions relevant here">Entra ID P1, Cloud App Discovery (log upload), Intune, MDE Plan 1 (Web Content Filtering), Edge MAM DLP, <strong>Copilot Chat with EDP (<code>$0</code> incremental)</strong> (no Purview inline/Endpoint DLP)</td>
 </tr>
 <tr>
 <td data-label="
 
 License tier (Windows 11 Enterprise multi-session eligible)">Microsoft 365 E5 (with Teams / without Teams)</td>
 <td data-label="Commercial list (annual, per user/mo)"><code>$60.00</code> / <code>$51.45</code></td>
-<td data-label="Key AI-control inclusions relevant here">Everything in E3 plus Entra ID P2, MDE Plan 2, Defender for Cloud Apps, Purview Suite (Endpoint DLP + Edge inline DLP + DSPM for AI)</td>
+<td data-label="Key AI-control inclusions relevant here">Everything in E3 plus Entra ID P2, MDE Plan 2, Defender for Cloud Apps, Purview Suite (Endpoint DLP + Edge inline DLP + <strong>Copilot DLP location</strong> + DSPM for AI)</td>
+</tr>
+<tr>
+<td data-label="
+
+License tier (Windows 11 Enterprise multi-session eligible)">Microsoft 365 Copilot add-on (Enterprise / Business)</td>
+<td data-label="Commercial list (annual, per user/mo)"><code>+$30.00</code> / <code>+$21.00</code></td>
+<td data-label="Key AI-control inclusions relevant here">Optional full Graph / Work IQ grounding (web-grounded <strong>Copilot Chat with EDP</strong> is already <code>$0</code> on eligible plans; Business Premium with Copilot bundle is <code>$32.00/user/mo</code>)</td>
 </tr>
 <tr>
 <td data-label="
 
 License tier (Windows 11 Enterprise multi-session eligible)">Microsoft Purview Suite add-on (for M365 E3)</td>
 <td data-label="Commercial list (annual, per user/mo)"><code>+$12.00</code></td>
-<td data-label="Key AI-control inclusions relevant here">Adds Endpoint DLP, Edge for Business inline Purview DLP, Insider Risk, and DSPM for AI (note: BP + Purview add-on lacks full E3+Purview parity for 3rd-party DSPM for AI)</td>
+<td data-label="Key AI-control inclusions relevant here">Adds Endpoint DLP, Edge for Business inline Purview DLP, <strong>Copilot DLP location</strong>, Insider Risk, and DSPM for AI (note: BP + Purview add-on lacks full E3+Purview parity for 3rd-party DSPM for AI)</td>
 </tr>
 <tr>
 <td data-label="
@@ -96,8 +103,8 @@ License tier (Windows 11 Enterprise multi-session eligible)">Microsoft Entra Sui
 <p class="bl">Inventory existing licenses, egress paths, and AI traffic using free Cloud App Discovery, MDE signals, or low-cost VNet DNS logging before enforcing blocks.</p>
 
 <details class="more"><summary>More</summary>
-<h3 id="confirm-what-you-already-own-read-only-owner-checks">Confirm what you already own (read-only owner checks)</h3>
-<p>Before purchasing or deploying anything, confirm three facts in the portals:</p>
+<h3 id="adopter-pre-flight-read-only-checks-in-a-target-tenant">Adopter pre-flight (read-only checks in a target tenant)</h3>
+<p>Because <code>avd-ops</code> assumes no specific existing environment, adopters deploying this v1 design confirm three facts in their own portals before piloting:</p>
 <ol>
 <li><strong>User licenses and active Defender mode:</strong> Check M365 Admin Center &gt; Billing &gt; Your products, and Microsoft Defender portal &gt; Settings &gt; Endpoints &gt; Licenses (verify whether session hosts run MDE P1, Defender for Business, or MDE P2, and whether Defender for Cloud Apps or Purview Suite is assigned).</li>
 <li><strong>Session-host egress path:</strong> Inspect the <code>0.0.0.0/0</code> route on <code>snet-session-hosts</code> (<code>10.100.0.0/23</code> in the reference layout) to confirm whether hosts exit via a <code>Standalone</code> NAT Gateway, a <code>HubPeered</code> Azure Firewall (Basic/Standard/Premium), or a hub NVA such as <code>squid</code> + <code>nftables</code>.</li>
@@ -254,16 +261,16 @@ Control"><strong>2f. TLS inspection</strong> (Azure Firewall Premium + optional 
 <tr>
 <td data-label="
 
-Control"><strong>2g. Cooperative gateway</strong> (Foundry MI, APIM, Cloudflare AI GW, LiteLLM)</td>
+Control"><strong>2g. Cooperative gateway</strong> <em>(deferred to v2)</em></td>
 <td data-label="Incremental cost"><code>$0/mo</code> idle (Foundry MI, public APIM Consumption, stateless CF Free); <strong><code>~$700/mo</code></strong> APIM Standard v2 for PE/VNet</td>
 <td data-label="Effort">Med (4–16 hrs)</td>
 <td data-label="Covers">Internal apps/agents calling model APIs: gateway holds keys, centralizes logging, rate limits, and optional DLP</td>
-<td data-label="Misses">Zero coverage for staff opening third-party web AI directly in a browser; stateful LiteLLM needs 24/7 DB</td>
+<td data-label="Misses"><strong>Deferred to v2</strong> in <code>avd-ops</code>; v1 blocks direct external API hosts at <code>2d</code>; zero coverage for third-party web AI</td>
 </tr>
 </tbody></table></div>
 <h3 id="2a-identity-conditional-access-and-tenant-restrictions-v2">2a. Identity: Conditional Access and Tenant Restrictions v2</h3>
-<p>Enforce Microsoft Entra Conditional Access (<code>$0</code> incremental on Entra ID P1) on any approved Entra-integrated AI app: require MFA, compliant/Entra-joined session host, and restrict user OAuth app consent so staff cannot silently grant third-party AI apps Graph/mail/Drive access. Scope pilot CA rules strictly to the pilot AVD app or device filter to avoid tenant-wide lockouts.</p>
-<p>Deploy <strong>client-side Windows Tenant Restrictions v2 (TRv2)</strong> (<code>Cloud Policy Details</code> via Intune or GPO ADMX) with zero proxy required (<a href="https://learn.microsoft.com/entra/external-id/tenant-restrictions-v2">tenant-restrictions-v2</a>, checked 2026-12-19). Point hosts to your Entra directory ID and cross-tenant access policy ID, and create a partner policy blocking the consumer Microsoft Account (MSA) tenant (see Microsoft&#39;s <a href="https://learn.microsoft.com/entra/external-id/tenant-restrictions-migration#technical-considerations">TRv1-to-TRv2 migration guide</a> for the published MSA tenant ID).</p>
+<p>Enforce Microsoft Entra Conditional Access (<code>$0</code> incremental on Entra ID P1) on Microsoft 365 Copilot / Copilot Chat (the <strong>sole v1 approved AI service</strong>, covered by <a href="https://learn.microsoft.com/copilot/plan/enterprise-data-protection">Enterprise Data Protection</a>, checked 2026-12-19—no foundation-model training, DPA/Product Terms coverage, tenant Exchange/Purview audit logging): require MFA, compliant/Entra-joined session host, and restrict user OAuth app consent so staff cannot silently grant third-party AI apps Graph/mail/Drive access. Scope pilot CA rules strictly to the pilot AVD app or device filter to avoid tenant-wide lockouts.</p>
+<p>Deploy <strong>client-side Windows Tenant Restrictions v2 (TRv2)</strong> (<code>Cloud Policy Details</code> via Intune or GPO ADMX) with zero proxy required (<a href="https://learn.microsoft.com/entra/external-id/tenant-restrictions-v2">tenant-restrictions-v2</a>, checked 2026-12-19). Point hosts to your Entra directory ID and cross-tenant access policy ID, and create a partner policy blocking the consumer Microsoft Account (MSA) tenant (see Microsoft&#39;s <a href="https://learn.microsoft.com/entra/external-id/tenant-restrictions-migration#technical-considerations">TRv1-to-TRv2 migration guide</a> for the published MSA tenant ID). Together with forced Edge work-account sign-in (<code>2b</code>), this cleanly blocks <strong>consumer MSA Copilot</strong> while keeping work-account Copilot Chat/EDP available.</p>
 <ul>
 <li><strong>Verified limits:</strong> Windows TRv2 protects Windows and Microsoft Edge (including data-plane protection for M365 resources). It does <strong>not</strong> protect Chrome, Firefox, or <code>.NET</code> apps such as PowerShell—restrict unsupported browsers and unauthorized runtimes/CLI tools (<code>curl</code>, <code>python</code>) with App Control for Business (WDAC) or AppLocker after an <code>Audit</code>-mode pre-flight. It also cannot stop personal Gmail or email+password accounts on non-Microsoft AI sites.</li>
 </ul>
@@ -272,28 +279,28 @@ Control"><strong>2g. Cooperative gateway</strong> (Foundry MI, APIM, Cloudflare 
 <ul>
 <li><strong>Identity and profile lock:</strong> <code>BrowserSignin = Forced</code>, <code>RestrictSigninToPattern = .*@contoso\.com$</code> (escape literal dots and anchor the end; replace <code>contoso\.com</code> with your verified tenant domain(s), <a href="https://learn.microsoft.com/deployedge/microsoft-edge-policies/restrictsignintopattern">docs</a>), <code>BrowserAddProfileEnabled = false</code> (<a href="https://learn.microsoft.com/deployedge/microsoft-edge-policies/browseraddprofileenabled">docs</a>), and <code>BrowserGuestModeEnabled = false</code>.</li>
 <li><strong>Extensions:</strong> <code>ExtensionInstallBlocklist = [&quot;*&quot;]</code> paired with an explicit <code>ExtensionInstallAllowlist</code> (prevents AI sidebar/scraper extensions from reading open tabs).</li>
-<li><strong>DNS and URL controls:</strong> <code>DnsOverHttpsMode = off</code> (<a href="https://learn.microsoft.com/deployedge/microsoft-edge-policies/dnsoverhttpsmode">docs</a>) so browser DNS obeys VNet resolver policies; <code>URLBlocklist</code> (max 1,000 entries, <a href="https://learn.microsoft.com/deployedge/microsoft-edge-policies/urlblocklist">docs</a>) plus <code>URLAllowlist</code> for approved AI hosts. Note <code>URLBlocklist</code> does not intercept dynamic SPA updates without a page reload, and it is bypassed in unmanaged browsers.</li>
+<li><strong>DNS and URL controls:</strong> <code>DnsOverHttpsMode = off</code> (<a href="https://learn.microsoft.com/deployedge/microsoft-edge-policies/dnsoverhttpsmode">docs</a>) so browser DNS obeys VNet resolver policies; <code>URLBlocklist</code> (max 1,000 entries, <a href="https://learn.microsoft.com/deployedge/microsoft-edge-policies/urlblocklist">docs</a>) blocking third-party consumer AI sites (<code>chatgpt.com</code>, <code>claude.ai</code>, <code>gemini.google.com</code>, <code>deepseek.com</code>, <code>perplexity.ai</code>, <code>grok.com</code>) while allowing work-account M365 Copilot / Copilot Chat endpoints. Note <code>URLBlocklist</code> does not intercept dynamic SPA updates without a page reload, and it is bypassed in unmanaged browsers.</li>
 <li><strong>Browser and runtime restriction:</strong> Enforce App Control for Business (WDAC) or AppLocker to block Firefox, Chrome, Brave, portable browsers, and unauthorized CLI/script runtimes. Run WDAC/AppLocker in <strong><code>Audit</code> mode first (Weeks 1–2)</strong> and <strong>allowlist Intune/FSLogix/AVD management scripts plus the AVD SxS Network Stack executables</strong> under <code>C:\Program Files\Microsoft RDInfra</code> (<code>rdpinit.exe</code>, <code>rdpshell.exe</code>, <code>rdpstartup.exe</code>, <code>rdpstartuplauncher.exe</code>, <code>rdpvchost.exe</code>, <code>rdpclipcdv.exe</code>, <code>rdpinputcdv.exe</code>) or clipboard redirection and window resizing will break (<a href="https://learn.microsoft.com/troubleshoot/azure/virtual-desktop/troubleshoot-device-redirections#clipboard-and-window-resizing-issues-after-sxs-network-stack-update">troubleshoot-device-redirections</a>, checked 2026-12-19).</li>
 <li><strong>Built-in Edge DLP split:</strong><ul>
 <li><em>M365 E3 / Business Premium:</em> Includes <strong>Edge for Business MAM DLP</strong> (profile-wide Protected Clipboard, Screen Capture Protection, and Protected Downloads—<strong>not</strong> content-aware Sensitive Information Type scanning; <a href="https://learn.microsoft.com/deployedge/microsoft-edge-enabling-dlp-features">docs</a>).</li>
-<li><em>M365 E5 / E3 + Purview Suite (<code>+$12/user/mo</code> on E3):</em> Includes <strong>Microsoft Purview inline DLP in Edge for Business</strong> (Edge v158+, Intune-managed hosts, <strong>no Purview device onboarding needed</strong>; <a href="https://learn.microsoft.com/purview/dlp-browser-dlp-learn">dlp-browser-dlp-learn</a>, checked 2026-12-19). Blocks or audits text uploads (<code>&lt;= 4 MB</code>) and file uploads (<code>&lt;= 3 MB</code>) matching SITs or sensitivity labels to managed apps and <strong>19 named unmanaged AI apps</strong> (Adobe Firefly, CapCut, ChatGPT consumer, Cohere, DeepAI, DeepSeek, Google Gemini, Grok, Meta AI, Microsoft Copilot consumer, Notion AI, Otter.ai, Perplexity AI, QwenAI, Qwen Chat, Runway, Textcortex, Textcortex Zenochat, You.com).</li>
+<li><em>M365 E5 / E3 + Purview Suite (<code>+$12/user/mo</code> on E3):</em> Includes <strong>Microsoft Purview inline DLP in Edge for Business</strong> (Edge v158+, Intune-managed hosts, <strong>no Purview device onboarding needed</strong>; <a href="https://learn.microsoft.com/purview/dlp-browser-dlp-learn">dlp-browser-dlp-learn</a>, checked 2026-12-19) <strong>and</strong> the native <strong>Microsoft 365 Copilot and Copilot Chat</strong> Purview DLP policy location (<a href="https://learn.microsoft.com/purview/dlp-microsoft365-copilot-location-learn-about">docs</a>) to block processing sensitive/labeled content inside the approved v1 Copilot experience. Inline Edge DLP blocks or audits text uploads (<code>&lt;= 4 MB</code>) and file uploads (<code>&lt;= 3 MB</code>) matching SITs or sensitivity labels to managed apps and <strong>19 named unmanaged AI apps</strong> (Adobe Firefly, CapCut, ChatGPT consumer, Cohere, DeepAI, DeepSeek, Google Gemini, Grok, Meta AI, Microsoft Copilot consumer, Notion AI, Otter.ai, Perplexity AI, QwenAI, Qwen Chat, Runway, Textcortex, Textcortex Zenochat, You.com).</li>
 <li><strong>Verified gaps in Purview Edge DLP:</strong> <code>claude.ai</code> is <strong>not</strong> on Microsoft&#39;s 19-app list as of 2026-12-19; B2B guest users are excluded; tenants using Intune multi-admin approval are unsupported; and setting an unmanaged-app rule to <strong>Block</strong> automatically pushes Intune policies that block Firefox and other browsers (and Chrome unless the Purview extension is installed) (<a href="https://learn.microsoft.com/purview/dlp-create-policy-block-to-ai-via-edge">dlp-create-policy-block-to-ai-via-edge</a>, checked 2026-12-19). Scope Purview policies strictly to pilot user groups and separate pilot/licensed host pools so auto-pushed Intune rules never spill over onto unlicensed co-tenants on shared hosts.</li>
 </ul>
 </li>
 </ul>
 <h3 id="2c-rdp--direct-stream-session-policy">2c. RDP / Direct Stream session policy</h3>
-<p>Use native AVD Host Pool properties and Intune/GPO (<code>$0</code>) so sensitive data cannot leave the session into an unmanaged client browser running an unsanctioned AI tool:</p>
+<p>Use native AVD Host Pool properties and Intune/GPO (<code>$0</code>) so sensitive data cannot leave the session into an unmanaged client browser running an unsanctioned AI tool. <strong><code>avd-ops</code> v1 locks these strict defaults:</strong></p>
 <ul>
-<li><strong>Drives, USB, COM, and printers:</strong> Keep <code>drivestoredirect:s:</code>, <code>usbdevicestoredirect:s:</code>, and <code>redirectcomports:i:0</code>. Consider <code>redirectprinters:i:0</code> to close print-to-local-PDF exfiltration.</li>
-<li><strong>Clipboard direction and data types:</strong> Either disable completely (<code>redirectclipboard:i:0</code>), or keep <code>redirectclipboard:i:1</code> at the host pool and set <strong>Restrict clipboard transfer from server to client = Enabled</strong> and select <strong><code>Disable clipboard transfers from server to client</code></strong> (<code>SCClipLevel = 0</code>) (optionally configuring <code>Restrict clipboard transfer from client to server = Enabled</code> with <code>Allow plain text</code>) via Intune/GPO. This requires Windows 11 Enterprise multi-session 22H2/23H2+ with KB5039212 or later, and the most restrictive setting wins (<a href="https://learn.microsoft.com/azure/virtual-desktop/clipboard-transfer-direction-data-types">clipboard-transfer-direction-data-types</a>, checked 2026-12-19).</li>
-<li><strong>Screen Capture Protection (SCP):</strong> Enable <code>fEnableScreenCaptureProtection</code> on session hosts to block OS screenshot/recording APIs on client devices (<a href="https://learn.microsoft.com/azure/virtual-desktop/screen-capture-protection">screen-capture-protection</a>, checked 2026-12-19). Verify Microsoft Teams VDI 2.0 compatibility so authorized screen sharing does not turn black. SCP is <strong>not</strong> DRM and cannot stop a phone camera.</li>
+<li><strong>Drives, USB, COM, and printers:</strong> Disabled by default in v1: <code>drivestoredirect:s:;usbdevicestoredirect:s:;redirectcomports:i:0;redirectprinters:i:0</code> (closing local-drive, USB, and print-to-local-PDF exfiltration).</li>
+<li><strong>Clipboard direction and data types:</strong> Default in v1 is <strong>server-to-client clipboard disabled</strong> (keep <code>redirectclipboard:i:1</code> at the host pool and set <strong>Restrict clipboard transfer from server to client = Enabled</strong> → <strong><code>Disable clipboard transfers from server to client</code></strong> (<code>SCClipLevel = 0</code>), optionally allowing <code>client to server = Plain text</code>)—or full <code>redirectclipboard:i:0</code> for high-sensitivity pools. Requires Windows 11 Enterprise multi-session 22H2/23H2+ with KB5039212 or later, and the most restrictive setting wins (<a href="https://learn.microsoft.com/azure/virtual-desktop/clipboard-transfer-direction-data-types">clipboard-transfer-direction-data-types</a>, checked 2026-12-19).</li>
+<li><strong>Screen Capture Protection (SCP):</strong> Enabled by default in v1 (<code>fEnableScreenCaptureProtection</code>) to block OS screenshot/recording APIs on client devices (<a href="https://learn.microsoft.com/azure/virtual-desktop/screen-capture-protection">screen-capture-protection</a>, checked 2026-12-19). Verify Microsoft Teams VDI 2.0 compatibility so authorized screen sharing does not turn black. SCP is <strong>not</strong> DRM and cannot stop a phone camera.</li>
 <li><strong>Watermarking (optional):</strong> Overlays a QR code carrying Connection ID or Device ID to deter photos (<a href="https://learn.microsoft.com/azure/virtual-desktop/watermarking">watermarking</a>, checked 2026-12-19). Caveats: unsupported clients are <strong>rejected</strong> with a generic error, RemoteApp is not watermarked, and direct <code>mstsc.exe</code> bypasses watermarking.</li>
 </ul>
 <h3 id="2d-hostname--domain-rules-without-decryption">2d. Hostname / domain rules without decryption</h3>
 <p>Block unsanctioned AI domains across browsers, scripts, and CLI tools without managing a decryption CA:</p>
 <ul>
 <li><strong>Microsoft Defender for Endpoint Web Content Filtering + Custom Indicators (<code>$0</code> incremental):</strong> Included with M365 E3 (MDE P1), Business Premium (Defender for Business), and E5 (MDE P2)—all eligible for Windows 11 Enterprise multi-session (<a href="https://learn.microsoft.com/defender-endpoint/onboard-windows-multi-session-device">onboard-windows-multi-session-device</a>, checked 2026-12-19). Uses SmartScreen in Edge and Network Protection on non-Edge processes (blocking HTTPS FQDNs on all ports provided QUIC and Encrypted Client Hello are disabled in non-Edge browsers; <a href="https://learn.microsoft.com/defender-endpoint/web-protection-overview">web-protection-overview</a>). Custom indicator propagation takes up to 2 hours.</li>
-<li><strong>Existing Hub Azure Firewall or <code>oss-nva</code> (<code>squid</code> + <code>nftables</code>) (<code>$0</code> incremental):</strong> Add FQDN deny rules for unsanctioned AI domains, public DoH endpoints, and direct model APIs (<code>api.openai.com</code>, <code>api.anthropic.com</code>, <code>generativelanguage.googleapis.com</code>, <code>api.x.ai</code>).</li>
+<li><strong>Existing Hub Azure Firewall or <code>oss-nva</code> (<code>squid</code> + <code>nftables</code>) (<code>$0</code> incremental):</strong> Add FQDN deny rules for third-party consumer AI domains (<code>chatgpt.com</code>, <code>claude.ai</code>, <code>gemini.google.com</code>, <code>deepseek.com</code>, <code>perplexity.ai</code>, <code>grok.com</code>), public DoH endpoints, and direct model APIs (<code>api.openai.com</code>, <code>api.anthropic.com</code>, <code>generativelanguage.googleapis.com</code>, <code>api.x.ai</code>).</li>
 <li><strong>Azure DNS Resolver Policy (for <code>Standalone</code> VNets with no firewall):</strong> Attach directly to the AVD VNet in the same region (1 policy per VNet, applies to all subnets). Retail pricing: <strong><code>$0.60</code> per million queries</strong> and <strong><code>$0.50/month</code> per 1,000 domains</strong> in a domain list—<strong>no <code>$180/month</code> DNS Private Resolver endpoints required</strong> (<a href="https://azure.microsoft.com/pricing/details/dns/">Azure DNS pricing</a>, <a href="https://learn.microsoft.com/azure/dns/dns-security-policy">dns-security-policy</a>, checked 2026-12-19). Route <code>DNSQueryLogs</code> to Azure Storage with a 14–30 day lifecycle deletion rule rather than un-capped Log Analytics (<code>$2.30/GB</code> in <code>eastus</code>). Pair with Edge <code>DnsOverHttpsMode = off</code>, NSG egress deny on external TCP/UDP <code>53</code> and <code>853</code> (<strong>explicitly allow the <a href="https://learn.microsoft.com/azure/virtual-network/what-is-ip-address-168-63-129-16">Azure platform DNS wire IP</a> and VNet-internal DNS</strong>), and MDE/firewall blocks on known public DoH providers (note: TCP/UDP <code>443</code> DoH to unlisted endpoints remains a residual DNS bypass).</li>
 <li><strong>Avoid buying a new Azure Firewall just for hostname blocking:</strong> Live <code>eastus</code> retail prices (checked 2026-12-19): Basic is <code>$0.395/hr</code> (<code>~$288.35/mo</code> + <code>$0.065/GB</code>), and Standard is <code>$1.25/hr</code> (<code>~$912.50/mo</code> + <code>$0.016/GB</code> + <code>$0.07/hr</code> capacity unit).</li>
 </ul>
@@ -346,8 +353,9 @@ Option"><strong>Microsoft Entra Internet Access</strong> (SSE / GSA)</td>
 </ul>
 </li>
 </ul>
-<h3 id="2g-cooperative-gateway-for-internal-apps-or-agents-calling-model-apis">2g. Cooperative gateway for internal apps or agents calling model APIs</h3>
-<p>If internal scripts, LOB apps, or agents call LLM APIs, <strong>never store provider keys or shared gateway keys</strong> (<code>LITELLM_MASTER_KEY</code>, virtual keys, APIM subscription keys) on session hosts, and <strong>never attach <code>Cognitive Services OpenAI User</code> or gateway-caller RBAC to the session-host VM Managed Identity</strong>—on a pooled host, any user session can query IMDS (<code>169.254.169.254</code>) or read host environment/config secrets (respecting the LASR IMDS boundary in <a href="defensive-minimalism-lasr.html">defensive minimalism and LASR</a>). Require <strong>per-user Entra ID OAuth/OIDC bearer tokens</strong> for in-session callers, or isolate LLM calls to off-host backend services. Disable request/response body logging by default (metadata and token counts only), and configure <strong>per-key/per-model token and dollar spend caps</strong> on every backend to stop runaway loops.</p>
+<h3 id="2g-cooperative-gateway-for-internal-apps-or-agents-deferred-to-v2">2g. Cooperative gateway for internal apps or agents <em>(deferred to v2)</em></h3>
+<p><strong>Deferred to v2 in <code>avd-ops</code>.</strong> In v1, session hosts simply block direct external LLM API domains (<code>api.openai.com</code>, <code>api.anthropic.com</code>, <code>generativelanguage.googleapis.com</code>, <code>api.x.ai</code>) at <code>2d</code>. The options and security boundaries below are preserved for v2 when internal scripts, LOB apps, or agents need managed model API access.</p>
+<p>If internal scripts, LOB apps, or agents call LLM APIs in v2, <strong>never store provider keys or shared gateway keys</strong> (<code>LITELLM_MASTER_KEY</code>, virtual keys, APIM subscription keys) on session hosts, and <strong>never attach <code>Cognitive Services OpenAI User</code> or gateway-caller RBAC to the session-host VM Managed Identity</strong>—on a pooled host, any user session can query IMDS (<code>169.254.169.254</code>) or read host environment/config secrets (respecting the LASR IMDS boundary in <a href="defensive-minimalism-lasr.html">defensive minimalism and LASR</a>). Require <strong>per-user Entra ID OAuth/OIDC bearer tokens</strong> for in-session callers, or isolate LLM calls to off-host backend services. Disable request/response body logging by default (metadata and token counts only), and configure <strong>per-key/per-model token and dollar spend caps</strong> on every backend to stop runaway loops.</p>
 <div class="tbl"><table class="stacked">
 <thead>
 <tr>
@@ -396,20 +404,19 @@ Gateway option"><strong>Self-hosted LiteLLM Proxy (MIT) on Azure Container Apps<
 <h3 id="tier-0-included-near-zero-baseline-recommended-starting-point">Tier 0: Included near-zero baseline (recommended starting point)</h3>
 <ul>
 <li><strong>Cost:</strong> <code>$0</code> incremental on existing M365 E3, Business Premium, or E5 for endpoint/browser/RDP controls—plus metered log ingestion (<code>$2.30/GB</code> if sent to Log Analytics) and <strong><code>$0.60/1M</code> queries + <code>$0.50/mo</code> per 1,000 domains</strong> if adding Azure DNS Resolver Policy on a <code>Standalone</code> VNet with no existing firewall or NVA.</li>
-<li><strong>Bundle:</strong><ol>
+<li><strong>Bundle (v1):</strong><ol>
 <li><strong>Discovery (<code>1</code>):</strong> MDE-to-MDA (if E5 or Defender for Business <strong>plus</strong> MDA license), Cloud App Discovery log upload (if E3 <strong>plus</strong> existing <code>HubPeered</code> FW/NVA), or <code>Alert</code>-mode DNS Resolver Policy to Storage with 14–30 day lifecycle expiry (<code>Standalone</code> VNet).</li>
-<li><strong>Identity (<code>2a</code>):</strong> Entra CA (MFA + compliant/Entra-joined host on approved SSO AI), disable user OAuth app consent, and Windows TRv2 blocking consumer MSA + external Entra tenants.</li>
-<li><strong>Browser and runtimes (<code>2b</code>):</strong> Edge for Business mandatory sign-in (<code>RestrictSigninToPattern = .*@contoso\.com$</code>), single work profile, <code>ExtensionInstallBlocklist = [&quot;*&quot;]</code> + allowlist, <code>DnsOverHttpsMode = off</code>, <code>URLBlocklist</code>, and WDAC/AppLocker (<code>Audit</code> pre-flight first) restricting unmanaged browsers and unauthorized CLI/script runtimes (allowlisting Intune/FSLogix/AVD scripts and SxS stack binaries).</li>
-<li><strong>RDP session (<code>2c</code>):</strong> Keep drive/USB/COM redirection disabled, evaluate <code>redirectprinters:i:0</code>, set <strong>Restrict clipboard transfer from server to client = Enabled → <code>Disable clipboard transfers from server to client</code></strong> (or full disable), and enable Screen Capture Protection (after Teams VDI compatibility check).</li>
-<li><strong>Hostname rules (<code>2d</code>):</strong> MDE Web Content Filtering + Custom Indicators, paired with existing Hub FW / <code>oss-nva</code> or Azure DNS Resolver Policy blocking unsanctioned AI domains, known public DoH hosts, and direct API endpoints.</li>
-<li><strong>Cooperative gateway (<code>2g</code>):</strong> Only when internal apps/agents call LLM APIs—keep provider <strong>and</strong> shared gateway keys off session hosts, require per-user Entra tokens or off-host backends, and set upstream spend caps.</li>
+<li><strong>Identity (<code>2a</code>):</strong> Entra CA (MFA + compliant/Entra-joined host on work-account Microsoft 365 Copilot / Copilot Chat EDP), disable user OAuth app consent, and Windows TRv2 blocking consumer MSA Copilot + external Entra tenants.</li>
+<li><strong>Browser and runtimes (<code>2b</code>):</strong> Edge for Business mandatory sign-in (<code>RestrictSigninToPattern = .*@contoso\.com$</code>), single work profile, <code>ExtensionInstallBlocklist = [&quot;*&quot;]</code> + allowlist, <code>DnsOverHttpsMode = off</code>, <code>URLBlocklist</code> blocking third-party consumer AI domains, and WDAC/AppLocker (<code>Audit</code> pre-flight first) restricting unmanaged browsers and unauthorized CLI/script runtimes (allowlisting Intune/FSLogix/AVD scripts and SxS stack binaries).</li>
+<li><strong>RDP session (<code>2c</code>, locked v1 defaults):</strong> <code>drivestoredirect:s:;usbdevicestoredirect:s:;redirectcomports:i:0;redirectprinters:i:0</code>, <strong>Restrict clipboard transfer from server to client = Enabled → <code>Disable clipboard transfers from server to client</code></strong> (or full <code>redirectclipboard:i:0</code>), and Screen Capture Protection enabled (<code>fEnableScreenCaptureProtection</code>, after Teams VDI 2.0 check).</li>
+<li><strong>Hostname rules (<code>2d</code>):</strong> MDE Web Content Filtering + Custom Indicators, paired with existing Hub FW / <code>oss-nva</code> or Azure DNS Resolver Policy blocking third-party consumer AI domains, known public DoH hosts, and direct external API endpoints (<code>api.openai.com</code>, <code>api.anthropic.com</code>, <code>generativelanguage.googleapis.com</code>, <code>api.x.ai</code>). Cooperative API gateways (<code>2g</code>) are <strong>deferred to v2</strong>.</li>
 </ol>
 </li>
 </ul>
 <h3 id="tier-1-targeted-content-aware-add-on-only-if-a-real-gap-remains">Tier 1: Targeted content-aware add-on (only if a real gap remains)</h3>
 <ul>
 <li><strong>Cost:</strong> <code>$0</code> if M365 E5 is already licensed; <strong><code>+$12/user/mo</code></strong> commercial annual list for <strong>Microsoft Purview Suite</strong> on M365 E3 (scope first to high-risk groups on dedicated hosts so auto-pushed Intune policies do not hit unlicensed co-tenants). <strong>SMB step-up note:</strong> Business Premium (<code>$22/user/mo</code>, 300-seat cap) lacks full parity with E3 + Purview Suite (e.g., 3rd-party DSPM for AI), so stepping up to Tier 1 costs <strong><code>$42.45–$51.00/user/mo</code></strong> (E3 + Purview) or <strong><code>$51.45–$60.00/user/mo</code></strong> (E5). <strong>Use free trial seats—not 12-month NCE purchases—for the 4-week pilot.</strong></li>
-<li><strong>Use:</strong> Enable <strong>Microsoft Purview inline DLP in Edge for Business (<code>2b</code>)</strong> to warn or block SITs/labeled files pasted or uploaded to sanctioned AI or supported unmanaged AI sites. Add Endpoint DLP (<code>2e</code>) only for non-browser file/print/RDP egress. Do <strong>not</strong> buy Azure Firewall Premium TLS inspection (<code>2f</code>) unless a regulatory mandate requires network-level inspection for non-browser traffic that endpoint controls cannot cover.</li>
+<li><strong>Use:</strong> Enable the <strong>Microsoft 365 Copilot and Copilot Chat</strong> Purview DLP policy location (to stop sensitive/labeled data entering the approved v1 Copilot tool) plus <strong>Purview inline DLP in Edge for Business (<code>2b</code>)</strong> as defense-in-depth for any supported unmanaged AI sites not blocked by hostname. Add Endpoint DLP (<code>2e</code>) only for non-browser file/print/RDP egress. Do <strong>not</strong> buy Azure Firewall Premium TLS inspection (<code>2f</code>) unless a regulatory mandate requires network-level inspection for non-browser traffic that endpoint controls cannot cover.</li>
 </ul>
 <h3 id="what-this-minimum-stack-still-misses">What this minimum stack still misses</h3>
 <ul>
@@ -418,7 +425,7 @@ Gateway option"><strong>Self-hosted LiteLLM Proxy (MIT) on Azure Container Apps<
 <li><strong>Embedded AI inside approved SaaS:</strong> AI features built into allowed Microsoft 365, CRM, ticketing, note-taking, design, or IDE tools route through those vendors&#39; domains and evade hostname blocklists.</li>
 <li><strong>New AI domains, mirrors, and unlisted DoH:</strong> Newly launched AI sites evade static <code>URLBlocklist</code> and DNS lists until updated (MDE Web Content Filtering reduces lag); non-Edge processes using DoH over TCP/UDP <code>443</code> to unlisted endpoints can bypass DNS-only rules.</li>
 <li><strong>Non-listed unmanaged AI in Purview Edge DLP:</strong> Services outside Microsoft&#39;s 19-app list (such as <code>claude.ai</code> as of 2026-12-19) require explicit hostname blocking (<code>2d</code>) or enterprise SSO controls rather than Purview unmanaged-app inline DLP.</li>
-<li><strong>Content sent to the <em>approved</em> AI service:</strong> Without Tier 1 DLP and enterprise zero-data-retention/contractual terms, Tier 0 prevents <em>where</em> staff go, not <em>what</em> they paste into the sanctioned tool.</li>
+<li><strong>Content sent to Microsoft 365 Copilot / Copilot Chat:</strong> While EDP protects prompts under Microsoft&#39;s DPA/Product Terms (no foundation-model training), Tier 0 does not block pasting sensitive or labeled files into Copilot Chat—that requires Tier 1 Purview&#39;s <strong>Microsoft 365 Copilot and Copilot Chat</strong> DLP location and sensitivity labels.</li>
 <li><strong>Local/offline LLMs:</strong> Small local models run on hosts unless prevented by WDAC/AppLocker and standard-user permissions.</li>
 </ul>
 </details>
@@ -500,7 +507,7 @@ Metric">False blocks / app breakage</td>
 
 Metric">User friction (enforcement weeks only)</td>
 <td data-label="Source">End-of-Week 3 &amp; Week 4 3-question survey (<code>&gt;= 70%</code> response rate)</td>
-<td data-label="Pass gate for broader rollout"><code>&lt; 20%</code> of respondents report material daily friction; if Open Q1 chose an approved AI tool, link documented (<strong>if <code>&quot;none yet&quot;</code>, written acceptable-use pause and contact path documented instead</strong>)</td>
+<td data-label="Pass gate for broader rollout"><code>&lt; 20%</code> of respondents report material daily friction; work-account Microsoft 365 Copilot / Copilot Chat (EDP) documented and linked as the v1 approved AI alternative</td>
 </tr>
 <tr>
 <td data-label="
@@ -647,8 +654,8 @@ Severity"><strong>MEDIUM</strong></td>
 <td data-label="
 
 Severity"><strong>MEDIUM</strong></td>
-<td data-label="Finding summary">Contradiction between <code>summary</code> and pending Section 5, Open Q1 <code>&quot;none yet&quot;</code> gate conflict, and <code>kb-freshness</code> exemption</td>
-<td data-label="Revision applied in this note">Populated Section 5, added <code>&quot;none yet&quot;</code> branch to pilot survey gate, and noted 90-day manual re-check for <code>status: plan</code> pricing claims.</td>
+<td data-label="Finding summary">Contradiction between <code>summary</code> and pending Section 5, <code>&quot;none yet&quot;</code> survey gate conflict, and <code>kb-freshness</code> exemption</td>
+<td data-label="Revision applied in this note">Populated Section 5, locked v1 approved AI to M365 Copilot/EDP (removing the <code>&quot;none yet&quot;</code> survey branch), and noted 90-day manual re-check for <code>status: plan</code> pricing claims.</td>
 </tr>
 <tr>
 <td data-label="
@@ -660,19 +667,57 @@ Severity"><strong>LOW</strong></td>
 </tbody></table></div>
 </details>
 </section>
-<section class="screen" id="6-open-questions-only-the-owner-can-answer">
-<h2 tabindex="-1">6. Open questions only the owner can answer</h2>
-<p class="bl">Seven tenant-specific decisions remain open and must be answered by the owner before applying any pilot policy.</p>
+<section class="screen" id="6-v1-scope-decisions-and-adopter-checklist">
+<h2 tabindex="-1">6. v1 scope decisions and adopter checklist</h2>
+<p class="bl">v1 locks Microsoft 365 Copilot with strict RDP controls for avd-ops and defers cooperative API gateways to v2; adopters still configure four tenant-local items before piloting.</p>
 
 <details class="more"><summary>More</summary>
+<h3 id="locked-avd-ops-v1-scope-decisions">Locked <code>avd-ops</code> v1 scope decisions</h3>
+<div class="tbl"><table class="stacked">
+<thead>
+<tr>
+<th>Item</th>
+<th>v1 decision</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-label="
+
+Item"><strong>Target</strong></td>
+<td data-label="v1 decision"><code>avd-ops</code> reference architecture (<a href="../repos/avd-landing-zone.html">avd-landing-zone</a>)—not a specific existing tenant</td>
+</tr>
+<tr>
+<td data-label="
+
+Item"><strong>Approved AI service</strong></td>
+<td data-label="v1 decision"><strong>Microsoft 365 Copilot / Microsoft Copilot Chat (with Enterprise Data Protection)</strong> only; block third-party consumer AI domains and consumer MSA Copilot</td>
+</tr>
+<tr>
+<td data-label="
+
+Item"><strong>Assumed licenses</strong></td>
+<td data-label="v1 decision">None hard-coded; license-tier matrix covers Business Premium, E3, E5, and optional Purview Suite / Copilot add-ons</td>
+</tr>
+<tr>
+<td data-label="
+
+Item"><strong>Session UX defaults (<code>2c</code>)</strong></td>
+<td data-label="v1 decision">Drives, USB, COM, and local printers disabled (<code>drivestoredirect:s:;usbdevicestoredirect:s:;redirectcomports:i:0;redirectprinters:i:0</code>); server-to-client clipboard disabled (<code>SCClipLevel = 0</code>, or full disable); Screen Capture Protection enabled (Teams VDI 2.0 verified)</td>
+</tr>
+<tr>
+<td data-label="
+
+Item"><strong>Cooperative API gateway (<code>2g</code>)</strong></td>
+<td data-label="v1 decision"><strong>Deferred to v2</strong>; v1 blocks direct external LLM API domains at <code>2d</code></td>
+</tr>
+</tbody></table></div>
+<h3 id="adopter-pre-pilot-checklist-tenant-local-settings">Adopter pre-pilot checklist (tenant-local settings)</h3>
+<p>Each adopter deploying this v1 design inside a real tenant still supplies four local choices before starting Week 0:</p>
 <ol>
-<li><strong>Approved AI service(s):</strong> Which AI tool(s) are sanctioned for staff (for example, Microsoft 365 Copilot, ChatGPT Enterprise, Claude Team/Enterprise, or none yet), and which roles need access?</li>
-<li><strong>Actual licenses owned:</strong> Which M365, Entra, Defender, and Purview SKUs are currently assigned (Business Premium, E3, E5, F3, Purview Suite, Defender for Cloud Apps, or Defender for Business/P1/P2)?</li>
-<li><strong>Current AVD egress and DNS topology:</strong> Do session hosts exit through a <code>Standalone</code> NAT Gateway, a hub Azure Firewall (and which SKU), or a third-party/OSS NVA? Are logs already flowing to Log Analytics or Storage, and is there an isolated pilot VNet?</li>
-<li><strong>Session UX tolerance:</strong> Can pilot users accept disabled server-to-client clipboard (or full clipboard off), disabled local printer redirection, and Screen Capture Protection during Teams calls?</li>
-<li><strong>Internal apps and agents:</strong> Do any internal scripts, LOB apps, or agents on session hosts call external LLM APIs today (triggering <code>2g</code> cooperative gateway work)?</li>
-<li><strong>Privacy notice, log RBAC, and retention:</strong> What employee monitoring/privacy notice applies in your jurisdiction, which non-IT role is allowed to read Purview Content Explorer / prompt logs, and is retention restricted to metadata-only across DSPM, DLP, DNS, and gateways?</li>
-<li><strong>Pilot host pool and BYOD stance:</strong> Which pre-existing host pool and volunteer user group run the 4-week pilot, and should Conditional Access block unmanaged personal devices from accessing M365 apps in parallel?</li>
+<li><strong>Tenant M365 SKUs:</strong> Confirm active Business Premium, E3, E5, Defender for Cloud Apps, Purview Suite, or M365 Copilot seat entitlements.</li>
+<li><strong>Egress and VNet topology:</strong> Identify whether session hosts use a <code>Standalone</code> NAT Gateway, a hub Azure Firewall (SKU), or an OSS/third-party NVA, and whether an isolated pilot VNet exists for DNS Resolver Policy.</li>
+<li><strong>Privacy notice and log RBAC:</strong> Supply the jurisdiction-appropriate employee monitoring notice, assign Purview Content Explorer / prompt-log viewer RBAC separately from IT admins, and set metadata-only retention where required.</li>
+<li><strong>Pilot host pool and BYOD posture:</strong> Pick one pre-existing pilot host pool (<code>10–25</code> volunteers) and decide whether Entra Conditional Access blocks unmanaged personal devices from M365 apps in parallel.</li>
 </ol>
 </details>
 <details class="more linked"><summary>Linked from one page</summary>
