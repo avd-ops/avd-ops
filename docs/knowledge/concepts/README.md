@@ -147,3 +147,11 @@ A starting-point attack-surface-reduction lens that complements baseline complia
 <!-- more -->
 
 Read [defensive minimalism and LASR](defensive-minimalism-lasr.md) for how Nextron Labs' Layered Attack Surface Reduction (LASR) maps onto three AVD attacker starting points, four high-leverage attack-surface gaps in [avd-assess](../repos/avd-assess.md), and the offline security review bundle mode.
+
+## Securing staff AI use
+
+A near-zero-cost controls ladder for seeing, steering, and limiting staff AI use on AVD session hosts using included Microsoft 365 and Azure capabilities first.
+
+<!-- more -->
+
+Read [near-zero-cost controls for staff AI use in AVD](secure-staff-ai-use-avd.md) for the inventory options, seven-rung controls ladder (identity, Edge, RDP, hostname rules, Endpoint DLP, TLS inspection, and cooperative gateways), license-matched recommendation, four-week pilot plan, and red-team findings.
