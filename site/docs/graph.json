@@ -58,6 +58,13 @@
    "status": "verified"
   },
   {
+   "id": "concepts/secure-staff-ai-use-avd.md",
+   "title": "Near-zero-cost controls for staff AI use in AVD",
+   "url": "concepts/secure-staff-ai-use-avd.html",
+   "topic": "concepts",
+   "status": "plan"
+  },
+  {
    "id": "concepts/serverless-alert-paging-spec.md",
    "title": "Serverless AVD and ALZ alert paging specification",
    "url": "concepts/serverless-alert-paging-spec.html",
@@ -625,6 +632,10 @@
    "target": "concepts/defensive-minimalism-lasr.md"
   },
   {
+   "source": "concepts/README.md",
+   "target": "concepts/secure-staff-ai-use-avd.md"
+  },
+  {
    "source": "concepts/bounded-rsi-spec.md",
    "target": "decisions/0030-bounded-rsi-loop.md"
   },
@@ -783,6 +794,18 @@
   {
    "source": "concepts/sandbox-batches.md",
    "target": "getting-started/cloud-shell.md"
+  },
+  {
+   "source": "concepts/secure-staff-ai-use-avd.md",
+   "target": "concepts/defensive-minimalism-lasr.md"
+  },
+  {
+   "source": "concepts/secure-staff-ai-use-avd.md",
+   "target": "repos/avd-landing-zone.md"
+  },
+  {
+   "source": "concepts/secure-staff-ai-use-avd.md",
+   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
   },
   {
    "source": "concepts/serverless-alert-paging-spec.md",
