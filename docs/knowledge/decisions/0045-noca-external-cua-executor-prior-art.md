@@ -4,7 +4,7 @@ date: 2026-12-18
 decision-makers: [owner]
 ---
 
-# 0044. Treat NVIDIA NOCA as parked external CUA executor prior art and future CUA-on-AVD research
+# 0045. Treat NVIDIA NOCA as parked external CUA executor prior art and future CUA-on-AVD research
 
 Position NVIDIA/NOCA as parked external CUA executor prior art and a separate future CUA-on-AVD research track, without adopting its runtime into core tooling.
 

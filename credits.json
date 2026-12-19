@@ -302,7 +302,7 @@
       "name": "NVIDIA Open Computer Agent (NOCA)",
       "url": "https://github.com/NVIDIA/NOCA",
       "license": "Apache-2.0",
-      "why": "Experimental computer-use agent and standalone HTTPS target controllers (v0.0.1, pinned at commit c0b61d3). Tracked as parked self-hosted BYO external CUA executor prior art (decisions 0022 and 0044), a reference for four Windows UIA/SendInput hardening patterns in avd-benchmark Phase 2, and a separate future CUA-on-AVD workload research track. Zero code is bundled or adopted into core Cloud Shell tooling"
+      "why": "Experimental computer-use agent and standalone HTTPS target controllers (v0.0.1, pinned at commit c0b61d3). Tracked as parked self-hosted BYO external CUA executor prior art (decisions 0022 and 0045), a reference for four Windows UIA/SendInput hardening patterns in avd-benchmark Phase 2, and a separate future CUA-on-AVD workload research track. Zero code is bundled or adopted into core Cloud Shell tooling"
     }
   ],
   "references": {
