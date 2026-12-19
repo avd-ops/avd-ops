@@ -55,4 +55,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0041](0041-platform-agnostic-dual-ended-benchmark.md) | Platform-agnostic, near-zero, correlated dual-ended benchmark architecture (avd-benchmark v2) | Proposed |
 | [0042](0042-native-first-iac-park-avd-hcl-opentofu-port.md) | Native-first IaC before OpenTofu HCL release ports; park avd-hcl | Accepted |
 | [0043](0043-foundry-is-an-optional-host-for-avd-swarm-agents.md) | Microsoft Foundry is an optional host for avd-swarm's agents, not a second AVD ops agent | Proposed |
+| [0044](0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md) | Use a local terminal for sustained dev work while keeping Cloud Shell as the adopter UX target | Accepted |
 <!-- END GENERATED: decision-index -->

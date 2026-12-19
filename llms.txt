@@ -102,6 +102,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0041. Platform-agnostic, near-zero, correlated dual-ended benchmark architecture (avd-benchmark v2)](docs/knowledge/decisions/0041-platform-agnostic-dual-ended-benchmark.md): proposed
 - [0042. Native-first IaC before OpenTofu HCL release ports; park avd-hcl](docs/knowledge/decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md): accepted
 - [0043. Microsoft Foundry is an optional host for avd-swarm's agents, not a second AVD ops agent](docs/knowledge/decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md): proposed
+- [0044. Use a local terminal for sustained dev work while keeping Cloud Shell as the adopter UX target](docs/knowledge/decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md): accepted
 
 ## Related knowledge bases
 
