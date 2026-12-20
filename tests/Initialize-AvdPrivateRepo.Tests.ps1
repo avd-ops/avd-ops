@@ -136,4 +136,40 @@ Describe 'Initialize-AvdPrivateRepo' {
             }
         }
     }
+
+    It 'scaffolds Meta four-pillar vault files idempotently inside vault/ and preserves custom edits' {
+        $tmp = Join-Path ([IO.Path]::GetTempPath()) ("avd-private-brain-" + [guid]::NewGuid().ToString('N'))
+        try {
+            New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+            Initialize-PrivateRepoLayout -TargetPath $tmp
+
+            $vaultRoot = Join-Path $tmp 'vault'
+            foreach ($rel in @(
+                'routing.yaml',
+                'recipes/README.md',
+                'recipes/daily-triage.md',
+                'recipes/diagnose-incident.md',
+                'recipes/pre-change-blast-radius.md',
+                'recipes/promote-lesson.md',
+                'scripts/check_vault_health.py',
+                'inbox/.gitkeep',
+                'decisions/.gitkeep',
+                'runbooks/.gitkeep',
+                'lessons/.gitkeep',
+                'environments/.gitkeep'
+            )) {
+                Test-Path -LiteralPath (Join-Path $vaultRoot $rel) | Should -BeTrue
+            }
+
+            $routing = Join-Path $vaultRoot 'routing.yaml'
+            Set-Content -LiteralPath $routing -Value 'custom: true' -Encoding utf8NoBOM
+            Initialize-PrivateRepoLayout -TargetPath $tmp
+            (Get-Content -LiteralPath $routing -Raw).Trim() | Should -Be 'custom: true'
+        }
+        finally {
+            if (Test-Path -LiteralPath $tmp) {
+                Remove-Item -LiteralPath $tmp -Recurse -Force
+            }
+        }
+    }
 }

@@ -51,6 +51,13 @@
    "status": "plan"
   },
   {
+   "id": "concepts/organizational-second-brain.md",
+   "title": "Organizational second brain",
+   "url": "concepts/organizational-second-brain.html",
+   "topic": "concepts",
+   "status": "verified"
+  },
+  {
    "id": "concepts/rsi-fitness-contract.md",
    "title": "Estate fitness and outcome contract (C35)",
    "url": "concepts/rsi-fitness-contract.html",
@@ -415,6 +422,13 @@
    "status": "proposed"
   },
   {
+   "id": "decisions/0049-organizational-second-brain-architecture.md",
+   "title": "0049. Organizational second brain architecture across avd-ops and adopter vaults",
+   "url": "decisions/0049-organizational-second-brain-architecture.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -686,6 +700,14 @@
    "target": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md"
   },
   {
+   "source": "concepts/README.md",
+   "target": "concepts/organizational-second-brain.md"
+  },
+  {
+   "source": "concepts/README.md",
+   "target": "decisions/0049-organizational-second-brain-architecture.md"
+  },
+  {
    "source": "concepts/bounded-rsi-spec.md",
    "target": "decisions/0030-bounded-rsi-loop.md"
   },
@@ -864,6 +886,22 @@
   {
    "source": "concepts/itsm-change-gate-adapter.md",
    "target": "getting-started/bounded-rsi-loop.md"
+  },
+  {
+   "source": "concepts/organizational-second-brain.md",
+   "target": "decisions/0049-organizational-second-brain-architecture.md"
+  },
+  {
+   "source": "concepts/organizational-second-brain.md",
+   "target": "getting-started/estate-vault.md"
+  },
+  {
+   "source": "concepts/organizational-second-brain.md",
+   "target": "repos/avd-assess.md"
+  },
+  {
+   "source": "concepts/organizational-second-brain.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "concepts/rsi-fitness-contract.md",
@@ -1630,6 +1668,30 @@
    "target": "decisions/0040-serverless-avd-alz-alert-paging.md"
   },
   {
+   "source": "decisions/0049-organizational-second-brain-architecture.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0049-organizational-second-brain-architecture.md",
+   "target": "decisions/0046-centralized-script-and-report-guardrails.md"
+  },
+  {
+   "source": "decisions/0049-organizational-second-brain-architecture.md",
+   "target": "decisions/0039-avd-assess-self-maintenance-loop.md"
+  },
+  {
+   "source": "decisions/0049-organizational-second-brain-architecture.md",
+   "target": "concepts/organizational-second-brain.md"
+  },
+  {
+   "source": "decisions/0049-organizational-second-brain-architecture.md",
+   "target": "decisions/0001-adopt-the-2ndbrain-format.md"
+  },
+  {
+   "source": "decisions/0049-organizational-second-brain-architecture.md",
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -1822,6 +1884,10 @@
    "target": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md"
   },
   {
+   "source": "decisions/README.md",
+   "target": "decisions/0049-organizational-second-brain-architecture.md"
+  },
+  {
    "source": "getting-started/bounded-rsi-loop.md",
    "target": "decisions/0030-bounded-rsi-loop.md"
   },
@@ -1876,6 +1942,14 @@
   {
    "source": "getting-started/estate-vault.md",
    "target": "getting-started/cloud-shell.md"
+  },
+  {
+   "source": "getting-started/estate-vault.md",
+   "target": "concepts/organizational-second-brain.md"
+  },
+  {
+   "source": "getting-started/estate-vault.md",
+   "target": "decisions/0049-organizational-second-brain-architecture.md"
   },
   {
    "source": "getting-started/lab-walkthrough.md",

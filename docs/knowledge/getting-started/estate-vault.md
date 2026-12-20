@@ -12,7 +12,7 @@ Keep unredacted environment history, validation snapshots, and runbooks in your 
 
 <!-- more -->
 
-This walkthrough connects [avd-current-state](../repos/avd-current-state.md) and [avd-second-brain](../repos/avd-second-brain.md) using self-contained Azure Cloud Shell (PowerShell) blocks ([working from Cloud Shell](cloud-shell.md)).
+This walkthrough connects [avd-current-state](../repos/avd-current-state.md) and [avd-second-brain](../repos/avd-second-brain.md) using self-contained Azure Cloud Shell (PowerShell) blocks ([working from Cloud Shell](cloud-shell.md)). For the full four-pillar layout (`routing.yaml`, `recipes/`, `check_vault_health.py`, human-only `inbox/`, and `health-history/`), see [organizational second brain](../concepts/organizational-second-brain.md) and [decision 0049](../decisions/0049-organizational-second-brain-architecture.md).
 
 ## 1. Create a private companion repo ($0)
 

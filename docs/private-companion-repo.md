@@ -11,8 +11,15 @@ Keep all tenant-specific state in one private repository under separate folders:
 
 - **`runs/`**: the run journal, hash manifest, teardown evidence, and compressed logs exported
   before cleanup ([never delete the last copy](never-delete-the-last-copy.md)).
-- **`vault/`**: your second brain's estate vault, built by `avd-second-brain`'s
-  `vault/avd_second_brain.ps1` (`environments/`, `decisions/`, `runbooks/`, `facts/`, `.brain/`).
+- **`vault/`**: your second brain's estate vault, built with `Initialize-AvdPrivateRepo.ps1` and
+  `avd-second-brain`'s `vault/avd_second_brain.ps1`:
+  - `environments/<env>/` (`README.md`, `timeline.md`, `findings.md`, `daily-health.md`,
+    `health-history/`, `snapshots/`, `drift/`), `decisions/`, `runbooks/`, `lessons/`, `glossary.md`
+  - `inbox/` — **human-only** quick-capture queue (automated daily health archives go to
+    `environments/<env>/health-history/YYYY-MM-DD.md`, never `inbox/`)
+  - `routing.yaml`, `recipes/`, and `scripts/check_vault_health.py` — deterministic routing,
+    composable reasoning recipes, and stdlib-only vault hygiene checks ([decision 0049](knowledge/decisions/0049-organizational-second-brain-architecture.md))
+  - `facts/`, `.brain/`, and future `lifecycle/` (`C18`) and `raid/` (`C36`, reserved)
 - **`config/`**: tenant-specific `*.bicepparam`, `*.tfvars`, and Intune policy-as-code exports.
 - **`swarm/`**: `avd-swarm` governance config and runbooks.
 - **`.github/workflows/` (optional, omitted by default):** All core `avd-ops` operations default to **non-GitHub-Actions** paths (Azure Cloud Shell, local `pwsh`, Azure Automation / Container Apps Jobs, and interactive or ITSM Change-Gates per [decision 0032](knowledge/decisions/0032-decouple-adopter-operations-from-github-actions.md)). Pass `-IncludeWorkflows` to `Initialize-AvdPrivateRepo.ps1` only if you opt in to GitHub Actions—either with GitHub-hosted runners (`ubuntu-latest`) or with private/self-hosted runners ([private runner template](https://github.com/avd-ops/avd-ops/blob/main/templates/github-private-runner/README.md)).

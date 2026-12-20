@@ -163,3 +163,11 @@ A composable AVD clean-room architecture shipping ephemeral zero-idle desktops (
 <!-- more -->
 
 Read the [near-zero JIT cyber recovery desktops specification](cyber-recovery-jit-desktops-spec.md) ([decision 0048](../decisions/0048-near-zero-jit-cyber-recovery-desktops.md)) for the two isolation tiers, three-pattern compute contract, live-grounded cost/quota and separate-tenant licensing matrix, clean-room network/image plumbing, v1 Deployment Stack implementation design for `avd-landing-zone`, and five proving checks.
+
+## Organizational second brain
+
+Plain-Git structured knowledge, deterministic routing indexes, composable reasoning recipes, L0/L1/L2 graphs, and offline regression checks for both `avd-ops` and adopter `avd-private` vaults.
+
+<!-- more -->
+
+Read [organizational second brain](organizational-second-brain.md) ([decision 0049](../decisions/0049-organizational-second-brain-architecture.md)) for how the project applies Meta's four-pillar model while keeping `avd-second-brain` frozen under [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md) and reserving `C36` for the future estate RAID log.
