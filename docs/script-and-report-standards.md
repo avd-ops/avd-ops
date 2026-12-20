@@ -15,7 +15,7 @@ Every tracked text file across the repository MUST:
 - Decode cleanly as strict UTF-8 (invalid byte sequences fail CI).
 - Contain zero Windows-1252 double-encoded UTF-8 mojibake sequences (em-dash, en-dash, right single quote, left double quote, bullet, ellipsis, middle dot, and NBSP).
 
-**Enforced extensions:** `.md`, `.ps1`, `.psm1`, `.psd1`, `.json`, `.js`, `.mjs`, `.html`, `.css`, `.yml`, `.yaml`, `.py`, `.bicep`, `.bicepparam`. Binary files containing NUL bytes (`\x00`) are skipped.
+**Enforced extensions:** `.md`, `.ps1`, `.psm1`, `.psd1`, `.json`, `.js`, `.mjs`, `.html`, `.css`, `.yml`, `.yaml`, `.py`, `.bicep`, `.bicepparam`, `.sh`, `.ts`, `.txt`, `.svg`. Any NUL byte (`\x00`) inside a tracked text file fails closed in both encoding and agent-safety scans.
 
 Checkers construct mojibake markers from Unicode code points (`\uXXXX` / `String.fromCharCode`) so they never match their own source code.
 

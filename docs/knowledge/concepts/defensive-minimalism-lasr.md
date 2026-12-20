@@ -3,7 +3,7 @@ title: "Defensive minimalism and LASR"
 summary: "How Layered Attack Surface Reduction (LASR) complements AVD baseline checks across three threat starting points, four AVD gaps, and offline review bundles"
 topic: concepts
 status: verified
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-20
 ---
 
 # Defensive minimalism and LASR

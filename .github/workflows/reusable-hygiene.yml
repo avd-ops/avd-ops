@@ -108,10 +108,14 @@ jobs:
           else
             args+=(--no-check-encoding)
           fi
-          if [ "$INPUT_CHECK_AGENT_SAFETY" = "true" ]; then
-            args+=(--check-agent-safety)
-          else
-            args+=(--no-check-agent-safety)
+          if [ "$INPUT_CHECK_AGENT_SAFETY" = "true" ] || [ "$INPUT_CHECK_AGENT_SAFETY" = "false" ]; then
+            if python3 "$script_path" --help 2>&1 | grep -q -- '--check-agent-safety'; then
+              if [ "$INPUT_CHECK_AGENT_SAFETY" = "true" ]; then
+                args+=(--check-agent-safety)
+              else
+                args+=(--no-check-agent-safety)
+              fi
+            fi
           fi
           if [ -n "$INPUT_SKIP_PATHS" ]; then
             args+=(--skip-paths "$INPUT_SKIP_PATHS")
