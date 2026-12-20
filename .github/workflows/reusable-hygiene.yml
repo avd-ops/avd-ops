@@ -1,6 +1,6 @@
 name: Reusable hygiene gates
 
-# Shared UTF-8/mojibake, PowerShell Get-Help parity, report provenance, and notice checks (ADR 0046).
+# Shared UTF-8/mojibake, agent-safety, PowerShell Get-Help parity, report provenance, and notice checks (ADR 0046).
 # Free and open-source tooling only (docs/guardrails.md rule 5); single source of truth in
 # docs/script-and-report-standards.md. Strictly contents: read.
 
@@ -9,6 +9,11 @@ on:
     inputs:
       check-encoding:
         description: 'Run strict UTF-8 and Windows-1252 mojibake scan across tracked text files'
+        type: boolean
+        required: false
+        default: true
+      check-agent-safety:
+        description: 'Run bidi control, invisible/tag smuggling, and hidden prompt-injection comment scan across tracked text files'
         type: boolean
         required: false
         default: true
@@ -43,17 +48,22 @@ on:
         required: false
         default: ''
       tools-ref:
-        description: 'Ref in avd-ops/avd-ops used to sparse-checkout scripts/ops checkers when not present locally'
+        description: 'Ref in avd-ops/avd-ops used to sparse-checkout scripts/ops checkers (always executed from trusted checkout, never the PR workspace)'
         type: string
         required: false
         default: 'main'
+      use-local-tools:
+        description: 'Set true only inside trusted non-fork avd-ops workflows to test local scripts/ops changes; defaults false so untrusted PRs never execute modified checkers'
+        type: boolean
+        required: false
+        default: false
 
 permissions: {}
 
 jobs:
   encoding-and-reports:
-    name: Encoding, mojibake & reports
-    if: ${{ inputs.check-encoding || inputs.report-files != '' || inputs.notice-files != '' }}
+    name: Encoding, mojibake, agent-safety & reports
+    if: ${{ inputs.check-encoding || inputs.check-agent-safety || inputs.report-files != '' || inputs.notice-files != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -62,8 +72,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Fetch avd-ops hygiene script (when not in local repo)
-        if: ${{ hashFiles('scripts/ops/check_hygiene.py') == '' }}
+      - name: Fetch trusted avd-ops hygiene script
+        if: ${{ !inputs.use-local-tools }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 'avd-ops/avd-ops'
@@ -79,14 +89,17 @@ jobs:
       - name: Run check_hygiene.py
         shell: bash
         env:
+          INPUT_USE_LOCAL_TOOLS: ${{ inputs.use-local-tools }}
           INPUT_CHECK_ENCODING: ${{ inputs.check-encoding }}
+          INPUT_CHECK_AGENT_SAFETY: ${{ inputs.check-agent-safety }}
           INPUT_SKIP_PATHS: ${{ inputs.skip-paths }}
           INPUT_REPORT_FILES: ${{ inputs.report-files }}
           INPUT_NOTICE_FILES: ${{ inputs.notice-files }}
         run: |
           set -euo pipefail
-          script_path="scripts/ops/check_hygiene.py"
-          if [ ! -f "$script_path" ]; then
+          if [ "$INPUT_USE_LOCAL_TOOLS" = "true" ]; then
+            script_path="scripts/ops/check_hygiene.py"
+          else
             script_path=".avd-ops-tools/scripts/ops/check_hygiene.py"
           fi
           args=(--root .)
@@ -94,6 +107,15 @@ jobs:
             args+=(--check-encoding)
           else
             args+=(--no-check-encoding)
+          fi
+          if [ "$INPUT_CHECK_AGENT_SAFETY" = "true" ] || [ "$INPUT_CHECK_AGENT_SAFETY" = "false" ]; then
+            if python3 "$script_path" --help 2>&1 | grep -q -- '--check-agent-safety'; then
+              if [ "$INPUT_CHECK_AGENT_SAFETY" = "true" ]; then
+                args+=(--check-agent-safety)
+              else
+                args+=(--no-check-agent-safety)
+              fi
+            fi
           fi
           if [ -n "$INPUT_SKIP_PATHS" ]; then
             args+=(--skip-paths "$INPUT_SKIP_PATHS")
@@ -117,8 +139,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Fetch avd-ops PowerShell help checker (when not in local repo)
-        if: ${{ hashFiles('scripts/ops/Check-PsHelpParity.ps1') == '' }}
+      - name: Fetch trusted avd-ops PowerShell help checker
+        if: ${{ !inputs.use-local-tools }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 'avd-ops/avd-ops'
@@ -130,10 +152,11 @@ jobs:
       - name: Run Check-PsHelpParity.ps1
         shell: pwsh
         env:
+          INPUT_USE_LOCAL_TOOLS: ${{ inputs.use-local-tools }}
           INPUT_PS_ENTRY_POINTS: ${{ inputs.ps-entry-points }}
           INPUT_PS_EXCLUDE: ${{ inputs.ps-exclude }}
         run: |
-          $scriptPath = if (Test-Path -LiteralPath 'scripts/ops/Check-PsHelpParity.ps1') {
+          $scriptPath = if ($env:INPUT_USE_LOCAL_TOOLS -eq 'true') {
             'scripts/ops/Check-PsHelpParity.ps1'
           } else {
             '.avd-ops-tools/scripts/ops/Check-PsHelpParity.ps1'

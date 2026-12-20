@@ -1,0 +1,66 @@
+---
+status: accepted
+date: 2026-12-20
+decision-makers: [owner]
+---
+
+# 0047. Defensible AVD architecture and pre-authorized deterministic L1 containment against AOFs
+
+Harden active `avd-ops` repos against AOFs with opt-in non-LLM L1 single-host isolation and 15-minute auto-revert; LLM agents stay L2/L3.
+
+## Context and Problem Statement
+
+Agentic offensive frameworks (AOFs) compress recon, exploitation, and lateral movement to seconds, outrunning human-in-the-loop L2 approvals and saturating `lab` ingestion caps.
+
+<!-- more -->
+
+Public evaluations of autonomous offensive agents ([Valenzuela, December 2026](https://www.thinkredactblue.com/blog/defending-against-agentic-offensive-frameworks)) highlight five gaps in AVD defenses under Winn Schwartau's Time-Based Security model (`P > D + R`):
+
+1. **Containment speed vs. L2 approval (Gap A):** Even millisecond detections fail to stop automated lateral movement when containment requires waiting for a human ticket or chat approval.
+2. **Burst-induced cap exhaustion and sensor scope (Gap B):** High-volume automated probing can hit the `0.05 GB/day` `lab` Log Analytics cap ([near-zero-siem-spec.md](../../near-zero-siem-spec.md)), blinding hot KQL detection while mis-scoped gateway sensors mask real client-to-host flows.
+3. **Session-host maneuver freedom (Gap C):** Intra-subnet east-west reachability and unrestricted outbound egress let compromised sessions probe peer hosts and reach raw-IP callbacks.
+4. **Lack of low-cost estate deception (Gap D):** Automated scanners probe every reachable resource; without Azure-native decoys (and explicit scanner exclusions), defenders lose a high-signal, low-cost asymmetry.
+5. **Agent-targeted repo smuggling (Gap E):** Manual PR review alone cannot reliably catch Trojan Source bidi controls, invisible Unicode Tag smuggling, or hidden prompt-injection comments aimed at coding agents.
+
+How should `avd-ops` close all five gaps within the active core ([Decision 0034](0034-consolidate-control-planes-and-park-layers.md)) and near-`$0`-idle constraints ([never leave the meter running](../../never-leave-the-meter-running.md)) without giving any LLM autonomous write authority?
+
+## Considered Options
+
+Three options were weighed.
+
+- **Keep strict L2 human approval for all Azure mutations:** Preserves the simplest governance model, but cannot stop sub-3-minute automated lateral movement or exfiltration even when dual detections fire instantaneously.
+- **Authorize LLM/agentic autonomous containment (`avd-swarm` / Foundry auto-isolate):** Fast, but violates the thesis rubric and [Decision 0043](0043-foundry-is-an-optional-host-for-avd-swarm-agents.md) by placing probabilistic models and prompt-injection surfaces in the write path.
+- **Deterministic, non-LLM L1 single-host isolation plus Gaps B–E in the active core (`0047`):** Pair preventive maneuver restriction, near-`$0` canary deception (with scanner exclusion), burst-aware SIEM posture, and centralized agent-safety CI with an opt-in, deterministic Azure Automation runbook that isolates at most one host for 15 minutes on correlated dual signals—zero LLM involvement.
+
+## Decision Outcome
+
+Chosen option: **"Deterministic, non-LLM L1 single-host isolation plus Gaps B–E in the active core (`0047`)"**.
+
+<!-- more -->
+
+Why: This aligns directly with the `L1` tier defined in `docs/thesis/thesis.md` §5 (*act, notify, auto-revert* within 15 minutes inside `$0` bounds) while keeping every LLM, coding agent, and `avd-swarm` workflow strictly at **L2** (propose exact plan, human approves) or **L3** (person-only).
+
+1. **Gap A — Deterministic L1 single-host containment (`avd-landing-zone/planes/security/`):** Opt-in (`enablePreauthorizedContainment = false` default, authoritative `ContainmentEnabled = false` Automation variable kill switch, `MonthlyJobMinutesBudget = 400` circuit breaker). Azure Automation Basic account (`$0` inside 500 free job min/mo) with a dedicated-session-host-RG-scoped custom role that can only drain a session host, swap the primary NIC NSG to a quarantine NSG (blocking `Internet`, `VirtualNetwork`, and IMDS `169.254.169.254/32`), and manage tags—zero Entra, RBAC, Key Vault, Storage data, or delete rights. `-Action Isolate` requires dual correlated signals from distinct source categories (`Host`, `Network`, `Canary`) matching the same strict canonical ARM VM ID within 15 minutes (control-plane Honey Key Vault alerts require deterministic VM mapping first), RG/pool/exclusion/already-isolated/primary-NIC checks, compensating rollback, max 1 quarantined host, and `minAvailableHosts` floor. Separate `-Action Revert` pre-checks restore the validated prior NSG after 15 minutes while keeping `allowNewSession = false` unless `-ReadmitHost` is passed (and skip when `avd-quarantine-hold=true`, paired with `avd-quarantine-hold-expires-utc`), emitting an injection-escaped L3 Cloud Shell handoff block covering Entra session revocation, registration-token rotation, and VM re-image.
+2. **Gap B — Burst-aware Near-Zero SIEM (`avd-ops`, `avd-assess`, `avd-current-state`):** Keep `lab` capped at `0.05 GB/day`, explicitly document burst cap-exhaustion risk, keep cold-lake Blob exports independent of the LA cap (noting `Platform Logs Data Processed` / Blob meters are opt-in and not capped by `dailyQuotaGb`), define a quantitative `_LogOperation` `OverQuota` spike predicate (`>= 1` in 60 min or `> 2` in 24 h) with optional [Decision 0040](0040-serverless-avd-alz-alert-paging.md) paging, and track subnet flow-log / visibility posture in `C11`/`C34`.
+3. **Gap C — Session-host maneuver restriction (`avd-landing-zone/bicep/modules/network.bicep`):** Enforce intra-subnet east-west deny rules (`denySessionHostEastWest = true` default) and add opt-in default-deny outbound NSG service-tag allowlisting (`restrictSessionHostEgress = false` default in `Standalone`, noting residual HTTPS risk to `AzureCloud`/`Storage` tags; `HubPeered` routes `0.0.0.0/0` via hub firewall). Track WDAC/AppLocker and VM Managed Identity least-privilege posture in `C11`/`C34`.
+4. **Gap D — Near-`$0` canary deception (`avd-landing-zone/planes/security/`, `avd-current-state`):** Add opt-in RBAC-only Honey Key Vault (`avd-security-canary=true`) monitored by `$0` control-plane Activity Log Alerts (checked against live subscription-wide `activityLogAlertCeiling`, noting data-plane `AuditEvent` export is opt-in/variable-cost), and enforce mandatory exclusion of canary-tagged resources from `avd-current-state` data-plane probes (and future `packs/maester/` sweeps).
+5. **Gap E — Centralized agent-safety CI gate (`avd-ops`, [Decision 0046](0046-centralized-script-and-report-guardrails.md)):** Extend `scripts/ops/check_hygiene.py` and `.github/workflows/reusable-hygiene.yml` (default on, executed from trusted `.avd-ops-tools` checkout with `use-local-tools: false` default) to block Trojan Source bidi controls, zero-width/Unicode Tag smuggling characters, mid-file BOMs, and hidden HTML comment prompt-override directives across active repos.
+
+### Consequences
+
+- Good, because defenders gain a sub-minute, deterministic, reversible containment option for fast session-host compromises without placing any LLM in the write path.
+- Good, because all five gaps stay inside the active core (`avd-ops`, `avd-assess`, `avd-landing-zone`, `avd-current-state`) at `$0` idle cost in `lab`.
+- Good, because the agent-safety hygiene check runs centrally once via `reusable-hygiene.yml` across every active repo (`0046`).
+- Bad, because L1 containment still does not revoke stolen Entra tokens or rotate registration tokens automatically—operators must execute the emitted L3 Cloud Shell checklist before re-admitting a compromised host.
+- Bad, because `avd-current-state` waits on the next `avd-assess` release tag and pin bump before vendoring the additive `C11`/`C33`/`C34` schema extensions.
+
+## More Information
+
+Specification, thesis rubric, and related governance decisions.
+
+<!-- more -->
+
+- Full technical specification: [docs/aof-defensible-architecture-spec.md](../../aof-defensible-architecture-spec.md).
+- LASR defensive minimalism lens: [Defensive minimalism and LASR](../concepts/defensive-minimalism-lasr.md).
+- Prior-art reference: [Defending Against Agentic Offensive Frameworks](https://www.thinkredactblue.com/blog/defending-against-agentic-offensive-frameworks) (reference only, own words).
+- Related decisions: [0013](0013-azure-us-government-and-gcc-high-support.md) (`usgov` parity), [0032](0032-decouple-adopter-operations-from-github-actions.md) (no Actions dependency), [0034](0034-consolidate-control-planes-and-park-layers.md) (active core boundary), [0040](0040-serverless-avd-alz-alert-paging.md) (`OverQuota` paging), [0043](0043-foundry-is-an-optional-host-for-avd-swarm-agents.md) (LLM agents stay L2/L3), [0046](0046-centralized-script-and-report-guardrails.md) (centralized hygiene CI).
