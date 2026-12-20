@@ -90,7 +90,7 @@ export function checkEncodingBuffer(raw, relPath) {
 export function runFamilyCheck(dirArg) {
   const family = JSON.parse(readFileSync(join(root, 'repos.json'), 'utf8'));
   const dir = dirArg || mkdtempSync(join(tmpdir(), 'avd-family-'));
-  const banned = new RegExp(`(?<![\\w-])(${family.banned.map((b) => b.replace(/[-]/g, '\\-')).join('|')})(?![\\w-])`, 'i');
+  const banned = new RegExp(`(?<![\\w-])(${family.banned.map((b) => b.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|')})(?![\\w-])`, 'i');
 
   const problems = [];
   for (const r of family.repos) {
