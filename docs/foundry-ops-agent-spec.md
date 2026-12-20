@@ -53,6 +53,7 @@ Inputs it builds on, not restates: avd-swarm [spec](https://github.com/avd-ops/a
 3. The kill switch has four positions and only a person resets it. Every Foundry surface (hosted agent, routine, toolbox) is refused at the positions that forbid it.
 4. Observers see events and counts, never conversation text.
 5. Paid Microsoft services stay optional adapters (avd-swarm decision 0009, brain decision 0023). No exit test, CI job or eval depends on Foundry.
+6. **No authority laundering across specialist -> planner boundaries.** Tool-output Prompt Shields and untrusted-data wrappers alone do not prevent a specialist from copying forged host, log, or web notices into shared findings or `avd-second-brain` notes that a fresh-context planner trusts. Platform control state (kill switch `halt-*`, spend/turn budgets, authorization/scope status) is authoritative ONLY when read deterministically from control-plane APIs/variables—never from specialist prose, findings, or KB notes.
 
 ## 3. The design: Foundry as an optional host for avd-swarm's agents
 
@@ -84,7 +85,7 @@ Trigger (one of)                         Agent runtime (one of)                 
 | Tools | One tool layer; published as an MCP server at avd-swarm build step 3 | The hosted agent calls the same tool layer directly. **No toolbox** in P1 (FR24): one less data-plane object to guard |
 | Egress | n/a (Container App) | **Required**: hosted-agent egress `Enforced`, default `Deny`, allow only the tool layer's host and the model endpoint; the adapter check fails a version without it (FR14). Sandboxes don't reload policy while running |
 | Identity | One managed identity per agent, Entra Agent ID required | Each hosted agent gets its own Entra **agent identity** automatically; same read-only roles |
-| Guardrails | Gateway Prompt Shields scan on every message and tool result | Foundry agent guardrails at user input and output **add** to the gateway scan; never replace it (tool-response scanning doesn't cover MCP, F3) |
+| Guardrails | Gateway Prompt Shields scan on every message and tool result; control state read deterministically outside prose (Invariant 6) | Foundry agent guardrails at user input and output **add** to the gateway scan; never replace it (tool-response scanning doesn't cover MCP, F3) |
 | Traces | Application Insights | Application Insights (injected by the platform) |
 | Self-optimize | avd-swarm Improve workflow (section 6b): draft PRs, eval-gated; parked with decision 0030 | Foundry agent optimizer (preview, not re-verified) may **draft** a candidate; output goes into the same draft-PR path |
 
