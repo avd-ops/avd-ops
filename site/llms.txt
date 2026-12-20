@@ -27,6 +27,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [Standards and learning](docs/knowledge/getting-started/standards-and-learning.md): How avd-assess holds the shared standards and contracts, and how avd-learn walks through them interactively (status: unverified)
 - [First principles](docs/knowledge/concepts/README.md): The ideas the AVD repos share: lifecycle stages, contracts, read-first agents, tenant data boundaries and knowledge capture (status: verified)
 - [Bounded recursive self-improvement (RSI) specification](docs/knowledge/concepts/bounded-rsi-spec.md): End-to-end architecture, ring-promotion state machine, platform learning loop, cross-repo ownership, and red-team hardening for bounded RSI (status: plan)
+- [Near-zero JIT cyber recovery desktops specification](docs/knowledge/concepts/cyber-recovery-jit-desktops-spec.md): Composable three-pattern AVD cyber recovery clean-room spec (Pattern B ephemeral v1, A stopped-pool, C pilot-burst) with Bicep and runbook contracts (status: plan)
 - [Defensive minimalism and LASR](docs/knowledge/concepts/defensive-minimalism-lasr.md): How Layered Attack Surface Reduction (LASR) complements AVD baseline checks across three threat starting points, four AVD gaps, and offline review bundles (status: verified)
 - [Digital Twin](docs/knowledge/concepts/digital-twin.md): Contract-driven offline State & Simulation Twin ($0), spend-gated Ephemeral Execution Twin, and private-vault Admin Digital Twin (status: unverified)
 - [Glossary](docs/knowledge/concepts/glossary.md): One-line definitions of the terms and contracts the AVD repos share, with links to the repo or doc that owns each term (status: verified)
@@ -107,6 +108,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0045. Treat NVIDIA NOCA as parked external CUA executor prior art and future CUA-on-AVD research](docs/knowledge/decisions/0045-noca-external-cua-executor-prior-art.md): proposed
 - [0046. Centralize cross-repo script, encoding, help, and report guardrails in avd-ops](docs/knowledge/decisions/0046-centralized-script-and-report-guardrails.md): accepted
 - [0047. Defensible AVD architecture and pre-authorized deterministic L1 containment against AOFs](docs/knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md): accepted
+- [0048. Near-zero JIT cyber recovery desktops with unified three-pattern architecture](docs/knowledge/decisions/0048-near-zero-jit-cyber-recovery-desktops.md): proposed
 
 ## Related knowledge bases
 
