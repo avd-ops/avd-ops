@@ -394,6 +394,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "title": "0047. Defensible AVD architecture and pre-authorized deterministic L1 containment against AOFs",
+   "url": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -711,6 +718,10 @@
   {
    "source": "concepts/defensive-minimalism-lasr.md",
    "target": "decisions/0006-run-anywhere.md"
+  },
+  {
+   "source": "concepts/defensive-minimalism-lasr.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
   },
   {
    "source": "concepts/digital-twin.md",
@@ -1489,6 +1500,34 @@
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md"
+  },
+  {
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "decisions/0040-serverless-avd-alz-alert-paging.md"
+  },
+  {
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "decisions/0046-centralized-script-and-report-guardrails.md"
+  },
+  {
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "concepts/defensive-minimalism-lasr.md"
+  },
+  {
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+  },
+  {
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -1671,6 +1710,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0046-centralized-script-and-report-guardrails.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",

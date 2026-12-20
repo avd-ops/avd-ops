@@ -30,7 +30,7 @@
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#defensive-minimalism-and-lasr" title="Defensive minimalism and LASR"><span class="n">1</span><span class="t">Defensive minimalism and LASR</span></a></li><li><a href="#three-avd-threat-starting-points" title="Three AVD threat starting points"><span class="n">2</span><span class="t">Three AVD threat starting points</span></a></li><li><a href="#four-high-leverage-avd-gaps" title="Four high-leverage AVD gaps"><span class="n">3</span><span class="t">Four high-leverage AVD gaps</span></a></li><li><a href="#offline-single-file-review-bundles" title="Offline single-file review bundles"><span class="n">4</span><span class="t">Offline single-file review bundles</span></a></li></ol></nav>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#defensive-minimalism-and-lasr" title="Defensive minimalism and LASR"><span class="n">1</span><span class="t">Defensive minimalism and LASR</span></a></li><li><a href="#three-avd-threat-starting-points" title="Three AVD threat starting points"><span class="n">2</span><span class="t">Three AVD threat starting points</span></a></li><li><a href="#four-high-leverage-avd-gaps" title="Four high-leverage AVD gaps"><span class="n">3</span><span class="t">Four high-leverage AVD gaps</span></a></li><li><a href="#offline-single-file-review-bundles" title="Offline single-file review bundles"><span class="n">4</span><span class="t">Offline single-file review bundles</span></a></li><li><a href="#time-based-security-deception-and-deterministic-l1-containment" title="Time-Based Security, deception, and deterministic L1 containment"><span class="n">5</span><span class="t">Time-Based Security, deception, and deterministic L1 containment</span></a></li></ol></nav>
 <section class="screen" id="defensive-minimalism-and-lasr">
 <h1 tabindex="-1">Defensive minimalism and LASR</h1>
 <p class="bl">Layered Attack Surface Reduction (LASR) helps AVD teams find high-leverage removals, choke points, and isolation boundaries before hardening every remaining surface.</p>
@@ -96,8 +96,16 @@ Starting point">Compromised CI/CD runner or operations agent</td>
 <details class="more"><summary>More</summary>
 <p>Inspired by LASR&#39;s single-file bundle workflow and aligned with <a href="../decisions/0006-run-anywhere.html">Decision 0006</a>, running <code>node scripts/site/build-security.mjs --bundle</code> compiles <code>site/security.html</code> with inlined CSS tokens, <code>theme.js</code>, base64 SVG brand marks, and stripped <code>@font-face</code> rules into <code>dist/avd-ops-security-review.html</code>. Security reviewers can open the file directly from disk in restricted or air-gapped environments to inspect every pinned claim, standing, and gap without running a local server.</p>
 </details>
-<details class="more linked"><summary>Linked from 2 pages</summary>
-<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="secure-staff-ai-use-avd.html">Near-zero-cost controls for staff AI use in AVD</a></li></ul></details>
+</section>
+<section class="screen" id="time-based-security-deception-and-deterministic-l1-containment">
+<h2 tabindex="-1">Time-Based Security, deception, and deterministic L1 containment</h2>
+<p class="bl">Complement static attack-surface reduction with machine-speed defense built on zero-LLM Azure-native primitives (<a href="../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html">Decision 0047</a>, <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/aof-defensible-architecture-spec.md">AOF defensible architecture spec</a>).</p>
+
+<details class="more"><summary>More</summary>
+<p>Applying Winn Schwartau&#39;s Time-Based Security model (<code>P &gt; D + R</code>) against autonomous offensive frameworks pairs LASR&#39;s preventive choke points with four operational controls in the active core: intra-subnet east-west isolation and opt-in default-deny session-host egress, burst-aware <code>_LogOperation</code> <code>OverQuota</code> paging with LA-independent cold-lake exports, opt-in Honey Key Vault canaries (<code>avd-security-canary=true</code>, excluded from <code>avd-current-state</code> data-plane sweeps), and opt-in deterministic non-LLM L1 single-host isolation with 15-minute auto-revert and an L3 token-revocation checklist. LLM and coding agents stay strictly at L2/L3.</p>
+</details>
+<details class="more linked"><summary>Linked from 3 pages</summary>
+<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="secure-staff-ai-use-avd.html">Near-zero-cost controls for staff AI use in AVD</a></li><li><a href="../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html">0047. Defensible AVD architecture and pre-authorized deterministic L1 containment against AOFs</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="bounded-rsi-spec.html" data-page="Bounded recursive self-improvement (RSI) specification">Back</a><span class="where">Defensive minimalism and LASR</span><a class="sc-next" href="digital-twin.html" data-page="Digital Twin">Next<span class="pg">: Digital Twin</span></a></div></nav>
 </article>

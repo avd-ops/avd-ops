@@ -16,6 +16,7 @@ jobs:
       contents: read
     with:
       check-encoding: true
+      check-agent-safety: true
       check-ps-help: true
       ps-entry-points: 'scripts/ops/Check-PsHelpParity.ps1'
       notice-files: 'README.md,docs/script-and-report-standards.md'

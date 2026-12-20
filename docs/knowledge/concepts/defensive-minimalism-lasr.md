@@ -44,3 +44,11 @@ Bundle the security review map into one dependency-free HTML file that opens dir
 <!-- more -->
 
 Inspired by LASR's single-file bundle workflow and aligned with [Decision 0006](../decisions/0006-run-anywhere.md), running `node scripts/site/build-security.mjs --bundle` compiles `site/security.html` with inlined CSS tokens, `theme.js`, base64 SVG brand marks, and stripped `@font-face` rules into `dist/avd-ops-security-review.html`. Security reviewers can open the file directly from disk in restricted or air-gapped environments to inspect every pinned claim, standing, and gap without running a local server.
+
+## Time-Based Security, deception, and deterministic L1 containment
+
+Complement static attack-surface reduction with machine-speed defense built on zero-LLM Azure-native primitives ([Decision 0047](../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), [AOF defensible architecture spec](https://github.com/avd-ops/avd-ops/blob/main/docs/aof-defensible-architecture-spec.md)).
+
+<!-- more -->
+
+Applying Winn Schwartau's Time-Based Security model (`P > D + R`) against autonomous offensive frameworks pairs LASR's preventive choke points with four operational controls in the active core: intra-subnet east-west isolation and opt-in default-deny session-host egress, burst-aware `_LogOperation` `OverQuota` paging with LA-independent cold-lake exports, opt-in Honey Key Vault canaries (`avd-security-canary=true`, excluded from `avd-current-state` data-plane sweeps), and opt-in deterministic non-LLM L1 single-host isolation with 15-minute auto-revert and an L3 token-revocation checklist. LLM and coding agents stay strictly at L2/L3.

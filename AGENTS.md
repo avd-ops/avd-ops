@@ -73,7 +73,7 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
 - **avd-current-state** collects and validates what is deployed (facts, drift, reports).
 - **avd-assess** is the map and the dictionary: method, standards and the shared contracts.
 - **avd-second-brain** is the family knowledge base and reasoning; it never holds a write credential.
-- **avd-swarm** acts, only through plans a person approves; it changes together with the brain.
+- **avd-swarm** acts, only through plans a person approves; it changes together with the brain. (Opt-in deterministic, non-LLM L1 single-host containment with 15-minute auto-revert lives separately in `avd-landing-zone/planes/security/` under [decision 0047](docs/knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), with zero LLM involvement.)
 - **avd-linecheck** is the end-user browser network check.
 - **avd-ops** is the front door: the website and docs at avd-ops.dev.
 - **avd-liquidware** is the optional Liquidware tier.
