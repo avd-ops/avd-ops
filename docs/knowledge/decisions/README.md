@@ -57,4 +57,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0043](0043-foundry-is-an-optional-host-for-avd-swarm-agents.md) | Microsoft Foundry is an optional host for avd-swarm's agents, not a second AVD ops agent | Proposed |
 | [0044](0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md) | Use a local terminal for sustained dev work while keeping Cloud Shell as the adopter UX target | Accepted |
 | [0045](0045-noca-external-cua-executor-prior-art.md) | Treat NVIDIA NOCA as parked external CUA executor prior art and future CUA-on-AVD research | Proposed |
+| [0046](0046-centralized-script-and-report-guardrails.md) | Centralize cross-repo script, encoding, help, and report guardrails in avd-ops | Accepted |
 <!-- END GENERATED: decision-index -->

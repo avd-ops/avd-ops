@@ -387,6 +387,13 @@
    "status": "proposed"
   },
   {
+   "id": "decisions/0046-centralized-script-and-report-guardrails.md",
+   "title": "0046. Centralize cross-repo script, encoding, help, and report guardrails in avd-ops",
+   "url": "decisions/0046-centralized-script-and-report-guardrails.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -1470,6 +1477,18 @@
    "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
   },
   {
+   "source": "decisions/0046-centralized-script-and-report-guardrails.md",
+   "target": "decisions/0038-ci-security-gates-and-sbom-automation.md"
+  },
+  {
+   "source": "decisions/0046-centralized-script-and-report-guardrails.md",
+   "target": "decisions/0029-platform-release-standard.md"
+  },
+  {
+   "source": "decisions/0046-centralized-script-and-report-guardrails.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -1648,6 +1667,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0045-noca-external-cua-executor-prior-art.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0046-centralized-script-and-report-guardrails.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",

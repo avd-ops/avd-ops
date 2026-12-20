@@ -1,0 +1,21 @@
+name: hygiene
+
+# Cross-repo encoding, PowerShell help parity, and notice checks for avd-ops (ADR 0046).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  hygiene:
+    uses: ./.github/workflows/reusable-hygiene.yml
+    permissions:
+      contents: read
+    with:
+      check-encoding: true
+      check-ps-help: true
+      ps-entry-points: 'scripts/ops/Check-PsHelpParity.ps1'
+      notice-files: 'README.md,docs/script-and-report-standards.md'
