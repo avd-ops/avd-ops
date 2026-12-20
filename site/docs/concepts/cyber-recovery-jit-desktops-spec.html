@@ -36,7 +36,7 @@
 <p class="bl">Composable near-zero AVD clean-room spec: Pattern B (<code>jit-ephemeral</code>) v1, with Pattern A (<code>stopped-pool</code>) and Pattern C (<code>pilot-burst</code>) on one Cold Foundation.</p>
 
 <details class="more"><summary>More</summary>
-<p>This specification implements <a href="../decisions/0047-near-zero-jit-cyber-recovery-desktops.html">Decision 0047 (proposed)</a>, incorporating Rounds 1 and 2 of 3-lens red-team review. It honors <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision">Guardrail 5</a>, <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#6-works-from-a-browser">Guardrail 6</a> <em>(with a documented exception in Decision 0047 for Tier 2 out-of-band hardware FIDO2 local <code>pwsh 7</code> execution)</em>, <a href="../decisions/0006-run-anywhere.html">Decision 0006</a> (single PowerShell 7 scripts callable from both PowerShell and Bash), <a href="../decisions/0013-azure-us-government-and-gcc-high-support.html">Decision 0013</a> (<code>C26</code> sovereign cloud parity), <a href="../decisions/0019-multi-subscription-multi-tenant-lab-topology.html">Decision 0019</a> (multi-tenant isolation), <a href="../decisions/0026-github-free-limits-and-near-zero-azure-hosting.html">Decision 0026</a> (near-zero idle hosting), <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042</a> (native-first Bicep and AIB guards), <a href="../decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.html">Decision 0044</a>, <a href="../decisions/0046-centralized-script-and-report-guardrails.html">Decision 0046</a> (<code>reusable-hygiene.yml</code> script/report standards), and the family rules to never leave the meter running and never delete the last copy.</p>
+<p>This specification implements <a href="../decisions/0048-near-zero-jit-cyber-recovery-desktops.html">Decision 0048 (proposed)</a>, incorporating Rounds 1 and 2 of 3-lens red-team review. It honors <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision">Guardrail 5</a>, <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#6-works-from-a-browser">Guardrail 6</a> <em>(with a documented exception in Decision 0048 for Tier 2 out-of-band hardware FIDO2 local <code>pwsh 7</code> execution)</em>, <a href="../decisions/0006-run-anywhere.html">Decision 0006</a> (single PowerShell 7 scripts callable from both PowerShell and Bash), <a href="../decisions/0013-azure-us-government-and-gcc-high-support.html">Decision 0013</a> (<code>C26</code> sovereign cloud parity), <a href="../decisions/0019-multi-subscription-multi-tenant-lab-topology.html">Decision 0019</a> (multi-tenant isolation), <a href="../decisions/0026-github-free-limits-and-near-zero-azure-hosting.html">Decision 0026</a> (near-zero idle hosting), <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042</a> (native-first Bicep and AIB guards), <a href="../decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.html">Decision 0044</a>, <a href="../decisions/0046-centralized-script-and-report-guardrails.html">Decision 0046</a> (<code>reusable-hygiene.yml</code> script/report standards), and the family rules to never leave the meter running and never delete the last copy.</p>
 </details>
 </section>
 <section class="screen" id="isolation-tiers-and-cyber-recovery-threat-model">
@@ -86,7 +86,7 @@ Control"><strong>Operator vs. responder accounts</strong></td>
 
 Control"><strong>Activation trigger &amp; execution surface</strong></td>
 <td data-label="Tier 1: Same-tenant isolated subscription">Ephemeral Cloud Shell (<code>No storage account required</code>, <code>Guardrail 6</code>) or local <code>pwsh 7</code></td>
-<td data-label="Tier 2: Separate recovery Entra ID tenant">Local <code>pwsh 7</code> with hardware FIDO2 (explicit <code>Guardrail 6</code> exception in <code>Decision 0047</code>), verifying read-only <code>stcriac</code> artifacts using offline-staged keys</td>
+<td data-label="Tier 2: Separate recovery Entra ID tenant">Local <code>pwsh 7</code> with hardware FIDO2 (explicit <code>Guardrail 6</code> exception in <code>Decision 0048</code>), verifying read-only <code>stcriac</code> artifacts using offline-staged keys</td>
 </tr>
 <tr>
 <td data-label="
@@ -763,7 +763,7 @@ Stack operation"><strong>Stand down Pattern A/C Pilot Pool</strong></td>
 <td data-label="
 
 Repo"><code>avd-ops</code></td>
-<td data-label="Artifact">This spec + <a href="../decisions/0047-near-zero-jit-cyber-recovery-desktops.html">Decision 0047 (proposed)</a></td>
+<td data-label="Artifact">This spec + <a href="../decisions/0048-near-zero-jit-cyber-recovery-desktops.html">Decision 0048 (proposed)</a></td>
 <td data-label="Status / gating"><code>plan</code> / <code>proposed</code> pending maintainer review &amp; approval</td>
 </tr>
 <tr>
@@ -806,7 +806,7 @@ Repo"><code>avd-hcl</code></td>
 </ol>
 </details>
 <details class="more linked"><summary>Linked from 2 pages</summary>
-<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../decisions/0047-near-zero-jit-cyber-recovery-desktops.html">0047. Near-zero JIT cyber recovery desktops with unified three-pattern architecture</a></li></ul></details>
+<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../decisions/0048-near-zero-jit-cyber-recovery-desktops.html">0048. Near-zero JIT cyber recovery desktops with unified three-pattern architecture</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="bounded-rsi-spec.html" data-page="Bounded recursive self-improvement (RSI) specification">Back</a><span class="where">Near-zero JIT cyber recovery desktops specification</span><a class="sc-next" href="defensive-minimalism-lasr.html" data-page="Defensive minimalism and LASR">Next<span class="pg">: Defensive minimalism and LASR</span></a></div></nav>
 </article>

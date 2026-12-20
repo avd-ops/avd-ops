@@ -401,9 +401,16 @@
    "status": "accepted"
   },
   {
-   "id": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md",
-   "title": "0047. Near-zero JIT cyber recovery desktops with unified three-pattern architecture",
-   "url": "decisions/0047-near-zero-jit-cyber-recovery-desktops.html",
+   "id": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "title": "0047. Defensible AVD architecture and pre-authorized deterministic L1 containment against AOFs",
+   "url": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
+   "id": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "title": "0048. Near-zero JIT cyber recovery desktops with unified three-pattern architecture",
+   "url": "decisions/0048-near-zero-jit-cyber-recovery-desktops.html",
    "topic": "decisions",
    "status": "proposed"
   },
@@ -676,7 +683,7 @@
   },
   {
    "source": "concepts/README.md",
-   "target": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md"
+   "target": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md"
   },
   {
    "source": "concepts/bounded-rsi-spec.md",
@@ -704,7 +711,7 @@
   },
   {
    "source": "concepts/cyber-recovery-jit-desktops-spec.md",
-   "target": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md"
+   "target": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md"
   },
   {
    "source": "concepts/cyber-recovery-jit-desktops-spec.md",
@@ -773,6 +780,10 @@
   {
    "source": "concepts/defensive-minimalism-lasr.md",
    "target": "decisions/0006-run-anywhere.md"
+  },
+  {
+   "source": "concepts/defensive-minimalism-lasr.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
   },
   {
    "source": "concepts/digital-twin.md",
@@ -1551,43 +1562,71 @@
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
-   "source": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md",
-   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
-  },
-  {
-   "source": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md",
-   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
-  },
-  {
-   "source": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md",
-   "target": "decisions/0019-multi-subscription-multi-tenant-lab-topology.md"
-  },
-  {
-   "source": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md",
-   "target": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md"
-  },
-  {
-   "source": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md",
-   "target": "decisions/0006-run-anywhere.md"
-  },
-  {
-   "source": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md",
-   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
-  },
-  {
-   "source": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md",
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
-   "source": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md",
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md"
+  },
+  {
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "decisions/0040-serverless-avd-alz-alert-paging.md"
+  },
+  {
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
    "target": "decisions/0046-centralized-script-and-report-guardrails.md"
   },
   {
-   "source": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md",
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "concepts/defensive-minimalism-lasr.md"
+  },
+  {
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+  },
+  {
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "target": "decisions/0019-multi-subscription-multi-tenant-lab-topology.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "target": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "target": "decisions/0006-run-anywhere.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "target": "decisions/0046-centralized-script-and-report-guardrails.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
    "target": "concepts/cyber-recovery-jit-desktops-spec.md"
   },
   {
-   "source": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md",
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
    "target": "decisions/0040-serverless-avd-alz-alert-paging.md"
   },
   {
@@ -1776,7 +1815,11 @@
   },
   {
    "source": "decisions/README.md",
-   "target": "decisions/0047-near-zero-jit-cyber-recovery-desktops.md"
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",

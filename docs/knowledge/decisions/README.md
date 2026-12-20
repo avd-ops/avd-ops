@@ -58,5 +58,6 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0044](0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md) | Use a local terminal for sustained dev work while keeping Cloud Shell as the adopter UX target | Accepted |
 | [0045](0045-noca-external-cua-executor-prior-art.md) | Treat NVIDIA NOCA as parked external CUA executor prior art and future CUA-on-AVD research | Proposed |
 | [0046](0046-centralized-script-and-report-guardrails.md) | Centralize cross-repo script, encoding, help, and report guardrails in avd-ops | Accepted |
-| [0047](0047-near-zero-jit-cyber-recovery-desktops.md) | Near-zero JIT cyber recovery desktops with unified three-pattern architecture | Proposed |
+| [0047](0047-defensible-avd-architecture-and-preauthorized-l1-containment.md) | Defensible AVD architecture and pre-authorized deterministic L1 containment against AOFs | Accepted |
+| [0048](0048-near-zero-jit-cyber-recovery-desktops.md) | Near-zero JIT cyber recovery desktops with unified three-pattern architecture | Proposed |
 <!-- END GENERATED: decision-index -->

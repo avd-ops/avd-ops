@@ -40,7 +40,7 @@ Inputs it builds on, not restates: avd-swarm [spec](https://github.com/avd-ops/a
 
 ### Non-goals
 
-- Any write without a person's approval of that exact plan. No "approve in chat", no Foundry tool approval as the write gate.
+- Any write without a person's approval of that exact plan. No "approve in chat", no Foundry tool approval as the write gate. (Opt-in deterministic, non-LLM L1 single-host containment lives separately in `avd-landing-zone/planes/security/` with zero LLM/agent credentials per [Decision 0047](knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md).)
 - Tenant-wide administration (all of Entra, Microsoft 365). Same scope line as avd-swarm section 8.
 - A second action catalog, gate, plan store or kill switch.
 - Always-on compute. Every run is triggered, metered, capped and stopped.

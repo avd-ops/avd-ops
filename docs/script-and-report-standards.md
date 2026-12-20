@@ -15,7 +15,7 @@ Every tracked text file across the repository MUST:
 - Decode cleanly as strict UTF-8 (invalid byte sequences fail CI).
 - Contain zero Windows-1252 double-encoded UTF-8 mojibake sequences (em-dash, en-dash, right single quote, left double quote, bullet, ellipsis, middle dot, and NBSP).
 
-**Enforced extensions:** `.md`, `.ps1`, `.psm1`, `.psd1`, `.json`, `.js`, `.mjs`, `.html`, `.css`, `.yml`, `.yaml`, `.py`, `.bicep`, `.bicepparam`. Binary files containing NUL bytes (`\x00`) are skipped.
+**Enforced extensions:** `.md`, `.ps1`, `.psm1`, `.psd1`, `.json`, `.js`, `.mjs`, `.html`, `.css`, `.yml`, `.yaml`, `.py`, `.bicep`, `.bicepparam`, `.sh`, `.ts`, `.txt`, `.svg`. Any NUL byte (`\x00`) inside a tracked text file fails closed in both encoding and agent-safety scans.
 
 Checkers construct mojibake markers from Unicode code points (`\uXXXX` / `String.fromCharCode`) so they never match their own source code.
 
@@ -67,6 +67,18 @@ Scripts that support execution transcripts expose an opt-in `-Log` switch that:
 
 ---
 
+## 6. Agent-safety and hidden-character hygiene
+
+Tracked text files across active repositories MUST stay clean against Trojan Source, invisible character smuggling, and hidden prompt-injection comments aimed at coding agents and reviewers ([ADR 0047](knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), [outside-agents.md](outside-agents.md)):
+
+- **No Unicode bidirectional control characters (Trojan Source):** `U+061C`, `U+200E`, `U+200F`, `U+202A`–`U+202E`, and `U+2066`–`U+2069` fail CI.
+- **No invisible, zero-width, or Unicode Tag smuggling characters:** `U+200B`–`U+200D`, `U+2060`, non-leading `U+FEFF` (a leading byte-order mark at byte 0 remains permitted for `.ps1` compatibility), and Unicode Tag block `U+E0000`–`U+E007F` fail CI.
+- **No adversarial prompt-override directives in HTML/Markdown comments:** `<!-- ... -->` blocks containing high-precision override, approval-bypass, secret-exfiltration, or auto-merge directives fail CI with `file:line` diagnostics. Benign markers (such as `<!-- more -->`) pass untouched.
+
+Checkers construct all character sequences and regex fragments dynamically so they scan themselves cleanly with zero special-case exemptions. `reusable-hygiene.yml` executes `check_hygiene.py` and `Check-PsHelpParity.ps1` from a trusted `avd-ops/avd-ops` checkout (`use-local-tools: false` default) so untrusted PRs cannot modify the checker to bypass the gate. Pattern-based comment checks intentionally focus on high-precision override directives inside HTML/Markdown comments across tracked text extensions (`.md`, `.ps1`, `.psm1`, `.psd1`, `.json`, `.js`, `.mjs`, `.html`, `.css`, `.yml`, `.yaml`, `.py`, `.bicep`, `.bicepparam`, `.sh`, `.ts`, `.txt`, `.svg`); code comments (`#`, `//`, `/* */`) and subtle social-engineering phrasing remain covered by manual PR review ([outside-agents.md](outside-agents.md)).
+
+---
+
 ## Centralized Enforcement (`reusable-hygiene.yml`)
 
 Repositories consume the checks once via a thin `.github/workflows/hygiene.yml` caller pinned to a full 40-character commit SHA of `avd-ops/avd-ops` (kept fresh weekly by Dependabot `github-actions` updates). No Pester or PSGallery install is required in CI.
@@ -100,13 +112,15 @@ jobs:
 | Input | Type | Default | Purpose |
 |---|---|---|---|
 | `check-encoding` | boolean | `true` | Run strict UTF-8 and Windows-1252 mojibake scan (`scripts/ops/check_hygiene.py`). |
+| `check-agent-safety` | boolean | `true` | Run bidi control, invisible/Unicode Tag smuggling, and hidden prompt-injection comment scan (`scripts/ops/check_hygiene.py`). |
 | `check-ps-help` | boolean | `true` | Run AST parse, header blank-line, and `Get-Help -Full` `.PARAMETER` parity check (`scripts/ops/Check-PsHelpParity.ps1`). |
 | `ps-entry-points` | string | `''` | Comma- or newline-separated relative paths or globs. Empty auto-discovers top-level `*.ps1` (excluding `*.Tests.ps1`). |
 | `ps-exclude` | string | `''` | Comma- or newline-separated filenames or relative paths to exclude from PowerShell help parity checks. |
 | `report-files` | string | `''` | Optional comma- or newline-separated report paths or globs checked for `Report Complete`, UTC timestamp, and provenance fields. |
 | `notice-files` | string | `''` | Optional comma- or newline-separated paths or globs checked for the community research notice. |
 | `skip-paths` | string | `''` | Optional comma- or newline-separated relative path prefixes to skip in encoding/mojibake scans. |
-| `tools-ref` | string | `'main'` | Optional `avd-ops/avd-ops` ref used to sparse-checkout `scripts/ops/` checkers when not present locally. |
+| `tools-ref` | string | `'main'` | Optional `avd-ops/avd-ops` ref used to sparse-checkout trusted `scripts/ops/` checkers. |
+| `use-local-tools` | boolean | `false` | Set `true` only in trusted non-fork workflows; defaults `false` so untrusted PRs cannot tamper with the checker itself. |
 
 ### Local verification commands
 

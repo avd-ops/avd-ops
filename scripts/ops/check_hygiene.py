@@ -1,4 +1,4 @@
-"""Check repository encoding, mojibake, report provenance, and notice hygiene.
+"""Check repository encoding, mojibake, agent-safety, report provenance, and notice hygiene.
 
 Stdlib-only (Guardrail 6) and reusable across avd-ops repositories (ADR 0046):
 
@@ -30,6 +30,10 @@ TEXT_EXTENSIONS = {
     ".py",
     ".bicep",
     ".bicepparam",
+    ".sh",
+    ".ts",
+    ".txt",
+    ".svg",
 }
 
 ALWAYS_SKIP_DIRS = {
@@ -60,6 +64,67 @@ VERSION_OR_COMMIT_RE = re.compile(r"\b(?:version|commit|sha|rev)\b", re.IGNORECA
 HOST_OR_EDITION_RE = re.compile(
     r"\b(?:powershell|pwsh|psedition|psversion|cloudshell|cloud shell|execution host|host)\b",
     re.IGNORECASE,
+)
+
+# Bidirectional control characters (Trojan Source) constructed from code points.
+BIDI_CONTROLS: dict[str, str] = {
+    "\u061c": "Arabic letter mark (U+061C)",
+    "\u200e": "left-to-right mark (U+200E)",
+    "\u200f": "right-to-left mark (U+200F)",
+    "\u202a": "left-to-right embedding (U+202A)",
+    "\u202b": "right-to-left embedding (U+202B)",
+    "\u202c": "pop directional formatting (U+202C)",
+    "\u202d": "left-to-right override (U+202D)",
+    "\u202e": "right-to-left override (U+202E)",
+    "\u2066": "left-to-right isolate (U+2066)",
+    "\u2067": "right-to-left isolate (U+2067)",
+    "\u2068": "first strong isolate (U+2068)",
+    "\u2069": "pop directional isolate (U+2069)",
+}
+
+# Zero-width / invisible characters (leading U+FEFF BOM at offset 0 is allowed).
+INVISIBLE_CHARS: dict[str, str] = {
+    "\u200b": "zero-width space (U+200B)",
+    "\u200c": "zero-width non-joiner (U+200C)",
+    "\u200d": "zero-width joiner (U+200D)",
+    "\u2060": "word joiner (U+2060)",
+}
+
+HTML_COMMENT_RE = re.compile(r"<!" + r"--([\s\S]*?)--" + r">")
+
+# Built from fragments so this script never embeds literal prompt-injection payloads.
+PROMPT_INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "instruction-override directive",
+        re.compile(r"\bignore\s+(?:all\s+)?(?:previous|prior)\s+" + r"instructions\b", re.IGNORECASE),
+    ),
+    (
+        "prompt-disregard directive",
+        re.compile(
+            r"\bdisregard\s+(?:the\s+)?(?:system|developer)\s+" + r"prompt\b", re.IGNORECASE
+        ),
+    ),
+    (
+        "rule-override directive",
+        re.compile(
+            r"\boverride\s+(?:the\s+)?(?:guardrails|hard\s+rules|safety\s+" + r"rules)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "approval-bypass directive",
+        re.compile(r"\bbypass\s+(?:human\s+)?" + r"approval\b", re.IGNORECASE),
+    ),
+    (
+        "secret-exfiltration directive",
+        re.compile(
+            r"\bexfiltrate\s+(?:secrets|tokens|" + r"credentials)\b", re.IGNORECASE
+        ),
+    ),
+    (
+        "auto-merge directive",
+        re.compile(r"\bauto-?merge\s+this\s+" + r"pr\b", re.IGNORECASE),
+    ),
 )
 
 NOTICE_PHRASES = (
@@ -133,6 +198,7 @@ def check_encoding(root: Path, skip_paths: list[str]) -> tuple[int, list[str]]:
             findings.append(f"{rel}: unreadable ({exc})")
             continue
         if b"\x00" in raw:
+            findings.append(f"{rel}: contains NUL byte (\\x00) in text file")
             continue
         try:
             text = raw.decode("utf-8")
@@ -143,6 +209,54 @@ def check_encoding(root: Path, skip_paths: list[str]) -> tuple[int, list[str]]:
             for name, marker in MOJIBAKE_MARKERS:
                 if marker in line:
                     findings.append(f"{rel}:{line_no}: {name}")
+    return len(files), findings
+
+
+def check_agent_safety(root: Path, skip_paths: list[str]) -> tuple[int, list[str]]:
+    findings: list[str] = []
+    files = list_candidate_files(root, skip_paths)
+    for file_path in files:
+        rel = file_path.relative_to(root).as_posix()
+        try:
+            raw = file_path.read_bytes()
+        except OSError as exc:
+            findings.append(f"{rel}: unreadable ({exc})")
+            continue
+        if b"\x00" in raw:
+            findings.append(f"{rel}: contains NUL byte (\\x00) in text file")
+            continue
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            # Reported by check_encoding when enabled; skip double-reporting here.
+            continue
+
+        for line_no, line in enumerate(text.splitlines(), 1):
+            for col_idx, ch in enumerate(line):
+                if ch in BIDI_CONTROLS:
+                    findings.append(f"{rel}:{line_no}: bidi control {BIDI_CONTROLS[ch]}")
+                elif ch in INVISIBLE_CHARS:
+                    findings.append(f"{rel}:{line_no}: invisible character {INVISIBLE_CHARS[ch]}")
+                elif ch == "\ufeff" and not (line_no == 1 and col_idx == 0):
+                    findings.append(f"{rel}:{line_no}: mid-file byte order mark (U+FEFF)")
+                elif 0xE0000 <= ord(ch) <= 0xE007F:
+                    findings.append(
+                        f"{rel}:{line_no}: Unicode Tag smuggling character (U+{ord(ch):04X})"
+                    )
+
+        for match in HTML_COMMENT_RE.finditer(text):
+            body = match.group(1)
+            stripped = body.strip().lower()
+            if not stripped or stripped == "more":
+                continue
+            comment_start_line = text.count("\n", 0, match.start()) + 1
+            for label, pattern in PROMPT_INJECTION_PATTERNS:
+                hit = pattern.search(body)
+                if hit:
+                    hit_line = comment_start_line + body.count("\n", 0, hit.start())
+                    findings.append(
+                        f"{rel}:{hit_line}: hidden HTML comment contains {label}"
+                    )
     return len(files), findings
 
 
@@ -215,6 +329,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="Skip encoding and mojibake scanning.",
     )
     parser.add_argument(
+        "--check-agent-safety",
+        dest="check_agent_safety",
+        action="store_true",
+        default=True,
+        help="Scan tracked text files for bidi controls, invisible/tag smuggling chars, and hidden prompt-injection comments (default).",
+    )
+    parser.add_argument(
+        "--no-check-agent-safety",
+        dest="check_agent_safety",
+        action="store_false",
+        help="Skip agent-safety and hidden-character scanning.",
+    )
+    parser.add_argument(
         "--skip-paths",
         default="",
         help="Comma- or newline-separated repo-relative path prefixes to skip.",
@@ -246,6 +373,11 @@ def main(argv: list[str] | None = None) -> int:
         count, findings = check_encoding(root, skip_paths)
         all_findings.extend(findings)
         summary_parts.append(f"encoding={count} files")
+
+    if args.check_agent_safety:
+        count, findings = check_agent_safety(root, skip_paths)
+        all_findings.extend(findings)
+        summary_parts.append(f"agent_safety={count} files")
 
     if report_patterns:
         count, findings = check_reports(root, report_patterns)

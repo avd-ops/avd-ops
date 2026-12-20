@@ -4,7 +4,7 @@ date: 2026-12-20
 decision-makers: [owner]
 ---
 
-# 0047. Near-zero JIT cyber recovery desktops with unified three-pattern architecture
+# 0048. Near-zero JIT cyber recovery desktops with unified three-pattern architecture
 
 Adopt one Cold Foundation and two pool archetypes—shipping Pattern B (`jit-ephemeral`) as v1 alongside Patterns A and C—for near-zero cyber recovery desktops.
 
@@ -24,11 +24,11 @@ Three options were weighed.
 
 - **Always-on warm standby clean room (AVD + Azure Firewall + AD DS or Entra Domain Services):** Minimizes recovery boot latency, but violates near-zero idle cost guardrails ([decision 0026](0026-github-free-limits-and-near-zero-azure-hosting.md)), expands the peacetime attack surface, and creates ongoing patching and drift toil.
 - **Single-pattern managed-disk `Start VM on Connect` pool only:** Uses native AVD power management with zero custom activation code, but leaves 24/7 managed OS disk charges at scale (`S10`/`E10`/`P10`), cannot guarantee zero-residue ephemeral burn-down, and throttles pooled cold starts to one VM per five minutes.
-- **Unified Cold Foundation plus two composable compute pool archetypes (`0047`):** Separates a `denyWriteAndDelete`-locked Layer 1 Cold Foundation (shared AVD Workspace only, isolated VNet, default-deny NSGs, split WORM storage `stcriac`/`stcrreceipts`, locked Azure Compute Gallery image, capped Log Analytics, Azure Budget) from independent Layer 2 compute stacks—`ephemeral-burst` (`stack-cr-compute`, Pattern B v1 default, with ephemeral NAT Gateway) and `stopped-managed` (`stack-cr-compute-pilot`, Pattern A)—plus optional `stack-cr-files`, combining both compute stacks under one Workspace for Pattern C (`pilot-burst`) across two selectable isolation tiers (Tier 1 same-tenant isolated subscription; Tier 2 separate recovery Entra tenant).
+- **Unified Cold Foundation plus two composable compute pool archetypes (`0048`):** Separates a `denyWriteAndDelete`-locked Layer 1 Cold Foundation (shared AVD Workspace only, isolated VNet, default-deny NSGs, split WORM storage `stcriac`/`stcrreceipts`, locked Azure Compute Gallery image, capped Log Analytics, Azure Budget) from independent Layer 2 compute stacks—`ephemeral-burst` (`stack-cr-compute`, Pattern B v1 default, with ephemeral NAT Gateway) and `stopped-managed` (`stack-cr-compute-pilot`, Pattern A)—plus optional `stack-cr-files`, combining both compute stacks under one Workspace for Pattern C (`pilot-burst`) across two selectable isolation tiers (Tier 1 same-tenant isolated subscription; Tier 2 separate recovery Entra tenant).
 
 ## Decision Outcome
 
-Chosen option: "Unified Cold Foundation plus two composable compute pool archetypes (`0047`)".
+Chosen option: "Unified Cold Foundation plus two composable compute pool archetypes (`0048`)".
 
 <!-- more -->
 

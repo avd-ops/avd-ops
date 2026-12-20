@@ -23,7 +23,10 @@ layer across Azure Virtual Desktop, Windows 365 and Microsoft Intune ([decision 
 
 - [avd-swarm](https://github.com/avd-ops/avd-swarm) automates it: Desktop DevOps agents across AVD,
   Windows 365 and Intune that read freely, detect policy and host drift, and change nothing until a
-  person approves the exact plan.
+  person approves the exact plan. (Separately, opt-in deterministic non-LLM Azure Automation L1
+  single-host isolation with 15-minute auto-revert is governed by
+  [decision 0047](knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md)
+  with zero LLM or agent involvement.)
 - [avd-second-brain](https://github.com/avd-ops/avd-second-brain) makes it smart and
   self-improving: the why over the desktop estate's whole life across AVD, Windows 365 and Intune—what
   it looked like, what changed, what broke and why each rule and policy is what it is.
