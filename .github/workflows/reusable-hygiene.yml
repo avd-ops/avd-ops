@@ -48,7 +48,7 @@ on:
         required: false
         default: ''
       tools-ref:
-        description: 'Ref in avd-ops/avd-ops used to sparse-checkout scripts/ops checkers (always executed from trusted checkout, never the PR workspace)'
+        description: 'Ref in avd-ops/avd-ops used to sparse-checkout scripts/ops checkers (40-char commit SHA matching uses: recommended; restricted to 40-char SHA or main)'
         type: string
         required: false
         default: 'main'
@@ -68,6 +68,32 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Guard hygiene tool provenance inputs
+        shell: bash
+        env:
+          INPUT_USE_LOCAL_TOOLS: ${{ inputs.use-local-tools }}
+          INPUT_TOOLS_REF: ${{ inputs.tools-ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          if [ "$INPUT_USE_LOCAL_TOOLS" = "true" ]; then
+            if [ "$REPO" != "avd-ops/avd-ops" ]; then
+              echo "::error::use-local-tools=true is only permitted inside avd-ops/avd-ops"
+              exit 1
+            fi
+            if [ "$EVENT_NAME" = "pull_request" ] && [ "$PR_HEAD_REPO" != "avd-ops/avd-ops" ]; then
+              echo "::error::use-local-tools=true is forbidden on fork pull requests"
+              exit 1
+            fi
+          else
+            if [[ ! "$INPUT_TOOLS_REF" =~ ^([0-9a-f]{40}|main)$ ]]; then
+              echo "::error::tools-ref must be a 40-character lowercase commit SHA or 'main'"
+              exit 1
+            fi
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -135,6 +161,32 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Guard hygiene tool provenance inputs
+        shell: bash
+        env:
+          INPUT_USE_LOCAL_TOOLS: ${{ inputs.use-local-tools }}
+          INPUT_TOOLS_REF: ${{ inputs.tools-ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          if [ "$INPUT_USE_LOCAL_TOOLS" = "true" ]; then
+            if [ "$REPO" != "avd-ops/avd-ops" ]; then
+              echo "::error::use-local-tools=true is only permitted inside avd-ops/avd-ops"
+              exit 1
+            fi
+            if [ "$EVENT_NAME" = "pull_request" ] && [ "$PR_HEAD_REPO" != "avd-ops/avd-ops" ]; then
+              echo "::error::use-local-tools=true is forbidden on fork pull requests"
+              exit 1
+            fi
+          else
+            if [[ ! "$INPUT_TOOLS_REF" =~ ^([0-9a-f]{40}|main)$ ]]; then
+              echo "::error::tools-ref must be a 40-character lowercase commit SHA or 'main'"
+              exit 1
+            fi
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
