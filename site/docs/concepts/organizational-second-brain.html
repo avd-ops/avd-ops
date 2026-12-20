@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Organizational second brain | avd-ops docs</title>
-<meta name="description" content="How avd-ops and adopter private vaults apply Meta's four-pillar second brain with routing indexes, recipes, L0/L1/L2 graphs, and offline evaluations">
+<meta name="description" content="How avd-ops, avd-assess, and adopter vaults realize Meta's four-pillar second brain with routing indexes, recipes, L0/L1/L2 graphs, and offline checks">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/avd-ops.css">
 <link rel="stylesheet" href="../../assets/avd-ops-shell.css">
@@ -30,53 +30,58 @@
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#organizational-second-brain" title="Organizational second brain"><span class="n">1</span><span class="t">Organizational second brain</span></a></li><li><a href="#four-pillars-at-two-scopes" title="Four pillars at two scopes"><span class="n">2</span><span class="t">Four pillars at two scopes</span></a></li><li><a href="#l0-l1-and-l2-graph-layers" title="L0, L1, and L2 graph layers"><span class="n">3</span><span class="t">L0, L1, and L2 graph layers</span></a></li><li><a href="#where-to-go-next" title="Where to go next"><span class="n">4</span><span class="t">Where to go next</span></a></li></ol></nav>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#organizational-second-brain" title="Organizational second brain"><span class="n">1</span><span class="t">Organizational second brain</span></a></li><li><a href="#four-pillars-across-three-angles" title="Four pillars across three angles"><span class="n">2</span><span class="t">Four pillars across three angles</span></a></li><li><a href="#l0-l1-and-l2-graph-layers" title="L0, L1, and L2 graph layers"><span class="n">3</span><span class="t">L0, L1, and L2 graph layers</span></a></li><li><a href="#where-to-go-next" title="Where to go next"><span class="n">4</span><span class="t">Where to go next</span></a></li></ol></nav>
 <section class="screen" id="organizational-second-brain">
 <h1 tabindex="-1">Organizational second brain</h1>
-<p class="bl">Plain Git files, deterministic routing, composable recipes, and offline checks for both <code>avd-ops</code> and adopter <code>avd-private</code> estate vaults.</p>
+<p class="bl">Plain Git files, deterministic routing, composable recipes, and offline checks across <code>avd-ops</code>, <code>avd-assess</code>, and adopter <code>avd-private</code> vaults.</p>
 
 <details class="more"><summary>More</summary>
-<p><code>avd-ops</code> applies Meta&#39;s organizational second brain architecture across both scopes without databases or black-box model memory. See <a href="../decisions/0049-organizational-second-brain-architecture.html">decision 0049</a> and the full <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/organizational-second-brain-spec.md">organizational second brain specification</a>.</p>
+<p><code>avd-ops</code> applies Meta&#39;s organizational second brain architecture across three complementary scopes without databases or black-box model memory. See <a href="../decisions/0049-organizational-second-brain-architecture.html">decision 0049</a> and the full <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/organizational-second-brain-spec.md">organizational second brain specification</a>.</p>
 </details>
 </section>
-<section class="screen" id="four-pillars-at-two-scopes">
-<h2 tabindex="-1">Four pillars at two scopes</h2>
-<p class="bl">Both the public project and each private estate vault separate knowledge, recipes, evaluations, and feedback loops.</p>
+<section class="screen" id="four-pillars-across-three-angles">
+<h2 tabindex="-1">Four pillars across three angles</h2>
+<p class="bl">Each angle owns one scope — project governance, community Source-of-Truth (SOT) mapping, or private estate memory.</p>
 <div class="tbl"><table class="stacked">
 <thead>
 <tr>
 <th>Pillar</th>
-<th>Public project (<code>avd-ops</code> + <code>avd-assess</code>)</th>
-<th>Private adopter (<code>avd-private</code>)</th>
+<th><code>avd-ops</code> (Project Brain)</th>
+<th><code>avd-assess</code> (Community SOT Map)</th>
+<th><code>avd-private</code> (Adopter Vault)</th>
 </tr>
 </thead>
 <tbody><tr>
 <td data-label="
 
 Pillar">Knowledge system</td>
-<td data-label="Public project (avd-ops + avd-assess)">ADRs, <code>dimensions.yaml</code>, <code>fact-register.json</code> (<code>C15</code>), <code>docs/brain/routing.yaml</code>, validators</td>
-<td data-label="Private adopter (avd-private)">Estate ADRs, <code>glossary.md</code>, <code>routing.yaml</code>, <code>check_vault_health.py</code></td>
+<td data-label="avd-ops (Project Brain)">ADRs, <code>repos.json</code>, <code>docs/brain/routing.yaml</code>, guardrails</td>
+<td data-label="avd-assess (Community SOT Map)"><code>methods/*.md</code>, <code>dimensions.yaml</code>, <code>fact-register.json</code> (<code>C15</code>), <code>routing.yaml</code>, <code>llms.txt</code></td>
+<td data-label="avd-private (Adopter Vault)">Estate ADRs, <code>glossary.md</code>, <code>routing.yaml</code>, <code>check_vault_health.py</code></td>
 </tr>
 <tr>
 <td data-label="
 
 Pillar">Reasoning recipes</td>
-<td data-label="Public project (avd-ops + avd-assess)"><code>docs/brain/recipes/*.md</code> with position files and exit criteria</td>
-<td data-label="Private adopter (avd-private)"><code>recipes/*.md</code> (daily triage, incident diagnosis, blast radius, promotion)</td>
+<td data-label="avd-ops (Project Brain)"><code>docs/brain/recipes/*.md</code></td>
+<td data-label="avd-assess (Community SOT Map)"><code>recipes/*.md</code> (mapped to <code>ref:</code>, <code>obs:</code>, <code>gap:</code>)</td>
+<td data-label="avd-private (Adopter Vault)"><code>recipes/*.md</code> (triage, diagnosis, blast radius, promotion)</td>
 </tr>
 <tr>
 <td data-label="
 
 Pillar">Offline evaluations</td>
-<td data-label="Public project (avd-ops + avd-assess)"><code>validate.py</code>, <code>graph_health.py --check-routing</code>, <code>pin_graph.py</code>, <code>audit_hygiene.py</code>, golden routing tests</td>
-<td data-label="Private adopter (avd-private)"><code>check_vault_health.py</code>, inventory/drift tests, promotion privacy gate</td>
+<td data-label="avd-ops (Project Brain)"><code>validate.py</code>, <code>graph_health.py --check-routing</code>, <code>pin_graph.py</code>, <code>routing-golden.json</code></td>
+<td data-label="avd-assess (Community SOT Map)"><code>check_all.py</code>, <code>check_routing.py</code>, <code>audit_hygiene.py</code>, <code>routing-golden.json</code></td>
+<td data-label="avd-private (Adopter Vault)"><code>check_vault_health.py</code>, inventory/drift tests, promotion privacy gate</td>
 </tr>
 <tr>
 <td data-label="
 
 Pillar">Self-improvement loop</td>
-<td data-label="Public project (avd-ops + avd-assess)">Weekly pin/hygiene reports (decision 0039), <code>kb-curator</code>, <code>kb-capture</code></td>
-<td data-label="Private adopter (avd-private)">Daily snapshots -&gt; <code>drift/</code> &amp; <code>health-history/</code> -&gt; lessons -&gt; redacted promotion PRs</td>
+<td data-label="avd-ops (Project Brain)"><code>kb-curator</code>, <code>kb-capture</code>, <code>pin_graph.py</code></td>
+<td data-label="avd-assess (Community SOT Map)">Weekly <code>pins.yml</code> + <code>audit_hygiene.py</code> (decision 0039), <code>C25</code> evidence PRs</td>
+<td data-label="avd-private (Adopter Vault)">Daily snapshots -&gt; <code>drift/</code> &amp; <code>health-history/</code> -&gt; lessons -&gt; redacted promotion PRs</td>
 </tr>
 </tbody></table></div>
 </section>
@@ -84,22 +89,22 @@ Pillar">Self-improvement loop</td>
 <h2 tabindex="-1">L0, L1, and L2 graph layers</h2>
 <p class="bl">Privacy determines where graph data may live: public text at L0, private metadata at L1, and ephemeral topology at L2.</p>
 <ul>
-<li><strong>L0 (public):</strong> KB link health (<code>graph_health.py</code>), <code>avd-assess</code> citation hygiene, and cross-repo pin/contract graphs (<code>pin_graph.py</code>).</li>
+<li><strong>L0 (public):</strong> KB link health (<code>graph_health.py</code>), <code>avd-assess</code> SOT routing and citation hygiene (<code>check_routing.py</code>, <code>audit_hygiene.py</code>), and cross-repo pin graphs (<code>pin_graph.py</code>).</li>
 <li><strong>L1 (private metadata):</strong> Environments, redacted <code>C11</code>/<code>C21</code>/<code>C24</code> records, snapshots, count-delta <code>drift/</code>, <code>health-history/</code>, ADRs, lessons, and runbooks inside <code>avd-private</code>.</li>
-<li><strong>L2 (ephemeral topology):</strong> Live resource dependencies and RBAC edges built in memory for blast-radius or root-cause analysis—never weakening <code>C11</code>&#39;s count-only boundary.</li>
+<li><strong>L2 (ephemeral topology):</strong> Live resource dependencies and RBAC edges built in memory for blast-radius or root-cause analysis — never weakening <code>C11</code>&#39;s count-only boundary.</li>
 </ul>
 </section>
 <section class="screen" id="where-to-go-next">
 <h2 tabindex="-1">Where to go next</h2>
-<p class="bl">Start with the adopter vault walkthrough, then review the governance decisions and contract numbering.</p>
+<p class="bl">Start with the community SOT map or the adopter vault walkthrough, then review the governance decisions.</p>
 <ul>
+<li>Explore the community SOT map: <a href="../repos/avd-assess.html">avd-assess</a>.</li>
 <li>Stand up your own private vault: <a href="../getting-started/estate-vault.html">Stand up and use an estate vault</a>.</li>
-<li>Understand the standards dictionary: <a href="../repos/avd-assess.html">avd-assess</a>.</li>
 <li>Review why <code>avd-second-brain</code> stays frozen until Half A clears: <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a> and <a href="../decisions/0049-organizational-second-brain-architecture.html">decision 0049</a>.</li>
 <li>Note on contract numbering: <code>C25</code> remains <code>avd-benchmark-result/v1</code>; <code>C36</code> is reserved for the future estate RAID log (<code>avd-raid-log/v1</code>).</li>
 </ul>
-<details class="more linked"><summary>Linked from 3 pages</summary>
-<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../decisions/0049-organizational-second-brain-architecture.html">0049. Organizational second brain architecture across avd-ops and adopter vaults</a></li><li><a href="../getting-started/estate-vault.html">Stand up and use an estate vault</a></li></ul></details>
+<details class="more linked"><summary>Linked from 4 pages</summary>
+<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../decisions/0049-organizational-second-brain-architecture.html">0049. Organizational second brain architecture across avd-ops and adopter vaults</a></li><li><a href="../getting-started/estate-vault.html">Stand up and use an estate vault</a></li><li><a href="../repos/avd-assess.html">avd-assess</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="itsm-change-gate-adapter.html" data-page="ITSM and Change-Gate adapter specification">Back</a><span class="where">Organizational second brain</span><a class="sc-next" href="rsi-fitness-contract.html" data-page="Estate fitness and outcome contract (C35)">Next<span class="pg">: Estate fitness and outcome contract (C35)</span></a></div></nav>
 </article>

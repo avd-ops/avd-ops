@@ -893,11 +893,11 @@
   },
   {
    "source": "concepts/organizational-second-brain.md",
-   "target": "getting-started/estate-vault.md"
+   "target": "repos/avd-assess.md"
   },
   {
    "source": "concepts/organizational-second-brain.md",
-   "target": "repos/avd-assess.md"
+   "target": "getting-started/estate-vault.md"
   },
   {
    "source": "concepts/organizational-second-brain.md",
@@ -2166,6 +2166,14 @@
   {
    "source": "repos/avd-assess.md",
    "target": "decisions/0041-platform-agnostic-dual-ended-benchmark.md"
+  },
+  {
+   "source": "repos/avd-assess.md",
+   "target": "concepts/organizational-second-brain.md"
+  },
+  {
+   "source": "repos/avd-assess.md",
+   "target": "decisions/0049-organizational-second-brain-architecture.md"
   },
   {
    "source": "repos/avd-assess.md",

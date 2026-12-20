@@ -6,7 +6,7 @@ decision-makers: [owner]
 
 # 0049. Organizational second brain architecture across avd-ops and adopter vaults
 
-Adopt Meta's four-pillar second brain across `avd-ops` and `avd-private`, keep `avd-second-brain` frozen under 0034, and reserve `C36` for `avd-raid-log/v1`.
+Adopt Meta's four-pillar second brain across `avd-ops`, `avd-assess`, and `avd-private`, keep `avd-second-brain` frozen under 0034, and reserve `C36` for `avd-raid-log/v1`.
 
 ## Context and Problem Statement
 
@@ -22,17 +22,17 @@ Three options were weighed.
 
 - **Keep the three fragmented knowledge/vault shapes as-is:** Avoids short-term work, but leaves routing implicit, KB graph checks confined to `avd-ops`'s site builder, pin drift opaque, and adopter vaults without hygiene checks or recipes.
 - **Unfreeze `avd-second-brain` immediately to refactor vault, KB, and graph tooling together:** Keeps `avd_second_brain.ps1` and `Initialize-AvdPrivateRepo.ps1` in immediate lockstep, but breaks the proof gate established by [Decision 0034](0034-consolidate-control-planes-and-park-layers.md) before Half A clears.
-- **Adopt Meta's four-pillar architecture in `avd-ops` and adopter `avd-private` scaffolding first while keeping `avd-second-brain` frozen (Phase 1):** Ships the unified spec, `docs/brain/` routing/recipes/evals, centralized L0 `graph_health.py` and `pin_graph.py` scripts, and upgraded `Initialize-AvdPrivateRepo.ps1` scaffolding now, proves the vault layout live, and defers `avd-second-brain` porting and `C36` RAID implementation until post-Half-A.
+- **Adopt Meta's four-pillar architecture across all three angles while keeping `avd-second-brain` frozen (Phase 1):** Ships the unified spec, `avd-ops` `docs/brain/` routing/recipes/evals + L0 `graph_health.py`/`pin_graph.py`, `avd-assess` community SOT `routing.yaml`/recipes/evals/`llms.txt`/`check_routing.py`, and upgraded `Initialize-AvdPrivateRepo.ps1` scaffolding now; proves the vault layout live; and defers `avd-second-brain` porting and `C36` RAID implementation until post-Half-A.
 
 ## Decision Outcome
 
-Chosen option: "Adopt Meta's four-pillar architecture in `avd-ops` and adopter `avd-private` scaffolding first while keeping `avd-second-brain` frozen (Phase 1)".
+Chosen option: "Adopt Meta's four-pillar architecture across all three angles while keeping `avd-second-brain` frozen (Phase 1)".
 
 <!-- more -->
 
-Why: It delivers immediate compounding value across active repositories (`avd-ops` and adopter private companion vaults) without reopening parked `avd-second-brain` or `avd-swarm` runtime work, and it aligns with [Decision 0046](0046-centralized-script-and-report-guardrails.md) by centralizing reusable graph and pin health checks in `avd-ops`.
+Why: It delivers immediate compounding value across all three active angles (`avd-ops`, `avd-assess`, and adopter `avd-private` vaults) without reopening parked `avd-second-brain` or `avd-swarm` runtime work, and it aligns with [Decision 0046](0046-centralized-script-and-report-guardrails.md) by centralizing reusable graph and pin health checks in `avd-ops`.
 
-- **Four-pillar layering:** Both `avd-ops` (public project brain) and `avd-private` (private adopter estate brain) separate structured knowledge files (position, taxonomy, routing, gateway), composable reasoning recipes, deterministic offline evaluations, and compounding feedback loops.
+- **Three angles, four pillars:** `avd-ops` (public project brain), `avd-assess` (public community SOT map via `routing.yaml`, `recipes/`, `evals/routing-golden.json`, `llms.txt`, and `check_routing.py`), and `avd-private` (private adopter estate brain) each separate structured knowledge files, composable recipes, deterministic offline evaluations, and compounding feedback loops.
 - **L0/L1/L2 graph boundary:** Public L0 graphs (`graph_health.py`, `pin_graph.py`, `audit_hygiene.py`) contain zero tenant data; private L1 metadata lives solely in `avd-private`; live L2 topology stays ephemeral and never weakens `C11`'s count-only contract.
 - **Vault hygiene & routing:** `inbox/` is strictly human-only (`/capture`); automated health archives move to `environments/<env>/health-history/`; `drift/` always exists and snapshot jobs preserve validation/findings state; `routing.yaml`, `recipes/`, and stdlib-only `scripts/check_vault_health.py` ship via `Initialize-AvdPrivateRepo.ps1`.
 - **Resolve `C25` collision:** `C25` stays `avd-benchmark-result/v1`. `C36` is reserved for `avd-raid-log/v1` (Phase 2, after `avd-second-brain` unfreezes).

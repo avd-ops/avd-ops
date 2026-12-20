@@ -1,32 +1,54 @@
-# Organizational Second Brain Architecture for `avd-ops` and Adopter Estates
+# Organizational Second Brain Architecture Across `avd-ops`, `avd-assess`, and Adopter Vaults
 
 - **Status:** Accepted (Phase 1 active under [Decision 0049](knowledge/decisions/0049-organizational-second-brain-architecture.md); `avd-second-brain` runtime tooling remains frozen under [Decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) until Half A clears)
 - **Date:** 2026-12-20
-- **Scope:** Public `avd-ops` project brain + private adopter companion repository (`avd-private`)
+- **Scope:** Three complementary angles: `avd-ops` (public project brain) + `avd-assess` (public community SOT map) + `avd-private` (private adopter estate brain)
 
 > Personal research project. Provided "as is", without warranty of any kind. Not affiliated with, endorsed by, or supported by the author's employer, Liquidware, ServiceNow, or Microsoft.
 
-This specification stitches together the project's existing knowledge systems (`2ndbrain` Markdown KB, `avd-assess` citation graph, `avd-current-state` sensors, `avd-ops` docs graph, and the adopter `avd-private` estate vault) into one coherent implementation of Meta's **Organizational Second Brain** architecture—without adding databases, vector stores, or opaque LLM memory.
+This specification stitches together the project's existing knowledge systems (`2ndbrain` Markdown KB, `avd-assess` citation graph, `avd-current-state` sensors, `avd-ops` docs graph, and the adopter `avd-private` estate vault) into one coherent implementation of Meta's **Organizational Second Brain** architecture across **three distinct scopes** — without adding databases, vector stores, or opaque LLM memory.
 
 ---
 
-## 1. Vision and Four-Pillar Mapping
+## 1. Vision and Three-Angle Four-Pillar Mapping
 
 Meta's organizational second brain separates **what an organization knows** (structured, human-auditable Git files) from **how agents and engineers reason** (composable recipes), **how correctness is proven** (automated regression evaluations), and **how tribal expertise compounds** (a closed feedback loop).
 
-In `avd-ops`, the exact same four pillars run at two scopes with a strict one-way privacy boundary between them:
+In `avd-ops`, the exact same four pillars operate across **three angles**:
 
-| Pillar | `avd-ops` Project Brain (Public) | Adopter Estate Brain (`avd-private`, Private) |
-|---|---|---|
-| **1. Knowledge System** — *Position files* | Platform ADRs (`docs/knowledge/decisions/`), `avd-assess` (`dimensions.yaml`, `gold-standards.yaml`, `baselines.yaml`, `security-review.yaml`), `avd-second-brain` (`knowledge/rules/`, `knowledge/catalog/`, `knowledge/runbooks/`) | Estate ADRs (`decisions/ADR-*.md`), runbooks (`runbooks/`), accepted target state (`config/`), and future `lifecycle/<env>.json` (`C18`) and `raid/raid.json` (`C36`) |
-| **1. Knowledge System** — *Taxonomy & vocabulary* | `avd-assess/contracts/fact-register.json` (`C15`), `pillars.yaml`, `use-cases.yaml`, `endpoints.yaml`, `cloud-environments.json` (`C26`), [glossary](knowledge/concepts/glossary.md) | `glossary.md`, environment slugs (`environments/<env>/`), canonical dataset keys (`C1`, `C11`, `C21`) |
-| **1. Knowledge System** — *Routing indexes* | `docs/brain/routing.yaml` (intent -> position files, taxonomy, recipes, gateway checks), complementing `llms.txt`, `avd-assess/index.json`, `avd-assess/map.json`, and `site/docs/graph.json` | `routing.yaml` (estate operational intent -> ADRs, environment docs, recipes, gateway checks) |
-| **1. Knowledge System** — *Gateway files* | `avd-assess/method.json`, JSON Schemas in `contracts/`, [guardrails](guardrails.md), `scripts/kb/validate.py`, `scripts/kb/graph_health.py`, `scripts/kb/pin_graph.py`, `scripts/kb/capture_check.py` | `scripts/check_vault_health.py`, leak scanners, blast-radius/reachability checks over `family-graph/v1`, promotion privacy firewall (`promote:` check) |
-| **2. Reasoning Pipeline** — *Recipes* | `docs/brain/recipes/*.md` — ordered, composable procedures citing exact position files, gateway checks, and exit criteria | `recipes/*.md` — daily triage, incident diagnosis, pre-change blast radius, and generalized lesson promotion |
-| **3. Evaluation & Regression** — *Knowledge as software* | `validate.py`, `graph_health.py --check-routing`, `pin_graph.py`, `audit_hygiene.py`, `build-docs.mjs`, `tests/graph-health.test.mjs`, golden routing cases in `docs/brain/evals/routing-golden.json` | `check_vault_health.py`, Pester tests for inventory/drift and estate graph provenance, promotion schema/privacy tests |
-| **4. Self-Improvement Loop** — *Compounding memory* | Weekly `pins.yml` + `audit_hygiene.py` (Decision 0039), `kb-curator`, `kb-freshness`, `kb-capture`, and reviewed PRs from promoted field observations | Inner loop: sensor snapshots -> count-delta `drift/` + `health-history/` -> `lessons/`, `decisions/`, `runbooks/` -> vault health check. Upward loop: redacted `promote:` / `Get-VaultHarvest.ps1` -> PRs to `avd-assess` and `avd-second-brain` |
+```text
+  External SOT (Microsoft Learn, Review Checklists, WAF, FinOps, GitHub specs)
+                                      │
+                           pin & summarize (no copy)
+                                      ▼
+       ┌─────────────────────────────────────────────────────────────┐
+       │  Angle 2: avd-assess (Public Community Domain Brain)        │
+       │  Pinned SOT map: ref:/obs:/gap:, routing.yaml, recipes/,    │
+       │  llms.txt, method.json, C11/C15/C19-C35 contracts           │
+       └──────────────────────────────┬──────────────────────────────┘
+                                      │ pinned bundles & contracts
+                                      ▼
+  ┌──────────────────────────┐        ┌──────────────────────────────────────┐
+  │ Angle 1: avd-ops         │ govern │ Angle 3: avd-private (Private Vault) │
+  │ (Public Project Brain)   ├───────►│ Tenant memory: snapshots, drift/,    │
+  │ ADRs, L0 KB/pin graphs,  │        │ health-history/, routing.yaml,       │
+  │ docs/brain/, guardrails  │◄───────┤ recipes/, ADRs, lessons/, runbooks/  │
+  └──────────────────────────┘ promote└──────────────────────────────────────┘
+     (public-safe PRs only)     (redacted obs:/known-errors PRs -> avd-assess
+                                 and avd-second-brain)
+```
 
-Key invariant: **models propose, deterministic gateways check, people approve, and Git is the only place knowledge becomes policy.**
+| Pillar | Angle 1: `avd-ops` Project Brain (Public) | Angle 2: `avd-assess` Community SOT Map (Public) | Angle 3: Adopter `avd-private` Estate Brain (Private) |
+|---|---|---|---|
+| **1. Knowledge System** — *Position files* | Platform ADRs (`docs/knowledge/decisions/`), [guardrails](guardrails.md), governance specs | `methods/*.md`, `dimensions.yaml`, `gold-standards.yaml`, `baselines.yaml`, `security-review.yaml`, `endpoints.yaml`, `observations/*.yaml` | Estate ADRs (`decisions/ADR-*.md`), runbooks (`runbooks/`), accepted target state (`config/`), future `lifecycle/<env>.json` (`C18`) and `raid/raid.json` (`C36`) |
+| **1. Knowledge System** — *Taxonomy & vocabulary* | [glossary](knowledge/concepts/glossary.md), `repos.json`, `docs/knowledge/schema/*.json` | `contracts/fact-register.json` (`C15`), `pillars.yaml`, `use-cases.yaml`, `contracts/cloud-environments.json` (`C26`), `gaps/*.md` | `glossary.md`, environment slugs (`environments/<env>/`), canonical dataset keys (`C1`, `C11`, `C21`) |
+| **1. Knowledge System** — *Routing indexes* | `docs/brain/routing.yaml`, `llms.txt`, `site/docs/graph.json` | `routing.yaml` (intent -> `ref:`/`obs:`/`gap:` SOT map), `llms.txt`, `index.json`, `map.json` | `routing.yaml` (estate intent -> ADRs, environment docs, recipes, gateway checks) |
+| **1. Knowledge System** — *Gateway files* | `scripts/kb/validate.py`, `graph_health.py`, `pin_graph.py`, `capture_check.py`, `family-check.mjs` | `method.json`, `contracts/` schemas + fail-open rules, `scripts/check_routing.py`, `audit_hygiene.py`, `check_evidence.py`, `tests/check_wording.py` | `scripts/check_vault_health.py`, leak scanners, blast-radius/reachability checks (`family-graph/v1`), promotion privacy firewall |
+| **2. Reasoning Pipeline** — *Recipes* | `docs/brain/recipes/*.md` (vault setup, ADR+KB update, pin audit) | `recipes/*.md` (assess readiness, rightsize pool, security review, triage symptom to SOT, contribute SOT/observation) | `recipes/*.md` (daily triage, incident diagnosis, pre-change blast radius, promote lesson) |
+| **3. Evaluation & Regression** — *Knowledge as software* | `validate.py`, `graph_health.py --check-routing`, `pin_graph.py`, `build-docs.mjs`, `tests/graph-health.test.mjs`, `docs/brain/evals/routing-golden.json` | `scripts/check_all.py` (19 checks including `tests/check_routing.py`, `evals/routing-golden.json`, `check_method.py`, `check_contracts.py`, `check_wording.py`, `check_bundle.py`) | `check_vault_health.py`, Pester tests for inventory/drift and estate graph provenance, promotion schema/privacy tests |
+| **4. Self-Improvement Loop** — *Compounding memory* | `kb-curator`, `kb-freshness`, `kb-capture`, `pin_graph.py`, reviewed PRs | Weekly `pins.yml` + `audit_hygiene.py` (Decision 0039) + `evidence/` intake PRs (`C25`) + community `obs:` PRs | Daily snapshots -> count-delta `drift/` + `health-history/` -> `lessons/`, `decisions/`, `runbooks/` -> upward redacted `promote:` PRs to `avd-assess` and `avd-second-brain` |
+
+Key invariant across all three angles: **models propose, deterministic gateways check, people approve, and Git is the only place knowledge becomes policy.**
 
 ---
 
@@ -36,7 +58,7 @@ Rather than storing tenant topology in public schemas or flattening rich relatio
 
 | Layer | Contains | Built From | Storage Rule |
 |---|---|---|---|
-| **L0 — Public family graph** | KB pages, decisions, `avd-assess` citation graph (`ref:`, `obs:`, `gap:`, `C15`), cross-repo `PINS.json` / `FOUNDATION-PINS.json` producer-consumer edges and lock files | Public repos at pinned commits (`docs/knowledge/`, `docs/brain/`, `avd-assess`, `repos.json` pin manifests) | Public CI artifacts and repo checks (`graph_health.py`, `pin_graph.py`, `audit_hygiene.py`, `graph-health.mjs`) |
+| **L0 — Public family & SOT graph** | `avd-ops` KB pages/decisions, `avd-assess` SOT citation graph (`ref:`, `obs:`, `gap:`, `C15`, `routing.yaml`), cross-repo `PINS.json` / `FOUNDATION-PINS.json` edges | Public repos at pinned commits (`docs/knowledge/`, `docs/brain/`, `avd-assess`, `repos.json` pin manifests) | Public CI checks and artifacts (`graph_health.py`, `pin_graph.py`, `audit_hygiene.py`, `check_routing.py`, `graph-health.mjs`) |
 | **L1 — Private estate metadata** | Environments, daily snapshots, count-delta `drift/`, `health-history/`, findings, redacted `C11`/`C21`/`C24`, `routing.yaml`, `recipes/`, ADRs, lessons, runbooks, and `family-graph/v1` summaries | Adopter's `avd-private` vault and redacted `avd-current-state` outputs | Inside adopter's private `avd-private` repo only; never committed to any public repo |
 | **L2 — Ephemeral live topology** | Full ARM/resource dependencies, RBAC role assignments, federated identities, session host to FSLogix share edges for blast-radius and root-cause traversal | Full `avd-current-state` collector/`rebuild/` package + live read-only RBAC/Graph reads | Ephemeral in-memory analysis at decision time; never weakens `C11`'s count-only privacy guarantee |
 
@@ -44,7 +66,8 @@ Rather than storing tenant topology in public schemas or flattening rich relatio
 
 Every edge in L0, L1, and L2 carries a `source` pointer to the file, field, commit, or API read that proves it:
 
-- `decision-rule -> reads -> fact-field` edges MUST be derived from `avd-assess/method.json` (`checks[].facts[]`) when available, never silently regex-guessed from check IDs. Any temporary fallback heuristic must tag its edge source with `?inferred=true`.
+- `avd-assess` `routing.yaml` and `recipes/*.md` `sot_references` (`ref:`, `obs:`, `gap:`) and `method_checks` (`asm-*`) are verified directly against `index.json` and `method.json` by `scripts/check_routing.py` inside `scripts/check_all.py`.
+- `decision-rule -> reads -> fact-field` edges in estate graphs MUST be derived from `avd-assess/method.json` (`checks[].facts[]`) when available, never silently regex-guessed from check IDs. Any temporary fallback heuristic must tag its edge source with `?inferred=true`.
 - `repo -> pins -> source-repo` edges in `pin_graph.py` record exact manifest path, pinned commit, and pin lag against the upstream repo's local `HEAD` when checked out.
 - `page -> links -> page` edges in `graph_health.py` surface orphans, unreachable pages, dead ends, top hubs, and non-decision guidance linking to superseded or deprecated decisions.
 
@@ -111,13 +134,9 @@ Earlier planning docs in `avd-second-brain` provisionally used `C25` for `avd-ra
 
 ### Phase 1 — Active Now (Zero Unfreeze of Parked Repos)
 
-- Publish this spec and [Decision 0049](knowledge/decisions/0049-organizational-second-brain-architecture.md) in `avd-ops`.
-- Dogfood Meta's routing index, recipes, and golden routing evals in `avd-ops/docs/brain/`.
-- Ship centralized L0 tooling in `avd-ops/scripts/kb/` (per [Decision 0046](knowledge/decisions/0046-centralized-script-and-report-guardrails.md)):
-  - `graph_health.py` — KB link-graph health, routing resolution, and golden eval regression check.
-  - `pin_graph.py` — stdlib-only cross-repo L0 pin/contract graph and lag reporter.
-- Upgrade `scripts/ops/Initialize-AvdPrivateRepo.ps1` to scaffold `routing.yaml`, `recipes/`, `check_vault_health.py`, and vault directories idempotently.
-- Prove the full adopter vault layout live in the maintainer's private sandbox companion repo (human-only `inbox/`, count-delta `drift/`, preserved findings/validation state, `method.json`-backed `EstateGraph`, `routing.yaml`, `recipes/`, and `check_vault_health.py` in CI).
+- **Angle 1 (`avd-ops`):** Publish this spec and [Decision 0049](knowledge/decisions/0049-organizational-second-brain-architecture.md); dogfood `docs/brain/` (`routing.yaml`, `recipes/`, `evals/routing-golden.json`); ship centralized L0 `scripts/kb/graph_health.py` and `scripts/kb/pin_graph.py` (per [Decision 0046](knowledge/decisions/0046-centralized-script-and-report-guardrails.md)); upgrade `scripts/ops/Initialize-AvdPrivateRepo.ps1`.
+- **Angle 2 (`avd-assess`):** Ship community SOT `routing.yaml`, 5 composable `recipes/`, `evals/routing-golden.json`, `llms.txt`, and `scripts/check_routing.py` (`tests/check_routing.py` wired into `scripts/check_all.py`) with zero changes to `avd-assess-bundle/v1`.
+- **Angle 3 (Adopter `avd-private`):** Prove the full adopter vault layout live in the maintainer's private sandbox companion repo (human-only `inbox/`, count-delta `drift/`, preserved findings/validation state, `method.json`-backed `EstateGraph`, `routing.yaml`, `recipes/`, and `check_vault_health.py` in CI).
 
 ### Phase 2 — After Half A Clears and `avd-second-brain` Unfreezes
 

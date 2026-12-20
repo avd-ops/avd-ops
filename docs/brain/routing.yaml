@@ -44,7 +44,10 @@ routes:
       - docs/knowledge/repos/avd-assess.md
       - docs/knowledge/repos/avd-current-state.md
       - docs/knowledge/decisions/0039-avd-assess-self-maintenance-loop.md
+      - docs/knowledge/decisions/0049-organizational-second-brain-architecture.md
+      - docs/organizational-second-brain-spec.md
     taxonomy_files:
+      - docs/knowledge/concepts/organizational-second-brain.md
       - docs/knowledge/concepts/glossary.md
       - docs/knowledge/concepts/README.md
     recipes:
