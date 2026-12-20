@@ -155,3 +155,11 @@ A near-zero-cost controls ladder for seeing, steering, and limiting staff AI use
 <!-- more -->
 
 Read [near-zero-cost controls for staff AI use in AVD](secure-staff-ai-use-avd.md) for the inventory options, seven-rung controls ladder (identity, Edge, RDP, hostname rules, Endpoint DLP, TLS inspection, and cooperative gateways), license-matched recommendation, four-week pilot plan, and red-team findings.
+
+## Cyber recovery JIT desktops
+
+A composable AVD clean-room architecture shipping ephemeral zero-idle desktops (Pattern B) in v1 alongside Patterns A and C on one Cold Foundation.
+
+<!-- more -->
+
+Read the [near-zero JIT cyber recovery desktops specification](cyber-recovery-jit-desktops-spec.md) ([decision 0047](../decisions/0047-near-zero-jit-cyber-recovery-desktops.md)) for the two isolation tiers, three-pattern compute contract, live-grounded cost/quota and separate-tenant licensing matrix, clean-room network/image plumbing, v1 Deployment Stack implementation design for `avd-landing-zone`, and five proving checks.
