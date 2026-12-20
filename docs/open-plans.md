@@ -21,7 +21,8 @@ The one list of plans that are designed or being built in the public avd-ops rep
 | Local collector (hosts, then devices) | Spec merged; the owner's answers are in [avd-current-state #42](https://github.com/avd-ops/avd-current-state/pull/42) | Merge #42, then build host mode with preflight | owner, then anyone | [avd-current-state `docs/local-collector-spec.md`](https://github.com/avd-ops/avd-current-state/blob/main/docs/local-collector-spec.md) |
 | Assessment portal | Phases 1 to 4 merged; wizard layout in [avd-current-state #54](https://github.com/avd-ops/avd-current-state/pull/54) ([items below](#assessment-portal-on-the-wizard-layout)) | Merge avd-ops #65 and tag `ds-v2.7.0`, then avd-current-state #53, then #54; later phase 5, one costed sandbox walk-through | owner | [avd-current-state `docs/assessment-portal-spec.md`](https://github.com/avd-ops/avd-current-state/blob/main/docs/assessment-portal-spec.md) |
 | Estate diagram | Spec merged | Phase 1 build offline | anyone | [avd-current-state `docs/diagram-spec.md`](https://github.com/avd-ops/avd-current-state/blob/main/docs/diagram-spec.md) |
-| avd-current-state documentation and brownfield readiness | Plan opened in [avd-current-state #148](https://github.com/avd-ops/avd-current-state/pull/148) | Phase 1 offline hygiene, help parity, provenance footer, and synthetic sample HTML (`$0`); Phase 2 after Decision 0034 Half A; Phase 3 live cross-runtime proof | anyone (Phase 1–2), owner (Phase 3 live run) | [avd-current-state `docs/documentation-readiness-plan.md`](https://github.com/avd-ops/avd-current-state/blob/main/docs/documentation-readiness-plan.md) |
+| avd-current-state documentation and brownfield readiness | Plan opened in [avd-current-state #148](https://github.com/avd-ops/avd-current-state/pull/148); Phase 1.1/1.2 in [#149](https://github.com/avd-ops/avd-current-state/pull/149) | Retire duplicate guard tests in `#149` once `reusable-hygiene.yml` rolls out; Phase 1.3–1.5 offline polish (`$0`); Phase 2 after Decision 0034 Half A; Phase 3 live cross-runtime proof | anyone (Phase 1–2), owner (Phase 3 live run) | [avd-current-state `docs/documentation-readiness-plan.md`](https://github.com/avd-ops/avd-current-state/blob/main/docs/documentation-readiness-plan.md) |
+| Centralized script and report hygiene rollout | ADR 0046 accepted; `avd-ops` workflow, checkers, and spec in PR | Merge `avd-ops` PR, pin merged 40-char SHA in 5 active sibling repos, retire duplicate guard tests in `avd-current-state#149` | owner (merge), then anyone | [items below](#centralized-script-and-report-hygiene-rollout), [`docs/script-and-report-standards.md`](script-and-report-standards.md) |
 | Shared portal engine | 1.0 released; 1.1.0 (`redact.js`) merged in avd-ops #59, current-state portal on it | Owner tags pe-v1.1.0 on `b96622a`; then the landing zone vendors it (PR 3), delegates (4), probe (5), then avd-linecheck v0 | owner, then anyone | [`docs/portal-engine-spec.md`](portal-engine-spec.md) |
 | avd-assess map | All 22 pillars merged; release v1.0.0 published | Evidence runs for the map (costed), wiring the standards library to `map.json` | owner | [avd-assess `docs/assess-spec.md`](https://github.com/avd-ops/avd-assess/blob/main/docs/assess-spec.md), [`docs/distribution-spec.md`](https://github.com/avd-ops/avd-assess/blob/main/docs/distribution-spec.md) |
 | Research posts on the thesis (24 topics) | Plan and tracker written; every topic at `idea` | The owner reads and drafts the first post himself; AI edits only after his own draft, as a recorded stage | owner | [`docs/research/README.md`](research/README.md), [`docs/research/tracker.md`](research/tracker.md) |
@@ -97,6 +98,42 @@ The owner's ask (2026-10-22): the square logo becomes the favicon in the design 
 - [ ] **6. Deployment portal** (anyone, in avd-landing-zone, after the tag). Re-vendor with the Cloud Shell block in [Take a pinned copy](design-system.md#take-a-pinned-copy) at the new tag (it copies `brand/` with the new pictures and rewrites `site/assets/design-system.lock.json`). Add `site/portal/manifest.webmanifest` like item 3 with `"name": "AVD Deployment Portal"`, `"short_name": "Deploy"`, `start_url` and `scope` `"./"`, and icon paths `../assets/brand/...`. In `site/portal/index.html` add the three head lines from item 4 with `../` paths, and add `manifest-src 'self'` to its Content-Security-Policy meta tag, because `default-src 'none'` blocks the manifest otherwise (a copy published with the policy as a response header, as the page's comment describes, needs it there too). Pages that are not installable (`site/region-latency/`, the redirect pages) take only the touch icon line. Check: add the new links to `build/tests/portal/design-system.test.mjs`; `node --test "build/tests/portal/*.test.mjs"`; after Pages publishes, DevTools on https://avd-ops.app/deploy/ shows the manifest with no errors and no CSP error in the console.
 - [ ] **7. Assessment portal** (anyone, in avd-current-state, after the tag). The same as item 6 in `site/portal/`, with `"name": "AVD Assessment Portal"` and `"short_name": "Assess"`; if the page has or gains a CSP, it carries `manifest-src 'self'`. Check: `node --test "tests/portal/*.test.mjs"` (its `site.test.mjs` checks the lock file) and the same DevTools look where the portal is published.
 
+
+## Centralized script and report hygiene rollout
+
+Implements [Decision 0046](knowledge/decisions/0046-centralized-script-and-report-guardrails.md) and [`docs/script-and-report-standards.md`](script-and-report-standards.md) across every active repository in [`repos.json`](../repos.json) (`maturity != "parked"`). Parked repositories (`avd-hcl`, `avd-swarm`, `avd-second-brain`, `avd-remediate`) stay exempt until unparked.
+
+After the `avd-ops` PR merges to `main`, each active sibling repository gets one small PR adding `.github/workflows/hygiene.yml` pinned to the merged 40-character commit SHA (Dependabot `github-actions` keeps the pin fresh alongside `sbom.spdx.json`) and syncing the **Centralize first** bullet in `AGENTS.md` `## Family rules`:
+
+```yaml
+name: hygiene
+
+# Cross-repo encoding, PowerShell help parity, and report checks via avd-ops (ADR 0046).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  hygiene:
+    uses: avd-ops/avd-ops/.github/workflows/reusable-hygiene.yml@<40-char-sha> # main
+    permissions:
+      contents: read
+```
+
+Use `branches: [master]` for `avd-landing-zone`.
+
+### Per-repo rollout checklist
+
+- [ ] **`avd-ops`** *(this PR)*: lands ADR 0046, `docs/script-and-report-standards.md`, `scripts/ops/check_hygiene.py`, `scripts/ops/Check-PsHelpParity.ps1`, `.github/workflows/reusable-hygiene.yml`, `.github/workflows/hygiene.yml`, `scripts/family-check.mjs` drift check, `AGENTS.md`, and `docs/guardrails.md`.
+- [ ] **`avd-current-state`**: add `.github/workflows/hygiene.yml` (defaults auto-discover its 5 top-level `*.ps1` entry points; add `report-files: 'examples/sample-*.html'` once Phase 1.4 merges), **retire `tests/EncodingGuard.Tests.ps1` and `tests/HelpParityGuard.Tests.ps1` from `avd-current-state#149`**, refresh `sbom.spdx.json` if required, and sync `AGENTS.md` `## Family rules`.
+- [ ] **`avd-landing-zone`**: add `.github/workflows/hygiene.yml` (`branches: [master]`) with explicit `ps-entry-points` targeting its user-facing `scripts/**/*.ps1` entry points (after completing any missing `.PARAMETER` docs), refresh `sbom.spdx.json` if required, and sync `AGENTS.md`.
+- [ ] **`avd-benchmark`**: add `.github/workflows/hygiene.yml` (defaults auto-discover `Invoke-AvdBenchmark.ps1`), refresh `sbom.spdx.json` if required, and sync `AGENTS.md`.
+- [ ] **`avd-assess`**: add `.github/workflows/hygiene.yml` (UTF-8/mojibake active; PS help auto-skips with 0 root `*.ps1` entry points), refresh `sbom.spdx.json` if required, and sync `AGENTS.md`.
+- [ ] **`avd-linecheck`**: add `.github/workflows/hygiene.yml` (UTF-8/mojibake active; PS help auto-skips with 0 root `*.ps1` entry points), refresh `sbom.spdx.json` if required, and sync `AGENTS.md`.
 
 ## Parked
 

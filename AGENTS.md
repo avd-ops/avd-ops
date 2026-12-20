@@ -48,6 +48,11 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
   Liquidware and ServiceNow are the named partners (`avd-liquidware`, `avd-servicenow`); other vendors (such as Citrix, Nerdio, Omnissa, Login VSI, and Parallels) may be named neutrally as interoperability targets or prior art without implying endorsement or affiliation (`avd-ops` decision 0036).
 - **Real runs are the source of truth.** When a run shows something the tests missed, fix it, add
   a guard (a test or a check), and record the lesson.
+- **Centralize first (`avd-ops` decision 0046).** Before adding a repo-local guard test, encoding
+  or help check, report standard, or shared CI check, check `avd-ops` reusable workflows
+  (`reusable-hygiene.yml`, `reusable-security.yml`, `reusable-release.yml`) and
+  `docs/script-and-report-standards.md`. Any standard applying to two or more repos in `repos.json`
+  lives once in `avd-ops` and is called via a SHA-pinned reusable workflow.
 - **Write down what you learn** in the knowledge base this repo uses, in the same PR, or say why
   not (`no-kb` label and a `No KB entry: <reason>` line where the repo asks for it).
 - **Keep runbooks and walkthroughs in step.** Any PR adding a new CLI/portal entry point or

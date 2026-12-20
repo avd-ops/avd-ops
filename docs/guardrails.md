@@ -50,6 +50,14 @@ Decisions get a record in [decisions/](knowledge/decisions/README.md), lessons g
 they belong to, and these guardrails stay visible here, in [AGENTS.md](../AGENTS.md) and in the
 [README](../README.md).
 
+## 8. Centralize cross-repo standards and CI checks in avd-ops (**CI**: reusable-hygiene.yml, family-check.mjs)
+
+Any hygiene rule, encoding or PowerShell help guard, report convention, or CI check that applies to
+two or more repositories in [`repos.json`](../repos.json) lives once in `avd-ops`
+([Decision 0046](knowledge/decisions/0046-centralized-script-and-report-guardrails.md),
+[script-and-report-standards.md](script-and-report-standards.md)) and is consumed via a 40-character
+SHA-pinned reusable workflow—never copy-pasted as repo-local guard tests.
+
 ## When a guardrail gets in the way
 
 Don't work around it quietly. Open an issue or a decision record that says which guardrail, why,
