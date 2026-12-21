@@ -361,6 +361,55 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | [Brain decision 0026: runs check and clean before they spend](https://github.com/avd-ops/avd-second-brain/blob/4ef89194e3dbab87347251f2c18f26466e699a02/docs/knowledge/decisions/0026-runs-check-and-clean-before-they-spend.md) (avd-second-brain `docs/knowledge/decisions/0026-runs-check-and-clean-before-they-spend.md`) | family | verified path | | |
 | Search: FinOps Foundation framework, cost of cloud experiments | external | lead | | |
 
+## Topic 25
+
+**A taxonomy of AVD deployment architectures**
+
+| Source | Kind | State | Zotero key | Note |
+|---|---|---|---|---|
+| [Thesis §1, §3 T1-T2, §6, §8, §9](../thesis/thesis.md) | thesis | verified path | | Includes 2026-12-21 post-registration amendment for ADRs 0051-0053 |
+| [Research design §7 related work search protocol](../thesis/research-design.md#7-related-work-search-protocol--scoped-wording-boundary) | thesis | verified path | | Includes 2026-12-21 post-registration amendment |
+| [Decision 0036: relax vendor and greenfield stance for research](../knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md) | family | verified path | | Neutral technical identification rules |
+| [Decision 0051: align with Azure/FederalAVD via contract chaining](../knowledge/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md) | family | verified path | | |
+| [Decision 0052: prioritize avd-benchmark and align with FederalAVD](../knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md) | family | verified path | | |
+| [Decision 0053: recenter on measurement, benchmarking, and governed automation](../knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) | family | verified path | | |
+| [Deployment landscape catalog (Markdown)](https://github.com/avd-ops/avd-assess/blob/6af9bcb97bcbd2c372175ba243fd42130b7fd76e/benchmarks/deployment-landscape.md) (avd-assess `benchmarks/deployment-landscape.md`) | family | verified path | | 53-entry catalog at commit `6af9bcb9` |
+| [Deployment landscape catalog (YAML)](https://github.com/avd-ops/avd-assess/blob/6af9bcb97bcbd2c372175ba243fd42130b7fd76e/benchmarks/deployment-landscape.yaml) (avd-assess `benchmarks/deployment-landscape.yaml`) | family | verified path | | Source YAML for `avd-deployment-landscape/v1` |
+| [Companion blog post: AVD Deployment Landscape](https://github.com/avd-ops/avd-ops/blob/6be2a7f95489252a761164cd994e4f87027790c1/docs/blog/2026-12-21-avd-deployment-landscape.md) (avd-ops `docs/blog/2026-12-21-avd-deployment-landscape.md`) | family | verified path | | Published practitioner summary at commit `6be2a7f9` |
+| Nickerson, Varshney, and Muntermann (2013), "A method for taxonomy development and its application in information systems", European Journal of Information Systems, `https://doi.org/10.1057/ejis.2012.26` | external | lead | | Core IS taxonomy development method |
+| Kundisch, Muntermann, et al. (2022), "An Update for Taxonomy Designers: Methodological Guidance from Information Systems Research", Business & Information Systems Engineering, `https://doi.org/10.1007/s12599-021-00723-x` | external | lead | | Updated taxonomy design and evaluation guidance |
+| Hevner, March, Park, and Ram (2004), "Design science in information systems research", MIS Quarterly, `https://doi.org/10.2307/25148625` | external | lead (in thesis references; not yet read for this topic) | | DSR evaluation framing |
+| Rahman, Mahdavi-Hezaveh, and Williams (2019), "A systematic mapping study of infrastructure as code research", Information and Software Technology, `https://doi.org/10.1016/j.infsof.2018.12.004` | external | lead (in thesis references; not yet read for this topic) | B3X24NAX | |
+| Casalicchio, Iannucci, and Silvestri (2015), "Cloud Desktop Workload: A Characterization Study", IEEE IC2E, `https://doi.org/10.1109/IC2E.2015.25` | external | lead | 2UHX8NZI | Also in thesis §6 domain (a) |
+| Magana, Sesma, Morato, and Izal (2019), "Remote access protocols for Desktop-as-a-Service solutions", PLOS ONE, `https://doi.org/10.1371/journal.pone.0207512` | external | lead | KWV7VP89 | Also in thesis §6 domain (a) |
+| Nieh, Yang, and Novik (2003), "Measuring Thin-Client Performance Using Slow-Motion Benchmarking", ACM TOCS, `https://doi.org/10.1145/592637.592640` | external | lead | 6ZZ4XU26 | Also in thesis §6 domain (b) |
+| Chang, Yang, Lee, Lai, and Kuo (2020), "On Construction and Performance Evaluation of a Virtual Desktop Infrastructure With GPU Accelerated", IEEE Access, `https://doi.org/10.1109/ACCESS.2020.3023924` | external | lead | | |
+| Dong, Kinfe, Yu, Liu, Kilper, Williams, and Veeraraghavan (2023), "Towards Enabling Residential Virtual-Desktop Computing", IEEE Transactions on Cloud Computing, `https://doi.org/10.1109/TCC.2021.3113905` | external | lead | | |
+| Microsoft Learn, "Azure Virtual Desktop overview", `https://learn.microsoft.com/azure/virtual-desktop/overview` | external | lead | | Record `updated_at` / `git_commit_id` on read |
+| Microsoft Learn, "What's new in Azure Virtual Desktop?", `https://learn.microsoft.com/azure/virtual-desktop/whats-new` | external | lead | | 2026 milestones & AVD Classic retirement |
+| Microsoft Learn, "Host pool management approaches for Azure Virtual Desktop", `https://learn.microsoft.com/azure/virtual-desktop/host-pool-management-approaches` | external | lead | | Standard vs Session Host Configuration |
+| Microsoft Learn, "Azure Virtual Desktop on Azure Local", `https://learn.microsoft.com/azure/virtual-desktop/azure-local-overview` | external | lead | | Distinct from AVD Hybrid; supports multi-session |
+| Microsoft Learn, "Azure Virtual Desktop Hybrid Overview", `https://learn.microsoft.com/azure/virtual-desktop/hybrid-overview` | external | lead | | Arc-enabled; no multi-session or autoscale |
+| Microsoft Learn, "Deploy Azure Virtual Desktop Hybrid", `https://learn.microsoft.com/azure/virtual-desktop/deploy-azure-virtual-desktop-hybrid` | external | lead | | |
+| Microsoft Learn, "Azure Virtual Desktop on Azure Extended Zones", `https://learn.microsoft.com/azure/virtual-desktop/azure-extended-zones` | external | lead | | |
+| Microsoft Learn, "Windows Enterprise multi-session FAQ", `https://learn.microsoft.com/azure/virtual-desktop/windows-multisession-faq` | external | lead | | Approved Providers: Citrix and Omnissa |
+| Microsoft Learn, "Using Azure Virtual Desktop with Intune (Limitations)", `https://learn.microsoft.com/intune/solutions/azure-virtual-desktop#limitations` | external | lead | | |
+| Microsoft Lifecycle, "Azure RemoteApp", `https://learn.microsoft.com/en-us/lifecycle/products/azure-remoteapp` | external | lead | | |
+| Microsoft Learn, "Azure Lab Services overview", `https://learn.microsoft.com/azure/lab-services/lab-services-overview` | external | lead | | Scheduled retirement Jun 28, 2027 |
+| `Azure/FederalAVD`, `https://github.com/Azure/FederalAVD` | external | lead | | Pin commit SHA when citing |
+| `Azure/avdaccelerator#877`, `https://github.com/Azure/avdaccelerator/issues/877` | external | lead | | Six-step v2 engine migration tracker |
+| Azure Verified Modules (AVM), `https://azure.github.io/Azure-Verified-Modules/` | external | lead | | |
+| HP, "HP Anyware End of Life Announcement", `https://anyware.hp.com/hp-anyware-end-of-life` | external | lead | | EOS May 7, 2026; final EOL Oct 31, 2029 |
+| Parallels, "KB #129392: Parallels Secure Workspace lifecycle / EOL", `https://kb.parallels.com/en/129392` | external | lead | | New licenses ended Oct 31, 2026; final EOL Nov 30, 2028 |
+| Faillissementsdossier, "Cloudalize NV bankruptcy record (2024-02-09)", `https://www.faillissementsdossier.be/faillissement/1790854/cloudalize` | external | lead | | Ghent insolvency record |
+| CRN, "NetApp Shuts Down Its Spot PC VDI Business (2023)", `https://www.crn.com/news/cloud/netapp-shuts-down-its-spot-pc-vdi-business` | external | lead | | Secondary trade report; check for primary NetApp notice |
+| IGEL, "IGEL acquires Stratodesk (2025-05)", `https://www.igel.com/about-us/press-releases/igel-acquires-stratodesk-expanding-its-customer-base-and-strengthening-its-team-in-secure-endpoint-computing/` | external | lead | | |
+| Login VSI, "Login VSI acquires Hydra (2025-05-28)", `https://www.loginvsi.com/company/company-news/login-vsi-acquires-hydra-bringing-cost-efficient-streamlined-avd-management-to-everyone/` | external | lead | | |
+| Search: AWS official launch announcements for Amazon WorkSpaces (Nov 2013 / Mar 2014) and AppStream 2.0 (Dec 2016) | external | lead | | Primary vendor sources for historical timeline |
+| Search: Citrix WinFrame (1995), Windows NT 4.0 Terminal Server Edition (1998), and Windows Server 2008 R2 RDS (2009) primary documentation | external | lead | | Primary sources for Era 1 timeline |
+| Search: Microsoft WVD announcement (Sep 2018), FSLogix acquisition (Nov 2018), and WVD GA (Sep 2019) primary blog/press posts | external | lead | | Primary sources for Era 3 timeline |
+| Search: Microsoft Flexible Virtualization Benefit announcement (Oct 2022) and official licensing terms | external | lead | | Primary licensing source for multi-session boundary |
+
 ## Thesis §6 literature leads (research design §7.1)
 
 Verified external leads from the 2026-12-14 structured search under [research-design.md §7.1](../thesis/research-design.md#7-related-work-search-protocol--scoped-wording-boundary) (domains d and e also map to [Topic 01](#topic-01), [Topic 13](#topic-13), [Topic 15](#topic-15), [Topic 16](#topic-16), and [Topic 19](#topic-19) above).
