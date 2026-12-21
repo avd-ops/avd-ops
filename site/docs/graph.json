@@ -735,11 +735,19 @@
   },
   {
    "source": "concepts/cyber-recovery-jit-desktops-spec.md",
+   "target": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md"
+  },
+  {
+   "source": "concepts/cyber-recovery-jit-desktops-spec.md",
    "target": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md"
   },
   {
    "source": "concepts/cyber-recovery-jit-desktops-spec.md",
    "target": "decisions/0046-centralized-script-and-report-guardrails.md"
+  },
+  {
+   "source": "concepts/cyber-recovery-jit-desktops-spec.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
   },
   {
    "source": "concepts/cyber-recovery-jit-desktops-spec.md",
@@ -1599,19 +1607,27 @@
   },
   {
    "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
-   "target": "decisions/0019-multi-subscription-multi-tenant-lab-topology.md"
-  },
-  {
-   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
    "target": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md"
   },
   {
    "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
-   "target": "decisions/0006-run-anywhere.md"
+   "target": "decisions/0019-multi-subscription-multi-tenant-lab-topology.md"
   },
   {
    "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
    "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "target": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "target": "decisions/0006-run-anywhere.md"
   },
   {
    "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
