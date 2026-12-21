@@ -1,6 +1,6 @@
 # Any-estate current-state specification (`avd-current-state`)
 
-Status: draft (2026-12-10, red-team hardened; implementation gated behind [Decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) Half A under [Decision 0036](knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md)).
+Status: ready (2026-12-21, red-team hardened; Decision 0034 Half A implementation gate lifted by [Decision 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)).
 
 > Personal project, not for production, as is, not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
 
@@ -94,4 +94,4 @@ Bump `contracts/current-state-facts.schema.json` to **`avd-current-state-facts/v
 1. **Privacy & QI enforcement (`Resolved`):** Band `clusterHostsBand` (`>= "3-9"` for `source: estate`), coarsen `cloudRegionBand`, and include `managementPlanes` and `joinModel` in `check_evidence.py` $k \ge 3$ / $l \ge 2$ validation before ingesting any estate record.
 2. **Tier B attribution boundary (`Resolved`):** Emit subscription `unattributedVmCount` alongside confirmed `vdiClusters` and include `Microsoft.AzureStackHCI/virtualMachineInstances` parity (`Decision 0023`).
 3. **Tag-key & scrub boundaries (`Resolved`):** Match only documented vendor-global tag keys and explicitly strip `JsonADDomainExtension` settings, UNC paths (`localSmbProfilePath`), and custom VNet DNS IPs during collection.
-4. **Offline test & Half A gate (`Remaining pre-implementation`):** Wait for Decision `0034` Half A core proof runs (`A0`–`A2`) before coding; add paginated ARG mocks, deterministic signature fixtures, and `ReadOnlyGuard.Tests.ps1` checks with every implementation PR.
+4. **Offline test suite & active status (`Unblocked by Decision 0053`):** The Decision 0034 Half A gate is lifted; add paginated ARG mocks, deterministic signature fixtures, and `ReadOnlyGuard.Tests.ps1` checks with every implementation PR.

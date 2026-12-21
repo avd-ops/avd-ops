@@ -33,7 +33,7 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#avd-second-brain" title="avd-second-brain"><span class="n">1</span><span class="t">avd-second-brain</span></a></li><li><a href="#what-it-does" title="What it does"><span class="n">2</span><span class="t">What it does</span></a></li><li><a href="#how-it-fits" title="How it fits"><span class="n">3</span><span class="t">How it fits</span></a></li><li><a href="#read-more-in-the-repo" title="Read more in the repo"><span class="n">4</span><span class="t">Read more in the repo</span></a></li></ol></nav>
 <section class="screen" id="avd-second-brain">
 <h1 tabindex="-1">avd-second-brain</h1>
-<p class="bl">Desktop DevOps intelligence and memory across AVD, Windows 365 and Intune. It never changes anything.</p>
+<p class="bl">Unparked under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>: Desktop DevOps intelligence, contracts, and estate memory across AVD, Windows 365, and Intune.</p>
 
 <details class="more"><summary>More</summary>
 <p>One memory across the cloud desktop lifecycle: what each estate looked like across Azure Virtual Desktop, Windows 365 Cloud PCs and Microsoft Intune, what broke, what was learned, and why each rule and policy is what it is (<a href="../decisions/0012-desktop-devops-for-avd-win365-and-intune.html">decision 0012</a>).</p>
@@ -50,7 +50,7 @@
 <li>Estate vaults keep one adopter&#39;s estate in that adopter&#39;s own private repo. Tenant data never comes back here.</li>
 <li>The contract registry and fact register (<code>C9</code>, <code>C10</code>, <code>C11</code>, <code>C14</code>, <code>C15</code>, <code>C18</code>, <code>C19</code>, <code>C35</code> <code>avd-fitness-outcome/v1</code>) that every repo boundary uses across AVD, Windows 365 and Intune.</li>
 <li>Operational runbooks and known-error records, including cross-tenant MCA subscription creation and billing transfer guidance (<code>avd-second-brain</code> KB).</li>
-<li>Per <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>, <code>avd-second-brain</code> agent and vault tooling is parked behind the Half A core loop while its KB and contract checks remain open.</li>
+<li>Per <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> (amending <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>), <code>avd-second-brain</code> is unparked to reconcile the organizational second brain (<a href="../decisions/0049-organizational-second-brain-architecture.html">decision 0049</a>) into one canonical layout across <code>avd-second-brain</code>, <code>avd-ops</code>, and <code>avd-assess</code>.</li>
 <li>A docs consistency check every repo calls. Each repo&#39;s page lives here on avd-ops; the brain&#39;s old generated handbook is retired.</li>
 </ul>
 </details>

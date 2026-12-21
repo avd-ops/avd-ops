@@ -3,12 +3,12 @@ title: "avd-swarm"
 summary: "On top, Desktop DevOps execution: agents across AVD, Windows 365 and Intune that read freely and change nothing until a person approves the plan"
 topic: repos
 status: verified
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-21
 ---
 
 # avd-swarm
 
-Desktop DevOps agents across AVD, Windows 365 and Intune, changing nothing until a person approves the exact plan.
+Unparked under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md): governed Desktop DevOps agents across AVD, Windows 365, and Intune with human approval and a kill switch.
 
 <!-- more -->
 
@@ -26,7 +26,7 @@ Specialist Desktop DevOps agents read and propose. Every write is an approved pl
 - Detects Intune Settings Catalog and Windows 365 provisioning policy drift, proposes ring-by-ring policy promotions, and manages session-host and Cloud PC operations.
 - Writes go through `C9` plans approved in GitHub Environments, with a `dataLossGuard` on destructive actions and one layered kill switch only the owner resets.
 - The write path never runs in the public repo; adopters run it from a private repo synced from a release tag.
-- Today only the S1a spike runs. Everything after the first two write actions is designed, not scheduled.
+- Today only the S1a spike runs. Under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), `avd-swarm` is unparked to implement the L0–L3 earned-autonomy oversight rubric (`docs/thesis/thesis.md` §5) in `gate/avd_gate/` and execute one live `S2` write, auto-revert, and kill-switch drill on a `FederalAVD` lab pool.
 - Unfreeze prerequisites before enabling live writes (`S2`): switching Prompt Shields from default `off`/`observe` (`spikes/s1a/infra/main.bicep`) to `enforce`, requiring digest-pinned container images (no runtime tarball/`pip install` startup path) with an egress allowlist proxy/firewall, confirming the private adopter repo enforces required reviewers on `environment: approve` (GitHub Pro, Team, or Enterprise; use Cloud Shell or ITSM approval on GitHub Free), moving job/plan/switch state out of process memory, and running the live kill-switch drill plus immutable audit sink before assigning write roles.
 
 ## How it fits

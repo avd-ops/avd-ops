@@ -33,7 +33,7 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#avd-swarm" title="avd-swarm"><span class="n">1</span><span class="t">avd-swarm</span></a></li><li><a href="#what-it-does" title="What it does"><span class="n">2</span><span class="t">What it does</span></a></li><li><a href="#how-it-fits" title="How it fits"><span class="n">3</span><span class="t">How it fits</span></a></li><li><a href="#read-more-in-the-repo" title="Read more in the repo"><span class="n">4</span><span class="t">Read more in the repo</span></a></li></ol></nav>
 <section class="screen" id="avd-swarm">
 <h1 tabindex="-1">avd-swarm</h1>
-<p class="bl">Desktop DevOps agents across AVD, Windows 365 and Intune, changing nothing until a person approves the exact plan.</p>
+<p class="bl">Unparked under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>: governed Desktop DevOps agents across AVD, Windows 365, and Intune with human approval and a kill switch.</p>
 
 <details class="more"><summary>More</summary>
 <p>Agents that manage Azure Virtual Desktop, Windows 365 Cloud PCs and Microsoft Intune policy-as-code without portal click-ops (<a href="../decisions/0012-desktop-devops-for-avd-win365-and-intune.html">decision 0012</a>). They read freely and change nothing until a person approves the exact plan.</p>
@@ -50,7 +50,7 @@
 <li>Detects Intune Settings Catalog and Windows 365 provisioning policy drift, proposes ring-by-ring policy promotions, and manages session-host and Cloud PC operations.</li>
 <li>Writes go through <code>C9</code> plans approved in GitHub Environments, with a <code>dataLossGuard</code> on destructive actions and one layered kill switch only the owner resets.</li>
 <li>The write path never runs in the public repo; adopters run it from a private repo synced from a release tag.</li>
-<li>Today only the S1a spike runs. Everything after the first two write actions is designed, not scheduled.</li>
+<li>Today only the S1a spike runs. Under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>, <code>avd-swarm</code> is unparked to implement the L0–L3 earned-autonomy oversight rubric (<code>docs/thesis/thesis.md</code> §5) in <code>gate/avd_gate/</code> and execute one live <code>S2</code> write, auto-revert, and kill-switch drill on a <code>FederalAVD</code> lab pool.</li>
 <li>Unfreeze prerequisites before enabling live writes (<code>S2</code>): switching Prompt Shields from default <code>off</code>/<code>observe</code> (<code>spikes/s1a/infra/main.bicep</code>) to <code>enforce</code>, requiring digest-pinned container images (no runtime tarball/<code>pip install</code> startup path) with an egress allowlist proxy/firewall, confirming the private adopter repo enforces required reviewers on <code>environment: approve</code> (GitHub Pro, Team, or Enterprise; use Cloud Shell or ITSM approval on GitHub Free), moving job/plan/switch state out of process memory, and running the live kill-switch drill plus immutable audit sink before assigning write roles.</li>
 </ul>
 </details>

@@ -3,12 +3,12 @@ title: "avd-second-brain"
 summary: "On top, Desktop DevOps intelligence: the knowledge base, contract registry and fact register across AVD, Windows 365 and Intune"
 topic: repos
 status: verified
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-21
 ---
 
 # avd-second-brain
 
-Desktop DevOps intelligence and memory across AVD, Windows 365 and Intune. It never changes anything.
+Unparked under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md): Desktop DevOps intelligence, contracts, and estate memory across AVD, Windows 365, and Intune.
 
 <!-- more -->
 
@@ -26,7 +26,7 @@ A Desktop DevOps knowledge base, private vaults for each estate, and the contrac
 - Estate vaults keep one adopter's estate in that adopter's own private repo. Tenant data never comes back here.
 - The contract registry and fact register (`C9`, `C10`, `C11`, `C14`, `C15`, `C18`, `C19`, `C35` `avd-fitness-outcome/v1`) that every repo boundary uses across AVD, Windows 365 and Intune.
 - Operational runbooks and known-error records, including cross-tenant MCA subscription creation and billing transfer guidance (`avd-second-brain` KB).
-- Per [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), `avd-second-brain` agent and vault tooling is parked behind the Half A core loop while its KB and contract checks remain open.
+- Per [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (amending [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)), `avd-second-brain` is unparked to reconcile the organizational second brain ([decision 0049](../decisions/0049-organizational-second-brain-architecture.md)) into one canonical layout across `avd-second-brain`, `avd-ops`, and `avd-assess`.
 - A docs consistency check every repo calls. Each repo's page lives here on avd-ops; the brain's old generated handbook is retired.
 
 ## How it fits

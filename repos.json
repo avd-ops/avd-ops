@@ -42,7 +42,7 @@
       "branch": "master",
       "maturity": "proven",
       "layer": "build",
-      "role": "How it's built and changed from here: orchestrator and portal",
+      "role": "Maintenance-mode cloud-native Bicep lab harness, portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer)",
       "docs": "docs/knowledge/repos/avd-landing-zone.md",
       "portal": "https://avd-ops.app/deploy/"
     },
@@ -52,14 +52,14 @@
       "branch": "main",
       "maturity": "parked",
       "layer": "build",
-      "role": "Enterprise IaC: native AVD with HCL (parked; OpenTofu port post-Half A)",
+      "role": "Retired read-only HCL IaC reference (no OpenTofu port; adopt Azure/FederalAVD or upstream AVM)",
       "docs": "docs/knowledge/repos/avd-hcl.md"
     },
     {
       "name": "avd-swarm",
       "repo": "avd-ops/avd-swarm",
       "branch": "main",
-      "maturity": "parked",
+      "maturity": "pre-beta",
       "layer": "intelligence",
       "role": "On top: Desktop DevOps agents across AVD, Windows 365 and Intune",
       "docs": "docs/knowledge/repos/avd-swarm.md"
@@ -68,7 +68,7 @@
       "name": "avd-second-brain",
       "repo": "avd-ops/avd-second-brain",
       "branch": "main",
-      "maturity": "parked",
+      "maturity": "pre-beta",
       "layer": "intelligence",
       "role": "On top: Desktop DevOps intelligence and memory across AVD, Windows 365 and Intune",
       "docs": "docs/knowledge/repos/avd-second-brain.md"
@@ -77,7 +77,7 @@
       "name": "avd-remediate",
       "repo": "avd-ops/avd-remediate",
       "branch": "main",
-      "maturity": "parked",
+      "maturity": "pre-beta",
       "layer": "operate",
       "role": "Troubleshooting, host-level telemetry collection and human-approved remediation workbench",
       "docs": "docs/knowledge/repos/avd-remediate.md"
