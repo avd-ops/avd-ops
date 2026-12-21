@@ -165,6 +165,19 @@ Describe 'Initialize-AvdPrivateRepo' {
             Set-Content -LiteralPath $routing -Value 'custom: true' -Encoding utf8NoBOM
             Initialize-PrivateRepoLayout -TargetPath $tmp
             (Get-Content -LiteralPath $routing -Raw).Trim() | Should -Be 'custom: true'
+
+            # Verify scaffolded check_vault_health.py strips inline code spans and uses re.DOTALL.
+            $checkerPath = Join-Path $vaultRoot 'scripts/check_vault_health.py'
+            $checkerText = Get-Content -LiteralPath $checkerPath -Raw
+            $checkerText | Should -Match 're\.DOTALL'
+            $checkerText | Should -Match 'INLINE_CODE_RE'
+            Set-Content -LiteralPath (Join-Path $vaultRoot 'lessons/sample.md') -Value "# Sample`n`nCasting ``[string](...)`` and ``[foo](missing.md)`` should be ignored.`n" -Encoding utf8NoBOM
+            $py = Get-Command python3 -ErrorAction SilentlyContinue
+            if (-not $py) { $py = Get-Command python -ErrorAction SilentlyContinue }
+            if ($py) {
+                & $py.Source $checkerPath --root $vaultRoot
+                $LASTEXITCODE | Should -Be 0
+            }
         }
         finally {
             if (Test-Path -LiteralPath $tmp) {

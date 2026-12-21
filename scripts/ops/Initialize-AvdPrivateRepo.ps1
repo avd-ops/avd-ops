@@ -386,12 +386,13 @@ import sys
 from pathlib import Path
 
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
-FENCE_RE = re.compile(r"```.*?```", re.S)
+FENCE_RE = re.compile(r"```.*?```", re.DOTALL)
+INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 YAML_PATH_RE = re.compile(r"^\s*-\s+([A-Za-z0-9_./-]+\.(?:md|py|ps1|sh|yaml|yml|json))\s*$")
 
 
 def _strip_code(text: str) -> str:
-    return FENCE_RE.sub("", text)
+    return INLINE_CODE_RE.sub("", FENCE_RE.sub("", text))
 
 
 def check_vault(root: Path) -> tuple[list[str], list[str]]:
