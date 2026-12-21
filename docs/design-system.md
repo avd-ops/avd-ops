@@ -1,14 +1,14 @@
 # avd-ops design system
 
-One look and one frame for every public AVD page: avd-ops.dev, the deployment portal in avd-landing-zone, the assessment portal in avd-current-state, and any page a sibling repo adds later. It is a token stylesheet, the app shell every page opens in, a stylesheet for guided portal pages, a small theme script, the fonts and the brand files, in [`site/assets/`](../site/assets/), plus two starters in [`templates/`](../templates/): one for a new page in any repo, one for a Claude artifact. Version 3.0.0. Why it is a shell, and why other repos take a copy instead of a dependency: [decision 0005](knowledge/decisions/0005-one-app-shell-for-every-page.md). Every token and component, live in both themes: [avd-ops.dev/design/](https://avd-ops.dev/design/).
+One look and one frame for every public AVD page: avd-ops.dev, the deployment portal in avd-landing-zone, the assessment portal in avd-current-state, and any page a sibling repo adds later. It is a token stylesheet, the app shell every page opens in, a stylesheet for guided portal pages, a small theme script, the fonts and the brand files, in [`site/assets/`](../site/assets/), plus two starters in [`templates/`](../templates/): one for a new page in any repo, one for a Claude artifact. Version 3.1.0. Why it is a shell, and why other repos take a copy instead of a dependency: [decision 0005](knowledge/decisions/0005-one-app-shell-for-every-page.md). Every token and component, live in both themes: [avd-ops.dev/design/](https://avd-ops.dev/design/).
 
-## Identity (3.0.0)
+## Identity (3.1.0)
 
-**Deploy quietly.** avd-ops reads as quietly authoritative, precision-engineered infrastructure: the interface stays out of the way of the work, and every page still opens bottom line first, in plain words. Four choices carry it:
+**Automate with proof.** avd-ops reads as quietly authoritative, precision-engineered infrastructure: the interface stays out of the way of the work, and every page still opens bottom line first, in plain words. Four choices carry it:
 
 - **A cool neutral hierarchy, drawn in hairlines.** Four planes (`--bg` the page, `--surface` the working plane, `--raised` one step up, `--sunken` a well), all tinted faintly toward the logo's teal, and structure drawn with three weights of 1px line (`--hairline` inside a surface, `--line` around it, `--line-strong` for controls) instead of shadows. `--shadow-2` is left for things that float: the drawer and the open notice.
 - **One accent.** The logo's teal, darkened for text on light (`--accent`, 5.2:1 on white) and lifted on dark (8.7:1), with `--accent-line` as its hairline. Every text pair in both themes passes WCAG AA; body text and muted text pass AAA on the page (16.2:1 and 6.3:1 light, 16.4:1 and 7.8:1 dark).
-- **One type scale, four faces with one job each.** Schibsted Grotesk for headings, tracked tight (`--track-display`); IBM Plex Mono for text, controls, code and figures; Source Serif 4 for long reading only; JetBrains Mono for the tagline only. Sizes come from `--fs-xs` to `--fs-3xl`, a major third from the 15.5px body; figures are tabular wherever they line up (tables, pills, counts).
+- **One type scale, five faces with one job each.** Schibsted Grotesk for headings, tracked tight (`--track-display`); Inter for running text and UI controls at `1rem`, capped at `--reading` (`44rem`) for comfortable prose measure; IBM Plex Mono for code, commands, IDs and tabular figures; Source Serif 4 for long reading only (the standards library); JetBrains Mono for the tagline only. Sizes come from `--fs-xs` to `--fs-3xl`, a major third from the `1rem` body; figures are tabular wherever they line up (tables, pills, counts).
 - **State in a word and a shape.** Maturity is a ring that fills (design, pre-beta, proven), results are pills with their word; color only repeats what the shape and word already say. No all-caps labels anywhere but the tagline in the logo.
 
 The bold element on a page is one figure, never decoration everywhere: on the home page it is the system figure, the layers drawn on a drafting grid in the [diagram language](#diagrams).
@@ -55,17 +55,17 @@ Private repos stay out of it: the starters brand a page as avd-ops and say every
 |---|---|---|
 | Neutrals | `--bg` `--surface` `--raised` `--sunken` `--fg` `--muted` `--hairline` `--line` `--line-strong` `--grid` | page, working plane, a plane one step up, wells, text, the three hairline weights, the drafting grid behind figures (3.0.0 adds `--raised`, `--hairline`, `--grid`) |
 | Accent | `--accent` `--accent-hover` `--on-accent` `--accent-soft` `--accent-line` `--focus` | teal: links, primary actions, selected rows, focus rings |
-| Shell | `--shell` `--shell-fg` `--shell-muted` `--shell-line` `--shell-hover` `--shell-warn` | the brand bar: the shield's ink in both themes, so every page opens on the same frame |
+| Shell | `--shell` `--shell-fg` `--shell-muted` `--shell-line` `--shell-hover` `--shell-warn` `--shell-tag` | the brand bar: follows light and dark themes (`--shell` is white in light mode, dark ink in dark mode; `--shell-tag` keeps the logo tagline WCAG AA in both) |
 | Brand | `--brand` (#1ca998) `--brand-ink` (#0d1015) | the logo's teal and shield; brand surfaces only, not text on light backgrounds (the accent is the readable teal) |
 | Tier | `--tier` `--tier-soft` | the optional Liquidware tier only |
 | Results | `--good` `--caution` `--bad` `--info` and their `-soft` backgrounds | latency, preflight and verify results, and info for work in progress; never decoration |
 | Notice | `--warn-bg` `--warn-line` `--warn-fg` | the research-only notice |
 | Terminal | `--term-bg` `--term-head` `--term-text` `--term-muted` `--term-border` `--prompt` | Cloud Shell blocks |
 | Status | `--s-built-*` `--s-design-*` `--s-slice-*` | repo status pills (design uses the info hue; there is no purple) |
-| Type | `--display` (Schibsted Grotesk, the logo's face), `--body` and `--mono` (IBM Plex Mono); `--wordmark` (Schibsted Grotesk) and `--tagline` (JetBrains Mono) for the logo; `--prose` (Source Serif 4) for long reading text only, such as the standards library's articles and claims | headings in the logo's face over mechanical, typewriter text, controls and code (2.4.0); a serif reading face where a page is read like a paper (2.6.0) |
+| Type | `--display` (Schibsted Grotesk, the logo's face), `--body` (Inter, self-hosted sans for reading and UI), `--mono` (IBM Plex Mono, for code, IDs and tabular figures); `--wordmark` (Schibsted Grotesk) and `--tagline` (JetBrains Mono) for the logo; `--prose` (Source Serif 4) for long reading text only, such as the standards library's articles and claims | headings in the logo's face over clean sans reading text (3.1.0), mono reserved for code and data, serif where a page is read like a paper (2.6.0) |
 | Type scale | `--fs-xs` .75rem, `--fs-sm` .8125rem, `--fs-md` 1.0625rem, `--fs-lg` 1.25rem, `--fs-xl` 1.5625rem, `--fs-2xl` 1.953rem, `--fs-3xl` fluid to 3.4rem; `--lh-tight`, `--lh-snug`, `--track-display`, `--track-label` | one scale from pills to the page title (3.0.0) |
 | Shape | `--radius-xs` 4px, `--radius-sm` 6px, `--radius` 8px, `--radius-lg` 14px, `--pill`, `--shadow`, `--shadow-2` | a radius grows with the object: pills, controls, cards, panels; `--shadow` is a hairline, `--shadow-2` only for what floats |
-| Space | `--space-1` to `--space-7` (0.25 to 4rem; `--space-7` between page sections, 3.0.0), `--measure` 76rem (the shell width since 2.7.0, so text fills its box), `--page` 76rem, `--side` 15rem, `--gutter` 16px, `--tap` 44px | rhythm, reading column, the shell's width and side list, phone gutter, touch targets |
+| Space | `--space-1` to `--space-7` (0.25 to 4rem; `--space-7` between page sections, 3.0.0), `--measure` 76rem (the shell width since 2.7.0), `--reading` 44rem (prose and blog line cap, 3.1.0), `--page` 76rem, `--side` 15rem, `--gutter` 16px, `--tap` 44px | rhythm, reading column, the shell's width and side list, phone gutter, touch targets |
 | Motion | `--ease`, `--fast` 120ms, `--slow` 220ms | short state changes; off under reduced motion |
 
 ## Components
@@ -95,7 +95,7 @@ Private repos stay out of it: the starters brand a page as avd-ops and say every
 
 | Piece | What it is |
 |---|---|
-| `header.bar` | The brand bar, sticky, `--bar` tall (72px; two rows, 116px, below 60rem), in `--shell` in both themes: the brand as in the horizontal lockup (the mark at 44px, the word avd-ops and the tagline "Deploy quietly" in `--brand`), then `nav.switcher` (Docs, Deploy, Assess, Migrate, Status; the current one carries `aria-current`), then the notice, the optional Developer Mode button (`.iconbtn.dev`), the theme button (`.iconbtn.theme`) and, below 64rem, the menu button. The tagline hides below 64rem. Below 60rem the switcher takes its own row under the brand, its tabs sharing the width at `--tap` each, and the bar grows to two rows (`--bar` 116px); the word hides only below 20rem, so the bar fits a 360px phone with every tab a full touch target (3.0.0). |
+| `header.bar` | The brand bar, sticky, `--bar` tall (72px; two rows, 116px, below 60rem), following light and dark themes via `--shell` and `--shell-tag`: the brand as in the horizontal lockup (the mark at 44px, the word avd-ops and the tagline "Automate with proof"), then `nav.switcher` (Docs, Assess, Benchmark, Blog, Status; the current one carries `aria-current`), then the notice, the optional Developer Mode button (`.iconbtn.dev`), the theme button (`.iconbtn.theme`) and, below 64rem, the menu button. The tagline hides below 64rem. Below 60rem the switcher takes its own row under the brand, its tabs sharing the width at `--tap` each, and the bar grows to two rows (`--bar` 116px); the word hides only below 20rem, so the bar fits a 360px phone with every tab a full touch target (3.0.0). |
 | `.iconbtn.dev`, `.dev-id`, `.dev-off` | The Developer Mode toggle (`devButton()` in `scripts/site/shell.mjs`). Off by default (`avd-ops-devmode` in `localStorage`). When active (`<html data-devmode="on">` and `.shell.dev-on`), `.dev-id` spans become visible, `.dev-off` spans hide, elements with `data-pub-text` and `data-dev-text` switch to their dev text, and `window.AvdOpsDev` (`{ isOn, set }`) dispatches `CustomEvent('avd-ops-devmode')`. |
 | `details.notice` | The research notice, inside the bar: a pill with the full line on wide screens, "Not for production" below 72rem and a round button with the warning dot (`--shell-warn`) below 44rem; a page from a 2.2.0 starter that keeps the notice under the bar still gets the row. It opens to the full text under the bar; a tap or click outside or Escape closes it (`theme.js`), and it scrolls on a short screen. The full text stays in the page (2.3.0; until 2.2.0 it was a row of its own under the bar). |
 | `nav.side` tiers | The side list in four tiers (3.0.0): `p.tier` (Platform, Ecosystem, Governance and standards, System) in the display face over a hairline; inside Ecosystem, `p.group` labels one per architectural layer (Assess and plan, Build and change, Control planes, Operate and support, Intelligence, on top). Layers come from `layer` in [`repos.json`](../repos.json) through `LAYERS` in `scripts/site/shell.mjs`; a repo with an unknown layer fails the build. The current page is the accent on its soft field with an accent rule on the left. |
@@ -157,7 +157,7 @@ Two starters in [`templates/`](../templates/), written by `scripts/site/build-ki
 From Azure Cloud Shell, in a clone of the repo that adds the page (after taking the pinned copy; it never overwrites a page that is there):
 
 ```bash
-TAG=ds-v3.0.0; PAGE=site/new-page.html; rm -rf /tmp/avd-ops && git clone -q --depth 1 --branch "$TAG" https://github.com/avd-ops/avd-ops.git /tmp/avd-ops && if [ -e "$PAGE" ]; then echo "$PAGE exists; pick another name"; else cp /tmp/avd-ops/templates/page.html "$PAGE" && echo "wrote $PAGE"; fi
+TAG=ds-v3.1.0; PAGE=site/new-page.html; rm -rf /tmp/avd-ops && git clone -q --depth 1 --branch "$TAG" https://github.com/avd-ops/avd-ops.git /tmp/avd-ops && if [ -e "$PAGE" ]; then echo "$PAGE exists; pick another name"; else cp /tmp/avd-ops/templates/page.html "$PAGE" && echo "wrote $PAGE"; fi
 ```
 
 A page keeps the notice and the credit line. A repo whose own notice says more keeps its wording (avd-liquidware also names Liquidware in the notice's first item). It keeps colors in tokens, and puts its own layout in its own stylesheet. An artifact follows the same rules except where the artifact host forbids them: its styles are inline and its fonts come from Google Fonts. Claude sessions use the `brand-profile` skill ([`.claude/skills/brand-profile/`](../.claude/skills/brand-profile/SKILL.md)), which reads `brand/profile.json` and starts every page or artifact from these files.
@@ -179,7 +179,7 @@ Figures sit on `--raised` with the faint drafting grid (`--grid`, 24px) and a `-
 
 ## Logo and brand kit
 
-The mark is a shield holding a desktop with a cloud, and the >< of a remote session (Nick's logo, 2026-10-20, rebuilt as vector; tagline "Deploy quietly"). Vector files in `site/assets/brand/`, so every pinned copy has them:
+The mark is a shield holding a desktop with a cloud, and the >< of a remote session (Nick's logo, 2026-10-20, rebuilt as vector; tagline "Automate with proof"). Vector files in `site/assets/brand/`, so every pinned copy has them:
 
 | File | Use |
 |---|---|
@@ -199,14 +199,19 @@ Pages that can't load avd-ops.dev at run time (the portals make no requests to o
 A repo that takes a copy keeps it in `site/assets/` and records the tag and the manifest's hashes in `site/assets/design-system.lock.json`; its own design-system test checks the files still match, so local changes go in that repo's own stylesheet. From Azure Cloud Shell, in a clone of the repo that adopts it (set the tag first):
 
 ```bash
-TAG=ds-v3.0.0; rm -rf /tmp/avd-ops && git clone -q --depth 1 --branch "$TAG" https://github.com/avd-ops/avd-ops.git /tmp/avd-ops && mkdir -p site/assets && (cd /tmp/avd-ops/site/assets && cp -r avd-ops.css avd-ops-shell.css avd-ops-portal.css theme.js fonts brand "$OLDPWD/site/assets/") && jq --arg tag "$TAG" --arg commit "$(git -C /tmp/avd-ops rev-parse HEAD)" '{tag:$tag,commit:$commit,files:.files}' /tmp/avd-ops/site/assets/MANIFEST.json > site/assets/design-system.lock.json
+TAG=ds-v3.1.0; rm -rf /tmp/avd-ops && git clone -q --depth 1 --branch "$TAG" https://github.com/avd-ops/avd-ops.git /tmp/avd-ops && mkdir -p site/assets && (cd /tmp/avd-ops/site/assets && cp -r avd-ops.css avd-ops-shell.css avd-ops-portal.css theme.js fonts brand "$OLDPWD/site/assets/") && jq --arg tag "$TAG" --arg commit "$(git -C /tmp/avd-ops rev-parse HEAD)" '{tag:$tag,commit:$commit,files:.files}' /tmp/avd-ops/site/assets/MANIFEST.json > site/assets/design-system.lock.json
 ```
 
 Then link `assets/avd-ops.css`, `assets/avd-ops-shell.css` and `assets/theme.js` (relative to the page), drop the page's own `:root` palette and font faces, and keep only its own components. A portal page also links `assets/avd-ops-portal.css` and sets `class="portal shell"` on `<body>`. Bump in each repo with its own pull request, with before and after screenshots at 390, 820 and 1440 in both themes.
 
+Sibling-repo re-vendor checklist for `ds-v3.1.0`:
+- `avd-landing-zone`: re-vendor `site/assets/` and update `design-system.lock.json`.
+- `avd-current-state`: re-vendor `site/assets/` and update `design-system.lock.json`.
+- `avd-benchmark`: re-vendor `site/assets/` and update `design-system.lock.json`.
+
 ## Adopter Theme Customizer (v4.0.0)
 
-Forks and adopters of `avd-ops` and its vendored portals (`avd-landing-zone`, `avd-current-state`, `avd-migrate`) can customize color palettes, typography pairings, and the `header.bar` brand slot without editing `avd-ops.css`, `avd-ops-shell.css`, or `avd-ops-portal.css`.
+Forks and adopters of `avd-ops` and its vendored portals (`avd-landing-zone`, `avd-current-state`, `avd-benchmark`) can customize color palettes, typography pairings, and the `header.bar` brand slot without editing `avd-ops.css`, `avd-ops-shell.css`, or `avd-ops-portal.css`.
 
 - **Token-only override contract:** Generate `adopter-theme.css` at [avd-ops.app/customizer/](https://avd-ops.app/customizer/) and save it beside `avd-ops.css` in `assets/`. The file overrides only CSS custom properties in `:root`, `@media (prefers-color-scheme: dark)` (`:root:not([data-theme="light"])`), and `:root[data-theme="dark"]`, so core stylesheets remain untouched and upgradable against `design-system.lock.json`.
 - **Load order:** Link `assets/adopter-theme.css` immediately after `assets/avd-ops.css` and before `assets/avd-ops-portal.css` / `assets/avd-ops-shell.css`:

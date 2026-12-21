@@ -5,9 +5,9 @@ Every avd-ops logo and brand image, and the profile that describes them. Persona
 - [`profile.json`](profile.json) is the brand profile: colors for light and dark, type, every file below with what it is for, the starters, the lines every page carries, and the rules. The `brand-profile` Claude skill reads it before making anything for avd-ops. A test keeps it equal to the design system ([`docs/design-system.md`](../docs/design-system.md)), which stays the source of truth.
 - [`profile.schema.json`](profile.schema.json) is the profile's format. Nothing in it is specific to avd-ops, so any repo can keep a profile in the same shape at `brand/profile.json`.
 
-## The brand in one screen (3.0.0)
+## The brand in one screen (3.1.0)
 
-**Deploy quietly.** Quietly authoritative, precision-engineered infrastructure tooling for Azure Virtual Desktop, written bottom line first, in plain words.
+**Automate with proof.** Quietly authoritative, precision-engineered infrastructure tooling for Azure Virtual Desktop, written bottom line first, in plain words.
 
 | | Light | Dark | Job |
 |---|---|---|---|
@@ -16,11 +16,11 @@ Every avd-ops logo and brand image, and the profile that describes them. Persona
 | Text `--fg` | #0f1c1e | #e6eeee | 16:1 on the page in both themes |
 | Accent `--accent` | #0b7a6e | #3cc8b4 | links and actions, the one accent |
 | Brand `--brand` | #1ca998 | #1ca998 | the logo's teal, brand surfaces only |
-| Ink `--brand-ink`, `--shell` | #0d1015 | #070a0c | the shield and the brand bar |
+| Brand bar `--shell` | #ffffff | #070a0c | follows light and dark themes (`--shell-tag` keeps AA tagline contrast) |
 
-Structure is drawn with 1px hairlines, not shadows. Type: Schibsted Grotesk for headings and the word, IBM Plex Mono for text and code, Source Serif 4 for long reading, JetBrains Mono for the tagline, on one scale. Every value, with what it is for, is in [`profile.json`](profile.json); the full system is in [`docs/design-system.md`](../docs/design-system.md) and live at [avd-ops.dev/design/](https://avd-ops.dev/design/).
+Structure is drawn with 1px hairlines, not shadows. Type: Schibsted Grotesk for headings and the word, Inter for running text and UI controls, IBM Plex Mono for code, IDs and tabular figures, Source Serif 4 for long reading, JetBrains Mono for the tagline, on one scale. Every value, with what it is for, is in [`profile.json`](profile.json); the full system is in [`docs/design-system.md`](../docs/design-system.md) and live at [avd-ops.dev/design/](https://avd-ops.dev/design/).
 
-The mark and the lockups are unchanged in 3.0.0: the shield already carries the brand, and its proportions match the bar.
+In 3.1.0 the lockup tagline updated to "Automate with proof" to match the live shell and [Decision 0053](../docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md).
 
 ## Vector (use these first)
 
@@ -64,6 +64,6 @@ The 1024px tiles are the owner's originals. The rest are rendered from the vecto
 - Use the files; never redraw, recolor, stretch or add effects to the mark.
 - Clear space around the mark of at least a quarter of its height. Never smaller than 16px; below 24px use `favicon.svg`.
 - On light backgrounds use `mark.svg` or `lockup.svg`; on ink or darker, `lockup-dark.svg` or `mark-white.svg`.
-- The brand is always lowercase: avd-ops. The tagline is "Deploy quietly", set in uppercase mono in the lockups, the one place the brand uses capitals.
+- The brand is always lowercase: avd-ops. The tagline is "Automate with proof", set in uppercase mono in the lockups, the one place the brand uses capitals.
 - Brand teal (`--brand`, #1ca998) is for brand surfaces; text and links use the accent.
 - Private repos don't use this brand.

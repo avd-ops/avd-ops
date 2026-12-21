@@ -16,7 +16,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const asset = (f) => readFileSync(join(root, 'site/assets', f), 'utf8');
 const BASE = asset('avd-ops.css');
 const SITE = 'https://avd-ops.dev/';
-export const FONTS = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@600&family=Schibsted+Grotesk:wght@600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap';
+export const FONTS = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@600&family=Schibsted+Grotesk:wght@600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap';
 
 export const VERSION = (BASE.match(/^\/\* avd-ops design system v(\d+\.\d+\.\d+) /) || [])[1];
 
@@ -53,6 +53,7 @@ export function page() {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Page title | avd-ops</title>
 <meta name="description" content="One sentence on what this page does.">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/avd-ops.css">
 <link rel="stylesheet" href="assets/avd-ops-shell.css">

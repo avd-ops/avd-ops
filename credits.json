@@ -226,10 +226,16 @@
       "job": "The format of every decision record"
     },
     {
+      "name": "Inter",
+      "url": "https://github.com/rsms/inter",
+      "license": "OFL-1.1",
+      "job": "Body and UI sans-serif font of the design system, served from this site through its Fontsource package (site/assets/fonts/LICENSE)"
+    },
+    {
       "name": "IBM Plex Mono",
       "url": "https://github.com/IBM/plex",
       "license": "OFL-1.1",
-      "job": "Text, controls and code font of the design system, served from this site through its Fontsource package (site/assets/fonts/LICENSE)"
+      "job": "Code, commands, IDs and tabular figures font of the design system, served from this site through its Fontsource package (site/assets/fonts/LICENSE)"
     },
     {
       "name": "Schibsted Grotesk",
