@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import check_hygiene
 
@@ -184,6 +186,93 @@ class TestCheckHygiene(unittest.TestCase):
             self.assertTrue(
                 any("ref.md:3:" in f and "Markdown reference-link comment" in f and "approval-bypass" in f for f in findings)
             )
+
+    def test_pr_text_clean_passes(self) -> None:
+        title = "fix: pin `Edge` baseline in Artifacts.Refresh.Tests.ps1"
+        body = (
+            "## Summary\r\n"
+            "Tested under `C:\\antigravity\\avd-ops`.\r\n\r\n"
+            "```powershell\r\n"
+            "Get-Date\r\n"
+            "```\r\n"
+        )
+        self.assertEqual(check_hygiene.check_pr_text(title, body), [])
+
+    def test_pr_text_detects_control_chars_cr_replacement_and_mangled_markdown(self) -> None:
+        findings = check_hygiene.check_pr_text(
+            "bad\x07title",
+            "line1\rline2\nvt\x0bhere\nff\x0chere\nrep\ufffdchar\n\\\\\\powershell\n\\`foo\\`\n",
+        )
+        self.assertTrue(any("pr-title:1: stray control character (U+0007)" in f for f in findings))
+        self.assertTrue(any("pr-body:1: stray carriage return (U+000D)" in f for f in findings))
+        self.assertTrue(any("pr-body:3: stray control character (U+000B)" in f for f in findings))
+        self.assertTrue(any("pr-body:4: stray control character (U+000C)" in f for f in findings))
+        self.assertTrue(any("pr-body:5: Unicode replacement character (U+FFFD)" in f for f in findings))
+        self.assertTrue(any("pr-body:6: mangled backslash code fence" in f for f in findings))
+        self.assertTrue(any("pr-body:7: backslash-escaped backtick" in f for f in findings))
+
+    def test_pr_text_detects_mojibake_and_bidi_invisible(self) -> None:
+        findings = check_hygiene.check_pr_text(
+            "dash \u00e2\u20ac\u201d title",
+            "bidi \u202etext\nzw\u200bspace\n",
+        )
+        self.assertTrue(any("pr-title:1: em-dash mojibake" in f for f in findings))
+        self.assertTrue(any("pr-body:1: bidi control" in f for f in findings))
+        self.assertTrue(any("pr-body:2: invisible character" in f for f in findings))
+
+    def test_cli_check_pr_text_env_and_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "ok.md").write_text("clean\n", encoding="utf-8")
+            with mock.patch.dict(
+                os.environ,
+                {"HYGIENE_PR_TITLE": "docs: clean", "HYGIENE_PR_BODY": "Body with `code`.\n"},
+            ):
+                self.assertEqual(
+                    check_hygiene.main(["--root", str(root), "--check-pr-text"]),
+                    0,
+                )
+            with mock.patch.dict(
+                os.environ,
+                {"HYGIENE_PR_TITLE": "docs: clean", "HYGIENE_PR_BODY": "Body\x0bhere\n"},
+            ):
+                self.assertEqual(
+                    check_hygiene.main(["--root", str(root), "--check-pr-text"]),
+                    1,
+                )
+            body_file = root / "pr.md"
+            body_file.write_bytes(b"Summary\x0chere\n")
+            self.assertEqual(
+                check_hygiene.main(
+                    [
+                        "--root",
+                        str(root),
+                        "--no-check-encoding",
+                        "--no-check-agent-safety",
+                        "--pr-body-file",
+                        str(body_file),
+                    ]
+                ),
+                1,
+            )
+            body_file.write_text("Clean `body`.\n", encoding="utf-8")
+            self.assertEqual(
+                check_hygiene.main(
+                    [
+                        "--root",
+                        str(root),
+                        "--no-check-encoding",
+                        "--no-check-agent-safety",
+                        "--pr-body-file",
+                        str(body_file),
+                    ]
+                ),
+                0,
+            )
+
+    def test_repo_self_scan_passes(self) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        self.assertEqual(check_hygiene.main(["--root", str(repo_root)]), 0)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ Stdlib-only (Guardrail 6) and reusable across avd-ops repositories (ADR 0046):
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -141,6 +142,13 @@ NOTICE_PHRASES = (
     "Community research project. Use at your own risk. No warranty.",
     "Personal project, not for production",
 )
+
+# PR title/body hygiene patterns constructed from escapes so this script never matches itself.
+CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+REPLACEMENT_CHAR = "\ufffd"
+BARE_CR_RE = re.compile(r"\r(?!\n)")
+MANGLED_FENCE_RE = re.compile(r"^[ \t]*\\\\\\(?:[A-Za-z0-9_+-]*)[ \t]*$")
+ESCAPED_BACKTICK_RE = re.compile(r"\\`")
 
 
 def parse_list_arg(raw: str | None) -> list[str]:
@@ -333,6 +341,64 @@ def check_notices(root: Path, patterns: list[str]) -> tuple[int, list[str]]:
     return len(files), findings
 
 
+def _scan_text_field(label: str, text: str, *, check_markdown_escapes: bool) -> list[str]:
+    findings: list[str] = []
+    if not text:
+        return findings
+
+    for match in BARE_CR_RE.finditer(text):
+        line_no = text.count("\n", 0, match.start()) + 1
+        findings.append(f"{label}:{line_no}: stray carriage return (U+000D)")
+
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    for line_no, line in enumerate(normalized.split("\n"), 1):
+        for col_idx, ch in enumerate(line):
+            if CONTROL_CHAR_RE.match(ch):
+                findings.append(f"{label}:{line_no}: stray control character (U+{ord(ch):04X})")
+            elif ch == REPLACEMENT_CHAR:
+                findings.append(f"{label}:{line_no}: Unicode replacement character (U+FFFD)")
+            elif ch in BIDI_CONTROLS:
+                findings.append(f"{label}:{line_no}: bidi control {BIDI_CONTROLS[ch]}")
+            elif ch in INVISIBLE_CHARS:
+                findings.append(f"{label}:{line_no}: invisible character {INVISIBLE_CHARS[ch]}")
+            elif ch == "\ufeff" and not (line_no == 1 and col_idx == 0):
+                findings.append(f"{label}:{line_no}: mid-file byte order mark (U+FEFF)")
+            elif 0xE0000 <= ord(ch) <= 0xE007F:
+                findings.append(
+                    f"{label}:{line_no}: Unicode Tag smuggling character (U+{ord(ch):04X})"
+                )
+            elif 0xFE00 <= ord(ch) <= 0xFE0F or 0xE0100 <= ord(ch) <= 0xE01EF:
+                findings.append(
+                    f"{label}:{line_no}: variation selector smuggling character (U+{ord(ch):04X})"
+                )
+        for name, marker in MOJIBAKE_MARKERS:
+            if marker in line:
+                findings.append(f"{label}:{line_no}: {name}")
+        if check_markdown_escapes:
+            if MANGLED_FENCE_RE.match(line):
+                findings.append(f"{label}:{line_no}: mangled backslash code fence")
+            if ESCAPED_BACKTICK_RE.search(line):
+                findings.append(f"{label}:{line_no}: backslash-escaped backtick")
+    return findings
+
+
+def check_pr_text(title: str, body: str) -> list[str]:
+    findings: list[str] = []
+    findings.extend(_scan_text_field("pr-title", title, check_markdown_escapes=True))
+    findings.extend(_scan_text_field("pr-body", body, check_markdown_escapes=True))
+    return findings
+
+
+def _read_pr_field(file_arg: str, env_var: str, label: str) -> tuple[str, str | None]:
+    if file_arg:
+        path = Path(file_arg)
+        try:
+            return path.read_bytes().decode("utf-8"), None
+        except (OSError, UnicodeDecodeError) as exc:
+            return "", f"{label}: unable to read UTF-8 file {file_arg} ({exc})"
+    return os.environ.get(env_var, ""), None
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Check UTF-8 encoding, mojibake, report provenance, and notices."
@@ -379,6 +445,23 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         help="Comma- or newline-separated file paths or globs to check for the research notice.",
     )
+    parser.add_argument(
+        "--check-pr-text",
+        dest="check_pr_text",
+        action="store_true",
+        default=False,
+        help="Check PR title/body from HYGIENE_PR_TITLE/HYGIENE_PR_BODY env vars (or --pr-*-file) for stray control chars, U+FFFD, mojibake, bidi/invisible chars, and mangled fences.",
+    )
+    parser.add_argument(
+        "--pr-title-file",
+        default="",
+        help="Optional UTF-8 file containing a PR title to check offline (implies --check-pr-text).",
+    )
+    parser.add_argument(
+        "--pr-body-file",
+        default="",
+        help="Optional UTF-8 file containing a PR body to check offline (implies --check-pr-text).",
+    )
     return parser
 
 
@@ -411,6 +494,16 @@ def main(argv: list[str] | None = None) -> int:
         count, findings = check_notices(root, notice_patterns)
         all_findings.extend(findings)
         summary_parts.append(f"notices={count} files")
+
+    if args.check_pr_text or args.pr_title_file or args.pr_body_file:
+        title, title_err = _read_pr_field(args.pr_title_file, "HYGIENE_PR_TITLE", "pr-title")
+        body, body_err = _read_pr_field(args.pr_body_file, "HYGIENE_PR_BODY", "pr-body")
+        if title_err:
+            all_findings.append(title_err)
+        if body_err:
+            all_findings.append(body_err)
+        all_findings.extend(check_pr_text(title, body))
+        summary_parts.append("pr_text=checked")
 
     if all_findings:
         for item in all_findings:

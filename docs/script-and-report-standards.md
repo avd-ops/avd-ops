@@ -79,6 +79,25 @@ Checkers construct all character sequences and regex fragments dynamically so th
 
 ---
 
+## 7. Pull request title and body hygiene (`--check-pr-text`)
+
+Pull request titles and bodies frequently pass through shell quoting layers (such as double-quoted Windows PowerShell strings, where backticks become escape characters like `\r`, `\t`, `\a`, `\v`, and `\f`). On `pull_request` events, `reusable-hygiene.yml` runs `check_hygiene.py --check-pr-text` against `github.event.pull_request.title` and `github.event.pull_request.body` to fail closed on:
+
+- **Stray C0/DEL control characters** (`U+0000`–`U+0008`, `U+000B`, `U+000C`, `U+000E`–`U+001F`, `U+007F`) and **bare carriage returns** (`\r` not followed by `\n`).
+- **Unicode replacement characters** (`U+FFFD`).
+- **Windows-1252 mojibake**, **bidi controls**, **invisible/zero-width characters**, non-leading `U+FEFF`, **Unicode Tag smuggling**, and **variation selector smuggling** (same sets as Sections 1 and 6).
+- **Mangled backslash-escaped Markdown** (`\\\lang` code fences and backslash-escaped backticks `` \` ``).
+
+Include `types: [opened, synchronize, reopened, edited]` on `pull_request` in caller workflows so editing a PR title or body re-runs the check. When authoring PR bodies in Windows PowerShell, prefer single-quoted here-strings (`@' ... '@`) or `--body-file`.
+
+Check a draft PR body offline before opening the PR:
+
+```powershell
+python3 scripts/ops/check_hygiene.py --root . --no-check-encoding --no-check-agent-safety --pr-body-file pr.md
+```
+
+---
+
 ## Centralized Enforcement (`reusable-hygiene.yml`)
 
 Repositories consume the checks once via a thin `.github/workflows/hygiene.yml` caller pinned to a full 40-character commit SHA of `avd-ops/avd-ops` (kept fresh weekly by Dependabot `github-actions` updates). No Pester or PSGallery install is required in CI.
@@ -91,6 +110,7 @@ name: hygiene
 # Cross-repo encoding, PowerShell help parity, and report checks via avd-ops (ADR 0046).
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   workflow_dispatch:
@@ -104,6 +124,7 @@ jobs:
       contents: read
     with:
       check-encoding: true
+      check-pr-text: true
       check-ps-help: true
 ```
 
@@ -113,6 +134,7 @@ jobs:
 |---|---|---|---|
 | `check-encoding` | boolean | `true` | Run strict UTF-8 and Windows-1252 mojibake scan (`scripts/ops/check_hygiene.py`). |
 | `check-agent-safety` | boolean | `true` | Run bidi control, invisible/Unicode Tag smuggling, and hidden prompt-injection comment scan (`scripts/ops/check_hygiene.py`). |
+| `check-pr-text` | boolean | `true` | Check pull request title and body for stray control chars, bare CR, `U+FFFD`, mojibake, bidi/invisible chars, and mangled code fences (`pull_request` events only). |
 | `check-ps-help` | boolean | `true` | Run AST parse, header blank-line, and `Get-Help -Full` `.PARAMETER` parity check (`scripts/ops/Check-PsHelpParity.ps1`). |
 | `ps-entry-points` | string | `''` | Comma- or newline-separated relative paths or globs. Empty auto-discovers top-level `*.ps1` (excluding `*.Tests.ps1`). |
 | `ps-exclude` | string | `''` | Comma- or newline-separated filenames or relative paths to exclude from PowerShell help parity checks. |
