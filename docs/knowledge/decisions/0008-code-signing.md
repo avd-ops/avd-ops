@@ -56,6 +56,7 @@ and would name another publisher; minisign and GPG add a long-lived secret no OS
 - Signed copies live in release assets only, never in git.
 
 The full audit, the options, the verification commands and the cost: [code signing](https://github.com/avd-ops/avd-ops/blob/main/docs/code-signing.md).
+The step-by-step Azure and GitHub setup runbook: [artifact-signing-setup.md](https://github.com/avd-ops/avd-ops/blob/main/docs/runbooks/artifact-signing-setup.md).
 
 ### Consequences
 
