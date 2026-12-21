@@ -14,7 +14,7 @@ When Microsoft later introduced Windows Virtual Desktop—now Azure Virtual Desk
 
 This post is a practical map of **every active way to deploy AVD in late 2026**, followed by a closer look at the **`Azure/FederalAVD` v2 engine migration** now underway for Microsoft's `Azure/avdaccelerator`, and an honest, low-ego update on where **`avd-ops`** started this summer, why its direction shifted in December, and what it actually brings to the table.
 
-> **Neutrality note:** Third-party product names and trademarks belong to their respective owners and appear here for neutral technical identification only. Nothing in this article implies endorsement, affiliation, support, or any SLA for any vendor—nor for `avd-ops`, which is a personal, MIT-licensed community research project provided as is. If an active vendor or platform was missed or recently changed status, please open an issue on [GitHub](https://github.com/avd-ops/avd-ops/issues) so we can keep the map accurate.
+> **Neutrality note:** Third-party product names and trademarks belong to their respective owners and appear here for neutral technical identification only. Nothing in this article implies endorsement, affiliation, support, or any SLA for any vendor—nor for `avd-ops`, which is a personal, MIT-licensed community research project provided as is. If you disagree with anything written here, think I missed an active vendor, or spotted a status change, open an issue on [GitHub](https://github.com/avd-ops/avd-ops/issues)—or, if you aren't on GitHub, reach out directly through my [contact form](https://prignano.ai/contact).
 
 ## The five ways to deploy AVD today
 
@@ -32,7 +32,7 @@ Most active deployment choices fall into five architectural tiers. The right pic
 
 Every native AVD environment runs on `Microsoft.DesktopVirtualization` resources in Azure Resource Manager (ARM). Microsoft gives you several ways to create and maintain them directly:
 
-- **Azure Portal and Quickstart:** Still the fastest path for a first proof of concept or learning exercise. It gets hard to keep consistent across multiple pools, regions, or environments unless you pair it with disciplined standards.
+- **Azure Portal and Quickstart:** People often call the portal the easy starting point, but honestly the portal experience sucks. If you don't already know all the prerequisites—networking and DNS, identity join, RBAC, FSLogix storage auth, Conditional Access, and resource providers—deploying AVD on your own through portal wizards can be genuinely hard and frustrating. Even once you fight your way to a working first pool, keeping multiple pools, regions, or environments consistent with ClickOps falls apart fast.
 - **PowerShell, Azure CLI, and raw IaC:** Direct automation through `Az.DesktopVirtualization`, Azure CLI, ARM/Bicep, or Terraform/OpenTofu (`azurerm` paired with `azapi` for newer API properties).
 - **Azure Verified Modules (AVM):** Microsoft's standardized, Well-Architected module library for both Bicep and Terraform. If you are writing custom AVD IaC from scratch today, AVM is the baseline most teams build on rather than hand-authoring every resource definition.
 - **Standard vs. Automated Host Pools (Session Host Configuration):** This is the biggest architectural fork inside native AVD right now:
@@ -96,7 +96,7 @@ The table below catalogs **52 deployment solutions, management layers, brokers, 
 
 | Solution | Category | Dev status (Dec 2026) | Control plane & notes |
 | --- | --- | --- | --- |
-| Azure Portal & Quickstart (Standard Host Pools) | Microsoft native | Active (GA) | Native AVD ARM; customer/tooling owns VM lifecycle |
+| Azure Portal & Quickstart (Standard Host Pools) | Microsoft native | Active (GA) | Native AVD ARM; customer/tooling owns VM lifecycle; rough portal UX if you don't already know the prerequisites |
 | AVD Automated Host Pools (Session Host Configuration & Dynamic Autoscale) | Microsoft native | Active (GA Jun 2026; Commercial pooled) | Native AVD ARM manages VM lifecycle, rolling updates, and create/delete scaling; preview API/PS parity continues evolving |
 | AVD Hybrid (Azure Local & Windows Server 2025 via Azure Arc) | Microsoft native | Active (GA Sep 2026; Gov/China preview) | Azure control plane with on-prem/edge session hosts; SHC not supported on Azure Local |
 | AVD on Azure Extended Zones | Microsoft native | Active (GA) | Native AVD ARM in metro/edge zones for low latency or residency |
@@ -151,7 +151,7 @@ The table below catalogs **52 deployment solutions, management layers, brokers, 
 
 This matrix is maintained going forward as a versioned, schema-validated catalog in [`avd-assess`](../docs/repos/avd-assess.html) (`benchmarks/deployment-landscape.yaml` / `benchmarks/deployment-landscape.md`, schema `avd-deployment-landscape/v1`), tracking each solution's development status alongside its [`avd-benchmark`](../docs/repos/avd-benchmark.html) eligibility, adapter mapping, and empirical test status—with the long-term goal of benchmarking as many eligible platforms as we can over time.
 
-Spotted a solution missing from the matrix or a status that changed after December 2026? Open an issue or PR in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/issues) and we will update it.
+Disagree with an entry, spotted a solution missing from the matrix, or saw a status change after December 2026? Open an issue or PR in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/issues)—or, if you're not on GitHub, send me a note directly through my [contact form](https://prignano.ai/contact).
 
 ## Spotlight: the `Azure/FederalAVD` v2 engine migration
 
@@ -230,4 +230,4 @@ None of it is for production, none of it carries a warranty, and all of it stays
 
 If you are choosing how to deploy AVD in late 2026, you are in a good spot: pick the deployment layer that matches your team's skills, compliance boundary, and appetite for building versus buying—whether that is a commercial platform like Nerdio, Hydra, Atlas, Citrix, Omnissa, or Parallels, a specialized browser/workstation tool, or open-source IaC via `Azure/FederalAVD` as it becomes AVD Accelerator v2.
 
-And if you ever want an open, read-only second pair of eyes to document what is deployed, benchmark how it actually performs, track drift, or experiment carefully with human-gated automation—we would genuinely welcome you to kick the tires on [`avd-ops`](https://github.com/avd-ops), open an issue where we got something wrong, or fork whatever is useful.
+And if you ever want an open, read-only second pair of eyes to document what is deployed, benchmark how it actually performs, track drift, or experiment carefully with human-gated automation—I'd genuinely welcome you to kick the tires on [`avd-ops`](https://github.com/avd-ops), open an issue where we got something wrong, fork whatever is useful, or reach out via my [contact form](https://prignano.ai/contact) if you aren't on GitHub.
