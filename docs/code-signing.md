@@ -152,6 +152,10 @@ pwsh -NoLogo -Command 'Get-AuthenticodeSignature ./Get-AvdLogBundle.ps1 | Format
 gh attestation verify ./Get-AvdLogBundle.ps1 -R avd-ops/avd-current-state
 ```
 
+Step-by-step setup (including exact `az artifact-signing` commands, mandatory Portal identity
+validation, OIDC scoping, and GitHub release protections):
+[artifact-signing-setup.md](runbooks/artifact-signing-setup.md).
+
 ### 5.3 What a person can verify offline
 
 | Check | Offline? |
@@ -205,6 +209,8 @@ signatures stay valid.
 3. Create the Artifact Signing account, run individual identity validation, and accept the
    validated legal name as the visible publisher, at $9.99 a month, when the log bundle is ready.
 4. Add the federated credential and the `release` environment in avd-current-state.
+
+Follow the executable runbook in [runbooks/artifact-signing-setup.md](runbooks/artifact-signing-setup.md).
 
 ## 9. Open questions
 
