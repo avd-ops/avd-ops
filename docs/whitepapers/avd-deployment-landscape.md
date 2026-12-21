@@ -10,7 +10,7 @@
 
 ## Contents
 
-1. [How we got here (pre-AVD context)](#how-we-got-here)
+1. [From on-premises VDI to AVD: history and complete timeline (1995–2026)](#from-on-premises-vdi-to-avd-history-and-complete-timeline-19952026)
 2. [The five ways to deploy AVD today](#the-five-ways-to-deploy-avd-today)
    - [1. Microsoft native (Portal, CLI, IaC, and Automated Host Pools)](#1-microsoft-native-portal-cli-iac-and-automated-host-pools)
    - [2. Native-AVD management and automation platforms](#2-native-avd-management-and-automation-platforms)
@@ -23,13 +23,87 @@
 5. [Where `avd-ops` fits: summer landing zone work, current direction, and what we bring](#where-avd-ops-fits-summer-landing-zone-work-current-direction-and-what-we-bring)
 6. [Closing thought](#closing-thought)
 
-## How we got here
+## From on-premises VDI to AVD: history and complete timeline (1995–2026)
 
-Ask ten virtual desktop engineers how they deploy Azure Virtual Desktop (AVD) today and you will get ten different answers—and most of them are reasonable.
+Ask ten virtual desktop engineers how they deploy Azure Virtual Desktop (AVD) today and you will get ten different answers—and most of them are reasonable. To understand why the late-2026 ecosystem looks the way it does, it helps to trace the five eras that got us here.
 
-It helps to remember how quickly we got here. For years, virtual desktops meant on-premises Remote Desktop Services (RDS) and traditional VDI stacks—most commonly Citrix or VMware Horizon—running on customer-owned hypervisors, brokers, gateways, and storage arrays. Microsoft took an early swing at hosted application delivery with **Azure RemoteApp** (retired in 2017), while **Amazon WorkSpaces** and **Amazon AppStream 2.0** were the original trendsetters and early market leaders that actually made cloud VDI and managed app streaming a real, mainstream category long before Windows Virtual Desktop (WVD) or AVD was even an idea.
+### Era 1: Server-based computing and on-premises VDI (1995–2012)
 
-When Microsoft later introduced Windows Virtual Desktop—now Azure Virtual Desktop—and bundled AVD entitlements and multi-session Windows into common Microsoft 365 licenses, the economics of virtual desktops tilted heavily toward Azure. Standing up the core service no longer requires justifying a separate broker license from day one. What grew around that baseline is a remarkably wide ecosystem: you can click through the Azure Portal, wrap native AVD in a commercial management layer, bring a full third-party VDI control plane onto Azure virtual machines, stream apps straight to a browser, or run open-source Infrastructure as Code.
+Modern remote Windows desktops started in the mid-1990s with **Citrix WinFrame** (1995), which extended Windows NT 3.51 via MultiWin so multiple users could share one server OS. Microsoft brought multi-user Windows natively into the mainstream with **Windows NT 4.0 Terminal Server Edition** (1998) and the early Remote Desktop Protocol (RDP). A decade later, **VMware View 3.0** (2008) helped formalize VM-based VDI alongside Citrix XenDesktop, and Windows Server 2008 R2 rebranded Terminal Services to **Remote Desktop Services (RDS)** (2009).
+
+For years, that meant the same heavy on-premises operating model: customer-owned hypervisors, brokers, gateways, license servers, SANs, and hardware sized for peak Monday-morning logon storms. Every layer was predictable only after you had lived through enough slow logons and storage bottlenecks to tune it yourself.
+
+### Era 2: Early cloud VDI pioneers and first experiments (2013–2017)
+
+When cloud infrastructure matured, the first real break from on-premises VDI did not come from Microsoft—it came from AWS. **Amazon WorkSpaces** (announced November 2013, generally available March 2014) and **Amazon AppStream 2.0** (generally available December 2016) were the original trendsetters and early market leaders that proved cloud-hosted DaaS and managed application streaming could work as mainstream enterprise services long before Windows Virtual Desktop or AVD was even an idea.
+
+Microsoft took an early swing at hosted application delivery with **Azure RemoteApp** (launched December 2014), then announced its retirement in August 2016 and shut it down on August 31 / September 1, 2017, initially leaning on partner platforms such as **Citrix Cloud** (2015–2016) and **VMware Horizon Cloud on Microsoft Azure** (2017) while regrouping on a deeper native architecture.
+
+### Era 3: Windows Virtual Desktop, FSLogix, and the economic tilt to Azure (2018–2021)
+
+Everything shifted in late 2018. Microsoft announced **Windows Virtual Desktop (WVD)** in September 2018 and acquired **FSLogix** in November 2018—solving the single biggest practical blocker to non-persistent Windows desktops: fast roaming profiles and reliable Microsoft 365 caching. When WVD reached general availability on September 30, 2019, it introduced **Windows 10 Enterprise multi-session** exclusively on Azure, bundled access entitlements into common Microsoft 365 licenses, and tilted cloud VDI economics heavily toward Azure.
+
+The Spring 2020 Update moved WVD onto **Azure Resource Manager (ARM)** just as remote work surged worldwide, accelerating demand for native management and cost-optimization layers—most notably **Nerdio Manager for Enterprise** (2020) and community tools like **WVDAdmin**. In June 2021 Microsoft renamed WVD to **Azure Virtual Desktop (AVD)**, followed by **Windows 365** GA (August 2021) and early **Windows 11 Enterprise multi-session** and Azure AD (now Entra ID) join support (October 2021).
+
+### Era 4: Cloud-native maturation and industry consolidation (2022–2025)
+
+Between 2022 and 2025, AVD matured away from mandatory on-premises Active Directory line of sight while the broader EUC market underwent massive consolidation. **Entra ID join** and Intune multi-session management matured into production (2022), **RDP Shortpath for public networks** began rolling out (September 2022), **Microsoft's Flexible Virtualization Benefit** (October 2022) relaxed general Windows hosting rules on third-party clouds while keeping Windows 10/11 Enterprise multi-session exclusive to Azure and Azure Local, and Microsoft shipped **AVD Landing Zone Accelerator** (`Azure/avdaccelerator`), **App Attach GA** (June 2024), **Windows App GA** (September 2024), and **RDP Multipath GA** (July 2025).
+
+Over the same stretch, corporate ownership reshaped almost every legacy vendor around AVD: Citrix went private under Cloud Software Group (September 2022), NetApp discontinued **Spot PC** (February 2023), Broadcom acquired VMware (November 2023) before spinning out **Omnissa** (July 2024), **IGEL acquired Stratodesk** (May 2025), and **Login VSI acquired ITProCloud / Hydra** (2025)—all as **Windows 10 End of Support** (October 2025) triggered another wave of migrations.
+
+### Era 5: Automated host management, sovereign IaC, and day-2 operations (2026)
+
+In 2026 the platform crossed several major architectural milestones in quick succession: **RDP Shortpath over Private Link GA** (February 2026), **Entra Kerberos cloud-only for Azure Files GA** (May 2026), **Automated Host Pools (Session Host Configuration), Dynamic Autoscaling, and Ephemeral OS Disks GA** (June 2026), **AVD Hybrid GA** (September 2026), and the formal retirement of **AVD Classic** (September 30, 2026). On the open-source side, Microsoft published the six-step **`Azure/avdaccelerator#877`** migration plan to adopt **`Azure/FederalAVD`** as the next major accelerator generation (October 2026), **Hydra 3.0** landed (November 2026), and `avd-ops` traced its own arc from the summer 2026 first-principles IaC landing zone and **WEUC Amplify 2026** session to the December 2026 recentering around deployment-agnostic measurement, benchmarking, and governed automation.
+
+Standing up the core AVD service no longer requires justifying a separate broker license from day one. What grew around that baseline is a remarkably wide ecosystem: you can fight through the Azure Portal, wrap native AVD in a commercial management layer, bring a full third-party VDI control plane onto Azure virtual machines, stream apps straight to a browser, or run open-source Infrastructure as Code.
+
+### Complete virtual desktop & AVD timeline (1995–2026)
+
+| Date | Milestone | Why it mattered |
+| --- | --- | --- |
+| **1995** | Citrix WinFrame released | MultiWin on Windows NT 3.51 proved multi-user Windows thin-client computing |
+| **1998** | Windows NT 4.0 Terminal Server Edition | Brought native multi-user Windows and early RDP into the mainstream Microsoft stack |
+| **2008** | VMware View 3.0 (evolution of VDM) | Formalized VM-based on-premises VDI alongside Citrix XenDesktop |
+| **2009** | Windows Server 2008 R2 rebrands Terminal Services to **RDS** | Unified session-based desktops, RemoteApp, and VM-based VDI under one Windows role |
+| **Nov 2013** | **Amazon WorkSpaces** announced | First major hyperscaler managed DaaS bet—put cloud VDI on the industry map |
+| **Mar 2014** | **Amazon WorkSpaces** GA | Proved cloud-hosted virtual desktops could operate as a mainstream utility service |
+| **Dec 2014** | **Azure RemoteApp** GA | Microsoft's first hosted RemoteApp service in Azure |
+| **2015–2016** | Citrix Cloud early releases | Shifted traditional VDI broker control planes toward vendor-hosted SaaS |
+| **Aug 2016** | Azure RemoteApp retirement announced | Signaled a reset of Microsoft's native cloud desktop strategy |
+| **Dec 2016** | **Amazon AppStream 2.0** GA | Re-architected cloud app streaming; cemented AWS as early cloud VDI/streaming leader |
+| **2017** | VMware Horizon Cloud on Microsoft Azure | Early third-party enterprise VDI control plane targeting Azure IaaS |
+| **Sep 1, 2017** | **Azure RemoteApp** retired | Closed Microsoft's first hosted-app era ahead of a new native architecture |
+| **Sep 2018** | **Windows Virtual Desktop (WVD)** announced | Introduced the vision of multi-session Windows 10 hosted natively in Azure |
+| **Nov 2018** | Microsoft acquires **FSLogix** | Solved fast roaming profiles and M365 caching for non-persistent virtual desktops |
+| **Mar 2019** | WVD public preview | First hands-on look at native WVD and Windows 10 Enterprise multi-session |
+| **Sep 30, 2019** | **Windows Virtual Desktop (WVD)** GA | Bundled M365 access entitlements tilted cloud VDI economics sharply toward Azure |
+| **Apr–Jul 2020** | WVD Spring 2020 Update (ARM migration) | Rebuilt WVD on Azure Resource Manager, RBAC, and modern portal/IaC APIs |
+| **2020** | **Nerdio Manager for Enterprise** launched | Sparked the native-AVD management and automated cost-optimization category |
+| **Jun 2021** | WVD renamed to **Azure Virtual Desktop (AVD)** | Aligned branding with broader Azure workloads and multi-use-case positioning |
+| **Aug 2, 2021** | **Windows 365** GA | Launched fixed-price Cloud PC SaaS alongside usage-based AVD host pools |
+| **Oct 2021** | Windows 11 multi-session & early Azure AD join | Opened the door to cloud-native session hosts without traditional AD DS |
+| **Early–Mid 2022** | Entra ID join & Intune multi-session GA | Enabled domain-controller-free, modern-managed AVD deployments |
+| **Sep 6, 2022** | **RDP Shortpath** (public networks) rollout | Improved UDP transport latency and resilience over public internet connections |
+| **Sep 2022** | Citrix taken private (Cloud Software Group) | Reshaped enterprise VDI packaging, licensing, and partner strategy |
+| **Oct 1, 2022** | **Flexible Virtualization Benefit** effective | Relaxed general Windows hosting rules while keeping multi-session exclusive to Azure / Azure Local |
+| **Feb 2023** | **NetApp Spot PC** discontinued | Exited the managed AVD/Cloud PC category (prior to Flexera's 2025 FinOps acquisition) |
+| **Oct–Nov 2023** | Alludo rebrands Awingu → **Parallels Secure Workspace**; Broadcom closes VMware acquisition | Triggered major portfolio shifts across browser access and enterprise VDI |
+| **Jun 13, 2024** | **App Attach** GA | Modernized dynamic application delivery across AVD host pools |
+| **Jul 2024** | **Omnissa** launches independently from Broadcom | Carved out Horizon and Workspace ONE as a focused EUC company |
+| **Sep 2024** | **Windows App** GA | Unified Microsoft's client experience across AVD, Windows 365, and Dev Box |
+| **May 2025** | **IGEL** acquires Stratodesk | Consolidated hardware-agnostic Linux endpoint OS options for AVD and Windows 365 |
+| **Mid-2025** | **Login VSI** acquires ITProCloud (**Hydra**) | Backed lightweight AVD/W365 management and WVDAdmin tooling inside Login VSI |
+| **Jul 2025** | **RDP Multipath** GA | Maintained multiple active transport paths for resilient AVD/W365 sessions |
+| **Oct 2025** | Windows 10 End of Support | Drove a fresh wave of enterprise migrations to Windows 11 multi-session and AVD |
+| **Feb 2026** | **RDP Shortpath over Private Link** GA | Extended high-performance UDP transport to private-link topologies |
+| **May 2026** | **Entra Kerberos cloud-only** (Azure Files) GA | Broadened cloud-native SMB/FSLogix authentication without AD DS |
+| **Jun 2026** | **Automated Host Pools (SHC), Dynamic Autoscale & Ephemeral OS Disks** GA | Native AVD took over pooled VM lifecycle, updates, and create/delete scaling (Commercial) |
+| **Jun 2026** | `avd-ops` begins (`avd-landing-zone`) | Started building an IaC, cloud-native AVD landing zone from first principles |
+| **Sep 2026** | **AVD Hybrid** GA (Commercial); **AVD Classic** retired (Sep 30) | Unified cloud control plane with on-prem/edge hosts and closed the non-ARM era |
+| **Oct 2026** | **`Azure/avdaccelerator#877`** published | Six-step plan to freeze v1 and adopt `Azure/FederalAVD` as AVD Accelerator v2 |
+| **Nov 2026** | **Hydra 3.0** announced (Microsoft Ignite) | Added Ask Hydra (via Microsoft Foundry) and AVD Hybrid preview support |
+| **Dec 2026** | `avd-ops` ADRs 0051–0053 & `avd-assess` landscape catalog | Adopted `FederalAVD` via contracts; shifted focus to measurement, benchmarking, and governed day-2 automation |
+| **Jun 28, 2027** | *Upcoming:* **Azure Lab Services** scheduled retirement | Microsoft directs lab/classroom adopters to AVD or Windows 365 |
 
 This whitepaper is a practical map of **every active way to deploy AVD in late 2026**, followed by a closer look at the **`Azure/FederalAVD` v2 engine migration** now underway for Microsoft's `Azure/avdaccelerator`, and an honest, low-ego update on where **`avd-ops`** started this summer, why its direction shifted in December, and what it actually brings to the table.
 

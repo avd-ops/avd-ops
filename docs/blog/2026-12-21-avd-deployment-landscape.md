@@ -12,7 +12,7 @@ It helps to remember how quickly we got here. For years, virtual desktops meant 
 
 When Microsoft later introduced Windows Virtual Desktop—now Azure Virtual Desktop—and bundled AVD entitlements and multi-session Windows into common Microsoft 365 licenses, the economics of virtual desktops tilted heavily toward Azure. Standing up the core service no longer requires justifying a separate broker license from day one, and a massive ecosystem grew around that baseline.
 
-> **Read the full whitepaper:** This post is the executive summary and reference matrix. For the vendor-by-vendor analysis, technical breakdown of the `Azure/FederalAVD` v2 migration, retired/adjacent boundaries, and full `avd-ops` architecture notes, read the **[full whitepaper: AVD Deployment Landscape: Where We Are Today](https://github.com/avd-ops/avd-ops/blob/main/docs/whitepapers/avd-deployment-landscape.md)**.
+> **Read the full whitepaper:** This post is the executive summary and reference matrix. For the full 1995–2026 virtual desktop timeline, vendor-by-vendor analysis, technical breakdown of the `Azure/FederalAVD` v2 migration, retired/adjacent boundaries, and full `avd-ops` architecture notes, read the **[full whitepaper: AVD Deployment Landscape: Where We Are Today](https://github.com/avd-ops/avd-ops/blob/main/docs/whitepapers/avd-deployment-landscape.md)**.
 >
 > **Neutrality note:** Third-party product names and trademarks belong to their respective owners and appear here for neutral technical identification only, with no endorsement, affiliation, support, or SLA implied. Disagree with anything written here, think I missed an active vendor, or spotted a status change? Open an issue on [GitHub](https://github.com/avd-ops/avd-ops/issues)—or, if you aren't on GitHub, reach out directly through my [contact form](https://prignano.ai/contact).
 
@@ -97,5 +97,5 @@ This matrix is maintained going forward as a versioned, schema-validated catalog
 
 ## Read the full whitepaper & get in touch
 
-- **Full whitepaper:** [AVD Deployment Landscape: Where We Are Today](https://github.com/avd-ops/avd-ops/blob/main/docs/whitepapers/avd-deployment-landscape.md) — vendor-by-vendor notes, retired/adjacent boundaries, the six-step `Azure/FederalAVD` v2 engine migration breakdown, and the honest maturity table for every `avd-ops` repo.
+- **Full whitepaper:** [AVD Deployment Landscape: Where We Are Today](https://github.com/avd-ops/avd-ops/blob/main/docs/whitepapers/avd-deployment-landscape.md) — five-era history and full 1995–2026 timeline, vendor-by-vendor notes, retired/adjacent boundaries, the six-step `Azure/FederalAVD` v2 engine migration breakdown, and the honest maturity table for every `avd-ops` repo.
 - **Disagree, spot a gap, or see a status change?** Open an issue or PR in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/issues)—or, if you aren't on GitHub, send me a note directly through my [contact form](https://prignano.ai/contact).
