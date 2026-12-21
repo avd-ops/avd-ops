@@ -1607,11 +1607,15 @@
   },
   {
    "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "target": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
    "target": "decisions/0019-multi-subscription-multi-tenant-lab-topology.md"
   },
   {
    "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
-   "target": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md"
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
   },
   {
    "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
@@ -1624,10 +1628,6 @@
   {
    "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
    "target": "decisions/0006-run-anywhere.md"
-  },
-  {
-   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
-   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
   },
   {
    "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
