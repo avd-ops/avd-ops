@@ -149,7 +149,9 @@ The table below catalogs **52 deployment solutions, management layers, brokers, 
 | Venn (Blue Border) | Adjacent (local secure enclave) | Active | Local endpoint app isolation alternative to hosting remote Azure VDI desktops |
 | Stratodesk NoTouch OS (acquired by IGEL, May 2025) | Adjacent (endpoint OS) | Acquired / Active under IGEL | Hardware-agnostic Linux endpoint OS supporting AVD and Windows 365 clients |
 
-Spotted a solution missing from the matrix or a status that changed after December 2026? Open an issue or PR on [GitHub](https://github.com/avd-ops/avd-ops/issues) and we will update it.
+This matrix is maintained going forward as a versioned, schema-validated catalog in [`avd-assess`](../docs/repos/avd-assess.html) (`benchmarks/deployment-landscape.yaml` / `benchmarks/deployment-landscape.md`, schema `avd-deployment-landscape/v1`), tracking each solution's development status alongside its [`avd-benchmark`](../docs/repos/avd-benchmark.html) eligibility, adapter mapping, and empirical test status—with the long-term goal of benchmarking as many eligible platforms as we can over time.
+
+Spotted a solution missing from the matrix or a status that changed after December 2026? Open an issue or PR in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/issues) and we will update it.
 
 ## Spotlight: the `Azure/FederalAVD` v2 engine migration
 
