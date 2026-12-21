@@ -33,7 +33,7 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#avd-remediate" title="avd-remediate"><span class="n">1</span><span class="t">avd-remediate</span></a></li><li><a href="#what-it-does" title="What it does"><span class="n">2</span><span class="t">What it does</span></a></li><li><a href="#how-it-fits" title="How it fits"><span class="n">3</span><span class="t">How it fits</span></a></li><li><a href="#read-more-in-the-repo" title="Read more in the repo"><span class="n">4</span><span class="t">Read more in the repo</span></a></li></ol></nav>
 <section class="screen" id="avd-remediate">
 <h1 tabindex="-1">avd-remediate</h1>
-<p class="bl">The troubleshooting, host-level telemetry collection, diagnosis and human-approved remediation workbench for Azure Virtual Desktop.</p>
+<p class="bl">Unparked under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>: the troubleshooting, host-level telemetry, and human-approved remediation workbench for AVD.</p>
 
 <details class="more"><summary>More</summary>
 <p>It combines a 5-step guided portal (<code>site/portal/</code>) in the <code>avd-ops</code> design system with a deterministic + redacted BYO-LLM troubleshooting assistant, read-only diagnostic probes (<code>rebuild/scope.json</code>), and human-gated remediation plans across all five control planes.</p>
@@ -59,7 +59,8 @@
 <details class="more"><summary>More</summary>
 <ul>
 <li>Consumes pinned schemas and claims from <a href="avd-assess.html">avd-assess</a>, <a href="avd-current-state.html">avd-current-state</a> and <a href="avd-second-brain.html">avd-second-brain</a>, and feeds native host-level telemetry into <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">avd-benchmark</a>.</li>
-<li>Bridges <code>C24</code> remediation plans directly to <a href="avd-landing-zone.html">avd-landing-zone</a> (<code>avd-entra</code>, <code>avd-intune</code>, <code>avd-m365</code>, <code>avd-azure</code>, <code>avd-power-platform</code>) and <a href="avd-swarm.html">avd-swarm</a>, while writing unredacted incident bundles only to an adopter&#39;s private companion vault (<code>--vault</code>).</li>
+<li>Under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>, <code>avd-remediate</code> is unparked to decouple its <code>C24</code> bridge from <code>../avd-landing-zone</code> toward deployment-agnostic actions and <code>avd-swarm</code> <code>C9</code> plans for one thin closed-loop drill.</li>
+<li>Bridges <code>C24</code> remediation plans directly to <a href="avd-landing-zone.html">avd-landing-zone</a> overlays (<code>avd-entra</code>, <code>avd-intune</code>, <code>avd-m365</code>, <code>avd-azure</code>, <code>avd-power-platform</code>) and <a href="avd-swarm.html">avd-swarm</a>, while writing unredacted incident bundles only to an adopter&#39;s private companion vault (<code>--vault</code>).</li>
 <li>Unifies its docked assistant protocol, modes, and verdict guardrails with <code>avd-swarm</code>&#39;s <code>avd-assistant</code> while staying <code>$0</code> offline-first locally (<a href="../decisions/0025-unify-remediate-and-swarm-assistants.html">decision 0025</a>).</li>
 </ul>
 </details>

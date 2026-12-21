@@ -3,12 +3,12 @@ title: "avd-remediate"
 summary: "Troubleshooting, host-level telemetry collection and human-approved remediation workbench across all five control planes"
 topic: repos
 status: verified
-last_reviewed: 2026-11-11
+last_reviewed: 2026-12-21
 ---
 
 # avd-remediate
 
-The troubleshooting, host-level telemetry collection, diagnosis and human-approved remediation workbench for Azure Virtual Desktop.
+Unparked under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md): the troubleshooting, host-level telemetry, and human-approved remediation workbench for AVD.
 
 <!-- more -->
 
@@ -33,7 +33,8 @@ It keeps [avd-current-state](avd-current-state.md) strictly control-plane and `R
 <!-- more -->
 
 - Consumes pinned schemas and claims from [avd-assess](avd-assess.md), [avd-current-state](avd-current-state.md) and [avd-second-brain](avd-second-brain.md), and feeds native host-level telemetry into [avd-benchmark](../decisions/0034-consolidate-control-planes-and-park-layers.md).
-- Bridges `C24` remediation plans directly to [avd-landing-zone](avd-landing-zone.md) (`avd-entra`, `avd-intune`, `avd-m365`, `avd-azure`, `avd-power-platform`) and [avd-swarm](avd-swarm.md), while writing unredacted incident bundles only to an adopter's private companion vault (`--vault`).
+- Under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), `avd-remediate` is unparked to decouple its `C24` bridge from `../avd-landing-zone` toward deployment-agnostic actions and `avd-swarm` `C9` plans for one thin closed-loop drill.
+- Bridges `C24` remediation plans directly to [avd-landing-zone](avd-landing-zone.md) overlays (`avd-entra`, `avd-intune`, `avd-m365`, `avd-azure`, `avd-power-platform`) and [avd-swarm](avd-swarm.md), while writing unredacted incident bundles only to an adopter's private companion vault (`--vault`).
 - Unifies its docked assistant protocol, modes, and verdict guardrails with `avd-swarm`'s `avd-assistant` while staying `$0` offline-first locally ([decision 0025](../decisions/0025-unify-remediate-and-swarm-assistants.md)).
 
 ## Read more in the repo

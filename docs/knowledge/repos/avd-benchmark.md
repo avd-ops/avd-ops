@@ -8,7 +8,7 @@ last_reviewed: 2026-12-21
 
 # avd-benchmark
 
-Active priority Tier 1 and v2 dual-ended benchmark harness for AVD, aligned with `Azure/FederalAVD` ([decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md), [decision 0052](../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md)).
+Active priority Tier 1 and v2 dual-ended benchmark harness for AVD, prioritizing live `ExternalAttach` `C25` runs ([decision 0052](../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md), [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)).
 
 <!-- more -->
 
@@ -29,11 +29,13 @@ It executes reproducible Tier 1 benchmark profiles and validates redacted `C25` 
 
 ## How it fits
 
-It pairs with [avd-assess](avd-assess.md) (profiles and corpus), [avd-current-state](avd-current-state.md) (Tier 2 telemetry), and [avd-remediate](avd-remediate.md) (parked).
+It pairs with [avd-assess](avd-assess.md) (profiles and corpus), [avd-current-state](avd-current-state.md) (Tier 2 telemetry), and [avd-remediate](avd-remediate.md) (unparked for thin closed-loop triage).
 
 <!-- more -->
 
-- Reads benchmark profile definitions and experience gates from [avd-assess](avd-assess.md) and sizing priors from [avd-second-brain](avd-second-brain.md) (parked).
+- Next priority under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md): enforce a fail-closed guard restricting hardcoded fixture arrays strictly to `-Mode OfflineFixture`, and run the first live `ExternalAttach` measurement producing real empirical `C25` records in `avd-assess/benchmarks/corpus.json`.
+
+- Reads benchmark profile definitions and experience gates from [avd-assess](avd-assess.md) and sizing priors from [avd-second-brain](avd-second-brain.md) (unparked).
 - Emits `C25` (`avd-benchmark-result/v1`) evidence that resolves untested observations in [avd-assess](avd-assess.md).
 
 ## Read more in the repo

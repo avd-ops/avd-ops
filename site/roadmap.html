@@ -43,7 +43,7 @@
 <a class="chip" href="#repos">Repo status &amp; backlog (10)</a>
 <a class="chip" href="#board">Feature board (7)</a>
 <a class="chip" href="#col-now">Now (2)</a>
-<a class="chip" href="#col-next">Next (2)</a>
+<a class="chip" href="#col-next">Next (3)</a>
 <a class="chip" href="#col-later">Later (1)</a>
 <a class="chip" href="#recently-done">Recently done (1)</a>
 </nav>
@@ -56,8 +56,8 @@
 <div class="rm-repo-grid">
 <article class="card rm-repo-card" id="avd-current-state" data-layer="assess">
 <div class="rm-top"><a href="family/avd-current-state.html">avd-current-state</a> <span class="mark-badge m-proven">Proven</span><span class="rm-stage">Live / Proven</span></div>
-<p class="rm-status"><b>Status:</b> Read-only PowerShell collector, validator, and redacted C11 facts snapshot across all five control planes.</p>
-<p class="rm-backlog"><b>Backlog:</b> Add -Cloud usgov support (C26), signed collector release, and unified endpoint probe map.</p>
+<p class="rm-status"><b>Status:</b> Read-only PowerShell collector, validator, and redacted C11 facts snapshot across all five control planes; any-estate expansion unblocked (decision 0053).</p>
+<p class="rm-backlog"><b>Backlog:</b> Remove remaining avdlz-* / vdpool- coupling, ship joinModel and signatures/vendors.json, generic drift baselines, and -Cloud usgov (C26).</p>
 <p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-current-state">1 next</button><a href="https://github.com/avd-ops/avd-current-state/issues">Issues</a> &middot; <a href="https://avd-ops.app/assess/">Portal</a></p>
 </article>
 <article class="card rm-repo-card" id="avd-assess" data-layer="assess">
@@ -68,8 +68,8 @@
 </article>
 <article class="card rm-repo-card" id="avd-benchmark" data-layer="assess">
 <div class="rm-top"><a href="family/avd-benchmark.html">avd-benchmark</a> <span class="mark-badge m-pre-beta">Pre-beta</span><span class="rm-stage">Active (Priority)</span></div>
-<p class="rm-status"><b>Status:</b> Correlated dual-ended v2 harness, C25 explorer, and contract-chained Azure/FederalAVD alignment across Commercial, US Gov, Secret, and Top Secret clouds.</p>
-<p class="rm-backlog"><b>Backlog:</b> Pre-flight sandbox proofs (go batch), C25 v4.x pin sync with FederalAVD additive enums, offline air-gapped VM-App bundle validation, and N &gt;= 6 GPU vs. non-GPU trials.</p>
+<p class="rm-status"><b>Status:</b> Correlated dual-ended v2 harness, C25 explorer, and contract-chained Azure/FederalAVD alignment across Commercial, US Gov, Secret, and Top Secret clouds (decisions 0041, 0052, 0053).</p>
+<p class="rm-backlog"><b>Backlog:</b> Fail-closed guard restricting fixture arrays to OfflineFixture, first live ExternalAttach measurement producing real empirical C25 corpus records, and N &gt;= 6 GPU vs. non-GPU trials.</p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-benchmark/issues">Issues</a> &middot; <a href="https://avd-ops.app/benchmark/">Portal</a></p>
 </article>
 </div>
@@ -78,15 +78,15 @@
 <div class="rm-layer-head"><h3>Build and change <span class="mono">(2)</span></h3><p>One orchestrator deploys the landing zone and every change after it.</p></div>
 <div class="rm-repo-grid">
 <article class="card rm-repo-card" id="avd-landing-zone" data-layer="build">
-<div class="rm-top"><a href="family/avd-landing-zone.html">avd-landing-zone</a> <span class="mark-badge m-proven">Proven</span><span class="rm-stage">Live / Proven</span></div>
-<p class="rm-status"><b>Status:</b> Top-level orchestrator and deployment portal at avd-ops.app/deploy/ across the control-plane repos.</p>
-<p class="rm-backlog"><b>Backlog:</b> Azure US Government &amp; GCC High orchestration (C26), autoscale power-role validation, and Private Link NSG guards.</p>
+<div class="rm-top"><a href="family/avd-landing-zone.html">avd-landing-zone</a> <span class="mark-badge m-proven">Proven</span><span class="rm-stage">Maintenance / Overlays</span></div>
+<p class="rm-status"><b>Status:</b> Maintenance-mode cloud-native Bicep lab harness, deployment portal, and non-Azure control-plane overlays; Azure/FederalAVD is the default reference deployer (decision 0053).</p>
+<p class="rm-backlog"><b>Backlog:</b> Bug/security fixes for core Bicep, maintain non-Azure planes/ overlays and sandbox teardown safety, and keep contract handoffs aligned with Azure/FederalAVD.</p>
 <p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-landing-zone">1 later</button><a href="https://github.com/avd-ops/avd-landing-zone/issues">Issues</a> &middot; <a href="https://avd-ops.app/deploy/">Portal</a></p>
 </article>
 <article class="card rm-repo-card" id="avd-hcl" data-layer="build">
-<div class="rm-top"><a href="family/avd-hcl.html">avd-hcl</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Parked</span></div>
-<p class="rm-status"><b>Status:</b> Enterprise HCL IaC path for native AVD, parked behind live Bicep proofs (decision 0042).</p>
-<p class="rm-backlog"><b>Backlog:</b> Unpark after Half A A0–A1 proofs clear, port settled Bicep design to OpenTofu (&gt;= 1.11), and validate live.</p>
+<div class="rm-top"><a href="family/avd-hcl.html">avd-hcl</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Retired (Read-Only)</span></div>
+<p class="rm-status"><b>Status:</b> Retired read-only HCL IaC reference with no OpenTofu port planned (decision 0053); existing code and history preserved.</p>
+<p class="rm-backlog"><b>Backlog:</b> No active work planned. Enterprise HCL adopters should use upstream Azure Verified Modules or Azure/FederalAVD.</p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-hcl/issues">Issues</a></p>
 </article>
 </div>
@@ -95,9 +95,9 @@
 <div class="rm-layer-head"><h3>Operate and support <span class="mono">(2)</span></h3><p>Troubleshoot hosts and check the network a user connects from.</p></div>
 <div class="rm-repo-grid">
 <article class="card rm-repo-card" id="avd-remediate" data-layer="operate">
-<div class="rm-top"><a href="family/avd-remediate.html">avd-remediate</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Parked</span></div>
-<p class="rm-status"><b>Status:</b> 5-step guided troubleshooting portal, read-only diagnostic probes, and human-gated remediation workbench.</p>
-<p class="rm-backlog"><b>Backlog:</b> Expand host telemetry collectors, BYO-LLM diagnostic adapters, and remediation runbooks.</p>
+<div class="rm-top"><a href="family/avd-remediate.html">avd-remediate</a> <span class="mark-badge m-pre-beta">Pre-beta</span><span class="rm-stage">Active (Thin Loop)</span></div>
+<p class="rm-status"><b>Status:</b> Unparked (decision 0053): 5-step guided troubleshooting portal, read-only diagnostic probes, C35 fitness scoring, and human-gated remediation workbench.</p>
+<p class="rm-backlog"><b>Backlog:</b> Decouple C24 bridge from ../avd-landing-zone toward deployment-agnostic actions and avd-swarm C9 plans, then validate one live closed-loop triage drill.</p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-remediate/issues">Issues</a></p>
 </article>
 <article class="card rm-repo-card" id="avd-linecheck" data-layer="operate">
@@ -112,16 +112,16 @@
 <div class="rm-layer-head"><h3>Intelligence, on top <span class="mono">(2)</span></h3><p>Optional agents and memory. The foundation never needs them.</p></div>
 <div class="rm-repo-grid">
 <article class="card rm-repo-card" id="avd-swarm" data-layer="intelligence">
-<div class="rm-top"><a href="family/avd-swarm.html">avd-swarm</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Parked</span></div>
-<p class="rm-status"><b>Status:</b> Desktop DevOps agents across AVD, Windows 365, and Intune; S1a spike runs with human-gated write design.</p>
-<p class="rm-backlog"><b>Backlog:</b> Wire external executor plumbing, approval gates, and helpdesk ticket adapter (ADR 0027).</p>
+<div class="rm-top"><a href="family/avd-swarm.html">avd-swarm</a> <span class="mark-badge m-pre-beta">Pre-beta</span><span class="rm-stage">Active (Thin Loop)</span></div>
+<p class="rm-status"><b>Status:</b> Unparked (decision 0053): governance gate, independent observer, kill switch, and Desktop DevOps agents; S1a spike runs live.</p>
+<p class="rm-backlog"><b>Backlog:</b> Implement thesis.md section 5 L0-L3 oversight rubric in gate/avd_gate/policy.py and execute one live S2 write, auto-revert, and kill-switch drill on a FederalAVD lab pool.</p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-swarm/issues">Issues</a></p>
 </article>
 <article class="card rm-repo-card" id="avd-second-brain" data-layer="intelligence">
-<div class="rm-top"><a href="family/avd-second-brain.html">avd-second-brain</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Parked</span></div>
-<p class="rm-status"><b>Status:</b> Desktop DevOps knowledge base, contract registry, and cross-repo docs consistency checks.</p>
-<p class="rm-backlog"><b>Backlog:</b> Add C26 cloud registry, sovereign workload placement rules, and automated freshness sweeps.</p>
-<p class="rm-links"><a href="https://github.com/avd-ops/avd-second-brain/issues">Issues</a></p>
+<div class="rm-top"><a href="family/avd-second-brain.html">avd-second-brain</a> <span class="mark-badge m-pre-beta">Pre-beta</span><span class="rm-stage">Active (Thin Loop)</span></div>
+<p class="rm-status"><b>Status:</b> Unparked (decision 0053): Desktop DevOps knowledge base, contract registry, and cross-repo docs consistency checks.</p>
+<p class="rm-backlog"><b>Backlog:</b> Reconcile organizational second brain (decision 0049) across avd-second-brain, avd-ops, and avd-assess; add C26 cloud registry and automated freshness sweeps.</p>
+<p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-second-brain">1 next</button><a href="https://github.com/avd-ops/avd-second-brain/issues">Issues</a></p>
 </article>
 </div>
 </section>
@@ -186,7 +186,7 @@
 </div>
 </section>
 <section class="rm-col" id="col-next">
-<h2>Next <span class="mono rm-col-count" data-total="2">(2)</span></h2>
+<h2>Next <span class="mono rm-col-count" data-total="3">(3)</span></h2>
 <p class="rm-sub">Planned: decided and designed, not started yet.</p>
 <div class="rm-list">
 <article class="card rm-card" id="item-avd-assess-61" data-repo="avd-assess" data-layer="assess" data-theme="foundation">
@@ -202,6 +202,13 @@
 <p>Add -Cloud usgov support to the current-state collector, validator and assessment portal.</p>
 
 <p class="rm-foot"><span class="chip">Foundation and standards</span> <a class="mono" href="https://github.com/avd-ops/avd-current-state/issues/67">avd-current-state#67</a> &middot; updated 2026-11-08</p>
+</article>
+<article class="card rm-card" id="item-avd-second-brain-138" data-repo="avd-second-brain" data-layer="intelligence" data-theme="intelligence">
+<div class="rm-top"><a href="family/avd-second-brain.html">avd-second-brain</a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="status s-planned">Planned</span></div>
+<h3><a href="https://github.com/avd-ops/avd-second-brain/issues/138">Handoff: Azure US Government &amp; Microsoft 365 GCC High (usgov) - Phase 2</a></h3>
+<p>Add C26 cloud registry, sovereign workload placement rules and lessons to the second brain.</p>
+
+<p class="rm-foot"><span class="chip">Intelligence and automation</span> <a class="mono" href="https://github.com/avd-ops/avd-second-brain/issues/138">avd-second-brain#138</a> &middot; updated 2026-11-08</p>
 </article>
 </div>
 </section>
@@ -233,16 +240,10 @@
 </div>
 
 <details class="rm-parked" id="parked">
-<summary>Parked (1)</summary>
+<summary>Parked (0)</summary>
 <p>Items that were on the public roadmap and are paused, with a stated reason.</p>
 <div class="rm-done">
-<article class="card rm-card" id="item-avd-second-brain-138" data-repo="avd-second-brain" data-layer="intelligence" data-theme="intelligence">
-<div class="rm-top"><a href="family/avd-second-brain.html">avd-second-brain</a> <span class="mark-badge m-parked">Parked</span> <span class="status s-parked">Parked</span></div>
-<h3><a href="https://github.com/avd-ops/avd-second-brain/issues/138">Handoff: Azure US Government &amp; Microsoft 365 GCC High (usgov) - Phase 2</a></h3>
-<p>Add C26 cloud registry, sovereign workload placement rules and lessons to the second brain.</p>
-<p class="rm-meta">Paused: Frozen in place (decision 0034) until core deploy, drift, and recovery runs pass.</p>
-<p class="rm-foot"><span class="chip">Intelligence and automation</span> <a class="mono" href="https://github.com/avd-ops/avd-second-brain/issues/138">avd-second-brain#138</a> &middot; updated 2026-11-08</p>
-</article>
+<p class="rm-empty">Nothing is parked right now.</p>
 </div>
 </details>
 

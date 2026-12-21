@@ -64,4 +64,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0050](0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md) | Brownfield hooks and the Entra-joined hybrid identity boundary | Accepted |
 | [0051](0051-federalavd-alignment-chaining-and-universal-documentation.md) | Align with Azure/FederalAVD via contract chaining and universal documentation | Accepted |
 | [0052](0052-prioritize-avd-benchmark-and-align-with-federalavd.md) | Prioritize avd-benchmark and align with Azure/FederalAVD | Accepted |
+| [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) | Recenter avd-ops on deployment-agnostic measurement, benchmarking, and governed automation | Accepted |
 <!-- END GENERATED: decision-index -->

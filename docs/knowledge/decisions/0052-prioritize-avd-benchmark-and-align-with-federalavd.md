@@ -59,3 +59,4 @@ Related decisions, specifications, and repositories:
 - [Decision 0051: Align with Azure/FederalAVD via contract chaining and universal documentation](0051-federalavd-alignment-chaining-and-universal-documentation.md)
 - [avd-benchmark repository overview](../repos/avd-benchmark.md)
 - [Platform-agnostic benchmark v2 specification](../../avd-benchmark-v2-spec.md)
+- Extended by [Decision 0053: Recenter avd-ops on deployment-agnostic measurement, benchmarking, and governed automation](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (lifts the Half A gate across the rest of the core measurement and automation track).

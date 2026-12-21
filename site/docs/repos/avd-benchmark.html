@@ -33,7 +33,7 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#avd-benchmark" title="avd-benchmark"><span class="n">1</span><span class="t">avd-benchmark</span></a></li><li><a href="#what-it-does" title="What it does"><span class="n">2</span><span class="t">What it does</span></a></li><li><a href="#how-it-fits" title="How it fits"><span class="n">3</span><span class="t">How it fits</span></a></li><li><a href="#read-more-in-the-repo" title="Read more in the repo"><span class="n">4</span><span class="t">Read more in the repo</span></a></li></ol></nav>
 <section class="screen" id="avd-benchmark">
 <h1 tabindex="-1">avd-benchmark</h1>
-<p class="bl">Active priority Tier 1 and v2 dual-ended benchmark harness for AVD, aligned with <code>Azure/FederalAVD</code> (<a href="../decisions/0041-platform-agnostic-dual-ended-benchmark.html">decision 0041</a>, <a href="../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">decision 0052</a>).</p>
+<p class="bl">Active priority Tier 1 and v2 dual-ended benchmark harness for AVD, prioritizing live <code>ExternalAttach</code> <code>C25</code> runs (<a href="../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">decision 0052</a>, <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>).</p>
 
 <details class="more"><summary>More</summary>
 <p>Reinstated by <a href="../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.html">decision 0035</a>. It runs versioned synthetic and control-plane benchmark profiles (<code>storage-fslogix-io</code>, <code>host-logon-storm</code>, <code>multisession-density</code>, <code>rpa-ui-responsiveness</code>, <code>control-plane-autoscale</code> and <code>bcdr-profile-recovery</code>) and hosts the browser-based Benchmark Explorer and <code>C25</code> evidence validator, with the accepted v2 architecture (<a href="../decisions/0041-platform-agnostic-dual-ended-benchmark.html">decision 0041</a>, <a href="../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">decision 0052</a>) adding dual-ended scenarios (<code>gpu-remoting-ux</code> and <code>knowledge-worker-multiapp</code>), four-cloud support (<code>commercial</code>, <code>usgov</code>, <code>ussec</code>, <code>usnat</code>), air-gapped offline artifact staging (<code>packaging/federalavd/</code>), and contract-chained <code>ExternalAttach</code> for <code>Azure/FederalAVD</code> lab host pools (Standard and Automated).</p>
@@ -55,12 +55,16 @@
 </section>
 <section class="screen" id="how-it-fits">
 <h2 tabindex="-1">How it fits</h2>
-<p class="bl">It pairs with <a href="avd-assess.html">avd-assess</a> (profiles and corpus), <a href="avd-current-state.html">avd-current-state</a> (Tier 2 telemetry), and <a href="avd-remediate.html">avd-remediate</a> (parked).</p>
+<p class="bl">It pairs with <a href="avd-assess.html">avd-assess</a> (profiles and corpus), <a href="avd-current-state.html">avd-current-state</a> (Tier 2 telemetry), and <a href="avd-remediate.html">avd-remediate</a> (unparked for thin closed-loop triage).</p>
 
 <details class="more"><summary>More</summary>
 <ul>
-<li>Reads benchmark profile definitions and experience gates from <a href="avd-assess.html">avd-assess</a> and sizing priors from <a href="avd-second-brain.html">avd-second-brain</a> (parked).</li>
-<li>Emits <code>C25</code> (<code>avd-benchmark-result/v1</code>) evidence that resolves untested observations in <a href="avd-assess.html">avd-assess</a>.</li>
+<li><p>Next priority under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>: enforce a fail-closed guard restricting hardcoded fixture arrays strictly to <code>-Mode OfflineFixture</code>, and run the first live <code>ExternalAttach</code> measurement producing real empirical <code>C25</code> records in <code>avd-assess/benchmarks/corpus.json</code>.</p>
+</li>
+<li><p>Reads benchmark profile definitions and experience gates from <a href="avd-assess.html">avd-assess</a> and sizing priors from <a href="avd-second-brain.html">avd-second-brain</a> (unparked).</p>
+</li>
+<li><p>Emits <code>C25</code> (<code>avd-benchmark-result/v1</code>) evidence that resolves untested observations in <a href="avd-assess.html">avd-assess</a>.</p>
+</li>
 </ul>
 </details>
 </section>

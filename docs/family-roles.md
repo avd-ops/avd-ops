@@ -1,7 +1,7 @@
 # Three questions, three repos
 
 A convention for every repo in the family: which repo answers which question, and which way the
-repos are allowed to depend on each other. avd-swarm writes the same roles in its spec, section 2
+repos are allowed to depend on each other. Under [decision 0051](knowledge/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md) and [decision 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), `Azure/FederalAVD` is the default reference Azure AVD deployer, `avd-landing-zone` core Bicep is in maintenance mode while its non-Azure `planes/` overlays remain available via contracts, and active engineering focuses on the deployment-agnostic loop (`avd-current-state`, `avd-assess`, `avd-benchmark`, `avd-second-brain`, `avd-remediate`, and `avd-swarm`). avd-swarm writes the same roles in its spec, section 2
 ([avd-swarm #25](https://github.com/avd-ops/avd-swarm/pull/25)), and the second brain in its
 operations spec, section 3.0
 ([avd-second-brain #44](https://github.com/avd-ops/avd-second-brain/pull/44)).

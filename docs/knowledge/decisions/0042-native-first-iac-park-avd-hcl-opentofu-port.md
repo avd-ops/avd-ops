@@ -81,3 +81,4 @@ Amends and links across the decision log (for pending `proposed` records `0015`,
 - Applies native-first-then-OpenTofu-port sequencing to [Decision 0015](0015-add-avd-gcp-hybrid-control-plane.md) (`avd-gcp`) and `avd-aws` when multicloud lanes unpark.
 - Clarifies [Decision 0024](0024-nested-azure-local-lab.md) (`labs/azure-local-nested/`) Edsv5 vCPU quota, residual meter, and OpenTofu transition rules.
 - Open-source adoption criteria: [Build or adopt](../../build-or-adopt.md).
+- Amended by [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md): retires `avd-hcl` read-only with no OpenTofu port planned and adopts `Azure/FederalAVD` as the default reference Azure AVD deployer.

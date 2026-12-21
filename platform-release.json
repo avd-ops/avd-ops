@@ -53,7 +53,7 @@
       "name": "avd-swarm",
       "repo": "avd-ops/avd-swarm",
       "layer": "intelligence",
-      "maturity": "parked",
+      "maturity": "pre-beta",
       "tag": "v0.1.0",
       "publishedAt": "2026-11-20",
       "releaseUrl": "https://github.com/avd-ops/avd-swarm/releases/tag/v0.1.0"
@@ -62,7 +62,7 @@
       "name": "avd-second-brain",
       "repo": "avd-ops/avd-second-brain",
       "layer": "intelligence",
-      "maturity": "parked",
+      "maturity": "pre-beta",
       "tag": "v0.1.0",
       "publishedAt": "2026-11-20",
       "releaseUrl": "https://github.com/avd-ops/avd-second-brain/releases/tag/v0.1.0"
@@ -71,7 +71,7 @@
       "name": "avd-remediate",
       "repo": "avd-ops/avd-remediate",
       "layer": "operate",
-      "maturity": "parked",
+      "maturity": "pre-beta",
       "tag": "v0.1.0",
       "publishedAt": "2026-11-20",
       "releaseUrl": "https://github.com/avd-ops/avd-remediate/releases/tag/v0.1.0"

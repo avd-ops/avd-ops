@@ -69,3 +69,4 @@ Related decisions superseded, narrowed, aligned, or parked by this record.
 - Aligns with [decision 0016](0016-terraform-as-enterprise-iac-option.md).
 - Parks [decision 0030](0030-bounded-rsi-loop.md) and [decision 0031](0031-digital-twin-architecture.md).
 - Amended by [Decision 0042](0042-native-first-iac-park-avd-hcl-opentofu-port.md): moves `avd-hcl` into the `parked` set until Half A `A0`–`A1` live Bicep proofs clear and shifts HCL release ports to OpenTofu (`>= 1.11`).
+- Amended by [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md): lifts the `avd-landing-zone` Half A proof gate on the core measurement, benchmarking, remediation, and governed-automation track, shifts `avd-landing-zone` core Bicep to maintenance mode, and retires `avd-hcl` read-only.
