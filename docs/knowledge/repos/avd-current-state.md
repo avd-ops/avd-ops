@@ -25,6 +25,7 @@ It collects evidence, checks a deployment before and after across selected contr
 - Only `GET`, `Get-` and `Test-` calls with zero write scopes, pinned in `rebuild/scope.json` and guarded in CI. Nothing is created, changed or deleted.
 - The facts script turns packages into one redacted snapshot (contract C11) with plane-scoped namespaces (`c11.entra.*`, `c11.intune.*`, `c11.m365.*`, `c11.powerPlatform.*` and Azure paths): counts, public values and pseudonyms, no names or IDs, and `-StatusReport` emits a redacted five-plane Markdown and single-file offline HTML estate status dashboard.
 - Under [decision 0036](../decisions/0036-relax-vendor-and-greenfield-stance-for-research.md), the [any-estate current-state spec](../../any-estate-current-state-spec.md) (post-Half-A scope) expands collection, `C11` fingerprinting, validation, and drift detection to cover any Azure AVD or VDI deployment (including Citrix, Nerdio, Omnissa, Login VSI / Login Enterprise, Parallels, and released Liquidware tools).
+- Under [decision 0051](../decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md), it serves as the universal read-only documentation layer over both `avd-landing-zone` and [Azure/FederalAVD](https://github.com/Azure/FederalAVD) estates, adding provenance footers, `Report Complete` trailers, opt-in `-Log` transcripts, and `FederalAVD` resource discovery.
 
 ## How it fits
 

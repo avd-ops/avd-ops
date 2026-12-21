@@ -443,6 +443,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md",
+   "title": "0051. Align with Azure/FederalAVD via contract chaining and universal documentation",
+   "url": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -1145,6 +1152,10 @@
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
+   "source": "decisions/0020-lza-bicepparam-starter-export.md",
+   "target": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md"
+  },
+  {
    "source": "decisions/0021-euc-score-byo-output-adapter.md",
    "target": "decisions/0011-avd-benchmark-and-assess-corpus.md"
   },
@@ -1793,6 +1804,34 @@
    "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
   },
   {
+   "source": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md",
+   "target": "decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md"
+  },
+  {
+   "source": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md",
+   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
+  },
+  {
+   "source": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md",
+   "target": "decisions/0020-lza-bicepparam-starter-export.md"
+  },
+  {
+   "source": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md",
+   "target": "getting-started/brownfield-and-accelerator.md"
+  },
+  {
+   "source": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md",
+   "target": "repos/avd-landing-zone.md"
+  },
+  {
+   "source": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md",
+   "target": "repos/avd-current-state.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -1993,6 +2032,10 @@
    "target": "decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md"
   },
   {
+   "source": "decisions/README.md",
+   "target": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md"
+  },
+  {
    "source": "getting-started/bounded-rsi-loop.md",
    "target": "decisions/0030-bounded-rsi-loop.md"
   },
@@ -2019,6 +2062,10 @@
   {
    "source": "getting-started/brownfield-and-accelerator.md",
    "target": "getting-started/lab-walkthrough.md"
+  },
+  {
+   "source": "getting-started/brownfield-and-accelerator.md",
+   "target": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md"
   },
   {
    "source": "getting-started/cloud-shell.md",
@@ -2338,6 +2385,10 @@
   },
   {
    "source": "repos/avd-current-state.md",
+   "target": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md"
+  },
+  {
+   "source": "repos/avd-current-state.md",
    "target": "repos/avd-second-brain.md"
   },
   {
@@ -2379,6 +2430,10 @@
   {
    "source": "repos/avd-landing-zone.md",
    "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
+  },
+  {
+   "source": "repos/avd-landing-zone.md",
+   "target": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md"
   },
   {
    "source": "repos/avd-landing-zone.md",

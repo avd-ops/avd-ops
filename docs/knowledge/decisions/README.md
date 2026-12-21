@@ -62,4 +62,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0048](0048-near-zero-jit-cyber-recovery-desktops.md) | Near-zero JIT cyber recovery desktops with unified three-pattern architecture | Proposed |
 | [0049](0049-organizational-second-brain-architecture.md) | Organizational second brain architecture across avd-ops and adopter vaults | Accepted |
 | [0050](0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md) | Brownfield hooks and the Entra-joined hybrid identity boundary | Accepted |
+| [0051](0051-federalavd-alignment-chaining-and-universal-documentation.md) | Align with Azure/FederalAVD via contract chaining and universal documentation | Accepted |
 <!-- END GENERATED: decision-index -->
