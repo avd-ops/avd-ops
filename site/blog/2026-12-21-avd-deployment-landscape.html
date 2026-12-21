@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AVD Deployment Landscape: Where We Are Today | avd-ops</title>
-<meta name="description" content="Executive summary of the AVD deployment ecosystem, the FederalAVD v2 migration, where avd-ops fits after WEUC Amplify 2026, and the full 52-solution matrix — with a link to the full whitepaper.">
+<meta name="description" content="Executive summary of the AVD deployment ecosystem, the FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and links to the full whitepaper and maintained 53-solution catalog in avd-assess.">
 <link rel="alternate" type="application/atom+xml" title="avd-ops blog" href="feed.xml">
 <!-- shell:head -->
 <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
@@ -36,14 +36,14 @@
 <main id="main" class="roadmap">
 <p class="eyebrow"><a href="index.html">Blog &amp; updates</a> &middot; <span class="mono">2026-12-21</span></p>
 <h1>AVD Deployment Landscape: Where We Are Today</h1>
-<p class="lede">Executive summary of the AVD deployment ecosystem, the FederalAVD v2 migration, where avd-ops fits after WEUC Amplify 2026, and the full 52-solution matrix — with a link to the full whitepaper.</p>
+<p class="lede">Executive summary of the AVD deployment ecosystem, the FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and links to the full whitepaper and maintained 53-solution catalog in avd-assess.</p>
 <div class="rm-top"><span class="chip mono">avd-ops</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-benchmark</span> <span class="chip mono">avd-assess</span> <span class="chip">architecture</span> <span class="chip">ecosystem</span> <span class="chip">federalavd</span> <span class="chip">executive-summary</span></div>
 <article class="blog-post">
 <p>Ask ten virtual desktop engineers how they deploy Azure Virtual Desktop (AVD) today and you will get ten different answers—and most of them are reasonable.</p>
 <p>It helps to remember how quickly we got here. For years, virtual desktops meant on-premises Remote Desktop Services (RDS) and traditional VDI stacks—most commonly Citrix or VMware Horizon—running on customer-owned hypervisors, brokers, gateways, and storage arrays. Microsoft took an early swing at hosted application delivery with <strong>Azure RemoteApp</strong> (retired in 2017), while <strong>Amazon WorkSpaces</strong> and <strong>Amazon AppStream 2.0</strong> were the original trendsetters and early market leaders that actually made cloud VDI and managed app streaming a real, mainstream category long before Windows Virtual Desktop (WVD) or AVD was even an idea.</p>
 <p>When Microsoft later introduced Windows Virtual Desktop—now Azure Virtual Desktop—and bundled AVD entitlements and multi-session Windows into common Microsoft 365 licenses, the economics of virtual desktops tilted heavily toward Azure. Standing up the core service no longer requires justifying a separate broker license from day one, and a massive ecosystem grew around that baseline.</p>
 <blockquote>
-<p><strong>Read the full whitepaper:</strong> This post is the executive summary and reference matrix. For the full 1995–2026 virtual desktop timeline, vendor-by-vendor analysis, technical breakdown of the <code>Azure/FederalAVD</code> v2 migration, retired/adjacent boundaries, and the five structural gaps still open across the ecosystem, read the <strong><a href="https://github.com/avd-ops/avd-ops/blob/main/docs/whitepapers/avd-deployment-landscape.md">full whitepaper: AVD Deployment Landscape: Where We Are Today</a></strong>.</p>
+<p><strong>Read the full whitepaper &amp; catalog:</strong> This post is the executive summary. For the full 1995–2026 virtual desktop timeline, vendor-by-vendor notes, source citations, technical breakdown of the <code>Azure/FederalAVD</code> v2 migration, retired/retiring/adjacent boundaries, and the five structural gaps still open across the ecosystem, read the <strong><a href="https://github.com/avd-ops/avd-ops/blob/main/docs/whitepapers/avd-deployment-landscape.md">full whitepaper</a></strong> and the <strong><a href="https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md">maintained 53-solution catalog in <code>avd-assess</code></a></strong>.</p>
 <p><strong>Neutrality note:</strong> Third-party product names and trademarks belong to their respective owners and appear here for neutral technical identification only, with no endorsement, affiliation, support, or SLA implied. Disagree with anything written here, think I missed an active vendor, or spotted a status change? Open an issue on <a href="https://github.com/avd-ops/avd-ops/issues">GitHub</a>—or, if you aren&#39;t on GitHub, reach out directly through my <a href="https://prignano.ai/contact">contact form</a>.</p>
 </blockquote>
 <h2>The short version: five tiers, three big takeaways</h2>
@@ -79,7 +79,7 @@
 <td><strong>4. Browser-first &amp; specialized platforms</strong></td>
 <td>Vendor DaaS / gateway or self-hosted HTML5 gateway</td>
 <td>Turnkey SaaS seat, education pricing, or open-source</td>
-<td>Higher ed, labs, browser-only apps, and CAD/VFX GPU workstations</td>
+<td>Higher ed, labs, browser-only apps, and lightweight remote access</td>
 </tr>
 <tr>
 <td><strong>5. Open-source &amp; community IaC accelerators</strong></td>
@@ -90,338 +90,68 @@
 </tbody></table>
 <p>Three practical takeaways stand out right now:</p>
 <ul>
-<li><strong>The Azure Portal still isn&#39;t the easy button:</strong> People often treat the portal as the fast starting point, but honestly the portal experience sucks. If you don&#39;t already know all the prerequisites—networking and DNS, identity join, RBAC, FSLogix storage auth, Conditional Access, and resource providers—deploying AVD on your own through portal wizards is genuinely hard and frustrating, and ClickOps falls apart fast after pool one. That said, native <strong>Automated Host Pools</strong> (Session Host Configuration and Dynamic Autoscaling, <strong>GA June 2026</strong> for Commercial pooled pools) and <strong>AVD Hybrid</strong> (<strong>GA September 2026</strong> on Azure Local / Windows Server 2025 via Arc) significantly raised the ceiling on what native AVD can manage once the foundation is wired properly.</li>
+<li><strong>The Azure Portal still isn&#39;t the easy button:</strong> People often treat the portal as the fast starting point, but honestly the portal experience sucks. If you don&#39;t already know all the prerequisites—networking and DNS, identity join, RBAC, FSLogix storage auth, Conditional Access, and resource providers—deploying AVD on your own through portal wizards is genuinely hard and frustrating, and ClickOps falls apart fast after pool one. That said, native <strong>Automated Host Pools</strong> (Session Host Configuration and Dynamic Autoscaling, <strong>GA June 2026</strong> for Commercial pooled pools) raised the ceiling once the foundation is wired properly. On-premises options also split cleanly into two separate Microsoft offerings: <strong>AVD on Azure Local</strong> (multi-session Windows 10/11 Enterprise on Azure Local clusters; not Arc-enabled) and <strong>AVD Hybrid</strong> (<strong>GA September 2026</strong>, Arc-enabled servers with single-session Windows or Windows Server only—no multi-session and no autoscale).</li>
 <li><strong><code>Azure/FederalAVD</code> is becoming AVD Accelerator v2:</strong> Microsoft&#39;s <a href="https://github.com/Azure/avdaccelerator/issues/877"><code>Azure/avdaccelerator#877</code></a> plan freezes the legacy monolithic release and imports <a href="https://github.com/Azure/FederalAVD"><code>Azure/FederalAVD</code></a>&#39;s modular deployment engine as the next major generation—no brittle universal parameter translator, four clouds (Commercial, Government, Secret, Top Secret), five identity models, nine independent add-ons, and candid documentation about what is and isn&#39;t turned on by default.</li>
-<li><strong>Why <code>avd-ops</code> pivoted away from competing IaC:</strong> In summer 2026 I built <a href="../docs/repos/avd-landing-zone.html"><code>avd-landing-zone</code></a> from first principles as an IaC, cloud-native deployment solution—and took it onstage for my <strong>WEUC Amplify 2026</strong> session, <em><strong>&quot;AVD: From Zero to Desktop in 30 Minutes or Less&quot;</strong></em> (it worked!). Those real runs also taught a humbling lesson: day-one deployment is already well served. In December 2026 (<a href="../docs/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.html">ADR 0051</a>, <a href="../docs/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">ADR 0052</a>, <a href="../docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">ADR 0053</a>), we adopted <code>Azure/FederalAVD</code> as the default reference deployer via contracts, moved <code>avd-landing-zone</code> core Bicep to maintenance mode (keeping its non-Azure <code>planes/</code> overlays), retired <code>avd-hcl</code> read-only, and recentered on deployment-agnostic measurement (<a href="../docs/repos/avd-current-state.html"><code>avd-current-state</code></a>), open standards (<a href="../docs/repos/avd-assess.html"><code>avd-assess</code></a>), dual-ended benchmarking (<a href="../docs/repos/avd-benchmark.html"><code>avd-benchmark</code></a>), and early human-gated day-2 automation.</li>
+<li><strong>Why <code>avd-ops</code> pivoted away from competing IaC:</strong> In summer 2026 I built <a href="../docs/repos/avd-landing-zone.html"><code>avd-landing-zone</code></a> from first principles as an IaC, cloud-native deployment solution—and took it onstage for my <strong>EUC World Amplify 2026</strong> session, <em><strong>&quot;AVD: From Zero to Desktop in 30 Minutes or Less&quot;</strong></em> (it worked!). Those real runs taught a humbling lesson: between commercial management platforms (Nerdio, Hydra, Atlas), enterprise VDI control planes (including Microsoft-approved multi-session providers Citrix and Omnissa), and open-source IaC accelerators like <code>Azure/FederalAVD</code>, day-one deployment is well served—even if the portal itself isn&#39;t. In December 2026 (<a href="../docs/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.html">ADR 0051</a>, <a href="../docs/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">ADR 0052</a>, <a href="../docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">ADR 0053</a>), we adopted <code>Azure/FederalAVD</code> as the default reference deployer via contracts, moved <code>avd-landing-zone</code> core Bicep to maintenance mode (keeping its non-Azure <code>planes/</code> overlays), retired <code>avd-hcl</code> read-only, and recentered on deployment-agnostic measurement (<a href="../docs/repos/avd-current-state.html"><code>avd-current-state</code></a>), open standards (<a href="../docs/repos/avd-assess.html"><code>avd-assess</code></a>), dual-ended benchmarking (<a href="../docs/repos/avd-benchmark.html"><code>avd-benchmark</code></a>), and early human-gated day-2 automation.</li>
 </ul>
-<h2>The 52-solution AVD deployment landscape matrix</h2>
-<p>This table catalogs <strong>52 deployment solutions, management layers, brokers, gateways, accelerators, and notable boundary products</strong> as of December 2026, with category and development status.</p>
+<h2>The 53-solution landscape at a glance</h2>
+<p>Instead of duplicating a 53-row table inside a blog post where statuses go stale quickly, the full row-by-row matrix lives as a schema-validated catalog (<code>avd-deployment-landscape/v1</code>) in <a href="../docs/repos/avd-assess.html"><code>avd-assess</code></a>—linking every entry to its primary source and tracking <a href="../docs/repos/avd-benchmark.html"><code>avd-benchmark</code></a> eligibility and empirical test coverage over time.</p>
 <table>
 <thead>
 <tr>
-<th>Solution</th>
-<th>Category</th>
-<th>Dev status (Dec 2026)</th>
-<th>Control plane &amp; notes</th>
+<th>Group</th>
+<th align="right">Count</th>
+<th>Snapshot (Dec 2026)</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Azure Portal &amp; Quickstart (Standard Host Pools)</td>
-<td>Microsoft native</td>
-<td>Active (GA)</td>
-<td>Native AVD ARM; customer/tooling owns VM lifecycle; rough portal UX if you don&#39;t already know the prerequisites</td>
+<td>Microsoft native &amp; native IaC</td>
+<td align="right">8</td>
+<td>Portal, Automated Host Pools, AVD on Azure Local, AVD Hybrid (Arc), Extended Zones, CLI/PowerShell, AVM, custom IaC</td>
 </tr>
 <tr>
-<td>AVD Automated Host Pools (Session Host Configuration &amp; Dynamic Autoscale)</td>
-<td>Microsoft native</td>
-<td>Active (GA Jun 2026; Commercial pooled)</td>
-<td>Native AVD ARM manages VM lifecycle, rolling updates, and create/delete scaling; preview API/PS parity continues evolving</td>
+<td>Open-source accelerators &amp; community tools</td>
+<td align="right">7</td>
+<td><code>Azure/FederalAVD</code> (active), <code>avdaccelerator</code> v1 (transitioning), <code>RDS-Templates</code> &amp; <code>avd-landing-zone</code> (maintenance), <code>avd-hcl</code> (retired), <code>WVDAdmin</code>, <code>Az.Avd</code></td>
 </tr>
 <tr>
-<td>AVD Hybrid (Azure Local &amp; Windows Server 2025 via Azure Arc)</td>
-<td>Microsoft native</td>
-<td>Active (GA Sep 2026; Gov/China preview)</td>
-<td>Azure control plane with on-prem/edge session hosts; SHC not supported on Azure Local</td>
+<td>Native-AVD management platforms</td>
+<td align="right">7</td>
+<td>Active layers including Nerdio, Hydra, Atlas, Tehama, MyCloudIT, Flexxible, TruGrid</td>
 </tr>
 <tr>
-<td>AVD on Azure Extended Zones</td>
-<td>Microsoft native</td>
-<td>Active (GA)</td>
-<td>Native AVD ARM in metro/edge zones for low latency or residency</td>
+<td>Enterprise VDI / DaaS, hybrid brokers &amp; managed DaaS</td>
+<td align="right">13</td>
+<td>12 active (incl. Microsoft-approved multi-session providers Citrix &amp; Omnissa); 1 approaching EOL (Parallels Secure Workspace)</td>
 </tr>
 <tr>
-<td>Azure PowerShell (<code>Az.DesktopVirtualization</code>) &amp; Azure CLI</td>
-<td>Microsoft native</td>
-<td>Active (GA; SHC cmdlets preview)</td>
-<td>First-party CLI/scripting surface over native AVD ARM</td>
+<td>Browser-first, app streaming, specialized VDI &amp; gateways</td>
+<td align="right">10</td>
+<td>7 active; 1 EOL (HP Anyware, new sales ended May 2026); 1 bankrupt (Cloudalize, Feb 2024); 1 dormant (Project Myrtille)</td>
 </tr>
 <tr>
-<td>Azure Verified Modules (AVM — Bicep &amp; Terraform)</td>
-<td>Microsoft native IaC</td>
-<td>Active (GA)</td>
-<td>Standardized Well-Architected Bicep and Terraform resource/pattern modules</td>
+<td>Retired / retiring / withdrawn legacy entries</td>
+<td align="right">5</td>
+<td>AVD Classic, Azure RemoteApp, Azure Lab Services (retiring Jun 2027), NetApp Spot PC, Ericom Connect</td>
 </tr>
 <tr>
-<td>Custom ARM / Bicep / Terraform / OpenTofu (<code>azurerm</code> + <code>azapi</code>)</td>
-<td>Microsoft native IaC</td>
-<td>Active</td>
-<td>Direct declarative templates over native AVD ARM; full customer ownership</td>
+<td>Adjacent boundary products</td>
+<td align="right">3</td>
+<td>Windows 365, Venn (Blue Border), Stratodesk NoTouch OS (acquired by IGEL)</td>
 </tr>
 <tr>
-<td><code>Azure/FederalAVD</code> (incoming AVD Accelerator v2 engine)</td>
-<td>Open-source accelerator</td>
-<td>Active (MIT; active daily/weekly commits)</td>
-<td>Modular Commercial/Gov/Secret/Top Secret engine migrating into <code>Azure/avdaccelerator</code></td>
-</tr>
-<tr>
-<td><code>Azure/avdaccelerator</code> (AVD Landing Zone Accelerator v1)</td>
-<td>Open-source accelerator</td>
-<td>Transitioning (freezing v1 to legacy per <code>#877</code>)</td>
-<td>Legacy monolithic release being preserved as next-gen imports <code>FederalAVD</code></td>
-</tr>
-<tr>
-<td><code>Azure/RDS-Templates</code></td>
-<td>Open-source accelerator</td>
-<td>Maintenance / Legacy</td>
-<td>Servicing PRs only; superseded by AVM and Accelerator for new builds</td>
-</tr>
-<tr>
-<td><code>avd-ops/avd-landing-zone</code></td>
-<td>Open-source accelerator</td>
-<td>Maintenance (core Bicep) / Active (<code>planes/</code> overlays)</td>
-<td>Cloud-native Bicep in maintenance mode; portal and non-Azure control-plane overlays active</td>
-</tr>
-<tr>
-<td><code>avd-ops/avd-hcl</code></td>
-<td>Open-source accelerator</td>
-<td>Retired (read-only)</td>
-<td>History preserved; no OpenTofu port planned—use AVM or <code>FederalAVD</code></td>
-</tr>
-<tr>
-<td><code>WVDAdmin</code> (Marcel Meurer / ITProCloud)</td>
-<td>Community tool</td>
-<td>Active</td>
-<td>Native Windows GUI utility for direct AVD provisioning and golden image workflows</td>
-</tr>
-<tr>
-<td><code>Az.Avd</code> (<code>srozemuller/AzAvd</code>)</td>
-<td>Community tool</td>
-<td>Maintained (low-cadence; last commit Dec 2025)</td>
-<td>Community PowerShell automation module wrapping AVD workflows</td>
-</tr>
-<tr>
-<td>Nerdio Manager for Enterprise &amp; Nerdio Manager for MSP</td>
-<td>Native-AVD management</td>
-<td>Active</td>
-<td>Native AVD, Windows 365, and Intune automation inside customer subscriptions</td>
-</tr>
-<tr>
-<td>Hydra for AVD (Login VSI, formerly ITProCloud)</td>
-<td>Native-AVD management</td>
-<td>Active (Hydra 3.0, Nov 2026; AVD Hybrid preview)</td>
-<td>Lean web plane for AVD, Windows 365, and hybrid hosts; free community tier and concurrent licensing</td>
-</tr>
-<tr>
-<td>Atlas AVD</td>
-<td>Native-AVD management</td>
-<td>Active</td>
-<td>Flat per-tenant pricing, image staging/rollbacks, and independent autoscaling inside customer tenants</td>
-</tr>
-<tr>
-<td>Tehama Manager for AVD (v3.0)</td>
-<td>Native-AVD management</td>
-<td>Active</td>
-<td>Turnkey Marketplace AVD environments with perimeter governance, Entra ID, and Intune integration</td>
-</tr>
-<tr>
-<td>MyCloudIT</td>
-<td>Native-AVD management</td>
-<td>Active</td>
-<td>Multi-tenant AVD and RDS deployment, cost tracking, and operational automation</td>
-</tr>
-<tr>
-<td>Flexxible (FlexxDesktop / FlexxClient)</td>
-<td>Native-AVD management</td>
-<td>Active</td>
-<td>Digital workspace automation, provisioning, and DEX telemetry for AVD</td>
-</tr>
-<tr>
-<td>TruGrid (SecureRDP)</td>
-<td>Native-AVD management / access</td>
-<td>Active</td>
-<td>Zero-trust MFA access and simplified AD/gateway setup in front of Azure multi-session VMs</td>
-</tr>
-<tr>
-<td>Citrix DaaS on Microsoft Azure</td>
-<td>Enterprise VDI / DaaS</td>
-<td>Active</td>
-<td>Vendor control plane (MCS/PVS) and HDX protocol; Microsoft-approved multi-session integration</td>
-</tr>
-<tr>
-<td>Omnissa Horizon Cloud Service – next-gen on Microsoft Azure</td>
-<td>Enterprise VDI / DaaS</td>
-<td>Active</td>
-<td>Spun out from Broadcom; Blast Extreme, App Volumes, and hybrid Horizon bridging on Azure</td>
-</tr>
-<tr>
-<td>Parallels RAS (Remote Application Server)</td>
-<td>Enterprise VDI / DaaS</td>
-<td>Active</td>
-<td>Integrates with native AVD or runs its own RAS delivery plane with concurrent licensing</td>
-</tr>
-<tr>
-<td>Parallels Secure Workspace (formerly Awingu)</td>
-<td>Enterprise VDI / workspace</td>
-<td>Active (acquired by Alludo 2022; rebranded 2023)</td>
-<td>Browser-based unified workspace and secure remote access complementing Parallels RAS</td>
-</tr>
-<tr>
-<td>Workspot (Enterprise Desktop Cloud)</td>
-<td>Enterprise DaaS</td>
-<td>Active</td>
-<td>Cloud-native multi-region SaaS control plane orchestrating pooled, persistent, and GPU Azure desktops</td>
-</tr>
-<tr>
-<td>Dizzion Frame (formerly Nutanix Frame)</td>
-<td>Enterprise DaaS</td>
-<td>Active</td>
-<td>Multi-cloud, browser-first DaaS control plane spanning Azure and other clouds</td>
-</tr>
-<tr>
-<td>Leostream Remote Desktop Access Platform</td>
-<td>Hybrid connection broker</td>
-<td>Active (Azure Marketplace; v26.1)</td>
-<td>Vendor-agnostic broker spanning Azure VMs, hybrid hypervisors, and physical workstations</td>
-</tr>
-<tr>
-<td>UDS Enterprise / UDS Cloud on Azure (Virtual Cable)</td>
-<td>Hybrid connection broker</td>
-<td>Active</td>
-<td>Multi-platform VDI broker with native Azure and AVD integration</td>
-</tr>
-<tr>
-<td>Accops (HyWorks / HySecure)</td>
-<td>Enterprise VDI / ZTNA</td>
-<td>Active</td>
-<td>Digital workspace and ZTNA gateway suite supporting Azure-hosted apps and desktops</td>
-</tr>
-<tr>
-<td>Inuvika (OVD Enterprise)</td>
-<td>Enterprise VDI / app delivery</td>
-<td>Active</td>
-<td>Lighter-weight virtual app and desktop delivery platform supporting Azure workloads</td>
-</tr>
-<tr>
-<td>Anunta (DesktopReady / EuVantage)</td>
-<td>Managed DaaS</td>
-<td>Active</td>
-<td>Turnkey managed DaaS and AVD deployment/operations platform built on Azure</td>
-</tr>
-<tr>
-<td>dinCloud (ATSG)</td>
-<td>Managed DaaS</td>
-<td>Active</td>
-<td>Managed cloud desktop and workspace delivery integrated into ATSG&#39;s portfolio</td>
-</tr>
-<tr>
-<td>V2 Cloud</td>
-<td>Turnkey DaaS</td>
-<td>Active</td>
-<td>Turnkey SMB/MSP cloud desktops (Windows and Ubuntu Linux) with automated VM management</td>
-</tr>
-<tr>
-<td>Apporto</td>
-<td>Browser-first DaaS</td>
-<td>Active</td>
-<td>Fully managed, zero-client HTML5 cloud workspaces and virtual labs</td>
-</tr>
-<tr>
-<td>Cameyo (by Google)</td>
-<td>App streaming (VAD)</td>
-<td>Active</td>
-<td>Cloud-native Windows app publishing directly to HTML5 browsers and ChromeOS from Azure</td>
-</tr>
-<tr>
-<td>HP Anyware (formerly Teradici)</td>
-<td>Specialized workstation VDI</td>
-<td>Active</td>
-<td>PCoIP streaming for GPU-heavy CAD/VFX/media workstations on Azure VMs (alternative to native AVD)</td>
-</tr>
-<tr>
-<td>Cloudalize</td>
-<td>Specialized GPU DaaS</td>
-<td>Active (GPU cloud / edge aligned)</td>
-<td>GPU-powered cloud workstations for CAD, BIM, and 3D rendering</td>
-</tr>
-<tr>
-<td>Thinfinity Workspace / VDI (Cybele Software)</td>
-<td>Browser-first / VDI</td>
-<td>Active</td>
-<td>Clientless HTML5 remote access and multi-cloud VDI alternative</td>
-</tr>
-<tr>
-<td>GO-Global (GraphOn)</td>
-<td>App publishing</td>
-<td>Active</td>
-<td>Alternative Windows app publishing platform without full native RDS/AVD session layers</td>
-</tr>
-<tr>
-<td>TSplus Remote Access</td>
-<td>App publishing / web access</td>
-<td>Active (UI refresh late 2026)</td>
-<td>Lightweight remote access and HTML5 app publishing for Windows hosts</td>
-</tr>
-<tr>
-<td>Kasm Workspaces</td>
-<td>Browser isolation / workspace</td>
-<td>Active</td>
-<td>Container-streaming and DLP/isolation layer that can front-end AVD and Windows 365</td>
-</tr>
-<tr>
-<td>Apache Guacamole</td>
-<td>Open-source HTML5 gateway</td>
-<td>Active (Apache-2.0)</td>
-<td>Actively maintained clientless HTML5 gateway for RDP, SSH, and VNC</td>
-</tr>
-<tr>
-<td>Project Myrtille (<code>cedrozor/myrtille</code>)</td>
-<td>Open-source HTML5 gateway</td>
-<td>Dormant / Unmaintained (last commit Jul 2021)</td>
-<td>Reference open-source HTML5/WebSocket RDP gateway; no recent upstream commits</td>
-</tr>
-<tr>
-<td>Azure Virtual Desktop (Classic / WVD v1)</td>
-<td>Microsoft native (legacy)</td>
-<td>Retired (Sep 30, 2026)</td>
-<td>Original non-ARM AVD control plane; superseded by ARM-based AVD</td>
-</tr>
-<tr>
-<td>Azure RemoteApp</td>
-<td>Microsoft native (legacy)</td>
-<td>Retired (Aug 31, 2017)</td>
-<td>Early Microsoft hosted RemoteApp service; predecessor era to WVD/AVD</td>
-</tr>
-<tr>
-<td>Azure Lab Services</td>
-<td>Microsoft native (adjacent)</td>
-<td>Retiring (Jun 28, 2027)</td>
-<td>Managed classroom/training labs; Microsoft directs adopters to AVD or Windows 365</td>
-</tr>
-<tr>
-<td>NetApp Spot PC (formerly CloudJumper / NetApp VDS)</td>
-<td>Native-AVD management (legacy)</td>
-<td>Retired (Feb 2023)</td>
-<td>Discontinued prior to Flexera&#39;s 2025 Spot FinOps acquisition</td>
-</tr>
-<tr>
-<td>Ericom Connect / AccessNow</td>
-<td>Enterprise VDI / gateway</td>
-<td>Withdrawn / EOL</td>
-<td>Virtualization suite withdrawn from sale; vendor pivoted to Zero Trust / RBI</td>
-</tr>
-<tr>
-<td>Windows 365</td>
-<td>Adjacent (Microsoft Cloud PC SaaS)</td>
-<td>Active (GA)</td>
-<td>Fixed-price managed Cloud PCs; distinct service from AVD host pools</td>
-</tr>
-<tr>
-<td>Venn (Blue Border)</td>
-<td>Adjacent (local secure enclave)</td>
-<td>Active</td>
-<td>Local endpoint app isolation alternative to hosting remote Azure VDI desktops</td>
-</tr>
-<tr>
-<td>Stratodesk NoTouch OS (acquired by IGEL, May 2025)</td>
-<td>Adjacent (endpoint OS)</td>
-<td>Acquired / Active under IGEL</td>
-<td>Hardware-agnostic Linux endpoint OS supporting AVD and Windows 365 clients</td>
+<td><strong>Total cataloged</strong></td>
+<td align="right"><strong>53</strong></td>
+<td><strong>39 active · 1 transitioning · 3 maintenance · 1 dormant · 3 retiring/EOL · 5 retired/bankrupt · 1 withdrawn</strong></td>
 </tr>
 </tbody></table>
-<p>This matrix is maintained going forward as a versioned, schema-validated catalog in <a href="../docs/repos/avd-assess.html"><code>avd-assess</code></a> (<code>benchmarks/deployment-landscape.yaml</code> / <code>benchmarks/deployment-landscape.md</code>, schema <code>avd-deployment-landscape/v1</code>), tracking each solution&#39;s development status alongside its <a href="../docs/repos/avd-benchmark.html"><code>avd-benchmark</code></a> eligibility, adapter mapping, and empirical test status—with the long-term goal of benchmarking as many eligible platforms as we can over time.</p>
+<ul>
+<li><strong>Browse the live catalog (all 53 rows with source links &amp; benchmark status):</strong> <a href="https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md"><code>avd-ops/avd-assess/benchmarks/deployment-landscape.md</code></a></li>
+<li><strong>Read the machine-readable JSON:</strong> <a href="https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.json"><code>benchmarks/deployment-landscape.json</code></a> (40 solutions eligible for future <code>avd-benchmark</code> coverage; 6 adapter-ready, 34 untested)</li>
+</ul>
 <h2>Read the full whitepaper &amp; get in touch</h2>
 <ul>
-<li><strong>Full whitepaper:</strong> <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/whitepapers/avd-deployment-landscape.md">AVD Deployment Landscape: Where We Are Today</a> — five-era history and full 1995–2026 timeline, vendor-by-vendor notes, retired/adjacent boundaries, the six-step <code>Azure/FederalAVD</code> v2 engine migration breakdown, and the five structural gaps remaining across the ecosystem (with a brief note on where <code>avd-ops</code> fits).</li>
+<li><strong>Full whitepaper:</strong> <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/whitepapers/avd-deployment-landscape.md">AVD Deployment Landscape: Where We Are Today</a> — five-era history and full 1995–2026 timeline, vendor-by-vendor notes, primary source references, retired/retiring/adjacent boundaries, the six-step <code>Azure/FederalAVD</code> v2 engine migration breakdown, and the five structural gaps remaining across the ecosystem (with a brief note on where <code>avd-ops</code> fits).</li>
 <li><strong>Disagree, spot a gap, or see a status change?</strong> Open an issue or PR in <a href="https://github.com/avd-ops/avd-assess/issues"><code>avd-ops/avd-assess</code></a>—or, if you aren&#39;t on GitHub, send me a note directly through my <a href="https://prignano.ai/contact">contact form</a>.</li>
 </ul>
 
