@@ -6,11 +6,11 @@ decision-makers: [owner]
 
 # 0050. Brownfield hooks and the Entra-joined hybrid identity boundary
 
-Keep `avd-landing-zone` strictly Entra ID-joined, add four optional brownfield reuse hooks plus `Azure/avdaccelerator` read-only support, and gate any future AD DS or hybrid host-join mode behind a proven Azure US Government lifecycle pilot.
+Keep `avd-landing-zone` Entra ID-joined with four optional brownfield hooks, and gate any future AD DS join mode on a US Gov pilot.
 
 ## Context and Problem Statement
 
-Enterprises and government environments often run existing networks, Log Analytics workspaces, profile shares, Active Directory identities, or `Azure/avdaccelerator` deployments, raising the question of whether `avd-landing-zone` should add a hybrid/AD DS session-host join switch alongside brownfield support.
+Should `avd-landing-zone` stay Entra ID-joined with narrow brownfield hooks, or add a Hybrid AD / AD DS session-host join switch now?
 
 <!-- more -->
 
@@ -57,6 +57,10 @@ Consider adding a narrow, opt-in AD DS host-join mode (`joinType = 'ADDS'`) only
 2. **Proven Azure US Government lifecycle pilot:** A spike in Azure US Government passes fresh deploy, redeploy, and blue/green host rotation with STIG GPOs applied, verifies SSO and profile share mount without a management VM or DSC, keeps join credentials out of logs and rebuild outputs, and reports protected join settings as `unknown`/`unverifiable` in drift detection rather than falsely matching.
 
 ## More Information
+
+Related guides, decisions, and implementation references.
+
+<!-- more -->
 
 - [Brownfield and AVD Accelerator guide](../getting-started/brownfield-and-accelerator.md)
 - Related decision: [0013. Support Azure US Government and Microsoft 365 GCC High across all five control planes](0013-azure-us-government-and-gcc-high-support.md)

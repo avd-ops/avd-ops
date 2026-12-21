@@ -33,11 +33,11 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#0050-brownfield-hooks-and-the-entra-joined-hybrid-identity-boundary" title="0050. Brownfield hooks and the Entra-joined hybrid identity boundary"><span class="n">1</span><span class="t">0050. Brownfield hooks and the Entra-joined hybrid identity boundary</span></a></li><li><a href="#context-and-problem-statement" title="Context and Problem Statement"><span class="n">2</span><span class="t">Context and Problem Statement</span></a></li><li><a href="#considered-options" title="Considered Options"><span class="n">3</span><span class="t">Considered Options</span></a></li><li><a href="#decision-outcome" title="Decision Outcome"><span class="n">4</span><span class="t">Decision Outcome</span></a></li><li><a href="#reversal-criteria" title="Reversal Criteria"><span class="n">5</span><span class="t">Reversal Criteria</span></a></li><li><a href="#more-information" title="More Information"><span class="n">6</span><span class="t">More Information</span></a></li></ol></nav>
 <section class="screen" id="0050-brownfield-hooks-and-the-entra-joined-hybrid-identity-boundary">
 <h1 tabindex="-1">0050. Brownfield hooks and the Entra-joined hybrid identity boundary</h1>
-<p class="bl">Keep <code>avd-landing-zone</code> strictly Entra ID-joined, add four optional brownfield reuse hooks plus <code>Azure/avdaccelerator</code> read-only support, and gate any future AD DS or hybrid host-join mode behind a proven Azure US Government lifecycle pilot.</p>
+<p class="bl">Keep <code>avd-landing-zone</code> Entra ID-joined with four optional brownfield hooks, and gate any future AD DS join mode on a US Gov pilot.</p>
 </section>
 <section class="screen" id="context-and-problem-statement">
 <h2 tabindex="-1">Context and Problem Statement</h2>
-<p class="bl">Enterprises and government environments often run existing networks, Log Analytics workspaces, profile shares, Active Directory identities, or <code>Azure/avdaccelerator</code> deployments, raising the question of whether <code>avd-landing-zone</code> should add a hybrid/AD DS session-host join switch alongside brownfield support.</p>
+<p class="bl">Should <code>avd-landing-zone</code> stay Entra ID-joined with narrow brownfield hooks, or add a Hybrid AD / AD DS session-host join switch now?</p>
 
 <details class="more"><summary>More</summary>
 <p>Many organizations evaluating <code>avd-landing-zone</code> already have hub-peered virtual networks, shared Log Analytics workspaces, existing SMB profile shares, or <code>Azure/avdaccelerator</code> estates—and still rely on Active Directory for user identities or legacy file shares. Adding an <code>ADDS</code> / <code>HybridAD</code> host-join switch (<code>JsonADDomainExtension</code>) looks small in parameters, but it introduces domain-join credential lifecycle requirements across scale-out and blue/green rotation, post-join reboot sequencing hazards, GPO/STIG collisions with unsigned Run Commands, and rebuild/drift fidelity gaps for protected join settings. Should <code>avd-landing-zone</code> stay Entra-joined with narrow brownfield hooks, or ship a full Hybrid AD session-host join mode now?</p>
@@ -90,12 +90,16 @@
 </section>
 <section class="screen" id="more-information">
 <h2 tabindex="-1">More Information</h2>
+<p class="bl">Related guides, decisions, and implementation references.</p>
+
+<details class="more"><summary>More</summary>
 <ul>
 <li><a href="../getting-started/brownfield-and-accelerator.html">Brownfield and AVD Accelerator guide</a></li>
 <li>Related decision: <a href="0013-azure-us-government-and-gcc-high-support.html">0013. Support Azure US Government and Microsoft 365 GCC High across all five control planes</a></li>
 <li>Related decision: <a href="0036-relax-vendor-and-greenfield-stance-for-research.html">0036. Relax third-party vendor wording and greenfield-only scope for research</a></li>
 <li>Implementation references: <code>avd-landing-zone#265</code> and <code>avd-current-state#155</code></li>
 </ul>
+</details>
 <details class="more linked"><summary>Linked from 2 pages</summary>
 <ul class="backlinks"><li><a href="index.html">Decision records</a></li><li><a href="../getting-started/brownfield-and-accelerator.html">Brownfield and AVD Accelerator</a></li></ul></details>
 </section>

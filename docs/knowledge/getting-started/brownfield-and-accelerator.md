@@ -8,7 +8,7 @@ last_reviewed: 2026-12-21
 
 # Brownfield and AVD Accelerator
 
-You can inventory an existing or `Azure/avdaccelerator` estate read-only with `avd-current-state` and deploy `avd-landing-zone` into existing subnets, a shared Log Analytics workspace, and an external profile share—while keeping session hosts Entra ID-joined.
+Inspect existing or `Azure/avdaccelerator` estates read-only with `avd-current-state`, then deploy `avd-landing-zone` into existing infrastructure with Entra-joined hosts.
 
 Everything here is a personal research project, not for production, provided as is, and not affiliated with the author's employer or Microsoft. See [decision 0050](../decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md) for the full design rationale and Hybrid AD boundary.
 
@@ -57,6 +57,8 @@ Reusing existing infrastructure opts out of the landing zone's default guardrail
 - **When you need domain-joined hosts today:** If a written compliance or legacy-app requirement mandates machine-account Kerberos, ADCS machine certificates, or GPO-only management that Intune cannot cover, evaluate `Azure/avdaccelerator` directly while tracking the reversal criteria in [decision 0050](../decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md).
 
 ## Next steps
+
+Follow these pages after inspecting and planning your deployment.
 
 - Review [avd-current-state](../repos/avd-current-state.md) to run a read-only discovery pass.
 - Follow the [lab walkthrough](lab-walkthrough.md) when testing in a disposable lab subscription.

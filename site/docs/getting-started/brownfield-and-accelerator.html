@@ -33,7 +33,7 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#brownfield-and-avd-accelerator" title="Brownfield and AVD Accelerator"><span class="n">1</span><span class="t">Brownfield and AVD Accelerator</span></a></li><li><a href="#1-inspect-an-existing-or-accelerator-estate-read-only" title="1. Inspect an existing or Accelerator estate read-only"><span class="n">2</span><span class="t">1. Inspect an existing or Accelerator estate read-only</span></a></li><li><a href="#2-deploy-avd-landing-zone-with-the-four-brownfield-hooks" title="2. Deploy avd-landing-zone with the four brownfield hooks"><span class="n">3</span><span class="t">2. Deploy avd-landing-zone with the four brownfield hooks</span></a></li><li><a href="#3-understand-what-stays-customer-owned" title="3. Understand what stays customer-owned"><span class="n">4</span><span class="t">3. Understand what stays customer-owned</span></a></li><li><a href="#4-entra-joined-hosts-vs-hybrid-ad" title="4. Entra-joined hosts vs. Hybrid AD"><span class="n">5</span><span class="t">4. Entra-joined hosts vs. Hybrid AD</span></a></li><li><a href="#next-steps" title="Next steps"><span class="n">6</span><span class="t">Next steps</span></a></li></ol></nav>
 <section class="screen" id="brownfield-and-avd-accelerator">
 <h1 tabindex="-1">Brownfield and AVD Accelerator</h1>
-<p class="bl">You can inventory an existing or <code>Azure/avdaccelerator</code> estate read-only with <code>avd-current-state</code> and deploy <code>avd-landing-zone</code> into existing subnets, a shared Log Analytics workspace, and an external profile share—while keeping session hosts Entra ID-joined.</p>
+<p class="bl">Inspect existing or <code>Azure/avdaccelerator</code> estates read-only with <code>avd-current-state</code>, then deploy <code>avd-landing-zone</code> into existing infrastructure with Entra-joined hosts.</p>
 <p>Everything here is a personal research project, not for production, provided as is, and not affiliated with the author&#39;s employer or Microsoft. See <a href="../decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.html">decision 0050</a> for the full design rationale and Hybrid AD boundary.</p>
 </section>
 <section class="screen" id="1-inspect-an-existing-or-accelerator-estate-read-only">
@@ -115,6 +115,7 @@ Parameter"><code>existingProfileShareUncPath</code></td>
 </section>
 <section class="screen" id="next-steps">
 <h2 tabindex="-1">Next steps</h2>
+<p class="bl">Follow these pages after inspecting and planning your deployment.</p>
 <ul>
 <li>Review <a href="../repos/avd-current-state.html">avd-current-state</a> to run a read-only discovery pass.</li>
 <li>Follow the <a href="lab-walkthrough.html">lab walkthrough</a> when testing in a disposable lab subscription.</li>
