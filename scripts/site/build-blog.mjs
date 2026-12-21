@@ -77,6 +77,25 @@ export function loadPosts(srcDir = SRC_DIR) {
   return posts;
 }
 
+function socialHead({ title, description, url, type = 'website', publishedDate = null }) {
+  const image = 'https://avd-ops.dev/assets/social-1200x630.png';
+  return `<link rel="canonical" href="${esc(url)}">
+<meta property="og:type" content="${esc(type)}">
+<meta property="og:site_name" content="avd-ops">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${esc(url)}">
+<meta property="og:image" content="${image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="avd-ops">
+${publishedDate ? `<meta property="article:published_time" content="${esc(publishedDate)}">\n` : ''}<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${image}">
+`;
+}
+
 function wrapPage({ title, description, current, bodyHtml, extraHead = '' }) {
   const shell = `<!doctype html>
 <html lang="en">
@@ -150,11 +169,13 @@ ${cards}
 </div>
 </section>`;
 
+  const title = 'Blog & updates';
+  const description = 'Weekly digests of major updates, features and findings across the avd-ops repositories.';
   return wrapPage({
-    title: 'Blog & updates',
-    description: 'Weekly digests of major updates, features and findings across the avd-ops repositories.',
+    title,
+    description,
     current: 'blog/index.html',
-    extraHead: '<link rel="alternate" type="application/atom+xml" title="avd-ops blog" href="feed.xml">\n<script src="../assets/blog.js" defer></script>\n',
+    extraHead: `${socialHead({ title, description, url: 'https://avd-ops.dev/blog/', type: 'website' })}<link rel="alternate" type="application/atom+xml" title="avd-ops blog" href="feed.xml">\n<script src="../assets/blog.js" defer></script>\n`,
     bodyHtml,
   });
 }
@@ -171,11 +192,12 @@ ${post.htmlBody}
 </article>
 <p class="rm-meta"><a href="index.html">Back to all posts</a> &middot; <a href="feed.xml">Atom feed</a></p>`;
 
+  const description = post.summary || post.title;
   return wrapPage({
     title: post.title,
-    description: post.summary || post.title,
+    description,
     current: `blog/${post.url}`,
-    extraHead: '<link rel="alternate" type="application/atom+xml" title="avd-ops blog" href="feed.xml">\n',
+    extraHead: `${socialHead({ title: post.title, description, url: `https://avd-ops.dev/blog/${post.url}`, type: 'article', publishedDate: post.date })}<link rel="alternate" type="application/atom+xml" title="avd-ops blog" href="feed.xml">\n`,
     bodyHtml,
   });
 }
