@@ -3,8 +3,8 @@
  "schema": "avd-ops-library/v1",
  "edition": {
   "source": "https://github.com/avd-ops/avd-assess",
-  "commit": "51697f1fb1e7d51c5a222edf6a1d996ac2d4e04d",
-  "date": "2026-12-20"
+  "commit": "b829c534b50197bed9a24eb11999e7a4bee5fa1f",
+  "date": "2026-12-21"
  },
  "references": [
   {
