@@ -76,7 +76,7 @@ def main():
         "lockup-white.svg": lockup("white", WHITE, WHITE, "One-color white avd-ops lockup, for photos, slides and anything printed in one color."),
     }
     for name, svg in out.items():
-        (ASSETS / "brand" / name).write_text(svg)
+        (ASSETS / "brand" / name).write_text(svg, encoding="utf-8", newline="\n")
         print(f"wrote site/assets/brand/{name}")
 
 

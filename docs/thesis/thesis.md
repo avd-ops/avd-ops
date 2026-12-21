@@ -9,6 +9,30 @@
 > listed here is not a claim that the project has already proven it; section 8 says which ones
 > have evidence today.
 
+> **Post-registration amendment (2026-12-21, ADRs 0051-0053):** After the 2026-12-10 lock, three
+> accepted decisions updated the project's deployment scope and execution order without altering
+> its hypotheses, falsifiers, or safety floors:
+> [Decision 0051](../knowledge/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md),
+> [Decision 0052](../knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md),
+> and
+> [Decision 0053](../knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md).
+> The project now adopts `Azure/FederalAVD` as its default reference Azure AVD deployer via
+> sanitized contracts (`federalavd-handoff/v1`, `C11`, `C25`) with zero external-repository runtime
+> coupling ([Decision 0003](../knowledge/decisions/0003-the-family-ends-at-its-contracts.md)).
+> `avd-landing-zone/bicep/main.bicep` enters maintenance mode while non-Azure `planes/` overlays
+> and sandbox safety harnesses remain active, and `avd-hcl` is permanently retired read-only with
+> no `A2` OpenTofu parity port (amending
+> [Decision 0042](../knowledge/decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)).
+> The Half A `avd-landing-zone` priority hold is lifted for `avd-benchmark` v2 (`ExternalAttach` on
+> `Azure/FederalAVD` lab pools), any-estate `avd-current-state`, and one thin live closed-loop
+> drill across `avd-remediate`, `avd-second-brain`, and `avd-swarm`, while spend approvals,
+> teardown rules, the `source: estate` quarantine, and the deprecated status of decisions 0030 and
+> 0031 remain unchanged. `avd-assess` also hosts the versioned `avd-deployment-landscape/v1`
+> catalog ([`6af9bcb9`](https://github.com/avd-ops/avd-assess/blob/6af9bcb97bcbd2c372175ba243fd42130b7fd76e/benchmarks/deployment-landscape.md))
+> mapping deployment architectures to `avd-benchmark` eligibility and empirical coverage.
+> Sections 1 to 10 below remain preserved verbatim as the locked 2026-12-10 pre-registration
+> baseline.
+
 ## Abstract
 
 Desktop virtualization estates are usually built by hand or from templates, and judged by
