@@ -1,8 +1,8 @@
 {
   "description": "site/data/standards/ holds byte-identical copies of these avd-assess files at commit (contracts/fact-register.json is stored as fact-register.json); tests/standards.test.mjs checks every hash. To update, run node scripts/site/build-standards.mjs --pin <avd-assess checkout>, then node scripts/site/build-standards.mjs, in one PR.",
   "source": "https://github.com/avd-ops/avd-assess",
-  "commit": "51697f1fb1e7d51c5a222edf6a1d996ac2d4e04d",
-  "date": "2026-12-20",
+  "commit": "b829c534b50197bed9a24eb11999e7a4bee5fa1f",
+  "date": "2026-12-21",
   "files": {
     "index.json": "f2356063a8d9aa8697cba062d48682d6f5a24878b17c2cc4c5b843b2142e5797",
     "method.json": "1a8579618e654b28c680fff3ecb714d7565e1ceb5d4c316652e328667a7e9d47",
@@ -23,7 +23,7 @@
     "methods/remote-protocols.md": "2065586d869bd2994b98e0dbc2360b2c0fe6989a010e221971752aea87f6ed92",
     "methods/sample-check.md": "88c092001ad905b887b3b9b65396e5b9ff0a51cd2d14d3c67ab749c6f7983905",
     "methods/scoring.md": "6540168bf3900523b93e6a9323100dea0b45ece34e531f6f68d0beff9c93a3e8",
-    "methods/security.md": "5464767e76a348248b4d1c88acd7b85f5216d12108fb5585432b6d4f2d45d229",
+    "methods/security.md": "edd4cab53331c29c57f9a6cda8f9af2022f3f0be67687932a31b1e37c7528c15",
     "methods/targets-benchmarks.md": "fa7ba2223518eab75ce538bbd5b5d395267916d7d230d90d90e4d622283824cf",
     "methods/tune-rightsize.md": "59050a05a974a7fa13d3a17ca184ec0bbcd9d2001df7feec32eacf926837ae07",
     "methods/use-cases.md": "5471933d810a933d5fccbf723c05b7480aaf50fbc30b3eb5fe475b567597d4f1"
