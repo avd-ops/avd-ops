@@ -64,8 +64,8 @@ Control"><strong>Use case</strong></td>
 <td data-label="
 
 Control"><strong>Identity boundary</strong></td>
-<td data-label="Tier 1: Same-tenant isolated subscription">Production Entra ID tenant; isolated subscription and RBAC; <strong>explicit (non-dynamic) Entra Administrative Unit (AU)</strong> containing only clean-room <strong>responder</strong> accounts and session-host devices (<strong>break-glass operator accounts excluded</strong>)</td>
-<td data-label="Tier 2: Separate recovery Entra ID tenant">Dedicated recovery Entra ID tenant and subscription; zero AD trust; zero prod app registrations or SPNs; explicit (non-dynamic) clean-room responder AU (<strong>break-glass operators excluded</strong>)</td>
+<td data-label="Tier 1: Same-tenant isolated subscription">Production Entra ID tenant; isolated subscription and RBAC; <strong>SSPR disabled for administrators</strong> and <strong>admin-only app consent</strong>; Billing Scope / Tenant Root RBAC audited (zero SPs with <code>Key Vault Administrator</code> / <code>Key Vault Secrets User</code> at Tenant Root); <strong>explicit (non-dynamic) Entra Administrative Unit (AU)</strong> containing only clean-room <strong>responder</strong> accounts and session-host devices (<strong>break-glass operator accounts excluded</strong>)</td>
+<td data-label="Tier 2: Separate recovery Entra ID tenant">Dedicated recovery Entra ID tenant and subscription; zero AD trust; zero prod app registrations or SPNs; <strong>SSPR disabled for administrators</strong>, <strong>admin-only app consent</strong>, and zero SPs with <code>Key Vault Administrator</code> / <code>Key Vault Secrets User</code> at Tenant Root or clean-room scopes; explicit (non-dynamic) clean-room responder AU (<strong>break-glass operators excluded</strong>)</td>
 </tr>
 <tr>
 <td data-label="
@@ -78,8 +78,8 @@ Control"><strong>Network boundary</strong></td>
 <td data-label="
 
 Control"><strong>Operator vs. responder accounts</strong></td>
-<td data-label="Tier 1: Same-tenant isolated subscription">Separate break-glass operator account (outside responder AU) from clean-room responder accounts</td>
-<td data-label="Tier 2: Separate recovery Entra ID tenant">Pre-staged <strong>disabled</strong>, cloud-only <strong>responder</strong> accounts (inside responder AU) separate from out-of-band FIDO2 <strong>operator</strong> accounts (outside responder AU)</td>
+<td data-label="Tier 1: Same-tenant isolated subscription"><strong>Minimum two cloud-only FIDO2 break-glass operator accounts</strong> under documented change control (outside responder AU), separate from clean-room responder accounts</td>
+<td data-label="Tier 2: Separate recovery Entra ID tenant">Pre-staged <strong>disabled</strong>, cloud-only <strong>responder</strong> accounts (inside responder AU) separate from <strong>minimum two out-of-band cloud-only FIDO2 break-glass operator accounts</strong> under change control (outside responder AU)</td>
 </tr>
 <tr>
 <td data-label="
@@ -115,6 +115,7 @@ Control"><strong>Prod CI/CD &amp; OIDC write paths</strong></td>
 </li>
 <li><strong>Forensic vs. zero-residue split:</strong> Use <strong>Ephemeral OS disks</strong> (Temp Disk placement on v5 SKUs) for stateless business-continuity desktops (guaranteed zero local residue on deletion; cannot be snapshotted or deallocated). Use <strong>Managed OS disks</strong> only on dedicated IR/forensics pools (<code>stopped-managed</code>) where responders must preserve live investigation state, hibernate, or capture disk snapshots.</li>
 <li><strong>Alignment with <code>Decision 0047</code> (deterministic L1 single-host containment):</strong> Accepted <a href="../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html">Decision 0047</a> defines opt-in, non-LLM L1 single-host isolation (<code>avd-quarantine-hold</code> tag, quarantine NSG swap, <code>allowNewSession = false</code>, 15-minute auto-revert) in <code>avd-landing-zone/planes/security/</code>. Clean-room hosts in Pattern A (<code>stopped-managed</code>) and Pattern C&#39;s <code>ir-pilot</code> may opt into <code>0047</code> L1 containment (excluding <code>0047</code> from modifying Layer 1 foundation resources by scoping <code>0047</code>&#39;s custom role to the compute RG/NIC only); stateless Pattern B (<code>ephemeral-burst</code>) hosts default to direct burn-down/replacement rather than quarantine-hold, and deterministic activation/burn-down scripts strictly preserve the <code>0043</code>/<code>0047</code> rule of zero LLMs in the write path.</li>
+<li><strong>DART App-Plane token persistence &amp; hybrid reconnect alignment:</strong> Issued service principal bearer tokens remain valid for ~60 minutes even after App Registration deactivation or secret rotation (and CAE can be bypassed by omitting the <code>cp1</code> claim), which is why <strong>Tier 2 forbids shared prod SPNs</strong> and <strong>Tier 1</strong> must complete DART Isolation/App-Plane containment (including the <strong>90-minute deactivation window</strong>) before trusting same-tenant identities. Protect any Tier 0 assets restored from the clean room with <strong>immutable Recovery Services Vault backups</strong>, and rebuild compromised <strong>Entra Connect / AD FS</strong> connectors from <strong>net-new installations only</strong> (see <a href="dart-agentic-containment-recovery.html">DART agentic containment and recovery</a>).</li>
 </ul>
 </details>
 </section>
@@ -819,10 +820,10 @@ Repo"><code>avd-landing-zone/planes/security/</code></td>
 <li><strong>Check 5 — Monthly canary drill (<code>&lt;$1/drill</code>, <code>go batch</code> gated):</strong> Run <code>Invoke-CleanRoomCanary.ps1</code> (<code>1 x Standard_D4ads_v5</code> ephemeral + ephemeral NAT for <code>&lt; 30 min</code> = <code>&lt; $0.15</code> compute-only or <code>&lt; $0.25</code> Windows Server PAYG plus <code>~$0.03</code> NAT/logs), verify offline-key <code>stcriac</code> signature check, Entra join, AVD registration, RDP/screen-capture/NSG checks, <code>canary/</code> receipt with <code>Report Complete</code> footer, and <code>0</code> ephemeral residual resources.</li>
 </ol>
 </details>
-<details class="more linked"><summary>Linked from 2 pages</summary>
-<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../decisions/0048-near-zero-jit-cyber-recovery-desktops.html">0048. Near-zero JIT cyber recovery desktops with unified three-pattern architecture</a></li></ul></details>
+<details class="more linked"><summary>Linked from 3 pages</summary>
+<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="dart-agentic-containment-recovery.html">DART agentic containment and recovery</a></li><li><a href="../decisions/0048-near-zero-jit-cyber-recovery-desktops.html">0048. Near-zero JIT cyber recovery desktops with unified three-pattern architecture</a></li></ul></details>
 </section>
-<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="bounded-rsi-spec.html" data-page="Bounded recursive self-improvement (RSI) specification">Back</a><span class="where">Near-zero JIT cyber recovery desktops specification</span><a class="sc-next" href="defensive-minimalism-lasr.html" data-page="Defensive minimalism and LASR">Next<span class="pg">: Defensive minimalism and LASR</span></a></div></nav>
+<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="bounded-rsi-spec.html" data-page="Bounded recursive self-improvement (RSI) specification">Back</a><span class="where">Near-zero JIT cyber recovery desktops specification</span><a class="sc-next" href="dart-agentic-containment-recovery.html" data-page="DART agentic containment and recovery">Next<span class="pg">: DART agentic containment and recovery</span></a></div></nav>
 </article>
 <script src="../../assets/docs.js" defer></script>
 </div></main>

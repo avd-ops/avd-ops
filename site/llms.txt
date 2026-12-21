@@ -28,10 +28,12 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [First principles](docs/knowledge/concepts/README.md): The ideas the AVD repos share: lifecycle stages, contracts, read-first agents, tenant data boundaries and knowledge capture (status: verified)
 - [Bounded recursive self-improvement (RSI) specification](docs/knowledge/concepts/bounded-rsi-spec.md): End-to-end architecture, ring-promotion state machine, platform learning loop, cross-repo ownership, and red-team hardening for bounded RSI (status: plan)
 - [Near-zero JIT cyber recovery desktops specification](docs/knowledge/concepts/cyber-recovery-jit-desktops-spec.md): Composable three-pattern AVD cyber recovery clean-room spec (Pattern B ephemeral v1, A stopped-pool, C pilot-burst) with Bicep and runbook contracts (status: plan)
+- [DART agentic containment and recovery](docs/knowledge/concepts/dart-agentic-containment-recovery.md): Aligns AVD repos with Microsoft DART guidance (4582026) across service principals, four-phase identity containment, Tier 0 cloud isolation, and companion checks. (status: verified)
 - [Defensive minimalism and LASR](docs/knowledge/concepts/defensive-minimalism-lasr.md): How Layered Attack Surface Reduction (LASR) complements AVD baseline checks across three threat starting points, four AVD gaps, and offline review bundles (status: verified)
 - [Digital Twin](docs/knowledge/concepts/digital-twin.md): Contract-driven offline State & Simulation Twin ($0), spend-gated Ephemeral Execution Twin, and private-vault Admin Digital Twin (status: unverified)
 - [Glossary](docs/knowledge/concepts/glossary.md): One-line definitions of the terms and contracts the AVD repos share, with links to the repo or doc that owns each term (status: verified)
 - [ITSM and Change-Gate adapter specification](docs/knowledge/concepts/itsm-change-gate-adapter.md): Generalized 5+2 method adapter connecting avd-remediate, avd-swarm, and the C35 RSI loop to any ITSM or GitHub-native change regime, with red-team controls (status: plan)
+- [Organizational second brain](docs/knowledge/concepts/organizational-second-brain.md): How avd-ops, avd-assess, and adopter vaults realize Meta's four-pillar second brain with routing indexes, recipes, L0/L1/L2 graphs, and offline checks (status: verified)
 - [Estate fitness and outcome contract (C35)](docs/knowledge/concepts/rsi-fitness-contract.md): Proposed redacted fitness vector and action-outcome schema for bounded recursive self-improvement across avd-assess, avd-second-brain, avd-remediate, and avd-swarm (status: plan)
 - [Sandbox batches](docs/knowledge/concepts/sandbox-batches.md): How test runs that cost money are queued, priced, approved once at an exact total, run one after another, and torn down with evidence (status: verified)
 - [Near-zero-cost controls for staff AI use in AVD](docs/knowledge/concepts/secure-staff-ai-use-avd.md): avd-ops v1 reference design for securing staff AI use in AVD: M365 Copilot with EDP, strict RDP controls, controls ladder, pilot plan, and red-team fixes (status: plan)
@@ -109,6 +111,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0046. Centralize cross-repo script, encoding, help, and report guardrails in avd-ops](docs/knowledge/decisions/0046-centralized-script-and-report-guardrails.md): accepted
 - [0047. Defensible AVD architecture and pre-authorized deterministic L1 containment against AOFs](docs/knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md): accepted
 - [0048. Near-zero JIT cyber recovery desktops with unified three-pattern architecture](docs/knowledge/decisions/0048-near-zero-jit-cyber-recovery-desktops.md): proposed
+- [0049. Organizational second brain architecture across avd-ops and adopter vaults](docs/knowledge/decisions/0049-organizational-second-brain-architecture.md): accepted
 
 ## Related knowledge bases
 

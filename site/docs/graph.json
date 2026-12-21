@@ -23,6 +23,13 @@
    "status": "plan"
   },
   {
+   "id": "concepts/dart-agentic-containment-recovery.md",
+   "title": "DART agentic containment and recovery",
+   "url": "concepts/dart-agentic-containment-recovery.html",
+   "topic": "concepts",
+   "status": "verified"
+  },
+  {
    "id": "concepts/defensive-minimalism-lasr.md",
    "title": "Defensive minimalism and LASR",
    "url": "concepts/defensive-minimalism-lasr.html",
@@ -689,15 +696,23 @@
   },
   {
    "source": "concepts/README.md",
+   "target": "concepts/dart-agentic-containment-recovery.md"
+  },
+  {
+   "source": "concepts/README.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
+   "source": "concepts/README.md",
+   "target": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md"
+  },
+  {
+   "source": "concepts/README.md",
    "target": "concepts/secure-staff-ai-use-avd.md"
   },
   {
    "source": "concepts/README.md",
    "target": "concepts/cyber-recovery-jit-desktops-spec.md"
-  },
-  {
-   "source": "concepts/README.md",
-   "target": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md"
   },
   {
    "source": "concepts/README.md",
@@ -773,11 +788,43 @@
   },
   {
    "source": "concepts/cyber-recovery-jit-desktops-spec.md",
+   "target": "concepts/dart-agentic-containment-recovery.md"
+  },
+  {
+   "source": "concepts/cyber-recovery-jit-desktops-spec.md",
    "target": "decisions/0040-serverless-avd-alz-alert-paging.md"
   },
   {
    "source": "concepts/cyber-recovery-jit-desktops-spec.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "concepts/dart-agentic-containment-recovery.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
+   "source": "concepts/dart-agentic-containment-recovery.md",
+   "target": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md"
+  },
+  {
+   "source": "concepts/dart-agentic-containment-recovery.md",
+   "target": "concepts/defensive-minimalism-lasr.md"
+  },
+  {
+   "source": "concepts/dart-agentic-containment-recovery.md",
+   "target": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md"
+  },
+  {
+   "source": "concepts/dart-agentic-containment-recovery.md",
+   "target": "decisions/0023-azure-local-support.md"
+  },
+  {
+   "source": "concepts/dart-agentic-containment-recovery.md",
+   "target": "concepts/cyber-recovery-jit-desktops-spec.md"
+  },
+  {
+   "source": "concepts/dart-agentic-containment-recovery.md",
+   "target": "decisions/0037-maester-companion-and-custom-test-pack.md"
   },
   {
    "source": "concepts/defensive-minimalism-lasr.md",
@@ -814,6 +861,10 @@
   {
    "source": "concepts/defensive-minimalism-lasr.md",
    "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
+   "source": "concepts/defensive-minimalism-lasr.md",
+   "target": "concepts/dart-agentic-containment-recovery.md"
   },
   {
    "source": "concepts/digital-twin.md",
@@ -1625,6 +1676,10 @@
   },
   {
    "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "concepts/dart-agentic-containment-recovery.md"
+  },
+  {
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
    "target": "concepts/defensive-minimalism-lasr.md"
   },
   {
@@ -1650,6 +1705,10 @@
   {
    "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
    "target": "decisions/0019-multi-subscription-multi-tenant-lab-topology.md"
+  },
+  {
+   "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
+   "target": "concepts/dart-agentic-containment-recovery.md"
   },
   {
    "source": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md",
