@@ -23,8 +23,15 @@ test('blog posts and Atom feed render with required metadata', () => {
   const feed = readFileSync(join(root, 'site/blog/feed.xml'), 'utf8');
   assert.match(feed, /^<\?xml version="1\.0" encoding="utf-8"\?>/);
   assert.match(feed, /<feed xmlns="http:\/\/www\.w3\.org\/2005\/Atom">/);
+  assert.ok(existsSync(join(root, 'site/assets/social-1200x630.png')), 'site/assets/social-1200x630.png');
   for (const p of posts) {
     assert.ok(feed.includes(`https://avd-ops.dev/blog/${p.url}`), `feed includes ${p.url}`);
+    const html = readFileSync(join(root, 'site/blog', p.url), 'utf8');
+    assert.match(html, /<link rel="canonical" href="https:\/\/avd-ops\.dev\/blog\//, `${p.url}: canonical`);
+    assert.match(html, /<meta property="og:title" content="/, `${p.url}: og:title`);
+    assert.match(html, /<meta property="og:description" content="/, `${p.url}: og:description`);
+    assert.match(html, /<meta property="og:image" content="https:\/\/avd-ops\.dev\/assets\/social-1200x630\.png">/, `${p.url}: og:image`);
+    assert.match(html, /<meta name="twitter:card" content="summary_large_image">/, `${p.url}: twitter:card`);
   }
   const emptyFeed = buildFeedXml([]);
   assert.match(emptyFeed, /<updated>2026-01-01T00:00:00Z<\/updated>/);
