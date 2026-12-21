@@ -117,16 +117,18 @@ If you have followed [`avd-ops`](../story.html) since it started in June 2026, y
 
 The short version is simple: real runs humble you fast.
 
-### Summer 2026: starting with a landing zone
+### Summer 2026: an IaC, cloud-native landing zone built from first principles
 
-After years in RDS, Citrix, Amazon WorkSpaces, and AVD going back to the WVD days, I started `avd-ops` on my own time in June 2026 to answer a personal itch: *how far can a readable, cloud-native, near-zero-overhead AVD deployment go as open-source code—and stay approachable for VDI admins who don't live in a terminal?*
+After years in RDS, Citrix, Amazon WorkSpaces, and AVD going back to the WVD days, I started `avd-ops` on my own time in June 2026 to answer a personal itch: *what does an Infrastructure-as-Code, cloud-native AVD landing zone look like when you build it from first principles—readable, near-zero management overhead, and still approachable for VDI admins who don't live in a terminal?*
 
-That summer work produced two main deployment experiments:
+That summer work produced two main deployment repositories:
 
-- **[`avd-landing-zone`](../docs/repos/avd-landing-zone.html):** An opinionated, cloud-native Bicep path—Entra ID-joined, Intune-managed, Entra Kerberos with no storage keys, Private Link by default, a browser-based deployment portal with topology diagrams and cost estimation, sandbox budget/teardown safety harnesses, and five control-plane overlays across Entra ID, Intune, Microsoft 365, Azure, and Power Platform.
+- **[`avd-landing-zone`](../docs/repos/avd-landing-zone.html):** An opinionated, cloud-native Bicep deployment solution built from first principles—Entra ID-joined, Intune-managed, Entra Kerberos with no storage keys, Private Link by default, a browser-based deployment portal with topology diagrams and cost estimation, sandbox budget/teardown safety harnesses, and five control-plane overlays across Entra ID, Intune, Microsoft 365, Azure, and Power Platform.
 - **[`avd-hcl`](../docs/repos/avd-hcl.html):** An early HCL reference path exploring how the same patterns would translate for Terraform-oriented teams.
 
-Every real deployment that broke something turned into a public lesson and a guard test. That work paid off—`avd-landing-zone` and `avd-current-state` became proven on live lab runs—and it also surfaced a quiet truth: **day-one deployment is already a pretty well-solved problem.** Between native AVD, Nerdio, Hydra, Atlas, Citrix, Omnissa, Parallels, AVM, and now `FederalAVD` becoming AVD Accelerator v2, the world does not urgently need one more personal Bicep landing zone competing for attention.
+The capstone test of that summer build was my **WEUC Amplify 2026** session, ***"AVD: From Zero to Desktop in 30 Minutes or Less."*** I took it onstage to see whether a first-principles, IaC cloud-native landing zone could actually stand up from scratch to a working desktop inside half an hour—and it worked.
+
+Every real run that broke something along the way turned into a public lesson and a guard test. That work proved the point—`avd-landing-zone` and `avd-current-state` worked on real lab deployments—and it also surfaced a quiet, humbling truth: **day-one deployment is already a pretty well-solved problem.** Between native AVD, Nerdio, Hydra, Atlas, Citrix, Omnissa, Parallels, AVM, and now `FederalAVD` becoming AVD Accelerator v2, the world does not urgently need one more personal Bicep landing zone competing for attention.
 
 ### The December 2026 course correction
 
