@@ -233,7 +233,7 @@ function page(path, title, description, main) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>${esc(title)} | Standards library | avd-ops</title>
+<title>${title === 'Standards library' ? 'Standards library | avd-ops' : `${esc(title)} | Standards library | avd-ops`}</title>
 <meta name="description" content="${esc(description)}">
 <!-- shell:head --><!-- /shell:head -->
 </head>

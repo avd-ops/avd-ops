@@ -261,7 +261,7 @@
       "name": "Azure Virtual Desktop Landing Zone Accelerator",
       "url": "https://github.com/Azure/avdaccelerator",
       "license": "MIT",
-      "why": "Microsoft's broad accelerator covers other identity models and brownfield. avd-landing-zone stays narrow on purpose and points people there for what it leaves out"
+      "why": "Microsoft's broad accelerator covers other identity models and brownfield. avd-ops adopted Azure/FederalAVD as its default upstream greenfield Bicep deployer (decisions 0051 and 0053) while keeping avd-landing-zone in maintenance mode for lab testing and optional non-Azure planes/ overlays"
     },
     {
       "name": "Azure Resource Inventory (ARI)",
@@ -297,7 +297,7 @@
       "name": "Maester",
       "url": "https://github.com/maester365/maester",
       "license": "MIT",
-      "why": "Complementary MIT-licensed M365, Entra, Intune, and Defender security test framework. Kept outside avd-current-state's zero-install Cloud Shell loop; an optional custom AVD Conditional Access What-If test pack and redacted BYO adapter are planned after Decision 0034 Half A (decision 0037)"
+      "why": "Complementary MIT-licensed M365, Entra, Intune, and Defender security test framework. Kept outside avd-current-state's zero-install Cloud Shell loop; a custom AVD Conditional Access What-If test pack and redacted BYO adapter are planned as an optional companion pack alongside C34 v1.1 contract alignment (decisions 0037 and 0053)"
     },
     {
       "name": "LASR (Layered Attack Surface Reduction)",

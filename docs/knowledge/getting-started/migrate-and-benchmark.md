@@ -3,7 +3,7 @@ title: "Benchmark with avd-benchmark and check client networks (avd-migrate reti
 summary: "Run offline or lab benchmarks with avd-benchmark (avd-ops.app/benchmark/) and collect client network verdicts with avd-linecheck; avd-migrate is retired per decision 0034"
 topic: getting-started
 status: unverified
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-21
 ---
 
 # Benchmark with avd-benchmark and check client networks (avd-migrate retired)
@@ -13,7 +13,7 @@ Validate host performance with `avd-benchmark` and measure end-user network path
 <!-- more -->
 
 > [!NOTE]
-> Per [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), `avd-migrate` is retired and `.bicepparam` rendering lives in `avd-landing-zone`. Per [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), `avd-benchmark` is active again at [avd-ops.app/benchmark/](https://avd-ops.app/benchmark/).
+> Per [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), `avd-migrate` is retired and `.bicepparam` rendering lives in `avd-landing-zone`. Under accepted [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), [decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md), [decision 0052](../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md), and [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), `avd-benchmark` v2 runs correlated dual-ended benchmarks (`ExternalAttach` against `Azure/FederalAVD` or any lab pool, fail-closed `-Mode OfflineFixture` guard, and Commercial/US Gov/Secret/Top Secret offline parity) at [avd-ops.app/benchmark/](https://avd-ops.app/benchmark/).
 
 Both active tools can be tried at `$0` using offline fixtures or read-only browser checks ([working from Cloud Shell](cloud-shell.md)).
 

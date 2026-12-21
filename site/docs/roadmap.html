@@ -109,7 +109,7 @@ Repo"><a href="repos/avd-hcl.html">avd-hcl</a></td>
 <li><a href="getting-started/lab-walkthrough.html">A walkthrough from an empty lab subscription to a validated landing zone</a>.</li>
 <li><a href="concepts/glossary.html">A glossary of the terms the repos share</a>.</li>
 <li>Per-repo pages rendered from each README at the commit pinned in <code>repos.json</code>.</li>
-<li>Optional custom AVD Maester test pack and redacted BYO <code>C34</code> posture adapter — candidate gated behind Decision 0034 Half A and <code>C34</code> <code>v1.1</code> contract alignment (<a href="decisions/0037-maester-companion-and-custom-test-pack.html">decision 0037</a>, <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/maester-pack-and-adapter-spec.md">specification</a>).</li>
+<li>Optional custom AVD Maester test pack and redacted BYO <code>C34</code> posture adapter — candidate companion pack alongside <code>C34</code> <code>v1.1</code> contract alignment (<a href="decisions/0037-maester-companion-and-custom-test-pack.html">decision 0037</a>, <a href="decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>, <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/maester-pack-and-adapter-spec.md">specification</a>).</li>
 </ul>
 </section>
 <section class="screen" id="family-roadmap-and-research-projects">
@@ -133,7 +133,7 @@ Repo"><a href="repos/avd-hcl.html">avd-hcl</a></td>
 <p class="bl"><code>avd-linecheck</code> is now built as a pre-beta static browser network check listed on <code>repos.json</code>.</p>
 
 <details class="more"><summary>More</summary>
-<p>A static page that measures from the user&#39;s own device and gives a plain-language verdict, with a companion script that zips Windows App, Teams and performance logs to the user&#39;s Downloads folder. Designed, not built; it gets a link here when it is listed on this site. What the prior-art and browser checks found, for the next page like it:</p>
+<p>A static page that measures from the user&#39;s own device and gives a plain-language verdict, with a companion script that zips Windows App, Teams and performance logs to the user&#39;s Downloads folder. What the prior-art and browser checks found, for the next page like it:</p>
 <ul>
 <li>A browser can time HTTPS requests, not ping: <code>fetch</code> with <code>mode: &#39;no-cors&#39;</code> proves DNS, a connection, TLS and some answer, and nothing about the status (a proxy&#39;s block page counts as reached). Cross-origin <code>PerformanceResourceTiming</code> zeroes the DNS, connect and request fields unless the host sends <code>Timing-Allow-Origin</code>, which Microsoft&#39;s endpoints don&#39;t; <code>duration</code> stays readable. No ICMP, traceroute or UDP from a page; UDP only through WebRTC toward a STUN or TURN server the page names, and TURN needs credentials. <code>performance.now()</code> is coarsened per engine: Chrome to 100 microseconds (5 in a cross-origin isolated page), Firefox to 1 ms by default, WebKit coarser than Chrome, so a jitter of a millisecond or two can be quantization.</li>
 <li>A static host can&#39;t take an upload (GitHub Pages answers 405) and can&#39;t set headers (CSP by <code>&lt;meta&gt;</code> only, no <code>frame-ancestors</code>); GitHub Pages has a soft 100 GB a month bandwidth limit, Cloudflare Pages 25 MiB per file and a <code>_headers</code> file.</li>

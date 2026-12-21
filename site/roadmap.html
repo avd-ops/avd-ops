@@ -57,13 +57,13 @@
 <div class="rm-repo-grid">
 <article class="card rm-repo-card" id="avd-current-state" data-layer="assess">
 <div class="rm-top"><a href="family/avd-current-state.html">avd-current-state</a> <span class="mark-badge m-proven">Proven</span><span class="rm-stage">Live / Proven</span></div>
-<p class="rm-status"><b>Status:</b> Read-only PowerShell collector, validator, and redacted C11 facts snapshot across all five control planes; any-estate expansion unblocked (decision 0053).</p>
+<p class="rm-status"><b>Status:</b> Read-only PowerShell collector, validator, and redacted C11 facts snapshot across Azure, Entra ID, Intune, Microsoft 365, and Power Platform; any-estate expansion unblocked (decision 0053).</p>
 <p class="rm-backlog"><b>Backlog:</b> Remove remaining avdlz-* / vdpool- coupling, ship joinModel and signatures/vendors.json, generic drift baselines, and -Cloud usgov (C26).</p>
 <p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-current-state">1 next</button><a href="https://github.com/avd-ops/avd-current-state/issues">Issues</a> &middot; <a href="https://avd-ops.app/assess/">Portal</a></p>
 </article>
 <article class="card rm-repo-card" id="avd-assess" data-layer="assess">
 <div class="rm-top"><a href="family/avd-assess.html">avd-assess</a> <span class="mark-badge m-pre-beta">Pre-beta</span><span class="rm-stage">Built</span></div>
-<p class="rm-status"><b>Status:</b> Open AVD assessment methodology across five control planes, pinned sources, and C25/C26 contracts.</p>
+<p class="rm-status"><b>Status:</b> Open AVD assessment methodology across Azure, Entra ID, Intune, Microsoft 365, and Power Platform, with pinned sources and C25/C26 contracts.</p>
 <p class="rm-backlog"><b>Backlog:</b> Expand GCC High checks (C26), benchmark corpus coverage, and sovereign pin verification.</p>
 <p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-assess">1 next</button><a href="https://github.com/avd-ops/avd-assess/issues">Issues</a></p>
 </article>
@@ -154,9 +154,9 @@
 <span class="rm-filter-label">Theme</span>
 <button class="chip rm-chip-btn" type="button" data-filter-theme="all" aria-pressed="true">All themes</button>
 <button class="chip rm-chip-btn" type="button" data-filter-theme="front-door" aria-pressed="false">Front door</button>
-<button class="chip rm-chip-btn" type="button" data-filter-theme="foundation" aria-pressed="false">Foundation and standards</button>
-<button class="chip rm-chip-btn" type="button" data-filter-theme="control-planes" aria-pressed="false">Control planes</button>
-<button class="chip rm-chip-btn" type="button" data-filter-theme="intelligence" aria-pressed="false">Intelligence and automation</button>
+<button class="chip rm-chip-btn" type="button" data-filter-theme="foundation" aria-pressed="false">Measurement, standards &amp; benchmarks</button>
+<button class="chip rm-chip-btn" type="button" data-filter-theme="control-planes" aria-pressed="false">Deployer overlays &amp; sovereign parity</button>
+<button class="chip rm-chip-btn" type="button" data-filter-theme="intelligence" aria-pressed="false">Estate memory &amp; governed automation</button>
 </div>
 <div class="rm-filter-status" hidden>
 <span class="rm-filter-summary" data-filter-summary></span>
@@ -194,21 +194,21 @@
 <h3><a href="https://github.com/avd-ops/avd-assess/issues/61">Handoff: Azure US Government &amp; Microsoft 365 GCC High (usgov) - Phase 2</a></h3>
 <p>Add contract C26 (avd-cloud-environments/v1), sovereign pins, and GCC High checks to avd-assess.</p>
 
-<p class="rm-foot"><span class="chip">Foundation and standards</span> <a class="mono" href="https://github.com/avd-ops/avd-assess/issues/61">avd-assess#61</a> &middot; updated 2026-11-08</p>
+<p class="rm-foot"><span class="chip">Measurement, standards &amp; benchmarks</span> <a class="mono" href="https://github.com/avd-ops/avd-assess/issues/61">avd-assess#61</a> &middot; updated 2026-11-08</p>
 </article>
 <article class="card rm-card" id="item-avd-current-state-67" data-repo="avd-current-state" data-layer="assess" data-theme="foundation">
 <div class="rm-top"><a href="family/avd-current-state.html">avd-current-state</a> <span class="mark-badge m-proven">Proven</span> <span class="status s-planned">Planned</span></div>
 <h3><a href="https://github.com/avd-ops/avd-current-state/issues/67">Handoff: Azure US Government &amp; Microsoft 365 GCC High (usgov) - Phase 3</a></h3>
 <p>Add -Cloud usgov support to the current-state collector, validator and assessment portal.</p>
 
-<p class="rm-foot"><span class="chip">Foundation and standards</span> <a class="mono" href="https://github.com/avd-ops/avd-current-state/issues/67">avd-current-state#67</a> &middot; updated 2026-11-08</p>
+<p class="rm-foot"><span class="chip">Measurement, standards &amp; benchmarks</span> <a class="mono" href="https://github.com/avd-ops/avd-current-state/issues/67">avd-current-state#67</a> &middot; updated 2026-11-08</p>
 </article>
 <article class="card rm-card" id="item-avd-second-brain-138" data-repo="avd-second-brain" data-layer="intelligence" data-theme="intelligence">
 <div class="rm-top"><a href="family/avd-second-brain.html">avd-second-brain</a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="status s-planned">Planned</span></div>
 <h3><a href="https://github.com/avd-ops/avd-second-brain/issues/138">Handoff: Azure US Government &amp; Microsoft 365 GCC High (usgov) - Phase 2</a></h3>
 <p>Add C26 cloud registry, sovereign workload placement rules and lessons to the second brain.</p>
 
-<p class="rm-foot"><span class="chip">Intelligence and automation</span> <a class="mono" href="https://github.com/avd-ops/avd-second-brain/issues/138">avd-second-brain#138</a> &middot; updated 2026-11-08</p>
+<p class="rm-foot"><span class="chip">Estate memory &amp; governed automation</span> <a class="mono" href="https://github.com/avd-ops/avd-second-brain/issues/138">avd-second-brain#138</a> &middot; updated 2026-11-08</p>
 </article>
 </div>
 </section>
@@ -219,9 +219,9 @@
 <article class="card rm-card" id="item-avd-landing-zone-131" data-repo="avd-landing-zone" data-layer="build" data-theme="control-planes">
 <div class="rm-top"><a href="family/avd-landing-zone.html">avd-landing-zone</a> <span class="mark-badge m-proven">Proven</span> <span class="status s-exploring">Exploring</span></div>
 <h3><a href="https://github.com/avd-ops/avd-landing-zone/issues/131">Handoff: Azure US Government &amp; Microsoft 365 GCC High (usgov) - Phase 4</a></h3>
-<p>Orchestrate Azure US Government and GCC High deployments across the five control planes.</p>
+<p>Orchestrate Azure US Government and GCC High deployments across Azure, Entra ID, Intune, Microsoft 365, and Power Platform.</p>
 
-<p class="rm-foot"><span class="chip">Control planes</span> <a class="mono" href="https://github.com/avd-ops/avd-landing-zone/issues/131">avd-landing-zone#131</a> &middot; updated 2026-11-08</p>
+<p class="rm-foot"><span class="chip">Deployer overlays &amp; sovereign parity</span> <a class="mono" href="https://github.com/avd-ops/avd-landing-zone/issues/131">avd-landing-zone#131</a> &middot; updated 2026-11-08</p>
 </article>
 </div>
 </section>

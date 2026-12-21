@@ -12,7 +12,7 @@ Retired read-only HCL IaC reference with no OpenTofu port planned ([decision 005
 
 <!-- more -->
 
-For enterprise platform teams, Terraform is the stronger IaC option: it orchestrates Azure alongside Entra ID, GitHub, DNS, monitoring, and multi-cloud or SaaS providers in one dependency graph, tracks explicit state for deterministic `plan` diffs and clean deletion, and standardizes on HCL and mature policy-as-code tooling ([decision 0016](../decisions/0016-terraform-as-enterprise-iac-option.md)).
+Historically, Terraform offered enterprise platform teams multi-provider dependency graphs, explicit state diffs, and HCL policy-as-code tooling ([decision 0016](../decisions/0016-terraform-as-enterprise-iac-option.md)). That work is now archived read-only under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md).
 
 The repo is the source of truth: [avd-ops/avd-hcl](https://github.com/avd-ops/avd-hcl). This page says where it fits.
 
@@ -27,12 +27,11 @@ It deploys native AVD infrastructure and golden images using HashiCorp community
 
 ## How it fits
 
-It is the Terraform and Packer counterpart to [avd-landing-zone](avd-landing-zone.md) and [avd-azure](avd-landing-zone.md) (which remain Bicep and PowerShell for zero-state Azure-native deployments).
+It preserves the historical Terraform and Packer counterpart to [avd-landing-zone](avd-landing-zone.md).
 
-- Choose **avd-hcl** when your organization wants multi-provider orchestration, explicit state and deletion tracking, `moved` refactoring, or already standardizes on Terraform.
-- Choose **avd-landing-zone** / **avd-azure** when you are Azure-only and want zero state-file management and Day-0 ARM API support.
-- Checked by [avd-current-state](avd-current-state.md) and aligned with [avd-assess](avd-assess.md) standards.
-- Under accepted [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (amending [decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)), `avd-hcl` is **retired read-only** with no OpenTofu port planned. Existing modules, tests, and git history stay preserved; enterprise HCL adopters should use upstream Azure Verified Modules or [Azure/FederalAVD](https://github.com/Azure/FederalAVD).
+- Under accepted [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (amending [decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)), `avd-hcl` is **retired read-only** with no OpenTofu port planned. Existing modules, tests, and git history stay preserved for reference.
+- For new greenfield Azure deployments, adopt [Azure/FederalAVD](https://github.com/Azure/FederalAVD); for enterprise HCL estates, use upstream Azure Verified Modules (AVM).
+- Any deployed AVD estate can still be checked by [avd-current-state](avd-current-state.md) and aligned with [avd-assess](avd-assess.md) standards.
 
 ## Read more in the repo
 

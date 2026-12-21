@@ -3,7 +3,7 @@ title: "Organizational second brain"
 summary: "How avd-ops, avd-assess, and adopter vaults realize Meta's four-pillar second brain with routing indexes, recipes, L0/L1/L2 graphs, and offline checks"
 topic: concepts
 status: verified
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-21
 ---
 
 # Organizational second brain
@@ -39,5 +39,5 @@ Start with the community SOT map or the adopter vault walkthrough, then review t
 
 - Explore the community SOT map: [avd-assess](../repos/avd-assess.md).
 - Stand up your own private vault: [Stand up and use an estate vault](../getting-started/estate-vault.md).
-- Review why `avd-second-brain` stays frozen until Half A clears: [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md) and [decision 0049](../decisions/0049-organizational-second-brain-architecture.md).
+- Review how [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) unparked `avd-second-brain` for thin-loop estate memory and [decision 0049](../decisions/0049-organizational-second-brain-architecture.md) reconciliation.
 - Note on contract numbering: `C25` remains `avd-benchmark-result/v1`; `C36` is reserved for the future estate RAID log (`avd-raid-log/v1`).

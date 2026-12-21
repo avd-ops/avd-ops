@@ -655,7 +655,7 @@
   },
   {
    "source": "concepts/README.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
    "source": "concepts/README.md",
@@ -664,10 +664,6 @@
   {
    "source": "concepts/README.md",
    "target": "repos/avd-assess.md"
-  },
-  {
-   "source": "concepts/README.md",
-   "target": "concepts/bounded-rsi-spec.md"
   },
   {
    "source": "concepts/README.md",
@@ -708,10 +704,6 @@
   {
    "source": "concepts/README.md",
    "target": "repos/avd-hcl.md"
-  },
-  {
-   "source": "concepts/README.md",
-   "target": "decisions/0016-terraform-as-enterprise-iac-option.md"
   },
   {
    "source": "concepts/README.md",
@@ -831,7 +823,7 @@
   },
   {
    "source": "concepts/cyber-recovery-jit-desktops-spec.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
    "source": "concepts/dart-agentic-containment-recovery.md",
@@ -907,11 +899,15 @@
   },
   {
    "source": "concepts/digital-twin.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
    "source": "concepts/digital-twin.md",
    "target": "repos/avd-current-state.md"
+  },
+  {
+   "source": "concepts/digital-twin.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "concepts/digital-twin.md",
@@ -948,6 +944,10 @@
   {
    "source": "concepts/glossary.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "concepts/glossary.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
    "source": "concepts/glossary.md",
@@ -995,7 +995,7 @@
   },
   {
    "source": "concepts/organizational-second-brain.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
    "source": "concepts/rsi-fitness-contract.md",
@@ -1060,6 +1060,10 @@
   {
    "source": "concepts/serverless-alert-paging-spec.md",
    "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
+   "source": "concepts/serverless-alert-paging-spec.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
    "source": "decisions/0005-one-app-shell-for-every-page.md",
@@ -2175,6 +2179,10 @@
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "getting-started/bounded-rsi-loop.md",
    "target": "concepts/rsi-fitness-contract.md"
   },
   {
@@ -2287,6 +2295,18 @@
   },
   {
    "source": "getting-started/migrate-and-benchmark.md",
+   "target": "decisions/0041-platform-agnostic-dual-ended-benchmark.md"
+  },
+  {
+   "source": "getting-started/migrate-and-benchmark.md",
+   "target": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md"
+  },
+  {
+   "source": "getting-started/migrate-and-benchmark.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "getting-started/migrate-and-benchmark.md",
    "target": "getting-started/cloud-shell.md"
   },
   {
@@ -2312,6 +2332,10 @@
   {
    "source": "getting-started/multi-tenant-lab-bootstrap.md",
    "target": "concepts/sandbox-batches.md"
+  },
+  {
+   "source": "getting-started/remediate-and-swarm.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
    "source": "getting-started/remediate-and-swarm.md",
@@ -2563,15 +2587,15 @@
   },
   {
    "source": "repos/avd-hcl.md",
+   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
+   "source": "repos/avd-hcl.md",
    "target": "repos/avd-current-state.md"
   },
   {
    "source": "repos/avd-hcl.md",
    "target": "repos/avd-assess.md"
-  },
-  {
-   "source": "repos/avd-hcl.md",
-   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
   },
   {
    "source": "repos/avd-landing-zone.md",
@@ -2592,6 +2616,14 @@
   {
    "source": "repos/avd-landing-zone.md",
    "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
+  },
+  {
+   "source": "repos/avd-landing-zone.md",
+   "target": "decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md"
+  },
+  {
+   "source": "repos/avd-landing-zone.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
   },
   {
    "source": "repos/avd-landing-zone.md",

@@ -3,7 +3,7 @@ title: "First principles"
 summary: "The ideas the AVD repos share: lifecycle stages, contracts, read-first agents, tenant data boundaries and knowledge capture"
 topic: concepts
 status: verified
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-21
 ---
 
 # First principles
@@ -12,15 +12,15 @@ A handful of ideas run through every repo. Each screen here is the short version
 
 ## Three questions, three repos, and a layer on top
 
-Three repos each answer one question about an estate, and two more sit on top of them.
+Three repos measure and define any estate; Azure/FederalAVD deploys greenfield; memory and human-gated automation sit on top.
 
 | Question | Repo | Role |
 |---|---|---|
-| How it's built and changed from here | [avd-landing-zone](../repos/avd-landing-zone.md) | The deployment orchestrator and portal (over `avd-entra`, `avd-intune`, `avd-m365`, `avd-azure` and `avd-power-platform`, [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)) |
-| What is there now | [avd-current-state](../repos/avd-current-state.md) | The collector and validator |
+| How it's built and changed from here | [Azure/FederalAVD](https://github.com/Azure/FederalAVD) & [avd-landing-zone](../repos/avd-landing-zone.md) | Default upstream greenfield Bicep deployer, plus maintenance-mode lab harness and optional non-Azure `planes/` overlays ([decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)) |
+| What is there now | [avd-current-state](../repos/avd-current-state.md) | Any-estate read-only collector and validator |
 | What it should be, and why | [avd-assess](../repos/avd-assess.md) | The map and the dictionary |
 
-The roles are set in [family roles](https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md). For how these layers close the loop over time, see the [bounded RSI specification](bounded-rsi-spec.md), the [C35 fitness and outcome contract](rsi-fitness-contract.md), the [ITSM and Change-Gate adapter specification](itsm-change-gate-adapter.md), and [decision 0030](../decisions/0030-bounded-rsi-loop.md).
+The roles are set in [family roles](https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md). For how pre/post-change scoring works, see the [C35 fitness and outcome contract](rsi-fitness-contract.md) and [ITSM and Change-Gate adapter specification](itsm-change-gate-adapter.md); note that [decision 0030](../decisions/0030-bounded-rsi-loop.md) (`bounded-rsi-loop`) remains deprecated under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md).
 
 On top of those sits a Desktop DevOps intelligence and execution layer across AVD, Windows 365 and Intune ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)):
 [avd-second-brain](../repos/avd-second-brain.md) is the why and memory over the desktop estate's whole life, and
@@ -113,10 +113,9 @@ These docs use the same format.
 
 ## Toolchain lanes
 
-Bicep and PowerShell in the core control-plane repos; HCL (porting to OpenTofu) in `avd-hcl`.
+Native-first Bicep and PowerShell for Azure; `avd-hcl` is retired read-only with no OpenTofu port planned.
 
-The core deployment repos (`avd-landing-zone` and `avd-azure`) use Bicep, PowerShell, and native Azure, Entra, and Microsoft 365 tooling only (with a scoped exception under [decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md) for the canonical [decision 0040](../decisions/0040-serverless-avd-alz-alert-paging.md) Python Flex Consumption paging bundle inside `avd-landing-zone/planes/platform/`). For enterprise estates that prefer HCL, [avd-hcl](../repos/avd-hcl.md) provides the parallel HCL path ([decision 0016](../decisions/0016-terraform-as-enterprise-iac-option.md)), while keeping HCL out of the Bicep repos per avd-second-brain's lane rules
-([decision 0012](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0012-family-format-project-lanes.md)). Under [decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md), cloud work runs native-first (Bicep for Azure, stateful cloud-native tooling first for AWS and GCP), `avd-hcl` is parked until Half A `A0`–`A1` Bicep proofs clear, and HCL release ports target OpenTofu (`>= 1.11`, MPL-2.0).
+The core Azure repos use Bicep, PowerShell, and native Azure, Entra, and Microsoft 365 tooling only (with a scoped exception under [decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md) for the canonical [decision 0040](../decisions/0040-serverless-avd-alz-alert-paging.md) Python Flex Consumption paging bundle inside `avd-landing-zone/planes/platform/`). Under accepted [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (amending [decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)), [avd-hcl](../repos/avd-hcl.md) is **retired read-only** with no OpenTofu port planned; existing modules and git history stay preserved, and HCL adopters should use upstream Azure Verified Modules or [Azure/FederalAVD](https://github.com/Azure/FederalAVD).
 
 ## Time zones and time sync
 
@@ -126,11 +125,11 @@ Intake (`intake.workingHours.timeZone`) uses IANA time zone names, while Azure s
 
 ## Digital Twin
 
-An offline, contract-driven State & Simulation Twin models host-drain capacity and logon-storm envelopes at $0 Azure spend before any lab or change runs.
+An offline, contract-driven State & Simulation Twin models capacity at $0 spend; Decision 0031 remains deprecated under Decision 0053.
 
 <!-- more -->
 
-The [Digital Twin](digital-twin.md) ([decision 0031](../decisions/0031-digital-twin-architecture.md)) composes redacted `C11`, `C14`, `C24`, `C25`, `C27`, `C34`, and `C18` contracts with fail-closed redaction, 7-day `C11` freshness TTLs, and explicit `provable-in-state-twin` vs `requires-ephemeral-twin` classification. Admin Twin preferences stay strictly inside the adopter's private `vault/` and never act as an auto-approval proxy.
+The [Digital Twin](digital-twin.md) (deprecated [decision 0031](../decisions/0031-digital-twin-architecture.md)) composes redacted `C11`, `C14`, `C24`, `C25`, `C27`, `C34`, and `C18` contracts with fail-closed redaction, 7-day `C11` freshness TTLs, and explicit `provable-in-state-twin` vs `requires-ephemeral-twin` classification. Under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), active twin loops are not scheduled; offline CLI schema checks remain for reference only.
 
 ## Serverless alert paging
 
@@ -174,8 +173,8 @@ Read the [near-zero JIT cyber recovery desktops specification](cyber-recovery-ji
 
 ## Organizational second brain
 
-Plain-Git structured knowledge, deterministic routing indexes, composable reasoning recipes, L0/L1/L2 graphs, and offline regression checks for both `avd-ops` and adopter `avd-private` vaults.
+Plain-Git knowledge, deterministic routing, reasoning recipes, and offline checks for `avd-ops` and adopter `avd-private` vaults.
 
 <!-- more -->
 
-Read [organizational second brain](organizational-second-brain.md) ([decision 0049](../decisions/0049-organizational-second-brain-architecture.md)) for how the project applies Meta's four-pillar model while keeping `avd-second-brain` frozen under [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md) and reserving `C36` for the future estate RAID log.
+Read [organizational second brain](organizational-second-brain.md) ([decision 0049](../decisions/0049-organizational-second-brain-architecture.md)) for how the project applies Meta's four-pillar model across `avd-ops`, `avd-assess`, and `avd-private` — unparked under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) for thin-loop estate memory while reserving `C36` for the future estate RAID log.

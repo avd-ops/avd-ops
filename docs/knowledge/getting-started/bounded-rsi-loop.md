@@ -3,7 +3,7 @@ title: "Run a bounded RSI loop on a lab estate"
 summary: "Connect avd-current-state, avd-remediate, an estate vault, and avd-swarm into a human-gated recursive self-improvement loop"
 topic: getting-started
 status: plan
-last_reviewed: 2026-11-26
+last_reviewed: 2026-12-21
 ---
 
 # Run a bounded RSI loop on a lab estate
@@ -11,6 +11,9 @@ last_reviewed: 2026-11-26
 Use a private companion repo and estate vault to measure your lab AVD estate, approve Ring 0 improvements, verify outcomes, and harvest generalized lessons.
 
 <!-- more -->
+
+> [!WARNING]
+> **Deprecated reference (Decision 0053 §4).** [Decision 0030](../decisions/0030-bounded-rsi-loop.md) (`bounded-rsi-loop`) remains **deprecated** under accepted [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md). This walkthrough is retained for historical reference while `C35` pre/post-change fitness scoring remains active as a hook in `avd-remediate` and `avd-swarm`.
 
 Everything here is a personal research project: not for production, provided as is, and not affiliated with the author's employer or Microsoft. Follow [decision 0030](../decisions/0030-bounded-rsi-loop.md) and the [C35 fitness contract](../concepts/rsi-fitness-contract.md) in a dedicated throwaway lab subscription.
 

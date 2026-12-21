@@ -37,7 +37,7 @@
 <p class="bl">Run <code>avd-remediate</code> locally at <code>$0</code> for guided diagnosis and human-approved fix plans, and try <code>avd-swarm</code>&#39;s spend-guarded S1a spike in a throwaway lab subscription.</p>
 
 <details class="more"><summary>More</summary>
-<p>Both tools are parked behind the Half A core loop per <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a> and remain experimental; never run them against a production tenant. For <code>avd-swarm</code>, the write path only runs from a private adopter repo (<a href="https://github.com/avd-ops/avd-swarm#readme">avd-swarm README</a>).</p>
+<p>Both tools are <strong>unparked</strong> for thin-loop lab validation under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> (amending <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>). They remain experimental; never run them against a production tenant. For <code>avd-swarm</code>, the write path only runs from a private adopter repo (<a href="https://github.com/avd-ops/avd-swarm#readme">avd-swarm README</a>).</p>
 </details>
 </section>
 <section class="screen" id="1-launch-avd-remediate-against-your-estate-vault-0">
@@ -59,7 +59,7 @@ node ./scripts/server.mjs --vault ~/avd-private/vault --port 8787
 <details class="more"><summary>More</summary>
 <ul>
 <li><strong>Path A:</strong> Copyable PowerShell or Bash fix block with preflight, rollback, and verification output.</li>
-<li><strong>Path B:</strong> Plane-routed <code>C24</code> (<code>avd-remediation-plan/v1</code>) parameter patches for <code>avd-landing-zone</code>.</li>
+<li><strong>Path B:</strong> Deployment-agnostic <code>C24</code> (<code>avd-remediation-plan/v1</code>) target adapters (<code>GenericAvd</code>, <code>FederalAvd</code>, <code>AvdSwarm</code>, <code>LandingZone</code>).</li>
 <li><strong>Path C:</strong> An <code>avd-swarm</code> plan handoff package for interactive, ITSM/Power Platform, or optional GitHub Environment approval.</li>
 </ul>
 </details>

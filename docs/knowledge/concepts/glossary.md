@@ -47,7 +47,7 @@ The operating model, maturity levels, and safety boundaries shared by all reposi
 
 | Term | What it is | Owner |
 |---|---|---|
-| **Five control planes** | The split of desktop estates into Entra ID (`avd-entra`), Intune (`avd-intune`), Microsoft 365 (`avd-m365`), Azure ARM (`avd-azure`), and Power Platform (`avd-power-platform`), orchestrated by `avd-landing-zone` | [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md) |
+| **Five control planes** | The split of desktop estates into Entra ID (`avd-entra`), Intune (`avd-intune`), Microsoft 365 (`avd-m365`), Azure ARM (`avd-azure`), and Power Platform (`avd-power-platform`), deployed via `Azure/FederalAVD` plus optional `avd-landing-zone` `planes/` overlays | [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) |
 | **Desktop DevOps** | Unified declarative engineering, assessment, and approval-gated operations across AVD Pooled, AVD Personal, Windows 365 Cloud PCs, and Microsoft Intune | [decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md) |
 | **Maturity (`proven`, `pre-beta`, `design`)** | How far a repo has been validated: `proven` (repeated real Azure runs and guards), `pre-beta` (built and tested offline, fewer live runs), or `design` (spec and spikes only) | [roadmap spec §6](https://github.com/avd-ops/avd-ops/blob/main/docs/roadmap-spec.md) |
 | **Standing (`run`, `guarded`, `built`, `designed`)** | How strong the evidence is for a single security or architecture claim in `avd-assess`'s security review map | [security review page](https://avd-ops.dev/security.html) |
