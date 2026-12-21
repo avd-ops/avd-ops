@@ -37,16 +37,18 @@ Every native AVD environment runs on `Microsoft.DesktopVirtualization` resources
 - **Azure Verified Modules (AVM):** Microsoft's standardized, Well-Architected module library for both Bicep and Terraform. If you are writing custom AVD IaC from scratch today, AVM is the baseline most teams build on rather than hand-authoring every resource definition.
 - **Standard vs. Automated Host Pools (Session Host Configuration):** This is the biggest architectural fork inside native AVD right now:
   - *Standard host pools* leave VM lifecycle, patching, scaling (start/stop existing VMs), and image replacement to you or your tooling. They support both pooled and personal pools across Azure Commercial, Government, Secret, and Top Secret.
-  - *Automated host pools* (`ManagementType = 'Automated'`) hand VM creation, native Session Host Update rollouts, and dynamic create/delete autoscaling to the AVD service via Session Host Configuration. Today that path is Azure Commercial only, pooled only, and relies on the preview `2025-11-01-preview` API—and critically, a host pool's management type is chosen at creation time and cannot be flipped later.
-- **Beyond standard public regions:** Native AVD also runs on **Azure Local** (formerly Azure Stack HCI) for on-premises or edge session hosts, and **Azure Extended Zones** for metro-level latency or data-residency requirements. Note that Session Host Configuration is not currently supported on Azure Local.
+  - *Automated host pools* (`ManagementType = 'Automated'`) hand VM creation, native Session Host Update rollouts, and dynamic create/delete autoscaling to the AVD service via Session Host Configuration. Automated host pools, Dynamic Autoscaling, and Ephemeral OS Disks reached **GA in June 2026** for pooled host pools in Azure Commercial (some API/PowerShell surfaces such as `2025-11-01-preview` and preview `Az.DesktopVirtualization` cmdlets continue evolving)—and critically, a host pool's management type is chosen at creation time and cannot be flipped later.
+- **Beyond standard public regions:** **AVD Hybrid** (running session hosts on **Azure Local**, formerly Azure Stack HCI, and Windows Server 2025 via Azure Arc) reached **GA in September 2026** for Azure Commercial (Azure Government and China remain in preview, and Session Host Configuration is not currently supported on Azure Local). Native AVD also runs on **Azure Extended Zones** for metro-level latency or data-residency requirements.
 
 ### 2. Native-AVD management and automation platforms
 
 These products do not replace the AVD control plane. They deploy and orchestrate native `Microsoft.DesktopVirtualization` resources inside your own Azure subscription—trading a software license for less custom scripting and faster day-2 operations:
 
 - **Nerdio (Nerdio Manager for Enterprise and Nerdio Manager for MSP):** The widest-adopted GUI automation layer built specifically for Microsoft's native desktop stack (AVD, Windows 365, and Intune). Known for multi-trigger autoscaling, golden image management, scripted actions, FSLogix storage autoscaling, and MSP multi-tenancy inside the customer tenant.
-- **Hydra for AVD (Login VSI, originally ITProCloud / Marcel Meurer):** Now actively developed under Login VSI following its acquisition of ITProCloud. Offers a lean web management plane covering AVD, Windows 365, and hybrid AVD session hosts (Azure Local / Arc), with both a free community edition and concurrent-user pricing. Marcel Meurer also continues to maintain **WVDAdmin**, a native Windows desktop tool popular with hands-on admins for rapid provisioning and golden image workflows.
+- **Hydra for AVD (Login VSI, originally ITProCloud / Marcel Meurer):** Now actively developed under Login VSI following its acquisition of ITProCloud, shipping **Hydra 3.0** in November 2026 (including Ask Hydra via Microsoft Foundry) alongside AVD Hybrid preview support. Offers a lean web management plane covering AVD, Windows 365, and hybrid AVD session hosts (Azure Local / Arc), with both a free community edition and concurrent-user pricing. Marcel Meurer also continues to maintain **WVDAdmin**, a native Windows desktop tool popular with hands-on admins for rapid provisioning and golden image workflows.
 - **Atlas AVD:** A newer AVD-native management platform aimed at MSPs and lean IT teams, differentiating around flat per-tenant pricing, built-in deployment checks, image staging and rollbacks, and an independent autoscaling engine running inside the customer's subscription.
+- **Tehama (Tehama Manager 3.0 for AVD):** Delivers turnkey, Marketplace-deployed AVD environments paired with perimeter data governance, Entra ID, and Intune integration.
+- **MyCloudIT:** Continues providing deployment, management, and cost-tracking automation for AVD and RDS workloads in Azure.
 - **Flexxible (FlexxDesktop / FlexxClient):** Focuses on digital workspace automation, provisioning, and operations for AVD alongside endpoint and user-experience telemetry.
 - **TruGrid (SecureRDP):** Targets SMBs and MSPs looking to reduce AVD gateway, agent, and Active Directory setup friction with built-in zero-trust MFA connectivity in front of multi-session Windows VMs on Azure.
 
@@ -71,7 +73,8 @@ Not every team needs a full enterprise VDI broker or a traditional Windows deskt
 - **Apporto:** Fully managed, browser-native cloud workspaces and virtual labs designed for zero-client HTML5 access, widely used in higher education and training environments.
 - **Cameyo (by Google):** Specializes in Virtual App Delivery—publishing individual Windows applications directly into HTML5 browsers and ChromeOS from Azure without exposing a full desktop session.
 - **HP Anyware (formerly Teradici):** Streams high-performance remote workstations over PCoIP on Azure GPU VMs for CAD, VFX, and media engineering workloads. It functions as an alternative Azure VDI protocol and broker rather than native AVD.
-- **Project Myrtille:** An open-source, agentless HTML5/WebSocket remote desktop gateway for teams needing lightweight browser access directly to Windows hosts.
+- **Apache Guacamole:** An actively maintained, Apache-2.0 open-source, clientless HTML5 remote desktop gateway supporting RDP, SSH, and VNC.
+- **Project Myrtille (`cedrozor/myrtille`):** An open-source HTML5/WebSocket remote desktop gateway for lightweight browser access to Windows hosts, though upstream commits have been dormant since July 2021.
 
 ### 5. Open-source and community IaC accelerators
 
@@ -86,6 +89,67 @@ Two quick clarifications save a lot of confusion when reading older blog posts:
 
 - **Retired or retiring:** **AVD Classic** (the original non-ARM Windows Virtual Desktop architecture) officially retired on **September 30, 2026**. **NetApp Spot PC** (formerly CloudJumper) was discontinued back in **February 2023**—Flexera's 2025 acquisition of Spot by NetApp covered FinOps tools, not Spot PC. **Azure Lab Services** is scheduled to retire on **June 28, 2027**, with Microsoft directing customers toward AVD or Windows 365.
 - **Adjacent, not AVD deployers:** **Windows 365** is Microsoft's managed, fixed-price Cloud PC SaaS (separate from AVD host pools, though often managed in the same console). **App Attach partners** (Liquidware FlexApp, Numecent Cloudpager, Omnissa App Volumes), **DEX/monitoring and load-testing tools** (ControlUp, Liquidware Stratusphere, Goliath, Lakeside, Login Enterprise), and **endpoint OS vendors** (IGEL, ThinScale) complement AVD deployments rather than replacing the deployment engine itself.
+
+## Exhaustive AVD deployment & ecosystem matrix
+
+The table below catalogs **52 deployment solutions, management layers, brokers, gateways, accelerators, and notable boundary products** across the AVD ecosystem as of December 2026, grouped by category with current development status.
+
+| Solution | Category | Dev status (Dec 2026) | Control plane & notes |
+| --- | --- | --- | --- |
+| Azure Portal & Quickstart (Standard Host Pools) | Microsoft native | Active (GA) | Native AVD ARM; customer/tooling owns VM lifecycle |
+| AVD Automated Host Pools (Session Host Configuration & Dynamic Autoscale) | Microsoft native | Active (GA Jun 2026; Commercial pooled) | Native AVD ARM manages VM lifecycle, rolling updates, and create/delete scaling; preview API/PS parity continues evolving |
+| AVD Hybrid (Azure Local & Windows Server 2025 via Azure Arc) | Microsoft native | Active (GA Sep 2026; Gov/China preview) | Azure control plane with on-prem/edge session hosts; SHC not supported on Azure Local |
+| AVD on Azure Extended Zones | Microsoft native | Active (GA) | Native AVD ARM in metro/edge zones for low latency or residency |
+| Azure PowerShell (`Az.DesktopVirtualization`) & Azure CLI | Microsoft native | Active (GA; SHC cmdlets preview) | First-party CLI/scripting surface over native AVD ARM |
+| Azure Verified Modules (AVM — Bicep & Terraform) | Microsoft native IaC | Active (GA) | Standardized Well-Architected Bicep and Terraform resource/pattern modules |
+| Custom ARM / Bicep / Terraform / OpenTofu (`azurerm` + `azapi`) | Microsoft native IaC | Active | Direct declarative templates over native AVD ARM; full customer ownership |
+| `Azure/FederalAVD` (incoming AVD Accelerator v2 engine) | Open-source accelerator | Active (MIT; active daily/weekly commits) | Modular Commercial/Gov/Secret/Top Secret engine migrating into `Azure/avdaccelerator` |
+| `Azure/avdaccelerator` (AVD Landing Zone Accelerator v1) | Open-source accelerator | Transitioning (freezing v1 to legacy per `#877`) | Legacy monolithic release being preserved as next-gen imports `FederalAVD` |
+| `Azure/RDS-Templates` | Open-source accelerator | Maintenance / Legacy | Servicing PRs only; superseded by AVM and Accelerator for new builds |
+| `avd-ops/avd-landing-zone` | Open-source accelerator | Maintenance (core Bicep) / Active (`planes/` overlays) | Cloud-native Bicep in maintenance mode; portal and non-Azure control-plane overlays active |
+| `avd-ops/avd-hcl` | Open-source accelerator | Retired (read-only) | History preserved; no OpenTofu port planned—use AVM or `FederalAVD` |
+| `WVDAdmin` (Marcel Meurer / ITProCloud) | Community tool | Active | Native Windows GUI utility for direct AVD provisioning and golden image workflows |
+| `Az.Avd` (`srozemuller/AzAvd`) | Community tool | Maintained (low-cadence; last commit Dec 2025) | Community PowerShell automation module wrapping AVD workflows |
+| Nerdio Manager for Enterprise & Nerdio Manager for MSP | Native-AVD management | Active | Native AVD, Windows 365, and Intune automation inside customer subscriptions |
+| Hydra for AVD (Login VSI, formerly ITProCloud) | Native-AVD management | Active (Hydra 3.0, Nov 2026; AVD Hybrid preview) | Lean web plane for AVD, Windows 365, and hybrid hosts; free community tier and concurrent licensing |
+| Atlas AVD | Native-AVD management | Active | Flat per-tenant pricing, image staging/rollbacks, and independent autoscaling inside customer tenants |
+| Tehama Manager for AVD (v3.0) | Native-AVD management | Active | Turnkey Marketplace AVD environments with perimeter governance, Entra ID, and Intune integration |
+| MyCloudIT | Native-AVD management | Active | Multi-tenant AVD and RDS deployment, cost tracking, and operational automation |
+| Flexxible (FlexxDesktop / FlexxClient) | Native-AVD management | Active | Digital workspace automation, provisioning, and DEX telemetry for AVD |
+| TruGrid (SecureRDP) | Native-AVD management / access | Active | Zero-trust MFA access and simplified AD/gateway setup in front of Azure multi-session VMs |
+| Citrix DaaS on Microsoft Azure | Enterprise VDI / DaaS | Active | Vendor control plane (MCS/PVS) and HDX protocol; Microsoft-approved multi-session integration |
+| Omnissa Horizon Cloud Service – next-gen on Microsoft Azure | Enterprise VDI / DaaS | Active | Spun out from Broadcom; Blast Extreme, App Volumes, and hybrid Horizon bridging on Azure |
+| Parallels RAS (Remote Application Server) | Enterprise VDI / DaaS | Active | Integrates with native AVD or runs its own RAS delivery plane with concurrent licensing |
+| Parallels Secure Workspace (formerly Awingu) | Enterprise VDI / workspace | Active (acquired by Alludo 2022; rebranded 2023) | Browser-based unified workspace and secure remote access complementing Parallels RAS |
+| Workspot (Enterprise Desktop Cloud) | Enterprise DaaS | Active | Cloud-native multi-region SaaS control plane orchestrating pooled, persistent, and GPU Azure desktops |
+| Dizzion Frame (formerly Nutanix Frame) | Enterprise DaaS | Active | Multi-cloud, browser-first DaaS control plane spanning Azure and other clouds |
+| Leostream Remote Desktop Access Platform | Hybrid connection broker | Active (Azure Marketplace; v26.1) | Vendor-agnostic broker spanning Azure VMs, hybrid hypervisors, and physical workstations |
+| UDS Enterprise / UDS Cloud on Azure (Virtual Cable) | Hybrid connection broker | Active | Multi-platform VDI broker with native Azure and AVD integration |
+| Accops (HyWorks / HySecure) | Enterprise VDI / ZTNA | Active | Digital workspace and ZTNA gateway suite supporting Azure-hosted apps and desktops |
+| Inuvika (OVD Enterprise) | Enterprise VDI / app delivery | Active | Lighter-weight virtual app and desktop delivery platform supporting Azure workloads |
+| Anunta (DesktopReady / EuVantage) | Managed DaaS | Active | Turnkey managed DaaS and AVD deployment/operations platform built on Azure |
+| dinCloud (ATSG) | Managed DaaS | Active | Managed cloud desktop and workspace delivery integrated into ATSG's portfolio |
+| V2 Cloud | Turnkey DaaS | Active | Turnkey SMB/MSP cloud desktops (Windows and Ubuntu Linux) with automated VM management |
+| Apporto | Browser-first DaaS | Active | Fully managed, zero-client HTML5 cloud workspaces and virtual labs |
+| Cameyo (by Google) | App streaming (VAD) | Active | Cloud-native Windows app publishing directly to HTML5 browsers and ChromeOS from Azure |
+| HP Anyware (formerly Teradici) | Specialized workstation VDI | Active | PCoIP streaming for GPU-heavy CAD/VFX/media workstations on Azure VMs (alternative to native AVD) |
+| Cloudalize | Specialized GPU DaaS | Active (GPU cloud / edge aligned) | GPU-powered cloud workstations for CAD, BIM, and 3D rendering |
+| Thinfinity Workspace / VDI (Cybele Software) | Browser-first / VDI | Active | Clientless HTML5 remote access and multi-cloud VDI alternative |
+| GO-Global (GraphOn) | App publishing | Active | Alternative Windows app publishing platform without full native RDS/AVD session layers |
+| TSplus Remote Access | App publishing / web access | Active (UI refresh late 2026) | Lightweight remote access and HTML5 app publishing for Windows hosts |
+| Kasm Workspaces | Browser isolation / workspace | Active | Container-streaming and DLP/isolation layer that can front-end AVD and Windows 365 |
+| Apache Guacamole | Open-source HTML5 gateway | Active (Apache-2.0) | Actively maintained clientless HTML5 gateway for RDP, SSH, and VNC |
+| Project Myrtille (`cedrozor/myrtille`) | Open-source HTML5 gateway | Dormant / Unmaintained (last commit Jul 2021) | Reference open-source HTML5/WebSocket RDP gateway; no recent upstream commits |
+| Azure Virtual Desktop (Classic / WVD v1) | Microsoft native (legacy) | Retired (Sep 30, 2026) | Original non-ARM AVD control plane; superseded by ARM-based AVD |
+| Azure RemoteApp | Microsoft native (legacy) | Retired (Aug 31, 2017) | Early Microsoft hosted RemoteApp service; predecessor era to WVD/AVD |
+| Azure Lab Services | Microsoft native (adjacent) | Retiring (Jun 28, 2027) | Managed classroom/training labs; Microsoft directs adopters to AVD or Windows 365 |
+| NetApp Spot PC (formerly CloudJumper / NetApp VDS) | Native-AVD management (legacy) | Retired (Feb 2023) | Discontinued prior to Flexera's 2025 Spot FinOps acquisition |
+| Ericom Connect / AccessNow | Enterprise VDI / gateway | Withdrawn / EOL | Virtualization suite withdrawn from sale; vendor pivoted to Zero Trust / RBI |
+| Windows 365 | Adjacent (Microsoft Cloud PC SaaS) | Active (GA) | Fixed-price managed Cloud PCs; distinct service from AVD host pools |
+| Venn (Blue Border) | Adjacent (local secure enclave) | Active | Local endpoint app isolation alternative to hosting remote Azure VDI desktops |
+| Stratodesk NoTouch OS (acquired by IGEL, May 2025) | Adjacent (endpoint OS) | Acquired / Active under IGEL | Hardware-agnostic Linux endpoint OS supporting AVD and Windows 365 clients |
+
+Spotted a solution missing from the matrix or a status that changed after December 2026? Open an issue or PR on [GitHub](https://github.com/avd-ops/avd-ops/issues) and we will update it.
 
 ## Spotlight: the `Azure/FederalAVD` v2 engine migration
 
