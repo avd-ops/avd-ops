@@ -29,6 +29,7 @@ Methods across every pillar and control plane, each step pinned to a published s
 
 <!-- more -->
 
+- It serves as the **public community organizational second brain** ([concept](../concepts/organizational-second-brain.md), [decision 0049](../decisions/0049-organizational-second-brain-architecture.md)): mapping engineers and agents directly to pinned Source-of-Truth (SOT) references wherever they live via `routing.yaml`, composable `recipes/`, golden `evals/routing-golden.json`, `llms.txt`, and `tests/check_routing.py`.
 - It holds the security review map across all 11 public repos: what each repo does for security, the pinned file that does or proves it, how strong that evidence is, what the operator still owns and the gaps. avd-ops renders it at a pinned commit on the [security review page](https://avd-ops.dev/security.html) and never keeps its own copy of a claim.
 - avd-ops renders its methods, sources and claims as the [standards library](https://avd-ops.dev/standards/), read like a paper: numbered references, each claim with its pin, read date and three states (mapped, measurable, validated). It reads only avd-assess's own published files at one pinned commit, the same pin as the security page. Most sources are Microsoft Learn pages, and a Learn pin records which version was read, but that commit is not published, so a reader can only open the live page; the library says so on each such source.
 

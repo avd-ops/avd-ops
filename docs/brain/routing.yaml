@@ -1,0 +1,99 @@
+schema: avd-brain-routing/v1
+scope: avd-ops-project
+description: Deterministic intent-to-knowledge routing index for avd-ops (Decision 0049).
+
+routes:
+  - id: stand-up-estate-vault
+    intent: Initialize or upgrade an adopter private companion repo and estate vault
+    keywords: [vault, avd-private, estate vault, companion repo, initialize, init, scaffold]
+    position_files:
+      - docs/organizational-second-brain-spec.md
+      - docs/private-companion-repo.md
+      - docs/knowledge/decisions/0049-organizational-second-brain-architecture.md
+      - docs/knowledge/getting-started/estate-vault.md
+    taxonomy_files:
+      - docs/knowledge/concepts/organizational-second-brain.md
+      - docs/knowledge/concepts/glossary.md
+    recipes:
+      - docs/brain/recipes/stand-up-adopter-vault.md
+    gateway_checks:
+      - scripts/ops/Initialize-AvdPrivateRepo.ps1
+      - tests/Initialize-AvdPrivateRepo.Tests.ps1
+
+  - id: add-platform-decision
+    intent: Add or update an architectural decision record (MADR 4) and its KB links
+    keywords: [decision, adr, madr, supersede, governance, policy, kb update]
+    position_files:
+      - docs/knowledge/decisions/README.md
+      - docs/knowledge/decisions/template.md
+      - docs/guardrails.md
+    taxonomy_files:
+      - docs/knowledge/schema/decision.schema.json
+      - docs/knowledge/schema/page.schema.json
+    recipes:
+      - docs/brain/recipes/add-decision-and-kb-update.md
+    gateway_checks:
+      - scripts/kb/build.py
+      - scripts/kb/validate.py
+      - scripts/kb/graph_health.py
+
+  - id: assess-estate-gap
+    intent: Map an estate finding or gap to authoritative standards, contracts, and repos
+    keywords: [assess, gap, standard, finding, c11, c21, c24, benchmark, c25]
+    position_files:
+      - docs/knowledge/repos/avd-assess.md
+      - docs/knowledge/repos/avd-current-state.md
+      - docs/knowledge/decisions/0039-avd-assess-self-maintenance-loop.md
+      - docs/knowledge/decisions/0049-organizational-second-brain-architecture.md
+      - docs/organizational-second-brain-spec.md
+    taxonomy_files:
+      - docs/knowledge/concepts/organizational-second-brain.md
+      - docs/knowledge/concepts/glossary.md
+      - docs/knowledge/concepts/README.md
+    recipes:
+      - docs/brain/recipes/audit-cross-repo-pins.md
+    gateway_checks:
+      - scripts/kb/validate.py
+
+  - id: debug-drift-or-findings
+    intent: Investigate drift, broken links, orphan pages, or stale references across the KB
+    keywords: [drift, orphan, broken link, stale, superseded, graph health, unreachable]
+    position_files:
+      - docs/organizational-second-brain-spec.md
+      - docs/knowledge/curation.md
+    taxonomy_files:
+      - docs/knowledge/schema/page.schema.json
+    recipes:
+      - docs/brain/recipes/add-decision-and-kb-update.md
+    gateway_checks:
+      - scripts/kb/graph_health.py
+      - scripts/site/graph-health.mjs
+      - tests/graph-health.test.mjs
+
+  - id: verify-pin-alignment
+    intent: Audit cross-repo PINS.json and lock-file drift and identify co-change sets
+    keywords: [pin, pins, lock, commit lag, co-change, vendor, foundation-pins, drift]
+    position_files:
+      - docs/organizational-second-brain-spec.md
+      - docs/knowledge/decisions/0046-centralized-script-and-report-guardrails.md
+      - docs/knowledge/decisions/0049-organizational-second-brain-architecture.md
+    taxonomy_files:
+      - repos.json
+    recipes:
+      - docs/brain/recipes/audit-cross-repo-pins.md
+    gateway_checks:
+      - scripts/kb/pin_graph.py
+
+  - id: promote-field-lesson
+    intent: Generalize a redacted field lesson or observation into public family repos
+    keywords: [promote, lesson, harvest, observation, known error, redact, privacy]
+    position_files:
+      - docs/guardrails.md
+      - docs/organizational-second-brain-spec.md
+      - docs/knowledge/troubleshooting/README.md
+    taxonomy_files:
+      - docs/knowledge/schema/known-errors.schema.json
+    recipes:
+      - docs/brain/recipes/stand-up-adopter-vault.md
+    gateway_checks:
+      - scripts/kb/validate.py

@@ -1,0 +1,45 @@
+{
+  "schema": "avd-brain-routing-eval/v1",
+  "cases": [
+    {
+      "query": "how do I initialize an adopter avd-private estate vault",
+      "expected_route_id": "stand-up-estate-vault",
+      "must_include_files": [
+        "docs/private-companion-repo.md",
+        "scripts/ops/Initialize-AvdPrivateRepo.ps1"
+      ]
+    },
+    {
+      "query": "add a new adr decision and check madr format",
+      "expected_route_id": "add-platform-decision",
+      "must_include_files": [
+        "docs/knowledge/decisions/template.md",
+        "scripts/kb/validate.py"
+      ]
+    },
+    {
+      "query": "check foundation-pins commit lag and co-change set",
+      "expected_route_id": "verify-pin-alignment",
+      "must_include_files": [
+        "scripts/kb/pin_graph.py",
+        "repos.json"
+      ]
+    },
+    {
+      "query": "find orphan pages and superseded links in the kb graph health report",
+      "expected_route_id": "debug-drift-or-findings",
+      "must_include_files": [
+        "scripts/kb/graph_health.py",
+        "scripts/site/graph-health.mjs"
+      ]
+    },
+    {
+      "query": "promote a redacted lesson or observation to known errors",
+      "expected_route_id": "promote-field-lesson",
+      "must_include_files": [
+        "docs/guardrails.md",
+        "docs/knowledge/schema/known-errors.schema.json"
+      ]
+    }
+  ]
+}
