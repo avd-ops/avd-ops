@@ -49,12 +49,20 @@
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">8</span></summary><div class="side-links"><a href="../docs/concepts.html">First principles</a><a href="../design/index.html">Design system</a><a href="../docs/graph.html">Graph</a><a href="../story.html">Story</a><a href="../releases.html">Release notes</a><a href="../metrics.html">Metrics</a><a href="../credits.html">Credits</a><a href="../legal.html">Legal notice</a></div></details>
 </nav>
 <!-- /shell:top -->
-<main id="main" class="roadmap">
-<p class="eyebrow"><a href="index.html">Blog &amp; updates</a> &middot; <span class="mono">2026-12-21</span></p>
+<main id="main" class="blog-page">
+<article class="blog-article">
+<p class="blog-back"><a href="index.html">&larr; All posts</a></p>
+<header class="blog-post-head">
+<div class="blog-meta"><span class="blog-cat">Architecture</span><time datetime="2026-12-21">2026-12-21</time><span>5 min read</span></div>
 <h1>AVD Deployment Landscape: Where We Are Today</h1>
 <p class="lede">Overview of the AVD deployment ecosystem, the planned FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and the maintained 53-solution matrix in avd-assess.</p>
-<div class="rm-top"><span class="chip mono">avd-ops</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-benchmark</span> <span class="chip mono">avd-assess</span> <span class="chip">architecture</span> <span class="chip">ecosystem</span> <span class="chip">federalavd</span> <span class="chip">landscape</span></div>
-<article class="blog-post">
+<div class="blog-byline">
+<span class="blog-avatar" aria-hidden="true">NP</span>
+<div><a class="blog-author" href="https://github.com/nickprignano">Nick Prignano</a><span class="blog-role">Author &amp; maintainer, avd-ops</span></div>
+</div>
+</header>
+<figure class="blog-post-cover"><img src="covers/2026-12-21-avd-deployment-landscape.svg" alt="" width="1200" height="630"></figure>
+<div class="blog-post">
 <p>Ask ten virtual desktop engineers how they deploy Azure Virtual Desktop (AVD) today and you will get ten different answers—and most of them are reasonable.</p>
 <p>It helps to remember how quickly we got here. For years, virtual desktops meant on-premises Remote Desktop Services (RDS) and traditional VDI stacks—most commonly Citrix or VMware Horizon—running on customer-owned hypervisors, brokers, gateways, and storage arrays. Microsoft took an early swing at hosted application delivery with <strong>Azure RemoteApp</strong> (retired in 2017), while <strong>Amazon WorkSpaces</strong> and <strong>Amazon AppStream 2.0</strong> helped make cloud desktops and app streaming mainstream before Windows Virtual Desktop (WVD) or AVD arrived.</p>
 <p>When Microsoft later introduced Windows Virtual Desktop—now Azure Virtual Desktop—and bundled AVD entitlements and multi-session Windows into common Microsoft 365 licenses, the economics of virtual desktops tilted heavily toward Azure. Standing up the core service no longer requires justifying a separate broker license from day one, and a massive ecosystem grew around that baseline.</p>
@@ -172,8 +180,13 @@
 <li><strong>Disagree, spot a gap, or see a status change?</strong> Open an issue or PR in <a href="https://github.com/avd-ops/avd-assess/issues"><code>avd-ops/avd-assess</code></a>—or, if you aren&#39;t on GitHub, send me a note directly through my <a href="https://prignano.ai/contact">contact form</a>.</li>
 </ul>
 
+</div>
+<footer class="blog-foot">
+<div class="blog-foot-group"><span class="blog-foot-lbl">Repositories</span><div class="chips"><span class="chip mono">avd-ops</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-benchmark</span> <span class="chip mono">avd-assess</span></div></div>
+<div class="blog-foot-group"><span class="blog-foot-lbl">Topics</span><div class="chips"><span class="chip">architecture</span> <span class="chip">ecosystem</span> <span class="chip">federalavd</span> <span class="chip">landscape</span></div></div>
+<p class="blog-foot-links"><a href="index.html">&larr; Back to all posts</a> &middot; <a href="feed.xml">Atom feed</a></p>
+</footer>
 </article>
-<p class="rm-meta"><a href="index.html">Back to all posts</a> &middot; <a href="feed.xml">Atom feed</a></p>
 </main>
 <!-- shell:foot -->
 </div>

@@ -1,4 +1,5 @@
-// Builds site/blog/ (https://avd-ops.dev/blog/) and site/blog/feed.xml from docs/blog/*.md.
+// Builds site/blog/ (https://avd-ops.dev/blog/), SVG cover cards (site/blog/covers/*.svg),
+// and site/blog/feed.xml from docs/blog/*.md.
 // Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-blog.mjs           # write site/blog/
@@ -12,8 +13,25 @@ import { applyShell } from './apply-shell.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const SRC_DIR = join(root, 'docs/blog');
 const OUT_DIR = join(root, 'site/blog');
+const COVERS_DIR = join(OUT_DIR, 'covers');
+const PROFILE = JSON.parse(readFileSync(join(root, 'brand/profile.json'), 'utf8'));
+const MARK_SVG_INNER = readFileSync(join(root, 'site/assets/brand/mark.svg'), 'utf8')
+  .replace(/^[\s\S]*?<svg[^>]*>/, '')
+  .replace(/<\/svg>\s*$/, '')
+  .split(/\r?\n/)
+  .filter((l) => l.trim() && !l.includes('<!--'))
+  .join('\n');
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const CATEGORY_ACCENT = {
+  Architecture: PROFILE.colors['--brand'].dark,
+  Benchmark: PROFILE.colors['--info'].dark,
+  Governance: PROFILE.colors['--good'].dark,
+  Announcement: PROFILE.colors['--accent-hover'].dark,
+  Digest: PROFILE.colors['--tier'].dark,
+  Engineering: PROFILE.colors['--brand'].dark,
+};
 
 export function parseFrontMatter(raw) {
   const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
@@ -54,6 +72,106 @@ export function inferAutoRepos(body, knownRepos) {
   return found;
 }
 
+export function computeReadTime(markdownBody) {
+  const stripped = String(markdownBody || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`]*`/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/[#>*_|~-]+/g, ' ');
+  const words = stripped.split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 220));
+}
+
+export function classifyKind(slug, tags) {
+  if (slug.includes('weekly-digest') || slug.includes('daily-update')) return 'digest';
+  if (tags.includes('weekly-digest') || tags.includes('daily-digest')) return 'digest';
+  return 'story';
+}
+
+export function inferPrimaryCategory(meta, kind, tags) {
+  if (meta.category && String(meta.category).trim()) return String(meta.category).trim();
+  if (kind === 'digest') return 'Digest';
+  if (tags.some((t) => ['architecture', 'landscape', 'ecosystem'].includes(t))) return 'Architecture';
+  if (tags.some((t) => ['benchmark', 'benchmarks'].includes(t))) return 'Benchmark';
+  if (tags.some((t) => ['governance', 'security', 'decision'].includes(t))) return 'Governance';
+  if (tags.includes('announcement')) return 'Announcement';
+  return 'Engineering';
+}
+
+function initialsFromName(name) {
+  const parts = String(name || 'AVD').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'AV';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function wrapCoverTitle(title, maxChars = 28, maxLines = 3) {
+  const words = String(title || '').trim().split(/\s+/).filter(Boolean);
+  const lines = [];
+  let current = '';
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (candidate.length <= maxChars || !current) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = word;
+      if (lines.length === maxLines - 1) break;
+    }
+  }
+  const usedWords = lines.join(' ').split(/\s+/).filter(Boolean).length;
+  const remaining = words.slice(usedWords).join(' ');
+  if (remaining) {
+    if (remaining.length <= maxChars + 2) {
+      lines.push(remaining);
+    } else {
+      lines.push(`${remaining.slice(0, maxChars - 1).trimEnd()}...`);
+    }
+  }
+  return lines.slice(0, maxLines);
+}
+
+export function renderCoverSvg(post) {
+  const bg = PROFILE.colors['--brand-ink'].dark;
+  const grid = PROFILE.colors['--grid'].dark;
+  const fg = PROFILE.colors['--shell-fg'].dark;
+  const muted = PROFILE.colors['--shell-muted'].dark;
+  const hairline = PROFILE.colors['--accent-line'].dark;
+  const accent = CATEGORY_ACCENT[post.primaryCategory] || PROFILE.colors['--brand'].dark;
+  const titleLines = wrapCoverTitle(post.title, 28, 3);
+  const fontSize = titleLines.length >= 3 ? 52 : 58;
+  const lineHeight = titleLines.length >= 3 ? 64 : 72;
+  const startY = titleLines.length === 1 ? 305 : titleLines.length === 2 ? 275 : 245;
+  const pillText = post.primaryCategory;
+  const pillWidth = Math.max(120, Math.round(pillText.length * 12 + 38));
+  const titleSpans = titleLines
+    .map((line, i) => `<tspan x="80" y="${startY + i * lineHeight}">${esc(line)}</tspan>`)
+    .join('');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="${esc(post.title)}">
+  <defs>
+    <pattern id="g" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="${grid}" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="${bg}"/>
+  <rect width="1200" height="630" fill="url(#g)"/>
+  <rect x="0" y="0" width="1200" height="8" fill="${accent}"/>
+  <g transform="translate(80 72) scale(0.56)">
+    ${MARK_SVG_INNER}
+  </g>
+  <text x="152" y="109" fill="${fg}" font-family="'Schibsted Grotesk','Segoe UI',system-ui,sans-serif" font-size="30" font-weight="700" letter-spacing="-0.4">avd-ops</text>
+  <rect x="${1120 - pillWidth}" y="78" width="${pillWidth}" height="44" rx="22" fill="${bg}" stroke="${accent}" stroke-width="2"/>
+  <text x="${1120 - pillWidth / 2}" y="107" fill="${accent}" text-anchor="middle" font-family="'IBM Plex Mono',ui-monospace,monospace" font-size="18" font-weight="600">${esc(pillText)}</text>
+  <text fill="${fg}" font-family="'Schibsted Grotesk','Segoe UI',system-ui,sans-serif" font-size="${fontSize}" font-weight="700" letter-spacing="-1.2">${titleSpans}</text>
+  <line x1="80" y1="516" x2="1120" y2="516" stroke="${hairline}" stroke-width="1.5"/>
+  <text x="80" y="562" fill="${muted}" font-family="'IBM Plex Mono',ui-monospace,monospace" font-size="21">${esc(post.date)}  ·  ${esc(post.readTimeLabel)}</text>
+  <text x="1120" y="562" fill="${accent}" text-anchor="end" font-family="'IBM Plex Mono',ui-monospace,monospace" font-size="21" font-weight="600">avd-ops.dev/blog</text>
+</svg>
+`;
+}
+
 export function loadPosts(srcDir = SRC_DIR) {
   if (!existsSync(srcDir)) return [];
   const knownRepos = JSON.parse(readFileSync(join(root, 'repos.json'), 'utf8')).repos.map((r) => r.name);
@@ -70,8 +188,35 @@ export function loadPosts(srcDir = SRC_DIR) {
     const repos = Array.isArray(meta.repos) && meta.repos.length ? meta.repos : inferAutoRepos(body, knownRepos);
     const tags = Array.isArray(meta.tags) && meta.tags.length ? meta.tags : inferAutoTags(slug, body);
     const cleanBody = body.replace(/^# .+\r?\n+/, '');
+    const readTime = computeReadTime(cleanBody);
+    const readTimeLabel = `${readTime} min read`;
+    const kind = classifyKind(slug, tags);
+    const primaryCategory = inferPrimaryCategory(meta, kind, tags);
+    const author = meta.author || 'Nick Prignano';
+    const authorRole = meta.role || 'Author & maintainer, avd-ops';
+    const authorUrl = meta.authorUrl || 'https://github.com/nickprignano';
     const htmlBody = marked.parse(cleanBody, { gfm: true });
-    posts.push({ file, slug, url: `${slug}.html`, date, title, summary, repos, tags, image: meta.image, imageAlt: meta.imageAlt, htmlBody });
+    posts.push({
+      file,
+      slug,
+      url: `${slug}.html`,
+      coverUrl: `covers/${slug}.svg`,
+      date,
+      title,
+      summary,
+      repos,
+      tags,
+      readTime,
+      readTimeLabel,
+      kind,
+      primaryCategory,
+      author,
+      authorRole,
+      authorUrl,
+      image: meta.image,
+      imageAlt: meta.imageAlt,
+      htmlBody,
+    });
   }
   posts.sort((a, b) => b.date.localeCompare(a.date) || b.slug.localeCompare(a.slug));
   return posts;
@@ -96,7 +241,7 @@ ${publishedDate ? `<meta property="article:published_time" content="${esc(publis
 `;
 }
 
-function wrapPage({ title, description, current, bodyHtml, extraHead = '' }) {
+function wrapPage({ title, description, current, bodyHtml, extraHead = '', mainClass = 'blog-page' }) {
   const shell = `<!doctype html>
 <html lang="en">
 <head>
@@ -111,7 +256,7 @@ ${extraHead}<!-- shell:head -->
 <!-- Generated by scripts/site/build-blog.mjs from docs/blog/. Do not edit; rebuild instead. -->
 <!-- shell:top -->
 <!-- /shell:top -->
-<main id="main" class="roadmap">
+<main id="main" class="${mainClass}">
 ${bodyHtml}
 </main>
 <!-- shell:foot -->
@@ -122,22 +267,33 @@ ${bodyHtml}
   return applyShell(shell, current);
 }
 
+function renderCardAttrs(p) {
+  return `data-blog-card data-kind="${esc(p.kind)}" data-category="${esc(p.primaryCategory)}" data-repos="${esc(p.repos.join(','))}"`;
+}
+
 export function buildIndexHtml(posts) {
-  const allTags = [...new Set(posts.flatMap((p) => p.tags))].sort();
+  const categories = [...new Set(posts.map((p) => p.primaryCategory))].sort();
   const allRepos = [...new Set(posts.flatMap((p) => p.repos))].sort();
+  const storyCount = posts.filter((p) => p.kind === 'story').length;
+  const digestCount = posts.filter((p) => p.kind === 'digest').length;
+  const featured = posts.find((p) => p.kind === 'story') || posts[0] || null;
+  const gridPosts = featured ? posts.filter((p) => p.slug !== featured.slug) : [];
 
   const filtersHtml = posts.length
-    ? `<div class="rm-filters" data-blog-filters>
-<div class="rm-filter-row" role="group" aria-label="Filter by tag">
-<span class="rm-filter-label">Tag</span>
-<button class="chip rm-chip-btn" type="button" data-filter-tag="all" aria-pressed="true">All tags</button>
-${allTags.map((t) => `<button class="chip rm-chip-btn" type="button" data-filter-tag="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join('\n')}
+    ? `<div class="blog-toolbar" data-blog-filters>
+<div class="blog-kind-tabs" role="group" aria-label="Post type">
+<button class="blog-kind-btn" type="button" data-filter-kind="all" aria-pressed="true">All <span class="num">${posts.length}</span></button>
+<button class="blog-kind-btn" type="button" data-filter-kind="story" aria-pressed="false">Stories <span class="num">${storyCount}</span></button>
+<button class="blog-kind-btn" type="button" data-filter-kind="digest" aria-pressed="false">Digests <span class="num">${digestCount}</span></button>
 </div>
-<div class="rm-filter-row" role="group" aria-label="Filter by repo">
-<span class="rm-filter-label">Repo</span>
-<button class="chip rm-chip-btn" type="button" data-filter-repo="all" aria-pressed="true">All repos</button>
-${allRepos.map((r) => `<button class="chip rm-chip-btn mono" type="button" data-filter-repo="${esc(r)}" aria-pressed="false">${esc(r)}</button>`).join('\n')}
+<div class="blog-topic-pills" role="group" aria-label="Filter by topic">
+<button class="chip rm-chip-btn" type="button" data-filter-category="all" aria-pressed="true">All topics</button>
+${categories.map((c) => `<button class="chip rm-chip-btn" type="button" data-filter-category="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('\n')}
 </div>
+<label class="blog-repo-filter"><span>Repo</span><select data-filter-repo aria-label="Filter by repository">
+<option value="all">All repos</option>
+${allRepos.map((r) => `<option value="${esc(r)}">${esc(r)}</option>`).join('\n')}
+</select></label>
 <div class="rm-filter-status" hidden>
 <span class="rm-filter-summary" data-filter-summary></span>
 <button class="chip rm-chip-btn" type="button" data-filter-reset>Clear filters</button>
@@ -145,32 +301,47 @@ ${allRepos.map((r) => `<button class="chip rm-chip-btn mono" type="button" data-
 </div>`
     : '';
 
-  const cards = posts.length
-    ? posts.map((p) => {
-        const repoChips = p.repos.map((r) => `<span class="chip mono">${esc(r)}</span>`).join(' ');
-        const tagChips = p.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join(' ');
-        return `<article class="card rm-card" id="post-${esc(p.slug)}" data-blog-card data-tags="${esc(p.tags.join(','))}" data-repos="${esc(p.repos.join(','))}">
-<div class="rm-top"><span class="chip mono">${esc(p.date)}</span>${repoChips ? ` ${repoChips}` : ''}${tagChips ? ` ${tagChips}` : ''}</div>
-<h3><a href="${esc(p.url)}">${esc(p.title)}</a></h3>
-${p.summary ? `<p>${esc(p.summary)}</p>` : ''}
-</article>`;
-      }).join('\n')
-    : '<p>No blog posts yet.</p>';
-
-  const bodyHtml = `<p class="eyebrow">Blog &amp; updates</p>
-<h1>Major updates, features and findings across avd-ops.</h1>
-<p class="lede">Weekly digests drafted from public releases, merged pull requests, accepted issues and decision records across the avd-ops repositories, plus deeper engineering notes.</p>
-<p><a class="chip" href="feed.xml">Atom feed (feed.xml)</a></p>
-<section aria-labelledby="blog-posts-heading">
-<h2 id="blog-posts-heading">Posts</h2>
-${filtersHtml}
-<div class="rm-list">
-${cards}
+  const featuredHtml = featured
+    ? `<article class="blog-featured" id="post-${esc(featured.slug)}" ${renderCardAttrs(featured)}>
+<a class="blog-cover-link" href="${esc(featured.url)}" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="${esc(featured.coverUrl)}" alt="" width="1200" height="630"></a>
+<div class="blog-featured-body">
+<div class="blog-meta"><span class="blog-cat">${esc(featured.primaryCategory)}</span><span class="blog-badge">Featured</span></div>
+<h2><a href="${esc(featured.url)}">${esc(featured.title)}</a></h2>
+${featured.summary ? `<p class="blog-summary">${esc(featured.summary)}</p>` : ''}
+<p class="blog-date"><time datetime="${esc(featured.date)}">${esc(featured.date)}</time> &middot; ${esc(featured.readTimeLabel)}</p>
 </div>
+</article>`
+    : '';
+
+  const gridCards = gridPosts
+    .map(
+      (p) => `<article class="blog-card" id="post-${esc(p.slug)}" ${renderCardAttrs(p)}>
+<a class="blog-cover-link" href="${esc(p.url)}" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="${esc(p.coverUrl)}" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">${esc(p.primaryCategory)}</span><time datetime="${esc(p.date)}">${esc(p.date)}</time><span>${esc(p.readTimeLabel)}</span></div>
+<h3><a href="${esc(p.url)}">${esc(p.title)}</a></h3>
+${p.summary ? `<p class="blog-summary">${esc(p.summary)}</p>` : ''}
+</div>
+</article>`
+    )
+    .join('\n');
+
+  const bodyHtml = `<header class="blog-head">
+<div class="blog-head-row">
+<h1>Engineering notes, releases, and digests.</h1>
+<a class="blog-feed-link" href="feed.xml">Atom feed</a>
+</div>
+<p class="lede">Stories, architecture notes, and weekly digests from public releases, merged pull requests, and decision records across the avd-ops repositories.</p>
+</header>
+${filtersHtml}
+<section aria-label="Blog posts">
+${featuredHtml}
+${gridCards ? `<div class="blog-grid">\n${gridCards}\n</div>` : ''}
+${posts.length ? '<p class="blog-empty" data-blog-empty hidden>No posts match the current filters.</p>' : '<p>No blog posts yet.</p>'}
 </section>`;
 
   const title = 'Blog & updates';
-  const description = 'Weekly digests of major updates, features and findings across the avd-ops repositories.';
+  const description = 'Engineering notes, architecture deep dives, and weekly digests across the avd-ops repositories.';
   return wrapPage({
     title,
     description,
@@ -183,14 +354,29 @@ ${cards}
 export function buildPostHtml(post) {
   const repoChips = post.repos.map((r) => `<span class="chip mono">${esc(r)}</span>`).join(' ');
   const tagChips = post.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join(' ');
-  const bodyHtml = `<p class="eyebrow"><a href="index.html">Blog &amp; updates</a> &middot; <span class="mono">${esc(post.date)}</span></p>
+  const initials = initialsFromName(post.author);
+
+  const bodyHtml = `<article class="blog-article">
+<p class="blog-back"><a href="index.html">&larr; All posts</a></p>
+<header class="blog-post-head">
+<div class="blog-meta"><span class="blog-cat">${esc(post.primaryCategory)}</span><time datetime="${esc(post.date)}">${esc(post.date)}</time><span>${esc(post.readTimeLabel)}</span></div>
 <h1>${esc(post.title)}</h1>
 ${post.summary ? `<p class="lede">${esc(post.summary)}</p>` : ''}
-${(repoChips || tagChips) ? `<div class="rm-top">${repoChips}${repoChips && tagChips ? ' ' : ''}${tagChips}</div>` : ''}
-<article class="blog-post">
+<div class="blog-byline">
+<span class="blog-avatar" aria-hidden="true">${esc(initials)}</span>
+<div><a class="blog-author" href="${esc(post.authorUrl)}">${esc(post.author)}</a><span class="blog-role">${esc(post.authorRole)}</span></div>
+</div>
+</header>
+<figure class="blog-post-cover"><img src="${esc(post.coverUrl)}" alt="" width="1200" height="630"></figure>
+<div class="blog-post">
 ${post.htmlBody}
-</article>
-<p class="rm-meta"><a href="index.html">Back to all posts</a> &middot; <a href="feed.xml">Atom feed</a></p>`;
+</div>
+<footer class="blog-foot">
+${repoChips ? `<div class="blog-foot-group"><span class="blog-foot-lbl">Repositories</span><div class="chips">${repoChips}</div></div>` : ''}
+${tagChips ? `<div class="blog-foot-group"><span class="blog-foot-lbl">Topics</span><div class="chips">${tagChips}</div></div>` : ''}
+<p class="blog-foot-links"><a href="index.html">&larr; Back to all posts</a> &middot; <a href="feed.xml">Atom feed</a></p>
+</footer>
+</article>`;
 
   const description = post.summary || post.title;
   return wrapPage({
@@ -235,13 +421,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
     ['feed.xml', buildFeedXml(posts)],
     ...posts.map((p) => [p.url, buildPostHtml(p)]),
   ]);
+  const expectedCovers = new Map(posts.map((p) => [`${p.slug}.svg`, renderCoverSvg(p)]));
 
   if (check) {
     if (!existsSync(OUT_DIR)) {
       console.error('site/blog/ does not exist; run node scripts/site/build-blog.mjs');
       process.exit(1);
     }
-    const existingFiles = new Set(readdirSync(OUT_DIR));
+    const existingFiles = new Set(readdirSync(OUT_DIR).filter((name) => name !== 'covers'));
     const stale = [];
     for (const [name, content] of expected) {
       const target = join(OUT_DIR, name);
@@ -249,20 +436,40 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
       existingFiles.delete(name);
     }
     for (const extra of existingFiles) stale.push(`extra:${extra}`);
+
+    if (!existsSync(COVERS_DIR)) {
+      stale.push('covers/');
+    } else {
+      const existingCovers = new Set(readdirSync(COVERS_DIR));
+      for (const [name, content] of expectedCovers) {
+        const target = join(COVERS_DIR, name);
+        if (!existsSync(target) || readFileSync(target, 'utf8') !== content) stale.push(`covers/${name}`);
+        existingCovers.delete(name);
+      }
+      for (const extra of existingCovers) stale.push(`extra:covers/${extra}`);
+    }
+
     if (stale.length) {
       console.error(`site/blog/ is out of date (${stale.join(', ')}); run node scripts/site/build-blog.mjs`);
       process.exit(1);
     }
-    console.log(`site/blog/ is up to date (${posts.length} posts)`);
+    console.log(`site/blog/ is up to date (${posts.length} posts, ${expectedCovers.size} covers)`);
     process.exit(0);
   }
 
-  mkdirSync(OUT_DIR, { recursive: true });
+  mkdirSync(COVERS_DIR, { recursive: true });
   for (const existing of readdirSync(OUT_DIR)) {
+    if (existing === 'covers') continue;
     if (!expected.has(existing)) rmSync(join(OUT_DIR, existing), { force: true });
   }
   for (const [name, content] of expected) {
     writeFileSync(join(OUT_DIR, name), content);
   }
-  console.log(`wrote site/blog/ (${posts.length} posts)`);
+  for (const existing of readdirSync(COVERS_DIR)) {
+    if (!expectedCovers.has(existing)) rmSync(join(COVERS_DIR, existing), { force: true });
+  }
+  for (const [name, content] of expectedCovers) {
+    writeFileSync(join(COVERS_DIR, name), content);
+  }
+  console.log(`wrote site/blog/ (${posts.length} posts, ${expectedCovers.size} covers)`);
 }

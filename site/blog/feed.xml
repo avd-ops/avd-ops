@@ -7,6 +7,43 @@
   <id>https://avd-ops.dev/blog/</id>
   <updated>2026-12-21T00:00:00Z</updated>
   <entry>
+    <title>Why We Recentered avd-ops on Measurement, Benchmarking, and Governed Automation</title>
+    <link href="https://avd-ops.dev/blog/2026-12-21-recentering-avd-ops-adr-0053.html"/>
+    <id>https://avd-ops.dev/blog/2026-12-21-recentering-avd-ops-adr-0053.html</id>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary>Adopting Azure/FederalAVD as the default reference deployer lets avd-ops stop duplicating IaC and focus on what does not exist elsewhere: read-only discovery, empirical benchmarking, estate memory, and human-gated automation.</summary>
+    <content type="html">&lt;p&gt;Earlier this year, &lt;code&gt;avd-ops&lt;/code&gt; gated almost every upper-layer capability—universal discovery, remediation, estate memory, and governed agents—behind a milestone called Half A: proving out our own Bicep landing zone end to end first.&lt;/p&gt;
+&lt;p&gt;That sequence inverted the project&amp;#39;s center of gravity.&lt;/p&gt;
+&lt;p&gt;Today, with &lt;a href=&quot;https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md&quot;&gt;ADR 0053&lt;/a&gt; accepted alongside &lt;a href=&quot;https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md&quot;&gt;ADR 0052&lt;/a&gt; and &lt;a href=&quot;https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md&quot;&gt;ADR 0047&lt;/a&gt;, we are flipping that order so engineering effort goes into the parts of Azure Virtual Desktop operations that do not already have an active, industry-standard open-source home.&lt;/p&gt;
+&lt;h2&gt;What changed&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;Azure/FederalAVD&lt;/code&gt; is now the default reference deployer.&lt;/strong&gt; It already covers Commercial, Azure US Government, Secret, and Top Secret clouds, AD DS, Azure NetApp Files, CMK-HSM, and Automated Host Pools. We chain to it through sanitized contracts rather than coupling repositories or duplicating templates.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-landing-zone&lt;/code&gt; core Bicep moves to maintenance mode.&lt;/strong&gt; Existing bug fixes, security fixes, demo parity, sandbox teardown safety, and non-Azure control-plane overlays (&lt;code&gt;planes/entra&lt;/code&gt;, &lt;code&gt;planes/intune&lt;/code&gt;, &lt;code&gt;planes/m365&lt;/code&gt;, &lt;code&gt;planes/power-platform&lt;/code&gt;, and deterministic L1 containment in &lt;code&gt;planes/security&lt;/code&gt;) stay available via handoffs, without competing on new Azure AVD deployment features.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;avd-hcl&lt;/code&gt; retires read-only.&lt;/strong&gt; Code, tests, and git history stay intact for reference, with no OpenTofu port planned. Teams standardizing on HCL should adopt upstream Azure Verified Modules or &lt;code&gt;Azure/FederalAVD&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The Half A gate is lifted on the core measurement and automation loop.&lt;/strong&gt; Active work now flows directly to the closed control loop across &lt;em&gt;any&lt;/em&gt; AVD estate.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Where active engineering goes now&lt;/h2&gt;
+&lt;p&gt;Every active repository owns one clear link in a deployment-agnostic loop:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Discover (&lt;code&gt;avd-current-state&lt;/code&gt;):&lt;/strong&gt; Read-only discovery, validation, redacted facts, and drift detection across greenfield, brownfield, or &lt;code&gt;Azure/FederalAVD&lt;/code&gt; estates.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Standardize (&lt;code&gt;avd-assess&lt;/code&gt;):&lt;/strong&gt; Versioned, citation-graph standards and shared contracts linking claims directly to pinned published sources and real observations.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Measure (&lt;code&gt;avd-benchmark&lt;/code&gt;):&lt;/strong&gt; Fail-closed dual-ended host, storage, and UX benchmarking with &lt;code&gt;ExternalAttach&lt;/code&gt; support for lab pools—keeping offline fixtures strictly isolated from empirical evidence.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Triage and remediate (&lt;code&gt;avd-remediate&lt;/code&gt;):&lt;/strong&gt; Host-level telemetry collection and deployment-agnostic, human-approved remediation with rollback snapshots.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Remember (&lt;code&gt;avd-second-brain&lt;/code&gt;):&lt;/strong&gt; Organizational estate memory and decision history across AVD, Windows 365, and Intune—never holding a write credential.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Automate safely (&lt;code&gt;avd-swarm&lt;/code&gt;):&lt;/strong&gt; Earned-autonomy oversight (L0 read-only through L3 guarded workflows), an independent observer, and one kill switch only the owner resets. Deterministic, non-LLM L1 single-host containment with 15-minute auto-revert stays strictly opt-in under ADR 0047.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h2&gt;What stays unchanged&lt;/h2&gt;
+&lt;p&gt;Recentering speeds up the roadmap without softening any safety boundary:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Zero runtime coupling between repositories—the family ends at its contracts.&lt;/li&gt;
+&lt;li&gt;Written cost estimates and explicit exact-total approval (&lt;code&gt;go batch &amp;lt;id&amp;gt; $&amp;lt;total&amp;gt;&lt;/code&gt;) before any billable sandbox run.&lt;/li&gt;
+&lt;li&gt;Read-only discovery by default, and strict redaction plus offline quarantine before any estate fact leaves a private environment.&lt;/li&gt;
+&lt;li&gt;No production warranty and no vendor affiliation: every repository remains a personal, open-source research project under MIT.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Read the full decision record in &lt;a href=&quot;https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md&quot;&gt;ADR 0053&lt;/a&gt; or browse the broader &lt;a href=&quot;2026-12-21-avd-deployment-landscape.html&quot;&gt;AVD Deployment Landscape&lt;/a&gt;.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
     <title>AVD Deployment Landscape: Where We Are Today</title>
     <link href="https://avd-ops.dev/blog/2026-12-21-avd-deployment-landscape.html"/>
     <id>https://avd-ops.dev/blog/2026-12-21-avd-deployment-landscape.html</id>

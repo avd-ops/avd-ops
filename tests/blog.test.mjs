@@ -17,16 +17,31 @@ test('site/blog/ is up to date with docs/blog/ (scripts/site/build-blog.mjs --ch
   assert.ok(existsSync(join(root, 'site/blog/feed.xml')), 'site/blog/feed.xml');
 });
 
-test('blog posts and Atom feed render with required metadata', () => {
+test('blog posts, cover SVGs, index UI, and Atom feed render with required metadata', () => {
   const posts = loadPosts();
   assert.ok(posts.length >= 1, 'at least one blog post exists');
   const feed = readFileSync(join(root, 'site/blog/feed.xml'), 'utf8');
   assert.match(feed, /^<\?xml version="1\.0" encoding="utf-8"\?>/);
   assert.match(feed, /<feed xmlns="http:\/\/www\.w3\.org\/2005\/Atom">/);
   assert.ok(existsSync(join(root, 'site/assets/social-1200x630.png')), 'site/assets/social-1200x630.png');
+
+  const indexHtml = readFileSync(join(root, 'site/blog/index.html'), 'utf8');
+  assert.match(indexHtml, /class="blog-featured"/, 'featured card rendered on index');
+  assert.match(indexHtml, /class="blog-grid"/, '2-column grid rendered on index');
+  assert.match(indexHtml, /data-filter-kind="story"/, 'story filter button');
+  assert.match(indexHtml, /data-filter-kind="digest"/, 'digest filter button');
+  assert.match(indexHtml, /data-filter-category="all"/, 'category filter pills');
+  assert.match(indexHtml, /<select data-filter-repo/, 'compact repo dropdown');
+
   for (const p of posts) {
+    assert.ok(p.readTime >= 1, `${p.url}: positive readTime`);
+    assert.ok(p.kind === 'story' || p.kind === 'digest', `${p.url}: valid kind`);
+    assert.ok(p.primaryCategory, `${p.url}: primaryCategory`);
+    assert.ok(existsSync(join(root, 'site/blog/covers', `${p.slug}.svg`)), `${p.url}: cover SVG exists`);
     assert.ok(feed.includes(`https://avd-ops.dev/blog/${p.url}`), `feed includes ${p.url}`);
     const html = readFileSync(join(root, 'site/blog', p.url), 'utf8');
+    assert.match(html, /class="blog-byline"/, `${p.url}: author byline`);
+    assert.match(html, /class="blog-foot"/, `${p.url}: post footer`);
     assert.match(html, /<link rel="canonical" href="https:\/\/avd-ops\.dev\/blog\//, `${p.url}: canonical`);
     assert.match(html, /<meta property="og:title" content="/, `${p.url}: og:title`);
     assert.match(html, /<meta property="og:description" content="/, `${p.url}: og:description`);
@@ -35,6 +50,8 @@ test('blog posts and Atom feed render with required metadata', () => {
     assert.ok(html.includes(`<meta property="og:image" content="https://avd-ops.dev/assets/${image}">`), `${p.url}: og:image`);
     assert.ok(html.includes(`<meta name="twitter:image" content="https://avd-ops.dev/assets/${image}">`), `${p.url}: twitter:image`);
     assert.match(html, /<meta name="twitter:card" content="summary_large_image">/, `${p.url}: twitter:card`);
+    const beforeArticle = html.split('<div class="blog-post">')[0];
+    assert.doesNotMatch(beforeArticle, /class="chip mono"/, `${p.url}: repo chips moved out of header to footer`);
   }
   const emptyFeed = buildFeedXml([]);
   assert.match(emptyFeed, /<updated>2026-01-01T00:00:00Z<\/updated>/);

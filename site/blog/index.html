@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Blog &amp; updates | avd-ops</title>
-<meta name="description" content="Weekly digests of major updates, features and findings across the avd-ops repositories.">
+<meta name="description" content="Engineering notes, architecture deep dives, and weekly digests across the avd-ops repositories.">
 <link rel="canonical" href="https://avd-ops.dev/blog/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="avd-ops">
 <meta property="og:title" content="Blog &amp; updates">
-<meta property="og:description" content="Weekly digests of major updates, features and findings across the avd-ops repositories.">
+<meta property="og:description" content="Engineering notes, architecture deep dives, and weekly digests across the avd-ops repositories.">
 <meta property="og:url" content="https://avd-ops.dev/blog/">
 <meta property="og:image" content="https://avd-ops.dev/assets/social-1200x630.png">
 <meta property="og:image:width" content="1200">
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="avd-ops">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Blog &amp; updates">
-<meta name="twitter:description" content="Weekly digests of major updates, features and findings across the avd-ops repositories.">
+<meta name="twitter:description" content="Engineering notes, architecture deep dives, and weekly digests across the avd-ops repositories.">
 <meta name="twitter:image" content="https://avd-ops.dev/assets/social-1200x630.png">
 <link rel="alternate" type="application/atom+xml" title="avd-ops blog" href="feed.xml">
 <script src="../assets/blog.js" defer></script>
@@ -49,149 +49,210 @@
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">8</span></summary><div class="side-links"><a href="../docs/concepts.html">First principles</a><a href="../design/index.html">Design system</a><a href="../docs/graph.html">Graph</a><a href="../story.html">Story</a><a href="../releases.html">Release notes</a><a href="../metrics.html">Metrics</a><a href="../credits.html">Credits</a><a href="../legal.html">Legal notice</a></div></details>
 </nav>
 <!-- /shell:top -->
-<main id="main" class="roadmap">
-<p class="eyebrow">Blog &amp; updates</p>
-<h1>Major updates, features and findings across avd-ops.</h1>
-<p class="lede">Weekly digests drafted from public releases, merged pull requests, accepted issues and decision records across the avd-ops repositories, plus deeper engineering notes.</p>
-<p><a class="chip" href="feed.xml">Atom feed (feed.xml)</a></p>
-<section aria-labelledby="blog-posts-heading">
-<h2 id="blog-posts-heading">Posts</h2>
-<div class="rm-filters" data-blog-filters>
-<div class="rm-filter-row" role="group" aria-label="Filter by tag">
-<span class="rm-filter-label">Tag</span>
-<button class="chip rm-chip-btn" type="button" data-filter-tag="all" aria-pressed="true">All tags</button>
-<button class="chip rm-chip-btn" type="button" data-filter-tag="announcement" aria-pressed="false">announcement</button>
-<button class="chip rm-chip-btn" type="button" data-filter-tag="architecture" aria-pressed="false">architecture</button>
-<button class="chip rm-chip-btn" type="button" data-filter-tag="automation" aria-pressed="false">automation</button>
-<button class="chip rm-chip-btn" type="button" data-filter-tag="ecosystem" aria-pressed="false">ecosystem</button>
-<button class="chip rm-chip-btn" type="button" data-filter-tag="features" aria-pressed="false">features</button>
-<button class="chip rm-chip-btn" type="button" data-filter-tag="federalavd" aria-pressed="false">federalavd</button>
-<button class="chip rm-chip-btn" type="button" data-filter-tag="findings" aria-pressed="false">findings</button>
-<button class="chip rm-chip-btn" type="button" data-filter-tag="fixes" aria-pressed="false">fixes</button>
-<button class="chip rm-chip-btn" type="button" data-filter-tag="landscape" aria-pressed="false">landscape</button>
-<button class="chip rm-chip-btn" type="button" data-filter-tag="release" aria-pressed="false">release</button>
-<button class="chip rm-chip-btn" type="button" data-filter-tag="weekly-digest" aria-pressed="false">weekly-digest</button>
+<main id="main" class="blog-page">
+<header class="blog-head">
+<div class="blog-head-row">
+<h1>Engineering notes, releases, and digests.</h1>
+<a class="blog-feed-link" href="feed.xml">Atom feed</a>
 </div>
-<div class="rm-filter-row" role="group" aria-label="Filter by repo">
-<span class="rm-filter-label">Repo</span>
-<button class="chip rm-chip-btn" type="button" data-filter-repo="all" aria-pressed="true">All repos</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-assess" aria-pressed="false">avd-assess</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-azure" aria-pressed="false">avd-azure</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-benchmark" aria-pressed="false">avd-benchmark</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-current-state" aria-pressed="false">avd-current-state</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-entra" aria-pressed="false">avd-entra</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-hcl" aria-pressed="false">avd-hcl</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-intune" aria-pressed="false">avd-intune</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-landing-zone" aria-pressed="false">avd-landing-zone</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-learn" aria-pressed="false">avd-learn</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-linecheck" aria-pressed="false">avd-linecheck</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-m365" aria-pressed="false">avd-m365</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-migrate" aria-pressed="false">avd-migrate</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-networking" aria-pressed="false">avd-networking</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-ops" aria-pressed="false">avd-ops</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-power-platform" aria-pressed="false">avd-power-platform</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-remediate" aria-pressed="false">avd-remediate</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-second-brain" aria-pressed="false">avd-second-brain</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-security" aria-pressed="false">avd-security</button>
-<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-swarm" aria-pressed="false">avd-swarm</button>
+<p class="lede">Stories, architecture notes, and weekly digests from public releases, merged pull requests, and decision records across the avd-ops repositories.</p>
+</header>
+<div class="blog-toolbar" data-blog-filters>
+<div class="blog-kind-tabs" role="group" aria-label="Post type">
+<button class="blog-kind-btn" type="button" data-filter-kind="all" aria-pressed="true">All <span class="num">19</span></button>
+<button class="blog-kind-btn" type="button" data-filter-kind="story" aria-pressed="false">Stories <span class="num">3</span></button>
+<button class="blog-kind-btn" type="button" data-filter-kind="digest" aria-pressed="false">Digests <span class="num">16</span></button>
 </div>
+<div class="blog-topic-pills" role="group" aria-label="Filter by topic">
+<button class="chip rm-chip-btn" type="button" data-filter-category="all" aria-pressed="true">All topics</button>
+<button class="chip rm-chip-btn" type="button" data-filter-category="Announcement" aria-pressed="false">Announcement</button>
+<button class="chip rm-chip-btn" type="button" data-filter-category="Architecture" aria-pressed="false">Architecture</button>
+<button class="chip rm-chip-btn" type="button" data-filter-category="Digest" aria-pressed="false">Digest</button>
+</div>
+<label class="blog-repo-filter"><span>Repo</span><select data-filter-repo aria-label="Filter by repository">
+<option value="all">All repos</option>
+<option value="avd-assess">avd-assess</option>
+<option value="avd-azure">avd-azure</option>
+<option value="avd-benchmark">avd-benchmark</option>
+<option value="avd-current-state">avd-current-state</option>
+<option value="avd-entra">avd-entra</option>
+<option value="avd-hcl">avd-hcl</option>
+<option value="avd-intune">avd-intune</option>
+<option value="avd-landing-zone">avd-landing-zone</option>
+<option value="avd-learn">avd-learn</option>
+<option value="avd-linecheck">avd-linecheck</option>
+<option value="avd-m365">avd-m365</option>
+<option value="avd-migrate">avd-migrate</option>
+<option value="avd-networking">avd-networking</option>
+<option value="avd-ops">avd-ops</option>
+<option value="avd-power-platform">avd-power-platform</option>
+<option value="avd-remediate">avd-remediate</option>
+<option value="avd-second-brain">avd-second-brain</option>
+<option value="avd-security">avd-security</option>
+<option value="avd-swarm">avd-swarm</option>
+</select></label>
 <div class="rm-filter-status" hidden>
 <span class="rm-filter-summary" data-filter-summary></span>
 <button class="chip rm-chip-btn" type="button" data-filter-reset>Clear filters</button>
 </div>
 </div>
-<div class="rm-list">
-<article class="card rm-card" id="post-2026-12-21-avd-deployment-landscape" data-blog-card data-tags="architecture,ecosystem,federalavd,landscape" data-repos="avd-ops,avd-landing-zone,avd-current-state,avd-benchmark,avd-assess">
-<div class="rm-top"><span class="chip mono">2026-12-21</span> <span class="chip mono">avd-ops</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-benchmark</span> <span class="chip mono">avd-assess</span> <span class="chip">architecture</span> <span class="chip">ecosystem</span> <span class="chip">federalavd</span> <span class="chip">landscape</span></div>
+<section aria-label="Blog posts">
+<article class="blog-featured" id="post-2026-12-21-recentering-avd-ops-adr-0053" data-blog-card data-kind="story" data-category="Architecture" data-repos="avd-ops,avd-current-state,avd-benchmark,avd-assess,avd-remediate,avd-swarm,avd-second-brain">
+<a class="blog-cover-link" href="2026-12-21-recentering-avd-ops-adr-0053.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-12-21-recentering-avd-ops-adr-0053.svg" alt="" width="1200" height="630"></a>
+<div class="blog-featured-body">
+<div class="blog-meta"><span class="blog-cat">Architecture</span><span class="blog-badge">Featured</span></div>
+<h2><a href="2026-12-21-recentering-avd-ops-adr-0053.html">Why We Recentered avd-ops on Measurement, Benchmarking, and Governed Automation</a></h2>
+<p class="blog-summary">Adopting Azure/FederalAVD as the default reference deployer lets avd-ops stop duplicating IaC and focus on what does not exist elsewhere: read-only discovery, empirical benchmarking, estate memory, and human-gated automation.</p>
+<p class="blog-date"><time datetime="2026-12-21">2026-12-21</time> &middot; 2 min read</p>
+</div>
+</article>
+<div class="blog-grid">
+<article class="blog-card" id="post-2026-12-21-avd-deployment-landscape" data-blog-card data-kind="story" data-category="Architecture" data-repos="avd-ops,avd-landing-zone,avd-current-state,avd-benchmark,avd-assess">
+<a class="blog-cover-link" href="2026-12-21-avd-deployment-landscape.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-12-21-avd-deployment-landscape.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Architecture</span><time datetime="2026-12-21">2026-12-21</time><span>5 min read</span></div>
 <h3><a href="2026-12-21-avd-deployment-landscape.html">AVD Deployment Landscape: Where We Are Today</a></h3>
-<p>Overview of the AVD deployment ecosystem, the planned FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and the maintained 53-solution matrix in avd-assess.</p>
+<p class="blog-summary">Overview of the AVD deployment ecosystem, the planned FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and the maintained 53-solution matrix in avd-assess.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-12-17-weekly-digest" data-blog-card data-tags="weekly-digest,release,features,findings,fixes" data-repos="avd-assess,avd-benchmark,avd-current-state,avd-hcl,avd-landing-zone,avd-linecheck,avd-ops,avd-second-brain,avd-swarm">
-<div class="rm-top"><span class="chip mono">2026-12-17</span> <span class="chip mono">avd-assess</span> <span class="chip mono">avd-benchmark</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-hcl</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-linecheck</span> <span class="chip mono">avd-ops</span> <span class="chip mono">avd-second-brain</span> <span class="chip mono">avd-swarm</span> <span class="chip">weekly-digest</span> <span class="chip">release</span> <span class="chip">features</span> <span class="chip">findings</span> <span class="chip">fixes</span></div>
+<article class="blog-card" id="post-2026-12-17-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-assess,avd-benchmark,avd-current-state,avd-hcl,avd-landing-zone,avd-linecheck,avd-ops,avd-second-brain,avd-swarm">
+<a class="blog-cover-link" href="2026-12-17-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-12-17-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-12-17">2026-12-17</time><span>8 min read</span></div>
 <h3><a href="2026-12-17-weekly-digest.html">Weekly digest: 2026-12-11 to 2026-12-17</a></h3>
-<p>Weekly digest (2026-12-11 to 2026-12-17): 4 releases, 63 feature updates, 7 findings, 31 fixes across avd-assess, avd-benchmark, avd-current-state, avd-hcl, avd-landing-zone, avd-linecheck, avd-ops, avd-second-brain, avd-swarm.</p>
+<p class="blog-summary">Weekly digest (2026-12-11 to 2026-12-17): 4 releases, 63 feature updates, 7 findings, 31 fixes across avd-assess, avd-benchmark, avd-current-state, avd-hcl, avd-landing-zone, avd-linecheck, avd-ops, avd-second-brain, avd-swarm.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-12-11-weekly-digest" data-blog-card data-tags="weekly-digest,release,features,findings,fixes" data-repos="avd-assess,avd-benchmark,avd-current-state,avd-hcl,avd-landing-zone,avd-linecheck,avd-ops,avd-second-brain,avd-swarm">
-<div class="rm-top"><span class="chip mono">2026-12-11</span> <span class="chip mono">avd-assess</span> <span class="chip mono">avd-benchmark</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-hcl</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-linecheck</span> <span class="chip mono">avd-ops</span> <span class="chip mono">avd-second-brain</span> <span class="chip mono">avd-swarm</span> <span class="chip">weekly-digest</span> <span class="chip">release</span> <span class="chip">features</span> <span class="chip">findings</span> <span class="chip">fixes</span></div>
+<article class="blog-card" id="post-2026-12-11-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-assess,avd-benchmark,avd-current-state,avd-hcl,avd-landing-zone,avd-linecheck,avd-ops,avd-second-brain,avd-swarm">
+<a class="blog-cover-link" href="2026-12-11-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-12-11-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-12-11">2026-12-11</time><span>4 min read</span></div>
 <h3><a href="2026-12-11-weekly-digest.html">Weekly digest: 2026-12-05 to 2026-12-11</a></h3>
-<p>Weekly digest (2026-12-05 to 2026-12-11): 1 release, 38 feature updates, 3 findings, 16 fixes across avd-assess, avd-benchmark, avd-current-state, avd-hcl, avd-landing-zone, avd-linecheck, avd-ops, avd-second-brain, avd-swarm.</p>
+<p class="blog-summary">Weekly digest (2026-12-05 to 2026-12-11): 1 release, 38 feature updates, 3 findings, 16 fixes across avd-assess, avd-benchmark, avd-current-state, avd-hcl, avd-landing-zone, avd-linecheck, avd-ops, avd-second-brain, avd-swarm.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-12-03-weekly-digest" data-blog-card data-tags="weekly-digest,features,findings" data-repos="avd-assess,avd-ops,avd-remediate,avd-second-brain,avd-swarm">
-<div class="rm-top"><span class="chip mono">2026-12-03</span> <span class="chip mono">avd-assess</span> <span class="chip mono">avd-ops</span> <span class="chip mono">avd-remediate</span> <span class="chip mono">avd-second-brain</span> <span class="chip mono">avd-swarm</span> <span class="chip">weekly-digest</span> <span class="chip">features</span> <span class="chip">findings</span></div>
+<article class="blog-card" id="post-2026-12-03-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-assess,avd-ops,avd-remediate,avd-second-brain,avd-swarm">
+<a class="blog-cover-link" href="2026-12-03-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-12-03-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-12-03">2026-12-03</time><span>1 min read</span></div>
 <h3><a href="2026-12-03-weekly-digest.html">Weekly digest: 2026-11-27 to 2026-12-03</a></h3>
-<p>Weekly digest (2026-11-27 to 2026-12-03): 10 feature updates, 2 findings across avd-assess, avd-ops, avd-remediate, avd-second-brain, avd-swarm.</p>
+<p class="blog-summary">Weekly digest (2026-11-27 to 2026-12-03): 10 feature updates, 2 findings across avd-assess, avd-ops, avd-remediate, avd-second-brain, avd-swarm.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-11-26-weekly-digest" data-blog-card data-tags="weekly-digest,release,features,findings,fixes" data-repos="avd-assess,avd-azure,avd-benchmark,avd-current-state,avd-entra,avd-hcl,avd-intune,avd-landing-zone,avd-learn,avd-linecheck,avd-m365,avd-migrate,avd-networking,avd-ops,avd-power-platform,avd-remediate,avd-second-brain,avd-security,avd-swarm">
-<div class="rm-top"><span class="chip mono">2026-11-26</span> <span class="chip mono">avd-assess</span> <span class="chip mono">avd-azure</span> <span class="chip mono">avd-benchmark</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-entra</span> <span class="chip mono">avd-hcl</span> <span class="chip mono">avd-intune</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-learn</span> <span class="chip mono">avd-linecheck</span> <span class="chip mono">avd-m365</span> <span class="chip mono">avd-migrate</span> <span class="chip mono">avd-networking</span> <span class="chip mono">avd-ops</span> <span class="chip mono">avd-power-platform</span> <span class="chip mono">avd-remediate</span> <span class="chip mono">avd-second-brain</span> <span class="chip mono">avd-security</span> <span class="chip mono">avd-swarm</span> <span class="chip">weekly-digest</span> <span class="chip">release</span> <span class="chip">features</span> <span class="chip">findings</span> <span class="chip">fixes</span></div>
+<article class="blog-card" id="post-2026-11-26-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-assess,avd-azure,avd-benchmark,avd-current-state,avd-entra,avd-hcl,avd-intune,avd-landing-zone,avd-learn,avd-linecheck,avd-m365,avd-migrate,avd-networking,avd-ops,avd-power-platform,avd-remediate,avd-second-brain,avd-security,avd-swarm">
+<a class="blog-cover-link" href="2026-11-26-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-11-26-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-11-26">2026-11-26</time><span>8 min read</span></div>
 <h3><a href="2026-11-26-weekly-digest.html">Weekly digest: 2026-11-20 to 2026-11-26</a></h3>
-<p>Weekly digest (2026-11-20 to 2026-11-26): 18 releases, 78 feature updates, 2 findings, 17 fixes across avd-assess, avd-azure, avd-benchmark, avd-current-state, avd-entra, avd-hcl, avd-intune, avd-landing-zone, avd-learn, avd-linecheck, avd-m365, avd-migrate, avd-networking, avd-ops, avd-power-platform, avd-remediate, avd-second-brain, avd-security, avd-swarm.</p>
+<p class="blog-summary">Weekly digest (2026-11-20 to 2026-11-26): 18 releases, 78 feature updates, 2 findings, 17 fixes across avd-assess, avd-azure, avd-benchmark, avd-current-state, avd-entra, avd-hcl, avd-intune, avd-landing-zone, avd-learn, avd-linecheck, avd-m365, avd-migrate, avd-networking, avd-ops, avd-power-platform, avd-remediate, avd-second-brain, avd-security, avd-swarm.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-11-20-daily-update" data-blog-card data-tags="features,fixes" data-repos="avd-ops">
-<div class="rm-top"><span class="chip mono">2026-11-20</span> <span class="chip mono">avd-ops</span> <span class="chip">features</span> <span class="chip">fixes</span></div>
+<article class="blog-card" id="post-2026-11-20-daily-update" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-ops">
+<a class="blog-cover-link" href="2026-11-20-daily-update.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-11-20-daily-update.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-11-20">2026-11-20</time><span>1 min read</span></div>
 <h3><a href="2026-11-20-daily-update.html">Daily update: 2026-11-20</a></h3>
-<p>Daily digest for 2026-11-20: 6 feature updates, 1 fix across avd-ops.</p>
+<p class="blog-summary">Daily digest for 2026-11-20: 6 feature updates, 1 fix across avd-ops.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-11-20-auto-blog-launch" data-blog-card data-tags="announcement,automation" data-repos="avd-ops">
-<div class="rm-top"><span class="chip mono">2026-11-20</span> <span class="chip mono">avd-ops</span> <span class="chip">announcement</span> <span class="chip">automation</span></div>
+<article class="blog-card" id="post-2026-11-20-auto-blog-launch" data-blog-card data-kind="story" data-category="Announcement" data-repos="avd-ops">
+<a class="blog-cover-link" href="2026-11-20-auto-blog-launch.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-11-20-auto-blog-launch.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Announcement</span><time datetime="2026-11-20">2026-11-20</time><span>1 min read</span></div>
 <h3><a href="2026-11-20-auto-blog-launch.html">Launching the avd-ops auto-blog</a></h3>
-<p>Daily digests of releases, merged pull requests, accepted findings and decision records across the avd-ops repositories, drafted as pull requests for review.</p>
+<p class="blog-summary">Daily digests of releases, merged pull requests, accepted findings and decision records across the avd-ops repositories, drafted as pull requests for review.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-11-19-weekly-digest" data-blog-card data-tags="weekly-digest,release,features,findings,fixes" data-repos="avd-assess,avd-azure,avd-benchmark,avd-current-state,avd-entra,avd-hcl,avd-intune,avd-landing-zone,avd-learn,avd-linecheck,avd-m365,avd-migrate,avd-networking,avd-ops,avd-power-platform,avd-remediate,avd-second-brain,avd-swarm">
-<div class="rm-top"><span class="chip mono">2026-11-19</span> <span class="chip mono">avd-assess</span> <span class="chip mono">avd-azure</span> <span class="chip mono">avd-benchmark</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-entra</span> <span class="chip mono">avd-hcl</span> <span class="chip mono">avd-intune</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-learn</span> <span class="chip mono">avd-linecheck</span> <span class="chip mono">avd-m365</span> <span class="chip mono">avd-migrate</span> <span class="chip mono">avd-networking</span> <span class="chip mono">avd-ops</span> <span class="chip mono">avd-power-platform</span> <span class="chip mono">avd-remediate</span> <span class="chip mono">avd-second-brain</span> <span class="chip mono">avd-swarm</span> <span class="chip">weekly-digest</span> <span class="chip">release</span> <span class="chip">features</span> <span class="chip">findings</span> <span class="chip">fixes</span></div>
+<article class="blog-card" id="post-2026-11-19-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-assess,avd-azure,avd-benchmark,avd-current-state,avd-entra,avd-hcl,avd-intune,avd-landing-zone,avd-learn,avd-linecheck,avd-m365,avd-migrate,avd-networking,avd-ops,avd-power-platform,avd-remediate,avd-second-brain,avd-swarm">
+<a class="blog-cover-link" href="2026-11-19-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-11-19-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-11-19">2026-11-19</time><span>17 min read</span></div>
 <h3><a href="2026-11-19-weekly-digest.html">Weekly digest: 2026-11-16 to 2026-11-19</a></h3>
-<p>Weekly digest (2026-11-16 to 2026-11-19): 2 releases, 181 feature updates, 9 findings, 36 fixes across 18 repos.</p>
+<p class="blog-summary">Weekly digest (2026-11-16 to 2026-11-19): 2 releases, 181 feature updates, 9 findings, 36 fixes across 18 repos.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-11-15-weekly-digest" data-blog-card data-tags="weekly-digest,release,features,findings,fixes" data-repos="avd-assess,avd-azure,avd-benchmark,avd-current-state,avd-entra,avd-hcl,avd-intune,avd-landing-zone,avd-linecheck,avd-m365,avd-migrate,avd-networking,avd-ops,avd-power-platform,avd-remediate,avd-second-brain,avd-swarm">
-<div class="rm-top"><span class="chip mono">2026-11-15</span> <span class="chip mono">avd-assess</span> <span class="chip mono">avd-azure</span> <span class="chip mono">avd-benchmark</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-entra</span> <span class="chip mono">avd-hcl</span> <span class="chip mono">avd-intune</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-linecheck</span> <span class="chip mono">avd-m365</span> <span class="chip mono">avd-migrate</span> <span class="chip mono">avd-networking</span> <span class="chip mono">avd-ops</span> <span class="chip mono">avd-power-platform</span> <span class="chip mono">avd-remediate</span> <span class="chip mono">avd-second-brain</span> <span class="chip mono">avd-swarm</span> <span class="chip">weekly-digest</span> <span class="chip">release</span> <span class="chip">features</span> <span class="chip">findings</span> <span class="chip">fixes</span></div>
+<article class="blog-card" id="post-2026-11-15-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-assess,avd-azure,avd-benchmark,avd-current-state,avd-entra,avd-hcl,avd-intune,avd-landing-zone,avd-linecheck,avd-m365,avd-migrate,avd-networking,avd-ops,avd-power-platform,avd-remediate,avd-second-brain,avd-swarm">
+<a class="blog-cover-link" href="2026-11-15-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-11-15-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-11-15">2026-11-15</time><span>15 min read</span></div>
 <h3><a href="2026-11-15-weekly-digest.html">Weekly digest: 2026-11-09 to 2026-11-15</a></h3>
-<p>Weekly digest (2026-11-09 to 2026-11-15): 1 release, 164 feature updates, 6 findings, 16 fixes across 17 repos.</p>
+<p class="blog-summary">Weekly digest (2026-11-09 to 2026-11-15): 1 release, 164 feature updates, 6 findings, 16 fixes across 17 repos.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-11-08-weekly-digest" data-blog-card data-tags="weekly-digest,release,features,findings,fixes" data-repos="avd-assess,avd-current-state,avd-entra,avd-hcl,avd-intune,avd-landing-zone,avd-linecheck,avd-ops,avd-second-brain,avd-swarm">
-<div class="rm-top"><span class="chip mono">2026-11-08</span> <span class="chip mono">avd-assess</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-entra</span> <span class="chip mono">avd-hcl</span> <span class="chip mono">avd-intune</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-linecheck</span> <span class="chip mono">avd-ops</span> <span class="chip mono">avd-second-brain</span> <span class="chip mono">avd-swarm</span> <span class="chip">weekly-digest</span> <span class="chip">release</span> <span class="chip">features</span> <span class="chip">findings</span> <span class="chip">fixes</span></div>
+<article class="blog-card" id="post-2026-11-08-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-assess,avd-current-state,avd-entra,avd-hcl,avd-intune,avd-landing-zone,avd-linecheck,avd-ops,avd-second-brain,avd-swarm">
+<a class="blog-cover-link" href="2026-11-08-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-11-08-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-11-08">2026-11-08</time><span>8 min read</span></div>
 <h3><a href="2026-11-08-weekly-digest.html">Weekly digest: 2026-11-02 to 2026-11-08</a></h3>
-<p>Weekly digest (2026-11-02 to 2026-11-08): 1 release, 76 feature updates, 2 findings, 12 fixes across 10 repos.</p>
+<p class="blog-summary">Weekly digest (2026-11-02 to 2026-11-08): 1 release, 76 feature updates, 2 findings, 12 fixes across 10 repos.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-11-01-weekly-digest" data-blog-card data-tags="weekly-digest,release,features,findings,fixes" data-repos="avd-assess,avd-azure,avd-benchmark,avd-current-state,avd-entra,avd-intune,avd-landing-zone,avd-linecheck,avd-m365,avd-ops,avd-power-platform,avd-second-brain">
-<div class="rm-top"><span class="chip mono">2026-11-01</span> <span class="chip mono">avd-assess</span> <span class="chip mono">avd-azure</span> <span class="chip mono">avd-benchmark</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-entra</span> <span class="chip mono">avd-intune</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-linecheck</span> <span class="chip mono">avd-m365</span> <span class="chip mono">avd-ops</span> <span class="chip mono">avd-power-platform</span> <span class="chip mono">avd-second-brain</span> <span class="chip">weekly-digest</span> <span class="chip">release</span> <span class="chip">features</span> <span class="chip">findings</span> <span class="chip">fixes</span></div>
+<article class="blog-card" id="post-2026-11-01-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-assess,avd-azure,avd-benchmark,avd-current-state,avd-entra,avd-intune,avd-landing-zone,avd-linecheck,avd-m365,avd-ops,avd-power-platform,avd-second-brain">
+<a class="blog-cover-link" href="2026-11-01-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-11-01-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-11-01">2026-11-01</time><span>5 min read</span></div>
 <h3><a href="2026-11-01-weekly-digest.html">Weekly digest: 2026-10-26 to 2026-11-01</a></h3>
-<p>Weekly digest (2026-10-26 to 2026-11-01): 1 release, 53 feature updates, 3 findings, 2 fixes across 12 repos.</p>
+<p class="blog-summary">Weekly digest (2026-10-26 to 2026-11-01): 1 release, 53 feature updates, 3 findings, 2 fixes across 12 repos.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-10-25-weekly-digest" data-blog-card data-tags="weekly-digest,release,features,findings,fixes" data-repos="avd-assess,avd-current-state,avd-hcl,avd-landing-zone,avd-linecheck,avd-ops,avd-second-brain,avd-swarm">
-<div class="rm-top"><span class="chip mono">2026-10-25</span> <span class="chip mono">avd-assess</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-hcl</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-linecheck</span> <span class="chip mono">avd-ops</span> <span class="chip mono">avd-second-brain</span> <span class="chip mono">avd-swarm</span> <span class="chip">weekly-digest</span> <span class="chip">release</span> <span class="chip">features</span> <span class="chip">findings</span> <span class="chip">fixes</span></div>
+<article class="blog-card" id="post-2026-10-25-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-assess,avd-current-state,avd-hcl,avd-landing-zone,avd-linecheck,avd-ops,avd-second-brain,avd-swarm">
+<a class="blog-cover-link" href="2026-10-25-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-10-25-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-10-25">2026-10-25</time><span>28 min read</span></div>
 <h3><a href="2026-10-25-weekly-digest.html">Weekly digest: 2026-10-19 to 2026-10-25</a></h3>
-<p>Weekly digest (2026-10-19 to 2026-10-25): 2 releases, 328 feature updates, 8 findings, 3 fixes across 8 repos.</p>
+<p class="blog-summary">Weekly digest (2026-10-19 to 2026-10-25): 2 releases, 328 feature updates, 8 findings, 3 fixes across 8 repos.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-10-18-weekly-digest" data-blog-card data-tags="weekly-digest,features" data-repos="avd-current-state,avd-landing-zone,avd-second-brain,avd-swarm">
-<div class="rm-top"><span class="chip mono">2026-10-18</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-second-brain</span> <span class="chip mono">avd-swarm</span> <span class="chip">weekly-digest</span> <span class="chip">features</span></div>
+<article class="blog-card" id="post-2026-10-18-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-current-state,avd-landing-zone,avd-second-brain,avd-swarm">
+<a class="blog-cover-link" href="2026-10-18-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-10-18-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-10-18">2026-10-18</time><span>2 min read</span></div>
 <h3><a href="2026-10-18-weekly-digest.html">Weekly digest: 2026-10-12 to 2026-10-18</a></h3>
-<p>Weekly digest (2026-10-12 to 2026-10-18): 28 feature updates across 4 repos.</p>
+<p class="blog-summary">Weekly digest (2026-10-12 to 2026-10-18): 28 feature updates across 4 repos.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-10-11-weekly-digest" data-blog-card data-tags="weekly-digest,features,fixes" data-repos="avd-landing-zone">
-<div class="rm-top"><span class="chip mono">2026-10-11</span> <span class="chip mono">avd-landing-zone</span> <span class="chip">weekly-digest</span> <span class="chip">features</span> <span class="chip">fixes</span></div>
+<article class="blog-card" id="post-2026-10-11-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-landing-zone">
+<a class="blog-cover-link" href="2026-10-11-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-10-11-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-10-11">2026-10-11</time><span>1 min read</span></div>
 <h3><a href="2026-10-11-weekly-digest.html">Weekly digest: 2026-10-05 to 2026-10-11</a></h3>
-<p>Weekly digest (2026-10-05 to 2026-10-11): 3 feature updates, 1 fix across 1 repo.</p>
+<p class="blog-summary">Weekly digest (2026-10-05 to 2026-10-11): 3 feature updates, 1 fix across 1 repo.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-10-04-weekly-digest" data-blog-card data-tags="weekly-digest,features,fixes" data-repos="avd-current-state,avd-landing-zone">
-<div class="rm-top"><span class="chip mono">2026-10-04</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-landing-zone</span> <span class="chip">weekly-digest</span> <span class="chip">features</span> <span class="chip">fixes</span></div>
+<article class="blog-card" id="post-2026-10-04-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-current-state,avd-landing-zone">
+<a class="blog-cover-link" href="2026-10-04-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-10-04-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-10-04">2026-10-04</time><span>3 min read</span></div>
 <h3><a href="2026-10-04-weekly-digest.html">Weekly digest: 2026-09-28 to 2026-10-04</a></h3>
-<p>Weekly digest (2026-09-28 to 2026-10-04): 32 feature updates, 1 fix across 2 repos.</p>
+<p class="blog-summary">Weekly digest (2026-09-28 to 2026-10-04): 32 feature updates, 1 fix across 2 repos.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-09-27-weekly-digest" data-blog-card data-tags="weekly-digest,features" data-repos="avd-current-state,avd-landing-zone">
-<div class="rm-top"><span class="chip mono">2026-09-27</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-landing-zone</span> <span class="chip">weekly-digest</span> <span class="chip">features</span></div>
+<article class="blog-card" id="post-2026-09-27-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-current-state,avd-landing-zone">
+<a class="blog-cover-link" href="2026-09-27-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-09-27-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-09-27">2026-09-27</time><span>1 min read</span></div>
 <h3><a href="2026-09-27-weekly-digest.html">Weekly digest: 2026-09-21 to 2026-09-27</a></h3>
-<p>Weekly digest (2026-09-21 to 2026-09-27): 4 feature updates across 2 repos.</p>
+<p class="blog-summary">Weekly digest (2026-09-21 to 2026-09-27): 4 feature updates across 2 repos.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-09-20-weekly-digest" data-blog-card data-tags="weekly-digest,features,fixes" data-repos="avd-current-state,avd-hcl,avd-landing-zone">
-<div class="rm-top"><span class="chip mono">2026-09-20</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-hcl</span> <span class="chip mono">avd-landing-zone</span> <span class="chip">weekly-digest</span> <span class="chip">features</span> <span class="chip">fixes</span></div>
+<article class="blog-card" id="post-2026-09-20-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-current-state,avd-hcl,avd-landing-zone">
+<a class="blog-cover-link" href="2026-09-20-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-09-20-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-09-20">2026-09-20</time><span>1 min read</span></div>
 <h3><a href="2026-09-20-weekly-digest.html">Weekly digest: 2026-09-14 to 2026-09-20</a></h3>
-<p>Weekly digest (2026-09-14 to 2026-09-20): 2 feature updates, 1 fix across 3 repos.</p>
+<p class="blog-summary">Weekly digest (2026-09-14 to 2026-09-20): 2 feature updates, 1 fix across 3 repos.</p>
+</div>
 </article>
-<article class="card rm-card" id="post-2026-07-12-weekly-digest" data-blog-card data-tags="weekly-digest,features" data-repos="avd-hcl">
-<div class="rm-top"><span class="chip mono">2026-07-12</span> <span class="chip mono">avd-hcl</span> <span class="chip">weekly-digest</span> <span class="chip">features</span></div>
+<article class="blog-card" id="post-2026-07-12-weekly-digest" data-blog-card data-kind="digest" data-category="Digest" data-repos="avd-hcl">
+<a class="blog-cover-link" href="2026-07-12-weekly-digest.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-07-12-weekly-digest.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Digest</span><time datetime="2026-07-12">2026-07-12</time><span>1 min read</span></div>
 <h3><a href="2026-07-12-weekly-digest.html">Weekly digest: 2026-07-06 to 2026-07-12</a></h3>
-<p>Weekly digest (2026-07-06 to 2026-07-12): 7 feature updates across 1 repo.</p>
+<p class="blog-summary">Weekly digest (2026-07-06 to 2026-07-12): 7 feature updates across 1 repo.</p>
+</div>
 </article>
 </div>
+<p class="blog-empty" data-blog-empty hidden>No posts match the current filters.</p>
 </section>
 </main>
 <!-- shell:foot -->
