@@ -33,7 +33,7 @@ Three pages come next: a lab walkthrough, a glossary, and repo pages built from 
 - [A walkthrough from an empty lab subscription to a validated landing zone](../getting-started/lab-walkthrough.md).
 - [A glossary of the terms the repos share](../concepts/glossary.md).
 - Per-repo pages rendered from each README at the commit pinned in `repos.json`.
-- Optional custom AVD Maester test pack and redacted BYO `C34` posture adapter — candidate gated behind Decision 0034 Half A and `C34` `v1.1` contract alignment ([decision 0037](../decisions/0037-maester-companion-and-custom-test-pack.md), [specification](../../maester-pack-and-adapter-spec.md)).
+- Optional custom AVD Maester test pack and redacted BYO `C34` posture adapter — candidate companion pack alongside `C34` `v1.1` contract alignment ([decision 0037](../decisions/0037-maester-companion-and-custom-test-pack.md), [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [specification](../../maester-pack-and-adapter-spec.md)).
 
 ## Family roadmap and research projects
 
@@ -56,7 +56,7 @@ The public roadmap at [roadmap.html](https://avd-ops.dev/roadmap.html) and the r
 
 <!-- more -->
 
-A static page that measures from the user's own device and gives a plain-language verdict, with a companion script that zips Windows App, Teams and performance logs to the user's Downloads folder. Designed, not built; it gets a link here when it is listed on this site. What the prior-art and browser checks found, for the next page like it:
+A static page that measures from the user's own device and gives a plain-language verdict, with a companion script that zips Windows App, Teams and performance logs to the user's Downloads folder. What the prior-art and browser checks found, for the next page like it:
 
 - A browser can time HTTPS requests, not ping: `fetch` with `mode: 'no-cors'` proves DNS, a connection, TLS and some answer, and nothing about the status (a proxy's block page counts as reached). Cross-origin `PerformanceResourceTiming` zeroes the DNS, connect and request fields unless the host sends `Timing-Allow-Origin`, which Microsoft's endpoints don't; `duration` stays readable. No ICMP, traceroute or UDP from a page; UDP only through WebRTC toward a STUN or TURN server the page names, and TURN needs credentials. `performance.now()` is coarsened per engine: Chrome to 100 microseconds (5 in a cross-origin isolated page), Firefox to 1 ms by default, WebKit coarser than Chrome, so a jitter of a millisecond or two can be quantization.
 - A static host can't take an upload (GitHub Pages answers 405) and can't set headers (CSP by `<meta>` only, no `frame-ancestors`); GitHub Pages has a soft 100 GB a month bandwidth limit, Cloudflare Pages 25 MiB per file and a `_headers` file.

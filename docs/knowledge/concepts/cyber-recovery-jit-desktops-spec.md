@@ -252,7 +252,7 @@ Run a monthly `go batch`-gated 1-VM canary drill to prevent clean-room rot, and 
 | `avd-landing-zone` | `planes/cyber-recovery/` Bicep Deployment Stacks + 4 single-`.ps1` scripts (`platforms.json`, `reusable-hygiene.yml` per `Decisions 0006, 0046`) | Primary active implementation (native-first per [Decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)) |
 | `avd-current-state` | Read-only readiness/drift collector (canary freshness, 4-vCPU Temp-Disk v5 quota headroom, RDP/screen-capture/FIPS hardening, `denyWriteAndDelete` lock) | Future PR aligned with `C11` facts contract |
 | `avd-assess` | Cyber-recovery readiness rubric checks & `C26` endpoint/offline pricing snapshot parity | Future PR aligned with `avd-current-state` |
-| `avd-hcl` | Optional OpenTofu (`>= 1.11`) port | Parked per [Decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md) *(amending [Decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), which had kept `avd-hcl` active)* |
+| `avd-hcl` | HCL reference archive | Retired read-only with no OpenTofu port planned under [Decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) *(amending [Decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md))* |
 | `avd-landing-zone/planes/security/` | Deterministic non-LLM L1 single-host isolation (`avd-quarantine-hold`) | Accepted [Decision 0047](../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md) (opt-in on `ir-pilot` / Pattern A) |
 
 ### Six proving checks (falsifiable acceptance criteria before calling v1 done)

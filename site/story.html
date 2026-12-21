@@ -51,8 +51,12 @@
 <div class="card origin"><h3>Built in the open</h3>
 <p>I started avd-ops in June 2026 as one Azure Virtual Desktop landing zone, built on my own time to see how far a cloud-native deployment could go as readable code.</p>
 <p>Every real run that broke something became a lesson and a guard, and those lessons grew into the rest of the ecosystem: read-only estate inventory, an assessment method, migration planning, day-2 operations, optional agents a person approves, and a shared memory of what each deployment taught.</p>
-<p>It's still a personal research project: <code>avd-landing-zone</code> and <code>avd-current-state</code> are proven on real deployments, and the rest is being built in the open. None of it is a solo act: it's built through AI pair programming.</p>
+<p>It's still a personal research project built in the open through AI pair programming: <code>avd-current-state</code> and <code>avd-landing-zone</code> are proven on real deployments, and the active focus now centers on measurement, empirical benchmarking, remediation, estate memory, and governed automation.</p>
 <p class="sig">Nick Prignano, <a href="https://github.com/nickprignano">@nickprignano</a></p></div>
+
+<h2 id="recentering">Recentering on proof, benchmarks, and governed automation</h2>
+<p>In December 2026 (<a href="docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">ADR 0053</a>), I stopped rebuilding a parallel greenfield Azure deployer from scratch and adopted upstream <a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a> as the default Bicep deployer. <code>avd-landing-zone</code> moved into maintenance mode for lab testing and optional non-Azure <code>planes/</code> overlays, and <code>avd-hcl</code> retired read-only with no OpenTofu port planned.</p>
+<p>That freed <code>avd-ops</code> to concentrate on the parts teams cannot get from an IaC template alone: any-estate measurement (<code>avd-current-state</code>), empirical live benchmarking (<code>avd-benchmark</code>), deployment-agnostic remediation (<code>avd-remediate</code>), four-pillar estate memory (<code>avd-second-brain</code>), and L0–L3 human-gated automation (<code>avd-swarm</code>). Read the full rationale in <a href="blog/2026-12-21-recentering-avd-ops-adr-0053.html">Recentering avd-ops on proof, benchmarks, and governed automation</a>.</p>
 
 <h2 id="who-builds-it">Who builds it</h2>
 <ul>

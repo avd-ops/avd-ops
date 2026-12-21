@@ -3,7 +3,7 @@ title: "Digital Twin"
 summary: "Contract-driven offline State & Simulation Twin ($0), spend-gated Ephemeral Execution Twin, and private-vault Admin Digital Twin"
 topic: concepts
 status: unverified
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-21
 ---
 
 # Digital Twin
@@ -12,7 +12,10 @@ An offline, contract-driven State & Simulation Twin models capacity and blast ra
 
 <!-- more -->
 
-The Digital Twin spans the `avd-ops` toolkit without changing [family roles](https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md), [never leave the meter running](https://github.com/avd-ops/avd-ops/blob/main/docs/never-leave-the-meter-running.md), or `avd-swarm` boundaries. See deprecated [decision 0031](../decisions/0031-digital-twin-architecture.md) and the full [Digital Twin specification](https://github.com/avd-ops/avd-ops/blob/main/docs/digital-twin-spec.md); per [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), active twin loops are parked behind the Half A core loop while offline CLI schema checks remain available.
+> [!WARNING]
+> **Deprecated reference (Decision 0053 §4).** [Decision 0031](../decisions/0031-digital-twin-architecture.md) remains **deprecated** under accepted [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md). Active twin loops are not scheduled; offline CLI schema checks remain available for reference only.
+
+The Digital Twin spans the `avd-ops` toolkit without changing [family roles](https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md), [never leave the meter running](https://github.com/avd-ops/avd-ops/blob/main/docs/never-leave-the-meter-running.md), or `avd-swarm` boundaries. See deprecated [decision 0031](../decisions/0031-digital-twin-architecture.md) and the full [Digital Twin specification](https://github.com/avd-ops/avd-ops/blob/main/docs/digital-twin-spec.md).
 
 ## Three-tier architecture
 

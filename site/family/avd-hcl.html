@@ -35,15 +35,15 @@
 <main id="main">
 <div class="col">
 <h1>avd-hcl</h1>
-<p class="lede">Native Azure Virtual Desktop deployed and operated with HCL—currently parked behind Half A <code>A0</code>–<code>A1</code> live Bicep proofs under Decision 0042, targeting OpenTofu (<code>&gt;= 1.11</code>) upon unpark.</p>
-<span class="status s-parked">Parked</span>
-<h2>What it does</h2><ul><li>Provides modular Terraform roots for the platform, FSLogix storage, Key Vault, monitoring, AVD control plane, session hosts, and Compute Gallery.</li><li>Uses Packer with Windows Desktop Optimization Tool (WDOT) for golden image builds.</li><li>Keeps secrets out of Terraform state using ephemeral reads and write-only attributes with Azure Key Vault and managed identities.</li><li>Supports pooled or personal Entra-joined host pools, autoscale, Start VM on Connect, and blue/green host rotation.</li></ul>
+<p class="lede">Retired read-only HCL (Terraform and Packer) reference archive. No OpenTofu port is planned under accepted <a href="../docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">Decision 0053</a> (amending Decision 0042); adopters should use upstream Azure Verified Modules (AVM) or <a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a>.</p>
+<span class="status s-parked">Retired (read-only)</span>
+<h2>What it does</h2><ul><li>Preserves modular Terraform roots for the platform, FSLogix storage, Key Vault, monitoring, AVD control plane, session hosts, and Compute Gallery as a historical reference.</li><li>Uses Packer with Windows Desktop Optimization Tool (WDOT) for golden image builds.</li><li>Keeps secrets out of Terraform state using ephemeral reads and write-only attributes with Azure Key Vault and managed identities.</li><li>Supports pooled or personal Entra-joined host pools, autoscale, Start VM on Connect, and blue/green host rotation.</li></ul>
 <h2>Try it in a lab</h2><pre># Azure Cloud Shell (PowerShell)
 if (-not (Test-Path ~/avd-hcl)) { git clone https://github.com/avd-ops/avd-hcl.git ~/avd-hcl }
 Set-Location ~/avd-hcl; git checkout -q main; git pull -q --ff-only
 Get-Content ./README.md</pre>
 <p>Full details are in the <a href="https://github.com/avd-ops/avd-hcl#readme">README</a>.</p>
-<h2>Read more</h2><ul><li><a href="https://github.com/avd-ops/avd-hcl">Repository on GitHub</a></li><li><a href="../docs/repos/avd-hcl.html">Repo guide</a></li><li><a href="../docs/decisions/0016-terraform-as-enterprise-iac-option.html">Decision 0016</a></li><li><a href="../docs/decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042</a></li><li><a href="https://github.com/avd-ops/avd-hcl#contributing">Contributing</a></li></ul>
+<h2>Read more</h2><ul><li><a href="https://github.com/avd-ops/avd-hcl">Repository on GitHub</a></li><li><a href="../docs/repos/avd-hcl.html">Repo guide</a></li><li><a href="../docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">Decision 0053</a></li><li><a href="../docs/decisions/0016-terraform-as-enterprise-iac-option.html">Decision 0016</a></li><li><a href="../docs/decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042</a></li><li><a href="https://github.com/avd-ops/avd-hcl#contributing">Contributing</a></li></ul>
 </div>
 </main>
 <!-- shell:foot -->

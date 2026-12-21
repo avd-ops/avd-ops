@@ -1,6 +1,6 @@
 # avd-ops
 
-The front door for the AVD repos, published at **<https://avd-ops.dev/>**: the overview, one page for each public repo (avd-landing-zone, avd-current-state, avd-assess, avd-swarm, avd-second-brain), and the onboarding and user docs for all of them. Each repo stays the source of truth for itself; avd-ops explains how they fit together and links to them ([decision 0002](docs/knowledge/decisions/0002-avd-ops-is-the-front-door.md)).
+The front door for the AVD repos, published at **<https://avd-ops.dev/>**: the overview, one page for each of the nine sibling public repos centered on any-estate measurement (`avd-current-state`, `avd-assess`), empirical benchmarking (`avd-benchmark`), remediation (`avd-remediate`, `avd-linecheck`), estate memory (`avd-second-brain`), and governed automation (`avd-swarm`), alongside maintenance-mode deployer overlays (`avd-landing-zone`) and the retired HCL reference (`avd-hcl`). Each repo stays the source of truth for itself; avd-ops explains how they fit together and links to them ([decision 0002](docs/knowledge/decisions/0002-avd-ops-is-the-front-door.md), [decision 0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)).
 
 > [!WARNING]
 > **Community research project. Use at your own risk. No warranty.**

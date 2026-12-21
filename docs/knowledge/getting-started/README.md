@@ -3,13 +3,12 @@ title: "Get started"
 summary: "What the AVD repos do, which one to open first, and how to try them safely in a lab"
 topic: getting-started
 status: verified
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-21
 ---
 
 # Get started
 
-Open-source Bicep and PowerShell that build, check and run an Azure Virtual Desktop estate, all from
-Azure Cloud Shell. Try it in a lab you can throw away.
+Open-source tooling to measure, benchmark, remediate, and govern any Azure Virtual Desktop estate from Cloud Shell or PowerShell 7. Try it in a lab you can throw away.
 
 avd-ops is the front door for these repos: they take an Azure Virtual Desktop estate from inventory
 to operations. These pages explain how the repos fit together. Each repo stays the source of truth
@@ -27,16 +26,16 @@ Pick the row that matches what you want to do, and open that repo.
 
 | You want to | Start with | Then |
 |---|---|---|
-| See what an existing AVD environment holds, read-only | [avd-current-state](../repos/avd-current-state.md) | Feed its redacted facts to [avd-second-brain](../repos/avd-second-brain.md) |
-| Reuse existing subnets, workspace, or profile share (or inspect `Azure/avdaccelerator`) | [Brownfield and AVD Accelerator](brownfield-and-accelerator.md) | [Decision 0050](../decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md) |
-| Deploy and validate a dev AVD landing zone | [Lab walkthrough](lab-walkthrough.md) | Store history in an [estate vault](estate-vault.md) |
-| Stand up a private estate vault and harvest runbooks | [Estate vault walkthrough](estate-vault.md) | Troubleshoot with [avd-remediate and avd-swarm](remediate-and-swarm.md) |
-| Benchmark hosts or check client networks (`avd-migrate` retired) | [Benchmark and linecheck](migrate-and-benchmark.md) | Deploy with [Lab walkthrough](lab-walkthrough.md) |
-| Troubleshoot or run agents in a lab | [avd-remediate and avd-swarm](remediate-and-swarm.md) | [avd-swarm](../repos/avd-swarm.md) design and spike docs |
-| Run a bounded RSI loop on a lab estate | [Bounded RSI loop](bounded-rsi-loop.md) | [C35 fitness contract](../concepts/rsi-fitness-contract.md) |
-| Inspect or run individual control-plane repos | [Control-plane modules](control-planes.md) | [Lab walkthrough](lab-walkthrough.md) |
+| Measure any existing AVD environment, read-only | [avd-current-state](../repos/avd-current-state.md) | Feed redacted facts to [avd-second-brain](../repos/avd-second-brain.md) |
 | Read the assessment standards or guided learning path | [Standards and learning](standards-and-learning.md) | [avd-assess](../repos/avd-assess.md) |
+| Benchmark hosts or check client networks (`avd-migrate` retired) | [Benchmark and linecheck](migrate-and-benchmark.md) | Attach to `Azure/FederalAVD` or any lab pool |
+| Troubleshoot or validate governed agents in a lab | [avd-remediate and avd-swarm](remediate-and-swarm.md) | [avd-swarm](../repos/avd-swarm.md) L0-L3 oversight docs |
+| Stand up a private estate vault and harvest runbooks | [Estate vault walkthrough](estate-vault.md) | Troubleshoot with [avd-remediate and avd-swarm](remediate-and-swarm.md) |
+| Reuse existing subnets, workspace, or profile share (`Azure/FederalAVD` / brownfield) | [Brownfield and AVD Accelerator](brownfield-and-accelerator.md) | [Decision 0050](../decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md) |
+| Deploy the maintenance-mode lab harness (`avd-landing-zone`) | [Lab walkthrough](lab-walkthrough.md) | Store history in an [estate vault](estate-vault.md) |
+| Inspect optional non-Azure `planes/` overlays | [Control-plane modules](control-planes.md) | [Lab walkthrough](lab-walkthrough.md) |
 | Learn what past deployments taught | [avd-second-brain](../repos/avd-second-brain.md) | Its knowledge base |
+| Review the deprecated bounded RSI reference (Decision 0030) | [Bounded RSI loop (deprecated)](bounded-rsi-loop.md) | [C35 fitness contract](../concepts/rsi-fitness-contract.md) |
 
 New to the vocabulary? Read [first principles](../concepts/README.md) first. Setting up a multi-subscription or cross-tenant lab? Follow the [multi-tenant lab bootstrap](multi-tenant-lab-bootstrap.md).
 

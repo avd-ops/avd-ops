@@ -9,18 +9,18 @@
     },
     {
       "id": "foundation",
-      "title": "Foundation and standards",
-      "summary": "Methodology, shared contracts, current-state collection and sovereign cloud parity"
+      "title": "Measurement, standards & benchmarks",
+      "summary": "Any-estate discovery, pinned standards, empirical C25 benchmarking, and sovereign cloud parity"
     },
     {
       "id": "control-planes",
-      "title": "Control planes",
-      "summary": "Declarative deployment across Entra, Intune, Microsoft 365, Azure and Power Platform"
+      "title": "Deployer overlays & sovereign parity",
+      "summary": "Azure/FederalAVD chaining, optional non-Azure planes/ overlays, and US Government support"
     },
     {
       "id": "intelligence",
-      "title": "Intelligence and automation",
-      "summary": "Desktop DevOps second brain and human-gated remediation swarm"
+      "title": "Estate memory & governed automation",
+      "summary": "Four-pillar organizational second brain (ADR 0049) and L0-L3 human-gated remediation"
     }
   ],
   "repos": [
@@ -30,7 +30,7 @@
       "layer": "assess",
       "maturity": "proven",
       "stage": "Live / Proven",
-      "status": "Read-only PowerShell collector, validator, and redacted C11 facts snapshot across all five control planes; any-estate expansion unblocked (decision 0053).",
+      "status": "Read-only PowerShell collector, validator, and redacted C11 facts snapshot across Azure, Entra ID, Intune, Microsoft 365, and Power Platform; any-estate expansion unblocked (decision 0053).",
       "backlog": "Remove remaining avdlz-* / vdpool- coupling, ship joinModel and signatures/vendors.json, generic drift baselines, and -Cloud usgov (C26).",
       "portal": "https://avd-ops.app/assess/",
       "counts": {
@@ -46,7 +46,7 @@
       "layer": "assess",
       "maturity": "pre-beta",
       "stage": "Built",
-      "status": "Open AVD assessment methodology across five control planes, pinned sources, and C25/C26 contracts.",
+      "status": "Open AVD assessment methodology across Azure, Entra ID, Intune, Microsoft 365, and Power Platform, with pinned sources and C25/C26 contracts.",
       "backlog": "Expand GCC High checks (C26), benchmark corpus coverage, and sovereign pin verification.",
       "portal": null,
       "counts": {
@@ -303,7 +303,7 @@
       "maturity": "proven",
       "number": 131,
       "title": "Handoff: Azure US Government & Microsoft 365 GCC High (usgov) - Phase 4",
-      "summary": "Orchestrate Azure US Government and GCC High deployments across the five control planes.",
+      "summary": "Orchestrate Azure US Government and GCC High deployments across Azure, Entra ID, Intune, Microsoft 365, and Power Platform.",
       "theme": "control-planes",
       "order": 1,
       "status": "exploring",

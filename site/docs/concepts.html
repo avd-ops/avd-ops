@@ -38,7 +38,7 @@
 </section>
 <section class="screen" id="three-questions-three-repos-and-a-layer-on-top">
 <h2 tabindex="-1">Three questions, three repos, and a layer on top</h2>
-<p class="bl">Three repos each answer one question about an estate, and two more sit on top of them.</p>
+<p class="bl">Three repos measure and define any estate; Azure/FederalAVD deploys greenfield; memory and human-gated automation sit on top.</p>
 <div class="tbl"><table class="stacked">
 <thead>
 <tr>
@@ -51,15 +51,15 @@
 <td data-label="
 
 Question">How it&#39;s built and changed from here</td>
-<td data-label="Repo"><a href="repos/avd-landing-zone.html">avd-landing-zone</a></td>
-<td data-label="Role">The deployment orchestrator and portal (over <code>avd-entra</code>, <code>avd-intune</code>, <code>avd-m365</code>, <code>avd-azure</code> and <code>avd-power-platform</code>, <a href="decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>)</td>
+<td data-label="Repo"><a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a> &amp; <a href="repos/avd-landing-zone.html">avd-landing-zone</a></td>
+<td data-label="Role">Default upstream greenfield Bicep deployer, plus maintenance-mode lab harness and optional non-Azure <code>planes/</code> overlays (<a href="decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>)</td>
 </tr>
 <tr>
 <td data-label="
 
 Question">What is there now</td>
 <td data-label="Repo"><a href="repos/avd-current-state.html">avd-current-state</a></td>
-<td data-label="Role">The collector and validator</td>
+<td data-label="Role">Any-estate read-only collector and validator</td>
 </tr>
 <tr>
 <td data-label="
@@ -69,7 +69,7 @@ Question">What it should be, and why</td>
 <td data-label="Role">The map and the dictionary</td>
 </tr>
 </tbody></table></div>
-<p>The roles are set in <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md">family roles</a>. For how these layers close the loop over time, see the <a href="concepts/bounded-rsi-spec.html">bounded RSI specification</a>, the <a href="concepts/rsi-fitness-contract.html">C35 fitness and outcome contract</a>, the <a href="concepts/itsm-change-gate-adapter.html">ITSM and Change-Gate adapter specification</a>, and <a href="decisions/0030-bounded-rsi-loop.html">decision 0030</a>.</p>
+<p>The roles are set in <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md">family roles</a>. For how pre/post-change scoring works, see the <a href="concepts/rsi-fitness-contract.html">C35 fitness and outcome contract</a> and <a href="concepts/itsm-change-gate-adapter.html">ITSM and Change-Gate adapter specification</a>; note that <a href="decisions/0030-bounded-rsi-loop.html">decision 0030</a> (<code>bounded-rsi-loop</code>) remains deprecated under <a href="decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>.</p>
 <p>On top of those sits a Desktop DevOps intelligence and execution layer across AVD, Windows 365 and Intune (<a href="decisions/0012-desktop-devops-for-avd-win365-and-intune.html">decision 0012</a>):
 <a href="repos/avd-second-brain.html">avd-second-brain</a> is the why and memory over the desktop estate&#39;s whole life, and
 <a href="repos/avd-swarm.html">avd-swarm</a> is the agentic operating layer that proposes GitHub-gated plans.</p>
@@ -152,9 +152,8 @@ These docs use the same format.</p>
 </section>
 <section class="screen" id="toolchain-lanes">
 <h2 tabindex="-1">Toolchain lanes</h2>
-<p class="bl">Bicep and PowerShell in the core control-plane repos; HCL (porting to OpenTofu) in <code>avd-hcl</code>.</p>
-<p>The core deployment repos (<code>avd-landing-zone</code> and <code>avd-azure</code>) use Bicep, PowerShell, and native Azure, Entra, and Microsoft 365 tooling only (with a scoped exception under <a href="decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a> for the canonical <a href="decisions/0040-serverless-avd-alz-alert-paging.html">decision 0040</a> Python Flex Consumption paging bundle inside <code>avd-landing-zone/planes/platform/</code>). For enterprise estates that prefer HCL, <a href="repos/avd-hcl.html">avd-hcl</a> provides the parallel HCL path (<a href="decisions/0016-terraform-as-enterprise-iac-option.html">decision 0016</a>), while keeping HCL out of the Bicep repos per avd-second-brain&#39;s lane rules
-(<a href="https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0012-family-format-project-lanes.md">decision 0012</a>). Under <a href="decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a>, cloud work runs native-first (Bicep for Azure, stateful cloud-native tooling first for AWS and GCP), <code>avd-hcl</code> is parked until Half A <code>A0</code>–<code>A1</code> Bicep proofs clear, and HCL release ports target OpenTofu (<code>&gt;= 1.11</code>, MPL-2.0).</p>
+<p class="bl">Native-first Bicep and PowerShell for Azure; <code>avd-hcl</code> is retired read-only with no OpenTofu port planned.</p>
+<p>The core Azure repos use Bicep, PowerShell, and native Azure, Entra, and Microsoft 365 tooling only (with a scoped exception under <a href="decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a> for the canonical <a href="decisions/0040-serverless-avd-alz-alert-paging.html">decision 0040</a> Python Flex Consumption paging bundle inside <code>avd-landing-zone/planes/platform/</code>). Under accepted <a href="decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> (amending <a href="decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a>), <a href="repos/avd-hcl.html">avd-hcl</a> is <strong>retired read-only</strong> with no OpenTofu port planned; existing modules and git history stay preserved, and HCL adopters should use upstream Azure Verified Modules or <a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a>.</p>
 </section>
 <section class="screen" id="time-zones-and-time-sync">
 <h2 tabindex="-1">Time zones and time sync</h2>
@@ -163,10 +162,10 @@ These docs use the same format.</p>
 </section>
 <section class="screen" id="digital-twin">
 <h2 tabindex="-1">Digital Twin</h2>
-<p class="bl">An offline, contract-driven State &amp; Simulation Twin models host-drain capacity and logon-storm envelopes at $0 Azure spend before any lab or change runs.</p>
+<p class="bl">An offline, contract-driven State &amp; Simulation Twin models capacity at $0 spend; Decision 0031 remains deprecated under Decision 0053.</p>
 
 <details class="more"><summary>More</summary>
-<p>The <a href="concepts/digital-twin.html">Digital Twin</a> (<a href="decisions/0031-digital-twin-architecture.html">decision 0031</a>) composes redacted <code>C11</code>, <code>C14</code>, <code>C24</code>, <code>C25</code>, <code>C27</code>, <code>C34</code>, and <code>C18</code> contracts with fail-closed redaction, 7-day <code>C11</code> freshness TTLs, and explicit <code>provable-in-state-twin</code> vs <code>requires-ephemeral-twin</code> classification. Admin Twin preferences stay strictly inside the adopter&#39;s private <code>vault/</code> and never act as an auto-approval proxy.</p>
+<p>The <a href="concepts/digital-twin.html">Digital Twin</a> (deprecated <a href="decisions/0031-digital-twin-architecture.html">decision 0031</a>) composes redacted <code>C11</code>, <code>C14</code>, <code>C24</code>, <code>C25</code>, <code>C27</code>, <code>C34</code>, and <code>C18</code> contracts with fail-closed redaction, 7-day <code>C11</code> freshness TTLs, and explicit <code>provable-in-state-twin</code> vs <code>requires-ephemeral-twin</code> classification. Under <a href="decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>, active twin loops are not scheduled; offline CLI schema checks remain for reference only.</p>
 </details>
 </section>
 <section class="screen" id="serverless-alert-paging">
@@ -211,10 +210,10 @@ These docs use the same format.</p>
 </section>
 <section class="screen" id="organizational-second-brain">
 <h2 tabindex="-1">Organizational second brain</h2>
-<p class="bl">Plain-Git structured knowledge, deterministic routing indexes, composable reasoning recipes, L0/L1/L2 graphs, and offline regression checks for both <code>avd-ops</code> and adopter <code>avd-private</code> vaults.</p>
+<p class="bl">Plain-Git knowledge, deterministic routing, reasoning recipes, and offline checks for <code>avd-ops</code> and adopter <code>avd-private</code> vaults.</p>
 
 <details class="more"><summary>More</summary>
-<p>Read <a href="concepts/organizational-second-brain.html">organizational second brain</a> (<a href="decisions/0049-organizational-second-brain-architecture.html">decision 0049</a>) for how the project applies Meta&#39;s four-pillar model while keeping <code>avd-second-brain</code> frozen under <a href="decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a> and reserving <code>C36</code> for the future estate RAID log.</p>
+<p>Read <a href="concepts/organizational-second-brain.html">organizational second brain</a> (<a href="decisions/0049-organizational-second-brain-architecture.html">decision 0049</a>) for how the project applies Meta&#39;s four-pillar model across <code>avd-ops</code>, <code>avd-assess</code>, and <code>avd-private</code> — unparked under <a href="decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> for thin-loop estate memory while reserving <code>C36</code> for the future estate RAID log.</p>
 </details>
 <details class="more linked"><summary>Linked from 3 pages</summary>
 <ul class="backlinks"><li><a href="concepts/rsi-fitness-contract.html">Estate fitness and outcome contract (C35)</a></li><li><a href="decisions/0040-serverless-avd-alz-alert-paging.html">0040. Serverless OSS and Azure-native alert paging for AVD and ALZ</a></li><li><a href="decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">0042. Native-first IaC before OpenTofu HCL release ports; park avd-hcl</a></li></ul></details>

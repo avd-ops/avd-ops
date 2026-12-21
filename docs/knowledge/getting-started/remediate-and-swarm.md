@@ -3,7 +3,7 @@ title: "Stand up avd-remediate and avd-swarm in a lab"
 summary: "Launch the avd-remediate local troubleshooting portal against an estate vault, and run the spend-guarded avd-swarm S1a spike in a dedicated lab"
 topic: getting-started
 status: unverified
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-21
 ---
 
 # Stand up avd-remediate and avd-swarm in a lab
@@ -12,7 +12,7 @@ Run `avd-remediate` locally at `$0` for guided diagnosis and human-approved fix 
 
 <!-- more -->
 
-Both tools are parked behind the Half A core loop per [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md) and remain experimental; never run them against a production tenant. For `avd-swarm`, the write path only runs from a private adopter repo ([avd-swarm README](https://github.com/avd-ops/avd-swarm#readme)).
+Both tools are **unparked** for thin-loop lab validation under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (amending [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)). They remain experimental; never run them against a production tenant. For `avd-swarm`, the write path only runs from a private adopter repo ([avd-swarm README](https://github.com/avd-ops/avd-swarm#readme)).
 
 ## 1. Launch `avd-remediate` against your estate vault ($0)
 
@@ -35,7 +35,7 @@ Inside the `avd-remediate` portal, correlate read-only probes with your vault co
 <!-- more -->
 
 - **Path A:** Copyable PowerShell or Bash fix block with preflight, rollback, and verification output.
-- **Path B:** Plane-routed `C24` (`avd-remediation-plan/v1`) parameter patches for `avd-landing-zone`.
+- **Path B:** Deployment-agnostic `C24` (`avd-remediation-plan/v1`) target adapters (`GenericAvd`, `FederalAvd`, `AvdSwarm`, `LandingZone`).
 - **Path C:** An `avd-swarm` plan handoff package for interactive, ITSM/Power Platform, or optional GitHub Environment approval.
 
 ## 3. Run the `avd-swarm` S1a spike in a lab (spend-guarded)

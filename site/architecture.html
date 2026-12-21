@@ -179,7 +179,7 @@
 </figure>
 
 <h2 id="network-diagram">2. Network, subnet and Private Link topology</h2>
-<p>The Azure landing zone deploys a segmented <code>10.100.0.0/22</code> virtual network across six resource groups. Session hosts have no public IP addresses; storage, Key Vault and AVD control-plane traffic stays on Private Endpoints in <code>10.100.2.0/27</code>.</p>
+<p>This diagram shows the maintenance-mode <code>avd-landing-zone</code> cloud-native lab reference topology (alongside <a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a> as the default greenfield Bicep deployer). It deploys a segmented <code>10.100.0.0/22</code> virtual network across six resource groups; session hosts have no public IP addresses, and storage, Key Vault and AVD control-plane traffic stays on Private Endpoints in <code>10.100.2.0/27</code>.</p>
 <figure class="flows">
 <div class="scroll">
 <svg viewBox="0 0 1120 620" role="img" aria-label="Azure landing zone network, subnet, Private Link, and resource group topology.">
@@ -349,7 +349,7 @@
 </figure>
 
 <h2 id="dag-diagram">4. Bicep deployment dependency graph (DAG)</h2>
-<p>In <code>bicep/main.bicep</code>, module dependencies come from explicit outputs so Azure Resource Manager sequences prerequisite stages and parallelizes independent ones.</p>
+<p>In <code>avd-landing-zone</code>'s maintenance-mode lab harness (<code>bicep/main.bicep</code>), module dependencies come from explicit outputs so Azure Resource Manager sequences prerequisite stages and parallelizes independent ones.</p>
 <figure class="flows">
 <div class="scroll">
 <svg viewBox="0 0 1120 340" role="img" aria-label="Bicep subscription deployment dependency graph.">
@@ -414,16 +414,17 @@
 </figure>
 
 <h2>The contracts</h2>
+<p>The repos never import each other's code. Instead, they exchange versioned, redacted JSON and YAML contract files so each layer can evolve independently.</p>
 <div class="tbl"><table>
 <thead><tr><th>Contract</th><th>From, to</th><th>What it carries</th><th>Today</th></tr></thead>
 <tbody>
-<tr><td>C11 facts</td><td>avd-current-state to avd-second-brain</td><td>A redacted snapshot of the estate across the five control planes: counts, public values and pseudonyms, never names.</td><td>Built</td></tr>
+<tr><td>C11 facts</td><td>avd-current-state to avd-second-brain</td><td>A redacted snapshot of the estate across Azure, Entra ID, Intune, Microsoft 365 and Power Platform: counts, public values and pseudonyms, never names.</td><td>Built</td></tr>
 <tr><td>C14 target state</td><td>The target design to avd-landing-zone</td><td>The manifest of what to build. The landing zone reads it and refuses anything it doesn't list.</td><td>Built</td></tr>
 <tr><td>C17 run record</td><td>avd-landing-zone to avd-second-brain</td><td>What a deployment run did, what it cost, and where to resume.</td><td>Built</td></tr>
 <tr><td>C18 lifecycle record</td><td>Inside avd-second-brain</td><td>One record per environment: use cases, decisions with the alternatives turned down, and every event from birth to retirement, linked to C14, C17 and C10.</td><td>Built</td></tr>
 <tr><td>C24 remediation plan</td><td>avd-current-state / avd-remediate to target adapters</td><td>Deployment-agnostic remediation plan emitted across <code>GenericAvd</code>, <code>FederalAvd</code>, <code>AvdSwarm</code>, or <code>LandingZone</code> adapters.</td><td>Built</td></tr>
 <tr><td>C25 benchmark result</td><td>avd-benchmark to avd-second-brain</td><td>Live DiskSpd, RPA, and Log Analytics measurements (offline fixture arrays isolated to <code>-Mode OfflineFixture</code>).</td><td>Built</td></tr>
-<tr><td>C35 fitness outcome</td><td>avd-remediate / avd-swarm to avd-second-brain</td><td>Bounded RSI outcome scoring with Pareto non-regression, hysteresis, and earned-autonomy tracking.</td><td>Built</td></tr>
+<tr><td>C35 fitness outcome</td><td>avd-remediate / avd-swarm to avd-second-brain</td><td>Pre/post-change fitness scoring with Pareto non-regression and hysteresis for <code>avd-remediate</code> and <code>avd-swarm</code> (Decisions 0030 and 0031 remain deprecated under ADR 0053).</td><td>Built</td></tr>
 <tr><td>C9 plans, C10 outcomes</td><td>avd-second-brain and avd-swarm</td><td>A proposed change with its evidence and its reason, and what happened after a person approved or refused it.</td><td>Built</td></tr>
 <tr><td>C19, C20, C21</td><td>avd-assess method, avd-current-state, avd-second-brain</td><td>Intake answers, check rules, and the assessment report.</td><td>Built</td></tr>
 </tbody></table></div>
