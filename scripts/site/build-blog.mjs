@@ -213,6 +213,8 @@ export function loadPosts(srcDir = SRC_DIR) {
       author,
       authorRole,
       authorUrl,
+      image: meta.image,
+      imageAlt: meta.imageAlt,
       htmlBody,
     });
   }
@@ -220,8 +222,8 @@ export function loadPosts(srcDir = SRC_DIR) {
   return posts;
 }
 
-function socialHead({ title, description, url, type = 'website', publishedDate = null }) {
-  const image = 'https://avd-ops.dev/assets/social-1200x630.png';
+function socialHead({ title, description, url, type = 'website', publishedDate = null, image: file = 'social-1200x630.png', imageAlt = 'avd-ops' }) {
+  const image = esc(`https://avd-ops.dev/assets/${file}`);
   return `<link rel="canonical" href="${esc(url)}">
 <meta property="og:type" content="${esc(type)}">
 <meta property="og:site_name" content="avd-ops">
@@ -231,7 +233,7 @@ function socialHead({ title, description, url, type = 'website', publishedDate =
 <meta property="og:image" content="${image}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="avd-ops">
+<meta property="og:image:alt" content="${esc(imageAlt)}">
 ${publishedDate ? `<meta property="article:published_time" content="${esc(publishedDate)}">\n` : ''}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
@@ -381,7 +383,7 @@ ${tagChips ? `<div class="blog-foot-group"><span class="blog-foot-lbl">Topics</s
     title: post.title,
     description,
     current: `blog/${post.url}`,
-    extraHead: `${socialHead({ title: post.title, description, url: `https://avd-ops.dev/blog/${post.url}`, type: 'article', publishedDate: post.date })}<link rel="alternate" type="application/atom+xml" title="avd-ops blog" href="feed.xml">\n`,
+    extraHead: `${socialHead({ title: post.title, description, url: `https://avd-ops.dev/blog/${post.url}`, type: 'article', publishedDate: post.date, image: post.image, imageAlt: post.imageAlt })}<link rel="alternate" type="application/atom+xml" title="avd-ops blog" href="feed.xml">\n`,
     bodyHtml,
   });
 }
