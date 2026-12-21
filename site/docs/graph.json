@@ -2375,6 +2375,10 @@
   },
   {
    "source": "repos/README.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "repos/README.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
@@ -2395,14 +2399,6 @@
   },
   {
    "source": "repos/README.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "repos/README.md",
-   "target": "repos/avd-hcl.md"
-  },
-  {
-   "source": "repos/README.md",
    "target": "repos/avd-remediate.md"
   },
   {
@@ -2416,6 +2412,14 @@
   {
    "source": "repos/README.md",
    "target": "repos/avd-second-brain.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "repos/avd-landing-zone.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "repos/avd-hcl.md"
   },
   {
    "source": "repos/README.md",
@@ -2695,11 +2699,11 @@
   },
   {
    "source": "roadmap/README.md",
-   "target": "repos/avd-current-state.md"
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
    "source": "roadmap/README.md",
-   "target": "decisions/0010-expand-assess-and-current-state-across-five-control-planes.md"
+   "target": "repos/avd-current-state.md"
   },
   {
    "source": "roadmap/README.md",
@@ -2707,31 +2711,15 @@
   },
   {
    "source": "roadmap/README.md",
-   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
-  },
-  {
-   "source": "roadmap/README.md",
    "target": "repos/avd-benchmark.md"
   },
   {
    "source": "roadmap/README.md",
-   "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
+   "target": "repos/avd-remediate.md"
   },
   {
    "source": "roadmap/README.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "roadmap/README.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
-  },
-  {
-   "source": "roadmap/README.md",
-   "target": "repos/avd-hcl.md"
-  },
-  {
-   "source": "roadmap/README.md",
-   "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+   "target": "repos/avd-linecheck.md"
   },
   {
    "source": "roadmap/README.md",
@@ -2740,6 +2728,14 @@
   {
    "source": "roadmap/README.md",
    "target": "repos/avd-swarm.md"
+  },
+  {
+   "source": "roadmap/README.md",
+   "target": "repos/avd-landing-zone.md"
+  },
+  {
+   "source": "roadmap/README.md",
+   "target": "repos/avd-hcl.md"
   },
   {
    "source": "roadmap/README.md",

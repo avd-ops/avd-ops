@@ -3,49 +3,49 @@ title: "The repos"
 summary: "Each AVD repo, its lifecycle stage and where to read more; every repo is the source of truth for itself"
 topic: repos
 status: verified
-last_reviewed: 2026-11-11
+last_reviewed: 2026-12-21
 ---
 
 # The repos
 
-Nine sibling public repos across five layers ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)), each its own source of truth.
+Nine sibling public repos across four layers ([decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)), each its own source of truth.
 
-## Assess and plan {#layer-assess}
+## Assess and benchmark {#layer-assess}
 
-What is there now, what it should be, and what moves.
-
-| Repo | Role | Maturity | Portal |
-|---|---|---|---|
-| [avd-current-state](avd-current-state.md) | What is there now | Proven | [avd-ops.app/assess](https://avd-ops.app/assess/) |
-| [avd-assess](avd-assess.md) | What it should be, and why | Pre-beta | — |
-| [avd-benchmark](avd-benchmark.md) | Active Tier 1 benchmark harness and interactive explorer | Pre-beta | [avd-ops.app/benchmark](https://avd-ops.app/benchmark/) |
-
-## Build and change {#layer-build}
-
-One orchestrator deploys the landing zone (including the folded `planes/` modules) and every change after it.
+Discover any AVD estate, score against pinned standards, and measure live host performance.
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-landing-zone](avd-landing-zone.md) | How it's built and changed from here: orchestrator, `planes/`, and portal | Proven | [avd-ops.app/deploy](https://avd-ops.app/deploy/) |
-| [avd-hcl](avd-hcl.md) | Enterprise IaC: native AVD with HCL (parked; OpenTofu port post-Half A) | Parked | — |
+| [avd-current-state](avd-current-state.md) | Any-estate read-only discovery and validation | Proven | [avd-ops.app/assess](https://avd-ops.app/assess/) |
+| [avd-assess](avd-assess.md) | What it should be, and why (pinned standards & contracts) | Pre-beta | — |
+| [avd-benchmark](avd-benchmark.md) | Fail-closed live Tier 1 benchmark harness (`C25`) and explorer | Pre-beta | [avd-ops.app/benchmark](https://avd-ops.app/benchmark/) |
 
-## Operate and support {#layer-operate}
+## Remediate and check {#layer-operate}
 
-Troubleshoot hosts and check the network a user connects from.
+Deployment-agnostic remediation workflows and client-side network checks.
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-remediate](avd-remediate.md) | Troubleshooting, host-level telemetry collection and human-approved remediation workbench (parked) | Parked | — |
+| [avd-remediate](avd-remediate.md) | Deployment-agnostic C24 remediation workbench (`GenericAvd`, `FederalAvd`, `AvdSwarm`, `LandingZone`) | Pre-beta | — |
 | [avd-linecheck](avd-linecheck.md) | End-user browser network check | Pre-beta | [avd-ops.app/linecheck](https://avd-ops.app/linecheck/) |
 
-## Intelligence, on top {#layer-intelligence}
+## Governed automation {#layer-intelligence}
 
-Optional agents and memory. The foundation never needs them.
+Organizational estate memory and L0-L3 human-gated automation on top.
 
 | Repo | Role | Maturity |
 |---|---|---|
-| [avd-swarm](avd-swarm.md) | Desktop DevOps agents across AVD, Windows 365 and Intune | Design |
-| [avd-second-brain](avd-second-brain.md) | Desktop DevOps intelligence and memory across AVD, Windows 365 and Intune | Pre-beta |
+| [avd-swarm](avd-swarm.md) | Deterministic L0-L3 oversight rubric, gate, and kill switch | Pre-beta |
+| [avd-second-brain](avd-second-brain.md) | Four-pillar estate vault (ADR 0049) and generalized KB | Pre-beta |
+
+## Deployer overlays (maintenance) {#layer-build}
+
+Optional non-Azure control-plane overlays alongside `Azure/FederalAVD` or your existing IaC.
+
+| Repo | Role | Maturity | Portal |
+|---|---|---|---|
+| [avd-landing-zone](avd-landing-zone.md) | Maintenance-mode Bicep lab harness, portal, and optional non-Azure `planes/` overlays | Proven | [avd-ops.app/deploy](https://avd-ops.app/deploy/) |
+| [avd-hcl](avd-hcl.md) | Retired read-only HCL IaC reference (no OpenTofu port; adopt `Azure/FederalAVD` or upstream AVM) | Parked | — |
 
 <!-- more -->
 

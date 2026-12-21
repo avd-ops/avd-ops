@@ -12,16 +12,15 @@ const family = JSON.parse(readFileSync(join(root, 'repos.json'), 'utf8'));
 const portal = (name) => family.repos.find((r) => r.name === name)?.portal;
 const status = (name) => family.repos.find((r) => r.name === name)?.status;
 
-// The architectural layers the repos sit in (repos.json "layer"), in the order work flows through them: read and
-// plan, build, the control planes the build orchestrates, operate, and the optional intelligence on top. The side
-// list, the home page's system figure and its layer matrix all come from this list, so a repo shows up everywhere
-// the moment it is in repos.json; a repo with a layer this list doesn't know fails the build.
+// The architectural layers the repos sit in (repos.json "layer"), in the order work flows through them: assess and
+// benchmark, remediate and check, governed automation on top, and optional deployer overlays. The side list, the home
+// page's system figure and its layer matrix all come from this list, so a repo shows up everywhere the moment it is in
+// repos.json; a repo with a layer this list doesn't know fails the build.
 export const LAYERS = [
-  ['assess', 'Assess and plan', 'What is there now, what it should be, and what moves.'],
-  ['build', 'Build and change', 'One orchestrator deploys the landing zone and every change after it.'],
-  ['control', 'Control planes', 'Identity, devices, Microsoft 365, Azure, the network and day-2 workflows, as code.'],
-  ['operate', 'Operate and support', 'Troubleshoot hosts and check the network a user connects from.'],
-  ['intelligence', 'Intelligence, on top', 'Optional agents and memory. The foundation never needs them.'],
+  ['assess', 'Assess and benchmark', 'Discover any AVD estate, score against pinned standards, and measure live host performance.'],
+  ['operate', 'Remediate and check', 'Deployment-agnostic remediation workflows and client-side network checks.'],
+  ['intelligence', 'Governed automation', 'Organizational estate memory and L0-L3 human-gated automation on top.'],
+  ['build', 'Deployer overlays (maintenance)', 'Optional non-Azure control-plane overlays alongside Azure/FederalAVD or your existing IaC.'],
 ];
 const OFF_LIST = new Set(['front-door']);
 const members = (id) => family.repos.filter((r) => r.layer === id);
@@ -50,21 +49,19 @@ const badge = (m) => `<span class="mark-badge m-${m}">${MATURITY[m] || m}</span>
 // A repo's role without the layer prefix the matrix already shows ("Control plane: ", "On top: ").
 const role = (r) => r.role.replace(/^(Control plane|On top|Foundation): /, '').replace(/^./, (c) => c.toUpperCase());
 
-// The home page's system figure: the optional layer on top, the lifecycle under it, and the control planes the
-// build orchestrates, each block linking to the repo guide or architecture. Pure; apply-shell.mjs writes it between
-// <!-- family:figure --> markers.
+// The home page's system figure: governed automation on top, the core measurement/remediation lifecycle under it,
+// and optional deployer overlays over any AVD estate. Pure; apply-shell.mjs writes it between <!-- family:figure --> markers.
 export function systemFigure(up) {
   const block = (id, cls, sub) => {
     const rs = members(id);
     return `<a class="blk ${cls}" href="${up}docs/repos/index.html#layer-${id}"><span class="t">${title(id)}</span><span class="n">${count(rs)}</span><span class="sub">${sub}</span></a>`;
   };
   return `<figure class="sys" aria-label="The avd-ops system, by layer">
-<div class="sys-top">${block('intelligence', 'b-top', 'Optional agents &amp; memory')}</div>
-<p class="sys-rule">Reads what the foundation emits. Dependencies point down, never up.</p>
-<div class="sys-flow">${block('assess', 'b-step', 'Inventory &amp; plan')}${block('build', 'b-step b-core', 'Bicep &amp; IaC')}${block('operate', 'b-step', 'Run &amp; verify')}</div>
-<p class="sys-rule">The orchestrator deploys across five control planes and the network.</p>
-<div class="sys-base">${block('control', 'b-base', 'Entra · Intune · M365 · Azure · Networking · Power Platform')}</div>
-<p class="sys-ground">Microsoft Azure, Entra, Intune and Microsoft 365</p>
+<div class="sys-top">${block('intelligence', 'b-top', 'Estate memory &amp; L0-L3 gated agents')}</div>
+<p class="sys-rule">Reads redacted facts and C24/C25/C35 contracts. Changes run only through human-approved gates.</p>
+<div class="sys-flow">${block('assess', 'b-step b-core', 'Discover, score &amp; benchmark')}${block('operate', 'b-step', 'Remediate &amp; check clients')}${block('build', 'b-step', 'Optional overlays &amp; lab')}</div>
+<p class="sys-rule">Works with Azure/FederalAVD (default deployer), existing brownfield estates, or your own IaC.</p>
+<p class="sys-ground">Any AVD estate — Azure, Entra ID, Intune, Microsoft 365 &amp; Power Platform</p>
 </figure>`;
 }
 
@@ -86,7 +83,7 @@ ${rows}
 }
 
 // The pieces the starters in templates/ share with the site (scripts/site/build-kit.mjs).
-export const brand = (href, src) => `<a class="brand" href="${href}"><img class="mark" src="${src}" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">Deploy quietly</span></span></a>`;
+export const brand = (href, src) => `<a class="brand" href="${href}"><img class="mark" src="${src}" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">Automate with proof</span></span></a>`;
 export const SKIP = '<a class="skip" href="#main">Skip to content</a>';
 export const TRADEMARKS = '<p>Every repo is open source, under MIT unless a folder says otherwise. Azure, Azure Virtual Desktop, Microsoft Entra, Intune and FSLogix are trademarks of Microsoft. Third-party product names and trademarks belong to their respective owners and appear for neutral technical identification only.</p>';
 export const themeButton = () => `<button class="iconbtn theme" type="button" aria-label="Switch theme">${SUN}${MOON}</button>`;

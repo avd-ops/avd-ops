@@ -1,39 +1,40 @@
 flowchart TB
-  subgraph Top["Desktop DevOps Intelligence & Gated Automation (Optional)"]
-    Brain["avd-second-brain\nKB, C18 Lifecycle, C9 Plans\n(Zero Write Credentials)"]
-    Swarm["avd-swarm\nHuman-Approved Execution,\nKill Switch, avd-assistant"]
+  subgraph Top["Governed Automation & Organizational Memory (ADR 0053)"]
+    Brain["avd-second-brain\nADR 0049 Vault, KB, C18 Lifecycle\n(Zero Write Credentials)"]
+    Swarm["avd-swarm\nL0-L3 Oversight Rubric,\nGate, Kill Switch, avd-assistant"]
     SRE["Azure SRE Agent\n(Optional Add-on)"]
   end
 
-  subgraph Foundation["Foundation: Method, Collection & Orchestration"]
+  subgraph Core["Core Stack: Measurement, Benchmarking & Remediation"]
     Sources["Microsoft Sources\nLearn, WARA, AVD Checklist"]
     Assess["avd-assess\nMethod, C19 Intake, C20 Rules"]
-    CS["avd-current-state\nRead-Only Collector & Validator\nC11 Facts, C21 Report"]
-    LZ["avd-landing-zone\nPortal-Guided Cloud Shell\nBicep Orchestrator"]
+    CS["avd-current-state\nAny-Estate Collector & Validator\nC11 Facts, C21 Report"]
+    Bench["avd-benchmark\nLive Host & Storage Benchmarks\nC25 Measured Results"]
+    Rem["avd-remediate\nC24 Target Adapters\nC35 Fitness & Rollback"]
     LC["avd-linecheck\nBrowser Client RTT Probe"]
   end
 
-  subgraph Planes["Five Control Planes (Decision 0009)"]
-    CP1["1. avd-entra\nentra-manifest.json"]
-    CP2["2. avd-intune\nintune-manifest.json"]
-    CP3["3. avd-m365\nm365-manifest.json"]
-    CP4["4. avd-azure\nazure-outputs.json"]
-    CP5["5. avd-power-platform\npower-platform-manifest.json"]
+  subgraph Deployers["Deployers & Optional Non-Azure Overlays"]
+    Fed["Azure/FederalAVD\n(Default Greenfield Deployer)"]
+    BYO["Any Existing AVD IaC\n(Brownfield / Terraform / AVM)"]
+    LZ["avd-landing-zone (Maintenance)\nOptional non-Azure planes/ Overlays:\nentra · intune · m365 · power-platform · security"]
   end
 
-  Estate[("Target Estate: Azure Subscription, Entra ID, Intune, M365 & Power Platform")]
+  Estate[("Any AVD Estate: Azure Subscription, Entra ID, Intune, M365 & Power Platform")]
 
   Sources -->|pinned guidance| Assess
   Assess -->|C20 rules| CS
   Assess -->|C19 intake| Brain
   CS -->|C11 facts & C21 report| Brain
-  Brain -->|C14 target state| LZ
-  LZ -->|C17 run record| Brain
+  Bench -->|C25 results| Brain
+  Rem -->|C24 / C35| Swarm
   Brain -->|C9 plans| Swarm
   Swarm -->|C10 outcomes| Brain
   Swarm -.-> SRE
-  LC -.->|client RTT| LZ
-  LZ --> CP1 & CP2 & CP3 & CP4 & CP5
-  CP1 & CP2 & CP3 & CP4 & CP5 -->|deploys| Estate
-  CS -->|reads only| Estate
+  Rem -->|C24 handoff adapters| Fed
+  Rem -->|C24 handoff adapters| BYO
+  Rem -->|C24 handoff adapters| LZ
+  Fed -->|deploys| Estate
+  LZ -->|overlays| Estate
+  CS -->|reads any estate| Estate
   Swarm -->|approved plans only| Estate

@@ -3,22 +3,24 @@ title: "Roadmap"
 summary: "Where each AVD repo is today and what these docs will cover next"
 topic: roadmap
 status: plan
-last_reviewed: 2026-11-18
+last_reviewed: 2026-12-21
 ---
 
 # Roadmap
 
-Where each repo stands today, in one line each.
+Where each repo stands today, in one line each ([decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)).
 
 | Repo | Today |
 |---|---|
-| [avd-current-state](../repos/avd-current-state.md) | Built: collector, validator and the C11 facts snapshot; expanding across all five control planes ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md)) |
-| [avd-assess](../repos/avd-assess.md) | Public: the methods, with sources pinned, observations growing, and five-plane and `usgov` (`C26`) standards specified ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md), [decision 0013](../decisions/0013-azure-us-government-and-gcc-high-support.md)) |
-| [avd-benchmark](../repos/avd-benchmark.md) | Built: active Tier 1 synthetic benchmark harness (`C25`) and interactive explorer ([decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)) |
-| [avd-landing-zone](../repos/avd-landing-zone.md) | Built: top-level orchestrator, folded `planes/` modules, and deployment portal ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)) |
-| [avd-hcl](../repos/avd-hcl.md) | Parked: enterprise HCL path for native AVD; OpenTofu (`>= 1.11`) port gated behind `A0`–`A1` live Bicep proofs ([decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)) |
-| [avd-second-brain](../repos/avd-second-brain.md) | Parked: Desktop DevOps knowledge base and contracts ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)) |
-| [avd-swarm](../repos/avd-swarm.md) | Parked: Desktop DevOps agents ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)) |
+| [avd-current-state](../repos/avd-current-state.md) | Proven: any-estate read-only collector, validator, brownfield rebuild map, and drift attribution (`C11`, `C21`) |
+| [avd-assess](../repos/avd-assess.md) | Pre-beta: pinned standards, methods, five-plane and `usgov` (`C26`) contracts |
+| [avd-benchmark](../repos/avd-benchmark.md) | Pre-beta: fail-closed live DiskSpd/RPA/Log Analytics benchmark harness (`C25`) and explorer |
+| [avd-remediate](../repos/avd-remediate.md) | Pre-beta: deployment-agnostic `C24` remediation adapters (`GenericAvd`, `FederalAvd`, `AvdSwarm`, `LandingZone`) and `C35` fitness |
+| [avd-linecheck](../repos/avd-linecheck.md) | Pre-beta: client-side browser network check and RTT probe |
+| [avd-second-brain](../repos/avd-second-brain.md) | Pre-beta: four-pillar estate vault (ADR 0049), `C18` lifecycle records, and generalized KB |
+| [avd-swarm](../repos/avd-swarm.md) | Pre-beta: deterministic offline L0-L3 oversight rubric, gate, and kill switch |
+| [avd-landing-zone](../repos/avd-landing-zone.md) | Proven (maintenance): lab Bicep harness, portal, and optional non-Azure `planes/` overlays (`Azure/FederalAVD` is default deployer) |
+| [avd-hcl](../repos/avd-hcl.md) | Retired read-only: HCL reference archive (no OpenTofu port; adopt `Azure/FederalAVD` or upstream AVM) |
 
 <!-- more -->
 
@@ -48,9 +50,9 @@ The public roadmap at [roadmap.html](https://avd-ops.dev/roadmap.html) and the r
 - Pairing the issue board with curated `repos` status and backlog summaries in `roadmap.json` (grouped by architectural layer, with client-side layer/theme/repo filters in `site/assets/roadmap.js`) ensures every repository in `repos.json` is visible even when only a few repos have `accepted` roadmap issues.
 - Running `fetch-issues.mjs`, `build-roadmap.mjs`, and `build-research.mjs` in `.github/workflows/pages.yml` keeps `avd-ops.dev/roadmap` and `avd-ops.dev/research` current on every push and daily schedule, while keeping the committed `site/data/issues.json` as an offline fallback.
 
-## A one-button network check for desktop users (proposed)
+## A one-button network check for desktop users (pre-beta)
 
-A page that checks a desktop user's network from their own device is designed, not built yet.
+`avd-linecheck` is now built as a pre-beta static browser network check listed on `repos.json`.
 
 <!-- more -->
 

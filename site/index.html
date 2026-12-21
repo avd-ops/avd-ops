@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>avd-ops</title>
-<meta name="description" content="Open-source repos for Azure Virtual Desktop: assess, deploy and operate, as code you can read.">
+<meta name="description" content="Open-source measurement, benchmarking, validation, and governed automation for any Azure Virtual Desktop estate.">
 <!-- shell:head -->
 <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/avd-ops.css">
@@ -16,7 +16,7 @@
 <body class="shell">
 <!-- shell:top -->
 <a class="skip" href="#main">Skip to content</a>
-<header class="bar"><div class="bar-in"><a class="brand" href="index.html"><img class="mark" src="assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">Deploy quietly</span></span></a>
+<header class="bar"><div class="bar-in"><a class="brand" href="index.html"><img class="mark" src="assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">Automate with proof</span></span></a>
 <nav class="switcher" aria-label="avd-ops tools"><a href="index.html" aria-current="true">Docs</a><a href="https://avd-ops.app/deploy/">Deploy</a><a href="https://avd-ops.app/assess/">Assess</a><a href="https://avd-ops.app/status/">Status</a></nav>
 <details class="notice"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
 <div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer, Liquidware, ServiceNow or Microsoft.</li>
@@ -26,7 +26,7 @@
 <div class="tools"><button class="iconbtn theme" type="button" aria-label="Switch theme"><svg class="sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 12.4A7 7 0 0 1 7.6 3.5a7 7 0 1 0 8.9 8.9Z"/></svg></button><button class="iconbtn menu" type="button" aria-label="Pages" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg></button></div></div></header>
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="index.html" aria-current="page">Get started</a><a href="architecture.html">Architecture</a><a href="blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">10</span></summary><div class="side-links"><a href="docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and plan<span class="side-count">3</span></summary><div class="side-links"><a href="family/avd-current-state.html">avd-current-state</a><a href="family/avd-assess.html">avd-assess</a><a href="family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Build and change<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-landing-zone.html">avd-landing-zone</a><a href="family/avd-hcl.html">avd-hcl</a></div></details><details class="side-group"><summary class="group">Control planes<span class="side-count">0</span></summary><div class="side-links"></div></details><details class="side-group"><summary class="group">Operate and support<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-remediate.html">avd-remediate</a><a href="family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Intelligence, on top<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-swarm.html">avd-swarm</a><a href="family/avd-second-brain.html">avd-second-brain</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">10</span></summary><div class="side-links"><a href="docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">3</span></summary><div class="side-links"><a href="family/avd-current-state.html">avd-current-state</a><a href="family/avd-assess.html">avd-assess</a><a href="family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Remediate and check<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-remediate.html">avd-remediate</a><a href="family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-swarm.html">avd-swarm</a><a href="family/avd-second-brain.html">avd-second-brain</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-landing-zone.html">avd-landing-zone</a><a href="family/avd-hcl.html">avd-hcl</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="security.html">Security review</a><a href="standards/index.html">Standards library</a><a href="docs/decisions/index.html">Decisions</a><a href="roadmap.html">Roadmap</a><a href="docs/roadmap.html">Docs roadmap</a><a href="research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">8</span></summary><div class="side-links"><a href="docs/concepts.html">First principles</a><a href="design/index.html">Design system</a><a href="docs/graph.html">Graph</a><a href="story.html">Story</a><a href="releases.html">Release notes</a><a href="metrics.html">Metrics</a><a href="credits.html">Credits</a><a href="legal.html">Legal notice</a></div></details>
 </nav>
@@ -34,20 +34,19 @@
 <main id="main" class="home">
 <section class="hero" aria-labelledby="h-hero">
 <div class="hero-copy">
-<p class="hero-eyebrow">Open-source AVD operations</p>
-<h1 id="h-hero">Azure Virtual Desktop, from inventory to operations, as code.</h1>
-<p class="lede">Read what an estate is, deploy a hardened landing zone, and operate with agents that change nothing until a person approves.</p>
+<p class="hero-eyebrow">Open-source AVD measurement &amp; governed automation</p>
+<h1 id="h-hero">Measure, validate, and automate any Azure Virtual Desktop estate.</h1>
+<p class="lede">Discover brownfield or greenfield AVD estates read-only, benchmark real host and storage performance, and automate remediation with human-approved L0-L3 governance — alongside Azure/FederalAVD or your existing deployer.</p>
 <div class="actions"><a class="cta" href="https://avd-ops.app/">Try the live demo</a><a class="cta ghost" href="docs/repos/index.html">Read the docs</a><a class="cta ghost" href="blog/index.html">Latest updates</a></div>
-<ul class="facts"><li>Bicep and PowerShell from Azure Cloud Shell</li><li>Read-only until a person approves</li><li>Open source under MIT</li></ul>
+<ul class="facts"><li>Works with Azure/FederalAVD or any existing AVD estate</li><li>Read-only discovery; human-approved L0-L3 automation</li><li>Open source under MIT</li></ul>
 </div>
 <!-- family:figure -->
 <figure class="sys" aria-label="The avd-ops system, by layer">
-<div class="sys-top"><a class="blk b-top" href="docs/repos/index.html#layer-intelligence"><span class="t">Intelligence, on top</span><span class="n">2 repos</span><span class="sub">Optional agents &amp; memory</span></a></div>
-<p class="sys-rule">Reads what the foundation emits. Dependencies point down, never up.</p>
-<div class="sys-flow"><a class="blk b-step" href="docs/repos/index.html#layer-assess"><span class="t">Assess and plan</span><span class="n">3 repos</span><span class="sub">Inventory &amp; plan</span></a><a class="blk b-step b-core" href="docs/repos/index.html#layer-build"><span class="t">Build and change</span><span class="n">2 repos</span><span class="sub">Bicep &amp; IaC</span></a><a class="blk b-step" href="docs/repos/index.html#layer-operate"><span class="t">Operate and support</span><span class="n">2 repos</span><span class="sub">Run &amp; verify</span></a></div>
-<p class="sys-rule">The orchestrator deploys across five control planes and the network.</p>
-<div class="sys-base"><a class="blk b-base" href="docs/repos/index.html#layer-control"><span class="t">Control planes</span><span class="n">0 repos</span><span class="sub">Entra · Intune · M365 · Azure · Networking · Power Platform</span></a></div>
-<p class="sys-ground">Microsoft Azure, Entra, Intune and Microsoft 365</p>
+<div class="sys-top"><a class="blk b-top" href="docs/repos/index.html#layer-intelligence"><span class="t">Governed automation</span><span class="n">2 repos</span><span class="sub">Estate memory &amp; L0-L3 gated agents</span></a></div>
+<p class="sys-rule">Reads redacted facts and C24/C25/C35 contracts. Changes run only through human-approved gates.</p>
+<div class="sys-flow"><a class="blk b-step b-core" href="docs/repos/index.html#layer-assess"><span class="t">Assess and benchmark</span><span class="n">3 repos</span><span class="sub">Discover, score &amp; benchmark</span></a><a class="blk b-step" href="docs/repos/index.html#layer-operate"><span class="t">Remediate and check</span><span class="n">2 repos</span><span class="sub">Remediate &amp; check clients</span></a><a class="blk b-step" href="docs/repos/index.html#layer-build"><span class="t">Deployer overlays (maintenance)</span><span class="n">2 repos</span><span class="sub">Optional overlays &amp; lab</span></a></div>
+<p class="sys-rule">Works with Azure/FederalAVD (default deployer), existing brownfield estates, or your own IaC.</p>
+<p class="sys-ground">Any AVD estate — Azure, Entra ID, Intune, Microsoft 365 &amp; Power Platform</p>
 </figure>
 <!-- /family:figure -->
 </section>
@@ -57,21 +56,21 @@
 <div class="pillar-grid">
 <article class="pillar">
 <span class="pillar-num">01</span>
-<h3>Assess &amp; plan</h3>
-<p>Read-only estate discovery across five control planes, target sizing, and migration manifests.</p>
+<h3>Measure &amp; benchmark</h3>
+<p>Read-only discovery for any AVD estate, pinned standards scoring, and fail-closed live host/storage benchmarks.</p>
 <div class="pillar-foot"><span class="num">3 repos</span><a href="docs/repos/index.html#layer-assess">Explore &rarr;</a></div>
 </article>
 <article class="pillar">
 <span class="pillar-num">02</span>
-<h3>Build &amp; change</h3>
-<p>Hardened Bicep and PowerShell landing zones deployed cleanly from Azure Cloud Shell.</p>
-<div class="pillar-foot"><span class="num">2 repos</span><a href="https://avd-ops.app/deploy/">Deploy a lab &rarr;</a></div>
+<h3>Remediate &amp; verify</h3>
+<p>Deployment-agnostic C24 remediation adapters (GenericAvd, FederalAVD, AvdSwarm) and client network checks.</p>
+<div class="pillar-foot"><span class="num">2 repos</span><a href="docs/repos/index.html#layer-operate">Explore &rarr;</a></div>
 </article>
 <article class="pillar">
 <span class="pillar-num">03</span>
-<h3>Operate &amp; support</h3>
-<p>Human-approved remediation, browser network checks, and optional agents on top.</p>
-<div class="pillar-foot"><span class="num">4 repos</span><a href="architecture.html">View architecture &rarr;</a></div>
+<h3>Governed automation</h3>
+<p>Organizational estate memory and L0-L3 oversight-gated automation with a single kill switch.</p>
+<div class="pillar-foot"><span class="num">2 repos</span><a href="architecture.html">View architecture &rarr;</a></div>
 </article>
 </div>
 </section>
@@ -91,13 +90,12 @@
 <div class="tbl"><table class="stacked">
 <thead><tr><th>You want to</th><th>Start with</th><th>Then</th></tr></thead>
 <tbody>
-<tr><td data-label="You want to">See what an existing AVD environment holds, read-only</td><td data-label="Start with"><a href="docs/repos/avd-current-state.html">avd-current-state</a></td><td data-label="Then">Feed its redacted facts to <a href="docs/repos/avd-second-brain.html">avd-second-brain</a></td></tr>
-<tr><td data-label="You want to">Deploy and validate a dev AVD landing zone</td><td data-label="Start with"><a href="docs/getting-started/lab-walkthrough.html">Lab walkthrough</a></td><td data-label="Then">Store history in an <a href="docs/getting-started/estate-vault.html">estate vault</a></td></tr>
-<tr><td data-label="You want to">Stand up a private estate vault and harvest runbooks</td><td data-label="Start with"><a href="docs/getting-started/estate-vault.html">Estate vault walkthrough</a></td><td data-label="Then">Troubleshoot with <a href="docs/getting-started/remediate-and-swarm.html">avd-remediate and avd-swarm</a></td></tr>
-<tr><td data-label="You want to">Size a target pool, benchmark hosts, or check client networks</td><td data-label="Start with"><a href="docs/getting-started/migrate-and-benchmark.html">Migrate, benchmark, and linecheck</a></td><td data-label="Then">Deploy with <a href="docs/getting-started/lab-walkthrough.html">Lab walkthrough</a></td></tr>
-<tr><td data-label="You want to">Troubleshoot or run agents in a lab</td><td data-label="Start with"><a href="docs/getting-started/remediate-and-swarm.html">avd-remediate and avd-swarm</a></td><td data-label="Then"><a href="docs/repos/avd-swarm.html">avd-swarm</a> design and spike docs</td></tr>
-<tr><td data-label="You want to">Inspect or run individual control-plane repos</td><td data-label="Start with"><a href="docs/getting-started/control-planes.html">Control-plane modules</a></td><td data-label="Then"><a href="docs/getting-started/lab-walkthrough.html">Lab walkthrough</a></td></tr>
+<tr><td data-label="You want to">Discover any existing AVD estate, read-only</td><td data-label="Start with"><a href="docs/repos/avd-current-state.html">avd-current-state</a></td><td data-label="Then">Feed its redacted facts to <a href="docs/repos/avd-second-brain.html">avd-second-brain</a></td></tr>
+<tr><td data-label="You want to">Benchmark hosts and storage or check client networks</td><td data-label="Start with"><a href="docs/getting-started/migrate-and-benchmark.html">avd-benchmark and avd-linecheck</a></td><td data-label="Then">Score against <a href="docs/repos/avd-assess.html">avd-assess</a></td></tr>
+<tr><td data-label="You want to">Remediate findings across any deployer or run L0-L3 gated agents</td><td data-label="Start with"><a href="docs/getting-started/remediate-and-swarm.html">avd-remediate and avd-swarm</a></td><td data-label="Then"><a href="docs/repos/avd-swarm.html">avd-swarm</a> oversight rubric and design docs</td></tr>
+<tr><td data-label="You want to">Stand up a private estate vault and harvest runbooks</td><td data-label="Start with"><a href="docs/getting-started/estate-vault.html">Estate vault walkthrough</a></td><td data-label="Then">Connect <a href="docs/repos/avd-second-brain.html">avd-second-brain</a> to live snapshots</td></tr>
 <tr><td data-label="You want to">Read the assessment standards or guided learning path</td><td data-label="Start with"><a href="docs/getting-started/standards-and-learning.html">Standards and learning</a></td><td data-label="Then"><a href="docs/repos/avd-assess.html">avd-assess</a></td></tr>
+<tr><td data-label="You want to">Deploy a greenfield AVD lab alongside optional non-Azure overlays</td><td data-label="Start with"><a href="docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">Azure/FederalAVD (ADR 0053)</a></td><td data-label="Then">Optional <a href="docs/getting-started/control-planes.html">non-Azure overlays</a> or <a href="docs/getting-started/lab-walkthrough.html">lab walkthrough</a></td></tr>
 <tr><td data-label="You want to">Learn what past deployments taught</td><td data-label="Start with"><a href="docs/repos/avd-second-brain.html">avd-second-brain</a></td><td data-label="Then">Its knowledge base</td></tr>
 </tbody>
 </table></div>
