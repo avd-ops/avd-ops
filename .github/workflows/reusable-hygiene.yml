@@ -17,6 +17,11 @@ on:
         type: boolean
         required: false
         default: true
+      check-pr-text:
+        description: 'Check pull request title and body for stray control characters, replacement glyphs, mojibake, bidi/invisible chars, and mangled code fences (pull_request events only)'
+        type: boolean
+        required: false
+        default: true
       check-ps-help:
         description: 'Run AST parse, header blank-line, and Get-Help -Full .PARAMETER parity checks on PowerShell entry points'
         type: boolean
@@ -63,7 +68,7 @@ permissions: {}
 jobs:
   encoding-and-reports:
     name: Encoding, mojibake, agent-safety & reports
-    if: ${{ inputs.check-encoding || inputs.check-agent-safety || inputs.report-files != '' || inputs.notice-files != '' }}
+    if: ${{ inputs.check-encoding || inputs.check-agent-safety || inputs.check-pr-text || inputs.report-files != '' || inputs.notice-files != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -118,6 +123,10 @@ jobs:
           INPUT_USE_LOCAL_TOOLS: ${{ inputs.use-local-tools }}
           INPUT_CHECK_ENCODING: ${{ inputs.check-encoding }}
           INPUT_CHECK_AGENT_SAFETY: ${{ inputs.check-agent-safety }}
+          INPUT_CHECK_PR_TEXT: ${{ inputs.check-pr-text }}
+          EVENT_NAME: ${{ github.event_name }}
+          HYGIENE_PR_TITLE: ${{ github.event.pull_request.title }}
+          HYGIENE_PR_BODY: ${{ github.event.pull_request.body }}
           INPUT_SKIP_PATHS: ${{ inputs.skip-paths }}
           INPUT_REPORT_FILES: ${{ inputs.report-files }}
           INPUT_NOTICE_FILES: ${{ inputs.notice-files }}
@@ -141,6 +150,11 @@ jobs:
               else
                 args+=(--no-check-agent-safety)
               fi
+            fi
+          fi
+          if [ "$INPUT_CHECK_PR_TEXT" = "true" ] && [ "$EVENT_NAME" = "pull_request" ]; then
+            if python3 "$script_path" --help 2>&1 | grep -q -- '--check-pr-text'; then
+              args+=(--check-pr-text)
             fi
           fi
           if [ -n "$INPUT_SKIP_PATHS" ]; then
