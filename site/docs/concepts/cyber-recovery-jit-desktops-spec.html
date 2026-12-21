@@ -472,7 +472,7 @@ Component / SKU"><strong>AVD control plane</strong></td>
 </section>
 <section class="screen" id="v1-reference-implementation-design-pattern-b-in-avd-landing-zone">
 <h2 tabindex="-1">v1 reference implementation design (Pattern B in <code>avd-landing-zone</code>)</h2>
-<p class="bl">Implement Pattern B as isolated Deployment Stacks (<code>denyWriteAndDelete</code> + <code>excludedPrincipals</code> foundation + two-phase <code>deleteAll</code> compute) and four single-<code>.ps1</code> scripts per <code>Decision 0006</code>, <code>Decision 0046</code>, and <code>Guardrail 8</code> (central <code>reusable-hygiene.yml</code> workflow).</p>
+<p class="bl">Implement Pattern B as isolated Deployment Stacks (protected foundation plus two-phase ephemeral compute) and four single-<code>.ps1</code> scripts per Decisions 0006/0046 and Guardrail 8.</p>
 
 <details class="more"><summary>More</summary>
 <h3 id="target-repository-layout-avd-landing-zoneplanescyber-recovery">Target repository layout (<code>avd-landing-zone/planes/cyber-recovery/</code>)</h3>

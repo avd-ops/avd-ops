@@ -168,7 +168,7 @@ Refresh images in-tenant with AIB guards, bind all endpoints to `C26`, secure `u
 
 ## v1 reference implementation design (Pattern B in `avd-landing-zone`)
 
-Implement Pattern B as isolated Deployment Stacks (`denyWriteAndDelete` + `excludedPrincipals` foundation + two-phase `deleteAll` compute) and four single-`.ps1` scripts per `Decision 0006`, `Decision 0046`, and `Guardrail 8` (central `reusable-hygiene.yml` workflow).
+Implement Pattern B as isolated Deployment Stacks (protected foundation plus two-phase ephemeral compute) and four single-`.ps1` scripts per Decisions 0006/0046 and Guardrail 8.
 
 <!-- more -->
 
