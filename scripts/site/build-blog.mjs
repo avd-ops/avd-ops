@@ -71,14 +71,14 @@ export function loadPosts(srcDir = SRC_DIR) {
     const tags = Array.isArray(meta.tags) && meta.tags.length ? meta.tags : inferAutoTags(slug, body);
     const cleanBody = body.replace(/^# .+\r?\n+/, '');
     const htmlBody = marked.parse(cleanBody, { gfm: true });
-    posts.push({ file, slug, url: `${slug}.html`, date, title, summary, repos, tags, htmlBody });
+    posts.push({ file, slug, url: `${slug}.html`, date, title, summary, repos, tags, image: meta.image, imageAlt: meta.imageAlt, htmlBody });
   }
   posts.sort((a, b) => b.date.localeCompare(a.date) || b.slug.localeCompare(a.slug));
   return posts;
 }
 
-function socialHead({ title, description, url, type = 'website', publishedDate = null }) {
-  const image = 'https://avd-ops.dev/assets/social-1200x630.png';
+function socialHead({ title, description, url, type = 'website', publishedDate = null, image: file = 'social-1200x630.png', imageAlt = 'avd-ops' }) {
+  const image = esc(`https://avd-ops.dev/assets/${file}`);
   return `<link rel="canonical" href="${esc(url)}">
 <meta property="og:type" content="${esc(type)}">
 <meta property="og:site_name" content="avd-ops">
@@ -88,7 +88,7 @@ function socialHead({ title, description, url, type = 'website', publishedDate =
 <meta property="og:image" content="${image}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="avd-ops">
+<meta property="og:image:alt" content="${esc(imageAlt)}">
 ${publishedDate ? `<meta property="article:published_time" content="${esc(publishedDate)}">\n` : ''}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
@@ -197,7 +197,7 @@ ${post.htmlBody}
     title: post.title,
     description,
     current: `blog/${post.url}`,
-    extraHead: `${socialHead({ title: post.title, description, url: `https://avd-ops.dev/blog/${post.url}`, type: 'article', publishedDate: post.date })}<link rel="alternate" type="application/atom+xml" title="avd-ops blog" href="feed.xml">\n`,
+    extraHead: `${socialHead({ title: post.title, description, url: `https://avd-ops.dev/blog/${post.url}`, type: 'article', publishedDate: post.date, image: post.image, imageAlt: post.imageAlt })}<link rel="alternate" type="application/atom+xml" title="avd-ops blog" href="feed.xml">\n`,
     bodyHtml,
   });
 }

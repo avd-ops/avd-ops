@@ -4,6 +4,8 @@ date: "2026-12-21"
 summary: "Overview of the AVD deployment ecosystem, the planned FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and the maintained 53-solution matrix in avd-assess."
 repos: ["avd-ops", "avd-landing-zone", "avd-current-state", "avd-benchmark", "avd-assess"]
 tags: ["architecture", "ecosystem", "federalavd", "landscape"]
+image: "blog/2026-12-21-avd-deployment-landscape.png"
+imageAlt: "AVD Deployment Landscape: Where We Are Today. 53 solutions, 39 active."
 ---
 
 Ask ten virtual desktop engineers how they deploy Azure Virtual Desktop (AVD) today and you will get ten different answers—and most of them are reasonable.

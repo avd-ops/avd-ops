@@ -30,7 +30,10 @@ test('blog posts and Atom feed render with required metadata', () => {
     assert.match(html, /<link rel="canonical" href="https:\/\/avd-ops\.dev\/blog\//, `${p.url}: canonical`);
     assert.match(html, /<meta property="og:title" content="/, `${p.url}: og:title`);
     assert.match(html, /<meta property="og:description" content="/, `${p.url}: og:description`);
-    assert.match(html, /<meta property="og:image" content="https:\/\/avd-ops\.dev\/assets\/social-1200x630\.png">/, `${p.url}: og:image`);
+    const image = p.image || 'social-1200x630.png';
+    assert.ok(existsSync(join(root, 'site/assets', image)), `${p.url}: site/assets/${image} exists`);
+    assert.ok(html.includes(`<meta property="og:image" content="https://avd-ops.dev/assets/${image}">`), `${p.url}: og:image`);
+    assert.ok(html.includes(`<meta name="twitter:image" content="https://avd-ops.dev/assets/${image}">`), `${p.url}: twitter:image`);
     assert.match(html, /<meta name="twitter:card" content="summary_large_image">/, `${p.url}: twitter:card`);
   }
   const emptyFeed = buildFeedXml([]);
