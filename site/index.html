@@ -5,6 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>avd-ops</title>
 <meta name="description" content="Open-source measurement, benchmarking, validation, and governed automation for any Azure Virtual Desktop estate.">
+<link rel="canonical" href="https://avd-ops.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="avd-ops">
+<meta property="og:title" content="avd-ops — Measure, validate, and safely automate Azure Virtual Desktop">
+<meta property="og:description" content="Open-source measurement, benchmarking, validation, and governed automation for any Azure Virtual Desktop estate.">
+<meta property="og:url" content="https://avd-ops.dev/">
+<meta property="og:image" content="https://avd-ops.dev/assets/social-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="avd-ops, automate with proof">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="avd-ops — Measure, validate, and safely automate Azure Virtual Desktop">
+<meta name="twitter:description" content="Open-source measurement, benchmarking, validation, and governed automation for any Azure Virtual Desktop estate.">
+<meta name="twitter:image" content="https://avd-ops.dev/assets/social-1200x630.png">
 <!-- shell:head -->
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
@@ -35,18 +49,18 @@
 <main id="main" class="home">
 <section class="hero" aria-labelledby="h-hero">
 <div class="hero-copy">
-<p class="hero-eyebrow">Open-source AVD measurement &amp; governed automation</p>
-<h1 id="h-hero">Measure, validate, and automate any Azure Virtual Desktop estate.</h1>
-<p class="lede">Discover brownfield or greenfield AVD estates read-only, benchmark real host and storage performance, and automate remediation with human-approved L0-L3 governance — alongside Azure/FederalAVD or your existing deployer.</p>
-<div class="actions"><a class="cta" href="https://avd-ops.app/">Try the live demo</a><a class="cta ghost" href="docs/repos/index.html">Read the docs</a><a class="cta ghost" href="blog/index.html">Latest updates</a></div>
-<ul class="facts"><li>Works with Azure/FederalAVD or any existing AVD estate</li><li>Read-only discovery; human-approved L0-L3 automation</li><li>Open source under MIT</li></ul>
+<p class="hero-eyebrow">Open-source toolkit for Azure Virtual Desktop</p>
+<h1 id="h-hero">Measure, validate, and safely automate any Azure Virtual Desktop estate.</h1>
+<p class="lede">Inspect any existing or new AVD environment read-only, benchmark real host and storage performance, and automate fixes only after a person approves—alongside Azure/FederalAVD or your own infrastructure code.</p>
+<div class="actions"><a class="cta" href="https://avd-ops.app/">Try the live demo</a><a class="cta ghost" href="docs/repos/index.html">Read the docs</a><a class="cta ghost" href="blog/index.html">Read the blog</a></div>
+<ul class="facts"><li>Works with Azure/FederalAVD or any existing AVD estate</li><li>Read-only discovery first; human approval before any change</li><li>Open source under MIT; near-zero tooling overhead</li></ul>
 </div>
 <!-- family:figure -->
 <figure class="sys" aria-label="The avd-ops system, by layer">
-<div class="sys-top"><a class="blk b-top" href="docs/repos/index.html#layer-intelligence"><span class="t">Governed automation</span><span class="n">2 repos</span><span class="sub">Estate memory &amp; L0-L3 gated agents</span></a></div>
-<p class="sys-rule">Reads redacted facts and C24/C25/C35 contracts. Changes run only through human-approved gates.</p>
-<div class="sys-flow"><a class="blk b-step b-core" href="docs/repos/index.html#layer-assess"><span class="t">Assess and benchmark</span><span class="n">3 repos</span><span class="sub">Discover, score &amp; benchmark</span></a><a class="blk b-step" href="docs/repos/index.html#layer-operate"><span class="t">Remediate and check</span><span class="n">2 repos</span><span class="sub">Remediate &amp; check clients</span></a><a class="blk b-step" href="docs/repos/index.html#layer-build"><span class="t">Deployer overlays (maintenance)</span><span class="n">2 repos</span><span class="sub">Optional overlays &amp; lab</span></a></div>
-<p class="sys-rule">Works with Azure/FederalAVD (default deployer), existing brownfield estates, or your own IaC.</p>
+<div class="sys-top"><a class="blk b-top" href="docs/repos/index.html#layer-intelligence"><span class="t">Governed automation</span><span class="n">2 repos</span><span class="sub">Estate memory &amp; gated agents</span></a></div>
+<p class="sys-rule">Reads redacted estate facts and benchmark evidence. Changes run only after human approval.</p>
+<div class="sys-flow"><a class="blk b-step b-core" href="docs/repos/index.html#layer-assess"><span class="t">Assess and benchmark</span><span class="n">3 repos</span><span class="sub">Discover, score &amp; benchmark</span></a><a class="blk b-step" href="docs/repos/index.html#layer-operate"><span class="t">Remediate and check</span><span class="n">2 repos</span><span class="sub">Troubleshoot &amp; check clients</span></a><a class="blk b-step" href="docs/repos/index.html#layer-build"><span class="t">Deployer overlays (maintenance)</span><span class="n">2 repos</span><span class="sub">Optional overlays &amp; lab</span></a></div>
+<p class="sys-rule">Works alongside Azure/FederalAVD (default deployer) or your existing infrastructure code.</p>
 <p class="sys-ground">Any AVD estate — Azure, Entra ID, Intune, Microsoft 365 &amp; Power Platform</p>
 </figure>
 <!-- /family:figure -->
@@ -58,22 +72,68 @@
 <article class="pillar">
 <span class="pillar-num">01</span>
 <h3>Measure &amp; benchmark</h3>
-<p>Read-only discovery for any AVD estate, pinned standards scoring, and fail-closed live host/storage benchmarks.</p>
+<p>Read-only discovery for any AVD estate, posture scoring against pinned Microsoft guidance, and fail-closed host and storage benchmarks.</p>
 <div class="pillar-foot"><span class="num">3 repos</span><a href="docs/repos/index.html#layer-assess">Explore &rarr;</a></div>
 </article>
 <article class="pillar">
 <span class="pillar-num">02</span>
-<h3>Remediate &amp; verify</h3>
-<p>Deployment-agnostic C24 remediation adapters (GenericAvd, FederalAVD, AvdSwarm) and client network checks.</p>
+<h3>Troubleshoot &amp; remediate</h3>
+<p>Host diagnostics, zero-sign-in browser network checks, and human-approved remediation plans that work across any deployer.</p>
 <div class="pillar-foot"><span class="num">2 repos</span><a href="docs/repos/index.html#layer-operate">Explore &rarr;</a></div>
 </article>
 <article class="pillar">
 <span class="pillar-num">03</span>
-<h3>Governed automation</h3>
-<p>Organizational estate memory and L0-L3 oversight-gated automation with a single kill switch.</p>
+<h3>Remember &amp; automate safely</h3>
+<p>Private organizational memory of what changed and why, paired with earned-autonomy automation and a single kill switch.</p>
 <div class="pillar-foot"><span class="num">2 repos</span><a href="architecture.html">View architecture &rarr;</a></div>
 </article>
 </div>
+</section>
+
+<section class="previews" aria-labelledby="h-previews">
+<h2 id="h-previews">See what it produces</h2>
+<p class="intro">All three interactive demos run in your browser on static Contoso sample data. Zero sign-in, zero backend storage, and zero Azure spend.</p>
+<div class="preview-grid">
+<article class="preview-card">
+<div class="preview-bar">avd-ops.app/assess/</div>
+<a class="preview-frame" href="https://avd-ops.app/assess/" aria-label="Open the Assessment Portal demo"><img src="assets/previews/assess-portal.png" alt="avd-ops Assessment Portal running on static Contoso sample data" width="1280" height="800" loading="lazy"></a>
+<div class="preview-body">
+<h3>Assessment portal</h3>
+<p>Guided readiness checks, posture review, and redacted findings for any AVD deployment.</p>
+<a href="https://avd-ops.app/assess/">Open live demo &rarr;</a>
+</div>
+</article>
+<article class="preview-card">
+<div class="preview-bar">avd-ops.app/benchmark/</div>
+<a class="preview-frame" href="https://avd-ops.app/benchmark/" aria-label="Open the Benchmark Explorer demo"><img src="assets/previews/benchmark-explorer.png" alt="avd-ops Benchmark Explorer comparing host and storage profiles" width="1280" height="800" loading="lazy"></a>
+<div class="preview-body">
+<h3>Benchmark explorer</h3>
+<p>Compare workload profiles, host SKUs, and Cloud Shell benchmark runs side by side.</p>
+<a href="https://avd-ops.app/benchmark/">Open live demo &rarr;</a>
+</div>
+</article>
+<article class="preview-card">
+<div class="preview-bar">avd-ops.app/status/</div>
+<a class="preview-frame" href="https://avd-ops.app/status/" aria-label="Open the Estate Status Dashboard demo"><img src="assets/previews/status-dashboard.png" alt="avd-ops Estate Status Dashboard showing posture and drift indicators" width="1280" height="800" loading="lazy"></a>
+<div class="preview-body">
+<h3>Estate status dashboard</h3>
+<p>At-a-glance operational posture, health checks, and configuration drift signals.</p>
+<a href="https://avd-ops.app/status/">Open live demo &rarr;</a>
+</div>
+</article>
+</div>
+</section>
+
+<section class="governance" aria-labelledby="h-governance">
+<h2 id="h-governance">How governed automation works</h2>
+<p class="intro">Automation earns trust one tier at a time. Discovery reads freely; every write is bounded, reviewable, and reversible.</p>
+<ol class="gov-ladder">
+<li class="gov-step"><span class="gov-level">L0 · Observe (default)</span><h3>Read-only measurement</h3><p>Discovery, posture scoring, and live benchmarks run with zero write credentials.</p></li>
+<li class="gov-step"><span class="gov-level">L1 · Bounded (opt-in)</span><h3>Deterministic containment</h3><p>Non-LLM single-host isolation with 15-minute automatic revert (<a href="docs/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html">ADR 0047</a>).</p></li>
+<li class="gov-step"><span class="gov-level">L2 · Approved plans</span><h3>Human-in-the-loop writes</h3><p>Agents draft remediation and rollback plans; nothing changes until a person approves.</p></li>
+<li class="gov-step"><span class="gov-level">L3 · Earned guardrails</span><h3>Observed &amp; stoppable</h3><p>Narrow repeatable automation backed by an independent observer and one kill switch.</p></li>
+</ol>
+<p class="gov-note">Repositories never share runtime code—they pass versioned, redacted JSON contracts (<code>Estate Facts</code>, <code>Remediation Plan</code>, <code>Benchmark Evidence</code>). Read the <a href="architecture.html">architecture diagrams</a> or <a href="docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">ADR 0053</a> for the full boundary map.</p>
 </section>
 
 <section class="guardrails" aria-labelledby="h-guardrails">
@@ -93,7 +153,7 @@
 <tbody>
 <tr><td data-label="You want to">Discover any existing AVD estate, read-only</td><td data-label="Start with"><a href="docs/repos/avd-current-state.html">avd-current-state</a></td><td data-label="Then">Feed its redacted facts to <a href="docs/repos/avd-second-brain.html">avd-second-brain</a></td></tr>
 <tr><td data-label="You want to">Benchmark hosts and storage or check client networks</td><td data-label="Start with"><a href="docs/getting-started/migrate-and-benchmark.html">avd-benchmark and avd-linecheck</a></td><td data-label="Then">Score against <a href="docs/repos/avd-assess.html">avd-assess</a></td></tr>
-<tr><td data-label="You want to">Remediate findings across any deployer or run L0-L3 gated agents</td><td data-label="Start with"><a href="docs/getting-started/remediate-and-swarm.html">avd-remediate and avd-swarm</a></td><td data-label="Then"><a href="docs/repos/avd-swarm.html">avd-swarm</a> oversight rubric and design docs</td></tr>
+<tr><td data-label="You want to">Remediate findings across any deployer or run gated agents</td><td data-label="Start with"><a href="docs/getting-started/remediate-and-swarm.html">avd-remediate and avd-swarm</a></td><td data-label="Then"><a href="docs/repos/avd-swarm.html">avd-swarm</a> oversight rubric and design docs</td></tr>
 <tr><td data-label="You want to">Stand up a private estate vault and harvest runbooks</td><td data-label="Start with"><a href="docs/getting-started/estate-vault.html">Estate vault walkthrough</a></td><td data-label="Then">Connect <a href="docs/repos/avd-second-brain.html">avd-second-brain</a> to live snapshots</td></tr>
 <tr><td data-label="You want to">Read the assessment standards or guided learning path</td><td data-label="Start with"><a href="docs/getting-started/standards-and-learning.html">Standards and learning</a></td><td data-label="Then"><a href="docs/repos/avd-assess.html">avd-assess</a></td></tr>
 <tr><td data-label="You want to">Deploy a greenfield AVD lab alongside optional non-Azure overlays</td><td data-label="Start with"><a href="docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">Azure/FederalAVD (ADR 0053)</a></td><td data-label="Then">Optional <a href="docs/getting-started/control-planes.html">non-Azure overlays</a> or <a href="docs/getting-started/lab-walkthrough.html">lab walkthrough</a></td></tr>
