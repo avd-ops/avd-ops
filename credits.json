@@ -128,10 +128,11 @@
       "name": "FederalAVD",
       "url": "https://github.com/Azure/FederalAVD",
       "license": "MIT",
-      "job": "Modular AVD reference for Commercial and Azure US Government cloud parity",
+      "job": "Modular AVD reference for Commercial, US Government, Secret, and Top Secret cloud parity and contract chaining",
       "in": [
         "avd-landing-zone",
-        "avd-landing-zone"
+        "avd-current-state",
+        "avd-benchmark"
       ]
     },
     {

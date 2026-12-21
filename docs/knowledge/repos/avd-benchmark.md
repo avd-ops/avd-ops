@@ -1,18 +1,18 @@
 ---
 title: "avd-benchmark"
-summary: "Active Tier 1 benchmark harness and interactive explorer: runs synthetic storage, logon storm, multi-session density, autoscale and BCDR profiles and validates C25 evidence"
+summary: "Active priority Tier 1 benchmark harness, v2 dual-ended explorer, and Azure/FederalAVD contract-chained runner across all four clouds and air-gapped labs"
 topic: repos
 status: verified
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-21
 ---
 
 # avd-benchmark
 
-Active Tier 1 synthetic and control-plane benchmark harness and interactive benchmark explorer for Azure Virtual Desktop (proposed [decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md), reinstated by [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)).
+Active priority Tier 1 and v2 dual-ended benchmark harness for AVD, aligned with `Azure/FederalAVD` ([decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md), [decision 0052](../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md)).
 
 <!-- more -->
 
-It runs versioned synthetic and control-plane benchmark profiles (`storage-fslogix-io`, `host-logon-storm`, `multisession-density`, `rpa-ui-responsiveness`, `control-plane-autoscale` and `bcdr-profile-recovery`) and hosts the browser-based Benchmark Explorer and `C25` evidence validator, with a proposed v2 architecture ([decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md)) expanding to platform-agnostic dual-ended scenarios including `gpu-remoting-ux` and `knowledge-worker-multiapp`.
+Reinstated by [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md). It runs versioned synthetic and control-plane benchmark profiles (`storage-fslogix-io`, `host-logon-storm`, `multisession-density`, `rpa-ui-responsiveness`, `control-plane-autoscale` and `bcdr-profile-recovery`) and hosts the browser-based Benchmark Explorer and `C25` evidence validator, with the accepted v2 architecture ([decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md), [decision 0052](../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md)) adding dual-ended scenarios (`gpu-remoting-ux` and `knowledge-worker-multiapp`), four-cloud support (`commercial`, `usgov`, `ussec`, `usnat`), air-gapped offline artifact staging (`packaging/federalavd/`), and contract-chained `ExternalAttach` for `Azure/FederalAVD` lab host pools (Standard and Automated).
 
 The repo is the source of truth: [avd-ops/avd-benchmark](https://github.com/avd-ops/avd-benchmark). This page says where it fits.
 
@@ -22,8 +22,9 @@ It executes reproducible Tier 1 benchmark profiles and validates redacted `C25` 
 
 <!-- more -->
 
-- Runs PowerShell (`Invoke-AvdBenchmark.ps1`) and Bash (`scripts/run-benchmark.sh`) harnesses (`-Mode OfflineFixture` offline, or `-Mode ExistingHostPool` and provisioned lab modes gated behind `-SandboxBatchApproval "go batch <id> $<total>"`).
-- Enforces closed enums, public VM SKUs, banded sample counts (`1-2`, `3-9`, `10-25`, `26-100`, `100+`) and aggregate percentiles only (`p50`, `p90`, `p95`, `p99`), with a fail-closed leak scanner blocking GUIDs, UPNs, IPs and resource IDs.
+- Runs PowerShell (`Invoke-AvdBenchmark.ps1`) and Bash (`scripts/run-benchmark.sh`) harnesses (`-Mode OfflineFixture` offline, contract-chained `ExternalAttach` for `Azure/FederalAVD` non-production lab pools via `federalavd-handoff/v1`, or `-Mode SandboxBatch` gated behind `-SandboxBatchApproval "go batch <id> $<total>"`).
+- Supports all four `Azure/FederalAVD` clouds (`commercial`, `usgov`, `ussec`, `usnat`), five identity models, Azure Files Provisioned v2 / Azure NetApp Files, Zero Trust posture descriptors, and offline air-gapped staging bundles (`packaging/federalavd/`).
+- Enforces closed enums, public VM SKUs (including active `C32` GPU SKUs), banded sample counts (`1-2`, `3-9`, `10-25`, `26-100`, `100+`) and aggregate percentiles only (`p50`, `p90`, `p95`, `p99`), with a fail-closed leak scanner blocking GUIDs, UPNs, IPs, resource IDs, and commercial or sovereign storage/vault endpoints.
 - Ships an interactive static portal (`site/portal/`) to compare SKUs side by side, generate standalone Cloud Shell commands, and submit validated `C25` evidence.
 
 ## How it fits
@@ -43,4 +44,5 @@ The repo has the full detail. Start here:
 
 - [Benchmark Explorer & Runner Portal](https://avd-ops.app/benchmark/)
 - [README and quick start](https://github.com/avd-ops/avd-benchmark/blob/main/README.md)
-- [Platform-agnostic benchmark v2 specification](https://github.com/avd-ops/avd-ops/blob/main/docs/avd-benchmark-v2-spec.md) ([decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md), superseding [benchmark-platform-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/benchmark-platform-spec.md))
+- [Platform-agnostic benchmark v2 specification](https://github.com/avd-ops/avd-ops/blob/main/docs/avd-benchmark-v2-spec.md) ([decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md), [decision 0052](../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md), superseding [benchmark-platform-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/benchmark-platform-spec.md))
+- [Chaining with Azure/FederalAVD](https://github.com/Azure/FederalAVD) ([decision 0051](../decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md), [decision 0052](../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md))

@@ -52,7 +52,7 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0038](0038-ci-security-gates-and-sbom-automation.md) | Automated CVE, SAST, and SBOM verification gates across avd-ops | Accepted |
 | [0039](0039-avd-assess-self-maintenance-loop.md) | Bounded self-maintenance loop for avd-assess | Accepted |
 | [0040](0040-serverless-avd-alz-alert-paging.md) | Serverless OSS and Azure-native alert paging for AVD and ALZ | Proposed |
-| [0041](0041-platform-agnostic-dual-ended-benchmark.md) | Platform-agnostic, near-zero, correlated dual-ended benchmark architecture (avd-benchmark v2) | Proposed |
+| [0041](0041-platform-agnostic-dual-ended-benchmark.md) | Platform-agnostic, near-zero, correlated dual-ended benchmark architecture (avd-benchmark v2) | Accepted |
 | [0042](0042-native-first-iac-park-avd-hcl-opentofu-port.md) | Native-first IaC before OpenTofu HCL release ports; park avd-hcl | Accepted |
 | [0043](0043-foundry-is-an-optional-host-for-avd-swarm-agents.md) | Microsoft Foundry is an optional host for avd-swarm's agents, not a second AVD ops agent | Proposed |
 | [0044](0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md) | Use a local terminal for sustained dev work while keeping Cloud Shell as the adopter UX target | Accepted |
@@ -63,4 +63,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0049](0049-organizational-second-brain-architecture.md) | Organizational second brain architecture across avd-ops and adopter vaults | Accepted |
 | [0050](0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md) | Brownfield hooks and the Entra-joined hybrid identity boundary | Accepted |
 | [0051](0051-federalavd-alignment-chaining-and-universal-documentation.md) | Align with Azure/FederalAVD via contract chaining and universal documentation | Accepted |
+| [0052](0052-prioritize-avd-benchmark-and-align-with-federalavd.md) | Prioritize avd-benchmark and align with Azure/FederalAVD | Accepted |
 <!-- END GENERATED: decision-index -->
