@@ -148,6 +148,14 @@ A starting-point attack-surface-reduction lens that complements baseline complia
 
 Read [defensive minimalism and LASR](defensive-minimalism-lasr.md) for how Nextron Labs' Layered Attack Surface Reduction (LASR) maps onto three AVD attacker starting points, four high-leverage attack-surface gaps in [avd-assess](../repos/avd-assess.md), and the offline security review bundle mode.
 
+## DART agentic containment and recovery
+
+Maps Microsoft DART's agentic intrusion containment and recovery guidance (`4582026`) onto AVD control planes, service principals, and clean-room recovery.
+
+<!-- more -->
+
+Read [DART agentic containment and recovery](dart-agentic-containment-recovery.md) ([decision 0047](../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), [decision 0048](../decisions/0048-near-zero-jit-cyber-recovery-desktops.md)) for the 90-minute service-principal deactivation window, four-phase cloud identity containment (`Isolation → Control → Hardening → Reconnect`), Tier 0 cloud isolation and immutable backups, and lane boundaries with companion Maester checks.
+
 ## Securing staff AI use
 
 A near-zero-cost controls ladder for seeing, steering, and limiting staff AI use on AVD session hosts using included Microsoft 365 and Azure capabilities first.
