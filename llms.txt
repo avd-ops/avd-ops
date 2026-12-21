@@ -114,6 +114,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0048. Near-zero JIT cyber recovery desktops with unified three-pattern architecture](docs/knowledge/decisions/0048-near-zero-jit-cyber-recovery-desktops.md): proposed
 - [0049. Organizational second brain architecture across avd-ops and adopter vaults](docs/knowledge/decisions/0049-organizational-second-brain-architecture.md): accepted
 - [0050. Brownfield hooks and the Entra-joined hybrid identity boundary](docs/knowledge/decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md): accepted
+- [0051. Align with Azure/FederalAVD via contract chaining and universal documentation](docs/knowledge/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md): accepted
 
 ## Related knowledge bases
 

@@ -63,3 +63,4 @@ Follow these pages after inspecting and planning your deployment.
 - Review [avd-current-state](../repos/avd-current-state.md) to run a read-only discovery pass.
 - Follow the [lab walkthrough](lab-walkthrough.md) when testing in a disposable lab subscription.
 - Read [decision 0050](../decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md) for the full architectural rationale.
+- Read [decision 0051](../decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md) for chaining with `Azure/FederalAVD` (AVD Accelerator v2) and universal `avd-current-state` documentation.
