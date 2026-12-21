@@ -13,13 +13,12 @@ const END = '<!-- generated:family end -->';
 
 const LAYER_LABELS = {
   assess: 'Assess',
-  build: 'Build',
-  control: 'Control',
   operate: 'Operate',
   intelligence: 'Intelligence',
+  build: 'Build (maintenance)',
 };
 
-const LAYER_ORDER = ['assess', 'build', 'control', 'operate', 'intelligence'];
+const LAYER_ORDER = ['assess', 'operate', 'intelligence', 'build'];
 
 export function renderFamilyTable(reposJson) {
   const members = reposJson.repos

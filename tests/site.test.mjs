@@ -25,7 +25,7 @@ test('the site has a page for each public repo in the family', () => {
 
 test('every page carries the avd-ops name', () => {
   for (const f of pages) {
-    assert.match(read(f), /<a class="brand" href="[^"]*index\.html"><img class="mark" src="[^"]*assets\/brand\/mark\.svg" alt=""[^>]*><span class="name"><span class="word">avd-ops<\/span><span class="tag">Deploy quietly<\/span><\/span><\/a>/, f);
+    assert.match(read(f), /<a class="brand" href="[^"]*index\.html"><img class="mark" src="[^"]*assets\/brand\/mark\.svg" alt=""[^>]*><span class="name"><span class="word">avd-ops<\/span><span class="tag">Automate with proof<\/span><\/span><\/a>/, f);
     assert.doesNotMatch(read(f), /AVD (repo )?family/i, f);
   }
 });
@@ -139,9 +139,10 @@ test('the home page shows the system figure and the repo guides list every publi
   const home = read('site/index.html');
   const figure = (home.match(/<!-- family:figure -->([\s\S]*?)<!-- \/family:figure -->/) || [])[1] || '';
   assert.ok(figure, 'the system figure is written between its markers');
-  for (const layer of ['assess', 'build', 'control', 'operate', 'intelligence']) {
+  for (const layer of ['assess', 'build', 'operate', 'intelligence']) {
     assert.ok(figure.includes(`#layer-${layer}`), `system figure links layer-${layer}`);
   }
+  assert.ok(!figure.includes('0 repos'), 'system figure has no empty 0 repos layer');
   const side = (home.match(/<nav class="side"[\s\S]*?<\/nav>/) || [''])[0];
   for (const t of ['Overview', 'Ecosystem', 'Governance and standards', 'System']) {
     assert.ok(side.includes(`>${t}<`) || side.includes(`>${t}</span>`), `side list tier ${t}`);

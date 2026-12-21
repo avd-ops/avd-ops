@@ -48,13 +48,11 @@ const DRAWIO = { '#dae8fc': '--accent-soft', '#6c8ebf': '--accent', '#d5e8d4': '
 const onBrand = (style) => style.replace(/#[0-9a-f]{6}/gi, (h) => (DRAWIO[h.toLowerCase()] ? c(DRAWIO[h.toLowerCase()]) : h)) + (/fontFamily=/.test(style) ? '' : 'fontFamily=IBM Plex Mono;');
 
 export const INLINE_SVGS = {
-  'avd-logical-control-planes': `<svg viewBox="0 0 1120 760" role="img" aria-label="Logical architecture and contract flows across the AVD repos and the five control planes.">
+  'avd-logical-control-planes': `<svg viewBox="0 0 1120 760" role="img" aria-label="Logical architecture and contract flows across the ADR 0053 measurement, benchmarking, remediation, and governed automation stack.">
 <defs><marker id="ah-logical" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
-<text class="d-band" x="330" y="38">ON TOP: DESKTOP DEVOPS INTELLIGENCE &amp; GATED AUTOMATION (OPTIONAL)</text>
-<text class="d-band" x="20" y="294">FOUNDATION: METHOD, COLLECTION &amp; ORCHESTRATION</text>
-<text class="d-band" x="870" y="294" text-anchor="end">SELF-CONTAINED PAIR</text>
-<rect class="d-pair" x="318" y="302" width="554" height="118" rx="12"/>
-<text class="d-band" x="20" y="476">FIVE CONTROL PLANES (DECISION 0009 · PINNED MANIFEST HANDOFFS)</text>
+<text class="d-band" x="330" y="38">GOVERNED AUTOMATION &amp; ORGANIZATIONAL MEMORY (ADR 0053)</text>
+<text class="d-band" x="20" y="294">CORE STACK: MEASUREMENT, BENCHMARKING &amp; DEPLOYMENT-AGNOSTIC REMEDIATION</text>
+<text class="d-band" x="20" y="476">DEPLOYERS &amp; OPTIONAL NON-AZURE OVERLAYS (BRING YOUR OWN OR AZURE/FEDERALAVD)</text>
 
 <rect class="d-ext" x="20" y="54" width="220" height="90" rx="8"/>
 <text class="d-name" x="130" y="88" text-anchor="middle">Microsoft sources</text>
@@ -63,97 +61,92 @@ export const INLINE_SVGS = {
 
 <rect class="d-top" x="330" y="54" width="220" height="90" rx="8"/>
 <text class="d-name" x="440" y="86" text-anchor="middle">avd-second-brain</text>
-<text class="d-sub" x="440" y="106" text-anchor="middle">makes it smart</text>
+<text class="d-sub" x="440" y="106" text-anchor="middle">ADR 0049 vault &amp; KB</text>
 <text class="d-sub" x="440" y="122" text-anchor="middle">C18 lifecycle · zero write creds</text>
 
 <rect class="d-top" x="640" y="54" width="220" height="90" rx="8"/>
 <text class="d-name" x="750" y="86" text-anchor="middle">avd-swarm</text>
-<text class="d-sub" x="750" y="106" text-anchor="middle">automates it</text>
+<text class="d-sub" x="750" y="106" text-anchor="middle">L0-L3 oversight rubric</text>
 <text class="d-sub" x="750" y="122" text-anchor="middle">gate, kill switch, avd-assistant</text>
 
 <rect class="d-ext" x="940" y="54" width="160" height="90" rx="8"/>
 <text class="d-name" x="1020" y="88" text-anchor="middle">Azure SRE Agent</text>
 <text class="d-sub" x="1020" y="108" text-anchor="middle">optional add-on</text>
 
-<rect class="d-box" x="20" y="318" width="220" height="90" rx="8"/>
-<text class="d-name" x="130" y="350" text-anchor="middle">avd-assess</text>
-<text class="d-sub" x="130" y="370" text-anchor="middle">what it should be</text>
-<text class="d-sub" x="130" y="386" text-anchor="middle">method · C19 intake · C20 rules</text>
+<rect class="d-box" x="20" y="318" width="196" height="90" rx="8"/>
+<text class="d-name" x="118" y="350" text-anchor="middle">avd-assess</text>
+<text class="d-sub" x="118" y="370" text-anchor="middle">what it should be</text>
+<text class="d-sub" x="118" y="386" text-anchor="middle">method · C19 · C20 rules</text>
 
-<rect class="d-box" x="330" y="318" width="220" height="90" rx="8"/>
-<text class="d-name" x="440" y="350" text-anchor="middle">avd-current-state</text>
-<text class="d-sub" x="440" y="370" text-anchor="middle">what it is</text>
-<text class="d-sub" x="440" y="386" text-anchor="middle">read-only collector &amp; validator</text>
+<rect class="d-box" x="236" y="318" width="206" height="90" rx="8"/>
+<text class="d-name" x="339" y="350" text-anchor="middle">avd-current-state</text>
+<text class="d-sub" x="339" y="370" text-anchor="middle">any-estate discovery</text>
+<text class="d-sub" x="339" y="386" text-anchor="middle">C11 facts · C21 report</text>
 
-<rect class="d-box" x="640" y="318" width="220" height="90" rx="8"/>
-<text class="d-name" x="750" y="350" text-anchor="middle">avd-landing-zone</text>
-<text class="d-sub" x="750" y="370" text-anchor="middle">how we build it</text>
-<text class="d-sub" x="750" y="386" text-anchor="middle">portal-guided Cloud Shell</text>
+<rect class="d-box" x="462" y="318" width="196" height="90" rx="8"/>
+<text class="d-name" x="560" y="350" text-anchor="middle">avd-benchmark</text>
+<text class="d-sub" x="560" y="370" text-anchor="middle">live host &amp; storage</text>
+<text class="d-sub" x="560" y="386" text-anchor="middle">C25 measured results</text>
 
-<rect class="d-info" x="940" y="318" width="160" height="90" rx="8"/>
-<text class="d-name" x="1020" y="350" text-anchor="middle">avd-linecheck</text>
-<text class="d-sub" x="1020" y="370" text-anchor="middle">browser RTT probe</text>
-<text class="d-sub" x="1020" y="386" text-anchor="middle">client reachability</text>
+<rect class="d-top" x="678" y="318" width="206" height="90" rx="8"/>
+<text class="d-name" x="781" y="350" text-anchor="middle">avd-remediate</text>
+<text class="d-sub" x="781" y="370" text-anchor="middle">C24 target adapters</text>
+<text class="d-sub" x="781" y="386" text-anchor="middle">C35 fitness · rollback</text>
 
-<rect class="d-good" x="20" y="492" width="196" height="76" rx="8"/>
-<text class="d-name" x="118" y="522" text-anchor="middle">1. avd-entra</text>
-<text class="d-sub" x="118" y="542" text-anchor="middle">groups, CA, Kerberos</text>
-<text class="d-sub" x="118" y="556" text-anchor="middle">entra-manifest.json</text>
+<rect class="d-info" x="904" y="318" width="196" height="90" rx="8"/>
+<text class="d-name" x="1002" y="350" text-anchor="middle">avd-linecheck</text>
+<text class="d-sub" x="1002" y="370" text-anchor="middle">browser RTT probe</text>
+<text class="d-sub" x="1002" y="386" text-anchor="middle">client reachability</text>
 
-<rect class="d-good" x="236" y="492" width="196" height="76" rx="8"/>
-<text class="d-name" x="334" y="522" text-anchor="middle">2. avd-intune</text>
-<text class="d-sub" x="334" y="542" text-anchor="middle">settings catalog, compliance</text>
-<text class="d-sub" x="334" y="556" text-anchor="middle">intune-manifest.json</text>
+<rect class="d-good" x="20" y="492" width="320" height="76" rx="8"/>
+<text class="d-name" x="180" y="522" text-anchor="middle">Azure/FederalAVD (default)</text>
+<text class="d-sub" x="180" y="542" text-anchor="middle">upstream greenfield Bicep deployer</text>
+<text class="d-sub" x="180" y="556" text-anchor="middle">commercial &amp; US Government</text>
 
-<rect class="d-good" x="452" y="492" width="196" height="76" rx="8"/>
-<text class="d-name" x="550" y="522" text-anchor="middle">3. avd-m365</text>
-<text class="d-sub" x="550" y="542" text-anchor="middle">Apps, OneDrive, licensing</text>
-<text class="d-sub" x="550" y="556" text-anchor="middle">m365-manifest.json</text>
+<rect class="d-ext" x="364" y="492" width="300" height="76" rx="8"/>
+<text class="d-name" x="514" y="522" text-anchor="middle">Any existing AVD IaC</text>
+<text class="d-sub" x="514" y="542" text-anchor="middle">brownfield · Terraform · AVM</text>
+<text class="d-sub" x="514" y="556" text-anchor="middle">hybrid or third-party managed</text>
 
-<rect class="d-good" x="668" y="492" width="196" height="76" rx="8"/>
-<text class="d-name" x="766" y="522" text-anchor="middle">4. avd-azure</text>
-<text class="d-sub" x="766" y="542" text-anchor="middle">VNet, PEs, Files, pools, hosts</text>
-<text class="d-sub" x="766" y="556" text-anchor="middle">azure-outputs.json</text>
-
-<rect class="d-good" x="884" y="492" width="216" height="76" rx="8"/>
-<text class="d-name" x="992" y="522" text-anchor="middle">5. avd-power-platform</text>
-<text class="d-sub" x="992" y="542" text-anchor="middle">approval flows, connectors</text>
-<text class="d-sub" x="992" y="556" text-anchor="middle">power-platform-manifest.json</text>
+<rect class="d-caution" x="688" y="492" width="412" height="76" rx="8"/>
+<text class="d-name" x="894" y="522" text-anchor="middle">avd-landing-zone (maintenance)</text>
+<text class="d-sub" x="894" y="542" text-anchor="middle">optional non-Azure planes/ overlays:</text>
+<text class="d-sub" x="894" y="556" text-anchor="middle">entra · intune · m365 · power-platform · security</text>
 
 <rect class="d-ground" x="20" y="646" width="1080" height="84" rx="8"/>
-<text class="d-gname" x="560" y="680" text-anchor="middle">Your Azure subscription, Microsoft Entra tenant, Intune, Microsoft 365 and Power Platform</text>
-<text class="d-gsub" x="560" y="702" text-anchor="middle">the AVD estate: host pools, session hosts, FSLogix storage, Private Link network, identities and device policies</text>
+<text class="d-gname" x="560" y="680" text-anchor="middle">Any AVD Estate: Azure Subscription, Microsoft Entra, Intune, Microsoft 365 &amp; Power Platform</text>
+<text class="d-gsub" x="560" y="702" text-anchor="middle">greenfield, brownfield or hybrid: host pools, session hosts, FSLogix storage, networking, identities and policies</text>
 
-<path class="d-edge" d="M130,144 V316" marker-end="url(#ah-logical)"/>
-<text class="d-lbl" x="138" y="236">linked, pinned</text>
-<path class="d-edge" d="M240,363 H328" marker-end="url(#ah-logical)"/>
-<text class="d-lbl" x="284" y="355" text-anchor="middle">C20 rules</text>
-<path class="d-edge" d="M210,318 L380,146" marker-end="url(#ah-logical)"/>
-<text class="d-lbl" x="288" y="218" text-anchor="end">C19 intake</text>
-<path class="d-edge" d="M440,318 V146" marker-end="url(#ah-logical)"/>
-<text class="d-lbl" x="432" y="226" text-anchor="end">C11 facts</text>
-<text class="d-lbl" x="432" y="242" text-anchor="end">C21 report</text>
-<path class="d-edge" d="M690,318 L522,146" marker-end="url(#ah-logical)"/>
-<text class="d-lbl" x="592" y="254" text-anchor="end">C17 run record</text>
-<path class="d-edge" d="M548,144 L714,316" marker-end="url(#ah-logical)"/>
-<text class="d-lbl" x="646" y="220">C14 target state</text>
+<path class="d-edge" d="M118,144 V316" marker-end="url(#ah-logical)"/>
+<text class="d-lbl" x="126" y="236">linked, pinned</text>
+<path class="d-edge" d="M216,363 H234" marker-end="url(#ah-logical)"/>
+<text class="d-lbl" x="225" y="310" text-anchor="middle">C20</text>
+<path class="d-edge" d="M190,318 L360,146" marker-end="url(#ah-logical)"/>
+<text class="d-lbl" x="268" y="218" text-anchor="end">C19 intake</text>
+<path class="d-edge" d="M339,318 L415,146" marker-end="url(#ah-logical)"/>
+<text class="d-lbl" x="372" y="234" text-anchor="end">C11 / C21</text>
+<path class="d-edge" d="M560,318 L475,146" marker-end="url(#ah-logical)"/>
+<text class="d-lbl" x="528" y="234">C25</text>
+<path class="d-edge" d="M781,318 L750,146" marker-end="url(#ah-logical)"/>
+<text class="d-lbl" x="774" y="236">C24 / C35</text>
 <path class="d-edge" d="M550,86 H638" marker-end="url(#ah-logical)"/>
 <text class="d-lbl" x="594" y="78" text-anchor="middle">C9 plans</text>
 <path class="d-edge" d="M640,118 H552" marker-end="url(#ah-logical)"/>
 <text class="d-lbl" x="594" y="136" text-anchor="middle">C10 outcomes</text>
 <path class="d-opt" d="M860,86 H938"/>
-<path class="d-opt" d="M940,363 H862" marker-end="url(#ah-logical)"/>
-<text class="d-lbl" x="901" y="355" text-anchor="middle">RTT</text>
-<path class="d-edge" d="M750,408 V490" marker-end="url(#ah-logical)"/>
-<text class="d-lbl" x="758" y="452">orchestrates</text>
-<path class="d-edge" d="M440,644 V410" marker-end="url(#ah-logical)"/>
-<text class="d-lbl" x="432" y="612" text-anchor="end">reads all 5 planes</text>
-<path class="d-edge" d="M766,568 V644" marker-end="url(#ah-logical)"/>
-<text class="d-lbl" x="774" y="612">deploys</text>
-<path class="d-edge" d="M860,130 H910 V644" marker-end="url(#ah-logical)"/>
-<rect class="d-mask" x="880" y="582" width="60" height="34" rx="3"/>
-<text class="d-lbl" x="910" y="596" text-anchor="middle">approved</text>
-<text class="d-lbl" x="910" y="610" text-anchor="middle">plans</text>
+<path class="d-opt" d="M1002,408 V490"/>
+<path class="d-edge" d="M781,408 L260,490" marker-end="url(#ah-logical)"/>
+<text class="d-lbl" x="492" y="446" text-anchor="middle">C24 handoff adapters</text>
+<path class="d-edge" d="M339,644 V410" marker-end="url(#ah-logical)"/>
+<text class="d-lbl" x="331" y="612" text-anchor="end">reads any estate</text>
+<path class="d-edge" d="M180,568 V644" marker-end="url(#ah-logical)"/>
+<text class="d-lbl" x="188" y="612">deploys</text>
+<path class="d-edge" d="M894,568 V644" marker-end="url(#ah-logical)"/>
+<text class="d-lbl" x="902" y="612">overlays</text>
+<path class="d-edge" d="M860,130 H918 V298 L884,340" marker-end="url(#ah-logical)"/>
+<rect class="d-mask" x="886" y="198" width="66" height="34" rx="3"/>
+<text class="d-lbl" x="919" y="212" text-anchor="middle">approved</text>
+<text class="d-lbl" x="919" y="226" text-anchor="middle">plans</text>
 </svg>`,
 
   'avd-network-topology': `<svg viewBox="0 0 1120 620" role="img" aria-label="Azure landing zone network, subnet, Private Link, and resource group topology.">
@@ -362,43 +355,44 @@ function wrapStandaloneSvg(inlineSvg) {
 
 const MERMAID_FILES = {
   'avd-logical-control-planes': `flowchart TB
-  subgraph Top["Desktop DevOps Intelligence & Gated Automation (Optional)"]
-    Brain["avd-second-brain\\nKB, C18 Lifecycle, C9 Plans\\n(Zero Write Credentials)"]
-    Swarm["avd-swarm\\nHuman-Approved Execution,\\nKill Switch, avd-assistant"]
+  subgraph Top["Governed Automation & Organizational Memory (ADR 0053)"]
+    Brain["avd-second-brain\\nADR 0049 Vault, KB, C18 Lifecycle\\n(Zero Write Credentials)"]
+    Swarm["avd-swarm\\nL0-L3 Oversight Rubric,\\nGate, Kill Switch, avd-assistant"]
     SRE["Azure SRE Agent\\n(Optional Add-on)"]
   end
 
-  subgraph Foundation["Foundation: Method, Collection & Orchestration"]
+  subgraph Core["Core Stack: Measurement, Benchmarking & Remediation"]
     Sources["Microsoft Sources\\nLearn, WARA, AVD Checklist"]
     Assess["avd-assess\\nMethod, C19 Intake, C20 Rules"]
-    CS["avd-current-state\\nRead-Only Collector & Validator\\nC11 Facts, C21 Report"]
-    LZ["avd-landing-zone\\nPortal-Guided Cloud Shell\\nBicep Orchestrator"]
+    CS["avd-current-state\\nAny-Estate Collector & Validator\\nC11 Facts, C21 Report"]
+    Bench["avd-benchmark\\nLive Host & Storage Benchmarks\\nC25 Measured Results"]
+    Rem["avd-remediate\\nC24 Target Adapters\\nC35 Fitness & Rollback"]
     LC["avd-linecheck\\nBrowser Client RTT Probe"]
   end
 
-  subgraph Planes["Five Control Planes (Decision 0009)"]
-    CP1["1. avd-entra\\nentra-manifest.json"]
-    CP2["2. avd-intune\\nintune-manifest.json"]
-    CP3["3. avd-m365\\nm365-manifest.json"]
-    CP4["4. avd-azure\\nazure-outputs.json"]
-    CP5["5. avd-power-platform\\npower-platform-manifest.json"]
+  subgraph Deployers["Deployers & Optional Non-Azure Overlays"]
+    Fed["Azure/FederalAVD\\n(Default Greenfield Deployer)"]
+    BYO["Any Existing AVD IaC\\n(Brownfield / Terraform / AVM)"]
+    LZ["avd-landing-zone (Maintenance)\\nOptional non-Azure planes/ Overlays:\\nentra · intune · m365 · power-platform · security"]
   end
 
-  Estate[("Target Estate: Azure Subscription, Entra ID, Intune, M365 & Power Platform")]
+  Estate[("Any AVD Estate: Azure Subscription, Entra ID, Intune, M365 & Power Platform")]
 
   Sources -->|pinned guidance| Assess
   Assess -->|C20 rules| CS
   Assess -->|C19 intake| Brain
   CS -->|C11 facts & C21 report| Brain
-  Brain -->|C14 target state| LZ
-  LZ -->|C17 run record| Brain
+  Bench -->|C25 results| Brain
+  Rem -->|C24 / C35| Swarm
   Brain -->|C9 plans| Swarm
   Swarm -->|C10 outcomes| Brain
   Swarm -.-> SRE
-  LC -.->|client RTT| LZ
-  LZ --> CP1 & CP2 & CP3 & CP4 & CP5
-  CP1 & CP2 & CP3 & CP4 & CP5 -->|deploys| Estate
-  CS -->|reads only| Estate
+  Rem -->|C24 handoff adapters| Fed
+  Rem -->|C24 handoff adapters| BYO
+  Rem -->|C24 handoff adapters| LZ
+  Fed -->|deploys| Estate
+  LZ -->|overlays| Estate
+  CS -->|reads any estate| Estate
   Swarm -->|approved plans only| Estate
 `,
 
@@ -507,38 +501,36 @@ ${edgeXml}
 
 const DRAWIO_FILES = {
   'avd-logical-control-planes': buildDrawioXml(
-    'AVD Logical Control Planes',
+    'AVD Logical Architecture (ADR 0053)',
     [
       { id: 'sources', label: 'Microsoft Sources\n(Learn, WARA, Checklist)', x: 40, y: 40, w: 200, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;' },
-      { id: 'brain', label: 'avd-second-brain\n(KB, C18 Lifecycle, C9 Plans)', x: 320, y: 40, w: 220, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
-      { id: 'swarm', label: 'avd-swarm\n(Human Gate, Kill Switch, avd-assistant)', x: 620, y: 40, w: 220, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
-      { id: 'assess', label: 'avd-assess\n(Method, C19 Intake, C20 Rules)', x: 40, y: 200, w: 200, h: 70 },
-      { id: 'cs', label: 'avd-current-state\n(Collector & Validator, C11, C21)', x: 320, y: 200, w: 220, h: 70 },
-      { id: 'lz', label: 'avd-landing-zone\n(Portal & Bicep Orchestrator)', x: 620, y: 200, w: 220, h: 70 },
+      { id: 'brain', label: 'avd-second-brain\n(ADR 0049 Vault, C18 Lifecycle)', x: 320, y: 40, w: 220, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
+      { id: 'swarm', label: 'avd-swarm\n(L0-L3 Rubric, Gate, Kill Switch)', x: 620, y: 40, w: 220, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
+      { id: 'assess', label: 'avd-assess\n(Method, C19, C20)', x: 40, y: 200, w: 180, h: 70 },
+      { id: 'cs', label: 'avd-current-state\n(Any-Estate, C11, C21)', x: 250, y: 200, w: 190, h: 70 },
+      { id: 'bench', label: 'avd-benchmark\n(Live C25 Benchmarks)', x: 470, y: 200, w: 180, h: 70 },
+      { id: 'rem', label: 'avd-remediate\n(C24 Adapters, C35)', x: 680, y: 200, w: 190, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
       { id: 'lc', label: 'avd-linecheck\n(Browser RTT Probe)', x: 900, y: 200, w: 180, h: 70 },
-      { id: 'cp1', label: '1. avd-entra\n(entra-manifest.json)', x: 40, y: 350, w: 180, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;' },
-      { id: 'cp2', label: '2. avd-intune\n(intune-manifest.json)', x: 250, y: 350, w: 180, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;' },
-      { id: 'cp3', label: '3. avd-m365\n(m365-manifest.json)', x: 460, y: 350, w: 180, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;' },
-      { id: 'cp4', label: '4. avd-azure\n(azure-outputs.json)', x: 670, y: 350, w: 180, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;' },
-      { id: 'cp5', label: '5. avd-power-platform\n(power-platform-manifest.json)', x: 880, y: 350, w: 200, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;' },
-      { id: 'estate', label: 'Target Estate: Azure Subscription, Entra ID, Intune, Microsoft 365 & Power Platform', x: 40, y: 490, w: 1040, h: 60, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;' }
+      { id: 'fed', label: 'Azure/FederalAVD\n(Default Greenfield Deployer)', x: 40, y: 350, w: 300, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;' },
+      { id: 'byo', label: 'Any Existing AVD IaC\n(Brownfield / Terraform / AVM)', x: 370, y: 350, w: 290, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;' },
+      { id: 'lz', label: 'avd-landing-zone (maintenance)\nOptional non-Azure planes/ overlays', x: 690, y: 350, w: 390, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;' },
+      { id: 'estate', label: 'Any AVD Estate: Azure Subscription, Entra ID, Intune, Microsoft 365 & Power Platform', x: 40, y: 490, w: 1040, h: 60, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;' }
     ],
     [
       { from: 'sources', to: 'assess', label: 'pinned' },
       { from: 'assess', to: 'cs', label: 'C20 rules' },
       { from: 'assess', to: 'brain', label: 'C19 intake' },
       { from: 'cs', to: 'brain', label: 'C11 / C21' },
-      { from: 'brain', to: 'lz', label: 'C14 target' },
-      { from: 'lz', to: 'brain', label: 'C17 run' },
+      { from: 'bench', to: 'brain', label: 'C25 results' },
+      { from: 'rem', to: 'swarm', label: 'C24 / C35' },
       { from: 'brain', to: 'swarm', label: 'C9 plans' },
       { from: 'swarm', to: 'brain', label: 'C10 outcomes' },
-      { from: 'lz', to: 'cp1', label: 'orchestrates' },
-      { from: 'lz', to: 'cp2', label: 'orchestrates' },
-      { from: 'lz', to: 'cp3', label: 'orchestrates' },
-      { from: 'lz', to: 'cp4', label: 'orchestrates' },
-      { from: 'lz', to: 'cp5', label: 'orchestrates' },
-      { from: 'cp4', to: 'estate', label: 'deploys' },
-      { from: 'cs', to: 'estate', label: 'reads only' },
+      { from: 'rem', to: 'fed', label: 'C24 handoff' },
+      { from: 'rem', to: 'byo', label: 'C24 handoff' },
+      { from: 'rem', to: 'lz', label: 'C24 handoff' },
+      { from: 'fed', to: 'estate', label: 'deploys' },
+      { from: 'lz', to: 'estate', label: 'overlays' },
+      { from: 'cs', to: 'estate', label: 'reads any estate' },
       { from: 'swarm', to: 'estate', label: 'approved plans' }
     ]
   ),
