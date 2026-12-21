@@ -19,7 +19,7 @@ const status = (name) => family.repos.find((r) => r.name === name)?.status;
 export const LAYERS = [
   ['assess', 'Assess and benchmark', 'Discover any AVD estate, score against pinned standards, and measure live host performance.'],
   ['operate', 'Remediate and check', 'Deployment-agnostic remediation workflows and client-side network checks.'],
-  ['intelligence', 'Governed automation', 'Organizational estate memory and L0-L3 human-gated automation on top.'],
+  ['intelligence', 'Governed automation', 'Organizational estate memory and human-gated automation on top.'],
   ['build', 'Deployer overlays (maintenance)', 'Optional non-Azure control-plane overlays alongside Azure/FederalAVD or your existing IaC.'],
 ];
 const OFF_LIST = new Set(['front-door']);
@@ -57,10 +57,10 @@ export function systemFigure(up) {
     return `<a class="blk ${cls}" href="${up}docs/repos/index.html#layer-${id}"><span class="t">${title(id)}</span><span class="n">${count(rs)}</span><span class="sub">${sub}</span></a>`;
   };
   return `<figure class="sys" aria-label="The avd-ops system, by layer">
-<div class="sys-top">${block('intelligence', 'b-top', 'Estate memory &amp; L0-L3 gated agents')}</div>
-<p class="sys-rule">Reads redacted facts and C24/C25/C35 contracts. Changes run only through human-approved gates.</p>
-<div class="sys-flow">${block('assess', 'b-step b-core', 'Discover, score &amp; benchmark')}${block('operate', 'b-step', 'Remediate &amp; check clients')}${block('build', 'b-step', 'Optional overlays &amp; lab')}</div>
-<p class="sys-rule">Works with Azure/FederalAVD (default deployer), existing brownfield estates, or your own IaC.</p>
+<div class="sys-top">${block('intelligence', 'b-top', 'Estate memory &amp; gated agents')}</div>
+<p class="sys-rule">Reads redacted estate facts and benchmark evidence. Changes run only after human approval.</p>
+<div class="sys-flow">${block('assess', 'b-step b-core', 'Discover, score &amp; benchmark')}${block('operate', 'b-step', 'Troubleshoot &amp; check clients')}${block('build', 'b-step', 'Optional overlays &amp; lab')}</div>
+<p class="sys-rule">Works alongside Azure/FederalAVD (default deployer) or your existing infrastructure code.</p>
 <p class="sys-ground">Any AVD estate — Azure, Entra ID, Intune, Microsoft 365 &amp; Power Platform</p>
 </figure>`;
 }
