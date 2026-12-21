@@ -436,6 +436,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md",
+   "title": "0050. Brownfield hooks and the Entra-joined hybrid identity boundary",
+   "url": "decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -448,6 +455,13 @@
    "url": "getting-started/bounded-rsi-loop.html",
    "topic": "getting-started",
    "status": "plan"
+  },
+  {
+   "id": "getting-started/brownfield-and-accelerator.md",
+   "title": "Brownfield and AVD Accelerator",
+   "url": "getting-started/brownfield-and-accelerator.html",
+   "topic": "getting-started",
+   "status": "verified"
   },
   {
    "id": "getting-started/cloud-shell.md",
@@ -1767,6 +1781,18 @@
    "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
   },
   {
+   "source": "decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md",
+   "target": "getting-started/brownfield-and-accelerator.md"
+  },
+  {
+   "source": "decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md",
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+  },
+  {
+   "source": "decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md",
+   "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -1963,6 +1989,10 @@
    "target": "decisions/0049-organizational-second-brain-architecture.md"
   },
   {
+   "source": "decisions/README.md",
+   "target": "decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md"
+  },
+  {
    "source": "getting-started/bounded-rsi-loop.md",
    "target": "decisions/0030-bounded-rsi-loop.md"
   },
@@ -1977,6 +2007,18 @@
   {
    "source": "getting-started/bounded-rsi-loop.md",
    "target": "getting-started/remediate-and-swarm.md"
+  },
+  {
+   "source": "getting-started/brownfield-and-accelerator.md",
+   "target": "decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md"
+  },
+  {
+   "source": "getting-started/brownfield-and-accelerator.md",
+   "target": "repos/avd-current-state.md"
+  },
+  {
+   "source": "getting-started/brownfield-and-accelerator.md",
+   "target": "getting-started/lab-walkthrough.md"
   },
   {
    "source": "getting-started/cloud-shell.md",

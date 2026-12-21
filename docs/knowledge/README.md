@@ -19,6 +19,7 @@ add it to the topic page it belongs to instead of starting a new file.
 |---|---|---|
 | [getting-started/](getting-started/README.md) | What the AVD repos do, which one to open first, and how to try them safely in a lab | verified |
 | [getting-started/bounded-rsi-loop.md](getting-started/bounded-rsi-loop.md) | Connect avd-current-state, avd-remediate, an estate vault, and avd-swarm into a human-gated recursive self-improvement loop | plan |
+| [getting-started/brownfield-and-accelerator.md](getting-started/brownfield-and-accelerator.md) | How to inspect an existing or Azure/avdaccelerator estate read-only and adopt avd-landing-zone using existing subnets, monitoring, and profile storage | verified |
 | [getting-started/cloud-shell.md](getting-started/cloud-shell.md) | The conventions every AVD repo follows for Azure Cloud Shell: one self-contained block, pinned sources, nothing kept in the shell, one sign-in, redact before sharing, tear down with evidence | verified |
 | [getting-started/control-planes.md](getting-started/control-planes.md) | How the modular control-plane repos (Entra, Intune, M365, Azure, networking, security, and Power Platform) compose behind avd-landing-zone | unverified |
 | [getting-started/estate-vault.md](getting-started/estate-vault.md) | Create a private companion repo, initialize an adopter estate vault with avd-second-brain, ingest avd-current-state packages, and harvest generalized findings | unverified |

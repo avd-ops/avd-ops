@@ -13,6 +13,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [Knowledge base](docs/knowledge/README.md): What this knowledge base is, how it's organised, and how to add to it safely (status: verified)
 - [Get started](docs/knowledge/getting-started/README.md): What the AVD repos do, which one to open first, and how to try them safely in a lab (status: verified)
 - [Run a bounded RSI loop on a lab estate](docs/knowledge/getting-started/bounded-rsi-loop.md): Connect avd-current-state, avd-remediate, an estate vault, and avd-swarm into a human-gated recursive self-improvement loop (status: plan)
+- [Brownfield and AVD Accelerator](docs/knowledge/getting-started/brownfield-and-accelerator.md): How to inspect an existing or Azure/avdaccelerator estate read-only and adopt avd-landing-zone using existing subnets, monitoring, and profile storage (status: verified)
 - [Working from Cloud Shell](docs/knowledge/getting-started/cloud-shell.md): The conventions every AVD repo follows for Azure Cloud Shell: one self-contained block, pinned sources, nothing kept in the shell, one sign-in, redact before sharing, tear down with evidence (status: verified)
 - [Control-plane modules](docs/knowledge/getting-started/control-planes.md): How the modular control-plane repos (Entra, Intune, M365, Azure, networking, security, and Power Platform) compose behind avd-landing-zone (status: unverified)
 - [Stand up and use an estate vault](docs/knowledge/getting-started/estate-vault.md): Create a private companion repo, initialize an adopter estate vault with avd-second-brain, ingest avd-current-state packages, and harvest generalized findings (status: unverified)
@@ -112,6 +113,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0047. Defensible AVD architecture and pre-authorized deterministic L1 containment against AOFs](docs/knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md): accepted
 - [0048. Near-zero JIT cyber recovery desktops with unified three-pattern architecture](docs/knowledge/decisions/0048-near-zero-jit-cyber-recovery-desktops.md): proposed
 - [0049. Organizational second brain architecture across avd-ops and adopter vaults](docs/knowledge/decisions/0049-organizational-second-brain-architecture.md): accepted
+- [0050. Brownfield hooks and the Entra-joined hybrid identity boundary](docs/knowledge/decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md): accepted
 
 ## Related knowledge bases
 

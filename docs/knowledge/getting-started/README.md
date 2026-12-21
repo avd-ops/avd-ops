@@ -28,6 +28,7 @@ Pick the row that matches what you want to do, and open that repo.
 | You want to | Start with | Then |
 |---|---|---|
 | See what an existing AVD environment holds, read-only | [avd-current-state](../repos/avd-current-state.md) | Feed its redacted facts to [avd-second-brain](../repos/avd-second-brain.md) |
+| Reuse existing subnets, workspace, or profile share (or inspect `Azure/avdaccelerator`) | [Brownfield and AVD Accelerator](brownfield-and-accelerator.md) | [Decision 0050](../decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md) |
 | Deploy and validate a dev AVD landing zone | [Lab walkthrough](lab-walkthrough.md) | Store history in an [estate vault](estate-vault.md) |
 | Stand up a private estate vault and harvest runbooks | [Estate vault walkthrough](estate-vault.md) | Troubleshoot with [avd-remediate and avd-swarm](remediate-and-swarm.md) |
 | Benchmark hosts or check client networks (`avd-migrate` retired) | [Benchmark and linecheck](migrate-and-benchmark.md) | Deploy with [Lab walkthrough](lab-walkthrough.md) |
