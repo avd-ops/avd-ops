@@ -1,9 +1,9 @@
 ---
 title: "AVD Deployment Landscape: Where We Are Today"
 date: "2026-12-21"
-summary: "Executive summary of the AVD deployment ecosystem, the FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and links to the full whitepaper and maintained 53-solution catalog in avd-assess."
+summary: "Overview of the AVD deployment ecosystem, the FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and the maintained 53-solution matrix in avd-assess."
 repos: ["avd-ops", "avd-landing-zone", "avd-current-state", "avd-benchmark", "avd-assess"]
-tags: ["architecture", "ecosystem", "federalavd", "executive-summary"]
+tags: ["architecture", "ecosystem", "federalavd", "landscape"]
 ---
 
 Ask ten virtual desktop engineers how they deploy Azure Virtual Desktop (AVD) today and you will get ten different answers—and most of them are reasonable.
@@ -12,7 +12,7 @@ It helps to remember how quickly we got here. For years, virtual desktops meant 
 
 When Microsoft later introduced Windows Virtual Desktop—now Azure Virtual Desktop—and bundled AVD entitlements and multi-session Windows into common Microsoft 365 licenses, the economics of virtual desktops tilted heavily toward Azure. Standing up the core service no longer requires justifying a separate broker license from day one, and a massive ecosystem grew around that baseline.
 
-> **Read the full whitepaper & catalog:** This post is the executive summary. For the full 1995–2026 virtual desktop timeline, vendor-by-vendor notes, source citations, technical breakdown of the `Azure/FederalAVD` v2 migration, retired/retiring/adjacent boundaries, and the five structural gaps still open across the ecosystem, read the **[full whitepaper](https://github.com/avd-ops/avd-ops/blob/main/docs/whitepapers/avd-deployment-landscape.md)** and the **[maintained 53-solution catalog in `avd-assess`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md)**.
+> **Browse the full 53-solution matrix:** The complete row-by-row catalog—with primary source citations, lifecycle statuses, and `avd-benchmark` eligibility—is maintained in **[`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md)** (schema `avd-deployment-landscape/v1`).
 >
 > **Neutrality note:** Third-party product names and trademarks belong to their respective owners and appear here for neutral technical identification only, with no endorsement, affiliation, support, or SLA implied. Disagree with anything written here, think I missed an active vendor, or spotted a status change? Open an issue on [GitHub](https://github.com/avd-ops/avd-ops/issues)—or, if you aren't on GitHub, reach out directly through my [contact form](https://prignano.ai/contact).
 
@@ -52,7 +52,8 @@ Instead of duplicating a 53-row table inside a blog post where statuses go stale
 - **Browse the live catalog (all 53 rows with source links & benchmark status):** [`avd-ops/avd-assess/benchmarks/deployment-landscape.md`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md)
 - **Read the machine-readable JSON:** [`benchmarks/deployment-landscape.json`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.json) (40 solutions eligible for future `avd-benchmark` coverage; 6 adapter-ready, 34 untested)
 
-## Read the full whitepaper & get in touch
+## Explore the matrix & get in touch
 
-- **Full whitepaper:** [AVD Deployment Landscape: Where We Are Today](https://github.com/avd-ops/avd-ops/blob/main/docs/whitepapers/avd-deployment-landscape.md) — five-era history and full 1995–2026 timeline, vendor-by-vendor notes, primary source references, retired/retiring/adjacent boundaries, the six-step `Azure/FederalAVD` v2 engine migration breakdown, and the five structural gaps remaining across the ecosystem (with a brief note on where `avd-ops` fits).
+- **Maintained 53-solution catalog (Markdown):** [`avd-ops/avd-assess/benchmarks/deployment-landscape.md`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md) — full row-by-row matrix with primary source links, lifecycle statuses, and `avd-benchmark` eligibility.
+- **Machine-readable catalog (JSON):** [`avd-ops/avd-assess/benchmarks/deployment-landscape.json`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.json) (schema `avd-deployment-landscape/v1`).
 - **Disagree, spot a gap, or see a status change?** Open an issue or PR in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/issues)—or, if you aren't on GitHub, send me a note directly through my [contact form](https://prignano.ai/contact).

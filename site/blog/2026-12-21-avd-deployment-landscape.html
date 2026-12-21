@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AVD Deployment Landscape: Where We Are Today | avd-ops</title>
-<meta name="description" content="Executive summary of the AVD deployment ecosystem, the FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and links to the full whitepaper and maintained 53-solution catalog in avd-assess.">
+<meta name="description" content="Overview of the AVD deployment ecosystem, the FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and the maintained 53-solution matrix in avd-assess.">
 <link rel="alternate" type="application/atom+xml" title="avd-ops blog" href="feed.xml">
 <!-- shell:head -->
 <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
@@ -36,14 +36,14 @@
 <main id="main" class="roadmap">
 <p class="eyebrow"><a href="index.html">Blog &amp; updates</a> &middot; <span class="mono">2026-12-21</span></p>
 <h1>AVD Deployment Landscape: Where We Are Today</h1>
-<p class="lede">Executive summary of the AVD deployment ecosystem, the FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and links to the full whitepaper and maintained 53-solution catalog in avd-assess.</p>
-<div class="rm-top"><span class="chip mono">avd-ops</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-benchmark</span> <span class="chip mono">avd-assess</span> <span class="chip">architecture</span> <span class="chip">ecosystem</span> <span class="chip">federalavd</span> <span class="chip">executive-summary</span></div>
+<p class="lede">Overview of the AVD deployment ecosystem, the FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and the maintained 53-solution matrix in avd-assess.</p>
+<div class="rm-top"><span class="chip mono">avd-ops</span> <span class="chip mono">avd-landing-zone</span> <span class="chip mono">avd-current-state</span> <span class="chip mono">avd-benchmark</span> <span class="chip mono">avd-assess</span> <span class="chip">architecture</span> <span class="chip">ecosystem</span> <span class="chip">federalavd</span> <span class="chip">landscape</span></div>
 <article class="blog-post">
 <p>Ask ten virtual desktop engineers how they deploy Azure Virtual Desktop (AVD) today and you will get ten different answers—and most of them are reasonable.</p>
 <p>It helps to remember how quickly we got here. For years, virtual desktops meant on-premises Remote Desktop Services (RDS) and traditional VDI stacks—most commonly Citrix or VMware Horizon—running on customer-owned hypervisors, brokers, gateways, and storage arrays. Microsoft took an early swing at hosted application delivery with <strong>Azure RemoteApp</strong> (retired in 2017), while <strong>Amazon WorkSpaces</strong> and <strong>Amazon AppStream 2.0</strong> were the original trendsetters and early market leaders that actually made cloud VDI and managed app streaming a real, mainstream category long before Windows Virtual Desktop (WVD) or AVD was even an idea.</p>
 <p>When Microsoft later introduced Windows Virtual Desktop—now Azure Virtual Desktop—and bundled AVD entitlements and multi-session Windows into common Microsoft 365 licenses, the economics of virtual desktops tilted heavily toward Azure. Standing up the core service no longer requires justifying a separate broker license from day one, and a massive ecosystem grew around that baseline.</p>
 <blockquote>
-<p><strong>Read the full whitepaper &amp; catalog:</strong> This post is the executive summary. For the full 1995–2026 virtual desktop timeline, vendor-by-vendor notes, source citations, technical breakdown of the <code>Azure/FederalAVD</code> v2 migration, retired/retiring/adjacent boundaries, and the five structural gaps still open across the ecosystem, read the <strong><a href="https://github.com/avd-ops/avd-ops/blob/main/docs/whitepapers/avd-deployment-landscape.md">full whitepaper</a></strong> and the <strong><a href="https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md">maintained 53-solution catalog in <code>avd-assess</code></a></strong>.</p>
+<p><strong>Browse the full 53-solution matrix:</strong> The complete row-by-row catalog—with primary source citations, lifecycle statuses, and <code>avd-benchmark</code> eligibility—is maintained in <strong><a href="https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md"><code>avd-ops/avd-assess</code></a></strong> (schema <code>avd-deployment-landscape/v1</code>).</p>
 <p><strong>Neutrality note:</strong> Third-party product names and trademarks belong to their respective owners and appear here for neutral technical identification only, with no endorsement, affiliation, support, or SLA implied. Disagree with anything written here, think I missed an active vendor, or spotted a status change? Open an issue on <a href="https://github.com/avd-ops/avd-ops/issues">GitHub</a>—or, if you aren&#39;t on GitHub, reach out directly through my <a href="https://prignano.ai/contact">contact form</a>.</p>
 </blockquote>
 <h2>The short version: five tiers, three big takeaways</h2>
@@ -149,9 +149,10 @@
 <li><strong>Browse the live catalog (all 53 rows with source links &amp; benchmark status):</strong> <a href="https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md"><code>avd-ops/avd-assess/benchmarks/deployment-landscape.md</code></a></li>
 <li><strong>Read the machine-readable JSON:</strong> <a href="https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.json"><code>benchmarks/deployment-landscape.json</code></a> (40 solutions eligible for future <code>avd-benchmark</code> coverage; 6 adapter-ready, 34 untested)</li>
 </ul>
-<h2>Read the full whitepaper &amp; get in touch</h2>
+<h2>Explore the matrix &amp; get in touch</h2>
 <ul>
-<li><strong>Full whitepaper:</strong> <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/whitepapers/avd-deployment-landscape.md">AVD Deployment Landscape: Where We Are Today</a> — five-era history and full 1995–2026 timeline, vendor-by-vendor notes, primary source references, retired/retiring/adjacent boundaries, the six-step <code>Azure/FederalAVD</code> v2 engine migration breakdown, and the five structural gaps remaining across the ecosystem (with a brief note on where <code>avd-ops</code> fits).</li>
+<li><strong>Maintained 53-solution catalog (Markdown):</strong> <a href="https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md"><code>avd-ops/avd-assess/benchmarks/deployment-landscape.md</code></a> — full row-by-row matrix with primary source links, lifecycle statuses, and <code>avd-benchmark</code> eligibility.</li>
+<li><strong>Machine-readable catalog (JSON):</strong> <a href="https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.json"><code>avd-ops/avd-assess/benchmarks/deployment-landscape.json</code></a> (schema <code>avd-deployment-landscape/v1</code>).</li>
 <li><strong>Disagree, spot a gap, or see a status change?</strong> Open an issue or PR in <a href="https://github.com/avd-ops/avd-assess/issues"><code>avd-ops/avd-assess</code></a>—or, if you aren&#39;t on GitHub, send me a note directly through my <a href="https://prignano.ai/contact">contact form</a>.</li>
 </ul>
 
