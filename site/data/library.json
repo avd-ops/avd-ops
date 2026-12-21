@@ -3,8 +3,8 @@
  "schema": "avd-ops-library/v1",
  "edition": {
   "source": "https://github.com/avd-ops/avd-assess",
-  "commit": "df74f1be35c069d82c1044eb5393bcce0ff0568a",
-  "date": "2026-12-17"
+  "commit": "51697f1fb1e7d51c5a222edf6a1d996ac2d4e04d",
+  "date": "2026-12-20"
  },
  "references": [
   {
@@ -20802,6 +20802,10 @@
   }
  ],
  "gaps": [
+  {
+   "id": "aof-defensible-architecture",
+   "title": "defensible AVD architecture against agentic offensive frameworks (AOFs)"
+  },
   {
    "id": "app-delivery-scope",
    "title": "what an app delivery and profile assessment can judge, and from where"
