@@ -84,13 +84,23 @@ BIDI_CONTROLS: dict[str, str] = {
 
 # Zero-width / invisible characters (leading U+FEFF BOM at offset 0 is allowed).
 INVISIBLE_CHARS: dict[str, str] = {
+    "\u00ad": "soft hyphen (U+00AD)",
+    "\u034f": "combining grapheme joiner (U+034F)",
     "\u200b": "zero-width space (U+200B)",
     "\u200c": "zero-width non-joiner (U+200C)",
     "\u200d": "zero-width joiner (U+200D)",
     "\u2060": "word joiner (U+2060)",
+    "\u2061": "function application (U+2061)",
+    "\u2062": "invisible times (U+2062)",
+    "\u2063": "invisible separator (U+2063)",
+    "\u2064": "invisible plus (U+2064)",
+    "\ufff9": "interlinear annotation anchor (U+FFF9)",
+    "\ufffa": "interlinear annotation separator (U+FFFA)",
+    "\ufffb": "interlinear annotation terminator (U+FFFB)",
 }
 
 HTML_COMMENT_RE = re.compile(r"<!" + r"--([\s\S]*?)--" + r">")
+MD_REF_COMMENT_RE = re.compile(r"^[ \t]*\[[^\]]+\]:[ \t]*(?:#|<>)[ \t]+(.+)$", re.MULTILINE)
 
 # Built from fragments so this script never embeds literal prompt-injection payloads.
 PROMPT_INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -243,6 +253,10 @@ def check_agent_safety(root: Path, skip_paths: list[str]) -> tuple[int, list[str
                     findings.append(
                         f"{rel}:{line_no}: Unicode Tag smuggling character (U+{ord(ch):04X})"
                     )
+                elif 0xFE00 <= ord(ch) <= 0xFE0F or 0xE0100 <= ord(ch) <= 0xE01EF:
+                    findings.append(
+                        f"{rel}:{line_no}: variation selector smuggling character (U+{ord(ch):04X})"
+                    )
 
         for match in HTML_COMMENT_RE.finditer(text):
             body = match.group(1)
@@ -256,6 +270,15 @@ def check_agent_safety(root: Path, skip_paths: list[str]) -> tuple[int, list[str
                     hit_line = comment_start_line + body.count("\n", 0, hit.start())
                     findings.append(
                         f"{rel}:{hit_line}: hidden HTML comment contains {label}"
+                    )
+
+        for match in MD_REF_COMMENT_RE.finditer(text):
+            body = match.group(1)
+            comment_line = text.count("\n", 0, match.start()) + 1
+            for label, pattern in PROMPT_INJECTION_PATTERNS:
+                if pattern.search(body):
+                    findings.append(
+                        f"{rel}:{comment_line}: hidden Markdown reference-link comment contains {label}"
                     )
     return len(files), findings
 
