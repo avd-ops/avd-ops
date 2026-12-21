@@ -1,5 +1,5 @@
 ---
-title: "Every way to deploy Azure Virtual Desktop today — and where avd-ops fits"
+title: "AVD Deployment Landscape: Where We Are Today"
 date: "2026-12-21"
 summary: "A neutral field guide to every active Azure Virtual Desktop deployment option, the FederalAVD v2 engine migration for AVD Accelerator, and how avd-ops shifted from building a landing zone to deployment-agnostic measurement and governed automation."
 repos: ["avd-ops", "avd-landing-zone", "avd-current-state", "avd-benchmark", "avd-assess"]

@@ -7,9 +7,9 @@
   <id>https://avd-ops.dev/blog/</id>
   <updated>2026-12-21T00:00:00Z</updated>
   <entry>
-    <title>Every way to deploy Azure Virtual Desktop today — and where avd-ops fits</title>
-    <link href="https://avd-ops.dev/blog/2026-12-21-ways-to-deploy-avd-today.html"/>
-    <id>https://avd-ops.dev/blog/2026-12-21-ways-to-deploy-avd-today.html</id>
+    <title>AVD Deployment Landscape: Where We Are Today</title>
+    <link href="https://avd-ops.dev/blog/2026-12-21-avd-deployment-landscape.html"/>
+    <id>https://avd-ops.dev/blog/2026-12-21-avd-deployment-landscape.html</id>
     <updated>2026-12-21T00:00:00Z</updated>
     <summary>A neutral field guide to every active Azure Virtual Desktop deployment option, the FederalAVD v2 engine migration for AVD Accelerator, and how avd-ops shifted from building a landing zone to deployment-agnostic measurement and governed automation.</summary>
     <content type="html">&lt;p&gt;Ask ten virtual desktop engineers how they deploy Azure Virtual Desktop (AVD) today and you will get ten different answers—and most of them are reasonable.&lt;/p&gt;
