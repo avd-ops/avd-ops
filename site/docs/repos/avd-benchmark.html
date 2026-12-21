@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>avd-benchmark | avd-ops docs</title>
-<meta name="description" content="Active Tier 1 benchmark harness and interactive explorer: runs synthetic storage, logon storm, multi-session density, autoscale and BCDR profiles and validates C25 evidence">
+<meta name="description" content="Active priority Tier 1 benchmark harness, v2 dual-ended explorer, and Azure/FederalAVD contract-chained runner across all four clouds and air-gapped labs">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/avd-ops.css">
 <link rel="stylesheet" href="../../assets/avd-ops-shell.css">
@@ -33,10 +33,10 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#avd-benchmark" title="avd-benchmark"><span class="n">1</span><span class="t">avd-benchmark</span></a></li><li><a href="#what-it-does" title="What it does"><span class="n">2</span><span class="t">What it does</span></a></li><li><a href="#how-it-fits" title="How it fits"><span class="n">3</span><span class="t">How it fits</span></a></li><li><a href="#read-more-in-the-repo" title="Read more in the repo"><span class="n">4</span><span class="t">Read more in the repo</span></a></li></ol></nav>
 <section class="screen" id="avd-benchmark">
 <h1 tabindex="-1">avd-benchmark</h1>
-<p class="bl">Active Tier 1 synthetic and control-plane benchmark harness and interactive benchmark explorer for Azure Virtual Desktop (proposed <a href="../decisions/0041-platform-agnostic-dual-ended-benchmark.html">decision 0041</a>, reinstated by <a href="../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.html">decision 0035</a>).</p>
+<p class="bl">Active priority Tier 1 and v2 dual-ended benchmark harness for AVD, aligned with <code>Azure/FederalAVD</code> (<a href="../decisions/0041-platform-agnostic-dual-ended-benchmark.html">decision 0041</a>, <a href="../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">decision 0052</a>).</p>
 
 <details class="more"><summary>More</summary>
-<p>It runs versioned synthetic and control-plane benchmark profiles (<code>storage-fslogix-io</code>, <code>host-logon-storm</code>, <code>multisession-density</code>, <code>rpa-ui-responsiveness</code>, <code>control-plane-autoscale</code> and <code>bcdr-profile-recovery</code>) and hosts the browser-based Benchmark Explorer and <code>C25</code> evidence validator, with a proposed v2 architecture (<a href="../decisions/0041-platform-agnostic-dual-ended-benchmark.html">decision 0041</a>) expanding to platform-agnostic dual-ended scenarios including <code>gpu-remoting-ux</code> and <code>knowledge-worker-multiapp</code>.</p>
+<p>Reinstated by <a href="../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.html">decision 0035</a>. It runs versioned synthetic and control-plane benchmark profiles (<code>storage-fslogix-io</code>, <code>host-logon-storm</code>, <code>multisession-density</code>, <code>rpa-ui-responsiveness</code>, <code>control-plane-autoscale</code> and <code>bcdr-profile-recovery</code>) and hosts the browser-based Benchmark Explorer and <code>C25</code> evidence validator, with the accepted v2 architecture (<a href="../decisions/0041-platform-agnostic-dual-ended-benchmark.html">decision 0041</a>, <a href="../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">decision 0052</a>) adding dual-ended scenarios (<code>gpu-remoting-ux</code> and <code>knowledge-worker-multiapp</code>), four-cloud support (<code>commercial</code>, <code>usgov</code>, <code>ussec</code>, <code>usnat</code>), air-gapped offline artifact staging (<code>packaging/federalavd/</code>), and contract-chained <code>ExternalAttach</code> for <code>Azure/FederalAVD</code> lab host pools (Standard and Automated).</p>
 <p>The repo is the source of truth: <a href="https://github.com/avd-ops/avd-benchmark">avd-ops/avd-benchmark</a>. This page says where it fits.</p>
 </details>
 </section>
@@ -46,8 +46,9 @@
 
 <details class="more"><summary>More</summary>
 <ul>
-<li>Runs PowerShell (<code>Invoke-AvdBenchmark.ps1</code>) and Bash (<code>scripts/run-benchmark.sh</code>) harnesses (<code>-Mode OfflineFixture</code> offline, or <code>-Mode ExistingHostPool</code> and provisioned lab modes gated behind <code>-SandboxBatchApproval &quot;go batch &lt;id&gt; $&lt;total&gt;&quot;</code>).</li>
-<li>Enforces closed enums, public VM SKUs, banded sample counts (<code>1-2</code>, <code>3-9</code>, <code>10-25</code>, <code>26-100</code>, <code>100+</code>) and aggregate percentiles only (<code>p50</code>, <code>p90</code>, <code>p95</code>, <code>p99</code>), with a fail-closed leak scanner blocking GUIDs, UPNs, IPs and resource IDs.</li>
+<li>Runs PowerShell (<code>Invoke-AvdBenchmark.ps1</code>) and Bash (<code>scripts/run-benchmark.sh</code>) harnesses (<code>-Mode OfflineFixture</code> offline, contract-chained <code>ExternalAttach</code> for <code>Azure/FederalAVD</code> non-production lab pools via <code>federalavd-handoff/v1</code>, or <code>-Mode SandboxBatch</code> gated behind <code>-SandboxBatchApproval &quot;go batch &lt;id&gt; $&lt;total&gt;&quot;</code>).</li>
+<li>Supports all four <code>Azure/FederalAVD</code> clouds (<code>commercial</code>, <code>usgov</code>, <code>ussec</code>, <code>usnat</code>), five identity models, Azure Files Provisioned v2 / Azure NetApp Files, Zero Trust posture descriptors, and offline air-gapped staging bundles (<code>packaging/federalavd/</code>).</li>
+<li>Enforces closed enums, public VM SKUs (including active <code>C32</code> GPU SKUs), banded sample counts (<code>1-2</code>, <code>3-9</code>, <code>10-25</code>, <code>26-100</code>, <code>100+</code>) and aggregate percentiles only (<code>p50</code>, <code>p90</code>, <code>p95</code>, <code>p99</code>), with a fail-closed leak scanner blocking GUIDs, UPNs, IPs, resource IDs, and commercial or sovereign storage/vault endpoints.</li>
 <li>Ships an interactive static portal (<code>site/portal/</code>) to compare SKUs side by side, generate standalone Cloud Shell commands, and submit validated <code>C25</code> evidence.</li>
 </ul>
 </details>
@@ -71,11 +72,12 @@
 <ul>
 <li><a href="https://avd-ops.app/benchmark/">Benchmark Explorer &amp; Runner Portal</a></li>
 <li><a href="https://github.com/avd-ops/avd-benchmark/blob/main/README.md">README and quick start</a></li>
-<li><a href="https://github.com/avd-ops/avd-ops/blob/main/docs/avd-benchmark-v2-spec.md">Platform-agnostic benchmark v2 specification</a> (<a href="../decisions/0041-platform-agnostic-dual-ended-benchmark.html">decision 0041</a>, superseding <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/benchmark-platform-spec.md">benchmark-platform-spec.md</a>)</li>
+<li><a href="https://github.com/avd-ops/avd-ops/blob/main/docs/avd-benchmark-v2-spec.md">Platform-agnostic benchmark v2 specification</a> (<a href="../decisions/0041-platform-agnostic-dual-ended-benchmark.html">decision 0041</a>, <a href="../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">decision 0052</a>, superseding <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/benchmark-platform-spec.md">benchmark-platform-spec.md</a>)</li>
+<li><a href="https://github.com/Azure/FederalAVD">Chaining with Azure/FederalAVD</a> (<a href="../decisions/0051-federalavd-alignment-chaining-and-universal-documentation.html">decision 0051</a>, <a href="../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">decision 0052</a>)</li>
 </ul>
 </details>
-<details class="more linked"><summary>Linked from 4 pages</summary>
-<ul class="backlinks"><li><a href="../concepts/digital-twin.html">Digital Twin</a></li><li><a href="../decisions/0045-noca-external-cua-executor-prior-art.html">0045. Treat NVIDIA NOCA as parked external CUA executor prior art and future CUA-on-AVD research</a></li><li><a href="index.html">The repos</a></li><li><a href="../roadmap.html">Roadmap</a></li></ul></details>
+<details class="more linked"><summary>Linked from 5 pages</summary>
+<ul class="backlinks"><li><a href="../concepts/digital-twin.html">Digital Twin</a></li><li><a href="../decisions/0045-noca-external-cua-executor-prior-art.html">0045. Treat NVIDIA NOCA as parked external CUA executor prior art and future CUA-on-AVD research</a></li><li><a href="../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">0052. Prioritize avd-benchmark and align with Azure/FederalAVD</a></li><li><a href="index.html">The repos</a></li><li><a href="../roadmap.html">Roadmap</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="avd-assess.html" data-page="avd-assess">Back</a><span class="where">avd-benchmark</span><a class="sc-next" href="avd-current-state.html" data-page="avd-current-state">Next<span class="pg">: avd-current-state</span></a></div></nav>
 </article>

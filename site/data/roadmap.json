@@ -61,9 +61,9 @@
       "repo": "avd-ops/avd-benchmark",
       "layer": "assess",
       "maturity": "pre-beta",
-      "stage": "Built",
-      "status": "Tier 1 synthetic benchmark harness (storage, logon storm, density, autoscale, BCDR) and C25 explorer.",
-      "backlog": "FlaUI workload engine, automated Tier 1 run evidence, and expanded explorer comparisons.",
+      "stage": "Active (Priority)",
+      "status": "Correlated dual-ended v2 harness, C25 explorer, and contract-chained Azure/FederalAVD alignment across Commercial, US Gov, Secret, and Top Secret clouds.",
+      "backlog": "Pre-flight sandbox proofs (go batch), C25 v4.x pin sync with FederalAVD additive enums, offline air-gapped VM-App bundle validation, and N >= 6 GPU vs. non-GPU trials.",
       "portal": "https://avd-ops.app/benchmark/",
       "counts": {
         "now": 0,

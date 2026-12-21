@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-17
 decision-makers: [owner]
 ---
@@ -35,9 +35,9 @@ Why: Pairing an ephemeral single-AZ driver fleet (`sessionsPerDriverVm = 1` per 
 ### Consequences
 
 - Good, because `avd-benchmark` can benchmark GPU vs. matched non-GPU SKUs, middleware layers, and Phase 5 external/BYO platforms under one statistical and validity contract while keeping non-AVD and `source: estate` `C25` exports strictly within the 7-QI $k \ge 3$ / $l \ge 2$ boundary.
-- Good, because near-zero and safety constraints hold: zero permanent golden-image agents, zero standing control plane, no `-Mode ExistingHostPool` in v1 (`SandboxBatch` only behind `approval.json`, immutable-prefix RBAC/ABAC, Entra AU, out-of-RG TTL sweeper), and in-batch fail-closed redaction before artifacts leave the RG.
-- Bad, because building the keyed macroblock beacon reader, monotonic/mTLS VNet-local calibration, dedicated mock sidecar VM, and `TargetAdapter` abstraction adds upfront engineering scope in `avd-benchmark` and requires `Decision 0034` Half A + `Decision 0039` `C1`/`C2` clearance before `C25` pin bumps or live runs.
-- Neutral, because live `avd-benchmark` sandbox runs remain strictly gated behind [Decision 0034](0034-consolidate-control-planes-and-park-layers.md) Half A proof runs per [Decision 0035](0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), and `N >= 6` amends [research-design.md](../../thesis/research-design.md) for dual-ended paired trials.
+- Good, because near-zero and safety constraints hold: zero permanent golden-image agents, zero standing control plane, no `-Mode ExistingHostPool` for production hosts (contract-chained `ExternalAttach` for `Azure/FederalAVD` non-production lab pools is promoted under [Decision 0052](0052-prioritize-avd-benchmark-and-align-with-federalavd.md); `SandboxBatch` uses `approval.json`, immutable-prefix RBAC/ABAC, Entra AU, and out-of-RG TTL sweeper), and in-batch fail-closed redaction before artifacts leave the RG.
+- Bad, because building the keyed macroblock beacon reader, monotonic/mTLS VNet-local calibration, dedicated mock sidecar VM, and `TargetAdapter` abstraction adds upfront engineering scope in `avd-benchmark` and requires `Decision 0039` `C1`/`C2` clearance before `C25` pin bumps.
+- Neutral, because [Decision 0052](0052-prioritize-avd-benchmark-and-align-with-federalavd.md) accepts this architecture, lifts the [Decision 0034](0034-consolidate-control-planes-and-park-layers.md) / [Decision 0035](0035-unretire-avd-benchmark-and-formalize-research-boundaries.md) Half A priority hold (keeping `go batch` spend gates and `source: estate` quarantine intact), promotes four-cloud and air-gapped `Azure/FederalAVD` alignment, and `N >= 6` amends [research-design.md](../../thesis/research-design.md) for dual-ended paired trials.
 
 ## More Information
 
@@ -50,3 +50,4 @@ Full architecture, correlation model, scenario suites, validity gates, and phase
 - Preserves [Decision 0021](0021-euc-score-byo-output-adapter.md) (`euc-score-byo`), [Decision 0033](0033-open-source-rpa-workload-engine.md) (MIT FlaUI UIA3 + ACL-isolated `%SystemDrive%\AvdBmTmp` containment), [Decision 0035](0035-unretire-avd-benchmark-and-formalize-research-boundaries.md) (Half A proof-gate priority and `source: estate` quarantine), and [Decision 0036](0036-relax-vendor-and-greenfield-stance-for-research.md) (neutral third-party vendor naming).
 - Complements [GPU support specification](../../gpu-support-spec.md) and [Pre-registered research design](../../thesis/research-design.md).
 - NOCA prior-art boundary, Phase 2 Windows UIA/`SendInput` hardening patterns, and separate future CUA-on-AVD research track: [Decision 0045](0045-noca-external-cua-executor-prior-art.md).
+- Acceptance, priority promotion (lifting Half A hold), `Azure/FederalAVD` lab `ExternalAttach`, and four-cloud/air-gapped alignment: [Decision 0052](0052-prioritize-avd-benchmark-and-align-with-federalavd.md).

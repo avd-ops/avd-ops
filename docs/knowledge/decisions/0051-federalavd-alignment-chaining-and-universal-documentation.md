@@ -59,3 +59,4 @@ Links to related family decisions and upstream references:
 - [Decision 0050](0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md) keeps `avd-landing-zone` Entra ID-joined with four narrow brownfield hooks and documents the [Brownfield and AVD Accelerator](../getting-started/brownfield-and-accelerator.md) workflow.
 - [avd-landing-zone](../repos/avd-landing-zone.md) and [avd-current-state](../repos/avd-current-state.md) summarize each repository's role.
 - Upstream migration tracker: [Azure/avdaccelerator#877](https://github.com/Azure/avdaccelerator/issues/877) and [Azure/FederalAVD](https://github.com/Azure/FederalAVD).
+- Benchmark alignment, four-cloud/air-gapped offline bundle, and `ExternalAttach` lab chaining: [Decision 0052](0052-prioritize-avd-benchmark-and-align-with-federalavd.md).

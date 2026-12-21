@@ -58,3 +58,4 @@ Related decisions and research protocol:
 - Restores the harness split of [Decision 0011: Split the benchmark platform between avd-assess and avd-benchmark](0011-avd-benchmark-and-assess-corpus.md).
 - Preserves `euc-score-byo` compatibility in [Decision 0021: Allow EUC Score as a named BYO output-adapter provenance](0021-euc-score-byo-output-adapter.md).
 - Operationalized in [Pre-registered research design and experimental protocol](../../thesis/research-design.md).
+- Priority hold lifted (while retaining `go batch` spend gates and `source: estate` quarantine) by [Decision 0052: Prioritize avd-benchmark and align with Azure/FederalAVD](0052-prioritize-avd-benchmark-and-align-with-federalavd.md).

@@ -377,7 +377,7 @@
    "title": "0041. Platform-agnostic, near-zero, correlated dual-ended benchmark architecture (avd-benchmark v2)",
    "url": "decisions/0041-platform-agnostic-dual-ended-benchmark.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
@@ -446,6 +446,13 @@
    "id": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md",
    "title": "0051. Align with Azure/FederalAVD via contract chaining and universal documentation",
    "url": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
+   "id": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md",
+   "title": "0052. Prioritize avd-benchmark and align with Azure/FederalAVD",
+   "url": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html",
    "topic": "decisions",
    "status": "accepted"
   },
@@ -1392,6 +1399,10 @@
    "target": "decisions/0031-digital-twin-architecture.md"
   },
   {
+   "source": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md",
+   "target": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md"
+  },
+  {
    "source": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md",
    "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
   },
@@ -1538,6 +1549,10 @@
   {
    "source": "decisions/0041-platform-agnostic-dual-ended-benchmark.md",
    "target": "decisions/0039-avd-assess-self-maintenance-loop.md"
+  },
+  {
+   "source": "decisions/0041-platform-agnostic-dual-ended-benchmark.md",
+   "target": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md"
   },
   {
    "source": "decisions/0041-platform-agnostic-dual-ended-benchmark.md",
@@ -1832,6 +1847,42 @@
    "target": "repos/avd-current-state.md"
   },
   {
+   "source": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md",
+   "target": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md"
+  },
+  {
+   "source": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md",
+   "target": "decisions/0041-platform-agnostic-dual-ended-benchmark.md"
+  },
+  {
+   "source": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md",
+   "target": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md"
+  },
+  {
+   "source": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md",
+   "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
+  },
+  {
+   "source": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md",
+   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
+  },
+  {
+   "source": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md",
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+  },
+  {
+   "source": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md",
+   "target": "decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md"
+  },
+  {
+   "source": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md",
+   "target": "repos/avd-benchmark.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -2034,6 +2085,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",
@@ -2357,6 +2412,10 @@
   },
   {
    "source": "repos/avd-benchmark.md",
+   "target": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md"
+  },
+  {
+   "source": "repos/avd-benchmark.md",
    "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
   },
   {
@@ -2374,6 +2433,10 @@
   {
    "source": "repos/avd-benchmark.md",
    "target": "repos/avd-second-brain.md"
+  },
+  {
+   "source": "repos/avd-benchmark.md",
+   "target": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md"
   },
   {
    "source": "repos/avd-current-state.md",
