@@ -20,7 +20,7 @@
    - [Boundary note: what is retired or adjacent](#boundary-note-what-is-retired-or-adjacent)
 3. [Exhaustive AVD deployment & ecosystem matrix (52 entries)](#exhaustive-avd-deployment--ecosystem-matrix)
 4. [Spotlight: the `Azure/FederalAVD` v2 engine migration](#spotlight-the-azurefederalavd-v2-engine-migration)
-5. [Where `avd-ops` fits: summer landing zone work, current direction, and what we bring](#where-avd-ops-fits-summer-landing-zone-work-current-direction-and-what-we-bring)
+5. [Structural gaps remaining in the ecosystem (and where avd-ops fits)](#structural-gaps-remaining-in-the-ecosystem-and-where-avd-ops-fits)
 6. [Closing thought](#closing-thought)
 
 ## From on-premises VDI to AVD: history and complete timeline (1995–2026)
@@ -105,7 +105,7 @@ Standing up the core AVD service no longer requires justifying a separate broker
 | **Dec 2026** | `avd-ops` ADRs 0051–0053 & `avd-assess` landscape catalog | Adopted `FederalAVD` via contracts; shifted focus to measurement, benchmarking, and governed day-2 automation |
 | **Jun 28, 2027** | *Upcoming:* **Azure Lab Services** scheduled retirement | Microsoft directs lab/classroom adopters to AVD or Windows 365 |
 
-This whitepaper is a practical map of **every active way to deploy AVD in late 2026**, followed by a closer look at the **`Azure/FederalAVD` v2 engine migration** now underway for Microsoft's `Azure/avdaccelerator`, and an honest, low-ego update on where **`avd-ops`** started this summer, why its direction shifted in December, and what it actually brings to the table.
+This whitepaper is a practical map of **every active way to deploy AVD in late 2026**, followed by a closer look at the **`Azure/FederalAVD` v2 engine migration** now underway for Microsoft's `Azure/avdaccelerator`, and an assessment of the **structural day-0 and day-2 gaps** that remain open across the ecosystem—along with a brief note on how `avd-ops` is positioning to help fill them.
 
 ## The five ways to deploy AVD today
 
@@ -268,57 +268,34 @@ Having spent time aligning with and reviewing `Azure/FederalAVD`, it is easy to 
 
 For a huge share of organizations that want open, MIT-licensed, Microsoft-adjacent IaC without paying for a third-party control plane, this migration makes **AVD Accelerator v2 / `FederalAVD`** a very compelling default starting point.
 
-## Where `avd-ops` fits: summer landing zone work, current direction, and what we bring
+## Structural gaps remaining in the ecosystem (and where `avd-ops` fits)
 
-If you have followed [`avd-ops`](https://avd-ops.dev/story.html) since it started in June 2026, you might wonder why a project that began by building an AVD landing zone is writing a love letter to `Azure/FederalAVD` and cataloguing every commercial vendor.
+Between native AVD, commercial management layers, enterprise VDI suites, and `Azure/FederalAVD` becoming AVD Accelerator v2, **day-one deployment is largely a solved problem.** Yet regardless of which deployment tier an organization chooses, five structural gaps persist across the AVD ecosystem:
 
-The short version is simple: real runs humble you fast.
+1. **Deployment-agnostic, read-only estate discovery and drift baselines:** Most operational tools only inspect what they manage or require vendor control-plane credentials. Teams operating mixed, brownfield, or inherited estates still lack strict `Reader`-only, redact-by-default inventory, documentation, and drift tracking that work across any deployer without leaking tenant identifiers.
+2. **Open, citation-backed, disputable assessment standards:** Best-practice guidance is scattered across vendor playbooks, blog posts, and shifting docs—rarely pinned to exact source commits, paired with measured real-run observations, or honest about gaps where no authoritative source exists.
+3. **Reproducible, vendor-neutral dual-ended benchmarking:** Real user experience spans client glass, remoting protocol, network path, host OS, and profile storage. Near-zero-footprint, open benchmarks that compare VM SKUs, storage tiers, and deployment stacks apples-to-apples—without persistent appliances or proprietary licenses—remain scarce.
+4. **Non-Azure control-plane governance around the VMs:** Deploying host pools solves Azure Resource Manager, but a production desktop estate never stops at ARM. Entra ID Conditional Access, Intune multi-session baselines, Microsoft 365 Apps/Teams/OneDrive, Power Platform, and deterministic host containment still sit outside most deployment templates.
+5. **Institutional estate memory and human-gated day-2 remediation:** Hard-won deployment lessons disappear into tickets and tribal knowledge, while day-2 automation too often forces a binary choice between manual runbooks and opaque black-box agents.
 
-### Summer 2026: an IaC, cloud-native landing zone built from first principles
+### The `avd-ops` journey and positioning
 
-After years in RDS, Citrix, Amazon WorkSpaces, and AVD going back to the WVD days, I started `avd-ops` on my own time in June 2026 to answer a personal itch: *what does an Infrastructure-as-Code, cloud-native AVD landing zone look like when you build it from first principles—readable, near-zero management overhead, and still approachable for VDI admins who don't live in a terminal?*
+`avd-ops` is one small, MIT-licensed community research effort aimed specifically at those five gaps—not a competing deployer replacing Nerdio, Citrix, Omnissa, Hydra, Atlas, or `Azure/FederalAVD`. It began in summer 2026 building a first-principles, IaC cloud-native AVD landing zone ([`avd-landing-zone`](../knowledge/repos/avd-landing-zone.md) plus an early [`avd-hcl`](../knowledge/repos/avd-hcl.md) reference), culminating in the **WEUC Amplify 2026** session ***"AVD: From Zero to Desktop in 30 Minutes or Less"***—which worked live onstage.
 
-That summer work produced two main deployment repositories:
+Those real runs confirmed that building yet another Bicep landing zone was duplicating a well-served layer. In December 2026 ([ADR 0051](../knowledge/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md), [ADR 0052](../knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md), and [ADR 0053](../knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)), the project adopted `Azure/FederalAVD` as its default reference deployer via clean contracts, placed core landing-zone Bicep in maintenance mode (retaining its non-Azure `planes/` overlays), retired `avd-hcl` read-only, and focused its active work strictly on the five gaps above:
 
-- **[`avd-landing-zone`](../knowledge/repos/avd-landing-zone.md):** An opinionated, cloud-native Bicep deployment solution built from first principles—Entra ID-joined, Intune-managed, Entra Kerberos with no storage keys, Private Link by default, a browser-based deployment portal with topology diagrams and cost estimation, sandbox budget/teardown safety harnesses, and five control-plane overlays across Entra ID, Intune, Microsoft 365, Azure, and Power Platform.
-- **[`avd-hcl`](../knowledge/repos/avd-hcl.md):** An early HCL reference path exploring how the same patterns would translate for Terraform-oriented teams.
+| Ecosystem gap | `avd-ops` repository | Current maturity (Dec 2026) |
+| --- | --- | --- |
+| Read-only discovery, documentation & drift | [`avd-current-state`](../knowledge/repos/avd-current-state.md) | Proven on live lab runs; any-estate / vendor-fingerprinted expansion active |
+| Open, citation-backed assessment standards | [`avd-assess`](../knowledge/repos/avd-assess.md) | Active; hosts pinned sources, contracts, and the 52-solution landscape catalog |
+| Dual-ended benchmarking & client checks | [`avd-benchmark`](../knowledge/repos/avd-benchmark.md), [`avd-linecheck`](../knowledge/repos/avd-linecheck.md) | Active; first live `ExternalAttach` empirical corpus runs still being earned |
+| Non-Azure control-plane overlays | [`avd-landing-zone`](../knowledge/repos/avd-landing-zone.md) (`planes/`) | Core Bicep in maintenance mode (proven); non-Azure overlays active via contracts |
+| Estate memory & human-gated day-2 automation | [`avd-remediate`](../knowledge/repos/avd-remediate.md), [`avd-second-brain`](../knowledge/repos/avd-second-brain.md), [`avd-swarm`](../knowledge/repos/avd-swarm.md) | Early thin-loop work (first live end-to-end drill in progress) |
 
-The capstone test of that summer build was my **WEUC Amplify 2026** session, ***"AVD: From Zero to Desktop in 30 Minutes or Less."*** I took it onstage to see whether a first-principles, IaC cloud-native landing zone could actually stand up from scratch to a working desktop inside half an hour—and it worked.
-
-Every real run that broke something along the way turned into a public lesson and a guard test. That work proved the point—`avd-landing-zone` and `avd-current-state` worked on real lab deployments—and it also surfaced a quiet, humbling truth: **day-one deployment is already a pretty well-solved problem.** Between native AVD, Nerdio, Hydra, Atlas, Citrix, Omnissa, Parallels, AVM, and now `FederalAVD` becoming AVD Accelerator v2, the world does not urgently need one more personal Bicep landing zone competing for attention.
-
-### The December 2026 course correction
-
-Instead of doubling down on competing IaC, we wrote down a deliberate reset across three public architecture decision records ([ADR 0051](../knowledge/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md), [ADR 0052](../knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md), and [ADR 0053](../knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)):
-
-- **Adopt `Azure/FederalAVD` as the default reference deployer** via clean, zero-coupling contracts (`federalavd-handoff/v1`, `C11`, `C25`), and contribute small, repository-scoped fixes upstream rather than re-implementing AD DS, Azure NetApp Files, CMK-HSM, or air-gapped transfer bundles.
-- **Move `avd-landing-zone` core Bicep into maintenance mode** (bug fixes, security fixes, and demo parity only), while keeping its browser portal, sandbox spend/teardown guardrails, and non-Azure `planes/` overlays available through contract handoffs.
-- **Retire `avd-hcl` read-only** with history preserved and no OpenTofu port planned—pointing HCL adopters directly to upstream Azure Verified Modules or `FederalAVD`.
-
-### What `avd-ops` actually brings to the table
-
-To be crystal clear: `avd-ops` is **not** trying to replace Nerdio, Citrix, Omnissa, Hydra, Atlas, or `Azure/FederalAVD`. It is a small, MIT-licensed community research project—built through AI pair programming with every change reviewed and merged by a human—focused on the quieter gap *around* any deployer: **deployment-agnostic measurement, validation, estate memory, and human-gated day-2 automation.**
-
-Here is what that looks like in practice:
-
-- **Read-only estate discovery, documentation, and drift ([`avd-current-state`](../knowledge/repos/avd-current-state.md)):** Strict `Reader`-only inventory, validation, human-readable reports, redacted `C11` facts (keeping tenant IDs, subscription IDs, hostnames, and secrets out of shared outputs), and drift baselines. Built to observe `FederalAVD`, brownfield, `avd-landing-zone`, and eventually vendor-managed estates without needing vendor control-plane credentials.
-- **Open, citation-backed standards ([`avd-assess`](../knowledge/repos/avd-assess.md)):** Shared contracts and assessment checks where claims link back to pinned upstream docs (`ref:`), measured lab observations (`obs:`), or explicit gaps (`gap:`) anyone can inspect and dispute.
-- **Empirical benchmarking and client checks ([`avd-benchmark`](../knowledge/repos/avd-benchmark.md) and [`avd-linecheck`](../knowledge/repos/avd-linecheck.md)):** A correlated, dual-ended host and storage benchmark harness aligned with `FederalAVD`'s four clouds and air-gapped packaging (via `ExternalAttach`, gated behind written cost estimates and explicit approval before any paid run), paired with a zero-install browser network check.
-- **Non-Azure control-plane overlays ([`avd-landing-zone/planes/`](../knowledge/repos/avd-landing-zone.md)):** Because a working AVD estate never ends inside Azure Resource Manager—Entra ID, Intune, Microsoft 365, Power Platform, and deterministic L1 security containment still need clear guardrails around whatever deployed the VMs.
-- **Triage, estate memory, and human-gated automation ([`avd-remediate`](../knowledge/repos/avd-remediate.md), [`avd-second-brain`](../knowledge/repos/avd-second-brain.md), and [`avd-swarm`](../knowledge/repos/avd-swarm.md)):** Guided host diagnostics, a structured record of what past deployments taught, and an early L0–L3 oversight experiment where agents can investigate and propose remediation while humans hold the approval gate and kill switch.
-
-### Keeping the maturity labels honest
-
-Just as important as what we are building is being straight about what is ready today versus what is still experimental:
-
-- **Proven on real lab runs:** `avd-current-state` (read-only discovery and validation) and the original cloud-native `avd-landing-zone` path.
-- **Active, still earning proof:** `avd-benchmark`'s first live `ExternalAttach` empirical corpus runs (locking hardcoded fixtures strictly to offline mode) and expanding `avd-current-state` for any-estate / vendor-fingerprinted discovery.
-- **Early thin-loop work:** Reconciling estate memory in `avd-second-brain`, decoupling `avd-remediate`'s remediation bridge from `avd-landing-zone`, and proving one live end-to-end fault → diagnose → human-gated action → kill-switch → re-measure drill in `avd-swarm`.
-
-None of it is for production, none of it carries a warranty, and all of it stays open under MIT.
+For the fuller story behind `avd-ops`, see [`avd-ops.dev/story.html`](https://avd-ops.dev/story.html) and the [executive-summary blog post](https://avd-ops.dev/blog/2026-12-21-avd-deployment-landscape.html). None of it is for production, none of it carries a warranty, and all of it stays open under MIT.
 
 ## Closing thought
 
-If you are choosing how to deploy AVD in late 2026, you are in a good spot: pick the deployment layer that matches your team's skills, compliance boundary, and appetite for building versus buying—whether that is a commercial platform like Nerdio, Hydra, Atlas, Citrix, Omnissa, or Parallels, a specialized browser/workstation tool, or open-source IaC via `Azure/FederalAVD` as it becomes AVD Accelerator v2.
+Choosing how to deploy AVD in late 2026 means picking the deployment tier that matches your team's skills, compliance boundary, and build-versus-buy appetite—whether that is a commercial platform like Nerdio, Hydra, Atlas, Citrix, Omnissa, or Parallels, a specialized browser/workstation tool, or open-source IaC via `Azure/FederalAVD` as it becomes AVD Accelerator v2. The real competitive edge over the next few years is shifting away from *how quickly you can spin up a host pool* toward *how cleanly you can measure, govern, benchmark, and operate whatever you deployed.*
 
-And if you ever want an open, read-only second pair of eyes to document what is deployed, benchmark how it actually performs, track drift, or experiment carefully with human-gated automation—I'd genuinely welcome you to kick the tires on [`avd-ops`](https://github.com/avd-ops), open an issue where we got something wrong, fork whatever is useful, or reach out via my [contact form](https://prignano.ai/contact) if you aren't on GitHub.
+If you disagree with any part of this landscape, spot a gap worth tracking, or want to contribute findings—open an issue on [GitHub](https://github.com/avd-ops/avd-ops/issues), explore [`avd-ops`](https://github.com/avd-ops), or reach out via my [contact form](https://prignano.ai/contact) if you aren't on GitHub.
