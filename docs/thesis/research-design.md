@@ -7,6 +7,20 @@
 > Liquidware, ServiceNow or Microsoft. Every cloud run uses priced sandbox batches and explicit owner
 > approval (`go batch <id> $<total>`).
 
+> **Post-registration amendment (2026-12-21, ADRs 0051-0053):** Following
+> [Decision 0051](../knowledge/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md),
+> [Decision 0052](../knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md),
+> and
+> [Decision 0053](../knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md),
+> `Azure/FederalAVD` is adopted as the default reference Azure AVD deployer via sanitized
+> contracts, `avd-landing-zone/bicep/main.bicep` enters maintenance mode (non-Azure `planes/`
+> overlays remain active), and `avd-hcl` is permanently retired read-only (no `A2` OpenTofu parity
+> port). `avd-benchmark` v2 (`ExternalAttach` on `Azure/FederalAVD` lab pools), any-estate
+> `avd-current-state`, and one thin live closed-loop drill across `avd-remediate`,
+> `avd-second-brain`, and `avd-swarm` are unblocked ahead of `avd-landing-zone` Half A. All spend
+> approvals, deadline teardown rules, the `source: estate` quarantine, and the locked 2026-12-10
+> protocol cards and statistical analysis plan below remain preserved verbatim.
+
 ---
 
 ## 1. Pre-registered protocol cards (`T1` and `T2`)
