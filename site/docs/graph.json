@@ -1062,6 +1062,10 @@
    "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
   },
   {
+   "source": "decisions/0005-one-app-shell-for-every-page.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
    "source": "decisions/0009-split-landing-zone-into-five-control-planes.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },

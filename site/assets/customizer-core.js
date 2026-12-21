@@ -22,11 +22,12 @@ export const PALETTE_PRESETS = [
       accentLine: '#a9dbd3',
       focus: '#0b7a6e',
       brand: '#1ca998',
-      shell: '#0d1015',
-      shellFg: '#e8f1f0',
-      shellMuted: '#a3b3b8',
-      shellLine: '#222b31',
-      shellHover: '#1a2329',
+      shell: '#ffffff',
+      shellFg: '#0f1c1e',
+      shellMuted: '#4e5e62',
+      shellLine: '#dae1e2',
+      shellHover: '#edf1f1',
+      shellTag: '#0b7a6e',
     },
     dark: {
       accent: '#3cc8b4',
@@ -41,6 +42,7 @@ export const PALETTE_PRESETS = [
       shellMuted: '#93a6ad',
       shellLine: '#1a2328',
       shellHover: '#12191d',
+      shellTag: '#1ca998',
     },
   },
   {
@@ -49,12 +51,18 @@ export const PALETTE_PRESETS = [
     light: {
       accent: '#1d4ed8',
       brand: '#2563eb',
-      shell: '#0c1322',
+      shell: '#ffffff',
+      shellFg: '#0f1c1e',
+      shellMuted: '#4e5e62',
+      shellLine: '#dae1e2',
+      shellHover: '#edf1f1',
+      shellTag: '#1d4ed8',
     },
     dark: {
       accent: '#60a5fa',
       brand: '#3b82f6',
       shell: '#070b14',
+      shellTag: '#60a5fa',
     },
   },
   {
@@ -63,12 +71,18 @@ export const PALETTE_PRESETS = [
     light: {
       accent: '#334155',
       brand: '#475569',
-      shell: '#0f172a',
+      shell: '#ffffff',
+      shellFg: '#0f1c1e',
+      shellMuted: '#4e5e62',
+      shellLine: '#dae1e2',
+      shellHover: '#edf1f1',
+      shellTag: '#334155',
     },
     dark: {
       accent: '#cbd5e1',
       brand: '#94a3b8',
       shell: '#090d16',
+      shellTag: '#cbd5e1',
     },
   },
   {
@@ -77,12 +91,18 @@ export const PALETTE_PRESETS = [
     light: {
       accent: '#166534',
       brand: '#16a34a',
-      shell: '#0b140e',
+      shell: '#ffffff',
+      shellFg: '#0f1c1e',
+      shellMuted: '#4e5e62',
+      shellLine: '#dae1e2',
+      shellHover: '#edf1f1',
+      shellTag: '#166534',
     },
     dark: {
       accent: '#4ade80',
       brand: '#22c55e',
       shell: '#060c08',
+      shellTag: '#4ade80',
     },
   },
   {
@@ -91,20 +111,34 @@ export const PALETTE_PRESETS = [
     light: {
       accent: '#9a5b12',
       brand: '#d97706',
-      shell: '#14100a',
+      shell: '#ffffff',
+      shellFg: '#0f1c1e',
+      shellMuted: '#4e5e62',
+      shellLine: '#dae1e2',
+      shellHover: '#edf1f1',
+      shellTag: '#9a5b12',
     },
     dark: {
       accent: '#f59e0b',
       brand: '#f59e0b',
       shell: '#0b0905',
+      shellTag: '#f59e0b',
     },
   },
 ];
 
 export const FONT_PRESETS = [
   {
+    id: 'grotesk-inter',
+    name: 'Grotesk + Inter (Default)',
+    display: '"Schibsted Grotesk","Segoe UI",system-ui,sans-serif',
+    body: '"Inter","Segoe UI",system-ui,-apple-system,sans-serif',
+    mono: '"IBM Plex Mono",ui-monospace,"Cascadia Mono",SFMono-Regular,Menlo,Consolas,monospace',
+    wordmark: '"Schibsted Grotesk","Segoe UI",system-ui,sans-serif',
+  },
+  {
     id: 'grotesk-plex',
-    name: 'Grotesk + IBM Plex Mono (Default)',
+    name: 'Grotesk + IBM Plex Mono',
     display: '"Schibsted Grotesk","Segoe UI",system-ui,sans-serif',
     body: '"IBM Plex Mono",ui-monospace,"Cascadia Mono",SFMono-Regular,Menlo,Consolas,monospace',
     mono: '"IBM Plex Mono",ui-monospace,"Cascadia Mono",SFMono-Regular,Menlo,Consolas,monospace',
@@ -215,7 +249,8 @@ export function deriveShellTokens(shellHex, isDark, overrides = {}) {
   const shellMuted = normalizeHex(overrides.shellMuted) || mixHex(shellFg, shell, 0.68);
   const shellLine = normalizeHex(overrides.shellLine) || mixHex(shellFg, shell, 0.14);
   const shellHover = normalizeHex(overrides.shellHover) || mixHex(shellFg, shell, 0.08);
-  return { shell, shellFg, shellMuted, shellLine, shellHover };
+  const shellTag = normalizeHex(overrides.shellTag) || null;
+  return { shell, shellFg, shellMuted, shellLine, shellHover, shellTag };
 }
 
 export function resolveThemeTokens(config = {}) {
@@ -252,6 +287,7 @@ export function resolveThemeTokens(config = {}) {
       '--shell-muted': lightShell.shellMuted,
       '--shell-line': lightShell.shellLine,
       '--shell-hover': lightShell.shellHover,
+      '--shell-tag': lightShell.shellTag || lightAccent.accent,
     },
     dark: {
       '--accent': darkAccent.accent,
@@ -266,6 +302,7 @@ export function resolveThemeTokens(config = {}) {
       '--shell-muted': darkShell.shellMuted,
       '--shell-line': darkShell.shellLine,
       '--shell-hover': darkShell.shellHover,
+      '--shell-tag': darkShell.shellTag || darkAccent.accent,
     },
     fonts: {
       '--display': font.display,
@@ -345,8 +382,8 @@ export function generateAdopterCss(config = {}) {
   const resolved = resolveThemeTokens(config);
   const wordmark = (config.wordmark || '').trim();
   const tagline = (config.tagline || '').trim();
-  const brandNote = (wordmark && wordmark !== 'avd-ops') || (tagline && tagline !== 'Deploy quietly')
-    ? `\n/* Brand slot HTML (header.bar .brand): replace .word ("${wordmark || 'avd-ops'}") and .tag ("${tagline || 'Deploy quietly'}"), and point img.mark at your 44x44 mark.svg. Keep details.notice and footer.foot intact. */\n`
+  const brandNote = (wordmark && wordmark !== 'avd-ops') || (tagline && tagline !== 'Automate with proof')
+    ? `\n/* Brand slot HTML (header.bar .brand): replace .word ("${wordmark || 'avd-ops'}") and .tag ("${tagline || 'Automate with proof'}"), and point img.mark at your 44x44 mark.svg. Keep details.notice and footer.foot intact. */\n`
     : '';
 
   return `/* avd-ops adopter-theme.css (v${CUSTOMIZER_VERSION}) — token-only override layer.

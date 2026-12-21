@@ -100,7 +100,10 @@ test('every page opens in the one shell: same side list, switcher, notice and cr
   for (const f of pages) {
     const h = read(f);
     assert.equal(nav(h), first, `${f}: a different side list`);
-    assert.match(h, /<nav class="switcher"[^>]*><a href="[^"]*index\.html" aria-current="true">Docs<\/a><a href="https:\/\/avd-ops\.app\/deploy\/">Deploy<\/a><a href="https:\/\/avd-ops\.app\/assess\/">Assess<\/a><a href="https:\/\/avd-ops\.app\/status\/">Status<\/a><\/nav>/, `${f}: switcher`);
+    const expectedSwitcher = f.startsWith('site/blog/')
+      ? /<nav class="switcher"[^>]*><a href="[^"]*index\.html">Docs<\/a><a href="https:\/\/avd-ops\.app\/assess\/">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html" aria-current="true">Blog<\/a><a href="https:\/\/avd-ops\.app\/status\/">Status<\/a><\/nav>/
+      : /<nav class="switcher"[^>]*><a href="[^"]*index\.html" aria-current="true">Docs<\/a><a href="https:\/\/avd-ops\.app\/assess\/">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html">Blog<\/a><a href="https:\/\/avd-ops\.app\/status\/">Status<\/a><\/nav>/;
+    assert.match(h, expectedSwitcher, `${f}: switcher`);
     assert.equal((h.match(/aria-current="page"/g) || []).length <= 1, true, `${f}: more than one current page`);
     assert.match((h.match(/<header class="bar">[\s\S]*?<\/header>/) || [''])[0], /<details class="notice">/, `${f}: the notice sits in the brand bar`);
     assert.match(h, /<p class="credit">A <a href="https:\/\/prignano\.ai\/">prignano\.ai<\/a> production<\/p>/, `${f}: credit line`);
@@ -150,6 +153,27 @@ test('the home page shows the system figure and the repo guides list every publi
   const reposDoc = read('site/docs/repos/index.html');
   for (const r of JSON.parse(read('repos.json')).repos.filter((x) => x.name !== 'avd-ops')) {
     assert.ok(reposDoc.includes(`${r.name}.html`) || reposDoc.includes(`>${r.name}<`), `${r.name} in docs/repos/index.html`);
+  }
+});
+
+test('generated site HTML and SVGs contain no inline scripts, event handlers, or dangerous URIs', () => {
+  const htmlFiles = walk('site').filter((f) => f.endsWith('.html'));
+  const svgFiles = walk('site').filter((f) => f.endsWith('.svg'));
+  assert.ok(htmlFiles.length > 0 && svgFiles.length > 0, 'site has HTML and SVG files');
+  for (const f of htmlFiles) {
+    const html = read(f);
+    for (const [tag] of html.matchAll(/<script\b[^>]*>/gi)) {
+      assert.match(tag, /^<script(?: type="module")? src="(?:\.\.\/)*assets\/[a-z0-9-]+\.js"(?: defer)?>$/i, `${f}: disallowed script tag ${tag}`);
+    }
+    assert.doesNotMatch(html, /\son[a-z]+\s*=/i, `${f}: inline event handler`);
+    assert.doesNotMatch(html, /(?:href|src|action)\s*=\s*["']?\s*(?:javascript:|data:text\/html)/i, `${f}: dangerous URI`);
+  }
+  for (const f of svgFiles) {
+    const svg = read(f);
+    assert.doesNotMatch(svg, /<script\b/i, `${f}: SVG script tag`);
+    assert.doesNotMatch(svg, /<foreignObject\b/i, `${f}: SVG foreignObject tag`);
+    assert.doesNotMatch(svg, /\son[a-z]+\s*=/i, `${f}: SVG inline event handler`);
+    assert.doesNotMatch(svg, /(?:xlink:)?href\s*=\s*["']?\s*javascript:/i, `${f}: SVG javascript URI`);
   }
 });
 

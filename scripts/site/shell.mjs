@@ -40,8 +40,8 @@ export const GROUPS = [
   ['System', [[null, [['First principles', 'docs/concepts.html'], ['Design system', 'design/index.html'], ['Graph', 'docs/graph.html'], ['Story', 'story.html'], ['Release notes', 'releases.html'], ['Metrics', 'metrics.html'], ['Credits', 'credits.html'], ['Legal notice', 'legal.html']]]]],
 ];
 
-// The switcher: the site, then the portals each repo publishes (repos.json "portal" and "status").
-export const SWITCHER = [['Docs', null], ['Deploy', portal('avd-landing-zone')], ['Assess', portal('avd-current-state')], ['Status', status('avd-current-state')]];
+// The switcher: the site, the active portals each repo publishes (repos.json "portal" and "status"), and the blog.
+export const SWITCHER = [['Docs', null], ['Assess', portal('avd-current-state')], ['Benchmark', portal('avd-benchmark')], ['Blog', 'blog/index.html'], ['Status', status('avd-current-state')]];
 
 // Maturity as the pill says it: a ring that fills as a repo matures (avd-ops.css .mark-badge).
 const MATURITY = { proven: 'Proven', 'pre-beta': 'Pre-beta', design: 'Design' };
@@ -106,7 +106,8 @@ const MENU = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-
 
 // up: the path from the page to site/ ('' or '../'); current: the page's path under site/.
 export function shellHead(up) {
-  return `<link rel="icon" href="${up}assets/brand/favicon.svg" type="image/svg+xml">
+  return `<meta name="color-scheme" content="light dark">
+<link rel="icon" href="${up}assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${up}assets/avd-ops.css">
 <link rel="stylesheet" href="${up}assets/avd-ops-shell.css">
 <link rel="stylesheet" href="${up}assets/site.css">
@@ -121,9 +122,12 @@ function mark(href, current) {
 }
 
 export function shellTop(up, current) {
-  const switcher = SWITCHER.map(([t, href]) => (href
-    ? `<a href="${href}">${t}</a>`
-    : `<a href="${up}index.html" aria-current="true">${t}</a>`)).join('');
+  const onBlog = current.startsWith('blog/');
+  const switcher = SWITCHER.map(([t, href]) => {
+    if (href === null) return `<a href="${up}index.html"${onBlog ? '' : ' aria-current="true"'}>${t}</a>`;
+    if (/^https?:\/\//.test(href)) return `<a href="${href}">${t}</a>`;
+    return `<a href="${up}${href}"${onBlog && href === 'blog/index.html' ? ' aria-current="true"' : ''}>${t}</a>`;
+  }).join('');
   const links = (items) => items.map(([t, href]) => `<a href="${up}${href}"${mark(href, current)}>${t}</a>`).join('');
   const side = GROUPS.map(([tier, groups]) => {
     const total = groups.reduce((n, [, xs]) => n + xs.length, 0);

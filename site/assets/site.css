@@ -242,7 +242,7 @@ figure.flows{margin:var(--space-4) 0 0}
 .scale code{font-size:var(--fs-xs);color:var(--muted);background:none;border:0;padding:0}
 .scale span{font-family:var(--display);font-weight:700;line-height:1.15;overflow-wrap:anywhere}
 .scale .s-3xl{font-size:var(--fs-3xl);letter-spacing:var(--track-display)} .scale .s-2xl{font-size:var(--fs-2xl);letter-spacing:var(--track-display)} .scale .s-xl{font-size:var(--fs-xl)} .scale .s-md{font-size:var(--fs-md)}
-.scale .s-lg{font:400 var(--fs-lg) var(--body);color:var(--muted)} .scale .s-base{font:400 15.5px var(--body)} .scale .s-sm{font:400 var(--fs-sm) var(--body);color:var(--muted)} .scale .s-xs{font:600 var(--fs-xs) var(--mono)}
+.scale .s-lg{font:400 var(--fs-lg) var(--body);color:var(--muted)} .scale .s-base{font:400 1rem var(--body)} .scale .s-sm{font:400 var(--fs-sm) var(--body);color:var(--muted)} .scale .s-xs{font:600 var(--fs-xs) var(--mono)}
 .spaces{display:grid;gap:var(--space-2);margin:var(--space-3) 0 var(--space-4)}
 .spaces>div{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:var(--space-3);align-items:center} .spaces code{order:-1;font-size:var(--fs-xs);background:none;border:0;padding:0;color:var(--muted)}
 .spaces i{display:block;height:10px;background:var(--accent-line);border-radius:2px}
@@ -259,7 +259,7 @@ figure.flows{margin:var(--space-4) 0 0}
 .specimen{display:grid;gap:var(--space-2);margin:var(--space-3) 0 var(--space-5)} .specimen>*{margin:0}
 .demo{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--space-4);display:grid;gap:var(--space-3);margin:var(--space-3) 0 var(--space-5);min-width:0}
 /* Brand: the light lockup always on a light ground, the dark one on the bar ink, whatever the theme. */
-.demo.paper{background:var(--shell-fg);border-color:var(--line)} .demo.inverse{background:var(--shell);border-color:var(--shell-line)} .demo img{max-width:100%;height:auto;max-height:72px;justify-self:start}
+.demo.paper{background:var(--brand-paper);border-color:var(--line)} .demo.inverse{background:var(--brand-ink);border-color:var(--shell-line)} .demo img{max-width:100%;height:auto;max-height:72px;justify-self:start}
 .demo .row{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
 .demo .bar-demo{background:var(--shell);color:var(--shell-fg);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);display:flex;gap:var(--space-3);align-items:center;font:700 1rem var(--display)}
 .demo .bar-demo img{width:28px;height:28px;border-radius:6px}
@@ -283,6 +283,7 @@ figure.flows{margin:var(--space-4) 0 0}
 .swatch .t-shell-line{background:var(--shell-line)}
 .swatch .t-shell-hover{background:var(--shell-hover)}
 .swatch .t-shell-warn{background:var(--shell-warn)}
+.swatch .t-shell-tag{background:var(--shell-tag)}
 .swatch .t-good{background:var(--good)}
 .swatch .t-good-soft{background:var(--good-soft)}
 .swatch .t-caution{background:var(--caution)}
@@ -470,9 +471,15 @@ figure.flows{margin:var(--space-4) 0 0}
 .cust-code-sm{min-height:4.5rem}
 @media (pointer:coarse){.cust-presets label,.cust-btn,.cust-field input[type="color"]{min-height:var(--tap)}}
 
-.blog-post{margin-block:var(--space-4);display:grid;gap:var(--space-3)}
-.blog-post h2{margin:var(--space-3) 0 0}
-.blog-post ul,.blog-post ol{margin:0;padding-left:1.35rem;display:grid;gap:var(--space-1)}
+main>.col>p,main>.col>ul,main>.col>ol{max-width:var(--reading)}
+.blog-post{margin-block:var(--space-4);max-width:var(--reading);min-width:0;overflow-wrap:break-word}
+.blog-post>*+*{margin-top:var(--space-3)}
+.blog-post h2{margin:var(--space-5) 0 0}
+.blog-post ul,.blog-post ol{margin:0;padding-left:1.35rem;overflow-wrap:break-word}
+.blog-post li+li{margin-top:var(--space-1)}
+.blog-post a,.blog-post :not(pre)>code{overflow-wrap:anywhere}
+.blog-post pre,.blog-post img,.blog-post .tbl{max-width:100%}
+.blog-post p,.col p{text-wrap:pretty}
 
 /* Metrics & leaderboard (metrics.html) */
 .mx-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:var(--space-2);margin:var(--space-3) 0 var(--space-4)}

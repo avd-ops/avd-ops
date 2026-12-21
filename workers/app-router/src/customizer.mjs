@@ -19,7 +19,7 @@ export function renderCustomizerHtml() {
 <body class="shell">
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><div class="bar-in"><a class="brand" href="/"><img class="mark" src="/assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">Public demo</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="/deploy/">Deploy</a><a href="/assess/">Assess</a><a href="/migrate/">Migrate</a><a href="/status/">Status</a></nav>
+<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="/assess/">Assess</a><a href="/benchmark/">Benchmark</a><a href="/deploy/">Deploy</a><a href="/status/">Status</a></nav>
 <details class="notice"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
 <div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer, Liquidware, ServiceNow or Microsoft.</li>
 <li>Public demo runs on static Contoso sample data in your browser. Zero sign-in, zero backend storage, zero Azure spend.</li>
@@ -46,7 +46,7 @@ export function renderCustomizerHtml() {
 <div class="cust-field"><label for="cust-accent-light">Light --accent</label><input id="cust-accent-light" type="color" value="#0b7a6e"></div>
 <div class="cust-field"><label for="cust-accent-dark">Dark --accent</label><input id="cust-accent-dark" type="color" value="#3cc8b4"></div>
 <div class="cust-field"><label for="cust-brand">--brand (logo/surface)</label><input id="cust-brand" type="color" value="#1ca998"></div>
-<div class="cust-field"><label for="cust-shell">--shell (brand bar)</label><input id="cust-shell" type="color" value="#0d1015"></div>
+<div class="cust-field"><label for="cust-shell">--shell (brand bar)</label><input id="cust-shell" type="color" value="#ffffff"></div>
 </div>
 <div class="cust-wcag is-pass" id="cust-wcag" role="status" aria-live="polite"><strong>WCAG AA pass</strong></div>
 </fieldset>
@@ -54,7 +54,8 @@ export function renderCustomizerHtml() {
 <fieldset>
 <legend>2. Typography pairing (zero external CDN)</legend>
 <div class="cust-presets" role="radiogroup" aria-label="Font pairings">
-<label><input type="radio" name="cust-font" value="grotesk-plex" checked><span>Grotesk + IBM Plex Mono (Default)</span></label>
+<label><input type="radio" name="cust-font" value="grotesk-inter" checked><span>Grotesk + Inter (Default)</span></label>
+<label><input type="radio" name="cust-font" value="grotesk-plex"><span>Grotesk + IBM Plex Mono</span></label>
 <label><input type="radio" name="cust-font" value="system-sans"><span>System Sans + System Mono</span></label>
 <label><input type="radio" name="cust-font" value="editorial-serif"><span>Editorial Serif + Mono</span></label>
 <label><input type="radio" name="cust-font" value="grotesk-sans"><span>Grotesk + System Sans</span></label>
@@ -65,7 +66,7 @@ export function renderCustomizerHtml() {
 <legend>3. Logo and brand slot (44x44 mark in header.bar)</legend>
 <div class="cust-brand-grid">
 <div class="cust-field"><label for="cust-wordmark">Wordmark text</label><input id="cust-wordmark" type="text" value="avd-ops" maxlength="40"></div>
-<div class="cust-field"><label for="cust-tagline">Tagline (optional)</label><input id="cust-tagline" type="text" value="Deploy quietly" maxlength="60"></div>
+<div class="cust-field"><label for="cust-tagline">Tagline (optional)</label><input id="cust-tagline" type="text" value="Automate with proof" maxlength="60"></div>
 </div>
 <div class="cust-brand-grid">
 <div class="cust-field"><label for="cust-svg">Inline SVG mark (paste &lt;svg&gt;...&lt;/svg&gt;)</label><textarea id="cust-svg" placeholder="&lt;svg viewBox=&quot;0 0 44 44&quot; ...&gt;...&lt;/svg&gt;"></textarea></div>
