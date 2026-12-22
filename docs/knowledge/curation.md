@@ -3,7 +3,7 @@ title: "Keeping the knowledge base current"
 summary: "How the KB stays current: the weekly digest, the prior-art check, the feedback loop, the freshness check and family alignment"
 topic: curation
 status: verified
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-22
 ---
 
 # Keeping the knowledge base current
@@ -203,3 +203,14 @@ When adding generated site pages or automated digests (such as [`scripts/site/bu
 - **Keep npm-dependent builders out of `pages.yml`.** [`.github/workflows/pages.yml`](../../.github/workflows/pages.yml) deploys `site/` without running `npm ci`, so scripts that import packages like `marked` belong in PR builds and `--check` tests rather than the Pages deploy job.
 - **Escape generated YAML frontmatter with `JSON.stringify`.** Replacing quotes with `\"` alone triggers CodeQL's incomplete string escaping alert because backslashes are left unescaped; `JSON.stringify` produces a valid, escaped double-quoted YAML scalar.
 - **Use synthetic placeholders in sanitizer tests.** [`tests/site.test.mjs`](../../tests/site.test.mjs) scans all tracked and untracked text files (including `tests/*.test.mjs`) for `repos.json` banned terms, so sanitizer unit tests must never embed literal banned strings.
+
+## Maintainer workflow skills
+
+Recurring release-cadence and PR workflows are packaged under `.claude/skills/` (using the `SKILL.md` + `references/` + stdlib-only `scripts/` layout inspired by MIT-licensed `Azure/FederalAVD`) and registered for Antigravity discovery through [`.agents/skills.json`](../../.agents/skills.json) so both Claude Code and Antigravity share one source of truth:
+
+- **`avd-ops-pr-ship`** (`pr_preflight.py`): detects changed files against `origin/main`, runs required generators in topological order (`kb/build.py` -> `build-docs.mjs` -> `build-agent-readiness.mjs` -> `build-llms.mjs`), executes matching offline CI checks, and validates PR text hygiene and `kb-capture` before opening a PR.
+- **`avd-ops-release-train`** (`release_preflight.py`): inspects `CHANGELOG.md`, `Makefile` pins, and specialized repo gates (ADR 0029), and emits owner-only `git tag`/`git push` commands without pushing tags itself.
+- **`avd-ops-family-sync`** (`audit_family_pins.py`): audits 40-char SHA pins and matching `tools-ref` inputs on centralized reusable workflows (ADR 0046), L0 `PINS.json`/`*.lock.json` lag via `pin_graph.py`, and `Makefile` vs `platform-release.json` drift.
+- **`avd-ops-org-cadence`** (`cadence_snapshot.py`): combines local sibling checkout health with optional online `org_sweep.py` scorecards, tracking-issue triage, batched multi-PR checks, weekly blog digest steps, and safe `--ff-only` post-merge syncs.
+
+Tests in [`scripts/ops/test_workflow_skills.py`](../../scripts/ops/test_workflow_skills.py) verify skill frontmatter, relative links, topological rebuild plans, workflow pin checks, and local checkout inspection using synthetic fixtures.

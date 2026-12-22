@@ -15,6 +15,14 @@ python3 scripts/kb/build.py && python3 scripts/kb/validate.py && python3 -m unit
 node --test "tests/*.test.mjs"
 ```
 
+## Workflow skills
+Shared agent skills live in `.claude/skills/` and are registered for Antigravity discovery via `.agents/skills.json`:
+- `avd-ops-pr-ship`: ordered site/KB regeneration, offline CI checks, PR-text hygiene and `kb-capture` preflight, and batched CI watching.
+- `avd-ops-release-train`: ADR 0029 single-repo SemVer cuts, Patch Tuesday + 7d release trains, owner-only tag handoff, BOM, and `releases.html` refresh.
+- `avd-ops-family-sync`: reusable workflow 40-char SHA + `tools-ref` audits, L0 `PINS.json`/`*.lock.json` lag, `Makefile` drift, and `family-check.mjs`.
+- `avd-ops-org-cadence`: local/online org sweep, batched multi-PR checks, weekly blog digest drafting, tracking issue triage, and safe post-merge sync.
+- `2ndbrain-kb` / `brand-profile`: KB curation conventions and `brand/profile.json` design guidance.
+
 ## Rules
 - Every page keeps the research-only notice and the invitation to contribute and fork before its first section; every relative link resolves; every command block stands alone in Cloud Shell (avd-landing-zone lesson 0015). `tests/site.test.mjs` checks all of it.
 - Platform and cross-repo governance decisions live in `docs/knowledge/decisions/`; internal-only builder notes that should not publish to `avd-ops.dev` go in `docs/platform/` (outside `docs/knowledge/`).
