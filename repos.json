@@ -21,7 +21,7 @@
       "name": "avd-assess",
       "repo": "avd-ops/avd-assess",
       "branch": "main",
-      "maturity": "pre-beta",
+      "maturity": "proven",
       "layer": "assess",
       "role": "Foundation: what it should be",
       "docs": "docs/knowledge/repos/avd-assess.md"

@@ -25,7 +25,7 @@ Methods across every pillar and control plane, each step pinned to a published s
 - It stores a claim ID and one line in its own words, never a source's text, and rolls check outcomes up into Well-Architected pillar scores (primary) and per-plane scores and coverage (secondary).
 - Every check and C24 remediation hint carries its `plane` (`azure`, `entra`, `intune`, `m365`, `power-platform`) so findings map directly to the control-plane repo that fixes them, including FinOps checks for pooled and personal scaling plans, cost allocation tags, budgets wired to action groups, and Azure Advisor unattached-disk and right-size findings alongside licensing and commitment intake fields.
 - Nothing in it calls Azure, Microsoft Graph or Power Platform, or runs a probe.
-- Its `evidence/<profile.id>/<id>.json` intake pipeline and `benchmarks/corpus.json` hold the Contract C25 (`avd-benchmark-result/v1`) schema and aggregator for the seven benchmark profiles (currently `0` records awaiting live benchmark runs; the repository remains `pre-beta` until empirical C25 runs land).
+- Its `evidence/<profile.id>/<id>.json` intake pipeline and `benchmarks/corpus.json` hold the Contract C25 (`avd-benchmark-result/v1`) schema and aggregator for the seven benchmark profiles (currently `1` redacted observational record from live proof, `bm-20261222-insights-observational-d2asv6.json`; paired with the live 3-runtime assessment proof across `v4.6.0` / `avd-current-state` `v1.3.0`, the repository is now `proven`).
 
 <!-- more -->
 
