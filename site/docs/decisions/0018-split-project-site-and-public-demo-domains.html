@@ -5,8 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>0018. Split project site (avd-ops.dev) and public demo hub (avd-ops.app) | avd-ops docs</title>
 <meta name="description" content="">
+<link rel="alternate" type="text/markdown" href="0018-split-project-site-and-public-demo-domains.md">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="describedby" href="../../llms.txt" type="text/plain">
+<link rel="ai-catalog" href="../../.well-known/ai-catalog.json" type="application/ai-catalog+json">
 <link rel="stylesheet" href="../../assets/avd-ops.css">
 <link rel="stylesheet" href="../../assets/avd-ops-shell.css">
 <link rel="stylesheet" href="../../assets/site.css">
@@ -84,8 +87,8 @@
 <li><strong>Deleting <code>site/CNAME</code> does not clear GitHub Pages <code>cname</code>:</strong> Actions-based Pages deployments store the custom domain in repository settings (<code>PUT /repos/{owner}/{repo}/pages</code> with <code>cname=&quot;&quot;</code>), so <code>avd-ops.github.io/...</code> continues 301-redirecting to the old subdomain until cleared via the Pages API and removed from Cloudflare DNS.</li>
 <li><strong>Audit shell parity across every portal together:</strong> Comparing all portals against <code>scripts/site/shell.mjs</code> in one pass caught missing switcher tabs (<code>Migrate</code> and <code>Status</code> on <code>deploy</code>; <code>Migrate</code> on <code>assess</code> and <code>status</code>), a missing <code>&lt;header class=&quot;bar&quot;&gt;</code> (<code>migrate</code>), and duplicate <code>.warn</code> banners below the header (<code>status</code>, <code>migrate</code>).</li>
 </ul>
-<details class="more linked"><summary>Linked from 2 pages</summary>
-<ul class="backlinks"><li><a href="0026-github-free-limits-and-near-zero-azure-hosting.html">0026. Call out GitHub Free private-repo limits and allow near-zero Azure page hosting</a></li><li><a href="index.html">Decision records</a></li></ul></details>
+<details class="more linked"><summary>Linked from 3 pages</summary>
+<ul class="backlinks"><li><a href="0026-github-free-limits-and-near-zero-azure-hosting.html">0026. Call out GitHub Free private-repo limits and allow near-zero Azure page hosting</a></li><li><a href="0054-agent-readiness-for-avd-ops-sites.html">0054. Align avd-ops.dev and avd-ops.app with Cloudflare Agent Readiness (Tier 1)</a></li><li><a href="index.html">Decision records</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="0017-platform-decisions-live-in-avd-ops.html" data-page="0017. Keep platform and cross-repo decisions in avd-ops, not avd-second-brain">Back</a><span class="where">0018. Split project site (avd-ops.dev) and public demo hub (avd-ops.app)</span><a class="sc-next" href="0019-multi-subscription-multi-tenant-lab-topology.html" data-page="0019. Multi-subscription and multi-tenant AVD lab topology">Next<span class="pg">: 0019. Multi-subscription and multi-tenant AVD lab topology</span></a></div></nav>
 </article>

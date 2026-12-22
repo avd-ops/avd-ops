@@ -5,6 +5,19 @@
 import { resolveTarget } from './routes.mjs';
 import { renderHubHtml } from './hub.mjs';
 import { renderCustomizerHtml } from './customizer.mjs';
+import {
+  CUSTOMIZER_LINK_HEADER,
+  DISCOVERY_LINK_HEADER,
+  prefersMarkdown,
+  renderAgentSkillsIndex,
+  renderAiCatalogJson,
+  renderCustomizerMarkdown,
+  renderDemoHubSkillMd,
+  renderHubMarkdown,
+  renderLlmsTxt,
+  renderRobotsTxt,
+  renderSitemapXml,
+} from './agent.mjs';
 
 const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
@@ -22,6 +35,14 @@ function withSecurityHeaders(headersInit, contentType) {
   return headers;
 }
 
+function respondText(request, text, contentType, extraHeaders = {}) {
+  const body = request.method === 'HEAD' ? null : text;
+  return new Response(body, {
+    status: 200,
+    headers: withSecurityHeaders({ 'cache-control': 'public, max-age=300', ...extraHeaders }, contentType)
+  });
+}
+
 export async function handleRequest(request, fetchImpl = fetch) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response('Method Not Allowed', {
@@ -34,18 +55,72 @@ export async function handleRequest(request, fetchImpl = fetch) {
   const resolved = resolveTarget(url);
 
   if (resolved.kind === 'hub') {
-    const body = request.method === 'HEAD' ? null : renderHubHtml();
-    return new Response(body, {
-      status: 200,
-      headers: withSecurityHeaders({ 'cache-control': 'public, max-age=300' }, 'text/html; charset=utf-8')
+    if (prefersMarkdown(request)) {
+      return respondText(request, renderHubMarkdown(), 'text/markdown; charset=utf-8', {
+        vary: 'Accept',
+        link: DISCOVERY_LINK_HEADER
+      });
+    }
+    return respondText(request, renderHubHtml(), 'text/html; charset=utf-8', {
+      vary: 'Accept',
+      link: DISCOVERY_LINK_HEADER
+    });
+  }
+
+  if (resolved.kind === 'hub_md') {
+    return respondText(request, renderHubMarkdown(), 'text/markdown; charset=utf-8', {
+      vary: 'Accept',
+      link: DISCOVERY_LINK_HEADER
     });
   }
 
   if (resolved.kind === 'customizer') {
-    const body = request.method === 'HEAD' ? null : renderCustomizerHtml();
-    return new Response(body, {
-      status: 200,
-      headers: withSecurityHeaders({ 'cache-control': 'public, max-age=300' }, 'text/html; charset=utf-8')
+    if (prefersMarkdown(request)) {
+      return respondText(request, renderCustomizerMarkdown(), 'text/markdown; charset=utf-8', {
+        vary: 'Accept',
+        link: CUSTOMIZER_LINK_HEADER
+      });
+    }
+    return respondText(request, renderCustomizerHtml(), 'text/html; charset=utf-8', {
+      vary: 'Accept',
+      link: CUSTOMIZER_LINK_HEADER
+    });
+  }
+
+  if (resolved.kind === 'customizer_md') {
+    return respondText(request, renderCustomizerMarkdown(), 'text/markdown; charset=utf-8', {
+      vary: 'Accept',
+      link: CUSTOMIZER_LINK_HEADER
+    });
+  }
+
+  if (resolved.kind === 'robots') {
+    return respondText(request, renderRobotsTxt(), 'text/plain; charset=utf-8');
+  }
+
+  if (resolved.kind === 'sitemap') {
+    return respondText(request, renderSitemapXml(), 'application/xml; charset=utf-8');
+  }
+
+  if (resolved.kind === 'llms') {
+    return respondText(request, renderLlmsTxt(), 'text/plain; charset=utf-8');
+  }
+
+  if (resolved.kind === 'agent_skills_index') {
+    return respondText(request, await renderAgentSkillsIndex(), 'application/json; charset=utf-8', {
+      'access-control-allow-origin': '*'
+    });
+  }
+
+  if (resolved.kind === 'agent_skill_md') {
+    return respondText(request, renderDemoHubSkillMd(), 'text/markdown; charset=utf-8', {
+      'access-control-allow-origin': '*'
+    });
+  }
+
+  if (resolved.kind === 'ai_catalog') {
+    return respondText(request, renderAiCatalogJson(), 'application/ai-catalog+json; charset=utf-8', {
+      'access-control-allow-origin': '*'
     });
   }
 

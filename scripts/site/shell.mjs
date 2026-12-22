@@ -108,6 +108,8 @@ const MENU = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-
 export function shellHead(up) {
   return `<meta name="color-scheme" content="light dark">
 <link rel="icon" href="${up}assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="describedby" href="${up}llms.txt" type="text/plain">
+<link rel="ai-catalog" href="${up}.well-known/ai-catalog.json" type="application/ai-catalog+json">
 <link rel="stylesheet" href="${up}assets/avd-ops.css">
 <link rel="stylesheet" href="${up}assets/avd-ops-shell.css">
 <link rel="stylesheet" href="${up}assets/site.css">

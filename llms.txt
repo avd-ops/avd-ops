@@ -117,6 +117,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0051. Align with Azure/FederalAVD via contract chaining and universal documentation](docs/knowledge/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md): accepted
 - [0052. Prioritize avd-benchmark and align with Azure/FederalAVD](docs/knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md): accepted
 - [0053. Recenter avd-ops on deployment-agnostic measurement, benchmarking, and governed automation](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md): accepted
+- [0054. Align avd-ops.dev and avd-ops.app with Cloudflare Agent Readiness (Tier 1)](docs/knowledge/decisions/0054-agent-readiness-for-avd-ops-sites.md): accepted
 
 ## Related knowledge bases
 

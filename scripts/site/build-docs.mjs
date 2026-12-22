@@ -84,6 +84,51 @@ function rewrite(page, href) {
   return REPO + posix.normalize(posix.join(KB, target)) + (hash ? `#${hash}` : '');
 }
 
+// Rewrites links for Markdown companion files so internal doc links target sibling .md files
+// and repo-only files point to GitHub.
+function rewriteMarkdownLinks(page, md) {
+  const mdUrl = page.url.replace(/\.html$/, '.md');
+  const lines = md.split('\n');
+  let fence = false;
+  return lines.map((line) => {
+    if (/^(```|~~~)/.test(line)) {
+      fence = !fence;
+      return line;
+    }
+    if (fence) return line;
+    return line.replace(/(!?\[[^\]]*\]\()([^)\s]+)(\s+"[^"]*")?\)/g, (full, prefix, href, title = '') => {
+      if (/^([a-z]+:|#)/i.test(href)) return full;
+      const [rawPath, hash] = href.split('#');
+      if (!rawPath) return full;
+      const target = posix.normalize(posix.join(posix.dirname(page.src), rawPath));
+      const to = bySrc.get(target);
+      if (to) {
+        const toMd = to.url.replace(/\.html$/, '.md');
+        return `${prefix}${posix.relative(posix.dirname(mdUrl), toMd)}${hash ? `#${hash}` : ''}${title})`;
+      }
+      return `${prefix}${REPO}${posix.normalize(posix.join(KB, target))}${hash ? `#${hash}` : ''}${title})`;
+    });
+  }).join('\n');
+}
+
+function renderMarkdownCompanion(page) {
+  const yamlStr = (s) => JSON.stringify(String(s || ''));
+  const fm = [
+    '---',
+    `title: ${yamlStr(page.title)}`,
+    `summary: ${yamlStr(page.summary)}`,
+    `topic: ${yamlStr(page.topic)}`,
+    ...(page.status ? [`status: ${yamlStr(page.status)}`] : []),
+    `canonical: https://avd-ops.dev/docs/${page.url}`,
+    `source: ${REPO}${KB}/${page.src}`,
+    '---',
+  ].join('\n');
+  const cleanBody = page.body
+    .replace(/^<!-- more -->\s*\n?/gm, '')
+    .trim();
+  return `${fm}\n\n${rewriteMarkdownLinks(page, cleanBody)}\n`;
+}
+
 function render(page, md) {
   const renderer = new marked.Renderer();
   const link = renderer.link.bind(renderer);
@@ -137,16 +182,17 @@ function screens(page) {
   });
 }
 
-function shell({ url, title, summary, content }) {
+function shell({ url, title, summary, content, mdHref }) {
   const up = '../'.repeat(url.split('/').length);           // to site/
   const foot = `<p>These docs are the Markdown in <a href="https://github.com/avd-ops/avd-ops/tree/main/${KB}">${KB}/</a>; open the folder in Obsidian to browse it as a vault. Each repo is the source of truth for itself.</p>`;
+  const altMd = mdHref ? `\n<link rel="alternate" type="text/markdown" href="${esc(mdHref)}">` : '';
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)} | avd-ops docs</title>
-<meta name="description" content="${esc(summary)}">
+<meta name="description" content="${esc(summary)}">${altMd}
 ${shellHead(up)}
 </head>
 <body class="shell">
@@ -184,7 +230,9 @@ function build() {
       + `<span class="where">${p.screens[0].title}</span>`
       + `${next ? `<a class="sc-next" href="${rel(next)}" data-page="${esc(next.title)}">Next<span class="pg">: ${esc(next.title)}</span></a>` : '<a class="sc-next" hidden>Next</a>'}</div></nav>`;
     const content = `<article class="screens">\n${steps}${p.screens.map((s, n) => (n === p.screens.length - 1 ? s.html.replace(/<\/section>$/, `${backlinks}</section>`) : s.html)).join('\n')}\n${nav}\n</article>\n<script src="${'../'.repeat(p.url.split('/').length)}assets/docs.js" defer></script>`;
-    files.set(p.url, shell({ url: p.url, title: p.title, summary: p.summary, content }));
+    const mdUrl = p.url.replace(/\.html$/, '.md');
+    files.set(mdUrl, renderMarkdownCompanion(p));
+    files.set(p.url, shell({ url: p.url, title: p.title, summary: p.summary, content, mdHref: posix.basename(mdUrl) }));
   }
   const graph = {
     nodes: pages.map((p) => ({

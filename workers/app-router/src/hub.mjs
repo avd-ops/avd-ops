@@ -22,6 +22,9 @@ export function renderHubHtml() {
 <title>avd-ops public demo</title>
 <meta name="description" content="Public interactive demo hub for avd-ops using static Contoso sample data. Zero auth, zero backend, zero Azure spend.">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="describedby" href="/llms.txt" type="text/plain">
+<link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/ai-catalog+json">
+<link rel="alternate" type="text/markdown" href="/index.md">
 <link rel="stylesheet" href="/assets/avd-ops.css">
 <link rel="stylesheet" href="/assets/avd-ops-shell.css">
 <link rel="stylesheet" href="/assets/site.css">
@@ -56,6 +59,7 @@ ${cards}
 <footer class="foot"><div class="in"><p>Project documentation and architecture live at <a href="https://avd-ops.dev/">avd-ops.dev</a>.</p>
 <p>Every repo is open source, under MIT unless a folder says otherwise. Azure, Azure Virtual Desktop, Microsoft Entra, Intune and FSLogix are trademarks of Microsoft. Third-party product names and trademarks belong to their respective owners and appear for neutral technical identification only.</p>
 <p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div></footer>
+<script type="module" src="/assets/webmcp.js"></script>
 </body>
 </html>
 `;

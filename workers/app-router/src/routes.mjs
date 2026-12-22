@@ -70,6 +70,34 @@ export function resolveTarget(url) {
     return { kind: 'hub' };
   }
 
+  if (pathname === '/index.md') {
+    return { kind: 'hub_md' };
+  }
+
+  if (pathname === '/robots.txt') {
+    return { kind: 'robots' };
+  }
+
+  if (pathname === '/sitemap.xml') {
+    return { kind: 'sitemap' };
+  }
+
+  if (pathname === '/llms.txt') {
+    return { kind: 'llms' };
+  }
+
+  if (pathname === '/.well-known/agent-skills/index.json') {
+    return { kind: 'agent_skills_index' };
+  }
+
+  if (pathname === '/.well-known/agent-skills/avd-ops-demo-hub/SKILL.md') {
+    return { kind: 'agent_skill_md' };
+  }
+
+  if (pathname === '/.well-known/ai-catalog.json' || pathname === '/.well-known/ard.json') {
+    return { kind: 'ai_catalog' };
+  }
+
   if (pathname.startsWith('/assets/')) {
     const rest = pathname.slice('/assets'.length);
     return { kind: 'proxy', targetUrl: `${ASSET_UPSTREAM}${rest}${search}` };
@@ -81,6 +109,10 @@ export function resolveTarget(url) {
 
   if (pathname === '/customizer/' || pathname === '/customizer/index.html') {
     return { kind: 'customizer' };
+  }
+
+  if (pathname === '/customizer/index.md') {
+    return { kind: 'customizer_md' };
   }
 
   if (pathname === '/migrate' || pathname.startsWith('/migrate/')) {

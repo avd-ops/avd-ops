@@ -23,12 +23,15 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - name: build and check llms.txt route
+      - name: check agent-readiness and llms.txt routes
         run: |
-          node scripts/site/build-llms.mjs
+          node scripts/site/build-agent-readiness.mjs --check
+          node scripts/site/build-llms.mjs --check
           node scripts/site/check-llms-route.mjs
       - name: node --test
-        run: node --test "tests/*.test.mjs"
+        run: |
+          node --test "tests/*.test.mjs"
+          node --test workers/app-router/test/router.test.mjs
 
   # The portal engine runs anywhere (decision 0006): Windows runs on every PR/push;
   # macOS runs on release tag pushes and manual dispatch to avoid 10x Actions minute burn on PRs.

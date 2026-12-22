@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PORTAL_ROUTES, resolveTarget } from '../src/routes.mjs';
 import { renderHubHtml } from '../src/hub.mjs';
 import { handleRequest } from '../src/index.mjs';
+import { prefersMarkdown } from '../src/agent.mjs';
 
 test('resolveTarget routes root to hub and portal prefixes to upstreams', () => {
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/')), { kind: 'hub' });
@@ -38,6 +40,15 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
     kind: 'proxy',
     targetUrl: 'https://avd-ops.github.io/avd-benchmark/portal/profile'
   });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/robots.txt')), { kind: 'robots' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/sitemap.xml')), { kind: 'sitemap' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/llms.txt')), { kind: 'llms' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/index.md')), { kind: 'hub_md' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/customizer/index.md')), { kind: 'customizer_md' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/.well-known/agent-skills/index.json')), { kind: 'agent_skills_index' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/.well-known/agent-skills/avd-ops-demo-hub/SKILL.md')), { kind: 'agent_skill_md' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/.well-known/ai-catalog.json')), { kind: 'ai_catalog' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/.well-known/ard.json')), { kind: 'ai_catalog' });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/unknown')), { kind: 'not_found' });
 });
 
@@ -79,6 +90,91 @@ test('renderHubHtml stays clean of inline styles and private banned terms', () =
   const { banned } = JSON.parse(readFileSync(new URL('../../../repos.json', import.meta.url), 'utf8'));
   const re = new RegExp(`(?<![\\w-])(${banned.join('|')})(?![\\w-])`, 'i');
   assert.match(html, /class="iconbtn customize"/);
+  assert.match(html, /<script type="module" src="\/assets\/webmcp\.js"><\/script>/);
   assert.doesNotMatch(html, /<style|style="/);
   assert.doesNotMatch(html, re);
+});
+
+test('prefersMarkdown negotiates only explicit text/markdown with winning quality', () => {
+  const req = (accept) => new Request('https://avd-ops.app/', { headers: accept ? { accept } : {} });
+  assert.equal(prefersMarkdown(req('text/markdown')), true);
+  assert.equal(prefersMarkdown(req('text/markdown, text/html;q=0.9')), true);
+  assert.equal(prefersMarkdown(req('text/html,application/xhtml+xml,*/*;q=0.8')), false);
+  assert.equal(prefersMarkdown(req('text/markdown;q=0, text/html')), false);
+  assert.equal(prefersMarkdown(req('text/*')), false);
+  assert.equal(prefersMarkdown(req('')), false);
+});
+
+test('agent-readiness endpoints serve valid headers, Markdown negotiation, digests, and ARD manifest', async () => {
+  const hubHtml = await handleRequest(new Request('https://avd-ops.app/', { headers: { accept: 'text/html' } }));
+  assert.equal(hubHtml.headers.get('vary'), 'Accept');
+  assert.match(hubHtml.headers.get('link') || '', /rel="describedby"/);
+  assert.match(hubHtml.headers.get('link') || '', /rel="ai-catalog"/);
+  assert.match(hubHtml.headers.get('content-type') || '', /text\/html/);
+
+  const hubMd = await handleRequest(new Request('https://avd-ops.app/', { headers: { accept: 'text/markdown' } }));
+  assert.equal(hubMd.status, 200);
+  assert.equal(hubMd.headers.get('vary'), 'Accept');
+  assert.equal(hubMd.headers.get('content-type'), 'text/markdown; charset=utf-8');
+  assert.match(hubMd.headers.get('link') || '', /rel="alternate"; type="text\/markdown"/);
+  const hubMdText = await hubMd.text();
+  assert.match(hubMdText, /# avd-ops public demo/);
+
+  const hubMdFallback = await handleRequest(new Request('https://avd-ops.app/index.md'));
+  assert.equal(hubMdFallback.status, 200);
+  assert.equal(await hubMdFallback.text(), hubMdText);
+
+  const custMd = await handleRequest(new Request('https://avd-ops.app/customizer/', { headers: { accept: 'text/markdown' } }));
+  assert.equal(custMd.status, 200);
+  assert.equal(custMd.headers.get('content-type'), 'text/markdown; charset=utf-8');
+  assert.equal(custMd.headers.get('vary'), 'Accept');
+  assert.match(await custMd.text(), /# Adopter Theme Customizer/);
+
+  const robotsRes = await handleRequest(new Request('https://avd-ops.app/robots.txt'));
+  const robots = await robotsRes.text();
+  assert.match(robots, /^User-agent:\s*\*/m);
+  assert.match(robots, /^Content-Signal:\s*ai-train=yes,\s*search=yes,\s*ai-input=yes$/m);
+  assert.match(robots, /^Sitemap:\s*https:\/\/avd-ops\.app\/sitemap\.xml$/m);
+  assert.match(robots, /^Agentmap:\s*https:\/\/avd-ops\.app\/\.well-known\/ai-catalog\.json$/m);
+
+  const sitemap = await (await handleRequest(new Request('https://avd-ops.app/sitemap.xml'))).text();
+  assert.match(sitemap, /<loc>https:\/\/avd-ops\.app\/<\/loc>/);
+  for (const r of PORTAL_ROUTES) {
+    assert.ok(sitemap.includes(`<loc>https://avd-ops.app${r.prefix}/</loc>`));
+  }
+
+  const llms = await (await handleRequest(new Request('https://avd-ops.app/llms.txt'))).text();
+  assert.match(llms, /^# avd-ops public demo/);
+  assert.ok(llms.includes('Base URL: https://avd-ops.app/'));
+  assert.ok(llms.includes('https://avd-ops.dev/llms.txt'));
+
+  const skillsRes = await handleRequest(new Request('https://avd-ops.app/.well-known/agent-skills/index.json'));
+  assert.equal(skillsRes.headers.get('access-control-allow-origin'), '*');
+  const skills = await skillsRes.json();
+  assert.equal(skills.$schema, 'https://schemas.agentskills.io/discovery/0.2.0/schema.json');
+  const skillMdRes = await handleRequest(new Request('https://avd-ops.app/.well-known/agent-skills/avd-ops-demo-hub/SKILL.md'));
+  const skillMd = await skillMdRes.text();
+  const expectedDigest = `sha256:${createHash('sha256').update(skillMd, 'utf8').digest('hex')}`;
+  assert.equal(skills.skills[0].digest, expectedDigest);
+
+  for (const path of ['/.well-known/ai-catalog.json', '/.well-known/ard.json']) {
+    const ardRes = await handleRequest(new Request(`https://avd-ops.app${path}`));
+    assert.equal(ardRes.status, 200);
+    assert.equal(ardRes.headers.get('content-type'), 'application/ai-catalog+json; charset=utf-8');
+    assert.equal(ardRes.headers.get('access-control-allow-origin'), '*');
+    const ard = await ardRes.json();
+    assert.equal(ard.specVersion, '0.9');
+    assert.equal(ard.host.identifier, 'did:web:avd-ops.app');
+    assert.ok(ard.entries.length >= 2);
+  }
+
+  const headRes = await handleRequest(new Request('https://avd-ops.app/.well-known/ai-catalog.json', { method: 'HEAD' }));
+  assert.equal(headRes.status, 200);
+  assert.equal(await headRes.text(), '');
+
+  const { banned } = JSON.parse(readFileSync(new URL('../../../repos.json', import.meta.url), 'utf8'));
+  const re = new RegExp(`(?<![\\w-])(${banned.join('|')})(?![\\w-])`, 'i');
+  for (const text of [hubMdText, robots, sitemap, llms, skillMd, JSON.stringify(skills)]) {
+    assert.doesNotMatch(text, re);
+  }
 });
