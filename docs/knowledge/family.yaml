@@ -14,17 +14,9 @@ projects:
   self: true
   repo: avd-ops/avd-ops
   kb_path: docs/knowledge
-  role: member
-  focus: The front door for the AVD repos (avd-ops.dev), onboarding, user docs, and platform governance decisions
-  owns: [onboarding and user-facing docs for the AVD repos, platform architecture and cross-repo governance decisions, the avd-ops.dev site and design system, the list of family repos (repos.json)]
-  format_version: 1
-- id: 2ndbrain
-  name: 2ndbrain
-  repo: nickprignano/2ndbrain
-  kb_path: docs/knowledge
   role: reference
-  focus: The template that owns the family knowledge base format
-  owns: [the family knowledge base format, its scripts and schemas]
+  focus: The front door for the AVD repos (avd-ops.dev), onboarding, user docs, platform governance decisions, and the shared family KB format
+  owns: [onboarding and user-facing docs for the AVD repos, platform architecture and cross-repo governance decisions, the avd-ops.dev site and design system, the list of family repos (repos.json), 'the family knowledge base format, scripts, schemas, and reusable workflows']
   format_version: 1
 - id: avd
   name: AVD
