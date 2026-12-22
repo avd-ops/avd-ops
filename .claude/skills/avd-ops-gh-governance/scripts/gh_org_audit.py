@@ -176,14 +176,14 @@ def audit_repo_governance_online(
             )
         if not is_private:
             sec = meta.get("security_and_analysis") or {}
-            pp = (sec.get("secret_scanning_push_protection") or {}).get("status")
-            if pp and pp != "enabled":
+            pp_block = sec.get("secret_scanning_push_protection") or {}
+            if pp_block.get("status") and pp_block.get("status") != "enabled":
                 findings.append(
                     {
                         "repo": short,
                         "severity": "warn",
                         "check": "push-protection",
-                        "detail": f"secret scanning push protection status is '{pp}'",
+                        "detail": "secret scanning push protection is not enabled",
                     }
                 )
 
