@@ -487,5 +487,110 @@ class L0SubstantiveDiffTests(unittest.TestCase):
             self.assertTrue(AUDIT_FAMILY_PINS.has_substantive_upstream_changes(repo, sha1, sha3))
 
 
+def _parse_frontmatter_tools(md_text: str) -> list[str] | None:
+    m = re.match(r"^---\r?\n([\s\S]*?)\r?\n---\r?\n", md_text)
+    if not m:
+        return None
+    for line in m.group(1).splitlines():
+        kv = re.match(r"^tools:\s*\[(.*?)\]\s*$", line)
+        if kv:
+            raw = kv.group(1).strip()
+            if not raw:
+                return []
+            return [item.strip().strip('"').strip("'") for item in raw.split(",") if item.strip()]
+    return None
+
+
+class CopilotIntegrationTests(unittest.TestCase):
+    def test_copilot_instructions_exists_and_references_core_docs(self):
+        path = ROOT / ".github" / "copilot-instructions.md"
+        self.assertTrue(path.is_file(), ".github/copilot-instructions.md must exist")
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("AGENTS.md", text)
+        self.assertIn("pr_preflight.py", text)
+
+    def test_path_specific_instructions_frontmatter(self):
+        inst_dir = ROOT / ".github" / "instructions"
+        files = sorted(inst_dir.glob("*.instructions.md"))
+        self.assertGreaterEqual(len(files), 4)
+        allowed_exclude = {"code-review", "coding-agent"}
+        for path in files:
+            meta = _parse_frontmatter(path.read_text(encoding="utf-8"))
+            self.assertTrue(meta.get("applyTo"), f"missing applyTo in {path.name}")
+            if "excludeAgent" in meta:
+                self.assertIn(meta["excludeAgent"], allowed_exclude, f"invalid excludeAgent in {path.name}")
+        review_meta = _parse_frontmatter((inst_dir / "code-review.instructions.md").read_text(encoding="utf-8"))
+        self.assertEqual(review_meta.get("excludeAgent"), "coding-agent")
+
+    def test_custom_agents_and_readonly_reviewer(self):
+        agents_dir = ROOT / ".github" / "agents"
+        files = sorted(agents_dir.glob("*.agent.md"))
+        self.assertGreaterEqual(len(files), 3)
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            meta = _parse_frontmatter(text)
+            self.assertTrue(meta.get("name"), f"missing name in {path.name}")
+            self.assertTrue(meta.get("description"), f"missing description in {path.name}")
+        reviewer_tools = _parse_frontmatter_tools((agents_dir / "avd-ops-reviewer.agent.md").read_text(encoding="utf-8"))
+        self.assertIsNotNone(reviewer_tools, "avd-ops-reviewer must restrict tools explicitly")
+        assert reviewer_tools is not None
+        self.assertTrue(set(reviewer_tools).issubset({"read", "search"}), f"reviewer must be read-only: {reviewer_tools}")
+        for forbidden in ("edit", "write", "shell", "execute", "bash"):
+            self.assertNotIn(forbidden, reviewer_tools)
+
+    def test_prompt_files_reference_valid_agents(self):
+        agent_names = {
+            _parse_frontmatter(p.read_text(encoding="utf-8")).get("name", "")
+            for p in (ROOT / ".github" / "agents").glob("*.agent.md")
+        }
+        valid_agents = {"ask", "edit", "agent"} | {n for n in agent_names if n}
+        prompts = sorted((ROOT / ".github" / "prompts").glob("*.prompt.md"))
+        self.assertGreaterEqual(len(prompts), 3)
+        for path in prompts:
+            meta = _parse_frontmatter(path.read_text(encoding="utf-8"))
+            self.assertTrue(meta.get("description"), f"missing description in {path.name}")
+            self.assertIn(meta.get("agent"), valid_agents, f"invalid agent in {path.name}")
+
+    def test_copilot_hooks_schema_and_scripts(self):
+        hook_path = ROOT / ".github" / "hooks" / "avd-ops.json"
+        self.assertTrue(hook_path.is_file(), ".github/hooks/avd-ops.json must exist")
+        cfg = json.loads(hook_path.read_text(encoding="utf-8"))
+        self.assertEqual(cfg.get("version"), 1)
+        hooks = cfg.get("hooks", {})
+        self.assertIn("sessionStart", hooks)
+        self.assertIn("sessionEnd", hooks)
+        for event_name in ("sessionStart", "sessionEnd"):
+            entries = hooks[event_name]
+            self.assertTrue(entries, f"{event_name} must define at least one hook")
+            for entry in entries:
+                self.assertEqual(entry.get("type"), "command")
+                self.assertTrue(entry.get("bash"), f"{event_name} missing bash command")
+                self.assertTrue(entry.get("powershell"), f"{event_name} missing powershell command")
+        start_blob = json.dumps(hooks["sessionStart"])
+        end_blob = json.dumps(hooks["sessionEnd"])
+        self.assertIn("scripts/kb/handoffs.py", start_blob)
+        self.assertIn("scripts/kb/capture_check.py", end_blob)
+        self.assertTrue((ROOT / "scripts" / "kb" / "handoffs.py").is_file())
+        self.assertTrue((ROOT / "scripts" / "kb" / "capture_check.py").is_file())
+
+    def test_copilot_setup_steps_workflow_hardened(self):
+        wf_path = ROOT / ".github" / "workflows" / "copilot-setup-steps.yml"
+        self.assertTrue(wf_path.is_file(), ".github/workflows/copilot-setup-steps.yml must exist")
+        text = wf_path.read_text(encoding="utf-8")
+        self.assertIn("copilot-setup-steps:", text)
+        self.assertIn("contents: read", text)
+        self.assertIn("persist-credentials: false", text)
+        findings = GH_ORG_AUDIT.audit_repo_workflows_static(ROOT, "avd-ops", "pre-beta")
+        setup_findings = [f for f in findings if "copilot-setup-steps.yml" in f.get("detail", "")]
+        self.assertEqual(setup_findings, [], f"unexpected audit findings: {setup_findings}")
+
+    def test_pr_preflight_detects_copilot_files(self):
+        self.assertTrue(PR_PREFLIGHT._needs_ops_checks([".github/copilot-instructions.md"], False))
+        self.assertTrue(PR_PREFLIGHT._needs_ops_checks([".github/hooks/avd-ops.json"], False))
+        self.assertTrue(PR_PREFLIGHT._needs_ops_checks([".github/agents/avd-ops-reviewer.agent.md"], False))
+        self.assertTrue(PR_PREFLIGHT._needs_kb_checks([".github/copilot-instructions.md"], False))
+        self.assertTrue(PR_PREFLIGHT._needs_kb_checks([".github/hooks/avd-ops.json"], False))
+
+
 if __name__ == "__main__":
     unittest.main()
