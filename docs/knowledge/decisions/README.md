@@ -65,4 +65,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0051](0051-federalavd-alignment-chaining-and-universal-documentation.md) | Align with Azure/FederalAVD via contract chaining and universal documentation | Accepted |
 | [0052](0052-prioritize-avd-benchmark-and-align-with-federalavd.md) | Prioritize avd-benchmark and align with Azure/FederalAVD | Accepted |
 | [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) | Recenter avd-ops on deployment-agnostic measurement, benchmarking, and governed automation | Accepted |
+| [0054](0054-agent-readiness-for-avd-ops-sites.md) | Align avd-ops.dev and avd-ops.app with Cloudflare Agent Readiness (Tier 1) | Accepted |
 <!-- END GENERATED: decision-index -->

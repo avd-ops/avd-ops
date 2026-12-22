@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "avd-ops-docs",
+      "type": "skill-md",
+      "description": "Navigate avd-ops documentation, architecture decisions, and repository guides using token-efficient Markdown indexes and companions.",
+      "url": "/.well-known/agent-skills/avd-ops-docs/SKILL.md",
+      "digest": "sha256:429fa772d8dc13b7139396035f3a9df83217b126910a8f3fb58acbd648a26d44"
+    },
+    {
+      "name": "avd-ops-lab-workflow",
+      "type": "skill-md",
+      "description": "Follow the safe read-only-first avd-ops lab workflow across discovery, posture assessment, benchmarking, and human-approved remediation.",
+      "url": "/.well-known/agent-skills/avd-ops-lab-workflow/SKILL.md",
+      "digest": "sha256:871b0a574383d152e052010b48b6638518df0ada43de54b4930ee951ae05bbf2"
+    }
+  ]
+}

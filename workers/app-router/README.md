@@ -6,7 +6,16 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 
 | Path | Upstream |
 |---|---|
-| `/` | Static demo hub (`src/hub.mjs`) |
+| `/` | Static demo hub (`src/hub.mjs`; supports `Accept: text/markdown`, `Vary: Accept`, and RFC 8288 `Link:` headers) |
+| `/index.md` | Static demo hub Markdown companion (`src/agent.mjs`) |
+| `/customizer/` | Adopter Theme Customizer (`src/customizer.mjs`; supports `Accept: text/markdown`, `Vary: Accept`, and RFC 8288 `Link:` headers) |
+| `/customizer/index.md` | Adopter Theme Customizer Markdown companion (`src/agent.mjs`) |
+| `/robots.txt` | RFC 9309 crawl rules with open MIT `Content-Signal` and explicit AI crawler rules |
+| `/sitemap.xml` | Sitemaps 0.9 XML index of the demo hub and portal routes |
+| `/llms.txt` | `llmstxt.org` directory for `avd-ops.app` linking `avd-ops.dev/llms.txt` |
+| `/.well-known/agent-skills/index.json` | Agent Skills Discovery RFC v0.2.0 index with SHA-256 digest |
+| `/.well-known/agent-skills/avd-ops-demo-hub/SKILL.md` | Public-safe skill for navigating the zero-auth demo hub |
+| `/.well-known/ai-catalog.json` (alias `/.well-known/ard.json`) | ARD v0.9 capability manifest (`application/ai-catalog+json`) |
 | `/assets/*` | `https://avd-ops.dev/assets/*` |
 | `/deploy/*` | `https://avd-ops.github.io/avd-landing-zone/portal/*` |
 | `/assess/*` | `https://avd-ops.github.io/avd-current-state/portal/*` |

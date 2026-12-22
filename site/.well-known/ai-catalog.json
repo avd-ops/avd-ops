@@ -1,0 +1,42 @@
+{
+  "specVersion": "0.9",
+  "host": {
+    "displayName": "avd-ops",
+    "identifier": "did:web:avd-ops.dev"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:avd-ops.dev:agent-skills:index",
+      "displayName": "avd-ops Agent Skills Index",
+      "type": "application/json",
+      "url": "https://avd-ops.dev/.well-known/agent-skills/index.json",
+      "representativeQueries": [
+        "how do I navigate avd-ops documentation as an AI agent",
+        "what is the safe avd-ops lab workflow for discovery and benchmarking",
+        "list agent skills published by avd-ops.dev"
+      ]
+    },
+    {
+      "identifier": "urn:air:avd-ops.dev:llms:index",
+      "displayName": "avd-ops LLM Documentation Index",
+      "type": "text/plain",
+      "url": "https://avd-ops.dev/llms.txt",
+      "representativeQueries": [
+        "find the avd-ops architecture decisions and repo guides index",
+        "list markdown documentation URLs for Azure Virtual Desktop toolkit",
+        "where are the avd-ops getting started guides"
+      ]
+    },
+    {
+      "identifier": "urn:air:avd-ops.dev:llms:full",
+      "displayName": "avd-ops Full Published Documentation",
+      "type": "text/plain",
+      "url": "https://avd-ops.dev/llms-full.txt",
+      "representativeQueries": [
+        "read the complete published avd-ops knowledge base in one file",
+        "get full text of avd-ops concepts, repos, and decisions",
+        "bulk ingest avd-ops markdown documentation"
+      ]
+    }
+  ]
+}

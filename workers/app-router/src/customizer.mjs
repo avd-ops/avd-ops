@@ -11,6 +11,9 @@ export function renderCustomizerHtml() {
 <title>Adopter Theme Customizer | avd-ops</title>
 <meta name="description" content="Customize color palettes, typography pairings, and brand marks for avd-ops forks and portals, and export adopter-theme.css.">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="describedby" href="/llms.txt" type="text/plain">
+<link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/ai-catalog+json">
+<link rel="alternate" type="text/markdown" href="/customizer/index.md">
 <link rel="stylesheet" href="/assets/avd-ops.css">
 <link rel="stylesheet" href="/assets/avd-ops-shell.css">
 <link rel="stylesheet" href="/assets/site.css">
@@ -103,6 +106,7 @@ export function renderCustomizerHtml() {
 <p>Every repo is open source, under MIT unless a folder says otherwise. Azure, Azure Virtual Desktop, Microsoft Entra, Intune and FSLogix are trademarks of Microsoft. Third-party product names and trademarks belong to their respective owners and appear for neutral technical identification only.</p>
 <p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div></footer>
 <script type="module" src="/assets/customizer.js"></script>
+<script type="module" src="/assets/webmcp.js"></script>
 </body>
 </html>
 `;

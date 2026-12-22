@@ -1,0 +1,71 @@
+---
+title: "avd-ops"
+description: "Open-source measurement, benchmarking, validation, and governed automation for any Azure Virtual Desktop estate."
+canonical: https://avd-ops.dev/
+---
+
+# avd-ops
+
+> Community research project. Use at your own risk. No warranty. Not affiliated with, endorsed by or supported by my employer, Liquidware, ServiceNow or Microsoft. Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first. Contributions and forks are welcome and encouraged.
+
+Open-source toolkit for measuring, validating, benchmarking, and safely automating any Azure Virtual Desktop (AVD) estate alongside Azure/FederalAVD or existing infrastructure code.
+
+## Agent discovery
+
+- [LLM documentation index](https://avd-ops.dev/llms.txt)
+- [Full published documentation](https://avd-ops.dev/llms-full.txt)
+- [Agent Skills discovery index](https://avd-ops.dev/.well-known/agent-skills/index.json)
+- [ARD AI Catalog manifest](https://avd-ops.dev/.well-known/ai-catalog.json)
+- [XML sitemap](https://avd-ops.dev/sitemap.xml)
+- [Public static demo hub (avd-ops.app)](https://avd-ops.app/llms.txt)
+
+## Interactive demos (static Contoso sample data)
+
+- [Demo hub](https://avd-ops.app/) — zero sign-in, zero backend storage, zero Azure spend
+- [Assessment portal](https://avd-ops.app/assess/)
+- [Benchmark explorer](https://avd-ops.app/benchmark/)
+- [Estate status dashboard](https://avd-ops.app/status/)
+- [Deploy portal](https://avd-ops.app/deploy/)
+- [Client network check](https://avd-ops.app/linecheck/)
+- [Assistant simulation](https://avd-ops.app/assistant/)
+
+## Repositories by layer
+
+### Assess and benchmark
+
+Discover any AVD estate, score against pinned standards, and measure live host performance.
+
+- [avd-current-state](https://github.com/avd-ops/avd-current-state) (proven) — What is there now | Demo: https://avd-ops.app/assess/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
+- [avd-assess](https://github.com/avd-ops/avd-assess) (pre-beta) — Foundation: what it should be | [Guide](https://avd-ops.dev/family/avd-assess.html)
+- [avd-benchmark](https://github.com/avd-ops/avd-benchmark) (pre-beta) — Active Tier 1 benchmark harness and interactive explorer | Demo: https://avd-ops.app/benchmark/ | [Guide](https://avd-ops.dev/family/avd-benchmark.html)
+
+### Remediate and check
+
+Deployment-agnostic remediation workflows and client-side network checks.
+
+- [avd-remediate](https://github.com/avd-ops/avd-remediate) (pre-beta) — Troubleshooting, host-level telemetry collection and human-approved remediation workbench | [Guide](https://avd-ops.dev/family/avd-remediate.html)
+- [avd-linecheck](https://github.com/avd-ops/avd-linecheck) (pre-beta) — End-user browser network check | Demo: https://avd-ops.app/linecheck/ | [Guide](https://avd-ops.dev/family/avd-linecheck.html)
+
+### Governed automation
+
+Organizational estate memory and human-gated automation on top.
+
+- [avd-swarm](https://github.com/avd-ops/avd-swarm) (pre-beta) — On top: Desktop DevOps agents across AVD, Windows 365 and Intune | [Guide](https://avd-ops.dev/family/avd-swarm.html)
+- [avd-second-brain](https://github.com/avd-ops/avd-second-brain) (pre-beta) — On top: Desktop DevOps intelligence and memory across AVD, Windows 365 and Intune | [Guide](https://avd-ops.dev/family/avd-second-brain.html)
+
+### Deployer overlays (maintenance)
+
+Optional non-Azure control-plane overlays alongside Azure/FederalAVD or your existing IaC.
+
+- [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) (proven) — Maintenance-mode cloud-native Bicep lab harness, portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer) | Demo: https://avd-ops.app/deploy/ | [Guide](https://avd-ops.dev/family/avd-landing-zone.html)
+- [avd-hcl](https://github.com/avd-ops/avd-hcl) (parked) — Retired read-only HCL IaC reference (no OpenTofu port; adopt Azure/FederalAVD or upstream AVM) | [Guide](https://avd-ops.dev/family/avd-hcl.html)
+
+## Key documentation
+
+- [Repository guides](https://avd-ops.dev/docs/repos/index.md)
+- [First principles](https://avd-ops.dev/docs/concepts.md)
+- [Architecture decisions](https://avd-ops.dev/docs/decisions/index.md)
+- [Lab walkthrough](https://avd-ops.dev/docs/getting-started/lab-walkthrough.md)
+- [Cloud Shell conventions](https://avd-ops.dev/docs/getting-started/cloud-shell.md)
+- [Security review](https://avd-ops.dev/security.html)
+- [Legal notice and trademarks](https://avd-ops.dev/legal.html)

@@ -14,6 +14,7 @@ on:
       - 'llms.txt'
       - 'docs/blog/**'
       - 'scripts/site/build-blog.mjs'
+      - 'scripts/site/build-agent-readiness.mjs'
       - 'scripts/site/build-llms.mjs'
       - 'scripts/site/build-roadmap.mjs'
       - 'scripts/site/build-research.mjs'
@@ -64,8 +65,10 @@ jobs:
           node scripts/site/build-releases.mjs
           node scripts/site/fetch-metrics.mjs
           node scripts/site/build-metrics.mjs
-      - name: Include canonical llms.txt
-        run: node scripts/site/build-llms.mjs
+      - name: Refresh agent-readiness files and llms.txt
+        run: |
+          node scripts/site/build-agent-readiness.mjs
+          node scripts/site/build-llms.mjs
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
