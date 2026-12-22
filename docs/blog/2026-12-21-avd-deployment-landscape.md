@@ -1,11 +1,11 @@
 ---
 title: "AVD Deployment Landscape: Where We Are Today"
 date: "2026-12-21"
-summary: "Overview of the AVD deployment ecosystem, the planned FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and the maintained 53-solution matrix in avd-assess."
+summary: "Overview of the AVD deployment ecosystem, the planned FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and the maintained 61-solution matrix in avd-assess."
 repos: ["avd-ops", "avd-landing-zone", "avd-current-state", "avd-benchmark", "avd-assess"]
 tags: ["architecture", "ecosystem", "federalavd", "landscape"]
 image: "blog/2026-12-21-avd-deployment-landscape.png"
-imageAlt: "AVD Deployment Landscape: Where We Are Today. 53 solutions, 39 active."
+imageAlt: "AVD Deployment Landscape: Where We Are Today. 61 solutions, 44 active."
 ---
 
 Ask five EUC engineers how they deploy Azure Virtual Desktop (AVD) and you'll get five answers. Most of them are fine.
@@ -14,7 +14,7 @@ For a long time, virtual desktops meant on-premises RDS and traditional VDI stac
 
 When Microsoft launched WVD (now AVD) and folded access rights and multi-session Windows into common Microsoft 365 licenses, the math shifted toward Azure. You no longer had to justify a separate broker license just to get started, and a whole ecosystem grew on top of that baseline.
 
-> **Full 53-solution matrix:** The row-by-row catalog, with source links, lifecycle statuses, and `avd-benchmark` eligibility, lives in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md) (schema `avd-deployment-landscape/v1`).
+> **Full 61-solution matrix:** The row-by-row catalog, with source links, lifecycle statuses, and `avd-benchmark` eligibility, lives in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md) (schema `avd-deployment-landscape/v1`).
 >
 > **Neutrality note:** Third-party product names and trademarks belong to their respective owners and are used here strictly for neutral identification, with no endorsement, affiliation, support, or SLA implied. If you disagree with something, think a vendor is missing, or spotted a status change, open an issue on [GitHub](https://github.com/avd-ops/avd-ops/issues), or send me a note via my [contact form](https://prignano.ai/contact) if you are not on GitHub.
 
@@ -51,23 +51,23 @@ Doing those live runs made one thing clear: day-one deployment is already well c
 
 In December 2026 ([ADR 0051](../docs/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.html), [ADR 0052](../docs/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html), [ADR 0053](../docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html)), we adopted `Azure/FederalAVD` as the default reference deployer through contracts and started sending small fixes upstream, like [`Azure/FederalAVD#95`](https://github.com/Azure/FederalAVD/pull/95) pinning artifact-refresh test baselines. `avd-landing-zone` core Bicep is now in maintenance mode (keeping its non-Azure `planes/` overlays), `avd-hcl` is retired read-only, and active work focuses on deployment-agnostic measurement ([`avd-current-state`](../docs/repos/avd-current-state.html)), cited standards ([`avd-assess`](../docs/repos/avd-assess.html)), dual-ended benchmarking ([`avd-benchmark`](../docs/repos/avd-benchmark.html)), and early human-gated day-2 automation.
 
-## The 53-solution landscape at a glance
+## The 61-solution landscape at a glance
 
-A 53-row table inside a blog post goes stale quickly, so the full list lives as a schema-validated catalog (`avd-deployment-landscape/v1`) in [`avd-assess`](../docs/repos/avd-assess.html). Every row includes a source link and tracks [`avd-benchmark`](../docs/repos/avd-benchmark.html) eligibility and test coverage.
+A 61-row table inside a blog post goes stale quickly, so the full list lives as a schema-validated catalog (`avd-deployment-landscape/v1`) in [`avd-assess`](../docs/repos/avd-assess.html). Every row includes a source link and tracks [`avd-benchmark`](../docs/repos/avd-benchmark.html) eligibility and test coverage.
 
 | Group | Count | Snapshot (Dec 2026) |
 | --- | ---: | --- |
 | Microsoft native & native IaC | 8 | Portal, Automated Host Pools, AVD on Azure Local, AVD Hybrid (Arc), Extended Zones, CLI/PowerShell, AVM, custom IaC |
-| Open-source accelerators & community tools | 7 | `Azure/FederalAVD` (active), `avdaccelerator` v1 (transitioning), `RDS-Templates` & `avd-landing-zone` (maintenance), `avd-hcl` (retired), `WVDAdmin`, `Az.Avd` |
-| Native-AVD management platforms | 7 | Active layers including Nerdio, Hydra, Atlas, Tehama, MyCloudIT, Flexxible, TruGrid |
-| Enterprise VDI / DaaS, hybrid brokers & managed DaaS | 13 | 12 active (incl. Microsoft-approved multi-session providers Citrix & Omnissa); 1 approaching EOL (Parallels Secure Workspace) |
+| Open-source accelerators & community tools | 8 | `Azure/FederalAVD` & `microsoft/LinuxBrokerForAVDAccess` (active), `avdaccelerator` v1 (transitioning), `RDS-Templates` & `avd-landing-zone` (maintenance), `avd-hcl` (retired), `WVDAdmin`, `Az.Avd` |
+| Native-AVD management platforms | 7 | 6 active (Nerdio, Hydra with Hyper-V Hybrid GA, Atlas, Tehama, MyCloud Manager, Flexxible); 1 announced/pre-release (Liquidware FleetCTRL, preview Q1 2027) |
+| Enterprise VDI / DaaS, hybrid brokers & managed DaaS | 17 | 16 active (incl. Citrix DaaS/CVAD, Omnissa Horizon Cloud next-gen & Horizon 8 on AVS, Parallels RAS & DaaS, TruGrid, Workspot, Dizzion Frame); 1 approaching EOL (Parallels Secure Workspace) |
 | Browser-first, app streaming, specialized VDI & gateways | 10 | 7 active; 1 EOL (HP Anyware, new sales ended May 2026); 1 bankrupt (Cloudalize, Feb 2024); 1 dormant (Project Myrtille) |
-| Retired / retiring / withdrawn legacy entries | 5 | AVD Classic, Azure RemoteApp, Azure Lab Services (retiring Jun 2027), NetApp Spot PC, Ericom Connect |
-| Adjacent boundary products | 3 | Windows 365, Venn (Blue Border), Stratodesk NoTouch OS (acquired by IGEL) |
-| **Total cataloged** | **53** | **39 active · 1 transitioning · 3 maintenance · 1 dormant · 3 retiring/EOL · 5 retired/bankrupt · 1 withdrawn** |
+| Retired / retiring / withdrawn legacy entries | 7 | AVD Classic, Azure RemoteApp, Horizon Cloud first-gen (EOL Jan 2025 / shutdown Jan 2026), NetApp Spot PC, Ericom Connect, Azure Lab Services (retiring Jun 2027), Microsoft Dev Box (retiring Sep 2028) |
+| Adjacent boundary products | 4 | Windows 365, Windows Server RDS on Azure IaaS, Venn (Blue Border), Stratodesk NoTouch OS (acquired by IGEL) |
+| **Total cataloged** | **61** | **44 active · 1 preview · 1 transitioning · 3 maintenance · 1 dormant · 4 retiring/EOL · 6 retired/bankrupt · 1 withdrawn** |
 
-- **Markdown catalog (all 53 rows):** [`avd-ops/avd-assess/benchmarks/deployment-landscape.md`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md)
-- **JSON catalog:** [`avd-ops/avd-assess/benchmarks/deployment-landscape.json`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.json) (40 solutions eligible for future `avd-benchmark` coverage; 6 adapter-ready, 34 untested)
+- **Markdown catalog (all 61 rows):** [`avd-ops/avd-assess/benchmarks/deployment-landscape.md`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md)
+- **JSON catalog:** [`avd-ops/avd-assess/benchmarks/deployment-landscape.json`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.json) (46 solutions eligible for future `avd-benchmark` coverage; 6 adapter-ready, 40 untested)
 - **Disagree or spotted a change?** Open an issue or PR in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/issues), or reach out via my [contact form](https://prignano.ai/contact).
 
 ## What's next

@@ -16,7 +16,7 @@ const { colors } = JSON.parse(readFileSync(join(root, 'brand/profile.json'), 'ut
 const c = (token) => colors[token].dark;
 
 const SLUG = '2026-12-21-avd-deployment-landscape';
-const ACTIVE = 39; const TOTAL = 53; // the post's own totals row, December 2026
+const ACTIVE = 44; const TOTAL = 61; // the post's own totals row, December 2026
 const tiles = Array.from({ length: TOTAL }, (_, i) => `<i${i < ACTIVE ? ' class="on"' : ''}></i>`).join('');
 
 const html = `<!doctype html><meta charset="utf-8"><style>
@@ -28,8 +28,8 @@ img{height:84px;display:block;grid-column:1 / -1}
 h1{margin:0;align-self:end;font:700 100px/1.02 Display;letter-spacing:-.03em}
 h1 span{display:block;margin-top:22px;font-size:58px;line-height:1.1;letter-spacing:-.02em;color:${c('--accent')}}
 aside{align-self:end}
-div{display:grid;grid-template-columns:repeat(6,36px);gap:12px}
-i{height:24px;border:3px solid ${c('--line-strong')}}
+div{display:grid;grid-template-columns:repeat(7,30px);gap:10px}
+i{height:22px;border:3px solid ${c('--line-strong')}}
 i.on{background:${c('--brand')};border-color:${c('--brand')}}
 p{margin:24px 0 0;font:600 29px/1.3 Mono;letter-spacing:-.02em}
 </style><img src="${data('brand/lockup-dark.svg', 'image/svg+xml')}">
