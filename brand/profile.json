@@ -302,7 +302,7 @@
     "site/assets/fonts/inter-latin-700-normal.woff2"
    ],
    "googleFonts": "Inter",
-   "use": "running text and controls at 1rem in sentence case; capped at --reading (44rem) for comfortable prose measure"
+   "use": "running text and controls at 1rem in sentence case; fills --measure (76rem)"
   },
   "mono": {
    "family": "IBM Plex Mono",

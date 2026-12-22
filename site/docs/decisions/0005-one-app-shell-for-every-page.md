@@ -101,8 +101,10 @@ Links, open questions and what changed later.
   figure and a layer matrix written from the same list. Major, because the side list markup and the
   bar's height on narrow screens change for every page that vendors the shell.
 - Design system 3.1.0 (2026-12-21): body and UI copy move from IBM Plex Mono to self-hosted Inter
-  (weights 400–700, OFL-1.1) at `1rem` capped by `--reading` (`44rem`), keeping IBM Plex Mono for
-  code, IDs, and tabular metrics; `header.bar` follows light and dark themes via `--shell` and
+  (weights 400–700, OFL-1.1) at `1rem` filling `--measure` (`76rem`) per the 2.7.0 rule (removing
+  `max-width: var(--reading)` caps from `site.css` intros, notes, `.col` prose, release notes, and
+  blog articles while keeping the `--reading` token available in `avd-ops.css`), keeping IBM Plex Mono
+  for code, IDs, and tabular metrics; `header.bar` follows light and dark themes via `--shell` and
   `--shell-tag` (meeting WCAG AA in both themes); the brand lockups and profile align on the
   tagline "See, then act"; the switcher updates to Docs, Assess, Benchmark, Blog, and Status
   per [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md); and

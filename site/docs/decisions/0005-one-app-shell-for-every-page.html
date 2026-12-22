@@ -138,8 +138,10 @@ ecosystem grouped by architectural layer from <code>layer</code> in repos.json; 
 figure and a layer matrix written from the same list. Major, because the side list markup and the
 bar&#39;s height on narrow screens change for every page that vendors the shell.</li>
 <li>Design system 3.1.0 (2026-12-21): body and UI copy move from IBM Plex Mono to self-hosted Inter
-(weights 400–700, OFL-1.1) at <code>1rem</code> capped by <code>--reading</code> (<code>44rem</code>), keeping IBM Plex Mono for
-code, IDs, and tabular metrics; <code>header.bar</code> follows light and dark themes via <code>--shell</code> and
+(weights 400–700, OFL-1.1) at <code>1rem</code> filling <code>--measure</code> (<code>76rem</code>) per the 2.7.0 rule (removing
+<code>max-width: var(--reading)</code> caps from <code>site.css</code> intros, notes, <code>.col</code> prose, release notes, and
+blog articles while keeping the <code>--reading</code> token available in <code>avd-ops.css</code>), keeping IBM Plex Mono
+for code, IDs, and tabular metrics; <code>header.bar</code> follows light and dark themes via <code>--shell</code> and
 <code>--shell-tag</code> (meeting WCAG AA in both themes); the brand lockups and profile align on the
 tagline &quot;See, then act&quot;; the switcher updates to Docs, Assess, Benchmark, Blog, and Status
 per <a href="0053-recenter-on-measurement-benchmarking-and-governed-automation.html">Decision 0053</a>; and
