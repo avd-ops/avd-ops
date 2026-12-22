@@ -53,8 +53,8 @@ python3 scripts/kb/validate.py
 python3 -m unittest discover -s scripts/kb
 ```
 
-If code changed, the PR needs a KB change too, or the `no-kb` label and a `No KB entry: <reason>`
-line in its body (`kb-capture`). In a repo without its own KB, add `KB: <link>` to the lesson in the
+If code changed, the PR needs a KB change too, or a `No KB entry: <reason>` line in its body
+(`no-kb` label optional; `kb-capture`). In a repo without its own KB, add `KB: <link>` to the lesson in the
 KB it feeds. When the Stop hook asks for a lesson, write it or say in one line why there's none.
 
 Never edit between `BEGIN GENERATED` and `END GENERATED`; edit the source and run `build.py`.
@@ -62,16 +62,18 @@ Changes land as pull requests.
 
 ## Setting up a new KB
 
-A brand-new repo can press **Use this template** on the template repo and follow its README. For a
-repo that already exists, or a KB joining a family, follow these steps so every KB starts the same.
+`avd-ops` (`role: reference` in `family.yaml`) now owns the family KB scripts, schemas, and reusable
+workflows (the original `2ndbrain` template repository is archived). Apache-2.0 attribution stays
+in `NOTICE` and `credits.json`. For a repo that already exists, or a KB joining a family, follow
+these steps so every KB starts the same.
 
 1. **Install the machinery from the format's owner, not from memory.** The KB that owns the format
-   is the `reference` row of `family.yaml`. Run its exporter on a fresh checkout of its default
-   branch (`python3 scripts/kb/export_template.py <empty folder>`), or copy from the template repo
-   only after checking it holds every script the owner has. Copy the result into the repo, except the
-   template's own `README.md`, `NOTICE` and `template-sync` workflow. Keep the repo's README and add
-   a short knowledge base section to it. Write a `NOTICE` that credits where the machinery came
-   from, under its Apache-2.0 license.
+   is the `reference` row of `family.yaml` (`avd-ops/avd-ops`). Run its exporter on a fresh checkout
+   of its default branch (`python3 scripts/kb/export_template.py <empty folder>`), or copy the
+   shared scripts and reusable workflows (`reusable-kb-capture.yml`) from `avd-ops/avd-ops`. Copy
+   the result into the repo, except the template's own `README.md`, `NOTICE` and `template-sync`
+   workflow. Keep the repo's README and add a short knowledge base section to it. Write a `NOTICE`
+   that credits where the machinery came from, under its Apache-2.0 license.
 2. **Make it this KB's own.** In `docs/knowledge/kb.toml`, set `name`, `title`, `tagline`,
    `user_agent` and `topic_order`. Put the same topics in the `topic` list of
    `schema/page.schema.json`. Replace `getting-started/` with the first real topic page, and keep

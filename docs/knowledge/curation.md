@@ -3,7 +3,7 @@ title: "Keeping the knowledge base current"
 summary: "How the KB stays current: the weekly digest, the prior-art check, the feedback loop, the freshness check and family alignment"
 topic: curation
 status: verified
-last_reviewed: 2026-11-18
+last_reviewed: 2026-12-21
 ---
 
 # Keeping the knowledge base current
@@ -23,8 +23,7 @@ no issue is opened.
 
 Watched today:
 
-- The 2ndbrain template, for changes to the shared machinery
-- The sibling KBs' decisions and other changes (see [Staying aligned](#staying-aligned-with-the-family))
+- Sibling KBs' decisions and other changes (see [Staying aligned](#staying-aligned-with-the-family)); `avd-ops` is now the `reference` hub that owns the shared KB machinery after `nickprignano/2ndbrain` was archived
 
 Blog and newsletter feeds come next. Each one is added only once a curator run shows it works, and
 people are chosen with the method in [experts.md](experts.md).

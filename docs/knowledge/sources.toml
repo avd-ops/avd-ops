@@ -15,30 +15,7 @@
 # Blog feeds are added only after a curator run confirms they work (curation.md).
 
 
-# --- The template this KB was made from ----------------------------------------
-# The weekly digest tells you when the shared machinery changes. Adopt a change by PR.
-
-[[source]]
-name = "2ndbrain: template changes"
-kind = "github_commits"
-repo = "nickprignano/2ndbrain"
-kb_page = "curation.md"
-
-# --- The family: the format reference and the sibling knowledge bases -------------
-
-[[source]]
-name = "2ndbrain: knowledge base"
-kind = "github_commits"
-repo = "nickprignano/2ndbrain"
-path = "docs/knowledge"
-kb_page = "curation.md"
-
-[[source]]
-name = "2ndbrain: decisions"
-kind = "github_commits"
-repo = "nickprignano/2ndbrain"
-path = "docs/knowledge/decisions"
-kb_page = "curation.md"
+# --- The family: sibling knowledge bases ----------------------------------------
 
 [[source]]
 name = "avd-second-brain: knowledge base"
