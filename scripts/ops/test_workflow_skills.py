@@ -211,6 +211,34 @@ class AuditFamilyPinsTests(unittest.TestCase):
             self.assertEqual(by_file["unpinned.yml"], "unpinned")
             self.assertNotIn("local.yml", by_file)
 
+    def test_scan_reusable_workflows_content_aware_min_sha(self):
+        target = "c" * 40
+        pinned_newer = "b" * 40
+        pinned_older = "a" * 40
+        min_sha = "d" * 40
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            wf_dir = repo / ".github" / "workflows"
+            wf_dir.mkdir(parents=True)
+            (wf_dir / "ok.yml").write_text(
+                f"jobs:\n  h:\n    uses: avd-ops/avd-ops/.github/workflows/reusable-hygiene.yml@{pinned_newer}\n    with:\n      tools-ref: '{pinned_newer}'\n",
+                encoding="utf-8",
+            )
+            (wf_dir / "old.yml").write_text(
+                f"jobs:\n  r:\n    uses: avd-ops/avd-ops/.github/workflows/reusable-release.yml@{pinned_older}\n",
+                encoding="utf-8",
+            )
+            rows = AUDIT_FAMILY_PINS.scan_reusable_workflows(
+                repo,
+                "example-repo",
+                target,
+                workflow_min_shas={"reusable-hygiene.yml": min_sha, "reusable-release.yml": min_sha},
+                ancestor_fn=lambda anc, desc: anc == min_sha and desc == pinned_newer,
+            )
+            by_file = {r["file"].split("/")[-1]: r["status"] for r in rows}
+            self.assertEqual(by_file["ok.yml"], "in-sync")
+            self.assertEqual(by_file["old.yml"], "behind")
+
     def test_compare_makefile_to_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
