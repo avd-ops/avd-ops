@@ -167,6 +167,8 @@
 &lt;li&gt;&lt;strong&gt;JSON catalog:&lt;/strong&gt; &lt;a href=&quot;https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.json&quot;&gt;&lt;code&gt;avd-ops/avd-assess/benchmarks/deployment-landscape.json&lt;/code&gt;&lt;/a&gt; (40 solutions eligible for future &lt;code&gt;avd-benchmark&lt;/code&gt; coverage; 6 adapter-ready, 34 untested)&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Disagree or spotted a change?&lt;/strong&gt; Open an issue or PR in &lt;a href=&quot;https://github.com/avd-ops/avd-assess/issues&quot;&gt;&lt;code&gt;avd-ops/avd-assess&lt;/code&gt;&lt;/a&gt;, or reach out via my &lt;a href=&quot;https://prignano.ai/contact&quot;&gt;contact form&lt;/a&gt;.&lt;/li&gt;
 &lt;/ul&gt;
+&lt;h2&gt;What&amp;#39;s next&lt;/h2&gt;
+&lt;p&gt;To wrap up the year, my main focus is &lt;a href=&quot;../docs/repos/avd-current-state.html&quot;&gt;&lt;code&gt;avd-current-state&lt;/code&gt;&lt;/a&gt;. The goal is straightforward: make read-only discovery, documentation, validation, and drift detection work cleanly on any AVD estate, regardless of how it was deployed. Before you benchmark, govern, or automate anything, you have to be able to see what is actually there.&lt;/p&gt;
 </content>
   </entry>
   <entry>
