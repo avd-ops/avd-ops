@@ -106,53 +106,58 @@
 </section>
 <section class="screen" id="manual-cloudflare-edge-checklist-owner-gated">
 <h2 tabindex="-1">Manual Cloudflare Edge Checklist (Owner-Gated)</h2>
-<p class="bl">GitHub Pages cannot emit custom HTTP headers or Markdown negotiation, so completing avd-ops.dev requires one-time owner-gated Cloudflare edge configuration.</p>
+<p class="bl">All Cloudflare edge steps are now applied and verified on both zones; this section remains as the reproducible reference for forks and disaster recovery.</p>
 
 <details class="more"><summary>More</summary>
-<p>Nothing in this PR modifies live DNS, Cloudflare rules, or deployed Workers. After merging this PR, run these steps:</p>
-<h3 id="1-enable-cloudflare-proxy-and-edge-rules-on-avd-opsdev-free-tier">1. Enable Cloudflare proxy and edge rules on <code>avd-ops.dev</code> (free tier)</h3>
+<p>On <code>avd-ops.dev</code> (Cloudflare <strong>Free Website</strong> plan), built-in <code>content_converter</code> (Markdown for Agents) is not editable (<code>&quot;editable&quot;: false</code>). Instead, Free-tier <strong>Transform Rules</strong> rewrite <code>Accept: text/markdown</code> requests directly to the static Markdown companions published from <code>site/</code> at <code>$0</code>.</p>
+<h3 id="1-cloudflare-proxy-and-free-tier-transform-rules-on-avd-opsdev">1. Cloudflare proxy and Free-tier Transform Rules on <code>avd-ops.dev</code></h3>
 <ol>
-<li>In Cloudflare DNS for <code>avd-ops.dev</code>, confirm <strong>SSL/TLS encryption mode</strong> is <strong>Full (strict)</strong>, then switch the four GitHub Pages <code>A</code> records (<code>@</code>) from <strong>DNS only (grey cloud)</strong> to <strong>Proxied (orange cloud)</strong>. Verify <code>https://avd-ops.dev/</code> still returns <code>200</code> and GitHub Pages HTTPS certificate remains valid.</li>
-<li>Enable <strong>Markdown for Agents</strong> for the <code>avd-ops.dev</code> zone (<code>Speed</code> / <code>AI</code> settings, or zone setting when available on your plan) so requests with <code>Accept: text/markdown</code> return <code>Content-Type: text/markdown; charset=utf-8</code> with <code>Vary: Accept</code>.</li>
-<li>Add a <strong>Response Header Transform Rule</strong> for <code>avd-ops.dev</code>:<ul>
-<li>Match: <code>(http.host eq &quot;avd-ops.dev&quot; and (http.request.uri.path eq &quot;/&quot; or http.request.uri.path eq &quot;/index.html&quot;))</code></li>
-<li>Set static header <code>Link</code>:
-<code>&lt;/llms.txt&gt;; rel=&quot;describedby&quot;; type=&quot;text/plain&quot;, &lt;/.well-known/ai-catalog.json&gt;; rel=&quot;ai-catalog&quot;; type=&quot;application/ai-catalog+json&quot;, &lt;/index.md&gt;; rel=&quot;alternate&quot;; type=&quot;text/markdown&quot;</code></li>
+<li>In Cloudflare DNS for <code>avd-ops.dev</code>, set <strong>SSL/TLS encryption mode</strong> to <strong>Full (strict)</strong>, then switch the 4 <code>@</code> <code>A</code>, 4 <code>@</code> <code>AAAA</code>, and <code>www</code> <code>CNAME</code> GitHub Pages records from <strong>DNS only (grey cloud)</strong> to <strong>Proxied (orange cloud)</strong>. Keep the <code>_github-pages-challenge-avd-ops</code> <code>TXT</code> record DNS-only.</li>
+<li>Add three <strong>URL Rewrite Rules</strong> (<code>http_request_transform</code>) to serve native static Markdown companions whenever <code>Accept</code> requests <code>text/markdown</code> (excluding <code>text/markdown;q=0</code>):<ul>
+<li>Homepage (<code>/</code> or <code>/index.html</code>) -&gt; <code>/index.md</code></li>
+<li>Docs pages (<code>/docs/*.html</code>, excluding <code>/docs/graph.html</code>) -&gt; <code>concat(substring(http.request.uri.path, 0, -5), &quot;.md&quot;)</code></li>
+<li>Docs section indexes (<code>/docs/repos/</code> or <code>/docs/decisions/</code>) -&gt; <code>concat(http.request.uri.path, &quot;index.md&quot;)</code></li>
 </ul>
 </li>
-<li>Add a second <strong>Response Header Transform Rule</strong> for <code>/.well-known/ai-catalog.json</code>:<ul>
-<li>Match: <code>(http.host eq &quot;avd-ops.dev&quot; and http.request.uri.path eq &quot;/.well-known/ai-catalog.json&quot;)</code></li>
-<li>Set static header <code>Content-Type</code>: <code>application/ai-catalog+json; charset=utf-8</code></li>
-<li>Set static header <code>Access-Control-Allow-Origin</code>: <code>*</code></li>
+<li>Add four <strong>Response Header Transform Rules</strong> (<code>http_response_headers_transform</code>):<ul>
+<li><code>/</code>, <code>/index.html</code>, <code>/index.md</code>: set <code>Link</code> to <code>&lt;/llms.txt&gt;; rel=&quot;describedby&quot;; type=&quot;text/plain&quot;, &lt;/.well-known/ai-catalog.json&gt;; rel=&quot;ai-catalog&quot;; type=&quot;application/ai-catalog+json&quot;, &lt;/index.md&gt;; rel=&quot;alternate&quot;; type=&quot;text/markdown&quot;</code> and <code>Vary: Accept</code>.</li>
+<li><code>/docs/*</code>: set <code>Vary: Accept</code>.</li>
+<li><code>/.well-known/ai-catalog.json</code>: set <code>Content-Type: application/ai-catalog+json; charset=utf-8</code> and <code>Access-Control-Allow-Origin: *</code>.</li>
+<li><code>/.well-known/agent-skills/*</code>: set <code>Access-Control-Allow-Origin: *</code>.</li>
 </ul>
 </li>
-<li><em>(Optional, matching Cloudflare Docs)</em> Add a <strong>URL Rewrite Rule</strong> + <strong>Request Header Transform Rule</strong> for paths ending in <code>/index.md</code> that do not exist as static files on GitHub Pages so any page URL supports <code>/index.md</code> fallback.</li>
 </ol>
 <h3 id="2-deploy-workersapp-router-and-check-managed-robotstxt-on-avd-opsapp">2. Deploy <code>workers/app-router</code> and check Managed <code>robots.txt</code> on <code>avd-ops.app</code></h3>
 <ol>
 <li>From a terminal with Wrangler authenticated to the <code>avd-ops.app</code> zone:<pre><code class="language-powershell">git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops 2&gt;$null; Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only; npx wrangler deploy --config workers/app-router/wrangler.jsonc
 </code></pre>
 </li>
-<li>In Cloudflare <strong>AI Crawl Control</strong> for <code>avd-ops.app</code>, check the <strong>Managed <code>robots.txt</code></strong> setting. Disable prepending or verify it does not overwrite or conflict with the Worker&#39;s <code>Content-Signal: ai-train=yes, search=yes, ai-input=yes</code> and <code>User-agent:</code> rules.</li>
+<li>In Cloudflare <strong>AI Crawl Control</strong> for <code>avd-ops.app</code>, confirm <strong>Managed <code>robots.txt</code></strong> does not overwrite or prepend conflicting directives to the Worker&#39;s <code>200 OK</code> <code>/robots.txt</code>.</li>
 <li>Verify <code>https://avd-ops.app/robots.txt</code> starts with <code>User-agent: *</code> and includes <code>Content-Signal: ai-train=yes, search=yes, ai-input=yes</code>, <code>Sitemap:</code>, and <code>Agentmap:</code>.</li>
 </ol>
 <h3 id="3-re-scan-both-sites">3. Re-scan both sites</h3>
 <p>Run <code>https://isitagentready.com/</code> (or call <code>POST https://isitagentready.com/api/scan</code>) against:</p>
 <ul>
-<li><code>https://avd-ops.dev</code> (<code>content</code> profile)</li>
+<li><code>https://avd-ops.dev</code> (<code>content</code> and <code>all</code> profiles)</li>
 <li><code>https://avd-ops.app</code> (<code>all</code> profile)</li>
 </ul>
 </details>
 </section>
 <section class="screen" id="implementation-lessons">
 <h2 tabindex="-1">Implementation Lessons</h2>
-<p class="bl">Deploying PR 318 verified avd-ops.app at Level 4/5 and surfaced a GitHub Pages dotfile exclusion hiding .well-known/ on avd-ops.dev.</p>
+<p class="bl">Live verification reached Level 5/5 (content) and Level 4/5 (all) on avd-ops.dev and Level 4/5 (all) on avd-ops.app using Cloudflare Free-plan Transform Rules.</p>
 
 <details class="more"><summary>More</summary>
 <ul>
-<li><strong>GitHub Pages excludes <code>.well-known/</code> by default:</strong> <code>actions/upload-pages-artifact@v5</code> passes <code>--exclude=.[^/]*</code> to <code>tar</code> unless <code>include-hidden-files: true</code> is set. After PR 318 merged, <code>/robots.txt</code>, <code>/sitemap.xml</code>, <code>/llms.txt</code>, <code>/llms-full.txt</code>, <code>/index.md</code>, and <code>/docs/*.md</code> all served <code>200 OK</code>, while <code>/.well-known/ai-catalog.json</code> and <code>/.well-known/agent-skills/index.json</code> returned <code>404</code>. Setting <code>include-hidden-files: true</code> (guarded by <code>tests/agent-readiness.test.mjs</code>) resolves the exclusion (<code>.git</code> and <code>.github</code> stay excluded regardless).</li>
-<li><strong>Live <code>avd-ops.app</code> Worker deploy cleared the Managed <code>robots.txt</code> preamble:</strong> Once <code>workers/app-router</code> served <code>200 OK</code> on <code>/robots.txt</code> instead of <code>404</code>, Cloudflare returned the Worker&#39;s exact <code>robots.txt</code> with zero prepended comment preamble. Post-deploy <code>isitagentready.com</code> (<code>all</code> profile) jumped from <strong>Level 0/5 → Level 4/5 (Agent-Integrated)</strong>: Discoverability <code>3/4</code>, Content Accessibility <code>1/1</code>, Bot Access Control <code>2/2</code>, and Discovery <code>3/6</code> (<code>agentSkills</code> v0.2.0, <code>webMcp</code> imperative API with 2 tools, and <code>ard</code> v0.9 with 3 valid entries).</li>
-<li><strong>Live <code>avd-ops.dev</code> baseline after PR 318:</strong> Before Cloudflare proxy/Transform Rules, <code>isitagentready.com</code> (<code>content</code> profile) jumped from <strong>Level 0/5 → Level 2/5 (Bot-Aware)</strong>: <code>robotsTxt</code>, <code>sitemap</code>, <code>robotsTxtAiRules</code>, and <code>contentSignals</code> all pass; <code>linkHeaders</code> and <code>markdownNegotiation</code> remain owner-gated on Cloudflare edge configuration.</li>
+<li><strong>GitHub Pages excludes <code>.well-known/</code> by default:</strong> <code>actions/upload-pages-artifact@v5</code> passes <code>--exclude=.[^/]*</code> to <code>tar</code> unless <code>include-hidden-files: true</code> is set. After PR 318 merged, <code>/robots.txt</code>, <code>/sitemap.xml</code>, <code>/llms.txt</code>, <code>/llms-full.txt</code>, <code>/index.md</code>, and <code>/docs/*.md</code> all served <code>200 OK</code>, while <code>/.well-known/ai-catalog.json</code> and <code>/.well-known/agent-skills/index.json</code> returned <code>404</code>. PR 320 added <code>include-hidden-files: true</code> (guarded by <code>tests/agent-readiness.test.mjs</code>), resolving the exclusion while keeping <code>.git</code> and <code>.github</code> excluded.</li>
+<li><strong>Free-plan Transform Rules replace paid/gated Markdown for Agents:</strong> On <code>avd-ops.dev</code> (<code>Free Website</code> plan), <code>content_converter</code> is not editable (<code>&quot;editable&quot;: false</code>). Rewriting <code>Accept: text/markdown</code> requests directly to static <code>site/index.md</code> and <code>site/docs/**/*.md</code> files via <code>http_request_transform</code> plus setting <code>Link</code>, <code>Vary: Accept</code>, <code>Content-Type: application/ai-catalog+json; charset=utf-8</code>, and <code>Access-Control-Allow-Origin: *</code> via <code>http_response_headers_transform</code> passes <code>markdownNegotiation</code>, <code>linkHeaders</code>, <code>agentSkills</code>, and <code>ard</code> at <code>$0</code>.</li>
+<li><strong>Clean <code>robots.txt</code> on both proxied zones:</strong> Once <code>workers/app-router</code> served <code>200 OK</code> on <code>avd-ops.app/robots.txt</code> and <code>avd-ops.dev</code> served static <code>site/robots.txt</code> behind Cloudflare proxy, neither zone showed a prepended Managed <code>robots.txt</code> comment preamble.</li>
+<li><strong>Final verified live <code>isitagentready.com/mcp</code> scores (2026-12-21):</strong><ul>
+<li><code>https://avd-ops.dev</code> (<code>content</code>): <strong>Level 0/5 -&gt; Level 5/5 (Agent-Native)</strong> (<code>robotsTxt</code>, <code>sitemap</code>, <code>linkHeaders</code>, <code>markdownNegotiation</code>, <code>robotsTxtAiRules</code>, <code>contentSignals</code> all passing; 14 signals).</li>
+<li><code>https://avd-ops.dev</code> (<code>all</code>): <strong>Level 0/5 -&gt; Level 4/5 (Agent-Integrated)</strong> (adds <code>agentSkills</code> v0.2.0 with 2 skills and <code>ard</code> v0.9 with 3 valid entries).</li>
+<li><code>https://avd-ops.app</code> (<code>all</code>): <strong>Level 0/5 -&gt; Level 4/5 (Agent-Integrated)</strong> (adds <code>agentSkills</code> v0.2.0, <code>webMcp</code> imperative API with 2 tools, and <code>ard</code> v0.9 with 3 valid entries).</li>
+</ul>
+</li>
 </ul>
 </details>
 </section>
