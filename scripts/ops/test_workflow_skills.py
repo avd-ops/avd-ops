@@ -38,6 +38,14 @@ CADENCE_SNAPSHOT = _load_module(
     "avd_ops_cadence_snapshot",
     SKILLS_DIR / "avd-ops-org-cadence" / "scripts" / "cadence_snapshot.py",
 )
+RUNNER_DOCTOR = _load_module(
+    "avd_ops_runner_doctor",
+    SKILLS_DIR / "avd-ops-wsl-runner" / "scripts" / "runner_doctor.py",
+)
+GH_ORG_AUDIT = _load_module(
+    "avd_ops_gh_org_audit",
+    SKILLS_DIR / "avd-ops-gh-governance" / "scripts" / "gh_org_audit.py",
+)
 
 
 def _parse_frontmatter(md_text: str) -> dict[str, str]:
@@ -62,7 +70,7 @@ class SkillMetadataTests(unittest.TestCase):
 
     def test_all_skills_have_valid_frontmatter_and_links(self):
         skill_dirs = sorted(p for p in SKILLS_DIR.iterdir() if p.is_dir())
-        self.assertGreaterEqual(len(skill_dirs), 6)
+        self.assertGreaterEqual(len(skill_dirs), 8)
         link_re = re.compile(r"\]\((\./(?:references|scripts)/[^)#]+)(?:#[^)]*)?\)")
         for sdir in skill_dirs:
             skill_md = sdir / "SKILL.md"
@@ -304,6 +312,140 @@ class CadenceSnapshotTests(unittest.TestCase):
         self.assertIn("avd-ops Cadence Snapshot", md)
         self.assertIn("`avd-ops`", md)
         self.assertIn("None open.", md)
+
+
+class WslRunnerDoctorTests(unittest.TestCase):
+    def test_parse_wsl_conf(self):
+        enabled = RUNNER_DOCTOR.parse_wsl_conf("[boot]\nsystemd=true\n[interop]\nappendWindowsPath=true\n")
+        self.assertTrue(enabled["systemdEnabled"])
+        self.assertTrue(enabled["appendWindowsPath"])
+
+        disabled = RUNNER_DOCTOR.parse_wsl_conf("[boot]\nsystemd=false\n")
+        self.assertFalse(disabled["systemdEnabled"])
+
+        empty = RUNNER_DOCTOR.parse_wsl_conf("# comment only\n")
+        self.assertFalse(empty["systemdEnabled"])
+
+    def test_detect_admin_protection_warning_handles_utf16_nulls(self):
+        plain = "Windows Admin Protection is enabled and your distributions may be registered under a different account."
+        spaced = "\x00".join(plain)
+        self.assertTrue(RUNNER_DOCTOR.detect_admin_protection_warning(plain))
+        self.assertTrue(RUNNER_DOCTOR.detect_admin_protection_warning(spaced))
+        self.assertFalse(RUNNER_DOCTOR.detect_admin_protection_warning("Ubuntu   Running   2"))
+
+    def test_evaluate_runners_and_public_repo_block(self):
+        healthy = RUNNER_DOCTOR.evaluate_runners(
+            {"full_name": "example/private-repo", "private": True},
+            [{"status": "online", "busy": False, "labels": [{"name": "self-hosted"}, {"name": "wsl"}]}],
+            "wsl",
+        )
+        self.assertFalse(healthy["publicRepoRisk"])
+        self.assertEqual(healthy["matchingOnline"], 1)
+        self.assertEqual(healthy["issues"], [])
+
+        mismatch = RUNNER_DOCTOR.evaluate_runners(
+            {"full_name": "example/private-repo", "private": True},
+            [{"status": "online", "busy": False, "labels": [{"name": "self-hosted"}]}],
+            "wsl",
+        )
+        self.assertEqual(mismatch["matchingOnline"], 0)
+        self.assertTrue(any("AVD_RUNNER" in i for i in mismatch["issues"]))
+
+        public = RUNNER_DOCTOR.evaluate_runners(
+            {"full_name": "example/public-repo", "private": False},
+            [],
+            None,
+        )
+        self.assertTrue(public["publicRepoRisk"])
+        self.assertTrue(any("SECURITY BLOCK" in i for i in public["issues"]))
+
+        self.assertTrue(
+            any("REFUSED" in c for c in RUNNER_DOCTOR.build_recovery_commands("example/public-repo", "Ubuntu", "~/r", False))
+        )
+        self.assertTrue(
+            any("registration-token" in c for c in RUNNER_DOCTOR.build_recovery_commands("example/private-repo", "Ubuntu", "~/r", True))
+        )
+
+
+class GhOrgAuditTests(unittest.TestCase):
+    def test_audit_repo_workflows_static_findings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            wf = repo / ".github" / "workflows"
+            wf.mkdir(parents=True)
+            (wf / "ci.yml").write_text(
+                "on: pull_request\njobs:\n  mac:\n    runs-on: macos-latest\n    steps:\n      - uses: actions/checkout@v4\n",
+                encoding="utf-8",
+            )
+            (repo / "sbom.spdx.json").write_text("{}\n", encoding="utf-8")
+            findings = GH_ORG_AUDIT.audit_repo_workflows_static(repo, "sample-repo", "pre-beta")
+            checks = {f["check"] for f in findings}
+            self.assertIn("dependabot-config", checks)
+            self.assertIn("unpinned-action", checks)
+            self.assertIn("macos-pr-runner", checks)
+            self.assertIn("sbom-sync-missing", checks)
+
+    def test_audit_repo_governance_online_mocked(self):
+        import urllib.error
+
+        def fake_api(path: str, _token: str):
+            if path == "/repos/org/demo":
+                return {"private": False, "delete_branch_on_merge": False, "security_and_analysis": {"secret_scanning_push_protection": {"status": "disabled"}}}
+            if path == "/repos/org/demo/rulesets":
+                return [{"target": "branch", "enforcement": "active"}]
+            if path.startswith("/repos/org/demo/labels"):
+                return [{"name": "bug"}]
+            if path.startswith("/repos/org/demo/pulls"):
+                return [{"number": 12, "user": {"login": "dependabot[bot]"}, "head": {"sha": "a" * 40}}]
+            if "check-runs" in path:
+                return {"check_runs": [{"name": "gates / npm, pip & SBOM audits", "conclusion": "failure"}]}
+            raise urllib.error.HTTPError(path, 404, "not found", {}, None)
+
+        findings = GH_ORG_AUDIT.audit_repo_governance_online("org/demo", "main", "tok", api_fn=fake_api)
+        checks = {f["check"] for f in findings}
+        self.assertIn("delete-branch-on-merge", checks)
+        self.assertIn("push-protection", checks)
+        self.assertIn("tag-ruleset", checks)
+        self.assertIn("labels", checks)
+        self.assertIn("dependabot-failing", checks)
+
+        def forbidden_api(path: str, _token: str):
+            if path == "/repos/org/demo":
+                return {"private": True, "delete_branch_on_merge": True}
+            raise urllib.error.HTTPError(path, 403, "forbidden", {}, None)
+
+        priv_findings = GH_ORG_AUDIT.audit_repo_governance_online("org/demo", "main", "tok", api_fn=forbidden_api)
+        self.assertTrue(any(f["check"] == "rulesets-access" for f in priv_findings))
+
+
+class L0SubstantiveDiffTests(unittest.TestCase):
+    def test_has_substantive_upstream_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            subprocess.run(["git", "init", "-b", "main", str(repo)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test User"], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "test@example.com"], check=True)
+            (repo / "contracts").mkdir()
+            (repo / "contracts" / "a.json").write_text("{}\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-m", "base"], check=True, capture_output=True)
+            sha1 = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+
+            (repo / ".github" / "workflows").mkdir(parents=True)
+            (repo / ".github" / "workflows" / "hygiene.yml").write_text("name: h\n", encoding="utf-8")
+            (repo / "sbom.spdx.json").write_text("{}\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-m", "ci only"], check=True, capture_output=True)
+            sha2 = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+
+            self.assertFalse(AUDIT_FAMILY_PINS.has_substantive_upstream_changes(repo, sha1, sha2))
+
+            (repo / "contracts" / "a.json").write_text('{"v": 2}\n', encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-m", "contract change"], check=True, capture_output=True)
+            sha3 = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+
+            self.assertTrue(AUDIT_FAMILY_PINS.has_substantive_upstream_changes(repo, sha1, sha3))
 
 
 if __name__ == "__main__":
