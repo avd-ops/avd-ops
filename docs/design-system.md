@@ -4,7 +4,7 @@ One look and one frame for every public AVD page: avd-ops.dev, the deployment po
 
 ## Identity (3.1.0)
 
-**Automate with proof.** avd-ops reads as quietly authoritative, precision-engineered infrastructure: the interface stays out of the way of the work, and every page still opens bottom line first, in plain words. Four choices carry it:
+**See, then act.** avd-ops reads as quietly authoritative, precision-engineered infrastructure: the interface stays out of the way of the work, and every page still opens bottom line first, in plain words. Four choices carry it:
 
 - **A cool neutral hierarchy, drawn in hairlines.** Four planes (`--bg` the page, `--surface` the working plane, `--raised` one step up, `--sunken` a well), all tinted faintly toward the logo's teal, and structure drawn with three weights of 1px line (`--hairline` inside a surface, `--line` around it, `--line-strong` for controls) instead of shadows. `--shadow-2` is left for things that float: the drawer and the open notice.
 - **One accent.** The logo's teal, darkened for text on light (`--accent`, 5.2:1 on white) and lifted on dark (8.7:1), with `--accent-line` as its hairline. Every text pair in both themes passes WCAG AA; body text and muted text pass AAA on the page (16.2:1 and 6.3:1 light, 16.4:1 and 7.8:1 dark).
@@ -95,7 +95,7 @@ Private repos stay out of it: the starters brand a page as avd-ops and say every
 
 | Piece | What it is |
 |---|---|
-| `header.bar` | The brand bar, sticky, `--bar` tall (72px; two rows, 116px, below 60rem), following light and dark themes via `--shell` and `--shell-tag`: the brand as in the horizontal lockup (the mark at 44px, the word avd-ops and the tagline "Automate with proof"), then `nav.switcher` (Docs, Assess, Benchmark, Blog, Status; the current one carries `aria-current`), then the notice, the optional Developer Mode button (`.iconbtn.dev`), the theme button (`.iconbtn.theme`) and, below 64rem, the menu button. The tagline hides below 64rem. Below 60rem the switcher takes its own row under the brand, its tabs sharing the width at `--tap` each, and the bar grows to two rows (`--bar` 116px); the word hides only below 20rem, so the bar fits a 360px phone with every tab a full touch target (3.0.0). |
+| `header.bar` | The brand bar, sticky, `--bar` tall (72px; two rows, 116px, below 60rem), following light and dark themes via `--shell` and `--shell-tag`: the brand as in the horizontal lockup (the mark at 44px, the word avd-ops and the tagline "See, then act"), then `nav.switcher` (Docs, Assess, Benchmark, Blog, Status; the current one carries `aria-current`), then the notice, the optional Developer Mode button (`.iconbtn.dev`), the theme button (`.iconbtn.theme`) and, below 64rem, the menu button. The tagline hides below 64rem. Below 60rem the switcher takes its own row under the brand, its tabs sharing the width at `--tap` each, and the bar grows to two rows (`--bar` 116px); the word hides only below 20rem, so the bar fits a 360px phone with every tab a full touch target (3.0.0). |
 | `.iconbtn.dev`, `.dev-id`, `.dev-off` | The Developer Mode toggle (`devButton()` in `scripts/site/shell.mjs`). Off by default (`avd-ops-devmode` in `localStorage`). When active (`<html data-devmode="on">` and `.shell.dev-on`), `.dev-id` spans become visible, `.dev-off` spans hide, elements with `data-pub-text` and `data-dev-text` switch to their dev text, and `window.AvdOpsDev` (`{ isOn, set }`) dispatches `CustomEvent('avd-ops-devmode')`. |
 | `details.notice` | The research notice, inside the bar: a pill with the full line on wide screens, "Not for production" below 72rem and a round button with the warning dot (`--shell-warn`) below 44rem; a page from a 2.2.0 starter that keeps the notice under the bar still gets the row. It opens to the full text under the bar; a tap or click outside or Escape closes it (`theme.js`), and it scrolls on a short screen. The full text stays in the page (2.3.0; until 2.2.0 it was a row of its own under the bar). |
 | `nav.side` tiers | The side list in four tiers (3.0.0): `p.tier` (Platform, Ecosystem, Governance and standards, System) in the display face over a hairline; inside Ecosystem, `p.group` labels one per architectural layer (Assess and plan, Build and change, Control planes, Operate and support, Intelligence, on top). Layers come from `layer` in [`repos.json`](../repos.json) through `LAYERS` in `scripts/site/shell.mjs`; a repo with an unknown layer fails the build. The current page is the accent on its soft field with an accent rule on the left. |
@@ -179,7 +179,7 @@ Figures sit on `--raised` with the faint drafting grid (`--grid`, 24px) and a `-
 
 ## Logo and brand kit
 
-The mark is a shield holding a desktop with a cloud, and the >< of a remote session (Nick's logo, 2026-10-20, rebuilt as vector; tagline "Automate with proof"). Vector files in `site/assets/brand/`, so every pinned copy has them:
+The mark is a shield holding a desktop with a cloud, and the >< of a remote session (Nick's logo, 2026-10-20, rebuilt as vector; tagline "See, then act"). Vector files in `site/assets/brand/`, so every pinned copy has them:
 
 | File | Use |
 |---|---|

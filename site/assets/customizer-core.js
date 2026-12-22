@@ -382,8 +382,8 @@ export function generateAdopterCss(config = {}) {
   const resolved = resolveThemeTokens(config);
   const wordmark = (config.wordmark || '').trim();
   const tagline = (config.tagline || '').trim();
-  const brandNote = (wordmark && wordmark !== 'avd-ops') || (tagline && tagline !== 'Automate with proof')
-    ? `\n/* Brand slot HTML (header.bar .brand): replace .word ("${wordmark || 'avd-ops'}") and .tag ("${tagline || 'Automate with proof'}"), and point img.mark at your 44x44 mark.svg. Keep details.notice and footer.foot intact. */\n`
+  const brandNote = (wordmark && wordmark !== 'avd-ops') || (tagline && tagline !== 'See, then act')
+    ? `\n/* Brand slot HTML (header.bar .brand): replace .word ("${wordmark || 'avd-ops'}") and .tag ("${tagline || 'See, then act'}"), and point img.mark at your 44x44 mark.svg. Keep details.notice and footer.foot intact. */\n`
     : '';
 
   return `/* avd-ops adopter-theme.css (v${CUSTOMIZER_VERSION}) — token-only override layer.

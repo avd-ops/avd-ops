@@ -69,7 +69,7 @@ export function renderCustomizerHtml() {
 <legend>3. Logo and brand slot (44x44 mark in header.bar)</legend>
 <div class="cust-brand-grid">
 <div class="cust-field"><label for="cust-wordmark">Wordmark text</label><input id="cust-wordmark" type="text" value="avd-ops" maxlength="40"></div>
-<div class="cust-field"><label for="cust-tagline">Tagline (optional)</label><input id="cust-tagline" type="text" value="Automate with proof" maxlength="60"></div>
+<div class="cust-field"><label for="cust-tagline">Tagline (optional)</label><input id="cust-tagline" type="text" value="See, then act" maxlength="60"></div>
 </div>
 <div class="cust-brand-grid">
 <div class="cust-field"><label for="cust-svg">Inline SVG mark (paste &lt;svg&gt;...&lt;/svg&gt;)</label><textarea id="cust-svg" placeholder="&lt;svg viewBox=&quot;0 0 44 44&quot; ...&gt;...&lt;/svg&gt;"></textarea></div>

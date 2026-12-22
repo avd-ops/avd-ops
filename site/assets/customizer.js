@@ -24,7 +24,7 @@ if (root) {
     shell: PALETTE_PRESETS[0].light.shell,
     customColors: false,
     wordmark: 'avd-ops',
-    tagline: 'Deploy quietly',
+    tagline: 'See, then act',
     markDataUri: null,
   };
 
@@ -252,12 +252,12 @@ if (root) {
       syncInputsFromPreset('teal');
       state.fontId = 'grotesk-plex';
       state.wordmark = 'avd-ops';
-      state.tagline = 'Deploy quietly';
+      state.tagline = 'See, then act';
       state.markDataUri = null;
       presetInputs.forEach((i) => { i.checked = i.value === 'teal'; });
       fontInputs.forEach((i) => { i.checked = i.value === 'grotesk-plex'; });
       if (wordmarkEl) wordmarkEl.value = 'avd-ops';
-      if (taglineEl) taglineEl.value = 'Deploy quietly';
+      if (taglineEl) taglineEl.value = 'See, then act';
       if (svgInputEl) svgInputEl.value = '';
       if (fileInputEl) fileInputEl.value = '';
       update();

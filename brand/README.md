@@ -7,7 +7,7 @@ Every avd-ops logo and brand image, and the profile that describes them. Persona
 
 ## The brand in one screen (3.1.0)
 
-**Automate with proof.** Quietly authoritative, precision-engineered infrastructure tooling for Azure Virtual Desktop, written bottom line first, in plain words.
+**See, then act.** Quietly authoritative, precision-engineered infrastructure tooling for Azure Virtual Desktop, written bottom line first, in plain words.
 
 | | Light | Dark | Job |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Every avd-ops logo and brand image, and the profile that describes them. Persona
 
 Structure is drawn with 1px hairlines, not shadows. Type: Schibsted Grotesk for headings and the word, Inter for running text and UI controls, IBM Plex Mono for code, IDs and tabular figures, Source Serif 4 for long reading, JetBrains Mono for the tagline, on one scale. Every value, with what it is for, is in [`profile.json`](profile.json); the full system is in [`docs/design-system.md`](../docs/design-system.md) and live at [avd-ops.dev/design/](https://avd-ops.dev/design/).
 
-In 3.1.0 the lockup tagline updated to "Automate with proof" to match the live shell and [Decision 0053](../docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md).
+In 3.1.0 the lockup tagline updated to "See, then act" to match the live shell and [Decision 0053](../docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md).
 
 ## Vector (use these first)
 
@@ -64,6 +64,6 @@ The 1024px tiles are the owner's originals. The rest are rendered from the vecto
 - Use the files; never redraw, recolor, stretch or add effects to the mark.
 - Clear space around the mark of at least a quarter of its height. Never smaller than 16px; below 24px use `favicon.svg`.
 - On light backgrounds use `mark.svg` or `lockup.svg`; on ink or darker, `lockup-dark.svg` or `mark-white.svg`.
-- The brand is always lowercase: avd-ops. The tagline is "Automate with proof", set in uppercase mono in the lockups, the one place the brand uses capitals.
+- The brand is always lowercase: avd-ops. The tagline is "See, then act", set in uppercase mono in the lockups, the one place the brand uses capitals.
 - Brand teal (`--brand`, #1ca998) is for brand surfaces; text and links use the accent.
 - Private repos don't use this brand.

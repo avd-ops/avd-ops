@@ -2,7 +2,7 @@
  "$schema": "./profile.schema.json",
  "schemaVersion": 1,
  "name": "avd-ops",
- "tagline": "Automate with proof",
+ "tagline": "See, then act",
  "summary": "Quietly authoritative, precision-engineered tooling for Azure Virtual Desktop: a cool teal-tinted neutral hierarchy drawn with 1px hairlines, the logo's teal as the one accent, Schibsted Grotesk headings over Inter reading text with IBM Plex Mono for code, and every page bottom line first, in plain words.",
  "visibility": "public",
  "updated": "2026-12-21",
@@ -341,7 +341,7 @@
     "site/assets/fonts/jetbrains-mono-latin-600-normal.woff2"
    ],
    "googleFonts": "JetBrains Mono",
-   "use": "the tagline Automate with proof in the logo only",
+   "use": "the tagline See, then act in the logo only",
    "case": "uppercase with wide letter-spacing"
   },
   "prose": {

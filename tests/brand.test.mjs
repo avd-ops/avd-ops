@@ -72,7 +72,7 @@ test('lockups are pure vector: text outlined, the current mark, colors from the 
     for (const [, c] of svg.replace(/<mask[\s\S]*?<\/mask>/g, '').matchAll(/(?:fill|stroke)="(#[0-9a-f]{3,6})"/gi)) assert.ok(palette.has(c.toLowerCase()), `${f}: ${c} is not a brand color`);
     for (const l of mark(f === 'lockup-white.svg' ? 'mark-white.svg' : 'mark.svg')) assert.ok(svg.includes(l), `${f} is out of date with the mark; run scripts/site/brand_lockups.py`);
     assert.doesNotMatch(svg, /<text|<image|href=/, `${f} must not depend on fonts or other files`);
-    assert.match(svg, /aria-label="avd-ops, automate with proof"/, f);
+    assert.match(svg, /aria-label="avd-ops, see, then act"/, f);
   }
 });
 
