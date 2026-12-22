@@ -380,6 +380,40 @@ def _canonical_body(doc: dict) -> dict:
     }
 
 
+def _is_github_action_package(pkg: dict) -> bool:
+    for ref in pkg.get("externalRefs") or []:
+        if ref.get("referenceType") == "purl":
+            locator = str(ref.get("referenceLocator") or "")
+            if locator.startswith("pkg:github/") and "@" in locator:
+                return True
+    return False
+
+
+def _runtime_body(doc: dict) -> dict:
+    packages = doc.get("packages") or []
+    action_ids = {
+        pkg.get("SPDXID") for pkg in packages if _is_github_action_package(pkg)
+    }
+    filtered_packages = [
+        pkg for pkg in packages if pkg.get("SPDXID") not in action_ids
+    ]
+    filtered_relationships = [
+        rel
+        for rel in (doc.get("relationships") or [])
+        if rel.get("spdxElementId") not in action_ids
+        and rel.get("relatedSpdxElement") not in action_ids
+    ]
+    return {
+        "spdxVersion": doc.get("spdxVersion"),
+        "dataLicense": doc.get("dataLicense"),
+        "SPDXID": doc.get("SPDXID"),
+        "name": doc.get("name"),
+        "documentNamespace": doc.get("documentNamespace"),
+        "packages": filtered_packages,
+        "relationships": filtered_relationships,
+    }
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Generate or verify SPDX 2.3 SBOM.")
     p.add_argument("--root", type=Path, default=ROOT, help="Repository root directory")
@@ -394,7 +428,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument(
         "--check",
         action="store_true",
-        help="Fail if sbom.spdx.json is missing or out of sync",
+        help="Fail if sbom.spdx.json is missing or runtime manifests are out of sync",
+    )
+    p.add_argument(
+        "--strict-actions",
+        action="store_true",
+        help="Also fail --check on GitHub Actions-only drift (default warns only)",
     )
     return p.parse_args(argv)
 
@@ -432,13 +471,30 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 1
-        if _canonical_body(expected) != _canonical_body(existing):
+        if _runtime_body(expected) != _runtime_body(existing):
             print(
-                f"::error file={out_path.name}::{out_path.name} is out of date with workflows/manifests. "
+                f"::error file={out_path.name}::{out_path.name} is out of date with runtime/IaC manifests. "
                 "Run: python3 scripts/ops/sbom.py",
                 file=sys.stderr,
             )
             return 1
+        if _canonical_body(expected) != _canonical_body(existing):
+            if args.strict_actions:
+                print(
+                    f"::error file={out_path.name}::{out_path.name} is out of date with workflows/manifests. "
+                    "Run: python3 scripts/ops/sbom.py",
+                    file=sys.stderr,
+                )
+                return 1
+            print(
+                f"::warning file={out_path.name}::{out_path.name} has GitHub Actions-only drift "
+                "(runtime manifests are in sync). Refresh on monthly maintenance with: python3 scripts/ops/sbom.py",
+                file=sys.stderr,
+            )
+            print(
+                f"RESULT PASS {out_path.name} runtime manifests in sync (GitHub Actions drift warned)"
+            )
+            return 0
         print(
             f"RESULT PASS {out_path.name} is in sync ({len(expected['packages'])} packages)"
         )

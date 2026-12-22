@@ -104,6 +104,48 @@ class SbomTests(unittest.TestCase):
                 sbom.main(["--root", str(root), "--repo", "avd-ops/demo", "--check"]), 1
             )
 
+    def test_actions_only_drift_warns_by_default_and_fails_when_strict(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            wf_dir = root / ".github" / "workflows"
+            wf_dir.mkdir(parents=True)
+            (root / "requirements.txt").write_text("PyYAML==6.0.4\n", encoding="utf-8")
+            (wf_dir / "ci.yml").write_text(
+                "steps:\n"
+                "  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                sbom.main(["--root", str(root), "--repo", "avd-ops/demo"]), 0
+            )
+            # Change only GitHub Action SHA: default --check warns and passes; --strict-actions fails
+            (wf_dir / "ci.yml").write_text(
+                "steps:\n"
+                "  - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                sbom.main(["--root", str(root), "--repo", "avd-ops/demo", "--check"]), 0
+            )
+            self.assertEqual(
+                sbom.main(
+                    [
+                        "--root",
+                        str(root),
+                        "--repo",
+                        "avd-ops/demo",
+                        "--check",
+                        "--strict-actions",
+                    ]
+                ),
+                1,
+            )
+            # Changing runtime manifest still fails even without --strict-actions
+            (root / "requirements.txt").write_text("PyYAML==6.0.5\n", encoding="utf-8")
+            self.assertEqual(
+                sbom.main(["--root", str(root), "--repo", "avd-ops/demo", "--check"]), 1
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

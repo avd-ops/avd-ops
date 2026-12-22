@@ -73,4 +73,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) | Recenter avd-ops on deployment-agnostic measurement, benchmarking, and governed automation | Accepted |
 | [0054](0054-agent-readiness-for-avd-ops-sites.md) | Align avd-ops.dev and avd-ops.app with Cloudflare Agent Readiness (Tier 1) | Accepted |
 | [0055](0055-avd-workbench-single-pane-of-glass.md) | Evolve avd-assistant into the AVD Workbench single-pane-of-glass UI | Proposed |
+| [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md) | Fix CI policy amplification first and stage repo consolidation to a five-repo core | Accepted |
 <!-- END GENERATED: decision-index -->
