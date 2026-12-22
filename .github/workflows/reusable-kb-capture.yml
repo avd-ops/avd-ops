@@ -1,0 +1,88 @@
+name: Reusable kb-capture gate
+
+# Shared knowledge-capture PR check across avd-ops repositories (decision 0011 / ADR 0046).
+# Strictly contents: read. Runs stdlib-only scripts/kb/capture_check.py from trusted avd-ops/avd-ops
+# unless use-local-tools=true is explicitly set on a non-fork avd-ops/avd-ops pull request.
+
+on:
+  workflow_call:
+    inputs:
+      tools-ref:
+        description: 'Ref in avd-ops/avd-ops used to sparse-checkout scripts/kb/capture_check.py (40-char commit SHA or main)'
+        type: string
+        required: false
+        default: 'main'
+      use-local-tools:
+        description: 'Set true only inside trusted non-fork avd-ops/avd-ops workflows to test local scripts/kb/capture_check.py changes'
+        type: boolean
+        required: false
+        default: false
+
+permissions: {}
+
+jobs:
+  kb-capture:
+    name: kb-capture
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Guard kb-capture tool provenance inputs
+        shell: bash
+        env:
+          INPUT_USE_LOCAL_TOOLS: ${{ inputs.use-local-tools }}
+          INPUT_TOOLS_REF: ${{ inputs.tools-ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          if [ "$INPUT_USE_LOCAL_TOOLS" = "true" ]; then
+            if [ "$REPO" != "avd-ops/avd-ops" ]; then
+              echo "::error::use-local-tools=true is only permitted inside avd-ops/avd-ops"
+              exit 1
+            fi
+            if [ "$EVENT_NAME" = "pull_request" ] && [ "$PR_HEAD_REPO" != "avd-ops/avd-ops" ]; then
+              echo "::error::use-local-tools=true is forbidden on fork pull requests"
+              exit 1
+            fi
+          else
+            if [[ ! "$INPUT_TOOLS_REF" =~ ^([0-9a-f]{40}|main)$ ]]; then
+              echo "::error::tools-ref must be a 40-character lowercase commit SHA or 'main'"
+              exit 1
+            fi
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch trusted avd-ops capture_check.py
+        if: ${{ !inputs.use-local-tools }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: 'avd-ops/avd-ops'
+          ref: ${{ inputs.tools-ref }}
+          path: '.avd-ops-tools'
+          sparse-checkout: 'scripts/kb/capture_check.py'
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Code changes carry a KB entry or a reason
+        shell: bash
+        env:
+          INPUT_USE_LOCAL_TOOLS: ${{ inputs.use-local-tools }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          if [ "$INPUT_USE_LOCAL_TOOLS" = "true" ]; then
+            script_path="scripts/kb/capture_check.py"
+          else
+            script_path=".avd-ops-tools/scripts/kb/capture_check.py"
+          fi
+          base_branch="${BASE_REF:-main}"
+          python3 "$script_path" pr --root . --base "origin/$base_branch"

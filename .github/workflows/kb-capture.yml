@@ -10,18 +10,12 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled, edited]
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   kb-capture:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-      - name: Code changes carry a KB entry or a reason
-        run: python3 scripts/kb/capture_check.py pr --base "origin/${{ github.base_ref }}"
+    uses: ./.github/workflows/reusable-kb-capture.yml
+    permissions:
+      contents: read
+    with:
+      use-local-tools: ${{ github.event.pull_request.head.repo.full_name == 'avd-ops/avd-ops' }}
