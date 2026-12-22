@@ -5023,6 +5023,14 @@ Run `https://isitagentready.com/` (or call `POST https://isitagentready.com/api/
 - `https://avd-ops.dev` (`content` profile)
 - `https://avd-ops.app` (`all` profile)
 
+## Implementation Lessons
+
+Deploying PR 318 verified avd-ops.app at Level 4/5 and surfaced a GitHub Pages dotfile exclusion hiding .well-known/ on avd-ops.dev.
+
+- **GitHub Pages excludes `.well-known/` by default:** `actions/upload-pages-artifact@v5` passes `--exclude=.[^/]*` to `tar` unless `include-hidden-files: true` is set. After PR 318 merged, `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/llms-full.txt`, `/index.md`, and `/docs/*.md` all served `200 OK`, while `/.well-known/ai-catalog.json` and `/.well-known/agent-skills/index.json` returned `404`. Setting `include-hidden-files: true` (guarded by `tests/agent-readiness.test.mjs`) resolves the exclusion (`.git` and `.github` stay excluded regardless).
+- **Live `avd-ops.app` Worker deploy cleared the Managed `robots.txt` preamble:** Once `workers/app-router` served `200 OK` on `/robots.txt` instead of `404`, Cloudflare returned the Worker's exact `robots.txt` with zero prepended comment preamble. Post-deploy `isitagentready.com` (`all` profile) jumped from **Level 0/5 → Level 4/5 (Agent-Integrated)**: Discoverability `3/4`, Content Accessibility `1/1`, Bot Access Control `2/2`, and Discovery `3/6` (`agentSkills` v0.2.0, `webMcp` imperative API with 2 tools, and `ard` v0.9 with 3 valid entries).
+- **Live `avd-ops.dev` baseline after PR 318:** Before Cloudflare proxy/Transform Rules, `isitagentready.com` (`content` profile) jumped from **Level 0/5 → Level 2/5 (Bot-Aware)**: `robotsTxt`, `sitemap`, `robotsTxtAiRules`, and `contentSignals` all pass; `linkHeaders` and `markdownNegotiation` remain owner-gated on Cloudflare edge configuration.
+
 ## More Information
 
 Live scan evidence, protocol specifications, and related repository decisions.

@@ -137,3 +137,8 @@ test('site/assets/webmcp.js makes zero network calls and registers tools on both
   assert.equal(portalsOut.mode, 'static-sample');
   assert.ok(portalsOut.portals.length >= 6);
 });
+
+test('pages.yml includes hidden files so site/.well-known publishes on GitHub Pages', () => {
+  const workflow = read('.github/workflows/pages.yml');
+  assert.match(workflow, /actions\/upload-pages-artifact@[\s\S]*?include-hidden-files:\s*true/);
+});
