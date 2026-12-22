@@ -716,6 +716,7 @@ Item"><strong>Cooperative API gateway (<code>2g</code>)</strong></td>
 <td data-label="v1 decision"><strong>Deferred to v2</strong>; v1 blocks direct external LLM API domains at <code>2d</code></td>
 </tr>
 </tbody></table></div>
+<p>See <a href="../decisions/0057-m365-copilot-tier1-integration.html">Decision 0057</a> and <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/m365-copilot-integration-spec.md">m365-copilot-integration-spec.md</a> for the staged Plane B closed-loop rollout into <code>avd-assess</code>, <code>avd-current-state</code>, <code>avd-landing-zone/planes/</code>, and <code>avd-remediate</code> (alongside Plane A operator integration via <code>avd-swarm-mcp</code>).</p>
 <h3 id="adopter-pre-pilot-checklist-tenant-local-settings">Adopter pre-pilot checklist (tenant-local settings)</h3>
 <p>Each adopter deploying this v1 design inside a real tenant still supplies four local choices before starting Week 0:</p>
 <ol>
@@ -725,8 +726,8 @@ Item"><strong>Cooperative API gateway (<code>2g</code>)</strong></td>
 <li><strong>Pilot host pool and BYOD posture:</strong> Pick one pre-existing pilot host pool (<code>10–25</code> volunteers) and decide whether Entra Conditional Access blocks unmanaged personal devices from M365 apps in parallel.</li>
 </ol>
 </details>
-<details class="more linked"><summary>Linked from one page</summary>
-<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li></ul></details>
+<details class="more linked"><summary>Linked from 2 pages</summary>
+<ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../decisions/0057-m365-copilot-tier1-integration.html">0057. Make Microsoft 365 Copilot a Tier 1 integration across operator and estate planes</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="sandbox-batches.html" data-page="Sandbox batches">Back</a><span class="where">Near-zero-cost controls for staff AI use in AVD</span><a class="sc-next" href="serverless-alert-paging-spec.html" data-page="Serverless AVD and ALZ alert paging specification">Next<span class="pg">: Serverless AVD and ALZ alert paging specification</span></a></div></nav>
 </article>
