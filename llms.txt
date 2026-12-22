@@ -119,6 +119,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0053. Recenter avd-ops on deployment-agnostic measurement, benchmarking, and governed automation](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md): accepted
 - [0054. Align avd-ops.dev and avd-ops.app with Cloudflare Agent Readiness (Tier 1)](docs/knowledge/decisions/0054-agent-readiness-for-avd-ops-sites.md): accepted
 - [0055. Evolve avd-assistant into the AVD Workbench single-pane-of-glass UI](docs/knowledge/decisions/0055-avd-workbench-single-pane-of-glass.md): proposed
+- [0056. Fix CI policy amplification first and stage repo consolidation to a five-repo core](docs/knowledge/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md): accepted
 
 ## Related knowledge bases
 
