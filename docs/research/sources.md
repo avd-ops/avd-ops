@@ -398,6 +398,7 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | Microsoft Learn, "Azure Lab Services overview", `https://learn.microsoft.com/azure/lab-services/lab-services-overview` | external | lead | | Scheduled retirement Jun 28, 2027 |
 | `Azure/FederalAVD`, `https://github.com/Azure/FederalAVD` | external | lead | | Pin commit SHA when citing |
 | `Azure/avdaccelerator#877`, `https://github.com/Azure/avdaccelerator/issues/877` | external | lead | | Six-step v2 engine migration tracker |
+| `Azure/FederalAVD#95`, "test: pin Edge, Chrome, and prerequisite baselines in Artifacts.Refresh.Tests.ps1", `https://github.com/Azure/FederalAVD/pull/95` | external | lead | | Merged upstream fix (2026-12-21); example of contributing upstream vs. duplicating IaC |
 | Azure Verified Modules (AVM), `https://azure.github.io/Azure-Verified-Modules/` | external | lead | | |
 | HP, "HP Anyware End of Life Announcement", `https://anyware.hp.com/hp-anyware-end-of-life` | external | lead | | EOS May 7, 2026; final EOL Oct 31, 2029 |
 | Parallels, "KB #129392: Parallels Secure Workspace lifecycle / EOL", `https://kb.parallels.com/en/129392` | external | lead | | New licenses ended Oct 31, 2026; final EOL Nov 30, 2028 |
