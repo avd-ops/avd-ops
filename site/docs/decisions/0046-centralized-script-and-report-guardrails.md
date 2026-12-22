@@ -37,7 +37,7 @@ If a hygiene rule, encoding check, comment-based help or AST guard, report conve
 
 ### 2. Boundary between org-wide checks and repo-local tests
 
-- **Centralized in `avd-ops`:** Strict UTF-8 decoding and Windows-1252 mojibake scans; PowerShell entry-point AST parse, header blank-line separation, and `Get-Help -Full` `.PARAMETER` parity checks; report provenance footer, `Report Complete` trailer, and notice checks; CVE, SAST, dependency review, and SBOM verification (`reusable-security.yml`); release attestation (`reusable-release.yml`); and weekly family drift checks (`scripts/family-check.mjs`).
+- **Centralized in `avd-ops`:** Strict UTF-8 decoding and Windows-1252 mojibake scans; PowerShell entry-point AST parse, header blank-line separation, and `Get-Help -Full` `.PARAMETER` parity checks; report provenance footer, `Report Complete` trailer, and notice checks; knowledge-capture PR enforcement (`reusable-kb-capture.yml`); CVE, SAST, dependency review, and SBOM verification (`reusable-security.yml`); release attestation (`reusable-release.yml`); and weekly family drift checks (`scripts/family-check.mjs`).
 - **Repo-local behavioral tests:** Domain-specific logic and contracts that belong to one repository alone, such as `avd-current-state` Azure Resource Graph pagination, `C11` facts schema, and `ReadOnlyGuard.Tests.ps1`; `avd-landing-zone` Bicep and deployment invariants; portal DOM and CSP tests; and `avd-ops` site, brand, and knowledge base checks.
 
 ### 3. Rollout scope and deduplication

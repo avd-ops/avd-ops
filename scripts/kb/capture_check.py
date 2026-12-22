@@ -207,11 +207,14 @@ def run_pr(base: str, root: Path = ROOT) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="mode", required=True)
-    sub.add_parser("hook", help="run as a Claude Code Stop hook")
+    h = sub.add_parser("hook", help="run as a Claude Code Stop hook")
+    h.add_argument("--root", default=str(ROOT), help="repository root directory")
     p = sub.add_parser("pr", help="check a pull request in CI")
     p.add_argument("--base", default="origin/main", help="the ref the PR merges into")
+    p.add_argument("--root", default=str(ROOT), help="repository root directory")
     args = ap.parse_args()
-    return run_hook() if args.mode == "hook" else run_pr(args.base)
+    root = Path(args.root).resolve()
+    return run_hook(root=root) if args.mode == "hook" else run_pr(args.base, root=root)
 
 
 if __name__ == "__main__":

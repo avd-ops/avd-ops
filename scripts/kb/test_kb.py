@@ -441,6 +441,27 @@ class CaptureTests(unittest.TestCase):
     def test_pr_automation_is_exempt(self):
         self.assertTrue(capture_check.pr_verdict(["app.py"], [], "", "github-actions[bot]", self.KB)[0])
 
+    def test_pr_root_reads_target_config(self):
+        import json
+        import os
+
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        (root / ".claude").mkdir()
+        (root / ".claude" / "kb-capture.toml").write_text('kb_repos = ["owner/target-kb"]\n', encoding="utf-8")
+        ev = root / "event.json"
+        ev.write_text(json.dumps({"pull_request": {
+            "number": 7, "labels": [], "user": {"login": "me"},
+            "body": "KB: https://github.com/owner/target-kb/pull/9",
+        }}), encoding="utf-8")
+        script = Path(capture_check.__file__).resolve()
+        env = {**os.environ, "GITHUB_EVENT_PATH": str(ev)}
+        with mock.patch.object(capture_check, "git", return_value=["app.py"]), \
+                mock.patch.dict(os.environ, env, clear=False):
+            self.assertEqual(capture_check.run_pr("origin/main", root=root), 0)
+        r = subprocess.run([sys.executable, str(script), "pr", "--help"], capture_output=True, text=True, check=True)
+        self.assertIn("--root", r.stdout)
+
     def test_config_from_kb_toml_and_side_file(self):
         root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, root)

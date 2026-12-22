@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkEncodingBuffer, checkHygieneWorkflow, findMojibake } from '../scripts/family-check.mjs';
+import { checkEncodingBuffer, checkHygieneWorkflow, checkKbCaptureWorkflow, findMojibake } from '../scripts/family-check.mjs';
 
 test('checkEncodingBuffer passes clean UTF-8 and rejects invalid UTF-8 and mojibake', () => {
   assert.deepEqual(checkEncodingBuffer(Buffer.from('Clean \u2014 middle dot \u00b7 ok.\n', 'utf8'), 'README.md'), []);
@@ -58,6 +58,54 @@ test('checkHygieneWorkflow enforces SHA-pinned callers on active repos and exemp
       'jobs:\n  hygiene:\n    uses: ./.github/workflows/reusable-hygiene.yml\n',
     );
     assert.equal(checkHygieneWorkflow(dir, { name: 'avd-ops', maturity: 'pre-beta' }), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('checkKbCaptureWorkflow enforces SHA-pinned callers where kb-capture is enabled', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'avd-family-kb-test-'));
+  try {
+    // Parked repo and repos without kb-capture are exempt
+    assert.equal(checkKbCaptureWorkflow(dir, { name: 'avd-hcl', maturity: 'parked' }), null);
+    assert.equal(checkKbCaptureWorkflow(dir, { name: 'avd-remediate', maturity: 'pre-beta' }), null);
+
+    const wfDir = join(dir, '.github', 'workflows');
+    mkdirSync(wfDir, { recursive: true });
+
+    // Legacy inline kb-capture.yml flagged
+    writeFileSync(
+      join(wfDir, 'kb-capture.yml'),
+      'jobs:\n  kb-capture:\n    runs-on: ubuntu-latest\n    steps:\n      - run: python3 scripts/kb/capture_check.py pr\n',
+    );
+    assert.match(
+      checkKbCaptureWorkflow(dir, { name: 'avd-demo', maturity: 'pre-beta' }),
+      /legacy kb-capture copy/,
+    );
+
+    // Unpinned reusable caller flagged
+    writeFileSync(
+      join(wfDir, 'kb-capture.yml'),
+      'jobs:\n  kb-capture:\n    uses: avd-ops/avd-ops/.github/workflows/reusable-kb-capture.yml@main\n',
+    );
+    assert.match(
+      checkKbCaptureWorkflow(dir, { name: 'avd-demo', maturity: 'pre-beta' }),
+      /without a 40-char commit SHA pin/,
+    );
+
+    // SHA-pinned caller passes
+    writeFileSync(
+      join(wfDir, 'kb-capture.yml'),
+      'jobs:\n  kb-capture:\n    uses: avd-ops/avd-ops/.github/workflows/reusable-kb-capture.yml@0123456789abcdef0123456789abcdef01234567 # main\n',
+    );
+    assert.equal(checkKbCaptureWorkflow(dir, { name: 'avd-demo', maturity: 'pre-beta' }), null);
+
+    // avd-ops uses local caller
+    writeFileSync(
+      join(wfDir, 'kb-capture.yml'),
+      'jobs:\n  kb-capture:\n    uses: ./.github/workflows/reusable-kb-capture.yml\n',
+    );
+    assert.equal(checkKbCaptureWorkflow(dir, { name: 'avd-ops', maturity: 'pre-beta' }), null);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

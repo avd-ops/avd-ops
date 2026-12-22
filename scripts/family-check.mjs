@@ -39,6 +39,10 @@ const LOCAL_HYGIENE_RE = /uses:\s*["']?\.\/\.github\/workflows\/reusable-hygiene
 const PINNED_HYGIENE_RE = /uses:\s*["']?avd-ops\/avd-ops\/\.github\/workflows\/reusable-hygiene\.yml@[0-9a-fA-F]{40}["']?(?:\s|$|#)/m;
 const ANY_HYGIENE_RE = /uses:\s*["']?[^\s"']*reusable-hygiene\.yml[^\s"']*["']?/m;
 
+const LOCAL_KB_CAPTURE_RE = /uses:\s*["']?\.\/\.github\/workflows\/reusable-kb-capture\.yml["']?(?:\s|$|#)/m;
+const PINNED_KB_CAPTURE_RE = /uses:\s*["']?avd-ops\/avd-ops\/\.github\/workflows\/reusable-kb-capture\.yml@[0-9a-fA-F]{40}["']?(?:\s|$|#)/m;
+const ANY_KB_CAPTURE_RE = /uses:\s*["']?[^\s"']*reusable-kb-capture\.yml[^\s"']*["']?/m;
+
 export function findMojibake(text) {
   const hits = [];
   const lines = text.split(/\r?\n/);
@@ -74,6 +78,33 @@ export function checkHygieneWorkflow(repoPath, repoMeta) {
     return `${repoMeta.name}: calls reusable-hygiene.yml without a 40-char commit SHA pin (decision 0046)`;
   }
   return `${repoMeta.name}: active repo missing SHA-pinned reusable-hygiene.yml caller (decision 0046)`;
+}
+
+export function checkKbCaptureWorkflow(repoPath, repoMeta) {
+  if (repoMeta.maturity === 'parked') return null;
+  const wfDir = join(repoPath, '.github', 'workflows');
+  const kbWf = join(wfDir, 'kb-capture.yml');
+  const kbScript = join(repoPath, 'scripts', 'kb', 'capture_check.py');
+  if (!existsSync(kbWf) && !existsSync(kbScript)) return null;
+  if (!existsSync(wfDir)) {
+    return `${repoMeta.name}: has capture_check.py without .github/workflows/ calling reusable-kb-capture.yml (decision 0046)`;
+  }
+  const files = readdirSync(wfDir).filter((f) => f.endsWith('.yml') || f.endsWith('.yaml'));
+  let sawUnpinned = false;
+  for (const f of files) {
+    let text;
+    try { text = readFileSync(join(wfDir, f), 'utf8'); } catch { continue; }
+    if (repoMeta.name === 'avd-ops') {
+      if (LOCAL_KB_CAPTURE_RE.test(text)) return null;
+    } else {
+      if (PINNED_KB_CAPTURE_RE.test(text)) return null;
+      if (ANY_KB_CAPTURE_RE.test(text)) sawUnpinned = true;
+    }
+  }
+  if (sawUnpinned) {
+    return `${repoMeta.name}: calls reusable-kb-capture.yml without a 40-char commit SHA pin (decision 0046)`;
+  }
+  return `${repoMeta.name}: uses legacy kb-capture copy instead of SHA-pinned reusable-kb-capture.yml (decision 0046)`;
 }
 
 export function checkEncodingBuffer(raw, relPath) {
@@ -116,6 +147,9 @@ export function runFamilyCheck(dirArg) {
 
     const hygieneProblem = checkHygieneWorkflow(repoPath, r);
     if (hygieneProblem) problems.push(hygieneProblem);
+
+    const kbCaptureProblem = checkKbCaptureWorkflow(repoPath, r);
+    if (kbCaptureProblem) problems.push(kbCaptureProblem);
 
     const files = execFileSync('git', ['-C', repoPath, 'ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean)
       .filter((f) => !(r.generated || []).some((g) => f.startsWith(g)))
