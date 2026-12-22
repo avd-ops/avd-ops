@@ -274,6 +274,9 @@
     <loc>https://avd-ops.dev/docs/decisions/0054-agent-readiness-for-avd-ops-sites.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/docs/decisions/0055-avd-workbench-single-pane-of-glass.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/docs/decisions/</loc>
   </url>
   <url>

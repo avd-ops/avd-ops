@@ -471,6 +471,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "title": "0055. Evolve avd-assistant into the AVD Workbench single-pane-of-glass UI",
+   "url": "decisions/0055-avd-workbench-single-pane-of-glass.html",
+   "topic": "decisions",
+   "status": "proposed"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -1973,6 +1980,74 @@
    "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
   },
   {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0025-unify-remediate-and-swarm-assistants.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0054-agent-readiness-for-avd-ops-sites.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0030-bounded-rsi-loop.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0041-platform-agnostic-dual-ended-benchmark.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0049-organizational-second-brain-architecture.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -2187,6 +2262,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0054-agent-readiness-for-avd-ops-sites.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",

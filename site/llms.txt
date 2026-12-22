@@ -129,6 +129,7 @@ Base URL: https://avd-ops.dev/
 - [0052. Prioritize avd-benchmark and align with Azure/FederalAVD](https://avd-ops.dev/docs/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md): accepted
 - [0053. Recenter avd-ops on deployment-agnostic measurement, benchmarking, and governed automation](https://avd-ops.dev/docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md): accepted
 - [0054. Align avd-ops.dev and avd-ops.app with Cloudflare Agent Readiness (Tier 1)](https://avd-ops.dev/docs/decisions/0054-agent-readiness-for-avd-ops-sites.md): accepted
+- [0055. Evolve avd-assistant into the AVD Workbench single-pane-of-glass UI](https://avd-ops.dev/docs/decisions/0055-avd-workbench-single-pane-of-glass.md): proposed
 
 ## Related knowledge bases
 
