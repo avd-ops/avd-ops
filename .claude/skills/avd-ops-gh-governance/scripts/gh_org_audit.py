@@ -278,6 +278,13 @@ def audit_repo_governance_online(
     return findings
 
 
+def _safe_int(val: Any) -> int | None:
+    try:
+        return int(val) if val is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 def check_rate_limit(
     token: str,
     api_fn: Callable[[str, str], Any] = _default_api_get,
@@ -286,15 +293,15 @@ def check_rate_limit(
     try:
         doc = api_fn("/rate_limit", token)
     except urllib.error.HTTPError as exc:
-        return {"error": f"HTTP {exc.code}"}
+        return {"error": f"HTTP {int(exc.code)}"}
     res = (doc.get("resources") or {}) if isinstance(doc, dict) else {}
     core = res.get("core") or {}
     gql = res.get("graphql") or {}
     return {
-        "coreRemaining": core.get("remaining"),
-        "coreLimit": core.get("limit"),
-        "graphqlRemaining": gql.get("remaining"),
-        "graphqlLimit": gql.get("limit"),
+        "coreRemaining": _safe_int(core.get("remaining")),
+        "coreLimit": _safe_int(core.get("limit")),
+        "graphqlRemaining": _safe_int(gql.get("remaining")),
+        "graphqlLimit": _safe_int(gql.get("limit")),
     }
 
 
@@ -334,7 +341,10 @@ def main(argv: list[str] | None = None) -> int:
     repos_doc = json.loads(Path(args.repos_file).read_text(encoding="utf-8"))
     workspace = Path(args.workspace).resolve()
     filter_set = {r.lower() for r in args.repo}
-    token = _default_resolve_token() if args.online else ""
+    auth_token = _default_resolve_token() if args.online else ""
+
+    def _api(path: str, _unused: str) -> Any:
+        return _default_api_get(path, auth_token)
 
     findings: list[dict[str, Any]] = []
     scanned = 0
@@ -345,9 +355,11 @@ def main(argv: list[str] | None = None) -> int:
         scanned += 1
         findings.extend(audit_repo_workflows_static(workspace / name, name, entry.get("maturity", "")))
         if args.online and entry.get("maturity") != "parked" and entry.get("repo"):
-            findings.extend(audit_repo_governance_online(entry["repo"], entry.get("branch") or "main", token))
+            findings.extend(
+                audit_repo_governance_online(entry["repo"], entry.get("branch") or "main", "", api_fn=_api)
+            )
 
-    rate_limit = check_rate_limit(token) if args.online else None
+    rate_limit = check_rate_limit("", api_fn=_api) if args.online else None
     payload = {
         "mode": "online" if args.online else "offline",
         "repoCount": scanned,
