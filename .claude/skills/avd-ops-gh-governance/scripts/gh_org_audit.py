@@ -22,6 +22,7 @@ from typing import Any
 
 REST_URL = "https://api.github.com"
 USES_ACTION_RE = re.compile(r"^\s*(?:-\s*)?uses:\s*['\"]?([^'\"\s#]+)['\"]?", re.MULTILINE)
+PR_HEAD_CHECKOUT_RE = re.compile(r"^\s*ref:\s*.*(?:pull_request\.head|head_ref)", re.MULTILINE)
 SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 REQUIRED_LABELS = ("no-kb", "handoff")
 
@@ -119,14 +120,19 @@ def audit_repo_workflows_static(
                 )
 
         if "pull_request_target" in text and "dependabot[bot]" not in text:
-            findings.append(
-                {
-                    "repo": repo_name,
-                    "severity": "high",
-                    "check": "pull-request-target",
-                    "detail": f"{rel}: pull_request_target without explicit dependabot[bot] actor guard",
-                }
+            is_base_only_auto_merge = (
+                "scripts/kb/auto_merge.py" in text
+                and not PR_HEAD_CHECKOUT_RE.search(text)
             )
+            if not is_base_only_auto_merge:
+                findings.append(
+                    {
+                        "repo": repo_name,
+                        "severity": "high",
+                        "check": "pull-request-target",
+                        "detail": f"{rel}: pull_request_target without explicit dependabot[bot] actor guard or base-branch-only auto_merge.py check",
+                    }
+                )
 
     if has_sbom_file and not saw_sbom_sync:
         findings.append(
