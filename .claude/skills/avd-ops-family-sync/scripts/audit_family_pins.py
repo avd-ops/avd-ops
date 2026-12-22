@@ -13,6 +13,7 @@ import json
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +34,53 @@ MAKEFILE_MAP: dict[str, str] = {
     "ASSESS_REF": "avd-assess",
 }
 MAKEFILE_REF_RE = re.compile(r"^(LZ_REF|CS_REF|ASSESS_REF)\s*\?=\s*(\S+)\s*$", re.MULTILINE)
+WORKFLOW_OWNED_PATHS: dict[str, list[str]] = {
+    "reusable-hygiene.yml": [
+        ".github/workflows/reusable-hygiene.yml",
+        "scripts/ops/check_hygiene.py",
+        "scripts/ops/Check-PsHelpParity.ps1",
+    ],
+    "reusable-kb-capture.yml": [
+        ".github/workflows/reusable-kb-capture.yml",
+        "scripts/kb/capture_check.py",
+    ],
+    "reusable-release.yml": [
+        ".github/workflows/reusable-release.yml",
+    ],
+    "reusable-security.yml": [
+        ".github/workflows/reusable-security.yml",
+        "scripts/ops/sbom.py",
+    ],
+}
+
+
+def resolve_workflow_latest_shas(avd_ops_dir: Path, base_ref: str = "origin/main") -> dict[str, str]:
+    """Resolve the most recent commit SHA touching each reusable workflow or its owned scripts."""
+    latest: dict[str, str] = {}
+    for wf_name, paths in WORKFLOW_OWNED_PATHS.items():
+        proc = subprocess.run(
+            ["git", "-C", str(avd_ops_dir), "log", "-n", "1", "--format=%H", base_ref, "--", *paths],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        sha = proc.stdout.strip().lower()
+        if proc.returncode == 0 and SHA40_RE.match(sha):
+            latest[wf_name] = sha
+    return latest
+
+
+def is_commit_ancestor(avd_ops_dir: Path, ancestor: str, descendant: str) -> bool:
+    """Return True if `ancestor` is an ancestor of (or equal to) `descendant` in `avd_ops_dir`."""
+    if not (SHA40_RE.match(ancestor.lower()) and SHA40_RE.match(descendant.lower())):
+        return False
+    proc = subprocess.run(
+        ["git", "-C", str(avd_ops_dir), "merge-base", "--is-ancestor", ancestor, descendant],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return proc.returncode == 0
 
 
 def _resolve_target_sha(avd_ops_dir: Path, explicit: str | None) -> str | None:
@@ -54,8 +102,15 @@ def scan_reusable_workflows(
     repo_dir: Path,
     repo_name: str,
     target_sha: str | None,
+    workflow_min_shas: dict[str, str] | None = None,
+    ancestor_fn: Callable[[str, str], bool] | None = None,
 ) -> list[dict[str, Any]]:
-    """Scan a repo's workflow files for external avd-ops reusable workflow refs and tools-ref drift."""
+    """Scan a repo's workflow files for external avd-ops reusable workflow refs and tools-ref drift.
+
+    When `workflow_min_shas` and `ancestor_fn` are supplied, a 40-char pinned SHA is treated as
+    `in-sync` if it equals `target_sha` OR contains the last commit touching that reusable workflow
+    and its owned scripts (preventing false drift on unrelated docs/site commits).
+    """
     wf_dir = repo_dir / ".github" / "workflows"
     if not wf_dir.is_dir():
         return []
@@ -66,11 +121,16 @@ def scan_reusable_workflows(
         for m in REUSABLE_WF_RE.finditer(text):
             wf_name, ref = m.group(1), m.group(2)
             ref_low = ref.lower()
+            min_sha = workflow_min_shas.get(wf_name) if workflow_min_shas else None
             if not SHA40_RE.match(ref_low):
                 status = "unpinned"
             elif any(tr.lower() != ref_low for tr in tools_refs):
                 status = "tools-ref-mismatch"
-            elif target_sha and ref_low != target_sha:
+            elif (target_sha and ref_low == target_sha) or (
+                min_sha and ancestor_fn and ancestor_fn(min_sha, ref_low)
+            ):
+                status = "in-sync"
+            elif target_sha or min_sha:
                 status = "behind"
             else:
                 status = "in-sync"
@@ -82,6 +142,7 @@ def scan_reusable_workflows(
                     "ref": ref,
                     "toolsRefs": tools_refs,
                     "targetSha": target_sha,
+                    "minSha": min_sha,
                     "status": status,
                 }
             )
@@ -176,6 +237,7 @@ def main(argv: list[str] | None = None) -> int:
     workspace = Path(args.workspace).resolve()
     avd_ops_dir = repos_path.resolve().parent
     target_sha = _resolve_target_sha(avd_ops_dir, args.target_sha or None)
+    wf_min_shas = resolve_workflow_latest_shas(avd_ops_dir, target_sha or "origin/main")
 
     workflow_rows: list[dict[str, Any]] = []
     repo_names: list[str] = []
@@ -186,7 +248,15 @@ def main(argv: list[str] | None = None) -> int:
             continue
         repo_dir = workspace / name
         if repo_dir.is_dir():
-            workflow_rows.extend(scan_reusable_workflows(repo_dir, name, target_sha))
+            workflow_rows.extend(
+                scan_reusable_workflows(
+                    repo_dir,
+                    name,
+                    target_sha,
+                    workflow_min_shas=wf_min_shas,
+                    ancestor_fn=lambda anc, desc: is_commit_ancestor(avd_ops_dir, anc, desc),
+                )
+            )
 
     graph = pin_graph.build_pin_graph(workspace, repo_names=sorted(set(repo_names)))
     mf_rows = compare_makefile_to_manifest(Path(args.makefile), Path(args.manifest))

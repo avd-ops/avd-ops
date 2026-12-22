@@ -9,18 +9,18 @@
       "repo": "avd-ops/avd-current-state",
       "layer": "assess",
       "maturity": "proven",
-      "tag": "v1.0.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-current-state/releases/tag/v1.0.0"
+      "tag": "v1.3.0",
+      "publishedAt": "2026-12-22",
+      "releaseUrl": "https://github.com/avd-ops/avd-current-state/releases/tag/v1.3.0"
     },
     {
       "name": "avd-assess",
       "repo": "avd-ops/avd-assess",
       "layer": "assess",
       "maturity": "pre-beta",
-      "tag": "v4.0.0",
-      "publishedAt": "2026-11-18",
-      "releaseUrl": "https://github.com/avd-ops/avd-assess/releases/tag/v4.0.0"
+      "tag": "v4.6.0",
+      "publishedAt": "2026-12-22",
+      "releaseUrl": "https://github.com/avd-ops/avd-assess/releases/tag/v4.6.0"
     },
     {
       "name": "avd-benchmark",
@@ -36,18 +36,18 @@
       "repo": "avd-ops/avd-landing-zone",
       "layer": "build",
       "maturity": "proven",
-      "tag": "v1.0.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.0.0"
+      "tag": "v1.1.0",
+      "publishedAt": "2026-12-22",
+      "releaseUrl": "https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.1.0"
     },
     {
       "name": "avd-hcl",
       "repo": "avd-ops/avd-hcl",
       "layer": "build",
       "maturity": "parked",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-hcl/releases/tag/v0.1.0"
+      "tag": "v0.2.0",
+      "publishedAt": "2026-12-17",
+      "releaseUrl": "https://github.com/avd-ops/avd-hcl/releases/tag/v0.2.0"
     },
     {
       "name": "avd-swarm",
@@ -90,9 +90,9 @@
       "repo": "avd-ops/avd-ops",
       "layer": "front-door",
       "maturity": "pre-beta",
-      "tag": "pe-v1.0.0",
-      "publishedAt": "2026-10-22",
-      "releaseUrl": "https://github.com/avd-ops/avd-ops/releases/tag/pe-v1.0.0"
+      "tag": "platform-v2026.11.0",
+      "publishedAt": "2026-11-20",
+      "releaseUrl": "https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.11.0"
     }
   ]
 }

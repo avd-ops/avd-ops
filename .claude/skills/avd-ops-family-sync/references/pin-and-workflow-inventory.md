@@ -34,6 +34,11 @@ Active repositories (`maturity != "parked"` in `repos.json`) consume these workf
 - `CS_REF` -> `avd-current-state`
 - `ASSESS_REF` -> `avd-assess`
 
+## Operational Rules
+
+- **Content-aware freshness:** `audit_family_pins.py` marks a 40-char pinned SHA `in-sync` when it matches `origin/main` or is a descendant of the last commit touching that reusable workflow and its owned scripts (`check_hygiene.py`, `Check-PsHelpParity.ps1`, `capture_check.py`, `sbom.py`), avoiding false drift after unrelated docs/site PRs.
+- **SBOM regeneration:** Any workflow edit in a repository that tracks `sbom.spdx.json` requires running `python3 ../avd-ops/scripts/ops/sbom.py --root .` (and `--check`) before committing, or `gates / npm, pip & SBOM audits` fails CI.
+
 ## Note on Dependabot
 
 Weekly Dependabot `github-actions` updates bump `uses: ...@<sha>`, but may not automatically update a sibling `tools-ref: '<sha>'` input in the same workflow file. `audit_family_pins.py` flags those as `tools-ref-mismatch`.
