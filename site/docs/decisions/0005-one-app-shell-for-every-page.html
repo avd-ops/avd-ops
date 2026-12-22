@@ -138,16 +138,20 @@ ecosystem grouped by architectural layer from <code>layer</code> in repos.json; 
 figure and a layer matrix written from the same list. Major, because the side list markup and the
 bar&#39;s height on narrow screens change for every page that vendors the shell.</li>
 <li>Design system 3.1.0 (2026-12-21): body and UI copy move from IBM Plex Mono to self-hosted Inter
-(weights 400–700, OFL-1.1) at <code>1rem</code> capped by <code>--reading</code> (<code>44rem</code>), keeping IBM Plex Mono for
-code, IDs, and tabular metrics; <code>header.bar</code> follows light and dark themes via <code>--shell</code> and
+(weights 400–700, OFL-1.1) at <code>1rem</code> filling <code>--measure</code> (<code>76rem</code>) per the 2.7.0 rule (removing
+<code>max-width: var(--reading)</code> caps from <code>site.css</code> intros, notes, <code>.col</code> prose, release notes, and
+blog articles while keeping the <code>--reading</code> token available in <code>avd-ops.css</code>), keeping IBM Plex Mono
+for code, IDs, and tabular metrics; <code>header.bar</code> follows light and dark themes via <code>--shell</code> and
 <code>--shell-tag</code> (meeting WCAG AA in both themes); the brand lockups and profile align on the
 tagline &quot;See, then act&quot;; the switcher updates to Docs, Assess, Benchmark, Blog, and Status
 per <a href="0053-recenter-on-measurement-benchmarking-and-governed-automation.html">Decision 0053</a>; and
 <code>.blog-post</code> fixes its mobile grid overflow. The persistent left sidebar is removed so body content
 uses the full <code>--page</code> (<code>76rem</code>) width matching the header and footer; the four-tier Pages list opens
 as a right-side slide-over drawer from the menu button at every viewport width (with a close button,
-<code>--brand-ink</code> backdrop scrim, and no-JS fallback below <code>&lt;main&gt;</code>). Re-vendor checklist for sibling repos
-(<code>avd-landing-zone</code>, <code>avd-current-state</code>, <code>avd-benchmark</code>) is tracked in <code>docs/design-system.md</code>.</li>
+<code>--brand-ink</code> backdrop scrim, and no-JS fallback below <code>&lt;main&gt;</code>). <code>avd-ops-portal.css</code> likewise drops
+the <code>14rem</code> left <code>.wz-rail</code> sidebar on desktop so portals render full-width (<code>--page</code>) with the portal
+header, tools, and horizontal <code>ol.wz-progress</code> bar over the step. Re-vendor checklist for sibling repos
+(<code>avd-landing-zone</code>, <code>avd-current-state</code>, <code>avd-benchmark</code>, <code>avd-linecheck</code>) is tracked in <code>docs/design-system.md</code>.</li>
 </ul>
 </details>
 <details class="more linked"><summary>Linked from 2 pages</summary>
