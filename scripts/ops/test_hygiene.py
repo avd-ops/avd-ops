@@ -270,6 +270,63 @@ class TestCheckHygiene(unittest.TestCase):
                 0,
             )
 
+    def test_cli_check_pr_text_skips_dependabot_but_scans_repo_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "ok.md").write_text("clean\n", encoding="utf-8")
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "HYGIENE_PR_TITLE": "chore(deps): bump action",
+                    "HYGIENE_PR_BODY": "release notes\u200btable\n",
+                    "GITHUB_ACTOR": "dependabot[bot]",
+                },
+            ):
+                self.assertEqual(
+                    check_hygiene.main(["--root", str(root), "--check-pr-text"]),
+                    0,
+                )
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "HYGIENE_PR_TITLE": "chore(deps): bump action",
+                    "HYGIENE_PR_BODY": "release notes\u200btable\n",
+                    "HYGIENE_PR_AUTHOR": "dependabot[bot]",
+                },
+            ):
+                self.assertEqual(
+                    check_hygiene.main(["--root", str(root), "--check-pr-text"]),
+                    0,
+                )
+            # Normal PR author still fails on U+200B
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "HYGIENE_PR_TITLE": "chore(deps): bump action",
+                    "HYGIENE_PR_BODY": "release notes\u200btable\n",
+                    "GITHUB_ACTOR": "someone",
+                    "HYGIENE_PR_AUTHOR": "someone",
+                },
+            ):
+                self.assertEqual(
+                    check_hygiene.main(["--root", str(root), "--check-pr-text"]),
+                    1,
+                )
+            # Repo file containing U+200B still fails even for dependabot[bot]
+            (root / "bad.md").write_text("hidden\u200bchar\n", encoding="utf-8")
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "HYGIENE_PR_TITLE": "chore(deps): bump action",
+                    "HYGIENE_PR_BODY": "release notes\u200btable\n",
+                    "GITHUB_ACTOR": "dependabot[bot]",
+                },
+            ):
+                self.assertEqual(
+                    check_hygiene.main(["--root", str(root), "--check-pr-text"]),
+                    1,
+                )
+
     def test_repo_self_scan_passes(self) -> None:
         repo_root = Path(__file__).resolve().parents[2]
         self.assertEqual(check_hygiene.main(["--root", str(repo_root)]), 0)
