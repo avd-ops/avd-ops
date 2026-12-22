@@ -1,0 +1,57 @@
+---
+name: avd-ops-pr-ship
+description: "Prepare, regenerate, validate, and open pull requests in avd-ops in one pass. Use when editing docs/knowledge, docs/blog, site assets, shell/credits/roadmap/release manifests, scripts, or workflows; running ordered rebuilds, offline CI checks, kb-capture and PR-text hygiene preflights, and watching PR CI checks."
+argument-hint: "[base ref or PR number]"
+---
+
+# avd-ops PR Ship
+
+Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell quoting loops when preparing or verifying an `avd-ops` pull request.
+
+## Procedure
+
+1. **Check branch and worktree isolation.** Run `git status -sb`. Never commit on `main`. If `main` has unrelated uncommitted edits, create an isolated worktree off `origin/main` (for example, `git worktree add ../.worktrees/<slug> -b <branch> origin/main`) and work inside it.
+2. **Regenerate and validate in one pass.** Run the bundled preflight helper from the repository root (`py -3` on Windows, `python3` on Linux/Cloud Shell):
+
+   ```powershell
+   py -3 .claude/skills/avd-ops-pr-ship/scripts/pr_preflight.py --fix
+   ```
+
+   It detects changed files against `origin/main`, runs only the required generators in topological order (see [build dependency map](./references/build-dependency-map.md)), executes the matching offline CI checks (`check_hygiene.py`, `privacy_check.py`, KB checks, `scripts/ops` unit tests, agent-readiness/llms checks, `node --test`, and `Check-PsHelpParity.ps1` when `.ps1` files changed), and checks the `kb-capture` rule locally.
+3. **Satisfy `kb-capture` (Decision 0011) before opening the PR.**
+   - If code or workflow files changed, either update the relevant page under `docs/knowledge/` or include a `No KB entry: <reason>` line in the PR body (the `no-kb` label is optional; in sibling repos without a KB, include `KB: <link>`).
+   - Never open a PR without one of those three.
+4. **Author and lint PR title and body safely.** On Windows PowerShell 5.1, never pass backtick-heavy text in double-quoted strings (`"..."` or `@"..."@`). Write UTF-8 temp files using a single-quoted here-string (`@' ... '@`) and lint them offline before calling `gh pr create`:
+
+   ```powershell
+   $titleFile = Join-Path $env:TEMP "avd-ops-pr-title.txt"
+   $bodyFile = Join-Path $env:TEMP "avd-ops-pr-body.md"
+   @'
+   <PR title>
+   '@ | Set-Content -LiteralPath $titleFile -Encoding utf8 -NoNewline
+   @'
+   ## Summary
+   - <what changed and why>
+
+   ## Verification
+   - `<exact command and result>`
+
+   No KB entry: <reason if docs/knowledge/ was not changed>
+   '@ | Set-Content -LiteralPath $bodyFile -Encoding utf8
+   py -3 .claude/skills/avd-ops-pr-ship/scripts/pr_preflight.py --skip-tests --pr-title-file $titleFile --pr-body-file $bodyFile
+   ```
+
+   Check the diff and push the branch, then open the PR with `--body-file`:
+
+   ```powershell
+   gh pr create --title (Get-Content -LiteralPath $titleFile -Raw) --body-file $bodyFile
+   ```
+
+5. **Watch CI in one command.** Do not poll `gh pr checks` across separate turns:
+
+   ```powershell
+   gh pr checks <PR_NUMBER> --watch --interval 10
+   ```
+
+   If a check fails, inspect logs once with `gh run view <RUN_ID> --log-failed`, fix locally, re-run `pr_preflight.py --fix`, commit, and push.
+6. **Stop for owner review.** Report the PR URL, exact verification commands and results, and any owner-only follow-ups (merge, tag push, or worktree cleanup). Never merge the PR or enable auto-merge yourself.
