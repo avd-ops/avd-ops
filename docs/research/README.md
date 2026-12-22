@@ -75,6 +75,11 @@ A post may go straight from `own-draft-done` to `published`; the AI edit is neve
 5. **Disclose it.** A published post that went through this stage ends with one line, for
    example: "Written by the author; copy-edited with AI assistance after the author's own draft.
    The edit history is in the pull request." Record the commit range in the post table.
+6. **Promote from `elsewhere` without losing the diff.** When a draft is written privately before
+   opening a public pull request, commit the frozen `own-draft:` snapshot first on the public pull
+   request branch, then commit any `ai-edit:` and `own-revision:` passes separately on top of it.
+   That way the public pull request preserves the authorship diff without exposing early scratch
+   history.
 
 ## 4. Mapping posts to the theses
 
@@ -150,10 +155,18 @@ when a post or the thesis needs a reference list.
 
 ## 6. Where drafts and posts live
 
-- **Drafts:** by default, a branch `research/post-NN-short-name` in this repository, with the
-  draft at `docs/research/drafts/NN-short-name.md` and a draft pull request. The branch history is
-  the authorship record (section 3). A draft the author prefers to keep elsewhere until it is done
-  is recorded in the tracker as `elsewhere` without naming the place.
+- **Pre-registration and public index:** the thesis and protocol in `docs/thesis/`, this plan,
+  [tracker.md](tracker.md), and [sources.md](sources.md) stay in this repository as the public
+  single source of truth.
+- **Drafts:** short drafts may live on a branch `research/post-NN-short-name` in this repository,
+  at `docs/research/drafts/NN-short-name.md` with a draft pull request, where the branch history is
+  the authorship record (section 3). Longer drafts, voice or interview notes, external peer review,
+  and pre-redaction analysis may live `elsewhere` (a private drafting workspace, left unnamed here
+  and recorded as `elsewhere` in the tracker) and promote into this repository on a release cadence
+  via a pull request that preserves the `own-draft:` to `ai-edit:` commit sequence (section 3) and
+  clears section 7. Records from real estates (`source: estate`) stay strictly offline and
+  maintainer-only per [research-design.md](../thesis/research-design.md) section 6 and are never
+  placed in a workspace shared with outside reviewers.
 - **Published posts:** `docs/blog/YYYY-MM-DD-short-name.md`, which renders to the avd-ops.dev blog
   with the rest of the site. The site's rules and tests apply to anything published there.
 - **The tracker** lives in [tracker.md](tracker.md): plain Markdown tables, editable in the GitHub
