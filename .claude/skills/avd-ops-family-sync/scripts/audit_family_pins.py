@@ -34,6 +34,40 @@ MAKEFILE_MAP: dict[str, str] = {
     "ASSESS_REF": "avd-assess",
 }
 MAKEFILE_REF_RE = re.compile(r"^(LZ_REF|CS_REF|ASSESS_REF)\s*\?=\s*(\S+)\s*$", re.MULTILINE)
+L0_METADATA_ONLY_PREFIXES: tuple[str, ...] = (".github/",)
+L0_METADATA_ONLY_FILES: set[str] = {
+    "sbom.spdx.json",
+    "CHANGELOG.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+}
+
+
+def has_substantive_upstream_changes(
+    upstream_dir: Path,
+    pinned_sha: str,
+    head_sha: str,
+) -> bool | None:
+    """Return False if commits between pinned_sha and head_sha touch only CI/SBOM/docs metadata."""
+    if not (upstream_dir / ".git").exists():
+        return None
+    proc = subprocess.run(
+        ["git", "-C", str(upstream_dir), "diff", "--name-only", pinned_sha, head_sha],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return None
+    changed = [line.strip().replace("\\", "/") for line in proc.stdout.splitlines() if line.strip()]
+    if not changed:
+        return False
+    for path in changed:
+        if path in L0_METADATA_ONLY_FILES or path.startswith(L0_METADATA_ONLY_PREFIXES):
+            continue
+        return True
+    return False
 WORKFLOW_OWNED_PATHS: dict[str, list[str]] = {
     "reusable-hygiene.yml": [
         ".github/workflows/reusable-hygiene.yml",
@@ -259,6 +293,15 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     graph = pin_graph.build_pin_graph(workspace, repo_names=sorted(set(repo_names)))
+    for row in graph["pinLag"]:
+        if row["inSync"]:
+            continue
+        substantive = has_substantive_upstream_changes(
+            workspace / row["upstream"], row["pinnedCommit"], row["upstreamHead"]
+        )
+        if substantive is False:
+            row["inSync"] = True
+            row["note"] = "upstream diff is metadata/CI/SBOM-only"
     mf_rows = compare_makefile_to_manifest(Path(args.makefile), Path(args.manifest))
 
     wf_drift = sum(1 for w in workflow_rows if w["status"] != "in-sync")

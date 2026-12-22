@@ -21,6 +21,8 @@ Shared agent skills live in `.claude/skills/` and are registered for Antigravity
 - `avd-ops-release-train`: ADR 0029 single-repo SemVer cuts, Patch Tuesday + 7d release trains, owner-only tag handoff, BOM, and `releases.html` refresh.
 - `avd-ops-family-sync`: reusable workflow 40-char SHA + `tools-ref` audits, L0 `PINS.json`/`*.lock.json` lag, `Makefile` drift, and `family-check.mjs`.
 - `avd-ops-org-cadence`: local/online org sweep, batched multi-PR checks, weekly blog digest drafting, tracking issue triage, and safe post-merge sync.
+- `avd-ops-wsl-runner`: private-repo-only WSL2 self-hosted GitHub Actions runner setup, Admin Protection/`systemd` diagnostics, recovery, and `AVD_RUNNER` switching.
+- `avd-ops-gh-governance`: static/online GitHub governance audits (rulesets, push protection, labels, Dependabot/SBOM sync, Actions hardening, rate limits, PS 5.1 safe `gh` patterns).
 - `2ndbrain-kb` / `brand-profile`: KB curation conventions and `brand/profile.json` design guidance.
 
 ## Rules
