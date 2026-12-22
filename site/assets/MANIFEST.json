@@ -3,9 +3,9 @@
  "version": "3.1.0",
  "files": {
   "avd-ops.css": "9e5bc6a6fd3971d98c93fe72bd56f2ded566144159286eec004310392d54c019",
-  "avd-ops-shell.css": "9fe03e6c5c1065b0f0f6d0f1195d2c69b2f04310703fcbc457c16cdef4924f1a",
+  "avd-ops-shell.css": "b51f9a3aa746af5ebfe03f35c32af492eae00c748d16d890464db2848fef5792",
   "avd-ops-portal.css": "662aba54d43a05dbb7cbf73bd20e348f3f3c9e8be50e282da32ef175877c459a",
-  "theme.js": "3e6afdc6d8460515a1bc1e6f98f2c15c27efae5bf7c78a625f5fc059ae52261f",
+  "theme.js": "e3357178e306dfbd081369187195d805354840458cad32d5d98fd6b485de5bd7",
   "fonts/LICENSE": "8b8a7800881ed54bc713fe62528df00a42af3e25baa69165b3955edac70fad94",
   "fonts/ibm-plex-mono-latin-400-italic.woff2": "78439db25c4237c6b986d7b8af12b894c6cd660666b9507ccb91263f8b4138b5",
   "fonts/ibm-plex-mono-latin-400-normal.woff2": "3c5a451f9ec27a354b0c2bcca636c6ec17a651281aabf29f8427e210a1d31e85",

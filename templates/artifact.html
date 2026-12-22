@@ -186,6 +186,7 @@ footer.site{margin-top:3.5rem;padding-top:1.25rem;border-top:1px solid var(--lin
 .shell header.bar .iconbtn svg{width:20px;height:20px}
 .shell header.bar :focus-visible{outline-color:var(--shell-fg)}
 .shell header.bar .menu{display:none}
+.js .shell header.bar .menu{display:grid}
 .shell header.bar .tools .iconbtn.dev[aria-pressed="true"],.shell header.bar .tools .iconbtn.dev[aria-pressed="true"]:hover{background:var(--shell-hover);border-color:var(--accent);color:var(--accent)}
 .shell .dev-id{display:none}
 .shell.dev-on .dev-id{display:inline}
@@ -225,10 +226,21 @@ html:not(.js) .shell .theme,html:not(.js) .shell .dev{display:none}
 .shell>details.notice .full{max-width:var(--page);margin:0 auto;padding-block:0 var(--space-3);
   padding-left:max(var(--gutter),env(safe-area-inset-left,0px));padding-right:max(var(--gutter),env(safe-area-inset-right,0px))}
 
-/* Side list and page column. */
-.shell .layout{max-width:var(--page);margin:0 auto;display:grid;grid-template-columns:var(--side) minmax(0,1fr);gap:var(--space-6);
+/* Full-width page column and slide-over pages drawer. */
+.shell .layout{max-width:var(--page);margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:0;
   padding-left:max(var(--gutter),env(safe-area-inset-left,0px));padding-right:max(var(--gutter),env(safe-area-inset-right,0px))}
-.shell .side{position:sticky;top:calc(var(--bar) + 1px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100vh - var(--bar) - 1px - env(safe-area-inset-top,0px));overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;padding-block:var(--space-5) var(--space-6);display:grid;gap:var(--space-1);align-content:start}
+.shell .side{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;padding-block:var(--space-5) var(--space-6);display:grid;gap:var(--space-1);align-content:start}
+.shell .side-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:0 0 var(--space-3) .6rem;margin-bottom:var(--space-2);border-bottom:1px solid var(--hairline)}
+.shell .side-head strong{font:700 var(--fs-md) var(--display);color:var(--fg)}
+.shell .side-close{min-width:var(--tap);min-height:var(--tap);display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--radius-sm);background:transparent;color:var(--muted);cursor:pointer;font:600 var(--fs-md) var(--mono)}
+.shell .side-close:hover{background:var(--sunken);color:var(--fg)}
+html:not(.js) .shell .side-close{display:none}
+.js .shell .side{position:fixed;top:0;bottom:0;left:auto;right:0;width:min(20rem,86vw);max-height:none;z-index:40;background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow-2);
+  padding:calc(var(--space-4) + env(safe-area-inset-top,0px)) max(var(--space-4),env(safe-area-inset-right,0px)) calc(var(--space-6) + env(safe-area-inset-bottom,0px)) var(--space-4);
+  transform:translateX(105%);visibility:hidden;transition:transform var(--slow) var(--ease),visibility 0s linear var(--slow)}
+.js .shell.drawer-open .side{transform:none;visibility:visible;transition:transform var(--slow) var(--ease)}
+.js .shell.drawer-open .backdrop{display:block;position:fixed;inset:0;z-index:35;background:var(--brand-ink);opacity:.45;border:0;padding:0;cursor:pointer}
+html:not(.js) .shell .side{position:static;max-height:none;order:2;border-top:1px solid var(--line)}
 /* The side list in tiers (3.0.0): a tier is a heading in the display face over a hairline; a group inside a tier
    (an ecosystem layer) is a quiet label, and its links hang from a hairline on the left, so the layer reads as one
    block. The current page is the accent on its soft field, with an accent rule. */
@@ -275,17 +287,7 @@ html:not(.js) .shell .theme,html:not(.js) .shell .dev{display:none}
 /* Touch screens get 44px rows in the side list and switcher. */
 @media (pointer:coarse){.shell .side a{min-height:var(--tap)} .shell .switcher a{min-height:var(--tap)}}
 
-/* Below 64rem (iPad portrait, phones) the side list is a drawer the menu button opens. */
-@media (max-width:64rem){
-  .shell .layout{grid-template-columns:minmax(0,1fr);gap:0}
-  .js .shell header.bar .menu{display:grid}
-  .js .shell .side{position:fixed;top:0;bottom:0;left:auto;right:0;width:min(20rem,86vw);max-height:none;z-index:40;background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow-2);
-    padding:calc(var(--space-5) + env(safe-area-inset-top,0px)) max(var(--space-4),env(safe-area-inset-right,0px)) calc(var(--space-6) + env(safe-area-inset-bottom,0px)) var(--space-4);
-    transform:translateX(105%);visibility:hidden;transition:transform var(--slow) var(--ease),visibility 0s linear var(--slow)}
-  .js .shell.drawer-open .side{transform:none;visibility:visible;transition:transform var(--slow) var(--ease)}
-  .js .shell.drawer-open .backdrop{display:block;position:fixed;inset:0;z-index:35;background:var(--shell);opacity:.5;border:0;padding:0}
-  html:not(.js) .shell .side{position:static;max-height:none;order:2;border-top:1px solid var(--line)}
-}
+/* Narrow-screen brand bar adjustments. */
 @media (max-width:86rem){.shell header.bar .notice summary .long{display:none} .shell header.bar .notice summary .short{display:inline}}
 @media (max-width:40rem){.shell>details.notice:not([open]) summary .long{display:none} .shell>details.notice:not([open]) summary .short{display:inline}}
 @media (max-width:64rem){.shell header.bar .brand .tag{display:none} .shell header.bar .brand .word{font-size:1.25rem}}
@@ -634,6 +636,7 @@ html:not(.js) .shell .customize{display:none}
     var menu = document.querySelector('.shell .menu');
     var side = document.querySelector('.shell .side');
     var backdrop = document.querySelector('.shell .backdrop');
+    var closeBtn = side && side.querySelector('.side-close');
     if (side) {
       var active = side.querySelector('a[aria-current]');
       var el = active && active.parentElement;
@@ -661,24 +664,19 @@ html:not(.js) .shell .customize{display:none}
       for (var i = 0; i < behind.length; i++) { if (open) behind[i].setAttribute('inert', ''); else behind[i].removeAttribute('inert'); }
       menu.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open) {
-        var first = side.querySelector('[aria-current]') || side.querySelector('a');
-        if (first) first.focus();
+        var first = side.querySelector('[aria-current]');
+        var target = (first && first.offsetParent !== null) ? first : (closeBtn || side.querySelector('summary') || side.querySelector('a'));
+        if (target) target.focus();
       } else if (!quiet) {
         menu.focus();
       }
     }
     menu.addEventListener('click', function () { setOpen(!shell.classList.contains('drawer-open')); });
+    if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
     if (backdrop) backdrop.addEventListener('click', function () { setOpen(false); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && shell.classList.contains('drawer-open')) setOpen(false);
     });
-    // Closing on a wide screen keeps the side list in place if the window grows while the drawer is open; focus
-    // stays where it was, since the menu button is hidden there.
-    try {
-      window.matchMedia('(min-width: 64.0625rem)').addEventListener('change', function (m) {
-        if (m.matches && shell.classList.contains('drawer-open')) setOpen(false, true);
-      });
-    } catch (e) { /* old browser */ }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);

@@ -109,5 +109,8 @@ Links, open questions and what changed later.
   `--shell-tag` (meeting WCAG AA in both themes); the brand lockups and profile align on the
   tagline "See, then act"; the switcher updates to Docs, Assess, Benchmark, Blog, and Status
   per [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md); and
-  `.blog-post` fixes its mobile grid overflow. Re-vendor checklist for sibling repos (`avd-landing-zone`,
-  `avd-current-state`, `avd-benchmark`) is tracked in `docs/design-system.md`.
+  `.blog-post` fixes its mobile grid overflow. The persistent left sidebar is removed so body content
+  uses the full `--page` (`76rem`) width matching the header and footer; the four-tier Pages list opens
+  as a right-side slide-over drawer from the menu button at every viewport width (with a close button,
+  `--brand-ink` backdrop scrim, and no-JS fallback below `<main>`). Re-vendor checklist for sibling repos
+  (`avd-landing-zone`, `avd-current-state`, `avd-benchmark`) is tracked in `docs/design-system.md`.
