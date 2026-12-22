@@ -16,6 +16,8 @@ on:
       - docs/2ndbrain/**
       - docs/guardrails.md
       - .claude/skills/**
+      - .github/copilot-instructions.md
+      - .github/hooks/**
       - skills/**
       - template/**
       - AGENTS.md

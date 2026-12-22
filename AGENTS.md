@@ -1,9 +1,12 @@
 # Instructions for AI agents
 
-For any coding agent: Claude Code, Gemini CLI, Codex and others. Read this file first, then
+For any coding agent: Claude Code, GitHub Copilot, Gemini CLI, Codex and others. Read this file first, then
 [CLAUDE.md](CLAUDE.md), which holds this repo's checks, rules and lessons. Claude Code loads
-both on its own; Gemini CLI loads this file through [GEMINI.md](GEMINI.md). Where they differ,
-the more specific rule wins, and the owner's own words win over all of them.
+both on its own; Gemini CLI loads this file through [GEMINI.md](GEMINI.md); GitHub Copilot loads
+[`.github/copilot-instructions.md`](.github/copilot-instructions.md), `.github/instructions/`,
+`.github/agents/`, `.github/prompts/`, `.github/hooks/avd-ops.json`, and `.claude/skills/` natively
+alongside this file. Where they differ, the more specific rule wins, and the owner's own words win
+over all of them.
 
 ## How to make a change
 
@@ -58,9 +61,10 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
 - **Keep runbooks and walkthroughs in step.** Any PR adding a new CLI/portal entry point or
   validator check should update or draft its walkthrough (`docs/knowledge/getting-started/`) or
   remediation runbook (`avd-second-brain/knowledge/runbooks/`), or queue an issue for it.
-- **Hooks are Claude Code's; the steps are everyone's.** If `.claude/settings.json` wires hooks
-  (open `handoff` issues at the start, the knowledge check at the end), other agents run the same
-  scripts by hand.
+- **Hooks run automatically for Claude Code and Copilot; the steps are everyone's.**
+  `.claude/settings.json` (Claude Code) and `.github/hooks/avd-ops.json` (GitHub Copilot) wire
+  open `handoff` issues at session start and the knowledge check at session end; other agents run
+  the same scripts by hand.
 - **Personal project, not for production, as is, not affiliated with the author's employer,
   Liquidware, ServiceNow or Microsoft.** Keep the notices that say so.
 - **American English** in docs, output and comments.

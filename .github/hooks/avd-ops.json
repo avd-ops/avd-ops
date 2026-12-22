@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "bash": "python3 scripts/kb/handoffs.py session-start",
+        "powershell": "py -3 scripts/kb/handoffs.py session-start",
+        "cwd": ".",
+        "timeoutSec": 30,
+        "env": {
+          "HANDOFF_OWNER": "nickprignano"
+        }
+      }
+    ],
+    "sessionEnd": [
+      {
+        "type": "command",
+        "bash": "python3 scripts/kb/capture_check.py hook",
+        "powershell": "py -3 scripts/kb/capture_check.py hook",
+        "cwd": ".",
+        "timeoutSec": 30
+      }
+    ]
+  }
+}
