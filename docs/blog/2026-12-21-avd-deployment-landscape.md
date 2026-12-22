@@ -69,7 +69,3 @@ A 61-row table inside a blog post goes stale quickly, so the full list lives as 
 - **Markdown catalog (all 61 rows):** [`avd-ops/avd-assess/benchmarks/deployment-landscape.md`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md)
 - **JSON catalog:** [`avd-ops/avd-assess/benchmarks/deployment-landscape.json`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.json) (46 solutions eligible for future `avd-benchmark` coverage; 6 adapter-ready, 40 untested)
 - **Disagree or spotted a change?** Open an issue or PR in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/issues), or reach out via my [contact form](https://prignano.ai/contact).
-
-## What's next
-
-To wrap up the year, my main focus is [`avd-current-state`](../docs/repos/avd-current-state.html). The goal is straightforward: make read-only discovery, documentation, validation, and drift detection work cleanly on any AVD estate, regardless of how it was deployed. Before you benchmark, govern, or automate anything, you have to be able to see what is actually there.
