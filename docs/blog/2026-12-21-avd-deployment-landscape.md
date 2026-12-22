@@ -8,19 +8,19 @@ image: "blog/2026-12-21-avd-deployment-landscape.png"
 imageAlt: "AVD Deployment Landscape: Where We Are Today. 53 solutions, 39 active."
 ---
 
-Ask ten virtual desktop engineers how they deploy Azure Virtual Desktop (AVD) today and you will get ten different answers—and most of them are reasonable.
+There are a lot of reasonable ways to deploy Azure Virtual Desktop (AVD) today, and the options can look pretty chaotic from the outside.
 
-It helps to remember how quickly we got here. For years, virtual desktops meant on-premises Remote Desktop Services (RDS) and traditional VDI stacks—most commonly Citrix or VMware Horizon—running on customer-owned hypervisors, brokers, gateways, and storage arrays. Microsoft took an early swing at hosted application delivery with **Azure RemoteApp** (retired in 2017), while **Amazon WorkSpaces** and **Amazon AppStream 2.0** helped make cloud desktops and app streaming mainstream before Windows Virtual Desktop (WVD) or AVD arrived.
+For a long time, virtual desktops meant on-premises RDS and traditional VDI stacks like Citrix or VMware Horizon, with you owning the hypervisors, brokers, gateways, and storage arrays. Microsoft tried hosted apps early with **Azure RemoteApp** (retired in 2017), while **Amazon WorkSpaces** and **Amazon AppStream 2.0** helped make cloud desktops and app streaming mainstream before Windows Virtual Desktop (WVD) or AVD arrived.
 
-When Microsoft later introduced Windows Virtual Desktop—now Azure Virtual Desktop—and bundled AVD entitlements and multi-session Windows into common Microsoft 365 licenses, the economics of virtual desktops tilted heavily toward Azure. Standing up the core service no longer requires justifying a separate broker license from day one, and a massive ecosystem grew around that baseline.
+When Microsoft launched WVD (now AVD) and folded access rights and multi-session Windows into common Microsoft 365 licenses, the math shifted toward Azure. You no longer had to justify a separate broker license just to get started, and a whole ecosystem grew on top of that baseline.
 
-> **Browse the full 53-solution matrix:** The complete row-by-row catalog—with source links, lifecycle statuses, and `avd-benchmark` eligibility—is maintained in **[`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md)** (schema `avd-deployment-landscape/v1`).
+> **Full 53-solution matrix:** The row-by-row catalog, with source links, lifecycle statuses, and `avd-benchmark` eligibility, lives in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md) (schema `avd-deployment-landscape/v1`).
 >
-> **Neutrality note:** Third-party product names and trademarks belong to their respective owners and appear here for neutral technical identification only, with no endorsement, affiliation, support, or SLA implied. Disagree with anything written here, think I missed an active vendor, or spotted a status change? Open an issue on [GitHub](https://github.com/avd-ops/avd-ops/issues)—or, if you aren't on GitHub, reach out directly through my [contact form](https://prignano.ai/contact).
+> **Neutrality note:** Third-party product names and trademarks belong to their respective owners and are used here strictly for neutral identification, with no endorsement, affiliation, support, or SLA implied. If you disagree with something, think a vendor is missing, or spotted a status change, open an issue on [GitHub](https://github.com/avd-ops/avd-ops/issues), or send me a note via my [contact form](https://prignano.ai/contact) if you are not on GitHub.
 
-## The short version: five tiers, three big takeaways
+## Five ways teams deploy AVD today
 
-Most active AVD deployment choices fall into five architectural tiers:
+Most active options fall into five buckets:
 
 | Tier | Who owns the control plane | Typical licensing model | Common fit |
 | --- | --- | --- | --- |
@@ -30,15 +30,30 @@ Most active AVD deployment choices fall into five architectural tiers:
 | **4. Browser-first & specialized platforms** | Vendor DaaS / gateway or self-hosted HTML5 gateway | Turnkey SaaS seat, education pricing, or open-source | Higher ed, labs, browser-only apps, and lightweight remote access |
 | **5. Open-source & community IaC accelerators** | Microsoft (native AVD ARM), run via pipelines or Cloud Shell | Free / open-source (MIT / Apache-2.0); pay Azure consumption | Regulated, sovereign, platform-engineering, and research teams |
 
-Three practical takeaways stand out right now:
+### The Azure Portal still isn't the easy button
 
-- **The Azure Portal still isn't the easy button:** People often treat the portal as the fast starting point, but honestly the portal experience sucks. If you don't already know all the prerequisites—networking and DNS, identity join, RBAC, FSLogix storage auth, Conditional Access, and resource providers—deploying AVD on your own through portal wizards is genuinely hard and frustrating, and ClickOps falls apart fast after pool one. That said, native **Automated Host Pools** (Session Host Configuration and Dynamic Autoscaling, **GA June 2026** for Commercial pooled pools) raised the ceiling once the foundation is wired properly. On-premises options also split cleanly into two separate Microsoft offerings: **AVD on Azure Local** (runs only on Azure Local clusters; supports Windows multi-session) and **AVD Hybrid** (**GA September 2026**, Arc-enabled servers with single-session Windows or Windows Server only—no multi-session and no autoscale).
-- **`Azure/FederalAVD` is planned to become AVD Accelerator v2:** Microsoft's open proposal in [`Azure/avdaccelerator#877`](https://github.com/Azure/avdaccelerator/issues/877) plans to freeze the legacy monolithic release and import [`Azure/FederalAVD`](https://github.com/Azure/FederalAVD)'s modular deployment engine as the next major generation—no brittle universal parameter translator, four clouds (Commercial, Government, Secret, Top Secret), five identity models, nine independent add-ons, and candid documentation about what is and isn't turned on by default.
-- **Why `avd-ops` pivoted away from competing IaC:** In summer 2026 I built [`avd-landing-zone`](../docs/repos/avd-landing-zone.html) from first principles as an IaC, cloud-native deployment solution—and took it onstage for my **EUC World Amplify 2026** session, ***"Zero to AVD Landing Zone in 30 Minutes: A Full-Stack Deployment Blueprint"*** (it worked!). Those real runs taught a humbling lesson: between commercial management platforms (Nerdio, Hydra, Atlas), enterprise VDI control planes (including Microsoft-approved multi-session providers Citrix and Omnissa), and open-source IaC accelerators like `Azure/FederalAVD`, day-one deployment is well served—even if the portal itself isn't. In December 2026 ([ADR 0051](../docs/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.html), [ADR 0052](../docs/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html), [ADR 0053](../docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html)), we adopted `Azure/FederalAVD` as the default reference deployer via contracts (and started contributing small fixes upstream, like [`Azure/FederalAVD#95`](https://github.com/Azure/FederalAVD/pull/95) pinning artifact-refresh test baselines), moved `avd-landing-zone` core Bicep to maintenance mode (keeping its non-Azure `planes/` overlays), retired `avd-hcl` read-only, and recentered on deployment-agnostic measurement ([`avd-current-state`](../docs/repos/avd-current-state.html)), open standards ([`avd-assess`](../docs/repos/avd-assess.html)), dual-ended benchmarking ([`avd-benchmark`](../docs/repos/avd-benchmark.html)), and early human-gated day-2 automation.
+People call the portal the quick starting point, but honestly the portal experience sucks. If you don't already know the prerequisites (networking, DNS, identity join, RBAC, FSLogix storage auth, Conditional Access, and resource providers), deploying AVD on your own through portal wizards is rough. Even if you get one pool working, ClickOps breaks down fast once you need a second pool or repeatable builds.
+
+Native **Automated Host Pools** (Session Host Configuration and Dynamic Autoscaling, **GA June 2026** for Commercial pooled pools) help a lot once the foundation is already wired up. On-premises is also split into two separate Microsoft products:
+
+- **AVD on Azure Local** runs only on Azure Local clusters and supports Windows multi-session.
+- **AVD Hybrid** (**GA September 2026**) uses Arc-enabled servers for single-session Windows or Windows Server only, with no multi-session and no autoscale.
+
+### Azure/FederalAVD is planned to become AVD Accelerator v2
+
+Microsoft's open proposal in [`Azure/avdaccelerator#877`](https://github.com/Azure/avdaccelerator/issues/877) plans to freeze the legacy monolithic release and import [`Azure/FederalAVD`](https://github.com/Azure/FederalAVD)'s modular engine as the next major version. It skips trying to build a brittle parameter translator from v1, supports four clouds (Commercial, Government, Secret, Top Secret), five identity models, and nine standalone add-ons, and is upfront about what is and isn't turned on by default.
+
+### Why avd-ops stopped building competing IaC
+
+In summer 2026 I built [`avd-landing-zone`](../docs/repos/avd-landing-zone.html) from first principles as a cloud-native IaC deployment tool, then ran it live onstage at **EUC World Amplify 2026** for ***"Zero to AVD Landing Zone in 30 Minutes: A Full-Stack Deployment Blueprint"*** (it worked!).
+
+Doing those live runs made one thing clear: day-one deployment is already well covered by commercial management tools (Nerdio, Hydra, Atlas), enterprise VDI platforms (including Microsoft-approved multi-session providers Citrix and Omnissa), and open-source IaC like `Azure/FederalAVD`. The portal itself still isn't the easy button, so building yet another Bicep landing zone wasn't where I could add the most value.
+
+In December 2026 ([ADR 0051](../docs/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.html), [ADR 0052](../docs/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html), [ADR 0053](../docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html)), we adopted `Azure/FederalAVD` as the default reference deployer through contracts and started sending small fixes upstream, like [`Azure/FederalAVD#95`](https://github.com/Azure/FederalAVD/pull/95) pinning artifact-refresh test baselines. `avd-landing-zone` core Bicep is now in maintenance mode (keeping its non-Azure `planes/` overlays), `avd-hcl` is retired read-only, and active work focuses on deployment-agnostic measurement ([`avd-current-state`](../docs/repos/avd-current-state.html)), cited standards ([`avd-assess`](../docs/repos/avd-assess.html)), dual-ended benchmarking ([`avd-benchmark`](../docs/repos/avd-benchmark.html)), and early human-gated day-2 automation.
 
 ## The 53-solution landscape at a glance
 
-Instead of duplicating a 53-row table inside a blog post where statuses go stale quickly, the full row-by-row matrix lives as a schema-validated catalog (`avd-deployment-landscape/v1`) in [`avd-assess`](../docs/repos/avd-assess.html)—including a source link for every entry and tracking [`avd-benchmark`](../docs/repos/avd-benchmark.html) eligibility and empirical test coverage over time.
+A 53-row table inside a blog post goes stale quickly, so the full list lives as a schema-validated catalog (`avd-deployment-landscape/v1`) in [`avd-assess`](../docs/repos/avd-assess.html). Every row includes a source link and tracks [`avd-benchmark`](../docs/repos/avd-benchmark.html) eligibility and test coverage.
 
 | Group | Count | Snapshot (Dec 2026) |
 | --- | ---: | --- |
@@ -51,11 +66,6 @@ Instead of duplicating a 53-row table inside a blog post where statuses go stale
 | Adjacent boundary products | 3 | Windows 365, Venn (Blue Border), Stratodesk NoTouch OS (acquired by IGEL) |
 | **Total cataloged** | **53** | **39 active · 1 transitioning · 3 maintenance · 1 dormant · 3 retiring/EOL · 5 retired/bankrupt · 1 withdrawn** |
 
-- **Browse the live catalog (all 53 rows with source links & benchmark status):** [`avd-ops/avd-assess/benchmarks/deployment-landscape.md`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md)
-- **Read the machine-readable JSON:** [`benchmarks/deployment-landscape.json`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.json) (40 solutions eligible for future `avd-benchmark` coverage; 6 adapter-ready, 34 untested)
-
-## Explore the matrix & get in touch
-
-- **Maintained 53-solution catalog (Markdown):** [`avd-ops/avd-assess/benchmarks/deployment-landscape.md`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md) — full row-by-row matrix with source links, lifecycle statuses, and `avd-benchmark` eligibility.
-- **Machine-readable catalog (JSON):** [`avd-ops/avd-assess/benchmarks/deployment-landscape.json`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.json) (schema `avd-deployment-landscape/v1`).
-- **Disagree, spot a gap, or see a status change?** Open an issue or PR in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/issues)—or, if you aren't on GitHub, send me a note directly through my [contact form](https://prignano.ai/contact).
+- **Markdown catalog (all 53 rows):** [`avd-ops/avd-assess/benchmarks/deployment-landscape.md`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md)
+- **JSON catalog:** [`avd-ops/avd-assess/benchmarks/deployment-landscape.json`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.json) (40 solutions eligible for future `avd-benchmark` coverage; 6 adapter-ready, 34 untested)
+- **Disagree or spotted a change?** Open an issue or PR in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/issues), or reach out via my [contact form](https://prignano.ai/contact).
