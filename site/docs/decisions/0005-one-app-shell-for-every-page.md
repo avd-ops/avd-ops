@@ -111,5 +111,7 @@ Links, open questions and what changed later.
   `.blog-post` fixes its mobile grid overflow. The persistent left sidebar is removed so body content
   uses the full `--page` (`76rem`) width matching the header and footer; the four-tier Pages list opens
   as a right-side slide-over drawer from the menu button at every viewport width (with a close button,
-  `--brand-ink` backdrop scrim, and no-JS fallback below `<main>`). Re-vendor checklist for sibling repos
-  (`avd-landing-zone`, `avd-current-state`, `avd-benchmark`) is tracked in `docs/design-system.md`.
+  `--brand-ink` backdrop scrim, and no-JS fallback below `<main>`). `avd-ops-portal.css` likewise drops
+  the `14rem` left `.wz-rail` sidebar on desktop so portals render full-width (`--page`) with the portal
+  header, tools, and horizontal `ol.wz-progress` bar over the step. Re-vendor checklist for sibling repos
+  (`avd-landing-zone`, `avd-current-state`, `avd-benchmark`, `avd-linecheck`) is tracked in `docs/design-system.md`.

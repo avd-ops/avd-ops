@@ -123,7 +123,7 @@ On avd-ops.dev, `scripts/site/shell.mjs` writes the shell: `build-docs.mjs` wrap
 | `button`, `.secondary`, `.linkbtn`, `a.btnlink` | Primary, secondary and link-style actions. |
 | `.stepnav` | Back and Next, sticky at the bottom; `.where` names the stage. |
 | `.wz-head`, `.wz-tools` > `.wz-tool` | The wizard's head (2.5.0): the portal's name (`h1`), one `.purpose` line, and quiet tools such as Settings and Resume. |
-| `main.wz-layout` > `.wz-rail` > `ol.wz-list` | The wizard's layout: the steps listed down the left (`.group` names a phase, `button.step` with `.n`, `.done`, `aria-current="step"`, disabled until reached), the portal's name and the tools above and below it, and the step beside it. Below 64rem the rail becomes a head with `ol.wz-progress`. Add `.wide` to `.wz-nav` to line Back and Next up with the step. |
+| `main.wz-layout` > `.wz-rail` | The wizard's full-width single-column layout (3.1.0): `.wz-rail` sits over the step with the portal's name and `.wz-tools` on one row and `ol.wz-progress` spanning the full `--page` width underneath at every viewport width (matching the full-width shell; `ol.wz-list` stays in the DOM for state/tests). `.wz-nav.wide` aligns flush with `--page`. |
 | `ol.wz-progress` > `li.phase[data-steps]` | The wizard's progress: one bar per step (`button.seg`, `.done`, `.current`, disabled until reached), grouped by phase, each phase as wide as its steps so its `.phase-name` sits over them. |
 | `.wz-stage` | One step that fills the screen: a large `h2`, one `.purpose` line, the `.act` row, `.quiet` notes. |
 | `details.more` | The "+ more" disclosure that holds a step's detail, so the screen keeps one idea. |
@@ -208,6 +208,7 @@ Sibling-repo re-vendor checklist for `ds-v3.1.0`:
 - `avd-landing-zone`: re-vendor `site/assets/` and update `design-system.lock.json`.
 - `avd-current-state`: re-vendor `site/assets/` and update `design-system.lock.json`.
 - `avd-benchmark`: re-vendor `site/assets/` and update `design-system.lock.json`.
+- `avd-linecheck`: re-vendor `site/assets/` and update `design-system.lock.json`.
 
 ## Adopter Theme Customizer (v4.0.0)
 
