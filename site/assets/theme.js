@@ -303,6 +303,7 @@
     var menu = document.querySelector('.shell .menu');
     var side = document.querySelector('.shell .side');
     var backdrop = document.querySelector('.shell .backdrop');
+    var closeBtn = side && side.querySelector('.side-close');
     if (side) {
       var active = side.querySelector('a[aria-current]');
       var el = active && active.parentElement;
@@ -330,24 +331,19 @@
       for (var i = 0; i < behind.length; i++) { if (open) behind[i].setAttribute('inert', ''); else behind[i].removeAttribute('inert'); }
       menu.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open) {
-        var first = side.querySelector('[aria-current]') || side.querySelector('a');
-        if (first) first.focus();
+        var first = side.querySelector('[aria-current]');
+        var target = (first && first.offsetParent !== null) ? first : (closeBtn || side.querySelector('summary') || side.querySelector('a'));
+        if (target) target.focus();
       } else if (!quiet) {
         menu.focus();
       }
     }
     menu.addEventListener('click', function () { setOpen(!shell.classList.contains('drawer-open')); });
+    if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
     if (backdrop) backdrop.addEventListener('click', function () { setOpen(false); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && shell.classList.contains('drawer-open')) setOpen(false);
     });
-    // Closing on a wide screen keeps the side list in place if the window grows while the drawer is open; focus
-    // stays where it was, since the menu button is hidden there.
-    try {
-      window.matchMedia('(min-width: 64.0625rem)').addEventListener('change', function (m) {
-        if (m.matches && shell.classList.contains('drawer-open')) setOpen(false, true);
-      });
-    } catch (e) { /* old browser */ }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
