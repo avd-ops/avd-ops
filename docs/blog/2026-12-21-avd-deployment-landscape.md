@@ -8,7 +8,7 @@ image: "blog/2026-12-21-avd-deployment-landscape.png"
 imageAlt: "AVD Deployment Landscape: Where We Are Today. 53 solutions, 39 active."
 ---
 
-There are a lot of reasonable ways to deploy Azure Virtual Desktop (AVD) today, and the options can look pretty chaotic from the outside.
+Ask five EUC engineers how they deploy Azure Virtual Desktop (AVD) and you'll get five answers. Most of them are fine.
 
 For a long time, virtual desktops meant on-premises RDS and traditional VDI stacks like Citrix or VMware Horizon, with you owning the hypervisors, brokers, gateways, and storage arrays. Microsoft tried hosted apps early with **Azure RemoteApp** (retired in 2017), while **Amazon WorkSpaces** and **Amazon AppStream 2.0** helped make cloud desktops and app streaming mainstream before Windows Virtual Desktop (WVD) or AVD arrived.
 
