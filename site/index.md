@@ -36,7 +36,7 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 Discover any AVD estate, score against pinned standards, and measure live host performance.
 
 - [avd-current-state](https://github.com/avd-ops/avd-current-state) (proven) — What is there now | Demo: https://avd-ops.app/assess/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
-- [avd-assess](https://github.com/avd-ops/avd-assess) (pre-beta) — Foundation: what it should be | [Guide](https://avd-ops.dev/family/avd-assess.html)
+- [avd-assess](https://github.com/avd-ops/avd-assess) (proven) — Foundation: what it should be | [Guide](https://avd-ops.dev/family/avd-assess.html)
 - [avd-benchmark](https://github.com/avd-ops/avd-benchmark) (pre-beta) — Active Tier 1 benchmark harness and interactive explorer | Demo: https://avd-ops.app/benchmark/ | [Guide](https://avd-ops.dev/family/avd-benchmark.html)
 
 ### Remediate and check

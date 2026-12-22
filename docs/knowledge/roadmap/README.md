@@ -3,7 +3,7 @@ title: "Roadmap"
 summary: "Where each AVD repo is today and what these docs will cover next"
 topic: roadmap
 status: plan
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-22
 ---
 
 # Roadmap
@@ -13,7 +13,7 @@ Where each repo stands today, in one line each ([decision 0053](../decisions/005
 | Repo | Today |
 |---|---|
 | [avd-current-state](../repos/avd-current-state.md) | Proven: any-estate read-only collector, validator, brownfield rebuild map, and drift attribution (`C11`, `C21`) |
-| [avd-assess](../repos/avd-assess.md) | Pre-beta: pinned standards, methods, five-plane and `usgov` (`C26`) contracts |
+| [avd-assess](../repos/avd-assess.md) | Proven: pinned standards, methods, five-plane and `usgov` (`C26`) contracts, and empirical `C25` observational corpus |
 | [avd-benchmark](../repos/avd-benchmark.md) | Pre-beta: fail-closed live DiskSpd/RPA/Log Analytics benchmark harness (`C25`) and explorer |
 | [avd-remediate](../repos/avd-remediate.md) | Pre-beta: deployment-agnostic `C24` remediation adapters (`GenericAvd`, `FederalAvd`, `AvdSwarm`, `LandingZone`) and `C35` fitness |
 | [avd-linecheck](../repos/avd-linecheck.md) | Pre-beta: client-side browser network check and RTT probe |

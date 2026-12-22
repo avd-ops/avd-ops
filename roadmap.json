@@ -77,8 +77,8 @@
       "backlog": "Remove remaining avdlz-* / vdpool- coupling, ship joinModel and signatures/vendors.json, generic drift baselines, and -Cloud usgov (C26)."
     },
     "avd-assess": {
-      "stage": "Built",
-      "status": "Open AVD assessment methodology across Azure, Entra ID, Intune, Microsoft 365, and Power Platform, with pinned sources and C25/C26 contracts.",
+      "stage": "Live / Proven",
+      "status": "Open AVD assessment methodology across Azure, Entra ID, Intune, Microsoft 365, and Power Platform, with pinned sources, C25/C26 contracts, and the first empirical C25 observational corpus record (bm-20261222-insights-observational-d2asv6.json).",
       "backlog": "Expand GCC High checks (C26), benchmark corpus coverage, and sovereign pin verification."
     },
     "avd-benchmark": {
