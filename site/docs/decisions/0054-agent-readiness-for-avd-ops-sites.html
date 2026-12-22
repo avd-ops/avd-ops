@@ -34,7 +34,7 @@
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#0054-align-avd-opsdev-and-avd-opsapp-with-cloudflare-agent-readiness-tier-1" title="0054. Align avd-ops.dev and avd-ops.app with Cloudflare Agent Readiness (Tier 1)"><span class="n">1</span><span class="t">0054. Align avd-ops.dev and avd-ops.app with Cloudflare Agent Readiness (Tier 1)</span></a></li><li><a href="#context-and-problem-statement" title="Context and Problem Statement"><span class="n">2</span><span class="t">Context and Problem Statement</span></a></li><li><a href="#considered-options" title="Considered Options"><span class="n">3</span><span class="t">Considered Options</span></a></li><li><a href="#decision-outcome" title="Decision Outcome"><span class="n">4</span><span class="t">Decision Outcome</span></a></li><li><a href="#manual-cloudflare-edge-checklist-owner-gated" title="Manual Cloudflare Edge Checklist (Owner-Gated)"><span class="n">5</span><span class="t">Manual Cloudflare Edge Checklist (Owner-Gated)</span></a></li><li><a href="#more-information" title="More Information"><span class="n">6</span><span class="t">More Information</span></a></li></ol></nav>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#0054-align-avd-opsdev-and-avd-opsapp-with-cloudflare-agent-readiness-tier-1" title="0054. Align avd-ops.dev and avd-ops.app with Cloudflare Agent Readiness (Tier 1)"><span class="n">1</span><span class="t">0054. Align avd-ops.dev and avd-ops.app with Cloudflare Agent Readiness (Tier 1)</span></a></li><li><a href="#context-and-problem-statement" title="Context and Problem Statement"><span class="n">2</span><span class="t">Context and Problem Statement</span></a></li><li><a href="#considered-options" title="Considered Options"><span class="n">3</span><span class="t">Considered Options</span></a></li><li><a href="#decision-outcome" title="Decision Outcome"><span class="n">4</span><span class="t">Decision Outcome</span></a></li><li><a href="#manual-cloudflare-edge-checklist-owner-gated" title="Manual Cloudflare Edge Checklist (Owner-Gated)"><span class="n">5</span><span class="t">Manual Cloudflare Edge Checklist (Owner-Gated)</span></a></li><li><a href="#implementation-lessons" title="Implementation Lessons"><span class="n">6</span><span class="t">Implementation Lessons</span></a></li><li><a href="#more-information" title="More Information"><span class="n">7</span><span class="t">More Information</span></a></li></ol></nav>
 <section class="screen" id="0054-align-avd-opsdev-and-avd-opsapp-with-cloudflare-agent-readiness-tier-1">
 <h1 tabindex="-1">0054. Align avd-ops.dev and avd-ops.app with Cloudflare Agent Readiness (Tier 1)</h1>
 <p class="bl">Align avd-ops.dev and avd-ops.app with Tier 1 of Cloudflare Agent Readiness using an open MIT crawl policy, static Markdown companions, discovery manifests, and Worker content negotiation.</p>
@@ -141,6 +141,18 @@
 <ul>
 <li><code>https://avd-ops.dev</code> (<code>content</code> profile)</li>
 <li><code>https://avd-ops.app</code> (<code>all</code> profile)</li>
+</ul>
+</details>
+</section>
+<section class="screen" id="implementation-lessons">
+<h2 tabindex="-1">Implementation Lessons</h2>
+<p class="bl">Deploying PR 318 verified avd-ops.app at Level 4/5 and surfaced a GitHub Pages dotfile exclusion hiding .well-known/ on avd-ops.dev.</p>
+
+<details class="more"><summary>More</summary>
+<ul>
+<li><strong>GitHub Pages excludes <code>.well-known/</code> by default:</strong> <code>actions/upload-pages-artifact@v5</code> passes <code>--exclude=.[^/]*</code> to <code>tar</code> unless <code>include-hidden-files: true</code> is set. After PR 318 merged, <code>/robots.txt</code>, <code>/sitemap.xml</code>, <code>/llms.txt</code>, <code>/llms-full.txt</code>, <code>/index.md</code>, and <code>/docs/*.md</code> all served <code>200 OK</code>, while <code>/.well-known/ai-catalog.json</code> and <code>/.well-known/agent-skills/index.json</code> returned <code>404</code>. Setting <code>include-hidden-files: true</code> (guarded by <code>tests/agent-readiness.test.mjs</code>) resolves the exclusion (<code>.git</code> and <code>.github</code> stay excluded regardless).</li>
+<li><strong>Live <code>avd-ops.app</code> Worker deploy cleared the Managed <code>robots.txt</code> preamble:</strong> Once <code>workers/app-router</code> served <code>200 OK</code> on <code>/robots.txt</code> instead of <code>404</code>, Cloudflare returned the Worker&#39;s exact <code>robots.txt</code> with zero prepended comment preamble. Post-deploy <code>isitagentready.com</code> (<code>all</code> profile) jumped from <strong>Level 0/5 → Level 4/5 (Agent-Integrated)</strong>: Discoverability <code>3/4</code>, Content Accessibility <code>1/1</code>, Bot Access Control <code>2/2</code>, and Discovery <code>3/6</code> (<code>agentSkills</code> v0.2.0, <code>webMcp</code> imperative API with 2 tools, and <code>ard</code> v0.9 with 3 valid entries).</li>
+<li><strong>Live <code>avd-ops.dev</code> baseline after PR 318:</strong> Before Cloudflare proxy/Transform Rules, <code>isitagentready.com</code> (<code>content</code> profile) jumped from <strong>Level 0/5 → Level 2/5 (Bot-Aware)</strong>: <code>robotsTxt</code>, <code>sitemap</code>, <code>robotsTxtAiRules</code>, and <code>contentSignals</code> all pass; <code>linkHeaders</code> and <code>markdownNegotiation</code> remain owner-gated on Cloudflare edge configuration.</li>
 </ul>
 </details>
 </section>
