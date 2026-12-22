@@ -385,6 +385,45 @@ class GhOrgAuditTests(unittest.TestCase):
             self.assertIn("macos-pr-runner", checks)
             self.assertIn("sbom-sync-missing", checks)
 
+    def test_pull_request_target_base_branch_auto_merge_guard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            wf = repo / ".github" / "workflows"
+            wf.mkdir(parents=True)
+            (repo / ".github" / "dependabot.yml").write_text("version: 2\nupdates: []\n", encoding="utf-8")
+            (wf / "kb-auto-merge.yml").write_text(
+                "on:\n  pull_request_target:\njobs:\n  am:\n    steps:\n"
+                "      - uses: actions/checkout@" + "a" * 40 + "\n"
+                "        with:\n          persist-credentials: false\n"
+                "      - run: python3 scripts/kb/auto_merge.py\n"
+                "        env:\n          HEAD: ${{ github.event.pull_request.head.sha }}\n",
+                encoding="utf-8",
+            )
+            safe_findings = GH_ORG_AUDIT.audit_repo_workflows_static(repo, "safe-repo", "pre-beta")
+            self.assertNotIn("pull-request-target", {f["check"] for f in safe_findings})
+
+            (wf / "unsafe-ref.yml").write_text(
+                "on:\n  pull_request_target:\njobs:\n  am:\n    steps:\n"
+                "      - uses: actions/checkout@" + "a" * 40 + "\n"
+                "        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n"
+                "      - run: python3 scripts/kb/auto_merge.py\n",
+                encoding="utf-8",
+            )
+            unsafe_findings = GH_ORG_AUDIT.audit_repo_workflows_static(repo, "unsafe-repo", "pre-beta")
+            prt_findings = [f for f in unsafe_findings if f["check"] == "pull-request-target"]
+            self.assertEqual(len(prt_findings), 1)
+            self.assertEqual(prt_findings[0]["severity"], "high")
+
+            (wf / "unsafe-ref.yml").write_text(
+                "on:\n  pull_request_target:\njobs:\n  other:\n    steps:\n"
+                "      - uses: actions/checkout@" + "a" * 40 + "\n",
+                encoding="utf-8",
+            )
+            generic_findings = GH_ORG_AUDIT.audit_repo_workflows_static(repo, "generic-repo", "pre-beta")
+            prt_generic = [f for f in generic_findings if f["check"] == "pull-request-target"]
+            self.assertEqual(len(prt_generic), 1)
+            self.assertEqual(prt_generic[0]["severity"], "high")
+
     def test_audit_repo_governance_online_mocked(self):
         import urllib.error
 
