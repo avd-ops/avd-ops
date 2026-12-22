@@ -34,7 +34,7 @@ Thesis sections refer to [thesis.md](../thesis/thesis.md) (`§`) and
 | 22 | Single builder, single tenant | The honest threats to validity of a solo, AI-assisted research effort. | Meta | §9, RD §8 | ready | | [S22](sources.md#topic-22) | | idea | | | |
 | 23 | AI as research collaborator | Where the assistant helped, where it overreached, and why a model should never decide a verdict. | Meta | §9 tooling and authorship, RD §8 | ready | | [S23](sources.md#topic-23) | | idea | | | This plan's authorship rule is itself an example |
 | 24 | Spending money on evidence | Cost-controlled experiments: estimates first, teardown evidence, and the exact-go rule as research ethics. | Meta | §4 item 5, §7 evaluation environment | ready | | [S24](sources.md#topic-24) | | idea | | | |
-| 25 | A taxonomy of AVD deployment architectures | How do active Azure Virtual Desktop deployment approaches partition by control-plane ownership and operational boundary, and why do day-1 deployers still leave estate measurement, benchmarking, and governance unsolved? | T1, T2, Meta | §1, §3 T1-T2, §6, §8, §9, RD §7 | framing | P02 | [S25](sources.md#topic-25) | | reading | 2026-12-21 | | Taxonomy and architectural gap argument are ready; cross-tier empirical C25 comparisons remain untested (corpus=0). Held AI draft on local branch `draft/whitepaper-avd-deployment-landscape` is lead material only. |
+| 25 | A taxonomy of AVD deployment architectures | How do active Azure Virtual Desktop deployment approaches partition by control-plane ownership and operational boundary, and why do day-1 deployers still leave estate measurement, benchmarking, and governance unsolved? | T1, T2, Meta | §1, §3 T1-T2, §6, §8, §9, RD §7 | framing | P02 | [S25](sources.md#topic-25) | elsewhere | reading | 2026-12-21 | | Taxonomy and architectural gap argument are ready; cross-tier empirical C25 comparisons remain untested (corpus=0). Held AI draft kept elsewhere as lead material only. |
 
 ## Posts
 
@@ -44,7 +44,7 @@ post ID to each topic's "Covered in posts" cell above.
 | Post | Working title | Topics | Thesis | Draft | Status | Started | Finished | Published | AI edit record | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | P01 | Why I am treating a side project like a thesis | 19 | Meta | | reading | 2026-12-14 | | | | Reading packet loaded in Zotero (`avd-ops research/Meta`, tagged `post-01`) |
-| P02 | AVD Deployment Landscape: Where We Are Today (scholarly whitepaper) | 25 | T1, T2, Meta | | reading | 2026-12-21 | | | | External peer reviewer identified; `own-draft:` via voice/interview scaffolding before `ai-edit:` |
+| P02 | AVD Deployment Landscape: Where We Are Today (scholarly whitepaper) | 25 | T1, T2, Meta | elsewhere | reading | 2026-12-21 | | | | External peer reviewer identified; `own-draft:` via voice/interview scaffolding before `ai-edit:` |
 
 "AI edit record" holds the commit range from the `own-draft:` commit to the last `ai-edit:`
 commit, or `none`.
