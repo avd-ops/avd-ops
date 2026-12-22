@@ -25,7 +25,7 @@ test('the site has a page for each public repo in the family', () => {
 
 test('every page carries the avd-ops name', () => {
   for (const f of pages) {
-    assert.match(read(f), /<a class="brand" href="[^"]*index\.html"><img class="mark" src="[^"]*assets\/brand\/mark\.svg" alt=""[^>]*><span class="name"><span class="word">avd-ops<\/span><span class="tag">Automate with proof<\/span><\/span><\/a>/, f);
+    assert.match(read(f), /<a class="brand" href="[^"]*index\.html"><img class="mark" src="[^"]*assets\/brand\/mark\.svg" alt=""[^>]*><span class="name"><span class="word">avd-ops<\/span><span class="tag">See, then act<\/span><\/span><\/a>/, f);
     assert.doesNotMatch(read(f), /AVD (repo )?family/i, f);
   }
 });

@@ -104,7 +104,7 @@ Links, open questions and what changed later.
   (weights 400–700, OFL-1.1) at `1rem` capped by `--reading` (`44rem`), keeping IBM Plex Mono for
   code, IDs, and tabular metrics; `header.bar` follows light and dark themes via `--shell` and
   `--shell-tag` (meeting WCAG AA in both themes); the brand lockups and profile align on the
-  tagline "Automate with proof"; the switcher updates to Docs, Assess, Benchmark, Blog, and Status
+  tagline "See, then act"; the switcher updates to Docs, Assess, Benchmark, Blog, and Status
   per [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md); and
   `.blog-post` fixes its mobile grid overflow. Re-vendor checklist for sibling repos (`avd-landing-zone`,
   `avd-current-state`, `avd-benchmark`) is tracked in `docs/design-system.md`.
