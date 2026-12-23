@@ -146,3 +146,17 @@ theses:
       llmPrefillerNonInferiorityMarginPp:
         value: 5
         standing: prior
+  - id: T7
+    program: Program 05
+    title: "Empirical AVD performance, right-sizing, and UX-bounded FinOps"
+    domain: benchmarking
+    status: proposed
+    lockedDate: null
+    file: T7-empirical-performance-and-rightsizing.md
+    adr: docs/knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md
+    hypotheses:
+      - H7.1
+      - H7.2
+      - H7.3
+      - H7.4
+      - H7.5
