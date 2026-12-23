@@ -2,7 +2,7 @@
 title: "0059. Adopt formal validation mathematics and offline internal verification as a primary requirement"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0059-formal-validation-mathematics-and-reproducibility.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md
 ---
