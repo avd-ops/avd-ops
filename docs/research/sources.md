@@ -139,6 +139,8 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | [Family roles](../family-roles.md) (avd-ops `docs/family-roles.md`) | family | verified path | | |
 | Search: Microsoft Learn, Group Policy processing and precedence (local, site, domain, OU) | external | lead | | |
 | Search: fail-open vs fail-closed in safety and security engineering | external | lead | | |
+| Postel (1980), "DoD Standard Transmission Control Protocol", IETF RFC 761 (robustness principle) | external | lead | | Foundational statement of Postel's law |
+| Fowler (2011), "TolerantReader", martinfowler.com, `https://martinfowler.com/bliki/TolerantReader.html` | external | lead | | Schema consumer tolerance for unknown fields and extensions |
 
 ## Topic 09
 
@@ -167,6 +169,16 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | Search: consumer-driven contracts (Ian Robinson, 2006) and contract testing | external | lead | | |
 | Semantic Versioning 2.0.0 specification (semver.org) | external | lead | | |
 | Search: JSON Schema specification and schema evolution | external | lead | | |
+| [Foundation contracts catalog (C11-C36 at 6e98ab23)](https://github.com/avd-ops/avd-assess/blob/6e98ab2313db8c73d37ec6b049e2726dab0dc131/contracts/README.md) (avd-assess `contracts/README.md`) | family | verified path | | Updated catalog covering C11 through C36 and vendored `PINS.json` rules |
+| [Contract validation suite](https://github.com/avd-ops/avd-assess/blob/6e98ab2313db8c73d37ec6b049e2726dab0dc131/tests/check_contracts.py) (avd-assess `tests/check_contracts.py`) | family | verified path | | Offline JSON Schema 2020-12 and golden-example contract test suite |
+| [Distribution spec (datapackage.json release bundle)](https://github.com/avd-ops/avd-assess/blob/6e98ab2313db8c73d37ec6b049e2726dab0dc131/docs/distribution-spec.md) (avd-assess `docs/distribution-spec.md`) | family | verified path | | Offline-verifiable bundle manifest (`avd-assess-bundle/v1`) |
+| Parnas (1972), "On the Criteria To Be Used in Decomposing Systems into Modules", Communications of the ACM | external | lead | | Information hiding and stable module interfaces |
+| Meyer (1992), "Applying 'Design by Contract'", IEEE Computer | external | lead | | Runtime preconditions/postconditions vs. static schema data contracts |
+| Szabo (1997), "Formalizing and Securing Relationships on Public Networks", First Monday | external | lead | | Smart contracts as executable state-machine enforcement (terminology contrast) |
+| Martin (2003), Agile Software Development: Principles, Patterns, and Practices (Dependency Inversion Principle) | external | lead | | One-way dependency on abstractions rather than concrete implementations |
+| Jones (2023), Driving Data Quality with Data Contracts, O'Reilly Media | external | lead | | Modern data contracts between producers and consumers |
+| JSON Schema 2020-12 Core and Validation Specifications, `https://json-schema.org/specification` | external | lead | | Primary schema standard implemented by C11-C36 |
+| Frictionless Data, Data Package specification, `https://specs.frictionlessdata.io/data-package/` | external | lead | | Upstream standard behind `datapackage.json` (`avd-assess-bundle/v1`) |
 
 ## Topic 11
 
