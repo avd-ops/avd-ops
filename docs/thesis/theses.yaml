@@ -37,7 +37,7 @@ theses:
     status: pre-registered
     lockedDate: "2026-12-10"
     file: thesis.md
-    protocol: research-design.md
+    protocol: T3-protocol.md
     hypotheses:
       - H3.1
       - H3.2
@@ -45,6 +45,8 @@ theses:
       - H3.4
       - H3.5
       - H3.6
+      - H3.7
+      - H3.8
   - id: T4
     program: Program 02
     title: "Composable design philosophies for Azure Virtual Desktop: an extensible profile schema over one shared non-negotiable floor"

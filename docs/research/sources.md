@@ -213,6 +213,7 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 
 | Source | Kind | State | Zotero key | Note |
 |---|---|---|---|---|
+| [T3 execution protocol: governed operational AI and C36 Estate RAG memory pillar](../thesis/T3-protocol.md) | thesis | verified path | | |
 | [Thesis §5 oversight rubric](../thesis/thesis.md#5-method-for-t3-the-human-in-the-loop-oversight-rubric) | thesis | verified path | | |
 | [Governance](https://github.com/avd-ops/avd-swarm/blob/15dae8101c9bd9510f921d2f89aa43fa713197f4/docs/governance.md) (avd-swarm `docs/governance.md`) | family | verified path | | |
 | Parasuraman, Sheridan, and Wickens (2000), "A model for types and levels of human interaction with automation", IEEE Trans. SMC-A, `https://doi.org/10.1109/3468.844354` | external | lead (in thesis references; not yet read for this topic) | IBTT4BGQ | |
@@ -274,6 +275,7 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 
 | Source | Kind | State | Zotero key | Note |
 |---|---|---|---|---|
+| [T3 execution protocol: governed operational AI and C36 Estate RAG memory pillar](../thesis/T3-protocol.md) | thesis | verified path | | |
 | [Governance (gate, observers, kill switch)](https://github.com/avd-ops/avd-swarm/blob/15dae8101c9bd9510f921d2f89aa43fa713197f4/docs/governance.md) (avd-swarm `docs/governance.md`) | family | verified path | | |
 | [Outside observer spec](https://github.com/avd-ops/avd-swarm/blob/15dae8101c9bd9510f921d2f89aa43fa713197f4/docs/outside-observer-spec.md) (avd-swarm `docs/outside-observer-spec.md`) | family | verified path | | |
 | [Swarm decision 0002: governance and kill switch](https://github.com/avd-ops/avd-swarm/blob/15dae8101c9bd9510f921d2f89aa43fa713197f4/docs/decisions/0002-governance-and-kill-switch.md) (avd-swarm `docs/decisions/0002-governance-and-kill-switch.md`) | family | verified path | | |
@@ -523,6 +525,7 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 
 | Source | Kind | State | Zotero key | Note |
 |---|---|---|---|---|
+| [T3 execution protocol: governed operational AI and C36 Estate RAG memory pillar](../thesis/T3-protocol.md) | thesis | verified path | | |
 | [Thesis §5 method for T3: the human-in-the-loop oversight rubric](../thesis/thesis.md#5-method-for-t3-the-human-in-the-loop-oversight-rubric) | thesis | verified path | | |
 | [Decision 0003: the family ends at its contracts](../knowledge/decisions/0003-the-family-ends-at-its-contracts.md) | family | verified path | | |
 | [Decision 0054: agent readiness for avd-ops sites](../knowledge/decisions/0054-agent-readiness-for-avd-ops-sites.md) | family | verified path | | |
