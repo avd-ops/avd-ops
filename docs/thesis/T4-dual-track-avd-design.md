@@ -264,3 +264,12 @@ only through a reviewed pull request citing logged `obs:` evidence or sensitivit
 - `2026-12-22`: Locked `T4` as `pre-registered`; calibrated `FOR` active starting prior from `15%`
   to `5%` (paired with mandatory component-level standing-meter checks above `~200` users) based on
   the `$0` offline `centralus` sweep in [T4-calibration-sweep.md](T4-calibration-sweep.md).
+- `2026-12-22`: Landed initial `H4.1` evaluator in `avd-current-state#191`. Following a 2-round
+  cross-family adversarial design review and live Microsoft Learn verification (NVIDIA GRID 25-user
+  cap, disconnected Azure Local AVD, Azure Government Secret portal boundary, Entra Kerberos vs.
+  legacy AD/NTLM), codified the scoped expansion in
+  [design-analysis-methodology-spec.md](../design-analysis-methodology-spec.md) and
+  [ADR 0061](../knowledge/decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md)
+  (three observable scopes `est-`/`sub-`/`hp-`, flat constraint rule table, 4-state N/A taxonomy,
+  coverage-bounded `EAR_E5`, `Q3` demoted to attestable `tension`, and portal UI gated until
+  updated `avd-assess` contracts land).
