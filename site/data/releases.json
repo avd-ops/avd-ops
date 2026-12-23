@@ -7,6 +7,437 @@
       "repoFull": "avd-ops/avd-assess",
       "layer": "assess",
       "maturity": "proven",
+      "tagName": "v5.1.0",
+      "name": "avd-assess 5.1.0",
+      "prerelease": false,
+      "publishedAt": "2026-12-23",
+      "publishedAtRaw": "2026-12-23T05:14:00Z",
+      "url": "https://github.com/avd-ops/avd-assess/releases/tag/v5.1.0",
+      "author": "github-actions[bot]",
+      "body": "avd-assess 5.1.0, built from `f6be4221dbf7ec4bcbacae2c18d26cfacdb47452`. Personal project, not for production, as is; not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.\n\nCheck before use: `gh attestation verify avd-assess-5.1.0.zip -R avd-ops/avd-assess`, then pin the SHA-256 of `datapackage.json` (docs/distribution-spec.md section 9).\n\nRequired bump over 5.0.0: **minor**.\n\n## Added\n\n- contracts/fact-register.json: ID c11.entra.subscribedSkus added (/facts/*/id)\n- contracts/fact-register.json: ID c11.hostPool.sessionHosts.vmSkuMixed added (/facts/*/id)\n- contracts/fact-register.json: ID c11.isolationEdges added (/facts/*/id)\n- contracts/fact-register.json: ID intake.availabilityClass added (/facts/*/id)\n- contracts/fact-register.json: ID intake.isolationClass added (/facts/*/id)\n- contracts/fact-register.json: ID intake.legacyAuthRequired added (/facts/*/id)\n- contracts/fact-register.json: ID intake.scopeDeclarations added (/facts/*/id)\n- contracts/fact-register.json: ID intake.waivers added (/facts/*/id)\n- contracts/schemas/assess-map.schema.json#/: property 'designConstraints' added\n- contracts/schemas/assessment.schema.json#/: property 'constraintResults' added\n- contracts/schemas/assessment.schema.json#/: property 'designScopes' added\n- contracts/schemas/assessment.schema.json#/: property 'provisional' added\n- contracts/schemas/assessment.schema.json#/: property 'trackFingerprint' added\n- contracts/schemas/assessment.schema.json#/properties/results/items/properties/reason: enum value 'not-applicable-structural' added\n- contracts/schemas/assessment.schema.json#/properties/results/items/properties/reason: enum value 'not-applicable-declared' added\n- contracts/schemas/assessment.schema.json#/properties/results/items/properties/reason: enum value 'satisfied-by-alternate' added\n- contracts/schemas/assessment.schema.json#/properties/results/items/properties/reason: enum value 'waived' added\n- contracts/schemas/current-state-facts.schema.json#/: property 'isolationEdges' added\n- contracts/schemas/current-state-facts.schema.json#/properties/entra: property 'subscribedSkus' added\n- contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/hostPools/items/properties/sessionHosts: property 'vmSkuMixed' added\n- contracts/schemas/intake.schema.json#/: property 'availabilityClass' added\n- contracts/schemas/intake.schema.json#/: property 'isolationClass' added\n- contracts/schemas/intake.schema.json#/: property 'legacyAuthRequired' added\n- contracts/schemas/intake.schema.json#/: property 'scopeDeclarations' added\n- contracts/schemas/intake.schema.json#/: property 'waivers' added\n- index.json: ID maester-v3-minimal-scope-entitlement-skips added (/observations/*/id)\n- index.json: ID prowler-azure-zero-avd-checks-commercial added (/observations/*/id)\n- index.json: ID avd-azure-local#requires-azure-broker-not-standalone added (/references/*/claims/*/id)\n- index.json: ID avd-azure-local#usgov-preview-no-portal added (/references/*/claims/*/id)\n- index.json: ID azure-government-roadmap#avd-ga-gov-and-secret added (/references/*/claims/*/id)\n- index.json: ID azure-local-disconnected#dedicated-management-cluster added (/references/*/claims/*/id)\n- index.json: ID azure-local-disconnected#supported-services-omit-avd added (/references/*/claims/*/id)\n- index.json: ID entra-kerberos-overview#cloud-only-supported-workloads added (/references/*/claims/*/id)\n- index.json: ID azure-government-roadmap added (/references/*/id)\n- index.json: ID azure-local-disconnected added (/references/*/id)\n- index.json: ID entra-kerberos-overview added (/references/*/id)\n- map.json: ID avd-azure-local-disconnected added (/designConstraints/rules/*/id)\n- map.json: ID cleanroom-cloud-ai-service added (/designConstraints/rules/*/id)\n- map.json: ID cleanroom-shared-edge added (/designConstraints/rules/*/id)\n- map.json: ID e5-sentinel-grant-misuse added (/designConstraints/rules/*/id)\n- map.json: ID e7-gsa-multisession added (/designConstraints/rules/*/id)\n- map.json: ID entra-only-legacy-ad-auth added (/designConstraints/rules/*/id)\n- map.json: ID f1-ineligible added (/designConstraints/rules/*/id)\n- map.json: ID f3-desktop-apps added (/designConstraints/rules/*/id)\n- map.json: ID gpu-grid-25-user-cap added (/designConstraints/rules/*/id)\n- map.json: ID near-zero-subhour-rto added (/designConstraints/rules/*/id)\n- map.json: ID q3-cost-risk-inversion added (/designConstraints/rules/*/id)\n- map.json: ID sovereign-enclave-portal-gate added (/designConstraints/rules/*/id)\n\n## Other\n\n- gaps/design-tracks.md: content changed (no ID, field or method change found)\n- methods/design-tracks.md: content changed (no ID, field or method change found)",
+      "assets": [
+        {
+          "name": "assess-bundle.schema.json",
+          "size": 3546,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/assess-bundle.schema.json"
+        },
+        {
+          "name": "assess-endpoints.schema.json",
+          "size": 8678,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/assess-endpoints.schema.json"
+        },
+        {
+          "name": "assess-index.schema.json",
+          "size": 9270,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/assess-index.schema.json"
+        },
+        {
+          "name": "assess-map.schema.json",
+          "size": 11565,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/assess-map.schema.json"
+        },
+        {
+          "name": "assess-method.schema.json",
+          "size": 10093,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/assess-method.schema.json"
+        },
+        {
+          "name": "assess-predicates.schema.json",
+          "size": 4168,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/assess-predicates.schema.json"
+        },
+        {
+          "name": "assess-security-review.schema.json",
+          "size": 6893,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/assess-security-review.schema.json"
+        },
+        {
+          "name": "assessment-review.schema.json",
+          "size": 3856,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/assessment-review.schema.json"
+        },
+        {
+          "name": "assessment.example.json",
+          "size": 2865,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/assessment.example.json"
+        },
+        {
+          "name": "assessment.schema.json",
+          "size": 12434,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/assessment.schema.json"
+        },
+        {
+          "name": "avd-assess-5.1.0.zip",
+          "size": 623704,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/avd-assess-5.1.0.zip"
+        },
+        {
+          "name": "benchmark-result.example.json",
+          "size": 2854,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/benchmark-result.example.json"
+        },
+        {
+          "name": "benchmark-result.schema.json",
+          "size": 17382,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/benchmark-result.schema.json"
+        },
+        {
+          "name": "bm-20261222-insights-observational-d2asv6.json",
+          "size": 2979,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/bm-20261222-insights-observational-d2asv6.json"
+        },
+        {
+          "name": "c26-bindings.json",
+          "size": 2753,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/c26-bindings.json"
+        },
+        {
+          "name": "c26-bindings.schema.json",
+          "size": 1625,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/c26-bindings.schema.json"
+        },
+        {
+          "name": "catalog.example.json",
+          "size": 2263,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/catalog.example.json"
+        },
+        {
+          "name": "check-catalog.schema.json",
+          "size": 12927,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/check-catalog.schema.json"
+        },
+        {
+          "name": "cloud-environments.json",
+          "size": 11096,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/cloud-environments.json"
+        },
+        {
+          "name": "cloud-environments.schema.json",
+          "size": 10646,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/cloud-environments.schema.json"
+        },
+        {
+          "name": "corpus.json",
+          "size": 11077,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/corpus.json"
+        },
+        {
+          "name": "cost.example.json",
+          "size": 1174,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/cost.example.json"
+        },
+        {
+          "name": "current-state-facts.schema.json",
+          "size": 37122,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/current-state-facts.schema.json"
+        },
+        {
+          "name": "datapackage.json",
+          "size": 55586,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/datapackage.json"
+        },
+        {
+          "name": "deployment-landscape.json",
+          "size": 39762,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/deployment-landscape.json"
+        },
+        {
+          "name": "deployment-landscape.schema.json",
+          "size": 5957,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/deployment-landscape.schema.json"
+        },
+        {
+          "name": "endpoints.example.json",
+          "size": 4643,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/endpoints.example.json"
+        },
+        {
+          "name": "endpoints.json",
+          "size": 28449,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/endpoints.json"
+        },
+        {
+          "name": "estate-card.example.json",
+          "size": 773,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/estate-card.example.json"
+        },
+        {
+          "name": "estate-card.schema.json",
+          "size": 3052,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/estate-card.schema.json"
+        },
+        {
+          "name": "estate-index-response.example.json",
+          "size": 2154,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/estate-index-response.example.json"
+        },
+        {
+          "name": "estate-index-response.schema.json",
+          "size": 20968,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/estate-index-response.schema.json"
+        },
+        {
+          "name": "estate-index.example.json",
+          "size": 2337,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/estate-index.example.json"
+        },
+        {
+          "name": "estate-index.schema.json",
+          "size": 7742,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/estate-index.schema.json"
+        },
+        {
+          "name": "estate-views.json",
+          "size": 20329,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/estate-views.json"
+        },
+        {
+          "name": "estate-views.schema.json",
+          "size": 6873,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/estate-views.schema.json"
+        },
+        {
+          "name": "fact-register.json",
+          "size": 102748,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/fact-register.json"
+        },
+        {
+          "name": "fact-register.schema.json",
+          "size": 5424,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/fact-register.schema.json"
+        },
+        {
+          "name": "fitness-outcome.example.json",
+          "size": 1046,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/fitness-outcome.example.json"
+        },
+        {
+          "name": "fitness-outcome.schema.json",
+          "size": 2667,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/fitness-outcome.schema.json"
+        },
+        {
+          "name": "gcp-outputs.example.json",
+          "size": 586,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/gcp-outputs.example.json"
+        },
+        {
+          "name": "gcp-outputs.schema.json",
+          "size": 2878,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/gcp-outputs.schema.json"
+        },
+        {
+          "name": "golden-vectors.json",
+          "size": 3587,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/golden-vectors.json"
+        },
+        {
+          "name": "gpu-skus.json",
+          "size": 3409,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/gpu-skus.json"
+        },
+        {
+          "name": "gpu-skus.schema.json",
+          "size": 1970,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/gpu-skus.schema.json"
+        },
+        {
+          "name": "index.example.json",
+          "size": 6090,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/index.example.json"
+        },
+        {
+          "name": "index.json",
+          "size": 521160,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/index.json"
+        },
+        {
+          "name": "intake.example.json",
+          "size": 1500,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/intake.example.json"
+        },
+        {
+          "name": "intake.schema.json",
+          "size": 19904,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/intake.schema.json"
+        },
+        {
+          "name": "map.example.json",
+          "size": 4786,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/map.example.json"
+        },
+        {
+          "name": "map.json",
+          "size": 340678,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/map.json"
+        },
+        {
+          "name": "measured-usage.example.json",
+          "size": 1325,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/measured-usage.example.json"
+        },
+        {
+          "name": "measured-usage.schema.json",
+          "size": 5324,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/measured-usage.schema.json"
+        },
+        {
+          "name": "method.example.json",
+          "size": 4011,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/method.example.json"
+        },
+        {
+          "name": "method.json",
+          "size": 118596,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/method.json"
+        },
+        {
+          "name": "networking-outputs.example.json",
+          "size": 1520,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/networking-outputs.example.json"
+        },
+        {
+          "name": "networking-outputs.schema.json",
+          "size": 2827,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/networking-outputs.schema.json"
+        },
+        {
+          "name": "pin-status.example.json",
+          "size": 496,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/pin-status.example.json"
+        },
+        {
+          "name": "pin-status.schema.json",
+          "size": 2121,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/pin-status.schema.json"
+        },
+        {
+          "name": "plan.example.json",
+          "size": 1772,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/plan.example.json"
+        },
+        {
+          "name": "predicates.example.json",
+          "size": 1117,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/predicates.example.json"
+        },
+        {
+          "name": "predicates.json",
+          "size": 7340,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/predicates.json"
+        },
+        {
+          "name": "remediation-plan.schema.json",
+          "size": 5884,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/remediation-plan.schema.json"
+        },
+        {
+          "name": "review.example.json",
+          "size": 532,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/review.example.json"
+        },
+        {
+          "name": "run-cost.schema.json",
+          "size": 3998,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/run-cost.schema.json"
+        },
+        {
+          "name": "run-journal.schema.json",
+          "size": 3308,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/run-journal.schema.json"
+        },
+        {
+          "name": "run-record.schema.json",
+          "size": 5250,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/run-record.schema.json"
+        },
+        {
+          "name": "run-use-cases.json",
+          "size": 1319,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/run-use-cases.json"
+        },
+        {
+          "name": "run.example.json",
+          "size": 1832,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/run.example.json"
+        },
+        {
+          "name": "schema.json",
+          "size": 6050,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/schema.json"
+        },
+        {
+          "name": "security-outputs.example.json",
+          "size": 824,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/security-outputs.example.json"
+        },
+        {
+          "name": "security-outputs.schema.json",
+          "size": 3428,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/security-outputs.schema.json"
+        },
+        {
+          "name": "security-posture.example.json",
+          "size": 2279,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/security-posture.example.json"
+        },
+        {
+          "name": "security-posture.schema.json",
+          "size": 3853,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/security-posture.schema.json"
+        },
+        {
+          "name": "security-review.json",
+          "size": 87109,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/security-review.json"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size": 17834,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/SHA256SUMS"
+        },
+        {
+          "name": "source-inventory.example.json",
+          "size": 659,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/source-inventory.example.json"
+        },
+        {
+          "name": "source-inventory.schema.json",
+          "size": 3572,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/source-inventory.schema.json"
+        },
+        {
+          "name": "ticket-ref.schema.json",
+          "size": 1158,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/ticket-ref.schema.json"
+        },
+        {
+          "name": "verify-report.example.json",
+          "size": 940,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/verify-report.example.json"
+        },
+        {
+          "name": "verify-report.schema.json",
+          "size": 5202,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/verify-report.schema.json"
+        },
+        {
+          "name": "wave-plan.example.json",
+          "size": 725,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/wave-plan.example.json"
+        },
+        {
+          "name": "wave-plan.schema.json",
+          "size": 3376,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.1.0/wave-plan.schema.json"
+        }
+      ]
+    },
+    {
+      "repo": "avd-assess",
+      "repoFull": "avd-ops/avd-assess",
+      "layer": "assess",
+      "maturity": "proven",
       "tagName": "v5.0.0",
       "name": "avd-assess 5.0.0",
       "prerelease": false,

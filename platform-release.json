@@ -18,9 +18,9 @@
       "repo": "avd-ops/avd-assess",
       "layer": "assess",
       "maturity": "proven",
-      "tag": "v5.0.0",
+      "tag": "v5.1.0",
       "publishedAt": "2026-12-23",
-      "releaseUrl": "https://github.com/avd-ops/avd-assess/releases/tag/v5.0.0"
+      "releaseUrl": "https://github.com/avd-ops/avd-assess/releases/tag/v5.1.0"
     },
     {
       "name": "avd-benchmark",
