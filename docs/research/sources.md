@@ -425,15 +425,18 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 
 ## Topic 26
 
-**Near-Zero vs. E5: a two-axis methodology for AVD estate design**
+**Composable AVD design philosophies**
 
 | Source | Kind | State | Zotero key | Note |
 |---|---|---|---|---|
-| [T4 manuscript: Near-Zero vs. E5 dual-track AVD design](../thesis/T4-dual-track-avd-design.md) | thesis | verified path | | |
-| [T4 offline calibration sweep](../thesis/T4-calibration-sweep.md) | thesis | verified path | | |
+| [T4 (v2) manuscript: composable AVD design philosophies](../thesis/T4-dual-track-avd-design.md) | thesis | verified path | | Near-Zero vs. E5 preserved as Instantiation #1 |
+| [T4 offline calibration sweep](../thesis/T4-calibration-sweep.md) | thesis | verified path | | Instantiation #1 offline sweep |
+| [T6 manuscript: deterministic AVD design interrogation](../thesis/T6-deterministic-avd-design-interrogation.md) | thesis | verified path | | Coherence gate handoff |
 | [Decision 0058: dual-track AVD design and research framework](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) | family | verified path | | |
 | [Decision 0061: scoped design analysis methodology and constraint engine](../knowledge/decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md) | family | verified path | | |
 | [Decision 0062: deterministic design interrogation engine](../knowledge/decisions/0062-deterministic-design-interrogation-engine.md) | family | verified path | | |
+| Kazman, Klein, and Clements (2000), "ATAM: Method for Architecture Evaluation", CMU/SEI-2000-TR-004 | external | lead | | Architecture trade-off evaluation method |
+| Bass, Clements, and Kazman (2021), *Software Architecture in Practice* (4th ed.), Addison-Wesley | external | lead | | Quality-attribute trade-offs |
 | Microsoft Learn, "Azure Virtual Desktop licensing", `https://learn.microsoft.com/azure/virtual-desktop/licensing` | external | lead | | F1/F3/E3/E5/E7 eligibility |
 | Microsoft, "Microsoft 365 Enterprise and Frontline plans (F1, F3, E3, E5, E7)", `https://www.microsoft.com/microsoft-365/enterprise/compare-office-365-plans` | external | lead | | Commercial list pricing and bundles |
 | Microsoft Learn, "Global Secure Access known limitations", `https://learn.microsoft.com/entra/global-secure-access/overview-what-is-global-secure-access` | external | lead | | Verify multi-session exclusion anchor on read |
