@@ -43,15 +43,15 @@ Discover any AVD estate, score against pinned standards, and measure live host p
 
 Deployment-agnostic remediation workflows and client-side network checks.
 
-- [avd-remediate](https://github.com/avd-ops/avd-remediate) (pre-beta) — Troubleshooting, host-level telemetry collection and human-approved remediation workbench | [Guide](https://avd-ops.dev/family/avd-remediate.html)
-- [avd-linecheck](https://github.com/avd-ops/avd-linecheck) (pre-beta) — End-user browser network check | Demo: https://avd-ops.app/linecheck/ | [Guide](https://avd-ops.dev/family/avd-linecheck.html)
+- [avd-remediate](https://github.com/avd-ops/avd-remediate) (parked) — Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-swarm/remediate/ (ADR 0056) | [Guide](https://avd-ops.dev/family/avd-remediate.html)
+- [avd-linecheck](https://github.com/avd-ops/avd-linecheck) (parked) — Archived read-only; browser network check folded into avd-ops (live at https://avd-ops.app/linecheck/, ADR 0056) | Demo: https://avd-ops.app/linecheck/ | [Guide](https://avd-ops.dev/family/avd-linecheck.html)
 
 ### Governed automation
 
 Organizational estate memory and human-gated automation on top.
 
 - [avd-swarm](https://github.com/avd-ops/avd-swarm) (pre-beta) — On top: Desktop DevOps agents across AVD, Windows 365 and Intune | [Guide](https://avd-ops.dev/family/avd-swarm.html)
-- [avd-second-brain](https://github.com/avd-ops/avd-second-brain) (pre-beta) — On top: Desktop DevOps intelligence and memory across AVD, Windows 365 and Intune | [Guide](https://avd-ops.dev/family/avd-second-brain.html)
+- [avd-second-brain](https://github.com/avd-ops/avd-second-brain) (parked) — Archived read-only; operational KB and runtime engine folded into avd-ops (docs/knowledge/ and brain/, ADR 0056) | [Guide](https://avd-ops.dev/family/avd-second-brain.html)
 
 ### Deployer overlays (maintenance)
 
