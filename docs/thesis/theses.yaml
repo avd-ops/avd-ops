@@ -47,7 +47,8 @@ theses:
       - H3.6
   - id: T4
     program: Program 02
-    title: "Near-Zero vs. E5: a two-axis methodology for AVD estate design"
+    title: "Composable design philosophies for Azure Virtual Desktop: an extensible profile schema over one shared non-negotiable floor"
+    revision: "v2 (2026-12-23)"
     domain: design-methodology
     status: pre-registered
     lockedDate: "2026-12-22"
