@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Checks out the connected repositories (sources/sources.json) so the brain can search their lessons and decisions.
-  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer, with Liquidware or with Microsoft.
+  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer or with Microsoft.
 
 .DESCRIPTION
   Shallow-clones (or updates) each source at its ref into .sources/<name> (git-ignored) and

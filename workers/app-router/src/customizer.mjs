@@ -1,6 +1,6 @@
 // Standalone Adopter Theme Customizer (v4.0.0) page for https://avd-ops.app/customizer/.
 // Uses the shared avd-ops design system served via /assets/* (proxied from avd-ops.dev) so avd-ops.dev stays pure Brand v3.
-// Personal project, not for production, as is; not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 
 export function renderCustomizerHtml() {
   return `<!doctype html>
@@ -24,7 +24,7 @@ export function renderCustomizerHtml() {
 <header class="bar"><div class="bar-in"><a class="brand" href="/"><img class="mark" src="/assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
 <nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="/assess/">Assess</a><a href="/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a><a href="/status/">Status</a></nav>
 <details class="notice"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
-<div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer, Liquidware, ServiceNow or Microsoft.</li>
+<div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
 <li>Public demo runs on static Contoso sample data in your browser. Zero sign-in, zero backend storage, zero Azure spend.</li>
 <li>Provided "as is", without warranty of any kind, under each repo's license.</li>
 <li><strong>Contributions and forks are welcome and encouraged.</strong> See <a href="https://avd-ops.dev/index.html#contribute">Contribute</a>.</li></ul></div></details>

@@ -5,8 +5,7 @@ scripts/Test-KbLeaks.ps1 and Gate 6 privacy verification.
   python3 scripts/check_kb_leaks.py
   python3 scripts/check_kb_leaks.py --paths docs/knowledge llms.txt --extended
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

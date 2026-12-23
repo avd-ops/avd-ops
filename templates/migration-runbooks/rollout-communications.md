@@ -1,7 +1,7 @@
 # Rollout Communications Templates: {{WAVE_ID}}
 
 > **Personal project, research only, not for production, no warranty.**
-> Not affiliated with, endorsed by, or supported by the author's employer, Liquidware, ServiceNow, or Microsoft.
+> Not affiliated with, endorsed by, or supported by the author's employer or Microsoft.
 > Adapted from the Microsoft Windows 365 Enterprise Planning Guide three-phase communications pattern (`kickoff`, `pilot`, `onboarding`) plus deferral and rollback notices. Send and track delivery in your existing M365/Teams/Email or ITSM tool.
 
 ## Wave context

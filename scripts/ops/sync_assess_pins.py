@@ -11,8 +11,7 @@ When fetching from GitHub Releases (default), verifies Sigstore provenance via
 datapackage.json before reading any file from the release. Use --bundle-dir for
 offline testing against an already-extracted bundle.
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 
 from __future__ import annotations

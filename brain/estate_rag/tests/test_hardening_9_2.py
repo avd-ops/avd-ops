@@ -1,7 +1,6 @@
 """Hardening, concurrency, provenance, MCP, refresh, leak-check parity, and RSS tests (spec 9.2).
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

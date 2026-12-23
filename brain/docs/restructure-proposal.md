@@ -4,7 +4,7 @@
 - **Date:** 2026-10-20
 - **Builds on:** decisions [0003](decisions/0003-brain-thinks-swarm-acts.md) (the brain thinks, avd-swarm acts), 0020 (the why layer, PR #45), 0021 (foundation contracts in avd-assess, PR #54), 0022 (the estate RAID log, PR #56) and 0023 (adopt the best open source or build).
 
-> Personal project. Research and learning only, not for production, provided as is. Not affiliated with, endorsed by or supported by the author's employer, Liquidware or Microsoft.
+> Personal project. Research and learning only, not for production, provided as is. Not affiliated with, endorsed by or supported by the author's employer or Microsoft.
 
 ## 1. What the brain is for
 

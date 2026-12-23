@@ -1,4 +1,4 @@
-﻿# Personal project, not for production, provided as is; not affiliated with the author's employer, Liquidware or Microsoft.
+﻿# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 #requires -Version 7.2
 
 <#
@@ -176,7 +176,7 @@ function Initialize-PrivateRepoLayout {
         $readmeLines = @(
             '# Private AVD Companion Repository'
             ''
-            'Personal project, not for production, provided as is; not affiliated with the author''s employer, Liquidware or Microsoft.'
+            'Personal project, not for production, provided as is; not affiliated with the author''s employer or Microsoft.'
             ''
             'This private repository holds tenant-specific state for `avd-ops`:'
             ''

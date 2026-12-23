@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Asks the second brain: search its knowledge and the connected repos, resolve an inventory app name, or show the sizing calibration.
-  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer, with Liquidware or with Microsoft.
+  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer or with Microsoft.
 
 .DESCRIPTION
   -Query searches the app catalog, the engine rules, the shared runbooks and docs here, the

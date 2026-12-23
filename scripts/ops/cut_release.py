@@ -5,8 +5,7 @@ Pure Python 3 stdlib (Guardrail 6). Computes the next SemVer tag from convention
 verifies default-branch CI checks are green, creates annotated release tags via the scoped
 avd-ops-release GitHub App token, waits for published releases, and syncs Makefile pins.
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 
 from __future__ import annotations

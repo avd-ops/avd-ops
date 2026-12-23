@@ -46,4 +46,4 @@ Running the new dispatcher live against real repositories exposed four gaps imme
 
 By the end of the day, the 1-click dispatcher had published `avd-current-state v1.4.0`, `avd-assess v5.2.0` and `v5.3.0`, `avd-benchmark v0.2.0`, `avd-landing-zone v1.2.0`, `avd-swarm v0.2.0`, and `avd-ops platform-v2026.12.0` -- with `platform-release.json`, `Makefile`, and [avd-ops.dev/releases.html](https://avd-ops.dev/releases.html) updated automatically via pull request. Future releases now take one click with full CI verification and zero manual tag juggling.
 
-*Personal project, not for production, as is; not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.*
+*Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.*

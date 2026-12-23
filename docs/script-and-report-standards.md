@@ -1,6 +1,6 @@
 # Script, Encoding, Help, and Report Standards
 
-> Community research project. Use at your own risk. No warranty. Personal project, not for production, as is, not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+> Community research project. Use at your own risk. No warranty. Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 
 Single source of truth for PowerShell entry-point scripts, tracked text file encoding, generated human-readable reports, and reusable hygiene CI across active `avd-ops` repositories ([Decision 0046](knowledge/decisions/0046-centralized-script-and-report-guardrails.md)).
 

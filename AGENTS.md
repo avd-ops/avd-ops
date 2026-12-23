@@ -65,8 +65,7 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
   `.claude/settings.json` (Claude Code) and `.github/hooks/avd-ops.json` (GitHub Copilot) wire
   open `handoff` issues at session start and the knowledge check at session end; other agents run
   the same scripts by hand.
-- **Personal project, not for production, as is, not affiliated with the author's employer,
-  Liquidware, ServiceNow or Microsoft.** Keep the notices that say so.
+- **Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.** Keep the notices that say so.
 - **American English** in docs, output and comments.
 
 ## The family

@@ -11,7 +11,7 @@ canonical: https://avd-ops.dev/
 
 # avd-ops
 
-> Community research project. Use at your own risk. No warranty. Not affiliated with, endorsed by or supported by my employer, Liquidware, ServiceNow or Microsoft. Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first. Contributions and forks are welcome and encouraged.
+> Community research project. Use at your own risk. No warranty. Not affiliated with, endorsed by or supported by my employer or Microsoft. Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first. Contributions and forks are welcome and encouraged.
 
 Open-source toolkit for measuring, validating, benchmarking, and safely automating any Azure Virtual Desktop (AVD) estate alongside Azure/FederalAVD or existing infrastructure code.
 
@@ -6578,7 +6578,7 @@ Plan, gate, communicate, cut over, and verify an Azure Virtual Desktop migration
 This playbook implements the **Adopt -> Bridge -> Gate** pattern accepted in [decision 0063](../decisions/0063-open-source-near-zero-avd-migration-factory.md). It unifies Microsoft's free prose guidance with the open `avd-ops` toolkit so organizations do not have to buy a commercial migration platform just to connect discovery, wave readiness, change approvals, cutover runbooks, and verification.
 
 > [!NOTE]
-> Personal research project, not for production, provided as is, and not affiliated with the author's employer, Liquidware, ServiceNow, or Microsoft. Test every wave workflow offline or in a dedicated lab subscription first.
+> Personal research project, not for production, provided as is, and not affiliated with the author's employer or Microsoft. Test every wave workflow offline or in a dedicated lab subscription first.
 
 ## 1. Zero-reinvention baseline (Adopt -> Bridge -> Gate)
 
@@ -6748,7 +6748,7 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-star
 
 Establish repeatable AVD security posture assurance and gated sandbox detection validation at near-zero incremental cost. Not a penetration test or compliance attestation.
 
-Personal research project, not for production, provided as is, and not affiliated with the author's employer, Liquidware, ServiceNow, or Microsoft. Test in a dedicated lab subscription (and a dedicated lab tenant for identity or Tenant Root drills). Contributions, corrections, and forks are welcome on [GitHub](https://github.com/avd-ops/avd-ops).
+Personal research project, not for production, provided as is, and not affiliated with the author's employer or Microsoft. Test in a dedicated lab subscription (and a dedicated lab tenant for identity or Tenant Root drills). Contributions, corrections, and forks are welcome on [GitHub](https://github.com/avd-ops/avd-ops).
 
 The normative source-of-truth references, gap definition, and methodology step live in [avd-assess](../repos/avd-assess.md) (`gaps/safe-near-zero-security-validation.md` and `methods/security.md` step 14). For threat starting points and active defense design, see [defensive minimalism and LASR](../concepts/defensive-minimalism-lasr.md), [DART agentic containment and recovery](../concepts/dart-agentic-containment-recovery.md), and [Decision 0047](../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md).
 

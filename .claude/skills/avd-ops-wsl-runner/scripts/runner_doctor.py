@@ -3,8 +3,7 @@
 
 Stdlib-only helper (Guardrail 6). Enforces private-repo-only self-hosted runner policy and never
 prints, stores, or embeds PATs or registration tokens.
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 
 from __future__ import annotations

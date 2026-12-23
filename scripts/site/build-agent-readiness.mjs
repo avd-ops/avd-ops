@@ -107,7 +107,7 @@ canonical: ${ORIGIN}/
 
 # avd-ops
 
-> Community research project. Use at your own risk. No warranty. Not affiliated with, endorsed by or supported by my employer, Liquidware, ServiceNow or Microsoft. Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first. Contributions and forks are welcome and encouraged.
+> Community research project. Use at your own risk. No warranty. Not affiliated with, endorsed by or supported by my employer or Microsoft. Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first. Contributions and forks are welcome and encouraged.
 
 Open-source toolkit for measuring, validating, benchmarking, and safely automating any Azure Virtual Desktop (AVD) estate alongside Azure/FederalAVD or existing infrastructure code.
 
@@ -183,7 +183,7 @@ Use this skill when guiding an operator through evaluating or testing \`avd-ops\
 
 ## Safety guardrails
 
-- Community research project provided "as is" under MIT without warranty. Not affiliated with the author's employer, Liquidware, ServiceNow, or Microsoft.
+- Community research project provided "as is" under MIT without warranty. Not affiliated with the author's employer or Microsoft.
 - Never run against production environments or tenants that matter.
 - Never request, print, or store tenant IDs, secrets, tokens, or private estate exports in public issues or pull requests.
 - Never initiate cloud spend without explicit owner approval of the written cost estimate, and tear down time-billed resources after testing.

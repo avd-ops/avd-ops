@@ -1,8 +1,7 @@
 """Tier 0 snapshot indexer, git-blob provenance tagger, publication state machine,
 and budgeted deterministic refresh orchestrator (foundation contract C36).
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

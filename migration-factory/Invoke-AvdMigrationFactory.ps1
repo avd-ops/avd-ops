@@ -1,5 +1,5 @@
 #Requires -Version 7.4
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 <#
 .SYNOPSIS
     Runs the AVD Migration Factory pipeline (or an individual stage) from PowerShell 7.4+ or Azure Cloud Shell.

@@ -1,6 +1,6 @@
 # Wave Runbook Package Templates
 
-Personal project, not for production, as is. Not affiliated with, endorsed by, or supported by the author's employer, Liquidware, ServiceNow, or Microsoft.
+Personal project, not for production, as is. Not affiliated with, endorsed by, or supported by the author's employer or Microsoft.
 
 Zero-PII, pure-ASCII starter templates implementing the **Wave Runbook Package** pattern from [ADR 0063](../../docs/knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md) and the [AVD Migration Playbook](../../docs/knowledge/getting-started/migration-playbook.md).
 

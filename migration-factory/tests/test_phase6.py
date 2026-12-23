@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Phase 6 tests: PowerShell AST/dry-run validation and separation from portal/Insights collectors."""
 
 from __future__ import annotations

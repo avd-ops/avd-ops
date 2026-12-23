@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 """HTTP handler and stdlib server for the v1 deterministic Concierge (docs/v1-review.md section 4).
 
 Endpoints:

@@ -1,7 +1,6 @@
 """Conformance tests for Gates 1-6 using the vendored C36 golden eval suite.
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

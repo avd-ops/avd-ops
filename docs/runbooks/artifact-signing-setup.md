@@ -1,7 +1,7 @@
 # Runbook: Set up Azure Artifact Signing for `avd-current-state`
 
-> **Personal project, not for production, as is.** Not affiliated with the author's employer,
-> Liquidware, ServiceNow, or Microsoft. Creating an Azure Artifact Signing account starts a
+> **Personal project, not for production, as is.** Not affiliated with the author's employer or Microsoft.
+> Creating an Azure Artifact Signing account starts a
 > **\$9.99/month** Basic SKU meter (not prorated) — run this only when ready to sign a public release.
 
 Step-by-step setup for **Azure Artifact Signing** (formerly Trusted Signing) with keyless GitHub

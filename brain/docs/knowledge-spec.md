@@ -4,7 +4,7 @@
 - **Date:** 2026-10-16
 - **Builds on:** the engagement harvest and calibration design. Part of avd-second-brain: the [architecture](architecture.md) shows how this layer connects to the estate vaults and the operations brain.
 
-> Personal project. Not affiliated with, endorsed by or supported by the author's employer, Liquidware or Microsoft. Stratusphere, Azure Virtual Desktop, Entra and FSLogix are trademarks of their owners.
+> Personal project. Not affiliated with, endorsed by or supported by the author's employer or Microsoft. Stratusphere, Azure Virtual Desktop, Entra and FSLogix are trademarks of their owners.
 
 ## 1. Summary
 

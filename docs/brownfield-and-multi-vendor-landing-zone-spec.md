@@ -2,7 +2,7 @@
 
 Status: draft (2026-12-10, red-team hardened; implementation gated behind [Decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) Half A under [Decision 0036](knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md)).
 
-> Personal project, not for production, as is, not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 
 This specification defines the post-Half-A changes in `avd-landing-zone` (`bicep/`, `scripts/deploy/`, `scripts/ops/`, `site/portal/`, `docs/design-decisions.md`, and `docs/out-of-scope.md`) so it can safely attach to existing Azure environments, support AD DS / Hybrid Entra ID in brownfield modes alongside `avd-hcl`, and provide a modular Azure substrate for third-party VDI/AVD control planes and benchmarks (Citrix, Nerdio, Omnissa, Login VSI / Login Enterprise, Parallels, and released Liquidware tools).
 

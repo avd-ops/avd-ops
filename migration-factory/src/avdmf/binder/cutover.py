@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Layer B cutover bundle generator: renders wave-{prestage,cutover,rollback,decommission}.ps1 and C17 run records."""
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ def _render_prestage_ps1(
 
     lines = [
         "#requires -Version 7.2",
-        "# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.",
+        "# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.",
         f"# Wave {wave_id} PRESTAGE runbook ({st_id} / {tp_id} <- {sp_id})",
         "[CmdletBinding(SupportsShouldProcess)]",
         "param(",
@@ -143,7 +143,7 @@ def _render_cutover_ps1(
 
     lines = [
         "#requires -Version 7.2",
-        "# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.",
+        "# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.",
         f"# Wave {wave_id} CUTOVER runbook ({st_id} / {tp_id} <- {sp_id})",
         "# Guardrail: NEVER deletes the last copy of the source pool or source profile container during cutover.",
         "[CmdletBinding(SupportsShouldProcess)]",
@@ -257,7 +257,7 @@ def _render_rollback_ps1(
 
     lines = [
         "#requires -Version 7.2",
-        "# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.",
+        "# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.",
         f"# Wave {wave_id} ROLLBACK runbook ({st_id} / {tp_id} -> {sp_id})",
         "[CmdletBinding(SupportsShouldProcess)]",
         "param(",
@@ -320,7 +320,7 @@ def _render_decommission_ps1(
 
     lines = [
         "#requires -Version 7.2",
-        "# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.",
+        "# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.",
         f"# Wave {wave_id} DECOMMISSION runbook ({st_id} / {tp_id} ; source {sp_id})",
         "# Family rule: Never delete the last copy without a verified backup copy or explicit -DiscardLastCopy.",
         "[CmdletBinding(SupportsShouldProcess)]",

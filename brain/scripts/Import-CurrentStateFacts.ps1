@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Checks a redacted current-state snapshot (contract C11, avd-current-state-facts/v1) and files it in the estate vault's facts store.
-  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer, with Liquidware or with Microsoft.
+  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer or with Microsoft.
 
 .DESCRIPTION
   avd-current-state's avd_current_state_facts.ps1 turns collector and validator packages into a

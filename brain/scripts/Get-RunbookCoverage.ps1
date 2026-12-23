@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Reports avd-current-state validator checks covered or uncovered by knowledge/runbooks/*.md, and optionally generates draft runbook stubs.
-  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer, with Liquidware or with Microsoft.
+  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer or with Microsoft.
 
 .DESCRIPTION
   Reads -Check '<name>' entries from avd-current-state's avd_deployment_validator.ps1 and compares

@@ -3,7 +3,7 @@
 Status: Proposed, red-teamed 2026-12-17 (Fable, Needs-Fixes, 24 findings; all text fixes folded in, section 9) ([decision 0043](knowledge/decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md)). Spec only: nothing here is built, deployed or scheduled, and no sandbox run is asked for.
 
 > [!NOTE]
-> Personal community research project, not for production, provided "as is" with no warranty, and not affiliated with the author's employer, Liquidware, ServiceNow, or Microsoft.
+> Personal community research project, not for production, provided "as is" with no warranty, and not affiliated with the author's employer or Microsoft.
 
 **Bottom line.** Don't build a second agent. Almost everything a Foundry "AVD ops agent" would do is already designed in [avd-swarm](https://github.com/avd-ops/avd-swarm) (the governed write path, the gate, the observers, the layered kill switch, runbooks, the check runner, the bouncer and tripwire specs). What Microsoft Foundry adds is **hosting and platform plumbing**: a managed runtime for the same Agent Framework workflow, an Entra agent identity per agent, scheduled and event triggers (routines), agent guardrails, tracing and evaluations. Those fit avd-swarm's existing `model-host: foundry` adapter and a new `scheduler: foundry-routines` adapter, both off by default. Several Foundry controls look like ours but are weaker in ways that matter (section 4), so none of them replaces a core control. The whole thing stays parked under [decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) until the core deploy, drift and recovery runs pass end to end.
 

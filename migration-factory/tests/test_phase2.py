@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Phase 2 unit and integration tests: ANALYZE and SHARD & DESIGN across all 3 synthetic estate sizes and 3 tiers."""
 
 from __future__ import annotations

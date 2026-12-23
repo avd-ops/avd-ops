@@ -2,7 +2,7 @@
 
 Status: draft (2026-12-12; red-team hardened; implementation gated behind [Decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) Half A and `avd-assess` `C34` `v1.1` under [Decision 0037](knowledge/decisions/0037-maester-companion-and-custom-test-pack.md)).
 
-> Personal project, not for production, as is, not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 
 This specification defines how `avd-ops` integrates [Maester](https://github.com/maester365/maester) (`maester365/maester`, MIT license) **outside** the core `avd-current-state` and `avd-landing-zone` runtime loop across three deliverables:
 

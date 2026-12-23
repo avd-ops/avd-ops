@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Phase 4 unit and integration tests: configurable 4-factor Wave Solver, 3-path profile migration selector, cutover bundles, and C17 run records."""
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 #requires -Version 7.2
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 <#
 .SYNOPSIS
     Read-only multicloud and on-premises hypervisor source inventory collector emitting avd-source-inventory/v1.

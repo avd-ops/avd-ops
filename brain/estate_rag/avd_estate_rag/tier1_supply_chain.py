@@ -3,8 +3,7 @@ for optional C36 Tier 1 semantic backends (spec 6.2 and 9.2).
 
 Python 3.10+ standard library only.
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

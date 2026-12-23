@@ -2,7 +2,7 @@
 
 Status: draft (2026-12-13; revised after Fable + Claude red-team review of [Decision 0039](knowledge/decisions/0039-avd-assess-self-maintenance-loop.md); implementation gated on prerequisite `C1`/`C2` PR and maintainer sign-off).
 
-> Personal project, not for production, as is, not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 
 This specification defines the bounded **self-maintenance loop** for [`avd-assess`](knowledge/repos/avd-assess.md), scoped strictly to the foundation methodology layer. [Decision 0030](knowledge/decisions/0030-bounded-rsi-loop.md) (Estate Loop, `C35` Ring 0/1/2 promotion, `avd-swarm`), [Decision 0031](knowledge/decisions/0031-digital-twin-architecture.md) (Digital Twin), and `avd-remediate` remain `deprecated`/parked per [Decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) and [Decision 0035](knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md).
 

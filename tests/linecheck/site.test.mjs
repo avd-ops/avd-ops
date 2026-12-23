@@ -1,4 +1,4 @@
-/* Personal project, not for production, as is; not affiliated with the author's employer, Liquidware or Microsoft. MIT. */
+/* Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -39,7 +39,7 @@ test('the shipped page keeps a strict CSP, the notice before the step list, and 
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)[^>]*>/);
   assert.doesNotMatch(html, /<style|\sstyle="|\son[a-z]+\s*=/i);
   for (const f of scripts) {
-    assert.match(read(f).split('\n')[0], /Personal project, not for production, as is; not affiliated with the author's employer, Liquidware or Microsoft\./, f);
+    assert.match(read(f).split('\n')[0], /Personal project, not for production, as is; not affiliated with the author's employer or Microsoft\./, f);
   }
 });
 

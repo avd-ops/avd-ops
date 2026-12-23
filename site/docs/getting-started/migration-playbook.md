@@ -14,7 +14,7 @@ Plan, gate, communicate, cut over, and verify an Azure Virtual Desktop migration
 This playbook implements the **Adopt -> Bridge -> Gate** pattern accepted in [decision 0063](../decisions/0063-open-source-near-zero-avd-migration-factory.md). It unifies Microsoft's free prose guidance with the open `avd-ops` toolkit so organizations do not have to buy a commercial migration platform just to connect discovery, wave readiness, change approvals, cutover runbooks, and verification.
 
 > [!NOTE]
-> Personal research project, not for production, provided as is, and not affiliated with the author's employer, Liquidware, ServiceNow, or Microsoft. Test every wave workflow offline or in a dedicated lab subscription first.
+> Personal research project, not for production, provided as is, and not affiliated with the author's employer or Microsoft. Test every wave workflow offline or in a dedicated lab subscription first.
 
 ## 1. Zero-reinvention baseline (Adopt -> Bridge -> Gate)
 

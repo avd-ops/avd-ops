@@ -1,8 +1,7 @@
 """Security, sanitization, path/TOCTOU hardening, OS-isolated privacy roots,
 built-in C15 allowlist enforcement, HMAC pseudonymization, and MAC'd current.json.
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Stage 4 (SHARD & DESIGN): multi-stamp sharder, VM sizing, region selection, retail meter cost, and C14 manifest emission."""
 
 from __future__ import annotations

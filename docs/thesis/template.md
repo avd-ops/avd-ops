@@ -7,8 +7,8 @@
 - **Companion ADR:** [ADR NNNN](../knowledge/decisions/NNNN-short-slug.md)
 - **Registry entry:** [theses.yaml](theses.yaml) (`T<n>`)
 
-> Personal project, not for production, as is, not affiliated with the author's employer,
-> Liquidware, ServiceNow or Microsoft. This document states claims the project intends to test. A
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
+> This document states claims the project intends to test. A
 > claim listed here is not a claim that the project has already proven it.
 
 ## 1. Abstract and thesis statement

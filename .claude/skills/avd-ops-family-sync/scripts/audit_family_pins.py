@@ -2,8 +2,7 @@
 """Audit reusable workflow SHA pins, L0 contract pins, and Makefile/BOM drift across avd-ops repos.
 
 Stdlib-only helper (Guardrail 6). Offline-first; reads local sibling checkouts under --workspace.
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 
 from __future__ import annotations

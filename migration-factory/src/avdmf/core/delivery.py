@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Deterministic migration-delivery gap mechanics (avd-assess/gaps/migration-delivery.md, ADR 0063)."""
 
 from __future__ import annotations

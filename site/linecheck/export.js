@@ -1,4 +1,4 @@
-/* Personal project, not for production, as is; not affiliated with the author's employer, Liquidware or Microsoft. MIT.
+/* Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
    export.js: pure export builder, personal-data scrubber, assessment intake helper, and shared-result parser. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {

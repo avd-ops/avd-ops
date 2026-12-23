@@ -2,8 +2,7 @@
 """Ordered rebuild, offline CI verification, and PR-text/kb-capture preflight for avd-ops.
 
 Stdlib-only helper (Guardrail 6). Runs cleanly on Windows (py -3) and Linux/Cloud Shell (python3).
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 
 from __future__ import annotations

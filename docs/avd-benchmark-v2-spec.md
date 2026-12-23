@@ -4,7 +4,7 @@ Status: accepted (2026-12-21, [Decision 0041](knowledge/decisions/0041-platform-
 
 > **Community research project. Use at your own risk. No warranty.**
 >
-> Personal project, not for production, as is; not affiliated with, endorsed by, or supported by the author's employer, Liquidware, ServiceNow, or Microsoft. Third-party product names and trademarks belong to their respective owners and appear for neutral technical identification only ([Decision 0036](knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md)). Every cloud run uses priced sandbox batches and explicit owner approval (`go batch <id> $<total>`).
+> Personal project, not for production, as is; not affiliated with, endorsed by, or supported by the author's employer or Microsoft. Third-party product names and trademarks belong to their respective owners and appear for neutral technical identification only ([Decision 0036](knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md)). Every cloud run uses priced sandbox batches and explicit owner approval (`go batch <id> $<total>`).
 
 ---
 

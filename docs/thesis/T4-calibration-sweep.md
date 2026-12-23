@@ -6,8 +6,8 @@
 - **Spend:** `$0.00` (offline model over retail prices and synthetic fixture matrix)
 - **Companion ADR:** [ADR 0058](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) (`status: accepted`)
 
-> Personal project, not for production, as is, not affiliated with the author's employer,
-> Liquidware, ServiceNow or Microsoft. This document reports offline modeling and synthetic
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
+> This document reports offline modeling and synthetic
 > fixture checks; live sandbox settled bills (`C17` `T+3d`) and paired `avd-benchmark` (`C25`) A/B
 > trials (`H4.4`) remain pending.
 

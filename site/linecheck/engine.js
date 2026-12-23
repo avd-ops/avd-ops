@@ -1,4 +1,4 @@
-/* Personal project, not for production, as is; not affiliated with the author's employer, Liquidware or Microsoft. MIT.
+/* Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
    engine.js: pack validation, target resolution, and browser network probes built on the avd-ops portal engine (probe.js). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {

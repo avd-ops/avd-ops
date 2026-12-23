@@ -1,7 +1,7 @@
 # Cutover Runbook (MOP): {{WAVE_ID}}
 
 > **Personal project, research only, not for production, no warranty.**
-> Not affiliated with, endorsed by, or supported by the author's employer, Liquidware, ServiceNow, or Microsoft.
+> Not affiliated with, endorsed by, or supported by the author's employer or Microsoft.
 > Adapted from Microsoft CAF Migration Execution, Well-Architected Safe Deployment Practices (SDP), and Windows 365 Operations Guide runbook patterns.
 
 ## 1. Wave metadata

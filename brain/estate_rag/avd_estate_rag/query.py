@@ -1,8 +1,7 @@
 """Five typed C36 query operations with discriminated envelopes, server-tokenized FTS5,
 strict structured filter AST, cooperative 5,000 ms deadlines, and 64 KB UTF-8 envelope caps.
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

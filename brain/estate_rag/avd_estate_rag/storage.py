@@ -2,8 +2,7 @@
 UUID-only reader leases, catalog.sqlite, publication state machine, dual retention prune,
 and Cloud Shell preflight probes (foundation contract C36).
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

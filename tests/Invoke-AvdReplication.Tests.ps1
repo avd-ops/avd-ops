@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 
 BeforeAll {
     . (Join-Path $PSScriptRoot '..' 'scripts' 'ops' 'Invoke-AvdReplication.ps1')

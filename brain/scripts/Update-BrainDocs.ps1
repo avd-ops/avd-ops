@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Regenerates the docs that come from the code: reference pages, README blocks, and the changelog.
-  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer, with Liquidware or with Microsoft.
+  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer or with Microsoft.
 
 .DESCRIPTION
   Writes what docs/docs-spec.md section 7 says is generated, and nothing else: a reference page per entry

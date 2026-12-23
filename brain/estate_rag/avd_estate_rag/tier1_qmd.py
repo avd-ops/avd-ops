@@ -9,8 +9,7 @@ Enforces:
   - Killable subprocess timeout returning `OPERATION_TIMEOUT`.
   - Universal text sanitization (`NFKC`, strip `Cc`/`Cf`/`Co`/`Cs` & `U+E0000-E007F`) on every hit.
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 name: Copilot Setup Steps
 
 # Pre-install Node.js 22 and Python 3.12 dependencies for GitHub Copilot Coding Agent.
-# Personal project, not for production, as is; not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+# Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 on:
   workflow_dispatch:
   push:

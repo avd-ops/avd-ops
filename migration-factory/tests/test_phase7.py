@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Phase 7 unit and integration tests: multicloud & on-premises source adapters (AWS, GCP, vSphere, Hyper-V, physical PC, multi-tenant AVD)."""
 
 from __future__ import annotations

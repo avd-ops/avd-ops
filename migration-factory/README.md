@@ -4,7 +4,7 @@ The open-source method and Layer A/B engine for automating the move from a measu
 
 > [!WARNING]
 > **Personal project. Research only. Not for production. No warranty.**
-> MIT License (see repository root [LICENSE](../LICENSE)). Not affiliated with, endorsed by, or supported by the author's employer, Liquidware, ServiceNow, or Microsoft.
+> MIT License (see repository root [LICENSE](../LICENSE)). Not affiliated with, endorsed by, or supported by the author's employer or Microsoft.
 >
 > **Open-source unification ([ADR 0063](../docs/knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md)):**
 > This engine was open-sourced under MIT and folded into `avd-ops/migration-factory/` as part of the `Adopt -> Bridge -> Gate` direction ([ADR 0056](../docs/knowledge/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md), [ADR 0063](../docs/knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md)) alongside proposed research thesis [`T5`](../docs/thesis/T5-near-zero-avd-migration-factory.md). It builds on Microsoft's free starting points (CAF, WAF SDP, Windows 365 guides, FastTrack/App Assure, Azure Catalyst) and pinned `avd-assess` standards.

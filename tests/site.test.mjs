@@ -33,7 +33,7 @@ test('every page carries the avd-ops name', () => {
 test('every page shows the notice before its first section', () => {
   for (const f of pages) {
     const top = read(f).split('<h2')[0];
-    for (const re of [/Community research project\. Use at your own risk\. No warranty\./, /Not affiliated with, endorsed by or supported by my employer, Liquidware, ServiceNow or Microsoft\./, /Don't run any of it in production/, /"as is", without warranty of any kind/, /Contributions and forks are welcome and encouraged\./]) {
+    for (const re of [/Community research project\. Use at your own risk\. No warranty\./, /Not affiliated with, endorsed by or supported by my employer or Microsoft\./, /Don't run any of it in production/, /"as is", without warranty of any kind/, /Contributions and forks are welcome and encouraged\./]) {
       assert.match(top, re, `${f} is missing ${re}`);
     }
   }

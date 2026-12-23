@@ -1,4 +1,4 @@
-/* Personal project, not for production, as is; not affiliated with the author's employer, Liquidware or Microsoft. MIT.
+/* Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
    verdict.js: pure classification of measurements against pack thresholds, vantage check, caveats, and plain-language sentences. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {

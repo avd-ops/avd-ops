@@ -1,6 +1,6 @@
 # GitHub Copilot Instructions — avd-ops
 
-`avd-ops` is the front door, documentation site (`https://avd-ops.dev/`), knowledge base (`docs/knowledge/`), and centralized CI/governance hub for the public Azure Virtual Desktop (AVD) repositories listed in `repos.json`. It is a personal/community research project, not for production, provided "as is", and not affiliated with, endorsed by, or supported by the author's employer, Liquidware, ServiceNow, or Microsoft.
+`avd-ops` is the front door, documentation site (`https://avd-ops.dev/`), knowledge base (`docs/knowledge/`), and centralized CI/governance hub for the public Azure Virtual Desktop (AVD) repositories listed in `repos.json`. It is a personal/community research project, not for production, provided "as is", and not affiliated with, endorsed by, or supported by the author's employer or Microsoft.
 
 This file summarizes the essentials for GitHub Copilot (IDE chat, CLI, Coding Agent, and Code Review). The canonical rules live in:
 

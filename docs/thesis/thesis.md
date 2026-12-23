@@ -4,8 +4,8 @@
 - **Scope:** the public avd-ops family of repositories for Azure Virtual Desktop (AVD).
 - **Owner:** the maintainer. Changes go through pull requests like the rest of this repo.
 
-> Personal project, not for production, as is, not affiliated with the author's employer,
-> Liquidware, ServiceNow or Microsoft. This document states claims the project intends to test. A claim
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
+> This document states claims the project intends to test. A claim
 > listed here is not a claim that the project has already proven it; section 8 says which ones
 > have evidence today.
 

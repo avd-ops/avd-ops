@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Phase 10 tests: Wave Runbook Package rendering, zero-PII CAB package, PONR rules, and CLI integration."""
 
 from __future__ import annotations

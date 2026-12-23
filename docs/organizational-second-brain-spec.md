@@ -4,7 +4,7 @@
 - **Date:** 2026-12-20
 - **Scope:** Three complementary angles: `avd-ops` (public project brain) + `avd-assess` (public community SOT map) + `avd-private` (private adopter estate brain)
 
-> Personal research project. Provided "as is", without warranty of any kind. Not affiliated with, endorsed by, or supported by the author's employer, Liquidware, ServiceNow, or Microsoft.
+> Personal research project. Provided "as is", without warranty of any kind. Not affiliated with, endorsed by, or supported by the author's employer or Microsoft.
 
 This specification stitches together the project's existing knowledge systems (`2ndbrain` Markdown KB, `avd-assess` citation graph, `avd-current-state` sensors, `avd-ops` docs graph, and the adopter `avd-private` estate vault) into one coherent implementation of Meta's **Organizational Second Brain** architecture across **three distinct scopes** — without adding databases, vector stores, or opaque LLM memory.
 

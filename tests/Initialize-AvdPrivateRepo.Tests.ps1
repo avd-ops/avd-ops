@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 
 BeforeAll {
     . (Join-Path $PSScriptRoot '..' 'scripts' 'ops' 'Initialize-AvdPrivateRepo.ps1')
