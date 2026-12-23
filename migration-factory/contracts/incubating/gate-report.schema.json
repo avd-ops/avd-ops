@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://assess.avd-ops.dev/schemas/avd-gate-report/v1.json",
+  "title": "avd-gate-report/v1: decision-quality gate report across the 10 C14 decisions",
+  "description": "Produced by stage 2 (GATE) of avd-migration-factory. Evaluates whether the estate model has sufficient evidence for each of the 10 C14 target-state decisions per avd-assess fact-register.json (C15).",
+  "type": "object",
+  "required": [
+    "schema",
+    "estate",
+    "generatedUtc",
+    "telemetryTier",
+    "measurementGatePassed",
+    "overallStatus",
+    "decisions"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "utc": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    }
+  },
+  "properties": {
+    "schema": {
+      "const": "avd-gate-report/v1"
+    },
+    "estate": {
+      "type": "string",
+      "pattern": "^est-[0-9a-f]{8}$"
+    },
+    "generatedUtc": {
+      "$ref": "#/$defs/utc"
+    },
+    "telemetryTier": {
+      "enum": ["tier-1-config", "tier-2-insights", "tier-3-external"]
+    },
+    "measurementGatePassed": {
+      "type": "boolean"
+    },
+    "overallStatus": {
+      "enum": ["ready-high-confidence", "ready-needs-low-confidence-approval", "blocked"]
+    },
+    "decisions": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "manifestPath",
+          "status",
+          "confidence",
+          "availableTiers",
+          "evidenceFacts",
+          "missingTiers"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9.]{2,40}$" },
+          "label": { "type": "string", "maxLength": 80 },
+          "manifestPath": { "type": "string", "maxLength": 80 },
+          "status": { "enum": ["ready", "needs-measurement-or-prior", "missing-evidence"] },
+          "confidence": { "enum": ["high", "medium", "low"] },
+          "availableTiers": {
+            "type": "array",
+            "items": { "enum": ["azure", "forensic", "intake"] }
+          },
+          "evidenceFacts": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^(c11|c12|intake|source)\\.[A-Za-z0-9.]{2,80}$" }
+          },
+          "missingTiers": {
+            "type": "array",
+            "items": { "enum": ["azure", "forensic", "intake"] }
+          }
+        }
+      }
+    }
+  }
+}

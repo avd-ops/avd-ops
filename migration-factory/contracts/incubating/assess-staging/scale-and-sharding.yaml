@@ -1,0 +1,156 @@
+# Staged for upstream promotion to avd-assess (baselines.yaml and gaps/scale-and-sharding.md).
+# Every ceiling, planning threshold, and SKU reference carries its upstream claims and standing
+# (published | prior | guidance | baseline) so the engine keeps zero hardcoded numbers of its own.
+schema: avd-assess-scale-sharding/v1
+
+hostPoolCeilings:
+  maxHostsPerPool: 150
+  maxConcurrentSessionsPerPool: 2500
+  minHostsPooled: 2
+  stormHeadroomRatio: 0.10
+  claims:
+    - ref:azure-subscription-service-limits#avd-host-pool
+    - ref:waf-reliability-checklist#RE:05
+    - ref:session-host-sizing#logon-storm-headroom
+    - gap:scale-and-sharding
+  standing: guidance
+
+profileStorageCeilings:
+  azureFilesPremiumMaxGiB: 102400
+  azureFilesPremiumMaxPeakIops: 100000
+  binPackUtilizationTarget: 0.80
+  profileQuotaBufferRatio: 1.20
+  minShareQuotaGiB: 100
+  steadyStateSessionFractionAtPeak: 0.85
+  logonStormSessionFractionAtPeak: 0.15
+  defaultSteadyStateIopsPerUser: 18.0
+  defaultLogonStormIopsPerUser: 65.0
+  claims:
+    - ref:azure-files-scalability-targets#share-capacity
+    - ref:azure-files-scalability-targets#share-iops
+    - ref:azure-files-vdi#storm-sizing
+    - ref:session-host-sizing#profile-storage-minimum
+    - ref:avd-fslogix-storage#tier-by-workload
+    - gap:scale-and-sharding
+  standing: published
+
+stampCeilings:
+  maxUsersPerStamp: 5000
+  maxHostsPerStamp: 400
+  claims:
+    - ref:caf-avd-enterprise-scale#subscription-sharding
+    - gap:scale-and-sharding
+  standing: guidance
+
+sizingThresholds:
+  taskWorkerMaxCpuCoresP95: 0.65
+  taskWorkerBreakCpuCoresP95: 0.70
+  taskWorkerMaxMemoryGiBP95: 3.5
+  personalHeavyCpuCoresP95: 3.2
+  personalHeavyMemoryGiBP95: 14.5
+  memoryOptimizedGiBPerCoreThreshold: 4.5
+  maxRttMsP95Gate: 150.0
+  idealRttMsP95: 100.0
+  defaultConcurrencyRatioPrior: 0.80
+  jaccardClusterSimilarityThreshold: 0.30
+  claims:
+    - ref:session-host-sizing#workload-types
+    - ref:session-host-sizing#single-session-minimums
+    - ref:session-host-sizing#estimates-only
+    - ref:avd-prerequisites#rtt-under-150
+    - ref:avd-insights-use-cases#rtt-ideal-100-poor-200
+    - obs:users-per-vcpu-adopted
+    - gap:use-cases
+  standing: prior
+
+retailMeters:
+  currency: USD
+  hoursPerMonth: 730
+  premiumFilesUsdPerGiBMonth: 0.16
+  vmSkus:
+    Standard_D4s_v5:
+      vcpu: 4
+      memoryGiB: 16
+      series: D
+      gpu: false
+      monthlyRetailUsd: 140.16
+    Standard_D8s_v5:
+      vcpu: 8
+      memoryGiB: 32
+      series: D
+      gpu: false
+      monthlyRetailUsd: 280.32
+    Standard_E8as_v5:
+      vcpu: 8
+      memoryGiB: 64
+      series: E
+      gpu: false
+      monthlyRetailUsd: 367.92
+    Standard_D16s_v5:
+      vcpu: 16
+      memoryGiB: 64
+      series: D
+      gpu: false
+      monthlyRetailUsd: 560.64
+    Standard_E16as_v5:
+      vcpu: 16
+      memoryGiB: 128
+      series: E
+      gpu: false
+      monthlyRetailUsd: 735.84
+    Standard_NV8as_v4:
+      vcpu: 8
+      memoryGiB: 28
+      series: NV
+      gpu: true
+      monthlyRetailUsd: 455.52
+    Standard_NV16as_v4:
+      vcpu: 16
+      memoryGiB: 56
+      series: NV
+      gpu: true
+      monthlyRetailUsd: 911.04
+  claims:
+    - ref:session-host-sizing#multisession-vcpu-range
+    - ref:avd-gpu-acceleration#supported-sizes
+  standing: published
+
+wavePlanningCeilings:
+  pilotRingMinFraction: 0.01
+  pilotRingMaxFraction: 0.05
+  pilotRingTargetFraction: 0.03
+  pilotRingMinUsers: 5
+  pilotRingMaxUsers: 250
+  defaultMaxUsersPerWave: 250
+  enterpriseMaxUsersPerWave: 1000
+  defaultMaintenanceWindowHours: 6.0
+  bandwidthUtilizationCeiling: 0.70
+  defaultBandwidthGiBPerHour: 250.0
+  defaultProfileSizeGiB: 15.0
+  defaultDailyChurnPercent: 8.0
+  path1FreshKfmLocalGiBCeiling: 1.0
+  claims:
+    - ref:caf-avd-deploy#migration-waves
+    - ref:waf-reliability-checklist#RE:07
+    - gap:scale-and-sharding
+  standing: guidance
+
+verifyParityThresholds:
+  utilizationDriftRatioThreshold: 0.15
+  logonRegressionToleranceRatio: 1.15
+  rttMaxMsP95Gate: 150.0
+  cpuOverBandPercentP95: 80.0
+  cpuUnderBandPercentP95: 40.0
+  memoryOverBandPercentP95: 80.0
+  memoryGoodBandPercentP95: 60.0
+  targetUtilizationRatio: 0.80
+  minSessionsPerHostForCalibration: 3.0
+  minBindingUtilizationForCalibration: 0.40
+  claims:
+    - ref:advisor-vm-rightsize#user-facing-targets
+    - ref:perfmon-troubleshooting#cpu-bands
+    - ref:avd-prerequisites#rtt-under-150
+    - ref:waf-performance-testing#regression-and-drift
+    - gap:sample-check
+    - gap:tune-loop
+  standing: guidance
