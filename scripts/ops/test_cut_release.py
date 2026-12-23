@@ -23,8 +23,12 @@ class CutReleaseTests(unittest.TestCase):
         self.assertIsNone(cut_release.parse_semver(None))
 
     def test_detect_bump_from_commits(self) -> None:
-        self.assertEqual(cut_release.detect_bump_from_commits(["fix: typo", "chore: lint"]), "patch")
+        self.assertEqual(cut_release.detect_bump_from_commits(["fix: typo", "chore: lint", "docs: readme"]), "patch")
         self.assertEqual(cut_release.detect_bump_from_commits(["feat(portal): add v6"]), "minor")
+        self.assertEqual(cut_release.detect_bump_from_commits(["obs: record ACA CORS pass"]), "minor")
+        self.assertEqual(cut_release.detect_bump_from_commits(["evidence(benchmark): add d2asv6 record"]), "minor")
+        self.assertEqual(cut_release.detect_bump_from_commits(["ref: pin learn doc"]), "minor")
+        self.assertEqual(cut_release.detect_bump_from_commits(["refs(gaps): add delivery gap"]), "minor")
         self.assertEqual(cut_release.detect_bump_from_commits(["feat!: drop v1"]), "major")
         self.assertEqual(
             cut_release.detect_bump_from_commits(["fix: api\n\nBREAKING CHANGE: renamed field"]),

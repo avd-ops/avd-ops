@@ -62,8 +62,8 @@
 </header>
 <div class="blog-toolbar" data-blog-filters>
 <div class="blog-kind-tabs" role="group" aria-label="Post type">
-<button class="blog-kind-btn" type="button" data-filter-kind="all" aria-pressed="true">All <span class="num">19</span></button>
-<button class="blog-kind-btn" type="button" data-filter-kind="story" aria-pressed="false">Stories <span class="num">3</span></button>
+<button class="blog-kind-btn" type="button" data-filter-kind="all" aria-pressed="true">All <span class="num">20</span></button>
+<button class="blog-kind-btn" type="button" data-filter-kind="story" aria-pressed="false">Stories <span class="num">4</span></button>
 <button class="blog-kind-btn" type="button" data-filter-kind="digest" aria-pressed="false">Digests <span class="num">16</span></button>
 </div>
 <div class="blog-topic-pills" role="group" aria-label="Filter by topic">
@@ -71,6 +71,7 @@
 <button class="chip rm-chip-btn" type="button" data-filter-category="Announcement" aria-pressed="false">Announcement</button>
 <button class="chip rm-chip-btn" type="button" data-filter-category="Architecture" aria-pressed="false">Architecture</button>
 <button class="chip rm-chip-btn" type="button" data-filter-category="Digest" aria-pressed="false">Digest</button>
+<button class="chip rm-chip-btn" type="button" data-filter-category="Engineering" aria-pressed="false">Engineering</button>
 </div>
 <label class="blog-repo-filter"><span>Repo</span><select data-filter-repo aria-label="Filter by repository">
 <option value="all">All repos</option>
@@ -100,16 +101,24 @@
 </div>
 </div>
 <section aria-label="Blog posts">
-<article class="blog-featured" id="post-2026-12-21-recentering-avd-ops-adr-0053" data-blog-card data-kind="story" data-category="Architecture" data-repos="avd-ops,avd-current-state,avd-benchmark,avd-assess,avd-remediate,avd-swarm,avd-second-brain">
-<a class="blog-cover-link" href="2026-12-21-recentering-avd-ops-adr-0053.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-12-21-recentering-avd-ops-adr-0053.svg" alt="" width="1200" height="630"></a>
+<article class="blog-featured" id="post-2026-12-23-one-click-org-releases-and-cron-drift" data-blog-card data-kind="story" data-category="Engineering" data-repos="avd-ops,avd-assess,avd-current-state,avd-benchmark,avd-landing-zone,avd-swarm">
+<a class="blog-cover-link" href="2026-12-23-one-click-org-releases-and-cron-drift.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-12-23-one-click-org-releases-and-cron-drift.svg" alt="" width="1200" height="630"></a>
 <div class="blog-featured-body">
-<div class="blog-meta"><span class="blog-cat">Architecture</span><span class="blog-badge">Featured</span></div>
-<h2><a href="2026-12-21-recentering-avd-ops-adr-0053.html">Why We Recentered avd-ops on Measurement, Benchmarking, and Governed Automation</a></h2>
-<p class="blog-summary">Adopting Azure/FederalAVD as the default reference deployer lets avd-ops stop duplicating IaC and focus on what does not exist elsewhere: read-only discovery, empirical benchmarking, estate memory, and human-gated automation.</p>
-<p class="blog-date"><time datetime="2026-12-21">2026-12-21</time> &middot; 2 min read</p>
+<div class="blog-meta"><span class="blog-cat">Engineering</span><span class="blog-badge">Featured</span></div>
+<h2><a href="2026-12-23-one-click-org-releases-and-cron-drift.html">One-Click Multi-Repo Releases, Cron Drift, and Four Real-Run Lessons</a></h2>
+<p class="blog-summary">How we replaced rolling release PRs and manual tag rituals with a central GitHub App release dispatcher, caught a 17-hour cron delay that skipped December's monthly train, and fixed four edge cases exposed by real runs.</p>
+<p class="blog-date"><time datetime="2026-12-23">2026-12-23</time> &middot; 3 min read</p>
 </div>
 </article>
 <div class="blog-grid">
+<article class="blog-card" id="post-2026-12-21-recentering-avd-ops-adr-0053" data-blog-card data-kind="story" data-category="Architecture" data-repos="avd-ops,avd-current-state,avd-benchmark,avd-assess,avd-remediate,avd-swarm,avd-second-brain">
+<a class="blog-cover-link" href="2026-12-21-recentering-avd-ops-adr-0053.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-12-21-recentering-avd-ops-adr-0053.svg" alt="" width="1200" height="630" loading="lazy"></a>
+<div class="blog-card-body">
+<div class="blog-meta"><span class="blog-cat">Architecture</span><time datetime="2026-12-21">2026-12-21</time><span>2 min read</span></div>
+<h3><a href="2026-12-21-recentering-avd-ops-adr-0053.html">Why We Recentered avd-ops on Measurement, Benchmarking, and Governed Automation</a></h3>
+<p class="blog-summary">Adopting Azure/FederalAVD as the default reference deployer lets avd-ops stop duplicating IaC and focus on what does not exist elsewhere: read-only discovery, empirical benchmarking, estate memory, and human-gated automation.</p>
+</div>
+</article>
 <article class="blog-card" id="post-2026-12-21-avd-deployment-landscape" data-blog-card data-kind="story" data-category="Architecture" data-repos="avd-ops,avd-landing-zone,avd-current-state,avd-benchmark,avd-assess">
 <a class="blog-cover-link" href="2026-12-21-avd-deployment-landscape.html" tabindex="-1" aria-hidden="true"><img class="blog-cover" src="covers/2026-12-21-avd-deployment-landscape.svg" alt="" width="1200" height="630" loading="lazy"></a>
 <div class="blog-card-body">
