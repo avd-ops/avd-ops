@@ -2401,6 +2401,10 @@
   },
   {
    "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
    "target": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md"
   },
   {
@@ -2414,10 +2418,6 @@
   {
    "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
    "target": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md"
-  },
-  {
-   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
-   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
   },
   {
    "source": "decisions/README.md",
