@@ -541,6 +541,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "title": "0064. Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops",
+   "url": "decisions/0064-federalavd-paste-back-deploy-stepper.html",
+   "topic": "decisions",
+   "status": "proposed"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -2001,6 +2008,10 @@
    "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
+   "source": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
    "source": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md",
    "target": "decisions/0041-platform-agnostic-dual-ended-benchmark.md"
   },
@@ -2119,6 +2130,10 @@
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
   },
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
@@ -2359,6 +2374,50 @@
   {
    "source": "decisions/0063-open-source-near-zero-avd-migration-factory.md",
    "target": "concepts/itsm-change-gate-adapter.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0006-run-anywhere.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0062-deterministic-design-interrogation-engine.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md"
   },
   {
    "source": "decisions/README.md",
@@ -2611,6 +2670,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0063-open-source-near-zero-avd-migration-factory.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",

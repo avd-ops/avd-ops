@@ -58,3 +58,4 @@ Links to related family decisions and upstream references:
 - Upstream migration tracker: [Azure/avdaccelerator#877](https://github.com/Azure/avdaccelerator/issues/877) and [Azure/FederalAVD](https://github.com/Azure/FederalAVD).
 - Benchmark alignment, four-cloud/air-gapped offline bundle, and `ExternalAttach` lab chaining: [Decision 0052](0052-prioritize-avd-benchmark-and-align-with-federalavd.md).
 - Amended by [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md): elevates `Azure/FederalAVD` to the default reference Azure AVD deployer and puts `avd-landing-zone` core Bicep in maintenance mode while preserving non-Azure `planes/` overlays.
+- Standalone zero-credential paste-back deployment stepper (`site/deploy/`, proposed): [Decision 0064](0064-federalavd-paste-back-deploy-stepper.md).
