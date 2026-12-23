@@ -2389,6 +2389,10 @@
   },
   {
    "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
    "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
   },
   {
@@ -2401,19 +2405,19 @@
   },
   {
    "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0006-run-anywhere.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
    "target": "decisions/0062-deterministic-design-interrogation-engine.md"
   },
   {
    "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
-   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
-  },
-  {
-   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
-   "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
-  },
-  {
-   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
    "target": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md"
+  },
+  {
+   "source": "decisions/0064-federalavd-paste-back-deploy-stepper.md",
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
   },
   {
    "source": "decisions/README.md",
