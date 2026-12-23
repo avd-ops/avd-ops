@@ -25,11 +25,21 @@ const SECURITY_HEADERS = {
   'x-avd-ops-demo': 'static-sample'
 };
 
-function withSecurityHeaders(headersInit, contentType) {
+const DEPLOY_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'";
+
+function isDeployPath(pathname) {
+  return pathname === '/deploy' || pathname.startsWith('/deploy/');
+}
+
+function withSecurityHeaders(headersInit, contentType, opts = {}) {
   const headers = new Headers(headersInit);
   headers.delete('set-cookie');
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
     headers.set(k, v);
+  }
+  if (opts.deployCsp) {
+    headers.set('content-security-policy', DEPLOY_CSP);
+    headers.set('referrer-policy', 'no-referrer');
   }
   if (contentType) headers.set('content-type', contentType);
   return headers;
@@ -146,7 +156,7 @@ export async function handleRequest(request, fetchImpl = fetch) {
   return new Response(request.method === 'HEAD' ? null : upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
-    headers: withSecurityHeaders(upstream.headers)
+    headers: withSecurityHeaders(upstream.headers, null, { deployCsp: isDeployPath(url.pathname) })
   });
 }
 

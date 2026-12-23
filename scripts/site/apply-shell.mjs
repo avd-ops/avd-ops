@@ -19,7 +19,7 @@ const FOOT = '<p>This site is built from each repo\'s README. Something wrong? O
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 const handWritten = () => walk(SITE).filter((f) => {
   const rel = relative(SITE, f).replace(/\\/g, '/');
-  return f.endsWith('.html') && !rel.startsWith('docs/') && !rel.startsWith('linecheck/');
+  return f.endsWith('.html') && !rel.startsWith('docs/') && !rel.startsWith('linecheck/') && !rel.startsWith('deploy/');
 });
 
 export function applyShell(html, current) {

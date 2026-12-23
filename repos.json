@@ -42,9 +42,9 @@
       "branch": "master",
       "maturity": "proven",
       "layer": "build",
-      "role": "Maintenance-mode cloud-native Bicep lab harness, portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer)",
+      "role": "Maintenance-mode cloud-native Bicep lab harness, legacy portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer; /deploy/ serves the avd-ops stepper)",
       "docs": "docs/knowledge/repos/avd-landing-zone.md",
-      "portal": "https://avd-ops.app/deploy/"
+      "portal": "https://avd-ops.github.io/avd-landing-zone/portal/"
     },
     {
       "name": "avd-hcl",
@@ -99,7 +99,8 @@
       "maturity": "pre-beta",
       "layer": "front-door",
       "role": "Front door",
-      "docs": "docs/knowledge/getting-started/README.md"
+      "docs": "docs/knowledge/getting-started/README.md",
+      "portal": "https://avd-ops.app/deploy/"
     }
   ]
 }

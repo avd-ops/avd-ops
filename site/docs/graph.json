@@ -545,7 +545,7 @@
    "title": "0064. Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops",
    "url": "decisions/0064-federalavd-paste-back-deploy-stepper.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/README.md",
@@ -1278,6 +1278,10 @@
   {
    "source": "decisions/0018-split-project-site-and-public-demo-domains.md",
    "target": "decisions/0005-one-app-shell-for-every-page.md"
+  },
+  {
+   "source": "decisions/0018-split-project-site-and-public-demo-domains.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
   },
   {
    "source": "decisions/0019-multi-subscription-multi-tenant-lab-topology.md",

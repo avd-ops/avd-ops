@@ -1,0 +1,129 @@
+// UI, CSP, zero-network, and offline-archive tests for site/deploy/ (ADR 0064).
+// Run: node --test tests/deploy-ui.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildOfflineArchive } from '../scripts/deploy/build-offline-archive.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const read = (rel) => readFileSync(join(root, rel), 'utf8');
+
+function stripJsComments(src) {
+  return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+}
+
+test('deploy-data.js matches snapshots (build-deploy-data.mjs --check)', () => {
+  execFileSync(process.execPath, [join(root, 'scripts/deploy/build-deploy-data.mjs'), '--check'], { stdio: 'pipe' });
+});
+
+test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, and valid local links', () => {
+  const html = read('site/deploy/index.html');
+  assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'self'; object-src 'none'">/);
+  assert.match(html, /<meta name="referrer" content="no-referrer">/);
+  assert.match(html, /<meta name="color-scheme" content="light dark">/);
+  assert.match(html, /<ol class="wz-progress" id="steps-bar"/);
+  assert.match(html, /Community research project\. Use at your own risk\. No warranty\./);
+  assert.match(html, /https:\/\/avd-ops\.github\.io\/avd-landing-zone\/portal\//);
+  assert.match(html, /id="public-host-banner"/);
+
+  for (let i = 0; i <= 7; i++) {
+    assert.match(html, new RegExp(`data-step="${i}"`), `missing step ${i}`);
+  }
+
+  // No inline styles, inline scripts, event handlers, probe.js, or site/assets/theme.js
+  assert.doesNotMatch(html, /<style\b/i);
+  assert.doesNotMatch(html, /\sstyle="/i);
+  assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
+  assert.doesNotMatch(html, /(?:href|src|action)\s*=\s*["']?\s*(?:javascript:|data:text\/html)/i);
+  assert.doesNotMatch(html, /probe\.js/i);
+  assert.doesNotMatch(html, /\.\.\/assets\/theme\.js/i);
+  assert.doesNotMatch(html, /class="iconbtn customize"/i);
+
+  for (const [tag] of html.matchAll(/<script\b[^>]*>/gi)) {
+    assert.match(tag, /^<script src="[a-z0-9./_-]+\.js">$/i, `disallowed script tag: ${tag}`);
+  }
+
+  // Native <dialog> sheets must not duplicate role="dialog" or aria-modal
+  for (const [dlg] of html.matchAll(/<dialog\b[^>]*>/gi)) {
+    assert.doesNotMatch(dlg, /\brole="dialog"/i);
+    assert.doesNotMatch(dlg, /\baria-modal=/i);
+  }
+
+  // Every relative href/src resolves on disk
+  for (const [, ref] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+    if (/^(https?:|mailto:|#)/.test(ref)) continue;
+    const clean = ref.split('#')[0].split('?')[0];
+    const target = join(root, dirname('site/deploy/index.html'), clean);
+    assert.ok(existsSync(target), `broken relative link in site/deploy/index.html: ${ref}`);
+  }
+});
+
+test('site/deploy/deploy.css uses design tokens only with zero raw hex colors or external URLs', () => {
+  const css = read('site/deploy/deploy.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i, 'raw hex color found in deploy.css');
+  assert.doesNotMatch(css, /url\(\s*['"]?https?:/i, 'external URL found in deploy.css');
+  assert.match(css, /dialog\.sheet\[open\]/);
+  assert.match(css, /overscroll-behavior:\s*contain/);
+});
+
+test('site/deploy scripts make zero network calls, zero unsafe DOM sinks, and never persist IDs in localStorage', () => {
+  const scripts = ['deploy-theme.js', 'deploy-data.js', 'deploy-core.js', 'deploy-page.js'];
+  const banned = [
+    /\bfetch\s*\(/,
+    /\bXMLHttpRequest\b/,
+    /\bWebSocket\b/,
+    /\bEventSource\b/,
+    /\bsendBeacon\s*\(/,
+    /\beval\s*\(/,
+    /\bnew\s+Function\b/,
+    /\.innerHTML\b/,
+    /\.outerHTML\b/,
+    /\.insertAdjacentHTML\b/,
+    /document\.write\b/,
+    /probe\.js/i,
+  ];
+  for (const name of scripts) {
+    const code = stripJsComments(read(`site/deploy/${name}`));
+    for (const re of banned) {
+      assert.equal(re.test(code), false, `${name} matched banned pattern ${re}`);
+    }
+    // Check localStorage.setItem keys are strictly non-sensitive UI preferences
+    for (const [, arg] of code.matchAll(/localStorage\.setItem\s*\(\s*([^,]+),/g)) {
+      const trimmed = arg.trim();
+      assert.match(trimmed, /^(?:THEME_KEY|DEV_KEY|RUNIN_PREF_KEY|'avd-ops-theme'|'avd-ops-devmode'|'avd-ops-deploy-runin')$/, `${name}: unexpected localStorage key ${trimmed}`);
+    }
+  }
+});
+
+test('buildOfflineArchive creates a self-contained multi-file archive and store zip without probe.js or theme.js', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'avdops-deploy-archive-'));
+  try {
+    const outDir = join(tmp, 'offline');
+    const zipPath = join(tmp, 'offline.zip');
+    const res = buildOfflineArchive(outDir, { zipPath });
+    assert.ok(res.fileCount >= 25, `expected >= 25 files, got ${res.fileCount}`);
+    assert.ok(existsSync(join(outDir, 'index.html')));
+    assert.ok(existsSync(join(outDir, 'assets/avd-ops.css')));
+    assert.ok(existsSync(join(outDir, 'assets/engine/core.js')));
+    assert.ok(existsSync(join(outDir, 'assets/engine/redact.js')));
+    assert.equal(existsSync(join(outDir, 'assets/engine/probe.js')), false);
+    assert.equal(existsSync(join(outDir, 'assets/theme.js')), false);
+
+    const archivedHtml = readFileSync(join(outDir, 'index.html'), 'utf8');
+    assert.doesNotMatch(archivedHtml, /\.\.\/assets\//);
+    for (const [, ref] of archivedHtml.matchAll(/(?:href|src)="([^"]+)"/g)) {
+      if (/^(https?:|mailto:|#)/.test(ref)) continue;
+      const clean = ref.split('#')[0].split('?')[0];
+      assert.ok(existsSync(join(outDir, clean)), `archive missing ${clean}`);
+    }
+
+    const zipBuf = readFileSync(zipPath);
+    assert.equal(zipBuf.subarray(0, 4).toString('binary'), 'PK\x03\x04');
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});

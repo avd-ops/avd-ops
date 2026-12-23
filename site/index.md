@@ -57,7 +57,7 @@ Organizational estate memory and human-gated automation on top.
 
 Optional non-Azure control-plane overlays alongside Azure/FederalAVD or your existing IaC.
 
-- [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) (proven) — Maintenance-mode cloud-native Bicep lab harness, portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer) | Demo: https://avd-ops.app/deploy/ | [Guide](https://avd-ops.dev/family/avd-landing-zone.html)
+- [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) (proven) — Maintenance-mode cloud-native Bicep lab harness, legacy portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer; /deploy/ serves the avd-ops stepper) | Demo: https://avd-ops.github.io/avd-landing-zone/portal/ | [Guide](https://avd-ops.dev/family/avd-landing-zone.html)
 - [avd-hcl](https://github.com/avd-ops/avd-hcl) (parked) — Retired read-only HCL IaC reference (no OpenTofu port; adopt Azure/FederalAVD or upstream AVM) | [Guide](https://avd-ops.dev/family/avd-hcl.html)
 
 ## Key documentation

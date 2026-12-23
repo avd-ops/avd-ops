@@ -2,7 +2,7 @@
 title: "0064. Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0064-federalavd-paste-back-deploy-stepper.md
 ---

@@ -80,7 +80,7 @@
       "stage": "Maintenance / Overlays",
       "status": "Maintenance-mode cloud-native Bicep lab harness, deployment portal, and non-Azure control-plane overlays; Azure/FederalAVD is the default reference deployer (decision 0053).",
       "backlog": "Bug/security fixes for core Bicep, maintain non-Azure planes/ overlays and sandbox teardown safety, and keep contract handoffs aligned with Azure/FederalAVD.",
-      "portal": "https://avd-ops.app/deploy/",
+      "portal": "https://avd-ops.github.io/avd-landing-zone/portal/",
       "counts": {
         "now": 0,
         "next": 0,
@@ -176,7 +176,7 @@
       "stage": "Active",
       "status": "Front-door site (avd-ops.dev), standards library, security review, architecture diagrams, and onboarding docs.",
       "backlog": "Automated issue-board sync, operator walkthroughs, and cross-repo roadmap coverage.",
-      "portal": null,
+      "portal": "https://avd-ops.app/deploy/",
       "counts": {
         "now": 2,
         "next": 0,

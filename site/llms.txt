@@ -154,7 +154,7 @@ Base URL: https://avd-ops.dev/
 - [0061. Adopt a three-scope AVD design analysis methodology and flat constraint engine](https://avd-ops.dev/docs/decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md): accepted
 - [0062. Adopt a zero-LLM deterministic design interrogation engine for assessment intake and migration waves](https://avd-ops.dev/docs/decisions/0062-deterministic-design-interrogation-engine.md): accepted
 - [0063. Open-source a near-zero AVD migration factory built on Microsoft's free starting points](https://avd-ops.dev/docs/decisions/0063-open-source-near-zero-avd-migration-factory.md): accepted
-- [0064. Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops](https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.md): proposed
+- [0064. Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops](https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.md): accepted
 
 ## Related knowledge bases
 

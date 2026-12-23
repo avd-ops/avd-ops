@@ -62,7 +62,7 @@ Organizational estate memory and human-gated automation on top.
 
 Optional non-Azure control-plane overlays alongside Azure/FederalAVD or your existing IaC.
 
-- [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) (proven) — Maintenance-mode cloud-native Bicep lab harness, portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer) | Demo: https://avd-ops.app/deploy/ | [Guide](https://avd-ops.dev/family/avd-landing-zone.html)
+- [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) (proven) — Maintenance-mode cloud-native Bicep lab harness, legacy portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer; /deploy/ serves the avd-ops stepper) | Demo: https://avd-ops.github.io/avd-landing-zone/portal/ | [Guide](https://avd-ops.dev/family/avd-landing-zone.html)
 - [avd-hcl](https://github.com/avd-ops/avd-hcl) (parked) — Retired read-only HCL IaC reference (no OpenTofu port; adopt Azure/FederalAVD or upstream AVM) | [Guide](https://avd-ops.dev/family/avd-hcl.html)
 
 ## Key documentation
@@ -2768,6 +2768,7 @@ Canonical portal URLs and the Cloudflare Worker router live in this repository.
 
 - [repos.json](https://github.com/avd-ops/avd-ops/blob/main/repos.json) defines the canonical portal URLs (`https://avd-ops.app/...`) consumed by `scripts/site/shell.mjs`.
 - `workers/app-router/` contains the Cloudflare Worker source, `wrangler.jsonc`, and unit tests.
+- **Amendment ([Decision 0064](0064-federalavd-paste-back-deploy-stepper.md), 2026-12-23):** `/deploy/` now proxies canonical `https://avd-ops.dev/deploy/` (the standalone zero-credential, zero-network `Azure/FederalAVD` paste-back deployment stepper in `site/deploy/`) with HTTP CSP Level 3 (`connect-src 'none'`, `frame-ancestors 'none'`, `style-src 'self'`, `script-src 'self'`) and `Referrer-Policy: no-referrer` enforced by `workers/app-router/src/index.mjs`, while linking visibly to the legacy maintenance-mode `avd-landing-zone` portal.
 
 ## Implementation Lessons
 
@@ -5230,7 +5231,7 @@ Aligns 100% with [thesis.md §5](https://github.com/avd-ops/avd-ops/blob/main/do
 
 ### 5. Routing, Portal Transition, and Falsifiable 4-Phase Gates
 
-- **Routing & GitHub Free entitlements (`avd-ops.app`):** Serve Tier 0 demo at `https://avd-ops.app/workbench/` behind a header-capable edge (`run_worker_first: false` or `wrangler.jsonc` exclusion; `301` `/assistant/` -> `/workbench/` when Phase 1 ships, updating [Decision 0018](0018-split-project-site-and-public-demo-domains.md) & [Decision 0054](0054-agent-readiness-for-avd-ops-sites.md) manifests). Keep `/assess/`, `/status/`, `/benchmark/`, `/deploy/` (legacy proxy), and `/customizer/` live until Phase 3 parity passes; **`/linecheck/` stays standalone**. Separate GitHub Free CI minutes (`2,000`/mo private), Actions artifact storage (`500 MB`), and public vs. private GHCR registry storage with explicit retention caps.
+- **Routing & GitHub Free entitlements (`avd-ops.app`):** Serve Tier 0 demo at `https://avd-ops.app/workbench/` behind a header-capable edge (`run_worker_first: false` or `wrangler.jsonc` exclusion; `301` `/assistant/` -> `/workbench/` when Phase 1 ships, updating [Decision 0018](0018-split-project-site-and-public-demo-domains.md) & [Decision 0054](0054-agent-readiness-for-avd-ops-sites.md) manifests). Keep `/assess/`, `/status/`, `/benchmark/`, `/deploy/` (`Azure/FederalAVD` paste-back stepper per [Decision 0064](0064-federalavd-paste-back-deploy-stepper.md), visibly linking the legacy `avd-landing-zone` portal), and `/customizer/` live until Phase 3 parity passes; **`/linecheck/` stays standalone**. Separate GitHub Free CI minutes (`2,000`/mo private), Actions artifact storage (`500 MB`), and public vs. private GHCR registry storage with explicit retention caps.
 - **Phases, proving checks & rollback triggers:**
   - **Phase 1 (Shell + Posture/Plan/Evidence, Tier 0 & Tier 1 `$0`):** Exit: all **`P1`-tagged `§10` cases** green (incl. Tier 1 allowlist egress/opt-in, `#fragment` token, Windows handle confinement, CSP Level 3 headers, `F1`/`F4`, breakpoints `390`/`1023`/`1024`/`1199`/`1200`), `<= 80 KB` gz JS / `<= 350 KB` gz total, `N = 5` smoke tests + `N >= 30` (or `100`) release perf sample with explicit percentile estimator (Cold LCP `<= 2.5 s`, echo `<= 200 ms`, `axe-core` clean). Rollback: revert `/assistant/` -> `/workbench/` redirect.
   - **Phase 2 (Hosted Tier 2 + Minimum Deploy/Pricing/Teardown/Benchmark Contracts + Live Closed Loop):** Gated on `spec.md` §9a Steps 1–3, `governance/answers.yml` + atomic `ledger.py` reservations + `model-prices.yml` `workbench_fanout`/`foundry` + Bicep `tokenSpendCapUsd` alignment, `Decision 0053` §4 (`C35` -> `C11`/`C21`/`C25`), `avd-swarm/CLAUDE.md:10` (`C21`), `docs/knowledge/repos/avd-swarm.md` L38, `Decision 0025` (if opting into auto-fan-out), and **minimum JSON Schemas for `deploy-blueprint/v1` + `benchmark-optimize/v1` + `plan-gate-inspector/v1`**. Exit: **`P2`-tagged `§10` cases** green, `standing-cost-ledger.json` idle total **`<= $1.00/mo`**, live `FederalAVD` drill (after `go batch`) + **failed-cleanup reaper drill**, validated ACA billing classification, and zero UI roles / `tokenStore: false` / blocked `/.auth/me`. Rollback: trip `halt-all`, tear down Tier 2 lab RG (no locked immutability in `lab`).
@@ -5862,7 +5863,7 @@ Links to companion thesis T5, pinned standards, and related decisions.
 title: "0064. Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0064-federalavd-paste-back-deploy-stepper.md
 ---
@@ -6009,7 +6010,7 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0061](0061-scoped-design-analysis-methodology-and-constraint-engine.md) | Adopt a three-scope AVD design analysis methodology and flat constraint engine | Accepted |
 | [0062](0062-deterministic-design-interrogation-engine.md) | Adopt a zero-LLM deterministic design interrogation engine for assessment intake and migration waves | Accepted |
 | [0063](0063-open-source-near-zero-avd-migration-factory.md) | Open-source a near-zero AVD migration factory built on Microsoft's free starting points | Accepted |
-| [0064](0064-federalavd-paste-back-deploy-stepper.md) | Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops | Proposed |
+| [0064](0064-federalavd-paste-back-deploy-stepper.md) | Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops | Accepted |
 <!-- END GENERATED: decision-index -->
 
 ---
