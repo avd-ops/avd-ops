@@ -3084,7 +3084,7 @@
   },
   {
    "source": "repos/avd-remediate.md",
-   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
   },
   {
    "source": "repos/avd-remediate.md",
@@ -3105,6 +3105,10 @@
   {
    "source": "repos/avd-remediate.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "repos/avd-remediate.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
    "source": "repos/avd-remediate.md",

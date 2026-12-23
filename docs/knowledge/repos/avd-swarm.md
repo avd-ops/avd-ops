@@ -3,7 +3,7 @@ title: "avd-swarm"
 summary: "On top, Desktop DevOps execution: agents across AVD, Windows 365 and Intune that read freely and change nothing until a person approves the plan"
 topic: repos
 status: verified
-last_reviewed: 2026-12-22
+last_reviewed: 2026-12-23
 ---
 
 # avd-swarm
@@ -39,6 +39,7 @@ It only knows what the brain cites, and checks live state again before any chang
 - Gets estate facts across AVD, Windows 365 and Intune only from [avd-second-brain](avd-second-brain.md), as cited C11 and C12 evidence, and re-reads live state before any change.
 - Changes together with avd-second-brain (decision 0003 and [decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)).
 - Shares `avd-assistant`'s 4-stage router, modes, and `Guru` playbook summaries with [avd-remediate](avd-remediate.md) ([decision 0025](../decisions/0025-unify-remediate-and-swarm-assistants.md)).
+- Houses `remediate/` (ADR 0056 Fold 3, `avd-swarm#228`) behind `governance/protected-paths.yml` (`remediate/**`), keeping read-only `C24` diagnosis strictly separated from gated `C9` execution.
 
 ## Read more in the repo
 

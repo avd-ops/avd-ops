@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>avd-remediate | avd-ops docs</title>
-<meta name="description" content="Troubleshooting, host-level telemetry collection and human-approved remediation workbench across all five control planes">
+<meta name="description" content="Troubleshooting, host-level telemetry collection, and human-approved remediation workbench (folded into avd-swarm/remediate/, ADR 0056)">
 <link rel="alternate" type="text/markdown" href="avd-remediate.md">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
@@ -38,11 +38,11 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#avd-remediate" title="avd-remediate"><span class="n">1</span><span class="t">avd-remediate</span></a></li><li><a href="#what-it-does" title="What it does"><span class="n">2</span><span class="t">What it does</span></a></li><li><a href="#how-it-fits" title="How it fits"><span class="n">3</span><span class="t">How it fits</span></a></li><li><a href="#read-more-in-the-repo" title="Read more in the repo"><span class="n">4</span><span class="t">Read more in the repo</span></a></li></ol></nav>
 <section class="screen" id="avd-remediate">
 <h1 tabindex="-1">avd-remediate</h1>
-<p class="bl">Unparked under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>: the troubleshooting, host-level telemetry, and human-approved remediation workbench for AVD.</p>
+<p class="bl">Folded into <code>avd-ops/avd-swarm</code> (<code>remediate/</code>, <code>avd-swarm#228</code>) under <a href="../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.html">decision 0056</a> (Fold 3): AVD troubleshooting, telemetry, and gated remediation.</p>
 
 <details class="more"><summary>More</summary>
 <p>It combines a 5-step guided portal (<code>site/portal/</code>) in the <code>avd-ops</code> design system with a deterministic + redacted BYO-LLM troubleshooting assistant, read-only diagnostic probes (<code>rebuild/scope.json</code>), and human-gated remediation plans across all five control planes.</p>
-<p>The repo is the source of truth: <a href="https://github.com/avd-ops/avd-remediate">avd-ops/avd-remediate</a>. This page says where it fits.</p>
+<p>The active source now lives in <a href="https://github.com/avd-ops/avd-swarm/tree/main/remediate">avd-ops/avd-swarm/tree/main/remediate</a>, with <code>remediate/**</code> protected in <code>governance/protected-paths.yml</code> and read-only <code>C24</code> diagnosis kept strictly separated from gated <code>C9</code> execution. The standalone <a href="https://github.com/avd-ops/avd-remediate">avd-ops/avd-remediate</a> repo is slated for read-only archival.</p>
 </details>
 </section>
 <section class="screen" id="what-it-does">
@@ -76,9 +76,9 @@
 
 <details class="more"><summary>More</summary>
 <ul>
-<li><a href="https://github.com/avd-ops/avd-remediate/blob/main/README.md">README and quick start</a></li>
-<li><a href="https://github.com/avd-ops/avd-remediate/blob/main/docs/spec.md">Design specification</a></li>
-<li><a href="https://github.com/avd-ops/avd-remediate/blob/main/docs/guardrails.md">Guardrails</a></li>
+<li><a href="https://github.com/avd-ops/avd-swarm/blob/main/remediate/README.md">README and quick start</a></li>
+<li><a href="https://github.com/avd-ops/avd-swarm/blob/main/remediate/docs/spec.md">Design specification</a></li>
+<li><a href="https://github.com/avd-ops/avd-swarm/blob/main/remediate/docs/guardrails.md">Guardrails</a></li>
 </ul>
 </details>
 <details class="more linked"><summary>Linked from 7 pages</summary>

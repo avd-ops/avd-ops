@@ -1,20 +1,20 @@
 ---
 title: "avd-remediate"
-summary: "Troubleshooting, host-level telemetry collection and human-approved remediation workbench across all five control planes"
+summary: "Troubleshooting, host-level telemetry collection, and human-approved remediation workbench (folded into avd-swarm/remediate/, ADR 0056)"
 topic: repos
 status: verified
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-23
 ---
 
 # avd-remediate
 
-Unparked under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md): the troubleshooting, host-level telemetry, and human-approved remediation workbench for AVD.
+Folded into `avd-ops/avd-swarm` (`remediate/`, `avd-swarm#228`) under [decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md) (Fold 3): AVD troubleshooting, telemetry, and gated remediation.
 
 <!-- more -->
 
 It combines a 5-step guided portal (`site/portal/`) in the `avd-ops` design system with a deterministic + redacted BYO-LLM troubleshooting assistant, read-only diagnostic probes (`rebuild/scope.json`), and human-gated remediation plans across all five control planes.
 
-The repo is the source of truth: [avd-ops/avd-remediate](https://github.com/avd-ops/avd-remediate). This page says where it fits.
+The active source now lives in [avd-ops/avd-swarm/tree/main/remediate](https://github.com/avd-ops/avd-swarm/tree/main/remediate), with `remediate/**` protected in `governance/protected-paths.yml` and read-only `C24` diagnosis kept strictly separated from gated `C9` execution. The standalone [avd-ops/avd-remediate](https://github.com/avd-ops/avd-remediate) repo is slated for read-only archival.
 
 ## What it does
 
@@ -43,6 +43,6 @@ The repo has the full detail. Start here:
 
 <!-- more -->
 
-- [README and quick start](https://github.com/avd-ops/avd-remediate/blob/main/README.md)
-- [Design specification](https://github.com/avd-ops/avd-remediate/blob/main/docs/spec.md)
-- [Guardrails](https://github.com/avd-ops/avd-remediate/blob/main/docs/guardrails.md)
+- [README and quick start](https://github.com/avd-ops/avd-swarm/blob/main/remediate/README.md)
+- [Design specification](https://github.com/avd-ops/avd-swarm/blob/main/remediate/docs/spec.md)
+- [Guardrails](https://github.com/avd-ops/avd-swarm/blob/main/remediate/docs/guardrails.md)
