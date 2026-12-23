@@ -529,6 +529,24 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | Kephart and Chess (2003), "The Vision of Autonomic Computing", IEEE Computer | external | lead | | |
 | NIST (2023), "Artificial Intelligence Risk Management Framework (AI RMF 1.0)", NIST AI 100-1 | external | lead | | |
 
+## Topic 31
+
+**Empirical AVD performance, right-sizing, and UX-bounded FinOps**
+
+| Source | Kind | State | Zotero key | Note |
+|---|---|---|---|---|
+| [T7 proposed manuscript: empirical AVD performance, right-sizing, and UX-bounded FinOps](../thesis/T7-empirical-performance-and-rightsizing.md) | thesis | verified path | | `status: proposed` (not yet locked) |
+| [Decision 0035: unretire avd-benchmark and formalize research boundaries](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md) | family | verified path | | |
+| [Decision 0041: platform-agnostic dual-ended benchmark](../knowledge/decisions/0041-platform-agnostic-dual-ended-benchmark.md) | family | verified path | | |
+| [Decision 0052: prioritize avd-benchmark and align with FederalAVD](../knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md) | family | verified path | | |
+| [Decision 0059: formal validation mathematics and reproducibility](../knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md) | family | verified path | | |
+| Microsoft Learn, "Session host virtual machine sizing guidelines for Azure Virtual Desktop and Remote Desktop Services", `https://learn.microsoft.com/windows-server/remote/remote-desktop-services/session-host-virtual-machine-sizing-guidelines` | external | lead | | Static 6/4/2 u/vCPU baseline |
+| Microsoft Learn, "Compare Windows 365 and Azure Virtual Desktop", `https://learn.microsoft.com/windows-365/enterprise/compare-windows-365-azure-virtual-desktop` | external | lead | | Delivery-model crossover inputs |
+| Microsoft Learn, "Save costs with Azure Reservations and Azure Savings Plans", `https://learn.microsoft.com/azure/cost-management-billing/reservations/save-compute-costs-reservations` | external | lead | | Commitment pricing baseline |
+| Microsoft Learn, "Autoscale for Azure Virtual Desktop session hosts", `https://learn.microsoft.com/azure/virtual-desktop/autoscale-scenarios` | external | lead | | Scheduling & scale-in baseline |
+| FinOps Foundation, "FinOps Framework", `https://www.finops.org/framework/` | external | lead | | Unit economics framing |
+| Nieh, Yang, and Novik (2003), "Measuring Thin-Client Performance Using Slow-Motion Benchmarking", ACM TOCS, `https://doi.org/10.1145/592637.592640` | external | lead | 6ZZ4XU26 | Foundational remote-display benchmark method |
+
 ## Thesis §6 literature leads (research design §7.1)
 
 Verified external leads from the 2026-12-14 structured search under [research-design.md §7.1](../thesis/research-design.md#7-related-work-search-protocol--scoped-wording-boundary) (domains d and e also map to [Topic 01](#topic-01), [Topic 13](#topic-13), [Topic 15](#topic-15), [Topic 16](#topic-16), and [Topic 19](#topic-19) above).
