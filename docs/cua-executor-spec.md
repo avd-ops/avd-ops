@@ -67,6 +67,18 @@ Every CUA task proposed through `avd-swarm` must satisfy the same controls as an
   - *Operator host boundary:* The NOCA Go CLI requires Linux/macOS (or WSL2 on Windows) plus Docker, OpenShell, `cosign`, and `systemd --user` / `launchd` — incompatible with Azure Cloud Shell ([decision 0006](knowledge/decisions/0006-run-anywhere.md)).
 - **Parking gate:** Parked under [decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) until `avd-swarm` unfreezes (or a post-Half-A CUA-on-AVD research track opens) and NOCA closes its `v0.0.1` open-source checklist and Windows/RDP VM qualification (mixed-DPI, lock/disconnect, and secure-desktop transitions).
 
+### Microsoft UFO² (`microsoft/UFO`, `v3.0.10`, MIT)
+
+[Microsoft UFO](https://github.com/microsoft/UFO) (`MIT`, `v3.0.10`, released 2026-09-22) is tracked neutrally ([decision 0036](knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md)) as a second **parked, self-hosted BYO `external-executor` prior-art candidate** and future CUA-on-AVD research baseline — never as a dependency of any public repo ([decision 0003](knowledge/decisions/0003-the-family-ends-at-its-contracts.md), [decision 0045](knowledge/decisions/0045-noca-external-cua-executor-prior-art.md)).
+
+- **Strengths and seam fit:** Mature native-Windows LTS runtime (`UFO²`, arXiv `2504.14603`; no WSL2, Docker, or OpenShell host dependency) combining hybrid GUI detection (UIA + OmniParser) with native WinCOM actions (`WordCOMExecutor`, `ExcelCOMExecutor`, `PowerPointCOMExecutor`, `PDFReaderExecutor`) exposed through local FastMCP servers (`ufo/client/mcp/local_servers/ui_mcp_server.py` and `*_wincom_mcp_server.py`), plus speculative multi-action batching to reduce VLM call volume. Wrapping only the standalone UI and WinCOM FastMCP servers (with shell execution removed) behind a default-deny MCP gateway is a cleaner seam than running UFO's full agent loop.
+- **Mandatory wrapper and isolation caveats:**
+  - *Advisory confirmation gate:* `DISCLAIMER.md` explicitly states that `SAFE_GUARD` relies on the model marking actions as `CONFIRM` and is not an independent sensitivity classifier or sandbox.
+  - *Default tool and endpoint exposure:* Default `config/ufo/mcp.yaml` attaches `CommandLineExecutor` to both `HostAgent` and `AppAgent` (must be stripped to preserve section 4's isolated host pool baseline), and default `config/ufo/system.yaml` sets `OMNIPARSER.ENDPOINT` to a public `gradio.live` URL.
+  - *Screenshot privacy and OS hardening gaps:* Raw desktop screenshots are sent to the configured model API with no fail-closed `IsPassword` UIA redaction or out-of-band credential separation; Picture-in-Picture virtual desktop isolation remains marked "coming soon."
+  - *Out of scope — `UFO³` Galaxy:* Dynamic LLM-rewritten cross-device DAGs over WebSocket AIP (`UFO³` Galaxy, arXiv `2511.11332`) are out of scope because runtime graph rewriting conflicts with out-of-band SHA-256-pinned `C9` approvals and fail-closed kill switches.
+- **Parking gate:** Same parking gate as NOCA above ([decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md), [decision 0045](knowledge/decisions/0045-noca-external-cua-executor-prior-art.md)).
+
 ---
 
 ## 6. Rollout Sequence
