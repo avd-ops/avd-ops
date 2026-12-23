@@ -16,7 +16,7 @@ const DEFAULT_PORTALS = [
   { prefix: '/status/', title: 'Status', repo: 'avd-current-state', summary: 'View the redacted five-plane estate status dashboard on static sample data.' },
   { prefix: '/benchmark/', title: 'Benchmark', repo: 'avd-benchmark', summary: 'Explore Tier 1 AVD benchmark profiles and reference corpus results.' },
   { prefix: '/linecheck/', title: 'Linecheck', repo: 'avd-linecheck', summary: 'Run the browser-only network reachability, RTT, jitter, and download check.' },
-  { prefix: '/assistant/', title: 'Assistant', repo: 'avd-swarm', summary: 'Zero-token-first AVD operations assistant with Chief of Staff, Red Team, Guru, and Buddy modes.' },
+  { prefix: '/workbench/', title: 'AVD Workbench', repo: 'avd-swarm', summary: 'Single-pane-of-glass AVD operations workbench (0-token-first posture, plan & gate, and evidence views).' },
   { prefix: '/customizer/', title: 'Customizer', repo: 'avd-ops', summary: 'Customize color palettes, typography pairings, and brand marks, then export adopter-theme.css.' },
 ];
 

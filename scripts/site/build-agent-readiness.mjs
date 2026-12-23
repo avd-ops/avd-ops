@@ -128,7 +128,7 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 - [Estate status dashboard](https://avd-ops.app/status/)
 - [Deploy portal](https://avd-ops.app/deploy/)
 - [Client network check](https://avd-ops.app/linecheck/)
-- [Assistant simulation](https://avd-ops.app/assistant/)
+- [AVD Workbench](https://avd-ops.app/workbench/)
 
 ## Repositories by layer
 
