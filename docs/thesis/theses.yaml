@@ -106,3 +106,42 @@ theses:
       maxFalseBlockPct:
         value: 10
         standing: prior
+  - id: T6
+    program: Program 04
+    title: "Deterministic design interrogation for Azure Virtual Desktop: zero-LLM constraint satisfaction for architecture alignment and migration intake"
+    domain: design-methodology
+    status: pre-registered
+    lockedDate: "2026-12-23"
+    file: T6-deterministic-avd-design-interrogation.md
+    calibration: T6-calibration-sweep.md
+    adr: docs/knowledge/decisions/0062-deterministic-design-interrogation-engine.md
+    hypotheses:
+      - H6.1
+      - H6.2
+      - H6.3
+      - H6.4
+      - H6.5
+    thresholdPriors:
+      pruningReductionVsFlatZeroUnkMinPct:
+        value: 25
+        standing: prior
+        calibratedFrom: 55
+        calibratedDate: "2026-12-22"
+      pruningReductionVsStaticLeq20UnkMinPct:
+        value: 15
+        standing: prior
+      fnTrapMissMarginMaxPp:
+        value: 10
+        standing: prior
+      behavioralErrorReductionMinPp:
+        value: 20
+        standing: prior
+      bifurcationSavingsVsAllPersonalMinPct:
+        value: 30
+        standing: prior
+      llmPrefillerSpeedupMinPct:
+        value: 25
+        standing: prior
+      llmPrefillerNonInferiorityMarginPp:
+        value: 5
+        standing: prior
