@@ -569,6 +569,13 @@
    "status": "plan"
   },
   {
+   "id": "getting-started/near-zero-security-validation.md",
+   "title": "Near-zero security posture and detection validation",
+   "url": "getting-started/near-zero-security-validation.html",
+   "topic": "getting-started",
+   "status": "verified"
+  },
+  {
    "id": "getting-started/remediate-and-swarm.md",
    "title": "Stand up avd-remediate and avd-swarm in a lab",
    "url": "getting-started/remediate-and-swarm.html",
@@ -934,6 +941,10 @@
   {
    "source": "concepts/defensive-minimalism-lasr.md",
    "target": "concepts/dart-agentic-containment-recovery.md"
+  },
+  {
+   "source": "concepts/defensive-minimalism-lasr.md",
+   "target": "getting-started/near-zero-security-validation.md"
   },
   {
    "source": "concepts/digital-twin.md",
@@ -2586,6 +2597,30 @@
   {
    "source": "getting-started/multi-tenant-lab-bootstrap.md",
    "target": "concepts/sandbox-batches.md"
+  },
+  {
+   "source": "getting-started/near-zero-security-validation.md",
+   "target": "repos/avd-assess.md"
+  },
+  {
+   "source": "getting-started/near-zero-security-validation.md",
+   "target": "concepts/defensive-minimalism-lasr.md"
+  },
+  {
+   "source": "getting-started/near-zero-security-validation.md",
+   "target": "concepts/dart-agentic-containment-recovery.md"
+  },
+  {
+   "source": "getting-started/near-zero-security-validation.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
+   "source": "getting-started/near-zero-security-validation.md",
+   "target": "decisions/0037-maester-companion-and-custom-test-pack.md"
+  },
+  {
+   "source": "getting-started/near-zero-security-validation.md",
+   "target": "repos/avd-current-state.md"
   },
   {
    "source": "getting-started/remediate-and-swarm.md",
