@@ -1,9 +1,9 @@
 # T4: Near-Zero vs. E5 — a two-axis methodology for AVD estate design
 
 - **Program:** Program 02
-- **Status:** `proposed` (working pre-registration draft; unlocked until maintainer promotes to `pre-registered`)
+- **Status:** `pre-registered` (locked `2026-12-22`; `FOR` calibrated from `15%` to `5%` via [T4-calibration-sweep.md](T4-calibration-sweep.md))
 - **Domain:** `design-methodology`
-- **Locked date:** `null`
+- **Locked date:** `2026-12-22`
 - **Companion ADR:** [ADR 0058](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md)
 - **Registry entry:** [theses.yaml](theses.yaml) (`T4`)
 - **Program index:** [README.md](README.md) (keeps Program 01 [thesis.md](thesis.md) and [research-design.md](research-design.md) frozen at `2026-12-10`)
@@ -31,9 +31,9 @@ the dominant design failure mode.
 
 `T4` preserves full traceability under Program 01's `T2` discipline: the quadrant is an explicit
 intake choice, and every check, capability ceiling, licensing trap, and compensating control traces
-to pinned `ref:`, `obs:`, or `gap:` records. Quantitative starting thresholds (`FOR <= 15%` and
-`EAR_E5 >= 80%`) are registered as **`standing: prior`** and calibrated by the research protocol in
-section 5 rather than treated as fixed dogma.
+to pinned `ref:`, `obs:`, or `gap:` records. Quantitative starting thresholds (`FOR <= 5%`, calibrated
+from `15%` on `2026-12-22`, and `EAR_E5 >= 80%`) are registered as **`standing: prior`** and
+calibrated by the research protocol in section 5 rather than treated as fixed dogma.
 
 ## 2. Two-axis conceptual model
 
@@ -165,7 +165,10 @@ $$\text{FOR} = \frac{\text{Monthly Standing Overhead (FW + NAT + PE + SIEM + DfC
 - **Dual bound (both enforced in `near-zero`):**
   1. **Idle absolute-dollar floors (when hosts are off):** `<= $1/mo` SIEM idle, `<= $2/mo` paging
      idle, and `<= $10/mo` JIT recovery cold floor.
-  2. **Active steady-state ratio prior:** `FOR <= 15%` (`standing: prior`).
+  2. **Active steady-state ratio prior:** `FOR <= 5%` (`standing: prior`, tightened from `15%` on
+     `2026-12-22` via [T4-calibration-sweep.md](T4-calibration-sweep.md), and paired with mandatory
+     component-level standing-meter prohibition checks above `~200` users where fixed leaks dilute
+     below `5%`).
 - **Hard `gap` triggers in `near-zero`:** Uncapped Log Analytics workspace (`dailyQuotaGb == -1`),
   missing `_LogOperation` `OverQuota` check, Sentinel attached outside an E5 data-grant or explicit
   cap envelope, unjustified always-on Azure Firewall / NAT Gateway / Private Endpoints / paid
@@ -192,16 +195,16 @@ $$\text{FOR} = \frac{\text{Monthly Standing Overhead (FW + NAT + PE + SIEM + DfC
 | ID | Hypothesis | Measure | Falsifier | Target / Prior |
 |---|---|---|---|---|
 | **H4.1** | Matrix discrimination | Offline `avd-assess` fixture suite spanning Q1–Q4 plus planted contradictions | Any false penalty on compliant Q1/Q2 estates, or any missed E5 shelfware, Near-Zero leak, or Q3 inversion | `100%` classification accuracy, `0` false penalties on Q1/Q2 |
-| **H4.2** | Near-Zero overhead bound | Modeled `FOR` via live Azure Retail Prices API + `T+3d` settled `C17` `standing-cost-ledger.json` | Q1/Q2 exceeds idle dollar floors or calibrated `FOR` bound without an exception | Idle `<= $1/$2/$10` floors; active `FOR <= 15%` (`standing: prior`) |
+| **H4.2** | Near-Zero overhead bound | Modeled `FOR` via live Azure Retail Prices API + `T+3d` settled `C17` `standing-cost-ledger.json` | Q1/Q2 exceeds idle dollar floors or calibrated `FOR` bound without an exception | Idle `<= $1/$2/$10` floors; active `FOR <= 5%` (`standing: prior`, calibrated from `15%`) + component checks |
 | **H4.3** | E5 activation & shelfware discrimination | `EAR_E5` on activated vs. shelfware fixtures + convergent alignment vs. Maester / LASR / Secure Score | `EAR_E5` fails to separate activated from shelfware estates or diverges from independent posture scores | `EAR_E5 >= 80%` (`standing: prior`) separates activated (`>= 80%`) vs. shelfware (`< 50%`) |
 | **H4.4** | Empirical E5 agent UX and density tax | Paired `avd-benchmark` (`C25`) A/B runs (Near-Zero host vs. E5 full-stack host on identical VM SKUs) | Statistically significant penalty omitted from sizing guidance, or zero-overhead assumption holds | Quantify exact P95 logon, input delay, RAM/CPU, and density deltas (Hedges' $g$, Cliff's $\delta$) |
 | **H4.5** | License and boundary claim soundness | `avd-assess` `tests/check_method.py` & pin provenance audit over all `T4` rules | Any license, E5/E7 entitlement, or multi-session rule lacks a pinned `ref:` claim | `100%` pinned `ref:` coverage, `0` ungrounded assertions |
 
 ## 5. Threshold calibration and validation protocol
 
-Both starting numbers (`FOR <= 15%` and `EAR_E5 >= 80%`) are explicitly **pre-registered priors**
-(`standing: prior`), never permanent dogma. Changes happen only through a reviewed pull request
-citing logged `obs:` evidence or sensitivity outputs:
+Both starting numbers (`FOR <= 5%`, calibrated from `15%` on `2026-12-22`, and `EAR_E5 >= 80%`)
+are explicitly **pre-registered priors** (`standing: prior`), never permanent dogma. Changes happen
+only through a reviewed pull request citing logged `obs:` evidence or sensitivity outputs:
 
 1. **`FOR` scale-curve parametric sweep (`$0` offline, live Azure Retail Prices API):**
    Because fixed dollar floors behave nonlinearly across user counts (for example, a `$10/mo` cold
@@ -248,11 +251,16 @@ citing logged `obs:` evidence or sensitivity outputs:
   read-only using pinned `avd-assess` artifacts.
 - **`avd-benchmark` (downstream):** Runs spend-gated (`go batch <id> $<total>`) `C25` A/B trials
   for `H4.4`.
-- **Current empirical status:** **Untested (`status: proposed`).** Microsoft Learn facts for F1, F3,
-  E5, E7, Security Copilot, Intune Suite separation, and GSA multi-session exclusion were checked
-  live on `2026-12-22`; `avd-assess` schemas, offline fixtures, retail-price sweeps, and `C25`
-  A/B runs have not started.
+- **Current empirical status:** **Pre-registered (`2026-12-22`).** Microsoft Learn facts for F1,
+  F3, E5, E7, Security Copilot, Intune Suite separation, and GSA multi-session exclusion were
+  checked live on `2026-12-22`, and the `$0` offline calibration sweeps (`H4.2` 6-band `centralus`
+  Retail Prices sweep + `H4.3` `EAR_E5` sensitivity matrix) are recorded in
+  [T4-calibration-sweep.md](T4-calibration-sweep.md). Automated `avd-current-state` evaluation
+  (`H4.1`), settled `C17` bills (`H4.2` empirical), and `avd-benchmark` `C25` A/B trials (`H4.4`)
+  remain pending.
 
 ## Amendments
 
-*(None yet — manuscript is `proposed` and not yet locked.)*
+- `2026-12-22`: Locked `T4` as `pre-registered`; calibrated `FOR` active starting prior from `15%`
+  to `5%` (paired with mandatory component-level standing-meter checks above `~200` users) based on
+  the `$0` offline `centralus` sweep in [T4-calibration-sweep.md](T4-calibration-sweep.md).

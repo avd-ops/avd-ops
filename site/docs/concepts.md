@@ -165,3 +165,9 @@ Read the [near-zero JIT cyber recovery desktops specification](concepts/cyber-re
 Plain-Git knowledge, deterministic routing, reasoning recipes, and offline checks for `avd-ops` and adopter `avd-private` vaults.
 
 Read [organizational second brain](concepts/organizational-second-brain.md) ([decision 0049](decisions/0049-organizational-second-brain-architecture.md)) for how the project applies Meta's four-pillar model across `avd-ops`, `avd-assess`, and `avd-private` — unparked under [decision 0053](decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) for thin-loop estate memory while reserving `C36` for the future estate RAID log.
+
+## Near-Zero vs. E5 two-axis design
+
+Separate per-user Microsoft 365 licensing from standing Azure platform overhead over one shared UX and security floor.
+
+Read [Near-Zero vs. E5: two-axis AVD design](concepts/near-zero-vs-e5-design.md) ([decision 0058](decisions/0058-dual-track-avd-design-and-research-framework.md)) for the Q1–Q4 matrix, live `centralus` calibrated `FOR <= 5%` and `EAR_E5 >= 80%` priors, the `~59`-user Q3 cost-risk inversion crossover, and the five deterministic claim-validated traps.

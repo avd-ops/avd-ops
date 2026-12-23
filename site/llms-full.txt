@@ -246,6 +246,12 @@ Plain-Git knowledge, deterministic routing, reasoning recipes, and offline check
 
 Read [organizational second brain](concepts/organizational-second-brain.md) ([decision 0049](decisions/0049-organizational-second-brain-architecture.md)) for how the project applies Meta's four-pillar model across `avd-ops`, `avd-assess`, and `avd-private` — unparked under [decision 0053](decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) for thin-loop estate memory while reserving `C36` for the future estate RAID log.
 
+## Near-Zero vs. E5 two-axis design
+
+Separate per-user Microsoft 365 licensing from standing Azure platform overhead over one shared UX and security floor.
+
+Read [Near-Zero vs. E5: two-axis AVD design](concepts/near-zero-vs-e5-design.md) ([decision 0058](decisions/0058-dual-track-avd-design-and-research-framework.md)) for the Q1–Q4 matrix, live `centralus` calibrated `FOR <= 5%` and `EAR_E5 >= 80%` priors, the `~59`-user Q3 cost-risk inversion crossover, and the five deterministic claim-validated traps.
+
 ---
 
 <!-- source: https://avd-ops.dev/docs/concepts/bounded-rsi-spec.md -->
@@ -886,6 +892,74 @@ Adopting this spec requires keeping the adapter contract pinned in `avd-second-b
 - Finalize [decision 0027](../decisions/0027-helpdesk-simulator-and-ticket-adapter.md) and [decision 0030](../decisions/0030-bounded-rsi-loop.md) from `proposed` to `accepted`.
 - Pin the normalized 5+2 adapter schema and `C35` outcome schema in `avd-second-brain` and `avd-assess`.
 - Follow [Run a bounded RSI loop on a lab estate](../getting-started/bounded-rsi-loop.md) to exercise the loop in `mock` or `github-native` mode first.
+
+---
+
+<!-- source: https://avd-ops.dev/docs/concepts/near-zero-vs-e5-design.md -->
+---
+title: "Near-Zero vs. E5: two-axis AVD design"
+summary: "How to design and assess Azure Virtual Desktop estates along per-user license tier and standing Azure infrastructure posture without landing in the Muddy Middle"
+topic: "concepts"
+status: "verified"
+canonical: https://avd-ops.dev/docs/concepts/near-zero-vs-e5-design.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/concepts/near-zero-vs-e5-design.md
+---
+
+# Near-Zero vs. E5: two-axis AVD design
+
+Design an AVD estate by separating per-user Microsoft 365 licensing from standing Azure platform overhead over one shared security and UX floor.
+
+Most struggling Azure Virtual Desktop (AVD) estates do not fail because they chose the wrong end of the spectrum; they fail because they land in the **Muddy Middle** — either paying standing enterprise Azure taxes while running floor licensing (**Half-Built Enterprise**) or paying for Microsoft 365 E5/E7 while leaving paid controls unconfigured (**Shelfware Enterprise**). This guide summarizes the two-axis methodology implemented in `avd-assess` (`methods/design-tracks.md`, `tracks.yaml`) and decided in [Decision 0058](../decisions/0058-dual-track-avd-design-and-research-framework.md).
+
+## The two axes and four quadrants
+
+Choose `licenseTier` (`floor`, `e5`, or optional `e7`) independently from `infraPosture` (`near-zero` or `enterprise`) to land in one of three valid archetypes.
+
+| License tier \ Infra posture | `near-zero` (lean / consumption-first) | `enterprise` (full standing platform) |
+|---|---|---|
+| `floor` (F3, BP, E3, VDA, RDS; F1 flagged) | **Q1: Pure Near-Zero.** Minimum eligible license plus near-`$0` idle Azure overhead; compensates with Entra P1 CA, Edge/RDP controls, cold Blob lake, and deterministic L1 automation. | **Q3: Cost-Risk Inversion (anti-pattern).** Standing Azure Firewall, Private Link, and paid Defender for Cloud while identity, endpoint, and data stay at floor licensing. Hard `gap` unless a regulatory override applies. |
+| `e5` (+ optional `e7` Frontier rung) | **Q2: License-Rich, Infra-Lean.** Common enterprise sweet spot: activates 100% of applicable E5 (or E7) entitlements atop consumption-first Azure compute, networking, paging, and JIT cyber recovery. | **Q4: Full Enterprise E5 / Frontier E7.** Maximum depth across both planes: full E5 (or E7) activation paired with `Azure/FederalAVD`, hub/firewall, Private Link, Sentinel, paid Defender for Cloud, and ANF/multi-region DR. |
+
+- **`licenseTier: floor`** covers Microsoft 365 F3, Business Premium (`<= 300` users), E3, Windows Enterprise E3/VDA, or Windows Server + RDS CAL with Software Assurance.
+- **`licenseTier: e5`** adds Entra ID P2, Defender XDR (MDE Plan 2, Defender for Cloud Apps), Purview Suite, included Security Copilot, and the Sentinel E5 data grant.
+- **Optional additive `e7` Frontier rung** (GA May 1, 2026) adds Microsoft 365 Copilot with SharePoint Advanced Management, Microsoft Entra Suite, and Microsoft Agent 365. Intune Suite remains a separate add-on in every tier, and Azure IaaS/PaaS meters bill separately.
+
+## The Shared Non-Negotiable Floor
+
+Near-Zero never means insecure, and Full Enterprise never excuses sloppy FinOps: every quadrant enforces the same UX, security, and oversight floor.
+
+- **UX gate:** P95 round-trip time under `150 ms`, P95 input delay under `150 ms` good, UDP Shortpath prioritized, Teams media optimization on, and density proven by measurement.
+- **Identity and host floor:** MFA + Conditional Access, Entra-joined default unless legacy AD is required, two cloud-only FIDO2 break-glass accounts, Tier 0 separation, Trusted Launch, Encryption at Host, zero public RDP (`3389`), `allowSharedKeyAccess: false`, Entra Kerberos + SMB encryption, explicit RDP redirection posture, reviewed OS baseline/WDOT, and per-user FSLogix ACLs.
+- **FinOps and oversight floor:** scaling plans on pooled pools, deallocation or hibernation on personal pools, cost-allocation tags, active budgets, read-only `C11` collection, and L0–L3 human oversight (zero LLM in the write path).
+
+## Calibrated math and live pricing (`2026-12-22`)
+
+An offline `centralus` sweep tightened the Near-Zero active overhead prior from `15%` to `5%`, found a `~59`-user Q3 crossover, and confirmed `EAR_E5 >= 80%`.
+
+Pricing comes from live `azure-mcp` `pricing_get` queries in `centralus` (`2026-12-22`: `Standard_D8as_v6`, `Standard_D8ads_v5`, `P10 LRS`, `Premium Files`, `ANF Standard`, `Azure Firewall`, `Bastion`, `Private DNS Zone`, `Log Analytics`, `Sentinel`, `Defender for Servers P2`) plus disclosed `avd-ops` documented rates where exact API filters returned empty (`NAT Gateway` `$0.045/hr`, `Private Endpoint` `$0.01/hr`).
+
+- **Near-Zero Fixed Overhead Ratio (`FOR <= 5%`, `standing: prior`):** clean Near-Zero sits at **`0.01%–0.71%`** (`$1.70/mo` standing) and **`0.03%–2.73%`** with a `$5/mo` JIT cyber recovery cold floor. A `$91.35/mo` standing leak (`NAT Gateway` + `4` Private Endpoints + `15 GB/mo` uncapped LA) slips under `15%` at `100+` users (`7.74%`), and full Enterprise Q4 drops to `14.54%` at `2,500` users — so `FOR` is tightened to **`<= 5%`** and paired with **mandatory component-level prohibition checks** above `~200` users.
+- **Idle dollar floors:** `<= $1/mo` SIEM idle ([near-zero-siem-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/near-zero-siem-spec.md)), `<= $2/mo` paging idle ([serverless-alert-paging-spec.md](serverless-alert-paging-spec.md)), and `<= $10/mo` JIT cyber recovery cold floor ([Decision 0048](../decisions/0048-near-zero-jit-cyber-recovery-desktops.md)).
+- **Q3 Cost-Risk Inversion crossover (`~59` users):** at **`5` users**, standard Enterprise standing overhead (`$246.16/u/mo`) is **`11.72×`** the commercial list delta from E3 to E5 (`$21/u/mo`); at **`25` users** it is **`2.34×`** (`$49.23/u/mo`); only above **`~59` users** does per-user Enterprise infrastructure fall below `$21/u/mo` (`$12.99/u/mo` at `100` users).
+- **E5 Entitlement Activation Ratio (`EAR_E5 >= 80%`, `standing: prior`):** counts active applicable E5 (or additive E7) controls while excluding genuine third-party substitutes (`not-applicable`). Sensitivity checks across unweighted, severity, and risk weights cleanly pass full-activation and 3P-substituted fixtures at `100%` and reject partial/shelfware fixtures (`0%–64.7%`). Commercial list delta upper bounds (`~$252/u/yr` E5 vs. E3, `~$468/u/yr` E7 vs. E5) are reported beside `EAR_E5`.
+
+## Five deterministic claim-validated traps
+
+Every quadrant runs five hard `gap` checks pinned to published Microsoft Learn claims so misconfigurations fail clearly even when aggregate scores look healthy.
+
+1. **Microsoft 365 F1 ineligibility:** F1 is not an eligible Windows 10/11 Enterprise multi-session license without VDA, Windows Enterprise E3, or RDS CAL with Software Assurance.
+2. **Microsoft 365 F3 desktop-app exclusion:** F3 is AVD-eligible but excludes M365 desktop client apps (web and mobile only).
+3. **E5 Sentinel grant misuse:** routing eligible M365 security or Entra tables to Log Analytics without Sentinel enabled (or accidental Sentinel Data Lake attachment) triggers variable Azure ingestion meters.
+4. **E7 Global Secure Access multi-session trap:** the Windows GSA client does not support AVD multi-session; apply it only to client devices and single-session personal AVD or Windows 365.
+5. **Q3 Cost-Risk Inversion:** `enterprise` standing Azure infrastructure paired with `floor` licensing under `complianceProfile: standard` with no documented regulatory override.
+
+## Where this lives across the repos
+
+Methodology, contracts, and observations stay in `avd-assess`, decisions and the public guide stay in `avd-ops`, and empirical benchmarks run in `avd-benchmark`.
+
+- Decision record: [0058. Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework](../decisions/0058-dual-track-avd-design-and-research-framework.md).
+- Methodology and registry: [avd-assess `methods/design-tracks.md`](https://github.com/avd-ops/avd-assess/blob/main/methods/design-tracks.md) and [`tracks.yaml`](https://github.com/avd-ops/avd-assess/blob/main/tracks.yaml) (`map.json` `designTracks`, optional `C15`/`C19`/`C21` contract fields).
+- Pre-registered research program (`T4`) and calibration tables: [`docs/thesis/T4-dual-track-avd-design.md`](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/T4-dual-track-avd-design.md) and [`docs/thesis/T4-calibration-sweep.md`](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/T4-calibration-sweep.md).
 
 ---
 
@@ -5355,7 +5429,7 @@ Companion technical specification, related platform decisions, and downstream ro
 title: "0058. Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0058-dual-track-avd-design-and-research-framework.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md
 ---
@@ -5399,15 +5473,15 @@ Why: Most real enterprises choose licensing and Azure standing infrastructure in
 ### 3. Opinionated validation math and calibrated priors
 
 - **E5 shelfware (`EAR_E5`):** Score inactive applicable E5 controls as hard `gap` (excluding genuine `not-applicable` third-party substitutes), reporting `EAR_E5` alongside transparent commercial list-price delta upper bounds (`~$21/user/mo` E5 vs. E3; `~$39/user/mo` E7 vs. E5). Starting prior: `EAR_E5 >= 80%` (`standing: prior`).
-- **Near-Zero overhead (`FOR`):** Pair idle absolute-dollar floors (`<= $1/mo` SIEM, `<= $2/mo` paging, `<= $10/mo` JIT recovery) with active steady-state Fixed Overhead Ratio (`FOR <= 15%`, `standing: prior`). Uncapped Log Analytics (`-1`) or unapproved standing meters score hard `gap` in `near-zero`.
-- **Calibrate priors through research:** Both starting numbers are tagged `standing: prior` and validated via a 6-band offline retail-price sweep (`5`–`2,500` users), `T+3d` settled `C17` ledgers, `EAR_E5` sensitivity/convergent checks, and paired `avd-benchmark` (`C25`) A/B UX/density tax runs (`H4.1`–`H4.5`).
-- **Step 2 handoff (`avd-assess`):** A follow-up specification in `avd-assess` defines the new Microsoft Learn reference pins, `methods/design-tracks.md`, `gaps/design-tracks.md`, `tracks.yaml`, and optional backwards-compatible `C19`/`C20`/`C21` contract fields.
+- **Near-Zero overhead (`FOR`):** Pair idle absolute-dollar floors (`<= $1/mo` SIEM, `<= $2/mo` paging, `<= $10/mo` JIT recovery) with active steady-state Fixed Overhead Ratio (`FOR <= 5%`, `standing: prior`, tightened from `15%` on `2026-12-22` after a 6-band `centralus` Retail Prices sweep showed leaks slipping under `15%` at `100+` users and full Enterprise Q4 dropping to `14.54%` at `2,500` users). Uncapped Log Analytics (`-1`) or unapproved standing meters score hard `gap` in `near-zero` at every scale.
+- **Calibrate priors through research:** Both starting numbers are tagged `standing: prior`. Offline `H4.2`/`H4.3` calibration sweeps are recorded in [T4-calibration-sweep.md](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/T4-calibration-sweep.md) (confirming `EAR_E5 >= 80%` and the `~59`-user Q3 crossover); `T+3d` settled `C17` ledgers and paired `avd-benchmark` (`C25`) A/B UX/density tax runs (`H4.4`) remain pending.
+- **Step 2 landed (`avd-assess`):** Merged via `avd-ops/avd-assess#161` (reference pins, `methods/design-tracks.md`, `gaps/design-tracks.md`, `tracks.yaml`, and optional backwards-compatible `C15`/`C19`/`C20`/`C21` contract fields).
 
 ### Consequences
 
 - Good, because Q1 (Near-Zero), Q2 (E5 + Near-Zero Infra), and Q4 (Full Enterprise E5/E7) each get clean, claim-backed scoring with zero false penalties or shelfware blind spots.
 - Good, because locked Program 01 (`T1`–`T3`) remains untouched while `docs/thesis/theses.yaml` gives every future research program a consistent, CI-validated home.
-- Good, because starting thresholds (`FOR <= 15%`, `EAR_E5 >= 80%`) are explicitly calibrated by sweeps and empirical runs rather than treated as dogmatic rules.
+- Good, because starting thresholds (`FOR <= 5%`, `EAR_E5 >= 80%`) are explicitly calibrated by sweeps and empirical runs rather than treated as dogmatic rules.
 - Bad, because Step 2 adds optional `C19`/`C20`/`C21` fields and new reference pins that `avd-assess` and `avd-current-state` must adopt and maintain.
 - Bad, because empirical validation of `H4.4` (E5 agent UX/density tax) requires future spend-gated `avd-benchmark` runs (`go batch <id> $<total>`).
 
@@ -5415,8 +5489,9 @@ Why: Most real enterprises choose licensing and Azure standing infrastructure in
 
 Links to the new program index, `T4` draft, and related governance decisions.
 
+- Public front-door guide: [Near-Zero vs. E5: two-axis AVD design](../concepts/near-zero-vs-e5-design.md).
 - Multi-thesis program index and registry: [docs/thesis/README.md](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/README.md) and [docs/thesis/theses.yaml](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/theses.yaml).
-- `T4` pre-registration draft: [docs/thesis/T4-dual-track-avd-design.md](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/T4-dual-track-avd-design.md).
+- `T4` pre-registered manuscript and calibration sweep: [docs/thesis/T4-dual-track-avd-design.md](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/T4-dual-track-avd-design.md) and [docs/thesis/T4-calibration-sweep.md](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/T4-calibration-sweep.md).
 - Related decisions: [0019](0019-multi-subscription-multi-tenant-lab-topology.md), [0026](0026-github-free-limits-and-near-zero-azure-hosting.md), [0035](0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), [0036](0036-relax-vendor-and-greenfield-stance-for-research.md), [0040](0040-serverless-avd-alz-alert-paging.md), [0047](0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), [0048](0048-near-zero-jit-cyber-recovery-desktops.md), and [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md).
 
 ---
@@ -5560,7 +5635,7 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0055](0055-avd-workbench-single-pane-of-glass.md) | Evolve avd-assistant into the AVD Workbench single-pane-of-glass UI | Proposed |
 | [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md) | Fix CI policy amplification first and stage repo consolidation to a five-repo core | Accepted |
 | [0057](0057-m365-copilot-tier1-integration.md) | Make Microsoft 365 Copilot a Tier 1 integration across operator and estate planes | Proposed |
-| [0058](0058-dual-track-avd-design-and-research-framework.md) | Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework | Proposed |
+| [0058](0058-dual-track-avd-design-and-research-framework.md) | Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework | Accepted |
 | [0059](0059-formal-validation-mathematics-and-reproducibility.md) | Adopt formal validation mathematics and offline internal verification as a primary requirement | Proposed |
 <!-- END GENERATED: decision-index -->
 
