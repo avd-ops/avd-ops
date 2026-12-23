@@ -54,7 +54,7 @@ add it to the topic page it belongs to instead of starting a new file.
 | [repos/avd-hcl.md](repos/avd-hcl.md) | Retired read-only HCL IaC reference (no OpenTofu port planned; adopt Azure/FederalAVD or upstream Azure Verified Modules) | verified |
 | [repos/avd-landing-zone.md](repos/avd-landing-zone.md) | Maintenance-mode cloud-native AVD landing zone, lab harness, portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer) | verified |
 | [repos/avd-linecheck.md](repos/avd-linecheck.md) | End-user browser network check: measures reachability, regional latency, jitter, setup overhead and download sufficiency from the user's device with zero sign-in | verified |
-| [repos/avd-remediate.md](repos/avd-remediate.md) | Troubleshooting, host-level telemetry collection and human-approved remediation workbench across all five control planes | verified |
+| [repos/avd-remediate.md](repos/avd-remediate.md) | Troubleshooting, host-level telemetry collection, and human-approved remediation workbench (folded into avd-swarm/remediate/, ADR 0056) | verified |
 | [repos/avd-second-brain.md](repos/avd-second-brain.md) | Desktop DevOps intelligence: the runtime engine now folded into avd-ops/brain/, with standalone repo slated for archival (ADR 0056) | verified |
 | [repos/avd-swarm.md](repos/avd-swarm.md) | On top, Desktop DevOps execution: agents across AVD, Windows 365 and Intune that read freely and change nothing until a person approves the plan | verified |
 | [landing-zone/](landing-zone/README.md) | Bicep, networking, policy, quotas and resource providers for an AVD landing zone, and running it all from Cloud Shell | verified |
