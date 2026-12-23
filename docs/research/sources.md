@@ -469,6 +469,8 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 
 | Source | Kind | State | Zotero key | Note |
 |---|---|---|---|---|
+| [T6 manuscript: deterministic AVD design interrogation](../thesis/T6-deterministic-avd-design-interrogation.md) | thesis | verified path | | |
+| [T6 offline calibration sweep](../thesis/T6-calibration-sweep.md) | thesis | verified path | | |
 | [Decision 0058: dual-track AVD design and research framework](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) | family | verified path | | |
 | [Decision 0059: formal validation mathematics and reproducibility](../knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md) | family | verified path | | |
 | [Decision 0061: scoped design analysis methodology and constraint engine](../knowledge/decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md) | family | verified path | | |
