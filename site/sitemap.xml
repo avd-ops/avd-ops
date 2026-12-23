@@ -415,6 +415,12 @@
     <loc>https://avd-ops.dev/legal.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/linecheck/</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/linecheck/steps/</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/metrics.html</loc>
   </url>
   <url>

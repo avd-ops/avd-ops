@@ -1,0 +1,11 @@
+{
+  "$comment": "The avd-ops portal engine files this portal takes (avd-ops docs/portal-engine-spec.md, sections 4 and 6.5): the tag and commit they came from and each file's SHA-256 from that commit's site/assets/engine/MANIFEST.json. Update it by copying the files at a new tag, never by hand-editing a file.",
+  "tag": "pe-v1.2.0",
+  "commit": "a42a39c265a2a4a495c94be37d13eef822b476a9",
+  "files": {
+    "core.js": "44df4bcf549db221e4d521db633b357d326b6405cc4bf153b31cbff84b01c24b",
+    "bands.js": "6c949390bc1eefe4c56e8a54c6d6943775df7197e8f1c8ac1698396517b0b329",
+    "probe.js": "e2ec10ec32eec8c9febeb5a56565af3a5002312d88ac79c6c467984ded9b7fa7",
+    "redact.js": "7f7c1df194bd8575d385f9bb3a32b961fc2b66a8830f69031ce8c57641f6aba3"
+  }
+}

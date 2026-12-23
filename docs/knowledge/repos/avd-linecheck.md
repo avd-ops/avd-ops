@@ -3,7 +3,7 @@ title: "avd-linecheck"
 summary: "End-user browser network check: measures reachability, regional latency, jitter, setup overhead and download sufficiency from the user's device with zero sign-in"
 topic: repos
 status: verified
-last_reviewed: 2026-10-28
+last_reviewed: 2026-12-23
 ---
 
 # avd-linecheck
@@ -12,9 +12,9 @@ A one-button browser network check for people who work on a virtual desktop, run
 
 <!-- more -->
 
-Published at [avd-ops.app/linecheck/](https://avd-ops.app/linecheck/), it measures HTTPS reachability, regional round-trip latency, serial jitter, cold connection setup time and download sufficiency from the browser, then builds a scrubbed summary or JSON export a user can share with a helpdesk.
+Published at [avd-ops.app/linecheck/](https://avd-ops.app/linecheck/) (proxying `https://avd-ops.dev/linecheck/`), it measures HTTPS reachability, regional round-trip latency, serial jitter, cold connection setup time and download sufficiency from the browser, then builds a scrubbed summary or JSON export a user can share with a helpdesk.
 
-The repo is the source of truth: [avd-ops/avd-linecheck](https://github.com/avd-ops/avd-linecheck). This page says where it fits.
+Under [Decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md) (Fold 1 pilot), the static app, workload packs, probe worker, specification, scripts, and tests now live directly in `avd-ops` (`site/linecheck/`, `workers/linecheck-probe/`, `apps/linecheck-spikes/`, `docs/linecheck-spec.md`, `scripts/linecheck/`, `tests/linecheck/`). The standalone repository [avd-ops/avd-linecheck](https://github.com/avd-ops/avd-linecheck) is slated for read-only archival after live verification on `https://avd-ops.app/linecheck/`.
 
 ## What it does
 

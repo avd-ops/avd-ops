@@ -22,7 +22,7 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 | `/migrate/*` | Redirects to Decision `0034` (`https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html`) |
 | `/status/*` | `https://avd-ops.github.io/avd-current-state/status/*` |
 | `/benchmark/*` | `https://avd-ops.github.io/avd-benchmark/portal/*` |
-| `/linecheck/*` | `https://avd-ops.github.io/avd-linecheck/*` |
+| `/linecheck/*` | `https://avd-ops.dev/linecheck/*` |
 | `/workbench/*` | `https://avd-ops.github.io/avd-swarm/*` |
 | `/assistant/*` | `301` redirect to `/workbench/*` |
 

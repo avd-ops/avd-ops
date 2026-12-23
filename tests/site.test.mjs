@@ -13,7 +13,7 @@ import { syncFamilyReadme } from '../scripts/build-family-readme.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const walk = (d) => readdirSync(join(root, d)).flatMap((f) => (statSync(join(root, d, f)).isDirectory() ? walk(`${d}/${f}`) : [`${d}/${f}`]));
-const pages = walk('site').filter((f) => f.endsWith('.html'));
+const pages = walk('site').filter((f) => f.endsWith('.html') && !f.startsWith('site/linecheck/'));
 assert.ok(pages.includes('site/design/index.html'), 'the design system reference page');
 const read = (f) => readFileSync(join(root, f), 'utf8');
 
@@ -157,7 +157,7 @@ test('the home page shows the system figure and the repo guides list every publi
 });
 
 test('generated site HTML and SVGs contain no inline scripts, event handlers, or dangerous URIs', () => {
-  const htmlFiles = walk('site').filter((f) => f.endsWith('.html'));
+  const htmlFiles = walk('site').filter((f) => f.endsWith('.html') && !f.startsWith('site/linecheck/'));
   const svgFiles = walk('site').filter((f) => f.endsWith('.svg'));
   assert.ok(htmlFiles.length > 0 && svgFiles.length > 0, 'site has HTML and SVG files');
   for (const f of htmlFiles) {

@@ -46,6 +46,11 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
     kind: 'proxy',
     targetUrl: 'https://avd-ops.github.io/avd-benchmark/portal/profile'
   });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/linecheck')), { kind: 'redirect', location: '/linecheck/' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/linecheck/')), {
+    kind: 'proxy',
+    targetUrl: 'https://avd-ops.dev/linecheck/'
+  });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/robots.txt')), { kind: 'robots' });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/sitemap.xml')), { kind: 'sitemap' });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/llms.txt')), { kind: 'llms' });

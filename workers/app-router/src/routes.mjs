@@ -33,9 +33,9 @@ export const PORTAL_ROUTES = [
   },
   {
     prefix: '/linecheck',
-    upstream: 'https://avd-ops.github.io/avd-linecheck',
+    upstream: 'https://avd-ops.dev/linecheck',
     title: 'Linecheck',
-    repo: 'avd-linecheck',
+    repo: 'avd-ops',
     summary: 'Run the browser-only network reachability, RTT, jitter, and download check.'
   },
   {
