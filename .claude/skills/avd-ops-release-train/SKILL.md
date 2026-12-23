@@ -10,7 +10,8 @@ Use this skill for both **single-repo SemVer cuts** and the **monthly Patch Tues
 
 ## Safety Gate
 
-- Tags on default branches are **owner-only**. Never push a release tag unless the owner explicitly tells you to push that exact tag in the current session. Always emit copy-paste `git tag -a` and `git push origin <tag>` commands for review.
+- Releases are triggered by the **owner** through the central **1-click `Actions -> Cut Release` (`cut-release.yml`)** workflow in `avd-ops/avd-ops` (gated on `github.actor == 'nickprignano'`, using the scoped `avd-ops-release` GitHub App token).
+- Direct `git tag` pushes on default branches are fallback-only and remain owner-only. Never push a release tag unless the owner explicitly tells you to push that exact tag in the current session.
 - Do not modify `platform-release.json` until the underlying GitHub Releases are actually published (non-draft).
 
 ## Procedure
@@ -26,9 +27,18 @@ Use this skill for both **single-repo SemVer cuts** and the **monthly Patch Tues
    ```
 
    Pass `--repo <name>` (repeatable) for a single-repo cut.
-2. **Check specialized gates.** Read [repo release matrix](./references/repo-release-matrix.md) before cutting any repo with custom release requirements (`avd-assess`, `avd-current-state`, `avd-swarm`, `avd-landing-zone`, `avd-ops`, or parked `avd-hcl`).
-3. **Prepare CHANGELOG promotion PR (when needed).** Promote `## Unreleased` entries to `## [X.Y.Z] - YYYY-MM-DD` (Keep a Changelog 1.1.0). Keep pre-release work under `## Unreleased`. Validate and open the PR with `avd-ops-pr-ship`, then wait for owner merge and green default-branch CI.
-4. **Hand off owner-only tag commands.** Copy the exact `git tag -a` and `git push origin <tag>` block printed by `release_preflight.py` (making sure each tagged commit is on the repo's default branch — `master` for `avd-landing-zone`, `main` for all others).
+2. **Trigger the central 1-click `Cut Release` dispatcher (preferred).** No rolling release PRs or local `git tag` commands required:
+
+   ```powershell
+   # Dry-run preview (default)
+   gh workflow run cut-release.yml -R avd-ops/avd-ops -f target=all-changed -f dry_run=true
+
+   # Cut all changed active repos (or pass a single repo name such as avd-assess)
+   gh workflow run cut-release.yml -R avd-ops/avd-ops -f target=all-changed -f dry_run=false
+   ```
+
+   `cut-release.yml` verifies default-branch CI is green, computes SemVer from conventional commits, pushes annotated tags via `avd-ops-release[bot]`, waits for published releases, and opens/updates the single `chore/release-bom` PR (`platform-release.json`, `Makefile`, `releases.html`).
+3. **Fallback (manual owner-only tags).** If the GitHub App installation or `Protect release tags (v*)` bypass is unavailable for a repo, copy the fallback `git tag -a` block printed by `release_preflight.py` (making sure each tagged commit is on the repo's default branch — `master` for `avd-landing-zone`, `main` for all others).
 5. **Verify published releases.** After the owner pushes the tag and the release workflow finishes:
 
    ```powershell
