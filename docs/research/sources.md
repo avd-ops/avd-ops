@@ -413,6 +413,19 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 
 ## Topic 27
 
+**De-paywalling AVD migration delivery**
+
+| Source | Kind | State | Zotero key | Note |
+|---|---|---|---|---|
+| [T5 near-zero AVD migration factory](../thesis/T5-near-zero-avd-migration-factory.md) | thesis | verified path | | |
+| [Decision 0063: open-source near-zero AVD migration factory](../knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md) | family | verified path | | |
+| [Thesis §1 and §3 T1-T2](../thesis/thesis.md) | thesis | verified path | | |
+| [T4 dual-track AVD design](../thesis/T4-dual-track-avd-design.md) | thesis | verified path | | |
+| [Decision 0053: recenter on measurement, benchmarking, and governed automation](../knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) | family | verified path | | |
+| [Decision 0058: dual-track AVD design and research framework](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) | family | verified path | | |
+
+## Topic 28
+
 **Deterministic AVD design interrogation**
 
 | Source | Kind | State | Zotero key | Note |
@@ -428,18 +441,6 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | Felfernig et al. (2012), "Efficiently Computing Preferred Diagnoses (FastDiag)", Journal of Intelligent Information Systems | external | lead | | |
 | Kleene (1952), "Introduction to Metamathematics" (strong three-valued logic K3) | external | lead | | |
 | van Lamsweerde (2001), "Goal-Oriented Requirements Engineering: A Guided Tour", RE | external | lead | | |
-
-## Topic 28
-
-**Near-zero AVD migration factory**
-
-| Source | Kind | State | Zotero key | Note |
-|---|---|---|---|---|
-| [Thesis §1 and §3 T1-T2](../thesis/thesis.md) | thesis | verified path | | |
-| [T4 dual-track AVD design](../thesis/T4-dual-track-avd-design.md) | thesis | verified path | | |
-| [Decision 0053: recenter on measurement, benchmarking, and governed automation](../knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) | family | verified path | | |
-| [Decision 0058: dual-track AVD design and research framework](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) | family | verified path | | |
-| Candidate ADR 0063 (near-zero migration factory, in progress; pin path once merged) | family | lead | | |
 
 ## Topic 29
 

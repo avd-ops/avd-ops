@@ -10,12 +10,13 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Repository to release (or all-changed)'
+        description: 'Repository to release (or all-changed / platform-only)'
         type: choice
         required: true
         default: 'all-changed'
         options:
           - all-changed
+          - platform-only
           - avd-assess
           - avd-current-state
           - avd-landing-zone
@@ -51,6 +52,11 @@ on:
         type: boolean
         required: true
         default: true
+      cut_platform_release:
+        description: 'Also cut monthly platform-vYYYY.MM.PATCH release on avd-ops'
+        type: boolean
+        required: true
+        default: false
 
 permissions: {}
 
@@ -79,8 +85,8 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Run cut_release unit tests
-        run: python3 -m unittest scripts/ops/test_cut_release.py
+      - name: Run release unit tests
+        run: python3 -m unittest scripts/ops/test_cut_release.py scripts/ops/test_release_train.py
 
       - name: Mint avd-ops-release App token
         id: app
@@ -100,6 +106,7 @@ jobs:
           VERSION_OVERRIDE: ${{ inputs.version_override }}
           DRY_RUN: ${{ inputs.dry_run }}
           REQUIRE_GREEN_CI: ${{ inputs.require_green_ci }}
+          CUT_PLATFORM_RELEASE: ${{ inputs.cut_platform_release }}
         run: |
           args=(
             --repos-file repos.json
@@ -117,18 +124,27 @@ jobs:
           if [ "$REQUIRE_GREEN_CI" = "false" ]; then
             args+=(--no-require-green-ci)
           fi
+          if [ "$CUT_PLATFORM_RELEASE" = "true" ]; then
+            args+=(--cut-platform-release)
+          fi
           python3 scripts/ops/cut_release.py "${args[@]}"
           cat /tmp/cut-release-summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Refresh platform BOM, Makefile, and releases page PR
-        if: inputs.dry_run == false && inputs.refresh_bom == true && steps.cut.outputs.tagged_count != '0'
+        if: inputs.dry_run == false && inputs.refresh_bom == true && (steps.cut.outputs.tagged_count != '0' || steps.cut.outputs.platform_tag != '')
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GITHUB_TOKEN: ${{ steps.app.outputs.token }}
           TAGGED_REPOS: ${{ steps.cut.outputs.tagged_repos }}
+          PLATFORM_VERSION: ${{ steps.cut.outputs.platform_version }}
         run: |
-          python3 scripts/ops/release_train.py --repos-file repos.json --manifest platform-release.json --force --write-manifest
+          release_train_args=(--repos-file repos.json --manifest platform-release.json --force --write-manifest)
+          if [ -n "$PLATFORM_VERSION" ]; then
+            release_train_args+=(--platform-version "$PLATFORM_VERSION")
+          fi
+          python3 scripts/ops/release_train.py "${release_train_args[@]}"
           python3 scripts/ops/cut_release.py --sync-makefile Makefile --manifest platform-release.json
+          npm ci
           node scripts/site/fetch-releases.mjs
           node scripts/site/build-releases.mjs
           if git diff --quiet; then
@@ -139,7 +155,7 @@ jobs:
           git config user.name "avd-ops-release[bot]"
           git config user.email "avd-ops-release[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
-          git add platform-release.json Makefile site/data/releases.json site/releases.html 2>/dev/null || git add -A
+          git add platform-release.json Makefile site/data/releases.json site/releases.html site/releases-feed.xml 2>/dev/null || git add -A
           git commit -m "chore(release): refresh platform BOM after ${TAGGED_REPOS}"
           git push --force-with-lease "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/${BRANCH}"
           EXISTING=$(gh pr list --repo "${{ github.repository }}" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')

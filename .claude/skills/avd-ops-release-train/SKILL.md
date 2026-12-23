@@ -35,9 +35,12 @@ Use this skill for both **single-repo SemVer cuts** and the **monthly Patch Tues
 
    # Cut all changed active repos (or pass a single repo name such as avd-assess)
    gh workflow run cut-release.yml -R avd-ops/avd-ops -f target=all-changed -f dry_run=false
+
+   # Cut monthly platform-vYYYY.MM.PATCH release on avd-ops (with or without component repos)
+   gh workflow run cut-release.yml -R avd-ops/avd-ops -f target=platform-only -f cut_platform_release=true -f dry_run=false
    ```
 
-   `cut-release.yml` verifies default-branch CI is green, computes SemVer from conventional commits, pushes annotated tags via `avd-ops-release[bot]`, waits for published releases, and opens/updates the single `chore/release-bom` PR (`platform-release.json`, `Makefile`, `releases.html`).
+   `cut-release.yml` verifies default-branch CI is green, computes SemVer from conventional commits (or CalVer `platform-vYYYY.MM.PATCH` for the monthly train), pushes annotated tags via `avd-ops-release[bot]`, waits for published releases, and opens/updates the single `chore/release-bom` PR (`platform-release.json`, `Makefile`, `releases.html`, `releases-feed.xml`).
 3. **Fallback (manual owner-only tags).** If the GitHub App installation or `Protect release tags (v*)` bypass is unavailable for a repo, copy the fallback `git tag -a` block printed by `release_preflight.py` (making sure each tagged commit is on the repo's default branch — `master` for `avd-landing-zone`, `main` for all others).
 5. **Verify published releases.** After the owner pushes the tag and the release workflow finishes:
 
