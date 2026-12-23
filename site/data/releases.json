@@ -3,6 +3,543 @@
   "fetchedAt": "2026-12-23",
   "releases": [
     {
+      "repo": "avd-swarm",
+      "repoFull": "avd-ops/avd-swarm",
+      "layer": "intelligence",
+      "maturity": "pre-beta",
+      "tagName": "v0.2.0",
+      "name": "v0.2.0",
+      "prerelease": false,
+      "publishedAt": "2026-12-23",
+      "publishedAtRaw": "2026-12-23T16:49:43Z",
+      "url": "https://github.com/avd-ops/avd-swarm/releases/tag/v0.2.0",
+      "author": "github-actions[bot]",
+      "body": "avd-ops/avd-swarm `v0.2.0`, built from `101d5bd0aefe2888110f8d7ea5a1d9fdfc7077b7`.\n\nPersonal project, not for production, as is; not affiliated with the author's employer or Microsoft.\n\n## What's Changed\n* feat(runner): add redacted ticket closeout for C10 execution outcomes by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/164\n* ci(release): use standalone contents:write release workflow by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/165\n* fix(ticket_closeout): default awaiting_approval to Pending for JSM Free Basic ITSM by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/166\n* feat(gate): hook redacted ticket closeout into apply_approved_plan by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/167\n* fix(spend): retry Cost Management 429/timeouts and add --azure-cost backup by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/168\n* feat(adapters): add optional w365-agents CUA MCP gateway and Q1 auth probe by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/169\n* fix(spikes): add 429 retry/backoff and filter cache to Get-SpikeEstimate.ps1 by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/170\n* fix(spikes): retry bouncer-verify deployment on Log Analytics propagation by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/171\n* Standardize expire-on and batch-id tags on spike and drill templates by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/172\n* docs: add near-zero hardened outside observer spec by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/176\n* feat(observer): 3-layer near-zero-cost hardened outside observer by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/177\n* feat(gate): add bounded RSI ring-promotion gate and C35 evaluator by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/178\n* feat(foundry): keyless OpenAI hosted-agent MVP and gateway controls by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/182\n* fix(s1a): guard container root path in gateway_guard and harden purge/evals by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/186\n* build(deps): bump the pip-tools-minor-patch group across 1 directory with 5 updates by @dependabot[bot] in https://github.com/avd-ops/avd-swarm/pull/185\n* build(deps): bump the pip-agent-api-minor-patch group across 1 directory with 4 updates by @dependabot[bot] in https://github.com/avd-ops/avd-swarm/pull/184\n* build(deps): bump avd-ops/avd-second-brain/.github/workflows/docs-check.yml from fccd64473c69727036e5a3976d782ab6407103d9 to 4ef89194e3dbab87347251f2c18f26466e699a02 by @dependabot[bot] in https://github.com/avd-ops/avd-swarm/pull/183\n* fix(s1a): retry transient 404 Project not found in test_models.py by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/187\n* fix(s1a): include runId in Bicep suffix to avoid stale Foundry route by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/188\n* fix(spend): expand Cost Management 429 retry window in spend_guard by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/189\n* fix(s1a): set 120s timeout and cold-start retry for MCP calls by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/190\n* docs: replace blanket do-not-run ban with readiness gates in README by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/194\n* build(deps): bump the pip-tools-minor-patch group in /spikes/s1a/tools with 3 updates by @dependabot[bot] in https://github.com/avd-ops/avd-swarm/pull/193\n* build(deps): bump anthropic from 2.17.0 to 2.20.0 in /spikes/s1a/agent_api in the pip-agent-api-minor-patch group by @dependabot[bot] in https://github.com/avd-ops/avd-swarm/pull/192\n* build(deps): bump avd-ops/avd-second-brain/.github/workflows/docs-check.yml from 4ef89194e3dbab87347251f2c18f26466e699a02 to 8545639a4ac56429b7e9142fec1b63987cb0f5ad by @dependabot[bot] in https://github.com/avd-ops/avd-swarm/pull/191\n* fix(s1a): allow GenericAlias checkpoints, surface eval errors, and filter token metrics by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/195\n* fix(s1a): add redacted failure logging, session log capture, and Foundry RBAC wait by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/196\n* fix(s1a): keep trailing session logs on eval failure and quiet SDK noise by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/197\n* fix(s1a): bump Foundry hosting SDK to 1.0.0rc1 by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/198\n* fix(s1a): pass default Azure scope to MCP/Foundry agent and skip 501 token metrics by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/199\n* docs(s1a): record Foundry hosted-agent OpenAI benchmark results (gpt-4.1-mini vs gpt-4.1-nano) by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/200\n* feat(gate): add offline L0-L3 oversight rubric and earned-autonomy engine by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/201\n* chore(ci): adopt centralized reusable-kb-capture workflow by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/202\n* chore(ci): adopt reusable-hygiene workflow and refresh SBOM by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/204\n* docs(workbench): propose AVD Workbench and avd-swarm-mcp specs by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/203\n* chore(ci): adopt reusable-security.yml with SBOM sync check by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/206\n* chore(deps): switch Dependabot to monthly grouped updates (ADR 0056) by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/207\n* chore(deps): ignore same-org avd-ops/* workflows in Dependabot (ADR 0056) by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/215\n* chore(ci): bump reusable-hygiene.yml pin to 84a0630c (Dependabot U+200B fix) by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/217\n* docs(mcp,workbench): add Microsoft 365 Copilot and GitHub Copilot to specs (avd-ops ADR 0057) by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/216\n* build(deps): bump actions/upload-pages-artifact from 5.0.0 to 5.0.1 in the actions-minor-patch group across 1 directory by @dependabot[bot] in https://github.com/avd-ops/avd-swarm/pull/208\n* feat(rag): add fail-open C36 Estate RAG MCP client and additive tools by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/218\n* build(deps): bump the pip-agent-api-minor-patch group across 1 directory with 3 updates by @dependabot[bot] in https://github.com/avd-ops/avd-swarm/pull/211\n* build(deps): bump the pip-tools-minor-patch group across 1 directory with 5 updates by @dependabot[bot] in https://github.com/avd-ops/avd-swarm/pull/214\n* feat(sot): Phase 2 offline claim verification, 3-state C26 gate, and verbatim merge by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/219\n* feat(mcp): implement Phase A local stdio avd-swarm-mcp server by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/205\n* feat(workbench): AVD Workbench Phase 1 3-pane shell and Tier 1 bridge by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/220\n* feat(workbench): align to ds-v3.1.0 theme and harden distroless image by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/222\n* chore(contracts): re-pin avd-assess v5.0.0 (8102cb1e) by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/221\n* feat(workbench): Phase 2 atomic caps, F0 sub-budget, and deploy/benchmark tabs by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/223\n* feat(mcp): Phase B Streamable HTTP, MCP Apps, and M365 Copilot Phase A1 by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/224\n* chore(ci): repoint docs check to avd-ops reusable-docs-check (ADR 0056) by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/225\n* chore: repoint kb-capture.toml to avd-ops/avd-ops by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/226\n* feat(remediate): fold avd-remediate into avd-swarm/remediate/ (ADR 0056) by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/228\n* feat(ci): build, scan, smoke-test, and publish avd-swarm-mcp image by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/227\n* feat(mcp): wire ACA Easy Auth principal validation and authConfigs in Mode B by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/229\n* chore(ci): bump docs.yml to avd-ops/avd-ops brain/ by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/230\n* feat(mcp): add opt-in exact-origin ACA ingress.corsPolicy by @nickprignano in https://github.com/avd-ops/avd-swarm/pull/231\n\n\n**Full Changelog**: https://github.com/avd-ops/avd-swarm/compare/v0.1.0...v0.2.0",
+      "assets": []
+    },
+    {
+      "repo": "avd-landing-zone",
+      "repoFull": "avd-ops/avd-landing-zone",
+      "layer": "build",
+      "maturity": "proven",
+      "tagName": "v1.2.0",
+      "name": "v1.2.0",
+      "prerelease": false,
+      "publishedAt": "2026-12-23",
+      "publishedAtRaw": "2026-12-23T16:49:11Z",
+      "url": "https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.2.0",
+      "author": "github-actions[bot]",
+      "body": "avd-ops/avd-landing-zone `v1.2.0`, built from `7bf16e4b03f54a514a365315ff2b174578b9c93f`.\n\nPersonal project, not for production, as is; not affiliated with the author's employer or Microsoft.\n\n## What's Changed\n* chore(ci): adopt centralized reusable-kb-capture workflow by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/276\n* chore(ci): bump reusable-hygiene to enable PR text gate and refresh SBOM by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/278\n* fix: unblock Bicep 0.50 builds, filter build-params stderr, and strip CRLF in deploy.sh by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/279\n* chore(deps): switch Dependabot to monthly grouped updates (ADR 0056) by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/280\n* chore(deps): ignore same-org avd-ops/* workflows in Dependabot (ADR 0056) by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/286\n* chore(ci): bump reusable-hygiene.yml pin to 84a0630c (Dependabot U+200B fix) by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/287\n* chore(deps): bump actions/upload-pages-artifact from 5.0.0 to 5.0.1 in the actions-minor-patch group across 1 directory by @dependabot[bot] in https://github.com/avd-ops/avd-landing-zone/pull/281\n* chore(contracts): re-pin avd-assess v5.0.0 and align avd-run-record/v2 by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/288\n* feat(intune): add opt-in Plane B Staff AI Governance policy pack by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/289\n* fix(intune): align Plane B Settings Catalog IDs with live Graph by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/290\n* fix(intune): include all 7 required TRv2 dependent child settings by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/291\n* chore(ci): repoint docs check to avd-ops reusable-docs-check (ADR 0056) by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/292\n* chore: repoint kb-capture.toml to avd-ops/avd-ops by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/293\n* chore(ci): bump docs.yml to avd-ops/avd-ops brain/ by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/294\n* feat: add offline C29 wave-plan consumer and owner approval gate by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/295\n\n\n**Full Changelog**: https://github.com/avd-ops/avd-landing-zone/compare/v1.1.0...v1.2.0",
+      "assets": []
+    },
+    {
+      "repo": "avd-benchmark",
+      "repoFull": "avd-ops/avd-benchmark",
+      "layer": "assess",
+      "maturity": "pre-beta",
+      "tagName": "v0.2.0",
+      "name": "v0.2.0",
+      "prerelease": false,
+      "publishedAt": "2026-12-23",
+      "publishedAtRaw": "2026-12-23T16:48:36Z",
+      "url": "https://github.com/avd-ops/avd-benchmark/releases/tag/v0.2.0",
+      "author": "github-actions[bot]",
+      "body": "avd-ops/avd-benchmark `v0.2.0`, built from `9b552f8603aab5d448c45d24b2555765b61eefb0`.\n\nPersonal project, not for production, as is; not affiliated with the author's employer or Microsoft.\n\n## What's Changed\n* Add retirement notice banner to README by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/16\n* chore: remove retirement banner and reinstate avd-benchmark by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/17\n* ci(security): adopt avd-ops CVE, CodeQL SAST, and SBOM verification gates by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/18\n* feat: add v2 offline contracts, scenario specs, and harness scaffolding by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/25\n* chore(deps): bump actions/setup-dotnet from 4 to 6 by @dependabot[bot] in https://github.com/avd-ops/avd-benchmark/pull/22\n* chore(deps): bump actions/attest-build-provenance from 2 to 4 by @dependabot[bot] in https://github.com/avd-ops/avd-benchmark/pull/19\n* chore(deps): bump actions/setup-python from 5.6.0 to 7.1.0 by @dependabot[bot] in https://github.com/avd-ops/avd-benchmark/pull/20\n* Bump FlaUI.UIA3 from 4.0.0 to 5.0.0 by @dependabot[bot] in https://github.com/avd-ops/avd-benchmark/pull/23\n* chore(deps): bump actions/checkout from 4 to 7 by @dependabot[bot] in https://github.com/avd-ops/avd-benchmark/pull/21\n* chore(deps): bump avd-ops/avd-ops/.github/workflows/reusable-security.yml from bd876608b4d79072e5b1210adf2aee354b567d12 to dd7b5ecc050eb477c1ff33148b5c9a806011d71e by @dependabot[bot] in https://github.com/avd-ops/avd-benchmark/pull/24\n* chore: adopt reusable-hygiene.yml, complete Invoke-AvdBenchmark help, and sync AGENTS.md (ADR 0046) by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/26\n* feat: align avd-benchmark v2/v1 with Azure/FederalAVD (ADR 0052) by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/27\n* feat: fail-close live modes and add DiskSpd, RPA JSONL, and Log Analytics runners by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/28\n* feat: add avd-linux-broker-telemetry/v1 ExternalAttach adapter by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/29\n* chore(portal): vendor avd-ops ds-v3.1.0 and drop left wizard rail by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/30\n* fix(portal): unify header tagline and switcher with avd-ops.dev by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/32\n* chore(ci): adopt centralized reusable-kb-capture workflow by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/31\n* chore(ci): pin reusable workflows, sync avd-assess v4.6.0 schema, refresh SBOM by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/36\n* chore(ci): pin GitHub Actions SHAs, bump upload-pages-artifact, and refresh SBOM by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/37\n* chore(deps): switch Dependabot to monthly grouped updates (ADR 0056) by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/38\n* chore(deps): ignore same-org avd-ops/* workflows in Dependabot (ADR 0056) by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/43\n* chore(ci): bump reusable-hygiene.yml pin to 84a0630c (Dependabot U+200B fix) by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/44\n* feat(rag): add optional fail-open C36 narrative sidecar enrichment by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/45\n* feat(user-twin): add Phase 1 offline schemas, templates, ACL delta, and watchdog by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/46\n* feat(c25): bump avd-assess to v5.0.0 and migrate to avd-benchmark-result/v2 by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/47\n* chore: repoint kb-capture.toml to avd-ops/avd-ops by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/48\n* feat: add v6 D/E-series VM SKUs to AllowedVmSkus by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/49\n* feat(portal): add v6 D/E-series VM SKUs for harness parity by @nickprignano in https://github.com/avd-ops/avd-benchmark/pull/50\n\n## New Contributors\n* @dependabot[bot] made their first contribution in https://github.com/avd-ops/avd-benchmark/pull/22\n\n**Full Changelog**: https://github.com/avd-ops/avd-benchmark/compare/v0.1.0...v0.2.0",
+      "assets": []
+    },
+    {
+      "repo": "avd-assess",
+      "repoFull": "avd-ops/avd-assess",
+      "layer": "assess",
+      "maturity": "proven",
+      "tagName": "v5.2.0",
+      "name": "avd-assess 5.2.0",
+      "prerelease": false,
+      "publishedAt": "2026-12-23",
+      "publishedAtRaw": "2026-12-23T16:48:10Z",
+      "url": "https://github.com/avd-ops/avd-assess/releases/tag/v5.2.0",
+      "author": "github-actions[bot]",
+      "body": "avd-assess 5.2.0, built from `5e7d7d2baa8334e0767eb59d54916ebe04656113`. Personal project, not for production, as is; not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.\n\nCheck before use: `gh attestation verify avd-assess-5.2.0.zip -R avd-ops/avd-assess`, then pin the SHA-256 of `datapackage.json` (docs/distribution-spec.md section 9).\n\nRequired bump over 5.1.0: **minor**.\n\n## Added\n\n- contracts/schemas/interrogation-bundle.schema.json added\n- contracts/schemas/interrogation-pack.schema.json added\n- contracts/schemas/interrogation-questions.schema.json added\n- evidence/bm-20261223-insights-observational-d2asv6.json added\n- evidence/bm-20261223-storage-fslogix-io-d2asv6.json added\n- benchmarks/corpus.json: ID bm-20261223-insights-observational-d2asv6 added (/records/*/id)\n- benchmarks/corpus.json: ID bm-20261223-storage-fslogix-io-d2asv6 added (/records/*/id)\n- benchmarks/corpus.json: ID bm-20261223-insights-observational-d2asv6#insights-observational added (/records/*/profile/id)\n- benchmarks/corpus.json: ID bm-20261223-storage-fslogix-io-d2asv6#storage-fslogix-io added (/records/*/profile/id)\n- index.json: ID aca-easy-auth-return401-options-preflight added (/observations/*/id)\n- index.json: ID avd-screen-capture-not-in-builtin-settings-catalog added (/observations/*/id)\n- index.json: ID entra-preauth-scope-union-harness-escalation added (/observations/*/id)\n- index.json: ID trv2-settings-catalog-required-children added (/observations/*/id)\n- index.json: ID aca-mcp-authentication#easy-auth-bearer-return401 added (/references/*/claims/*/id)\n- index.json: ID aca-mcp-authentication#entra-v2-delegated-scopes added (/references/*/claims/*/id)\n- index.json: ID aca-mcp-authentication added (/references/*/id)\n\n## Other\n\n- gaps/scale-and-sharding.md: content changed (no ID, field or method change found)\n- tools/verify_math.py: content changed (no ID, field or method change found)",
+      "assets": [
+        {
+          "name": "assess-bundle.schema.json",
+          "size": 3546,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/assess-bundle.schema.json"
+        },
+        {
+          "name": "assess-endpoints.schema.json",
+          "size": 8678,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/assess-endpoints.schema.json"
+        },
+        {
+          "name": "assess-index.schema.json",
+          "size": 9270,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/assess-index.schema.json"
+        },
+        {
+          "name": "assess-map.schema.json",
+          "size": 11565,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/assess-map.schema.json"
+        },
+        {
+          "name": "assess-method.schema.json",
+          "size": 10093,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/assess-method.schema.json"
+        },
+        {
+          "name": "assess-predicates.schema.json",
+          "size": 4168,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/assess-predicates.schema.json"
+        },
+        {
+          "name": "assess-security-review.schema.json",
+          "size": 6893,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/assess-security-review.schema.json"
+        },
+        {
+          "name": "assessment-review.schema.json",
+          "size": 3856,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/assessment-review.schema.json"
+        },
+        {
+          "name": "assessment.example.json",
+          "size": 2865,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/assessment.example.json"
+        },
+        {
+          "name": "assessment.schema.json",
+          "size": 12434,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/assessment.schema.json"
+        },
+        {
+          "name": "avd-assess-5.2.0.zip",
+          "size": 633228,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/avd-assess-5.2.0.zip"
+        },
+        {
+          "name": "benchmark-result.example.json",
+          "size": 2854,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/benchmark-result.example.json"
+        },
+        {
+          "name": "benchmark-result.schema.json",
+          "size": 17382,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/benchmark-result.schema.json"
+        },
+        {
+          "name": "bm-20261222-insights-observational-d2asv6.json",
+          "size": 2979,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/bm-20261222-insights-observational-d2asv6.json"
+        },
+        {
+          "name": "bm-20261223-insights-observational-d2asv6.json",
+          "size": 2557,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/bm-20261223-insights-observational-d2asv6.json"
+        },
+        {
+          "name": "bm-20261223-storage-fslogix-io-d2asv6.json",
+          "size": 2716,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/bm-20261223-storage-fslogix-io-d2asv6.json"
+        },
+        {
+          "name": "c26-bindings.json",
+          "size": 2753,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/c26-bindings.json"
+        },
+        {
+          "name": "c26-bindings.schema.json",
+          "size": 1625,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/c26-bindings.schema.json"
+        },
+        {
+          "name": "catalog.example.json",
+          "size": 2263,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/catalog.example.json"
+        },
+        {
+          "name": "check-catalog.schema.json",
+          "size": 12927,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/check-catalog.schema.json"
+        },
+        {
+          "name": "cloud-environments.json",
+          "size": 11096,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/cloud-environments.json"
+        },
+        {
+          "name": "cloud-environments.schema.json",
+          "size": 10646,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/cloud-environments.schema.json"
+        },
+        {
+          "name": "corpus.json",
+          "size": 19460,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/corpus.json"
+        },
+        {
+          "name": "cost.example.json",
+          "size": 1174,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/cost.example.json"
+        },
+        {
+          "name": "current-state-facts.schema.json",
+          "size": 37122,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/current-state-facts.schema.json"
+        },
+        {
+          "name": "datapackage.json",
+          "size": 57364,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/datapackage.json"
+        },
+        {
+          "name": "deployment-landscape.json",
+          "size": 39762,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/deployment-landscape.json"
+        },
+        {
+          "name": "deployment-landscape.schema.json",
+          "size": 5957,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/deployment-landscape.schema.json"
+        },
+        {
+          "name": "endpoints.example.json",
+          "size": 4643,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/endpoints.example.json"
+        },
+        {
+          "name": "endpoints.json",
+          "size": 28449,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/endpoints.json"
+        },
+        {
+          "name": "estate-card.example.json",
+          "size": 773,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/estate-card.example.json"
+        },
+        {
+          "name": "estate-card.schema.json",
+          "size": 3052,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/estate-card.schema.json"
+        },
+        {
+          "name": "estate-index-response.example.json",
+          "size": 2154,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/estate-index-response.example.json"
+        },
+        {
+          "name": "estate-index-response.schema.json",
+          "size": 20968,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/estate-index-response.schema.json"
+        },
+        {
+          "name": "estate-index.example.json",
+          "size": 2337,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/estate-index.example.json"
+        },
+        {
+          "name": "estate-index.schema.json",
+          "size": 7742,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/estate-index.schema.json"
+        },
+        {
+          "name": "estate-views.json",
+          "size": 20329,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/estate-views.json"
+        },
+        {
+          "name": "estate-views.schema.json",
+          "size": 6873,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/estate-views.schema.json"
+        },
+        {
+          "name": "fact-register.json",
+          "size": 102748,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/fact-register.json"
+        },
+        {
+          "name": "fact-register.schema.json",
+          "size": 5424,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/fact-register.schema.json"
+        },
+        {
+          "name": "fitness-outcome.example.json",
+          "size": 1046,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/fitness-outcome.example.json"
+        },
+        {
+          "name": "fitness-outcome.schema.json",
+          "size": 2667,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/fitness-outcome.schema.json"
+        },
+        {
+          "name": "gcp-outputs.example.json",
+          "size": 586,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/gcp-outputs.example.json"
+        },
+        {
+          "name": "gcp-outputs.schema.json",
+          "size": 2878,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/gcp-outputs.schema.json"
+        },
+        {
+          "name": "golden-vectors.json",
+          "size": 3587,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/golden-vectors.json"
+        },
+        {
+          "name": "gpu-skus.json",
+          "size": 3409,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/gpu-skus.json"
+        },
+        {
+          "name": "gpu-skus.schema.json",
+          "size": 1970,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/gpu-skus.schema.json"
+        },
+        {
+          "name": "index.example.json",
+          "size": 6090,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/index.example.json"
+        },
+        {
+          "name": "index.json",
+          "size": 527112,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/index.json"
+        },
+        {
+          "name": "intake.example.json",
+          "size": 1500,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/intake.example.json"
+        },
+        {
+          "name": "intake.schema.json",
+          "size": 19904,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/intake.schema.json"
+        },
+        {
+          "name": "interrogation-bundle.schema.json",
+          "size": 4053,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/interrogation-bundle.schema.json"
+        },
+        {
+          "name": "interrogation-pack.schema.json",
+          "size": 1530,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/interrogation-pack.schema.json"
+        },
+        {
+          "name": "interrogation-questions.schema.json",
+          "size": 4441,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/interrogation-questions.schema.json"
+        },
+        {
+          "name": "map.example.json",
+          "size": 4786,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/map.example.json"
+        },
+        {
+          "name": "map.json",
+          "size": 340678,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/map.json"
+        },
+        {
+          "name": "measured-usage.example.json",
+          "size": 1325,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/measured-usage.example.json"
+        },
+        {
+          "name": "measured-usage.schema.json",
+          "size": 5324,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/measured-usage.schema.json"
+        },
+        {
+          "name": "method.example.json",
+          "size": 4011,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/method.example.json"
+        },
+        {
+          "name": "method.json",
+          "size": 118596,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/method.json"
+        },
+        {
+          "name": "networking-outputs.example.json",
+          "size": 1520,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/networking-outputs.example.json"
+        },
+        {
+          "name": "networking-outputs.schema.json",
+          "size": 2827,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/networking-outputs.schema.json"
+        },
+        {
+          "name": "pin-status.example.json",
+          "size": 496,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/pin-status.example.json"
+        },
+        {
+          "name": "pin-status.schema.json",
+          "size": 2121,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/pin-status.schema.json"
+        },
+        {
+          "name": "plan.example.json",
+          "size": 1772,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/plan.example.json"
+        },
+        {
+          "name": "predicates.example.json",
+          "size": 1117,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/predicates.example.json"
+        },
+        {
+          "name": "predicates.json",
+          "size": 7340,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/predicates.json"
+        },
+        {
+          "name": "remediation-plan.schema.json",
+          "size": 5884,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/remediation-plan.schema.json"
+        },
+        {
+          "name": "review.example.json",
+          "size": 532,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/review.example.json"
+        },
+        {
+          "name": "run-cost.schema.json",
+          "size": 3998,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/run-cost.schema.json"
+        },
+        {
+          "name": "run-journal.schema.json",
+          "size": 3308,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/run-journal.schema.json"
+        },
+        {
+          "name": "run-record.schema.json",
+          "size": 5250,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/run-record.schema.json"
+        },
+        {
+          "name": "run-use-cases.json",
+          "size": 1319,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/run-use-cases.json"
+        },
+        {
+          "name": "run.example.json",
+          "size": 1832,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/run.example.json"
+        },
+        {
+          "name": "schema.json",
+          "size": 6050,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/schema.json"
+        },
+        {
+          "name": "security-outputs.example.json",
+          "size": 824,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/security-outputs.example.json"
+        },
+        {
+          "name": "security-outputs.schema.json",
+          "size": 3428,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/security-outputs.schema.json"
+        },
+        {
+          "name": "security-posture.example.json",
+          "size": 2279,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/security-posture.example.json"
+        },
+        {
+          "name": "security-posture.schema.json",
+          "size": 3853,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/security-posture.schema.json"
+        },
+        {
+          "name": "security-review.json",
+          "size": 87109,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/security-review.json"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size": 18426,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/SHA256SUMS"
+        },
+        {
+          "name": "source-inventory.example.json",
+          "size": 659,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/source-inventory.example.json"
+        },
+        {
+          "name": "source-inventory.schema.json",
+          "size": 3572,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/source-inventory.schema.json"
+        },
+        {
+          "name": "ticket-ref.schema.json",
+          "size": 1158,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/ticket-ref.schema.json"
+        },
+        {
+          "name": "verify-report.example.json",
+          "size": 940,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/verify-report.example.json"
+        },
+        {
+          "name": "verify-report.schema.json",
+          "size": 5202,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/verify-report.schema.json"
+        },
+        {
+          "name": "wave-plan.example.json",
+          "size": 725,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/wave-plan.example.json"
+        },
+        {
+          "name": "wave-plan.schema.json",
+          "size": 3376,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.2.0/wave-plan.schema.json"
+        }
+      ]
+    },
+    {
+      "repo": "avd-current-state",
+      "repoFull": "avd-ops/avd-current-state",
+      "layer": "assess",
+      "maturity": "proven",
+      "tagName": "v1.4.0",
+      "name": "v1.4.0",
+      "prerelease": false,
+      "publishedAt": "2026-12-23",
+      "publishedAtRaw": "2026-12-23T16:45:31Z",
+      "url": "https://github.com/avd-ops/avd-current-state/releases/tag/v1.4.0",
+      "author": "github-actions[bot]",
+      "body": "## What's Changed\n* docs(brownfield): add companion discovery guide and close out Phase 2 readiness checklist by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/179\n* chore(deps): switch Dependabot to monthly grouped updates (ADR 0056) by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/178\n* chore(deps): ignore same-org avd-ops/* workflows in Dependabot (ADR 0056) by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/185\n* chore(ci): bump reusable-hygiene.yml pin to 84a0630c (Dependabot U+200B fix) by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/186\n* chore(deps): bump actions/upload-pages-artifact from 5.0.0 to 5.0.1 in the actions-minor-patch group across 1 directory by @dependabot[bot] in https://github.com/avd-ops/avd-current-state/pull/180\n* feat(rag): add optional fail-open C36 narrative sidecar enrichment by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/187\n* chore(pins): bump avd-assess to v5.0.0 and support avd-assessment/v2 by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/188\n* feat(c25): migrate Tier 2 benchmark exporter to avd-benchmark-result/v2 by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/189\n* feat(assess): add H4.1 two-axis design-track evaluator (T4 / ADR 0058) by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/191\n* feat: add opt-in Plane B Staff AI Governance posture checks by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/190\n* fix(facts): emit estate azureLocal counts at snapshot root per C11 schema by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/192\n* feat(assess): pin avd-assess v5.1.0 and implement ADR 0061 constraint evaluator by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/193\n* fix(c25): warn when invalid RunRecordRef falls back to default by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/194\n* chore(ci): repoint docs check to avd-ops reusable-docs-check (ADR 0056) by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/195\n* chore: repoint kb-capture.toml to avd-ops/avd-ops by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/196\n* chore(ci): bump docs.yml to avd-ops/avd-ops brain/ by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/198\n* feat(interrogation): add Mode A C11 preload, browser ES module UI, and Gate 13 by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/197\n* chore(release): promote CHANGELOG.md for v1.4.0 by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/199\n\n\n**Full Changelog**: https://github.com/avd-ops/avd-current-state/compare/v1.3.1...v1.4.0",
+      "assets": [
+        {
+          "name": "avd-current-state-toolkit.zip",
+          "size": 1637821,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.4.0/avd-current-state-toolkit.zip"
+        },
+        {
+          "name": "avd-current-state-toolkit.zip.sha256",
+          "size": 96,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.4.0/avd-current-state-toolkit.zip.sha256"
+        },
+        {
+          "name": "avd_current_state_local.ps1",
+          "size": 77194,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.4.0/avd_current_state_local.ps1"
+        },
+        {
+          "name": "avd_current_state_local.ps1.sha256",
+          "size": 95,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.4.0/avd_current_state_local.ps1.sha256"
+        }
+      ]
+    },
+    {
       "repo": "avd-assess",
       "repoFull": "avd-ops/avd-assess",
       "layer": "assess",
@@ -3515,7 +4052,7 @@
       "repo": "avd-linecheck",
       "repoFull": "avd-ops/avd-linecheck",
       "layer": "operate",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "tagName": "v0.1.0",
       "name": "v0.1.0",
       "prerelease": false,
@@ -3530,7 +4067,7 @@
       "repo": "avd-remediate",
       "repoFull": "avd-ops/avd-remediate",
       "layer": "operate",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "tagName": "v0.1.0",
       "name": "v0.1.0",
       "prerelease": false,
@@ -3545,7 +4082,7 @@
       "repo": "avd-second-brain",
       "repoFull": "avd-ops/avd-second-brain",
       "layer": "intelligence",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "tagName": "v0.1.0",
       "name": "v0.1.0",
       "prerelease": false,
