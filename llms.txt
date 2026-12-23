@@ -125,6 +125,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0057. Make Microsoft 365 Copilot a Tier 1 integration across operator and estate planes](docs/knowledge/decisions/0057-m365-copilot-tier1-integration.md): proposed
 - [0058. Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework](docs/knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md): accepted
 - [0059. Adopt formal validation mathematics and offline internal verification as a primary requirement](docs/knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md): proposed
+- [0060. Activate Windows User Digital Twin as an avd-benchmark v2 workload track](docs/knowledge/decisions/0060-windows-user-digital-twin-workload-track.md): accepted
 
 ## Related knowledge bases
 

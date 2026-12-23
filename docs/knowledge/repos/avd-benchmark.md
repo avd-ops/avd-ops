@@ -3,7 +3,7 @@ title: "avd-benchmark"
 summary: "Active priority Tier 1 benchmark harness, v2 dual-ended explorer, and Azure/FederalAVD contract-chained runner across all four clouds and air-gapped labs"
 topic: repos
 status: verified
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-22
 ---
 
 # avd-benchmark
@@ -48,3 +48,4 @@ The repo has the full detail. Start here:
 - [README and quick start](https://github.com/avd-ops/avd-benchmark/blob/main/README.md)
 - [Platform-agnostic benchmark v2 specification](https://github.com/avd-ops/avd-ops/blob/main/docs/avd-benchmark-v2-spec.md) ([decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md), [decision 0052](../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md), superseding [benchmark-platform-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/benchmark-platform-spec.md))
 - [Chaining with Azure/FederalAVD](https://github.com/Azure/FederalAVD) ([decision 0051](../decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md), [decision 0052](../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md))
+- [Windows User Digital Twin specification](https://github.com/avd-ops/avd-ops/blob/main/docs/user-digital-twin-spec.md) ([decision 0060](../decisions/0060-windows-user-digital-twin-workload-track.md))
