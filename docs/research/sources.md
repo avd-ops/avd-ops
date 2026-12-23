@@ -423,6 +423,33 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | [T4 dual-track AVD design](../thesis/T4-dual-track-avd-design.md) | thesis | verified path | | |
 | [Decision 0053: recenter on measurement, benchmarking, and governed automation](../knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) | family | verified path | | |
 | [Decision 0058: dual-track AVD design and research framework](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) | family | verified path | | |
+| [T5 offline simulation baseline](../thesis/T5-simulation-results.md) | thesis | verified path | | |
+| [AVD Migration Playbook](../knowledge/getting-started/migration-playbook.md) | family | verified path | | |
+| [ITSM and Change-Gate adapter specification](../knowledge/concepts/itsm-change-gate-adapter.md) | family | verified path | | |
+| [Wave Runbook Package templates](https://github.com/avd-ops/avd-ops/blob/88b8c9313b774b98fca89146f735b14dce4834ad/templates/migration-runbooks/README.md) | family | verified path | | |
+| [Migration delivery gap mechanics and shared C29 export hardening](https://github.com/avd-ops/avd-ops/blob/88b8c9313b774b98fca89146f735b14dce4834ad/migration-factory/src/avdmf/core/delivery.py) | family | verified path | | |
+| [T5 offline validation harness](https://github.com/avd-ops/avd-ops/blob/88b8c9313b774b98fca89146f735b14dce4834ad/migration-factory/src/avdmf/core/t5_simulator.py) | family | verified path | | |
+| [Gap: AVD migration delivery seam](https://github.com/avd-ops/avd-assess/blob/494b4eaa08cc81c61909c3577fac0944f7ab8295/gaps/migration-delivery.md) | family | verified path | | |
+| Cloud Adoption Framework, "Migration roadmap", `https://learn.microsoft.com/azure/cloud-adoption-framework/migration/roadmap-waves` (updated 2026-12-01) | external | lead | | |
+| Cloud Adoption Framework, "Migration execution", `https://learn.microsoft.com/azure/cloud-adoption-framework/migration/execution-cutover` (updated 2026-12-01) | external | lead | | |
+| Cloud Adoption Framework, "Assess cloud risks", `https://learn.microsoft.com/azure/cloud-adoption-framework/govern/assess-cloud-risks` (updated 2026-12-01) | external | lead | | |
+| Well-Architected Framework, "Safe deployment practices (OE:11)", `https://learn.microsoft.com/azure/well-architected/operational-excellence/safe-deployments` (updated 2026-12-18) | external | lead | | |
+| Azure Architecture Center, "Get started with virtual desktop architecture design", `https://learn.microsoft.com/azure/architecture/virtual-desktop/virtual-desktop-get-started` (updated 2026-12-01) | external | lead | | |
+| Microsoft Learn, "Windows 365 Enterprise planning guide", `https://learn.microsoft.com/windows-365/enterprise/planning-guide` (updated 2026-02-10) | external | lead | | |
+| Microsoft Learn, "Windows 365 operations guide", `https://learn.microsoft.com/windows-365/enterprise/windows-365-operations-guide` (updated 2026-11-23) | external | lead | | |
+| Microsoft FastTrack, "Windows 365 and App Assure", `https://learn.microsoft.com/microsoft-365/fasttrack/windows-365-and-app-assure` (updated 2026-08-18) | external | lead | | |
+| Microsoft Learn, "About Azure Catalyst (formerly Azure Migrate)", `https://learn.microsoft.com/azure/migrate/migrate-services-overview?view=migrate` (updated 2026-11-24) | external | lead | | |
+| Microsoft Learn, "On-demand capacity reservation in Azure", `https://learn.microsoft.com/azure/virtual-machines/capacity-reservation-overview` (updated 2026-11-23) | external | lead | | |
+| Sweeney (2002), "k-Anonymity: A Model for Protecting Privacy", International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems, `https://doi.org/10.1142/S0218488502001648` | external | lead | | |
+| Machanavajjhala, Kifer, Gehrke, and Venkitasubramaniam (2007), "l-Diversity: Privacy Beyond k-Anonymity", ACM TKDD, `https://doi.org/10.1145/1217299.1217302` | external | lead | | |
+| Narayanan and Shmatikov (2008), "Robust De-anonymization of Large Sparse Datasets", IEEE Symposium on Security and Privacy, `https://doi.org/10.1109/SP.2008.33` | external | lead | | |
+| Rocher, Hendrickx, and de Montjoye (2019), "Estimating the success of re-identifications in incomplete datasets using generative models", Nature Communications, `https://doi.org/10.1038/s41467-019-10933-3` | external | lead | | |
+| Reinertsen (2009), "The Principles of Product Development Flow: Second Generation Lean Product Development", Celeritas Publishing | external | lead | | Cost of Delay lead for H5.3 |
+| FinOps Foundation, "FinOps Framework", `https://www.finops.org/framework/` | external | lead | | |
+| Hiatt (2006), "ADKAR: A Model for Change in Business, Government and our Community", Prosci Learning Center Publications | external | lead | | |
+| Search: AXELOS / PeopleCert, "ITIL 4 Practice Guide: Change Enablement" | external | lead | | |
+| Search: AWS Prescriptive Guidance, "Migration Acceleration Program (MAP)" and "Large Migrations to AWS" | external | lead | | |
+| Search: primary vendor documentation for Juriba DPC (formerly Dashworks), ReadyWorks / VirtualReady, Access IT Automation / Symphony, and WorkspaceDNA (formerly Rimo3) | external | lead | | Neutral technical identification per decision 0036 |
 
 ## Topic 28
 
