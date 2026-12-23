@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-22
 decision-makers: [owner]
 ---
@@ -47,15 +47,15 @@ Why: Most real enterprises choose licensing and Azure standing infrastructure in
 ### 3. Opinionated validation math and calibrated priors
 
 - **E5 shelfware (`EAR_E5`):** Score inactive applicable E5 controls as hard `gap` (excluding genuine `not-applicable` third-party substitutes), reporting `EAR_E5` alongside transparent commercial list-price delta upper bounds (`~$21/user/mo` E5 vs. E3; `~$39/user/mo` E7 vs. E5). Starting prior: `EAR_E5 >= 80%` (`standing: prior`).
-- **Near-Zero overhead (`FOR`):** Pair idle absolute-dollar floors (`<= $1/mo` SIEM, `<= $2/mo` paging, `<= $10/mo` JIT recovery) with active steady-state Fixed Overhead Ratio (`FOR <= 15%`, `standing: prior`). Uncapped Log Analytics (`-1`) or unapproved standing meters score hard `gap` in `near-zero`.
-- **Calibrate priors through research:** Both starting numbers are tagged `standing: prior` and validated via a 6-band offline retail-price sweep (`5`–`2,500` users), `T+3d` settled `C17` ledgers, `EAR_E5` sensitivity/convergent checks, and paired `avd-benchmark` (`C25`) A/B UX/density tax runs (`H4.1`–`H4.5`).
-- **Step 2 handoff (`avd-assess`):** A follow-up specification in `avd-assess` defines the new Microsoft Learn reference pins, `methods/design-tracks.md`, `gaps/design-tracks.md`, `tracks.yaml`, and optional backwards-compatible `C19`/`C20`/`C21` contract fields.
+- **Near-Zero overhead (`FOR`):** Pair idle absolute-dollar floors (`<= $1/mo` SIEM, `<= $2/mo` paging, `<= $10/mo` JIT recovery) with active steady-state Fixed Overhead Ratio (`FOR <= 5%`, `standing: prior`, tightened from `15%` on `2026-12-22` after a 6-band `centralus` Retail Prices sweep showed leaks slipping under `15%` at `100+` users and full Enterprise Q4 dropping to `14.54%` at `2,500` users). Uncapped Log Analytics (`-1`) or unapproved standing meters score hard `gap` in `near-zero` at every scale.
+- **Calibrate priors through research:** Both starting numbers are tagged `standing: prior`. Offline `H4.2`/`H4.3` calibration sweeps are recorded in [T4-calibration-sweep.md](../../thesis/T4-calibration-sweep.md) (confirming `EAR_E5 >= 80%` and the `~59`-user Q3 crossover); `T+3d` settled `C17` ledgers and paired `avd-benchmark` (`C25`) A/B UX/density tax runs (`H4.4`) remain pending.
+- **Step 2 landed (`avd-assess`):** Merged via `avd-ops/avd-assess#161` (reference pins, `methods/design-tracks.md`, `gaps/design-tracks.md`, `tracks.yaml`, and optional backwards-compatible `C15`/`C19`/`C20`/`C21` contract fields).
 
 ### Consequences
 
 - Good, because Q1 (Near-Zero), Q2 (E5 + Near-Zero Infra), and Q4 (Full Enterprise E5/E7) each get clean, claim-backed scoring with zero false penalties or shelfware blind spots.
 - Good, because locked Program 01 (`T1`–`T3`) remains untouched while `docs/thesis/theses.yaml` gives every future research program a consistent, CI-validated home.
-- Good, because starting thresholds (`FOR <= 15%`, `EAR_E5 >= 80%`) are explicitly calibrated by sweeps and empirical runs rather than treated as dogmatic rules.
+- Good, because starting thresholds (`FOR <= 5%`, `EAR_E5 >= 80%`) are explicitly calibrated by sweeps and empirical runs rather than treated as dogmatic rules.
 - Bad, because Step 2 adds optional `C19`/`C20`/`C21` fields and new reference pins that `avd-assess` and `avd-current-state` must adopt and maintain.
 - Bad, because empirical validation of `H4.4` (E5 agent UX/density tax) requires future spend-gated `avd-benchmark` runs (`go batch <id> $<total>`).
 
@@ -65,6 +65,7 @@ Links to the new program index, `T4` draft, and related governance decisions.
 
 <!-- more -->
 
+- Public front-door guide: [Near-Zero vs. E5: two-axis AVD design](../concepts/near-zero-vs-e5-design.md).
 - Multi-thesis program index and registry: [docs/thesis/README.md](../../thesis/README.md) and [docs/thesis/theses.yaml](../../thesis/theses.yaml).
-- `T4` pre-registration draft: [docs/thesis/T4-dual-track-avd-design.md](../../thesis/T4-dual-track-avd-design.md).
+- `T4` pre-registered manuscript and calibration sweep: [docs/thesis/T4-dual-track-avd-design.md](../../thesis/T4-dual-track-avd-design.md) and [docs/thesis/T4-calibration-sweep.md](../../thesis/T4-calibration-sweep.md).
 - Related decisions: [0019](0019-multi-subscription-multi-tenant-lab-topology.md), [0026](0026-github-free-limits-and-near-zero-azure-hosting.md), [0035](0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), [0036](0036-relax-vendor-and-greenfield-stance-for-research.md), [0040](0040-serverless-avd-alz-alert-paging.md), [0047](0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), [0048](0048-near-zero-jit-cyber-recovery-desktops.md), and [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md).

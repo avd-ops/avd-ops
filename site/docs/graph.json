@@ -58,6 +58,13 @@
    "status": "plan"
   },
   {
+   "id": "concepts/near-zero-vs-e5-design.md",
+   "title": "Near-Zero vs. E5: two-axis AVD design",
+   "url": "concepts/near-zero-vs-e5-design.html",
+   "topic": "concepts",
+   "status": "verified"
+  },
+  {
    "id": "concepts/organizational-second-brain.md",
    "title": "Organizational second brain",
    "url": "concepts/organizational-second-brain.html",
@@ -496,7 +503,7 @@
    "title": "0058. Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework",
    "url": "decisions/0058-dual-track-avd-design-and-research-framework.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/0059-formal-validation-mathematics-and-reproducibility.md",
@@ -806,6 +813,14 @@
    "target": "decisions/0049-organizational-second-brain-architecture.md"
   },
   {
+   "source": "concepts/README.md",
+   "target": "concepts/near-zero-vs-e5-design.md"
+  },
+  {
+   "source": "concepts/README.md",
+   "target": "decisions/0058-dual-track-avd-design-and-research-framework.md"
+  },
+  {
    "source": "concepts/bounded-rsi-spec.md",
    "target": "decisions/0030-bounded-rsi-loop.md"
   },
@@ -1040,6 +1055,18 @@
   {
    "source": "concepts/itsm-change-gate-adapter.md",
    "target": "getting-started/bounded-rsi-loop.md"
+  },
+  {
+   "source": "concepts/near-zero-vs-e5-design.md",
+   "target": "decisions/0058-dual-track-avd-design-and-research-framework.md"
+  },
+  {
+   "source": "concepts/near-zero-vs-e5-design.md",
+   "target": "concepts/serverless-alert-paging-spec.md"
+  },
+  {
+   "source": "concepts/near-zero-vs-e5-design.md",
+   "target": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md"
   },
   {
    "source": "concepts/organizational-second-brain.md",
@@ -2184,6 +2211,10 @@
   {
    "source": "decisions/0058-dual-track-avd-design-and-research-framework.md",
    "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0058-dual-track-avd-design-and-research-framework.md",
+   "target": "concepts/near-zero-vs-e5-design.md"
   },
   {
    "source": "decisions/0058-dual-track-avd-design-and-research-framework.md",
