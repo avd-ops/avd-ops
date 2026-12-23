@@ -15,6 +15,7 @@ from avdmf.core.design import design_target_state
 from avdmf.core.gate import run_decision_gate
 from avdmf.core.join import join_estate_model
 from avdmf.core.synthetic import ALL_ARCHETYPES, TELEMETRY_TIERS, generate_synthetic_estate
+from avdmf.core.t5_simulator import run_t5_validation_suite
 from avdmf.core.verify import verify_migration_parity
 from avdmf.core.waves import FACTOR_MODES, solve_migration_waves
 
@@ -90,6 +91,12 @@ def main(argv: list[str] | None = None) -> int:
     p_verify.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
     p_verify.add_argument("--post-usage", "--after", dest="post_usage", type=pathlib.Path, default=None, help="Path to post-cutover measured-usage.json")
     p_verify.add_argument("--wave", type=int, default=0, help="Wave number being verified (default: 0)")
+
+    p_t5 = sub.add_parser(
+        "t5-eval",
+        help="Run offline T5 validation harness (H5.2 gate simulator, H5.3 dual-run FinOps sweep, H5.4 privacy red-team)",
+    )
+    p_t5.add_argument("--out", type=pathlib.Path, default=None, help="Optional JSON output path")
 
     args = parser.parse_args(argv)
 
@@ -264,6 +271,17 @@ def main(argv: list[str] | None = None) -> int:
             f"verdict={rep['overallVerdict']}, next={rep['gateWaveNext']}"
         )
         print(f"<<<AVDMF-STATE {json.dumps(state, sort_keys=True)} AVDMF-STATE>>>")
+        return 0
+
+    if args.command == "t5-eval":
+        report = run_t5_validation_suite()
+        rendered = json.dumps(report, indent=2) + "\n"
+        if args.out is not None:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(rendered, encoding="utf-8", newline="\n")
+            print(f"RESULT PASS t5-eval wrote {args.out}")
+        else:
+            print(rendered, end="")
         return 0
 
     return 1

@@ -76,6 +76,7 @@ theses:
     status: proposed
     lockedDate: null
     file: T5-near-zero-avd-migration-factory.md
+    calibration: T5-simulation-results.md
     adr: docs/knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md
     hypotheses:
       - H5.1

@@ -1,6 +1,6 @@
 {
   "schema": "avd-assess-method/v1",
-  "version": 10,
+  "version": 11,
   "factRegister": 1,
   "landingZoneCommit": "ae6e80b574cccde570d0053d4c62b519d31052a8",
   "collection": [
@@ -651,7 +651,7 @@
       "from": "graph-rest",
       "property": "groups/id",
       "claims": [
-        "ref:caf-avd-identity#groups-not-users",
+        "ref:avd-rbac#user-role",
         "gap:identity-scope"
       ]
     },
@@ -1501,7 +1501,7 @@
       "type": "microsoft.recoveryservices/vaults/backupfabrics",
       "property": "properties.sourceResourceId",
       "claims": [
-        "ref:caf-avd-bcdr#hosts-stateless-no-vm-backup",
+        "ref:avd-multiregion-bcdr#pool-types-state",
         "ref:resource-graph-tables#recovery-services-table",
         "gap:reliability-scope"
       ]
@@ -1676,6 +1676,69 @@
         "gap:security-scope",
         "gap:intake"
       ]
+    },
+    {
+      "fact": "c11.keyVaults.tenantRootServicePrincipalRoles",
+      "from": "arm-rest",
+      "property": "properties.roleDefinitionId",
+      "claims": [
+        "ref:avd-security-guide#tiered-admin",
+        "gap:aof-defensible-architecture"
+      ]
+    },
+    {
+      "fact": "c11.monitoring.automationAccounts",
+      "from": "resource-graph",
+      "table": "Resources",
+      "type": "microsoft.automation/automationaccounts",
+      "property": "id",
+      "claims": [
+        "gap:aof-defensible-architecture"
+      ]
+    },
+    {
+      "fact": "c11.monitoring.automationLocalAuthEnabled",
+      "from": "resource-graph",
+      "table": "Resources",
+      "type": "microsoft.automation/automationaccounts",
+      "property": "properties.disableLocalAuth",
+      "claims": [
+        "ref:mcsb-avd-baseline#IM-1",
+        "gap:aof-defensible-architecture"
+      ]
+    },
+    {
+      "fact": "c11.recoveryVaults.total",
+      "from": "resource-graph",
+      "table": "Resources",
+      "type": "microsoft.recoveryservices/vaults",
+      "property": "id",
+      "claims": [
+        "ref:mcsb-avd-baseline#BR-1",
+        "gap:aof-defensible-architecture"
+      ]
+    },
+    {
+      "fact": "c11.recoveryVaults.immutableVaults",
+      "from": "resource-graph",
+      "table": "Resources",
+      "type": "microsoft.recoveryservices/vaults",
+      "property": "properties.securitySettings.immutabilitySettings.state",
+      "claims": [
+        "ref:azure-files-backup#vaulted-survives-source-loss",
+        "gap:aof-defensible-architecture"
+      ]
+    },
+    {
+      "fact": "c11.hostPool.sessionHosts.managedIdentityBroadRbac",
+      "from": "resource-graph",
+      "table": "Resources",
+      "type": "microsoft.compute/virtualmachines",
+      "property": "identity.principalId",
+      "claims": [
+        "ref:mcsb-avd-baseline#PA-7",
+        "gap:aof-defensible-architecture"
+      ]
     }
   ],
   "checks": [
@@ -1741,7 +1804,7 @@
             "min": 2
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [
         "hostPool.hosts"
@@ -1778,7 +1841,7 @@
             "eq": true
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [
         "network"
@@ -1815,7 +1878,7 @@
             "eq": "Premium_ZRS"
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [],
       "remediation": {
@@ -1845,7 +1908,7 @@
             "max": 0
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [],
       "remediation": {
@@ -1907,7 +1970,7 @@
             "eq": "Standard"
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [],
       "remediation": {
@@ -1942,7 +2005,7 @@
             "eq": "gcm"
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [],
       "remediation": {
@@ -2000,7 +2063,7 @@
             "max": 0
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [],
       "remediation": {
@@ -2017,7 +2080,6 @@
       "severity": "medium",
       "claims": [
         "ref:avd-rbac#user-role",
-        "ref:caf-avd-identity#groups-not-users",
         "ref:review-checklists-avd#D01.06"
       ],
       "facts": [
@@ -2030,7 +2092,7 @@
             "max": 0
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [
         "hostPool.appGroup"
@@ -2351,7 +2413,7 @@
             "eq": "enforced"
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [],
       "remediation": {
@@ -2545,7 +2607,7 @@
             "max": 150
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [
         "region"
@@ -2576,7 +2638,7 @@
             "max": 100
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [
         "hostPool.vmSize",
@@ -2639,7 +2701,7 @@
             "max": 5
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [
         "hostPool.hosts"
@@ -2827,7 +2889,7 @@
             "min": 1
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [],
       "remediation": {
@@ -3008,7 +3070,7 @@
             "max": 0
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [],
       "remediation": {
@@ -3042,7 +3104,7 @@
             "eq": true
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [
         "identity"
@@ -3113,7 +3175,7 @@
             "max": 12
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [],
       "remediation": {
@@ -3425,7 +3487,7 @@
             "min": 2
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [],
       "remediation": {
@@ -3441,7 +3503,7 @@
       "pillar": "reliability",
       "severity": "low",
       "claims": [
-        "ref:caf-avd-bcdr#hosts-stateless-no-vm-backup",
+        "ref:avd-multiregion-bcdr#pool-types-state",
         "ref:review-checklists-avd#A03.03"
       ],
       "facts": [
@@ -3531,7 +3593,7 @@
             "min": 2
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [],
       "remediation": {
@@ -3606,7 +3668,7 @@
             "eq": "vaulted"
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [],
       "remediation": {
@@ -3666,7 +3728,7 @@
             "max": 0
           }
         },
-        "onFail": "warn"
+        "onFail": "gap"
       },
       "informs": [],
       "remediation": {
@@ -3861,6 +3923,314 @@
         "kind": "lz-setting",
         "plane": "azure",
         "name": "storage-smb-channel-encryption-gcm"
+      }
+    },
+    {
+      "id": "asm-gpu-no-compute-skus",
+      "plane": "azure",
+      "title": "GPU session hosts use NV-family graphics SKUs rather than NC/ND compute SKUs",
+      "pillar": "performance",
+      "severity": "high",
+      "claims": [
+        "ref:avd-gpu-acceleration#no-compute-gpus",
+        "ref:avd-gpu-acceleration#supported-sizes"
+      ],
+      "facts": [
+        "c11.hostPool.sessionHosts.gpuComputeSkus"
+      ],
+      "rule": {
+        "each": "/subscriptions/*/hostPools/*",
+        "expect": {
+          "sessionHosts/gpuComputeSkus": {
+            "max": 0
+          }
+        },
+        "onFail": "gap"
+      },
+      "informs": [
+        "hostPool.vmSize"
+      ],
+      "remediation": {
+        "kind": "lz-parameter",
+        "plane": "azure",
+        "name": "sessionHostVmSize",
+        "to": "Standard_NV6ads_A10_v5"
+      }
+    },
+    {
+      "id": "asm-gpu-no-retired-skus",
+      "plane": "azure",
+      "title": "GPU session hosts do not run retired NVv3 or NVv4 VM sizes",
+      "pillar": "performance",
+      "severity": "medium",
+      "claims": [
+        "ref:avd-gpu-acceleration#supported-sizes"
+      ],
+      "facts": [
+        "c11.hostPool.sessionHosts.gpuRetiredSkus"
+      ],
+      "rule": {
+        "each": "/subscriptions/*/hostPools/*",
+        "expect": {
+          "sessionHosts/gpuRetiredSkus": {
+            "max": 0
+          }
+        },
+        "onFail": "gap"
+      },
+      "informs": [
+        "hostPool.vmSize"
+      ],
+      "remediation": {
+        "kind": "lz-parameter",
+        "plane": "azure",
+        "name": "sessionHostVmSize",
+        "to": "Standard_NV6ads_A10_v5"
+      }
+    },
+    {
+      "id": "asm-gpu-driver-extension",
+      "plane": "azure",
+      "title": "GPU session hosts have an Azure-distributed NVIDIA or AMD GPU driver extension",
+      "pillar": "performance",
+      "severity": "medium",
+      "claims": [
+        "ref:avd-gpu-acceleration#grid-driver-only"
+      ],
+      "facts": [
+        "c11.hostPool.sessionHosts.gpuHosts",
+        "c11.hostPool.sessionHosts.gpuDriverMissing"
+      ],
+      "rule": {
+        "each": "/subscriptions/*/hostPools/*",
+        "where": {
+          "sessionHosts/gpuHosts": {
+            "min": 1
+          }
+        },
+        "expect": {
+          "sessionHosts/gpuDriverMissing": {
+            "max": 0
+          }
+        },
+        "onFail": "gap"
+      },
+      "informs": [
+        "hostPool.vmSize"
+      ],
+      "remediation": {
+        "kind": "lz-setting",
+        "plane": "azure",
+        "name": "gpu-driver-extension"
+      }
+    },
+    {
+      "id": "asm-gpu-grid-session-cap",
+      "plane": "azure",
+      "title": "Pooled NVIDIA GPU host pools cap maxSessionLimit at 25 concurrent users per GRID license",
+      "pillar": "performance",
+      "severity": "high",
+      "claims": [
+        "ref:avd-gpu-acceleration#grid-license-25",
+        "ref:avd-gpu-acceleration#density-tradeoff"
+      ],
+      "facts": [
+        "c11.hostPool.sessionHosts.gpuHosts",
+        "c11.hostPool.sessionHosts.gpuMaxSessionOver25"
+      ],
+      "rule": {
+        "each": "/subscriptions/*/hostPools/*",
+        "where": {
+          "sessionHosts/gpuHosts": {
+            "min": 1
+          },
+          "type": {
+            "eq": "Pooled"
+          }
+        },
+        "expect": {
+          "sessionHosts/gpuMaxSessionOver25": {
+            "max": 0
+          }
+        },
+        "onFail": "gap"
+      },
+      "informs": [
+        "hostPool.maxSessions"
+      ],
+      "remediation": {
+        "kind": "lz-parameter",
+        "plane": "azure",
+        "name": "maxSessionLimit",
+        "to": 25
+      }
+    },
+    {
+      "id": "asm-gpu-graphics-diagnostics",
+      "plane": "azure",
+      "title": "GPU host pools send ConnectionGraphics diagnostics to Log Analytics",
+      "pillar": "operations",
+      "severity": "medium",
+      "claims": [
+        "ref:wvdconnectiongraphicsdata-table#frame-drops-by-cause"
+      ],
+      "facts": [
+        "c11.hostPool.sessionHosts.gpuHosts",
+        "c11.hostPool.graphicsDiagnosticsEnabled"
+      ],
+      "rule": {
+        "each": "/subscriptions/*/hostPools/*",
+        "where": {
+          "sessionHosts/gpuHosts": {
+            "min": 1
+          }
+        },
+        "expect": {
+          "graphicsDiagnosticsEnabled": {
+            "eq": true
+          }
+        },
+        "onFail": "warn"
+      },
+      "informs": [],
+      "remediation": {
+        "kind": "lz-setting",
+        "plane": "azure",
+        "name": "hostpool-diagnostics"
+      }
+    },
+    {
+      "id": "asm-kv-tenant-root-sp-clean",
+      "plane": "azure",
+      "title": "No service principals hold privileged Key Vault roles at Tenant Root scope",
+      "pillar": "security",
+      "severity": "high",
+      "claims": [
+        "ref:avd-security-guide#tiered-admin",
+        "ref:mcsb-avd-baseline#PA-7"
+      ],
+      "facts": [
+        "c11.keyVaults.tenantRootServicePrincipalRoles"
+      ],
+      "rule": {
+        "each": "/subscriptions/*/keyVaults",
+        "expect": {
+          "tenantRootServicePrincipalRoles": {
+            "eq": 0
+          }
+        },
+        "onFail": "gap"
+      },
+      "informs": [
+        "identity"
+      ],
+      "remediation": {
+        "kind": "manual",
+        "plane": "azure",
+        "code": "outside-landing-zone"
+      }
+    },
+    {
+      "id": "asm-automation-local-auth-off",
+      "plane": "azure",
+      "title": "Azure Automation accounts disable local authentication",
+      "pillar": "security",
+      "severity": "high",
+      "claims": [
+        "ref:mcsb-avd-baseline#IM-1",
+        "ref:avd-security-guide#tiered-admin"
+      ],
+      "facts": [
+        "c11.monitoring.automationAccounts",
+        "c11.monitoring.automationLocalAuthEnabled"
+      ],
+      "rule": {
+        "each": "/subscriptions/*/monitoring",
+        "where": {
+          "automationAccounts": {
+            "min": 1
+          }
+        },
+        "expect": {
+          "automationLocalAuthEnabled": {
+            "eq": 0
+          }
+        },
+        "onFail": "gap"
+      },
+      "informs": [
+        "identity"
+      ],
+      "remediation": {
+        "kind": "manual",
+        "plane": "azure",
+        "code": "outside-landing-zone"
+      }
+    },
+    {
+      "id": "asm-recovery-vault-immutable",
+      "plane": "azure",
+      "title": "Recovery Services vaults enable backup immutability",
+      "pillar": "reliability",
+      "severity": "high",
+      "claims": [
+        "ref:azure-files-backup#vaulted-survives-source-loss",
+        "ref:mcsb-avd-baseline#BR-1"
+      ],
+      "facts": [
+        "c11.recoveryVaults.total",
+        "c11.recoveryVaults.immutableVaults"
+      ],
+      "rule": {
+        "each": "/subscriptions/*/recoveryVaults",
+        "where": {
+          "total": {
+            "min": 1
+          }
+        },
+        "expect": {
+          "immutableVaults": {
+            "min": 1
+          }
+        },
+        "onFail": "gap"
+      },
+      "informs": [],
+      "remediation": {
+        "kind": "manual",
+        "plane": "azure",
+        "code": "outside-landing-zone"
+      }
+    },
+    {
+      "id": "asm-host-mi-no-broad-rbac",
+      "plane": "azure",
+      "title": "Session host managed identities do not hold broad privileged RBAC roles",
+      "pillar": "security",
+      "severity": "high",
+      "claims": [
+        "ref:mcsb-avd-baseline#PA-7",
+        "ref:avd-security-guide#tiered-admin"
+      ],
+      "facts": [
+        "c11.hostPool.sessionHosts.managedIdentityBroadRbac"
+      ],
+      "rule": {
+        "each": "/subscriptions/*/hostPools/*",
+        "expect": {
+          "sessionHosts/managedIdentityBroadRbac": {
+            "eq": 0
+          }
+        },
+        "onFail": "gap"
+      },
+      "informs": [
+        "identity"
+      ],
+      "remediation": {
+        "kind": "manual",
+        "plane": "azure",
+        "code": "outside-landing-zone"
       }
     }
   ],

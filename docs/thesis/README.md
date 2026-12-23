@@ -18,7 +18,7 @@ manuscript stays off the published `avd-ops.dev` site (enforced by `tests/site.t
 | Program 01 | `T2` | Map: one traceable map of the upstream AVD world | `platform-engineering` | `pre-registered` | `2026-12-10` | [thesis.md](thesis.md) | [research-design.md](research-design.md) |
 | Program 01 | `T3` | Intelligence: self-healing and self-improving with human oversight | `platform-engineering` | `pre-registered` | `2026-12-10` | [thesis.md](thesis.md) | [research-design.md](research-design.md) |
 | Program 02 | `T4` | Near-Zero vs. E5: a two-axis methodology for AVD estate design | `design-methodology` | `pre-registered` | `2026-12-22` | [T4-dual-track-avd-design.md](T4-dual-track-avd-design.md) | [T4-calibration-sweep.md](T4-calibration-sweep.md), [ADR 0058](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) |
-| Program 03 | `T5` | De-paywalling AVD migration delivery: a near-zero, deterministic, composable factory | `platform-engineering` | `proposed` | `null` | [T5-near-zero-avd-migration-factory.md](T5-near-zero-avd-migration-factory.md) | [ADR 0063](../knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md) |
+| Program 03 | `T5` | De-paywalling AVD migration delivery: a near-zero, deterministic, composable factory | `platform-engineering` | `proposed` | `null` | [T5-near-zero-avd-migration-factory.md](T5-near-zero-avd-migration-factory.md) | [T5-simulation-results.md](T5-simulation-results.md), [ADR 0063](../knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md) |
 
 Program 01 ([thesis.md](thesis.md) and [research-design.md](research-design.md)) is **frozen** at
 its `2026-12-10` lock; subsequent scope updates (such as ADRs 0051–0053) are recorded only as

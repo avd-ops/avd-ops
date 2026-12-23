@@ -177,7 +177,7 @@ class TestPhase4WavesAndCutover(unittest.TestCase):
             self.assertTrue(any("stampReady=warn" in m for m in all_warnings))
             self.assertTrue(any("affinity=warn" in m for m in all_warnings))
 
-            # 3. All 4 factors set to 'off' -> zero warnings and no splitting by capacity/bandwidth
+            # 3. All 4 factors set to 'off' without waivers -> no splitting by capacity/bandwidth, ADR 0063 deprecation warnings emitted
             plan_off = solve_migration_waves(
                 eng_dir,
                 affinity="off",
@@ -187,7 +187,8 @@ class TestPhase4WavesAndCutover(unittest.TestCase):
             )
             self.assertEqual(len(plan_off["waves"]), len(plan_warn["waves"]))
             off_warnings = [msg for w in plan_off["waves"] for msg in w["warnings"]]
-            self.assertEqual(off_warnings, [])
+            self.assertEqual(len(off_warnings), 4)
+            self.assertTrue(all("Deprecated:" in m and "expiring waiver" in m for m in off_warnings))
 
     def test_cutover_bundles_and_c17_run_records_across_all_3_estates(self) -> None:
         c17_schema = load_schema("avd-run-record/v1")
