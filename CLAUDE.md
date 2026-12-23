@@ -16,7 +16,7 @@ node --test "tests/*.test.mjs"
 ```
 
 ## Workflow skills
-Shared agent skills live in `.claude/skills/` and are registered for Antigravity discovery via `.agents/skills.json`:
+Shared agent skills live in `.claude/skills/` and are shared directly across Claude Code, Antigravity (via `.agents/skills.json`), and GitHub Copilot (native discovery). GitHub Copilot also uses `.github/copilot-instructions.md`, `.github/instructions/`, `.github/agents/`, `.github/prompts/`, `.github/hooks/avd-ops.json`, and `.github/workflows/copilot-setup-steps.yml`:
 - `avd-ops-pr-ship`: ordered site/KB regeneration, offline CI checks, PR-text hygiene and `kb-capture` preflight, and batched CI watching.
 - `avd-ops-release-train`: ADR 0029 single-repo SemVer cuts, Patch Tuesday + 7d release trains, owner-only tag handoff, BOM, and `releases.html` refresh.
 - `avd-ops-family-sync`: reusable workflow 40-char SHA + `tools-ref` audits, L0 `PINS.json`/`*.lock.json` lag, `Makefile` drift, and `family-check.mjs`.

@@ -1,0 +1,43 @@
+name: Copilot Setup Steps
+
+# Pre-install Node.js 22 and Python 3.12 dependencies for GitHub Copilot Coding Agent.
+# Personal project, not for production, as is; not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+  pull_request:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+
+permissions: {}
+
+jobs:
+  # Job ID must be exactly `copilot-setup-steps` for Copilot Coding Agent discovery.
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install npm dependencies
+        run: npm ci
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/kb/requirements.txt
+      - name: Install KB validation dependencies
+        run: pip install -r scripts/kb/requirements.txt
+      - name: Verify toolchain and hygiene script
+        run: |
+          node --version
+          python3 --version
+          python3 scripts/ops/check_hygiene.py --root .

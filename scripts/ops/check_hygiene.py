@@ -496,14 +496,22 @@ def main(argv: list[str] | None = None) -> int:
         summary_parts.append(f"notices={count} files")
 
     if args.check_pr_text or args.pr_title_file or args.pr_body_file:
-        title, title_err = _read_pr_field(args.pr_title_file, "HYGIENE_PR_TITLE", "pr-title")
-        body, body_err = _read_pr_field(args.pr_body_file, "HYGIENE_PR_BODY", "pr-body")
-        if title_err:
-            all_findings.append(title_err)
-        if body_err:
-            all_findings.append(body_err)
-        all_findings.extend(check_pr_text(title, body))
-        summary_parts.append("pr_text=checked")
+        explicit_files = bool(args.pr_title_file or args.pr_body_file)
+        pr_author = os.environ.get("HYGIENE_PR_AUTHOR", "").strip()
+        gh_actor = os.environ.get("GITHUB_ACTOR", "").strip()
+        if not explicit_files and (
+            pr_author == "dependabot[bot]" or gh_actor == "dependabot[bot]"
+        ):
+            summary_parts.append("pr_text=skipped(dependabot)")
+        else:
+            title, title_err = _read_pr_field(args.pr_title_file, "HYGIENE_PR_TITLE", "pr-title")
+            body, body_err = _read_pr_field(args.pr_body_file, "HYGIENE_PR_BODY", "pr-body")
+            if title_err:
+                all_findings.append(title_err)
+            if body_err:
+                all_findings.append(body_err)
+            all_findings.extend(check_pr_text(title, body))
+            summary_parts.append("pr_text=checked")
 
     if all_findings:
         for item in all_findings:

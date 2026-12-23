@@ -215,7 +215,7 @@ Each row is a Foundry fact (Microsoft Learn, 2026-12-17) and what it means for t
 | Observers | Signed events out, deny and trip, never reset | None | **Keep core** |
 | Drift detection | avd-current-state C22 phase 1 built; brain carries C11 facts | None | **Keep core** |
 | Protection | Tripwire kit, bouncer (containment as plans); deterministic watchdog | Entra ID Protection for agents (P2) | **Keep core**; agents only explain a trip on request; agent risk is an extra watchdog input when the tenant has P2 |
-| Front end | avd-buddy / opsbot spec | Publish to Teams and Microsoft 365 Copilot | **Skip** for now: a second front end is avd-swarm SQ3, still open |
+| Front end | avd-buddy / opsbot spec | Publish to Teams and Microsoft 365 Copilot | **Skip Foundry-portal publishing.** Microsoft 365 Copilot and Teams are covered instead as a Tier 1 integration via `avd-swarm-mcp` (Declarative Agent + MCP Apps) and optional M365 Agents SDK in [decision 0057](knowledge/decisions/0057-m365-copilot-tier1-integration.md) and [m365-copilot-integration-spec.md](m365-copilot-integration-spec.md) |
 | Azure SRE Agent | `sre-agent` adapter designed, off (about $292 a month until deleted) | n/a | Unchanged: dropped for cost on 2026-10-21 |
 
 **Prior art and build-or-adopt.** Foundry is Microsoft platform, so the open-source rule doesn't apply to it ([build or adopt](build-or-adopt.md)); the test is fit and cost. Agent Framework, which both paths run, is MIT and already adopted. The open-source parity list in avd-swarm core-and-adapters section 3.1 (HolmesGPT, Bifrost, LiteLLM, MCP Context Forge, Agent Governance Toolkit) is unchanged.

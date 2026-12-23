@@ -1,0 +1,68 @@
+schema: avd-ops-theses/v1
+theses:
+  - id: T1
+    program: Program 01
+    title: "Foundation: deploy and assess on one scale"
+    domain: platform-engineering
+    status: pre-registered
+    lockedDate: "2026-12-10"
+    file: thesis.md
+    protocol: research-design.md
+    hypotheses:
+      - H1.1
+      - H1.2
+      - H1.3
+      - H1.4
+      - H1.5
+      - H1.6
+  - id: T2
+    program: Program 01
+    title: "Map: one traceable map of the upstream AVD world"
+    domain: platform-engineering
+    status: pre-registered
+    lockedDate: "2026-12-10"
+    file: thesis.md
+    protocol: research-design.md
+    hypotheses:
+      - H2.1
+      - H2.2
+      - H2.3
+      - H2.4
+      - H2.5
+      - H2.6
+  - id: T3
+    program: Program 01
+    title: "Intelligence: self-healing and self-improving with human oversight"
+    domain: platform-engineering
+    status: pre-registered
+    lockedDate: "2026-12-10"
+    file: thesis.md
+    protocol: research-design.md
+    hypotheses:
+      - H3.1
+      - H3.2
+      - H3.3
+      - H3.4
+      - H3.5
+      - H3.6
+  - id: T4
+    program: Program 02
+    title: "Near-Zero vs. E5: a two-axis methodology for AVD estate design"
+    domain: design-methodology
+    status: proposed
+    lockedDate: null
+    file: T4-dual-track-avd-design.md
+    adr: docs/knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md
+    hypotheses:
+      - H4.1
+      - H4.2
+      - H4.3
+      - H4.4
+      - H4.5
+    thresholdPriors:
+      forMaxActivePct:
+        value: 15
+        standing: prior
+      earE5MinPct:
+        value: 80
+        standing: prior

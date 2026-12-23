@@ -163,8 +163,8 @@ Code that changes without a KB entry loses what was learned, so two checks ask f
 (family decision 0011, in the [family spec](../2ndbrain/SPEC.md#3-keeping-a-kb-current)). Both use only git and
 [`scripts/kb/capture_check.py`](../../scripts/kb/capture_check.py):
 
-- **Stop hook.** [`.claude/settings.json`](../../.claude/settings.json) runs it when a Claude Code
-  session ends. If files outside `docs/knowledge/` changed and nothing inside it did, it asks once
+- **Session-end hook.** [`.claude/settings.json`](../../.claude/settings.json) (Claude Code) and [`.github/hooks/avd-ops.json`](../../.github/hooks/avd-ops.json) (GitHub Copilot) run it when a
+  session ends (`capture_check.py` accepts both `session_id` and `sessionId`). If files outside `docs/knowledge/` changed and nothing inside it did, it asks once
   for the lesson, or for one line saying why there's none. `capture_hook` in [kb.toml](kb.toml)
   sets it to `block`, `warn` (a reminder only) or `off`.
 - **PR check.** [`.github/workflows/kb-capture.yml`](../../.github/workflows/kb-capture.yml) calls
@@ -206,7 +206,7 @@ When adding generated site pages or automated digests (such as [`scripts/site/bu
 
 ## Maintainer workflow skills
 
-Recurring release-cadence and PR workflows are packaged under `.claude/skills/` (using the `SKILL.md` + `references/` + stdlib-only `scripts/` layout inspired by MIT-licensed `Azure/FederalAVD`) and registered for Antigravity discovery through [`.agents/skills.json`](../../.agents/skills.json) so both Claude Code and Antigravity share one source of truth:
+Recurring release-cadence and PR workflows are packaged under `.claude/skills/` (using the `SKILL.md` + `references/` + stdlib-only `scripts/` layout inspired by MIT-licensed `Azure/FederalAVD`), registered for Antigravity discovery through [`.agents/skills.json`](../../.agents/skills.json), and natively discovered by GitHub Copilot so Claude Code, Antigravity, and Copilot share one source of truth:
 
 - **`avd-ops-pr-ship`** (`pr_preflight.py`): detects changed files against `origin/main`, runs required generators in topological order (`kb/build.py` -> `build-docs.mjs` -> `build-agent-readiness.mjs` -> `build-llms.mjs`), executes matching offline CI checks, and validates PR text hygiene and `kb-capture` before opening a PR.
 - **`avd-ops-release-train`** (`release_preflight.py`): inspects `CHANGELOG.md`, `Makefile` pins, and specialized repo gates (ADR 0029), and emits owner-only `git tag`/`git push` commands without pushing tags itself.
@@ -216,3 +216,13 @@ Recurring release-cadence and PR workflows are packaged under `.claude/skills/` 
 - **`avd-ops-gh-governance`** (`gh_org_audit.py`): audits Dependabot/SBOM sync, unpinned actions, macOS PR runner burn, repo settings, branch/`v*` tag rulesets (ADR 0029), required labels, API rate limits, and Windows PowerShell 5.1 safe `gh` CLI patterns.
 
 Tests in [`scripts/ops/test_workflow_skills.py`](../../scripts/ops/test_workflow_skills.py) verify skill frontmatter, relative links, topological rebuild plans, workflow pin checks, and local checkout inspection using synthetic fixtures.
+
+## GitHub Copilot integration
+
+GitHub Copilot uses native repo-wide and scoped instructions, custom agents, prompts, hooks, and setup steps alongside the shared `.claude/skills/` library.
+
+- **Instructions:** [`.github/copilot-instructions.md`](../../.github/copilot-instructions.md) provides repository-wide guardrails and validation commands, while `.github/instructions/*.instructions.md` scopes rules to `docs/knowledge/` and `docs/blog/`, `site/` and assets, `.github/workflows/` and scripts, and advisory-only code review (`excludeAgent: "coding-agent"`).
+- **Custom agents and prompts:** `.github/agents/` defines `avd-ops-reviewer` (strictly read-only `["read", "search"]`), `avd-ops-kb-curator`, and `avd-ops-family-ops`; `.github/prompts/` adds `/pr-ship`, `/review-pr`, and `/kb-entry`.
+- **Environment setup:** [`.github/workflows/copilot-setup-steps.yml`](../../.github/workflows/copilot-setup-steps.yml) pre-installs Node.js 22 (`npm ci`) and Python 3.12 (`scripts/kb/requirements.txt`) using SHA-pinned actions and `contents: read` so Copilot Coding Agent can run offline checks cleanly.
+- **Lifecycle hooks:** [`.github/hooks/avd-ops.json`](../../.github/hooks/avd-ops.json) mirrors `.claude/settings.json` with cross-platform `bash` and `powershell` commands for `sessionStart` (`handoffs.py session-start`) and `sessionEnd` (`capture_check.py hook`).
+- **Verification:** `CopilotIntegrationTests` in [`scripts/ops/test_workflow_skills.py`](../../scripts/ops/test_workflow_skills.py) checks frontmatter, read-only reviewer tool restrictions, hook schema and script paths, `copilot-setup-steps.yml` static hardening, and `pr_preflight.py` trigger detection.
