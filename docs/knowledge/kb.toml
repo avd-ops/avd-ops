@@ -6,7 +6,7 @@ name = "avd-ops"
 title = "avd-ops docs"
 tagline = "Onboarding and user docs for the AVD repos: what each one does, how they fit together, and where to start."
 user_agent = "avd-ops-curator"
-topic_order = ["overview", "getting-started", "concepts", "repos", "troubleshooting", "roadmap", "curation"]
+topic_order = ["overview", "getting-started", "concepts", "repos", "landing-zone", "identity", "fslogix", "images", "assessment", "operations", "agents", "cost", "microsoft", "troubleshooting", "roadmap", "curation"]
 
 # Decision 0011: what the Stop hook does when code changed without a KB entry ("block", "warn" or
 # "off"). The kb-capture PR check runs either way. capture_ignore lists more paths that aren't code:

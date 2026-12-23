@@ -7479,11 +7479,11 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-se
 
 # avd-second-brain
 
-Unparked under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md): Desktop DevOps intelligence, contracts, and estate memory across AVD, Windows 365, and Intune.
+Unparked under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) and being folded into `avd-ops` under [decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md): Desktop DevOps intelligence, contracts, and estate memory across AVD, Windows 365, and Intune.
 
 One memory across the cloud desktop lifecycle: what each estate looked like across Azure Virtual Desktop, Windows 365 Cloud PCs and Microsoft Intune, what broke, what was learned, and why each rule and policy is what it is ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)).
 
-The repo is the source of truth: [avd-ops/avd-second-brain](https://github.com/avd-ops/avd-second-brain). This page says where it fits.
+Under **Decision 0056 (Fold 2 Step 2C-1)**, `avd-second-brain`'s operational KB topic pages (`landing-zone`, `identity`, `fslogix`, `images`, `assessment`, `operations`, `agents`, `cost`, `microsoft`) and merged `troubleshooting/known-errors.yaml` catalog now live directly in `avd-ops/docs/knowledge/`. The `brain/` runtime engine (`knowledge/`, `vault/`, `estate_rag/`, `scripts/`) remains in [avd-ops/avd-second-brain](https://github.com/avd-ops/avd-second-brain) pending Step 2C-2.
 
 ## What it does
 
