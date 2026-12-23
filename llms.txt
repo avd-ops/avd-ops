@@ -121,6 +121,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0055. Evolve avd-assistant into the AVD Workbench single-pane-of-glass UI](docs/knowledge/decisions/0055-avd-workbench-single-pane-of-glass.md): proposed
 - [0056. Fix CI policy amplification first and stage repo consolidation to a five-repo core](docs/knowledge/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md): accepted
 - [0057. Make Microsoft 365 Copilot a Tier 1 integration across operator and estate planes](docs/knowledge/decisions/0057-m365-copilot-tier1-integration.md): proposed
+- [0058. Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework](docs/knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md): proposed
 
 ## Related knowledge bases
 
