@@ -280,6 +280,12 @@ def targets() -> dict[Path, str]:
     return out
 
 
+def write_lf(path: Path, content: str) -> None:
+    """Write UTF-8 text with LF newlines on every OS (matching .gitattributes)."""
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(content)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="fail if any generated file is out of date")
@@ -287,12 +293,13 @@ def main() -> int:
 
     stale = []
     for path, content in targets().items():
-        current = path.read_text(encoding="utf-8") if path.exists() else ""
-        if current == content:
+        desired = content.replace("\r\n", "\n")
+        current_bytes = path.read_bytes() if path.exists() else b""
+        if current_bytes == desired.encode("utf-8"):
             continue
         stale.append(path.relative_to(kblib.ROOT).as_posix())
         if not args.check:
-            path.write_text(content, encoding="utf-8")
+            write_lf(path, desired)
 
     if args.check and stale:
         for s in stale:

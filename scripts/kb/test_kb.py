@@ -200,6 +200,22 @@ class BuildTests(unittest.TestCase):
         stale = [p for p, c in build.targets().items() if p.read_text(encoding="utf-8") != c]
         self.assertEqual(stale, [], "run python3 scripts/kb/build.py")
 
+    def test_writes_lf_and_detects_crlf(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            target = root / "generated.md"
+            target.write_bytes(b"line1\r\nline2\r\n")
+            desired = "line1\nline2\n"
+            with mock.patch.object(kblib, "ROOT", root), \
+                    mock.patch.object(build, "targets", return_value={target: desired}):
+                with mock.patch.object(sys, "argv", ["build.py", "--check"]):
+                    self.assertEqual(build.main(), 1)
+                with mock.patch.object(sys, "argv", ["build.py"]):
+                    self.assertEqual(build.main(), 0)
+                self.assertEqual(target.read_bytes(), b"line1\nline2\n")
+                with mock.patch.object(sys, "argv", ["build.py", "--check"]):
+                    self.assertEqual(build.main(), 0)
+
     def test_folder_index(self):
         fm = {"title": "T", "summary": "S", "status": "plan"}
         lib = kblib.KB_DIR / "topic" / "library"
