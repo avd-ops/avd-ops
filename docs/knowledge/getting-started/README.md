@@ -30,6 +30,7 @@ Pick the row that matches what you want to do, and open that repo.
 | Validate AVD security posture or sandbox detections at near-zero incremental cost | [Near-zero security validation](near-zero-security-validation.md) | [avd-assess](../repos/avd-assess.md) |
 | Read the assessment standards or guided learning path | [Standards and learning](standards-and-learning.md) | [avd-assess](../repos/avd-assess.md) |
 | Benchmark hosts or check client networks (`avd-migrate` retired) | [Benchmark and linecheck](migrate-and-benchmark.md) | Attach to `Azure/FederalAVD` or any lab pool |
+| Plan, gate, communicate, and run AVD migration waves (`$0` offline) | [AVD Migration Playbook](migration-playbook.md) | [Decision 0063](../decisions/0063-open-source-near-zero-avd-migration-factory.md) and Wave Runbook Packages |
 | Troubleshoot or validate governed agents in a lab | [avd-remediate and avd-swarm](remediate-and-swarm.md) | [avd-swarm](../repos/avd-swarm.md) L0-L3 oversight docs |
 | Stand up a private estate vault and harvest runbooks | [Estate vault walkthrough](estate-vault.md) | Troubleshoot with [avd-remediate and avd-swarm](remediate-and-swarm.md) |
 | Reuse existing subnets, workspace, or profile share (`Azure/FederalAVD` / brownfield) | [Brownfield and AVD Accelerator](brownfield-and-accelerator.md) | [Decision 0050](../decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md) |

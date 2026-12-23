@@ -597,6 +597,13 @@
    "status": "unverified"
   },
   {
+   "id": "getting-started/migration-playbook.md",
+   "title": "AVD Migration Playbook",
+   "url": "getting-started/migration-playbook.html",
+   "topic": "getting-started",
+   "status": "partial"
+  },
+  {
    "id": "getting-started/multi-tenant-lab-bootstrap.md",
    "title": "Multi-tenant and multi-subscription lab bootstrap",
    "url": "getting-started/multi-tenant-lab-bootstrap.html",
@@ -2746,6 +2753,34 @@
    "target": "repos/avd-linecheck.md"
   },
   {
+   "source": "getting-started/migration-playbook.md",
+   "target": "decisions/0063-open-source-near-zero-avd-migration-factory.md"
+  },
+  {
+   "source": "getting-started/migration-playbook.md",
+   "target": "repos/avd-assess.md"
+  },
+  {
+   "source": "getting-started/migration-playbook.md",
+   "target": "concepts/itsm-change-gate-adapter.md"
+  },
+  {
+   "source": "getting-started/migration-playbook.md",
+   "target": "repos/avd-current-state.md"
+  },
+  {
+   "source": "getting-started/migration-playbook.md",
+   "target": "repos/avd-linecheck.md"
+  },
+  {
+   "source": "getting-started/migration-playbook.md",
+   "target": "getting-started/migrate-and-benchmark.md"
+  },
+  {
+   "source": "getting-started/migration-playbook.md",
+   "target": "repos/avd-landing-zone.md"
+  },
+  {
    "source": "getting-started/multi-tenant-lab-bootstrap.md",
    "target": "decisions/0019-multi-subscription-multi-tenant-lab-topology.md"
   },
@@ -2936,6 +2971,10 @@
   {
    "source": "repos/README.md",
    "target": "getting-started/migrate-and-benchmark.md"
+  },
+  {
+   "source": "repos/README.md",
+   "target": "getting-started/migration-playbook.md"
   },
   {
    "source": "repos/README.md",

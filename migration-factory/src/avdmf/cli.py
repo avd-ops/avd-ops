@@ -9,6 +9,7 @@ import pathlib
 import sys
 
 from avdmf.binder.bind import bind_target_state
+from avdmf.binder.runbook import DEFAULT_LINECHECK_URL, generate_wave_runbook_packages
 from avdmf.core.analyze import analyze_estate
 from avdmf.core.contracts import check_pinned_dependencies
 from avdmf.core.design import design_target_state
@@ -78,11 +79,25 @@ def main(argv: list[str] | None = None) -> int:
 
     p_bind = sub.add_parser(
         "bind",
-        help="Bind approved C14 manifest and wave plan with local operator vault to emit .bicepparam and cutover bundles (Layer B)",
+        help="Bind approved C14 manifest and wave plan with local operator vault to emit .bicepparam, cutover bundles, and Wave Runbook Packages (Layer B)",
     )
     p_bind.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
     p_bind.add_argument("--vault", "-v", type=pathlib.Path, required=True, help="Local operator vault directory")
     p_bind.add_argument("--output", "-o", type=pathlib.Path, required=True, help="Output directory for bound bundles")
+
+    p_runbooks = sub.add_parser(
+        "runbooks",
+        help="Render Layer B Wave Runbook Packages (MOP, CAB change package, comms, hypercare/BAU) from approved manifest and wave plan",
+    )
+    p_runbooks.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
+    p_runbooks.add_argument("--output", "-o", type=pathlib.Path, required=True, help="Output directory for runbook packages")
+    p_runbooks.add_argument("--vault", "-v", type=pathlib.Path, default=None, help="Optional local operator vault directory")
+    p_runbooks.add_argument(
+        "--linecheck-url",
+        dest="linecheck_url",
+        default=DEFAULT_LINECHECK_URL,
+        help="Client network self-check URL embedded in templates",
+    )
 
     p_verify = sub.add_parser(
         "verify",
@@ -242,12 +257,31 @@ def main(argv: list[str] | None = None) -> int:
             "estate": summary["estate"],
             "stamps": len(summary["stamps"]),
             "waves": len(summary.get("waves", [])),
+            "runbookPackages": len(summary.get("runbookPackages", [])),
             "manifestSha256": summary["manifestSha256"],
         }
         print(
-            f"RESULT PASS bind {summary['estate']}: rendered {len(summary['stamps'])} stamp .bicepparam files "
-            f"and {len(summary.get('waves', []))} wave bundles"
+            f"RESULT PASS bind {summary['estate']}: rendered {len(summary['stamps'])} stamp .bicepparam files, "
+            f"{len(summary.get('waves', []))} wave bundles, and {len(summary.get('runbookPackages', []))} runbook packages"
         )
+        print(f"<<<AVDMF-STATE {json.dumps(state, sort_keys=True)} AVDMF-STATE>>>")
+        return 0
+
+    if args.command == "runbooks":
+        summary = generate_wave_runbook_packages(
+            args.engagement,
+            args.output,
+            vault_dir=args.vault,
+            linecheck_url=args.linecheck_url,
+        )
+        pkg_count = len(summary.get("runbookPackages", []))
+        state = {
+            "stage": "runbooks",
+            "estate": summary["estate"],
+            "runbookPackages": pkg_count,
+            "manifestSha256": summary["manifestSha256"],
+        }
+        print(f"RESULT PASS runbooks {summary['estate']}: rendered {pkg_count} wave runbook packages")
         print(f"<<<AVDMF-STATE {json.dumps(state, sort_keys=True)} AVDMF-STATE>>>")
         return 0
 

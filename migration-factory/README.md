@@ -80,8 +80,17 @@ PYTHONPATH=src python3 -m avdmf.cli approve \
   --decision approved
 
 # 8. BIND (Layer B): combine approved Layer A artifacts with local vault to emit
-#    stamp-<NN>.bicepparam, LZA parameters, wave-<NN>-*.ps1 scripts, and C17 run records
+#    stamp-<NN>.bicepparam, LZA parameters, wave-<NN>-*.ps1 scripts,
+#    Wave Runbook Packages (runbooks/<wave-id>/), and C17 run records
 PYTHONPATH=src python3 -m avdmf.cli bind \
+  --engagement ./run/engagement \
+  --vault ./run/vault \
+  --output ./run/bound
+
+# 8b. RUNBOOKS (optional standalone Layer B): render Wave Runbook Packages only
+#     (MOP, CAB change package JSON/MD, rollout comms, hypercare/BAU handoff)
+#     from ../templates/migration-runbooks/ without emitting Bicep parameters
+PYTHONPATH=src python3 -m avdmf.cli runbooks \
   --engagement ./run/engagement \
   --vault ./run/vault \
   --output ./run/bound
