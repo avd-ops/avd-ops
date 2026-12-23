@@ -492,6 +492,13 @@
    "status": "proposed"
   },
   {
+   "id": "decisions/0058-dual-track-avd-design-and-research-framework.md",
+   "title": "0058. Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework",
+   "url": "decisions/0058-dual-track-avd-design-and-research-framework.html",
+   "topic": "decisions",
+   "status": "proposed"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -2130,6 +2137,38 @@
    "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
   },
   {
+   "source": "decisions/0058-dual-track-avd-design-and-research-framework.md",
+   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
+  },
+  {
+   "source": "decisions/0058-dual-track-avd-design-and-research-framework.md",
+   "target": "decisions/0040-serverless-avd-alz-alert-paging.md"
+  },
+  {
+   "source": "decisions/0058-dual-track-avd-design-and-research-framework.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
+   "source": "decisions/0058-dual-track-avd-design-and-research-framework.md",
+   "target": "decisions/0048-near-zero-jit-cyber-recovery-desktops.md"
+  },
+  {
+   "source": "decisions/0058-dual-track-avd-design-and-research-framework.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0058-dual-track-avd-design-and-research-framework.md",
+   "target": "decisions/0019-multi-subscription-multi-tenant-lab-topology.md"
+  },
+  {
+   "source": "decisions/0058-dual-track-avd-design-and-research-framework.md",
+   "target": "decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md"
+  },
+  {
+   "source": "decisions/0058-dual-track-avd-design-and-research-framework.md",
+   "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -2356,6 +2395,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0057-m365-copilot-tier1-integration.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0058-dual-track-avd-design-and-research-framework.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",

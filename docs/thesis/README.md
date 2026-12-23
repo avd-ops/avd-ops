@@ -1,0 +1,55 @@
+# Research thesis program index (`docs/thesis/`)
+
+> Personal project, not for production, as is, not affiliated with the author's employer,
+> Liquidware, ServiceNow or Microsoft. Every thesis states claims the project intends to test; a
+> listed hypothesis is not a proven result unless its empirical record says so.
+
+`docs/thesis/` holds multiple independently pre-registered research programs so new theses can be
+defined, registered, and validated without modifying earlier locked pre-registrations. Each
+manuscript stays off the published `avd-ops.dev` site (enforced by `tests/site.test.mjs`), and
+[theses.yaml](theses.yaml) is the machine-readable registry validated offline by
+`scripts/kb/test_theses.py`.
+
+## Registered programs
+
+| Program | ID | Title | Domain | Status | Locked date | Manuscript | Protocol / ADR |
+|---|---|---|---|---|---|---|---|
+| Program 01 | `T1` | Foundation: deploy and assess on one scale | `platform-engineering` | `pre-registered` | `2026-12-10` | [thesis.md](thesis.md) | [research-design.md](research-design.md) |
+| Program 01 | `T2` | Map: one traceable map of the upstream AVD world | `platform-engineering` | `pre-registered` | `2026-12-10` | [thesis.md](thesis.md) | [research-design.md](research-design.md) |
+| Program 01 | `T3` | Intelligence: self-healing and self-improving with human oversight | `platform-engineering` | `pre-registered` | `2026-12-10` | [thesis.md](thesis.md) | [research-design.md](research-design.md) |
+| Program 02 | `T4` | Near-Zero vs. E5: a two-axis methodology for AVD estate design | `design-methodology` | `proposed` | — | [T4-dual-track-avd-design.md](T4-dual-track-avd-design.md) | [ADR 0058](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) |
+
+Program 01 ([thesis.md](thesis.md) and [research-design.md](research-design.md)) is **frozen** at
+its `2026-12-10` lock; subsequent scope updates (such as ADRs 0051–0053) are recorded only as
+append-only amendment blocks.
+
+## Lifecycle states
+
+Every thesis entry in [theses.yaml](theses.yaml) carries one lifecycle status:
+
+- `proposed` — working definition and draft hypotheses open for review (`lockedDate: null`).
+- `pre-registered` — hypotheses, measures, falsifiers, and starting priors frozen prior to data
+  collection (`lockedDate: YYYY-MM-DD` required).
+- `active` — experiments, sweeps, or corpus runs are underway against the locked baseline.
+- `supported` — pre-registered targets met with recorded evidence across required replications.
+- `partially-supported` — some hypotheses met or thresholds revised via recorded observation.
+- `falsified` — empirical evidence triggered one or more pre-registered falsifiers.
+
+## Amendments and threshold priors
+
+- **Append-only amendments:** Never rewrite locked hypothesis text, falsifiers, or target numbers
+  in a `pre-registered` manuscript. Add a dated amendment note linking the decision or observation
+  that changed scope or interpretation.
+- **Calibrated threshold priors:** Quantitative starting thresholds (for example `FOR <= 15%` or
+  `EAR_E5 >= 80%` in `T4`) are marked `standing: prior` until empirical sweeps or settled runs
+  support promoting, refining, or retiring them through a reviewed pull request.
+
+## Adding a new thesis
+
+1. Copy [template.md](template.md) to `docs/thesis/T<n>-<short-slug>.md` with `status: proposed`.
+2. Add an entry to [theses.yaml](theses.yaml) with a unique ID (`T<n>`), `domain`, `status`,
+   `file`, `hypotheses`, and optional `protocol`, `adr`, and `thresholdPriors`.
+3. Pair the thesis with a decision record under `docs/knowledge/decisions/` when it governs repo
+   contracts or methodology, and add matching topic rows in [docs/research/tracker.md](../research/tracker.md).
+4. Run `py -3 -m unittest discover -s scripts/kb` and `node --test "tests/*.test.mjs"` before
+   opening a pull request.
