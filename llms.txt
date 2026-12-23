@@ -143,7 +143,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0061. Adopt a three-scope AVD design analysis methodology and flat constraint engine](docs/knowledge/decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md): accepted
 - [0062. Adopt a zero-LLM deterministic design interrogation engine for assessment intake and migration waves](docs/knowledge/decisions/0062-deterministic-design-interrogation-engine.md): accepted
 - [0063. Open-source a near-zero AVD migration factory built on Microsoft's free starting points](docs/knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md): accepted
-- [0064. Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops](docs/knowledge/decisions/0064-federalavd-paste-back-deploy-stepper.md): proposed
+- [0064. Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops](docs/knowledge/decisions/0064-federalavd-paste-back-deploy-stepper.md): accepted
 
 ## Related knowledge bases
 

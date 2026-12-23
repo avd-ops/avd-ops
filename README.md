@@ -24,7 +24,7 @@ Ten public repos across five architectural layers (nine sibling repos below plus
 | Operate | [avd-linecheck](https://github.com/avd-ops/avd-linecheck#readme) | Archived read-only; browser network check folded into avd-ops (live at https://avd-ops.app/linecheck/, ADR 0056) | [page](docs/knowledge/repos/avd-linecheck.md) |
 | Intelligence | [avd-swarm](https://github.com/avd-ops/avd-swarm#readme) | On top: Desktop DevOps agents across AVD, Windows 365 and Intune | [page](docs/knowledge/repos/avd-swarm.md) |
 | Intelligence | [avd-second-brain](https://github.com/avd-ops/avd-second-brain#readme) | Archived read-only; operational KB and runtime engine folded into avd-ops (docs/knowledge/ and brain/, ADR 0056) | [page](docs/knowledge/repos/avd-second-brain.md) |
-| Build (maintenance) | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | Maintenance-mode cloud-native Bicep lab harness, portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer) | [page](docs/knowledge/repos/avd-landing-zone.md) |
+| Build (maintenance) | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | Maintenance-mode cloud-native Bicep lab harness, legacy portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer; /deploy/ serves the avd-ops stepper) | [page](docs/knowledge/repos/avd-landing-zone.md) |
 | Build (maintenance) | [avd-hcl](https://github.com/avd-ops/avd-hcl#readme) | Retired read-only HCL IaC reference (no OpenTofu port; adopt Azure/FederalAVD or upstream AVM) | [page](docs/knowledge/repos/avd-hcl.md) |
 <!-- generated:family end -->
 

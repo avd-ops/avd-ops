@@ -5,10 +5,10 @@
 export const PORTAL_ROUTES = [
   {
     prefix: '/deploy',
-    upstream: 'https://avd-ops.github.io/avd-landing-zone/portal',
+    upstream: 'https://avd-ops.dev/deploy',
     title: 'Deploy',
-    repo: 'avd-landing-zone',
-    summary: 'Compose a five-plane landing zone manifest and preview Cloud Shell deployment steps.'
+    repo: 'avd-ops',
+    summary: 'Zero-credential Azure/FederalAVD paste-back deployment stepper (Cloud Shell first, spend gate, and multi-RG teardown).'
   },
   {
     prefix: '/assess',

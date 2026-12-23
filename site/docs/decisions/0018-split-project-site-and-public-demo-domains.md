@@ -43,6 +43,7 @@ Canonical portal URLs and the Cloudflare Worker router live in this repository.
 
 - [repos.json](https://github.com/avd-ops/avd-ops/blob/main/repos.json) defines the canonical portal URLs (`https://avd-ops.app/...`) consumed by `scripts/site/shell.mjs`.
 - `workers/app-router/` contains the Cloudflare Worker source, `wrangler.jsonc`, and unit tests.
+- **Amendment ([Decision 0064](0064-federalavd-paste-back-deploy-stepper.md), 2026-12-23):** `/deploy/` now proxies canonical `https://avd-ops.dev/deploy/` (the standalone zero-credential, zero-network `Azure/FederalAVD` paste-back deployment stepper in `site/deploy/`) with HTTP CSP Level 3 (`connect-src 'none'`, `frame-ancestors 'none'`, `style-src 'self'`, `script-src 'self'`) and `Referrer-Policy: no-referrer` enforced by `workers/app-router/src/index.mjs`, while linking visibly to the legacy maintenance-mode `avd-landing-zone` portal.
 
 ## Implementation Lessons
 

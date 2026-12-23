@@ -2,7 +2,7 @@
 
 # CLAUDE.md
 
-avd-ops: the front door for the AVD repos (decision 0002). It holds the website, published from `site/` to https://avd-ops.dev/ by `.github/workflows/pages.yml`, the onboarding and user docs for every public AVD repo, and platform/cross-repo governance decisions (decision 0017), as a knowledge base in `docs/knowledge/` (2ndbrain format, an Obsidian vault) that `scripts/site/build-docs.mjs` renders to `site/docs/`. Each repo stays the source of truth for its own code and implementation lessons; pages here explain and link. The deployment portal is not here: it stays in avd-landing-zone with the scripts it reads.
+avd-ops: the front door for the AVD repos (decision 0002). It holds the website, published from `site/` to https://avd-ops.dev/ by `.github/workflows/pages.yml`, the onboarding and user docs for every public AVD repo, and platform/cross-repo governance decisions (decision 0017), as a knowledge base in `docs/knowledge/` (2ndbrain format, an Obsidian vault) that `scripts/site/build-docs.mjs` renders to `site/docs/`. Each repo stays the source of truth for its own code and implementation lessons; pages here explain and link. The zero-credential `Azure/FederalAVD` paste-back deployment stepper lives in `site/deploy/` (ADR 0064); the legacy maintenance-mode `avd-landing-zone` portal stays in `avd-landing-zone`.
 
 ## Validate before pushing
 ```bash

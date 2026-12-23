@@ -14,7 +14,7 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/deploy?demo=1')), { kind: 'redirect', location: '/deploy/?demo=1' });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/deploy/')), {
     kind: 'proxy',
-    targetUrl: 'https://avd-ops.github.io/avd-landing-zone/portal/'
+    targetUrl: 'https://avd-ops.dev/deploy/'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess/app.js')), {
     kind: 'proxy',
@@ -83,7 +83,7 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
   const proxyRes = await handleRequest(
     new Request('https://avd-ops.app/deploy/'),
     async (targetUrl) => {
-      assert.equal(targetUrl, 'https://avd-ops.github.io/avd-landing-zone/portal/');
+      assert.equal(targetUrl, 'https://avd-ops.dev/deploy/');
       return new Response('ok', {
         status: 200,
         headers: { 'content-type': 'text/html', 'set-cookie': 'secret=1' }
@@ -93,7 +93,29 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
   assert.equal(proxyRes.status, 200);
   assert.equal(proxyRes.headers.get('set-cookie'), null);
   assert.equal(proxyRes.headers.get('x-avd-ops-demo'), 'static-sample');
+  assert.equal(proxyRes.headers.get('referrer-policy'), 'no-referrer');
+  assert.match(proxyRes.headers.get('content-security-policy') || '', /connect-src 'none'/);
+  assert.match(proxyRes.headers.get('content-security-policy') || '', /frame-ancestors 'none'/);
+  assert.match(proxyRes.headers.get('content-security-policy') || '', /style-src 'self'/);
+  assert.match(proxyRes.headers.get('content-security-policy') || '', /script-src 'self'/);
   assert.equal(await proxyRes.text(), 'ok');
+
+  const jsRes = await handleRequest(
+    new Request('https://avd-ops.app/deploy/deploy-page.js'),
+    async (targetUrl) => {
+      assert.equal(targetUrl, 'https://avd-ops.dev/deploy/deploy-page.js');
+      return new Response('/* js */', { status: 200, headers: { 'content-type': 'text/javascript' } });
+    }
+  );
+  assert.equal(jsRes.headers.get('referrer-policy'), 'no-referrer');
+  assert.match(jsRes.headers.get('content-security-policy') || '', /frame-ancestors 'none'/);
+
+  const assessRes = await handleRequest(
+    new Request('https://avd-ops.app/assess/'),
+    async () => new Response('ok', { status: 200, headers: { 'content-type': 'text/html' } })
+  );
+  assert.equal(assessRes.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+  assert.equal(assessRes.headers.get('content-security-policy'), null);
 });
 
 test('renderHubHtml stays clean of inline styles and private banned terms', () => {

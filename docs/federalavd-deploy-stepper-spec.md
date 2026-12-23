@@ -2,7 +2,7 @@
 
 > **Community research project. Use at your own risk. No warranty.** Built on my own time for research and learning, not affiliated with, endorsed by, or supported by my employer or Microsoft. Do not run in production or against tenants that matter without testing in a dedicated lab subscription first. **Contributions and forks are welcome and encouraged**—see the [contribution guide](../site/index.html#contribute).
 
-Status: proposed (`2026-12-23`, Round 1–3 red-team fixes applied), companion to [ADR 0064](knowledge/decisions/0064-federalavd-paste-back-deploy-stepper.md).
+Status: accepted (`2026-12-23`, PR 1 `avd-assess#186`, PR 2 `avd-ops#399`, and PR 3 `site/deploy/` UI & routing implemented), companion to [ADR 0064](knowledge/decisions/0064-federalavd-paste-back-deploy-stepper.md).
 
 This specification defines the standalone, zero-credential, zero-network `Azure/FederalAVD` paste-back deployment stepper to be built in `avd-ops` (`site/deploy/`) on the shared Portal Engine (`pe-v1.2.0`), then folded into AVD Workbench (`deploy-blueprint/v1`, [ADR 0055](knowledge/decisions/0055-avd-workbench-single-pane-of-glass.md)) at Phase 3.
 
