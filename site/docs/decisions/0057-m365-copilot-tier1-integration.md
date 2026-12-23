@@ -2,7 +2,7 @@
 title: "0057. Make Microsoft 365 Copilot a Tier 1 integration across operator and estate planes"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0057-m365-copilot-tier1-integration.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0057-m365-copilot-tier1-integration.md
 ---

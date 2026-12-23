@@ -3,7 +3,7 @@
  "schema": "avd-ops-library/v1",
  "edition": {
   "source": "https://github.com/avd-ops/avd-assess",
-  "commit": "c041ed8ff79412add3193fe94e7d4921878f146b",
+  "commit": "8102cb1ebf359127fdbc94644c780f85049fb5f9",
   "date": "2026-12-22"
  },
  "references": [
@@ -12,8 +12,8 @@
    "title": "Accelerated Networking overview",
    "url": "https://learn.microsoft.com/azure/virtual-network/accelerated-networking-overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 12abaa80882d937c25bddcc8a9793b357e9551ee, updated_at 2026-09-25",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 7f88f0e516d1d8b991d5cc37aec0150a120f3413, updated_at 2026-12-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -83,8 +83,8 @@
    "title": "Activity log in Azure Monitor",
    "url": "https://learn.microsoft.com/azure/azure-monitor/fundamentals/activity-log",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id a07b757d650e1215708e13f8546d4359adb8c38c, updated_at 2026-11-05",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 5fefb90fd5716e894fede0ae32e8b4c6c1121186, updated_at 2026-11-11",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -121,6 +121,32 @@
      "id": "workspace-retention-12-years",
      "says": "Exported to a Log Analytics workspace, activity log data can be kept up to 12 years; only the time beyond the first 90 days is charged.",
      "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
+   "id": "activitywatch",
+   "title": "ActivityWatch local-first window and AFK activity tracker (ActivityWatch/activitywatch)",
+   "url": "https://github.com/ActivityWatch/activitywatch",
+   "publisher": "GitHub, ActivityWatch/activitywatch",
+   "pin": "https://github.com/ActivityWatch/activitywatch/tree/df53abdea1dd4b6466a4d64ded7b85e3828b8f8b",
+   "read": "2026-12-22",
+   "license": "MPL-2.0 (LICENSE.txt)",
+   "claims": [
+    {
+     "id": "local-activity-calibration",
+     "says": "Models local-first window-focus and active/idle (AFK) telemetry useful as prior art for calibrating redacted persona workload mixes without bundling a standing agent.",
+     "kind": "guidance",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -357,6 +383,34 @@
    ]
   },
   {
+   "id": "agent-365-local-agents",
+   "title": "Local agents in Microsoft 365 admin center",
+   "url": "https://learn.microsoft.com/microsoft-agent-365/admin/agent-local",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 4fe743f3b64a5d229a5d63f13ccf718c983d03cd, updated_at 2026-12-19",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "local-agent-discovery-mde-p2",
+     "says": "Discovering and governing local AI agents on endpoints in the Microsoft 365 admin center requires devices onboarded to Microsoft Defender for Endpoint Plan 2 (included in Microsoft 365 E5 and E7).",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "design-tracks"
+     ]
+    }
+   ]
+  },
+  {
    "id": "amba-avd",
    "title": "Azure Monitor Baseline Alerts, Azure Virtual Desktop pattern",
    "url": "https://azure.github.io/azure-monitor-baseline-alerts/patterns/specialized/avd/",
@@ -447,8 +501,8 @@
    "title": "Create and manage Active Directory connections for Azure NetApp Files",
    "url": "https://learn.microsoft.com/azure/azure-netapp-files/create-active-directory-connections",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 273bab81571d488f4a5f0ad079e22177dd4c9b10, updated_at 2026-09-29",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 07575c1c1ed36f60e4918304b43581f3cebd8d22, updated_at 2026-12-08",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -1446,8 +1500,8 @@
    "title": "Run command on Azure Arc-enabled servers",
    "url": "https://learn.microsoft.com/azure/azure-arc/servers/run-command",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id a5faa4c9f98e83533dce5b2581a2a19116f7d874, updated_at 2026-02-24",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id c75c6dcd48cc9582299909380ecfebda225d697f, updated_at 2026-12-10",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -1487,8 +1541,8 @@
    "title": "Azure Architecture Center, Azure Virtual Desktop landing zone design guide",
    "url": "https://learn.microsoft.com/azure/architecture/landing-zones/azure-virtual-desktop/design-guide",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id dd1873a40db49a7541996af5597d94969aa63444, updated_at 2026-10-27",
-   "read": "2026-10-29",
+   "pin": "Learn git_commit_id 6a0c26433953a0fe862782d4a9ba1d2c7cf86e11, updated_at 2026-11-26",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -1612,8 +1666,8 @@
    "title": "Enable Azure VM disaster recovery between availability zones (Site Recovery)",
    "url": "https://learn.microsoft.com/azure/site-recovery/azure-to-azure-how-to-enable-zone-to-zone-disaster-recovery",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 5e88feaf574a0f668f71c00fbea1026485d672c0, updated_at 2026-09-03",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 555a19ff6253a5b0a0a65079a48ee7afc86acf4e, updated_at 2026-11-29",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -1666,12 +1720,38 @@
    ]
   },
   {
+   "id": "atomic-red-team",
+   "title": "Atomic Red Team (MITRE ATT&CK guest-OS test library)",
+   "url": "https://github.com/redcanaryco/atomic-red-team",
+   "publisher": "GitHub, redcanaryco/atomic-red-team",
+   "pin": "https://github.com/redcanaryco/atomic-red-team/tree/a0e3f9bc69fed2fd711bd1f1aa87a40c33482fe6",
+   "read": "2026-12-22",
+   "license": "MIT",
+   "claims": [
+    {
+     "id": "atomic-host-telemetry-validation",
+     "says": "Library of scoped, MITRE ATT&CK-mapped guest-OS tests with explicit cleanup commands for validating Windows session-host EDR, Sysmon, Event 4663/4688/4104, and canary-lure telemetry in ephemeral sandboxes.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
    "id": "autopatch-avd",
    "title": "Register devices with Windows Autopatch groups (Azure Virtual Desktop workloads)",
    "url": "https://learn.microsoft.com/windows/deployment/windows-autopatch/deploy/windows-autopatch-register-devices",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 3a73c6400cf417288a011312fa6705789ba33114, updated_at 2026-05-14",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id eb963ac4f6734198242bfaceb8d721ccd2a5b382, updated_at 2026-12-01",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -1984,8 +2064,8 @@
    "title": "What are Azure availability zones?",
    "url": "https://learn.microsoft.com/azure/reliability/availability-zones-overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 1db549d82fcbb266a75fe4914e62b130dd296d6d, updated_at 2026-11-03",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 5ffe4d2e6c84cfb267928427b1ea7fb8539ebf57, updated_at 2026-12-08",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -2025,8 +2105,8 @@
    "title": "Administrative template for Azure Virtual Desktop",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/administrative-template",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id f72577429d71e34a0e8bd47467206d5081ed5577, updated_at 2026-09-24",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -2046,7 +2126,7 @@
     },
     {
      "id": "template-settings",
-     "says": "It configures graphics data logging, Shortpath for managed networks, screen capture protection, watermarking and H.265 hardware acceleration.",
+     "says": "It configures graphics data logging, DS (RDP) Shortpath for managed networks, screen capture protection, watermarking, H.265 hardware acceleration, and pinning RemoteApp shortcuts to desktop (preview).",
      "kind": "published",
      "state": {
       "mapped": true,
@@ -2369,13 +2449,13 @@
    "title": "Modern auto-reconnect in Azure Virtual Desktop",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/fast-reconnect",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 16483e1e2513184e799e332b3ca712e3110d4ca4, updated_at 2026-08-13",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 99ba82db9673e24797a646339064d78a6be1a1e4, updated_at 2026-12-18",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
      "id": "needs-multipath",
-     "says": "Modern auto-reconnect pauses the session during a network interruption and resumes it; it needs Multipath and Windows App for Windows 2.0 from build 1314, and is rolling out in phases.",
+     "says": "Modern auto-reconnect is generally available and pauses the session during a network interruption and resumes it; it needs DS Multipath and Windows App for Windows 2.0.1314.0 or later.",
      "kind": "published",
      "state": {
       "mapped": true,
@@ -2556,8 +2636,8 @@
    "title": "Azure Virtual Desktop on Azure Local",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/azure-local-overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id cc9c735dd826d60c173941f64ad41d130b6287a3, updated_at 2026-09-09",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -2653,6 +2733,34 @@
       "helpWanted": false
      },
      "citedBy": []
+    }
+   ]
+  },
+  {
+   "id": "avd-clipboard-direction",
+   "title": "Configure the clipboard transfer direction in Azure Virtual Desktop",
+   "url": "https://learn.microsoft.com/azure/virtual-desktop/clipboard-transfer-direction-data-types",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "directional-clipboard-policy",
+     "says": "AVD supports restricting clipboard transfer direction and data types independently between session host and client, allowing host-to-client transfers to be disabled to reduce session exfiltration while keeping optional plain-text client-to-host paste.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "m365"
+     ]
     }
    ]
   },
@@ -2889,8 +2997,8 @@
    "title": "Data locations for Azure Virtual Desktop",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/data-locations",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 059ef3f3c544b25f530b091dd108dc08414b3369, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -3267,8 +3375,8 @@
    "title": "Ephemeral OS disks on Azure Virtual Desktop",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/deploy/session-hosts/ephemeral-os-disks",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 0ca58b69d33dd38d477d381b053cdf9ee92917e2, updated_at 2026-09-30",
-   "read": "2026-10-20",
+   "pin": "Learn git_commit_id 8a6e52924bbf2babc49a1caef36402161cd26bc9, updated_at 2026-12-03",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -3353,8 +3461,8 @@
    "title": "Azure fabric communication IPs (Azure Virtual Desktop)",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/azurecommunicationips",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 9df01472230d01bf9bb36b02e508abd74e4dc029, updated_at 2026-05-25",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -3684,8 +3792,8 @@
    "title": "Enable GPU acceleration for Azure Virtual Desktop",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/graphics-enable-gpu-acceleration",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 4f40ccf54f4fb78f6d54951def316b2021aa2064, updated_at 2025-08-29",
-   "read": "2026-10-20",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -3875,8 +3983,8 @@
    "title": "Deploy Azure Virtual Desktop Hybrid",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/deploy-azure-virtual-desktop-hybrid",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -4572,8 +4680,8 @@
    "title": "Add languages to a Windows 11 Enterprise image",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/windows-11-language-packs",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -4629,7 +4737,7 @@
    "url": "https://learn.microsoft.com/azure/virtual-desktop/licensing",
    "publisher": "Microsoft Learn",
    "pin": "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -4651,7 +4759,7 @@
     },
     {
      "id": "per-user-access-external-only",
-     "says": "Per-user access pricing is only for external commercial purposes, charged per user who connects in the month, and isn't available for Windows Server.",
+     "says": "Per-user access pricing is only for external commercial purposes, charged per user who connects in the month, and is not available for Windows Server.",
      "kind": "guidance",
      "state": {
       "mapped": true,
@@ -4683,7 +4791,7 @@
     },
     {
      "id": "contractors-are-internal",
-     "says": "Contractors and vendors serving the organization are internal users; each needs an eligible license, assigned to their identity in the organization's own tenant, and per-user access pricing doesn't apply.",
+     "says": "Contractors and vendors serving the organization are internal users; each needs an eligible license, assigned to their identity in the organization's own tenant, and per-user access pricing does not apply.",
      "kind": "published",
      "state": {
       "mapped": true,
@@ -4695,6 +4803,23 @@
       "helpWanted": false
      },
      "citedBy": []
+    },
+    {
+     "id": "eligible-windows-client-skus",
+     "says": "Eligible internal Windows 10 and 11 Enterprise AVD licenses are Microsoft 365 E3, E5, A3, A5, F3, Business Premium, Student Use Benefit, Windows Enterprise E3 or E5, Windows Education A3 or A5, and Windows VDA per user; Microsoft 365 F1 is not listed as eligible on its own.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "design-tracks"
+     ]
     }
    ]
   },
@@ -4954,8 +5079,8 @@
    "title": "Multimedia redirection for Azure Virtual Desktop",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/multimedia-redirection-intro",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 84dfb095e42f6dc6d0aec0b9cbe2fd592ded66c6, updated_at 2026-11-13",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -5417,8 +5542,8 @@
    "title": "Understanding Azure Virtual Desktop network connectivity",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/network-connectivity",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 0401cb20df8d4f7ad19b52c8a9da154aa5d3cbe9, updated_at 2026-05-25",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -5596,6 +5721,7 @@
      "citedBy": [
       "baseline-profile",
       "collection",
+      "design-tracks",
       "network",
       "sample-check",
       "targets-benchmarks"
@@ -5745,8 +5871,8 @@
    "title": "Set up Private Link with Azure Virtual Desktop",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/private-link-setup",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id e17add21dda7b5d6fb27cf4a4468ed4f3ec91a9c, updated_at 2026-11-20",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -6021,8 +6147,8 @@
    "title": "Proxy server guidelines for Azure Virtual Desktop",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/proxy-server-support",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 0401cb20df8d4f7ad19b52c8a9da154aa5d3cbe9, updated_at 2026-05-25",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -6477,6 +6603,7 @@
       "helpWanted": false
      },
      "citedBy": [
+      "design-tracks",
       "security"
      ]
     },
@@ -6826,8 +6953,8 @@
    "title": "Azure Virtual Desktop service architecture and resilience",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/service-architecture-resilience",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -7611,8 +7738,8 @@
    "title": "Azure Files networking considerations",
    "url": "https://learn.microsoft.com/azure/storage/files/storage-files-networking-overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id ac4bcb1eb41ca6e2ace58e626de7d186ea80bb00, updated_at 2026-10-26",
-   "read": "2026-10-29",
+   "pin": "Learn git_commit_id a8cb63811efc91b0376718adcc72740c70cfc558, updated_at 2026-11-26",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -7637,8 +7764,8 @@
    "title": "SMB file shares in Azure Files",
    "url": "https://learn.microsoft.com/azure/storage/files/files-smb-protocol",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id ac4bcb1eb41ca6e2ace58e626de7d186ea80bb00, updated_at 2026-10-26",
-   "read": "2026-10-29",
+   "pin": "Learn git_commit_id a8cb63811efc91b0376718adcc72740c70cfc558, updated_at 2026-11-26",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -7794,13 +7921,13 @@
    "title": "Azure Private Link and Private DNS zones in Azure Government",
    "url": "https://learn.microsoft.com/azure/private-link/private-endpoint-dns",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 3b719d04a52e819f60c43b782a10d49e7c56b120, updated_at 2026-10-18",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id b766d7c19d1ddc44f442b02f0816e4b82a1131a6, updated_at 2026-11-25",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
      "id": "usgov-private-dns-zones",
-     "says": "In Azure US Government, Private Link endpoints resolve through sovereign Private DNS zones including privatelink.avd.azure.us (and privatelink-global.wvd.azure.us), privatelink.file.core.usgovcloudapi.net, privatelink.blob.core.usgovcloudapi.net and privatelink.vaultcore.usgovcloudapi.net.",
+     "says": "In Azure US Government, Private Link endpoints resolve through sovereign Private DNS zones including privatelink.wvd.azure.us (and privatelink-global.wvd.azure.us), privatelink.file.core.usgovcloudapi.net, privatelink.blob.core.usgovcloudapi.net and privatelink.vaultcore.usgovcloudapi.net.",
      "kind": "published",
      "state": {
       "mapped": true,
@@ -7877,6 +8004,150 @@
       "collection",
       "diagnostics"
      ]
+    }
+   ]
+  },
+  {
+   "id": "azure-pen-testing",
+   "title": "Penetration testing in Azure",
+   "url": "https://learn.microsoft.com/azure/security/fundamentals/pen-testing",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id c940df72503e05dba9131c4de29e2da9d4c17a69, updated_at 2026-12-16",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "no-preapproval",
+     "says": "Pre-approval from Microsoft is not required since June 15, 2017 to penetration-test Azure resources you own or have explicit written authorization to test, subject to the Microsoft Cloud Unified Penetration Testing Rules of Engagement.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "prohibited-activities",
+     "says": "Rules of Engagement prohibit Denial of Service testing, scanning unauthorized tenants or assets, using credentials that are not your own, network-intensive fuzzing or excessive traffic, phishing via Microsoft services, and post-exploit actions against Microsoft infrastructure beyond proof of concept.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "security"
+     ]
+    },
+    {
+     "id": "permitted-testing",
+     "says": "Permitted tests on authorized resources include OWASP Top 10 and DAST testing, endpoint fuzzing and port scanning within traffic limits, Conditional Access and MAM evaluation, and testing tenant security monitoring and detection systems.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "ddos-simulation-partners",
+     "says": "DDoS resilience testing must use Microsoft-approved DDoS simulation partners rather than customer-run DoS traffic.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "msrc-stop-and-report",
+     "says": "Discovering a vulnerability in Microsoft online services requires stopping post-exploit activity immediately and reporting through MSRC.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
+   "id": "azurehound",
+   "title": "AzureHound (BloodHound data collector for Microsoft Azure)",
+   "url": "https://github.com/SpecterOps/AzureHound",
+   "publisher": "GitHub, SpecterOps/AzureHound",
+   "pin": "https://github.com/SpecterOps/AzureHound/tree/bebffccae147d6c5ba76289a15742861bbbf2a7f",
+   "read": "2026-12-22",
+   "license": "GPL-3.0-or-later (LICENSE.md; BloodHound CE graph UI is Apache-2.0)",
+   "claims": [
+    {
+     "id": "readonly-graph-collection",
+     "says": "Collects Entra ID and Azure Resource Manager object and RBAC relationships read-only for offline attack-path graphing in BloodHound Community Edition without mutating Azure resources.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "sovereign-cloud-environments",
+     "says": "Upstream environment constants document Azure Commercial, Azure US Government L4 (GCC High), and Azure US Government L5 (DoD) authority, Graph, and ARM endpoints; functional sovereign coverage requires independent verification.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "gpl3-external-boundary",
+     "says": "Licensed GPL-3.0-or-later and emits sensitive full-tenant JSON, so avd-ops repository policy keeps it an opt-in external CLI with zero code embedding in MIT repos and governed local handling of exports.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
     }
    ]
   },
@@ -8917,8 +9188,8 @@
    "title": "On-demand capacity reservation in Azure",
    "url": "https://learn.microsoft.com/azure/virtual-machines/capacity-reservation-overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id df3374f199244806e2eb8f52b25fcd3afd9c3f8c, updated_at 2026-09-22",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id e8bdc5817dcfe5fb929c0d0d273fabe00e9ae441, updated_at 2026-11-23",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -9003,8 +9274,8 @@
    "title": "Store and share resources in an Azure Compute Gallery",
    "url": "https://learn.microsoft.com/azure/virtual-machines/azure-compute-gallery",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 40aaa64a2771acda033ca09289e1e777241f201e, updated_at 2026-06-24",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 59b79ab9d306aaa18546120b32ad2c82b05ed15f, updated_at 2026-11-20",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -9281,8 +9552,8 @@
    "title": "Connection monitor overview",
    "url": "https://learn.microsoft.com/azure/network-watcher/connection-monitor-overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 9f0b848a5da3b238f1273bf4155e46eb84d86521, updated_at 2026-08-27",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 39af200e7221fa86aaab5997ffc4496c72ea4632, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -9352,8 +9623,8 @@
    "title": "Dynamics 365 Contact Center, use Azure Virtual Desktop to access the voice channel",
    "url": "https://learn.microsoft.com/dynamics365/contact-center/administer/configure-voice-avd",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id da8a5d941ae9bd45b4d2a22e77d12268ce64b59e, updated_at 2026-07-21",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 9d8a32a2de4b16ed30acba99f827d92c9e8bc5a3, updated_at 2026-11-30",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -9390,11 +9661,11 @@
   },
   {
    "id": "context-based-redirections",
-   "title": "Context-based redirections (preview), Azure Virtual Desktop",
+   "title": "Context-based redirections, Azure Virtual Desktop",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/context-based-redirections-avd",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 9f188d1eb9303ec2326038144e80606e4d67ed4f, updated_at 2026-10-23",
-   "read": "2026-10-29",
+   "pin": "Learn git_commit_id 3a8afd09b6257cb8dd837479439fdaecb3a43bc9, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -9434,8 +9705,8 @@
    "title": "Tutorial, create and manage budgets (Microsoft Cost Management)",
    "url": "https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 981d4c7a114a9026e67c1ac75226043c035d2ab5, updated_at 2025-09-26",
-   "read": "2026-10-20",
+   "pin": "Learn git_commit_id 85f7c352ceecb53d9942f9ee350511d0c3db154f, updated_at 2026-11-18",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -9578,8 +9849,8 @@
    "title": "Default outbound access in Azure",
    "url": "https://learn.microsoft.com/azure/virtual-network/ip-services/default-outbound-access",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id e8c3f40845eb970c6a231bf67fbdd8132fe63e79, updated_at 2026-09-10",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id e991635dfc0374ffe37a6f094f114ed03a25d641, updated_at 2026-12-16",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -9638,8 +9909,8 @@
    "title": "Microsoft Defender Antivirus compatibility with other security products",
    "url": "https://learn.microsoft.com/defender-endpoint/microsoft-defender-antivirus-compatibility",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id ad3972b20dc3eb4ed0a821b852962545a0335bdf, updated_at 2026-09-11",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id c3a952da8627492c800d5688ad91d6bbb7bcba54, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -9709,8 +9980,8 @@
    "title": "Configure Microsoft Defender Antivirus on a remote desktop or virtual desktop infrastructure environment",
    "url": "https://learn.microsoft.com/defender-endpoint/deployment-vdi-microsoft-defender-antivirus",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id f785aeabb1b2f510738a8b2cd07f06b3dbdfc19c, updated_at 2026-08-21",
-   "read": "2026-10-20",
+   "pin": "Learn git_commit_id 83334d16e18efdeed66ec15e50c8163fe58ce29d, updated_at 2026-12-05",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -9806,8 +10077,8 @@
    "title": "Assess Defender for Endpoint EDR settings (Defender for Cloud)",
    "url": "https://learn.microsoft.com/azure/defender-for-cloud/endpoint-detection-response",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id f07c691cf167c5e961559bb8949081f07aae8bc2, updated_at 2026-08-08",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 7c76331f5bac51614a598a3c26e38b4c82246bc5, updated_at 2026-12-14",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -9843,6 +10114,49 @@
    ]
   },
   {
+   "id": "defender-cloud-support-matrix",
+   "title": "Support matrices for Microsoft Defender for Cloud",
+   "url": "https://learn.microsoft.com/azure/defender-for-cloud/support-matrix-defender-for-cloud",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 7c76331f5bac51614a598a3c26e38b4c82246bc5, updated_at 2026-12-14",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "foundational-cspm-gov-ga",
+     "says": "Foundational CSPM asset inventory, Microsoft Cloud Security Benchmark recommendations, and Secure Score are GA in both Azure Commercial and Azure Government.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "attack-path-commercial-only",
+     "says": "Defender CSPM attack path analysis is GA in Azure Commercial and not available in Azure Government, leaving a documented sovereign capability gap that must be reported explicitly rather than inferred from Commercial results.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "security"
+     ]
+    }
+   ]
+  },
+  {
    "id": "defender-compute-recommendations",
    "title": "Defender for Cloud compute security recommendations",
    "url": "https://learn.microsoft.com/azure/defender-for-cloud/recommendations-reference-compute",
@@ -9871,12 +10185,55 @@
    ]
   },
   {
+   "id": "defender-cspm-plans",
+   "title": "Cloud Security Posture Management (CSPM) plans in Microsoft Defender for Cloud",
+   "url": "https://learn.microsoft.com/azure/defender-for-cloud/concept-cloud-security-posture-management",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 540cd61ce13198bf93fffa16bdf23a6997b700bb, updated_at 2026-12-21",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "foundational-cspm-free",
+     "says": "Foundational CSPM is available at no cost in Azure Commercial and Azure Government, providing asset inventory, Microsoft Cloud Security Benchmark security recommendations, and Secure Score.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "security"
+     ]
+    },
+    {
+     "id": "defender-cspm-paid",
+     "says": "Defender CSPM is a paid per-resource plan that adds attack path analysis, cloud security explorer, governance, risk prioritization, and agentless machine scanning.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
    "id": "defender-endpoint-avd",
    "title": "Onboard Windows devices in Azure Virtual Desktop (Microsoft Defender for Endpoint)",
    "url": "https://learn.microsoft.com/defender-endpoint/onboard-windows-multi-session-device",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 1921f1568b8048d2412095738e2d5043c926f7ca, updated_at 2026-05-22",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id f18484c8d5779ed91661338618f978588e292ee7, updated_at 2026-12-14",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -9946,8 +10303,8 @@
    "title": "Onboard non-persistent VDI devices to Microsoft Defender for Endpoint",
    "url": "https://learn.microsoft.com/defender-endpoint/configure-endpoints-vdi",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 0509959827002d2bcd212896fe9f5385ee82fe62, updated_at 2026-09-22",
-   "read": "2026-10-20",
+   "pin": "Learn git_commit_id 9f91d7b05d15b26f43ff3bf190433e23b5277b50, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -10058,8 +10415,8 @@
    "title": "Microsoft Defender for Endpoint alongside other security solutions",
    "url": "https://learn.microsoft.com/defender-endpoint/mde-side-by-side",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id e5e024df2189c2f05c8a7a66f60fff59a0c0bfd8, updated_at 2026-04-13",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 9f91d7b05d15b26f43ff3bf190433e23b5277b50, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -10253,8 +10610,8 @@
    "title": "Overview of managed disk encryption options",
    "url": "https://learn.microsoft.com/azure/virtual-machines/disk-encryption-overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 4c94d59bd43d07cc39673f0220789f3e366df966, updated_at 2026-10-29",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id d049c1e44c613d4a2b00767291ca75d1e946ba09, updated_at 2026-12-16",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -10352,8 +10709,8 @@
    "title": "Device identity and desktop virtualization",
    "url": "https://learn.microsoft.com/entra/identity/devices/howto-device-identity-virtual-desktop-infrastructure",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 1af636bd75a78a050c1698ca296ddfaca7ede9c1, updated_at 2026-06-24",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 97a8a8dd21041ed2a4762a7ee82663ef71d02390, updated_at 2026-12-08",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -10434,8 +10791,8 @@
    "title": "Microsoft Entra Kerberos authentication for Azure Files in Azure Government",
    "url": "https://learn.microsoft.com/azure/storage/files/storage-files-identity-ad-ds-enable",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 7d2f0491c8e35b609a41d827e503f61b9a24c830, updated_at 2026-10-12",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id a8cb63811efc91b0376718adcc72740c70cfc558, updated_at 2026-11-26",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -10462,8 +10819,8 @@
    "title": "Recoverability best practices in Microsoft Entra ID",
    "url": "https://learn.microsoft.com/entra/architecture/recoverability-overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 572a585809c1b6f1c66792dc7e79a7c52cdddb43, updated_at 2026-06-26",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 98dc51dabd386f5aa4179cc9a964952fd063892a, updated_at 2026-12-18",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -10501,12 +10858,57 @@
    ]
   },
   {
+   "id": "entra-tenant-restrictions-v2",
+   "title": "Configure Tenant Restrictions - Microsoft Entra ID",
+   "url": "https://learn.microsoft.com/entra/external-id/tenant-restrictions-v2",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 7c3c70aee7408cb18e99984eb799c9b5a469430f, updated_at 2026-11-24",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "client-side-enforcement",
+     "says": "Windows Tenant Restrictions v2 enforces cross-tenant access policies on Windows and Microsoft Edge without a decrypting forward proxy.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "m365"
+     ]
+    },
+    {
+     "id": "block-consumer-msa",
+     "says": "Blocking the consumer Microsoft Account tenant in cross-tenant access policies prevents consumer Copilot sign-in while keeping work-account Copilot Chat available; non-Edge browsers require separate app control.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "m365"
+     ]
+    }
+   ]
+  },
+  {
    "id": "files-ad-ds-password",
    "title": "Update the password for an AD DS storage account identity",
    "url": "https://learn.microsoft.com/azure/storage/files/storage-files-identity-ad-ds-update-password",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id bd12a01faea5017614970fb1ee17ddbcf67fa790, updated_at 2026-03-11",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id a8cb63811efc91b0376718adcc72740c70cfc558, updated_at 2026-11-26",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -10666,7 +11068,9 @@
       "disputed": false,
       "helpWanted": false
      },
-     "citedBy": []
+     "citedBy": [
+      "entra"
+     ]
     },
     {
      "id": "cloud-group-sids",
@@ -10681,7 +11085,9 @@
       "disputed": false,
       "helpWanted": false
      },
-     "citedBy": []
+     "citedBy": [
+      "entra"
+     ]
     },
     {
      "id": "exclude-from-mfa",
@@ -10737,8 +11143,8 @@
    "title": "Create monitoring alerts for Azure Files",
    "url": "https://learn.microsoft.com/azure/storage/files/files-monitoring-alerts",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id ac4bcb1eb41ca6e2ace58e626de7d186ea80bb00, updated_at 2026-10-26",
-   "read": "2026-10-29",
+   "pin": "Learn git_commit_id a8cb63811efc91b0376718adcc72740c70cfc558, updated_at 2026-11-26",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -10808,8 +11214,8 @@
    "title": "Azure Files data redundancy",
    "url": "https://learn.microsoft.com/azure/storage/files/files-redundancy",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 1d15a8e33868d3040cdb321fa98ca4a15fe3292d, updated_at 2026-07-17",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id a8cb63811efc91b0376718adcc72740c70cfc558, updated_at 2026-11-26",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -11014,8 +11420,8 @@
    "title": "Use Azure Firewall to protect Azure Virtual Desktop deployments",
    "url": "https://learn.microsoft.com/azure/firewall/protect-azure-virtual-desktop",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 772cf26f1a9370cf46ba8d85a3b64700d8dc6faf, updated_at 2026-03-23",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id c940df72503e05dba9131c4de29e2da9d4c17a69, updated_at 2026-12-16",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -11059,14 +11465,40 @@
    "title": "Azure Firewall FQDN tags overview",
    "url": "https://learn.microsoft.com/azure/firewall/fqdn-tags",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 6b093aa6bcf09d0c5aba838dc0b36b4c93b86e35, updated_at 2026-10-30",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id c940df72503e05dba9131c4de29e2da9d4c17a69, updated_at 2026-12-16",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
      "id": "managed-fqdn-groups",
      "says": "An FQDN tag is a Microsoft-maintained group of FQDNs used in application rules.",
      "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
+   "id": "flaui",
+   "title": "FlaUI pure-.NET Windows UI Automation library (FlaUI/FlaUI)",
+   "url": "https://github.com/FlaUI/FlaUI",
+   "publisher": "GitHub, FlaUI/FlaUI",
+   "pin": "https://github.com/FlaUI/FlaUI/tree/fd7cc64ab01908a0ae4cc7d05e704caa34f98d16",
+   "read": "2026-12-22",
+   "license": "MIT (LICENSE.txt)",
+   "claims": [
+    {
+     "id": "dotnet-uia3-primitive",
+     "says": "Provides pure-.NET Windows UI Automation wrappers (UIA3/UIA2) with zero AI or cloud dependencies, suited to minimal air-gap-safe GUI benchmark workers.",
+     "kind": "guidance",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -11225,8 +11657,8 @@
    "title": "FSLogix concurrent and multiple connections",
    "url": "https://learn.microsoft.com/fslogix/concepts-multi-concurrent-connections",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id a61f79d84d87883c6088858f14e9627d6f5eddaa, updated_at 2026-03-30",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id a9e5a868117ed60c66d79878bf434b707976518a, updated_at 2026-12-15",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -11352,8 +11784,8 @@
    "title": "FSLogix container types (profile and ODFC)",
    "url": "https://learn.microsoft.com/fslogix/concepts-container-types",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id a61f79d84d87883c6088858f14e9627d6f5eddaa, updated_at 2026-03-30",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id a9e5a868117ed60c66d79878bf434b707976518a, updated_at 2026-12-15",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -11436,10 +11868,10 @@
   {
    "id": "fslogix-entra-profile",
    "title": "Store FSLogix profile containers on Azure Files using Microsoft Entra ID",
-   "url": "https://learn.microsoft.com/azure/virtual-desktop/create-profile-container-azure-ad",
+   "url": "https://learn.microsoft.com/fslogix/how-to-configure-profile-container-entra-id-hybrid",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id b1b5fd27f1ff1027ec449c2018637a69453fc11d, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 939720a21a3c90bb0ab96e770b76adc601a7711b, updated_at 2026-12-11",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -11479,8 +11911,8 @@
    "title": "How to use FSLogix Group Policy template files",
    "url": "https://learn.microsoft.com/fslogix/how-to-use-group-policy-templates",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id a61f79d84d87883c6088858f14e9627d6f5eddaa, updated_at 2026-03-30",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id a9e5a868117ed60c66d79878bf434b707976518a, updated_at 2026-12-15",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -11505,8 +11937,8 @@
    "title": "Troubleshooting with logging and diagnostics (FSLogix)",
    "url": "https://learn.microsoft.com/fslogix/troubleshooting-events-logs-diagnostics",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id a61f79d84d87883c6088858f14e9627d6f5eddaa, updated_at 2026-03-30",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id a9e5a868117ed60c66d79878bf434b707976518a, updated_at 2026-12-15",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -11834,8 +12266,8 @@
    "title": "FSLogix container storage options",
    "url": "https://learn.microsoft.com/fslogix/concepts-container-storage-options",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 6110649daa9e8855bc6a333cada7625a74e8c7a5, updated_at 2026-05-20",
-   "read": "2026-10-20",
+   "pin": "Learn git_commit_id a9e5a868117ed60c66d79878bf434b707976518a, updated_at 2026-12-15",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -11856,6 +12288,77 @@
     {
      "id": "latency-first",
      "says": "Proximity (latency) to the hosts and performance against the user workload are the most important factors in choosing container storage.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
+   "id": "ghosts",
+   "title": "GHOSTS NPC/user simulation framework (cmu-sei/GHOSTS)",
+   "url": "https://github.com/cmu-sei/GHOSTS",
+   "publisher": "GitHub, cmu-sei/GHOSTS",
+   "pin": "https://github.com/cmu-sei/GHOSTS/tree/5f630d870c1759727d8d20e44ecc7d0e34e9236c",
+   "read": "2026-12-22",
+   "license": "MIT (LICENSE.md)",
+   "claims": [
+    {
+     "id": "standalone-offline",
+     "says": "Ghosts.Client.Universal runs standalone and offline from a local timeline.json when server hooks are disabled and Listener.Port is -1, supporting config/stop.txt shutdown and one-shot --handle CLI runs.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "multisession-isolation",
+     "says": "ProcessManager.GetProcessesInSession filters enumerated Windows processes by the current SessionId so per-session instances avoid terminating other users' apps on cleanup.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "non-oss-dll-boundary",
+     "says": "Ghosts.Client.Universal.csproj references proprietary Outlook Redemption DLLs and freeware AutoItX, which must be excluded in MIT-only builds or staged independently by licensed operators.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "runtime-and-drivers",
+     "says": "Targets net11.0-windows (requiring self-contained win-x64 publish on clean guests), packs only geckodriver for Selenium.WebDriver 4.49 (needing pre-staged msedgedriver offline), and blocks on Console.ReadLine on fatal startup errors.",
      "kind": "guidance",
      "state": {
       "mapped": true,
@@ -11954,11 +12457,11 @@
   },
   {
    "id": "graphics-encoding",
-   "title": "Graphics encoding over the Remote Desktop Protocol",
+   "title": "Graphics encoding over Direct Stream",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/graphics-encoding",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 34b4f1177eec73ab664c0f680483b2f3e295cce7, updated_at 2025-10-23",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -12000,8 +12503,8 @@
    "title": "Known limitations for Global Secure Access",
    "url": "https://learn.microsoft.com/entra/global-secure-access/reference-current-known-limitations",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 866f302a2dc3c5cf66a6fdc76cd575e3fe766e79, updated_at 2026-11-06",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 7df325d1b7f1421030d46e2b972e3ae4dfea859b, updated_at 2026-12-19",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -12017,7 +12520,9 @@
       "disputed": false,
       "helpWanted": false
      },
-     "citedBy": []
+     "citedBy": [
+      "design-tracks"
+     ]
     },
     {
      "id": "no-udp-internet-access",
@@ -12071,13 +12576,13 @@
    "title": "API version change log for Microsoft.DesktopVirtualization/hostPools",
    "url": "https://learn.microsoft.com/azure/templates/microsoft.desktopvirtualization/change-log/hostpools",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id e25edbce7381401d96892e5e31f1ed4130be233c, updated_at 2026-06-29",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 02a2f1eb59d5d363467d95468ef5aae168d0effa, updated_at 2026-12-01",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
      "id": "udp-switches-preview-only",
-     "says": "The host pool UDP switches (managedPrivateUDP, directUDP, publicUDP, relayUDP) appear in preview API versions and were removed again in the GA versions 2024-04-03 and 2025-10-10.",
+     "says": "The host pool UDP switches (managedPrivateUDP, directUDP, publicUDP, relayUDP) appeared in preview API versions, were absent from GA 2024-04-03 and 2025-10-10, returned in 2025-11-01-preview, and are present in GA 2026-04-16.",
      "kind": "published",
      "state": {
       "mapped": true,
@@ -12094,7 +12599,7 @@
     },
     {
      "id": "private-link-udp-preview-only",
-     "says": "The Private Link UDP flag (allowRDPShortPathWithPrivateLink) was added in a 2025 preview API version and is absent from GA 2025-10-10.",
+     "says": "The Private Link UDP flag (allowRDPShortPathWithPrivateLink) was added in 2025-09-01-preview, absent from GA 2025-10-10, re-added in 2025-11-01-preview, and is present in GA 2026-04-16.",
      "kind": "published",
      "state": {
       "mapped": true,
@@ -12112,12 +12617,40 @@
    ]
   },
   {
+   "id": "intune-advanced-capabilities",
+   "title": "Microsoft Intune advanced capabilities",
+   "url": "https://learn.microsoft.com/intune/fundamentals/advanced-capabilities",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id e016b1047d75681f1ca9b61f505e3834757e2584, updated_at 2026-11-12",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "intune-suite-separate-addon",
+     "says": "Microsoft Intune Suite provides advanced endpoint management capabilities as a separate add-on beyond standard Intune Plan 1 entitlements in Microsoft 365 E3, E5, and E7.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "design-tracks"
+     ]
+    }
+   ]
+  },
+  {
    "id": "intune-avd-multisession",
    "title": "Using Azure Virtual Desktop multi-session with Microsoft Intune",
    "url": "https://learn.microsoft.com/intune/solutions/azure-virtual-desktop-multi-session",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id f135b395f4c4439bbe70e73f519d9e4927b52e8e, updated_at 2026-11-03",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 48ae92fac7214baf8058b86ea9a73e21cd023255, updated_at 2026-12-02",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -12476,8 +13009,8 @@
    "title": "Using Azure Virtual Desktop with Microsoft Intune (single session)",
    "url": "https://learn.microsoft.com/intune/solutions/azure-virtual-desktop",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 33abeb2a1b2ebf656960ad63747edf509b3f019e, updated_at 2026-07-31",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 9bae8e203a6b8787f4ec1e3575c1c01c406b3ef6, updated_at 2026-12-04",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -12547,8 +13080,8 @@
    "title": "Device compliance policies in Microsoft Intune",
    "url": "https://learn.microsoft.com/intune/device-security/compliance/overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 1b83f6d870d809f066d936cd87c37634c74b283d, updated_at 2026-07-27",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id cf855a60b0adce78f2842be5bab7945ff3f1a438, updated_at 2026-12-16",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -12620,8 +13153,8 @@
    "title": "Device actions in Microsoft Intune",
    "url": "https://learn.microsoft.com/intune/device-management/actions/",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 73d3f16e19f4e30a39496fe4bb4ff0be85c4f296, updated_at 2026-09-28",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id d8eea94d91f477f6919985fd61dbdc9207f9ae10, updated_at 2026-12-08",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -12646,8 +13179,8 @@
    "title": "Analyze on-premises Group Policy Objects with Group Policy analytics in Microsoft Intune",
    "url": "https://learn.microsoft.com/intune/device-configuration/import-group-policy-analytics",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id a60f43f6f562ded6195ddd8d888335f2d8e11e73, updated_at 2026-07-01",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id af11b8ae7b2492dabf386c7974724f0d8d585ee5, updated_at 2026-11-11",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -12689,8 +13222,8 @@
    "title": "Microsoft Intune reports",
    "url": "https://learn.microsoft.com/intune/device-management/reports/overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 0b2a8eb4fa304e6e4396b94abe89559824e6f48d, updated_at 2026-11-06",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id cf855a60b0adce78f2842be5bab7945ff3f1a438, updated_at 2026-12-16",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -12715,8 +13248,8 @@
    "title": "Intune security baselines for Windows devices",
    "url": "https://learn.microsoft.com/intune/device-security/security-baselines/overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 63ff44f43d17d04e8cbcf5c1ab60f7614f49762e, updated_at 2026-10-05",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 7f717b0f333894d6cc4d2b7ac9a677976c6909ec, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -12818,8 +13351,8 @@
    "title": "Manage Windows update rings in Microsoft Intune",
    "url": "https://learn.microsoft.com/intune/device-updates/windows/manage-update-rings",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 8fc35ccd02eee458dd0759b2199a819235e09924, updated_at 2026-05-21",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id d4aaf747efad00adc30421e20f943a5aafe0b4a7, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -12841,11 +13374,11 @@
   },
   {
    "id": "intune-usgov-endpoints",
-   "title": "Microsoft Intune US Government endpoints and service description",
-   "url": "https://learn.microsoft.com/mem/intune/fundamentals/intune-us-government-endpoints",
+   "title": "Network endpoints for US government deployments",
+   "url": "https://learn.microsoft.com/intune/fundamentals/endpoints-us-government",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 5a9183e4b702c619d483f012a9e74b65c3018f22, updated_at 2026-10-14",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 7a13700de02899fc9393c1ad4424524baa1b82e5, updated_at 2026-07-22",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -12869,11 +13402,11 @@
   },
   {
    "id": "kerberos-clock-skew",
-   "title": "Maximum tolerance for computer clock synchronization",
-   "url": "https://learn.microsoft.com/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-tolerance-for-computer-clock-synchronization",
+   "title": "Kerberos Authentication Troubleshooting Guidance",
+   "url": "https://learn.microsoft.com/troubleshoot/windows-server/windows-security/kerberos-authentication-troubleshooting-guidance",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 3781a3939e77300af0299d25b3e16928184faa07, updated_at 2026-04-27",
-   "read": "2026-11-20",
+   "pin": "Learn git_commit_id ed7cab329190354c13deaa07ea15b6165bbd32fd, updated_at 2026-02-19",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -12960,8 +13493,8 @@
    "title": "Manage data retention in a Log Analytics workspace",
    "url": "https://learn.microsoft.com/azure/azure-monitor/logs/data-retention-configure",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id dda53ebc0c46430cded570bdc06e9ff266fa5ef3, updated_at 2026-09-29",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 2494f072402cd5eab7c016e177986840361e4c8c, updated_at 2026-12-11",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -12998,6 +13531,165 @@
      "id": "analytics-two-years",
      "says": "Analytics retention can be extended to two years, and total retention, with low-cost long-term storage, to twelve years.",
      "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
+   "id": "m365-copilot-edp",
+   "title": "Enterprise data protection in Microsoft Copilot and Microsoft Copilot Chat",
+   "url": "https://learn.microsoft.com/copilot/plan/enterprise-data-protection",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id bdd41f1297bfd5b8e71886a30ba71f49968e43d6, updated_at 2026-12-09",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "edp-commercial-protection",
+     "says": "Prompts and responses under work accounts in Microsoft 365 Copilot and Copilot Chat are covered by Microsoft Product Terms and DPA and are not used to train foundation models.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "m365"
+     ]
+    },
+    {
+     "id": "copilot-chat-included",
+     "says": "Web-grounded Microsoft Copilot Chat with Enterprise Data Protection is included at no extra license fee on eligible Microsoft 365 plans.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "m365"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "m365-e3-e5-e7-compare",
+   "title": "Compare Microsoft Copilot in Microsoft 365 E3, E5, and E7",
+   "url": "https://learn.microsoft.com/copilot/plan/compare-copilot-e3-e5-e7",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 705972b63305f2325ef3d965650b0324c72dde06, updated_at 2026-11-04",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "e5-security-compliance-stack",
+     "says": "Microsoft 365 E5 includes Entra ID P2, full Microsoft Defender XDR, advanced Microsoft Purview (automatic labeling, broader DLP, Insider Risk Management, Adaptive Protection, 10-year audit), and Microsoft Security Copilot for eligible customers.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "design-tracks"
+     ]
+    },
+    {
+     "id": "e7-frontier-bundle",
+     "says": "Microsoft 365 E7 includes Microsoft 365 E5 capabilities and adds Microsoft Copilot (with SharePoint Advanced Management), the Microsoft Entra Suite, and Microsoft Agent 365 in one license.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "design-tracks"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "m365-frontline-plans",
+   "title": "Changing from a Microsoft 365 E plan to a Microsoft 365 F plan",
+   "url": "https://learn.microsoft.com/microsoft-365/frontline/switch-from-enterprise-to-frontline",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 86826991ed43d16b1a1bfa9336b1d4b2ac83114b, updated_at 2026-12-15",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "f3-no-desktop-apps",
+     "says": "Microsoft 365 F3 and F1 exclude Microsoft 365 desktop client apps; F3 provides web and mobile apps with a 2 GB mailbox, while F1 provides read-only web and mobile access.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "design-tracks"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "maester",
+   "title": "Maester (PowerShell security test automation framework for Microsoft 365 and Entra ID)",
+   "url": "https://github.com/maester365/maester",
+   "publisher": "GitHub, maester365/maester",
+   "pin": "https://github.com/maester365/maester/tree/6921b294bb7410600ed924908efc9f164017bf2f",
+   "read": "2026-12-22",
+   "license": "MIT (core module; Maester Cloud is separate commercial SaaS)",
+   "claims": [
+    {
+     "id": "readonly-entra-and-ca-whatif",
+     "says": "Pester-based framework validating Entra ID and Microsoft 365 posture via read-only Graph queries and bounded Conditional Access What-If evaluation without mutating tenant configuration.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "external-companion-boundary",
+     "says": "Requires PowerShell 7.4+ and broad Graph scopes by default, emits unredacted affected objects, and sends telemetry unless disabled, so avd-ops keeps it as an optional external companion rather than a core dependency.",
+     "kind": "guidance",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -13458,12 +14150,40 @@
    ]
   },
   {
+   "id": "mcsb-posture-vulnerability-management",
+   "title": "Microsoft cloud security benchmark: posture and vulnerability management",
+   "url": "https://learn.microsoft.com/security/benchmark/azure/mcsb-posture-vulnerability-management",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 9d95bd44332d54f49c431bc5c42189c0e72884d5, updated_at 2026-03-30",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "PV-7",
+     "says": "Conduct regular red team operations and penetration testing on Azure resources under the Microsoft Cloud Penetration Testing Rules of Engagement to complement vulnerability scanning and remediate critical findings.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "security"
+     ]
+    }
+   ]
+  },
+  {
    "id": "mdm-wins-over-gp",
    "title": "Policy CSP - ControlPolicyConflict (MDMWinsOverGP)",
    "url": "https://learn.microsoft.com/windows/client-management/mdm/policy-csp-controlpolicyconflict",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 6e5887a2f20ef9f4a897a01f069534e71a53d71e, updated_at 2026-10-23",
-   "read": "2026-10-29",
+   "pin": "Learn git_commit_id 56b86b10d274254edca2d46a4948c70f53f4014a, updated_at 2026-12-07",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -13533,12 +14253,38 @@
    ]
   },
   {
+   "id": "msrdpex",
+   "title": "MsRdpEx Microsoft RDP client extension library (Devolutions/MsRdpEx)",
+   "url": "https://github.com/Devolutions/MsRdpEx",
+   "publisher": "GitHub, Devolutions/MsRdpEx",
+   "pin": "https://github.com/Devolutions/MsRdpEx/tree/c487c4d44e2f2001adf9009880dc91a55fc04ee7",
+   "read": "2026-12-22",
+   "license": "MIT (LICENSE)",
+   "claims": [
+    {
+     "id": "rdp-client-hooking",
+     "says": "Extends native Microsoft RDP clients (mstsc and msrdc) for programmatic session launch automation on isolated driver hosts during brokered logon-storm tests.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
    "id": "multimedia-redirection",
    "title": "Multimedia redirection for video playback and calls in a remote session",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/multimedia-redirection-video-playback-calls",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 84dfb095e42f6dc6d0aec0b9cbe2fd592ded66c6, updated_at 2026-11-13",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -13640,8 +14386,8 @@
    "title": "What is Azure NAT Gateway?",
    "url": "https://learn.microsoft.com/azure/nat-gateway/nat-overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 340c2b0beaf485b403a2e3e2af1a068ec8981e27, updated_at 2026-09-29",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 53e0bc095e8f54a0ba9f2d83a773e8eca2fb20ed, updated_at 2026-12-21",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -13722,6 +14468,32 @@
      "citedBy": [
       "m365"
      ]
+    }
+   ]
+  },
+  {
+   "id": "openadapt",
+   "title": "OpenAdapt deterministic desktop workflow replay (OpenAdaptAI/OpenAdapt)",
+   "url": "https://github.com/OpenAdaptAI/OpenAdapt",
+   "publisher": "GitHub, OpenAdaptAI/OpenAdapt",
+   "pin": "https://github.com/OpenAdaptAI/OpenAdapt/tree/4acf097e2a71f29a90a95449aee7862647a2562d",
+   "read": "2026-12-22",
+   "license": "MIT (LICENSE)",
+   "claims": [
+    {
+     "id": "auditable-replay-receipts",
+     "says": "Compiles desktop demonstrations into local deterministic workflows with effect verification and signed proof receipts at zero AI cost on repeat runs, using a Python runtime footprint.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
     }
    ]
   },
@@ -13853,8 +14625,8 @@
    "title": "Azure Policy built-in policy definitions",
    "url": "https://learn.microsoft.com/azure/governance/policy/samples/built-in-policies",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id d0416576c874e0530c249dcaa635cac518dc3d15, updated_at 2026-10-28",
-   "read": "2026-10-29",
+   "pin": "Learn git_commit_id 8699582f2ccb0b7c7dfcd2dae3560f429ae70741, updated_at 2026-11-23",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -13986,8 +14758,8 @@
    "title": "Power Platform US Government (GCC, GCC High and DoD) service description",
    "url": "https://learn.microsoft.com/power-platform/admin/powerapps-us-government",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 6f1290d4e831a527c904b182d635f710a482c960, updated_at 2026-10-16",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id df994913ec797a352533b816f660dffe1f04210c, updated_at 2026-12-10",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -14014,8 +14786,8 @@
    "title": "Virtual Network support overview for Power Platform",
    "url": "https://learn.microsoft.com/power-platform/admin/vnet-support-overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id c998a642c96d92bafb78d5c9350b26eea0f4c9d0, updated_at 2026-10-05",
-   "read": "2026-10-27",
+   "pin": "Learn git_commit_id 11a1f364a3132b0dfaaf47f068d2dcde1e8f2d45, updated_at 2026-11-18",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -14059,8 +14831,8 @@
    "title": "Azure private endpoint DNS configuration",
    "url": "https://learn.microsoft.com/azure/private-link/private-endpoint-dns",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 3e5a15284eb79de0cba78c4dc29ece41a2db44d2, updated_at 2026-08-11",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id b766d7c19d1ddc44f442b02f0816e4b82a1131a6, updated_at 2026-11-25",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -14079,6 +14851,47 @@
      "citedBy": [
       "network"
      ]
+    }
+   ]
+  },
+  {
+   "id": "prowler-azure",
+   "title": "Prowler Azure security posture provider",
+   "url": "https://github.com/prowler-cloud/prowler",
+   "publisher": "GitHub, prowler-cloud/prowler",
+   "pin": "https://github.com/prowler-cloud/prowler/tree/12cff743e8bf779d25098d0263caeccd5f9b6d5a/prowler/providers/azure",
+   "read": "2026-12-22",
+   "license": "Apache-2.0",
+   "claims": [
+    {
+     "id": "readonly-substrate-checks",
+     "says": "Runs read-only posture and compliance checks across Azure substrate services including Defender, Entra, IAM, Key Vault, Logs, Monitor, Network, Policy, Recovery, Storage, and VM, with no Desktop Virtualization checks.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "sovereign-and-custom-clouds",
+     "says": "Upstream region configuration documents AzureCloud, AzureUSGovernment, AzureChinaCloud, AzureBleuCloud, and custom cloud endpoints for ARM, Graph, and Log Analytics; functional Government coverage requires independent verification.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
     }
    ]
   },
@@ -14124,12 +14937,113 @@
    ]
   },
   {
+   "id": "purview-agent-365",
+   "title": "Use Microsoft Purview to manage data security and compliance for Microsoft Agent 365",
+   "url": "https://learn.microsoft.com/purview/ai-agent-365",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id f30b03cc001c92ba1dc771c901a9fbe8a15e97d0, updated_at 2026-12-08",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "agent-365-purview-governance",
+     "says": "Microsoft Purview extends data security, insider risk, and compliance governance to Microsoft Agent 365 agents.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "design-tracks"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "purview-edge-inline-dlp",
+   "title": "Learn about Data Loss Prevention for Cloud Apps in Edge for Business",
+   "url": "https://learn.microsoft.com/purview/dlp-browser-dlp-learn",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 62ecaf55d1fdd9d178ddb0593ce78cdf4b54108d, updated_at 2026-12-10",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "inline-edge-dlp",
+     "says": "Purview inline DLP in Microsoft Edge for Business inspects and blocks or audits sensitive text and file uploads to supported managed and unmanaged AI web apps without Purview device onboarding.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "m365"
+     ]
+    },
+    {
+     "id": "unmanaged-app-scope-limits",
+     "says": "Coverage is limited to the documented unmanaged AI app list and managed Edge browsers, so non-listed AI domains and alternative browsers still require hostname blocking and app control.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "m365"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "purview-m365-copilot-dlp",
+   "title": "Microsoft Purview DLP for Microsoft 365 Copilot and Cowork",
+   "url": "https://learn.microsoft.com/purview/dlp-microsoft365-copilot-location-learn-about",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 87eb554fcdb207c085d9bfc865120e16cc31be76, updated_at 2026-12-09",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "copilot-dlp-location",
+     "says": "Microsoft Purview provides a dedicated Microsoft 365 Copilot and Copilot Chat DLP policy location to prevent processing sensitive or sensitivity-labeled items inside Copilot experiences.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "m365"
+     ]
+    }
+   ]
+  },
+  {
    "id": "rdp-bandwidth",
    "title": "Remote Desktop Protocol (RDP) bandwidth requirements",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/rdp-bandwidth",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id f2b8fc269ef10993c35918c2b14890ecb52de9c0, updated_at 2026-05-25",
-   "read": "2026-10-20",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -14280,8 +15194,8 @@
    "title": "Configure printer redirection over the Remote Desktop Protocol",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/redirection-configure-printers",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id bd89aaafddced43fb195f25fc927a1eecaa75ec2, updated_at 2026-12-18",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -14351,8 +15265,8 @@
    "title": "Supported RDP properties",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/rdp-properties",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -14380,8 +15294,8 @@
    "title": "Implement Quality of Service (QoS) for Azure Virtual Desktop",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/rdp-quality-of-service-qos",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id f2b8fc269ef10993c35918c2b14890ecb52de9c0, updated_at 2026-05-25",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -14440,8 +15354,8 @@
    "title": "Peripheral and resource redirection over the Remote Desktop Protocol",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/redirection-remote-desktop-protocol",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -14639,8 +15553,8 @@
    "title": "Optimization of RDP traffic (Windows 365 and Azure Virtual Desktop)",
    "url": "https://learn.microsoft.com/windows-365/enterprise/optimization-of-rdp",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 68238b96239c4f497652b9bf42d7a7225cb9f92b, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -14761,8 +15675,8 @@
    "title": "Reliability in Azure Virtual Machines",
    "url": "https://learn.microsoft.com/azure/reliability/reliability-virtual-machines",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 9ea41d3dff532f82f59b5077dea7917e443ca5ad, updated_at 2026-09-30",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 27bad16a8200e35e5599e4b9527a26a855b2a40f, updated_at 2026-12-08",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -14899,8 +15813,8 @@
    "title": "What are Azure Reservations? (Microsoft Cost Management)",
    "url": "https://learn.microsoft.com/azure/cost-management-billing/reservations/save-compute-costs-reservations",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id a96eb393ee50b26b38845d3baaa553f217cf9c17, updated_at 2026-08-18",
-   "read": "2026-10-20",
+   "pin": "Learn git_commit_id eecc4ab590268dcf3b4eae5c47ae4b545a4803e6, updated_at 2026-12-16",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -14955,8 +15869,8 @@
    "title": "Azure Resource Graph table and resource type reference",
    "url": "https://learn.microsoft.com/azure/governance/resource-graph/reference/supported-tables-resources",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 464ed4ceba6ca2e5a8d7b97d8c130dc3807b355c, updated_at 2025-10-06",
-   "read": "2026-10-20",
+   "pin": "Learn git_commit_id c720b1bf95d10d67e5f3a18b2757e7e043083d0b, updated_at 2026-11-24",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -17223,7 +18137,90 @@
       "helpWanted": false
      },
      "citedBy": [
+      "m365",
       "security"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "scubagear",
+   "title": "CISA ScubaGear (SCuBA security baseline assessment tool)",
+   "url": "https://github.com/cisagov/ScubaGear",
+   "publisher": "GitHub, cisagov/ScubaGear",
+   "pin": "https://github.com/cisagov/ScubaGear/tree/4562e288df0135b513e4b0cee821e51024a32c7c",
+   "read": "2026-12-22",
+   "license": "CC0-1.0",
+   "claims": [
+    {
+     "id": "readonly-scuba-baselines",
+     "says": "Read-only PowerShell assessment tool checking Microsoft 365 and Entra ID configurations against CISA SCuBA security baselines across Commercial, GCC, GCC High, and DoD tenants at zero license cost.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
+   "id": "security-copilot-inclusion",
+   "title": "Learn about Security Copilot for Microsoft 365 E5 and E7 included customers",
+   "url": "https://learn.microsoft.com/copilot/security/security-copilot-inclusion",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 3f67d08f7898997c7d1f53184829e678fa3d7b2f, updated_at 2026-06-19",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "e5-e7-included",
+     "says": "Microsoft Security Copilot is included for eligible Microsoft 365 E5 and E7 customers across Defender, Entra, Intune, and Purview workflows.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "design-tracks"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sentinel-billing",
+   "title": "Plan costs and understand Microsoft Sentinel pricing and billing",
+   "url": "https://learn.microsoft.com/azure/sentinel/billing",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id 83334d16e18efdeed66ec15e50c8163fe58ce29d, updated_at 2026-12-05",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "sentinel-separate-azure-meters",
+     "says": "Microsoft Sentinel and Log Analytics ingestion and retention bill through Azure subscription meters separately from Microsoft 365 user licenses; workspace free-data and license data-grant benefits apply only when Sentinel is enabled and for eligible tables.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": true,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": [
+      "design-tracks"
      ]
     }
    ]
@@ -17665,8 +18662,8 @@
    "title": "Configure the session lock behavior for Azure Virtual Desktop",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/configure-session-lock-behavior",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 03257492ddb1b15cbf3020f363795b9fd954faf9, updated_at 2025-06-21",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -17760,12 +18757,68 @@
    ]
   },
   {
+   "id": "stratus-red-team",
+   "title": "Stratus Red Team (cloud adversary emulation)",
+   "url": "https://github.com/DataDog/stratus-red-team",
+   "publisher": "GitHub, DataDog/stratus-red-team",
+   "pin": "https://github.com/DataDog/stratus-red-team/tree/2b63bed6d0d976b03e5124011ac9d53a9e6ecdf2",
+   "read": "2026-12-22",
+   "license": "Apache-2.0",
+   "claims": [
+    {
+     "id": "reversible-cloud-emulation",
+     "says": "Self-contained Go binary emulating Azure and Entra ID MITRE ATT&CK techniques (including VM Run Command, Bastion shareable links, Tenant Root RBAC escalation, Storage SAS and disk export, and Entra app backdoors) with Terraform-managed warmup and cleanup.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "activity-log-correlation-id",
+     "says": "Injects a unique correlation UUID into x-ms-client-request-id on Azure ARM and Blob calls so defenders can separate authorized simulations from real attacks in Azure Activity Logs.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "sandbox-only-and-hcl-lane",
+     "says": "Mutates live Azure and Entra resources using Commercial Azure SDK defaults and Terraform warmup prerequisites; tenant-scoped Entra and Tenant Root techniques require a dedicated sandbox tenant rather than a shared-tenant subscription.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
    "id": "teams-on-avd",
    "title": "Use Microsoft Teams on Azure Virtual Desktop",
    "url": "https://learn.microsoft.com/azure/virtual-desktop/teams-on-avd",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 25ba534755b2d60d76ee19617f24acfec7f2158a, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -17850,6 +18903,32 @@
       "mapped": true,
       "measurable": false,
       "implemented": true,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
+   "id": "terminator-uia",
+   "title": "Terminator deterministic Windows UIA workflow replay (mediar-ai/terminator)",
+   "url": "https://github.com/mediar-ai/terminator",
+   "publisher": "GitHub, mediar-ai/terminator",
+   "pin": "https://github.com/mediar-ai/terminator/tree/73a381c0c1c33eda55f2c0ecb1d918bf5ec7561a",
+   "read": "2026-12-22",
+   "license": "MIT (LICENSE)",
+   "claims": [
+    {
+     "id": "deterministic-uia-replay",
+     "says": "Combines Windows UIA, DOM, and pixel automation with a workflow recorder that exports deterministic YAML replayed at CPU speed, invoking AI only for recovery rather than per step.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
       "observed": false,
       "validated": false,
       "disputed": false,
@@ -18390,8 +19469,8 @@
    "title": "Troubleshoot Azure Virtual Desktop service connections",
    "url": "https://learn.microsoft.com/troubleshoot/azure/virtual-desktop/troubleshoot-service-connection",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 3df8ba2985751e0b9511625e658ab7739ccfb102, updated_at 2026-10-19",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 6691dcaaec7c4cddd318d278eaed467bb370cee6, updated_at 2026-11-25",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -18601,6 +19680,47 @@
    ]
   },
   {
+   "id": "ufo-desktop-agent",
+   "title": "Microsoft UFO2 Windows-native desktop agent (microsoft/UFO)",
+   "url": "https://github.com/microsoft/UFO",
+   "publisher": "GitHub, microsoft/UFO",
+   "pin": "https://github.com/microsoft/UFO/tree/e2a03126241c696fdaf9a669a271ca3fca6d9916",
+   "read": "2026-12-22",
+   "license": "MIT (LICENSE)",
+   "claims": [
+    {
+     "id": "hybrid-windows-agent",
+     "says": "UFO2 combines hybrid Windows UIA and WinCOM executors via local MCP servers suited to single-session qualitative UX smoke tests rather than multi-session load generation.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "isolation-caveats",
+     "says": "Default configuration enables CommandLineExecutor and a public gradio.live OmniParser endpoint, and SAFE_GUARD is model-advisory rather than an independent sandbox boundary.",
+     "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
    "id": "universal-print-avd",
    "title": "Printing on Azure Virtual Desktop using Universal Print",
    "url": "https://learn.microsoft.com/universal-print/fundamentals/universal-print-avd",
@@ -18702,8 +19822,8 @@
    "title": "What is Azure Virtual WAN?",
    "url": "https://learn.microsoft.com/azure/virtual-wan/virtual-wan-about",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 8a916a7601334517d863bc72d2059b2e76e2612f, updated_at 2026-09-21",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id c940df72503e05dba9131c4de29e2da9d4c17a69, updated_at 2026-12-16",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -18771,8 +19891,8 @@
    "title": "Virtual network flow logs",
    "url": "https://learn.microsoft.com/azure/network-watcher/vnet-flow-logs-overview",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 1d0b93ef19bb0828f1c6fae226f485b631826be7, updated_at 2026-11-03",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 2064b53247448a2c6943ed646b3c90c5d4329de0, updated_at 2026-12-07",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -18799,8 +19919,8 @@
    "title": "Architecture strategies for continuous performance optimization (Azure Well-Architected Framework)",
    "url": "https://learn.microsoft.com/azure/well-architected/performance-efficiency/continuous-performance-optimize",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 28a78d22523542beeafc7de5eaa11fad791559b6, updated_at 2025-10-30",
-   "read": "2026-10-20",
+   "pin": "Learn git_commit_id c68d7eaed1bb1c18559c8bf97c99f7b4c66d2fb0, updated_at 2026-12-18",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -18974,6 +20094,7 @@
       "helpWanted": false
      },
      "citedBy": [
+      "design-tracks",
       "finops"
      ]
     },
@@ -19016,8 +20137,8 @@
    "title": "Architecture strategies for disaster recovery (Well-Architected Framework, RE:09)",
    "url": "https://learn.microsoft.com/azure/well-architected/reliability/disaster-recovery",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id f28b7d43eeabdd2fc945944b071c1109b20b75d1, updated_at 2026-08-20",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 316736829fdb02d7b7d8ef4bfeb0752c3f8201d8, updated_at 2026-12-21",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -19188,8 +20309,8 @@
    "title": "Architecture strategies for defining performance targets (Azure Well-Architected Framework)",
    "url": "https://learn.microsoft.com/azure/well-architected/performance-efficiency/performance-targets",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 28a78d22523542beeafc7de5eaa11fad791559b6, updated_at 2025-10-30",
-   "read": "2026-10-20",
+   "pin": "Learn git_commit_id f74572fbfbe3e660699b55ce01c817e31f487f4e, updated_at 2026-12-22",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -19233,8 +20354,8 @@
    "title": "Architecture strategies for performance testing (Azure Well-Architected Framework)",
    "url": "https://learn.microsoft.com/azure/well-architected/performance-efficiency/performance-test",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id c96d7decedaf65e86add6d4c063c6b380c1535ef, updated_at 2026-08-04",
-   "read": "2026-10-20",
+   "pin": "Learn git_commit_id 6a0b363a935ba66bdf35a417a883f575aa6b4e2d, updated_at 2026-12-01",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -19752,8 +20873,8 @@
    "title": "Windows 365 Cloud PC provisioning, user settings and Intune assignment filters",
    "url": "https://learn.microsoft.com/windows-365/enterprise/create-provisioning-policy",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 86ad7dff1efc212b09e59e501b123c85dc17b3f6, updated_at 2026-10-15",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 9e2ada76d2adb8a05c729798bf1a7bee542e2f0f, updated_at 2026-12-12",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -19912,8 +21033,8 @@
    "title": "Require local client device security compliance with Intune and Conditional Access for Windows App",
    "url": "https://learn.microsoft.com/windows-app/require-device-security-compliance-intune",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id c09348fcde75580f3bd615935b370033eb6065c4, updated_at 2026-04-27",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 777c2b70c2e2b7447a0eb0981349631a3620ac14, updated_at 2026-11-26",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -20069,8 +21190,8 @@
    "title": "Compare Windows App features across platforms and devices",
    "url": "https://learn.microsoft.com/windows-app/compare-platforms-features",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id a379bb39d1db951ad024bf18188b53d627c11a99, updated_at 2026-11-04",
-   "read": "2026-11-09",
+   "pin": "Learn git_commit_id 3815f543c315cb452b2e86c2874321dbed827245, updated_at 2026-12-18",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -20142,8 +21263,8 @@
    "title": "Manage Windows App redirection settings with Microsoft Intune",
    "url": "https://learn.microsoft.com/windows-app/manage-device-redirection-intune",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id c09348fcde75580f3bd615935b370033eb6065c4, updated_at 2026-04-27",
-   "read": "2026-10-21",
+   "pin": "Learn git_commit_id 1de419f2e01c77419b074171a7e71f86908d865b, updated_at 2026-11-27",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -20180,6 +21301,47 @@
      "id": "not-a-substitute",
      "says": "Client-side settings don't replace host pool and session host settings; higher-security workloads set redirection on the host side and use data loss prevention.",
      "kind": "guidance",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    }
+   ]
+  },
+  {
+   "id": "windows-mcp-odr",
+   "title": "Test MCP servers on Windows and on-device agent registry (odr.exe)",
+   "url": "https://learn.microsoft.com/windows/ai/mcp/servers/test-mcp-server",
+   "publisher": "Microsoft Learn",
+   "pin": "Learn git_commit_id a5eb04a3022dae9fba3864b903cd14544e870757, updated_at 2026-10-28",
+   "read": "2026-12-22",
+   "license": "Microsoft Learn content (link only)",
+   "claims": [
+    {
+     "id": "prerelease-build-prerequisite",
+     "says": "Windows registration and contained MCP execution via the on-device agent registry (odr.exe) require prerelease Windows 11 build 26220.7262 or later and MSIX package identity.",
+     "kind": "published",
+     "state": {
+      "mapped": true,
+      "measurable": false,
+      "implemented": false,
+      "observed": false,
+      "validated": false,
+      "disputed": false,
+      "helpWanted": false
+     },
+     "citedBy": []
+    },
+    {
+     "id": "bundle-containment-limit",
+     "says": "Directly installed MCP bundles do not run contained under default agent-connector protections, and file-access consent applies per host rather than individually per server.",
+     "kind": "published",
      "state": {
       "mapped": true,
       "measurable": false,
@@ -20269,8 +21431,8 @@
    "title": "Windows security baselines guide",
    "url": "https://learn.microsoft.com/windows/security/operating-system-security/device-management/windows-security-configuration-framework/windows-security-baselines",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 88a2de288ae38d082d8d9dcb8b14b4d0a3ddb318, updated_at 2025-08-18",
-   "read": "2026-10-20",
+   "pin": "Learn git_commit_id 909b3f84d4a447b8f9e80f4b86c49716dc1bfac7, updated_at 2026-11-17",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -20297,8 +21459,8 @@
    "title": "Time sync for Windows VMs in Azure",
    "url": "https://learn.microsoft.com/azure/virtual-machines/windows/time-sync",
    "publisher": "Microsoft Learn",
-   "pin": "Learn git_commit_id 40aaa64a2771acda033ca09289e1e777241f201e, updated_at 2026-06-24",
-   "read": "2026-11-20",
+   "pin": "Learn git_commit_id 013c161a00298b38b6a3c73a2d1e17467c6e012d, updated_at 2026-11-20",
+   "read": "2026-12-22",
    "license": "Microsoft Learn content (link only)",
    "claims": [
     {
@@ -20725,6 +21887,17 @@
    "evidence": [
     "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/build/specs/recovery-spec.md",
     "https://github.com/avd-ops/avd-landing-zone/blob/91c7acf2924ccf3cf82458b3969c0f3fbb9db2bc/bicep/main.bicep"
+   ]
+  },
+  {
+   "id": "for-scale-curve-calibration",
+   "claim": "ref:sentinel-billing#sentinel-separate-azure-meters",
+   "verdict": "extends",
+   "evidenceKind": "design",
+   "replication": "none",
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/avd-ops/avd-ops/blob/d3c7cf492a2f57f9d592a01579638e794bdd0d0b/docs/knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md"
    ]
   },
   {
@@ -21199,6 +22372,10 @@
    "title": "a register of deployment dimensions and their baselines"
   },
   {
+   "id": "design-tracks",
+   "title": "design tracks (Near-Zero vs. E5 two-axis AVD methodology)"
+  },
+  {
    "id": "desktop-devops-scope",
    "title": "Desktop DevOps across Azure Virtual Desktop, Windows 365 and Microsoft Intune"
   },
@@ -21297,6 +22474,10 @@
   {
    "id": "remote-protocols-scope",
    "title": "what a remote protocol and session assessment can judge, and from where"
+  },
+  {
+   "id": "safe-near-zero-security-validation",
+   "title": "near-zero incremental-cost Azure and AVD security posture and detection validation"
   },
   {
    "id": "sample-check",
@@ -22241,6 +23422,10 @@
   {
    "id": "collection",
    "title": "Collection method"
+  },
+  {
+   "id": "design-tracks",
+   "title": "Design tracks method (Near-Zero vs. E5)"
   },
   {
    "id": "desktop-devops",
