@@ -3,11 +3,11 @@
   "repositories": {
     "avd-assess": {
       "repository": "https://github.com/avd-ops/avd-assess",
-      "commit": "bd2a2034a5f9fad2c4cf9bee861c58d064cc1432",
+      "commit": "e24a788585f57a16835765b291b1e0df12ba6592",
       "files": {
         "contracts/fact-register.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/fact-register.json",
-          "sha256": "23f8fa464c3bde50cb0c7fed76cb2a9677169c1201cb0f92c6c70b5409fdcd6e"
+          "sha256": "e2acf588468472eb3a8717bd408b43c0f3b0c510dbda7bbcbea8e9621cafa884"
         },
         "contracts/schemas/fact-register.schema.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/fact-register.schema.json",
@@ -15,15 +15,15 @@
         },
         "contracts/schemas/current-state-facts.schema.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/current-state-facts.schema.json",
-          "sha256": "718eab774acc4fa6cf9aca50636b3226808b8bd304afd85081527241bce570e6"
+          "sha256": "c1aa74844de2139e055357f30e19c6a841f15a6494732cf750636b22a67695b8"
         },
         "contracts/schemas/intake.schema.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/intake.schema.json",
-          "sha256": "d686a4bc4c4207878bc1470a06e707d4346f2601ac01d6eaa086a66a411a9132"
+          "sha256": "a55339a00aff958d5bdcb80e3994d6ba5a7989e9d709dd3060424d89b7389845"
         },
         "contracts/schemas/assessment.schema.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/assessment.schema.json",
-          "sha256": "6597b9a08e0db64c79e091713194af7a27bbd79015071507fa1df8b8bea736e3"
+          "sha256": "6b296d842ad31f6c38609c631ce66f290e309d292292609b7c023dffc491fcf7"
         },
         "contracts/schemas/remediation-plan.schema.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/remediation-plan.schema.json",
@@ -35,11 +35,11 @@
         },
         "baselines.yaml": {
           "pinnedPath": "contracts/pinned/avd-assess/baselines.yaml",
-          "sha256": "093aa81746e8e36a55afeb93494adade2b715ca71f24b387930823fc7b4ea871"
+          "sha256": "47d4322e01c5530a9a2d584314bca31b0bb177593bf82fe872f00c54c69208a1"
         },
         "method.json": {
           "pinnedPath": "contracts/pinned/avd-assess/method.json",
-          "sha256": "2f9960ac6e6824a2f49a3d13bd0b46d88702d453c44933a18e95ff23a53cd2b3"
+          "sha256": "921ad4ec3cc51dddcda85ce7727f88e5ef6ce7213ee537907b90fbdb3bdfc8b6"
         },
         "contracts/schemas/measured-usage.schema.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/measured-usage.schema.json",
@@ -61,25 +61,25 @@
     },
     "avd-current-state": {
       "repository": "https://github.com/avd-ops/avd-current-state",
-      "commit": "b2a2beca11502f2d78acf4229881c998d8d7730d",
+      "commit": "a6651d833dcded74516172a22bc79afe87b35253",
       "files": {
         "rebuild/lz-parameters.json": {
           "pinnedPath": "contracts/pinned/avd-current-state/rebuild/lz-parameters.json",
-          "sha256": "33bbf3ccdd17b6463b17395eeb550629c267e83bc40b030b3b135e29850b3a0f"
+          "sha256": "5fe1f709a1de59f6998fb2382514da576cb8d9320ee3a3b75d0f314244373007"
         }
       }
     },
     "avd-landing-zone": {
       "repository": "https://github.com/avd-ops/avd-landing-zone",
-      "commit": "444b0fcefc6b208eaa7696423642d79ce8faae36",
+      "commit": "c0f6e921042a5ace7b11ae0a22d9399d9f948c4b",
       "files": {
         "contracts/target-state-capabilities.json": {
           "pinnedPath": "contracts/pinned/avd-landing-zone/contracts/target-state-capabilities.json",
-          "sha256": "4c36dbbedc090dfb852f28281fa408754d33d91ba2348ef8e9cab436f081530a"
+          "sha256": "018859aadb071b844e8ccc606c2b2bd0af5c6c76866279ddaeeee312062c6b2e"
         },
         "contracts/schemas/target-state.schema.json": {
           "pinnedPath": "contracts/pinned/avd-landing-zone/contracts/schemas/target-state.schema.json",
-          "sha256": "ff6a3d5942e0028fec1e95e879ccd92ddf619ba27488b053151afe026a9d65eb"
+          "sha256": "0e456d0bff2670ee4ae43dbb798dec55ce17a886ffff07c7067f9dd09dbceb8d"
         },
         "contracts/schemas/target-approval.schema.json": {
           "pinnedPath": "contracts/pinned/avd-landing-zone/contracts/schemas/target-approval.schema.json",
@@ -89,7 +89,7 @@
     },
     "avd-second-brain": {
       "repository": "https://github.com/avd-ops/avd-second-brain",
-      "commit": "36ccf1238cae450f10cac693620de89dc03b555e",
+      "commit": "ccd2203e0d7ccfe3512f11ad8124e9b4e58dafcb",
       "files": {
         "knowledge/rules/workload-tiers.json": {
           "pinnedPath": "contracts/pinned/avd-second-brain/knowledge/rules/workload-tiers.json",
@@ -97,7 +97,7 @@
         },
         "knowledge/catalog/apps.json": {
           "pinnedPath": "contracts/pinned/avd-second-brain/knowledge/catalog/apps.json",
-          "sha256": "ffea0cf7a141b63438d47f0984113c0c3f82993543acfdc07d62373cb0cd7f40"
+          "sha256": "b7b162729ab7bd7f485dfea13fc325edcb368c0b210bfb3979b5c8c1e3bdb992"
         },
         "contracts/schemas/sizing-evidence.schema.json": {
           "pinnedPath": "contracts/pinned/avd-second-brain/contracts/schemas/sizing-evidence.schema.json",

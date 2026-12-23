@@ -15,6 +15,7 @@ from avdmf.core.contracts import (
     load_scale_and_sharding_standards,
     validate_contract,
 )
+from avdmf.core.delivery import compute_wave00_size, validate_wave_waivers
 from avdmf.core.design import design_target_state
 from avdmf.core.join import join_estate_model
 
@@ -127,6 +128,9 @@ def solve_migration_waves(
     bandwidth: str | None = None,
     capacity: str | None = None,
     stamp_ready: str | None = None,
+    waivers: list[dict[str, Any]] | None = None,
+    strict_waivers: bool = False,
+    now_utc: str | None = None,
     repo_root: pathlib.Path | None = None,
 ) -> dict[str, Any]:
     """Run Stage 5 (WAVES) 4-factor Wave Solver and emit ``wave-plan.json`` (avd-wave-plan/v1)."""
@@ -173,6 +177,24 @@ def solve_migration_waves(
     ):
         if val not in FACTOR_MODES:
             raise ValueError(f"Wave constraint factor '{name}' must be one of {FACTOR_MODES}, got '{val}'")
+
+    effective_now = now_utc or "2026-10-27T12:00:00Z"
+    as_of_date = effective_now[:10]
+    effective_waivers = waivers if waivers is not None else overrides.get("waivers", [])
+    effective_strict = bool(strict_waivers or overrides.get("strictWaivers", False))
+    waiver_result = validate_wave_waivers(
+        {
+            "affinity": mode_affinity,
+            "bandwidth": mode_bandwidth,
+            "capacity": mode_capacity,
+            "stampReady": mode_stamp_ready,
+        },
+        effective_waivers,
+        as_of_date=as_of_date,
+        strict_waivers=effective_strict,
+    )
+    if effective_strict and not waiver_result["valid"]:
+        raise ValueError("Waiver validation failed: " + "; ".join(waiver_result["errors"]))
 
     intake_ext = model.get("intake", {}).get("extensions", {}).get("avdmf", {})
     max_users_per_wave = int(
@@ -316,19 +338,10 @@ def solve_migration_waves(
 
     waves: list[dict[str, Any]] = []
 
-    # Step 1: Carve out pilot canary ring wave-00 (1%-5% of first item's pool or total estate, min 5 users)
+    # Step 1: Carve out pilot canary ring wave-00 using exact ADR 0062 formula: min(N, min(250, max(5, ceil(0.03 * N))))
     first_item = raw_items[0]
     total_estate_users = sum(i["userCount"] for i in raw_items)
-    pilot_min_frac = float(wave_ceilings.get("pilotRingMinFraction", 0.01))
-    pilot_max_frac = float(wave_ceilings.get("pilotRingMaxFraction", 0.05))
-    pilot_target_frac = float(wave_ceilings.get("pilotRingTargetFraction", 0.03))
-    pilot_min_users = int(wave_ceilings.get("pilotRingMinUsers", 5))
-    pilot_max_users = int(wave_ceilings.get("pilotRingMaxUsers", 250))
-
-    desired_pilot = int(round(total_estate_users * pilot_target_frac))
-    min_bound = max(pilot_min_users, int(math.ceil(total_estate_users * pilot_min_frac)))
-    max_bound = min(pilot_max_users, max(min_bound, int(math.floor(total_estate_users * pilot_max_frac))))
-    pilot_users = max(pilot_min_users, min(max_bound, desired_pilot))
+    pilot_users = compute_wave00_size(total_estate_users)
     # Ensure wave-00 does not consume 100% of first_item if first_item has enough users to leave a bulk wave
     if first_item["userCount"] > pilot_users:
         first_item["userCount"] -= pilot_users
@@ -345,6 +358,7 @@ def solve_migration_waves(
         default_daily_churn_percent=default_churn_pct,
     )
     w0_status, w0_warns = _resolve_wave_status_and_stamp_warning(first_item["stampId"])
+    w0_warns.extend(waiver_result["warnings"])
 
     waves.append(
         {
@@ -457,7 +471,7 @@ def solve_migration_waves(
         "schema": "avd-wave-plan/v1",
         "estate": manifest["estate"],
         "engagement": manifest["engagement"],
-        "generatedUtc": "2026-10-27T12:00:00Z",
+        "generatedUtc": effective_now,
         "manifestSha256": manifest_sha,
         "constraints": {
             "affinity": mode_affinity,
@@ -467,6 +481,8 @@ def solve_migration_waves(
         },
         "waves": waves,
     }
+    if effective_waivers:
+        wave_plan["waivers"] = list(effective_waivers)
     validate_contract(wave_plan, "avd-wave-plan/v1", repo_root=repo_root)
 
     out_path = engagement_dir / "wave-plan.json"

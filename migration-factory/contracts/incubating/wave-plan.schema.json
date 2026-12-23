@@ -53,6 +53,34 @@
         "stampReady": { "$ref": "#/$defs/factorMode" }
       }
     },
+    "waivers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["gateId", "ownerRole", "reasonCode", "expiresOn", "evidenceHash"],
+        "additionalProperties": false,
+        "properties": {
+          "gateId": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "ownerRole": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "reasonCode": {
+            "enum": [
+              "executive-deadline",
+              "compensating-control",
+              "pre-validated-offline",
+              "emergency-change"
+            ]
+          },
+          "expiresOn": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "evidenceHash": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
     "waves": {
       "type": "array",
       "minItems": 1,

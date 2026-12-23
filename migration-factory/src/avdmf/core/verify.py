@@ -15,6 +15,7 @@ from avdmf.core.contracts import (
     load_scale_and_sharding_standards,
     validate_contract,
 )
+from avdmf.core.delivery import classify_verify_hold_cause  # noqa: F401
 from avdmf.core.design import VM_SKU_CATALOG, design_target_state
 from avdmf.core.join import join_estate_model
 from avdmf.core.waves import solve_migration_waves
