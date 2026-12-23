@@ -26,10 +26,16 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/customizer')), { kind: 'redirect', location: '/customizer/' });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/customizer/')), { kind: 'customizer' });
-  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assistant')), { kind: 'redirect', location: '/assistant/' });
-  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assistant/')), {
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/workbench')), { kind: 'redirect', location: '/workbench/' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/workbench/')), {
     kind: 'proxy',
     targetUrl: 'https://avd-ops.github.io/avd-swarm/'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assistant')), { kind: 'redirect', location: '/workbench/' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assistant/')), { kind: 'redirect', location: '/workbench/' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assistant/app.js?v=1')), {
+    kind: 'redirect',
+    location: '/workbench/app.js?v=1'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/migrate')), {
     kind: 'redirect',

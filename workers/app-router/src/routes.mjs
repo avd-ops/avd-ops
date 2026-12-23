@@ -39,11 +39,11 @@ export const PORTAL_ROUTES = [
     summary: 'Run the browser-only network reachability, RTT, jitter, and download check.'
   },
   {
-    prefix: '/assistant',
+    prefix: '/workbench',
     upstream: 'https://avd-ops.github.io/avd-swarm',
-    title: 'Assistant',
+    title: 'AVD Workbench',
     repo: 'avd-swarm',
-    summary: 'Zero-token-first AVD operations assistant with Chief of Staff, Red Team, Guru, and Buddy modes.'
+    summary: 'Single-pane-of-glass AVD operations workbench (0-token-first posture, plan & gate, and evidence views).'
   },
   {
     prefix: '/customizer',
@@ -113,6 +113,15 @@ export function resolveTarget(url) {
 
   if (pathname === '/customizer/index.md') {
     return { kind: 'customizer_md' };
+  }
+
+  if (pathname === '/assistant' || pathname === '/assistant/') {
+    return { kind: 'redirect', location: `/workbench/${search}` };
+  }
+
+  if (pathname.startsWith('/assistant/')) {
+    const rest = pathname.slice('/assistant'.length);
+    return { kind: 'redirect', location: `/workbench${rest}${search}` };
   }
 
   if (pathname === '/migrate' || pathname.startsWith('/migrate/')) {
