@@ -39,7 +39,7 @@ class ThesesRegistryTest(unittest.TestCase):
     def test_unique_ids_and_required_theses_present(self) -> None:
         ids = [entry.get("id") for entry in self.data["theses"]]
         self.assertEqual(len(ids), len(set(ids)), f"Duplicate thesis IDs: {ids}")
-        for required_id in ("T1", "T2", "T3", "T4"):
+        for required_id in ("T1", "T2", "T3", "T4", "T5"):
             self.assertIn(required_id, ids)
 
     def test_entries_have_valid_fields_and_existing_files(self) -> None:

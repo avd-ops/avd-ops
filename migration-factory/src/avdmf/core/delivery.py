@@ -3,10 +3,15 @@
 
 from __future__ import annotations
 
+import collections
 import datetime as dt
+import hashlib
 import math
 import re
+import secrets
 from typing import Any
+
+from avdmf.core.redact_guard import assert_clean_payload
 
 UNCLASSIFIED_APP_POLICIES = ("block", "warn", "defer-to-remediated")
 CAPACITY_STATES = (
@@ -39,6 +44,45 @@ STATEFUL_PROFILE_PATHS = (
     "path-4-cross-cloud-smb-sync",
 )
 WEEKS_PER_MONTH = 52.0 / 12.0
+
+PROFILE_PATH_FAMILIES: dict[str, str] = {
+    "path-1-fresh-kfm": "fresh-cloud",
+    "path-5-cloudpc-intune-reset": "fresh-cloud",
+    "path-2-azcopy-sid-guard": "stateful-smb",
+    "path-2-azcopy-delta": "stateful-smb",
+    "path-4-cross-cloud-smb-sync": "stateful-smb",
+    "path-3-profile-transform": "stateful-transform",
+    "path-3-transform": "stateful-transform",
+}
+
+MACRO_REGION_MAP: dict[str, str] = {
+    "eastus": "us",
+    "eastus2": "us",
+    "centralus": "us",
+    "northcentralus": "us",
+    "southcentralus": "us",
+    "westus": "us",
+    "westus2": "us",
+    "westus3": "us",
+    "usgovvirginia": "us",
+    "usgovarizona": "us",
+    "usgovtexas": "us",
+    "canadacentral": "us",
+    "canadaeast": "us",
+    "northeurope": "eu",
+    "westeurope": "eu",
+    "uksouth": "eu",
+    "ukwest": "eu",
+    "francecentral": "eu",
+    "germanywestcentral": "eu",
+    "swedencentral": "eu",
+    "eastasia": "apac",
+    "southeastasia": "apac",
+    "japaneast": "apac",
+    "japanwest": "apac",
+    "australiaeast": "apac",
+    "australiasoutheast": "apac",
+}
 
 
 def _parse_iso_date(value: str, field_name: str) -> dt.date:
@@ -543,3 +587,134 @@ def classify_verify_hold_cause(
         "holdClassification": hold_classification,
         "bauHandoffReady": bau_handoff_ready,
     }
+
+
+def _short_salted_hash(salt: str, value: str) -> str:
+    return hashlib.sha256(f"{salt}:{value}".encode("utf-8")).hexdigest()[:12]
+
+
+def enforce_cohort_k_anonymity(
+    records: list[dict[str, Any]],
+    *,
+    qi_hierarchy: tuple[str, ...],
+    wildcard_values: dict[str, str],
+    min_k: int = 3,
+) -> dict[str, Any]:
+    """Deterministically generalize and fail-closed suppress records to satisfy cohort k-anonymity."""
+    if min_k < 2:
+        raise ValueError(f"min_k must be >= 2, got {min_k}")
+
+    working = [dict(r) for r in records]
+    generalized_indices: set[int] = set()
+
+    def _key(rec: dict[str, Any]) -> tuple[str, ...]:
+        return tuple(str(rec.get(field, "")) for field in qi_hierarchy)
+
+    for field in qi_hierarchy:
+        counts = collections.Counter(_key(r) for r in working)
+        wildcard = str(wildcard_values[field])
+        for idx, rec in enumerate(working):
+            if counts[_key(rec)] < min_k and str(rec.get(field, "")) != wildcard:
+                rec[field] = wildcard
+                generalized_indices.add(idx)
+
+    final_counts = collections.Counter(_key(r) for r in working)
+    exported = [r for r in working if final_counts[_key(r)] >= min_k]
+    suppressed_for_k = len(working) - len(exported)
+
+    exported.sort(key=_key)
+    post_counts = collections.Counter(_key(r) for r in exported)
+    min_eq = min(post_counts.values()) if post_counts else 0
+    unique_count = sum(1 for cnt in post_counts.values() if cnt == 1)
+
+    return {
+        "records": exported,
+        "exportedCount": len(exported),
+        "generalizedCount": len(generalized_indices),
+        "suppressedForKCount": suppressed_for_k,
+        "minEquivalenceClassSize": min_eq,
+        "uniqueCount": unique_count,
+    }
+
+
+def harden_shared_c29_export(
+    wave_plan: dict[str, Any],
+    *,
+    region_map: dict[str, str] | None = None,
+    min_users_per_cohort: int = 10,
+    min_cohort_k: int = 3,
+    export_salt: str | None = None,
+) -> dict[str, Any]:
+    """Produce a hardened, unlinkable shared C29 export (`avd-wave-plan-shared-export/v1`).
+
+    Rotates estate/engagement pseudonyms with a per-export salt, strips high-entropy
+    quasi-identifiers (`groupIds`, `sourcePoolId`, `targetPoolId`, `stampId`, `warnings`,
+    exact `userCount`, exact `estimatedDeltaSyncHours`, and per-cohort app lists), drops
+    small waves below ``min_users_per_cohort``, and enforces cohort k-anonymity via
+    hierarchical generalization plus fail-closed suppression.
+    """
+    if min_users_per_cohort < 10:
+        raise ValueError(f"min_users_per_cohort must be >= 10, got {min_users_per_cohort}")
+    if min_cohort_k < 2:
+        raise ValueError(f"min_cohort_k must be >= 2, got {min_cohort_k}")
+
+    salt = export_salt if export_salt is not None else secrets.token_hex(16)
+    stamp_regions = region_map or {}
+    waves = list(wave_plan.get("waves", []))
+
+    suppressed_under_min_users = 0
+    candidates: list[dict[str, Any]] = []
+    for wave in waves:
+        user_count = int(wave.get("userCount", 0))
+        if user_count < min_users_per_cohort:
+            suppressed_under_min_users += 1
+            continue
+        raw_region = str(stamp_regions.get(str(wave.get("stampId", "")), "")).strip().lower()
+        macro_geo = MACRO_REGION_MAP.get(raw_region, "global")
+        ring = str(wave.get("ring", "bulk"))
+        size_band = "10-99" if user_count < 100 else "100+"
+        profile_family = PROFILE_PATH_FAMILIES.get(str(wave.get("profilePath", "")), "other")
+        candidates.append(
+            {
+                "macroGeo": macro_geo,
+                "ring": ring,
+                "sizeBand": size_band,
+                "profileFamily": profile_family,
+            }
+        )
+
+    qi_hierarchy = ("profileFamily", "sizeBand", "macroGeo", "ring")
+    wildcards = {
+        "profileFamily": "any",
+        "sizeBand": "10+",
+        "macroGeo": "global",
+        "ring": "any",
+    }
+    anon = enforce_cohort_k_anonymity(
+        candidates,
+        qi_hierarchy=qi_hierarchy,
+        wildcard_values=wildcards,
+        min_k=min_cohort_k,
+    )
+
+    result: dict[str, Any] = {
+        "schema": "avd-wave-plan-shared-export/v1",
+        "exportEstateHash": f"exp-est-{_short_salted_hash(salt, str(wave_plan.get('estate', '')))}",
+        "exportEngagementHash": f"exp-eng-{_short_salted_hash(salt, str(wave_plan.get('engagement', '')))}",
+        "constraints": dict(wave_plan.get("constraints", {})),
+        "waiverCount": len(list(wave_plan.get("waivers", []))),
+        "records": anon["records"],
+        "privacyReport": {
+            "minUsersPerCohort": min_users_per_cohort,
+            "minCohortKTarget": min_cohort_k,
+            "inputWaves": len(waves),
+            "suppressedUnderMinUsers": suppressed_under_min_users,
+            "suppressedForKAnonymity": anon["suppressedForKCount"],
+            "generalizedRecords": anon["generalizedCount"],
+            "exportedRecords": anon["exportedCount"],
+            "minEquivalenceClassSize": anon["minEquivalenceClassSize"],
+            "uniqueRecords": anon["uniqueCount"],
+        },
+    }
+    assert_clean_payload(result, context="avd-wave-plan-shared-export/v1")
+    return result

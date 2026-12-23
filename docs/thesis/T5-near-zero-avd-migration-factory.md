@@ -1,9 +1,9 @@
 # T5: De-paywalling AVD migration delivery — a near-zero, deterministic, composable factory
 
 - **Program:** Program 03
-- **Status:** `proposed` (`proposed` | `pre-registered` | `active` | `supported` | `partially-supported` | `falsified`)
+- **Status:** `pre-registered` (`proposed` | `pre-registered` | `active` | `supported` | `partially-supported` | `falsified`)
 - **Domain:** `platform-engineering`
-- **Locked date:** `null` (set to `YYYY-MM-DD` when moving to `pre-registered`)
+- **Locked date:** `2026-12-23`
 - **Companion ADR:** [ADR 0063](../knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md)
 - **Registry entry:** [theses.yaml](theses.yaml) (`T5`)
 - **Program index:** [README.md](README.md)
@@ -93,11 +93,16 @@ Every quantitative cutoff below is registered as **`standing: prior`** until tes
    unresolved}` with explicit straggler carry-over (`expectedCompletionBand`, `standing: prior:
    0.60–0.85`). Source decommission is blocked while `zombieDualAccessUsers > 0` during the
    post-revocation watch window.
-6. **Layer A re-identification threat model:**
-   Even with `k >= 10` cohort suppression (`C27`), an adversary joining `C27` + `C28` + `C29` across
-   region, rare app fingerprints, wave timing, and cohort size bands may re-identify small groups or
-   attributes. Measure linkage uniqueness under an explicit quasi-identifier set rather than assuming
-   pseudonymity equals zero disclosure risk.
+6. **Layer A re-identification threat model (3-tier evaluation):**
+   Even with `k_users >= 10` cohort suppression (`C27`), an adversary joining `C27` + `C28` + `C29`
+   across region, rare app fingerprints, wave timing, and cohort size bands may re-identify small
+   groups or attributes. We evaluate three explicit export regimes: (a) baseline (`k_users >= 10`
+   only), (b) mild coarsening (dropping rare apps `<3`, bi-weekly timing, coarse size band), and
+   (c) **shared-export hardening (`avd-wave-plan-shared-export/v1`)** that rotates
+   estate/engagement pseudonyms with a per-export salt, strips high-entropy quasi-identifiers
+   (`groupIds`, `sourcePoolId`, `targetPoolId`, `stampId`, `warnings`, exact `userCount`, exact
+   `estimatedDeltaSyncHours`, and per-cohort app lists), and enforces cohort-level `min_cohort_k = 3`
+   (`standing: prior`) via hierarchical generalization plus fail-closed suppression.
 
 ## 3. Hypotheses
 
@@ -106,7 +111,7 @@ Every quantitative cutoff below is registered as **`standing: prior`** until tes
 | **H5.1** | A systematic workflow-by-workflow capability matrix confirms that no Microsoft free native tool or open-source project covers the machine-checkable seam (`C27`/`C28` → `C29` ↔ `C30` + stateful PONR + dual-run cliffs). | Cited matrix coverage across official docs, GitHub OSS, and vendor docs (primary URLs + pin dates). | Discovery of an actively maintained, open-licensed (MIT/Apache-2.0) tool covering all seven seam elements without proprietary lock-in. | `0` complete free/OSS equivalents (`standing: prior`) |
 | **H5.2** | Under seeded real-world failures (app-UAT slip, `AllocationFailed` post-quota, identity/Kerberos mismatch, post-write rollback, partial wave 60–85%, stale evidence), the closed-loop gated factory catches more infeasible/unsafe wave transitions before cutover than manual CAF-checklist or un-gated bin-packing baselines, without excessive false blocks. | Pre-cutover violation catch rate, false-block rate, and time-to-detect blocking constraint with MUS/MCS explanations across synthetic 1,000–25,000-user estates. | Catch rate `<=` baseline, or false-block rate `> 20%` (`standing: prior`) on valid waves with waivers enabled. | Catch rate `>= +30 pp` vs. un-gated bin-packing; false-block `<= 10%` (`standing: prior`) |
 | **H5.3** | Under stalled-wave scenarios with fixed/stepwise source contracts, step-function dual-run modeling produces materially lower cost-forecast error than linear per-user retirement models. | Absolute percentage error (APE) against ground-truth simulated billing schedules containing fixed leases, license minimums, and stall delays. | Median APE improvement `< 10 pp` over linear per-user baseline across stall scenarios. | Median APE `<= 10%` vs. `> 25%` linear (`standing: prior`) |
-| **H5.4** | Cross-joining exported Layer A `C27`, `C28`, and `C29` artifacts introduces measurable quasi-identifier re-identification risk on rare app/region/timing combinations that cohort-size banding (`k >= 10`) alone fails to eliminate, and suppression/generalization rules measurably reduce it. | Uniqueness rate and equivalence-class size distribution (`k`-anonymity / `l`-diversity) before vs. after suppression across synthetic estates. | Either baseline cross-join yields `0%` unique cohorts across realistic rare-app distributions, or mitigations fail to raise minimum equivalence class size while keeping waves actionable. | Quantified attack surface + documented suppression floor (`standing: prior`) |
+| **H5.4** | Cross-joining exported Layer A `C27`, `C28`, and `C29` artifacts introduces measurable quasi-identifier re-identification risk on rare app/region/timing combinations that cohort-size banding (`k_users >= 10`) and mild coarsening fail to eliminate; stripping high-entropy quasi-identifiers, rotating per-export salts, and enforcing `min_cohort_k = 3` via hierarchical generalization plus fail-closed suppression (`avd-wave-plan-shared-export/v1`) eliminates unique cohorts while retaining actionable export utility. | Uniqueness rate, minimum equivalence-class size (`k`-anonymity), generalized/suppressed counts, and retained utility across baseline, mild-coarsening, and stripped+`min_cohort_k=3` regimes over synthetic estates. | Either baseline cross-join yields `0%` unique cohorts across realistic rare-app distributions, or stripped+`min_cohort_k=3` fails to achieve `0%` uniqueness / `min k >= 3` or suppresses utility below actionable levels. | `0.0%` unique at `min_cohort_k = 3` (`standing: prior`) with documented suppression floor |
 | **H5.5** | Composable Layer B Markdown/HTML templates covering comms, MOPs, CAB evidence packets, and hypercare briefs operate at `$0` marginal software license cost using only M365, GitHub/ADO, or free-tier ITSM primitives, while keeping schema count bounded (no parallel SaaS control plane). | Marginal third-party license spend (`USD/mo`), required external services count, and cross-artifact sync defects in end-to-end offline walkthrough. | Walkthrough requires a paid third-party orchestration license or breaks without maintaining duplicate SaaS state. | `$0` marginal license cost (`standing: prior`) |
 
 ## 4. Threshold calibration and validation protocol
@@ -135,21 +140,21 @@ Every quantitative cutoff below is registered as **`standing: prior`** until tes
 | `H5.1` | Workflow capability row | Platform (`MS-free`, `OSS`, `commercial-DPC`, `avd-ops`) | 7 delivery domains + 8 seam properties | Complete free/OSS coverage count | Full table with live URLs & read dates | Complete MIT/Apache-2.0 equivalent found |
 | `H5.2` | Synthetic estate wave run | Planner (`manual-CAF`, `ungated-binpack`, `gated-factory`) × failure seed | Estate topology, app graph, source telemetry | Pre-cutover catch rate, false-block rate, detect time | `4` sizes × `25` seeds = `100` estates per planner | Catch rate `<=` baseline or false-block `> 20%` |
 | `H5.3` | Dual-run schedule scenario | Cost model (`linear-per-user`, `step-function`) × stall (`0, 4, 8, 12 wk`) | Source obligations, target retail meters | APE vs. ground-truth billing schedule | `40` scenarios across fixed-cost ratios `20–80%` | `< 10 pp` median APE improvement |
-| `H5.4` | Cross-joined Layer A export | Protection (`k>=10 only`, `+rare-app/timing suppression`) | Underlying synthetic estate cohort graph | Unique equivalence-class rate & utility loss | `20` synthetic estates (`1k–25k` users) | No measurable linkage risk or mitigation breaks usability |
+| `H5.4` | Cross-joined Layer A export | Protection (`k_users>=10 only`, `mild coarsening`, `stripped + min_cohort_k=3 + salt rotation`) | Underlying synthetic estate cohort graph | Unique equivalence-class rate, `min k`, & utility loss | `20` synthetic estates (`1k–25k` users) | No measurable linkage risk or mitigation fails `min k >= 3` / breaks usability |
 | `H5.5` | End-to-end delivery pack run | Integration profile (`github-native`, `mock`, `M365-templates`) | Approved `C14` + `C29` outputs | Marginal license cost (`USD/mo`) & sync errors | Full walkthrough across all 3 profiles | Paid third-party license required |
 
 ## 6. Evidence and repo lane ownership
 
 | Artifact | Owning repo | Current status |
 |---|---|---|
-| Thesis `T5`, [ADR 0063](../knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md), front-door guide & `$0` starter templates | `avd-ops` | `T5` proposed; ADR 0063 accepted; guide/templates pending |
-| Pinned Microsoft starting points (`caf-migration-roadmap`, `caf-migration-execution`, `caf-assess-cloud-risks`, `waf-safe-deployments`, `vdi-get-started-readiness`, `win365-planning-guide`, `win365-operations-guide`, `fasttrack-win365-app-assure`, `azure-catalyst-overview`) and `gaps/migration-delivery.md` | `avd-assess` | Being added on feature branch (`2026-12-23`) |
+| Thesis `T5`, [ADR 0063](../knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md), Migration Playbook & Wave Runbook Packages | `avd-ops` | `T5` `pre-registered` (`2026-12-23`, `#376`); ADR 0063 accepted; Playbook + `$0` templates shipped (`#384`) |
+| Pinned Microsoft starting points (`caf-migration-roadmap`, `caf-migration-execution`, `caf-assess-cloud-risks`, `waf-safe-deployments`, `vdi-get-started-readiness`, `win365-planning-guide`, `win365-operations-guide`, `fasttrack-win365-app-assure`, `azure-catalyst-overview`) and `gaps/migration-delivery.md` | `avd-assess` | Merged (`avd-assess#182`) |
 | `C11`/`C27` collectors, `C28` source-inventory adapters, read-only validation | `avd-current-state` | `C11`/`C27` live; `C28` migration integration pending |
-| Open-source Layer A/B engine, failure-injected simulator (`H5.2`–`H5.4`), Layer B template binder (`H5.5`) | Open-sourced into `avd-ops` core (ADR 0056 / 0063) | Prototype stabilization (Phase 0) in progress |
+| Open-source Layer A/B engine, 7 delivery gaps, failure-injected simulator (`H5.2`–`H5.4`), shared-export hardening, Layer B runbook renderer (`H5.5`) | `avd-ops/migration-factory/` (MIT, ADR 0056 / 0063) | Merged (`#379`, `#380`, `#384`); shared-export `k`-anonymity hardening added at lock |
 | Empirical `C25` pre-flight validation benchmarks | `avd-benchmark` | Harness live; live `ExternalAttach` spend gated by `go batch <id> $<total>` |
 | Day-2 post-handoff triage & gated remediation | `avd-swarm` (`remediate/`) | Unparked per ADR 0053 |
 | Default reference AVD deployer (contract handoff only) | `Azure/FederalAVD` | External upstream dependency (zero repo coupling) |
 
 ## Amendments
 
-*(No amendments yet; thesis is `proposed` and unlocked.)*
+*(Locked `2026-12-23`. No post-lock amendments yet.)*

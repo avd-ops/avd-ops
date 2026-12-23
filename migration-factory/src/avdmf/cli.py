@@ -12,6 +12,7 @@ from avdmf.binder.bind import bind_target_state
 from avdmf.binder.runbook import DEFAULT_LINECHECK_URL, generate_wave_runbook_packages
 from avdmf.core.analyze import analyze_estate
 from avdmf.core.contracts import check_pinned_dependencies
+from avdmf.core.delivery import harden_shared_c29_export
 from avdmf.core.design import design_target_state
 from avdmf.core.gate import run_decision_gate
 from avdmf.core.join import join_estate_model
@@ -112,6 +113,15 @@ def main(argv: list[str] | None = None) -> int:
         help="Run offline T5 validation harness (H5.2 gate simulator, H5.3 dual-run FinOps sweep, H5.4 privacy red-team)",
     )
     p_t5.add_argument("--out", type=pathlib.Path, default=None, help="Optional JSON output path")
+
+    p_export_waves = sub.add_parser(
+        "export-shared-waves",
+        help="Export a hardened, salt-rotated, k-anonymous shared C29 wave summary (avd-wave-plan-shared-export/v1)",
+    )
+    p_export_waves.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
+    p_export_waves.add_argument("--out", "-o", type=pathlib.Path, default=None, help="Optional JSON output path")
+    p_export_waves.add_argument("--min-cohort-k", dest="min_cohort_k", type=int, default=3, help="Minimum cohort k-anonymity (default: 3)")
+    p_export_waves.add_argument("--min-users", dest="min_users", type=int, default=10, help="Minimum users per cohort before suppression (default: 10)")
 
     args = parser.parse_args(argv)
 
@@ -316,6 +326,48 @@ def main(argv: list[str] | None = None) -> int:
             print(f"RESULT PASS t5-eval wrote {args.out}")
         else:
             print(rendered, end="")
+        return 0
+
+    if args.command == "export-shared-waves":
+        wp_path = args.engagement / "wave-plan.json"
+        if not wp_path.exists():
+            print(f"FAIL: missing wave-plan.json at {wp_path}", file=sys.stderr)
+            return 1
+        wave_plan = json.loads(wp_path.read_text(encoding="utf-8"))
+        region_map: dict[str, str] = {}
+        manifest_path = args.engagement / "manifest.json"
+        if manifest_path.exists():
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            for st in manifest.get("stamps", []):
+                if st.get("id") and st.get("region"):
+                    region_map[str(st["id"])] = str(st["region"])
+        exported = harden_shared_c29_export(
+            wave_plan,
+            region_map=region_map,
+            min_users_per_cohort=args.min_users,
+            min_cohort_k=args.min_cohort_k,
+        )
+        rendered = json.dumps(exported, indent=2) + "\n"
+        if args.out is not None:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(rendered, encoding="utf-8", newline="\n")
+        else:
+            print(rendered, end="")
+        pr = exported["privacyReport"]
+        state = {
+            "stage": "export-shared-waves",
+            "schema": exported["schema"],
+            "exportedRecords": pr["exportedRecords"],
+            "suppressedForKAnonymity": pr["suppressedForKAnonymity"],
+            "minEquivalenceClassSize": pr["minEquivalenceClassSize"],
+            "uniqueRecords": pr["uniqueRecords"],
+        }
+        print(
+            f"RESULT PASS export-shared-waves: exported={pr['exportedRecords']}, "
+            f"generalized={pr['generalizedRecords']}, suppressedForK={pr['suppressedForKAnonymity']}, "
+            f"minK={pr['minEquivalenceClassSize']}"
+        )
+        print(f"<<<AVDMF-STATE {json.dumps(state, sort_keys=True)} AVDMF-STATE>>>")
         return 0
 
     return 1

@@ -21,6 +21,7 @@ from avdmf.core.delivery import (
     evaluate_capacity_state,
     evaluate_ponr_rollback,
     evaluate_wave_completion,
+    harden_shared_c29_export,
     validate_wave_waivers,
 )
 from avdmf.core.design import design_target_state
@@ -296,12 +297,110 @@ class TestPhase9DeliveryGapsAndT5(unittest.TestCase):
         self.assertTrue(infra_only["c30InfraPass"])
         self.assertFalse(infra_only["bauHandoffReady"])
 
+    def test_h54_shared_c29_export_hardening_and_cli(self) -> None:
+        wp = {
+            "schema": "avd-wave-plan/v1",
+            "estate": "est-12345678",
+            "engagement": "eng-2026-12-abcd",
+            "constraints": {
+                "affinity": "enforce",
+                "bandwidth": "enforce",
+                "capacity": "enforce",
+                "stampReady": "enforce",
+            },
+            "waivers": [],
+            "waves": [
+                {
+                    "id": f"wave-{i:02d}",
+                    "ring": "bulk",
+                    "stampId": "stamp-01",
+                    "targetPoolId": "tp-01",
+                    "sourcePoolId": "src-deadbeef",
+                    "groupIds": [f"grp-{i:02d}"],
+                    "userCount": 45 if i < 4 else 160,
+                    "profilePath": "path-2-azcopy-sid-guard" if i < 3 else "path-1-fresh-kfm",
+                    "estimatedDeltaSyncHours": 2.5,
+                    "status": "planned",
+                    "warnings": ["sensitive-local-note"],
+                }
+                for i in range(5)
+            ]
+            + [
+                {
+                    "id": "wave-99",
+                    "ring": "canary",
+                    "stampId": "stamp-02",
+                    "targetPoolId": "tp-02",
+                    "sourcePoolId": "src-cafebabe",
+                    "groupIds": ["grp-99"],
+                    "userCount": 6,
+                    "profilePath": "path-3-profile-transform",
+                    "estimatedDeltaSyncHours": 0.5,
+                    "status": "planned",
+                    "warnings": [],
+                }
+            ],
+        }
+        reg = {"stamp-01": "eastus2", "stamp-02": "westeurope"}
+
+        out_a = harden_shared_c29_export(wp, region_map=reg, min_cohort_k=3, export_salt="salt-a")
+        out_b = harden_shared_c29_export(wp, region_map=reg, min_cohort_k=3, export_salt="salt-b")
+        assert_clean_payload(out_a, context="shared-c29-a")
+        assert_clean_payload(out_b, context="shared-c29-b")
+
+        self.assertEqual(out_a["schema"], "avd-wave-plan-shared-export/v1")
+        self.assertNotEqual(out_a["exportEstateHash"], out_b["exportEstateHash"])
+        self.assertNotEqual(out_a["exportEngagementHash"], out_b["exportEngagementHash"])
+        self.assertNotIn("est-12345678", json.dumps(out_a))
+        self.assertNotIn("src-deadbeef", json.dumps(out_a))
+        self.assertNotIn("grp-00", json.dumps(out_a))
+        self.assertNotIn("sensitive-local-note", json.dumps(out_a))
+        self.assertNotIn("estimatedDeltaSyncHours", json.dumps(out_a))
+
+        pr = out_a["privacyReport"]
+        self.assertEqual(pr["suppressedUnderMinUsers"], 1)
+        self.assertEqual(pr["uniqueRecords"], 0)
+        self.assertGreaterEqual(pr["minEquivalenceClassSize"], 3)
+        # Three stateful-smb records already satisfy k=3; the remaining two fresh-cloud
+        # records fail k=3 even after generalizing to (us, bulk, 10+, any) and are suppressed.
+        self.assertEqual(pr["exportedRecords"], 3)
+        self.assertEqual(pr["suppressedForKAnonymity"], 2)
+
+        # Fail-closed suppression when fewer than min_k waves survive
+        tiny = dict(wp)
+        tiny["waves"] = wp["waves"][:2]
+        out_tiny = harden_shared_c29_export(tiny, region_map=reg, min_cohort_k=3, export_salt="salt-t")
+        self.assertEqual(out_tiny["privacyReport"]["exportedRecords"], 0)
+        self.assertEqual(out_tiny["privacyReport"]["suppressedForKAnonymity"], 2)
+        self.assertEqual(out_tiny["privacyReport"]["uniqueRecords"], 0)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            eng = pathlib.Path(tmp) / "eng"
+            generate_synthetic_estate(eng, archetype="hybrid-rds-vdi", telemetry_tier="tier-3-external", seed=42)
+            join_estate_model(eng)
+            run_decision_gate(eng)
+            analyze_estate(eng)
+            design_target_state(eng)
+            solve_migration_waves(eng)
+            out_path = pathlib.Path(tmp) / "shared-waves.json"
+            rc = cli_main(["export-shared-waves", "--engagement", str(eng), "--out", str(out_path)])
+            self.assertEqual(rc, 0)
+            loaded = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertEqual(loaded["schema"], "avd-wave-plan-shared-export/v1")
+            self.assertEqual(loaded["privacyReport"]["uniqueRecords"], 0)
+
     def test_t5_validation_suite_and_cli(self) -> None:
         report = run_t5_validation_suite()
         assert_clean_payload(report, context="test-t5")
         self.assertEqual(report["h52GateQuality"]["estatesEvaluated"], 100)
         self.assertEqual(report["h53DualRunFinops"]["scenarioCount"], 40)
-        self.assertEqual(report["h54PrivacyRedteam"]["estatesEvaluated"], 20)
+        h54 = report["h54PrivacyRedteam"]
+        self.assertEqual(h54["estatesEvaluated"], 20)
+        self.assertGreater(h54["baselineUniquePct"], 90.0)
+        self.assertGreater(h54["hardenedUniquePct"], 50.0)
+        self.assertEqual(h54["strippedUniquePct"], 0.0)
+        self.assertGreaterEqual(h54["strippedMinEquivalenceClass"], 3)
+        self.assertGreater(h54["strippedUtilityRetainedPct"], 0.0)
 
         with tempfile.TemporaryDirectory() as tmp:
             out_path = pathlib.Path(tmp) / "t5.json"
