@@ -18,7 +18,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -27,15 +27,29 @@ REST_URL = "https://api.github.com"
 TRAIN_HASH_RE = re.compile(r"<!--\s*release-train-hash:([a-f0-9]+)\s*-->")
 
 
+def third_tuesday_of_month(year: int, month: int) -> date:
+    """Return the 3rd Tuesday (Patch Tuesday + 7 days) of the given year and month."""
+    first = date(year, month, 1)
+    offset = (1 - first.weekday()) % 7
+    return date(year, month, 1 + offset + 14)
+
+
 def is_release_train_day(today: date | None = None) -> bool:
     """Return True if today is the 3rd Tuesday of the month (Patch Tuesday + 7 days)."""
-    d = today or datetime.now(timezone.utc).date()
+    d = today or datetime.now(UTC).date()
     return d.weekday() == 1 and 15 <= d.day <= 21
+
+
+def is_release_train_window(today: date | None = None, grace_days: int = 2) -> bool:
+    """Return True during the 3rd Tuesday plus grace_days cron-drift window (default Tue-Thu)."""
+    d = today or datetime.now(UTC).date()
+    third_tue = third_tuesday_of_month(d.year, d.month)
+    return third_tue <= d <= third_tue + timedelta(days=grace_days)
 
 
 def next_patch_tuesday_plus_7(today: date | None = None) -> date:
     """Compute the next 3rd Tuesday on or after today."""
-    d = today or datetime.now(timezone.utc).date()
+    d = today or datetime.now(UTC).date()
     year, month = d.year, d.month
     for _ in range(3):
         first = date(year, month, 1)
@@ -167,13 +181,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--force", action="store_true", help="Run even if today is not the 3rd Tuesday")
     parser.add_argument("--dry-run", action="store_true", help="Do not write manifest or post issues")
     parser.add_argument("--write-manifest", action="store_true", help="Update platform-release.json from live releases")
+    parser.add_argument(
+        "--platform-version",
+        default="",
+        help="Set platformVersion and releasedAt in platform-release.json (use 'auto' for current YYYY.MM.0)",
+    )
     parser.add_argument("--post-issue", default="", help="Owner/repo to post/update a deduplicated tracking issue")
     args = parser.parse_args(argv)
 
-    today = datetime.now(timezone.utc).date()
-    if args.check_day and not args.force and not is_release_train_day(today):
+    today = datetime.now(UTC).date()
+    if args.check_day and not args.force and not is_release_train_window(today):
         nxt = next_patch_tuesday_plus_7(today)
-        print(f"Today ({today.isoformat()}) is not Patch Tuesday + 7 days (next: {nxt.isoformat()}). Skipping.")
+        print(f"Today ({today.isoformat()}) is outside the Patch Tuesday + 7 days window (next: {nxt.isoformat()}). Skipping.")
         return 0
 
     repos_doc = json.loads(Path(args.repos_file).read_text(encoding="utf-8"))
@@ -187,11 +206,16 @@ def main(argv: list[str] | None = None) -> int:
     print(report)
 
     if args.write_manifest and not args.dry_run:
+        target_pv = manifest.get("platformVersion", platform_version)
+        target_released_at = manifest.get("releasedAt", today.isoformat())
+        if args.platform_version:
+            target_pv = platform_version if args.platform_version == "auto" else args.platform_version
+            target_released_at = today.isoformat()
         updated = {
             "schema": "avd-ops-platform-release/v1",
-            "platformVersion": manifest.get("platformVersion", platform_version),
+            "platformVersion": target_pv,
             "cadence": "patch-tuesday-plus-7",
-            "releasedAt": manifest.get("releasedAt", today.isoformat()),
+            "releasedAt": target_released_at,
             "repos": [
                 {
                     "name": r["name"],
@@ -208,6 +232,13 @@ def main(argv: list[str] | None = None) -> int:
         manifest_path.write_text(json.dumps(updated, indent=2) + "\n", encoding="utf-8")
 
     if args.post_issue and not args.dry_run and token:
+        if args.check_day and not args.force:
+            month_prefix = f"platform-v{today.year}.{today.month:02d}."
+            avd_ops_entry = next((r for r in results if r.get("name") == "avd-ops"), None)
+            avd_ops_tag = str((avd_ops_entry or {}).get("tag") or "")
+            if avd_ops_tag == f"platform-v{platform_version}" or avd_ops_tag.startswith(month_prefix):
+                print(f"{avd_ops_tag} already published; skipping readiness issue.")
+                return 0
         title = f"Release train readiness: platform-v{platform_version}"
         open_issues = github_get(f"/repos/{args.post_issue}/issues?state=open&per_page=50", token) or []
         existing = next((i for i in open_issues if i.get("title") == title), None)

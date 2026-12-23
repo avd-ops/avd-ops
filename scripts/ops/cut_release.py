@@ -20,12 +20,13 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
 REST_URL = "https://api.github.com"
 SEMVER_RE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+PLATFORM_TAG_RE = re.compile(r"^platform-v(20\d{2})\.(0[1-9]|1[0-2])\.(0|[1-9]\d*)$")
 BREAKING_SUBJECT_RE = re.compile(r"^[a-z]+(\([^)]+\))?!:")
 FEAT_SUBJECT_RE = re.compile(r"^feat(\([^)]+\))?:")
 BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "action_required", "stale"}
@@ -96,10 +97,49 @@ def compute_next_tag(
     raise ValueError(f"Unsupported bump '{bump}'")
 
 
-def evaluate_check_runs(check_runs: list[dict[str, Any]]) -> tuple[bool, str]:
+def compute_next_platform_tag(
+    existing_tags: list[str],
+    today: date | None = None,
+    version_override: str = "",
+) -> tuple[str, str]:
+    """Compute the next CalVer platform-vYYYY.MM.PATCH tag and bare version."""
+    existing = {t.strip() for t in existing_tags if t and t.strip()}
+    if version_override:
+        override = version_override.strip()
+        if not PLATFORM_TAG_RE.match(override):
+            raise ValueError(
+                f"Invalid platform version override '{override}': expected platform-vYYYY.MM.PATCH"
+            )
+        if override in existing:
+            raise ValueError(f"Platform tag '{override}' already exists")
+        return override, override.removeprefix("platform-v")
+
+    d = today or datetime.now(UTC).date()
+    prefix = f"platform-v{d.year}.{d.month:02d}."
+    patches: list[int] = []
+    for tag in existing:
+        if tag.startswith(prefix):
+            m = PLATFORM_TAG_RE.match(tag)
+            if m:
+                patches.append(int(m.group(3)))
+    next_patch = (max(patches) + 1) if patches else 0
+    version = f"{d.year}.{d.month:02d}.{next_patch}"
+    return f"platform-v{version}", version
+
+
+def evaluate_check_runs(
+    check_runs: list[dict[str, Any]],
+    ignore_run_id: str = "",
+) -> tuple[bool, str]:
     """Return (True, 'all-green') if every check run is completed without failing conclusions."""
     bad: list[str] = []
+    self_marker = f"/actions/runs/{ignore_run_id}" if ignore_run_id else ""
     for run in check_runs:
+        if self_marker:
+            details_url = str(run.get("details_url") or "")
+            html_url = str(run.get("html_url") or "")
+            if self_marker in details_url or self_marker in html_url:
+                continue
         name = str(run.get("name") or "unknown")
         status = str(run.get("status") or "")
         conclusion = str(run.get("conclusion") or "")
@@ -216,6 +256,8 @@ def wait_for_published_release(
 
 def select_repos(repos_doc: dict[str, Any], target: str) -> list[dict[str, Any]]:
     """Return active non-parked public repos matching target (excluding avd-ops itself)."""
+    if target == "platform-only":
+        return []
     eligible = [
         r
         for r in repos_doc.get("repos") or []
@@ -228,6 +270,32 @@ def select_repos(repos_doc: dict[str, Any], target: str) -> list[dict[str, Any]]
         valid = ", ".join(str(r.get("name")) for r in eligible)
         raise ValueError(f"Unknown or parked target repo '{target}'. Valid targets: {valid}")
     return matched
+
+
+def _published_platform_tags(repo: str, token: str) -> list[str]:
+    rels = github_request(f"/repos/{repo}/releases?per_page=50", token) or []
+    tags: list[str] = []
+    for rel in rels:
+        if rel.get("draft") or rel.get("prerelease"):
+            continue
+        t = str(rel.get("tag_name") or "")
+        if PLATFORM_TAG_RE.match(t):
+            tags.append(t)
+    return tags
+
+
+def _latest_platform_tag(tags: list[str]) -> str | None:
+    best_tag: str | None = None
+    best_ver: tuple[int, int, int] | None = None
+    for t in tags:
+        m = PLATFORM_TAG_RE.match(t)
+        if not m:
+            continue
+        ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        if best_ver is None or ver > best_ver:
+            best_ver = ver
+            best_tag = t
+    return best_tag
 
 
 def _latest_published_tag(repo: str, token: str) -> str | None:
@@ -251,6 +319,13 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--target", default="all-changed")
     ap.add_argument("--bump", choices=("auto", "patch", "minor", "major"), default="auto")
     ap.add_argument("--version-override", default="")
+    ap.add_argument(
+        "--cut-platform-release",
+        action="store_true",
+        default=False,
+        help="Also cut monthly platform-vYYYY.MM.PATCH release on avd-ops.",
+    )
+    ap.add_argument("--platform-repo", default="avd-ops/avd-ops")
     ap.add_argument("--apply", action="store_true", help="Create tags (default is dry-run).")
     ap.add_argument("--require-green-ci", action="store_true", default=True)
     ap.add_argument("--no-require-green-ci", dest="require_green_ci", action="store_false")
@@ -301,7 +376,10 @@ def main(argv: list[str] | None = None) -> int:
         "|---|---|---|---:|---|---|---|",
     ]
     tagged_repos: list[str] = []
+    platform_tag = ""
+    platform_version = ""
     failed = False
+    self_run_id = os.environ.get("GITHUB_RUN_ID", "")
 
     for entry in selected:
         name = str(entry["name"])
@@ -374,6 +452,70 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR tagging {repo} {next_tag}: {err}", file=sys.stderr)
             failed = True
 
+    if args.cut_platform_release or args.target == "platform-only":
+        p_repo = args.platform_repo
+        p_override = args.version_override if args.target == "platform-only" else ""
+        p_tags = _published_platform_tags(p_repo, token)
+        latest_ptag = _latest_platform_tag(p_tags)
+        p_branch_obj = github_request(f"/repos/{p_repo}/branches/main", token)
+        if not p_branch_obj or "commit" not in p_branch_obj:
+            lines.append(f"| `avd-ops` | `main` | `{latest_ptag or 'none'}` | ? | - | error | branch-not-found |")
+            failed = True
+        else:
+            p_head_sha = str(p_branch_obj["commit"]["sha"])
+            p_ahead = 1
+            if latest_ptag:
+                p_cmp = github_request(
+                    f"/repos/{p_repo}/compare/{urllib.parse.quote(latest_ptag, safe='')}...{p_head_sha}",
+                    token,
+                )
+                p_ahead = int((p_cmp or {}).get("ahead_by") or 0)
+            try:
+                next_ptag, next_pver = compute_next_platform_tag(
+                    p_tags,
+                    version_override=p_override,
+                )
+            except ValueError as err:
+                lines.append(
+                    f"| `avd-ops` | `main` | `{latest_ptag or 'none'}` | {p_ahead} | invalid | skipped | `{err}` |"
+                )
+                failed = True
+            else:
+                p_ci_data = github_request(f"/repos/{p_repo}/commits/{p_head_sha}/check-runs?per_page=100", token) or {}
+                p_ci_ok, p_ci_note = evaluate_check_runs(p_ci_data.get("check_runs") or [], ignore_run_id=self_run_id)
+                if args.require_green_ci and not p_ci_ok:
+                    lines.append(
+                        f"| `avd-ops` | `main` | `{latest_ptag or 'none'}` | {p_ahead} | `{next_ptag}` | fail | blocked ({p_ci_note}) |"
+                    )
+                    failed = True
+                elif not args.apply:
+                    lines.append(
+                        f"| `avd-ops` | `main` | `{latest_ptag or 'none'}` | {p_ahead} | `{next_ptag}` | {p_ci_note} | would-tag `{p_head_sha[:12]}` |"
+                    )
+                elif failed:
+                    lines.append(
+                        f"| `avd-ops` | `main` | `{latest_ptag or 'none'}` | {p_ahead} | `{next_ptag}` | {p_ci_note} | skipped (component-failed) |"
+                    )
+                else:
+                    try:
+                        create_annotated_tag(p_repo, p_head_sha, next_ptag, token)
+                        platform_tag = next_ptag
+                        platform_version = next_pver
+                        tagged_repos.append(f"avd-ops@{next_ptag}")
+                        published = True
+                        if wait_sec > 0:
+                            published = wait_for_published_release(p_repo, next_ptag, token, timeout_sec=wait_sec)
+                        action_note = f"tagged `{next_ptag}`" + (" (published)" if published else " (publish-pending)")
+                        lines.append(
+                            f"| `avd-ops` | `main` | `{latest_ptag or 'none'}` | {p_ahead} | `{next_ptag}` | {p_ci_note} | {action_note} |"
+                        )
+                    except RuntimeError as err:
+                        lines.append(
+                            f"| `avd-ops` | `main` | `{latest_ptag or 'none'}` | {p_ahead} | `{next_ptag}` | {p_ci_note} | tag-failed |"
+                        )
+                        print(f"ERROR tagging {p_repo} {next_ptag}: {err}", file=sys.stderr)
+                        failed = True
+
     summary = "\n".join(lines) + "\n"
     print(summary)
     if args.summary_out:
@@ -382,6 +524,8 @@ def main(argv: list[str] | None = None) -> int:
         with Path(args.github_output).open("a", encoding="utf-8") as out:
             out.write(f"tagged_count={len(tagged_repos)}\n")
             out.write(f"tagged_repos={','.join(tagged_repos)}\n")
+            out.write(f"platform_tag={platform_tag}\n")
+            out.write(f"platform_version={platform_version}\n")
     return 1 if failed else 0
 
 

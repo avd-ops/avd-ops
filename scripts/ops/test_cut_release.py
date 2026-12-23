@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -65,6 +66,81 @@ class CutReleaseTests(unittest.TestCase):
         )
         self.assertFalse(ok_fail)
         self.assertIn("hygiene (action_required)", note_fail)
+
+        ok_self, note_self = cut_release.evaluate_check_runs(
+            [
+                {
+                    "name": "cut",
+                    "status": "in_progress",
+                    "conclusion": "",
+                    "details_url": "https://github.com/avd-ops/avd-ops/actions/runs/51384837678/job/123",
+                },
+                {
+                    "name": "ci",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "details_url": "https://github.com/avd-ops/avd-ops/actions/runs/99999999999/job/456",
+                },
+            ],
+            ignore_run_id="51384837678",
+        )
+        self.assertTrue(ok_self)
+        self.assertEqual(note_self, "all-green")
+
+        ok_other, note_other = cut_release.evaluate_check_runs(
+            [
+                {
+                    "name": "cut",
+                    "status": "in_progress",
+                    "conclusion": "",
+                    "details_url": "https://github.com/avd-ops/avd-ops/actions/runs/51384837678/job/123",
+                },
+                {
+                    "name": "other",
+                    "status": "completed",
+                    "conclusion": "failure",
+                    "details_url": "https://github.com/avd-ops/avd-ops/actions/runs/88888888888/job/456",
+                },
+            ],
+            ignore_run_id="51384837678",
+        )
+        self.assertFalse(ok_other)
+        self.assertIn("other (failure)", note_other)
+
+    def test_compute_next_platform_tag(self) -> None:
+        self.assertEqual(
+            cut_release.compute_next_platform_tag(["platform-v2026.11.0"], today=date(2026, 12, 23)),
+            ("platform-v2026.12.0", "2026.12.0"),
+        )
+        self.assertEqual(
+            cut_release.compute_next_platform_tag(["platform-v2026.12.0"], today=date(2026, 12, 24)),
+            ("platform-v2026.12.1", "2026.12.1"),
+        )
+        self.assertEqual(
+            cut_release.compute_next_platform_tag([], today=date(2027, 1, 19)),
+            ("platform-v2027.01.0", "2027.01.0"),
+        )
+        self.assertEqual(
+            cut_release.compute_next_platform_tag(
+                ["platform-v2026.11.0"],
+                version_override="platform-v2026.12.0",
+            ),
+            ("platform-v2026.12.0", "2026.12.0"),
+        )
+        with self.assertRaises(ValueError):
+            cut_release.compute_next_platform_tag(
+                ["platform-v2026.12.0"],
+                version_override="platform-v2026.12.0",
+            )
+        with self.assertRaises(ValueError):
+            cut_release.compute_next_platform_tag(
+                [],
+                version_override="platform-v2026.13.0",
+            )
+
+    def test_select_repos_platform_only(self) -> None:
+        repos_doc = {"repos": [{"name": "avd-assess", "maturity": "proven"}]}
+        self.assertEqual(cut_release.select_repos(repos_doc, "platform-only"), [])
 
     def test_update_makefile_refs(self) -> None:
         mk = "LZ_REF ?= v1.1.0\nCS_REF ?= v1.3.1\nASSESS_REF ?= v5.1.0\n"
