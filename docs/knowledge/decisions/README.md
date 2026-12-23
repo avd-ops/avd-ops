@@ -72,4 +72,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0058](0058-dual-track-avd-design-and-research-framework.md) | Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework | Accepted |
 | [0059](0059-formal-validation-mathematics-and-reproducibility.md) | Adopt formal validation mathematics and offline internal verification as a primary requirement | Accepted |
 | [0060](0060-windows-user-digital-twin-workload-track.md) | Activate Windows User Digital Twin as an avd-benchmark v2 workload track | Accepted |
+| [0061](0061-scoped-design-analysis-methodology-and-constraint-engine.md) | Adopt a three-scope AVD design analysis methodology and flat constraint engine | Accepted |
 <!-- END GENERATED: decision-index -->
