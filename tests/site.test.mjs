@@ -101,8 +101,8 @@ test('every page opens in the one shell: same side list, switcher, notice and cr
     const h = read(f);
     assert.equal(nav(h), first, `${f}: a different side list`);
     const expectedSwitcher = f.startsWith('site/blog/')
-      ? /<nav class="switcher"[^>]*><a href="[^"]*index\.html">Docs<\/a><a href="https:\/\/avd-ops\.app\/assess\/">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html" aria-current="true">Blog<\/a><a href="https:\/\/avd-ops\.app\/status\/">Status<\/a><\/nav>/
-      : /<nav class="switcher"[^>]*><a href="[^"]*index\.html" aria-current="true">Docs<\/a><a href="https:\/\/avd-ops\.app\/assess\/">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html">Blog<\/a><a href="https:\/\/avd-ops\.app\/status\/">Status<\/a><\/nav>/;
+      ? /<nav class="switcher"[^>]*><a href="[^"]*index\.html">Docs<\/a><a href="https:\/\/avd-ops\.app\/deploy\/">Deploy<\/a><a href="https:\/\/avd-ops\.app\/assess\/">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html" aria-current="true">Blog<\/a><a href="https:\/\/avd-ops\.app\/status\/">Status<\/a><\/nav>/
+      : /<nav class="switcher"[^>]*><a href="[^"]*index\.html" aria-current="true">Docs<\/a><a href="https:\/\/avd-ops\.app\/deploy\/">Deploy<\/a><a href="https:\/\/avd-ops\.app\/assess\/">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html">Blog<\/a><a href="https:\/\/avd-ops\.app\/status\/">Status<\/a><\/nav>/;
     assert.match(h, expectedSwitcher, `${f}: switcher`);
     assert.equal((h.match(/aria-current="page"/g) || []).length <= 1, true, `${f}: more than one current page`);
     assert.match((h.match(/<header class="bar">[\s\S]*?<\/header>/) || [''])[0], /<details class="notice">/, `${f}: the notice sits in the brand bar`);
