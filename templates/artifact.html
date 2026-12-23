@@ -176,8 +176,9 @@ footer.site{margin-top:3.5rem;padding-top:1.25rem;border-top:1px solid var(--lin
 .shell header.bar .brand .name{display:grid;line-height:1}
 .shell header.bar .brand .word{font:700 1.5rem/1 var(--wordmark);letter-spacing:.005em}
 .shell header.bar .brand .tag{font:600 .64rem/1 var(--tagline);letter-spacing:.26em;text-transform:uppercase;color:var(--shell-tag);margin-top:6px}
-.shell .switcher{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--shell-hover);border:1px solid var(--shell-line);margin-left:var(--space-3);flex:none}
-.shell .switcher a{display:flex;align-items:center;justify-content:center;min-height:38px;padding:0 .8rem;border-radius:7px;color:var(--shell-muted);text-decoration:none;font-weight:600;font-size:.84rem;letter-spacing:var(--track-label);transition:background var(--fast) var(--ease),color var(--fast) var(--ease)}
+.shell .switcher{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--shell-hover);border:1px solid var(--shell-line);margin-left:var(--space-3);flex:none;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.shell .switcher::-webkit-scrollbar{display:none}
+.shell .switcher a{display:flex;align-items:center;justify-content:center;min-height:38px;padding:0 .8rem;border-radius:7px;color:var(--shell-muted);text-decoration:none;font-weight:600;font-size:.84rem;letter-spacing:var(--track-label);white-space:nowrap;transition:background var(--fast) var(--ease),color var(--fast) var(--ease)}
 .shell .switcher a:hover{color:var(--shell-fg)}
 .shell .switcher a[aria-current]{background:var(--shell-fg);color:var(--shell)}
 .shell .tools{margin-left:auto;display:flex;gap:var(--space-2);flex:none}
@@ -307,9 +308,10 @@ html:not(.js) .shell .side{position:static;max-height:none;order:2;border-top:1p
   .shell header.bar .notice summary .short{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .shell header.bar .notice summary::before{width:10px;height:10px}
 }
+@media (max-width:28rem){.shell .switcher a{flex:1 0 auto;font-size:.74rem;padding:0 .3rem}}
 @media (max-width:26rem){.shell .bar-in{gap:6px} .shell header.bar .brand .mark{width:32px;height:32px} .shell header.bar .brand .word{font-size:1.1rem}}
 @media (max-width:20rem){.shell header.bar .brand .name{display:none}}
-@media (max-width:23rem){.shell .switcher a{font-size:.76rem}}
+@media (max-width:23rem){.shell .switcher a{font-size:.72rem}}
 .shell .skip{position:absolute;left:-999px;top:0;z-index:50;background:var(--surface);color:var(--fg);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm)}
 .shell .skip:focus{left:max(var(--gutter),env(safe-area-inset-left,0px));top:calc(var(--space-2) + env(safe-area-inset-top,0px))}
 .shell header.bar .tools .iconbtn.customize[aria-expanded="true"]{background:var(--shell-hover);border-color:var(--accent);color:var(--accent)}

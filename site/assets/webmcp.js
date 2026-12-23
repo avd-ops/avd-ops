@@ -11,7 +11,7 @@ import {
 } from './customizer-core.js';
 
 const DEFAULT_PORTALS = [
-  { prefix: '/deploy/', title: 'Deploy', repo: 'avd-landing-zone', summary: 'Compose a five-plane landing zone manifest and preview Cloud Shell deployment steps.' },
+  { prefix: '/deploy/', title: 'Deploy', repo: 'avd-ops', summary: 'Zero-credential Azure/FederalAVD paste-back deployment stepper (Cloud Shell first, spend gate, and multi-RG teardown).' },
   { prefix: '/assess/', title: 'Assess', repo: 'avd-current-state', summary: 'Inspect a Contoso sample estate across Entra, Intune, M365, Azure, and Power Platform.' },
   { prefix: '/status/', title: 'Status', repo: 'avd-current-state', summary: 'View the redacted five-plane estate status dashboard on static sample data.' },
   { prefix: '/benchmark/', title: 'Benchmark', repo: 'avd-benchmark', summary: 'Explore Tier 1 AVD benchmark profiles and reference corpus results.' },

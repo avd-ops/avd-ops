@@ -1,5 +1,5 @@
-// The avd-ops app shell (docs/design-system.md, "Shell"): the brand bar with the Docs, Deploy, Assess, Migrate
-// and Status switcher and the notice, the side list and the footer, as HTML strings. build-docs.mjs wraps every
+// The avd-ops app shell (docs/design-system.md, "Shell"): the brand bar with the Docs, Deploy, Assess, Benchmark,
+// Blog and Status switcher and the notice, the side list and the footer, as HTML strings. build-docs.mjs wraps every
 // docs page in it, and apply-shell.mjs writes it into the hand-written pages between their shell markers, so
 // every page on avd-ops.dev has one navigation. Pure: it takes a page's place and returns markup.
 // Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
@@ -41,7 +41,7 @@ export const GROUPS = [
 ];
 
 // The switcher: the site, the active portals each repo publishes (repos.json "portal" and "status"), and the blog.
-export const SWITCHER = [['Docs', null], ['Assess', portal('avd-current-state')], ['Benchmark', portal('avd-benchmark')], ['Blog', 'blog/index.html'], ['Status', status('avd-current-state')]];
+export const SWITCHER = [['Docs', null], ['Deploy', portal('avd-ops')], ['Assess', portal('avd-current-state')], ['Benchmark', portal('avd-benchmark')], ['Blog', 'blog/index.html'], ['Status', status('avd-current-state')]];
 
 // Maturity as the pill says it: a ring that fills as a repo matures (avd-ops.css .mark-badge).
 const MATURITY = { proven: 'Proven', 'pre-beta': 'Pre-beta', design: 'Design' };
