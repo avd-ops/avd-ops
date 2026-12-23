@@ -6,7 +6,7 @@ name: release-train
 
 on:
   schedule:
-    - cron: '0 13 * * 2' # Tuesdays 13:00 UTC (07:00 CST); script guards for 3rd Tuesday (day 15..21)
+    - cron: '0 13 * * 2,3,4' # Tue-Thu 13:00 UTC; script guards 3rd Tuesday + 2-day cron-drift window and skips if already published
   workflow_dispatch:
     inputs:
       force:
