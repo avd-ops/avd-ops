@@ -20,10 +20,12 @@ C11_TTL_DAYS = 7
 C27_TTL_DAYS = 30
 C25_TTL_DAYS = 180
 
-# avd-second-brain calibration envelope defaults
-MAX_LOGON_P95_SECONDS = 30.0
-MAX_RTT_P95_MS = 100.0
-MEMORY_HEADROOM_RATIO = 0.85
+# Aligned with avd-assess baselines.yaml and docs/formal-validation-math-spec.md section 3.4 #4.
+IDEAL_RTT_P95_MS = 100.0
+MAX_RTT_P95_MS = 150.0
+DEFAULT_MEMORY_HEADROOM_RATIO = 0.60
+OPT_IN_MEMORY_HEADROOM_RATIO = 0.85
+MIN_MULTISESSION_VCPU = 4
 
 
 def _parse_utc(ts: str) -> datetime:
@@ -104,11 +106,14 @@ def simulate_host_drain(
     c27: dict[str, Any],
     host_pool_id: str,
     drain_count: int = 1,
+    memory_headroom_ratio: float = DEFAULT_MEMORY_HEADROOM_RATIO,
     now_utc: datetime | None = None,
 ) -> dict[str, Any]:
     """Simulate draining `drain_count` session hosts from a pool."""
     if drain_count < 0:
         raise ValueError("drain_count must be non-negative")
+    if not (0.0 < memory_headroom_ratio <= 1.0):
+        raise ValueError("memory_headroom_ratio must be in (0.0, 1.0]")
 
     validate_contract_redaction(c11, "avd-current-state-facts/v1")
     validate_contract_redaction(c25, "avd-benchmark-result/v1")
@@ -127,12 +132,19 @@ def simulate_host_drain(
 
     vcpu = int(c25["environment"]["vcpu"])
     mem_gib = float(c25["environment"]["memoryGiB"])
-    sessions_per_vcpu = float(c25["metrics"]["sessionsPerVcpuTested"])
-    mem_per_session_mib = float(c25["metrics"]["memoryPerSessionMiB"]["p95"])
+    metrics = c25.get("metrics", {})
+    raw_max_passing = metrics.get("maxPassingSessionsPerVcpu")
+    if raw_max_passing is None or float(raw_max_passing) <= 0:
+        raise ValueError(
+            "C25 metrics.maxPassingSessionsPerVcpu is required and must be > 0 "
+            "(never fall back to sessionsPerVcpuTested)"
+        )
+    max_passing_sessions_per_vcpu = float(raw_max_passing)
+    mem_per_session_mib = float(metrics["memoryPerSessionMiB"]["p95"])
     experience_gate = c25["verdict"]["experienceGate"]
 
-    cpu_bound_per_host = math.floor(vcpu * sessions_per_vcpu)
-    mem_bound_per_host = math.floor((mem_gib * 1024.0 * MEMORY_HEADROOM_RATIO) / mem_per_session_mib)
+    cpu_bound_per_host = math.floor(vcpu * max_passing_sessions_per_vcpu)
+    mem_bound_per_host = math.floor((mem_gib * 1024.0 * memory_headroom_ratio) / mem_per_session_mib)
     c25_safe_per_host = max(1, min(cpu_bound_per_host, mem_bound_per_host))
     effective_per_host = (
         min(int(max_session_limit), c25_safe_per_host)
@@ -153,6 +165,11 @@ def simulate_host_drain(
     )
 
     reasons: list[str] = []
+    warnings: list[str] = []
+    if vcpu < MIN_MULTISESSION_VCPU:
+        warnings.append(
+            f"C25 environment.vcpu ({vcpu}) is below the multi-session SKU feasibility floor ({MIN_MULTISESSION_VCPU} vCPU)"
+        )
     verdict = "pass"
     if experience_gate != "pass":
         verdict = "fail"
@@ -188,6 +205,7 @@ def simulate_host_drain(
         "subscription": sub_id,
         "hostPool": host_pool_id,
         "drainCount": drain_count,
+        "memoryHeadroomRatio": memory_headroom_ratio,
         "verdict": verdict,
         "confidence": freshness["confidence"],
         "freshness": freshness,
@@ -206,6 +224,7 @@ def simulate_host_drain(
             "peakUtilization": utilization_after,
         },
         "reasons": reasons,
+        "warnings": warnings,
         "ephemeralFollowUp": {
             "classification": REQUIRES_EPHEMERAL_TWIN,
             "whenNeeded": "OS image, WDOT, Defender exclusion, or FSLogix driver changes",
@@ -224,6 +243,7 @@ def simulate_tp01_logon_storm(
     c27: dict[str, Any],
     host_pool_id: str,
     storage_iops_ceiling: float | None = None,
+    max_logon_p95_seconds: float | None = None,
     now_utc: datetime | None = None,
 ) -> dict[str, Any]:
     """Evaluate tp-01 logon-storm envelope against C11 + C25 + C27."""
@@ -249,21 +269,28 @@ def simulate_tp01_logon_storm(
     steady_state_iops = round(peak_users * steady_iops_per_user, 2)
 
     reasons: list[str] = []
+    warnings: list[str] = []
     verdict = "pass"
 
     if c25["verdict"]["experienceGate"] != "pass":
         verdict = "fail"
         reasons.append(f"C25 experienceGate is {c25['verdict']['experienceGate']!r}")
-    if observed_logon_p95 > MAX_LOGON_P95_SECONDS:
+    if max_logon_p95_seconds is not None and observed_logon_p95 > max_logon_p95_seconds:
         verdict = "fail"
         reasons.append(
-            f"Logon p95 ({observed_logon_p95:.1f}s) exceeds {MAX_LOGON_P95_SECONDS:.0f}s envelope"
+            f"Logon p95 ({observed_logon_p95:.1f}s) exceeds operator/baseline ceiling ({max_logon_p95_seconds:.1f}s)"
         )
-    if c11_rtt_p95 is not None and float(c11_rtt_p95) > MAX_RTT_P95_MS:
-        verdict = "fail"
-        reasons.append(
-            f"RTT p95 ({float(c11_rtt_p95):.1f}ms) exceeds {MAX_RTT_P95_MS:.0f}ms envelope"
-        )
+    if c11_rtt_p95 is not None:
+        rtt_val = float(c11_rtt_p95)
+        if rtt_val > MAX_RTT_P95_MS:
+            verdict = "fail"
+            reasons.append(
+                f"RTT p95 ({rtt_val:.1f}ms) exceeds {MAX_RTT_P95_MS:.0f}ms envelope"
+            )
+        elif rtt_val > IDEAL_RTT_P95_MS:
+            warnings.append(
+                f"RTT p95 ({rtt_val:.1f}ms) is above {IDEAL_RTT_P95_MS:.0f}ms ideal band but within {MAX_RTT_P95_MS:.0f}ms limit"
+            )
     if storage_iops_ceiling is not None and peak_storm_iops > storage_iops_ceiling:
         verdict = "fail"
         reasons.append(
@@ -288,10 +315,12 @@ def simulate_tp01_logon_storm(
             "peakStormIops": peak_storm_iops,
             "steadyStateIops": steady_state_iops,
             "storageIopsCeiling": storage_iops_ceiling,
+            "maxLogonP95Seconds": max_logon_p95_seconds,
             "logonP95Seconds": observed_logon_p95,
             "rttP95Ms": c11_rtt_p95,
         },
         "reasons": reasons,
+        "warnings": warnings,
         "requiresEphemeralTwinFor": [
             "FSLogix VHDX lock contention under custom filter drivers",
             "WDOT and Defender real-time scan exclusion regressions",
