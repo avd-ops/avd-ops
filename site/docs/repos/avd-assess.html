@@ -60,6 +60,7 @@
 <details class="more"><summary>More</summary>
 <ul>
 <li>It serves as the <strong>public community organizational second brain</strong> (<a href="../concepts/organizational-second-brain.html">concept</a>, <a href="../decisions/0049-organizational-second-brain-architecture.html">decision 0049</a>): mapping engineers and agents directly to pinned Source-of-Truth (SOT) references wherever they live via <code>routing.yaml</code>, composable <code>recipes/</code>, golden <code>evals/routing-golden.json</code>, <code>llms.txt</code>, and <code>tests/check_routing.py</code>.</li>
+<li>Starting in <code>v4.7.0</code>, its release bundle includes pure-stdlib offline citation-integrity helpers (<code>tools/verify_sot_claims.py</code>, <code>tools/ingest_pin_status.py</code>), canonical <code>C26</code> claim bindings (<code>contracts/c26-bindings.json</code>), additive 3-state <code>C26</code> fields, presence-based <code>clouds</code> scope (<code>scripts/clouds_scope.py</code>), centralized outbound HTTP/SSRF policy (<code>scripts/http_policy.py</code>), and fork-safe two-job Layer A PR pin verification (<code>.github/workflows/verify-pins-pr.yml</code>).</li>
 <li>It holds the security review map across all 11 public repos: what each repo does for security, the pinned file that does or proves it, how strong that evidence is, what the operator still owns and the gaps. avd-ops renders it at a pinned commit on the <a href="https://avd-ops.dev/security.html">security review page</a> and never keeps its own copy of a claim.</li>
 <li>avd-ops renders its methods, sources and claims as the <a href="https://avd-ops.dev/standards/">standards library</a>, read like a paper: numbered references, each claim with its pin, read date and three states (mapped, measurable, validated). It reads only avd-assess&#39;s own published files at one pinned commit, the same pin as the security page. Most sources are Microsoft Learn pages, and a Learn pin records which version was read, but that commit is not published, so a reader can only open the live page; the library says so on each such source.</li>
 </ul>
@@ -78,6 +79,7 @@
 <p class="bl">The repo has the full detail. Start here:</p>
 <ul>
 <li><a href="https://github.com/avd-ops/avd-assess/blob/main/README.md">README and the methods</a></li>
+<li>Offline citation-integrity verification and guarantees: <a href="https://github.com/avd-ops/avd-assess/blob/main/docs/validation-math.md">docs/validation-math.md</a> and <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/sot-claim-verification-spec.md">sot-claim-verification-spec.md</a></li>
 <li>Proposed validation math standard: <a href="../decisions/0059-formal-validation-mathematics-and-reproducibility.html">Decision 0059</a> and <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/formal-validation-math-spec.md">formal-validation-math-spec.md</a></li>
 </ul>
 <details class="more linked"><summary>Linked from 18 pages</summary>
