@@ -81,4 +81,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0061](0061-scoped-design-analysis-methodology-and-constraint-engine.md) | Adopt a three-scope AVD design analysis methodology and flat constraint engine | Accepted |
 | [0062](0062-deterministic-design-interrogation-engine.md) | Adopt a zero-LLM deterministic design interrogation engine for assessment intake and migration waves | Accepted |
 | [0063](0063-open-source-near-zero-avd-migration-factory.md) | Open-source a near-zero AVD migration factory built on Microsoft's free starting points | Accepted |
+| [0064](0064-federalavd-paste-back-deploy-stepper.md) | Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops | Proposed |
 <!-- END GENERATED: decision-index -->
