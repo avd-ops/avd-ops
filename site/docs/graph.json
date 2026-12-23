@@ -3097,6 +3097,10 @@
   },
   {
    "source": "repos/avd-second-brain.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "repos/avd-second-brain.md",
    "target": "decisions/0012-desktop-devops-for-avd-win365-and-intune.md"
   },
   {
