@@ -68,27 +68,27 @@
       "name": "avd-second-brain",
       "repo": "avd-ops/avd-second-brain",
       "branch": "main",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "layer": "intelligence",
-      "role": "On top: Desktop DevOps intelligence and memory across AVD, Windows 365 and Intune",
+      "role": "Archived read-only; operational KB and runtime engine folded into avd-ops (docs/knowledge/ and brain/, ADR 0056)",
       "docs": "docs/knowledge/repos/avd-second-brain.md"
     },
     {
       "name": "avd-remediate",
       "repo": "avd-ops/avd-remediate",
       "branch": "main",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "layer": "operate",
-      "role": "Troubleshooting, host-level telemetry collection and human-approved remediation workbench",
+      "role": "Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-swarm/remediate/ (ADR 0056)",
       "docs": "docs/knowledge/repos/avd-remediate.md"
     },
     {
       "name": "avd-linecheck",
       "repo": "avd-ops/avd-linecheck",
       "branch": "main",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "layer": "operate",
-      "role": "End-user browser network check",
+      "role": "Archived read-only; browser network check folded into avd-ops (live at https://avd-ops.app/linecheck/, ADR 0056)",
       "docs": "docs/knowledge/repos/avd-linecheck.md",
       "portal": "https://avd-ops.app/linecheck/"
     },

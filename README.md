@@ -20,10 +20,10 @@ Ten public repos across five architectural layers (nine sibling repos below plus
 | Assess | [avd-current-state](https://github.com/avd-ops/avd-current-state#readme) | What is there now | [page](docs/knowledge/repos/avd-current-state.md) |
 | Assess | [avd-assess](https://github.com/avd-ops/avd-assess#readme) | Foundation: what it should be | [page](docs/knowledge/repos/avd-assess.md) |
 | Assess | [avd-benchmark](https://github.com/avd-ops/avd-benchmark#readme) | Active Tier 1 benchmark harness and interactive explorer | [page](docs/knowledge/repos/avd-benchmark.md) |
-| Operate | [avd-remediate](https://github.com/avd-ops/avd-remediate#readme) | Troubleshooting, host-level telemetry collection and human-approved remediation workbench | [page](docs/knowledge/repos/avd-remediate.md) |
-| Operate | [avd-linecheck](https://github.com/avd-ops/avd-linecheck#readme) | End-user browser network check | [page](docs/knowledge/repos/avd-linecheck.md) |
+| Operate | [avd-remediate](https://github.com/avd-ops/avd-remediate#readme) | Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-swarm/remediate/ (ADR 0056) | [page](docs/knowledge/repos/avd-remediate.md) |
+| Operate | [avd-linecheck](https://github.com/avd-ops/avd-linecheck#readme) | Archived read-only; browser network check folded into avd-ops (live at https://avd-ops.app/linecheck/, ADR 0056) | [page](docs/knowledge/repos/avd-linecheck.md) |
 | Intelligence | [avd-swarm](https://github.com/avd-ops/avd-swarm#readme) | On top: Desktop DevOps agents across AVD, Windows 365 and Intune | [page](docs/knowledge/repos/avd-swarm.md) |
-| Intelligence | [avd-second-brain](https://github.com/avd-ops/avd-second-brain#readme) | On top: Desktop DevOps intelligence and memory across AVD, Windows 365 and Intune | [page](docs/knowledge/repos/avd-second-brain.md) |
+| Intelligence | [avd-second-brain](https://github.com/avd-ops/avd-second-brain#readme) | Archived read-only; operational KB and runtime engine folded into avd-ops (docs/knowledge/ and brain/, ADR 0056) | [page](docs/knowledge/repos/avd-second-brain.md) |
 | Build (maintenance) | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | Maintenance-mode cloud-native Bicep lab harness, portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer) | [page](docs/knowledge/repos/avd-landing-zone.md) |
 | Build (maintenance) | [avd-hcl](https://github.com/avd-ops/avd-hcl#readme) | Retired read-only HCL IaC reference (no OpenTofu port; adopt Azure/FederalAVD or upstream AVM) | [page](docs/knowledge/repos/avd-hcl.md) |
 <!-- generated:family end -->
