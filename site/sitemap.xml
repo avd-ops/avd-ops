@@ -814,6 +814,12 @@
     <loc>https://avd-ops.dev/standards/sources/azure-government-private-link.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-government-roadmap.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-local-disconnected.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/azure-mcp.html</loc>
   </url>
   <url>
@@ -944,6 +950,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/entra-ds-compare.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/entra-kerberos-overview.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/entra-kerberos-usgov.html</loc>

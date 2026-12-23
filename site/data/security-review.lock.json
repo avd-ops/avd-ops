@@ -1,7 +1,7 @@
 {
   "description": "site/data/security-review.json is a byte-identical copy of avd-assess's security-review.json (C20, avd-assess-security-review/v1) at commit; tests/site.test.mjs checks the hash. To update: copy the file from avd-assess at a new commit, then update commit and sha256 in the same PR, and rebuild the page (node scripts/site/build-security.mjs).",
   "source": "https://github.com/avd-ops/avd-assess",
-  "commit": "8102cb1ebf359127fdbc94644c780f85049fb5f9",
+  "commit": "f6be4221dbf7ec4bcbacae2c18d26cfacdb47452",
   "path": "security-review.json",
   "sha256": "66501cd8d218575a3391455b7f20dec8e631526e9547b1e7cac8299b8472e576"
 }

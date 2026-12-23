@@ -5,7 +5,74 @@
   <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/releases.html"/>
   <id>https://avd-ops.dev/releases.html</id>
-  <updated>2026-12-23T01:24:14Z</updated>
+  <updated>2026-12-23T05:14:00Z</updated>
+  <entry>
+    <title>avd-assess v5.1.0 — avd-assess 5.1.0</title>
+    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.1.0"/>
+    <id>https://github.com/avd-ops/avd-assess/releases/tag/v5.1.0</id>
+    <updated>2026-12-23T05:14:00Z</updated>
+    <summary>avd-assess v5.1.0 (assess)</summary>
+    <content type="html">&lt;p&gt;avd-assess 5.1.0, built from &lt;code&gt;f6be4221dbf7ec4bcbacae2c18d26cfacdb47452&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer, Liquidware, ServiceNow or Microsoft.&lt;/p&gt;
+&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-5.1.0.zip -R avd-ops/avd-assess&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
+&lt;p&gt;Required bump over 5.0.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2&gt;Added&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;contracts/fact-register.json: ID c11.entra.subscribedSkus added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID c11.hostPool.sessionHosts.vmSkuMixed added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID c11.isolationEdges added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID intake.availabilityClass added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID intake.isolationClass added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID intake.legacyAuthRequired added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID intake.scopeDeclarations added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID intake.waivers added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assess-map.schema.json#/: property &amp;#39;designConstraints&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/: property &amp;#39;constraintResults&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/: property &amp;#39;designScopes&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/: property &amp;#39;provisional&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/: property &amp;#39;trackFingerprint&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/results/items/properties/reason: enum value &amp;#39;not-applicable-structural&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/results/items/properties/reason: enum value &amp;#39;not-applicable-declared&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/results/items/properties/reason: enum value &amp;#39;satisfied-by-alternate&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/results/items/properties/reason: enum value &amp;#39;waived&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/: property &amp;#39;isolationEdges&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/entra: property &amp;#39;subscribedSkus&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/hostPools/items/properties/sessionHosts: property &amp;#39;vmSkuMixed&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake.schema.json#/: property &amp;#39;availabilityClass&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake.schema.json#/: property &amp;#39;isolationClass&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake.schema.json#/: property &amp;#39;legacyAuthRequired&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake.schema.json#/: property &amp;#39;scopeDeclarations&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake.schema.json#/: property &amp;#39;waivers&amp;#39; added&lt;/li&gt;
+&lt;li&gt;index.json: ID maester-v3-minimal-scope-entitlement-skips added (/observations/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID prowler-azure-zero-avd-checks-commercial added (/observations/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-azure-local#requires-azure-broker-not-standalone added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-azure-local#usgov-preview-no-portal added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-government-roadmap#avd-ga-gov-and-secret added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-local-disconnected#dedicated-management-cluster added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-local-disconnected#supported-services-omit-avd added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID entra-kerberos-overview#cloud-only-supported-workloads added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-government-roadmap added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-local-disconnected added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID entra-kerberos-overview added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID avd-azure-local-disconnected added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID cleanroom-cloud-ai-service added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID cleanroom-shared-edge added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID e5-sentinel-grant-misuse added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID e7-gsa-multisession added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID entra-only-legacy-ad-auth added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID f1-ineligible added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID f3-desktop-apps added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID gpu-grid-25-user-cap added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID near-zero-subhour-rto added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID q3-cost-risk-inversion added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID sovereign-enclave-portal-gate added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Other&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;gaps/design-tracks.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;methods/design-tracks.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
   <entry>
     <title>avd-assess v5.0.0 — avd-assess 5.0.0</title>
     <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.0.0"/>
@@ -2502,17 +2569,6 @@
     <updated>2026-10-22T00:48:44Z</updated>
     <summary>avd-ops pe-v1.0.0 (front-door)</summary>
     <content type="html">&lt;p&gt;See docs/portal-engine-spec.md&lt;/p&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-assess v1.0.0 — avd-assess 1.0.0</title>
-    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v1.0.0"/>
-    <id>https://github.com/avd-ops/avd-assess/releases/tag/v1.0.0</id>
-    <updated>2026-10-22T00:44:38Z</updated>
-    <summary>avd-assess v1.0.0 (assess)</summary>
-    <content type="html">&lt;p&gt;avd-assess 1.0.0, built from &lt;code&gt;052c6ea36250ecc8624d258de360fe4072729683&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer, Liquidware or Microsoft.&lt;/p&gt;
-&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-1.0.0.zip -R avd-ops/avd-assess&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
-&lt;p&gt;First release.&lt;/p&gt;
 </content>
   </entry>
 </feed>
