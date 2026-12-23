@@ -36,6 +36,7 @@ Thesis sections refer to [thesis.md](../thesis/thesis.md) (`§`) and
 | 24 | Spending money on evidence | Cost-controlled experiments: estimates first, teardown evidence, and the exact-go rule as research ethics. | Meta | §4 item 5, §7 evaluation environment | ready | | [S24](sources.md#topic-24) | | idea | | | |
 | 25 | A taxonomy of AVD deployment architectures | How do active Azure Virtual Desktop deployment approaches partition by control-plane ownership and operational boundary, and why do day-1 deployers still leave estate measurement, benchmarking, and governance unsolved? | T1, T2, Meta | §1, §3 T1-T2, §6, §8, §9, RD §7 | framing | P02 | [S25](sources.md#topic-25) | elsewhere | reading | 2026-12-21 | | Taxonomy and architectural gap argument are ready; cross-tier empirical C25 comparisons remain untested (corpus=0). Held AI draft kept elsewhere as lead material only. |
 | 26 | Near-Zero vs. E5: a two-axis methodology for AVD estate design | How should AVD estates be designed and assessed along `licenseTier` (`floor`/`e5`/`e7`) × `infraPosture` (`near-zero`/`enterprise`) over one shared floor, exposing shelfware, standing-meter leaks, and licensing traps? | T4 | T4 §1–§5 | framing | | | | idea | | | `T4` pre-registered `2026-12-22`; `$0` offline `H4.2`/`H4.3` sweep recorded in `T4-calibration-sweep.md` (`FOR <= 5%` calibrated from `15%`; `EAR_E5 >= 80%` confirmed). Awaits `H4.1` evaluator, settled `C17` bills, and `C25` A/B runs. |
+| 27 | Deterministic AVD design interrogation | Can AVD architecture alignment and Migration Factory intake be formulated as a zero-LLM Dynamic Constraint Satisfaction Problem (DCSP) with three-valued epistemic blockers, minimal conflict and repair explanations, and explicit cost guards? | candidate | ADRs 0058, 0059, 0061, 0062 (candidate thesis draft) | framing | P03 | [S27](sources.md#topic-27) | elsewhere | reading | 2026-12-22 | | Candidate thesis draft not yet locked in theses.yaml (thesis ID pending). Held AI draft, offline calibration kit, and red-team triage logs kept elsewhere as lead material only; empirical validation remains untested. |
 
 ## Posts
 
@@ -46,6 +47,7 @@ post ID to each topic's "Covered in posts" cell above.
 |---|---|---|---|---|---|---|---|---|---|---|
 | P01 | Why I am treating a side project like a thesis | 19 | Meta | | reading | 2026-12-14 | | | | Reading packet loaded in Zotero (`avd-ops research/Meta`, tagged `post-01`) |
 | P02 | AVD Deployment Landscape: Where We Are Today (scholarly whitepaper) | 25 | T1, T2, Meta | elsewhere | reading | 2026-12-21 | | | | External peer reviewer identified; `own-draft:` via voice/interview scaffolding before `ai-edit:` |
+| P03 | Deterministic Design Interrogation for Azure Virtual Desktop (candidate whitepaper) | 27 | candidate | elsewhere | reading | 2026-12-22 | | | | Held AI Rev 3 draft, offline calibration sweep, and Round 1 and Round 3 red-team triage kept elsewhere as lead material only; awaits own-draft: |
 
 "AI edit record" holds the commit range from the `own-draft:` commit to the last `ai-edit:`
 commit, or `none`.

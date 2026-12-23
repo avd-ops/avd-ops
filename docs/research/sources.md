@@ -411,6 +411,24 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | Search: Microsoft WVD announcement (Sep 2018), FSLogix acquisition (Nov 2018), and WVD GA (Sep 2019) primary blog/press posts | external | lead | | Primary sources for Era 3 timeline |
 | Search: Microsoft Flexible Virtualization Benefit announcement (Oct 2022) and official licensing terms | external | lead | | Primary licensing source for multi-session boundary |
 
+## Topic 27
+
+**Deterministic AVD design interrogation**
+
+| Source | Kind | State | Zotero key | Note |
+|---|---|---|---|---|
+| [Decision 0058: dual-track AVD design and research framework](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) | family | verified path | | |
+| [Decision 0059: formal validation mathematics and reproducibility](../knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md) | family | verified path | | |
+| [Decision 0061: scoped design analysis methodology and constraint engine](../knowledge/decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md) | family | verified path | | |
+| [Decision 0062: deterministic design interrogation engine](../knowledge/decisions/0062-deterministic-design-interrogation-engine.md) | family | verified path | | |
+| Mittal and Frayman (1989), "Towards a Generic Model of Configuration Tasks", IJCAI | external | lead | | |
+| Mittal and Falkenhainer (1990), "Dynamic Constraint Satisfaction Problems", AAAI | external | lead | | |
+| Kang et al. (1990), "Feature-Oriented Domain Analysis (FODA) Feasibility Study", CMU/SEI-90-TR-21 | external | lead | | |
+| Junker (2004), "QuickXPlain: Preferred Explanations and Relaxations for Over-Constrained Problems", AAAI | external | lead | | |
+| Felfernig et al. (2012), "Efficiently Computing Preferred Diagnoses (FastDiag)", Journal of Intelligent Information Systems | external | lead | | |
+| Kleene (1952), "Introduction to Metamathematics" (strong three-valued logic K3) | external | lead | | |
+| van Lamsweerde (2001), "Goal-Oriented Requirements Engineering: A Guided Tour", RE | external | lead | | |
+
 ## Thesis §6 literature leads (research design §7.1)
 
 Verified external leads from the 2026-12-14 structured search under [research-design.md §7.1](../thesis/research-design.md#7-related-work-search-protocol--scoped-wording-boundary) (domains d and e also map to [Topic 01](#topic-01), [Topic 13](#topic-13), [Topic 15](#topic-15), [Topic 16](#topic-16), and [Topic 19](#topic-19) above).
