@@ -5,7 +5,7 @@
   "name": "avd-ops/avd-ops",
   "documentNamespace": "https://github.com/avd-ops/avd-ops/sbom/spdx-2.3",
   "creationInfo": {
-    "created": "2026-12-23T00:10:24Z",
+    "created": "2026-12-23T17:21:37Z",
     "creators": [
       "Organization: avd-ops",
       "Tool: avd-ops-sbom-generator-1.1.0"
@@ -184,6 +184,23 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-actions-upload-artifact-v7.0.2--cf430e030ddb",
+      "name": "actions/upload-artifact",
+      "versionInfo": "v7.0.2 (cf430e030ddb)",
+      "downloadLocation": "https://github.com/actions/upload-artifact",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:github/actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-actions-upload-pages-artifact-v5.0.1--184611a94951",
       "name": "actions/upload-pages-artifact",
       "versionInfo": "v5.0.1 (184611a94951)",
@@ -214,6 +231,23 @@
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
           "referenceLocator": "pkg:github/aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cloudflare-wrangler-action-v4.1.3--953926a2e218",
+      "name": "cloudflare/wrangler-action",
+      "versionInfo": "v4.1.3 (953926a2e218)",
+      "downloadLocation": "https://github.com/cloudflare/wrangler-action",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:github/cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0"
         }
       ]
     },
@@ -423,12 +457,22 @@
       "relatedSpdxElement": "SPDXRef-Package-avd-ops"
     },
     {
+      "spdxElementId": "SPDXRef-Package-actions-upload-artifact-v7.0.2--cf430e030ddb",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-Package-avd-ops"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-actions-upload-pages-artifact-v5.0.1--184611a94951",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "relatedSpdxElement": "SPDXRef-Package-avd-ops"
     },
     {
       "spdxElementId": "SPDXRef-Package-aquasecurity-trivy-action-v0.36.0--ed142fd0673e",
+      "relationshipType": "BUILD_DEPENDENCY_OF",
+      "relatedSpdxElement": "SPDXRef-Package-avd-ops"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cloudflare-wrangler-action-v4.1.3--953926a2e218",
       "relationshipType": "BUILD_DEPENDENCY_OF",
       "relatedSpdxElement": "SPDXRef-Package-avd-ops"
     },
