@@ -77,4 +77,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0057](0057-m365-copilot-tier1-integration.md) | Make Microsoft 365 Copilot a Tier 1 integration across operator and estate planes | Proposed |
 | [0058](0058-dual-track-avd-design-and-research-framework.md) | Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework | Proposed |
 | [0059](0059-formal-validation-mathematics-and-reproducibility.md) | Adopt formal validation mathematics and offline internal verification as a primary requirement | Proposed |
+| [0060](0060-windows-user-digital-twin-workload-track.md) | Activate Windows User Digital Twin as an avd-benchmark v2 workload track | Accepted |
 <!-- END GENERATED: decision-index -->
