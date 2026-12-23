@@ -7,7 +7,11 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .twin import simulate_host_drain, simulate_tp01_logon_storm
+from .twin import (
+    DEFAULT_MEMORY_HEADROOM_RATIO,
+    simulate_host_drain,
+    simulate_tp01_logon_storm,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -18,6 +22,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pool", required=True, help="Redacted hostPool pseudonym (e.g. hp-89ab12cd)")
     parser.add_argument("--drain", type=int, default=1, help="Number of hosts to drain")
     parser.add_argument("--iops-ceiling", type=float, default=None, help="Storage IOPS ceiling")
+    parser.add_argument(
+        "--memory-headroom",
+        type=float,
+        default=DEFAULT_MEMORY_HEADROOM_RATIO,
+        help="Host memory headroom ratio (default 0.60 per Advisor user-facing target; 0.85 opt-in)",
+    )
+    parser.add_argument(
+        "--max-logon-p95",
+        type=float,
+        default=None,
+        help="Optional operator/baseline logon p95 ceiling in seconds (no universal published threshold)",
+    )
     parser.add_argument("--now", default=None, help="Fixed UTC timestamp (YYYY-MM-DDTHH:MM:SSZ)")
     args = parser.parse_args(argv)
 
@@ -32,7 +48,13 @@ def main(argv: list[str] | None = None) -> int:
 
     result = {
         "hostDrain": simulate_host_drain(
-            c11, c25, c27, host_pool_id=args.pool, drain_count=args.drain, now_utc=now_utc
+            c11,
+            c25,
+            c27,
+            host_pool_id=args.pool,
+            drain_count=args.drain,
+            memory_headroom_ratio=args.memory_headroom,
+            now_utc=now_utc,
         ),
         "tp01LogonStorm": simulate_tp01_logon_storm(
             c11,
@@ -40,6 +62,7 @@ def main(argv: list[str] | None = None) -> int:
             c27,
             host_pool_id=args.pool,
             storage_iops_ceiling=args.iops_ceiling,
+            max_logon_p95_seconds=args.max_logon_p95,
             now_utc=now_utc,
         ),
     }

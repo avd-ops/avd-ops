@@ -34,22 +34,55 @@ class DigitalTwinTests(unittest.TestCase):
 
     def test_host_drain_pass_and_determinism(self) -> None:
         r1 = simulate_host_drain(
-            self.c11, self.c25, self.c27, "hp-89ab12cd", drain_count=1, now_utc=NOW_FRESH
+            self.c11,
+            self.c25,
+            self.c27,
+            "hp-89ab12cd",
+            drain_count=1,
+            memory_headroom_ratio=0.85,
+            now_utc=NOW_FRESH,
         )
         r2 = simulate_host_drain(
-            self.c11, self.c25, self.c27, "hp-89ab12cd", drain_count=1, now_utc=NOW_FRESH
+            self.c11,
+            self.c25,
+            self.c27,
+            "hp-89ab12cd",
+            drain_count=1,
+            memory_headroom_ratio=0.85,
+            now_utc=NOW_FRESH,
         )
         self.assertEqual(json.dumps(r1, sort_keys=True), json.dumps(r2, sort_keys=True))
         self.assertEqual(r1["verdict"], "pass")
+        self.assertEqual(r1["before"]["effectiveSessionsPerHost"], 16)
         self.assertEqual(r1["confidence"], "high")
         self.assertEqual(r1["classification"], PROVABLE_IN_STATE_TWIN)
         self.assertTrue(r1["advisoryOnly"])
         self.assertEqual(r1["ephemeralFollowUp"]["classification"], REQUIRES_EPHEMERAL_TWIN)
         self.assertEqual(r1["after"]["remainingHosts"], 9)
 
+    def test_host_drain_default_memory_headroom_060(self) -> None:
+        # 32 * 1024 * 0.60 / 1510 = 13.02 -> floor 13 sessions/host; 9 * 13 = 117 < 120 -> fail
+        res = simulate_host_drain(
+            self.c11, self.c25, self.c27, "hp-89ab12cd", drain_count=1, now_utc=NOW_FRESH
+        )
+        self.assertEqual(res["memoryHeadroomRatio"], 0.60)
+        self.assertEqual(res["before"]["effectiveSessionsPerHost"], 13)
+        self.assertEqual(res["verdict"], "fail")
+
+        res0 = simulate_host_drain(
+            self.c11, self.c25, self.c27, "hp-89ab12cd", drain_count=0, now_utc=NOW_FRESH
+        )
+        self.assertEqual(res0["verdict"], "warn")  # 120 / 130 = 92.3% >= 85%
+
     def test_host_drain_warn_on_high_utilization(self) -> None:
         res = simulate_host_drain(
-            self.c11, self.c25, self.c27, "hp-89ab12cd", drain_count=2, now_utc=NOW_FRESH
+            self.c11,
+            self.c25,
+            self.c27,
+            "hp-89ab12cd",
+            drain_count=2,
+            memory_headroom_ratio=0.85,
+            now_utc=NOW_FRESH,
         )
         # 8 hosts * 16 = 128 capacity; 120 / 128 = 93.75% >= 85%
         self.assertEqual(res["verdict"], "warn")
@@ -57,11 +90,29 @@ class DigitalTwinTests(unittest.TestCase):
 
     def test_host_drain_fail_on_insufficient_capacity(self) -> None:
         res = simulate_host_drain(
-            self.c11, self.c25, self.c27, "hp-89ab12cd", drain_count=4, now_utc=NOW_FRESH
+            self.c11,
+            self.c25,
+            self.c27,
+            "hp-89ab12cd",
+            drain_count=4,
+            memory_headroom_ratio=0.85,
+            now_utc=NOW_FRESH,
         )
         # 6 hosts * 16 = 96 < 120 peak concurrency
         self.assertEqual(res["verdict"], "fail")
         self.assertEqual(res["after"]["remainingHosts"], 6)
+
+    def test_host_drain_requires_max_passing_sessions_per_vcpu(self) -> None:
+        c25 = copy.deepcopy(self.c25)
+        del c25["metrics"]["maxPassingSessionsPerVcpu"]
+        with self.assertRaises(ValueError):
+            simulate_host_drain(self.c11, c25, self.c27, "hp-89ab12cd", now_utc=NOW_FRESH)
+
+    def test_host_drain_warns_below_multisession_vcpu_floor(self) -> None:
+        c25 = copy.deepcopy(self.c25)
+        c25["environment"]["vcpu"] = 2
+        res = simulate_host_drain(self.c11, c25, self.c27, "hp-89ab12cd", drain_count=0, now_utc=NOW_FRESH)
+        self.assertTrue(any("multi-session SKU feasibility floor" in w for w in res["warnings"]))
 
     def test_tp01_logon_storm_pass(self) -> None:
         res = simulate_tp01_logon_storm(
@@ -90,16 +141,24 @@ class DigitalTwinTests(unittest.TestCase):
         )
         self.assertEqual(res["verdict"], "fail")
 
-    def test_tp01_logon_storm_fail_on_logon_and_rtt_envelope(self) -> None:
+    def test_tp01_logon_storm_rtt_bands_and_optional_logon_ceiling(self) -> None:
+        # 125ms RTT is above 100ms ideal band (warning) but within 150ms fail limit;
+        # 35s logon passes when no explicit operator/baseline ceiling is supplied.
         c11 = copy.deepcopy(self.c11)
         c11["subscriptions"][0]["hostPools"][0]["insights"]["rttP95"] = 125.0
         c27 = copy.deepcopy(self.c27)
         c27["groups"][0]["logonDurationSeconds"]["p95"] = 35.0
-        res = simulate_tp01_logon_storm(
-            c11, self.c25, c27, "hp-89ab12cd", now_utc=NOW_FRESH
+        res_adv = simulate_tp01_logon_storm(c11, self.c25, c27, "hp-89ab12cd", now_utc=NOW_FRESH)
+        self.assertEqual(res_adv["verdict"], "pass")
+        self.assertTrue(any("ideal band" in w for w in res_adv["warnings"]))
+
+        # Supplying explicit baseline ceiling and RTT > 150ms fails both checks.
+        c11["subscriptions"][0]["hostPools"][0]["insights"]["rttP95"] = 160.0
+        res_fail = simulate_tp01_logon_storm(
+            c11, self.c25, c27, "hp-89ab12cd", max_logon_p95_seconds=30.0, now_utc=NOW_FRESH
         )
-        self.assertEqual(res["verdict"], "fail")
-        self.assertEqual(len(res["reasons"]), 2)
+        self.assertEqual(res_fail["verdict"], "fail")
+        self.assertEqual(len(res_fail["reasons"]), 2)
 
     def test_freshness_ttl_marks_stale_low_confidence(self) -> None:
         res = simulate_host_drain(
