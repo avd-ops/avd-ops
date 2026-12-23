@@ -3,7 +3,7 @@ title: "avd-swarm"
 summary: "On top, Desktop DevOps execution: agents across AVD, Windows 365 and Intune that read freely and change nothing until a person approves the plan"
 topic: repos
 status: verified
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-22
 ---
 
 # avd-swarm
@@ -27,6 +27,7 @@ Specialist Desktop DevOps agents read and propose. Every write is an approved pl
 - Writes go through `C9` plans approved in GitHub Environments, with a `dataLossGuard` on destructive actions and one layered kill switch only the owner resets.
 - The write path never runs in the public repo; adopters run it from a private repo synced from a release tag.
 - Today only the S1a spike runs. Under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), `avd-swarm` is unparked to implement the L0–L3 earned-autonomy oversight rubric (`docs/thesis/thesis.md` §5) in `gate/avd_gate/` and execute one live `S2` write, auto-revert, and kill-switch drill on a `FederalAVD` lab pool.
+- Phase 2 offline SOT citation-integrity pipeline ([`sot-claim-verification-spec.md`](../../sot-claim-verification-spec.md), `avd-swarm#219`): vendors the byte-identical `avd-assess v4.7.0` bundle (`contracts/PINS.json` verified via pure-stdlib `verify_pins()`), replaces hardcoded cloud maps with canonical 3-state `C26` fail-closed write-gates in `gate/avd_gate/evidence.py` (blocking missing `plan.cloud` and `false`/`"unknown"` capabilities), integrates `scripts/claim_check.py` with `verify_sot_claims.py` (`citation_verified` vs. `supported`), enforces verbatim structured merge with immediate deterministic fallback (`0` model retries) plus per-sink escaping (`buddy`, `approval_card`, `log`/`cli`), and validates the closed public export contract (`avd-swarm-sot-export/v1`).
 - Unfreeze prerequisites before enabling live writes (`S2`): switching Prompt Shields from default `off`/`observe` (`spikes/s1a/infra/main.bicep`) to `enforce`, requiring digest-pinned container images (no runtime tarball/`pip install` startup path) with an egress allowlist proxy/firewall, confirming the private adopter repo enforces required reviewers on `environment: approve` (GitHub Pro, Team, or Enterprise; use Cloud Shell or ITSM approval on GitHub Free), moving job/plan/switch state out of process memory, and running the live kill-switch drill plus immutable audit sink before assigning write roles.
 
 ## How it fits

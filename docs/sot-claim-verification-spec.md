@@ -1,6 +1,6 @@
 # Technical Specification: Offline Citation-Integrity & Pinned-Evidence Rendering (`avd-assess` + `avd-swarm`)
 
-Status: draft (2026-12-22; external-review revisions applied; ready for PR and Phase 1 implementation).
+Status: implemented (2026-12-22; Phase 1 shipped in `avd-assess v4.7.0`, Phase 2 merged in `avd-second-brain#236` and `avd-swarm#219`).
 
 > Personal project, not for production, as is, not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
 
@@ -187,13 +187,13 @@ This specification hardens [`avd-assess`](knowledge/repos/avd-assess.md) as the 
 
 | Phase | Repo(s) | Deliverable | Gate / Dependency |
 |---|---|---|---|
-| **Phase 1 — Oracle Hardening & Portable Verifier** | `avd-assess` | §3.1 `kind` check, §3.2 `clouds` + subset rule + strict-consumer compatibility check, §3.3 `anchor` + centralized outbound HTTP policy + two-job Layer A CI + required maintainer approval, §3.4 `pin-status.schema.json` + complete per-ref map + split `check_pins.py` failures + `(url, pin)` dedup + bounded release-zip scan + Pages pruning + trusted ingestion wrapper, §4.1 additive `C26` `win365Supported`/`win365RequiresAnc` + canonical binding map + pure-stdlib `tools/verify_sot_claims.py`, plain-English validation-math note, §5 fixtures. | Eligible now (Decision 0053 lifted Half A). Ships as one `avd-assess` minor release (coordinate strict consumers if needed). |
-| **Phase 2 — `avd-swarm` Offline Integration** | `avd-swarm` + paired `avd-second-brain` PR | §4.1 `PINS.json` + pure-stdlib `verify_pins()` + `evidence.py` 3-state `C26` fixes, §4.2 envelope/grammar/bounds, §4.3 kernel (`citation_verified` vs. `supported`), §4.4 verbatim merge + zero-retry fallback + per-sink escaping, §4.5 `C26` write-gate + closed public export contract, §5 fixtures. | Gated on Phase 1 release + `avd-swarm/docs/spec.md` §9a Step 4 + paired `avd-second-brain` contract PR. |
+| **Phase 1 — Oracle Hardening & Portable Verifier** | `avd-assess` | §3.1 `kind` check, §3.2 `clouds` + subset rule + strict-consumer compatibility check, §3.3 `anchor` + centralized outbound HTTP policy + two-job Layer A CI + required maintainer approval, §3.4 `pin-status.schema.json` + complete per-ref map + split `check_pins.py` failures + `(url, pin)` dedup + bounded release-zip scan + Pages pruning + trusted ingestion wrapper, §4.1 additive `C26` `win365Supported`/`win365RequiresAnc` + canonical binding map + pure-stdlib `tools/verify_sot_claims.py`, plain-English validation-math note, §5 fixtures. | **Shipped** in [`avd-assess v4.7.0`](https://github.com/avd-ops/avd-assess/releases/tag/v4.7.0) (PRs `#150`, `#151`, `#153`, `#156`, `#159`). |
+| **Phase 2 — `avd-swarm` Offline Integration** | `avd-swarm` + paired `avd-second-brain` PR | §4.1 `PINS.json` + pure-stdlib `verify_pins()` + `evidence.py` 3-state `C26` fixes, §4.2 envelope/grammar/bounds, §4.3 kernel (`citation_verified` vs. `supported`), §4.4 verbatim merge + zero-retry fallback + per-sink escaping, §4.5 `C26` write-gate + closed public export contract, §5 fixtures. | **Merged** in [`avd-second-brain#236`](https://github.com/avd-ops/avd-second-brain/pull/236) and [`avd-swarm#219`](https://github.com/avd-ops/avd-swarm/pull/219). |
 
 **Release cost-verification checklist (reconfirm on pricing or visibility changes):**
-- [ ] Confirm repo visibility and eligible free standard GitHub-hosted runner allowance (overages disabled if private).
-- [ ] Confirm GitHub artifact-attestation & Pages entitlement and `gh >= 2.50` for connected acquisition.
-- [ ] Record measured weekly `pins.yml` duration, unique `(url, pin)` count, release-zip bytes transferred, and Pages rolling size (`<= 3 × 512 KB`).
+- [x] Confirm repo visibility and eligible free standard GitHub-hosted runner allowance — `avd-ops/avd-assess` verified `PUBLIC` (2026-12-22).
+- [x] Confirm GitHub artifact-attestation & Pages entitlement and `gh >= 2.50` for connected acquisition — GitHub Pages active (`build_type: workflow`, `https_enforced: true`), local `gh 2.94.0`, and `gh attestation verify` passed (`exit 0`, SLSA provenance `v1`) on `pins.yml` run [`51213279435`](https://github.com/avd-ops/avd-assess/actions/runs/51213279435).
+- [x] Record measured weekly `pins.yml` duration, unique `(url, pin)` count, release-zip bytes transferred, and Pages rolling size (`<= 3 × 512 KB`) — run [`51213279435`](https://github.com/avd-ops/avd-assess/actions/runs/51213279435) (2026-12-23 UTC): total `30m 26s` (`analyze` `29m 55s` due to `--archive` Wayback lookups across `264` unarchived refs yielding `75` `auxFailures`, `attest-pin-status` `10s`, `report-and-propose` `13s`); `eligibleRefCount: 294`, `sweepStats: { uniqueChecked: 289, totalSlots: 294 }`; status breakdown `ok: 283`, `drifted: 6` (Learn), `unavailable: 5` (`refFailures: 5`, `unavailable_source`); `pin-status/<commit>.json` size `17,382` bytes (`17.0 KB`, `~3.3%` of `512 KB` single-file cap; `~51 KB` est. for 3 rolling files); release-zip bytes transferred `0` (`unpinnedIds == 0`, expansion skipped). *(Follow-up optimization candidate: separate or bound Wayback `--archive` checks from `pins.yml`'s `analyze` job so weekly pin-drift runtime stays near ~4 minutes.)*
 
 ---
 
