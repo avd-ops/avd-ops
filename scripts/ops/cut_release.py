@@ -28,7 +28,7 @@ REST_URL = "https://api.github.com"
 SEMVER_RE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 PLATFORM_TAG_RE = re.compile(r"^platform-v(20\d{2})\.(0[1-9]|1[0-2])\.(0|[1-9]\d*)$")
 BREAKING_SUBJECT_RE = re.compile(r"^[a-z]+(\([^)]+\))?!:")
-FEAT_SUBJECT_RE = re.compile(r"^feat(\([^)]+\))?:")
+FEAT_SUBJECT_RE = re.compile(r"^(feat|obs|evidence|refs?)(\([^)]+\))?:")
 BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "action_required", "stale"}
 MAKEFILE_MAP = {
     "avd-landing-zone": "LZ_REF",
