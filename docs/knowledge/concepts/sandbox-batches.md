@@ -3,7 +3,7 @@ title: "Sandbox batches"
 summary: "How test runs that cost money are queued, priced, approved once at an exact total, run one after another, and torn down with evidence"
 topic: concepts
 status: verified
-last_reviewed: 2026-10-29
+last_reviewed: 2026-12-22
 ---
 
 # Sandbox batches
@@ -24,8 +24,31 @@ The scripts ship with avd-landing-zone and run from Cloud Shell alone: the
 
 ## The shape
 
-Queue items, build a batch, approve it once at its exact total, run its groups in order, keep
+Plan the validation pass, queue items, build a batch, approve it once at its exact total, run its groups in order, keep
 what must survive, tear down, and leave evidence.
+
+## 0. Plan the validation run (before queueing)
+
+Plan every live validation pass once before writing a queue item: verify isolation, live SKU quota, proving checks, worst-case deadline cost, and teardown fallback.
+
+<!-- more -->
+
+Use one pre-queue planning pass whenever a change needs live Azure proof so cost, isolation, and exit criteria stay explicit before any resource is deployed:
+
+1. **Run class and tenant isolation:** Classify the run as zero-spend (read-only or free checks with no infra provisioning), control-plane smoke (no VMs), minimal AVD lab, or multi-plane. Treat a subscription as a management and billing boundary, never a tenant isolation boundary -- any test mutating Entra ID or Tenant Root RBAC requires a dedicated sandbox tenant (or stays read-only with synthetic IDs).
+2. **Reuse and live quota/pricing grounding:** Check active reusable deployments first (never piggyback parked items), then query live regional vCPU quota and retail pricing meters instead of assuming popular VM SKUs have headroom.
+3. **Proving contract and runtime matrix:** Pin an immutable source commit or release tag, name the exact [avd-assess](../repos/avd-assess.md) claims or contracts to verify, pair positive checks with negative safety guards (zero leak findings, `-DiscardLastCopy` refusal, synthetic ID redaction), and scope the runtime matrix explicitly (local PowerShell 7 default, adding Windows PowerShell 5.1 or Cloud Shell only when adopter parity is in scope).
+4. **Worst-case deadline ceiling and prerequisites:** Price the approval ceiling against the full deadline window (`rate x ceil(hours x 1.5) + fixed`) rather than expected runtime, and label prerequisite licensing or alert stacks (`Included`, `Free`, `Metered`, `Conditional`, or `Paid-only`).
+5. **SOC deconfliction and teardown fallback:** Notify security operators before broad read-only enumerators run (treat canary tags as metadata, not an enforceable third-party boundary), and prepare a synchronous Azure CLI teardown fallback alongside script teardown so missing local modules never delay stopping billed meters.
+
+| Field | What to pin before queueing |
+|---|---|
+| Run class and isolation | `zero-spend`, `control-plane-smoke`, `minimal-avd-lab`, or dedicated sandbox tenant |
+| Source and target | Pinned `owner/repo@<commit>` (or tag) and exact `avd-assess` claims or contracts (`C11`, `C17`, `C21`, `C25`, `C34`) |
+| Reuse and live grounding | Active deployment key (or standalone), live regional SKU quota, and retail meter read date |
+| Proving checks and runtimes | Positive assertions, negative safety guards, and required shell runtimes |
+| Cost ceiling and entitlements | Worst-case deadline total plus `Included` / `Free` / `Metered` / `Conditional` / `Paid-only` prerequisites |
+| Teardown and closeout targets | Script + Azure CLI fallback, leftover check, redacted evidence promotion, and settled-cost follow-up |
 
 ## 1. Queue an item
 

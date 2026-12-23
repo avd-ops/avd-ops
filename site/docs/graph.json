@@ -1075,6 +1075,10 @@
    "target": "getting-started/cloud-shell.md"
   },
   {
+   "source": "concepts/sandbox-batches.md",
+   "target": "repos/avd-assess.md"
+  },
+  {
    "source": "concepts/secure-staff-ai-use-avd.md",
    "target": "concepts/defensive-minimalism-lasr.md"
   },
@@ -2617,6 +2621,10 @@
   {
    "source": "getting-started/near-zero-security-validation.md",
    "target": "decisions/0037-maester-companion-and-custom-test-pack.md"
+  },
+  {
+   "source": "getting-started/near-zero-security-validation.md",
+   "target": "concepts/sandbox-batches.md"
   },
   {
    "source": "getting-started/near-zero-security-validation.md",

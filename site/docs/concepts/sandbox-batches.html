@@ -35,7 +35,7 @@
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#sandbox-batches" title="Sandbox batches"><span class="n">1</span><span class="t">Sandbox batches</span></a></li><li><a href="#the-shape" title="The shape"><span class="n">2</span><span class="t">The shape</span></a></li><li><a href="#1-queue-an-item" title="1. Queue an item"><span class="n">3</span><span class="t">1. Queue an item</span></a></li><li><a href="#2-build-a-batch" title="2. Build a batch"><span class="n">4</span><span class="t">2. Build a batch</span></a></li><li><a href="#3-approve-once-at-the-exact-total" title="3. Approve once, at the exact total"><span class="n">5</span><span class="t">3. Approve once, at the exact total</span></a></li><li><a href="#4-run-groups-one-after-another" title="4. Run groups one after another"><span class="n">6</span><span class="t">4. Run groups one after another</span></a></li><li><a href="#5-keep-then-tear-down" title="5. Keep, then tear down"><span class="n">7</span><span class="t">5. Keep, then tear down</span></a></li><li><a href="#6-evidence" title="6. Evidence"><span class="n">8</span><span class="t">6. Evidence</span></a></li><li><a href="#what-real-runs-taught" title="What real runs taught"><span class="n">9</span><span class="t">What real runs taught</span></a></li></ol></nav>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#sandbox-batches" title="Sandbox batches"><span class="n">1</span><span class="t">Sandbox batches</span></a></li><li><a href="#the-shape" title="The shape"><span class="n">2</span><span class="t">The shape</span></a></li><li><a href="#0-plan-the-validation-run-before-queueing" title="0. Plan the validation run (before queueing)"><span class="n">3</span><span class="t">0. Plan the validation run (before queueing)</span></a></li><li><a href="#1-queue-an-item" title="1. Queue an item"><span class="n">4</span><span class="t">1. Queue an item</span></a></li><li><a href="#2-build-a-batch" title="2. Build a batch"><span class="n">5</span><span class="t">2. Build a batch</span></a></li><li><a href="#3-approve-once-at-the-exact-total" title="3. Approve once, at the exact total"><span class="n">6</span><span class="t">3. Approve once, at the exact total</span></a></li><li><a href="#4-run-groups-one-after-another" title="4. Run groups one after another"><span class="n">7</span><span class="t">4. Run groups one after another</span></a></li><li><a href="#5-keep-then-tear-down" title="5. Keep, then tear down"><span class="n">8</span><span class="t">5. Keep, then tear down</span></a></li><li><a href="#6-evidence" title="6. Evidence"><span class="n">9</span><span class="t">6. Evidence</span></a></li><li><a href="#what-real-runs-taught" title="What real runs taught"><span class="n">10</span><span class="t">What real runs taught</span></a></li></ol></nav>
 <section class="screen" id="sandbox-batches">
 <h1 tabindex="-1">Sandbox batches</h1>
 <p class="bl">Paid test runs go in batches: priced first, approved once at the exact total, torn down with proof.</p>
@@ -53,8 +53,67 @@ The repo that runs a test owns its steps, and the rules it builds on are the fam
 </section>
 <section class="screen" id="the-shape">
 <h2 tabindex="-1">The shape</h2>
-<p class="bl">Queue items, build a batch, approve it once at its exact total, run its groups in order, keep
+<p class="bl">Plan the validation pass, queue items, build a batch, approve it once at its exact total, run its groups in order, keep
 what must survive, tear down, and leave evidence.</p>
+</section>
+<section class="screen" id="0-plan-the-validation-run-before-queueing">
+<h2 tabindex="-1">0. Plan the validation run (before queueing)</h2>
+<p class="bl">Plan every live validation pass once before writing a queue item: verify isolation, live SKU quota, proving checks, worst-case deadline cost, and teardown fallback.</p>
+
+<details class="more"><summary>More</summary>
+<p>Use one pre-queue planning pass whenever a change needs live Azure proof so cost, isolation, and exit criteria stay explicit before any resource is deployed:</p>
+<ol>
+<li><strong>Run class and tenant isolation:</strong> Classify the run as zero-spend (read-only or free checks with no infra provisioning), control-plane smoke (no VMs), minimal AVD lab, or multi-plane. Treat a subscription as a management and billing boundary, never a tenant isolation boundary -- any test mutating Entra ID or Tenant Root RBAC requires a dedicated sandbox tenant (or stays read-only with synthetic IDs).</li>
+<li><strong>Reuse and live quota/pricing grounding:</strong> Check active reusable deployments first (never piggyback parked items), then query live regional vCPU quota and retail pricing meters instead of assuming popular VM SKUs have headroom.</li>
+<li><strong>Proving contract and runtime matrix:</strong> Pin an immutable source commit or release tag, name the exact <a href="../repos/avd-assess.html">avd-assess</a> claims or contracts to verify, pair positive checks with negative safety guards (zero leak findings, <code>-DiscardLastCopy</code> refusal, synthetic ID redaction), and scope the runtime matrix explicitly (local PowerShell 7 default, adding Windows PowerShell 5.1 or Cloud Shell only when adopter parity is in scope).</li>
+<li><strong>Worst-case deadline ceiling and prerequisites:</strong> Price the approval ceiling against the full deadline window (<code>rate x ceil(hours x 1.5) + fixed</code>) rather than expected runtime, and label prerequisite licensing or alert stacks (<code>Included</code>, <code>Free</code>, <code>Metered</code>, <code>Conditional</code>, or <code>Paid-only</code>).</li>
+<li><strong>SOC deconfliction and teardown fallback:</strong> Notify security operators before broad read-only enumerators run (treat canary tags as metadata, not an enforceable third-party boundary), and prepare a synchronous Azure CLI teardown fallback alongside script teardown so missing local modules never delay stopping billed meters.</li>
+</ol>
+<div class="tbl"><table class="stacked">
+<thead>
+<tr>
+<th>Field</th>
+<th>What to pin before queueing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-label="
+
+Field">Run class and isolation</td>
+<td data-label="What to pin before queueing"><code>zero-spend</code>, <code>control-plane-smoke</code>, <code>minimal-avd-lab</code>, or dedicated sandbox tenant</td>
+</tr>
+<tr>
+<td data-label="
+
+Field">Source and target</td>
+<td data-label="What to pin before queueing">Pinned <code>owner/repo@&lt;commit&gt;</code> (or tag) and exact <code>avd-assess</code> claims or contracts (<code>C11</code>, <code>C17</code>, <code>C21</code>, <code>C25</code>, <code>C34</code>)</td>
+</tr>
+<tr>
+<td data-label="
+
+Field">Reuse and live grounding</td>
+<td data-label="What to pin before queueing">Active deployment key (or standalone), live regional SKU quota, and retail meter read date</td>
+</tr>
+<tr>
+<td data-label="
+
+Field">Proving checks and runtimes</td>
+<td data-label="What to pin before queueing">Positive assertions, negative safety guards, and required shell runtimes</td>
+</tr>
+<tr>
+<td data-label="
+
+Field">Cost ceiling and entitlements</td>
+<td data-label="What to pin before queueing">Worst-case deadline total plus <code>Included</code> / <code>Free</code> / <code>Metered</code> / <code>Conditional</code> / <code>Paid-only</code> prerequisites</td>
+</tr>
+<tr>
+<td data-label="
+
+Field">Teardown and closeout targets</td>
+<td data-label="What to pin before queueing">Script + Azure CLI fallback, leftover check, redacted evidence promotion, and settled-cost follow-up</td>
+</tr>
+</tbody></table></div>
+</details>
 </section>
 <section class="screen" id="1-queue-an-item">
 <h2 tabindex="-1">1. Queue an item</h2>
@@ -162,8 +221,8 @@ results: rebase and retry before writing.</li>
 app role assignment instead.</li>
 </ul>
 </details>
-<details class="more linked"><summary>Linked from 7 pages</summary>
-<ul class="backlinks"><li><a href="digital-twin.html">Digital Twin</a></li><li><a href="glossary.html">Glossary</a></li><li><a href="../decisions/0019-multi-subscription-multi-tenant-lab-topology.html">0019. Multi-subscription and multi-tenant AVD lab topology</a></li><li><a href="../decisions/0031-digital-twin-architecture.html">0031. Contract-driven Digital Twin architecture</a></li><li><a href="../getting-started/cloud-shell.html">Working from Cloud Shell</a></li><li><a href="../getting-started/multi-tenant-lab-bootstrap.html">Multi-tenant and multi-subscription lab bootstrap</a></li><li><a href="../getting-started/shell-options.html">Cloud Shell and its alternatives</a></li></ul></details>
+<details class="more linked"><summary>Linked from 8 pages</summary>
+<ul class="backlinks"><li><a href="digital-twin.html">Digital Twin</a></li><li><a href="glossary.html">Glossary</a></li><li><a href="../decisions/0019-multi-subscription-multi-tenant-lab-topology.html">0019. Multi-subscription and multi-tenant AVD lab topology</a></li><li><a href="../decisions/0031-digital-twin-architecture.html">0031. Contract-driven Digital Twin architecture</a></li><li><a href="../getting-started/cloud-shell.html">Working from Cloud Shell</a></li><li><a href="../getting-started/multi-tenant-lab-bootstrap.html">Multi-tenant and multi-subscription lab bootstrap</a></li><li><a href="../getting-started/near-zero-security-validation.html">Near-zero security posture and detection validation</a></li><li><a href="../getting-started/shell-options.html">Cloud Shell and its alternatives</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="rsi-fitness-contract.html" data-page="Estate fitness and outcome contract (C35)">Back</a><span class="where">Sandbox batches</span><a class="sc-next" href="secure-staff-ai-use-avd.html" data-page="Near-zero-cost controls for staff AI use in AVD">Next<span class="pg">: Near-zero-cost controls for staff AI use in AVD</span></a></div></nav>
 </article>
