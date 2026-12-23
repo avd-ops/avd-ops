@@ -1,0 +1,17 @@
+{
+  "parameters": {
+    "identifier": { "type": "string" },
+    "identitySolution": { "type": "string", "allowedValues": ["ActiveDirectoryDomainServices", "EntraDomainServices", "EntraKerberos-Hybrid", "EntraKerberos-CloudOnly"] },
+    "keyVaultEnablePurgeProtection": { "type": "bool", "defaultValue": true },
+    "keyManagementDisks": { "type": "string", "defaultValue": "CustomerManagedHSM" },
+    "failedSessionHostCleanupPolicy": { "type": "string", "defaultValue": "KeepOne" },
+    "virtualMachineAdminUserName": { "type": "securestring", "defaultValue": "" },
+    "virtualMachineAdminPassword": { "type": "securestring", "defaultValue": "" },
+    "domainJoinUserPrincipalName": { "type": "securestring", "defaultValue": "" },
+    "domainJoinUserPassword": { "type": "securestring", "defaultValue": "" }
+  },
+  "outputs": {
+    "hostPoolResourceId": { "type": "string" },
+    "sessionHostResourceGroupId": { "type": "string" }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "parameters": {
+    "keyVaultEnablePurgeProtection": { "type": "bool", "defaultValue": true },
+    "virtualMachineAdminUserName": { "type": "securestring", "defaultValue": "" },
+    "virtualMachineAdminPassword": { "type": "securestring", "defaultValue": "" },
+    "domainJoinUserPrincipalName": { "type": "securestring", "defaultValue": "" },
+    "domainJoinUserPassword": { "type": "securestring", "defaultValue": "" },
+    "tags": { "type": "object", "defaultValue": {} }
+  },
+  "outputs": {
+    "avdWorkspaceResourceId": { "type": "string" },
+    "logAnalyticsWorkspaceResourceId": { "type": "string" }
+  }
+}

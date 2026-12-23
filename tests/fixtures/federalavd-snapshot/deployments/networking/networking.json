@@ -1,0 +1,10 @@
+{
+  "parameters": {
+    "defaultRouting": { "type": "string", "defaultValue": "nat" },
+    "tags": { "type": "object", "defaultValue": {} }
+  },
+  "outputs": {
+    "vnetResourceId": { "type": "string" },
+    "subnetResourceIds": { "type": "object" }
+  }
+}
