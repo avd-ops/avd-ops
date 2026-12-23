@@ -1,0 +1,99 @@
+{
+  "$schema": "./sources.schema.json",
+  "sources": [
+    {
+      "name": "avd-liquidware",
+      "url": "https://github.com/avd-ops/avd-liquidware",
+      "ref": "main",
+      "stage": "Deploy Liquidware products in Azure: the Stratusphere UX instrument, and the optional ProfileUnity, FlexApp and CommandCTRL tier",
+      "index": [
+        "docs"
+      ],
+      "feeds": [
+        "Stratusphere instrument outputs to an external assessment consumer (contracts C16, proposed)",
+        "Liquidware facts (liquidware.* in the fact register, proposed)",
+        "Lessons and decisions (searched in place)"
+      ],
+      "reads": [
+        "The liquidware block of avd-target-state/v1 (contracts C14), when its tier is built"
+      ],
+      "readme": {
+        "stage": "The Stratusphere instrument and the optional ProfileUnity tier",
+        "gives": "Lessons; Liquidware facts once built",
+        "takes": "The manifest's `liquidware` block, later"
+      }
+    },
+    {
+      "name": "avd-current-state",
+      "url": "https://github.com/avd-ops/avd-current-state",
+      "ref": "main",
+      "stage": "Inventory and validate: the collector and the deployment validator",
+      "index": [
+        "README.md"
+      ],
+      "feeds": [
+        "Evidence packages (collector and validator) into an adopter vault (vault/avd_second_brain.ps1, contracts C1)",
+        "avd-current-state-facts/v1: the redacted facts snapshot the brain's agents read (contracts C11)"
+      ],
+      "reads": [
+        "contracts/fact-register.json, for manifest coverage (contracts C15)"
+      ],
+      "readme": {
+        "stage": "Inventory and validate (collector, validator)",
+        "gives": "Evidence packages, ingested into an adopter's estate vault; the redacted facts snapshot (C11)",
+        "takes": "The fact register (C15), for manifest coverage"
+      }
+    },
+    {
+      "name": "avd-landing-zone",
+      "url": "https://github.com/avd-ops/avd-landing-zone",
+      "ref": "master",
+      "stage": "Deploy and operate: the cloud-native landing zone and its operations brain",
+      "index": [
+        "docs/lessons",
+        "docs/decisions",
+        "docs/gotchas.md",
+        "docs/operations.md"
+      ],
+      "feeds": [
+        "Lessons and decisions (searched in place)",
+        "avd-sizing-evidence/v1 from the operations brain's baselines (contracts/sizing-evidence.md)",
+        "Episodes that became lessons (docs/operations-spec.md §4.6)"
+      ],
+      "reads": [
+        "knowledge/rules/workload-tiers.json",
+        "knowledge/calibration/sizing.json",
+        "knowledge/catalog/apps.json (image pipeline)",
+        "avd-target-state/v1 manifests and their approvals (contracts C14)"
+      ],
+      "readme": {
+        "stage": "Deploy and operate (landing zone, operations brain)",
+        "gives": "Lessons, decisions, day-2 sizing evidence",
+        "takes": "Workload tiers, calibration, catalog, shared runbooks, target-state manifests (C14)"
+      }
+    },
+    {
+      "name": "avd-swarm",
+      "url": "https://github.com/avd-ops/avd-swarm",
+      "ref": "main",
+      "stage": "Act and control: the agents, the approval path, the executor and the kill switch (decision 0003)",
+      "index": [
+        "docs"
+      ],
+      "feeds": [
+        "avd-swarm-insights/v1: insights, incidents and grading scores (contracts C8)",
+        "Action outcomes and the kill switch position (contracts C10)",
+        "Lessons and decisions (searched in place)"
+      ],
+      "reads": [
+        "Playbook run proposals (contracts C9)",
+        "knowledge/ at a pinned commit (contracts C6)"
+      ],
+      "readme": {
+        "stage": "Act and control (agents, approvals, the executor, the kill switch)",
+        "gives": "Insights and grading (C8), action outcomes and the kill switch position (C10), lessons and decisions",
+        "takes": "Playbook run proposals (C9), docs findings (C13), the knowledge base at a pinned commit (C6)"
+      }
+    }
+  ]
+}
