@@ -1,0 +1,14 @@
+{
+  "parameters": {
+    "identifier": { "type": "string" },
+    "virtualMachineAdminUserName": { "type": "securestring" },
+    "virtualMachineAdminPassword": { "type": "securestring" },
+    "deployFSLogixStorage": { "type": "bool", "defaultValue": true },
+    "enableMonitoring": { "type": "bool", "defaultValue": false },
+    "virtualMachineSize": { "type": "string", "defaultValue": "Standard_D4ads_v5" }
+  },
+  "outputs": {
+    "hostPoolResourceId": { "type": "string" },
+    "hostResourceGroupId": { "type": "string" }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "parameters": {
+    "identifier": { "type": "string" },
+    "identitySolution": { "type": "string", "allowedValues": ["ActiveDirectoryDomainServices", "EntraDomainServices", "EntraKerberos-Hybrid", "EntraKerberos-CloudOnly", "EntraId"] },
+    "keyVaultEnablePurgeProtection": { "type": "bool", "defaultValue": true },
+    "keyManagementDisks": { "type": "string", "defaultValue": "PlatformManaged" },
+    "enableMonitoring": { "type": "bool", "defaultValue": true },
+    "virtualMachineAdminUserName": { "type": "securestring", "defaultValue": "" },
+    "virtualMachineAdminPassword": { "type": "securestring", "defaultValue": "" },
+    "domainJoinUserPrincipalName": { "type": "securestring", "defaultValue": "" },
+    "domainJoinUserPassword": { "type": "securestring", "defaultValue": "" }
+  },
+  "outputs": {
+    "hostPoolResourceId": { "type": "string" },
+    "hostResouceGroupId": { "type": "string" }
+  }
+}
