@@ -1,0 +1,108 @@
+name: brain-validate
+
+# Static checks for the folded avd-second-brain runtime engine under brain/ (ADR 0056 Fold 2 Step 2C-2):
+# knowledge guard, script analysis, offline Pester tests, Windows PowerShell 5.1 vault smoke check,
+# and Estate RAG Tier 0 stdlib tests + leak check.
+# Read-only; nothing here deploys, calls Azure, or calls a model.
+on:
+  pull_request:
+    paths:
+      - 'brain/**'
+      - '.github/workflows/brain-validate.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'brain/**'
+      - '.github/workflows/brain-validate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  brain:
+    name: Knowledge guard + analysis + tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: brain
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Knowledge guard
+        shell: pwsh
+        run: ./scripts/Test-Knowledge.ps1
+
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          foreach ($p in 'scripts', 'vault') {
+            Invoke-ScriptAnalyzer -Path $p -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
+          }
+          Invoke-ScriptAnalyzer -Path scripts -Recurse -Settings ./build/analyzer/Portable.psd1 -EnableExit
+          Invoke-ScriptAnalyzer -Path vault -Recurse -Settings ./build/analyzer/WindowsPowerShell.psd1 -EnableExit
+
+      - name: Pester
+        shell: pwsh
+        run: |
+          Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Invoke-Pester -Path ./tests -CI -Output Detailed
+
+  other-os:
+    name: Tests on ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: brain
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows (PowerShell 7), os: windows-latest, shell: pwsh }
+          - { name: Windows PowerShell 5.1, os: windows-latest, shell: powershell }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Knowledge guard and Pester
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: |
+          ./scripts/Test-Knowledge.ps1
+          Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Invoke-Pester -Path ./tests -CI -Output Detailed
+
+      - name: Vault script in Windows PowerShell 5.1
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion.ToString()
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path ./vault/avd_second_brain.ps1), [ref]$null, [ref]$errors)
+          if ($errors) { throw "vault/avd_second_brain.ps1 doesn't parse in Windows PowerShell 5.1: $($errors[0].Message) (line $($errors[0].Extent.StartLineNumber))" }
+          $vault = Join-Path $env:RUNNER_TEMP 'vault'
+          & ./vault/avd_second_brain.ps1 -BrainPath $vault -Init -KnowledgePath ./knowledge
+          if (-not (Test-Path (Join-Path $vault 'README.md'))) { throw 'The vault was not created.' }
+          Get-ChildItem -Path $vault -Name | Select-Object -First 20
+
+  estate-rag:
+    name: Estate RAG Tier 0 tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: brain
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Run Gates 1-6 and hardening tests (stdlib only)
+        run: python3 -m unittest discover -s estate_rag/tests -v
+      - name: Run stdlib Python leak check
+        run: python3 scripts/check_kb_leaks.py

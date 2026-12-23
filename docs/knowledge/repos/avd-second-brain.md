@@ -1,6 +1,6 @@
 ---
 title: "avd-second-brain"
-summary: "On top, Desktop DevOps intelligence: the knowledge base, contract registry and fact register across AVD, Windows 365 and Intune"
+summary: "Desktop DevOps intelligence: the runtime engine now folded into avd-ops/brain/, with standalone repo slated for archival (ADR 0056)"
 topic: repos
 status: verified
 last_reviewed: 2026-12-23
@@ -8,13 +8,18 @@ last_reviewed: 2026-12-23
 
 # avd-second-brain
 
-Unparked under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) and being folded into `avd-ops` under [decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md): Desktop DevOps intelligence, contracts, and estate memory across AVD, Windows 365, and Intune.
+Unparked under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) and folded into `avd-ops/avd-ops` under [decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md) (Fold 2): Desktop DevOps intelligence, contracts, and estate memory across AVD, Windows 365, and Intune.
 
 <!-- more -->
 
 One memory across the cloud desktop lifecycle: what each estate looked like across Azure Virtual Desktop, Windows 365 Cloud PCs and Microsoft Intune, what broke, what was learned, and why each rule and policy is what it is ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)).
 
-Under **Decision 0056 (Fold 2 Step 2C-1)**, `avd-second-brain`'s operational KB topic pages (`landing-zone`, `identity`, `fslogix`, `images`, `assessment`, `operations`, `agents`, `cost`, `microsoft`) and merged `troubleshooting/known-errors.yaml` catalog now live directly in `avd-ops/docs/knowledge/`. The `brain/` runtime engine (`knowledge/`, `vault/`, `estate_rag/`, `scripts/`) remains in [avd-ops/avd-second-brain](https://github.com/avd-ops/avd-second-brain) pending Step 2C-2.
+Under **Decision 0056 (Fold 2 Steps 2C-1 and 2C-2)**:
+
+- `avd-second-brain`'s operational KB topic pages (`landing-zone`, `identity`, `fslogix`, `images`, `assessment`, `operations`, `agents`, `cost`, `microsoft`) and merged `troubleshooting/known-errors.yaml` catalog live directly in `avd-ops/docs/knowledge/`.
+- The runtime engine (`knowledge/`, `sources/`, `vault/`, `estate_rag/`, `concierge/`, `contracts/`, `build/`, `scripts/`, `docs/`, and `tests/`, plus historical `docs/decisions/` 0001..0030) now lives under `avd-ops/brain/`, validated by `.github/workflows/brain-validate.yml`.
+- `.github/workflows/reusable-docs-check.yml` defaults to `brain-repo: avd-ops/avd-ops` and `brain-subdir: brain`, and sibling `.claude/kb-capture.toml` configs repoint to `avd-ops/avd-ops`.
+- The standalone [avd-ops/avd-second-brain](https://github.com/avd-ops/avd-second-brain) repo is slated for a deprecation README and owner read-only archival once the `avd-ops/brain/` fold PR merges.
 
 ## What it does
 
