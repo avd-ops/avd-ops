@@ -46,6 +46,7 @@ Base URL: https://avd-ops.dev/
 - [Digital Twin](https://avd-ops.dev/docs/concepts/digital-twin.md): Contract-driven offline State & Simulation Twin ($0), spend-gated Ephemeral Execution Twin, and private-vault Admin Digital Twin (status: unverified)
 - [Glossary](https://avd-ops.dev/docs/concepts/glossary.md): One-line definitions of the terms and contracts the AVD repos share, with links to the repo or doc that owns each term (status: verified)
 - [ITSM and Change-Gate adapter specification](https://avd-ops.dev/docs/concepts/itsm-change-gate-adapter.md): Generalized 5+2 method adapter connecting avd-remediate, avd-swarm, and the C35 RSI loop to any ITSM or GitHub-native change regime, with red-team controls (status: plan)
+- [Near-Zero vs. E5: two-axis AVD design](https://avd-ops.dev/docs/concepts/near-zero-vs-e5-design.md): How to design and assess Azure Virtual Desktop estates along per-user license tier and standing Azure infrastructure posture without landing in the Muddy Middle (status: verified)
 - [Organizational second brain](https://avd-ops.dev/docs/concepts/organizational-second-brain.md): How avd-ops, avd-assess, and adopter vaults realize Meta's four-pillar second brain with routing indexes, recipes, L0/L1/L2 graphs, and offline checks (status: verified)
 - [Estate fitness and outcome contract (C35)](https://avd-ops.dev/docs/concepts/rsi-fitness-contract.md): Proposed redacted fitness vector and action-outcome schema for bounded recursive self-improvement across avd-assess, avd-second-brain, avd-remediate, and avd-swarm (status: plan)
 - [Sandbox batches](https://avd-ops.dev/docs/concepts/sandbox-batches.md): How test runs that cost money are queued, priced, approved once at an exact total, run one after another, and torn down with evidence (status: verified)
@@ -133,7 +134,7 @@ Base URL: https://avd-ops.dev/
 - [0055. Evolve avd-assistant into the AVD Workbench single-pane-of-glass UI](https://avd-ops.dev/docs/decisions/0055-avd-workbench-single-pane-of-glass.md): proposed
 - [0056. Fix CI policy amplification first and stage repo consolidation to a five-repo core](https://avd-ops.dev/docs/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md): accepted
 - [0057. Make Microsoft 365 Copilot a Tier 1 integration across operator and estate planes](https://avd-ops.dev/docs/decisions/0057-m365-copilot-tier1-integration.md): proposed
-- [0058. Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework](https://avd-ops.dev/docs/decisions/0058-dual-track-avd-design-and-research-framework.md): proposed
+- [0058. Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework](https://avd-ops.dev/docs/decisions/0058-dual-track-avd-design-and-research-framework.md): accepted
 - [0059. Adopt formal validation mathematics and offline internal verification as a primary requirement](https://avd-ops.dev/docs/decisions/0059-formal-validation-mathematics-and-reproducibility.md): proposed
 
 ## Related knowledge bases

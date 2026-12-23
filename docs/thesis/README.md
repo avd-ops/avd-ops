@@ -17,7 +17,7 @@ manuscript stays off the published `avd-ops.dev` site (enforced by `tests/site.t
 | Program 01 | `T1` | Foundation: deploy and assess on one scale | `platform-engineering` | `pre-registered` | `2026-12-10` | [thesis.md](thesis.md) | [research-design.md](research-design.md) |
 | Program 01 | `T2` | Map: one traceable map of the upstream AVD world | `platform-engineering` | `pre-registered` | `2026-12-10` | [thesis.md](thesis.md) | [research-design.md](research-design.md) |
 | Program 01 | `T3` | Intelligence: self-healing and self-improving with human oversight | `platform-engineering` | `pre-registered` | `2026-12-10` | [thesis.md](thesis.md) | [research-design.md](research-design.md) |
-| Program 02 | `T4` | Near-Zero vs. E5: a two-axis methodology for AVD estate design | `design-methodology` | `proposed` | — | [T4-dual-track-avd-design.md](T4-dual-track-avd-design.md) | [ADR 0058](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) |
+| Program 02 | `T4` | Near-Zero vs. E5: a two-axis methodology for AVD estate design | `design-methodology` | `pre-registered` | `2026-12-22` | [T4-dual-track-avd-design.md](T4-dual-track-avd-design.md) | [T4-calibration-sweep.md](T4-calibration-sweep.md), [ADR 0058](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) |
 
 Program 01 ([thesis.md](thesis.md) and [research-design.md](research-design.md)) is **frozen** at
 its `2026-12-10` lock; subsequent scope updates (such as ADRs 0051–0053) are recorded only as
@@ -40,7 +40,7 @@ Every thesis entry in [theses.yaml](theses.yaml) carries one lifecycle status:
 - **Append-only amendments:** Never rewrite locked hypothesis text, falsifiers, or target numbers
   in a `pre-registered` manuscript. Add a dated amendment note linking the decision or observation
   that changed scope or interpretation.
-- **Calibrated threshold priors:** Quantitative starting thresholds (for example `FOR <= 15%` or
+- **Calibrated threshold priors:** Quantitative starting thresholds (for example `FOR <= 5%`, calibrated from `15%`, or
   `EAR_E5 >= 80%` in `T4`) are marked `standing: prior` until empirical sweeps or settled runs
   support promoting, refining, or retiring them through a reviewed pull request.
 
