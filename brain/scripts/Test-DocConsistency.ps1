@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Checks that a repo's docs agree with its code and with the brain's facts of record (docs consistency, D1 to D11).
-  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer, with Liquidware or with Microsoft.
+  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer or with Microsoft.
 
 .DESCRIPTION
   Runs the checks in docs/docs-spec.md section 6 on one repo (this one by default), or with -All on this

@@ -12,7 +12,7 @@ Establish repeatable AVD security posture assurance and gated sandbox detection 
 
 <!-- more -->
 
-Personal research project, not for production, provided as is, and not affiliated with the author's employer, Liquidware, ServiceNow, or Microsoft. Test in a dedicated lab subscription (and a dedicated lab tenant for identity or Tenant Root drills). Contributions, corrections, and forks are welcome on [GitHub](https://github.com/avd-ops/avd-ops).
+Personal research project, not for production, provided as is, and not affiliated with the author's employer or Microsoft. Test in a dedicated lab subscription (and a dedicated lab tenant for identity or Tenant Root drills). Contributions, corrections, and forks are welcome on [GitHub](https://github.com/avd-ops/avd-ops).
 
 The normative source-of-truth references, gap definition, and methodology step live in [avd-assess](../repos/avd-assess.md) (`gaps/safe-near-zero-security-validation.md` and `methods/security.md` step 14). For threat starting points and active defense design, see [defensive minimalism and LASR](../concepts/defensive-minimalism-lasr.md), [DART agentic containment and recovery](../concepts/dart-agentic-containment-recovery.md), and [Decision 0047](../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md).
 

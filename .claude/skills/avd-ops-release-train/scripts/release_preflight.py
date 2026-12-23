@@ -2,8 +2,7 @@
 """Release readiness preflight for ADR 0029 single-repo cuts and monthly release trains.
 
 Stdlib-only helper (Guardrail 6). Offline by default; pass --online to query GitHub Releases.
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 
 from __future__ import annotations

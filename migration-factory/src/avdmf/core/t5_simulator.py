@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Offline T5 validation harness: failure-injected gate simulator (H5.2), dual-run FinOps sweep (H5.3), and Layer A privacy red-team (H5.4)."""
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 # Deterministic Concierge (`avd_concierge`)
 
-Personal project, not for production, provided as is; not affiliated with the author's employer, Liquidware or Microsoft.
+Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 
 The v1 deterministic Concierge read service ([`docs/v1-review.md` section 4](../docs/v1-review.md#4-the-concierge-in-v1-proposed)). It runs with no model of its own and zero LLM tokens, serving cited knowledge passages and `C11` current-state facts by `C15` fact register ID to operators and to `avd-swarm`'s specialist agents.
 

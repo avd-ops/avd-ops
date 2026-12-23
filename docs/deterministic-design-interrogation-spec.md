@@ -5,8 +5,8 @@
 - **Extends:** [design-analysis-methodology-spec.md](design-analysis-methodology-spec.md) (`ADR 0061`) and `ADR 0059` (formal validation math & reproducibility)
 - **Applies to:** `avd-assess` (schemas, `interrogation-questions.yaml`, `interrogation-aggregates.yaml`, pack builder, pure-stdlib Python engine, CI gates), `avd-current-state` (Stage 3 `C11` pre-loading & `C19` consumer), `avd-ops.app/assess/` (browser-static ES module UI), `avd-landing-zone` (`C29` execution lane), and `avd-benchmark` (live `C25` runs)
 
-> Personal project, not for production, as is, not affiliated with the author's employer,
-> Liquidware, ServiceNow or Microsoft. All schemas, limits, and rules below are implementation
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
+> All schemas, limits, and rules below are implementation
 > inputs shipped strictly through versioned pull requests. Quantitative thresholds marked
 > `standing: prior` remain provisional until empirically validated.
 

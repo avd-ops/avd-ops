@@ -8,8 +8,8 @@
 - **Registry entry:** [theses.yaml](theses.yaml) (`T4`)
 - **Program index:** [README.md](README.md) (keeps Program 01 [thesis.md](thesis.md) and [research-design.md](research-design.md) frozen at `2026-12-10`)
 
-> Personal project, not for production, as is, not affiliated with the author's employer,
-> Liquidware, ServiceNow or Microsoft. This document states claims the project intends to test. A
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
+> This document states claims the project intends to test. A
 > claim listed here is not a claim that the project has already proven it; section 7 states what
 > exists today and what awaits specification and empirical runs.
 

@@ -1,7 +1,7 @@
 # Hypercare and BAU Handoff: {{WAVE_ID}}
 
 > **Personal project, research only, not for production, no warranty.**
-> Not affiliated with, endorsed by, or supported by the author's employer, Liquidware, ServiceNow, or Microsoft.
+> Not affiliated with, endorsed by, or supported by the author's employer or Microsoft.
 > Adapted from Microsoft CAF Stabilization and Operational Handoff and the Windows 365 Operations Guide (`daily-ops-ownership`).
 
 ## 1. Hypercare ownership and cadence

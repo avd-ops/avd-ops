@@ -18,7 +18,7 @@ test('every spike page has a strict CSP, the notice, and no inline script or sty
     assert.ok(csp, `${p} has no CSP`);
     assert.match(csp[1], /^default-src 'none';/, `${p} CSP must start from default-src 'none'`);
     assert.doesNotMatch(csp[1], /unsafe-inline|unsafe-eval|\*/, `${p} CSP is too loose`);
-    assert.match(html, /not affiliated with the author's employer, Liquidware or Microsoft/i, `${p} lacks the notice`);
+    assert.match(html, /not affiliated with the author's employer or Microsoft/i, `${p} lacks the notice`);
     assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)[^>]*>/, `${p} has an inline script`);
     assert.doesNotMatch(html, /<style|\sstyle="/, `${p} has inline style`);
     assert.doesNotMatch(html, /\son[a-z]+\s*=/i, `${p} has an inline event handler`);

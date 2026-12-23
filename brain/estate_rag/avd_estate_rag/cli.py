@@ -1,7 +1,6 @@
 """JSON-stdout CLI entry point for the C36 Tier 0 AVD Estate RAG engine.
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

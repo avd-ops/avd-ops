@@ -8,8 +8,8 @@
 - **Registry entry:** [theses.yaml](theses.yaml) (`T5`)
 - **Program index:** [README.md](README.md)
 
-> Personal project, not for production, as is, not affiliated with the author's employer,
-> Liquidware, ServiceNow or Microsoft. Neutral references to third-party products below follow
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
+> Neutral references to third-party products below follow
 > [ADR 0036](../knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md) and
 > describe vendor-published categories without implying endorsement, affiliation, or SLA. This
 > document states claims the project intends to test. A claim listed here is not a claim that the

@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Proposes what an adopter vault may contribute to the knowledge base: generalized estate facts, recurring findings, and runbook and lesson candidates.
-  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer, with Liquidware or with Microsoft.
+  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer or with Microsoft.
 
 .DESCRIPTION
   Reads a vault built by vault/avd_second_brain.ps1 from avd-current-state packages (the latest

@@ -1,4 +1,4 @@
-/* Personal project, not for production, as is; not affiliated with the author's employer, Liquidware or Microsoft. MIT. */
+/* Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT. */
 // Optional v2a server probe (docs/spec.md section 10):
 // - GET /echo  -> readable JSON body + Timing-Allow-Origin: * + CORS for full DNS/TCP/TLS Resource Timing
 // - POST /sink -> accepts up to 16 MiB for upload throughput measurement

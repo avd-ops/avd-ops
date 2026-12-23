@@ -1,5 +1,5 @@
 #requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.0.0' }
-# Personal project, not for production, provided as is; not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 
 BeforeAll {
     $script:checker = Join-Path $PSScriptRoot '..' 'scripts' 'ops' 'Check-PsHelpParity.ps1'

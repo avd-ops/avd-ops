@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Phase 9 tests: 7 migration-delivery gap mechanics (ADR 0063), waiver enforcement, and T5 offline simulator."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Stage 5 (WAVES): configurable 4-factor Wave Solver and 3-path profile migration selector."""
 
 from __future__ import annotations

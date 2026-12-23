@@ -1,4 +1,4 @@
-/* Personal project, not for production, as is; not affiliated with the author's employer, Liquidware or Microsoft. MIT. */
+/* Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

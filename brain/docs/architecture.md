@@ -3,7 +3,7 @@
 - **Status:** Scope set by [decision 0024](decisions/0024-the-brain-is-the-estate-brain.md) (2026-10-20), which narrows [decision 0001](decisions/0001-one-brain-for-the-avd-lifecycle.md). The vault, the connectors and the cross-repo search are built and tested offline; nothing has run against a real estate yet. Sections 1 to 7 describe the repo as decision 0001 set it up; the parts that move out are listed in the [restructure proposal](restructure-proposal.md) and leave a stub here when they go.
 - **Date:** 2026-10-16, scope updated 2026-10-20
 
-> Personal project. Not affiliated with, endorsed by or supported by the author's employer, Liquidware or Microsoft.
+> Personal project. Not affiliated with, endorsed by or supported by the author's employer or Microsoft.
 
 ## 0. What the brain is for
 

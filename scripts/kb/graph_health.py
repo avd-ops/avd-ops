@@ -6,8 +6,7 @@ Uses only the Python standard library and PyYAML (via kblib).
 
     python3 scripts/kb/graph_health.py [--json FILE] [--strict-superseded] [--check-routing]
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 
 from __future__ import annotations

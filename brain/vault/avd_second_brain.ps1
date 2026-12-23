@@ -24,7 +24,7 @@
     Generalized knowledge flows back to avd-second-brain's knowledge base through a harvest
     (scripts/Get-VaultHarvest.ps1), and shared runbooks flow in at -Init.
 
-    Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer, with Liquidware or with Microsoft.
+    Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer or with Microsoft.
 
     OFFLINE AND LOCAL
     ------------------------------------------------------------------

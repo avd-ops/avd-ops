@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Phase 7 multicloud & on-premises hypervisor/VDI source normalizers for C28 and C27."""
 
 from __future__ import annotations

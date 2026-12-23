@@ -7,8 +7,7 @@ edge provenance, pin lag against local source HEAD commits, and co-change sets.
 
     python3 scripts/kb/pin_graph.py [--workspace DIR] [--json FILE] [--markdown]
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 
 from __future__ import annotations

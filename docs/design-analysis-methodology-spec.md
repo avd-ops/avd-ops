@@ -4,8 +4,8 @@
 - **Date:** 2026-12-22
 - **Applies to:** `avd-assess` (schemas, constraint table, fixtures, static trade-off docs) and `avd-current-state` (read-only collectors, generic evaluator, C21 output, portal UI)
 
-> Personal project, not for production, as is, not affiliated with the author's employer,
-> Liquidware, ServiceNow or Microsoft. All rules, limits, and Microsoft Learn references below are
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
+> All rules, limits, and Microsoft Learn references below are
 > design inputs to be implemented and tested strictly via versioned pull requests.
 
 ## 1. Purpose, hard invariants, and explicit cuts

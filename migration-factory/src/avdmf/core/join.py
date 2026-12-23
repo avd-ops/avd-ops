@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Stage 1 (JOIN): builds the pseudonymous estate model from C19, C11, source-inventory, and measured-usage."""
 
 from __future__ import annotations

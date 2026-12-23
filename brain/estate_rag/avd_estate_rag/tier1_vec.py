@@ -15,8 +15,7 @@ Security invariants (spec 6.2 and 9.2):
   - Inference runs in a killable subprocess with offline env guards and a bounded
     concurrency semaphore (`max_workers=1` default).
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

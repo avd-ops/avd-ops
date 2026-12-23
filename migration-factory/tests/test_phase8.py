@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Phase 8 unit and integration tests: 4-platform placement solver, FinOps break-even, Azure Local HCI BOM/renderer, Windows 365 Intune renderer, and Paths 4 & 5."""
 
 from __future__ import annotations

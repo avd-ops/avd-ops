@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Stage 8 (VERIFY): before-and-after parity evaluation, C4 sizing evidence, C12 forensic facts, and dynamic stamp recalibration."""
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 # AVD Estate RAG Tier 0 Engine (`avd_estate_rag`)
 
-Personal project, not for production, provided as is; not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 
 Zero-dependency Python 3.10+ standard library runtime implementing foundation contract **C36** (`avd-estate-index/v1`, [decision 0030](../docs/decisions/0030-tiered-sqlite-estate-rag-and-c36-index.md), [design spec](../docs/estate-rag-spec.md)).
 

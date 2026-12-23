@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
   Runs the brain's sensitive-text guard over the family knowledge base (docs/knowledge/) and llms.txt.
-  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer, with Liquidware or with Microsoft.
+  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer or with Microsoft.
 
 .DESCRIPTION
   The family checks (scripts/kb/validate.py) catch email addresses and public IPv4 addresses. This

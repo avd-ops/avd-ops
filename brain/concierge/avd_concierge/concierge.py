@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 """Deterministic Concierge read service (docs/v1-review.md section 4).
 
 Exposes two model-free read operations with zero LLM token usage:

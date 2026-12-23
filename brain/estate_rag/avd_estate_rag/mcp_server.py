@@ -3,8 +3,7 @@
 Exposes strictly the 5 typed operations with NEITHER privacy_mode NOR include_proposed
 arguments in tool schemas or handlers. Any escalation argument is rejected.
 
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 from __future__ import annotations
 

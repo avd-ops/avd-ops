@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Stage 3 (ANALYZE): persona matching (use-cases.yaml), app catalog rationalization, AD-to-Entra gate, and brownfield classification."""
 
 from __future__ import annotations

@@ -9,7 +9,7 @@ Use this skill when guiding an operator through evaluating or testing `avd-ops` 
 
 ## Safety guardrails
 
-- Community research project provided "as is" under MIT without warranty. Not affiliated with the author's employer, Liquidware, ServiceNow, or Microsoft.
+- Community research project provided "as is" under MIT without warranty. Not affiliated with the author's employer or Microsoft.
 - Never run against production environments or tenants that matter.
 - Never request, print, or store tenant IDs, secrets, tokens, or private estate exports in public issues or pull requests.
 - Never initiate cloud spend without explicit owner approval of the written cost estimate, and tear down time-billed resources after testing.

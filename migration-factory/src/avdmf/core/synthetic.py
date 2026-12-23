@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Synthetic estate generator for offline testing across 3 archetypes and 3 telemetry tiers."""
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 # Research thesis program index (`docs/thesis/`)
 
-> Personal project, not for production, as is, not affiliated with the author's employer,
-> Liquidware, ServiceNow or Microsoft. Every thesis states claims the project intends to test; a
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
+> Every thesis states claims the project intends to test; a
 > listed hypothesis is not a proven result unless its empirical record says so.
 
 `docs/thesis/` holds multiple independently pre-registered research programs so new theses can be

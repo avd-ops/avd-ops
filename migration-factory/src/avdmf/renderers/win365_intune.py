@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Windows 365 Enterprise & Frontline declarative Graph/Intune provisioning bundle renderer."""
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ def render_win365_provisioning_ps1(
     manifest_sha = bundle["manifestSha256"]
     lines = [
         "#requires -Version 7.2",
-        "# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.",
+        "# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.",
         f"# Windows 365 Graph/Intune provisioning runner for {st_id} (governed by C14 manifestSha256).",
         "[CmdletBinding(SupportsShouldProcess)]",
         "param(",

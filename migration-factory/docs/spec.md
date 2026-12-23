@@ -3,7 +3,7 @@
 - **Status:** Accepted (2026-10-27; updated 2026-12-23 for open-source MIT unification into `avd-ops/migration-factory/` per [ADR 0063](../../docs/knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md)). Expanded from the 2026-10-21 seed spec with the two-layer architecture, multi-stamp scaling, configurable wave solver, five profile migration paths, and four target platforms ([decision 0003](decisions/0003-end-to-end-migration-and-multi-stamp.md)).
 - **Owner:** `avd-ops` (MIT License, see repository root `LICENSE`; [decision 0001](decisions/0001-own-repo-built-to-open.md) superseded by [ADR 0063](../../docs/knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md)). Public contracts (`C27`–`C30`), standards (`gaps/migration-readiness.md`, `gaps/scale-and-sharding.md`, `gaps/migration-delivery.md`), and the Tier 2 native AVD Insights collector (`Export-AvdInsightsUsage.ps1`) live in `avd-ops/avd-assess` and `avd-ops/avd-current-state`.
 
-> Personal project. Research only, not for production, provided as is. Not affiliated with, endorsed by or supported by the author's employer, Liquidware or Microsoft. Azure Virtual Desktop, Entra and FSLogix are trademarks of their owners.
+> Personal project. Research only, not for production, provided as is. Not affiliated with, endorsed by or supported by the author's employer or Microsoft. Azure Virtual Desktop, Entra and FSLogix are trademarks of their owners.
 
 ## 1. The idea
 

@@ -107,7 +107,7 @@ canonical: ${APP_ORIGIN}/
 
 # avd-ops public demo
 
-> Community research project. Use at your own risk. No warranty. Not affiliated with, endorsed by or supported by my employer, Liquidware, ServiceNow or Microsoft. Public demo runs on static Contoso sample data in your browser. Zero sign-in, zero backend storage, zero Azure spend.
+> Community research project. Use at your own risk. No warranty. Not affiliated with, endorsed by or supported by my employer or Microsoft. Public demo runs on static Contoso sample data in your browser. Zero sign-in, zero backend storage, zero Azure spend.
 
 Explore the browser portals on static Contoso sample data. Nothing authenticates to Azure, nothing is stored, and no cloud resources are created.
 

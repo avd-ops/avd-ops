@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 """CLI entrypoint for the v1 deterministic Concierge (python3 -m avd_concierge)."""
 
 from __future__ import annotations

@@ -3,7 +3,7 @@
 Status: Phase A sandbox-verified (2026-12-16, provisional cost settlement pending 3-day Cost Management window); Phase B proposed (parked pending decision 0034).
 
 > [!NOTE]
-> Personal community research project, not for production, provided "as is" with no warranty, and not affiliated with the author's employer, Liquidware, ServiceNow, or Microsoft.
+> Personal community research project, not for production, provided "as is" with no warranty, and not affiliated with the author's employer or Microsoft.
 
 This specification defines a **near-\$0 standing SIEM architecture** for Azure Virtual Desktop (AVD) estates across the `avd-ops` toolkit—combining **Path 1** (free/capped Log Analytics hot signals with `enableSentinel = false` in `lab`) and **Path 2** (query-in-place cold object-storage lake on Azure Blob, with Log Analytics Auxiliary Logs optional), followed by a **Phase B roadmap for Path 4** (near-zero false-positive alert triage as a read-only `avd-swarm` specialist function once `avd-swarm` unfreezes).
 

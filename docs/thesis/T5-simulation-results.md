@@ -7,8 +7,8 @@
 - **Date run:** `2026-12-23`
 - **Cloud spend:** `$0` (100% offline deterministic synthetic simulation)
 
-> Personal project, not for production, as is, not affiliated with the author's employer,
-> Liquidware, ServiceNow or Microsoft. **Internal-validity scope:** A synthetic simulator proves
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
+> **Internal-validity scope:** A synthetic simulator proves
 > mechanical consistency and boundary behavior, **not** empirical real-world effectiveness.
 > External validity requires retrospective replays from real migrations before promoting `T5`
 > beyond `partially-supported`.

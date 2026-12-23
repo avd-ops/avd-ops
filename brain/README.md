@@ -8,7 +8,7 @@ The estate brain for **Azure Virtual Desktop**: it understands why each AVD envi
 > **Community research project. Use at your own risk. No warranty.**
 >
 > - This is my own personal project, built on my own time **for research and learning**. It is **not affiliated with, endorsed by or supported by my employer**, and it does not represent my employer's views, products or guidance.
-> - It is **not affiliated with or endorsed by Liquidware** or Microsoft. Stratusphere, Azure Virtual Desktop, Entra and FSLogix are trademarks of their owners.
+> - It is **not affiliated with or endorsed by Microsoft**. Stratusphere, Azure Virtual Desktop, Entra and FSLogix are trademarks of their owners.
 > - Test it first in a dedicated lab subscription and tenant before using it in production; you are responsible for reviewing the code and validating it for your environment.
 > - It is provided **"as is", without warranty of any kind**, under the [MIT License](https://github.com/avd-ops/avd-ops/blob/main/LICENSE). You use it at your own risk. You are responsible for reviewing the code before you run it.
 > - **Contributions and forks are welcome and encouraged.** See [Contributing](#contributing).

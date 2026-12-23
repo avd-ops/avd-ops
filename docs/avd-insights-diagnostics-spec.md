@@ -3,7 +3,7 @@
 Status: proposed and parked (2026-12-13). Second red-team review 2026-12-13 found 1 CRITICAL, 10 HIGH, 10 MEDIUM and 4 LOW defects; all are folded into this revision except the owner questions in [section 8.3](#83-open-questions-for-the-owner). Parked behind the [Decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) core-loop unfreeze gate.
 
 > [!NOTE]
-> Personal community research project, not for production, provided "as is" with no warranty, and not affiliated with the author's employer, Liquidware, ServiceNow, or Microsoft.
+> Personal community research project, not for production, provided "as is" with no warranty, and not affiliated with the author's employer or Microsoft.
 
 This specification defines a **correlation-first diagnostics dashboard and triage UI** to sit beside the out-of-the-box Azure Virtual Desktop (AVD) Insights Azure Monitor Workbook. It pairs deterministic KQL correlation and ordered multi-factor bottleneck attribution with a static portal aligned to the [Design System](design-system.md), optional redacted AI synthesis in served mode only ([Decision 0025](knowledge/decisions/0025-unify-remediate-and-swarm-assistants.md)), and a local incident summary for a person to act on. The UI writes nothing to Azure and emits no remediation contract.
 

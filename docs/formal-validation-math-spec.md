@@ -2,7 +2,7 @@
 
 Status: draft (2026-12-22; multi-lab design review panel, Round 1 3-lens red-team, and Round 3 independent external red-team revisions applied; companion to [Decision 0059](knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md)).
 
-> Personal project, not for production, as is, not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft. Every cloud run uses priced sandbox batches and explicit owner approval (`go batch <id> $<total>`).
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft. Every cloud run uses priced sandbox batches and explicit owner approval (`go batch <id> $<total>`).
 
 **Guarantee:** An **internally verifiable**, pure-stdlib, offline mathematical validation specification and verifier (`tools/verify_math.py`) ensuring zero arithmetic defects, zero hidden contract narrowing, zero uncalibrated statistical claims, and zero self-declared verdicts that contradict reported metrics. When redacted `sandbox`/`lab` `evidence/*.json` run-summary records are packaged inside `datapackage.json`, outsiders can independently recompute `benchmarks/corpus.json` summaries and test statistics from those summaries — raw guest/KQL telemetry remains hash-referenced outside the public bundle (for privacy and size), so end-to-end reproduction from raw telemetry is **not** claimed.
 

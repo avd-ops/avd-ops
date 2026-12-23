@@ -1,7 +1,7 @@
 # CAB Change Package: {{WAVE_ID}}
 
 > **Personal project, research only, not for production, no warranty.**
-> Not affiliated with, endorsed by, or supported by the author's employer, Liquidware, ServiceNow, or Microsoft.
+> Not affiliated with, endorsed by, or supported by the author's employer or Microsoft.
 > Human-readable summary accompanying `cab-change-package.json` for your existing ITSM change ticket (5+2 Change-Gate adapter).
 
 ## 1. Change summary

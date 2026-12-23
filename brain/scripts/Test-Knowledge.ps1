@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
   Checks the organizational second brain's knowledge base (knowledge/): schemas, scope, cross-references and customer data.
-  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer, with Liquidware or with Microsoft.
+  Personal project, not for production use. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer or with Microsoft.
 
 .DESCRIPTION
   Runs every check in docs/knowledge-spec.md §8 and prints one line per finding. Errors fail

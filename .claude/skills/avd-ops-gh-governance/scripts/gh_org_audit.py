@@ -3,8 +3,7 @@
 
 Stdlib-only helper (Guardrail 6). Offline by default; pass --online to include GitHub API
 settings, rulesets, labels, rate-limit, and failing Dependabot PR checks.
-Personal project, not for production, as is; not affiliated with the author's employer,
-Liquidware, ServiceNow or Microsoft.
+Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
 
 from __future__ import annotations

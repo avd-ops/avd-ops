@@ -2,7 +2,7 @@
 
 Status: implemented (2026-12-22; Phase 1 shipped in `avd-assess v4.7.0`, Phase 2 merged in `avd-second-brain#236` and `avd-swarm#219`).
 
-> Personal project, not for production, as is, not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 
 **Guarantee:** An offline, deterministic citation-integrity and pinned-evidence rendering pipeline with zero incremental verification-model or Azure API spend, conditional on eligible public GitHub infrastructure and independently maintained source metadata. It does **not** establish unrestricted natural-language factual entailment or citation relevance.
 

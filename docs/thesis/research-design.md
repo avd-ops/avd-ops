@@ -3,8 +3,8 @@
 - **Status:** draft 0.2, 2026-12-10. Companion execution protocol to [thesis.md](thesis.md).
 - **Scope:** Foundation evaluation (`T1`, `T2`), statistical corpus aggregation (`C25`), `C21` scoring validity, privacy threat modeling, and external replication (`H1.4`) under [decision 0034](../knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md), [decision 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), [decision 0036](../knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md), and [decision 0042](../knowledge/decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md).
 
-> Personal project, not for production, as is, not affiliated with the author's employer,
-> Liquidware, ServiceNow or Microsoft. Every cloud run uses priced sandbox batches and explicit owner
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
+> Every cloud run uses priced sandbox batches and explicit owner
 > approval (`go batch <id> $<total>`).
 
 > **Post-registration amendment (2026-12-21, ADRs 0051-0053):** Following

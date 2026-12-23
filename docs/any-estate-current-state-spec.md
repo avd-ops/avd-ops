@@ -2,7 +2,7 @@
 
 Status: ready (2026-12-21, red-team hardened; Decision 0034 Half A implementation gate lifted by [Decision 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)).
 
-> Personal project, not for production, as is, not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 
 This specification defines the post-Half-A changes in `avd-current-state` (`avd_current_state_collector.ps1`, `avd_current_state_facts.ps1`, `avd_deployment_validator.ps1`, `avd_current_state_drift.ps1`, and `lib/AvdRebuildMap.psm1`) so it can read, fingerprint, validate, and produce redacted `C11` facts for **any** Azure Virtual Desktop or Azure VDI deployment—whether deployed natively, by Microsoft AVD LZA, or alongside/managed by vendors including Citrix, Nerdio, Omnissa, Login VSI (Login Enterprise), Parallels, and released Liquidware tools.
 

@@ -1,4 +1,4 @@
-# Personal project, not for production, as is, not affiliated with the author's employer, Liquidware or Microsoft.
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 """Fail-closed redaction and wording guard for Layer A pseudonymous files and repository checks."""
 
 from __future__ import annotations

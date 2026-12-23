@@ -6,8 +6,8 @@
 - **Serves:** the [research thesis](../thesis/thesis.md) and the
   [pre-registered research design](../thesis/research-design.md).
 
-> Personal project, not for production, as is, not affiliated with the author's employer,
-> Liquidware or Microsoft. A post written under this plan states what the project has tested and
+> Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
+> A post written under this plan states what the project has tested and
 > what it has not; it never claims more than the evidence in thesis section 8 supports.
 
 ## 1. Purpose

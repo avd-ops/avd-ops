@@ -3,7 +3,7 @@
 Status: proposed (2026-11-28).
 
 > [!NOTE]
-> Personal community research project, not for production, provided "as is" with no warranty, and not affiliated with the author's employer, Liquidware, ServiceNow, or Microsoft.
+> Personal community research project, not for production, provided "as is" with no warranty, and not affiliated with the author's employer or Microsoft.
 
 This specification defines how the **Digital Twin** concept fits across the `avd-ops` toolkit (`avd-current-state`, `avd-assess`, `avd-migrate`, `avd-benchmark`, `avd-remediate`, `avd-security`, `avd-second-brain`, and `avd-swarm`) without violating [family roles](family-roles.md), [never leave the meter running](never-leave-the-meter-running.md), or `avd-swarm`'s contract boundaries.
 

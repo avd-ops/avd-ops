@@ -79,7 +79,7 @@ jobs:
           lines = [
               f"Monthly platform release `{tag}` for avd-ops (Patch Tuesday + 7 days cadence, ADR 0029), built from `{sha}`.",
               "",
-              "Personal project, not for production, as is; not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.",
+              "Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.",
               "",
               "See `platform-release.json` and https://avd-ops.dev/releases.html for the full Bill of Materials.",
               "",

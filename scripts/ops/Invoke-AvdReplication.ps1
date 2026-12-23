@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer, Liquidware, ServiceNow or Microsoft.
+# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 #requires -Version 7.2
 
 <#
