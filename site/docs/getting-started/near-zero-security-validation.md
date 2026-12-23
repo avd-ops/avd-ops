@@ -75,8 +75,8 @@ Capability states: `Documented` (upstream claims support), `Verified` (confirmed
 | `avd-current-state` | `Verified` | `Documented` | `Documented` | `Unknown` | Core C11/C26 cloud-profile mapping; Gov live verification tracked separately. |
 | Defender Foundational CSPM | `Verified` | `Documented` | N/A (Azure plane) | `Unknown` | GA in Commercial and Azure Government per Microsoft support matrix; posture only. |
 | Defender CSPM Attack Path Analysis | `Documented` | `Unsupported` | N/A (Azure plane) | `Unsupported` | Unavailable in Azure Government; do not infer parity from Commercial results. |
-| `Prowler` (`AzureUSGovernment`) | `Documented` | `Documented` | N/A (Azure plane) | `Unknown` | Endpoint selector exists upstream; functional Gov coverage not yet lab-verified. |
-| `Maester` (`USGov`) | `Documented` | N/A (Graph plane) | `Documented` | `Unknown` | Optional companion; disable telemetry explicitly. |
+| `Prowler` (`AzureUSGovernment`) | `Verified` | `Documented` | N/A (Azure plane) | `Unknown` | Commercial `v5.55.0` lab-verified (`0` AVD checks); endpoint selector exists upstream for Gov. |
+| `Maester` (`USGov`) | `Verified` | N/A (Graph plane) | `Documented` | `Unknown` | Commercial `v3.0.0` lab-verified (telemetry disabled, minimal Graph scopes); GCC High not yet lab-verified. |
 | `CISA ScubaGear` | `Documented` | N/A (Graph plane) | `Documented` | `Documented` | Optional only when SCuBA alignment is required; not yet lab-verified here. |
 | `AzureHound` (`usgovl4` / `usgovl5`) | `Documented` | `Documented` | `Documented` | `Documented` | Opt-in external analyst lane; functional sovereign coverage not yet lab-verified. |
 | `Stratus Red Team` | `Documented` | `Unsupported` | `Unsupported` | `Unsupported` | Provider uses Commercial Azure SDK defaults; **no Gov control-plane emulation**. |
@@ -93,6 +93,7 @@ Read-only does **not** mean production-safe. Production eligibility belongs to a
 3. **SOC and canary deconfliction:** Notify SOC and Defender administrators before running `Prowler`, `Maester`, `ScubaGear`, or `AzureHound` -- broad enumerators resemble attacker reconnaissance and can trigger alerts or ARM/Graph `429` throttling. Treat `avd-security-canary=true` as metadata, not an enforceable boundary on third-party tools; verify exclusions explicitly and record excluded canaries as reduced assessed scope.
 4. **Data boundary and CUI handling:** `.gitignore` is not a confidentiality boundary. Minimize collection and persistence; run sovereign (`usgov` or GCC High) collection only on boundary-compliant, disk-encrypted hosts with defined retention and disposal. Disable upstream telemetry where supported (for Maester, set `$env:MAESTER_DISABLE_TELEMETRY = '1'` and pass `-DisableTelemetry -SkipVersionCheck`). Never paste raw unredacted exports into LLMs, issues, or public repos.
 5. **Class B sandbox gate (only when running detection drills):** Require a **dedicated sandbox tenant** -- never a shared-tenant subscription -- for any Entra ID or Tenant Root RBAC technique. Name the funded detection stack under test, complete the pre-queue planning card in [sandbox batches](../concepts/sandbox-batches.md#0-plan-the-validation-run-before-queueing), obtain a written cost estimate and owner approval (`go batch <id> $<total>`) before metered deployment, and verify Terraform teardown, resource-group deletion, and zero lingering meters immediately after detonation.
+6. **Host runtime caveats:** `Prowler 5.55.0` returns exit code `3` when `FAIL` findings exist (expected, not a crash) and hits Windows `MAX_PATH` under deep Python cache paths when `LongPathsEnabled=0` (use a short virtual environment or enable Windows long paths). `Maester 3.0.0` no longer requires `Install-MaesterTests` (built-in tests run from any folder); on hosts with `Pester 6.x` installed, import `Pester 5.x` before `Maester`.
 
 ## Start with the core read-only check ($0)
 
@@ -110,8 +111,8 @@ Every external companion referenced here requires an owner, a pinned commit in [
 
 | Tool | Class and status | License | `avd-assess` reference | Last verified (Commercial / Gov) | Owner | Removal trigger |
 |---|---|---|---|---|---|---|
-| `Prowler` | Class A -- optional | Apache-2.0 | `prowler-azure` | `Documented` (pin read 2026-12-22) / not lab-verified | Repo maintainer | Unmaintained > 12 months, incompatible license change, unresolved auth/API break > 90 days, or superseded by native free capability. |
-| `Maester` | Class A -- optional | MIT (core) | `maester` | `Documented` (pin read 2026-12-22) / not lab-verified | Repo maintainer | Same decay trigger, or default telemetry/scope becomes non-disableable. |
+| `Prowler` | Class A -- optional | Apache-2.0 | `prowler-azure` | `Verified` (`v5.55.0`, 2026-12-22) / Gov not lab-verified | Repo maintainer | Unmaintained > 12 months, incompatible license change, unresolved auth/API break > 90 days, or superseded by native free capability. |
+| `Maester` | Class A -- optional | MIT (core) | `maester` | `Verified` (`v3.0.0`, 2026-12-22) / GCC High not lab-verified | Repo maintainer | Same decay trigger, or default telemetry/scope becomes non-disableable. |
 | `CISA ScubaGear` | Class A -- optional | CC0-1.0 | `scubagear` | `Documented` (pin read 2026-12-22) / not lab-verified | Repo maintainer | Same decay trigger, or SCuBA baseline superseded. |
 | `AzureHound` + `BloodHound CE` | Class A -- opt-in analyst | GPL-3.0-or-later CLI / Apache-2.0 UI | `azurehound` | `Documented` (pin read 2026-12-22) / not lab-verified | Repo maintainer | Same decay trigger, or redistribution/license risk changes. |
 | `Stratus Red Team` | Class B -- gated Commercial sandbox | Apache-2.0 | `stratus-red-team` | `Documented` (pin read 2026-12-22) / `Unsupported` | Repo maintainer | Same decay trigger, or loss of correlation-ID / cleanup guarantees. |

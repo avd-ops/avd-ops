@@ -315,21 +315,21 @@ Tool / Capability">Defender CSPM Attack Path Analysis</td>
 <td data-label="
 
 Tool / Capability"><code>Prowler</code> (<code>AzureUSGovernment</code>)</td>
-<td data-label="Azure Commercial"><code>Documented</code></td>
+<td data-label="Azure Commercial"><code>Verified</code></td>
 <td data-label="Azure Government"><code>Documented</code></td>
 <td data-label="M365 GCC High">N/A (Azure plane)</td>
 <td data-label="DoD"><code>Unknown</code></td>
-<td data-label="Notes">Endpoint selector exists upstream; functional Gov coverage not yet lab-verified.</td>
+<td data-label="Notes">Commercial <code>v5.55.0</code> lab-verified (<code>0</code> AVD checks); endpoint selector exists upstream for Gov.</td>
 </tr>
 <tr>
 <td data-label="
 
 Tool / Capability"><code>Maester</code> (<code>USGov</code>)</td>
-<td data-label="Azure Commercial"><code>Documented</code></td>
+<td data-label="Azure Commercial"><code>Verified</code></td>
 <td data-label="Azure Government">N/A (Graph plane)</td>
 <td data-label="M365 GCC High"><code>Documented</code></td>
 <td data-label="DoD"><code>Unknown</code></td>
-<td data-label="Notes">Optional companion; disable telemetry explicitly.</td>
+<td data-label="Notes">Commercial <code>v3.0.0</code> lab-verified (telemetry disabled, minimal Graph scopes); GCC High not yet lab-verified.</td>
 </tr>
 <tr>
 <td data-label="
@@ -386,6 +386,7 @@ Tool / Capability"><code>Atomic Red Team</code> (guest OS)</td>
 <li><strong>SOC and canary deconfliction:</strong> Notify SOC and Defender administrators before running <code>Prowler</code>, <code>Maester</code>, <code>ScubaGear</code>, or <code>AzureHound</code> -- broad enumerators resemble attacker reconnaissance and can trigger alerts or ARM/Graph <code>429</code> throttling. Treat <code>avd-security-canary=true</code> as metadata, not an enforceable boundary on third-party tools; verify exclusions explicitly and record excluded canaries as reduced assessed scope.</li>
 <li><strong>Data boundary and CUI handling:</strong> <code>.gitignore</code> is not a confidentiality boundary. Minimize collection and persistence; run sovereign (<code>usgov</code> or GCC High) collection only on boundary-compliant, disk-encrypted hosts with defined retention and disposal. Disable upstream telemetry where supported (for Maester, set <code>$env:MAESTER_DISABLE_TELEMETRY = &#39;1&#39;</code> and pass <code>-DisableTelemetry -SkipVersionCheck</code>). Never paste raw unredacted exports into LLMs, issues, or public repos.</li>
 <li><strong>Class B sandbox gate (only when running detection drills):</strong> Require a <strong>dedicated sandbox tenant</strong> -- never a shared-tenant subscription -- for any Entra ID or Tenant Root RBAC technique. Name the funded detection stack under test, complete the pre-queue planning card in <a href="../concepts/sandbox-batches.html#0-plan-the-validation-run-before-queueing">sandbox batches</a>, obtain a written cost estimate and owner approval (<code>go batch &lt;id&gt; $&lt;total&gt;</code>) before metered deployment, and verify Terraform teardown, resource-group deletion, and zero lingering meters immediately after detonation.</li>
+<li><strong>Host runtime caveats:</strong> <code>Prowler 5.55.0</code> returns exit code <code>3</code> when <code>FAIL</code> findings exist (expected, not a crash) and hits Windows <code>MAX_PATH</code> under deep Python cache paths when <code>LongPathsEnabled=0</code> (use a short virtual environment or enable Windows long paths). <code>Maester 3.0.0</code> no longer requires <code>Install-MaesterTests</code> (built-in tests run from any folder); on hosts with <code>Pester 6.x</code> installed, import <code>Pester 5.x</code> before <code>Maester</code>.</li>
 </ol>
 </details>
 </section>
@@ -424,7 +425,7 @@ Tool"><code>Prowler</code></td>
 <td data-label="Class and status">Class A -- optional</td>
 <td data-label="License">Apache-2.0</td>
 <td data-label="avd-assess reference"><code>prowler-azure</code></td>
-<td data-label="Last verified (Commercial / Gov)"><code>Documented</code> (pin read 2026-12-22) / not lab-verified</td>
+<td data-label="Last verified (Commercial / Gov)"><code>Verified</code> (<code>v5.55.0</code>, 2026-12-22) / Gov not lab-verified</td>
 <td data-label="Owner">Repo maintainer</td>
 <td data-label="Removal trigger">Unmaintained &gt; 12 months, incompatible license change, unresolved auth/API break &gt; 90 days, or superseded by native free capability.</td>
 </tr>
@@ -435,7 +436,7 @@ Tool"><code>Maester</code></td>
 <td data-label="Class and status">Class A -- optional</td>
 <td data-label="License">MIT (core)</td>
 <td data-label="avd-assess reference"><code>maester</code></td>
-<td data-label="Last verified (Commercial / Gov)"><code>Documented</code> (pin read 2026-12-22) / not lab-verified</td>
+<td data-label="Last verified (Commercial / Gov)"><code>Verified</code> (<code>v3.0.0</code>, 2026-12-22) / GCC High not lab-verified</td>
 <td data-label="Owner">Repo maintainer</td>
 <td data-label="Removal trigger">Same decay trigger, or default telemetry/scope becomes non-disableable.</td>
 </tr>
