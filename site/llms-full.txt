@@ -1024,8 +1024,29 @@ The scripts ship with avd-landing-zone and run from Cloud Shell alone: the
 
 ## The shape
 
-Queue items, build a batch, approve it once at its exact total, run its groups in order, keep
+Plan the validation pass, queue items, build a batch, approve it once at its exact total, run its groups in order, keep
 what must survive, tear down, and leave evidence.
+
+## 0. Plan the validation run (before queueing)
+
+Plan every live validation pass once before writing a queue item: verify isolation, live SKU quota, proving checks, worst-case deadline cost, and teardown fallback.
+
+Use one pre-queue planning pass whenever a change needs live Azure proof so cost, isolation, and exit criteria stay explicit before any resource is deployed:
+
+1. **Run class and tenant isolation:** Classify the run as zero-spend (read-only or free checks with no infra provisioning), control-plane smoke (no VMs), minimal AVD lab, or multi-plane. Treat a subscription as a management and billing boundary, never a tenant isolation boundary -- any test mutating Entra ID or Tenant Root RBAC requires a dedicated sandbox tenant (or stays read-only with synthetic IDs).
+2. **Reuse and live quota/pricing grounding:** Check active reusable deployments first (never piggyback parked items), then query live regional vCPU quota and retail pricing meters instead of assuming popular VM SKUs have headroom.
+3. **Proving contract and runtime matrix:** Pin an immutable source commit or release tag, name the exact [avd-assess](../repos/avd-assess.md) claims or contracts to verify, pair positive checks with negative safety guards (zero leak findings, `-DiscardLastCopy` refusal, synthetic ID redaction), and scope the runtime matrix explicitly (local PowerShell 7 default, adding Windows PowerShell 5.1 or Cloud Shell only when adopter parity is in scope).
+4. **Worst-case deadline ceiling and prerequisites:** Price the approval ceiling against the full deadline window (`rate x ceil(hours x 1.5) + fixed`) rather than expected runtime, and label prerequisite licensing or alert stacks (`Included`, `Free`, `Metered`, `Conditional`, or `Paid-only`).
+5. **SOC deconfliction and teardown fallback:** Notify security operators before broad read-only enumerators run (treat canary tags as metadata, not an enforceable third-party boundary), and prepare a synchronous Azure CLI teardown fallback alongside script teardown so missing local modules never delay stopping billed meters.
+
+| Field | What to pin before queueing |
+|---|---|
+| Run class and isolation | `zero-spend`, `control-plane-smoke`, `minimal-avd-lab`, or dedicated sandbox tenant |
+| Source and target | Pinned `owner/repo@<commit>` (or tag) and exact `avd-assess` claims or contracts (`C11`, `C17`, `C21`, `C25`, `C34`) |
+| Reuse and live grounding | Active deployment key (or standalone), live regional SKU quota, and retail meter read date |
+| Proving checks and runtimes | Positive assertions, negative safety guards, and required shell runtimes |
+| Cost ceiling and entitlements | Worst-case deadline total plus `Included` / `Free` / `Metered` / `Conditional` / `Paid-only` prerequisites |
+| Teardown and closeout targets | Script + Azure CLI fallback, leftover check, redacted evidence promotion, and settled-cost follow-up |
 
 ## 1. Queue an item
 
@@ -6341,7 +6362,7 @@ Read-only does **not** mean production-safe. Production eligibility belongs to a
 2. **Scoped roles and app consent:** Request time-bounded, least-privilege read-only roles (`Reader`, `Desktop Virtualization Reader`, minimal Graph read scopes). Record and revoke any Entra app registration consent created for an assessment.
 3. **SOC and canary deconfliction:** Notify SOC and Defender administrators before running `Prowler`, `Maester`, `ScubaGear`, or `AzureHound` -- broad enumerators resemble attacker reconnaissance and can trigger alerts or ARM/Graph `429` throttling. Treat `avd-security-canary=true` as metadata, not an enforceable boundary on third-party tools; verify exclusions explicitly and record excluded canaries as reduced assessed scope.
 4. **Data boundary and CUI handling:** `.gitignore` is not a confidentiality boundary. Minimize collection and persistence; run sovereign (`usgov` or GCC High) collection only on boundary-compliant, disk-encrypted hosts with defined retention and disposal. Disable upstream telemetry where supported (for Maester, set `$env:MAESTER_DISABLE_TELEMETRY = '1'` and pass `-DisableTelemetry -SkipVersionCheck`). Never paste raw unredacted exports into LLMs, issues, or public repos.
-5. **Class B sandbox gate (only when running detection drills):** Require a **dedicated sandbox tenant** -- never a shared-tenant subscription -- for any Entra ID or Tenant Root RBAC technique. Name the funded detection stack under test, obtain a written cost estimate and owner approval (`go batch <id> $<total>`) before metered deployment, and verify Terraform teardown, resource-group deletion, and zero lingering meters immediately after detonation.
+5. **Class B sandbox gate (only when running detection drills):** Require a **dedicated sandbox tenant** -- never a shared-tenant subscription -- for any Entra ID or Tenant Root RBAC technique. Name the funded detection stack under test, complete the pre-queue planning card in [sandbox batches](../concepts/sandbox-batches.md#0-plan-the-validation-run-before-queueing), obtain a written cost estimate and owner approval (`go batch <id> $<total>`) before metered deployment, and verify Terraform teardown, resource-group deletion, and zero lingering meters immediately after detonation.
 
 ## Start with the core read-only check ($0)
 
