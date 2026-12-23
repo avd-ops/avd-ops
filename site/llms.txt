@@ -151,6 +151,7 @@ Base URL: https://avd-ops.dev/
 - [0059. Adopt formal validation mathematics and offline internal verification as a primary requirement](https://avd-ops.dev/docs/decisions/0059-formal-validation-mathematics-and-reproducibility.md): accepted
 - [0060. Activate Windows User Digital Twin as an avd-benchmark v2 workload track](https://avd-ops.dev/docs/decisions/0060-windows-user-digital-twin-workload-track.md): accepted
 - [0061. Adopt a three-scope AVD design analysis methodology and flat constraint engine](https://avd-ops.dev/docs/decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md): accepted
+- [0062. Adopt a zero-LLM deterministic design interrogation engine for assessment intake and migration waves](https://avd-ops.dev/docs/decisions/0062-deterministic-design-interrogation-engine.md): accepted
 
 ## Related knowledge bases
 

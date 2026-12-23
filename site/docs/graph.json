@@ -527,6 +527,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0062-deterministic-design-interrogation-engine.md",
+   "title": "0062. Adopt a zero-LLM deterministic design interrogation engine for assessment intake and migration waves",
+   "url": "decisions/0062-deterministic-design-interrogation-engine.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -2296,6 +2303,18 @@
    "target": "decisions/0059-formal-validation-mathematics-and-reproducibility.md"
   },
   {
+   "source": "decisions/0062-deterministic-design-interrogation-engine.md",
+   "target": "decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md"
+  },
+  {
+   "source": "decisions/0062-deterministic-design-interrogation-engine.md",
+   "target": "decisions/0059-formal-validation-mathematics-and-reproducibility.md"
+  },
+  {
+   "source": "decisions/0062-deterministic-design-interrogation-engine.md",
+   "target": "decisions/0058-dual-track-avd-design-and-research-framework.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -2538,6 +2557,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0062-deterministic-design-interrogation-engine.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",
