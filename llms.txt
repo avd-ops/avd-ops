@@ -127,6 +127,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0059. Adopt formal validation mathematics and offline internal verification as a primary requirement](docs/knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md): accepted
 - [0060. Activate Windows User Digital Twin as an avd-benchmark v2 workload track](docs/knowledge/decisions/0060-windows-user-digital-twin-workload-track.md): accepted
 - [0061. Adopt a three-scope AVD design analysis methodology and flat constraint engine](docs/knowledge/decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md): accepted
+- [0062. Adopt a zero-LLM deterministic design interrogation engine for assessment intake and migration waves](docs/knowledge/decisions/0062-deterministic-design-interrogation-engine.md): accepted
 
 ## Related knowledge bases
 
