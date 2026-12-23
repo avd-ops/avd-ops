@@ -62,7 +62,7 @@ Why: `avd-ops` is an MIT-licensed community research project built to be read, a
 - Good, because `avd-ops.app` passes discoverability, content negotiation, bot access control, Agent Skills, ARD, and WebMCP checks directly from the Worker with zero backend state.
 - Good, because every generated artifact is deterministically verified in CI (`--check`, `check-llms-route.mjs`, `tests/agent-readiness.test.mjs`, and `workers/app-router/test/router.test.mjs`).
 - Bad, because `avd-ops.dev` still requires one-time manual Cloudflare dashboard changes (below) before HTTP `Link:` headers and `Accept: text/markdown` negotiation go live on the origin.
-- Bad, because `avd-ops.app` requires the owner to deploy `workers/app-router` and review Cloudflare's Managed `robots.txt` toggle before changes appear live.
+- Bad, because `avd-ops.app` still requires one-time repository secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) for automated `.github/workflows/deploy-app-router.yml` deploys and a one-time review of Cloudflare's Managed `robots.txt` toggle.
 
 ## Manual Cloudflare Edge Checklist (Owner-Gated)
 
@@ -85,7 +85,7 @@ On `avd-ops.dev` (Cloudflare **Free Website** plan), built-in `content_converter
 
 ### 2. Deploy `workers/app-router` and check Managed `robots.txt` on `avd-ops.app`
 
-1. From a terminal with Wrangler authenticated to the `avd-ops.app` zone:
+1. Automated deploys run via `.github/workflows/deploy-app-router.yml` whenever `workers/app-router/**` changes on `main` (or via `workflow_dispatch`). Set `CLOUDFLARE_API_TOKEN` (Cloudflare's **Edit Cloudflare Workers** template scoped to `avd-ops.app`) and `CLOUDFLARE_ACCOUNT_ID` in repository secrets or the `cloudflare-app-router` GitHub environment. As a manual local fallback from a terminal authenticated with Wrangler:
    ```powershell
    git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops 2>$null; Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only; npx wrangler deploy --config workers/app-router/wrangler.jsonc
    ```
@@ -106,6 +106,7 @@ Live verification reached Level 5/5 (content) and Level 4/5 (all) on avd-ops.dev
 - **GitHub Pages excludes `.well-known/` by default:** `actions/upload-pages-artifact@v5` passes `--exclude=.[^/]*` to `tar` unless `include-hidden-files: true` is set. After PR 318 merged, `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/llms-full.txt`, `/index.md`, and `/docs/*.md` all served `200 OK`, while `/.well-known/ai-catalog.json` and `/.well-known/agent-skills/index.json` returned `404`. PR 320 added `include-hidden-files: true` (guarded by `tests/agent-readiness.test.mjs`), resolving the exclusion while keeping `.git` and `.github` excluded.
 - **Free-plan Transform Rules replace paid/gated Markdown for Agents:** On `avd-ops.dev` (`Free Website` plan), `content_converter` is not editable (`"editable": false`). Rewriting `Accept: text/markdown` requests directly to static `site/index.md` and `site/docs/**/*.md` files via `http_request_transform` plus setting `Link`, `Vary: Accept`, `Content-Type: application/ai-catalog+json; charset=utf-8`, and `Access-Control-Allow-Origin: *` via `http_response_headers_transform` passes `markdownNegotiation`, `linkHeaders`, `agentSkills`, and `ard` at `$0`.
 - **Clean `robots.txt` on both proxied zones:** Once `workers/app-router` served `200 OK` on `avd-ops.app/robots.txt` and `avd-ops.dev` served static `site/robots.txt` behind Cloudflare proxy, neither zone showed a prepended Managed `robots.txt` comment preamble.
+- **Automated monorepo-subdirectory Worker deploy:** `.github/workflows/deploy-app-router.yml` uses SHA-pinned `cloudflare/wrangler-action` with `workingDirectory: workers/app-router`, runs `node --test workers/app-router/test/router.test.mjs` before deploying, and uses a secret-presence guard (`env:` bindings, no `${{ ... }}` interpolation in `run:`) so forks without `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` skip deploys cleanly instead of failing CI.
 - **Final verified live `isitagentready.com/mcp` scores (2026-12-21):**
   - `https://avd-ops.dev` (`content`): **Level 0/5 -> Level 5/5 (Agent-Native)** (`robotsTxt`, `sitemap`, `linkHeaders`, `markdownNegotiation`, `robotsTxtAiRules`, `contentSignals` all passing; 14 signals).
   - `https://avd-ops.dev` (`all`): **Level 0/5 -> Level 4/5 (Agent-Integrated)** (adds `agentSkills` v0.2.0 with 2 skills and `ard` v0.9 with 3 valid entries).

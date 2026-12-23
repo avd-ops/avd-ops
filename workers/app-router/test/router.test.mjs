@@ -184,3 +184,27 @@ test('agent-readiness endpoints serve valid headers, Markdown negotiation, diges
     assert.doesNotMatch(text, re);
   }
 });
+
+test('deploy-app-router workflow is SHA-pinned, test-gated, and fork-safe', () => {
+  const wf = readFileSync(new URL('../../../.github/workflows/deploy-app-router.yml', import.meta.url), 'utf8');
+  assert.match(wf, /uses:\s*cloudflare\/wrangler-action@[0-9a-f]{40}\b/);
+  assert.match(wf, /persist-credentials:\s*false/);
+  assert.match(wf, /node --test workers\/app-router\/test\/router\.test\.mjs/);
+  assert.match(wf, /workingDirectory:\s*workers\/app-router/);
+  assert.match(wf, /secrets\.CLOUDFLARE_API_TOKEN/);
+  assert.match(wf, /secrets\.CLOUDFLARE_ACCOUNT_ID/);
+  const runBlocks = wf.split(/\n\s+run:\s*\|?\s*\n/).slice(1).map((block) => {
+    const lines = [];
+    for (const line of block.split('\n')) {
+      if (line.trim() === '' || /^\s{10,}/.test(line)) {
+        lines.push(line);
+      } else {
+        break;
+      }
+    }
+    return lines.join('\n');
+  });
+  for (const block of runBlocks) {
+    assert.doesNotMatch(block, /\$\{\{/);
+  }
+});
