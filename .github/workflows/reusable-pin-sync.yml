@@ -1,0 +1,159 @@
+name: Reusable avd-assess pin sync
+
+# Downloads the target immutable avd-assess release, verifies Sigstore attestations via
+# `gh attestation verify` against avd-ops/avd-assess, updates PINS.json and vendored files,
+# optionally runs a consumer post-sync rebuild command, and opens/updates a no-kb PR
+# (avd-ops ADR 0046 & ADR 0056).
+
+on:
+  workflow_call:
+    inputs:
+      target-release:
+        description: 'avd-assess release tag (e.g. v4.6.0) or latest'
+        type: string
+        required: false
+        default: 'latest'
+      post-sync-cmd:
+        description: 'Optional repo-defined bash command run after syncing files (e.g. rebuild generated site artifacts)'
+        type: string
+        required: false
+        default: ''
+      auto-merge-minor-patch:
+        description: 'Enable squash auto-merge for patch/minor bumps (major bumps always require manual review)'
+        type: boolean
+        required: false
+        default: false
+      tools-ref:
+        description: 'Ref in avd-ops/avd-ops used to sparse-checkout scripts/ops/sync_assess_pins.py (40-char SHA or main)'
+        type: string
+        required: false
+        default: 'main'
+      use-local-tools:
+        description: 'Set true only inside trusted non-fork avd-ops workflows to test local scripts/ops changes'
+        type: boolean
+        required: false
+        default: false
+
+permissions: {}
+
+jobs:
+  sync:
+    name: Sync attested avd-assess pins
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT_USE_LOCAL_TOOLS: ${{ inputs.use-local-tools }}
+      INPUT_TOOLS_REF: ${{ inputs.tools-ref }}
+      INPUT_TARGET_RELEASE: ${{ inputs.target-release }}
+      INPUT_POST_SYNC_CMD: ${{ inputs.post-sync-cmd }}
+      INPUT_AUTO_MERGE: ${{ inputs.auto-merge-minor-patch }}
+    steps:
+      - name: Guard tool provenance inputs
+        shell: bash
+        env:
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+          if [ "$INPUT_USE_LOCAL_TOOLS" = "true" ]; then
+            if [ "$REPO" != "avd-ops/avd-ops" ]; then
+              echo "::error::use-local-tools=true is only permitted inside avd-ops/avd-ops"
+              exit 1
+            fi
+            if [ "$EVENT_NAME" = "pull_request" ] && [ "$PR_HEAD_REPO" != "avd-ops/avd-ops" ]; then
+              echo "::error::use-local-tools=true is forbidden on fork pull requests"
+              exit 1
+            fi
+          else
+            if [[ ! "$INPUT_TOOLS_REF" =~ ^([0-9a-f]{40}|main)$ ]]; then
+              echo "::error::tools-ref must be a 40-character lowercase commit SHA or 'main'"
+              exit 1
+            fi
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+
+      - name: Fetch trusted avd-ops pin sync script
+        if: ${{ !inputs.use-local-tools }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: 'avd-ops/avd-ops'
+          ref: ${{ inputs.tools-ref }}
+          path: '.avd-ops-tools'
+          sparse-checkout: 'scripts/ops/sync_assess_pins.py'
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Sync attested avd-assess pins
+        id: sync
+        shell: bash
+        run: |
+          set -euo pipefail
+          script_path="scripts/ops/sync_assess_pins.py"
+          if [ "$INPUT_USE_LOCAL_TOOLS" != "true" ]; then
+            script_path=".avd-ops-tools/scripts/ops/sync_assess_pins.py"
+          fi
+          python3 "$script_path" --root . --release "$INPUT_TARGET_RELEASE" --json /tmp/pin-sync.json
+          rm -rf .avd-ops-tools
+          changed=$(python3 -c "import json; print('true' if json.load(open('/tmp/pin-sync.json'))['changed'] else 'false')")
+          bump=$(python3 -c "import json; print(json.load(open('/tmp/pin-sync.json'))['bump'])")
+          rel=$(python3 -c "import json; print(json.load(open('/tmp/pin-sync.json'))['targetRelease'] or '')")
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "bump=$bump" >> "$GITHUB_OUTPUT"
+          echo "release=$rel" >> "$GITHUB_OUTPUT"
+
+      - name: Run optional post-sync rebuild command
+        if: steps.sync.outputs.changed == 'true' && env.INPUT_POST_SYNC_CMD != ''
+        shell: bash
+        run: bash -euo pipefail -c "$INPUT_POST_SYNC_CMD"
+
+      - name: Open or update pin-bump pull request
+        if: steps.sync.outputs.changed == 'true'
+        shell: bash
+        env:
+          TARGET_REL: ${{ steps.sync.outputs.release }}
+          BUMP_KIND: ${{ steps.sync.outputs.bump }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No tracked file changes after sync."
+            exit 0
+          fi
+          BRANCH="chore/bump-avd-assess-pin"
+          BASE="${{ github.event.repository.default_branch }}"
+          TITLE="chore(pins): bump avd-assess to ${TARGET_REL}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -A
+          git commit -m "$TITLE"
+          git push --force-with-lease origin "$BRANCH"
+          cat > /tmp/pin-pr-body.md <<EOF
+          Automated attested pin sync to \`avd-ops/avd-assess\` **${TARGET_REL}** (bump: \`${BUMP_KIND}\`).
+
+          Both \`avd-assess\` zip and \`datapackage.json\` passed \`gh attestation verify\` before extraction.
+
+          No KB entry: automated attested avd-assess pin sync (ADR 0056).
+          EOF
+          EXISTING=$(gh pr list --state open --base "$BASE" --head "$BRANCH" --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh pr edit "$EXISTING" --title "$TITLE" --body-file /tmp/pin-pr-body.md
+            PR_NUM="$EXISTING"
+          else
+            gh pr create --base "$BASE" --head "$BRANCH" --title "$TITLE" --body-file /tmp/pin-pr-body.md --label no-kb || \
+              gh pr create --base "$BASE" --head "$BRANCH" --title "$TITLE" --body-file /tmp/pin-pr-body.md
+            PR_NUM=$(gh pr list --state open --base "$BASE" --head "$BRANCH" --json number --jq '.[0].number')
+          fi
+          if [ "$INPUT_AUTO_MERGE" = "true" ] && { [ "$BUMP_KIND" = "patch" ] || [ "$BUMP_KIND" = "minor" ]; }; then
+            gh pr merge "$PR_NUM" --auto --squash
+          fi
