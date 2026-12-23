@@ -1,0 +1,62 @@
+name: migration-factory-validate
+
+# Static and offline checks for the open-source MIT AVD Migration Factory under migration-factory/
+# (ADR 0056 and ADR 0063). Read-only; nothing here deploys, calls Azure, or calls a model.
+on:
+  pull_request:
+    paths:
+      - 'migration-factory/**'
+      - '.github/workflows/migration-factory-validate.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'migration-factory/**'
+      - '.github/workflows/migration-factory-validate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Pin checks and pytest (Python 3.12)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: migration-factory
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python3 -m pip install --upgrade pip pyyaml jsonschema pytest
+      - name: Verify pinned dependencies
+        env:
+          PYTHONPATH: src
+        run: python3 -m avdmf.cli check-pins
+      - name: Run pytest
+        run: python3 -m pytest -q
+
+  powershell:
+    name: PSScriptAnalyzer and Pester (pwsh)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: migration-factory
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Analyze and test PowerShell scripts
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Invoke-ScriptAnalyzer -Path ./Invoke-AvdMigrationFactory.ps1 -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
+          Invoke-ScriptAnalyzer -Path ./scripts/collectors -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
+          Invoke-Pester -Path ./tests/Collectors.Tests.ps1 -CI -Output Detailed

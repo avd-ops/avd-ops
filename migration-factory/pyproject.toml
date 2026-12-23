@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "avdmf"
+version = "0.1.0"
+description = "Personal project, research only, not for production (MIT). Open-source method and engine for current-state to target-state AVD migrations."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "jsonschema>=4.20",
+  "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+full = [
+  "duckdb>=1.0",
+  "polars>=1.0",
+  "scikit-learn>=1.5",
+  "typer>=0.12",
+]
+
+[project.scripts]
+avdmf = "avdmf.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

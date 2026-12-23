@@ -1,0 +1,78 @@
+# Staged for upstream promotion to avd-assess (methods/entra.md, methods/remediation.md, and gaps/migration-readiness.md).
+# Formalizes the AD-to-Entra readiness gate, brownfield pool disposition, and the three profile transition paths.
+schema: avd-assess-migration-readiness/v1
+
+adToEntraGate:
+  outcomes:
+    - id: Ready (EntraOnly)
+      summary: Session hosts and user profiles can operate on Entra ID join with Entra Kerberos (AADKERB) or OneDrive KFM without remediation.
+      claims:
+        - ref:avd-security-guide#identity
+        - ref:azure-files-entra-kerberos#hybrid-identities
+      standing: guidance
+    - id: Remediate First
+      summary: Pool can move to EntraOnly after converting host join mode, transforming legacy profile containers, or retiring blocked apps.
+      claims:
+        - ref:caf-avd-deploy#app-remediation-blocks
+        - ref:avd-fslogix-storage#tier-by-workload
+      standing: guidance
+    - id: Blocked (Requires AD DS)
+      summary: Pool requires Active Directory Domain Services join due to explicit identity constraints or unsynced SIDs on existing FSLogix containers without KFM.
+      claims:
+        - ref:azure-files-entra-kerberos#cloud-only-limitation
+        - ref:caf-avd-assess#identity-questions
+      standing: published
+
+brownfieldDisposition:
+  outcomes:
+    - id: in-place-upgrade
+      when: Source pool is already on AVD, matches target EntraOnly identity, sits in an allowed target region, and has a compatible landing-zone structure.
+      action: Update .bicepparam and perform blue/green session host rotation via Invoke-AvdHostRotation.ps1.
+      claims:
+        - ref:waf-reliability-checklist#RE:07
+        - gap:migration-readiness
+      standing: guidance
+    - id: side-by-side-migrate
+      when: Source pool is on RDS, a third-party VDI platform, AD-joined legacy AVD, or outside target regions.
+      action: Deploy target subscription stamp and migrate users and profiles in waves.
+      claims:
+        - ref:caf-avd-deploy#migration-waves
+        - gap:migration-readiness
+      standing: guidance
+
+profileTransitionPaths:
+  - id: path-1-fresh-kfm
+    title: Fresh FSLogix profile + OneDrive Known Folder Move (KFM)
+    when: OneDrive KFM is active or local profile state is under 1 GiB.
+    claims:
+      - ref:onedrive-kfm#redirect-known-folders
+      - gap:migration-readiness
+    standing: guidance
+  - id: path-2-azcopy-sid-guard
+    title: AzCopy pre-stage + cutover delta sync with SID/ACL guard
+    when: Source profiles are FSLogix VHD(X) and hybrid Entra ID users retain matching onPremisesSecurityIdentifier for AADKERB.
+    claims:
+      - ref:azure-files-entra-kerberos#hybrid-identities
+      - gap:migration-readiness
+    standing: guidance
+  - id: path-3-profile-transform
+    title: Profile transformation / Liquidware ProfileUnity bridge
+    when: Source profiles are RDS UPD, roaming profiles, third-party VDI containers, or cross a SID boundary.
+    claims:
+      - ref:avd-fslogix-storage#profile-containers
+      - gap:migration-readiness
+    standing: guidance
+  - id: path-4-cross-cloud-smb-sync
+    title: Azure Storage Mover / AzCopy cross-cloud and on-premises SMB sync
+    when: Source profiles or department shares reside on AWS FSx for Windows File Server, AWS S3, GCP Filestore, or on-premises SAN/NAS SMB shares migrating to Azure Files or Azure Local SMB.
+    claims:
+      - ref:azure-files-entra-kerberos#hybrid-identities
+      - gap:migration-readiness
+    standing: guidance
+  - id: path-5-cloudpc-intune-reset
+    title: Cloud PC / Intune state-reset with OneDrive KFM and Winget hydration
+    when: Cohort targets Windows 365 Enterprise or Frontline Cloud PCs, or Entra-native personal desktops using OneDrive KFM and Enterprise State Roaming.
+    claims:
+      - ref:onedrive-kfm#redirect-known-folders
+      - gap:migration-readiness
+    standing: guidance
