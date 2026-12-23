@@ -174,17 +174,31 @@ def _needs_kb_checks(changed_files: list[str], run_all: bool) -> bool:
         "scripts/kb/",
         ".claude/skills/",
         ".agents/",
+        ".github/hooks/",
         "docs/2ndbrain/",
         ".github/workflows/kb-",
     )
-    exact = {"llms.txt", "docs/guardrails.md", "AGENTS.md"}
+    exact = {"llms.txt", "docs/guardrails.md", "AGENTS.md", ".github/copilot-instructions.md"}
     return any(f in exact or f.startswith(prefixes) for f in changed_files)
 
 
 def _needs_ops_checks(changed_files: list[str], run_all: bool) -> bool:
     if run_all:
         return True
-    return any(f.startswith(("scripts/ops/", ".claude/skills/", ".agents/")) for f in changed_files)
+    prefixes = (
+        "scripts/ops/",
+        ".claude/skills/",
+        ".agents/",
+        ".github/instructions/",
+        ".github/agents/",
+        ".github/prompts/",
+        ".github/hooks/",
+    )
+    exact = {
+        ".github/copilot-instructions.md",
+        ".github/workflows/copilot-setup-steps.yml",
+    }
+    return any(f in exact or f.startswith(prefixes) for f in changed_files)
 
 
 def _needs_site_checks(changed_files: list[str], run_all: bool) -> bool:

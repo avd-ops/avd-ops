@@ -264,6 +264,8 @@ v1 locks Microsoft 365 Copilot with strict RDP controls for avd-ops and defers c
 | **Session UX defaults (`2c`)** | Drives, USB, COM, and local printers disabled (`drivestoredirect:s:;usbdevicestoredirect:s:;redirectcomports:i:0;redirectprinters:i:0`); server-to-client clipboard disabled (`SCClipLevel = 0`, or full disable); Screen Capture Protection enabled (Teams VDI 2.0 verified) |
 | **Cooperative API gateway (`2g`)** | **Deferred to v2**; v1 blocks direct external LLM API domains at `2d` |
 
+See [Decision 0057](../decisions/0057-m365-copilot-tier1-integration.md) and [m365-copilot-integration-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/m365-copilot-integration-spec.md) for the staged Plane B closed-loop rollout into `avd-assess`, `avd-current-state`, `avd-landing-zone/planes/`, and `avd-remediate` (alongside Plane A operator integration via `avd-swarm-mcp`).
+
 ### Adopter pre-pilot checklist (tenant-local settings)
 
 Each adopter deploying this v1 design inside a real tenant still supplies four local choices before starting Week 0:

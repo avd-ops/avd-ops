@@ -132,7 +132,7 @@ def hook_decision(event: dict, files: list[str], cfg: dict, state: dict | None =
     if not code or (kb and cfg["has_kb"]):
         return None
     state = {} if state is None else state
-    session, fp = event.get("session_id", ""), fingerprint(code)
+    session, fp = event.get("session_id") or event.get("sessionId") or "", fingerprint(code)
     if already_asked(state, session, fp):
         return None
     if session:

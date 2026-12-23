@@ -2,14 +2,14 @@
 
 Research project, not for production. Anyone may contribute or fork.
 
-How the owner lets coding agents other than Claude Code (Gemini CLI, Copilot CLI and others) work on this repo, and how their pull requests are reviewed. Every agent follows [AGENTS.md](../AGENTS.md), its hard rules first. As of 2026-10-22.
+How the owner lets coding agents other than Claude Code (GitHub Copilot, Gemini CLI, and others) work on this repo, and how their pull requests are reviewed. Every agent follows [AGENTS.md](../AGENTS.md), its hard rules first. As of 2026-12-22.
 
 ## Setup (the owner, once)
 
 1. **Use a fork, not write access.** Sign in to a dedicated GitHub account for agents, fork `avd-ops/avd-ops` there, and open PRs from the fork. Pull requests from a fork run CI with a read-only token and no repository secrets. Do not add the account as a collaborator, to the org or to any team. If write access is ever needed instead, grant Write on `avd-ops/avd-ops` only, never Maintain or Admin.
 2. **One fine-grained token, one repo.** On the agent account: Settings, Developer settings, Fine-grained tokens. Repository access: only the fork. Permissions: Contents read and write, Pull requests read and write, Metadata read. Nothing else. Expiry 30 days or less.
 3. **A separate place to run.** A separate Windows login (or a separate machine or VM) used only for the agents. Clone only the fork there. No other repos, no Azure CLI sign-in, no Azure credentials, no password manager, no browser profile signed in to the owner's accounts.
-4. **Agent settings.** Each agent's terminal and browser permissions on ask, never auto-approve. Point the agent at `AGENTS.md` (Gemini CLI reads it through `GEMINI.md`).
+4. **Agent settings.** Each agent's terminal and browser permissions on ask, never auto-approve. Point the agent at `AGENTS.md` (Gemini CLI reads it through `GEMINI.md`). GitHub Copilot (IDE chat, CLI, Coding Agent, and Code Review) has Tier 1 repository integration via `.github/copilot-instructions.md`, `.github/instructions/`, `.github/agents/`, `.github/prompts/`, `.github/hooks/avd-ops.json`, `.github/workflows/copilot-setup-steps.yml`, and native discovery of `.claude/skills/`.
 5. **Actions approval.** In `avd-ops/avd-ops`: Settings, Actions, General, "Approval for running fork pull request workflows from contributors": require approval for all external contributors.
 
 Agents never get Azure credentials, sandbox access or access to any other repo, avd-swarm included.

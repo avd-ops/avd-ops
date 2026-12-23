@@ -395,6 +395,13 @@ class CaptureTests(unittest.TestCase):
         self.assertIsNone(capture_check.hook_decision(ev, ["app.py"], self.KB, state))
         self.assertEqual(capture_check.hook_decision(ev, ["app.py", "lib.py"], self.KB, state)["decision"], "block")
 
+    def test_hook_accepts_copilot_session_id_key(self):
+        state = {}
+        ev = {"sessionId": "copilot-1"}
+        out = capture_check.hook_decision(ev, ["app.py"], self.KB, state)
+        self.assertEqual(out["decision"], "block")
+        self.assertIsNone(capture_check.hook_decision(ev, ["app.py"], self.KB, state))
+
     def test_hook_never_blocks_twice_in_a_row(self):
         self.assertIsNone(capture_check.hook_decision({"stop_hook_active": True}, ["app.py"], self.KB, {}))
 
