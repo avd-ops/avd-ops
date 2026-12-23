@@ -21,6 +21,24 @@
 > approvals, deadline teardown rules, the `source: estate` quarantine, and the locked 2026-12-10
 > protocol cards and statistical analysis plan below remain preserved verbatim.
 
+> **Post-registration amendment (2026-12-22, Decision 0059 — formal validation math):** Following
+> proposed [Decision 0059](../knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md)
+> and [formal-validation-math-spec.md](../formal-validation-math-spec.md), this amendment discloses
+> that **one pre-amendment `C25` pilot record** (`bm-20261222-insights-observational-d2asv6`) already
+> existed before these revisions (no confirmatory outcome data seen). For future confirmatory
+> comparisons, the unpaired `N >= 5` Welch/bootstrap defaults in §3 below are superseded by strict
+> 1-to-1 paired exact `fractions.Fraction` sign-flip permutation for a **constant additive shift**
+> $\delta$ with its matched inversion confidence set: default **`N = 7` pairs** (`m <= 3` Holm with
+> zero ties; survives one zero tie on unadjusted `m = 1` primary only), **`N = 8` pairs** when a
+> 3-endpoint Holm family must survive one zero tie, and **`N = 6` pairs** strictly for
+> single-primary zero-tie budget trials. Replication further requires `>= 3` explicit `C17`
+> `batchId` values and redacted `lifecycleAttestation` (`tornDownClean`, `residualMetersZero`,
+> `goBatchApproved`, `tPlus3Reconciled`). Quantiles standardize on `exact-hf7` with integer
+> short-circuit and exact integer right-censoring; formal `k >= 3` / `l >= 2` privacy-guarantee
+> claims at `N = 5` estates are dropped in favor of offline quarantine policy; and ordinal
+> Krippendorff's $\alpha$ becomes the primary `L0`–`L3` IRR metric (with threshold re-calibration
+> note for `0.75`). The locked 2026-12-10 text below remains preserved verbatim.
+
 ---
 
 ## 1. Pre-registered protocol cards (`T1` and `T2`)

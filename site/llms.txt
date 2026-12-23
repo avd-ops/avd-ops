@@ -134,6 +134,7 @@ Base URL: https://avd-ops.dev/
 - [0056. Fix CI policy amplification first and stage repo consolidation to a five-repo core](https://avd-ops.dev/docs/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md): accepted
 - [0057. Make Microsoft 365 Copilot a Tier 1 integration across operator and estate planes](https://avd-ops.dev/docs/decisions/0057-m365-copilot-tier1-integration.md): proposed
 - [0058. Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework](https://avd-ops.dev/docs/decisions/0058-dual-track-avd-design-and-research-framework.md): proposed
+- [0059. Adopt formal validation mathematics and offline internal verification as a primary requirement](https://avd-ops.dev/docs/decisions/0059-formal-validation-mathematics-and-reproducibility.md): proposed
 
 ## Related knowledge bases
 
