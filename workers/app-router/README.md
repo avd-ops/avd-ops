@@ -34,7 +34,18 @@ Run unit tests locally with Node:
 node --test workers/app-router/test/router.test.mjs
 ```
 
-Deploy to Cloudflare Workers (only when the owner runs it):
+### Automated deploy (GitHub Actions)
+
+`.github/workflows/deploy-app-router.yml` runs the unit tests and deploys `avd-ops-app` on every push to `main` touching `workers/app-router/**` (or via `workflow_dispatch`). To enable deploys on this repo or a fork, configure two secrets at the repository level or in the `cloudflare-app-router` GitHub environment:
+
+- `CLOUDFLARE_API_TOKEN` — created from Cloudflare's **Edit Cloudflare Workers** template, scoped to the `avd-ops.app` zone (or your fork's zone).
+- `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare account ID.
+
+Forks without those secrets stay green: the workflow runs the unit tests and cleanly skips the deploy step on pushes (while failing fast on manual `workflow_dispatch`).
+
+### Manual local fallback
+
+Only if you need to run a deploy directly from a local machine authenticated with Wrangler:
 
 ```bash
 npx wrangler deploy --config workers/app-router/wrangler.jsonc

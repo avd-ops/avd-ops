@@ -1,0 +1,67 @@
+name: deploy-app-router
+
+# Deploys workers/app-router/ (the avd-ops-app Cloudflare Worker) to https://avd-ops.app/.
+# Runs unit tests first and skips deployment cleanly on forks without Cloudflare secrets.
+# Configure CLOUDFLARE_API_TOKEN (Edit Cloudflare Workers template scoped to the avd-ops.app zone)
+# and CLOUDFLARE_ACCOUNT_ID as repository or cloudflare-app-router environment secrets.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'workers/app-router/**'
+      - '.github/workflows/deploy-app-router.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy-app-router
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    environment:
+      name: cloudflare-app-router
+      url: 'https://avd-ops.app/'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Run app-router unit tests
+        run: node --test workers/app-router/test/router.test.mjs
+      - name: Check Cloudflare deploy secrets
+        id: creds
+        shell: bash
+        env:
+          CF_TOKEN_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          CF_ACCOUNT_SET: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$CF_TOKEN_SET" = "true" ] && [ "$CF_ACCOUNT_SET" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping Cloudflare Worker deploy: set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets (repo or cloudflare-app-router environment) to enable automated deploys."
+            if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::error::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets are required for manual deploy."
+              exit 1
+            fi
+          fi
+      - name: Deploy avd-ops-app Worker
+        if: steps.creds.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/app-router
+          packageManager: npm
+          command: deploy
