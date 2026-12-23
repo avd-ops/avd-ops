@@ -1,0 +1,44 @@
+{
+  "schema": "avd-cab-change-package/v1",
+  "adapterInterface": "itsm-change-gate-5plus2",
+  "estate": "{{ESTATE_ID}}",
+  "engagement": "{{ENGAGEMENT_ID}}",
+  "waveId": "{{WAVE_ID}}",
+  "ring": "{{RING}}",
+  "stampId": "{{STAMP_ID}}",
+  "targetPoolId": "{{TARGET_POOL_ID}}",
+  "sourcePoolId": "{{SOURCE_POOL_ID}}",
+  "userCount": "{{USER_COUNT}}",
+  "profilePath": "{{PROFILE_PATH}}",
+  "migrationStrategy": "{{MIGRATION_STRATEGY}}",
+  "manifestSha256": "{{MANIFEST_SHA256}}",
+  "changeTicketRef": {
+    "provider": "{{ITSM_PROVIDER}}",
+    "ticketId": "{{CHANGE_TICKET_ID}}",
+    "changeWindowUtc": "{{CUTOVER_WINDOW_UTC}}"
+  },
+  "preconditions": {
+    "gateStatus": "verify-before-cab",
+    "capacityState": "verify-capacity-validated",
+    "appReadinessPolicy": "block-unclassified-default",
+    "constraints": "{{CONSTRAINTS_SUMMARY}}",
+    "waivers": []
+  },
+  "rollback": {
+    "statefulProfile": false,
+    "ponrTrigger": "{{PONR_TRIGGER}}",
+    "writeFencingRequired": false,
+    "rollbackScript": "{{ROLLBACK_SCRIPT}}"
+  },
+  "verification": {
+    "verifyStageRequired": true,
+    "c30Contract": "avd-verify-report/v1",
+    "linecheckUrl": "{{LINECHECK_URL}}"
+  },
+  "signOff": {
+    "cabStatus": "pending",
+    "changeOwnerRole": "change-manager",
+    "serviceOwnerRole": "service-owner",
+    "recordedUtc": null
+  }
+}

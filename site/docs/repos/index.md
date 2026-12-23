@@ -60,5 +60,6 @@ Step-by-step walkthroughs for running the repos in a lab, from Cloud Shell setup
 - [Control-plane modules](../getting-started/control-planes.md)
 - [Estate vault walkthrough](../getting-started/estate-vault.md)
 - [Benchmark and linecheck (`avd-migrate` retired)](../getting-started/migrate-and-benchmark.md)
+- [AVD Migration Playbook](../getting-started/migration-playbook.md)
 - [avd-remediate and avd-swarm](../getting-started/remediate-and-swarm.md)
 - [Standards and learning](../getting-started/standards-and-learning.md)

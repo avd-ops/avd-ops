@@ -9,7 +9,7 @@
     avd-landing-zone and avd-current-state.
 
     Wraps the Layer A and Layer B engine stages (check-pins, generate-synthetic, join, gate, analyze,
-    design, waves, approve, bind, verify) and emits structured <<<AVDMF-STATE {...} AVDMF-STATE>>>
+    design, waves, approve, bind, runbooks, verify) and emits structured <<<AVDMF-STATE {...} AVDMF-STATE>>>
     blocks for operator review and downstream tooling.
 
 .EXAMPLE
@@ -23,7 +23,7 @@
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
-    [ValidateSet('All', 'CheckPins', 'Synthetic', 'Join', 'Gate', 'Analyze', 'Design', 'Waves', 'Approve', 'Bind', 'Verify')]
+    [ValidateSet('All', 'CheckPins', 'Synthetic', 'Join', 'Gate', 'Analyze', 'Design', 'Waves', 'Approve', 'Bind', 'Runbooks', 'Verify')]
     [string] $Stage = 'All',
 
     [string] $EngagementPath = './run/engagement',
@@ -180,7 +180,15 @@ switch ($Stage) {
             '--engagement', $EngagementPath,
             '--vault', $VaultPath,
             '--output', $OutputPath
-        ) -Description 'Bind Layer B Bicep parameters, cutover scripts and C17 run records'
+        ) -Description 'Bind Layer B Bicep parameters, cutover scripts, Wave Runbook Packages and C17 run records'
+    }
+    'Runbooks' {
+        Invoke-AvdmfCli -CliArgs @(
+            'runbooks',
+            '--engagement', $EngagementPath,
+            '--vault', $VaultPath,
+            '--output', $OutputPath
+        ) -Description 'Render Wave Runbook Packages (MOP, CAB change package, comms, hypercare/BAU)'
     }
     'Verify' {
         $verArgs = @(

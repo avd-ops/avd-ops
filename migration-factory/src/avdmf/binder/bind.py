@@ -10,6 +10,7 @@ import uuid
 from typing import Any
 
 from avdmf.binder.cutover import render_wave_cutover_bundles
+from avdmf.binder.runbook import render_wave_runbook_package
 from avdmf.core.contracts import validate_contract
 from avdmf.renderers.hci_bicepparam import (
     build_hci_stamp_parameters,
@@ -258,6 +259,7 @@ def bind_target_state(
         rendered_stamps.append(stamp_summary)
 
     rendered_waves: list[dict[str, Any]] = []
+    rendered_runbooks: list[dict[str, Any]] = []
     wave_plan_path = engagement_dir / "wave-plan.json"
     if wave_plan_path.exists():
         wave_plan = json.loads(wave_plan_path.read_text(encoding="utf-8"))
@@ -273,6 +275,13 @@ def bind_target_state(
             output_dir,
             repo_root=repo_root,
         )
+        rendered_runbooks = render_wave_runbook_package(
+            manifest,
+            wave_plan,
+            vault,
+            output_dir,
+            repo_root=repo_root,
+        )
 
     summary = {
         "estate": manifest["estate"],
@@ -280,6 +289,7 @@ def bind_target_state(
         "manifestSha256": approval["manifestSha256"],
         "stamps": rendered_stamps,
         "waves": rendered_waves,
+        "runbookPackages": rendered_runbooks,
     }
     (output_dir / "bind-summary.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8"
