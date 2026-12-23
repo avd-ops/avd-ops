@@ -534,6 +534,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0063-open-source-near-zero-avd-migration-factory.md",
+   "title": "0063. Open-source a near-zero AVD migration factory built on Microsoft's free starting points",
+   "url": "decisions/0063-open-source-near-zero-avd-migration-factory.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -2315,6 +2322,38 @@
    "target": "decisions/0058-dual-track-avd-design-and-research-framework.md"
   },
   {
+   "source": "decisions/0063-open-source-near-zero-avd-migration-factory.md",
+   "target": "decisions/0062-deterministic-design-interrogation-engine.md"
+  },
+  {
+   "source": "decisions/0063-open-source-near-zero-avd-migration-factory.md",
+   "target": "decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md"
+  },
+  {
+   "source": "decisions/0063-open-source-near-zero-avd-migration-factory.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "decisions/0063-open-source-near-zero-avd-migration-factory.md",
+   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
+  },
+  {
+   "source": "decisions/0063-open-source-near-zero-avd-migration-factory.md",
+   "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
+  },
+  {
+   "source": "decisions/0063-open-source-near-zero-avd-migration-factory.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0063-open-source-near-zero-avd-migration-factory.md",
+   "target": "decisions/0058-dual-track-avd-design-and-research-framework.md"
+  },
+  {
+   "source": "decisions/0063-open-source-near-zero-avd-migration-factory.md",
+   "target": "concepts/itsm-change-gate-adapter.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -2561,6 +2600,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0062-deterministic-design-interrogation-engine.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0063-open-source-near-zero-avd-migration-factory.md"
   },
   {
    "source": "getting-started/bounded-rsi-loop.md",

@@ -69,3 +69,17 @@ theses:
       earE5MinPct:
         value: 80
         standing: prior
+  - id: T5
+    program: Program 03
+    title: "De-paywalling AVD migration delivery: a near-zero, deterministic, composable factory"
+    domain: platform-engineering
+    status: proposed
+    lockedDate: null
+    file: T5-near-zero-avd-migration-factory.md
+    adr: docs/knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md
+    hypotheses:
+      - H5.1
+      - H5.2
+      - H5.3
+      - H5.4
+      - H5.5
