@@ -45,3 +45,4 @@ The other repos run its methods and cite it. It depends on none of them.
 The repo has the full detail. Start here:
 
 - [README and the methods](https://github.com/avd-ops/avd-assess/blob/main/README.md)
+- Proposed validation math standard: [Decision 0059](../decisions/0059-formal-validation-mathematics-and-reproducibility.md) and [formal-validation-math-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/formal-validation-math-spec.md)
