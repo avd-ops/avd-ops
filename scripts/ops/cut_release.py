@@ -1,0 +1,389 @@
+#!/usr/bin/env python3
+"""Central 1-click organization release dispatcher for avd-ops repositories.
+
+Pure Python 3 stdlib (Guardrail 6). Computes the next SemVer tag from conventional commits,
+verifies default-branch CI checks are green, creates annotated release tags via the scoped
+avd-ops-release GitHub App token, waits for published releases, and syncs Makefile pins.
+
+Personal project, not for production, as is; not affiliated with the author's employer,
+Liquidware, ServiceNow or Microsoft.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+REST_URL = "https://api.github.com"
+SEMVER_RE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+BREAKING_SUBJECT_RE = re.compile(r"^[a-z]+(\([^)]+\))?!:")
+FEAT_SUBJECT_RE = re.compile(r"^feat(\([^)]+\))?:")
+BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "action_required", "stale"}
+MAKEFILE_MAP = {
+    "avd-landing-zone": "LZ_REF",
+    "avd-current-state": "CS_REF",
+    "avd-assess": "ASSESS_REF",
+}
+
+
+def parse_semver(tag: str | None) -> tuple[int, int, int] | None:
+    """Parse strict vMAJOR.MINOR.PATCH tag into a 3-tuple, else None."""
+    if not tag:
+        return None
+    m = SEMVER_RE.match(tag.strip())
+    if not m:
+        return None
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+
+
+def detect_bump_from_commits(messages: list[str]) -> str:
+    """Determine SemVer bump (major, minor, patch) from conventional commit messages."""
+    has_minor = False
+    for msg in messages:
+        lines = msg.splitlines()
+        subject = lines[0].strip() if lines else ""
+        if BREAKING_SUBJECT_RE.match(subject) or any(
+            line.strip().startswith("BREAKING CHANGE:") for line in lines[1:]
+        ):
+            return "major"
+        if FEAT_SUBJECT_RE.match(subject):
+            has_minor = True
+    return "minor" if has_minor else "patch"
+
+
+def compute_next_tag(
+    latest_tag: str | None,
+    messages: list[str],
+    bump: str = "auto",
+    version_override: str = "",
+) -> str:
+    """Compute and validate the next SemVer tag."""
+    if version_override:
+        override = version_override.strip()
+        override_v = parse_semver(override)
+        if override_v is None:
+            raise ValueError(f"Invalid version override '{override}': expected vMAJOR.MINOR.PATCH")
+        if latest_tag:
+            latest_v = parse_semver(latest_tag)
+            if latest_v is not None and override_v <= latest_v:
+                raise ValueError(
+                    f"Version override '{override}' must be greater than latest tag '{latest_tag}'"
+                )
+        return override
+
+    latest_v = parse_semver(latest_tag)
+    if latest_v is None:
+        return "v0.1.0"
+
+    effective_bump = detect_bump_from_commits(messages) if bump == "auto" else bump
+    major, minor, patch = latest_v
+    if effective_bump == "major":
+        return f"v{major + 1}.0.0"
+    if effective_bump == "minor":
+        return f"v{major}.{minor + 1}.0"
+    if effective_bump == "patch":
+        return f"v{major}.{minor}.{patch + 1}"
+    raise ValueError(f"Unsupported bump '{bump}'")
+
+
+def evaluate_check_runs(check_runs: list[dict[str, Any]]) -> tuple[bool, str]:
+    """Return (True, 'all-green') if every check run is completed without failing conclusions."""
+    bad: list[str] = []
+    for run in check_runs:
+        name = str(run.get("name") or "unknown")
+        status = str(run.get("status") or "")
+        conclusion = str(run.get("conclusion") or "")
+        if status != "completed":
+            bad.append(f"{name} ({status or 'pending'})")
+        elif conclusion in BAD_CONCLUSIONS:
+            bad.append(f"{name} ({conclusion})")
+    if bad:
+        return False, ", ".join(bad)
+    return True, "all-green"
+
+
+def update_makefile_refs(makefile_text: str, manifest: dict[str, Any]) -> str:
+    """Update LZ_REF, CS_REF, and ASSESS_REF in Makefile from platform-release.json."""
+    tags: dict[str, str] = {}
+    for entry in manifest.get("repos") or []:
+        name = str(entry.get("name") or "")
+        tag = str(entry.get("tag") or "")
+        if name in MAKEFILE_MAP and tag:
+            tags[MAKEFILE_MAP[name]] = tag
+    updated = makefile_text
+    for var_name, tag in tags.items():
+        pat = re.compile(rf"^({re.escape(var_name)}\s*\?=\s*)\S+(.*)$", re.MULTILINE)
+        updated = pat.sub(lambda m, t=tag: f"{m.group(1)}{t}{m.group(2)}", updated)
+    return updated
+
+
+def github_request(
+    path: str,
+    token: str,
+    method: str = "GET",
+    payload: dict[str, Any] | None = None,
+) -> Any:
+    """Execute a GitHub REST API call, returning None on 404 for GET requests."""
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "avd-ops-cut-release",
+        "Authorization": f"Bearer {token}",
+    }
+    data = None
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(f"{REST_URL}{path}", data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            raw = resp.read().decode("utf-8").strip()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as err:
+        if method == "GET" and err.code == 404:
+            return None
+        body = err.read().decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"GitHub {method} {path} failed (HTTP {err.code}): {body}") from err
+
+
+def create_annotated_tag(repo: str, sha: str, tag: str, token: str) -> dict[str, Any]:
+    """Create an annotated git tag object and ref using the GitHub Git Data API."""
+    repo_short = repo.split("/")[-1]
+    now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        tag_obj = github_request(
+            f"/repos/{repo}/git/tags",
+            token,
+            method="POST",
+            payload={
+                "tag": tag,
+                "message": f"{repo_short} {tag}",
+                "object": sha,
+                "type": "commit",
+                "tagger": {
+                    "name": "avd-ops-release[bot]",
+                    "email": "avd-ops-release[bot]@users.noreply.github.com",
+                    "date": now_iso,
+                },
+            },
+        )
+        return github_request(
+            f"/repos/{repo}/git/refs",
+            token,
+            method="POST",
+            payload={
+                "ref": f"refs/tags/{tag}",
+                "sha": tag_obj["sha"],
+            },
+        )
+    except RuntimeError as err:
+        if "HTTP 403" in str(err) or "HTTP 422" in str(err):
+            raise RuntimeError(
+                f"{err}\nHint: ensure 'avd-ops-release' (actor_id 6354490, Integration) is listed "
+                f"in bypass_actors on the 'Protect release tags (v*)' ruleset for {repo}."
+            ) from err
+        raise
+
+
+def wait_for_published_release(
+    repo: str,
+    tag: str,
+    token: str,
+    timeout_sec: int = 360,
+    poll_sec: int = 15,
+) -> bool:
+    """Poll until the non-draft GitHub Release for tag is published."""
+    deadline = time.monotonic() + timeout_sec
+    enc_tag = urllib.parse.quote(tag, safe="")
+    while time.monotonic() <= deadline:
+        rel = github_request(f"/repos/{repo}/releases/tags/{enc_tag}", token)
+        if isinstance(rel, dict) and rel.get("draft") is False:
+            return True
+        if time.monotonic() + poll_sec > deadline:
+            break
+        time.sleep(poll_sec)
+    return False
+
+
+def select_repos(repos_doc: dict[str, Any], target: str) -> list[dict[str, Any]]:
+    """Return active non-parked public repos matching target (excluding avd-ops itself)."""
+    eligible = [
+        r
+        for r in repos_doc.get("repos") or []
+        if r.get("maturity") != "parked" and r.get("name") != "avd-ops"
+    ]
+    if target == "all-changed":
+        return eligible
+    matched = [r for r in eligible if r.get("name") == target]
+    if not matched:
+        valid = ", ".join(str(r.get("name")) for r in eligible)
+        raise ValueError(f"Unknown or parked target repo '{target}'. Valid targets: {valid}")
+    return matched
+
+
+def _latest_published_tag(repo: str, token: str) -> str | None:
+    rels = github_request(f"/repos/{repo}/releases?per_page=50", token) or []
+    best_tag = None
+    best_ver: tuple[int, int, int] | None = None
+    for rel in rels:
+        if rel.get("draft") or rel.get("prerelease"):
+            continue
+        t = str(rel.get("tag_name") or "")
+        v = parse_semver(t)
+        if v is not None and (best_ver is None or v > best_ver):
+            best_ver = v
+            best_tag = t
+    return best_tag
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--repos-file", default="repos.json")
+    ap.add_argument("--target", default="all-changed")
+    ap.add_argument("--bump", choices=("auto", "patch", "minor", "major"), default="auto")
+    ap.add_argument("--version-override", default="")
+    ap.add_argument("--apply", action="store_true", help="Create tags (default is dry-run).")
+    ap.add_argument("--require-green-ci", action="store_true", default=True)
+    ap.add_argument("--no-require-green-ci", dest="require_green_ci", action="store_false")
+    ap.add_argument("--wait-releases-seconds", type=int, default=-1)
+    ap.add_argument("--summary-out", default="")
+    ap.add_argument("--github-output", default="")
+    ap.add_argument("--sync-makefile", default="")
+    ap.add_argument("--manifest", default="platform-release.json")
+    return ap
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+
+    if args.sync_makefile:
+        mf_path = Path(args.sync_makefile)
+        manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
+        before = mf_path.read_text(encoding="utf-8")
+        after = update_makefile_refs(before, manifest)
+        if after != before:
+            mf_path.write_text(after, encoding="utf-8")
+            print(f"Updated {mf_path} refs from {args.manifest}.")
+        else:
+            print(f"{mf_path} already matches {args.manifest}.")
+        return 0
+
+    if args.target == "all-changed" and args.version_override:
+        print("ERROR: --version-override cannot be used with --target all-changed.", file=sys.stderr)
+        return 2
+
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+    if not token:
+        print("ERROR: GH_TOKEN or GITHUB_TOKEN is required.", file=sys.stderr)
+        return 2
+
+    wait_sec = args.wait_releases_seconds
+    if wait_sec < 0:
+        wait_sec = 360 if args.apply else 0
+
+    repos_doc = json.loads(Path(args.repos_file).read_text(encoding="utf-8"))
+    selected = select_repos(repos_doc, args.target)
+
+    mode = "apply" if args.apply else "dry-run"
+    lines = [
+        f"## Central Cut Release ({mode})",
+        "",
+        "| Repo | Branch | Current | Ahead | Next Tag | CI | Action |",
+        "|---|---|---|---:|---|---|---|",
+    ]
+    tagged_repos: list[str] = []
+    failed = False
+
+    for entry in selected:
+        name = str(entry["name"])
+        repo = str(entry["repo"])
+        branch = str(entry.get("branch") or "main")
+
+        latest_tag = _latest_published_tag(repo, token)
+        branch_obj = github_request(f"/repos/{repo}/branches/{urllib.parse.quote(branch, safe='')}", token)
+        if not branch_obj or "commit" not in branch_obj:
+            lines.append(f"| `{name}` | `{branch}` | `{latest_tag or 'none'}` | ? | - | error | branch-not-found |")
+            failed = True
+            continue
+        head_sha = str(branch_obj["commit"]["sha"])
+
+        ahead = 0
+        messages: list[str] = []
+        if latest_tag:
+            cmp_obj = github_request(
+                f"/repos/{repo}/compare/{urllib.parse.quote(latest_tag, safe='')}...{head_sha}",
+                token,
+            )
+            ahead = int((cmp_obj or {}).get("ahead_by") or 0)
+            messages = [
+                str((c.get("commit") or {}).get("message") or "")
+                for c in (cmp_obj or {}).get("commits") or []
+            ]
+        else:
+            ahead = 1
+
+        if ahead == 0 and not args.version_override:
+            lines.append(f"| `{name}` | `{branch}` | `{latest_tag}` | 0 | - | skipped | up-to-date |")
+            continue
+
+        try:
+            next_tag = compute_next_tag(latest_tag, messages, bump=args.bump, version_override=args.version_override)
+        except ValueError as err:
+            lines.append(f"| `{name}` | `{branch}` | `{latest_tag or 'none'}` | {ahead} | invalid | skipped | `{err}` |")
+            failed = True
+            continue
+
+        ci_data = github_request(f"/repos/{repo}/commits/{head_sha}/check-runs?per_page=100", token) or {}
+        ci_ok, ci_note = evaluate_check_runs(ci_data.get("check_runs") or [])
+        if args.require_green_ci and not ci_ok:
+            lines.append(
+                f"| `{name}` | `{branch}` | `{latest_tag or 'none'}` | {ahead} | `{next_tag}` | fail | blocked ({ci_note}) |"
+            )
+            failed = True
+            continue
+
+        if not args.apply:
+            lines.append(
+                f"| `{name}` | `{branch}` | `{latest_tag or 'none'}` | {ahead} | `{next_tag}` | {ci_note} | would-tag `{head_sha[:12]}` |"
+            )
+            continue
+
+        try:
+            create_annotated_tag(repo, head_sha, next_tag, token)
+            tagged_repos.append(f"{name}@{next_tag}")
+            published = True
+            if wait_sec > 0:
+                published = wait_for_published_release(repo, next_tag, token, timeout_sec=wait_sec)
+            action_note = f"tagged `{next_tag}`" + (" (published)" if published else " (publish-pending)")
+            lines.append(
+                f"| `{name}` | `{branch}` | `{latest_tag or 'none'}` | {ahead} | `{next_tag}` | {ci_note} | {action_note} |"
+            )
+        except RuntimeError as err:
+            lines.append(
+                f"| `{name}` | `{branch}` | `{latest_tag or 'none'}` | {ahead} | `{next_tag}` | {ci_note} | tag-failed |"
+            )
+            print(f"ERROR tagging {repo} {next_tag}: {err}", file=sys.stderr)
+            failed = True
+
+    summary = "\n".join(lines) + "\n"
+    print(summary)
+    if args.summary_out:
+        Path(args.summary_out).write_text(summary, encoding="utf-8")
+    if args.github_output:
+        with Path(args.github_output).open("a", encoding="utf-8") as out:
+            out.write(f"tagged_count={len(tagged_repos)}\n")
+            out.write(f"tagged_repos={','.join(tagged_repos)}\n")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

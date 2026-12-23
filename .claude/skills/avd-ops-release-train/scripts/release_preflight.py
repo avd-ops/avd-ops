@@ -178,7 +178,20 @@ def render_markdown(payload: dict[str, Any]) -> str:
         lines.extend(["", f"Makefile pins: {pins_fmt}"])
 
     if payload["tagCommands"]:
-        lines.extend(["", "### Owner-only tag commands (run after CHANGELOG PR merges & CI is green)", "", "```bash"])
+        lines.extend(
+            [
+                "",
+                "### Preferred: 1-click central Cut Release (avd-ops/avd-ops)",
+                "",
+                "```bash",
+                "gh workflow run cut-release.yml -R avd-ops/avd-ops -f target=all-changed -f dry_run=false",
+                "```",
+                "",
+                "### Fallback owner-only tag commands",
+                "",
+                "```bash",
+            ]
+        )
         lines.extend(payload["tagCommands"])
         lines.append("```")
     else:
