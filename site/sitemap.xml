@@ -445,6 +445,9 @@
     <loc>https://avd-ops.dev/standards/methods/collection.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/methods/design-tracks.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/methods/desktop-devops.html</loc>
   </url>
   <url>
@@ -502,6 +505,9 @@
     <loc>https://avd-ops.dev/standards/sources/activity-log.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/activitywatch.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/adds-in-azure.html</loc>
   </url>
   <url>
@@ -509,6 +515,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/advisor-vm-rightsize.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/agent-365-local-agents.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/amba-avd.html</loc>
@@ -562,6 +571,9 @@
     <loc>https://avd-ops.dev/standards/sources/asr-zone-to-zone.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/atomic-red-team.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/autopatch-avd.html</loc>
   </url>
   <url>
@@ -602,6 +614,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/avd-azure-local.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/avd-clipboard-direction.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/avd-connection-latency.html</loc>
@@ -799,6 +814,12 @@
     <loc>https://avd-ops.dev/standards/sources/azure-mcp.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-pen-testing.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/azurehound.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/bastion.html</loc>
   </url>
   <url>
@@ -886,7 +907,13 @@
     <loc>https://avd-ops.dev/standards/sources/defender-cloud-edr-settings.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/defender-cloud-support-matrix.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/defender-compute-recommendations.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/defender-cspm-plans.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/defender-endpoint-avd.html</loc>
@@ -922,6 +949,9 @@
     <loc>https://avd-ops.dev/standards/sources/entra-recoverability.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/entra-tenant-restrictions-v2.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/files-ad-ds-password.html</loc>
   </url>
   <url>
@@ -953,6 +983,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/firewall-fqdn-tags.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/flaui.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/focus.html</loc>
@@ -997,6 +1030,9 @@
     <loc>https://avd-ops.dev/standards/sources/fslogix-storage-options.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/ghosts.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/graph-device-management-settings.html</loc>
   </url>
   <url>
@@ -1016,6 +1052,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/intune-advanced-capabilities.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/intune-avd-multisession.html</loc>
@@ -1057,13 +1096,31 @@
     <loc>https://avd-ops.dev/standards/sources/log-retention.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/m365-copilot-edp.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/m365-e3-e5-e7-compare.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/m365-frontline-plans.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/maester.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/mcsb-avd-baseline.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/mcsb-logging.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/mcsb-posture-vulnerability-management.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/mdm-wins-over-gp.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/msrdpex.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/multimedia-redirection.html</loc>
@@ -1073,6 +1130,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/onedrive-vdi.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/openadapt.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/perfmon-troubleshooting.html</loc>
@@ -1096,7 +1156,19 @@
     <loc>https://avd-ops.dev/standards/sources/private-endpoint-dns.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/prowler-azure.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/psrule-azure.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/purview-agent-365.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/purview-edge-inline-dlp.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/purview-m365-copilot-dlp.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/rdp-bandwidth.html</loc>
@@ -1150,6 +1222,15 @@
     <loc>https://avd-ops.dev/standards/sources/screen-capture-protection.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/scubagear.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/security-copilot-inclusion.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/sentinel-billing.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/service-alerts.html</loc>
   </url>
   <url>
@@ -1171,6 +1252,9 @@
     <loc>https://avd-ops.dev/standards/sources/start-vm-on-connect.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/stratus-red-team.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/teams-on-avd.html</loc>
   </url>
   <url>
@@ -1178,6 +1262,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/terminal-services-policy-csp.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/terminator-uia.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/thin-clients.html</loc>
@@ -1208,6 +1295,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/troubleshoot-sso-conditional-access.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/ufo-desktop-agent.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/universal-print-avd.html</loc>
@@ -1280,6 +1370,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/windows-app-redirection-intune.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/windows-mcp-odr.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/windows-multisession-faq.html</loc>

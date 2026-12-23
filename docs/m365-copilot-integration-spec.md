@@ -1,6 +1,6 @@
 # Spec: Tier 1 Microsoft 365 Copilot Integration (`avd-ops`)
 
-Status: Proposed (`2026-12-22`), companion technical specification to [Decision 0057](knowledge/decisions/0057-m365-copilot-tier1-integration.md). Spec only: nothing here is built, deployed, or scheduled, and zero spend is authorized. Microsoft Learn facts below were verified on `2026-12-22`.
+Status: Accepted (`2026-12-22`), companion technical specification to [Decision 0057](knowledge/decisions/0057-m365-copilot-tier1-integration.md). Phase 0 (`avd-ops` #345), Phase 1 (`avd-swarm` #216), Phase 2a (`avd-assess` #157 / `v5.0.0`), and Phase 3 (`avd-swarm` #224) are merged; zero live spend is authorized. Microsoft Learn facts below were verified on `2026-12-22`.
 
 > [!NOTE]
 > Community research project. Use at your own risk. No warranty. Personal project, not for production, provided "as is", and not affiliated with, endorsed by, or supported by the author's employer, Liquidware, ServiceNow, or Microsoft.
@@ -150,10 +150,10 @@ Promotes the v1 reference baseline in [secure-staff-ai-use-avd.md](knowledge/con
 
 | Phase | Repo(s) | Scope | Exit Gate |
 |---|---|---|---|
-| **Phase 0** *(this PR)* | `avd-ops` | [Decision 0057](knowledge/decisions/0057-m365-copilot-tier1-integration.md), this spec, and cross-links in `foundry-ops-agent-spec.md`, `secure-staff-ai-use-avd.md`, and Decision 0055 | Owner review and acceptance of ADR 0057 |
-| **Phase 1** | `avd-swarm` | Update `docs/mcp-server-spec.md` and `docs/workbench-spec.md` to list **Microsoft 365 Copilot** (Declarative Agent + MCP Apps) and **GitHub Copilot** (VS Code / Copilot CLI) explicitly in the harness matrix, caller binding table, and `{hashed-mcp-domain}.widget-renderer.usercontent.microsoft` CORS rule | Spec PR merged with zero changes to Decision 0055 write/approval invariants |
-| **Phase 2** | `avd-assess`, `avd-current-state` | Add Plane B reference claims/checks (`m365-copilot-avd.yaml`) and read-only `C11`/`C21` posture checks (`cant-tell` on missing scopes) | Schema/validator tests green; pinned release cut per ADR 0029 |
-| **Phase 3** | `avd-swarm` *(alongside MCP Phase B)* | Scaffold `adapters/m365-copilot/` pro-code manifests (11 pinned tools, zero tenant knowledge sources, Entra SSO / OAuth 2.1 `S256` without DCR) + CI validation via `wiqd agent validate --mode source` | Offline validation + RFC 8707 / `interactive-harness` / `halt-agents` / widget-origin tests pass |
+| **Phase 0** *(this PR)* | `avd-ops` | [Decision 0057](knowledge/decisions/0057-m365-copilot-tier1-integration.md), this spec, and cross-links in `foundry-ops-agent-spec.md`, `secure-staff-ai-use-avd.md`, and Decision 0055 | Merged — `avd-ops` #345; accepted in this PR |
+| **Phase 1** | `avd-swarm` | Update `docs/mcp-server-spec.md` and `docs/workbench-spec.md` to list **Microsoft 365 Copilot** (Declarative Agent + MCP Apps) and **GitHub Copilot** (VS Code / Copilot CLI) explicitly in the harness matrix, caller binding table, and `{hashed-mcp-domain}.widget-renderer.usercontent.microsoft` CORS rule | Merged — `avd-swarm` #216 |
+| **Phase 2** | `avd-assess`, `avd-current-state` | Add Plane B reference claims/checks (`m365-copilot-avd.yaml`) and read-only `C11`/`C21` posture checks (`cant-tell` on missing scopes) | Phase 2a merged — `avd-assess` #157 / `v5.0.0`; Phase 2b in `avd-current-state` |
+| **Phase 3** | `avd-swarm` *(alongside MCP Phase B)* | Scaffold `adapters/m365-copilot/` pro-code manifests (11 pinned tools, zero tenant knowledge sources, Entra SSO / OAuth 2.1 `S256` without DCR) + CI validation via `wiqd agent validate --mode source` | Merged — `avd-swarm` #224 |
 | **Phase 4** | `avd-landing-zone`, `avd-remediate`, `avd-second-brain`, `avd-swarm` *(optional)* | Opt-in Plane B `planes/` policy pack, remediation playbooks, known errors, and optional Phase A2 M365 Agents SDK Custom Engine Agent adapter | Pilot gates from `secure-staff-ai-use-avd.md` §4 (or synthetic fixtures) pass; no standing spend added by default |
 
 ## Non-Goals
