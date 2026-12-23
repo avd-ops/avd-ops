@@ -273,3 +273,16 @@ only through a reviewed pull request citing logged `obs:` evidence or sensitivit
   (three observable scopes `est-`/`sub-`/`hp-`, flat constraint rule table, 4-state N/A taxonomy,
   coverage-bounded `EAR_E5`, `Q3` demoted to attestable `tension`, and portal UI gated until
   updated `avd-assess` contracts land).
+- `2026-12-23`: Clarified cross-program boundaries with locked `T5`
+  ([T5-near-zero-avd-migration-factory.md](T5-near-zero-avd-migration-factory.md),
+  [ADR 0063](../knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md)) and
+  candidate/pending-merge `T6`
+  ([ADR 0062](../knowledge/decisions/0062-deterministic-design-interrogation-engine.md)): `T4`
+  defines the two-axis quadrants (`licenseTier` × `infraPosture`), `FOR`, and `EAR_E5`; `T6` /
+  `ADR 0062` enforces those axes and licensing traps deterministically at intake; `T5` / `ADR 0063`
+  consumes them in the Migration Factory. Active `H4.2` evaluation uses the `2026-12-22` calibrated
+  `FOR <= 5%` prior paired with mandatory component-level standing-meter checks above ~200 users
+  (superseding the initial `10%`/`15%`/`25%` sweep grid in section 6). To match `T5`/`T6`
+  reproducibility parity, [T4-calibration-sweep.md](T4-calibration-sweep.md) should gain a pinned
+  pure-stdlib simulator script and SHA-256 hash. Section 7's earlier *"planned Step 2 — not yet
+  specced"* wording for `avd-assess` is superseded by ADRs `0061` and `0062`.

@@ -302,7 +302,7 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | [Thesis abstract, §1, §2](../thesis/thesis.md#1-background-and-motivation) | thesis | verified path | | |
 | [Research design §1 and §2](../thesis/research-design.md) | thesis | verified path | | |
 | Hevner, March, Park, and Ram (2004), "Design Science in Information Systems Research", MIS Quarterly, `https://doi.org/10.2307/25148625` | external | lead (in thesis references; not yet read for this topic) | FC9K5TKR | |
-| Peffers, Tuunanen, Rothenberger, and Chatterjee (2007), "A Design Science Research Methodology for Information Systems Research", Journal of Management Information Systems, `https://doi.org/10.2753/MIS0742-1222240302` | external | lead | 3FBEF3KE | |
+| Peffers, Tuunanen, Rothenberger, and Chatterjee (2007), "A Design Science Research Methodology for Information Systems Research", Journal of Management Information Systems, `https://doi.org/10.2753/MIS0742-1222240302` | external | read | 3FBEF3KE | Notes recorded in Zotero Desktop (2026-12-23) |
 | Wieringa (2014), Design Science Methodology for Information Systems and Software Engineering, Springer, `https://doi.org/10.1007/978-3-662-43839-8` | external | lead | 6SHGG3R5 | |
 | Nosek, Ebersole, DeHaven, and Mellor (2018), "The Preregistration Revolution", PNAS, `https://doi.org/10.1073/pnas.1708274114` | external | lead | ZVH4FRH9 | |
 
@@ -422,6 +422,23 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | Search: Citrix WinFrame (1995), Windows NT 4.0 Terminal Server Edition (1998), and Windows Server 2008 R2 RDS (2009) primary documentation | external | lead | | Primary sources for Era 1 timeline |
 | Search: Microsoft WVD announcement (Sep 2018), FSLogix acquisition (Nov 2018), and WVD GA (Sep 2019) primary blog/press posts | external | lead | | Primary sources for Era 3 timeline |
 | Search: Microsoft Flexible Virtualization Benefit announcement (Oct 2022) and official licensing terms | external | lead | | Primary licensing source for multi-session boundary |
+
+## Topic 26
+
+**Near-Zero vs. E5: a two-axis methodology for AVD estate design**
+
+| Source | Kind | State | Zotero key | Note |
+|---|---|---|---|---|
+| [T4 manuscript: Near-Zero vs. E5 dual-track AVD design](../thesis/T4-dual-track-avd-design.md) | thesis | verified path | | |
+| [T4 offline calibration sweep](../thesis/T4-calibration-sweep.md) | thesis | verified path | | |
+| [Decision 0058: dual-track AVD design and research framework](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) | family | verified path | | |
+| [Decision 0061: scoped design analysis methodology and constraint engine](../knowledge/decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md) | family | verified path | | |
+| [Decision 0062: deterministic design interrogation engine](../knowledge/decisions/0062-deterministic-design-interrogation-engine.md) | family | verified path | | |
+| Microsoft Learn, "Azure Virtual Desktop licensing", `https://learn.microsoft.com/azure/virtual-desktop/licensing` | external | lead | | F1/F3/E3/E5/E7 eligibility |
+| Microsoft, "Microsoft 365 Enterprise and Frontline plans (F1, F3, E3, E5, E7)", `https://www.microsoft.com/microsoft-365/enterprise/compare-office-365-plans` | external | lead | | Commercial list pricing and bundles |
+| Microsoft Learn, "Global Secure Access known limitations", `https://learn.microsoft.com/entra/global-secure-access/overview-what-is-global-secure-access` | external | lead | | Verify multi-session exclusion anchor on read |
+| Microsoft Learn, "Microsoft Sentinel Microsoft 365 E5 data grant", `https://learn.microsoft.com/azure/sentinel/billing-reduce-costs#microsoft-365-e5-e5-security-e5-compliance-and-f5-benefit` | external | lead | | 5 MB/user/day benefit |
+| Microsoft Learn, "Microsoft Defender for Cloud pricing and plans", `https://learn.microsoft.com/azure/defender-for-cloud/concept-cloud-security-posture-management` | external | lead | | |
 
 ## Topic 27
 
