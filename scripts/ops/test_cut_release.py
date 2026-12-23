@@ -107,6 +107,48 @@ class CutReleaseTests(unittest.TestCase):
         self.assertFalse(ok_other)
         self.assertIn("other (failure)", note_other)
 
+        ok_prior_cut, note_prior_cut = cut_release.evaluate_check_runs(
+            [
+                {
+                    "name": "cut",
+                    "status": "completed",
+                    "conclusion": "failure",
+                    "details_url": "https://github.com/avd-ops/avd-ops/actions/runs/51394577647/job/1",
+                },
+                {
+                    "name": "ci",
+                    "status": "completed",
+                    "conclusion": "success",
+                    "details_url": "https://github.com/avd-ops/avd-ops/actions/runs/99999999999/job/2",
+                },
+            ],
+            ignore_run_id="51394894490",
+            ignore_names={"cut"},
+        )
+        self.assertTrue(ok_prior_cut)
+        self.assertEqual(note_prior_cut, "all-green")
+
+        ok_prior_cut_real_fail, note_prior_cut_real_fail = cut_release.evaluate_check_runs(
+            [
+                {
+                    "name": "cut",
+                    "status": "completed",
+                    "conclusion": "failure",
+                    "details_url": "https://github.com/avd-ops/avd-ops/actions/runs/51394577647/job/1",
+                },
+                {
+                    "name": "ci",
+                    "status": "completed",
+                    "conclusion": "failure",
+                    "details_url": "https://github.com/avd-ops/avd-ops/actions/runs/99999999999/job/2",
+                },
+            ],
+            ignore_run_id="51394894490",
+            ignore_names={"cut"},
+        )
+        self.assertFalse(ok_prior_cut_real_fail)
+        self.assertIn("ci (failure)", note_prior_cut_real_fail)
+
     def test_compute_next_platform_tag(self) -> None:
         self.assertEqual(
             cut_release.compute_next_platform_tag(["platform-v2026.11.0"], today=date(2026, 12, 23)),

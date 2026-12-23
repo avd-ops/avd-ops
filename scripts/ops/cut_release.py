@@ -130,17 +130,21 @@ def compute_next_platform_tag(
 def evaluate_check_runs(
     check_runs: list[dict[str, Any]],
     ignore_run_id: str = "",
+    ignore_names: set[str] | None = None,
 ) -> tuple[bool, str]:
     """Return (True, 'all-green') if every check run is completed without failing conclusions."""
     bad: list[str] = []
     self_marker = f"/actions/runs/{ignore_run_id}" if ignore_run_id else ""
+    skip_names = ignore_names or set()
     for run in check_runs:
+        name = str(run.get("name") or "unknown")
+        if name in skip_names:
+            continue
         if self_marker:
             details_url = str(run.get("details_url") or "")
             html_url = str(run.get("html_url") or "")
             if self_marker in details_url or self_marker in html_url:
                 continue
-        name = str(run.get("name") or "unknown")
         status = str(run.get("status") or "")
         conclusion = str(run.get("conclusion") or "")
         if status != "completed":
@@ -482,7 +486,11 @@ def main(argv: list[str] | None = None) -> int:
                 failed = True
             else:
                 p_ci_data = github_request(f"/repos/{p_repo}/commits/{p_head_sha}/check-runs?per_page=100", token) or {}
-                p_ci_ok, p_ci_note = evaluate_check_runs(p_ci_data.get("check_runs") or [], ignore_run_id=self_run_id)
+                p_ci_ok, p_ci_note = evaluate_check_runs(
+                    p_ci_data.get("check_runs") or [],
+                    ignore_run_id=self_run_id,
+                    ignore_names={"cut"},
+                )
                 if args.require_green_ci and not p_ci_ok:
                     lines.append(
                         f"| `avd-ops` | `main` | `{latest_ptag or 'none'}` | {p_ahead} | `{next_ptag}` | fail | blocked ({p_ci_note}) |"
