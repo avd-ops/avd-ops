@@ -100,6 +100,14 @@ PYTHONPATH=src python3 -m avdmf.cli runbooks \
 PYTHONPATH=src python3 -m avdmf.cli verify \
   --engagement ./run/engagement \
   --wave 0
+
+# 10. (Optional) SHARED C29 EXPORT: strip high-entropy quasi-identifiers, rotate
+#     estate/engagement hashes with a fresh salt, and enforce cohort k-anonymity
+PYTHONPATH=src python3 -m avdmf.cli export-shared-waves \
+  --engagement ./run/engagement \
+  --out ./run/shared-waves.json \
+  --min-cohort-k 3 \
+  --min-users 10
 ```
 
 ## Read-Only PowerShell Collectors (`scripts/collectors/`)

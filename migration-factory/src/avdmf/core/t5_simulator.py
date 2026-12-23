@@ -9,8 +9,10 @@ import statistics
 from typing import Any
 
 from avdmf.core.delivery import (
+    MACRO_REGION_MAP,
     classify_verify_hold_cause,
     compute_dual_run_finops,
+    enforce_cohort_k_anonymity,
     evaluate_app_readiness,
     evaluate_capacity_state,
     evaluate_ponr_rollback,
@@ -388,6 +390,12 @@ def run_h54_privacy_redteam(
     hardened_unique = 0
     hardened_suppressed = 0
     hardened_min_k = 999999
+    stripped_exported = 0
+    stripped_suppressed_k = 0
+    stripped_generalized = 0
+    stripped_unique = 0
+    stripped_min_k = 999999
+    min_cohort_k = 3
 
     for e_idx in range(num_estates):
         rng = random.Random(54000 + e_idx)
@@ -442,9 +450,39 @@ def run_h54_privacy_redteam(
                 hardened_unique += 1
             hardened_min_k = min(hardened_min_k, cnt)
 
+        # Tier 2 (shared C29 export): strip app lists completely, map to macroGeo/ring/sizeBand, enforce cohort k>=3
+        tier2_candidates: list[dict[str, Any]] = []
+        for rec in raw_records:
+            if rec["size"] < 10:
+                continue
+            macro_geo = MACRO_REGION_MAP.get(rec["region"], "global")
+            ring = "canary" if rec["waveWeek"] == 1 else ("remediated" if rec["waveWeek"] >= 7 else "bulk")
+            size_band = "10-99" if rec["size"] < 100 else "100+"
+            tier2_candidates.append(
+                {
+                    "macroGeo": macro_geo,
+                    "ring": ring,
+                    "sizeBand": size_band,
+                }
+            )
+        tier2 = enforce_cohort_k_anonymity(
+            tier2_candidates,
+            qi_hierarchy=("sizeBand", "macroGeo", "ring"),
+            wildcard_values={"sizeBand": "10+", "macroGeo": "global", "ring": "any"},
+            min_k=min_cohort_k,
+        )
+        stripped_exported += tier2["exportedCount"]
+        stripped_suppressed_k += tier2["suppressedForKCount"]
+        stripped_generalized += tier2["generalizedCount"]
+        stripped_unique += tier2["uniqueCount"]
+        if tier2["exportedCount"] > 0:
+            stripped_min_k = min(stripped_min_k, tier2["minEquivalenceClassSize"])
+
     b_uniq_pct = round((baseline_unique / max(1, baseline_total)) * 100.0, 2)
     h_uniq_pct = round((hardened_unique / max(1, hardened_total)) * 100.0, 2)
+    s_uniq_pct = round((stripped_unique / max(1, stripped_exported)) * 100.0, 2)
     utility_pct = round((hardened_total / max(1, baseline_total)) * 100.0, 2)
+    s_utility_pct = round((stripped_exported / max(1, baseline_total)) * 100.0, 2)
 
     return {
         "estatesEvaluated": num_estates,
@@ -457,6 +495,14 @@ def run_h54_privacy_redteam(
         "hardenedMinEquivalenceClass": 0 if hardened_min_k == 999999 else hardened_min_k,
         "uniquenessReductionPp": round(b_uniq_pct - h_uniq_pct, 2),
         "utilityRetainedPct": utility_pct,
+        "strippedMinCohortKTarget": min_cohort_k,
+        "strippedCohortsExported": stripped_exported,
+        "strippedSuppressedForK": stripped_suppressed_k,
+        "strippedGeneralizedCohorts": stripped_generalized,
+        "strippedUniquePct": s_uniq_pct,
+        "strippedMinEquivalenceClass": 0 if stripped_min_k == 999999 else stripped_min_k,
+        "strippedUniquenessReductionVsBaselinePp": round(b_uniq_pct - s_uniq_pct, 2),
+        "strippedUtilityRetainedPct": s_utility_pct,
     }
 
 

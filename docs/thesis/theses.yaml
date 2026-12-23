@@ -73,8 +73,8 @@ theses:
     program: Program 03
     title: "De-paywalling AVD migration delivery: a near-zero, deterministic, composable factory"
     domain: platform-engineering
-    status: proposed
-    lockedDate: null
+    status: pre-registered
+    lockedDate: "2026-12-23"
     file: T5-near-zero-avd-migration-factory.md
     calibration: T5-simulation-results.md
     adr: docs/knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md
@@ -84,3 +84,25 @@ theses:
       - H5.3
       - H5.4
       - H5.5
+    thresholdPriors:
+      recheckLeadHours:
+        value: 72
+        standing: prior
+      expectedCompletionBandMinPct:
+        value: 60
+        standing: prior
+      expectedCompletionBandMaxPct:
+        value: 85
+        standing: prior
+      sharedExportMinUsersPerCohort:
+        value: 10
+        standing: prior
+      sharedExportMinCohortK:
+        value: 3
+        standing: prior
+      minApeImprovementPp:
+        value: 10
+        standing: prior
+      maxFalseBlockPct:
+        value: 10
+        standing: prior
