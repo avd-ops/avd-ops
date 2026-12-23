@@ -411,6 +411,66 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | Search: Microsoft WVD announcement (Sep 2018), FSLogix acquisition (Nov 2018), and WVD GA (Sep 2019) primary blog/press posts | external | lead | | Primary sources for Era 3 timeline |
 | Search: Microsoft Flexible Virtualization Benefit announcement (Oct 2022) and official licensing terms | external | lead | | Primary licensing source for multi-session boundary |
 
+## Topic 27
+
+**De-paywalling AVD migration delivery**
+
+| Source | Kind | State | Zotero key | Note |
+|---|---|---|---|---|
+| [T5 near-zero AVD migration factory](../thesis/T5-near-zero-avd-migration-factory.md) | thesis | verified path | | |
+| [Decision 0063: open-source near-zero AVD migration factory](../knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md) | family | verified path | | |
+| [Thesis §1 and §3 T1-T2](../thesis/thesis.md) | thesis | verified path | | |
+| [T4 dual-track AVD design](../thesis/T4-dual-track-avd-design.md) | thesis | verified path | | |
+| [Decision 0053: recenter on measurement, benchmarking, and governed automation](../knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) | family | verified path | | |
+| [Decision 0058: dual-track AVD design and research framework](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) | family | verified path | | |
+
+## Topic 28
+
+**Deterministic AVD design interrogation**
+
+| Source | Kind | State | Zotero key | Note |
+|---|---|---|---|---|
+| [Decision 0058: dual-track AVD design and research framework](../knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md) | family | verified path | | |
+| [Decision 0059: formal validation mathematics and reproducibility](../knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md) | family | verified path | | |
+| [Decision 0061: scoped design analysis methodology and constraint engine](../knowledge/decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md) | family | verified path | | |
+| [Decision 0062: deterministic design interrogation engine](../knowledge/decisions/0062-deterministic-design-interrogation-engine.md) | family | verified path | | |
+| Mittal and Frayman (1989), "Towards a Generic Model of Configuration Tasks", IJCAI | external | lead | | |
+| Mittal and Falkenhainer (1990), "Dynamic Constraint Satisfaction Problems", AAAI | external | lead | | |
+| Kang et al. (1990), "Feature-Oriented Domain Analysis (FODA) Feasibility Study", CMU/SEI-90-TR-21 | external | lead | | |
+| Junker (2004), "QuickXPlain: Preferred Explanations and Relaxations for Over-Constrained Problems", AAAI | external | lead | | |
+| Felfernig et al. (2012), "Efficiently Computing Preferred Diagnoses (FastDiag)", Journal of Intelligent Information Systems | external | lead | | |
+| Kleene (1952), "Introduction to Metamathematics" (strong three-valued logic K3) | external | lead | | |
+| van Lamsweerde (2001), "Goal-Oriented Requirements Engineering: A Guided Tour", RE | external | lead | | |
+
+## Topic 29
+
+**State of application delivery for AVD**
+
+| Source | Kind | State | Zotero key | Note |
+|---|---|---|---|---|
+| [Decision 0036: relax vendor and greenfield stance for research](../knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md) | family | verified path | | Neutral technical identification rules |
+| [Research design §7 related work search protocol](../thesis/research-design.md#7-related-work-search-protocol--scoped-wording-boundary) | thesis | verified path | | |
+| Nickerson, Varshney, and Muntermann (2013), "A method for taxonomy development and its application in information systems", European Journal of Information Systems | external | lead | | |
+| Kundisch, Muntermann, et al. (2022), "An Update for Taxonomy Designers: Methodological Guidance from Information Systems Research", Business & Information Systems Engineering | external | lead | | |
+| Microsoft Learn, "App attach in Azure Virtual Desktop", `https://learn.microsoft.com/azure/virtual-desktop/app-attach-overview` | external | lead | | |
+| Microsoft Learn, "Win32 app management in Microsoft Intune", `https://learn.microsoft.com/intune/intune-service/apps/apps-win32-app-management` | external | lead | | |
+| Search: primary vendor documentation for Liquidware FlexApp, Numecent Cloudpaging, Omnissa App Volumes, Citrix App Layering, and Nerdio Unified App Management | external | lead | | Neutral technical identification per decision 0036 |
+
+## Topic 30
+
+**Agent-ready yet human-governed operations**
+
+| Source | Kind | State | Zotero key | Note |
+|---|---|---|---|---|
+| [Thesis §5 method for T3: the human-in-the-loop oversight rubric](../thesis/thesis.md#5-method-for-t3-the-human-in-the-loop-oversight-rubric) | thesis | verified path | | |
+| [Decision 0003: the family ends at its contracts](../knowledge/decisions/0003-the-family-ends-at-its-contracts.md) | family | verified path | | |
+| [Decision 0054: agent readiness for avd-ops sites](../knowledge/decisions/0054-agent-readiness-for-avd-ops-sites.md) | family | verified path | | |
+| [Research writing plan](README.md) section 2 and section 3 | family | verified path | | |
+| Bainbridge (1983), "Ironies of Automation", Automatica | external | lead | | |
+| Parasuraman, Sheridan, and Wickens (2000), "A model for types and levels of human interaction with automation", IEEE Transactions on Systems, Man, and Cybernetics | external | lead | | |
+| Kephart and Chess (2003), "The Vision of Autonomic Computing", IEEE Computer | external | lead | | |
+| NIST (2023), "Artificial Intelligence Risk Management Framework (AI RMF 1.0)", NIST AI 100-1 | external | lead | | |
+
 ## Thesis §6 literature leads (research design §7.1)
 
 Verified external leads from the 2026-12-14 structured search under [research-design.md §7.1](../thesis/research-design.md#7-related-work-search-protocol--scoped-wording-boundary) (domains d and e also map to [Topic 01](#topic-01), [Topic 13](#topic-13), [Topic 15](#topic-15), [Topic 16](#topic-16), and [Topic 19](#topic-19) above).
