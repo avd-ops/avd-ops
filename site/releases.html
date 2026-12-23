@@ -44,9 +44,9 @@
 <p class="lede">Versioned releases, provenance-attested bundles, and changelogs across the 10 public repositories in the avd-ops platform. 10 of 10 repositories currently have published GitHub Releases.</p>
 <p class="actions"><a class="chip" href="releases-feed.xml">Atom feed (releases-feed.xml)</a> <a class="chip" href="docs/decisions/0029-platform-release-standard.html">Platform release standard (ADR 0029)</a></p>
 <section aria-labelledby="platform-release-heading">
-<h2 id="platform-release-heading">Current platform release: <code>platform-v2026.11.0</code></h2>
+<h2 id="platform-release-heading">Current platform release: <code>platform-v2026.12.0</code></h2>
 <div class="card rm-card">
-<div class="rm-top"><span class="chip mono">platform-v2026.11.0</span> <span class="chip">Cadence: Patch Tuesday + 7 days (3rd Tuesday)</span> <span class="chip mono">2026-11-20</span></div>
+<div class="rm-top"><span class="chip mono">platform-v2026.12.0</span> <span class="chip">Cadence: Patch Tuesday + 7 days (3rd Tuesday)</span> <span class="chip mono">2026-12-23</span></div>
 <p>One monthly platform release train pins the compatible release tag for every public repository in <code>repos.json</code>. Out-of-band security or regression fixes ship as <code>platform-vYYYY.MM.PATCH</code>.</p>
 </div>
 </section>
@@ -61,7 +61,7 @@
 </article>
 <article class="card rm-repo-card">
 <div class="rm-top"><a class="mono" href="family/avd-assess.html"><strong>avd-assess</strong></a> <span class="mark-badge m-proven">Proven</span> <span class="chip">assess</span></div>
-<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-assess/releases/tag/v5.2.0">v5.2.0</a> &middot; 2026-12-23</span></p>
+<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-assess/releases/tag/v5.3.0">v5.3.0</a> &middot; 2026-12-23</span></p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-assess/releases">GitHub Releases</a> &middot; <a href="https://github.com/avd-ops/avd-assess/blob/main/CHANGELOG.md">Changelog</a></p>
 </article>
 <article class="card rm-repo-card">
@@ -101,13 +101,13 @@
 </article>
 <article class="card rm-repo-card">
 <div class="rm-top"><a class="mono" href="index.html"><strong>avd-ops</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">front-door</span></div>
-<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.11.0">platform-v2026.11.0</a> &middot; 2026-11-20</span></p>
+<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.12.0">platform-v2026.12.0</a> &middot; 2026-12-23</span></p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-ops/releases">GitHub Releases</a> &middot; <a href="https://github.com/avd-ops/avd-ops/blob/main/CHANGELOG.md">Changelog</a></p>
 </article>
 </div>
 </section>
 <section aria-labelledby="release-notes-heading">
-<h2 id="release-notes-heading">All releases (36)</h2>
+<h2 id="release-notes-heading">All releases (38)</h2>
 <div class="rm-filters" data-release-filters>
 <div class="rm-filter-row" role="group" aria-label="Filter by layer">
 <span class="rm-filter-label">Layer</span>
@@ -144,6 +144,312 @@
 </div>
 </div>
 <div class="rm-list">
+<article class="card rm-card" id="release-avd-ops-platform-v2026.12.0" data-release-card data-layer="front-door" data-repo="avd-ops" data-channel="prerelease">
+<div class="rm-top"><span class="chip mono">2026-12-23</span> <span class="chip mono">avd-ops</span> <span class="chip">front-door</span> <span class="rm-stage">Pre-release</span></div>
+<h3><a href="https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.12.0">avd-ops platform-v2026.12.0 — avd-ops platform-v2026.12.0</a></h3>
+<div class="blog-post">
+<p>Monthly platform release <code>platform-v2026.12.0</code> for avd-ops (Patch Tuesday + 7 days cadence, ADR 0029), built from <code>053b8e3f947c479b58892673f39ebe45eed76b07</code>.</p>
+<p>Personal project, not for production, as is; not affiliated with the author&#39;s employer, Liquidware, ServiceNow or Microsoft.</p>
+<p>See <code>platform-release.json</code> and <a href="https://avd-ops.dev/releases.html">https://avd-ops.dev/releases.html</a> for the full Bill of Materials.</p>
+<h2>Bill of Materials</h2>
+<table>
+<thead>
+<tr>
+<th>Repo</th>
+<th>Maturity</th>
+<th>Tag</th>
+<th>Published</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>avd-current-state</code></td>
+<td>proven</td>
+<td><code>v1.4.0</code></td>
+<td>2026-12-23</td>
+</tr>
+<tr>
+<td><code>avd-assess</code></td>
+<td>proven</td>
+<td><code>v5.2.0</code></td>
+<td>2026-12-23</td>
+</tr>
+<tr>
+<td><code>avd-benchmark</code></td>
+<td>pre-beta</td>
+<td><code>v0.2.0</code></td>
+<td>2026-12-23</td>
+</tr>
+<tr>
+<td><code>avd-landing-zone</code></td>
+<td>proven</td>
+<td><code>v1.2.0</code></td>
+<td>2026-12-23</td>
+</tr>
+<tr>
+<td><code>avd-hcl</code></td>
+<td>parked</td>
+<td><code>v0.2.0</code></td>
+<td>2026-12-17</td>
+</tr>
+<tr>
+<td><code>avd-swarm</code></td>
+<td>pre-beta</td>
+<td><code>v0.2.0</code></td>
+<td>2026-12-23</td>
+</tr>
+<tr>
+<td><code>avd-second-brain</code></td>
+<td>parked</td>
+<td><code>v0.1.0</code></td>
+<td>2026-11-20</td>
+</tr>
+<tr>
+<td><code>avd-remediate</code></td>
+<td>parked</td>
+<td><code>v0.1.0</code></td>
+<td>2026-11-20</td>
+</tr>
+<tr>
+<td><code>avd-linecheck</code></td>
+<td>parked</td>
+<td><code>v0.1.0</code></td>
+<td>2026-11-20</td>
+</tr>
+</tbody></table>
+<h2>Changes</h2>
+<h2>What&#39;s Changed</h2>
+<ul>
+<li>docs(adr-0029): document pre-release handling and avd-swarm exception by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/201">https://github.com/avd-ops/avd-ops/pull/201</a></li>
+<li>docs(getting-started): cover remaining control-plane, assess, and learn repos by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/203">https://github.com/avd-ops/avd-ops/pull/203</a></li>
+<li>docs(decisions): accept ADR 0028 for avd-security by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/202">https://github.com/avd-ops/avd-ops/pull/202</a></li>
+<li>docs: add month-to-month T2T licensing meter-off guardrail by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/204">https://github.com/avd-ops/avd-ops/pull/204</a></li>
+<li>docs(avd-networking): document opt-in OSS Linux Hub NVA and portable Day-2 ops by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/205">https://github.com/avd-ops/avd-ops/pull/205</a></li>
+<li>fix(site): make footer repo count dynamic from repos.json by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/206">https://github.com/avd-ops/avd-ops/pull/206</a></li>
+<li>feat(site): make metrics page dynamic and move Metrics/Release notes under System by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/207">https://github.com/avd-ops/avd-ops/pull/207</a></li>
+<li>Rename Concepts to First principles and fit docs screens to viewport by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/208">https://github.com/avd-ops/avd-ops/pull/208</a></li>
+<li>Docs: Cloud Shell and its alternatives, with Codespaces and small VM how-tos by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/210">https://github.com/avd-ops/avd-ops/pull/210</a></li>
+<li>feat(site): move First principles to System; rename Start here to Get started by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/211">https://github.com/avd-ops/avd-ops/pull/211</a></li>
+<li>Standardize expire-on and batch-id tags in azure-local-nested lab by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/212">https://github.com/avd-ops/avd-ops/pull/212</a></li>
+<li>feat(site): right-side drawer, Overview accordion, and consolidate Get started by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/213">https://github.com/avd-ops/avd-ops/pull/213</a></li>
+<li>chore(deps-dev): bump marked from 18.2.0 to 18.2.1 in the npm-minor-patch group by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/215">https://github.com/avd-ops/avd-ops/pull/215</a></li>
+<li>chore(deps): bump actions/create-github-app-token from 3.3.0 to 3.4.0 in the actions-minor-patch group by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/217">https://github.com/avd-ops/avd-ops/pull/217</a></li>
+<li>docs: add Digital Twin architecture and red-team spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/219">https://github.com/avd-ops/avd-ops/pull/219</a></li>
+<li>feat(digital-twin): offline State &amp; Simulation Twin prototype and KB docs by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/220">https://github.com/avd-ops/avd-ops/pull/220</a></li>
+<li>docs(kb): bounded RSI spec, C28 fitness contract, 5+2 ITSM adapter, and ADR 0030 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/221">https://github.com/avd-ops/avd-ops/pull/221</a></li>
+<li>blog: weekly digest 2026-11-26 by @github-actions[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/218">https://github.com/avd-ops/avd-ops/pull/218</a></li>
+<li>chore(deps): bump pyyaml from 6.0.3 to 6.0.4 in /scripts/kb in the pip-minor-patch group by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/216">https://github.com/avd-ops/avd-ops/pull/216</a></li>
+<li>docs(kb): tie Digital Twin into bounded RSI spec and assign C35 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/222">https://github.com/avd-ops/avd-ops/pull/222</a></li>
+<li>chore(deps-dev): bump marked from 18.2.1 to 18.3.0 in the npm-minor-patch group by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/226">https://github.com/avd-ops/avd-ops/pull/226</a></li>
+<li>docs(decisions): consolidate control planes (0034), park 0030/0031, renumber 0027-&gt;0033 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/228">https://github.com/avd-ops/avd-ops/pull/228</a></li>
+<li>blog: weekly digest 2026-12-03 by @github-actions[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/227">https://github.com/avd-ops/avd-ops/pull/227</a></li>
+<li>chore(roadmap): mark parked repos and items per decision 0034 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/229">https://github.com/avd-ops/avd-ops/pull/229</a></li>
+<li>Retire folded plane repos and parked sidecars from avd-ops by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/230">https://github.com/avd-ops/avd-ops/pull/230</a></li>
+<li>docs(thesis): draft research thesis for the avd-ops family by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/232">https://github.com/avd-ops/avd-ops/pull/232</a></li>
+<li>feat(standards,thesis): split epistemic observation badges and add pre-registered research design by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/233">https://github.com/avd-ops/avd-ops/pull/233</a></li>
+<li>chore(standards): pin avd-assess at 7fdba39 and rebuild library by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/234">https://github.com/avd-ops/avd-ops/pull/234</a></li>
+<li>docs,tests: enforce M5 thesis wording boundary and sync H5 status by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/235">https://github.com/avd-ops/avd-ops/pull/235</a></li>
+<li>docs(site): link thesis and research design from research and standards pages by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/237">https://github.com/avd-ops/avd-ops/pull/237</a></li>
+<li>docs(research): plan and tracker for academic posts on the thesis by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/238">https://github.com/avd-ops/avd-ops/pull/238</a></li>
+<li>chore(deps-dev): bump marked from 18.3.0 to 18.4.0 in the npm-minor-patch group by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/236">https://github.com/avd-ops/avd-ops/pull/236</a></li>
+<li>feat: reinstate avd-benchmark (ADR 0035) and align research design by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/239">https://github.com/avd-ops/avd-ops/pull/239</a></li>
+<li>docs(thesis): align thesis.md with ADRs 0034/0035 and red-team findings by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/240">https://github.com/avd-ops/avd-ops/pull/240</a></li>
+<li>docs(thesis): lock section 10 pre-registered parameters and staged H1.4 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/241">https://github.com/avd-ops/avd-ops/pull/241</a></li>
+<li>feat(app-router): restore /benchmark/ route, fix site counts, link H1.2 manifest by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/242">https://github.com/avd-ops/avd-ops/pull/242</a></li>
+<li>docs(decisions): adopt Decision 0036 and harden research specs by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/243">https://github.com/avd-ops/avd-ops/pull/243</a></li>
+<li>docs(thesis): align disclaimers, wording, and PINS status with Decision 0036 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/244">https://github.com/avd-ops/avd-ops/pull/244</a></li>
+<li>docs: add proposed near-zero SIEM spec (Path 1+2 -&gt; avd-swarm triage) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/245">https://github.com/avd-ops/avd-ops/pull/245</a></li>
+<li>docs: address Claude red-team findings in near-zero SIEM spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/246">https://github.com/avd-ops/avd-ops/pull/246</a></li>
+<li>docs: add ADR 0037 positioning Maester as optional companion and planned custom AVD pack by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/248">https://github.com/avd-ops/avd-ops/pull/248</a></li>
+<li>docs: harden Maester pack and C34 BYO adapter spec from red-team review by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/249">https://github.com/avd-ops/avd-ops/pull/249</a></li>
+<li>blog: weekly digest 2026-12-11 by @github-actions[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/247">https://github.com/avd-ops/avd-ops/pull/247</a></li>
+<li>docs(kb): fold #224 brain digest and triage #225 freshness findings by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/250">https://github.com/avd-ops/avd-ops/pull/250</a></li>
+<li>docs(spec): address Phase A red-team findings on near-zero SIEM by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/251">https://github.com/avd-ops/avd-ops/pull/251</a></li>
+<li>ci(security): add reusable CVE, CodeQL SAST, and SBOM verification gates (ADR 0038) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/252">https://github.com/avd-ops/avd-ops/pull/252</a></li>
+<li>docs: propose ADR 0039 and red-team-hardened self-maintenance spec for avd-assess by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/256">https://github.com/avd-ops/avd-ops/pull/256</a></li>
+<li>Docs/avd insights diagnostics spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/257">https://github.com/avd-ops/avd-ops/pull/257</a></li>
+<li>docs: mark Decision 0039 accepted by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/258">https://github.com/avd-ops/avd-ops/pull/258</a></li>
+<li>chore(deps-dev): bump marked from 18.4.0 to 18.4.1 in the npm-minor-patch group by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/253">https://github.com/avd-ops/avd-ops/pull/253</a></li>
+<li>chore(deps): bump hashicorp/azurerm from 5.14.0 to 5.16.0 in /labs/azure-local-nested by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/254">https://github.com/avd-ops/avd-ops/pull/254</a></li>
+<li>chore(deps): bump actions/setup-node from 7.1.0 to 7.2.0 in the actions-minor-patch group by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/255">https://github.com/avd-ops/avd-ops/pull/255</a></li>
+<li>docs(research): kick off P01 (topic 19) and add verified §7.1 leads by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/259">https://github.com/avd-ops/avd-ops/pull/259</a></li>
+<li>Add Zotero PDF-attach script for the research library by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/262">https://github.com/avd-ops/avd-ops/pull/262</a></li>
+<li>docs(paging): add serverless AVD/ALZ alert paging spec and MADR 0040 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/263">https://github.com/avd-ops/avd-ops/pull/263</a></li>
+<li>docs(paging): align Decision 0040 with avd-landing-zone planes/platform parity by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/264">https://github.com/avd-ops/avd-ops/pull/264</a></li>
+<li>docs(siem): record Phase A live sandbox verification in near-zero-siem-spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/265">https://github.com/avd-ops/avd-ops/pull/265</a></li>
+<li>ci(docs): reserve macOS tests for releases and workflow_dispatch by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/266">https://github.com/avd-ops/avd-ops/pull/266</a></li>
+<li>feat: add make replicate checklist helper and align H1.6 recovery drills by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/267">https://github.com/avd-ops/avd-ops/pull/267</a></li>
+<li>chore(ops): pin release tags in make replicate and walkthrough by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/268">https://github.com/avd-ops/avd-ops/pull/268</a></li>
+<li>docs(benchmark): platform-agnostic dual-ended v2 spec and Decision 0041 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/269">https://github.com/avd-ops/avd-ops/pull/269</a></li>
+<li>docs(app-router): align notice pills with shell.mjs wording by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/270">https://github.com/avd-ops/avd-ops/pull/270</a></li>
+<li>docs(ops): keep H1.4 replication repo public-safe from commit 1 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/271">https://github.com/avd-ops/avd-ops/pull/271</a></li>
+<li>docs(kb): add Dependabot SBOM and NU1004 lockfile known errors by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/272">https://github.com/avd-ops/avd-ops/pull/272</a></li>
+<li>docs(decisions): add MADR 0042 for native-first IaC, parking avd-hcl, and OpenTofu port by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/274">https://github.com/avd-ops/avd-ops/pull/274</a></li>
+<li>chore(decisions): accept Decision 0042 and sync parked avd-hcl status by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/276">https://github.com/avd-ops/avd-ops/pull/276</a></li>
+<li>docs(thesis): defer H1.4 replication until platform build-out completes by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/275">https://github.com/avd-ops/avd-ops/pull/275</a></li>
+<li>docs: Foundry AVD ops agent spec and proposed decision 0043 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/273">https://github.com/avd-ops/avd-ops/pull/273</a></li>
+<li>docs: record avd-swarm S2 unfreeze prerequisites by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/277">https://github.com/avd-ops/avd-ops/pull/277</a></li>
+<li>docs: harden proposed ADR 0022 CUA isolation and secret boundaries by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/278">https://github.com/avd-ops/avd-ops/pull/278</a></li>
+<li>feat(security): add LASR prior art, concept page, and offline security bundle by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/279">https://github.com/avd-ops/avd-ops/pull/279</a></li>
+<li>Make the private runner template register and read its PAT from Key Vault by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/282">https://github.com/avd-ops/avd-ops/pull/282</a></li>
+<li>chore(standards): pin avd-assess to df74f1b (LASR and security method updates) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/280">https://github.com/avd-ops/avd-ops/pull/280</a></li>
+<li>docs(decisions): add ADR 0044 local terminal for dev, Cloud Shell for adopter UX by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/283">https://github.com/avd-ops/avd-ops/pull/283</a></li>
+<li>docs(kb): add avd-ops v1 staff AI controls design note (M365 Copilot) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/285">https://github.com/avd-ops/avd-ops/pull/285</a></li>
+<li>docs: evaluate NVIDIA/NOCA as parked external CUA executor prior art (ADR 0045) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/284">https://github.com/avd-ops/avd-ops/pull/284</a></li>
+<li>blog: weekly digest 2026-12-17 by @github-actions[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/281">https://github.com/avd-ops/avd-ops/pull/281</a></li>
+<li>docs: register avd-current-state documentation readiness plan by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/286">https://github.com/avd-ops/avd-ops/pull/286</a></li>
+<li>feat: centralize cross-repo script, encoding, help, and report guardrails (ADR 0046) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/287">https://github.com/avd-ops/avd-ops/pull/287</a></li>
+<li>feat(security): add ADR 0047, AOF defensible architecture spec, and agent-safety hygiene gate by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/288">https://github.com/avd-ops/avd-ops/pull/288</a></li>
+<li>docs: add ADR 0048 and near-zero JIT cyber recovery desktops spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/289">https://github.com/avd-ops/avd-ops/pull/289</a></li>
+<li>docs(security): add 3-tier AVD canary/Ghost Trap addendum and authority-laundering guards by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/290">https://github.com/avd-ops/avd-ops/pull/290</a></li>
+<li>feat(hygiene): guard reusable-hygiene inputs and expand agent-safety checks (M3/M4) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/291">https://github.com/avd-ops/avd-ops/pull/291</a></li>
+<li>docs(adr-0047): adopt 3-tier Gap D canaries and Ghost Trap fixture by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/294">https://github.com/avd-ops/avd-ops/pull/294</a></li>
+<li>chore(pins): bump avd-assess site pin to v4.4.0 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/295">https://github.com/avd-ops/avd-ops/pull/295</a></li>
+<li>docs(cyber-recovery): harden ADR 0048 and JIT spec from Round 3 outside review by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/293">https://github.com/avd-ops/avd-ops/pull/293</a></li>
+<li>feat: organizational second brain spec (ADR 0049), L0 graph/pin health, and adopter vault scaffolding by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/292">https://github.com/avd-ops/avd-ops/pull/292</a></li>
+<li>docs(security): align ADRs 0047/0048, specs, and KB with DART 4582026 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/297">https://github.com/avd-ops/avd-ops/pull/297</a></li>
+<li>docs: align Ghost Trap teardown order (VNet before NSGs) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/296">https://github.com/avd-ops/avd-ops/pull/296</a></li>
+<li>docs: add Decision 0050 and brownfield/AVD Accelerator guide by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/300">https://github.com/avd-ops/avd-ops/pull/300</a></li>
+<li>docs: add ADR 0051 for Azure/FederalAVD alignment and contract chaining by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/301">https://github.com/avd-ops/avd-ops/pull/301</a></li>
+<li>fix(ops): strip inline code spans in scaffolded check_vault_health.py by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/299">https://github.com/avd-ops/avd-ops/pull/299</a></li>
+<li>chore(pins): bump avd-assess site pin to v4.5.0 (b829c53) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/298">https://github.com/avd-ops/avd-ops/pull/298</a></li>
+<li>docs: prioritize avd-benchmark and align with Azure/FederalAVD (ADR 0052) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/303">https://github.com/avd-ops/avd-ops/pull/303</a></li>
+<li>docs: recenter avd-ops on measurement, benchmarking, and governed automation (ADR 0053) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/305">https://github.com/avd-ops/avd-ops/pull/305</a></li>
+<li>docs: add Azure Artifact Signing setup runbook by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/304">https://github.com/avd-ops/avd-ops/pull/304</a></li>
+<li>feat: add PR title/body text hygiene gate to reusable-hygiene.yml by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/306">https://github.com/avd-ops/avd-ops/pull/306</a></li>
+<li>feat(site): realign avd-ops.dev front door, architecture, and roadmap to ADR 0053 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/307">https://github.com/avd-ops/avd-ops/pull/307</a></li>
+<li>Add blog post: AVD Deployment Landscape (with avd-assess matrix) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/308">https://github.com/avd-ops/avd-ops/pull/308</a></li>
+<li>Fix AVD landscape blog wording and add Open Graph preview tags by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/311">https://github.com/avd-ops/avd-ops/pull/311</a></li>
+<li>Add Topic 25 reading packet and post-registration thesis amendment (ADRs 0051-0053) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/310">https://github.com/avd-ops/avd-ops/pull/310</a></li>
+<li>docs(runbooks): add Artifact Signing Individual pre-flight and portal walkthrough by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/309">https://github.com/avd-ops/avd-ops/pull/309</a></li>
+<li>Give the AVD landscape post its own link preview card by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/313">https://github.com/avd-ops/avd-ops/pull/313</a></li>
+<li>feat(site): upgrade design system to v3.1.0 (Inter, light header, mobile fix, brand sync) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/314">https://github.com/avd-ops/avd-ops/pull/314</a></li>
+<li>feat(blog): redesign index cards, add SVG covers, bylines, read time, and ADR 0053 story by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/315">https://github.com/avd-ops/avd-ops/pull/315</a></li>
+<li>feat(home): plain-language hero, live demo previews, and governed automation ladder by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/316">https://github.com/avd-ops/avd-ops/pull/316</a></li>
+<li>docs(site): phase 4 site-wide prose and ADR 0053 alignment by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/317">https://github.com/avd-ops/avd-ops/pull/317</a></li>
+<li>Align avd-ops.dev and avd-ops.app with Cloudflare Agent Readiness (Tier 1) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/318">https://github.com/avd-ops/avd-ops/pull/318</a></li>
+<li>Add FederalAVD#95 mention and tighten AVD landscape blog prose by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/319">https://github.com/avd-ops/avd-ops/pull/319</a></li>
+<li>fix(pages): publish site/.well-known on avd-ops.dev by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/320">https://github.com/avd-ops/avd-ops/pull/320</a></li>
+<li>Update brand tagline to &#39;See, then act&#39; by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/321">https://github.com/avd-ops/avd-ops/pull/321</a></li>
+<li>docs(adr-0054): record Free-plan Transform Rules and live readiness scores by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/322">https://github.com/avd-ops/avd-ops/pull/322</a></li>
+<li>docs(blog): sync AVD deployment landscape post and card to 61 solutions by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/323">https://github.com/avd-ops/avd-ops/pull/323</a></li>
+<li>feat(site): drop left sidebar for full-width body and slide-over Pages drawer by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/324">https://github.com/avd-ops/avd-ops/pull/324</a></li>
+<li>fix(site,portal): full-width text measure and drop desktop wizard rail by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/325">https://github.com/avd-ops/avd-ops/pull/325</a></li>
+<li>feat(ci): add reusable-kb-capture workflow and family drift check by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/326">https://github.com/avd-ops/avd-ops/pull/326</a></li>
+<li>chore(kb): promote avd-ops to reference hub and drop archived 2ndbrain watchers by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/327">https://github.com/avd-ops/avd-ops/pull/327</a></li>
+<li>fix(app-router): unify hub and customizer header switcher and align hub width by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/328">https://github.com/avd-ops/avd-ops/pull/328</a></li>
+<li>chore(pins): sync avd-assess v4.6.0 standards, security map, and docs by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/329">https://github.com/avd-ops/avd-ops/pull/329</a></li>
+<li>docs(research): clarify promotion from private drafts and mark P02 elsewhere by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/330">https://github.com/avd-ops/avd-ops/pull/330</a></li>
+<li>feat(skills): add avd-ops release-cadence and workflow skills by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/331">https://github.com/avd-ops/avd-ops/pull/331</a></li>
+<li>chore(pins): sync platform BOM, Makefile refs, releases site, and pin audit by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/333">https://github.com/avd-ops/avd-ops/pull/333</a></li>
+<li>docs(adr): propose Decision 0055 (AVD Workbench single-pane-of-glass UI) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/332">https://github.com/avd-ops/avd-ops/pull/332</a></li>
+<li>feat(skills): add WSL runner, GitHub governance skills, and L0 pin diff filter by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/334">https://github.com/avd-ops/avd-ops/pull/334</a></li>
+<li>chore(ci): pin board-sync checkout SHA and refine pull_request_target audit by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/335">https://github.com/avd-ops/avd-ops/pull/335</a></li>
+<li>docs(repos): promote avd-assess maturity from pre-beta to proven by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/336">https://github.com/avd-ops/avd-ops/pull/336</a></li>
+<li>docs(blog): remove forward-looking What&#39;s next closer by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/338">https://github.com/avd-ops/avd-ops/pull/338</a></li>
+<li>feat(ci,adr-0056): decouple Actions SBOM check, switch Dependabot monthly, record consolidation plan by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/337">https://github.com/avd-ops/avd-ops/pull/337</a></li>
+<li>docs(spec): add offline SOT citation-integrity and pinned-evidence rendering spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/341">https://github.com/avd-ops/avd-ops/pull/341</a></li>
+<li>fix(hygiene): skip PR body text check for dependabot[bot] release notes by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/343">https://github.com/avd-ops/avd-ops/pull/343</a></li>
+<li>feat(copilot): add Tier 1 GitHub Copilot integration by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/344">https://github.com/avd-ops/avd-ops/pull/344</a></li>
+<li>docs(adr-0057,spec): propose Tier 1 Microsoft 365 Copilot integration across both planes by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/345">https://github.com/avd-ops/avd-ops/pull/345</a></li>
+<li>chore(deps): bump the actions-minor-patch group with 5 updates by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/342">https://github.com/avd-ops/avd-ops/pull/342</a></li>
+<li>docs(thesis,adr-0058): add multi-thesis framework and T4 Near-Zero vs. E5 design model by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/346">https://github.com/avd-ops/avd-ops/pull/346</a></li>
+<li>chore(deps-dev): bump marked from 18.4.1 to 18.4.2 in the npm-minor-patch group by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/339">https://github.com/avd-ops/avd-ops/pull/339</a></li>
+<li>chore(deps): bump pyyaml from 6.0.4 to 6.0.5 in /scripts/kb in the pip-minor-patch group by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/340">https://github.com/avd-ops/avd-ops/pull/340</a></li>
+<li>docs(spec,adr-0059): formalize validation math and amend research-design by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/347">https://github.com/avd-ops/avd-ops/pull/347</a></li>
+<li>docs(security): add near-zero security validation runbook and build-or-adopt entries by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/348">https://github.com/avd-ops/avd-ops/pull/348</a></li>
+<li>feat(ci): add centralized attested avd-assess pin-sync script and reusable workflow by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/349">https://github.com/avd-ops/avd-ops/pull/349</a></li>
+<li>docs: add microsoft/UFO prior-art entry to cua-executor-spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/350">https://github.com/avd-ops/avd-ops/pull/350</a></li>
+<li>fix(digital-twin): align constants and capacity checks with ADR 0059 math spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/351">https://github.com/avd-ops/avd-ops/pull/351</a></li>
+<li>docs(kb): document avd-assess v4.7.0 offline SOT citation verification by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/352">https://github.com/avd-ops/avd-ops/pull/352</a></li>
+<li>docs(spec): propose Windows User Digital Twin architecture by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/353">https://github.com/avd-ops/avd-ops/pull/353</a></li>
+<li>docs(concepts): formalize pre-queue live lab validation planning in sandbox-batches by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/354">https://github.com/avd-ops/avd-ops/pull/354</a></li>
+<li>docs(thesis,adr-0058,concepts): lock T4, accept ADR 0058, publish Near-Zero vs. E5 guide by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/356">https://github.com/avd-ops/avd-ops/pull/356</a></li>
+<li>docs(adr-0060): activate Windows User Digital Twin workload track by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/355">https://github.com/avd-ops/avd-ops/pull/355</a></li>
+<li>docs(sot): close out spec with Phase 2 links and pins.yml telemetry by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/357">https://github.com/avd-ops/avd-ops/pull/357</a></li>
+<li>chore(release): bump avd-assess to v5.0.0, avd-current-state to v1.3.1, and accept Decision 0059 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/358">https://github.com/avd-ops/avd-ops/pull/358</a></li>
+<li>docs(security): mark Prowler 5.55 and Maester 3.0 verified in Commercial by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/359">https://github.com/avd-ops/avd-ops/pull/359</a></li>
+<li>feat(app-router): route /workbench/ and 301 redirect /assistant/ by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/360">https://github.com/avd-ops/avd-ops/pull/360</a></li>
+<li>feat(app-router): automate Cloudflare Worker deploys via GitHub Actions by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/361">https://github.com/avd-ops/avd-ops/pull/361</a></li>
+<li>chore: sync avd-assess v5.0.0 locks and accept ADR 0057 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/362">https://github.com/avd-ops/avd-ops/pull/362</a></li>
+<li>docs(design): codify three-scope AVD design analysis methodology (ADR 0061) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/363">https://github.com/avd-ops/avd-ops/pull/363</a></li>
+<li>chore: refresh avd-assess v5.1.0 BOM, releases, and standards locks by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/364">https://github.com/avd-ops/avd-ops/pull/364</a></li>
+<li>feat(linecheck): fold avd-linecheck into avd-ops per ADR 0056 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/365">https://github.com/avd-ops/avd-ops/pull/365</a></li>
+<li>feat(ci): add reusable-docs-check workflow for ADR 0056 Fold 2 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/366">https://github.com/avd-ops/avd-ops/pull/366</a></li>
+<li>feat(kb): fold avd-second-brain operational KB and known errors into avd-ops (ADR 0056) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/368">https://github.com/avd-ops/avd-ops/pull/368</a></li>
+<li>docs(design): add ADR 0062 and deterministic design interrogation spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/367">https://github.com/avd-ops/avd-ops/pull/367</a></li>
+<li>docs(spec): sync M365 Copilot integration spec with merged Phases 0-4 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/369">https://github.com/avd-ops/avd-ops/pull/369</a></li>
+<li>feat(brain): fold avd-second-brain runtime engine into avd-ops/brain/ by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/370">https://github.com/avd-ops/avd-ops/pull/370</a></li>
+<li>docs(kb): record Fold 3 (avd-remediate into avd-swarm) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/371">https://github.com/avd-ops/avd-ops/pull/371</a></li>
+<li>chore(repos): mark archived folded repos as parked (ADR 0056) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/372">https://github.com/avd-ops/avd-ops/pull/372</a></li>
+<li>docs(spec): record Plane A live ACA validation in m365-copilot spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/373">https://github.com/avd-ops/avd-ops/pull/373</a></li>
+<li>feat(release): add central 1-click Cut Release dispatcher by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/374">https://github.com/avd-ops/avd-ops/pull/374</a></li>
+<li>fix(release): install npm deps in cut-release and refresh platform BOM by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/377">https://github.com/avd-ops/avd-ops/pull/377</a></li>
+<li>docs(adr,thesis): add ADR 0063 and propose T5 near-zero AVD migration factory by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/376">https://github.com/avd-ops/avd-ops/pull/376</a></li>
+<li>feat(release): add 1-click platform train release and cron-drift window by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/378">https://github.com/avd-ops/avd-ops/pull/378</a></li>
+<li>feat(migration-factory): fold open-source MIT engine into avd-ops (ADR 0063) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/379">https://github.com/avd-ops/avd-ops/pull/379</a></li>
+<li>feat(migration-factory,t5): re-pin contracts, add 7 delivery gaps, and run T5 offline simulator by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/380">https://github.com/avd-ops/avd-ops/pull/380</a></li>
+<li>fix(release): ignore prior cut check-runs when evaluating avd-ops CI by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/382">https://github.com/avd-ops/avd-ops/pull/382</a></li>
+<li>docs: record ACA ingress.corsPolicy OPTIONS preflight pass by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/381">https://github.com/avd-ops/avd-ops/pull/381</a></li>
+<li>docs(research): register Topics 27-30 and Posts P03-P06 as elsewhere by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/375">https://github.com/avd-ops/avd-ops/pull/375</a></li>
+</ul>
+<p><strong>Full Changelog</strong>: <a href="https://github.com/avd-ops/avd-ops/compare/platform-v2026.11.0...platform-v2026.12.0">https://github.com/avd-ops/avd-ops/compare/platform-v2026.11.0...platform-v2026.12.0</a></p>
+
+</div>
+
+<p class="rm-meta"><a href="https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.12.0">View release on GitHub</a> &middot; <a href="index.html">Repo guide</a></p>
+</article>
+<article class="card rm-card" id="release-avd-assess-v5.3.0" data-release-card data-layer="assess" data-repo="avd-assess" data-channel="stable">
+<div class="rm-top"><span class="chip mono">2026-12-23</span> <span class="chip mono">avd-assess</span> <span class="chip">assess</span> <span class="rm-stage">Stable</span></div>
+<h3><a href="https://github.com/avd-ops/avd-assess/releases/tag/v5.3.0">avd-assess v5.3.0 — avd-assess 5.3.0</a></h3>
+<div class="blog-post">
+<p>avd-assess 5.3.0, built from <code>e24a788585f57a16835765b291b1e0df12ba6592</code>. Personal project, not for production, as is; not affiliated with the author&#39;s employer, Liquidware, ServiceNow or Microsoft.</p>
+<p>Check before use: <code>gh attestation verify avd-assess-5.3.0.zip -R avd-ops/avd-assess</code>, then pin the SHA-256 of <code>datapackage.json</code> (docs/distribution-spec.md section 9).</p>
+<p>Required bump over 5.2.0: <strong>minor</strong>.</p>
+<h2>Added</h2>
+<ul>
+<li>gaps/migration-delivery.md added</li>
+<li>index.json: ID migration-delivery added (/gaps/*/id)</li>
+<li>index.json: ID azure-catalyst-overview#catalyst-server-db-web-focus added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID caf-assess-cloud-risks#risk-register-fields added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID caf-migration-execution#cutover-readiness added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID caf-migration-execution#stabilization-and-handoff added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID caf-migration-execution#validation-five-areas added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID caf-migration-roadmap#downtime-and-data-path added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID caf-migration-roadmap#failure-plan-fallback added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID caf-migration-roadmap#financial-alignment added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID caf-migration-roadmap#migration-groups added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID caf-migration-roadmap#wave-sequencing added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID fasttrack-win365-app-assure#app-assure-avd-scope added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID fasttrack-win365-app-assure#fasttrack-excludes-avd added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID vdi-get-started-readiness#organizational-readiness added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID waf-safe-deployments#health-gated-progression added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID waf-safe-deployments#progressive-exposure-rings added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID waf-safe-deployments#safe-decommissioning added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID waf-safe-deployments#stateful-rollback-complexity added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-operations-guide#daily-ops-ownership added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-operations-guide#operational-runbook-cadence added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-planning-guide#early-helpdesk-involvement added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-planning-guide#phased-rollout-smart-metrics added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-planning-guide#three-phase-comms added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID azure-catalyst-overview added (/references/*/id)</li>
+<li>index.json: ID caf-assess-cloud-risks added (/references/*/id)</li>
+<li>index.json: ID caf-migration-execution added (/references/*/id)</li>
+<li>index.json: ID caf-migration-roadmap added (/references/*/id)</li>
+<li>index.json: ID fasttrack-win365-app-assure added (/references/*/id)</li>
+<li>index.json: ID vdi-get-started-readiness added (/references/*/id)</li>
+<li>index.json: ID waf-safe-deployments added (/references/*/id)</li>
+<li>index.json: ID win365-operations-guide added (/references/*/id)</li>
+<li>index.json: ID win365-planning-guide added (/references/*/id)</li>
+</ul>
+<h2>Other</h2>
+<ul>
+<li>gaps/README.md: content changed (no ID, field or method change found)</li>
+</ul>
+
+</div>
+<div class="rel-assets"><p class="rm-meta"><strong>Assets:</strong> <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/assess-bundle.schema.json">assess-bundle.schema.json</a> (3.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/assess-endpoints.schema.json">assess-endpoints.schema.json</a> (8.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/assess-index.schema.json">assess-index.schema.json</a> (9.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/assess-map.schema.json">assess-map.schema.json</a> (11.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/assess-method.schema.json">assess-method.schema.json</a> (9.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/assess-predicates.schema.json">assess-predicates.schema.json</a> (4.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/assess-security-review.schema.json">assess-security-review.schema.json</a> (6.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/assessment-review.schema.json">assessment-review.schema.json</a> (3.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/assessment.example.json">assessment.example.json</a> (2.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/assessment.schema.json">assessment.schema.json</a> (12.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/avd-assess-5.3.0.zip">avd-assess-5.3.0.zip</a> (624.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/benchmark-result.example.json">benchmark-result.example.json</a> (2.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/benchmark-result.schema.json">benchmark-result.schema.json</a> (17.0 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/bm-20261222-insights-observational-d2asv6.json">bm-20261222-insights-observational-d2asv6.json</a> (2.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/bm-20261223-insights-observational-d2asv6.json">bm-20261223-insights-observational-d2asv6.json</a> (2.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/bm-20261223-storage-fslogix-io-d2asv6.json">bm-20261223-storage-fslogix-io-d2asv6.json</a> (2.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/c26-bindings.json">c26-bindings.json</a> (2.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/c26-bindings.schema.json">c26-bindings.schema.json</a> (1.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/catalog.example.json">catalog.example.json</a> (2.2 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/check-catalog.schema.json">check-catalog.schema.json</a> (12.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/cloud-environments.json">cloud-environments.json</a> (10.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/cloud-environments.schema.json">cloud-environments.schema.json</a> (10.4 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/corpus.json">corpus.json</a> (19.0 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/cost.example.json">cost.example.json</a> (1.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/current-state-facts.schema.json">current-state-facts.schema.json</a> (36.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/datapackage.json">datapackage.json</a> (56.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/deployment-landscape.json">deployment-landscape.json</a> (38.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/deployment-landscape.schema.json">deployment-landscape.schema.json</a> (5.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/endpoints.example.json">endpoints.example.json</a> (4.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/endpoints.json">endpoints.json</a> (27.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/estate-card.example.json">estate-card.example.json</a> (773 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/estate-card.schema.json">estate-card.schema.json</a> (3.0 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/estate-index-response.example.json">estate-index-response.example.json</a> (2.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/estate-index-response.schema.json">estate-index-response.schema.json</a> (20.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/estate-index.example.json">estate-index.example.json</a> (2.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/estate-index.schema.json">estate-index.schema.json</a> (7.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/estate-views.json">estate-views.json</a> (19.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/estate-views.schema.json">estate-views.schema.json</a> (6.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/fact-register.json">fact-register.json</a> (100.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/fact-register.schema.json">fact-register.schema.json</a> (5.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/fitness-outcome.example.json">fitness-outcome.example.json</a> (1.0 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/fitness-outcome.schema.json">fitness-outcome.schema.json</a> (2.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/gcp-outputs.example.json">gcp-outputs.example.json</a> (586 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/gcp-outputs.schema.json">gcp-outputs.schema.json</a> (2.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/golden-vectors.json">golden-vectors.json</a> (3.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/gpu-skus.json">gpu-skus.json</a> (3.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/gpu-skus.schema.json">gpu-skus.schema.json</a> (1.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/index.example.json">index.example.json</a> (5.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/index.json">index.json</a> (525.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/intake.example.json">intake.example.json</a> (1.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/intake.schema.json">intake.schema.json</a> (19.4 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/interrogation-bundle.schema.json">interrogation-bundle.schema.json</a> (4.0 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/interrogation-pack.schema.json">interrogation-pack.schema.json</a> (1.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/interrogation-questions.schema.json">interrogation-questions.schema.json</a> (4.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/map.example.json">map.example.json</a> (4.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/map.json">map.json</a> (332.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/measured-usage.example.json">measured-usage.example.json</a> (1.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/measured-usage.schema.json">measured-usage.schema.json</a> (5.2 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/method.example.json">method.example.json</a> (3.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/method.json">method.json</a> (115.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/networking-outputs.example.json">networking-outputs.example.json</a> (1.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/networking-outputs.schema.json">networking-outputs.schema.json</a> (2.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/pin-status.example.json">pin-status.example.json</a> (496 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/pin-status.schema.json">pin-status.schema.json</a> (2.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/plan.example.json">plan.example.json</a> (1.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/predicates.example.json">predicates.example.json</a> (1.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/predicates.json">predicates.json</a> (7.2 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/remediation-plan.schema.json">remediation-plan.schema.json</a> (5.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/review.example.json">review.example.json</a> (532 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/run-cost.schema.json">run-cost.schema.json</a> (3.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/run-journal.schema.json">run-journal.schema.json</a> (3.2 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/run-record.schema.json">run-record.schema.json</a> (5.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/run-use-cases.json">run-use-cases.json</a> (1.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/run.example.json">run.example.json</a> (1.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/schema.json">schema.json</a> (5.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/security-outputs.example.json">security-outputs.example.json</a> (824 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/security-outputs.schema.json">security-outputs.schema.json</a> (3.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/security-posture.example.json">security-posture.example.json</a> (2.2 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/security-posture.schema.json">security-posture.schema.json</a> (3.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/security-review.json">security-review.json</a> (85.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/SHA256SUMS">SHA256SUMS</a> (18.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/source-inventory.example.json">source-inventory.example.json</a> (659 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/source-inventory.schema.json">source-inventory.schema.json</a> (3.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/ticket-ref.schema.json">ticket-ref.schema.json</a> (1.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/verify-report.example.json">verify-report.example.json</a> (940 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/verify-report.schema.json">verify-report.schema.json</a> (5.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/wave-plan.example.json">wave-plan.example.json</a> (725 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.3.0/wave-plan.schema.json">wave-plan.schema.json</a> (3.3 KB)</p></div>
+<p class="rm-meta"><a href="https://github.com/avd-ops/avd-assess/releases/tag/v5.3.0">View release on GitHub</a> &middot; <a href="family/avd-assess.html">Repo guide</a></p>
+</article>
 <article class="card rm-card" id="release-avd-swarm-v0.2.0" data-release-card data-layer="intelligence" data-repo="avd-swarm" data-channel="stable">
 <div class="rm-top"><span class="chip mono">2026-12-23</span> <span class="chip mono">avd-swarm</span> <span class="chip">intelligence</span> <span class="rm-stage">Stable</span></div>
 <h3><a href="https://github.com/avd-ops/avd-swarm/releases/tag/v0.2.0">avd-swarm v0.2.0</a></h3>

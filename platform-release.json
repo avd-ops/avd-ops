@@ -1,8 +1,8 @@
 {
   "schema": "avd-ops-platform-release/v1",
-  "platformVersion": "2026.11.0",
+  "platformVersion": "2026.12.0",
   "cadence": "patch-tuesday-plus-7",
-  "releasedAt": "2026-11-20",
+  "releasedAt": "2026-12-23",
   "repos": [
     {
       "name": "avd-current-state",
@@ -18,9 +18,9 @@
       "repo": "avd-ops/avd-assess",
       "layer": "assess",
       "maturity": "proven",
-      "tag": "v5.2.0",
+      "tag": "v5.3.0",
       "publishedAt": "2026-12-23",
-      "releaseUrl": "https://github.com/avd-ops/avd-assess/releases/tag/v5.2.0"
+      "releaseUrl": "https://github.com/avd-ops/avd-assess/releases/tag/v5.3.0"
     },
     {
       "name": "avd-benchmark",
@@ -90,9 +90,9 @@
       "repo": "avd-ops/avd-ops",
       "layer": "front-door",
       "maturity": "pre-beta",
-      "tag": "platform-v2026.11.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.11.0"
+      "tag": "platform-v2026.12.0",
+      "publishedAt": "2026-12-23",
+      "releaseUrl": "https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.12.0"
     }
   ]
 }
