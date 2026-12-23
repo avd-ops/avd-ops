@@ -30,7 +30,9 @@ jobs:
           node scripts/site/check-llms-route.mjs
       - name: node --test
         run: |
+          node scripts/linecheck/update-csp.mjs --check
           node --test "tests/*.test.mjs"
+          node --test "tests/linecheck/*.test.mjs"
           node --test workers/app-router/test/router.test.mjs
 
   # The portal engine runs anywhere (decision 0006): Windows runs on every PR/push;

@@ -41,8 +41,8 @@
 <p class="bl">A one-button browser network check for people who work on a virtual desktop, running entirely on the user&#39;s device with no sign-in or server.</p>
 
 <details class="more"><summary>More</summary>
-<p>Published at <a href="https://avd-ops.app/linecheck/">avd-ops.app/linecheck/</a>, it measures HTTPS reachability, regional round-trip latency, serial jitter, cold connection setup time and download sufficiency from the browser, then builds a scrubbed summary or JSON export a user can share with a helpdesk.</p>
-<p>The repo is the source of truth: <a href="https://github.com/avd-ops/avd-linecheck">avd-ops/avd-linecheck</a>. This page says where it fits.</p>
+<p>Published at <a href="https://avd-ops.app/linecheck/">avd-ops.app/linecheck/</a> (proxying <code>https://avd-ops.dev/linecheck/</code>), it measures HTTPS reachability, regional round-trip latency, serial jitter, cold connection setup time and download sufficiency from the browser, then builds a scrubbed summary or JSON export a user can share with a helpdesk.</p>
+<p>Under <a href="../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.html">Decision 0056</a> (Fold 1 pilot), the static app, workload packs, probe worker, specification, scripts, and tests now live directly in <code>avd-ops</code> (<code>site/linecheck/</code>, <code>workers/linecheck-probe/</code>, <code>apps/linecheck-spikes/</code>, <code>docs/linecheck-spec.md</code>, <code>scripts/linecheck/</code>, <code>tests/linecheck/</code>). The standalone repository <a href="https://github.com/avd-ops/avd-linecheck">avd-ops/avd-linecheck</a> is slated for read-only archival after live verification on <code>https://avd-ops.app/linecheck/</code>.</p>
 </details>
 </section>
 <section class="screen" id="what-it-does">

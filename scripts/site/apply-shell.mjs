@@ -17,7 +17,10 @@ const SITE = join(root, 'site');
 const FOOT = '<p>This site is built from each repo\'s README. Something wrong? Open an issue or a pull request in the repo it came from.</p>';
 
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
-const handWritten = () => walk(SITE).filter((f) => f.endsWith('.html') && !relative(SITE, f).replace(/\\/g, '/').startsWith('docs/'));
+const handWritten = () => walk(SITE).filter((f) => {
+  const rel = relative(SITE, f).replace(/\\/g, '/');
+  return f.endsWith('.html') && !rel.startsWith('docs/') && !rel.startsWith('linecheck/');
+});
 
 export function applyShell(html, current) {
   const up = '../'.repeat(current.split('/').length - 1);

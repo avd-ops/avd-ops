@@ -3045,6 +3045,10 @@
   },
   {
    "source": "repos/avd-linecheck.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "repos/avd-linecheck.md",
    "target": "repos/avd-landing-zone.md"
   },
   {
