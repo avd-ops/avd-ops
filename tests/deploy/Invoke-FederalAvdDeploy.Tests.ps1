@@ -1129,7 +1129,7 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $sgCfg['virtualMachineSize'] = 'Standard_D2as_v6'
         $sgCfg['appGroupSecurityGroups'] = @("${grpGuid}:AVD Users")
         $stageDir = Join-Path $TestDrive 'stage-entra-groups'
-        New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+        [void](New-HardenedDirectory -Path $stageDir)
         $pocParamPath = New-InertParametersFile -Stage 'poc' -Config $sgCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot
         $pocParams = Read-DeployJsonSafe -Path $pocParamPath
         $pocParams['parameters']['appGroupSecurityGroups']['value'].Count | Should -Be 1
