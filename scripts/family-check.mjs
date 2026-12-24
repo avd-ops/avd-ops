@@ -13,9 +13,10 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DISCLAIMER } from './site/disclaimer.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const noticePhrase = 'Community research project. Use at your own risk. No warranty.';
+const noticePhrase = DISCLAIMER.summaryLong;
 const utf8Strict = new TextDecoder('utf-8', { fatal: true });
 
 export const TEXT_EXTENSIONS = new Set([

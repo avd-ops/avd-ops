@@ -10,6 +10,8 @@ on:
     branches:
       - main
     paths:
+      - 'disclaimer.json'
+      - 'scripts/site/disclaimer.mjs'
       - 'workers/app-router/**'
       - '.github/workflows/deploy-app-router.yml'
   workflow_dispatch:

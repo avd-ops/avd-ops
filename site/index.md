@@ -6,7 +6,7 @@ canonical: https://avd-ops.dev/
 
 # avd-ops
 
-> Community research project. Use at your own risk. No warranty. Not affiliated with, endorsed by or supported by my employer or Microsoft. Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first. Contributions and forks are welcome and encouraged.
+> Community research project. Use at your own risk. No warranty. Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft. Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first. Provided "as is", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs. Contributions and forks are welcome and encouraged.
 
 Open-source toolkit for measuring, validating, benchmarking, and safely automating any Azure Virtual Desktop (AVD) estate alongside Azure/FederalAVD or existing infrastructure code.
 

@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DISCLAIMER } from '../scripts/site/disclaimer.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (f) => readFileSync(join(root, f), 'utf8');
@@ -19,11 +20,12 @@ test('the starters are up to date with the release (scripts/site/build-kit.mjs)'
 });
 
 test('both starters show the whole notice before the first section and end with the credit line', () => {
+  const required = [DISCLAIMER.summaryLong, DISCLAIMER.affiliation, DISCLAIMER.warranty, DISCLAIMER.contribute];
   for (const f of ['templates/page.html', 'templates/artifact.html']) {
     const h = read(f);
     const top = h.split('<h2')[0];
-    for (const re of [/Community research project\. Use at your own risk\. No warranty\./, /Not affiliated with, endorsed by or supported by my employer/, /"as is", without warranty of any kind/, /Contributions and forks are welcome and encouraged\./]) {
-      assert.match(top, re, `${f} is missing ${re}`);
+    for (const phrase of required) {
+      assert.ok(top.includes(phrase), `${f} is missing ${phrase}`);
     }
     assert.match(h, /<p class="credit">A <a href="https:\/\/prignano\.ai\/">prignano\.ai<\/a> production<\/p>/, `${f}: credit line`);
     assert.match(h, /<!-- page:start [^>]*-->[\s\S]*<!-- page:end -->/, `${f}: content markers`);

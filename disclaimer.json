@@ -1,0 +1,13 @@
+{
+  "summaryLong": "Community research project. Use at your own risk. No warranty.",
+  "summaryShort": "Use at your own risk",
+  "oneLine": "Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.",
+  "affiliation": "Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.",
+  "labOnly": "Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first.",
+  "warranty": "Provided \"as is\", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs.",
+  "contribute": "Contributions and forks are welcome and encouraged.",
+  "contributeUrl": "https://avd-ops.dev/index.html#contribute",
+  "licenseUrl": "https://github.com/avd-ops/avd-ops/blob/main/LICENSE",
+  "demoNote": "Public demo runs on static Contoso sample data in your browser. Zero sign-in, zero backend storage, zero Azure spend.",
+  "linecheckNote": "Not a certification, a compliance attestation or a security audit. A browser measures only part of a connection."
+}

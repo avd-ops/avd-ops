@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { syncFamilyReadme } from '../scripts/build-family-readme.mjs';
+import { DISCLAIMER } from '../scripts/site/disclaimer.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const walk = (d) => readdirSync(join(root, d)).flatMap((f) => (statSync(join(root, d, f)).isDirectory() ? walk(`${d}/${f}`) : [`${d}/${f}`]));
@@ -31,10 +32,12 @@ test('every page carries the avd-ops name', () => {
 });
 
 test('every page shows the notice before its first section', () => {
+  execFileSync(process.execPath, [join(root, 'scripts/site/sync-disclaimer.mjs'), '--check'], { stdio: 'pipe' });
+  const required = [DISCLAIMER.summaryLong, DISCLAIMER.affiliation, DISCLAIMER.labOnly, DISCLAIMER.warranty, DISCLAIMER.contribute];
   for (const f of pages) {
     const top = read(f).split('<h2')[0];
-    for (const re of [/Community research project\. Use at your own risk\. No warranty\./, /Not affiliated with, endorsed by or supported by my employer or Microsoft\./, /Don't run any of it in production/, /"as is", without warranty of any kind/, /Contributions and forks are welcome and encouraged\./]) {
-      assert.match(top, re, `${f} is missing ${re}`);
+    for (const phrase of required) {
+      assert.ok(top.includes(phrase), `${f} is missing ${phrase}`);
     }
   }
 });
@@ -231,8 +234,8 @@ test('every command block stands alone in Cloud Shell (build/lessons/0015)', () 
 test('README and LICENSE keep the community research notice', () => {
   assert.match(read('LICENSE'), /^MIT License[\s\S]*PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND/);
   const top = read('README.md').split('\n## ')[0];
-  for (const re of [/Community research project/, /Use at your own risk/, /not affiliated with, endorsed by or supported by my employer/, /"as is", without warranty/, /forks are welcome/]) {
-    assert.match(top, re, `README intro is missing ${re}`);
+  for (const phrase of [DISCLAIMER.summaryLong, DISCLAIMER.affiliation, DISCLAIMER.labOnly, DISCLAIMER.warranty, DISCLAIMER.contribute]) {
+    assert.ok(top.includes(phrase), `README intro is missing ${phrase}`);
   }
 });
 

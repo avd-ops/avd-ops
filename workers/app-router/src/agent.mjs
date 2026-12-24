@@ -3,6 +3,7 @@
 // Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 
 import { PORTAL_ROUTES } from './routes.mjs';
+import { DISCLAIMER, renderMarkdownNotice } from '../../../scripts/site/disclaimer.mjs';
 
 export const APP_ORIGIN = 'https://avd-ops.app';
 export const DEV_ORIGIN = 'https://avd-ops.dev';
@@ -107,7 +108,7 @@ canonical: ${APP_ORIGIN}/
 
 # avd-ops public demo
 
-> Community research project. Use at your own risk. No warranty. Not affiliated with, endorsed by or supported by my employer or Microsoft. Public demo runs on static Contoso sample data in your browser. Zero sign-in, zero backend storage, zero Azure spend.
+${renderMarkdownNotice([DISCLAIMER.demoNote])}
 
 Explore the browser portals on static Contoso sample data. Nothing authenticates to Azure, nothing is stored, and no cloud resources are created.
 
@@ -195,7 +196,7 @@ Use this skill when exploring or automating browser interactions on \`https://av
 
 - Every portal runs on static Contoso sample data in the browser.
 - Zero sign-in, zero backend storage, zero Azure spend, and read-only HTTP (\`GET\` / \`HEAD\`).
-- Community research project provided "as is" under MIT without warranty.
+- ${DISCLAIMER.summaryLong} ${DISCLAIMER.oneLine}
 
 ## Available portals
 

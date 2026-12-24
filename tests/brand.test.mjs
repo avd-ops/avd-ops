@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderNoticePlainText } from '../scripts/site/disclaimer.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (f) => readFileSync(join(root, f), 'utf8');
@@ -77,7 +78,9 @@ test('lockups are pure vector: text outlined, the current mark, colors from the 
 });
 
 test('the starters carry what the profile requires', () => {
+  assert.equal(profile.sourceOfTruth.disclaimer, 'disclaimer.json');
   const notice = profile.required.find((r) => r.id === 'notice').text;
+  assert.equal(notice, renderNoticePlainText());
   for (const f of Object.values(profile.starters)) {
     const h = read(f).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace(/&quot;/g, '"');
     for (const r of profile.required) {

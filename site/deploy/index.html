@@ -22,11 +22,13 @@
 
 <header class="bar"><div class="bar-in"><a class="brand" href="https://avd-ops.dev/"><img class="mark" src="../assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
 <nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="https://avd-ops.app/deploy/" aria-current="true">Deploy</a><a href="https://avd-ops.app/assess/">Assess</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a><a href="https://avd-ops.app/status/">Status</a></nav>
-<details class="notice" id="disclaimer"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Not for production</strong></summary>
-<div class="full"><ul><li><strong>Personal project, not for production.</strong> Provided "as is," without warranty of any kind (<a href="https://github.com/avd-ops/avd-ops/blob/main/LICENSE">MIT License</a>).</li>
-<li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by the author's employer or Microsoft, and not an official Microsoft product.</li>
-<li>Do not run in production or against tenants that matter. Test in a dedicated lab subscription and tenant first. You own the Azure charges you incur.</li>
-<li><strong>Contributions and forks are welcome and encouraged.</strong> See <a href="https://avd-ops.dev/index.html#contribute">Contributing</a>.</li></ul></div></details>
+<!-- shell:notice -->
+<details class="notice" id="disclaimer"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
+<div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
+<li>Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first.</li>
+<li>Provided "as is", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs.</li>
+<li><strong>Contributions and forks are welcome and encouraged.</strong> See <a href="https://avd-ops.dev/index.html#contribute">Contribute</a>.</li></ul></div></details>
+<!-- /shell:notice -->
 <div class="tools"><button class="iconbtn theme" id="header-theme-btn" type="button" aria-label="Switch color theme"><svg class="sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 12.4A7 7 0 0 1 7.6 3.5a7 7 0 1 0 8.9 8.9Z"/></svg></button></div></div></header>
 
 <div class="host-banner" id="public-host-banner">
@@ -686,7 +688,9 @@
 
 <footer class="disclaimer">
   <div class="wrap">
-    <p>Personal research project, not for production, provided "as is" under MIT License. Not affiliated with, endorsed by, or supported by the author's employer or Microsoft. Zero network egress (<code>connect-src 'none'</code>). <a href="https://avd-ops.github.io/avd-landing-zone/portal/">Legacy avd-landing-zone portal</a> · <a href="https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.html">ADR 0064</a>.</p>
+    <p><!-- shell:disclaimer-footer -->
+Community research project. Use at your own risk. No warranty. Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft. Provided "as is", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs. Zero network egress (<code>connect-src 'none'</code>). <a href="https://avd-ops.github.io/avd-landing-zone/portal/">Legacy avd-landing-zone portal</a> &middot; <a href="https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.html">ADR 0064</a>.
+<!-- /shell:disclaimer-footer --></p>
   </div>
 </footer>
 
