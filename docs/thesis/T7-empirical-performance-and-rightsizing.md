@@ -4,7 +4,7 @@
 - **Status:** `proposed` (`proposed` | `pre-registered` | `active` | `supported` | `partially-supported` | `falsified`)
 - **Domain:** `benchmarking`
 - **Locked date:** `null` (working pre-registration draft; open for refinement, offline calibration sweeps, and red-teaming before locking)
-- **Companion ADRs:** [ADR 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), [ADR 0041](../knowledge/decisions/0041-platform-agnostic-dual-ended-benchmark.md), [ADR 0052](../knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md), and [ADR 0059](../knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md)
+- **Companion ADRs:** [ADR 0035](../knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md), [ADR 0041](../knowledge/decisions/0041-platform-agnostic-dual-ended-benchmark.md), [ADR 0052](../knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md), [ADR 0059](../knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md), and [ADR 0060](../knowledge/decisions/0060-windows-user-digital-twin-workload-track.md)
 - **Registry entry:** [theses.yaml](theses.yaml) (`T7`)
 - **Program index:** [README.md](README.md)
 
@@ -59,6 +59,27 @@ error/crash limits) with `experiment.runRecordRef` and `experiment.rawArtifactSh
 Steady-state concurrency (`multisession-density`) is evaluated separately from burst and storage
 saturation profiles (`host-logon-storm`, `storage-fslogix-io`) because metadata IOPS, handle
 limits, and CPU scheduling bursts often trip UX failure before steady-state CPU/RAM alerts fire.
+
+**Pinned open workload generator contract.** Under
+[ADR 0060](../knowledge/decisions/0060-windows-user-digital-twin-workload-track.md),
+[user-digital-twin-spec.md](../user-digital-twin-spec.md),
+[rpa-workload-spec.md](../rpa-workload-spec.md), and
+[avd-benchmark-v2-spec.md](../avd-benchmark-v2-spec.md):
+
+- **Deterministic, offline execution (never LLM-per-step for load):** Multi-session load and
+  FSLogix soak run standalone, offline, MIT-only `cmu-sei/GHOSTS` (`Ghosts.Client.Universal`,
+  pinned `v9.9.2` / `5f630d87`, emitting `extensions.generator.kind: "user-twin"` with
+  `profile.manifestCommit`), complemented by the minimal `FlaUI` `net48` micro-UI timing baseline
+  and the isolated driver-VM `host-logon-storm` transport bookend (`msrdc` + `Devolutions/MsRdpEx`
+  or Playwright Web Client).
+- **Reference-workload framing (external validity boundary):** The four persona profiles (`light`,
+  `medium`, `heavy`, `power`) are **standardized, open, reproducible reference workloads** (fixed
+  stress curves enabling apples-to-apples comparisons across SKUs, WDOT, and security stacks) —
+  **not** empirically calibrated models of enterprise user behavior. Behavioral telemetry calibration
+  remains out of scope for the 6-month zero-human-study window.
+- **Right-censoring & telemetry integrity (`ADR 0059` `C25` `v2`):** Watchdog-enforced step timeouts
+  (`AvdUserTwin.psm1`) must emit `censoredLowerBound` / `stepTimeoutSec` and `telemetryIntegrity`
+  rather than silently dropping timed-out steps from `P95` summaries.
 
 ### 2.2 Layer 2 — Unified UX-Bounded Economic Frontier (`$/good-user-hour`)
 
@@ -136,12 +157,15 @@ Before moving `T7` from `proposed` to `pre-registered`:
 ## 6. Evidence status and repo lane ownership
 
 - **`avd-ops`:** `T7` manuscript, future offline crossover simulator record, and ADRs (`0035`,
-  `0041`, `0052`, `0059`).
+  `0041`, `0052`, `0059`, `0060`).
 - **`avd-assess`:** `C25` contract schema, `benchmarks/corpus.json`, `gaps/gold-standards.md`, and
   `tools/verify_math.py`.
 - **`avd-benchmark`:** Tier 1 synthetic & control-plane probes (`ExternalAttach` on
-  `Azure/FederalAVD` lab pools); every live run is spend-gated (`go batch <id> $<total>`) with
-  mandatory teardown verification.
+  `Azure/FederalAVD` lab pools) plus the `user-twin` MIT-only standalone offline workload track
+  (Phase 1 offline schemas, persona templates, ACL delta, and watchdog tests landed at `$0`;
+  Phase 2a live single-host spike gated behind `T1`'s 3-run `Invoke-FederalAvdDeploy.ps1` gate and
+  explicit `go batch <id> $<total>` approval). Every live run is spend-gated with mandatory teardown
+  verification.
 - **`avd-current-state`:** Read-only estate utilization, sizing, and cost-ledger collection feeding
   Layer 2 comparisons.
 - **Current status:** **`proposed` (not yet locked).** Zero replicated `C25` groups exist today

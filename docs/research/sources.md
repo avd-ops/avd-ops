@@ -546,6 +546,11 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | [Decision 0041: platform-agnostic dual-ended benchmark](../knowledge/decisions/0041-platform-agnostic-dual-ended-benchmark.md) | family | verified path | | |
 | [Decision 0052: prioritize avd-benchmark and align with FederalAVD](../knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md) | family | verified path | | |
 | [Decision 0059: formal validation mathematics and reproducibility](../knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md) | family | verified path | | |
+| [Decision 0060: activate Windows User Digital Twin as an avd-benchmark v2 workload track](../knowledge/decisions/0060-windows-user-digital-twin-workload-track.md) | family | verified path | | |
+| [Windows User Digital Twin specification](../user-digital-twin-spec.md) | family | verified path | | Slot 1 MIT-only GHOSTS, standardized reference workloads, C25 v2 watchdog censoring |
+| [RPA workload specification](../rpa-workload-spec.md) | family | verified path | | Minimal FlaUI net48 micro-UI timing baseline |
+| [avd-benchmark v2 specification](../avd-benchmark-v2-spec.md) | family | verified path | | Dual-ended harness, mock sidecar, four-cloud ExternalAttach |
+| Carnegie Mellon University SEI, "GHOSTS: Realistic User Simulation Framework", `https://github.com/cmu-sei/GHOSTS` | external | lead | | MIT-licensed standalone offline workload generator pinned at v9.9.2 (`5f630d87`) |
 | Microsoft Learn, "Session host virtual machine sizing guidelines for Azure Virtual Desktop and Remote Desktop Services", `https://learn.microsoft.com/windows-server/remote/remote-desktop-services/session-host-virtual-machine-sizing-guidelines` | external | lead | | Static 6/4/2 u/vCPU baseline |
 | Microsoft Learn, "Compare Windows 365 and Azure Virtual Desktop", `https://learn.microsoft.com/windows-365/enterprise/compare-windows-365-azure-virtual-desktop` | external | lead | | Delivery-model crossover inputs |
 | Microsoft Learn, "Save costs with Azure Reservations and Azure Savings Plans", `https://learn.microsoft.com/azure/cost-management-billing/reservations/save-compute-costs-reservations` | external | lead | | Commitment pricing baseline |
