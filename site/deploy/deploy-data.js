@@ -468,6 +468,28 @@
           "note": "Session host VM hourly compute (Standard_D2ads_v5)"
         },
         {
+          "meterKey": "vm:Standard_D2as_v6",
+          "category": "active",
+          "billingAggregation": "activeHourly",
+          "fixedHorizonMode": null,
+          "unit": "1 Hour",
+          "allowedUnits": [
+            "1 Hour"
+          ],
+          "billingUnitQuantity": 1,
+          "quantitySource": "sessionHostCount",
+          "quantityPeriod": "hour",
+          "tierMode": "flat",
+          "armFilterSpec": {
+            "serviceName": "Virtual Machines",
+            "armSkuNameTemplate": "Standard_D2as_v6",
+            "armRegionSource": "configRegion",
+            "priceType": "Consumption"
+          },
+          "minFloorUsd": 0.03,
+          "note": "Session host VM hourly compute (Standard_D2as_v6)"
+        },
+        {
           "meterKey": "vm:Standard_B2s",
           "category": "active",
           "billingAggregation": "activeHourly",
@@ -1500,6 +1522,11 @@
               "exclusiveMinimum": 0,
               "maximum": 100000
             },
+            "vm:Standard_D2as_v6": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100000
+            },
             "vm:Standard_B2s": {
               "type": "number",
               "exclusiveMinimum": 0,
@@ -1893,8 +1920,8 @@
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "maxLength": 128,
-            "pattern": "^[A-Za-z0-9._ -]{1,128}$"
+            "maxLength": 165,
+            "pattern": "^[A-Za-z0-9._ :-]{1,165}$"
           }
         },
         "unknownCeilings": {
@@ -2321,6 +2348,11 @@
               "exclusiveMinimum": 0,
               "maximum": 100000
             },
+            "vm:Standard_D2as_v6": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100000
+            },
             "vm:Standard_B2s": {
               "type": "number",
               "exclusiveMinimum": 0,
@@ -2731,8 +2763,8 @@
               "uniqueItems": true,
               "items": {
                 "type": "string",
-                "maxLength": 128,
-                "pattern": "^[A-Za-z0-9._ -]{1,128}$"
+                "maxLength": 165,
+                "pattern": "^[A-Za-z0-9._ :-]{1,165}$"
               }
             },
             "unknownCeilings": {
@@ -3759,6 +3791,7 @@
       "priceSource": "azure-retail-prices-api-and-usgov-pin",
       "regionScope": [
         "eastus2",
+        "centralus",
         "Global",
         "usgovvirginia"
       ],
@@ -3812,6 +3845,41 @@
           "meterKey": "publicIp:Static",
           "unit": "1 Hour",
           "retailPrice": 0.006
+        },
+        {
+          "cloud": "commercial",
+          "region": "centralus",
+          "meterKey": "vm:Standard_D2as_v6",
+          "unit": "1 Hour",
+          "retailPrice": 0.195
+        },
+        {
+          "cloud": "commercial",
+          "region": "centralus",
+          "meterKey": "disk:P10_LRS",
+          "unit": "1/Month",
+          "retailPrice": 19.71
+        },
+        {
+          "cloud": "commercial",
+          "region": "centralus",
+          "meterKey": "disk:E10_LRS",
+          "unit": "1/Month",
+          "retailPrice": 9.6
+        },
+        {
+          "cloud": "commercial",
+          "region": "centralus",
+          "meterKey": "files:Premium_LRS",
+          "unit": "1 GB/Month",
+          "retailPrice": 0.181
+        },
+        {
+          "cloud": "commercial",
+          "region": "centralus",
+          "meterKey": "publicIp:Static",
+          "unit": "1 Hour",
+          "retailPrice": 0.005
         },
         {
           "cloud": "commercial",

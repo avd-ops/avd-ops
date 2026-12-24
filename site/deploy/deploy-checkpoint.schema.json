@@ -147,6 +147,7 @@
       "properties": {
         "vm:Standard_D4ads_v5": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
         "vm:Standard_D2ads_v5": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
+        "vm:Standard_D2as_v6": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
         "vm:Standard_B2s": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
         "helperVm:Standard_D2ads_v5": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
         "helperVm:Standard_B2s": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
@@ -273,7 +274,7 @@
           "type": "array",
           "maxItems": 50,
           "uniqueItems": true,
-          "items": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9._ -]{1,128}$" }
+          "items": { "type": "string", "maxLength": 165, "pattern": "^[A-Za-z0-9._ :-]{1,165}$" }
         },
         "unknownCeilings": { "$ref": "#/$defs/unknownCeilingsMap" },
         "keyVaultSecretRefs": {

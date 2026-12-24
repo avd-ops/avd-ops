@@ -535,3 +535,34 @@ test('buildParametersJson enforces per-path prefix maxLength, DeleteAll->KeepNon
   });
   assert.equal(stdSnet.parameters.virtualMachineSubnetResourceId.value, altSnet);
 });
+
+test('supports Standard_D2as_v6 in centralus snapshot and maps poc appGroupSecurityGroups guid:name to entraGroupType', () => {
+  const grpId = '33333333-3333-3333-3333-333333333333';
+  const cfg = D.buildDeployConfig({
+    ...BASE_CFG,
+    path: 'poc',
+    location: 'centralus',
+    virtualMachineSize: 'Standard_D2as_v6',
+    deployFSLogixStorage: false,
+    enableMonitoring: true,
+    appGroupSecurityGroups: [`${grpId}:AVD Users`],
+    unknownCeilings: { 'logAnalytics:PerGB2018': 2.0 },
+  });
+  assert.deepEqual(cfg.appGroupSecurityGroups, [`${grpId}:AVD Users`]);
+
+  const pocParams = D.buildParametersJson('poc', cfg);
+  assert.deepEqual(pocParams.parameters.appGroupSecurityGroups.value, [
+    { id: grpId, name: 'AVD Users' },
+  ]);
+
+  const est = D.estimateCost(
+    { ...cfg, sessionHostCount: 1, horizonDays: 1 },
+    retailSnapshot,
+    { now: '2026-12-24T18:00:00Z', informedConsentChecked: true, unknownCeilings: { 'logAnalytics:PerGB2018': 2.0 } }
+  );
+  const vmLine = est.lines.find((l) => l.key === 'vm:Standard_D2as_v6');
+  assert.ok(vmLine, 'expected vm:Standard_D2as_v6 line in estimateCost output');
+  assert.equal(vmLine.status, 'priced');
+  assert.equal(vmLine.unitPrice, 0.195);
+  assert.equal(est.canProceed, true);
+});

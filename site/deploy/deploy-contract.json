@@ -442,6 +442,26 @@
       "note": "Session host VM hourly compute (Standard_D2ads_v5)"
     },
     {
+      "meterKey": "vm:Standard_D2as_v6",
+      "category": "active",
+      "billingAggregation": "activeHourly",
+      "fixedHorizonMode": null,
+      "unit": "1 Hour",
+      "allowedUnits": ["1 Hour"],
+      "billingUnitQuantity": 1,
+      "quantitySource": "sessionHostCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Virtual Machines",
+        "armSkuNameTemplate": "Standard_D2as_v6",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.03,
+      "note": "Session host VM hourly compute (Standard_D2as_v6)"
+    },
+    {
       "meterKey": "vm:Standard_B2s",
       "category": "active",
       "billingAggregation": "activeHourly",
