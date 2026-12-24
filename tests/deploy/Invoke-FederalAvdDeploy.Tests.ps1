@@ -98,16 +98,20 @@ BeforeAll {
         'Remove-AzNetAppFilesAccount'               = 'param($ResourceGroupName, $Name, $DefaultProfile)'
     }
 
+    # Define untyped global stub functions for ALL Az.* cmdlets in $azStubDefs (removing any conflicting
+    # Az aliases) so Pester Mock never binds preinstalled Az 15.x strict parameter types or dynamic params.
+    # (Describe 1 runs unmocked inside isolated child pwsh processes unaffected by parent global functions.)
     foreach ($kv in $azStubDefs.GetEnumerator()) {
-        if (-not (Get-Command -Name $kv.Key -ErrorAction SilentlyContinue)) {
-            $sb = [scriptblock]::Create("[CmdletBinding()]`n$($kv.Value)`nreturn `$null")
-            Set-Item -Path "Function:\global:$($kv.Key)" -Value $sb
+        if (Test-Path -Path "Alias:\$($kv.Key)") {
+            Remove-Item -Path "Alias:\$($kv.Key)" -Force -ErrorAction SilentlyContinue
+        }
+        $sb = [scriptblock]::Create("[CmdletBinding()]`n$($kv.Value)`nreturn `$null")
+        if (-not (Test-Path -Path "Function:\global:$($kv.Key)")) {
             $script:CreatedGlobalStubs.Add($kv.Key)
         }
+        Set-Item -Path "Function:\global:$($kv.Key)" -Value $sb
     }
 
-    # Always provide a mockable function wrapper for New-AzSubscriptionDeployment so Pester Mock
-    # binds static + dynamic template secret parameters even when Az.Resources is installed locally.
     if (Test-Path -Path 'Alias:\New-AzSubscriptionDeployment') {
         Remove-Item -Path 'Alias:\New-AzSubscriptionDeployment' -Force -ErrorAction SilentlyContinue
     }
@@ -135,10 +139,6 @@ return $null
 
     Import-Module -Name $script:ModulePath -Force
 
-    # Reusable mock context factory (returns IAzureContextContainer when Az.Accounts is installed locally)
-    if (Get-Module -ListAvailable -Name Az.Accounts -ErrorAction SilentlyContinue) {
-        Import-Module -Name Az.Accounts -ErrorAction SilentlyContinue
-    }
     function script:New-MockAzContext {
         param(
             [string]$SubId = $script:SubId,
@@ -1518,7 +1518,9 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
     }
 
     It 'reconciles -Resume across Succeeded (0), Overdue (3), Nonterminal Timeout (4), QueryError (1), and rejects tampered digests/HMAC' {
-        $cpPath = Join-Path $script:RunTemp 'resume-cp.json'
+        $resumeDir = Join-Path $script:RunTemp 'resume-main'
+        [void](New-HardenedDirectory -Path $resumeDir)
+        $cpPath = Join-Path $resumeDir 'resume-cp.json'
         $cpObj = Read-DeployJsonSafe -Path $script:ValidCheckpointFixture
         $cpObj['federalAvdRef'] = $script:MockRepo.CommitSha
         $cpObj['resolvedConfig']['federalAvdRef'] = $script:MockRepo.CommitSha
@@ -1542,7 +1544,7 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
         $pinFn = { param($s, $t, $c) return $ctx }
 
         # Tampered HMAC throws
-        $badCpPath = Join-Path $script:RunTemp 'resume-bad-hmac.json'
+        $badCpPath = Join-Path $resumeDir 'resume-bad-hmac.json'
         $badObj = Read-DeployJsonSafe -Path $cpPath
         $badObj['checkpointHmac'] = ('f' * 64)
         [System.IO.File]::WriteAllText($badCpPath, [System.Text.Json.JsonSerializer]::Serialize($badObj, [object], $jsonOpts), [System.Text.UTF8Encoding]::new($false))

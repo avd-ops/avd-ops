@@ -5428,7 +5428,7 @@ function Invoke-FederalAvdCli {
     catch {
         $safeErr = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $_.Exception.Message)
         Write-DeployLog -Level 'ERROR' -Stage 'cli' -Message $safeErr
-        Write-Error $safeErr
+        Write-Error $safeErr -ErrorAction Continue
         $exitCode = Resolve-DeployExitCodePrecedence -CurrentCode $exitCode -CandidateCode 1
         return $exitCode
     }

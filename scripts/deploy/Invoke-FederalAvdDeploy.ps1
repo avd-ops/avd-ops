@@ -235,7 +235,7 @@ try {
 }
 catch {
     $safeErr = Protect-DeploySecrets -InputText $_.Exception.Message
-    Write-Error $safeErr
+    Write-Error $safeErr -ErrorAction Continue
     $exitCode = Resolve-DeployExitCodePrecedence -CurrentCode $exitCode -CandidateCode 1
 }
 finally {
