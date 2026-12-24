@@ -868,6 +868,10 @@ function Protect-DeploySecrets {
         }
     }
 
+    $rxTimeout = [timespan]::FromMilliseconds(100)
+    $rxCulture = [System.Text.RegularExpressions.RegexOptions]::CultureInvariant
+    $rxIgnoreCase = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor $rxCulture
+
     # Exact run-scoped sensitive values (longest first)
     $exactList = [System.Collections.Generic.List[string]]::new()
     foreach ($v in $script:RunScopedSensitiveValues) { $exactList.Add($v) }
@@ -879,30 +883,30 @@ function Protect-DeploySecrets {
     $sortedExact = $exactList | Sort-Object Length -Descending
     foreach ($val in $sortedExact) {
         if ($val.Length -ge 3) {
-            $text = [regex]::Replace($text, [regex]::Escape($val), '<secret>', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+            $text = [regex]::Replace($text, [regex]::Escape($val), '<secret>', $rxIgnoreCase, $rxTimeout)
         }
     }
 
-    # PEM private keys
-    $text = [regex]::Replace($text, '-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----', '<secret>')
+    # PEM private keys (bounded to prevent O(N^2) scanning on unclosed markers)
+    $text = [regex]::Replace($text, '-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY-----[\s\S]{0,16384}?-----END [A-Z0-9 ]{0,32}PRIVATE KEY-----', '<secret>', $rxIgnoreCase, $rxTimeout)
     # JWTs
-    $text = [regex]::Replace($text, '\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*', '<token>')
+    $text = [regex]::Replace($text, '\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*', '<token>', $rxCulture, $rxTimeout)
     # Bearer & Authorization headers
-    $text = [regex]::Replace($text, '(?i)\b(Bearer\s+)(?!<)[A-Za-z0-9._~+/=-]{16,}', '$1<token>')
-    $text = [regex]::Replace($text, '(?i)(Authorization["'']?\s*[:=]\s*["'']?(?:Basic|Token|SAS|Digest)\s+)[^\s"'',;\}]+', '$1<token>')
+    $text = [regex]::Replace($text, '\b(Bearer\s+)(?!<)[A-Za-z0-9._~+/=-]{16,}', '$1<token>', $rxIgnoreCase, $rxTimeout)
+    $text = [regex]::Replace($text, '(Authorization["'']?\s*[:=]\s*["'']?(?:Basic|Token|SAS|Digest)\s+)[^\s"'',;\}]+', '$1<token>', $rxIgnoreCase, $rxTimeout)
     # SAS query parameters (sig=, se=, sv=, etc.)
-    $text = [regex]::Replace($text, '(?i)([?&](?:sig|se|sv)=)(?!<)[^&\s"'']+', '$1<secret>')
+    $text = [regex]::Replace($text, '([?&](?:sig|se|sv)=)(?!<)[^&\s"'']+', '$1<secret>', $rxIgnoreCase, $rxTimeout)
     # SharedAccessSignature=
-    $text = [regex]::Replace($text, '(?i)(SharedAccessSignature\s*=\s*)(?!<)[^\s"'';\}]+', '$1<secret>')
+    $text = [regex]::Replace($text, '(SharedAccessSignature\s*=\s*)(?!<)[^\s"'';\}]+', '$1<secret>', $rxIgnoreCase, $rxTimeout)
     # Escaped JSON quotes (e.g., \"password\":\"...\")
-    $text = [regex]::Replace($text, '(?i)((?:SharedAccessKey|AccountKey|InstrumentationKey|clientSecret|client_secret|sasToken|sas_token|password|passwd|pwd|secret|apiKey|api_key|virtualMachineAdminUserName|virtualMachineAdminPassword|domainJoinUserPrincipalName|domainJoinUserPassword)\\?["'']?\s*[=:]\s*\\?["''])([^"''\r\n\\]+)(\\?["''])', '$1<secret>$3')
+    $text = [regex]::Replace($text, '((?:SharedAccessKey|AccountKey|InstrumentationKey|clientSecret|client_secret|sasToken|sas_token|password|passwd|pwd|secret|apiKey|api_key|virtualMachineAdminUserName|virtualMachineAdminPassword|domainJoinUserPrincipalName|domainJoinUserPassword)\\?["'']?\s*[=:]\s*\\?["''])([^"''\r\n\\]+)(\\?["''])', '$1<secret>$3', $rxIgnoreCase, $rxTimeout)
     # Quoted & unquoted secret/connection string assignments
-    $text = [regex]::Replace($text, '(?i)((?:SharedAccessKey|AccountKey|InstrumentationKey|clientSecret|client_secret|sasToken|sas_token|password|passwd|pwd|secret|apiKey|api_key|virtualMachineAdminUserName|virtualMachineAdminPassword|domainJoinUserPrincipalName|domainJoinUserPassword)["'']?\s*[=:]\s*)"([^"\r\n]+)"', '$1"<secret>"')
-    $text = [regex]::Replace($text, '(?i)((?:SharedAccessKey|AccountKey|InstrumentationKey|clientSecret|client_secret|sasToken|sas_token|password|passwd|pwd|secret|apiKey|api_key|virtualMachineAdminUserName|virtualMachineAdminPassword|domainJoinUserPrincipalName|domainJoinUserPassword)["'']?\s*[=:]\s*)''([^''\r\n]+)''', '$1''<secret>''')
-    $text = [regex]::Replace($text, '(?i)((?:connectionString|connection_string)["'']?\s*[=:]\s*)["'']?[^"''\r\n]+["'']?', '$1<secret>')
-    $text = [regex]::Replace($text, '(?i)((?:SharedAccessKey|AccountKey|InstrumentationKey|clientSecret|client_secret|sasToken|sas_token|password|passwd|pwd|secret|apiKey|api_key|virtualMachineAdminUserName|virtualMachineAdminPassword|domainJoinUserPrincipalName|domainJoinUserPassword)["'']?\s*[=:]\s*)(?!<)[^\s"'',;\}]+', '$1<secret>')
+    $text = [regex]::Replace($text, '((?:SharedAccessKey|AccountKey|InstrumentationKey|clientSecret|client_secret|sasToken|sas_token|password|passwd|pwd|secret|apiKey|api_key|virtualMachineAdminUserName|virtualMachineAdminPassword|domainJoinUserPrincipalName|domainJoinUserPassword)["'']?\s*[=:]\s*)"([^"\r\n]+)"', '$1"<secret>"', $rxIgnoreCase, $rxTimeout)
+    $text = [regex]::Replace($text, '((?:SharedAccessKey|AccountKey|InstrumentationKey|clientSecret|client_secret|sasToken|sas_token|password|passwd|pwd|secret|apiKey|api_key|virtualMachineAdminUserName|virtualMachineAdminPassword|domainJoinUserPrincipalName|domainJoinUserPassword)["'']?\s*[=:]\s*)''([^''\r\n]+)''', '$1''<secret>''', $rxIgnoreCase, $rxTimeout)
+    $text = [regex]::Replace($text, '((?:connectionString|connection_string)["'']?\s*[=:]\s*)["'']?[^"''\r\n]+["'']?', '$1<secret>', $rxIgnoreCase, $rxTimeout)
+    $text = [regex]::Replace($text, '((?:SharedAccessKey|AccountKey|InstrumentationKey|clientSecret|client_secret|sasToken|sas_token|password|passwd|pwd|secret|apiKey|api_key|virtualMachineAdminUserName|virtualMachineAdminPassword|domainJoinUserPrincipalName|domainJoinUserPassword)["'']?\s*[=:]\s*)(?!<)[^\s"'',;\}]+', '$1<secret>', $rxIgnoreCase, $rxTimeout)
     # Device codes
-    $text = [regex]::Replace($text, '(?i)(enter the code\s+)[A-Z0-9]{6,12}\b', '$1<device-code>')
+    $text = [regex]::Replace($text, '(enter the code\s+)[A-Z0-9]{6,12}\b', '$1<device-code>', $rxIgnoreCase, $rxTimeout)
     # Long mixed-case base64 / URL-safe base64 keys
     $text = [regex]::Replace($text, '[A-Za-z0-9+/_-]{40,}={0,2}', {
         param($m)
@@ -914,9 +918,9 @@ function Protect-DeploySecrets {
             return '<secret>'
         }
         return $s
-    })
+    }, $rxCulture, $rxTimeout)
     # 64+ hex secrets
-    $text = [regex]::Replace($text, '(?i)\b[0-9a-f]{64,}\b', '<secret>')
+    $text = [regex]::Replace($text, '\b[0-9a-f]{64,}\b', '<secret>', $rxIgnoreCase, $rxTimeout)
 
     foreach ($kv in $preservedMap.GetEnumerator()) {
         $text = $text.Replace($kv.Key, $kv.Value)
@@ -1689,13 +1693,16 @@ function ConvertTo-PublicRedactedText {
 
     $cleanInput = Strip-ControlAndAnsi -Text $Text
     $out = Protect-DeploySecrets -InputText $cleanInput
+    $rxTimeout = [timespan]::FromMilliseconds(100)
+    $rxCulture = [System.Text.RegularExpressions.RegexOptions]::CultureInvariant
+    $rxIgnoreCase = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor $rxCulture
 
-    # 1. Multi-label *.onmicrosoft.{com,us}
-    $out = [regex]::Replace($out, '(?i)\b((?:[A-Za-z0-9-]+\.)+)(onmicrosoft\.(?:com|us))\b', {
+    # 1. Multi-label *.onmicrosoft.{com,us} (linear-time bounded repetition)
+    $out = [regex]::Replace($out, '\b((?:[A-Za-z0-9-]{1,63}\.){1,16})(onmicrosoft\.(?:com|us))\b', {
         param($m)
         $tok = & $getToken 'tenant' $m.Groups[1].Value
         return "$tok.$($m.Groups[2].Value)"
-    })
+    }, $rxIgnoreCase, $rxTimeout)
 
     # 2. Emails / UPNs and their non-public domains
     $emailDomains = [System.Collections.Generic.List[string]]::new()
@@ -1703,92 +1710,92 @@ function ConvertTo-PublicRedactedText {
         [string[]]@('microsoft.com', 'windows.net', 'azure.com', 'azure.net', 'azure.us', 'usgovcloudapi.net', 'microsoftonline.com', 'microsoftonline.us', 'microsoft.us', 'contoso.com', 'example.com', 'github.com', 'avd-ops.dev', 'avd-ops.app'),
         [System.StringComparer]::OrdinalIgnoreCase
     )
-    $out = [regex]::Replace($out, '[A-Za-z0-9._%+#-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})\b', {
+    $out = [regex]::Replace($out, '[A-Za-z0-9._%+#-]{1,128}@((?:[A-Za-z0-9-]{1,63}\.){1,16}[A-Za-z]{2,24})\b', {
         param($m)
         $dom = $m.Groups[1].Value
         if ($dom -notmatch '(?i)onmicrosoft\.(?:com|us)$' -and -not $publicDomains.Contains($dom) -and -not $emailDomains.Contains($dom)) {
             $emailDomains.Add($dom)
         }
         return (& $getToken 'email' $m.Value)
-    })
+    }, $rxCulture, $rxTimeout)
     foreach ($dom in $emailDomains) {
-        $out = [regex]::Replace($out, [regex]::Escape($dom), { param($m) & $getToken 'domain' $m.Value }, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+        $out = [regex]::Replace($out, [regex]::Escape($dom), { param($m) & $getToken 'domain' $m.Value }, $rxIgnoreCase, $rxTimeout)
     }
 
-    # 3. Azure DNS suffixes across commercial & sovereign clouds
+    # 3. Azure DNS suffixes across commercial & sovereign clouds (linear-time bounded repetition)
     if (-not [string]::IsNullOrWhiteSpace($suffixAlt)) {
-        $out = [regex]::Replace($out, "(?i)\b(?:[A-Za-z0-9-]+\.)+(?:$suffixAlt)\b", {
+        $out = [regex]::Replace($out, "\b(?:[A-Za-z0-9-]{1,63}\.){1,16}(?:$suffixAlt)\b", {
             param($m)
             return (& $getToken 'host' $m.Value)
-        })
+        }, $rxIgnoreCase, $rxTimeout)
     }
 
     # 4. ANF mount UNC paths (\\<ip>\<volume>)
     $out = [regex]::Replace($out, '\\\\[A-Za-z0-9._-]+\\[A-Za-z0-9._$-]+', {
         param($m)
         return (& $getToken 'mount' $m.Value)
-    })
+    }, $rxCulture, $rxTimeout)
 
     # 5. User home / workstation paths
     $out = [regex]::Replace($out, '(/Users/|/home/)([^/\s''"]+)', {
         param($m)
         if ($m.Groups[2].Value -match '\A<[a-z]+-\d+>\z') { return $m.Value }
         return $m.Groups[1].Value + (& $getToken 'user' $m.Groups[2].Value)
-    })
+    }, $rxIgnoreCase, $rxTimeout)
     $out = [regex]::Replace($out, '([A-Za-z]:\\Users\\)([^\\\s"'']+)', {
         param($m)
         if ($m.Groups[2].Value -match '\A<[a-z]+-\d+>\z') { return $m.Value }
         return $m.Groups[1].Value + (& $getToken 'user' $m.Groups[2].Value)
-    })
+    }, $rxIgnoreCase, $rxTimeout)
 
     # 6. ARM resource group and named resource segments
-    $out = [regex]::Replace($out, '(?i)(/resourceGroups/)([^/\s''"]+)', {
+    $out = [regex]::Replace($out, '(/resourceGroups/)([^/\s''"]+)', {
         param($m)
         if ($m.Groups[2].Value -match '\A<[a-z]+-\d+>\z') { return $m.Value }
         return $m.Groups[1].Value + (& $getToken 'name' $m.Groups[2].Value)
-    })
-    $out = [regex]::Replace($out, '(?i)(/(?:hostPools|workspaces|virtualNetworks|subnets|storageAccounts|vaults|managedHSMs|virtualMachines|capacityPools|volumes|roleAssignments|policyAssignments)/)([^/\s''"]+)', {
+    }, $rxIgnoreCase, $rxTimeout)
+    $out = [regex]::Replace($out, '(/(?:hostPools|workspaces|virtualNetworks|subnets|storageAccounts|vaults|managedHSMs|virtualMachines|capacityPools|volumes|roleAssignments|policyAssignments)/)([^/\s''"]+)', {
         param($m)
         if ($m.Groups[2].Value -match '\A<[a-z]+-\d+>\z') { return $m.Value }
         return $m.Groups[1].Value + (& $getToken 'name' $m.Groups[2].Value)
-    })
+    }, $rxIgnoreCase, $rxTimeout)
 
     # 7. Known terms (excluding placeholders; token boundary for < 5 chars)
     foreach ($kv in $known) {
         if ($kv -match '@') { continue }
         $esc = [regex]::Escape($kv)
         if ($kv.Length -lt 5) {
-            $out = [regex]::Replace($out, "(?i)(^|[^A-Za-z0-9])($esc)(?![A-Za-z0-9])", {
+            $out = [regex]::Replace($out, "(^|[^A-Za-z0-9])($esc)(?![A-Za-z0-9])", {
                 param($m)
                 return $m.Groups[1].Value + (& $getToken 'name' $m.Groups[2].Value)
-            })
+            }, $rxIgnoreCase, $rxTimeout)
         }
         else {
-            $out = [regex]::Replace($out, "(?i)$esc", {
+            $out = [regex]::Replace($out, $esc, {
                 param($m)
                 return (& $getToken 'name' $m.Value)
-            })
+            }, $rxIgnoreCase, $rxTimeout)
         }
     }
 
     # 8. Every GUID (NO PUBLIC_IDS exemption!)
-    $out = [regex]::Replace($out, '(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', {
+    $out = [regex]::Replace($out, '\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', {
         param($m)
         return (& $getToken 'guid' $m.Value)
-    })
+    }, $rxIgnoreCase, $rxTimeout)
 
     # 9. All IPv4 / CIDR (both RFC1918 private and public!)
     $out = [regex]::Replace($out, '\b(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}(?:/\d{1,2})?\b', {
         param($m)
         return (& $getToken 'ip' $m.Value)
-    })
+    }, $rxCulture, $rxTimeout)
 
     # 10. IPv6 (including leading ::)
-    $out = [regex]::Replace($out, '(?<![A-Za-z0-9:])(?:(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,7}:(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4})*)?|::(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4})*)?)(?:/\d{1,3})?(?![A-Za-z0-9:])', {
+    $out = [regex]::Replace($out, '(?<![A-Za-z0-9:])(?:(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,7}:(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,7})?|::(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,7})?)(?:/\d{1,3})?(?![A-Za-z0-9:])', {
         param($m)
         if ($m.Value -eq '::') { return $m.Value }
         return (& $getToken 'ip' $m.Value)
-    })
+    }, $rxCulture, $rxTimeout)
 
     return [pscustomobject]@{
         Text                = $out
@@ -1814,41 +1821,44 @@ function Assert-PublicRedactedBytes {
     $suffixAlt = ($dnsSuffixes | ForEach-Object { [regex]::Escape([string]$_) }) -join '|'
 
     $violations = [System.Collections.Generic.List[string]]::new()
+    $rxTimeout = [timespan]::FromMilliseconds(100)
+    $rxCulture = [System.Text.RegularExpressions.RegexOptions]::CultureInvariant
+    $rxIgnoreCase = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor $rxCulture
 
-    if ($text -match '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}') {
+    if ([regex]::IsMatch($text, '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}', $rxCulture, $rxTimeout)) {
         $violations.Add('raw GUID survived')
     }
-    if ($text -match '[A-Za-z0-9._%+#-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}') {
+    if ([regex]::IsMatch($text, '[A-Za-z0-9._%+#-]{1,128}@(?:[A-Za-z0-9-]{1,63}\.){1,16}[A-Za-z]{2,24}', $rxCulture, $rxTimeout)) {
         $violations.Add('email/UPN survived')
     }
-    if (-not [string]::IsNullOrWhiteSpace($suffixAlt) -and $text -match "(?i)\b(?:[A-Za-z0-9-]+\.)+(?:$suffixAlt)\b") {
+    if (-not [string]::IsNullOrWhiteSpace($suffixAlt) -and [regex]::IsMatch($text, "\b(?:[A-Za-z0-9-]{1,63}\.){1,16}(?:$suffixAlt)\b", $rxIgnoreCase, $rxTimeout)) {
         $violations.Add('Azure DNS FQDN survived')
     }
-    if ($text -match '\b(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}\b') {
+    if ([regex]::IsMatch($text, '\b(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}\b', $rxCulture, $rxTimeout)) {
         $violations.Add('IPv4 address survived')
     }
-    if ($text -match '(?<![A-Za-z0-9:])(?:(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,7}:(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4})*)?|::[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4})*)(?![A-Za-z0-9:])') {
+    if ([regex]::IsMatch($text, '(?<![A-Za-z0-9:])(?:(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,7}:(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,7})?|::[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,7})(?![A-Za-z0-9:])', $rxCulture, $rxTimeout)) {
         $violations.Add('IPv6 address survived')
     }
-    if ($text -match '(/Users/|/home/)(?!<[a-z]+-\d+>)[^/\s''"]+' -or $text -match '[A-Za-z]:\\Users\\(?!<[a-z]+-\d+>)[^\\\s"'']+') {
+    if ([regex]::IsMatch($text, '(/Users/|/home/)(?!<[a-z]+-\d+>)[^/\s''"]+', $rxIgnoreCase, $rxTimeout) -or [regex]::IsMatch($text, '[A-Za-z]:\\Users\\(?!<[a-z]+-\d+>)[^\\\s"'']+', $rxIgnoreCase, $rxTimeout)) {
         $violations.Add('user home path survived')
     }
-    if ($text -match '\\\\[0-9a-zA-Z._-]+\\[0-9a-zA-Z._$-]+') {
+    if ([regex]::IsMatch($text, '\\\\[0-9a-zA-Z._-]+\\[0-9a-zA-Z._$-]+', $rxCulture, $rxTimeout)) {
         $violations.Add('ANF UNC mount survived')
     }
-    if ($text -match '-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----' -or
-        $text -match '\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}' -or
-        $text -match '(?i)(?:[?&](?:sig|se|sv)=|AccountKey=)(?!<secret>)[A-Za-z0-9%+/=_-]{6,}' -or
-        $text -match '(?i)SharedAccessSignature\s*=\s*(?!<secret>)\S+') {
+    if ([regex]::IsMatch($text, '-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY-----', $rxIgnoreCase, $rxTimeout) -or
+        [regex]::IsMatch($text, '\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}', $rxCulture, $rxTimeout) -or
+        [regex]::IsMatch($text, '(?:[?&](?:sig|se|sv)=|AccountKey=)(?!<secret>)[A-Za-z0-9%+/=_-]{6,}', $rxIgnoreCase, $rxTimeout) -or
+        [regex]::IsMatch($text, 'SharedAccessSignature\s*=\s*(?!<secret>)\S+', $rxIgnoreCase, $rxTimeout)) {
         $violations.Add('secret/token/PEM pattern survived')
     }
-    if ($text -match '\x1b') {
+    if ($text.IndexOf([char]0x1B) -ge 0) {
         $violations.Add('ANSI escape sequence survived')
     }
     foreach ($kv in @($KnownValues)) {
         if ([string]::IsNullOrWhiteSpace($kv) -or $kv.Length -lt 3) { continue }
         if ($kv.Length -lt 5) {
-            if ($text -match "(?i)(?<![A-Za-z0-9])$([regex]::Escape($kv))(?![A-Za-z0-9])") {
+            if ([regex]::IsMatch($text, "(?<![A-Za-z0-9])$([regex]::Escape($kv))(?![A-Za-z0-9])", $rxIgnoreCase, $rxTimeout)) {
                 $violations.Add("known identifier (len=$($kv.Length)) survived")
             }
         }
@@ -2008,7 +2018,7 @@ function Test-FederalAvdCheckout {
         if (-not (Test-Path -LiteralPath $fullTemplate -PathType Leaf)) {
             throw "Missing pinned FederalAVD template '$relTemplate' in '$repoDir'."
         }
-        $tplJson = Read-DeployJsonSafe -Path $fullTemplate -MaxBytes 2097152 -MaxDepth 32
+        $tplJson = Read-DeployJsonSafe -Path $fullTemplate -MaxBytes 4194304 -MaxDepth 64
         $paramsObj = if ($tplJson.Contains('parameters')) { $tplJson['parameters'] } else { @{} }
         foreach ($secName in @($tSpec['secureStringParams'])) {
             if (-not $paramsObj.Contains([string]$secName)) {
@@ -2646,6 +2656,20 @@ function Resolve-MeterNeedsForConfig {
     return $needed
 }
 
+function New-DeployPricesHttpHandler {
+    [CmdletBinding()]
+    param()
+    $h = [System.Net.Http.SocketsHttpHandler]::new()
+    $h.SslOptions.EnabledSslProtocols = [System.Security.Authentication.SslProtocols]::Tls12 -bor [System.Security.Authentication.SslProtocols]::Tls13
+    $h.UseCookies = $false
+    $h.Credentials = $null
+    $h.PreAuthenticate = $false
+    $h.AllowAutoRedirect = $false
+    $h.MaxResponseHeadersLength = 64
+    $h.AutomaticDecompression = [System.Net.DecompressionMethods]::GZip -bor [System.Net.DecompressionMethods]::Deflate
+    return $h
+}
+
 function Get-DeployPrices {
     [CmdletBinding()]
     param(
@@ -2655,6 +2679,9 @@ function Get-DeployPrices {
         [System.Collections.IDictionary]$CachedLivePrices,
         [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
         [scriptblock]$HttpRequester,
+        [System.Net.Http.HttpMessageHandler]$HttpHandler,
+        [scriptblock]$ClockFn,
+        [scriptblock]$SleepFn,
         [string]$RepoRoot
     )
 
@@ -2758,22 +2785,18 @@ function Get-DeployPrices {
     $budgetSec = [int]$limits['livePriceBudgetSeconds']
     $maxJsonBytes = [int]$limits['maxJsonBytes']
     $apiVer = [string]$contract['retailPricesApiVersion']
-    $deadline = $NowUtc.AddSeconds($budgetSec)
+    $getClock = if ($null -ne $ClockFn) { $ClockFn } else { { [DateTimeOffset]::UtcNow } }
+    $doSleep = if ($null -ne $SleepFn) { $SleepFn } else { { param($sec) if ($sec -gt 0) { Start-Sleep -Seconds $sec } } }
+    $deadline = (& $getClock).AddSeconds($budgetSec)
     $reqCount = 0
 
+    $ownsHandler = ($null -eq $HttpRequester -and $null -eq $HttpHandler)
     $handler = $null
     $client = $null
     try {
         if ($null -eq $HttpRequester) {
-            $handler = [System.Net.Http.SocketsHttpHandler]::new()
-            $handler.SslOptions.EnabledSslProtocols = [System.Security.Authentication.SslProtocols]::Tls12 -bor [System.Security.Authentication.SslProtocols]::Tls13
-            $handler.UseCookies = $false
-            $handler.Credentials = $null
-            $handler.PreAuthenticate = $false
-            $handler.AllowAutoRedirect = $false
-            $handler.MaxResponseHeadersLength = 64
-            $handler.AutomaticDecompression = [System.Net.DecompressionMethods]::GZip -bor [System.Net.DecompressionMethods]::Deflate
-            $client = [System.Net.Http.HttpClient]::new($handler)
+            $handler = if ($null -ne $HttpHandler) { $HttpHandler } else { New-DeployPricesHttpHandler }
+            $client = [System.Net.Http.HttpClient]::new($handler, $ownsHandler)
             $client.Timeout = [timespan]::FromSeconds(10)
         }
 
@@ -2808,21 +2831,23 @@ function Get-DeployPrices {
             while (-not [string]::IsNullOrWhiteSpace($nextUrl)) {
                 $page++
                 if ($page -gt $maxPages) { throw "Exceeded maxLivePricePages ($maxPages) for '$mk'." }
-                if ([DateTimeOffset]::UtcNow -gt $deadline) { throw "Live pricing wall-clock budget ($budgetSec s) exceeded." }
+                if ((& $getClock) -gt $deadline) { throw "Live pricing wall-clock budget ($budgetSec s) exceeded." }
 
                 $retries = 0
                 $rawBody = $null
                 while ($true) {
+                    if ((& $getClock) -gt $deadline) { throw "Live pricing wall-clock budget ($budgetSec s) exceeded." }
                     $reqCount++
                     if ($reqCount -gt $maxRequests) { throw "Exceeded maxLivePriceRequests ($maxRequests)." }
 
                     if ($null -ne $HttpRequester) {
                         $respObj = & $HttpRequester $nextUrl $handler
                         $statusCode = [int]$respObj.StatusCode
-                        if ($statusCode -eq 429 -and $retries -lt 2) {
+                        if (($statusCode -eq 429 -or $statusCode -eq 503) -and $retries -lt 2) {
                             $retries++
-                            $waitSec = if ($respObj.RetryAfterSeconds) { [Math]::Min(5, [int]$respObj.RetryAfterSeconds) } else { 1 }
-                            Start-Sleep -Seconds $waitSec
+                            $hasRa = ($respObj.PSObject.Properties['RetryAfterSeconds'] -and $null -ne $respObj.RetryAfterSeconds)
+                            $waitSec = if ($hasRa) { [Math]::Max(0, [Math]::Min(5, [int]$respObj.RetryAfterSeconds)) } else { 1 }
+                            & $doSleep $waitSec
                             continue
                         }
                         if ($statusCode -ne 200) { throw "HTTP $statusCode returned by Retail Prices API." }
@@ -2836,9 +2861,21 @@ function Get-DeployPrices {
                         $resp = $client.GetAsync($nextUrl).GetAwaiter().GetResult()
                         try {
                             $sc = [int]$resp.StatusCode
-                            if ($sc -eq 429 -and $retries -lt 2) {
+                            if (($sc -eq 429 -or $sc -eq 503) -and $retries -lt 2) {
                                 $retries++
-                                Start-Sleep -Seconds 1
+                                $waitSec = 1
+                                if ($resp.Headers.RetryAfter) {
+                                    if ($null -ne $resp.Headers.RetryAfter.Delta) {
+                                        [double]$rawSec = [Math]::Ceiling($resp.Headers.RetryAfter.Delta.TotalSeconds)
+                                        $waitSec = [int][Math]::Max(0.0, [Math]::Min(5.0, $rawSec))
+                                    }
+                                    elseif ($null -ne $resp.Headers.RetryAfter.Date) {
+                                        $nowCk = & $getClock
+                                        [double]$rawSec = [Math]::Ceiling(($resp.Headers.RetryAfter.Date - $nowCk).TotalSeconds)
+                                        $waitSec = [int][Math]::Max(0.0, [Math]::Min(5.0, $rawSec))
+                                    }
+                                }
+                                & $doSleep $waitSec
                                 continue
                             }
                             if ($sc -ne 200) { throw "HTTP $sc returned by Retail Prices API." }
@@ -2959,7 +2996,7 @@ function Get-DeployPrices {
     }
     finally {
         if ($null -ne $client) { $client.Dispose() }
-        if ($null -ne $handler) { $handler.Dispose() }
+        if ($ownsHandler -and $null -ne $handler) { $handler.Dispose() }
     }
 }
 
@@ -3418,15 +3455,27 @@ function New-InertParametersFile {
 
     $secretNames = @('virtualMachineAdminUserName', 'virtualMachineAdminPassword', 'domainJoinUserPrincipalName', 'domainJoinUserPassword')
 
+    $prefixRx = Get-DeployContractRegex -Name 'prefix' -RepoRoot $RepoRoot
+    $ipv4Rx = Get-DeployContractRegex -Name 'ipv4' -RepoRoot $RepoRoot
+    $regionRx = Get-DeployContractRegex -Name 'region' -RepoRoot $RepoRoot
+    $vmSizeRx = Get-DeployContractRegex -Name 'vmSize' -RepoRoot $RepoRoot
+
     switch ($Stage) {
         'networking' {
-            $routing = if ($Config.Contains('defaultRouting')) { [string]$Config['defaultRouting'] } else { 'nat' }
+            $routing = if ($Config.Contains('defaultRouting') -and -not [string]::IsNullOrWhiteSpace([string]$Config['defaultRouting'])) { [string]$Config['defaultRouting'] } else { 'nat' }
+            if ($routing -notin @('default', 'nva', 'nat')) {
+                throw "Unsupported defaultRouting '$routing'."
+            }
             & $setParam 'defaultRouting' $routing
             if ($routing -eq 'nva') {
                 if (-not $Config.Contains('nvaIpAddress') -or [string]::IsNullOrWhiteSpace([string]$Config['nvaIpAddress'])) {
                     throw "defaultRouting='nva' requires nvaIpAddress."
                 }
-                & $setParam 'nvaIpAddress' ([string]$Config['nvaIpAddress'])
+                $nvaIp = [string]$Config['nvaIpAddress']
+                if (-not $ipv4Rx.IsMatch($nvaIp)) {
+                    throw "Invalid nvaIpAddress '$nvaIp'."
+                }
+                & $setParam 'nvaIpAddress' $nvaIp
             }
             & $setParam 'tags' $tagsVal
         }
@@ -3436,11 +3485,41 @@ function New-InertParametersFile {
             & $setParam 'tags' $tagsVal
         }
         'poc' {
-            & $setParam 'identifier' ([string]$Config['identifier'])
-            & $setParam 'virtualMachineNamePrefix' ([string]$Config['virtualMachineNamePrefix'])
-            $sgs = if ($Config.Contains('appGroupSecurityGroups')) { @($Config['appGroupSecurityGroups']) } else { @() }
-            & $setParam 'appGroupSecurityGroups' $sgs
-            $vmSku = if ($Config.Contains('virtualMachineSize')) { [string]$Config['virtualMachineSize'] } else { 'Standard_D4ads_v5' }
+            $mat = $contract['pathMatrix']['poc']
+            $cloudVal = if ($Config.Contains('cloud') -and -not [string]::IsNullOrWhiteSpace([string]$Config['cloud'])) { [string]$Config['cloud'] } else { 'commercial' }
+            if (-not (@($mat['clouds']) -contains $cloudVal)) {
+                throw "Cloud '$cloudVal' is not supported for path 'poc'."
+            }
+            if ($Config.Contains('identitySolution') -and -not [string]::IsNullOrWhiteSpace([string]$Config['identitySolution'])) {
+                $idSolVal = [string]$Config['identitySolution']
+                if (-not (@($mat['identitySolutions']) -contains $idSolVal)) {
+                    throw "identitySolution '$idSolVal' is not supported for path 'poc'."
+                }
+            }
+            $identVal = [string]$Config['identifier']
+            if (-not $prefixRx.IsMatch($identVal)) {
+                throw "Invalid identifier '$identVal'."
+            }
+            $vmPrefixVal = [string]$Config['virtualMachineNamePrefix']
+            if (-not $prefixRx.IsMatch($vmPrefixVal)) {
+                throw "Invalid virtualMachineNamePrefix '$vmPrefixVal'."
+            }
+            if ($vmPrefixVal.Length -gt 14) {
+                throw "virtualMachineNamePrefix '$vmPrefixVal' length ($($vmPrefixVal.Length)) exceeds maximum 14 for path 'poc'."
+            }
+            & $setParam 'identifier' $identVal
+            & $setParam 'virtualMachineNamePrefix' $vmPrefixVal
+            $sgsList = [System.Collections.Generic.List[object]]::new()
+            if ($Config.Contains('appGroupSecurityGroups') -and $null -ne $Config['appGroupSecurityGroups']) {
+                foreach ($sg in @($Config['appGroupSecurityGroups'])) {
+                    $sgsList.Add($sg)
+                }
+            }
+            $params['appGroupSecurityGroups'] = [ordered]@{ value = $sgsList.ToArray() }
+            $vmSku = if ($Config.Contains('virtualMachineSize') -and -not [string]::IsNullOrWhiteSpace([string]$Config['virtualMachineSize'])) { [string]$Config['virtualMachineSize'] } else { 'Standard_D4ads_v5' }
+            if (-not $vmSizeRx.IsMatch($vmSku)) {
+                throw "Invalid virtualMachineSize '$vmSku'."
+            }
             & $setParam 'virtualMachineSize' $vmSku
             $deployFs = if ($Config.Contains('deployFSLogixStorage')) { [bool]$Config['deployFSLogixStorage'] } else { $true }
             & $setParam 'deployFSLogixStorage' $deployFs
@@ -3450,11 +3529,34 @@ function New-InertParametersFile {
         }
         { $_ -in @('standard', 'automated') } {
             $mat = $contract['pathMatrix'][$Stage]
-            & $setParam 'identifier' ([string]$Config['identifier'])
-            & $setParam 'identitySolution' ([string]$Config['identitySolution'])
-            & $setParam 'virtualMachineNamePrefix' ([string]$Config['virtualMachineNamePrefix'])
+            $cloudVal = if ($Config.Contains('cloud') -and -not [string]::IsNullOrWhiteSpace([string]$Config['cloud'])) { [string]$Config['cloud'] } else { 'commercial' }
+            if (-not (@($mat['clouds']) -contains $cloudVal)) {
+                throw "Cloud '$cloudVal' is not supported for path '$Stage'."
+            }
+            $idSolVal = [string]$Config['identitySolution']
+            if (-not (@($mat['identitySolutions']) -contains $idSolVal)) {
+                throw "identitySolution '$idSolVal' is not supported for path '$Stage'."
+            }
+            $identVal = [string]$Config['identifier']
+            if (-not $prefixRx.IsMatch($identVal)) {
+                throw "Invalid identifier '$identVal'."
+            }
+            $vmPrefixVal = [string]$Config['virtualMachineNamePrefix']
+            if (-not $prefixRx.IsMatch($vmPrefixVal)) {
+                throw "Invalid virtualMachineNamePrefix '$vmPrefixVal'."
+            }
+            $maxVmPrefixLen = if ($Stage -eq 'automated') { 10 } else { 14 }
+            if ($vmPrefixVal.Length -gt $maxVmPrefixLen) {
+                throw "virtualMachineNamePrefix '$vmPrefixVal' length ($($vmPrefixVal.Length)) exceeds maximum $maxVmPrefixLen for path '$Stage'."
+            }
+            & $setParam 'identifier' $identVal
+            & $setParam 'identitySolution' $idSolVal
+            & $setParam 'virtualMachineNamePrefix' $vmPrefixVal
             $subnetId = if ($Config.Contains('existingSubnetResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['existingSubnetResourceId'])) {
                 [string]$Config['existingSubnetResourceId']
+            }
+            elseif ($Config.Contains('virtualMachineSubnetResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['virtualMachineSubnetResourceId'])) {
+                [string]$Config['virtualMachineSubnetResourceId']
             }
             elseif ($null -ne $ChainedOutputs -and $ChainedOutputs.Contains('subnetResourceIds') -and @($ChainedOutputs['subnetResourceIds']).Count -gt 0) {
                 [string](@($ChainedOutputs['subnetResourceIds'])[0])
@@ -3463,12 +3565,24 @@ function New-InertParametersFile {
             if ([string]::IsNullOrWhiteSpace($subnetId)) {
                 throw "Stage '$Stage' requires virtualMachineSubnetResourceId from Config.existingSubnetResourceId or Step 3 networking outputs (fail-closed)."
             }
+            [void](Test-ArmResourceIdSemantic -ResourceId $subnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions @($Config['approvedSubscriptions']) -RepoRoot $RepoRoot)
             & $setParam 'virtualMachineSubnetResourceId' $subnetId
-            $diskMgmt = if ($Config.Contains('keyManagementDisks')) { [string]$Config['keyManagementDisks'] } else { [string]$mat['defaultKeyManagementDisks'] }
+            $diskMgmt = if ($Config.Contains('keyManagementDisks') -and -not [string]::IsNullOrWhiteSpace([string]$Config['keyManagementDisks'])) { [string]$Config['keyManagementDisks'] } else { [string]$mat['defaultKeyManagementDisks'] }
+            if ($diskMgmt -notin @('PlatformManaged', 'CustomerManagedHSM')) {
+                throw "Unsupported keyManagementDisks '$diskMgmt'."
+            }
             & $setParam 'keyManagementDisks' $diskMgmt
             if ($Stage -eq 'automated') {
-                & $setParam 'location' ([string]$Config['location'])
-                $cleanupPol = if ($Config.Contains('failedSessionHostCleanupPolicy')) { [string]$Config['failedSessionHostCleanupPolicy'] } else { [string]$mat['defaultFailedCleanupPolicy'] }
+                $locVal = [string]$Config['location']
+                if (-not $regionRx.IsMatch($locVal)) {
+                    throw "Invalid location '$locVal'."
+                }
+                & $setParam 'location' $locVal
+                $cleanupPol = if ($Config.Contains('failedSessionHostCleanupPolicy') -and -not [string]::IsNullOrWhiteSpace([string]$Config['failedSessionHostCleanupPolicy'])) { [string]$Config['failedSessionHostCleanupPolicy'] } else { [string]$mat['defaultFailedCleanupPolicy'] }
+                if ($cleanupPol -notin @('KeepOne', 'DeleteAll', 'KeepAll', 'KeepNone')) {
+                    throw "Unsupported failedSessionHostCleanupPolicy '$cleanupPol'."
+                }
+                if ($cleanupPol -eq 'DeleteAll') { $cleanupPol = 'KeepNone' }
                 & $setParam 'failedSessionHostCleanupPolicy' $cleanupPol
             }
             $purgeProt = if ($Config['isLab'] -eq $true -and $Config['reuseExistingKeyVault'] -ne $true) { $false } else { $true }
@@ -3532,14 +3646,23 @@ function Get-RecursiveDeploymentResources {
     }
 
     $createdRgs = [System.Collections.Generic.List[string]]::new()
+    $createdRgsSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $ownedRes = [System.Collections.Generic.List[string]]::new()
+    $ownedResSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $roleAssigns = [System.Collections.Generic.List[string]]::new()
+    $roleAssignsSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $roleDefs = [System.Collections.Generic.List[string]]::new()
+    $roleDefsSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $policyAssigns = [System.Collections.Generic.List[string]]::new()
+    $policyAssignsSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $policyDefs = [System.Collections.Generic.List[string]]::new()
+    $policyDefsSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $locks = [System.Collections.Generic.List[string]]::new()
+    $locksSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $kvs = [System.Collections.Generic.List[object]]::new()
+    $kvsSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $hsms = [System.Collections.Generic.List[object]]::new()
+    $hsmsSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 
     $ops = @()
     if ($DeploymentResourceId -match '\A/subscriptions/([^/]+)/providers/Microsoft\.Resources/deployments/([^/]+)\z') {
@@ -3570,42 +3693,46 @@ function Get-RecursiveDeploymentResources {
                     throw "ResourceGroup operation '$tr' timestamp ($opTime) precedes checkpoint startedAtUtc ($MinimumOperationTimestampUtc)."
                 }
             }
-            if (-not $createdRgs.Contains($tr)) { $createdRgs.Add($tr) }
+            if ($createdRgsSet.Add($tr)) { $createdRgs.Add($tr) }
         }
         elseif ($tr -match '/providers/Microsoft\.Resources/deployments/') {
             $child = Get-RecursiveDeploymentResources -DeploymentResourceId $tr -PinnedContext $PinnedContext -MinimumOperationTimestampUtc $MinimumOperationTimestampUtc -VisitedDeployments $VisitedDeployments
-            foreach ($x in $child.CreatedResourceGroups) { if (-not $createdRgs.Contains($x)) { $createdRgs.Add($x) } }
-            foreach ($x in $child.TaggedOwnedResources) { if (-not $ownedRes.Contains($x)) { $ownedRes.Add($x) } }
-            foreach ($x in $child.RoleAssignmentIds) { if (-not $roleAssigns.Contains($x)) { $roleAssigns.Add($x) } }
-            foreach ($x in $child.RoleDefinitionIds) { if (-not $roleDefs.Contains($x)) { $roleDefs.Add($x) } }
-            foreach ($x in $child.PolicyAssignmentIds) { if (-not $policyAssigns.Contains($x)) { $policyAssigns.Add($x) } }
-            foreach ($x in $child.PolicyDefinitionIds) { if (-not $policyDefs.Contains($x)) { $policyDefs.Add($x) } }
-            foreach ($x in $child.LocksCreated) { if (-not $locks.Contains($x)) { $locks.Add($x) } }
-            foreach ($x in $child.KeyVaults) { $kvs.Add($x) }
-            foreach ($x in $child.ManagedHsms) { $hsms.Add($x) }
+            foreach ($x in $child.CreatedResourceGroups) { if ($createdRgsSet.Add($x)) { $createdRgs.Add($x) } }
+            foreach ($x in $child.TaggedOwnedResources) { if ($ownedResSet.Add($x)) { $ownedRes.Add($x) } }
+            foreach ($x in $child.RoleAssignmentIds) { if ($roleAssignsSet.Add($x)) { $roleAssigns.Add($x) } }
+            foreach ($x in $child.RoleDefinitionIds) { if ($roleDefsSet.Add($x)) { $roleDefs.Add($x) } }
+            foreach ($x in $child.PolicyAssignmentIds) { if ($policyAssignsSet.Add($x)) { $policyAssigns.Add($x) } }
+            foreach ($x in $child.PolicyDefinitionIds) { if ($policyDefsSet.Add($x)) { $policyDefs.Add($x) } }
+            foreach ($x in $child.LocksCreated) { if ($locksSet.Add($x)) { $locks.Add($x) } }
+            foreach ($x in $child.KeyVaults) { if ($kvsSet.Add([string]$x['resourceId'])) { $kvs.Add($x) } }
+            foreach ($x in $child.ManagedHsms) { if ($hsmsSet.Add([string]$x['resourceId'])) { $hsms.Add($x) } }
         }
         elseif ($tr -match '/providers/Microsoft\.Authorization/roleAssignments/') {
-            if (-not $roleAssigns.Contains($tr)) { $roleAssigns.Add($tr) }
+            if ($roleAssignsSet.Add($tr)) { $roleAssigns.Add($tr) }
         }
         elseif ($tr -match '/providers/Microsoft\.Authorization/roleDefinitions/') {
-            if (-not $roleDefs.Contains($tr)) { $roleDefs.Add($tr) }
+            if ($roleDefsSet.Add($tr)) { $roleDefs.Add($tr) }
         }
         elseif ($tr -match '/providers/Microsoft\.Authorization/policyAssignments/') {
-            if (-not $policyAssigns.Contains($tr)) { $policyAssigns.Add($tr) }
+            if ($policyAssignsSet.Add($tr)) { $policyAssigns.Add($tr) }
         }
         elseif ($tr -match '/providers/Microsoft\.Authorization/policyDefinitions/') {
-            if (-not $policyDefs.Contains($tr)) { $policyDefs.Add($tr) }
+            if ($policyDefsSet.Add($tr)) { $policyDefs.Add($tr) }
         }
         elseif ($tr -match '/providers/Microsoft\.Authorization/locks/') {
-            if (-not $locks.Contains($tr)) { $locks.Add($tr) }
+            if ($locksSet.Add($tr)) { $locks.Add($tr) }
         }
         else {
-            if (-not $ownedRes.Contains($tr)) { $ownedRes.Add($tr) }
+            if ($ownedResSet.Add($tr)) { $ownedRes.Add($tr) }
             if ($tr -match '\A/subscriptions/([^/]+)/resourceGroups/[^/]+/providers/Microsoft\.KeyVault/vaults/([^/]+)\z') {
-                $kvs.Add([ordered]@{ resourceId = $tr; name = $Matches[2]; location = ''; subscriptionId = $Matches[1].ToLowerInvariant() })
+                if ($kvsSet.Add($tr)) {
+                    $kvs.Add([ordered]@{ resourceId = $tr; name = $Matches[2]; location = ''; subscriptionId = $Matches[1].ToLowerInvariant() })
+                }
             }
             elseif ($tr -match '\A/subscriptions/([^/]+)/resourceGroups/[^/]+/providers/Microsoft\.KeyVault/managedHSMs/([^/]+)\z') {
-                $hsms.Add([ordered]@{ resourceId = $tr; name = $Matches[2]; location = ''; subscriptionId = $Matches[1].ToLowerInvariant() })
+                if ($hsmsSet.Add($tr)) {
+                    $hsms.Add([ordered]@{ resourceId = $tr; name = $Matches[2]; location = ''; subscriptionId = $Matches[1].ToLowerInvariant() })
+                }
             }
         }
     }
@@ -3621,6 +3748,159 @@ function Get-RecursiveDeploymentResources {
         KeyVaults             = @($kvs.ToArray())
         ManagedHsms           = @($hsms.ToArray())
         PrunedOrMissing       = $false
+    }
+}
+
+function Merge-CapturedResourcesIntoCheckpoint {
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$CheckpointData,
+        [Parameter(Mandatory)]$Captured,
+        [Parameter(Mandatory)][hashtable]$TagPayload,
+        [Parameter(Mandatory)]$PinnedContext,
+        [Parameter(Mandatory)][string]$DefaultLocation,
+        [switch]$TagResources
+    )
+
+    $capErrors = [System.Collections.Generic.List[string]]::new()
+    $rgsToTag = [System.Collections.Generic.List[string]]::new()
+    $resourcesToTag = [System.Collections.Generic.List[string]]::new()
+
+    $createdRgList = [System.Collections.Generic.List[string]]::new()
+    $createdRgSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($existingRg in @($CheckpointData['createdResourceGroups'])) {
+        $rgStr = [string]$existingRg
+        if (-not [string]::IsNullOrWhiteSpace($rgStr) -and $createdRgSet.Add($rgStr)) {
+            $createdRgList.Add($rgStr)
+        }
+    }
+    foreach ($rgId in $Captured.CreatedResourceGroups) {
+        $rgStr = [string]$rgId
+        if ([string]::IsNullOrWhiteSpace($rgStr)) { continue }
+        if (-not $createdRgSet.Contains($rgStr)) {
+            if ($createdRgList.Count -ge 100) {
+                $capErrors.Add("createdResourceGroups exceeded schema cap (100)")
+                continue
+            }
+            [void]$createdRgSet.Add($rgStr)
+            $createdRgList.Add($rgStr)
+        }
+        if ($TagResources) {
+            $rgsToTag.Add($rgStr)
+        }
+    }
+    $CheckpointData['createdResourceGroups'] = @($createdRgList.ToArray())
+
+    $taggedList = [System.Collections.Generic.List[string]]::new()
+    $taggedSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($existingRes in @($CheckpointData['taggedOwnedResources'])) {
+        $rStr = [string]$existingRes
+        if (-not [string]::IsNullOrWhiteSpace($rStr) -and $taggedSet.Add($rStr)) {
+            $taggedList.Add($rStr)
+        }
+    }
+    foreach ($resId in $Captured.TaggedOwnedResources) {
+        $rStr = [string]$resId
+        if ([string]::IsNullOrWhiteSpace($rStr)) { continue }
+        $resRgId = if ($rStr -match '\A(/subscriptions/[^/]+/resourceGroups/[^/]+)') { $Matches[1] } else { '' }
+        $isInsideCreatedRg = (-not [string]::IsNullOrWhiteSpace($resRgId) -and $createdRgSet.Contains($resRgId))
+        if ($TagResources -and -not [string]::IsNullOrWhiteSpace($resRgId) -and -not $isInsideCreatedRg) {
+            $resourcesToTag.Add($rStr)
+        }
+        $isPerHostComputeRes = ($rStr -match '(?i)/providers/(?:Microsoft\.Compute/(?:virtualMachines(?:/[^/]+(?:/extensions/[^/]+)?)?|disks/[^/]+)|Microsoft\.Network/networkInterfaces/[^/]+)\z')
+        if (-not $isInsideCreatedRg -or -not $isPerHostComputeRes) {
+            if (-not $taggedSet.Contains($rStr)) {
+                if ($taggedList.Count -ge 500) {
+                    $capErrors.Add("taggedOwnedResources exceeded schema cap (500)")
+                    continue
+                }
+                [void]$taggedSet.Add($rStr)
+                $taggedList.Add($rStr)
+            }
+        }
+    }
+    $CheckpointData['taggedOwnedResources'] = @($taggedList.ToArray())
+
+    foreach ($k in @(
+        @{ Ck = 'roleAssignmentIds'; Val = $Captured.RoleAssignmentIds; Max = 200 },
+        @{ Ck = 'roleDefinitionIds'; Val = $Captured.RoleDefinitionIds; Max = 100 },
+        @{ Ck = 'policyAssignmentIds'; Val = $Captured.PolicyAssignmentIds; Max = 100 },
+        @{ Ck = 'policyDefinitionIds'; Val = $Captured.PolicyDefinitionIds; Max = 100 },
+        @{ Ck = 'locksCreated'; Val = $Captured.LocksCreated; Max = 100 }
+    )) {
+        $lst = [System.Collections.Generic.List[string]]::new()
+        $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($ex in @($CheckpointData[$k.Ck])) {
+            $s = [string]$ex
+            if (-not [string]::IsNullOrWhiteSpace($s) -and $set.Add($s)) { $lst.Add($s) }
+        }
+        foreach ($item in $k.Val) {
+            $s = [string]$item
+            if ([string]::IsNullOrWhiteSpace($s) -or $set.Contains($s)) { continue }
+            if ($lst.Count -ge $k.Max) {
+                $capErrors.Add("$($k.Ck) exceeded schema cap ($($k.Max))")
+                continue
+            }
+            [void]$set.Add($s)
+            $lst.Add($s)
+        }
+        $CheckpointData[$k.Ck] = @($lst.ToArray())
+    }
+
+    $kvList = [System.Collections.Generic.List[object]]::new()
+    $kvSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($exKv in @($CheckpointData['keyVaults'])) {
+        if ($null -eq $exKv) { continue }
+        $id = [string]$exKv['resourceId']
+        if (-not [string]::IsNullOrWhiteSpace($id) -and $kvSet.Add($id)) { $kvList.Add($exKv) }
+    }
+    foreach ($kv in $Captured.KeyVaults) {
+        if ($null -eq $kv) { continue }
+        $id = [string]$kv['resourceId']
+        if ([string]::IsNullOrWhiteSpace($id) -or $kvSet.Contains($id)) { continue }
+        if ($kvList.Count -ge 50) {
+            $capErrors.Add("keyVaults exceeded schema cap (50)")
+            continue
+        }
+        if ([string]::IsNullOrWhiteSpace([string]$kv['location'])) { $kv['location'] = $DefaultLocation }
+        [void]$kvSet.Add($id)
+        $kvList.Add($kv)
+    }
+    $CheckpointData['keyVaults'] = @($kvList.ToArray())
+
+    $hsmList = [System.Collections.Generic.List[object]]::new()
+    $hsmSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($exHsm in @($CheckpointData['managedHsms'])) {
+        if ($null -eq $exHsm) { continue }
+        $id = [string]$exHsm['resourceId']
+        if (-not [string]::IsNullOrWhiteSpace($id) -and $hsmSet.Add($id)) { $hsmList.Add($exHsm) }
+    }
+    foreach ($hsm in $Captured.ManagedHsms) {
+        if ($null -eq $hsm) { continue }
+        $id = [string]$hsm['resourceId']
+        if ([string]::IsNullOrWhiteSpace($id) -or $hsmSet.Contains($id)) { continue }
+        if ($hsmList.Count -ge 50) {
+            $capErrors.Add("managedHsms exceeded schema cap (50)")
+            continue
+        }
+        if ([string]::IsNullOrWhiteSpace([string]$hsm['location'])) { $hsm['location'] = $DefaultLocation }
+        [void]$hsmSet.Add($id)
+        $hsmList.Add($hsm)
+    }
+    $CheckpointData['managedHsms'] = @($hsmList.ToArray())
+
+    # Pass 2: Tag after persisting all checkpoint lists so a tagging failure never drops ownership tracking
+    if ($TagResources) {
+        foreach ($rgStr in $rgsToTag) {
+            [void](Update-AzTag -ResourceId $rgStr -Tag $TagPayload -Operation Merge -DefaultProfile $PinnedContext -ErrorAction Stop)
+        }
+        foreach ($rStr in $resourcesToTag) {
+            [void](Update-AzTag -ResourceId $rStr -Tag $TagPayload -Operation Merge -DefaultProfile $PinnedContext -ErrorAction Stop)
+        }
+    }
+
+    if ($capErrors.Count -gt 0) {
+        $distinctCaps = @($capErrors | Select-Object -Unique) -join '; '
+        throw "Checkpoint ownership tracking cap exceeded (partial state persisted): $distinctCaps"
     }
 }
 
@@ -3921,44 +4201,7 @@ function Invoke-FederalAvdStage {
                     'avdops-lab-run'    = $labRunId
                     teardownDeadlineUtc = [string]$Config['teardownDeadlineUtc']
                 }
-                $createdRgSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-                foreach ($rgId in $captured.CreatedResourceGroups) {
-                    [void]$createdRgSet.Add([string]$rgId)
-                    if (-not (@($CheckpointData['createdResourceGroups']) -contains $rgId)) {
-                        $CheckpointData['createdResourceGroups'] += $rgId
-                    }
-                    [void](Update-AzTag -ResourceId $rgId -Tag $tagPayload -Operation Merge -DefaultProfile $PinnedContext -ErrorAction Stop)
-                }
-                foreach ($resId in $captured.TaggedOwnedResources) {
-                    if (-not (@($CheckpointData['taggedOwnedResources']) -contains $resId)) {
-                        $CheckpointData['taggedOwnedResources'] += $resId
-                    }
-                    $resRgId = if ($resId -match '\A(/subscriptions/[^/]+/resourceGroups/[^/]+)') { $Matches[1] } else { '' }
-                    if (-not [string]::IsNullOrWhiteSpace($resRgId) -and -not $createdRgSet.Contains($resRgId)) {
-                        [void](Update-AzTag -ResourceId $resId -Tag $tagPayload -Operation Merge -DefaultProfile $PinnedContext -ErrorAction Stop)
-                    }
-                }
-                foreach ($k in @(
-                    @{ Ck = 'roleAssignmentIds'; Val = $captured.RoleAssignmentIds },
-                    @{ Ck = 'roleDefinitionIds'; Val = $captured.RoleDefinitionIds },
-                    @{ Ck = 'policyAssignmentIds'; Val = $captured.PolicyAssignmentIds },
-                    @{ Ck = 'policyDefinitionIds'; Val = $captured.PolicyDefinitionIds },
-                    @{ Ck = 'locksCreated'; Val = $captured.LocksCreated }
-                )) {
-                    foreach ($item in $k.Val) {
-                        if (-not (@($CheckpointData[$k.Ck]) -contains $item)) {
-                            $CheckpointData[$k.Ck] += $item
-                        }
-                    }
-                }
-                foreach ($kv in $captured.KeyVaults) {
-                    if ([string]::IsNullOrWhiteSpace([string]$kv['location'])) { $kv['location'] = $location }
-                    $CheckpointData['keyVaults'] += $kv
-                }
-                foreach ($hsm in $captured.ManagedHsms) {
-                    if ([string]::IsNullOrWhiteSpace([string]$hsm['location'])) { $hsm['location'] = $location }
-                    $CheckpointData['managedHsms'] += $hsm
-                }
+                Merge-CapturedResourcesIntoCheckpoint -CheckpointData $CheckpointData -Captured $captured -TagPayload $tagPayload -PinnedContext $PinnedContext -DefaultLocation $location -TagResources
             }
             catch {
                 $captureErr = $_
@@ -4004,7 +4247,7 @@ function Invoke-FederalAvdStage {
             }
 
             if ([string]::IsNullOrWhiteSpace($laId)) {
-                $discLa = @($CheckpointData['taggedOwnedResources'] | Where-Object { $_ -match '/providers/Microsoft\.OperationalInsights/workspaces/' }) | Select-Object -First 1
+                $discLa = @($CheckpointData['taggedOwnedResources'] | Where-Object { $_ -match '/providers/Microsoft\.OperationalInsights/workspaces/[^/]+\z' }) | Select-Object -First 1
                 if ($discLa) { $laId = [string]$discLa }
             }
 
@@ -4037,9 +4280,9 @@ function Invoke-FederalAvdStage {
             Save-DeployCheckpoint -CheckpointPath $CheckpointPath -CheckpointData $CheckpointData -OutputPath $OutputPath -HmacKeyDirectory $HmacKeyDirectory
         }
 
-        if ($null -ne $stageError) { throw $stageError }
-        if ($null -ne $laErr) { throw $laErr }
-        if ($null -ne $captureErr) { throw $captureErr }
+        if ($null -ne $stageError) { throw (Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $stageError.Exception.Message)) }
+        if ($null -ne $laErr) { throw (Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $laErr.Exception.Message)) }
+        if ($null -ne $captureErr) { throw (Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $captureErr.Exception.Message)) }
 
         return $stageEntry
     }
@@ -4087,6 +4330,7 @@ function Resume-FederalAvdDeploy {
         [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
         [scriptblock]$PinContextFn,
         [scriptblock]$HttpRequester,
+        [scriptblock]$SleepFn,
         [string]$RepoRoot
     )
 
@@ -4151,7 +4395,7 @@ function Resume-FederalAvdDeploy {
 
     # Re-run Step 2 live-price TTL check / fallback and full spend gate
     $cachedLive = if ($cpData.Contains('cachedLivePrices')) { $cpData['cachedLivePrices'] } else { $null }
-    $prices = Get-DeployPrices -Config $resolvedCfg -LivePricing:$LivePricing -CachedLivePrices $cachedLive -NowUtc $NowUtc -HttpRequester $HttpRequester -RepoRoot $RepoRoot
+    $prices = Get-DeployPrices -Config $resolvedCfg -LivePricing:$LivePricing -CachedLivePrices $cachedLive -NowUtc $NowUtc -HttpRequester $HttpRequester -SleepFn $SleepFn -RepoRoot $RepoRoot
     $est = Get-DeployCostEstimate -Config $resolvedCfg -PriceData $prices -GoBatchRef $GoBatchRef `
         -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -RepoRoot $RepoRoot
     [void](Confirm-SpendGate -EstimateResult $est -Config $resolvedCfg -ApproveEstimate $ApproveEstimate `
@@ -4208,37 +4452,17 @@ function Resume-FederalAvdDeploy {
 
             $psState = [string]$depObj.ProvisioningState
             if ($psState -eq 'Succeeded') {
-                $st['status'] = 'succeeded'
                 if ($prevStatus -ne 'succeeded') {
                     $changedCp = $true
-                    $st['completedAtUtc'] = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
                     $depId = if ($depObj.PSObject.Properties['Id'] -and -not [string]::IsNullOrWhiteSpace([string]$depObj.Id)) { [string]$depObj.Id } else { "/subscriptions/$subId/providers/Microsoft.Resources/deployments/$depName" }
+                    $captureFailed = $false
                     try {
                         $captured = Get-RecursiveDeploymentResources -DeploymentResourceId $depId -PinnedContext $pinnedCtx
                         $tagPayload = @{ 'avdops-lab-run' = $labRunId; teardownDeadlineUtc = [string]$resolvedCfg['teardownDeadlineUtc'] }
-                        $createdRgSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-                        foreach ($rgId in $captured.CreatedResourceGroups) {
-                            [void]$createdRgSet.Add([string]$rgId)
-                            if (-not (@($cpData['createdResourceGroups']) -contains $rgId)) { $cpData['createdResourceGroups'] += $rgId }
-                            [void](Update-AzTag -ResourceId $rgId -Tag $tagPayload -Operation Merge -DefaultProfile $pinnedCtx -ErrorAction Stop)
-                        }
-                        foreach ($resId in $captured.TaggedOwnedResources) {
-                            if (-not (@($cpData['taggedOwnedResources']) -contains $resId)) { $cpData['taggedOwnedResources'] += $resId }
-                            $resRgId = if ($resId -match '\A(/subscriptions/[^/]+/resourceGroups/[^/]+)') { $Matches[1] } else { '' }
-                            if (-not [string]::IsNullOrWhiteSpace($resRgId) -and -not $createdRgSet.Contains($resRgId)) {
-                                [void](Update-AzTag -ResourceId $resId -Tag $tagPayload -Operation Merge -DefaultProfile $pinnedCtx -ErrorAction Stop)
-                            }
-                        }
-                        foreach ($kv in $captured.KeyVaults) {
-                            if ([string]::IsNullOrWhiteSpace([string]$kv['location'])) { $kv['location'] = $location }
-                            $cpData['keyVaults'] += $kv
-                        }
-                        foreach ($hsm in $captured.ManagedHsms) {
-                            if ([string]::IsNullOrWhiteSpace([string]$hsm['location'])) { $hsm['location'] = $location }
-                            $cpData['managedHsms'] += $hsm
-                        }
+                        Merge-CapturedResourcesIntoCheckpoint -CheckpointData $cpData -Captured $captured -TagPayload $tagPayload -PinnedContext $pinnedCtx -DefaultLocation $location -TagResources
                     }
                     catch {
+                        $captureFailed = $true
                         $exitCode = Resolve-DeployExitCodePrecedence -CurrentCode $exitCode -CandidateCode 1
                     }
                     $laWs = ''
@@ -4252,13 +4476,34 @@ function Resume-FederalAvdDeploy {
                         }
                         if ($rawOut['subnetResourceIds']) { $cpData['outputs']['subnetResourceIds'] = @($rawOut['subnetResourceIds']) }
                     }
+                    if ([string]::IsNullOrWhiteSpace($laWs)) {
+                        $discLa = @($cpData['taggedOwnedResources'] | Where-Object { $_ -match '/providers/Microsoft\.OperationalInsights/workspaces/[^/]+\z' }) | Select-Object -First 1
+                        if ($discLa) { $laWs = [string]$discLa }
+                    }
                     if (-not [string]::IsNullOrWhiteSpace($laWs) -and $resolvedCfg['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
-                        $parsedLa = Test-ArmResourceIdSemantic -ResourceId $laWs -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions @($resolvedCfg['approvedSubscriptions']) -RepoRoot $RepoRoot
-                        [void](Set-AzOperationalInsightsWorkspace -ResourceGroupName $parsedLa.ResourceGroupName -Name $parsedLa.ResourceName -DailyQuotaGb 0.05 -RetentionInDays 30 -DefaultProfile $pinnedCtx -ErrorAction Stop)
-                        $laReadBack = Get-AzOperationalInsightsWorkspace -ResourceGroupName $parsedLa.ResourceGroupName -Name $parsedLa.ResourceName -DefaultProfile $pinnedCtx -ErrorAction Stop
-                        if ($null -eq $laReadBack -or [decimal]$laReadBack.WorkspaceCapping.DailyQuotaGb -ne [decimal]0.05 -or [int]$laReadBack.RetentionInDays -ne 30) {
-                            throw "Hard blocker: resumed Log Analytics workspace '$($parsedLa.ResourceName)' failed dailyQuotaGb=0.05 / retentionInDays=30 read-back."
+                        try {
+                            $parsedLa = Test-ArmResourceIdSemantic -ResourceId $laWs -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions @($resolvedCfg['approvedSubscriptions']) -RepoRoot $RepoRoot
+                            [void](Set-AzOperationalInsightsWorkspace -ResourceGroupName $parsedLa.ResourceGroupName -Name $parsedLa.ResourceName -DailyQuotaGb 0.05 -RetentionInDays 30 -DefaultProfile $pinnedCtx -ErrorAction Stop)
+                            $laReadBack = Get-AzOperationalInsightsWorkspace -ResourceGroupName $parsedLa.ResourceGroupName -Name $parsedLa.ResourceName -DefaultProfile $pinnedCtx -ErrorAction Stop
+                            if ($null -eq $laReadBack -or [decimal]$laReadBack.WorkspaceCapping.DailyQuotaGb -ne [decimal]0.05 -or [int]$laReadBack.RetentionInDays -ne 30) {
+                                throw "Hard blocker: resumed Log Analytics workspace '$($parsedLa.ResourceName)' failed dailyQuotaGb=0.05 / retentionInDays=30 read-back."
+                            }
                         }
+                        catch {
+                            $st['status'] = 'failed'
+                            $errMsg = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $_.Exception.Message)
+                            if ($errMsg.Length -gt 240) { $errMsg = $errMsg.Substring(0, 240) }
+                            $st['errorCodes'] = @([ordered]@{ code = 'la-cap-failed'; message = $errMsg })
+                            Save-DeployCheckpoint -CheckpointPath $cpSafePath -CheckpointData $cpData -OutputPath $cpDir -HmacKeyDirectory $HmacKeyDirectory
+                            throw
+                        }
+                    }
+                    if (-not $captureFailed) {
+                        $st['status'] = 'succeeded'
+                        $st['completedAtUtc'] = [DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+                    }
+                    else {
+                        $st['status'] = 'failed'
                     }
                 }
                 break
@@ -4267,6 +4512,17 @@ function Resume-FederalAvdDeploy {
                 $st['status'] = 'failed'
                 $changedCp = $true
                 $exitCode = Resolve-DeployExitCodePrecedence -CurrentCode $exitCode -CandidateCode 1
+                $depId = if ($depObj.PSObject.Properties['Id'] -and -not [string]::IsNullOrWhiteSpace([string]$depObj.Id)) { [string]$depObj.Id } else { "/subscriptions/$subId/providers/Microsoft.Resources/deployments/$depName" }
+                try {
+                    $capturedFail = Get-RecursiveDeploymentResources -DeploymentResourceId $depId -PinnedContext $pinnedCtx
+                    $tagPayload = @{ 'avdops-lab-run' = $labRunId; teardownDeadlineUtc = [string]$resolvedCfg['teardownDeadlineUtc'] }
+                    Merge-CapturedResourcesIntoCheckpoint -CheckpointData $cpData -Captured $capturedFail -TagPayload $tagPayload -PinnedContext $pinnedCtx -DefaultLocation $location -TagResources
+                }
+                catch {
+                    $safeFailMsg = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $_.Exception.Message)
+                    if ($safeFailMsg.Length -gt 240) { $safeFailMsg = $safeFailMsg.Substring(0, 240) }
+                    Write-Warning "Failed to capture/tag resources from failed deployment '$depName': $safeFailMsg"
+                }
                 break
             }
             elseif ($psState -eq 'Canceled') {
@@ -4282,7 +4538,9 @@ function Resume-FederalAvdDeploy {
                     $exitCode = Resolve-DeployExitCodePrecedence -CurrentCode $exitCode -CandidateCode 4
                     break
                 }
-                if ($PollIntervalSeconds -gt 0) { Start-Sleep -Seconds $PollIntervalSeconds }
+                if ($PollIntervalSeconds -gt 0) {
+                    if ($null -ne $SleepFn) { & $SleepFn $PollIntervalSeconds } else { Start-Sleep -Seconds $PollIntervalSeconds }
+                }
                 continue
             }
             else {
@@ -4351,6 +4609,7 @@ function Invoke-FederalAvdTeardown {
         [string]$LabSubscriptionsPath,
         [string]$HmacKeyDirectory,
         [scriptblock]$PinContextFn,
+        [scriptblock]$SleepFn,
         [string]$RepoRoot
     )
 
@@ -4685,7 +4944,14 @@ function Invoke-FederalAvdTeardown {
         $rgName = if ($kvId -match '/resourceGroups/([^/]+)/') { $Matches[1] } else { '' }
         $ctx = & $getCtxForId $kvId
         try {
-            Remove-AzKeyVault -VaultName $kvName -ResourceGroupName $rgName -Force -DefaultProfile $ctx -ErrorAction Stop
+            try {
+                Remove-AzKeyVault -VaultName $kvName -ResourceGroupName $rgName -Force -DefaultProfile $ctx -ErrorAction Stop
+            }
+            catch {
+                if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|VaultNotFound|could not be found') {
+                    throw
+                }
+            }
             $soft = Get-AzKeyVault -VaultName $kvName -Location $kvLoc -InRemovedState -DefaultProfile $ctx -ErrorAction SilentlyContinue
             if ($null -ne $soft) {
                 Remove-AzKeyVault -VaultName $kvName -Location $kvLoc -InRemovedState -Force -DefaultProfile $ctx -ErrorAction Stop
@@ -4703,7 +4969,14 @@ function Invoke-FederalAvdTeardown {
         $rgName = if ($hsmId -match '/resourceGroups/([^/]+)/') { $Matches[1] } else { '' }
         $ctx = & $getCtxForId $hsmId
         try {
-            Remove-AzKeyVaultManagedHsm -Name $hsmName -ResourceGroupName $rgName -Force -DefaultProfile $ctx -ErrorAction Stop
+            try {
+                Remove-AzKeyVaultManagedHsm -Name $hsmName -ResourceGroupName $rgName -Force -DefaultProfile $ctx -ErrorAction Stop
+            }
+            catch {
+                if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|could not be found') {
+                    throw
+                }
+            }
             $hsmCmd = Get-Command -Name 'Remove-AzKeyVaultManagedHsm' -ErrorAction SilentlyContinue
             if ($null -ne $hsmCmd -and $hsmCmd.Parameters.ContainsKey('InRemovedState')) {
                 $softHsm = Get-AzKeyVaultManagedHsm -Name $hsmName -Location $hsmLoc -InRemovedState -DefaultProfile $ctx -ErrorAction SilentlyContinue
@@ -4791,7 +5064,8 @@ function Invoke-FederalAvdTeardown {
                         & $addBlocked $rgId "RG delete failed: $($_.Exception.Message)" ''
                         break
                     }
-                    Start-Sleep -Seconds ([math]::Pow(2, $try) * 5)
+                    $backoffSec = [int]([math]::Pow(2, $try) * 5)
+                    if ($null -ne $SleepFn) { & $SleepFn $backoffSec } else { Start-Sleep -Seconds $backoffSec }
                 }
             }
         }
@@ -5472,6 +5746,7 @@ Export-ModuleMember -Function @(
     'Assert-PinnedAzContext',
     'Test-IsLabSubscription',
     'Test-DeployPreflight',
+    'New-DeployPricesHttpHandler',
     'Get-DeployPrices',
     'Get-DeployCostEstimate',
     'Confirm-SpendGate',

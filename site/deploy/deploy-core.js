@@ -568,8 +568,20 @@
       set('keyVaultEnablePurgeProtection', cfg.isLab === true && !cfg.reuseExistingKeyVault ? false : true);
       set('tags', tagsValue);
     } else if (stage === 'poc') {
+      const mat = PATH_MATRIX.poc;
+      const cloud = cfg.cloud || 'commercial';
+      if (!mat.clouds.includes(cloud)) {
+        throw new Error(`Cloud "${cloud}" is not supported for path "poc".`);
+      }
+      if (cfg.identitySolution !== undefined && !mat.identitySolutions.includes(cfg.identitySolution)) {
+        throw new Error(`identitySolution "${cfg.identitySolution}" is not supported for path "poc".`);
+      }
       set('identifier', core.check(cfg.identifier, PATTERNS.prefix, 'identifier'));
-      set('virtualMachineNamePrefix', core.check(cfg.virtualMachineNamePrefix, PATTERNS.prefix, 'virtualMachineNamePrefix'));
+      const vmPrefix = core.check(cfg.virtualMachineNamePrefix, PATTERNS.prefix, 'virtualMachineNamePrefix');
+      if (vmPrefix.length > 14) {
+        throw new Error(`virtualMachineNamePrefix "${vmPrefix}" length (${vmPrefix.length}) exceeds maximum 14 for path "poc".`);
+      }
+      set('virtualMachineNamePrefix', vmPrefix);
       set('appGroupSecurityGroups', Array.isArray(cfg.appGroupSecurityGroups) ? cfg.appGroupSecurityGroups : []);
       set('virtualMachineSize', core.check(cfg.virtualMachineSize || 'Standard_D4ads_v5', PATTERNS.vmSize, 'virtualMachineSize'));
       set('deployFSLogixStorage', cfg.deployFSLogixStorage !== false);
@@ -577,22 +589,37 @@
       set('tags', tagsValue);
     } else if (stage === 'standard' || stage === 'automated') {
       const mat = PATH_MATRIX[stage];
-      if (!mat.clouds.includes(cfg.cloud || 'commercial')) {
-        throw new Error(`Cloud "${cfg.cloud}" is not supported for path "${stage}".`);
+      const cloud = cfg.cloud || 'commercial';
+      if (!mat.clouds.includes(cloud)) {
+        throw new Error(`Cloud "${cloud}" is not supported for path "${stage}".`);
       }
       if (!mat.identitySolutions.includes(cfg.identitySolution)) {
         throw new Error(`identitySolution "${cfg.identitySolution}" is not supported for path "${stage}".`);
       }
       set('identifier', core.check(cfg.identifier, PATTERNS.prefix, 'identifier'));
       set('identitySolution', cfg.identitySolution);
-      set('virtualMachineNamePrefix', core.check(cfg.virtualMachineNamePrefix, PATTERNS.prefix, 'virtualMachineNamePrefix'));
-      set('virtualMachineSubnetResourceId', checkArmResourceId(cfg.virtualMachineSubnetResourceId, 'virtualMachineSubnetResourceId'));
+      const vmPrefix = core.check(cfg.virtualMachineNamePrefix, PATTERNS.prefix, 'virtualMachineNamePrefix');
+      const maxVmPrefixLen = stage === 'automated' ? 10 : 14;
+      if (vmPrefix.length > maxVmPrefixLen) {
+        throw new Error(`virtualMachineNamePrefix "${vmPrefix}" length (${vmPrefix.length}) exceeds maximum ${maxVmPrefixLen} for path "${stage}".`);
+      }
+      set('virtualMachineNamePrefix', vmPrefix);
+      const rawSubnet = cfg.existingSubnetResourceId || cfg.virtualMachineSubnetResourceId;
+      set('virtualMachineSubnetResourceId', checkArmResourceId(rawSubnet, 'virtualMachineSubnetResourceId'));
+      const diskMgmt = cfg.keyManagementDisks || mat.defaultKeyManagementDisks;
+      if (!['PlatformManaged', 'CustomerManagedHSM'].includes(diskMgmt)) {
+        throw new Error(`Unsupported keyManagementDisks "${diskMgmt}".`);
+      }
       if (stage === 'automated') {
         set('location', core.check(cfg.location, PATTERNS.region, 'location'));
-        set('keyManagementDisks', cfg.keyManagementDisks || mat.defaultKeyManagementDisks);
-        set('failedSessionHostCleanupPolicy', cfg.failedSessionHostCleanupPolicy || mat.defaultFailedCleanupPolicy || 'KeepOne');
+        set('keyManagementDisks', diskMgmt);
+        const rawCleanup = cfg.failedSessionHostCleanupPolicy || mat.defaultFailedCleanupPolicy || 'KeepOne';
+        if (!['KeepOne', 'DeleteAll', 'KeepAll', 'KeepNone'].includes(rawCleanup)) {
+          throw new Error(`Unsupported failedSessionHostCleanupPolicy "${rawCleanup}".`);
+        }
+        set('failedSessionHostCleanupPolicy', rawCleanup === 'DeleteAll' ? 'KeepNone' : rawCleanup);
       } else {
-        set('keyManagementDisks', cfg.keyManagementDisks || mat.defaultKeyManagementDisks);
+        set('keyManagementDisks', diskMgmt);
       }
       set('keyVaultEnablePurgeProtection', cfg.isLab === true && !cfg.reuseExistingKeyVault ? false : true);
       set('tags', tagsValue);
@@ -1435,7 +1462,7 @@
     }
     const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const dnsAlt = AZURE_DNS_SUFFIXES.map(escapeRe).join('|');
-    const azureHostRe = new RegExp(`\\b(?<value>(?:[A-Za-z0-9-]+\\.)+(?:${dnsAlt}))\\b`, 'gi');
+    const azureHostRe = new RegExp(`\\b(?<value>(?:[A-Za-z0-9-]{1,63}\\.){1,16}(?:${dnsAlt}))\\b`, 'gi');
     const patterns = [
       { kind: 'host', re: azureHostRe },
       // Redact all GUIDs (including redact.js PUBLIC_IDS) so no raw GUID survives in public-redacted outputs.
@@ -1451,7 +1478,7 @@
     let pre = stripAnsiAndControls(text);
     const tenantMap = {};
     let tenantIdx = 0;
-    pre = pre.replace(/\b((?:[A-Za-z0-9-]+\.)+)(onmicrosoft\.(?:com|us))\b/gi, (_, left, dom) => {
+    pre = pre.replace(/\b((?:[A-Za-z0-9-]{1,63}\.){1,16})(onmicrosoft\.(?:com|us))\b/gi, (_, left, dom) => {
       const key = left.toLowerCase();
       if (!tenantMap[key]) tenantMap[key] = `<tenant-${++tenantIdx}>.`;
       return `${tenantMap[key]}${dom}`;

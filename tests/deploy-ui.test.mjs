@@ -4,10 +4,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertDeployDataBudget, DEPLOY_DATA_MAX_BYTES } from '../scripts/deploy/build-deploy-data.mjs';
 import { buildOfflineArchive } from '../scripts/deploy/build-offline-archive.mjs';
 import { DISCLAIMER } from '../scripts/site/disclaimer.mjs';
 
@@ -19,9 +20,17 @@ function stripJsComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 }
 
-test('deploy-data.js matches contracts, schemas, and snapshots (build-deploy-data.mjs --check)', () => {
+test('deploy-data.js matches contracts, schemas, and snapshots (build-deploy-data.mjs --check) within 160 KiB budget', () => {
   execFileSync(process.execPath, [join(root, 'scripts/deploy/build-deploy-data.mjs'), '--check'], { stdio: 'pipe' });
-  const data = require(join(root, 'site/deploy/deploy-data.js'));
+  const deployDataPath = join(root, 'site/deploy/deploy-data.js');
+  const size = statSync(deployDataPath).size;
+  assert.ok(size <= DEPLOY_DATA_MAX_BYTES, `deploy-data.js (${size}) exceeds ${DEPLOY_DATA_MAX_BYTES} bytes`);
+  assert.equal(DEPLOY_DATA_MAX_BYTES, 163840);
+  assert.throws(() => assertDeployDataBudget('x'.repeat(DEPLOY_DATA_MAX_BYTES + 1)), /exceeds bundle budget/);
+  const rawDeployData = read('site/deploy/deploy-data.js');
+  assert.equal(rawDeployData.includes('federalavd-template-params-snapshot/v1'), false);
+  assert.equal(rawDeployData.includes('"resourceTypes"'), false);
+  const data = require(deployDataPath);
   assert.equal(data.contract.schema, 'avdops-deploy-contract/v1');
   assert.equal(data.configSchema.$id, 'https://avd-ops.dev/schemas/deploy-config/v1.json');
   assert.equal(data.checkpointSchema.$id, 'https://avd-ops.dev/schemas/deploy-checkpoint/v1.json');

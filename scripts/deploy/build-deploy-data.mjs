@@ -3,9 +3,9 @@
 // Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/deploy/build-deploy-data.mjs          # write site/deploy/deploy-data.js
-//   node scripts/deploy/build-deploy-data.mjs --check  # exit 1 if out of date (CI)
+//   node scripts/deploy/build-deploy-data.mjs --check  # exit 1 if out of date or over 160 KiB (CI)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -16,6 +16,8 @@ const CHECKPOINT_SCHEMA_PATH = join(DEPLOY_DIR, 'deploy-checkpoint.schema.json')
 const SNAPSHOT_PATH = join(DEPLOY_DIR, 'federalavd-schema-snapshot.json');
 const PRICES_PATH = join(DEPLOY_DIR, 'retail-prices.snapshot.json');
 const OUT_PATH = join(DEPLOY_DIR, 'deploy-data.js');
+
+export const DEPLOY_DATA_MAX_BYTES = 163840;
 
 export function renderDeployDataJs() {
   const contract = JSON.parse(readFileSync(CONTRACT_PATH, 'utf8'));
@@ -44,19 +46,28 @@ export function renderDeployDataJs() {
   return lines.join('\n');
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+export function assertDeployDataBudget(content, maxBytes = DEPLOY_DATA_MAX_BYTES) {
+  const byteLength = Buffer.byteLength(content, 'utf8');
+  if (byteLength > maxBytes) {
+    throw new Error(`site/deploy/deploy-data.js exceeds bundle budget (${byteLength} > ${maxBytes} bytes)`);
+  }
+  return byteLength;
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
 if (isMain) {
   const check = process.argv.includes('--check');
   const next = renderDeployDataJs();
+  const byteLength = assertDeployDataBudget(next);
   const existing = existsSync(OUT_PATH) ? readFileSync(OUT_PATH, 'utf8').replace(/\r\n/g, '\n') : '';
   if (check) {
     if (existing !== next) {
       console.error('site/deploy/deploy-data.js is out of date; run node scripts/deploy/build-deploy-data.mjs');
       process.exit(1);
     }
-    console.log('site/deploy/deploy-data.js is up to date');
+    console.log(`site/deploy/deploy-data.js is up to date (${byteLength} / ${DEPLOY_DATA_MAX_BYTES} bytes)`);
   } else {
     writeFileSync(OUT_PATH, next, 'utf8');
-    console.log('wrote site/deploy/deploy-data.js');
+    console.log(`wrote site/deploy/deploy-data.js (${byteLength} / ${DEPLOY_DATA_MAX_BYTES} bytes)`);
   }
 }
