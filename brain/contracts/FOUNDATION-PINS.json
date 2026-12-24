@@ -1,7 +1,7 @@
 {
     "description": "Foundation contracts (C11, C15, C17, C19, C20 with the assess map, C21, C22, C23, C24, C25, C26, C27, C28, C29, C30, C31, C35, C36) vendored from avd-assess, their authority since decision 0021. Each must be byte-identical to the file at assessCommit; tests/Connectors.Tests.ps1 checks the hashes. To update: copy the files from avd-assess at a new commit, then update assessCommit and the hashes in the same PR. The other files in contracts/ are this repo's own.",
     "source": "https://github.com/avd-ops/avd-assess",
-    "assessCommit": "9d953686b9360379e22bf682b6a8c26072e1465c",
+    "assessCommit": "b9ee28ccc23226c9f39e8881dd589bdf88608517",
     "files": {
         "cloud-environments.json": "f1910eae622d2793c8d783a9d5a20aa7a4f184207e3d62468d6e0e44e612bc55",
         "examples/assess/assessment.example.json": "0a6d93e29f74516340faaf55eed4f7d4c541e7a6d3ca86dbcf3bd1644f767bcf",
@@ -61,5 +61,5 @@
         "examples/assess/pin-status.example.json": "c6e344f4bcb4914b4fd944ebb1254a65163a0cc8141a41b27353d524cbb0f7d9",
         "schemas/intake-v2.schema.json": "04b7e2f7f99f458f43f8b7591b7e3f083fa1daab5f305e8e970f4487feb5519f"
     },
-    "commit": "9d953686b9360379e22bf682b6a8c26072e1465c"
+    "commit": "b9ee28ccc23226c9f39e8881dd589bdf88608517"
 }

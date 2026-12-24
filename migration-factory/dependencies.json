@@ -3,7 +3,7 @@
   "repositories": {
     "avd-assess": {
       "repository": "https://github.com/avd-ops/avd-assess",
-      "commit": "9d953686b9360379e22bf682b6a8c26072e1465c",
+      "commit": "b9ee28ccc23226c9f39e8881dd589bdf88608517",
       "files": {
         "contracts/fact-register.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/fact-register.json",
