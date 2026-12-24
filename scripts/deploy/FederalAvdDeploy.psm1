@@ -2748,6 +2748,37 @@ function Get-DeployPrices {
                 }
             }
         }
+        $neededDyn = Resolve-MeterNeedsForConfig -Config $Config -Contract $contract
+        foreach ($dmk in $neededDyn.Keys) {
+            if ($resolved.Contains($dmk)) { continue }
+            if ($dmk -notmatch '\Avm:Standard_[A-Za-z0-9_]{2,40}\z') { continue }
+            $exactKey = "$cloud|$region|$dmk"
+            if (-not $lookupMap.ContainsKey($exactKey)) { continue }
+            $hit = $lookupMap[$exactKey]
+            $u = [string]$hit['unit']
+            if ($u -cne '1 Hour') {
+                throw "Unrecognized billing unit '$u' for meter '$dmk' (allowed: 1 Hour)."
+            }
+            $rawPrice = $hit['retailPrice']
+            $rp = if ($rawPrice -is [decimal]) {
+                $rawPrice
+            }
+            elseif ($rawPrice -is [double] -or $rawPrice -is [float]) {
+                [decimal]::Parse(([double]$rawPrice).ToString('G15', [System.Globalization.CultureInfo]::InvariantCulture), [System.Globalization.CultureInfo]::InvariantCulture)
+            }
+            else {
+                [decimal]::Parse([string]$rawPrice, [System.Globalization.CultureInfo]::InvariantCulture)
+            }
+            if ($rp -lt 0 -or $rp -gt [decimal]$limits['maxEstimateUsdSanity']) {
+                throw "Meter '$dmk' price '$rp' out of sanity bounds."
+            }
+            $resolved[$dmk] = [ordered]@{
+                meterKey    = $dmk
+                unit        = $u
+                retailPrice = $rp
+                region      = [string]$hit['region']
+            }
+        }
         return [pscustomobject]@{
             PriceSource    = $SourceName
             PricedAtUtc    = $PricedAt
@@ -2806,7 +2837,30 @@ function Get-DeployPrices {
 
         foreach ($mk in $neededMeters.Keys) {
             $mDef = $contract['meterDefinitions'] | Where-Object { [string]$_['meterKey'] -eq $mk } | Select-Object -First 1
-            if ($null -eq $mDef) { continue }
+            if ($null -eq $mDef) {
+                if ($mk -match '\Avm:(Standard_[A-Za-z0-9_]{2,40})\z') {
+                    $mDef = [ordered]@{
+                        meterKey            = $mk
+                        category            = 'active'
+                        billingAggregation  = 'activeHourly'
+                        fixedHorizonMode    = $null
+                        unit                = '1 Hour'
+                        allowedUnits        = @('1 Hour')
+                        billingUnitQuantity = 1
+                        quantitySource      = 'sessionHostCount'
+                        quantityPeriod      = 'hour'
+                        tierMode            = 'flat'
+                        armFilterSpec       = [ordered]@{
+                            serviceName        = 'Virtual Machines'
+                            armSkuNameTemplate = $Matches[1]
+                            armRegionSource    = 'configRegion'
+                            priceType          = 'Consumption'
+                        }
+                        minFloorUsd         = 0.01
+                    }
+                }
+                else { continue }
+            }
             $spec = $mDef['armFilterSpec']
             $clauses = [System.Collections.Generic.List[string]]::new()
             $clauses.Add("priceType eq '$(Escape-ODataLiteral ([string]$spec['priceType']))'")
@@ -2927,6 +2981,9 @@ function Get-DeployPrices {
                         unit             = $u
                         retailPrice      = $rp
                         tierMinimumUnits = $tierMin
+                        skuName          = if ($it.Contains('skuName')) { [string]$it['skuName'] } else { '' }
+                        meterName        = if ($it.Contains('meterName')) { [string]$it['meterName'] } else { '' }
+                        productName      = if ($it.Contains('productName')) { [string]$it['productName'] } else { '' }
                     })
                 }
 
@@ -2973,6 +3030,30 @@ function Get-DeployPrices {
                         retailPrice = $effRate
                     }
                     $liveItems.Add($chosen)
+                }
+                elseif ($mk -match '\A(?:vm|helperVm):') {
+                    $regular = @($matchedForMeter | Where-Object {
+                        $_['skuName'] -notmatch '(?i)\b(?:Spot|Low Priority)\b' -and
+                        $_['meterName'] -notmatch '(?i)\b(?:Spot|Low Priority)\b'
+                    })
+                    $winRegular = @($regular | Where-Object { $_['productName'] -match '(?i)\bWindows\b' })
+                    $pool = @(if ($winRegular.Count -gt 0) { $winRegular } elseif ($regular.Count -gt 0) { $regular })
+                    if ($pool.Count -eq 1) {
+                        $liveItems.Add($pool[0])
+                    }
+                    elseif ($pool.Count -gt 1) {
+                        $sameSku = @($pool | ForEach-Object { $_['skuName'] } | Sort-Object -Unique)
+                        if ($winRegular.Count -eq $pool.Count -and $sameSku.Count -le 1) {
+                            $chosen = $pool | Sort-Object { [decimal]$_['retailPrice'] } -Descending | Select-Object -First 1
+                            $liveItems.Add($chosen)
+                        }
+                        else {
+                            throw "Ambiguous live pricing match ($($pool.Count) items) for '$mk'."
+                        }
+                    }
+                    else {
+                        throw "Ambiguous live pricing match ($($matchedForMeter.Count) items) for '$mk'."
+                    }
                 }
                 else {
                     throw "Ambiguous live pricing match ($($matchedForMeter.Count) items) for '$mk'."
@@ -3512,7 +3593,15 @@ function New-InertParametersFile {
             $sgsList = [System.Collections.Generic.List[object]]::new()
             if ($Config.Contains('appGroupSecurityGroups') -and $null -ne $Config['appGroupSecurityGroups']) {
                 foreach ($sg in @($Config['appGroupSecurityGroups'])) {
-                    $sgsList.Add($sg)
+                    if ($sg -is [string] -and $sg.Trim() -match '\A(?<id>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}):(?<name>.+)\z') {
+                        $sgsList.Add([ordered]@{
+                            id   = $Matches['id']
+                            name = $Matches['name'].Trim()
+                        })
+                    }
+                    else {
+                        $sgsList.Add($sg)
+                    }
                 }
             }
             $params['appGroupSecurityGroups'] = [ordered]@{ value = $sgsList.ToArray() }

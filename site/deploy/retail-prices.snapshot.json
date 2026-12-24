@@ -6,6 +6,7 @@
   "priceSource": "azure-retail-prices-api-and-usgov-pin",
   "regionScope": [
     "eastus2",
+    "centralus",
     "Global",
     "usgovvirginia"
   ],
@@ -18,6 +19,11 @@
     { "cloud": "commercial", "region": "eastus2", "meterKey": "disk:E10_LRS", "unit": "1/Month", "retailPrice": 9.6 },
     { "cloud": "commercial", "region": "eastus2", "meterKey": "files:Premium_LRS", "unit": "1 GB/Month", "retailPrice": 0.16 },
     { "cloud": "commercial", "region": "eastus2", "meterKey": "publicIp:Static", "unit": "1 Hour", "retailPrice": 0.006 },
+    { "cloud": "commercial", "region": "centralus", "meterKey": "vm:Standard_D2as_v6", "unit": "1 Hour", "retailPrice": 0.195 },
+    { "cloud": "commercial", "region": "centralus", "meterKey": "disk:P10_LRS", "unit": "1/Month", "retailPrice": 19.71 },
+    { "cloud": "commercial", "region": "centralus", "meterKey": "disk:E10_LRS", "unit": "1/Month", "retailPrice": 9.6 },
+    { "cloud": "commercial", "region": "centralus", "meterKey": "files:Premium_LRS", "unit": "1 GB/Month", "retailPrice": 0.181 },
+    { "cloud": "commercial", "region": "centralus", "meterKey": "publicIp:Static", "unit": "1 Hour", "retailPrice": 0.005 },
     { "cloud": "commercial", "region": "Global", "meterKey": "natGateway:Standard", "unit": "1 Hour", "retailPrice": 0.045 },
     { "cloud": "commercial", "region": "Global", "meterKey": "privateEndpoint:Standard", "unit": "1 Hour", "retailPrice": 0.01 },
     { "cloud": "usgov", "region": "usgovvirginia", "meterKey": "vm:Standard_D4ads_v5", "unit": "1 Hour", "retailPrice": 0.262 },

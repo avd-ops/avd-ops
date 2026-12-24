@@ -1075,6 +1075,68 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $resGrad = Get-DeployPrices -Config $gradCfg -LivePricing -NowUtc $now -HttpRequester $requesterGrad -RepoRoot $script:RepoRoot
         $resGrad.UsedLive | Should -BeTrue
         $resGrad.Items['privateEndpoint:DataProcessed']['retailPrice'] | Should -Be 0.075D
+
+        # Snapshot resolves Standard_D2as_v6 in centralus
+        $v6Cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $v6Cfg['path'] = 'poc'
+        $v6Cfg['location'] = 'centralus'
+        $v6Cfg['virtualMachineSize'] = 'Standard_D2as_v6'
+        $v6Cfg['deployFSLogixStorage'] = $false
+        $v6Cfg['enableMonitoring'] = $true
+        $snapV6 = Get-DeployPrices -Config $v6Cfg -NowUtc $now -RepoRoot $script:RepoRoot
+        $snapV6.Items['vm:Standard_D2as_v6']['retailPrice'] | Should -Be 0.195D
+
+        # Dynamic live pricing resolves unlisted v6 SKU and disambiguates Spot/Low Priority/Linux/Windows
+        $dynCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $dynCfg['path'] = 'poc'
+        $dynCfg['location'] = 'centralus'
+        $dynCfg['virtualMachineSize'] = 'Standard_D2s_v6'
+        $dynCfg['deployFSLogixStorage'] = $false
+        $dynCfg['enableMonitoring'] = $false
+        $requesterDyn = {
+            param($url, $handler)
+            if ($url -match 'Standard_D2s_v6') {
+                return [pscustomobject]@{
+                    StatusCode = 200
+                    Body       = (@{
+                        Items = @(
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.02; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0; skuName = 'D2s v6 Spot'; meterName = 'D2s v6 Spot'; productName = 'Virtual Machines Dsv6 Series Windows' },
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.07; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0; skuName = 'D2s v6 Low Priority'; meterName = 'D2s v6 Low Priority'; productName = 'Virtual Machines Dsv6 Series Windows' },
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.096; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0; skuName = 'D2s v6'; meterName = 'D2s v6'; productName = 'Virtual Machines Dsv6 Series' },
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.188; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0; skuName = 'D2s v6'; meterName = 'D2s v6'; productName = 'Virtual Machines Dsv6 Series Windows' }
+                        )
+                        NextPageLink = $null
+                    } | ConvertTo-Json -Depth 5)
+                }
+            }
+            return [pscustomobject]@{
+                StatusCode = 200
+                Body       = (@{
+                    Items = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.045; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0 })
+                    NextPageLink = $null
+                } | ConvertTo-Json -Depth 5)
+            }
+        }
+        $resDyn = Get-DeployPrices -Config $dynCfg -LivePricing -NowUtc $now -HttpRequester $requesterDyn -RepoRoot $script:RepoRoot
+        $resDyn.UsedLive | Should -BeTrue
+        $resDyn.Items['vm:Standard_D2s_v6']['retailPrice'] | Should -Be 0.188D
+
+        # PoC appGroupSecurityGroups guid:name converts to FederalAVD entraGroupType and redacts GUID
+        $grpGuid = '33333333-3333-3333-3333-333333333333'
+        $sgCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $sgCfg['path'] = 'poc'
+        $sgCfg['location'] = 'centralus'
+        $sgCfg['virtualMachineSize'] = 'Standard_D2as_v6'
+        $sgCfg['appGroupSecurityGroups'] = @("${grpGuid}:AVD Users")
+        $stageDir = Join-Path $TestDrive 'stage-entra-groups'
+        New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+        $pocParamPath = New-InertParametersFile -Stage 'poc' -Config $sgCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot
+        $pocParams = Read-DeployJsonSafe -Path $pocParamPath
+        $pocParams['parameters']['appGroupSecurityGroups']['value'].Count | Should -Be 1
+        $pocParams['parameters']['appGroupSecurityGroups']['value'][0]['id'] | Should -Be $grpGuid
+        $pocParams['parameters']['appGroupSecurityGroups']['value'][0]['name'] | Should -Be 'AVD Users'
+        $redacted = ConvertTo-PublicRedactedText -Text ("group=${grpGuid}:AVD Users") -Config $sgCfg -RepoRoot $script:RepoRoot
+        $redacted | Should -Not -Match $grpGuid
     }
 
     It 'computes written-cost-estimate/v2 golden multi-horizon vectors and enforces digest-bound SpendGate' {

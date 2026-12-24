@@ -71,7 +71,19 @@
     'domainJoinUserPrincipalName',
     'domainJoinUserPassword',
   ];
-  const APP_GROUP_SG_RE = /^[A-Za-z0-9._ -]{1,128}$/;
+  const APP_GROUP_SG_RE = /^[A-Za-z0-9._ :-]{1,165}$/;
+  const ENTRA_GROUP_PAIR_RE = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}):(.+)$/;
+
+  function formatPocEntraGroups(groups) {
+    if (!Array.isArray(groups)) return [];
+    return groups.map((g) => {
+      if (typeof g === 'string') {
+        const m = ENTRA_GROUP_PAIR_RE.exec(g.trim());
+        if (m) return { id: m[1], name: m[2].trim() };
+      }
+      return g;
+    });
+  }
 
   const USAGE_ASSUMPTION_METER_MAP = {
     nvaDataProcessedGb: 'nva:DataProcessed',
@@ -582,7 +594,7 @@
         throw new Error(`virtualMachineNamePrefix "${vmPrefix}" length (${vmPrefix.length}) exceeds maximum 14 for path "poc".`);
       }
       set('virtualMachineNamePrefix', vmPrefix);
-      set('appGroupSecurityGroups', Array.isArray(cfg.appGroupSecurityGroups) ? cfg.appGroupSecurityGroups : []);
+      set('appGroupSecurityGroups', formatPocEntraGroups(cfg.appGroupSecurityGroups));
       set('virtualMachineSize', core.check(cfg.virtualMachineSize || 'Standard_D4ads_v5', PATTERNS.vmSize, 'virtualMachineSize'));
       set('deployFSLogixStorage', cfg.deployFSLogixStorage !== false);
       set('enableMonitoring', Boolean(cfg.enableMonitoring));
