@@ -21,6 +21,12 @@
 > [T4-calibration-sweep.md](T4-calibration-sweep.md) outputs remain preserved intact in Section 4
 > as **Empirical Instantiation #1**.
 
+> **Post-registration execution amendment (2026-12-24):** Without modifying locked hypotheses or
+> calibration priors, `T4` is bundled under a shared Design Methodology umbrella with `T6` for the
+> 6-month execution window ([README.md](README.md#portfolio-consolidation-and-6-month-execution-plan-2026-12-24))
+> as `T6`'s fixture and profile layer (`avd-design-philosophy/v1`). Paired live `C25` UX/density
+> tax runs (`H4.4`) are parked for this 6-month window.
+
 ## 1. Abstract and thesis statement
 
 Azure Virtual Desktop (AVD) assessment guidance typically commits the **Single-Checklist Fallacy**:
