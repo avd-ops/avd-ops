@@ -101,7 +101,7 @@
     "usageAssumptionsMap": {
       "type": "object",
       "additionalProperties": false,
-      "maxProperties": 25,
+      "maxProperties": 26,
       "propertyNames": {
         "type": "string",
         "maxLength": 48,
@@ -129,6 +129,7 @@
         "privateEndpointCount": { "type": "number", "minimum": 0, "maximum": 10000000 },
         "privateDnsZoneCount": { "type": "number", "minimum": 0, "maximum": 10000000 },
         "natGatewayFlowlogsCount": { "type": "number", "minimum": 0, "maximum": 10000000 },
+        "natGatewayFlowlogsGb": { "type": "number", "minimum": 0, "maximum": 10000000 },
         "bastionCount": { "type": "number", "minimum": 0, "maximum": 10000000 },
         "vpnGatewayCount": { "type": "number", "minimum": 0, "maximum": 10000000 },
         "erGatewayCount": { "type": "number", "minimum": 0, "maximum": 10000000 },

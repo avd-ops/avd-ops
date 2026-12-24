@@ -102,7 +102,7 @@
     anfFlexibleThroughputMiBps: 'anf:flexibleThroughput',
     privateEndpointCount: 'privateEndpoint:Standard',
     privateDnsZoneCount: 'privateDnsZone:Zone',
-    natGatewayFlowlogsCount: 'natGatewayFlowlogs:V1',
+    natGatewayFlowlogsGb: 'natGatewayFlowlogs:V1',
     bastionCount: 'bastion:Standard',
     erGatewayCount: 'erGateway:Standard',
   };
@@ -986,11 +986,13 @@
             ? qty * unitPrice * SAFE_LIMITS.ceilingMonthDays
             : qty * unitPrice * SAFE_LIMITS.ceilingMonthHours;
         } else if (agg === 'fixedMonthly') {
-          monthly = (key === 'anf:capacityPoolTiB' && unit === '1 GiB/Hour')
+          const bq = def ? (def.billingUnitQuantity || 1) : 1;
+          const uLower = String(unit || '').toLowerCase();
+          monthly = (key === 'anf:capacityPoolTiB' && uLower === '1 gib/hour')
             ? qty * 1024 * unitPrice * SAFE_LIMITS.ceilingMonthHours
-            : ((unit === '1 Hour' || unit === '1/Hour')
-              ? qty * unitPrice * SAFE_LIMITS.ceilingMonthHours
-              : qty * unitPrice);
+            : ((uLower === '1 hour' || uLower === '1/hour')
+              ? (qty / bq) * unitPrice * SAFE_LIMITS.ceilingMonthHours
+              : (qty / bq) * unitPrice);
         } else {
           const bq = def ? (def.billingUnitQuantity || 1) : 1;
           monthly = (def && def.quantityPeriod === 'hour')

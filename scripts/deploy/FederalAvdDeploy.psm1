@@ -76,7 +76,7 @@ function Get-RequiredResourceProvidersForConfig {
         $null
     }
 
-    $enableMonitoring = if ($Config.Contains('enableMonitoring')) {
+    $enableMonitoring = if ($Config.Contains('enableMonitoring') -and $null -ne $Config['enableMonitoring']) {
         [bool]$Config['enableMonitoring']
     } elseif ($null -ne $mat -and $mat.Contains('defaultEnableMonitoring')) {
         [bool]$mat['defaultEnableMonitoring']
@@ -88,7 +88,7 @@ function Get-RequiredResourceProvidersForConfig {
         $rps.Add('Microsoft.Insights')
     }
 
-    $deployFSLogixStorage = if ($Config.Contains('deployFSLogixStorage')) {
+    $deployFSLogixStorage = if ($Config.Contains('deployFSLogixStorage') -and $null -ne $Config['deployFSLogixStorage']) {
         [bool]$Config['deployFSLogixStorage']
     } elseif ($null -ne $mat -and $mat.Contains('defaultDeployFSLogixStorage')) {
         [bool]$mat['defaultDeployFSLogixStorage']
@@ -2012,7 +2012,7 @@ function Test-FederalAvdCheckout {
         $localCfg = @(& git -C $repoDir @gitBase config --local --list)
         if ($LASTEXITCODE -ne 0) { throw 'git config --local --list failed.' }
         foreach ($line in $localCfg) {
-            if ($line -match '(?i)^(?:url\..*\.(?:insteadOf|pushInsteadOf)|filter\.|http\.extraHeader|http\..*proxy|include\.|credential\.)') {
+            if ($line -match '(?i)^(?:url\..*\.(?:insteadOf|pushInsteadOf)|filter\.|http\.extraHeader|http\..*proxy|include(?:if)?\.|credential\.|core\.sshCommand|core\.gitProxy|core\.askPass|alias\.)') {
                 throw "Forbidden local git config detected in FederalAVD checkout: $line"
             }
         }
@@ -2359,7 +2359,12 @@ function Test-DeployPreflight {
             $rpMap = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::OrdinalIgnoreCase)
             foreach ($rp in $rps) {
                 if ($null -eq $rp -or [string]::IsNullOrWhiteSpace([string]$rp.ProviderNamespace)) { continue }
-                $rpMap[[string]$rp.ProviderNamespace] = [string]$rp.RegistrationState
+                $ns = [string]$rp.ProviderNamespace
+                $st = [string]$rp.RegistrationState
+                $existingState = $null
+                if (-not ($rpMap.TryGetValue($ns, [ref]$existingState) -and $existingState -ieq 'Registered')) {
+                    $rpMap[$ns] = $st
+                }
             }
             $requiredRps = Get-RequiredResourceProvidersForConfig -Config $Config -Contract $bundle.Contract
             foreach ($reqNs in $requiredRps) {
@@ -2955,8 +2960,12 @@ function Get-DeployPrices {
                 $clauses.Add("armSkuName eq '$(Escape-ODataLiteral $skuVal)'")
             }
             $srcReg = [string]$spec['armRegionSource']
-            $armReg = if ($srcReg -eq 'Global') { 'Global' } elseif ($srcReg -eq 'empty') { '' } else { $region }
-            $storedReg = if ($srcReg -eq 'empty') { 'Global' } else { $armReg }
+            switch ($srcReg) {
+                'Global'       { $armReg = 'Global'; $storedReg = 'Global' }
+                'empty'        { $armReg = ''; $storedReg = 'Global' }
+                'configRegion' { $armReg = $region; $storedReg = $region }
+                default        { throw "Unsupported armRegionSource '$srcReg' for meter '$mk'." }
+            }
             $clauses.Add("armRegionName eq '$(Escape-ODataLiteral $armReg)'")
             $filterExpr = $clauses -join ' and '
             $baseUrl = "https://prices.azure.com/api/retail/prices?api-version=$apiVer&currencyCode='USD'&meterRegion='primary'&`$filter=$([Uri]::EscapeDataString($filterExpr))"
@@ -4366,7 +4375,13 @@ function Invoke-FederalAvdStage {
             $whatIfParamArgs['TemplateParameterObject'] = $mergedParamObj
         }
         else {
+            if ($secretParams.Count -gt 0) {
+                throw "Get-AzSubscriptionDeploymentWhatIfResult does not support -TemplateParameterObject while stage '$Stage' requires secure parameters."
+            }
             $whatIfParamArgs['TemplateParameterFile'] = $paramFile
+            if ($null -ne $whatIfCmdInfo -and $null -ne $whatIfCmdInfo.Parameters -and $whatIfCmdInfo.Parameters.ContainsKey('SkipTemplateParameterPrompt')) {
+                $whatIfParamArgs['SkipTemplateParameterPrompt'] = $true
+            }
         }
 
         # Pre-deployment WhatIf gate (fail closed on null/error/non-Succeeded, unexpected Delete, or Modify on referenced-not-owned)
@@ -4387,6 +4402,19 @@ function Invoke-FederalAvdStage {
             throw "Pre-deployment WhatIf check status '$safeStatus' is not Succeeded for stage '$Stage' ($deployName)."
         }
         if ($whatIfResult.PSObject.Properties['Changes'] -and $null -ne $whatIfResult.Changes) {
+            $refIds = [System.Collections.Generic.List[string]]::new()
+            foreach ($refKey in @('existingVnetResourceId', 'existingSubnetResourceId', 'existingLogAnalyticsWorkspaceResourceId')) {
+                if ($Config.Contains($refKey) -and $null -ne $Config[$refKey]) {
+                    $refVal = ([string]$Config[$refKey]).Trim().TrimEnd('/')
+                    if (-not [string]::IsNullOrWhiteSpace($refVal)) {
+                        $refIds.Add($refVal)
+                        if ($refKey -eq 'existingSubnetResourceId' -and $refVal -match '(?i)\A(.+/providers/Microsoft\.Network/virtualNetworks/[^/]+)/subnets/[^/]+\z') {
+                            $refIds.Add($Matches[1])
+                        }
+                    }
+                }
+            }
+            $allowedChangeTypes = @('Create', 'Modify', 'Delete', 'Deploy', 'NoChange', 'Ignore')
             foreach ($chg in @($whatIfResult.Changes)) {
                 if ($null -eq $chg) { continue }
                 $chgType = if ($chg.PSObject.Properties['ChangeType']) { [string]$chg.ChangeType } else { '' }
@@ -4399,7 +4427,16 @@ function Invoke-FederalAvdStage {
                 else {
                     ''
                 }
-                if ($chgType -eq 'Delete') {
+                if ([string]::IsNullOrWhiteSpace($chgType) -or ($chgType -ieq 'Unsupported') -or ($chgType -notin $allowedChangeTypes)) {
+                    $safeChgType = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $chgType)
+                    $safeResId = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $resId)
+                    if ($Unattended) {
+                        throw "WhatIf reported unsupported or unknown change type '$safeChgType' on '$safeResId' in -Unattended mode."
+                    }
+                    $ack = Read-Host "WhatIf reported unsupported or unknown change type '$safeChgType' on '$safeResId'. Type YES to proceed"
+                    if ($ack -cne 'YES') { throw "Aborted due to WhatIf change type '$safeChgType' on '$safeResId'." }
+                }
+                elseif ($chgType -eq 'Delete') {
                     if ($Unattended) {
                         throw "WhatIf reported unexpected Delete on '$resId' in -Unattended mode."
                     }
@@ -4407,24 +4444,31 @@ function Invoke-FederalAvdStage {
                     if ($ack -cne 'YES') { throw "Aborted due to WhatIf Delete on '$resId'." }
                 }
                 elseif ($chgType -eq 'Modify') {
-                    $isRef = $false
-                    if (-not [string]::IsNullOrWhiteSpace($resId)) {
-                        foreach ($refKey in @('existingVnetResourceId', 'existingSubnetResourceId', 'existingLogAnalyticsWorkspaceResourceId')) {
-                            if ($Config.Contains($refKey)) {
-                                $refVal = [string]$Config[$refKey]
-                                if (-not [string]::IsNullOrWhiteSpace($refVal) -and ($resId -ieq $refVal)) {
-                                    $isRef = $true
-                                    break
-                                }
+                    $normResId = $resId.Trim().TrimEnd('/')
+                    if ([string]::IsNullOrWhiteSpace($normResId)) {
+                        if ($refIds.Count -gt 0) {
+                            if ($Unattended) {
+                                throw 'WhatIf reported Modify with empty resource ID while referenced-not-owned resources are configured in -Unattended mode.'
                             }
+                            $ack = Read-Host 'WhatIf reported Modify with empty resource ID while referenced resources are configured. Type YES to proceed'
+                            if ($ack -cne 'YES') { throw 'Aborted due to WhatIf Modify with empty resource ID.' }
                         }
                     }
-                    if ($isRef) {
-                        if ($Unattended) {
-                            throw "WhatIf reported Modify on referenced-not-owned resource '$resId' in -Unattended mode."
+                    else {
+                        $isRef = $false
+                        foreach ($ref in $refIds) {
+                            if ($normResId -ieq $ref -or $normResId.StartsWith("$ref/", [System.StringComparison]::OrdinalIgnoreCase)) {
+                                $isRef = $true
+                                break
+                            }
                         }
-                        $ack = Read-Host "WhatIf reported Modify on referenced resource '$resId'. Type YES to proceed"
-                        if ($ack -cne 'YES') { throw "Aborted due to WhatIf Modify on '$resId'." }
+                        if ($isRef) {
+                            if ($Unattended) {
+                                throw "WhatIf reported Modify on referenced-not-owned resource '$resId' in -Unattended mode."
+                            }
+                            $ack = Read-Host "WhatIf reported Modify on referenced resource '$resId'. Type YES to proceed"
+                            if ($ack -cne 'YES') { throw "Aborted due to WhatIf Modify on '$resId'." }
+                        }
                     }
                 }
             }

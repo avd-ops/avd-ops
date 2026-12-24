@@ -658,11 +658,10 @@
           "fixedHorizonMode": null,
           "unit": "1 GB",
           "allowedUnits": [
-            "1 GB",
-            "1 Hour"
+            "1 GB"
           ],
           "billingUnitQuantity": 1,
-          "quantitySource": "natGatewayFlowlogsCount",
+          "quantitySource": "natGatewayFlowlogsGb",
           "quantityPeriod": "month",
           "tierMode": "flat",
           "armFilterSpec": {
@@ -1161,9 +1160,7 @@
           "fixedHorizonMode": null,
           "unit": "1 GiB/Hour",
           "allowedUnits": [
-            "1 GiB/Hour",
-            "1 GiB/Month",
-            "1 GB/Month"
+            "1 GiB/Hour"
           ],
           "billingUnitQuantity": 1,
           "quantitySource": "filesSoftDeletedUsageGb",
@@ -1373,7 +1370,7 @@
         "usageAssumptionsMap": {
           "type": "object",
           "additionalProperties": false,
-          "maxProperties": 25,
+          "maxProperties": 26,
           "propertyNames": {
             "type": "string",
             "maxLength": 48,
@@ -1481,6 +1478,11 @@
               "maximum": 10000000
             },
             "natGatewayFlowlogsCount": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "natGatewayFlowlogsGb": {
               "type": "number",
               "minimum": 0,
               "maximum": 10000000
@@ -2202,7 +2204,7 @@
         "usageAssumptionsMap": {
           "type": "object",
           "additionalProperties": false,
-          "maxProperties": 25,
+          "maxProperties": 26,
           "propertyNames": {
             "type": "string",
             "maxLength": 48,
@@ -2310,6 +2312,11 @@
               "maximum": 10000000
             },
             "natGatewayFlowlogsCount": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "natGatewayFlowlogsGb": {
               "type": "number",
               "minimum": 0,
               "maximum": 10000000
