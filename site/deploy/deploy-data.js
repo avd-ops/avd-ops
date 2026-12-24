@@ -2005,6 +2005,9 @@
                 "not": {
                   "const": "EntraId"
                 }
+              },
+              "keyManagementDisks": {
+                "const": "CustomerManagedHSM"
               }
             }
           }
@@ -2848,6 +2851,9 @@
                     "not": {
                       "const": "EntraId"
                     }
+                  },
+                  "keyManagementDisks": {
+                    "const": "CustomerManagedHSM"
                   }
                 }
               }

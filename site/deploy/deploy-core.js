@@ -622,6 +622,9 @@
       if (!['PlatformManaged', 'CustomerManagedHSM'].includes(diskMgmt)) {
         throw new Error(`Unsupported keyManagementDisks "${diskMgmt}".`);
       }
+      if (stage === 'automated' && diskMgmt === 'PlatformManaged') {
+        throw new Error('Unsupported keyManagementDisks "PlatformManaged" for path "automated": pinned Azure/FederalAVD automatedHostPool.bicep omits pure PlatformManaged (use CustomerManagedHSM).');
+      }
       if (stage === 'automated') {
         set('location', core.check(cfg.location, PATTERNS.region, 'location'));
         set('keyManagementDisks', diskMgmt);
@@ -1376,6 +1379,9 @@
     if (diskKeys) {
       if (!['PlatformManaged', 'CustomerManagedHSM'].includes(diskKeys)) {
         throw new Error(`Unsupported keyManagementDisks "${diskKeys}".`);
+      }
+      if (path === 'automated' && diskKeys === 'PlatformManaged') {
+        throw new Error('Unsupported keyManagementDisks "PlatformManaged" for path "automated": pinned Azure/FederalAVD automatedHostPool.bicep omits pure PlatformManaged (use CustomerManagedHSM).');
       }
       out.keyManagementDisks = diskKeys;
     }

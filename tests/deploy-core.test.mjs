@@ -247,7 +247,9 @@ test('command goldens cover poc/standard/automated, recursive op capture, exact 
     { where: 'macos', shell: 'pwsh' },
   ];
   for (const pathKey of ['poc', 'standard', 'automated']) {
-    const cfg = { ...BASE_CFG, path: pathKey };
+    const cfg = pathKey === 'automated'
+      ? { ...BASE_CFG, path: pathKey, keyManagementDisks: 'CustomerManagedHSM' }
+      : { ...BASE_CFG, path: pathKey };
     const params = D.buildParametersJson(pathKey, cfg);
     for (const runIn of shells) {
       const cmd = D.buildDeployCommand(pathKey, cfg, params, runIn, {
@@ -337,9 +339,9 @@ test('estimateCost aligns written-cost-estimate/v2, multi-horizon math, Global s
   assert.equal(poc.writtenCostEstimate.schema, 'written-cost-estimate/v2');
   assert.equal(poc.writtenCostEstimate.lines, undefined, 'writtenCostEstimate omits UI helper fields');
 
-  // Automated default monitoring is false (no logAnalytics line unless enabled).
+  // Automated default monitoring is false (no logAnalytics line unless enabled); keyManagementDisks uses CustomerManagedHSM.
   const autoDefaultMon = D.estimateCost(
-    { ...BASE_CFG, path: 'automated', keyManagementDisks: 'PlatformManaged', storageBackend: 'azureFiles' },
+    { ...BASE_CFG, path: 'automated', keyManagementDisks: 'CustomerManagedHSM', storageBackend: 'azureFiles' },
     retailSnapshot,
     { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
   );
@@ -504,9 +506,10 @@ test('redactForPublicReport and buildIssueUrl strip ANSI/controls, RFC1918 CIDRs
 
 test('buildParametersJson enforces per-path prefix maxLength, DeleteAll->KeepNone mapping, and linear-time FQDN redaction', () => {
   // Per-path virtualMachineNamePrefix maxLength: <= 10 for automated, <= 14 for poc/standard
-  const autoOk = D.buildParametersJson('automated', { ...BASE_CFG, virtualMachineNamePrefix: 'avdsh12345' });
+  const autoBase = { ...BASE_CFG, path: 'automated', keyManagementDisks: 'CustomerManagedHSM' };
+  const autoOk = D.buildParametersJson('automated', { ...autoBase, virtualMachineNamePrefix: 'avdsh12345' });
   assert.equal(autoOk.parameters.virtualMachineNamePrefix.value, 'avdsh12345');
-  assert.throws(() => D.buildParametersJson('automated', { ...BASE_CFG, virtualMachineNamePrefix: 'avdsh123456' }), /exceeds maximum 10/);
+  assert.throws(() => D.buildParametersJson('automated', { ...autoBase, virtualMachineNamePrefix: 'avdsh123456' }), /exceeds maximum 10/);
 
   const stdOk = D.buildParametersJson('standard', { ...BASE_CFG, virtualMachineNamePrefix: 'avdsh123456789' });
   assert.equal(stdOk.parameters.virtualMachineNamePrefix.value, 'avdsh123456789');
@@ -514,10 +517,11 @@ test('buildParametersJson enforces per-path prefix maxLength, DeleteAll->KeepNon
   assert.throws(() => D.buildParametersJson('poc', { ...BASE_CFG, virtualMachineNamePrefix: 'avdsh1234567890' }), /exceeds maximum 14/);
 
   // automated DeleteAll -> KeepNone mapping & enum checks
-  const autoDel = D.buildParametersJson('automated', { ...BASE_CFG, failedSessionHostCleanupPolicy: 'DeleteAll' });
+  const autoDel = D.buildParametersJson('automated', { ...autoBase, failedSessionHostCleanupPolicy: 'DeleteAll' });
   assert.equal(autoDel.parameters.failedSessionHostCleanupPolicy.value, 'KeepNone');
-  assert.throws(() => D.buildParametersJson('automated', { ...BASE_CFG, failedSessionHostCleanupPolicy: 'InvalidPolicy' }), /failedSessionHostCleanupPolicy/);
+  assert.throws(() => D.buildParametersJson('automated', { ...autoBase, failedSessionHostCleanupPolicy: 'InvalidPolicy' }), /failedSessionHostCleanupPolicy/);
   assert.throws(() => D.buildParametersJson('standard', { ...BASE_CFG, keyManagementDisks: 'CustomerManaged' }), /keyManagementDisks/);
+  assert.throws(() => D.buildParametersJson('automated', { ...BASE_CFG, path: 'automated', keyManagementDisks: 'PlatformManaged' }), /PlatformManaged.*automated/);
   assert.throws(() => D.buildParametersJson('poc', { ...BASE_CFG, identitySolution: 'EntraId' }), /identitySolution/);
   assert.throws(() => D.buildParametersJson('poc', { ...BASE_CFG, cloud: 'other' }), /Cloud/);
 

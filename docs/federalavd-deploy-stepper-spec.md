@@ -44,7 +44,7 @@ Verified at `Azure/FederalAVD` commit `83fd7b29e25311a0761f48c06b45209946de55cf`
 | Shared Services (Step 4) | Built-in (skipped) | Optional standalone `sharedServices.json` | Optional standalone `sharedServices.json`; if skipped, requires an existing `logAnalyticsWorkspaceResourceId` input **or** explicitly disables monitoring |
 | Image source | Curated marketplace default | Marketplace or existing Compute Gallery | Marketplace or existing Compute Gallery |
 | Lab KV purge protection | Disabled via template/lab convention where supported | Override `keyVaultEnablePurgeProtection: false` **strictly in disposable-lab mode (new lab RG only)**; refuse or loudly warn on pre-existing/persistent Key Vaults | Override `keyVaultEnablePurgeProtection: false` **strictly in disposable-lab mode (new lab RG only)**; refuse or loudly warn on pre-existing/persistent Key Vaults |
-| Disk key management default | Platform-managed | `PlatformManaged` (default) | **`CustomerManagedHSM` (upstream default)** — wizard forces explicit opt-down to `PlatformManaged` for labs unless operator confirms HSM pool + permanent soft-delete hourly billing |
+| Disk key management default | Platform-managed | `PlatformManaged` (default) | **`CustomerManagedHSM` (required by pinned upstream template)** — pinned `Azure/FederalAVD` `automatedHostPool.bicep` omits pure `PlatformManaged`; disposable labs avoiding Managed HSM pool + permanent soft-delete hourly billing should use `poc` or `standard` with `PlatformManaged` |
 
 ### Steps
 

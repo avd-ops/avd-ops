@@ -288,6 +288,13 @@
       state.config.storageBackend = 'azureFiles';
     }
     $('cfg-storage').value = state.config.storageBackend;
+    if (path === 'automated') {
+      state.config.keyManagementDisks = 'CustomerManagedHSM';
+    }
+    const pmDiskOpt = diskSel.querySelector('option[value="PlatformManaged"]');
+    if (pmDiskOpt) {
+      pmDiskOpt.disabled = (path === 'automated');
+    }
     const showHsm = state.config.keyManagementDisks === 'CustomerManagedHSM';
     diskSel.value = state.config.keyManagementDisks;
     $('hsm-warning').classList.toggle('hidden', !showHsm);

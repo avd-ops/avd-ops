@@ -176,7 +176,7 @@
       </label>
 
       <div class="callout caution hidden" id="hsm-warning" role="note">
-        <p><strong>Managed HSM permanent soft-delete warning:</strong> Soft-delete cannot be disabled on Azure Managed HSM and keeps billing hourly until purged (up to 90 days if purge protection is enabled, unoverridable even by Microsoft). Opt down to <code>PlatformManaged</code> for disposable labs unless you confirm HSM pool billing.</p>
+        <p><strong>Managed HSM permanent soft-delete warning:</strong> Soft-delete cannot be disabled on Azure Managed HSM and keeps billing hourly until purged (up to 90 days if purge protection is enabled, unoverridable even by Microsoft). Pinned <code>Azure/FederalAVD</code> <code>automatedHostPool.bicep</code> omits pure <code>PlatformManaged</code> and requires <code>CustomerManagedHSM</code>; use <code>poc</code> or <code>standard</code> with <code>PlatformManaged</code> for disposable labs without Managed HSM billing.</p>
       </div>
 
       <div class="callout hidden" id="poc-note" role="note">

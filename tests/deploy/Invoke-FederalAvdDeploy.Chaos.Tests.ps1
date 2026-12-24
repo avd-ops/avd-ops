@@ -74,8 +74,8 @@ BeforeAll {
         'Remove-AzWvdHostPool'                       = 'param($ResourceGroupName, $Name, [switch]$Force, $DefaultProfile)'
         'Remove-AzWvdApplicationGroup'               = 'param($ResourceGroupName, $Name, $DefaultProfile)'
         'Remove-AzWvdScalingPlan'                    = 'param($ResourceGroupName, $Name, $DefaultProfile)'
-        'Set-AzOperationalInsightsWorkspace'         = 'param($ResourceGroupName, $Name, $DailyQuotaGb, $RetentionInDays, $DefaultProfile)'
         'Get-AzOperationalInsightsWorkspace'         = 'param($ResourceGroupName, $Name, $DefaultProfile)'
+        'Remove-AzOperationalInsightsWorkspace'      = 'param($ResourceGroupName, $Name, [switch]$ForceDelete, [switch]$Force, $DefaultProfile)'
         'Get-AzRecoveryServicesVault'                = 'param($ResourceGroupName, $DefaultProfile)'
         'Get-AzRecoveryServicesBackupContainer'      = 'param($ContainerType, $Status, $VaultId, $DefaultProfile)'
         'Get-AzRecoveryServicesBackupItem'           = 'param($WorkloadType, $Container, $VaultId, $DefaultProfile)'
@@ -603,7 +603,13 @@ Describe 'Chaos 1: Mid-Flight Crash & Resume at Every Stage Boundary' {
         Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeployment { [pscustomobject]@{ ProvisioningState = 'Succeeded'; Outputs = @{} } }
         Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation { @([pscustomobject]@{ TargetResource = "/subscriptions/$($script:SubId)/resourceGroups/rg-ss" }) }
         Mock -ModuleName FederalAvdDeploy Update-AzTag { $null }
-        Mock -ModuleName FederalAvdDeploy Set-AzOperationalInsightsWorkspace { $null }
+        $script:ChaosLaPatch = [System.Collections.Generic.List[string]]::new()
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+            if ($Method -eq 'PATCH' -and $Path -match '/providers/Microsoft\.OperationalInsights/workspaces/') {
+                $script:ChaosLaPatch.Add("$Path|$Payload")
+            }
+            return [pscustomobject]@{ StatusCode = 200; Content = '{}' }
+        }
         Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace {
             [pscustomobject]@{ WorkspaceCapping = [pscustomobject]@{ DailyQuotaGb = 2.5 }; RetentionInDays = 30 }
         }
@@ -615,6 +621,8 @@ Describe 'Chaos 1: Mid-Flight Crash & Resume at Every Stage Boundary' {
                 -Unattended -UseKeyVaultLookup -ApproveEstimate 5000 -ApproveEstimateDigest $seeded.Estimate.EstimateDigest `
                 -GoBatchRef 'go batch chaos-01 $5000.00' -HmacKeyDirectory $hmacDir -PinContextFn $pinFn -RepoRoot $script:C1Repo.RepoRoot
         } | Should -Throw '*dailyQuotaGb=0.05*'
+        $script:ChaosLaPatch.Count | Should -BeGreaterOrEqual 1
+        $script:ChaosLaPatch[0] | Should -Match '"dailyQuotaGb":0\.05'
 
         $persistedFail = Read-DeployJsonSafe -Path $cpPath
         $persistedFail['stages'][0]['status'] | Should -Be 'failed'
@@ -755,6 +763,7 @@ Describe 'Chaos 1: Mid-Flight Crash & Resume at Every Stage Boundary' {
             return $null
         }
         Mock -ModuleName FederalAvdDeploy Remove-AzResourceGroup { $null }
+        Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace { @() }
 
         $td2 = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
             -Execute -DiscardLastCopy -Unattended -HmacKeyDirectory $hmacDir -PinContextFn $pinFn -RepoRoot $script:C1Repo.RepoRoot
@@ -1050,6 +1059,7 @@ Describe 'Chaos 2: Azure API Hostility, Real-Code LivePricing, Depth-33 Checkout
         Mock -ModuleName FederalAvdDeploy Update-AzTag { & $auditCall 'Update-AzTag' $DefaultProfile; $null }
         Mock -ModuleName FederalAvdDeploy Get-AzResource { & $auditCall 'Get-AzResource' $DefaultProfile; @() }
         Mock -ModuleName FederalAvdDeploy Get-AzResourceLock { & $auditCall 'Get-AzResourceLock' $DefaultProfile; @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace { & $auditCall 'Get-AzOperationalInsightsWorkspace' $DefaultProfile; @() }
         Mock -ModuleName FederalAvdDeploy Get-AzRecoveryServicesVault { & $auditCall 'Get-AzRecoveryServicesVault' $DefaultProfile; @() }
         Mock -ModuleName FederalAvdDeploy Get-AzDataProtectionBackupVault { & $auditCall 'Get-AzDataProtectionBackupVault' $DefaultProfile; @() }
         Mock -ModuleName FederalAvdDeploy Get-AzVM { & $auditCall 'Get-AzVM' $DefaultProfile; @() }

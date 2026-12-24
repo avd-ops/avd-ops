@@ -547,16 +547,4 @@ Describe 'Tier 1 Combinatorial Parameter-Binding Suite' {
         $failures = Invoke-CombinatorialMatrix -LegalCells $allLegal -NegativeCells $allNegative -LegalEvaluator $legalEval -NegativeEvaluator $negEval
         $failures.Count | Should -Be 0 -Because ("Combinatorial failures:`n" + ($failures -join "`n"))
     }
-
-    It 'upstream automatedHostPool.bicep lacks pure PlatformManaged in keyManagementDisks.allowedValues' {
-        Set-ItResult -Skipped -Because 'Follow-up in docs/open-plans.md: upstream automatedHostPool.bicep lacks pure PlatformManaged in keyManagementDisks.allowedValues.'
-        $gapCell = $script:Legality['skippedUpstreamGapCells'][0]
-        $cfg = New-ComboConfigForCell -Cell $gapCell -Sha40 ([string]$script:Bundle.Contract['pinnedSha40'])
-        $stagingDir = Join-Path $script:ComboTempRoot 'gap'
-        [void](New-HardenedDirectory -Path $stagingDir)
-        $paramFile = New-InertParametersFile -Stage 'automated' -Config $cfg -StagingDirectory $stagingDir -ChainedOutputs @{ subnetResourceIds = @($script:SubnetId) } -RepoRoot $script:RepoRoot
-        $paramsDoc = Read-DeployJsonSafe -Path $paramFile
-        $tplSnap = $script:FullSnapshot['templates']['automatedHostPool']
-        Assert-StageBindingsAgainstSnapshot -Stage 'automated' -ParamsDoc $paramsDoc -MergedParamObj @{} -SecretParams @{} -TemplateSnap $tplSnap
-    }
 }

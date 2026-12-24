@@ -80,8 +80,8 @@ BeforeAll {
         'Remove-AzWvdHostPool'                      = 'param($ResourceGroupName, $Name, [switch]$Force, $DefaultProfile)'
         'Remove-AzWvdApplicationGroup'              = 'param($ResourceGroupName, $Name, $DefaultProfile)'
         'Remove-AzWvdScalingPlan'                   = 'param($ResourceGroupName, $Name, $DefaultProfile)'
-        'Set-AzOperationalInsightsWorkspace'        = 'param($ResourceGroupName, $Name, $DailyQuotaGb, $RetentionInDays, $DefaultProfile)'
         'Get-AzOperationalInsightsWorkspace'        = 'param($ResourceGroupName, $Name, $DefaultProfile)'
+        'Remove-AzOperationalInsightsWorkspace'     = 'param($ResourceGroupName, $Name, [switch]$ForceDelete, [switch]$Force, $DefaultProfile)'
         'Get-AzRecoveryServicesVault'               = 'param($ResourceGroupName, $DefaultProfile)'
         'Get-AzRecoveryServicesBackupContainer'     = 'param($ContainerType, $Status, $VaultId, $DefaultProfile)'
         'Get-AzRecoveryServicesBackupItem'          = 'param($WorkloadType, $Container, $VaultId, $DefaultProfile)'
@@ -313,7 +313,7 @@ try { Test-RequiredAzCommands -ThrowOnMissing | Out-Null } catch { `$threw = `$t
             'Az.Network'               = @('Get-AzVirtualNetwork', 'Get-AzNetworkInterface', 'Remove-AzNetworkInterface', 'Remove-AzPublicIpAddress', 'Remove-AzNatGateway', 'Remove-AzPrivateEndpoint', 'Remove-AzPrivateDnsVirtualNetworkLink')
             'Az.KeyVault'              = @('Get-AzKeyVault', 'Get-AzKeyVaultSecret', 'Remove-AzKeyVault')
             'Az.DesktopVirtualization' = @('Remove-AzWvdHostPool', 'Remove-AzWvdApplicationGroup', 'Remove-AzWvdScalingPlan')
-            'Az.OperationalInsights'   = @('Set-AzOperationalInsightsWorkspace', 'Get-AzOperationalInsightsWorkspace')
+            'Az.OperationalInsights'   = @('Get-AzOperationalInsightsWorkspace', 'Remove-AzOperationalInsightsWorkspace')
             'Az.RecoveryServices'      = @('Get-AzRecoveryServicesVault', 'Get-AzRecoveryServicesBackupContainer', 'Get-AzRecoveryServicesBackupItem', 'Disable-AzRecoveryServicesBackupProtection', 'Remove-AzRecoveryServicesVault')
             'Az.DataProtection'        = @('Get-AzDataProtectionBackupVault', 'Remove-AzDataProtectionBackupInstance', 'Remove-AzDataProtectionBackupVault')
             'Az.NetAppFiles'           = @('Get-AzNetAppFilesAccount', 'Remove-AzNetAppFilesVolume', 'Remove-AzNetAppFilesPool', 'Remove-AzNetAppFilesAccount')
@@ -466,7 +466,7 @@ Describe '2. Cross-Language Contract Parity, Schemas, Fixtures, AST Bans, and He
             $calls = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] }, $true)
             foreach ($c in $calls) {
                 $cmdName = $c.GetCommandName()
-                $cmdName | Should -Not -BeIn @('Start-Transcript', 'Invoke-Expression', 'iex')
+                $cmdName | Should -Not -BeIn @('Start-Transcript', 'Invoke-Expression', 'iex', 'Set-AzOperationalInsightsWorkspace')
                 if ($cmdName -eq 'ConvertFrom-SecureString') {
                     $c.Extent.Text | Should -Not -Match '(?i)-AsPlainText\b'
                 }
@@ -1414,19 +1414,40 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
             )
         }
         Mock -ModuleName FederalAvdDeploy Update-AzTag { $null }
-        Mock -ModuleName FederalAvdDeploy Set-AzOperationalInsightsWorkspace { $null }
+        $script:LaPatchCalls = [System.Collections.Generic.List[string]]::new()
+        $script:LaPatchStatus = 200
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+            if ($Method -eq 'PATCH' -and $Path -match '/providers/Microsoft\.OperationalInsights/workspaces/') {
+                $script:LaPatchCalls.Add("$Path|$Payload")
+                return [pscustomobject]@{ StatusCode = $script:LaPatchStatus; Content = '{}' }
+            }
+            return [pscustomobject]@{ StatusCode = 200; Content = '{}' }
+        }
+
+        # LA PATCH HTTP 400 fails closed
+        $script:LaPatchStatus = 400
+        Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace {
+            [pscustomobject]@{ WorkspaceCapping = [pscustomobject]@{ DailyQuotaGb = 0.05 }; RetentionInDays = 30 }
+        }
+        {
+            Invoke-FederalAvdStage -Stage 'standard' -Config $cfg -CheckoutInfo $checkout -PinnedContext $ctx `
+                -OutputPath $outDir -CheckpointPath $cpPath -CheckpointData $cpData `
+                -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+        } | Should -Throw '*HTTP 400*'
 
         # LA read-back mismatch triggers hard blocker
+        $script:LaPatchStatus = 200
         Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace {
             [pscustomobject]@{ WorkspaceCapping = [pscustomobject]@{ DailyQuotaGb = 1.0 }; RetentionInDays = 30 }
         }
+        $cpData['stages'] = @()
         {
             Invoke-FederalAvdStage -Stage 'standard' -Config $cfg -CheckoutInfo $checkout -PinnedContext $ctx `
                 -OutputPath $outDir -CheckpointPath $cpPath -CheckpointData $cpData `
                 -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
         } | Should -Throw '*dailyQuotaGb=0.05*'
 
-        # LA read-back passes cleanly and persists recursive RG resources + outputs
+        # LA read-back passes cleanly via REST PATCH with fractional 0.05 float and persists recursive RG resources + outputs
         Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace {
             [pscustomobject]@{ WorkspaceCapping = [pscustomobject]@{ DailyQuotaGb = 0.05 }; RetentionInDays = 30 }
         }
@@ -1435,11 +1456,25 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
             -OutputPath $outDir -CheckpointPath $cpPath -CheckpointData $cpData `
             -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
 
+        $script:LaPatchCalls.Count | Should -BeGreaterOrEqual 1
+        $lastLaPatch = $script:LaPatchCalls[$script:LaPatchCalls.Count - 1]
+        $lastLaPatch | Should -Match 'api-version=2023-09-01'
+        $lastLaPatch | Should -Match '"dailyQuotaGb":0\.05'
+        $lastLaPatch | Should -Match '"retentionInDays":30'
+
         $stageOut['status'] | Should -Be 'succeeded'
         $cpData['createdResourceGroups'] | Should -Contain "/subscriptions/$($script:SubId)/resourceGroups/rg-lab-hp"
         $cpData['roleAssignmentIds'] | Should -Contain "/subscriptions/$($script:SubId)/providers/Microsoft.Authorization/roleAssignments/ra-nested-01"
         $cpData['keyVaults'].Count | Should -BeGreaterThan 0
         Test-Path -LiteralPath $cpPath | Should -BeTrue
+
+        # Automated path refuses pure PlatformManaged (upstream automatedHostPool.bicep omits it)
+        $badAutoCfg = Read-DeployJsonSafe -RawText ($cfg | ConvertTo-Json -Depth 12)
+        $badAutoCfg['path'] = 'automated'
+        $badAutoCfg['keyManagementDisks'] = 'PlatformManaged'
+        {
+            [void](New-InertParametersFile -Stage 'automated' -Config $badAutoCfg -StagingDirectory $outDir -RepoRoot $script:MockRepo.RepoRoot)
+        } | Should -Throw "*PlatformManaged*automated*"
 
         # try/finally partial capture + TaggedOwnedResources tagging in Step 1 non-created RG when deployment throws mid-stage
         $partialDir = Join-Path $script:RunTemp 'stage-partial'
@@ -1866,6 +1901,7 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
         Mock -ModuleName FederalAvdDeploy Get-AzResourceGroup { @() }
         Mock -ModuleName FederalAvdDeploy Get-AzPublicIpAddress { @() }
         Mock -ModuleName FederalAvdDeploy Get-AzNatGateway { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace { @() }
 
         $tdOut = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
             -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
@@ -1897,6 +1933,83 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
         $idxAnfV | Should -BeGreaterThan $idxHsmP
         $idxAnfA | Should -BeGreaterThan $idxAnfV
         $idxRa   | Should -BeGreaterThan $idxAnfA
+    }
+
+    It 'permanently deletes lab-owned Log Analytics workspaces (-ForceDelete) and skips reused workspaces' {
+        $laDir = Join-Path $script:TdTemp 'la-force-delete'
+        [void](New-HardenedDirectory -Path $laDir)
+        try {
+            $cpPath = Join-Path $laDir 'deploy-checkpoint.json'
+            $ownedLaId = "/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-ss/providers/Microsoft.OperationalInsights/workspaces/law-owned"
+            $reusedLaId = "/subscriptions/$($script:SubId)/resourceGroups/rg-shared/providers/Microsoft.OperationalInsights/workspaces/law-reused"
+            $cp = Read-DeployJsonSafe -Path $script:ValidCheckpointFixture
+            $cp['resolvedConfig']['isLab'] = $true
+            $cp['resolvedConfig']['reuseExistingLogAnalyticsWorkspace'] = $false
+            $cp['resolvedConfig']['existingLogAnalyticsWorkspaceResourceId'] = $reusedLaId
+            $cp['resolvedConfigDigest'] = Get-Sha256Hex -Text (ConvertTo-CanonicalJson -InputObject $cp['resolvedConfig'])
+            $cp['outputs']['logAnalyticsWorkspaceResourceId'] = $ownedLaId
+            $cp['createdResourceGroups'] = @("/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-ss")
+            $cp['taggedOwnedResources'] = @($ownedLaId, $reusedLaId)
+            $cp['keyVaults'] = @()
+            $cp['managedHsms'] = @()
+            [System.IO.File]::WriteAllText($cpPath, ($cp | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
+
+            $ctx = New-MockAzContext
+            $pinFn = { param($s, $t, $c) return $ctx }
+
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscription { [pscustomobject]@{ Id = $script:SubId; Tags = @{ 'avdops-lab-subscription' = 'true' } } }
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation {
+                @(
+                    [pscustomobject]@{ TargetResource = "/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-ss"; Timestamp = [DateTimeOffset]::Parse('2026-12-24T04:01:00Z') },
+                    [pscustomobject]@{ TargetResource = $ownedLaId; Timestamp = [DateTimeOffset]::Parse('2026-12-24T04:02:00Z') },
+                    [pscustomobject]@{ TargetResource = $reusedLaId; Timestamp = [DateTimeOffset]::Parse('2026-12-24T04:02:00Z') }
+                )
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzResource { @([pscustomobject]@{ ResourceId = $ownedLaId }) }
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceLock { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzRecoveryServicesVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzDataProtectionBackupVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzVM { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzDisk { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetworkInterface { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetAppFilesAccount { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceGroup { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzPublicIpAddress { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNatGateway { @() }
+            Mock -ModuleName FederalAvdDeploy Remove-AzResourceGroup { $null }
+            Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace { @() }
+
+            $script:DeletedLa = [System.Collections.Generic.List[string]]::new()
+            Mock -ModuleName FederalAvdDeploy Remove-AzOperationalInsightsWorkspace {
+                $script:DeletedLa.Add("$ResourceGroupName/$Name/$ForceDelete")
+            }
+
+            $res = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+
+            $res.ExitCode | Should -Be 0
+            $script:DeletedLa | Should -Contain 'rg-avdlab-ss/law-owned/True'
+            $script:DeletedLa | Should -Not -Contain 'rg-shared/law-reused/True'
+
+            # Verify REST DELETE ?force=true fallback when Remove-AzOperationalInsightsWorkspace lacks -ForceDelete
+            $script:RestLaDel = [System.Collections.Generic.List[string]]::new()
+            Mock -ModuleName FederalAvdDeploy Get-Command -ParameterFilter { $Name -eq 'Remove-AzOperationalInsightsWorkspace' } { $null }
+            Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+                if ($Method -eq 'DELETE' -and $Path -match 'Microsoft\.OperationalInsights/workspaces/') {
+                    $script:RestLaDel.Add($Path)
+                }
+                return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' }
+            }
+            $res2 = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $res2.ExitCode | Should -Be 0
+            @($script:RestLaDel | Where-Object { $_ -match 'law-owned\?api-version=2023-09-01&force=true' }).Count | Should -Be 1
+            @($script:RestLaDel | Where-Object { $_ -match 'law-reused' }).Count | Should -Be 0
+        }
+        finally {
+            Remove-Item -LiteralPath $laDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
 }
 
