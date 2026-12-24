@@ -267,18 +267,18 @@ BeforeAll {
             throw "stage ${Stage}: unknown tagParamShape '$expectedTagShape'"
         }
 
-        # Validate -TemplateParameterObject merged object + active secureString targets
+        # Validate inert .parameters.json + dynamic SecureString parameters + active secureString targets
         $mergedLower = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         foreach ($mk in $MergedParamObj.Keys) {
             [void]$mergedLower.Add($mk)
             if (-not $lowerLookup.ContainsKey($mk)) {
-                throw "stage ${Stage}: unexpected parameter '$mk' in -TemplateParameterObject"
+                throw "stage ${Stage}: unexpected parameter '$mk' in inert .parameters.json + dynamic SecureString parameters"
             }
             $entry = $lowerLookup[$mk]
             $spec = $entry.Spec
             if ([bool]$spec['secureString'] -or ([string]$spec['type']).ToLowerInvariant() -eq 'securestring') {
                 if ($MergedParamObj[$mk] -isnot [System.Security.SecureString]) {
-                    throw "stage ${Stage}: secureString '$mk' in -TemplateParameterObject is not SecureString"
+                    throw "stage ${Stage}: secureString '$mk' in dynamic SecureString parameters is not SecureString"
                 }
             }
             else {
@@ -287,7 +287,7 @@ BeforeAll {
         }
         foreach ($reqName in @($TemplateSnap['requiredParams'])) {
             if (-not $mergedLower.Contains($reqName)) {
-                throw "stage ${Stage}: missing required parameter '$reqName' in -TemplateParameterObject"
+                throw "stage ${Stage}: missing required parameter '$reqName' in inert .parameters.json + dynamic SecureString parameters"
             }
         }
         foreach ($sk in $SecretParams.Keys) {

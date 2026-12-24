@@ -39,7 +39,7 @@ BeforeAll {
         'Get-AzTenant'                              = 'param($TenantId, $DefaultProfile)'
         'Get-AzSubscription'                        = 'param($SubscriptionId, $DefaultProfile)'
         'Invoke-AzRestMethod'                       = 'param($Method, $Path, $Payload, $DefaultProfile)'
-        'Get-AzSubscriptionDeploymentWhatIfResult'  = 'param($Name, $Location, $TemplateFile, $TemplateParameterObject, $TemplateParameterFile, $DefaultProfile)'
+        'Get-AzSubscriptionDeploymentWhatIfResult'  = 'param($Name, $Location, $TemplateFile, $TemplateParameterObject, $TemplateParameterFile, [switch]$SkipTemplateParameterPrompt, $DefaultProfile, $virtualMachineAdminUserName, $virtualMachineAdminPassword, $domainJoinUserPrincipalName, $domainJoinUserPassword)'
         'Get-AzSubscriptionDeployment'              = 'param($Name, $DefaultProfile)'
         'Get-AzSubscriptionDeploymentOperation'     = 'param($DeploymentName, $DefaultProfile)'
         'Get-AzResourceGroupDeploymentOperation'    = 'param($ResourceGroupName, $DeploymentName, $DefaultProfile)'
@@ -125,6 +125,7 @@ param(
     $TemplateFile,
     $TemplateParameterFile,
     $TemplateParameterObject,
+    [switch]$SkipTemplateParameterPrompt,
     [switch]$WhatIf,
     $DefaultProfile,
     $virtualMachineAdminUserName,
@@ -475,26 +476,32 @@ Describe '2. Cross-Language Contract Parity, Schemas, Fixtures, AST Bans, and He
                 }
                 if ($cmdName -eq 'New-AzSubscriptionDeployment') {
                     $hasWhatIfParam = $false
+                    $hasTemplateParamObj = $false
                     foreach ($el in $c.CommandElements) {
-                        if ($el -is [System.Management.Automation.Language.CommandParameterAst] -and $el.ParameterName -ieq 'WhatIf') {
-                            $hasWhatIfParam = $true
+                        if ($el -is [System.Management.Automation.Language.CommandParameterAst]) {
+                            if ($el.ParameterName -ieq 'WhatIf') { $hasWhatIfParam = $true }
+                            if ($el.ParameterName -ieq 'TemplateParameterObject') { $hasTemplateParamObj = $true }
                         }
                     }
                     $hasWhatIfParam | Should -BeFalse -Because 'New-AzSubscriptionDeployment -WhatIf returns null in Az.Resources 10.2.3 and must not be used as a WhatIf gate'
+                    $hasTemplateParamObj | Should -BeFalse -Because 'Az.Resources 10.2.3 throws Unable to serialize secure string value when SecureString is passed in -TemplateParameterObject'
                     $c.Extent.Text | Should -Not -Match '(?i)-WhatIf\b'
                 }
                 if ($cmdName -eq 'Get-AzSubscriptionDeploymentWhatIfResult') {
                     $whatIfResultCalls++
                     $hasDefaultProfile = $false
                     $hasWhatIfParam = $false
+                    $hasTemplateParamObj = $false
                     foreach ($el in $c.CommandElements) {
                         if ($el -is [System.Management.Automation.Language.CommandParameterAst]) {
                             if ($el.ParameterName -ieq 'DefaultProfile') { $hasDefaultProfile = $true }
                             if ($el.ParameterName -ieq 'WhatIf') { $hasWhatIfParam = $true }
+                            if ($el.ParameterName -ieq 'TemplateParameterObject') { $hasTemplateParamObj = $true }
                         }
                     }
                     $hasDefaultProfile | Should -BeTrue
                     $hasWhatIfParam | Should -BeFalse
+                    $hasTemplateParamObj | Should -BeFalse -Because 'Az.Resources 10.2.3 throws Unable to serialize secure string value when SecureString is passed in -TemplateParameterObject'
                 }
             }
             if ($file -eq $script:ModulePath) {
@@ -1068,6 +1075,56 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         }
         $pfAnfOk = Test-DeployPreflight -Config $pocAnf -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
         $pfAnfOk.Passed | Should -BeTrue
+    }
+
+    It 'checks Storage Account quota for both live Az.Storage string Name and nested Name.Value objects' {
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cfg['path'] = 'poc'
+        $cfg['deployNetworking'] = $false
+        $cfg['deploySharedServices'] = $false
+        $cfg['enableMonitoring'] = $false
+        $cfg.Remove('storageBackend') | Out-Null
+        $cfg.Remove('usageAssumptions') | Out-Null
+        $ctx = New-MockAzContext
+        $ctxMap = @{ $script:SubId = $ctx }
+        $nonExistAllow = Join-Path $script:PfTemp 'no-lab/lab-subscriptions.json'
+
+        $coreRps = @(
+            'Microsoft.DesktopVirtualization', 'Microsoft.Compute', 'Microsoft.Network',
+            'Microsoft.Storage', 'Microsoft.KeyVault', 'Microsoft.ManagedIdentity', 'Microsoft.Authorization'
+        ) | ForEach-Object { [pscustomobject]@{ ProviderNamespace = $_; RegistrationState = 'Registered' } }
+
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscription { [pscustomobject]@{ Id = $script:SubId; Tags = @{ 'avdops-lab-subscription' = 'true' } } }
+        Mock -ModuleName FederalAvdDeploy Get-AzRoleAssignment { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzResourceProvider { $coreRps }
+        Mock -ModuleName FederalAvdDeploy Get-AzVMUsage { @([pscustomobject]@{ Name = [pscustomobject]@{ Value = 'cores'; LocalizedValue = 'Total Regional vCPUs' }; CurrentValue = 0; Limit = 50 }) }
+        Mock -ModuleName FederalAvdDeploy Get-AzComputeResourceSku { @([pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D4ads_v5'; Restrictions = @() }) }
+        Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { @() }
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' } }
+
+        # Live Az.Storage PSUsage.Name is System.String under limit
+        Mock -ModuleName FederalAvdDeploy Get-AzStorageUsage {
+            @([pscustomobject]@{ Name = 'StorageAccounts'; CurrentValue = 0; Limit = 250 })
+        }
+        $pfOk = Test-DeployPreflight -Config $cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfOk.Passed | Should -BeTrue
+        ($pfOk.Warnings -join "`n") | Should -Not -Match 'Storage quota check skipped'
+
+        # Live Az.Storage PSUsage.Name is System.String at limit
+        Mock -ModuleName FederalAvdDeploy Get-AzStorageUsage {
+            @([pscustomobject]@{ Name = 'StorageAccounts'; CurrentValue = 250; Limit = 250 })
+        }
+        $pfFullStr = Test-DeployPreflight -Config $cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfFullStr.Passed | Should -BeFalse
+        ($pfFullStr.Errors -join "`n") | Should -Match 'Insufficient Storage Account quota'
+
+        # Nested Name.Value mock shape at limit
+        Mock -ModuleName FederalAvdDeploy Get-AzStorageUsage {
+            @([pscustomobject]@{ Name = [pscustomobject]@{ Value = 'StorageAccounts' }; CurrentValue = 250; Limit = 250 })
+        }
+        $pfFullObj = Test-DeployPreflight -Config $cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfFullObj.Passed | Should -BeFalse
+        ($pfFullObj.Errors -join "`n") | Should -Match 'Insufficient Storage Account quota'
     }
 
     It 'queries live pricing with documented filter/NextPageLink, accepts tierMinimumUnits=0, and falls back atomically on errors' {
@@ -1881,6 +1938,175 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
         $script:TaggedTargets | Should -Contain "/subscriptions/$($script:SubId)/resourceGroups/rg-step1-existing/providers/Microsoft.Network/privateEndpoints/pe-owned"
         $persistedPartial = Read-DeployJsonSafe -Path $partialCpPath
         $persistedPartial['stages'][-1]['status'] | Should -Be 'failed'
+    }
+
+    It 'passes inert TemplateParameterFile plus dynamic SecureString params (no TemplateParameterObject), sets SkipTemplateParameterPrompt only without secrets, and fails closed on missing required params' {
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cfg['federalAvdRef'] = $script:MockRepo.CommitSha
+        $paramDir = Join-Path $script:RunTemp 'stage-param-binding'
+        [void](New-HardenedDirectory -Path $paramDir)
+        $cpPath = Join-Path $paramDir 'deploy-checkpoint.json'
+        $hmacDir = Join-Path $script:RunTemp 'hmac-keys-params'
+        $ctx = New-MockAzContext
+        $checkout = Test-FederalAvdCheckout -FederalAvdPath $script:MockRepo.RepoDir -RepoRoot $script:MockRepo.RepoRoot -OfflineOnly
+
+        $cpBase = [ordered]@{
+            schema                 = 'deploy-checkpoint/v1'
+            labRunId               = $cfg['labRunId']
+            federalAvdRef          = $script:MockRepo.CommitSha
+            path                   = 'standard'
+            cloud                  = 'commercial'
+            tenantId               = $script:TenantId
+            approvedSubscriptions  = @($script:SubId)
+            isLab                  = $true
+            teardownDeadlineUtc    = $cfg['teardownDeadlineUtc']
+            resolvedConfig         = $cfg
+            resolvedConfigDigest   = (Get-Sha256Hex -Text (ConvertTo-CanonicalJson -InputObject $cfg))
+            estimateDigest         = ('b' * 64)
+            startedAtUtc           = '2026-12-24T04:00:00Z'
+            stages                 = @()
+            outputs                = @{ subnetResourceIds = @("/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-hp") }
+            createdResourceGroups  = @()
+            taggedOwnedResources   = @()
+            roleAssignmentIds      = @()
+            roleDefinitionIds      = @()
+            policyAssignmentIds    = @()
+            policyDefinitionIds    = @()
+            locksCreated           = @()
+            keyVaults              = @()
+            managedHsms            = @()
+            blockedResources       = @()
+            blockedResourceGroups  = @()
+            completedTeardownSteps = @()
+            writtenCostEstimate    = (Read-DeployJsonSafe -Path $script:ValidCheckpointFixture)['writtenCostEstimate']
+        }
+
+        $secVal = [System.Security.SecureString]::new()
+        'Pass123!'.ToCharArray() | ForEach-Object { $secVal.AppendChar($_) }
+        $secVal.MakeReadOnly()
+
+        Mock -ModuleName FederalAvdDeploy Get-AzKeyVault {
+            [pscustomobject]@{ VaultName = 'kv-lab-01'; ResourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.KeyVault/vaults/kv-lab-01"; TenantId = $script:TenantId }
+        }
+        Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultSecret {
+            [pscustomobject]@{ SecretValue = $secVal; Version = 'v1'; Attributes = [pscustomobject]@{ Enabled = $true; NotBefore = $null; Expires = $null } }
+        }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation { @() }
+        Mock -ModuleName FederalAvdDeploy Update-AzTag { $null }
+
+        # 1. Stage WITH secrets (standard): dynamic SecureString splatting, no TemplateParameterObject, no SkipTemplateParameterPrompt
+        $script:CapturedWiSec = $null
+        $script:CapturedDepSec = $null
+        $script:CapturedWiSecDoc = $null
+        $script:CapturedDepSecDoc = $null
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+            $script:CapturedWiSec = @{
+                TemplateParameterFile       = $TemplateParameterFile
+                TemplateParameterObject     = $TemplateParameterObject
+                SkipTemplateParameterPrompt = [bool]$SkipTemplateParameterPrompt
+                virtualMachineAdminUserName = $virtualMachineAdminUserName
+                virtualMachineAdminPassword = $virtualMachineAdminPassword
+            }
+            if (-not [string]::IsNullOrWhiteSpace($TemplateParameterFile) -and (Test-Path -LiteralPath $TemplateParameterFile)) {
+                $script:CapturedWiSecDoc = Read-DeployJsonSafe -Path $TemplateParameterFile
+            }
+            [pscustomobject]@{ Status = 'Succeeded'; Changes = @() }
+        }
+        Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
+            $script:CapturedDepSec = @{
+                TemplateParameterFile       = $TemplateParameterFile
+                TemplateParameterObject     = $TemplateParameterObject
+                SkipTemplateParameterPrompt = [bool]$SkipTemplateParameterPrompt
+                virtualMachineAdminUserName = $virtualMachineAdminUserName
+                virtualMachineAdminPassword = $virtualMachineAdminPassword
+            }
+            if (-not [string]::IsNullOrWhiteSpace($TemplateParameterFile) -and (Test-Path -LiteralPath $TemplateParameterFile)) {
+                $script:CapturedDepSecDoc = Read-DeployJsonSafe -Path $TemplateParameterFile
+            }
+            [pscustomobject]@{ Id = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/$Name"; Outputs = @{} }
+        }
+
+        $resSec = Invoke-FederalAvdStage -Stage 'standard' -Config $cfg -CheckoutInfo $checkout -PinnedContext $ctx `
+            -OutputPath $paramDir -CheckpointPath $cpPath -CheckpointData $cpBase `
+            -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+        $resSec['status'] | Should -Be 'succeeded'
+
+        foreach ($cap in @($script:CapturedWiSec, $script:CapturedDepSec)) {
+            $cap['TemplateParameterObject'] | Should -BeNullOrEmpty
+            $cap['TemplateParameterFile'] | Should -Not -BeNullOrEmpty
+            [bool]$cap['SkipTemplateParameterPrompt'] | Should -BeFalse
+            $cap['virtualMachineAdminUserName'] | Should -BeOfType [System.Security.SecureString]
+            $cap['virtualMachineAdminPassword'] | Should -BeOfType [System.Security.SecureString]
+        }
+        foreach ($doc in @($script:CapturedWiSecDoc, $script:CapturedDepSecDoc)) {
+            $doc | Should -Not -BeNullOrEmpty
+            $doc['parameters'].Contains('virtualMachineAdminUserName') | Should -BeFalse
+            $doc['parameters'].Contains('virtualMachineAdminPassword') | Should -BeFalse
+        }
+
+        # 2. Stage WITHOUT secrets (networking): SkipTemplateParameterPrompt = $true, no TemplateParameterObject
+        $netDir = Join-Path $script:RunTemp 'stage-param-binding-net'
+        [void](New-HardenedDirectory -Path $netDir)
+        $netCpPath = Join-Path $netDir 'deploy-checkpoint.json'
+        $netCp = Read-DeployJsonSafe -RawText ($cpBase | ConvertTo-Json -Depth 12)
+        $netCp['stages'] = @()
+        $script:CapturedWiNet = $null
+        $script:CapturedDepNet = $null
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+            $script:CapturedWiNet = @{
+                TemplateParameterFile       = $TemplateParameterFile
+                TemplateParameterObject     = $TemplateParameterObject
+                SkipTemplateParameterPrompt = [bool]$SkipTemplateParameterPrompt
+            }
+            [pscustomobject]@{ Status = 'Succeeded'; Changes = @() }
+        }
+        Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
+            $script:CapturedDepNet = @{
+                TemplateParameterFile       = $TemplateParameterFile
+                TemplateParameterObject     = $TemplateParameterObject
+                SkipTemplateParameterPrompt = [bool]$SkipTemplateParameterPrompt
+            }
+            [pscustomobject]@{ Id = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/$Name"; Outputs = @{} }
+        }
+
+        $resNet = Invoke-FederalAvdStage -Stage 'networking' -Config $cfg -CheckoutInfo $checkout -PinnedContext $ctx `
+            -OutputPath $netDir -CheckpointPath $netCpPath -CheckpointData $netCp `
+            -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+        $resNet['status'] | Should -Be 'succeeded'
+
+        foreach ($cap in @($script:CapturedWiNet, $script:CapturedDepNet)) {
+            $cap['TemplateParameterObject'] | Should -BeNullOrEmpty
+            $cap['TemplateParameterFile'] | Should -Not -BeNullOrEmpty
+            [bool]$cap['SkipTemplateParameterPrompt'] | Should -BeTrue
+        }
+
+        # 3. Missing required template parameter (no defaultValue) fails closed before WhatIf or deploy
+        $badTpl = Read-DeployJsonSafe -RawText ($checkout.VerifiedTemplates['networking'].TemplateJson | ConvertTo-Json -Depth 32)
+        $badTpl['parameters']['missingReqParam'] = @{ type = 'string' }
+        $badVerified = @{} + $checkout.VerifiedTemplates
+        $badVerified['networking'] = [pscustomobject]@{
+            FullPath     = $checkout.VerifiedTemplates['networking'].FullPath
+            TemplateJson = $badTpl
+        }
+        $badCheckout = [pscustomobject]@{
+            HeadSha           = $checkout.HeadSha
+            VerifiedTemplates = $badVerified
+        }
+        $badDir = Join-Path $script:RunTemp 'stage-param-binding-missing'
+        [void](New-HardenedDirectory -Path $badDir)
+        $badCpPath = Join-Path $badDir 'deploy-checkpoint.json'
+        $badCp = Read-DeployJsonSafe -RawText ($cpBase | ConvertTo-Json -Depth 12)
+        $badCp['stages'] = @()
+        $script:CalledAfterMissing = 0
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult { $script:CalledAfterMissing++; [pscustomobject]@{ Status = 'Succeeded'; Changes = @() } }
+        Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment { $script:CalledAfterMissing++; [pscustomobject]@{ Id = 'd'; Outputs = @{} } }
+
+        {
+            Invoke-FederalAvdStage -Stage 'networking' -Config $cfg -CheckoutInfo $badCheckout -PinnedContext $ctx `
+                -OutputPath $badDir -CheckpointPath $badCpPath -CheckpointData $badCp `
+                -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+        } | Should -Throw '*missing required template parameter*missingReqParam*'
+        $script:CalledAfterMissing | Should -Be 0
     }
 
     It 'executes end-to-end unattended -ConfigFile run, generates handoffs/reports, and blocks Read-Host + duplicate labRunId' {
