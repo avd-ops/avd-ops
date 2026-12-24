@@ -501,3 +501,28 @@ test('redactForPublicReport and buildIssueUrl strip ANSI/controls, RFC1918 CIDRs
   assert.equal(pubExport.externalAttachEligible, false);
   assert.equal(/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/.test(JSON.stringify(pubExport.outputs)), false);
 });
+
+test('buildParametersJson enforces per-path prefix maxLength, DeleteAll->KeepNone mapping, and linear-time FQDN redaction', () => {
+  // Per-path virtualMachineNamePrefix maxLength: <= 10 for automated, <= 14 for poc/standard
+  const autoOk = D.buildParametersJson('automated', { ...BASE_CFG, virtualMachineNamePrefix: 'avdsh12345' });
+  assert.equal(autoOk.parameters.virtualMachineNamePrefix.value, 'avdsh12345');
+  assert.throws(() => D.buildParametersJson('automated', { ...BASE_CFG, virtualMachineNamePrefix: 'avdsh123456' }), /exceeds maximum 10/);
+
+  const stdOk = D.buildParametersJson('standard', { ...BASE_CFG, virtualMachineNamePrefix: 'avdsh123456789' });
+  assert.equal(stdOk.parameters.virtualMachineNamePrefix.value, 'avdsh123456789');
+  assert.throws(() => D.buildParametersJson('standard', { ...BASE_CFG, virtualMachineNamePrefix: 'avdsh1234567890' }), /exceeds maximum 14/);
+  assert.throws(() => D.buildParametersJson('poc', { ...BASE_CFG, virtualMachineNamePrefix: 'avdsh1234567890' }), /exceeds maximum 14/);
+
+  // automated DeleteAll -> KeepNone mapping & enum checks
+  const autoDel = D.buildParametersJson('automated', { ...BASE_CFG, failedSessionHostCleanupPolicy: 'DeleteAll' });
+  assert.equal(autoDel.parameters.failedSessionHostCleanupPolicy.value, 'KeepNone');
+  assert.throws(() => D.buildParametersJson('automated', { ...BASE_CFG, failedSessionHostCleanupPolicy: 'InvalidPolicy' }), /failedSessionHostCleanupPolicy/);
+  assert.throws(() => D.buildParametersJson('standard', { ...BASE_CFG, keyManagementDisks: 'CustomerManaged' }), /keyManagementDisks/);
+  assert.throws(() => D.buildParametersJson('poc', { ...BASE_CFG, identitySolution: 'EntraId' }), /identitySolution/);
+  assert.throws(() => D.buildParametersJson('poc', { ...BASE_CFG, cloud: 'other' }), /Cloud/);
+
+  // Linear-time FQDN redaction guard on pathological 'a.'.repeat(...) input
+  const pathological = `${'a.'.repeat(25000)}invalid`;
+  const redPath = D.redactForPublicReport(pathological);
+  assert.equal(redPath.text, pathological);
+});

@@ -1,0 +1,274 @@
+name: FederalAVD upstream watch
+
+# Weekly read-only drift monitor for pinned Azure/FederalAVD v1 templates.
+# Never runs on pull_request or push. Splits untrusted clone/extract (Job A, contents: read)
+# from strict verdict validation and fixed-template issue reporting (Job B, issues: write).
+
+on:
+  schedule:
+    - cron: '37 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: federalavd-upstream-watch
+  cancel-in-progress: false
+
+jobs:
+  detect-drift:
+    name: Detect upstream contract drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Anonymous partial clone of Azure/FederalAVD
+        shell: bash
+        env:
+          UPSTREAM_DIR: ${{ runner.temp }}/federalavd-upstream
+        run: |
+          set -euo pipefail
+          rm -rf "$UPSTREAM_DIR"
+          if ! GIT_CONFIG_NOSYSTEM=1 \
+            GIT_CONFIG_GLOBAL=/dev/null \
+            GIT_TERMINAL_PROMPT=0 \
+            git \
+              -c core.hooksPath=/dev/null \
+              -c core.fsmonitor=false \
+              -c core.symlinks=false \
+              -c submodule.recurse=false \
+              -c fetch.recurseSubmodules=false \
+              -c protocol.allow=never \
+              -c protocol.https.allow=always \
+              clone \
+              --filter=blob:none \
+              --no-recurse-submodules \
+              --single-branch \
+              https://github.com/Azure/FederalAVD.git \
+              "$UPSTREAM_DIR"; then
+            echo "Upstream clone failed; proceeding to fail-closed evaluator"
+            rm -rf "$UPSTREAM_DIR"
+          fi
+
+      - name: Evaluate drift against pinned snapshots
+        shell: bash
+        env:
+          UPSTREAM_DIR: ${{ runner.temp }}/federalavd-upstream
+          VERDICT_OUT: ${{ runner.temp }}/verdict.json
+        run: |
+          set -euo pipefail
+          node scripts/deploy/watch-federalavd-drift.mjs --upstream-dir "$UPSTREAM_DIR" --out "$VERDICT_OUT"
+
+      - name: Upload drift verdict artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: federalavd-drift-verdict
+          path: ${{ runner.temp }}/verdict.json
+          if-no-files-found: error
+          retention-days: 14
+
+  report-drift:
+    name: Report actionable drift issue
+    needs: detect-drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Download drift verdict artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: federalavd-drift-verdict
+          path: ${{ runner.temp }}/verdict
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Validate verdict and render fixed-template issue body
+        id: render
+        shell: bash
+        env:
+          VERDICT_PATH: ${{ runner.temp }}/verdict/verdict.json
+          ISSUE_BODY_OUT: ${{ runner.temp }}/issue-body.md
+        run: |
+          set -euo pipefail
+          node - <<'EOF_JOB_B_RENDER'
+          const { createHash } = require('node:crypto');
+          const { appendFileSync, readFileSync, writeFileSync } = require('node:fs');
+
+          const CLASSIFICATIONS = ['no-drift', 'non-contract-change', 'contract-drift', 'pin-unreachable', 'extractor-error'];
+          const ACTIONABLE = new Set(['contract-drift', 'pin-unreachable', 'extractor-error']);
+          const TEMPLATE_KEYS = new Set(['global', 'networking', 'sharedServices', 'hostpoolPoc', 'hostpool', 'automatedHostPool']);
+          const CATEGORIES = new Set([
+            'anfDefault',
+            'tagParamShape',
+            'requiredParams',
+            'secureStringParams',
+            'allowedValues',
+            'billedDefaults',
+            'outputs',
+            'resourceTypes',
+            'paramSchema',
+            'pin',
+            'extractor',
+          ]);
+          const CHANGE_KINDS = new Set(['added', 'removed', 'changed', 'unreachable', 'error']);
+          const SHA40_RE = /^[0-9a-f]{40}$/;
+          const SHA64_RE = /^[0-9a-f]{64}$/;
+          const SAFE_ID_RE = /^[A-Za-z0-9._:/-]{1,128}$/;
+
+          const rawText = readFileSync(process.env.VERDICT_PATH, 'utf8');
+          if (Buffer.byteLength(rawText, 'utf8') > 262144) {
+            throw new Error('verdict.json exceeds 256 KiB bound');
+          }
+          const verdict = JSON.parse(rawText);
+          if (!verdict || typeof verdict !== 'object' || Array.isArray(verdict)) {
+            throw new Error('verdict must be an object');
+          }
+          const allowedKeys = new Set(['schema', 'classification', 'pinnedSha40', 'upstreamHeadSha40', 'driftHash', 'changes']);
+          for (const k of Object.keys(verdict)) {
+            if (!allowedKeys.has(k)) throw new Error(`Unexpected verdict key: ${k}`);
+          }
+          if (verdict.schema !== 'federalavd-upstream-watch-verdict/v1') {
+            throw new Error(`Invalid schema: ${verdict.schema}`);
+          }
+          if (!CLASSIFICATIONS.includes(verdict.classification)) {
+            throw new Error(`Invalid classification: ${verdict.classification}`);
+          }
+          if (typeof verdict.pinnedSha40 !== 'string' || !SHA40_RE.test(verdict.pinnedSha40)) {
+            throw new Error('Invalid pinnedSha40');
+          }
+          const allowNullHead = verdict.classification === 'pin-unreachable' || verdict.classification === 'extractor-error';
+          if (verdict.upstreamHeadSha40 === null) {
+            if (!allowNullHead) throw new Error('upstreamHeadSha40 cannot be null');
+          } else if (typeof verdict.upstreamHeadSha40 !== 'string' || !SHA40_RE.test(verdict.upstreamHeadSha40)) {
+            throw new Error('Invalid upstreamHeadSha40');
+          }
+          if (!Array.isArray(verdict.changes) || verdict.changes.length > 200) {
+            throw new Error('Invalid changes array');
+          }
+          for (const c of verdict.changes) {
+            if (!c || typeof c !== 'object' || Array.isArray(c)) throw new Error('Invalid change entry');
+            if (!TEMPLATE_KEYS.has(c.templateKey) || !CATEGORIES.has(c.category) || !CHANGE_KINDS.has(c.changeKind)) {
+              throw new Error('Invalid change enum');
+            }
+            if (typeof c.field !== 'string' || !SAFE_ID_RE.test(c.field)) {
+              throw new Error('Unsafe change field');
+            }
+          }
+          if (typeof verdict.driftHash !== 'string' || !SHA64_RE.test(verdict.driftHash)) {
+            throw new Error('Invalid driftHash');
+          }
+          const canonical = JSON.stringify({
+            classification: verdict.classification,
+            pinnedSha40: verdict.pinnedSha40,
+            changes: verdict.changes.map((c) => ({
+              templateKey: c.templateKey,
+              category: c.category,
+              field: c.field,
+              changeKind: c.changeKind,
+            })),
+          });
+          const expectedHash = createHash('sha256').update(canonical, 'utf8').digest('hex');
+          if (verdict.driftHash !== expectedHash) {
+            throw new Error('driftHash verification failed');
+          }
+
+          const headText = verdict.upstreamHeadSha40 || 'unavailable';
+          const rows = verdict.changes.length > 0
+            ? verdict.changes.map((c) => `| \`${c.templateKey}\` | \`${c.category}\` | \`${c.field}\` | \`${c.changeKind}\` |`)
+            : ['| `global` | `pin` | `none` | `unchanged` |'];
+          const body = [
+            '<!-- federalavd-upstream-watch:marker -->',
+            `<!-- federalavd-drift-hash:${verdict.driftHash} -->`,
+            '',
+            '# Azure/FederalAVD Upstream Contract Watch',
+            '',
+            `- **Classification:** \`${verdict.classification}\``,
+            `- **Pinned SHA:** \`${verdict.pinnedSha40}\``,
+            `- **Upstream HEAD SHA:** \`${headText}\``,
+            `- **Drift Hash:** \`${verdict.driftHash}\``,
+            '',
+            '## Sanitized Contract Summary',
+            '',
+            '| Template | Category | Field | Change |',
+            '| --- | --- | --- | --- |',
+            ...rows,
+            '',
+            'Review the pinned commit vs. upstream `Azure/FederalAVD` in a local branch before updating `site/deploy/federalavd-schema-snapshot.json` or `tests/deploy/fixtures/federalavd-template-params.snapshot.json`.',
+            '',
+          ].join('\n');
+          writeFileSync(process.env.ISSUE_BODY_OUT, body, 'utf8');
+
+          const actionable = ACTIONABLE.has(verdict.classification);
+          const title = `Azure/FederalAVD upstream watch: ${verdict.classification} (${verdict.pinnedSha40.slice(0, 8)})`;
+          if (process.env.GITHUB_OUTPUT) {
+            appendFileSync(
+              process.env.GITHUB_OUTPUT,
+              [
+                `actionable=${actionable ? 'true' : 'false'}`,
+                `classification=${verdict.classification}`,
+                `drift_hash=${verdict.driftHash}`,
+                `issue_title=${title}`,
+                '',
+              ].join('\n'),
+              'utf8'
+            );
+          }
+          EOF_JOB_B_RENDER
+
+      - name: Create or update deduped upstream-drift issue
+        if: steps.render.outputs.actionable == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          DRIFT_HASH: ${{ steps.render.outputs.drift_hash }}
+          ISSUE_TITLE: ${{ steps.render.outputs.issue_title }}
+          ISSUE_BODY_PATH: ${{ runner.temp }}/issue-body.md
+        run: |
+          set -euo pipefail
+          gh label create upstream-drift \
+            --repo "$GITHUB_REPOSITORY" \
+            --description "Automated upstream Azure/FederalAVD contract drift alert" \
+            --color "d93f0b" \
+            --force
+          existing_json="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label upstream-drift --limit 50 --json number,body)"
+          existing_match="$(EXISTING_JSON="$existing_json" node - <<'EOF_DEDUPE'
+          const list = JSON.parse(process.env.EXISTING_JSON || '[]');
+          const marker = '<!-- federalavd-upstream-watch:marker -->';
+          const hashMarker = `<!-- federalavd-drift-hash:${process.env.DRIFT_HASH} -->`;
+          const found = list.find((item) => typeof item.body === 'string' && item.body.includes(marker));
+          if (!found) {
+            process.stdout.write('none');
+          } else if (found.body.includes(hashMarker)) {
+            process.stdout.write(`same:${found.number}`);
+          } else {
+            process.stdout.write(`update:${found.number}`);
+          }
+          EOF_DEDUPE
+          )"
+          if [ "$existing_match" = "none" ]; then
+            gh issue create \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$ISSUE_TITLE" \
+              --label upstream-drift \
+              --body-file "$ISSUE_BODY_PATH"
+          elif [[ "$existing_match" == same:* ]]; then
+            echo "Open upstream-drift issue #${existing_match#same:} already matches driftHash; skipping duplicate update."
+          elif [[ "$existing_match" == update:* ]]; then
+            gh issue edit "${existing_match#update:}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$ISSUE_TITLE" \
+              --body-file "$ISSUE_BODY_PATH"
+          fi

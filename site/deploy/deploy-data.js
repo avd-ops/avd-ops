@@ -3523,9 +3523,18 @@
           "requiredParams": [],
           "secureStringParams": [],
           "identitySolutionAllowed": [],
+          "allowedValues": {
+            "defaultRouting": [
+              "default",
+              "nva",
+              "nat"
+            ]
+          },
           "tagParamShape": "flat",
           "billedDefaults": {
-            "defaultRouting": "nat"
+            "defaultRouting": "nat",
+            "deployDDoSNetworkProtection": false,
+            "virtualNetworkGatewayOnHub": false
           },
           "outputs": [
             "privateDnsZoneResourceIds",
@@ -3544,9 +3553,11 @@
             "virtualMachineAdminUserName"
           ],
           "identitySolutionAllowed": [],
+          "allowedValues": {},
           "tagParamShape": "scoped-resourceGroups",
           "billedDefaults": {
-            "keyVaultEnablePurgeProtection": true
+            "keyVaultEnablePurgeProtection": true,
+            "keyVaultRetentionInDays": 90
           },
           "outputs": [
             "avdControlPlaneResourceGroupName",
@@ -3583,6 +3594,7 @@
             "virtualMachineAdminUserName"
           ],
           "identitySolutionAllowed": [],
+          "allowedValues": {},
           "tagParamShape": "scoped-resourceGroups",
           "billedDefaults": {
             "deployFSLogixStorage": true,
@@ -3625,11 +3637,21 @@
             "EntraKerberos-CloudOnly",
             "EntraId"
           ],
+          "allowedValues": {
+            "keyManagementDisks": [
+              "PlatformManaged",
+              "CustomerManaged",
+              "CustomerManagedHSM",
+              "PlatformManagedAndCustomerManaged",
+              "PlatformManagedAndCustomerManagedHSM"
+            ]
+          },
           "tagParamShape": "scoped-resourceGroups",
           "billedDefaults": {
             "deployFSLogixStorage": false,
             "keyVaultEnablePurgeProtection": true,
             "keyManagementDisks": "PlatformManaged",
+            "keyVaultRetentionInDays": 90,
             "enableMonitoring": true,
             "sessionHostCount": 1,
             "virtualMachineSize": "Standard_D4ads_v5"
@@ -3678,11 +3700,31 @@
             "EntraKerberos-Hybrid",
             "EntraKerberos-CloudOnly"
           ],
+          "allowedValues": {
+            "keyManagementDisks": [
+              "CustomerManaged",
+              "CustomerManagedHSM",
+              "PlatformManagedAndCustomerManaged",
+              "PlatformManagedAndCustomerManagedHSM"
+            ],
+            "fslogixKeyManagementStorage": [
+              "PlatformManaged",
+              "CustomerManaged",
+              "CustomerManagedHSM"
+            ],
+            "failedSessionHostCleanupPolicy": [
+              "KeepAll",
+              "KeepOne",
+              "KeepNone"
+            ]
+          },
           "tagParamShape": "scoped-resourceGroups",
           "billedDefaults": {
             "deployFSLogixStorage": true,
             "keyVaultEnablePurgeProtection": true,
             "keyManagementDisks": "CustomerManagedHSM",
+            "fslogixKeyManagementStorage": "PlatformManaged",
+            "keyVaultRetentionInDays": 90,
             "failedSessionHostCleanupPolicy": "KeepOne",
             "enableMonitoring": false,
             "sessionHostCount": 1,

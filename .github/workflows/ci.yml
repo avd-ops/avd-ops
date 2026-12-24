@@ -149,7 +149,7 @@ jobs:
           Set-PSRepository PSGallery -InstallationPolicy Trusted
           Install-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Scope CurrentUser -Force -SkipPublisherCheck
           Import-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Force
-          Invoke-Pester -Path ./tests/deploy/Invoke-FederalAvdDeploy.Tests.ps1 -CI -Output Detailed
+          Invoke-Pester -Path ./tests/deploy -CI -Output Detailed
       - name: Check PowerShell help parity
         shell: pwsh
         run: |
