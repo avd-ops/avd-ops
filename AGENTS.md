@@ -27,6 +27,19 @@ decision 0020).
 - Before you start, name the check that proves the task is done (a failing test, this repo's
   checks, an expected output), and don't call it done until it passes in front of you.
 
+## Path-Scoped Instructions
+
+Read the matching `.github/instructions/*.instructions.md` file before editing files under its path globs:
+
+| Path glob | Instruction file | Scope |
+|---|---|---|
+| `.github/workflows/**`, `scripts/**`, `tests/**` | [`.github/instructions/workflows-and-scripts.instructions.md`](.github/instructions/workflows-and-scripts.instructions.md) | Workflow hardening, stdlib Python, Pester help parity, test safety |
+| `docs/knowledge/**`, `docs/blog/**` | [`.github/instructions/docs-kb.instructions.md`](.github/instructions/docs-kb.instructions.md) | KB schemas, MADR format, `<= 200`-char bottom lines, graph links, rebuilds |
+| `site/**`, `scripts/site/**`, `templates/**`, `brand/**`, `workers/**` | [`.github/instructions/site-and-assets.instructions.md`](.github/instructions/site-and-assets.instructions.md) | Generated/locked site boundaries, HTML/SVG/CSS safety, Cloud Shell blocks |
+| `**` (advisory PR review) | [`.github/instructions/code-review.instructions.md`](.github/instructions/code-review.instructions.md) | Untrusted-input review checklist (advisory only; never approve or waive CI) |
+
+`docs/knowledge/directives.yaml` is reserved strictly for temporary maintainer pauses and cross-repo broadcasts (2ndbrain hub decision 0008 / [docs/2ndbrain/SPEC.md](docs/2ndbrain/SPEC.md#7-directives-and-the-pause-switch)). Permanent operational invariants live in `AGENTS.md`, `.github/instructions/*.instructions.md`, and [`.github/workflows/reusable-hygiene.yml`](.github/workflows/reusable-hygiene.yml).
+
 ## Family rules
 
 These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to them.

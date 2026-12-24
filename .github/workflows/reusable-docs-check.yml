@@ -47,6 +47,7 @@ jobs:
         with:
           path: repo
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Check out brain repository at the pinned commit
         if: inputs.repo-name != '' && inputs.repo-name != 'avd-second-brain' && inputs.repo-name != 'avd-ops'
@@ -55,6 +56,7 @@ jobs:
           repository: ${{ inputs.brain-repo }}
           ref: ${{ inputs.brain-ref }}
           path: brain
+          persist-credentials: false
 
       - name: Check out the connected repos
         if: inputs.repo-name == '' || inputs.repo-name == 'avd-second-brain' || inputs.repo-name == 'avd-ops'

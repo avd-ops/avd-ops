@@ -20,18 +20,20 @@ on:
       - docs/knowledge/sources.toml
       - .github/workflows/kb-curator.yml
 
-permissions:
-  contents: read
-  issues: write
+permissions: {}
 
 jobs:
   # Decision 0008: skip when a family directive pauses this workflow, or KB_PAUSED is set here.
   gate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       paused: ${{ steps.gate.outputs.paused }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -45,8 +47,13 @@ jobs:
     needs: gate
     if: needs.gate.outputs.paused != 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"

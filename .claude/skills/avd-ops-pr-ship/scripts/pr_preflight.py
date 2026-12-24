@@ -192,6 +192,7 @@ def _needs_ops_checks(changed_files: list[str], run_all: bool) -> bool:
         ".github/agents/",
         ".github/prompts/",
         ".github/hooks/",
+        ".github/workflows/",
     )
     exact = {
         ".github/copilot-instructions.md",
@@ -255,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
         changed = detect_changed_files(root, base=args.base)
 
     # Always run hygiene (with PR text check when title/body provided).
-    hygiene_cmd = [py, "scripts/ops/check_hygiene.py", "--root", str(root)]
+    hygiene_cmd = [py, "scripts/ops/check_hygiene.py", "--root", str(root), "--check-workflows"]
     hygiene_env: dict[str, str] = {}
     if args.pr_title_file:
         hygiene_cmd.extend(["--pr-title-file", str(Path(args.pr_title_file).resolve())])

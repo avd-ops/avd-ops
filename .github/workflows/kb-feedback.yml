@@ -18,10 +18,7 @@ on:
   issues:
     types: [labeled]
 
-permissions:
-  contents: write
-  pull-requests: write
-  issues: write
+permissions: {}
 
 concurrency:
   group: kb-feedback-${{ github.event.issue.number }}
@@ -36,10 +33,14 @@ jobs:
        contains(github.event.issue.labels.*.name, 'kb-source') ||
        contains(github.event.issue.labels.*.name, 'kb-digest'))
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       paused: ${{ steps.gate.outputs.paused }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -53,11 +54,17 @@ jobs:
     needs: gate
     if: needs.gate.outputs.paused != 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       ISSUE: ${{ github.event.issue.number }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true  # hygiene: allow-persist-credentials
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
