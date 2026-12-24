@@ -613,3 +613,60 @@ test('estimateCost scales fixedMonthly 1 Hour meter (ddos:NetworkProtection) by 
   );
   assert.equal(est32.fixedHorizonUsd, 6000);
 });
+
+test('estimateCost prices natGatewayFlowlogs:V1 by GB volume (natGatewayFlowlogsGb), not resource count', () => {
+  const cfg = {
+    ...BASE_CFG,
+    path: 'standard',
+    deployNetworking: true,
+    deployFSLogixStorage: false,
+    enableMonitoring: false,
+    usageAssumptions: {
+      natGatewayFlowlogsCount: 1,
+      natGatewayFlowlogsGb: 500,
+    },
+  };
+  const customSnap = {
+    ...retailSnapshot,
+    items: [
+      ...retailSnapshot.items,
+      { cloud: 'commercial', region: 'Global', meterKey: 'natGatewayFlowlogs:V1', unit: '1 GB', retailPrice: 0.5 },
+    ],
+  };
+  const est = D.estimateCost(cfg, customSnap, { now: '2026-12-24T18:00:00Z', informedConsentChecked: true });
+  const flowLine = est.lines.find((l) => l.key === 'natGatewayFlowlogs:V1');
+  assert.ok(flowLine, 'expected natGatewayFlowlogs:V1 line');
+  assert.equal(flowLine.qty, 500);
+  assert.equal(flowLine.monthlyUsd, 250);
+});
+
+test('estimateCost fixedMonthly divides by billingUnitQuantity', () => {
+  const loadedContract = require('../site/deploy/deploy-contract.json');
+  const origDef = loadedContract.meterDefinitions.find((m) => m.meterKey === 'ddos:NetworkProtection');
+  const origBq = origDef.billingUnitQuantity;
+  origDef.billingUnitQuantity = 2;
+  try {
+    const cfg = {
+      ...BASE_CFG,
+      path: 'standard',
+      deployNetworking: true,
+      deployFSLogixStorage: false,
+      enableMonitoring: false,
+      deployDDoSNetworkProtection: true,
+      horizonDays: 31,
+    };
+    const customSnap = {
+      ...retailSnapshot,
+      items: [
+        ...retailSnapshot.items.filter((i) => i.meterKey !== 'ddos:NetworkProtection'),
+        { cloud: 'commercial', region: 'Global', meterKey: 'ddos:NetworkProtection', unit: '1 Hour', retailPrice: 4.032258 },
+      ],
+    };
+    const est = D.estimateCost(cfg, customSnap, { now: '2026-12-24T18:00:00Z', informedConsentChecked: true });
+    const ddosLine = est.lines.find((l) => l.key === 'ddos:NetworkProtection');
+    assert.ok(ddosLine, 'expected ddos:NetworkProtection line');
+    assert.equal(ddosLine.monthlyUsd, 1500);
+  } finally {
+    origDef.billingUnitQuantity = origBq;
+  }
+});

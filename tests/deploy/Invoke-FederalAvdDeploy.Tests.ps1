@@ -1043,6 +1043,26 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $pfAnfUnreg.Passed | Should -BeFalse
         ($pfAnfUnreg.Errors -join "`n") | Should -Match 'Microsoft\.NetApp.*Unregistered'
 
+        # L5: Duplicate provider rows where Registered precedes NotRegistered must still pass
+        Mock -ModuleName FederalAvdDeploy Get-AzResourceProvider {
+            $coreRps + @(
+                [pscustomobject]@{ ProviderNamespace = 'Microsoft.NetApp'; RegistrationState = 'Registered' },
+                [pscustomobject]@{ ProviderNamespace = 'Microsoft.NetApp'; RegistrationState = 'NotRegistered' }
+            )
+        }
+        $pfDupRp = Test-DeployPreflight -Config $pocAnf -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfDupRp.Passed | Should -BeTrue
+
+        # M5: Explicit $null enableMonitoring on standard must fall back to defaultEnableMonitoring=$true
+        $stdNullMon = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $stdNullMon['path'] = 'standard'
+        $stdNullMon['enableMonitoring'] = $null
+        Mock -ModuleName FederalAvdDeploy Get-AzResourceProvider { $coreRps }
+        $pfNullMon = Test-DeployPreflight -Config $stdNullMon -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfNullMon.Passed | Should -BeFalse
+        ($pfNullMon.Errors -join "`n") | Should -Match 'Microsoft\.OperationalInsights'
+        ($pfNullMon.Errors -join "`n") | Should -Match 'Microsoft\.Insights'
+
         Mock -ModuleName FederalAvdDeploy Get-AzResourceProvider {
             $coreRps + @([pscustomobject]@{ ProviderNamespace = 'Microsoft.NetApp'; RegistrationState = 'Registered' })
         }
@@ -1441,6 +1461,31 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         # ceilMonth (2 * 3000.00) + prorateAfterFirstMonth (0.50 * 32 / 31 = 0.5161...)
         $est32.WrittenCostEstimate['fixedHorizonUsd'] | Should -Be 6000.52D
     }
+
+    It 'falls back to snapshot cleanly when a meter defines an unknown armRegionSource (M7)' {
+        $bundle = Get-DeployContract -RepoRoot $script:RepoRoot
+        $pipDef = $bundle.Contract['meterDefinitions'] | Where-Object { [string]$_['meterKey'] -eq 'publicIp:Static' } | Select-Object -First 1
+        $pipDef['armFilterSpec']['armRegionSource'] = 'MarsWest'
+        Mock -ModuleName FederalAvdDeploy Get-DeployContract { return $bundle }.GetNewClosure()
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cfg['path'] = 'poc'
+        $cfg['cloud'] = 'commercial'
+        $cfg['location'] = 'eastus2'
+        $cfg['deployFSLogixStorage'] = $false
+        $cfg['enableMonitoring'] = $false
+        $okRequester = {
+            [pscustomobject]@{
+                StatusCode = 200
+                Body       = (@{
+                    Items = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.206; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0 })
+                    NextPageLink = $null
+                } | ConvertTo-Json -Depth 5)
+            }
+        }
+        $res = Get-DeployPrices -Config $cfg -LivePricing -HttpRequester $okRequester -RepoRoot $script:RepoRoot
+        $res.UsedLive | Should -BeFalse
+        $res.FallbackReason | Should -Match "Unsupported armRegionSource 'MarsWest'"
+    }
 }
 
 Describe '7. Hardened Git Checkout Guard (Test-FederalAvdCheckout)' {
@@ -1462,10 +1507,18 @@ Describe '7. Hardened Git Checkout Guard (Test-FederalAvdCheckout)' {
         $res.Verified | Should -BeTrue
         $res.HeadSha | Should -Be $mockRepo.CommitSha
 
-        # Forbidden local git config (url.*.insteadOf)
+        # Forbidden local git config (url.*.insteadOf, includeIf.*, core.sshCommand)
         & git -C $mockRepo.RepoDir config --local 'url.https://evil.example/.insteadOf' 'https://github.com/'
         { Test-FederalAvdCheckout -FederalAvdPath $mockRepo.RepoDir -RepoRoot $mockRepo.RepoRoot -OfflineOnly } | Should -Throw '*Forbidden local git config*'
         & git -C $mockRepo.RepoDir config --local --unset 'url.https://evil.example/.insteadOf'
+
+        & git -C $mockRepo.RepoDir config --local 'includeif.gitdir:foo.path' 'evil.cfg'
+        { Test-FederalAvdCheckout -FederalAvdPath $mockRepo.RepoDir -RepoRoot $mockRepo.RepoRoot -OfflineOnly } | Should -Throw '*Forbidden local git config*'
+        & git -C $mockRepo.RepoDir config --local --unset 'includeif.gitdir:foo.path'
+
+        & git -C $mockRepo.RepoDir config --local 'core.sshCommand' 'evil-cmd'
+        { Test-FederalAvdCheckout -FederalAvdPath $mockRepo.RepoDir -RepoRoot $mockRepo.RepoRoot -OfflineOnly } | Should -Throw '*Forbidden local git config*'
+        & git -C $mockRepo.RepoDir config --local --unset 'core.sshCommand'
 
         # assume-unchanged index flag
         & git -C $mockRepo.RepoDir update-index --assume-unchanged 'deployments/hostpoolPoc/hostpoolPoc.json'
@@ -1636,6 +1689,54 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
                     -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
             } | Should -Throw '*WhatIf reported Modify on referenced-not-owned resource*'
         }
+
+        # H3: Unsupported and blank ChangeType fail closed in -Unattended
+        foreach ($badType in @('Unsupported', '')) {
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+                [pscustomobject]@{
+                    Status  = 'Succeeded'
+                    Changes = @([pscustomobject]@{ ChangeType = $badType; FullyQualifiedResourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-lab-hp" })
+                }
+            }.GetNewClosure()
+            {
+                Invoke-FederalAvdStage -Stage 'standard' -Config $cfg -CheckoutInfo $checkout -PinnedContext $ctx `
+                    -OutputPath $outDir -CheckpointPath $cpPath -CheckpointData $cpData `
+                    -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+            } | Should -Throw '*unsupported or unknown change type*'
+        }
+
+        # M1: Child subnet under existingVnetResourceId, parent VNet of existingSubnetResourceId, and trailing slash
+        $vnetId = "/subscriptions/$($script:SubId)/resourceGroups/rg-ext/providers/Microsoft.Network/virtualNetworks/vnet-ext"
+        $subnetId = "$vnetId/subnets/snet-hp"
+        $cfgRefs = Read-DeployJsonSafe -RawText ($cfg | ConvertTo-Json -Depth 12)
+        $cfgRefs['existingVnetResourceId'] = "$vnetId/"
+        $cfgRefs['existingSubnetResourceId'] = $subnetId
+        foreach ($targetId in @("$vnetId/subnets/snet-other", $vnetId, "$subnetId/")) {
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+                [pscustomobject]@{
+                    Status  = 'Succeeded'
+                    Changes = @([pscustomobject]@{ ChangeType = 'Modify'; FullyQualifiedResourceId = $targetId })
+                }
+            }.GetNewClosure()
+            {
+                Invoke-FederalAvdStage -Stage 'standard' -Config $cfgRefs -CheckoutInfo $checkout -PinnedContext $ctx `
+                    -OutputPath $outDir -CheckpointPath $cpPath -CheckpointData $cpData `
+                    -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+            } | Should -Throw '*WhatIf reported Modify on referenced-not-owned resource*'
+        }
+
+        # M2: Modify with empty/null resourceId MUST fail closed when existing*ResourceId IS configured
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+            [pscustomobject]@{
+                Status  = 'Succeeded'
+                Changes = @([pscustomobject]@{ ChangeType = 'Modify'; FullyQualifiedResourceId = $null; RelativeResourceId = '' })
+            }
+        }
+        {
+            Invoke-FederalAvdStage -Stage 'standard' -Config $cfgRefs -CheckoutInfo $checkout -PinnedContext $ctx `
+                -OutputPath $outDir -CheckpointPath $cpPath -CheckpointData $cpData `
+                -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+        } | Should -Throw '*Modify with empty resource ID*'
 
         # Negative test: Modify with empty/null resourceId when existing*ResourceId is omitted must NOT false-positive
         $noRefDir = Join-Path $script:RunTemp 'stage-noref-modify'
