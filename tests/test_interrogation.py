@@ -1,0 +1,806 @@
+"""Black-box acceptance and regression tests for T6 deterministic interrogation and C19 -> deploy-config/v1 compiler.
+
+Personal project, not for production, as is, not affiliated with the author's
+employer or Microsoft.
+"""
+
+from __future__ import annotations
+
+import ast
+import copy
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Any
+
+from scripts.interrogation import (
+    SECURE_STRING_KEYS,
+    CompileConfigError,
+    ConstraintSchemaError,
+    RedactionError,
+    YamlSubsetError,
+    apply_sigma_bifurcation,
+    band_user_count,
+    compile_deploy_config,
+    eval_k3,
+    evaluate_cost_guard,
+    exists_completion,
+    fast_diag,
+    jcs_dumps,
+    lint_redaction,
+    load_constraints,
+    load_philosophy_profile,
+    loads_yaml,
+    propose_replacement_repairs,
+    quick_xplain,
+    run_h61_sweep,
+    run_h64_sweep,
+    run_interrogation,
+    run_joint_estate_check,
+    sha256_jcs,
+    verify_acyclic_guards,
+)
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+INTERROGATION_DIR = REPO_ROOT / "scripts" / "interrogation"
+FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures" / "interrogation"
+DEPLOY_SCHEMA_PATH = REPO_ROOT / "site" / "deploy" / "deploy-config.schema.json"
+DEPLOY_CONTRACT_PATH = REPO_ROOT / "site" / "deploy" / "deploy-contract.json"
+
+SYNTHETIC_TENANT = "11111111-1111-1111-1111-111111111111"
+SYNTHETIC_SUB = "22222222-2222-2222-2222-222222222222"
+SYNTHETIC_SUBNET = (
+    f"/subscriptions/{SYNTHETIC_SUB}/resourceGroups/rg-avd-net"
+    "/providers/Microsoft.Network/virtualNetworks/vnet-avd/subnets/snet-avd"
+)
+SYNTHETIC_VNET = (
+    f"/subscriptions/{SYNTHETIC_SUB}/resourceGroups/rg-avd-net"
+    "/providers/Microsoft.Network/virtualNetworks/vnet-avd"
+)
+SYNTHETIC_DEADLINE = "2026-12-31T23:59:59Z"
+
+FORBIDDEN_IMPORTS = frozenset(
+    {
+        "yaml",
+        "jsonschema",
+        "requests",
+        "httpx",
+        "urllib.request",
+        "socket",
+        "ssl",
+        "http.client",
+        "openai",
+        "anthropic",
+    }
+)
+
+
+def _load_json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _assert_matches_deploy_schema(testcase: unittest.TestCase, config: dict[str, Any]) -> None:
+    """Independent black-box validator against site/deploy/deploy-config.schema.json."""
+    schema = _load_json(DEPLOY_SCHEMA_PATH)
+    defs = schema["$defs"]
+    props = schema["properties"]
+
+    testcase.assertIsInstance(config, dict)
+    testcase.assertLessEqual(len(config), schema["maxProperties"])
+    for req in schema["required"]:
+        testcase.assertIn(req, config, f"Missing required property {req}")
+    if schema.get("additionalProperties") is False:
+        extra = set(config.keys()) - set(props.keys())
+        testcase.assertEqual(extra, set(), f"Disallowed additionalProperties: {extra}")
+
+    def check_spec(val: Any, spec: dict[str, Any], field: str) -> None:
+        if "$ref" in spec:
+            spec = defs[spec["$ref"].split("/")[-1]]
+        t = spec.get("type")
+        if t == "string":
+            testcase.assertIsInstance(val, str, field)
+            if "const" in spec:
+                testcase.assertEqual(val, spec["const"], field)
+            if "enum" in spec:
+                testcase.assertIn(val, spec["enum"], field)
+            if "maxLength" in spec:
+                testcase.assertLessEqual(len(val), spec["maxLength"], field)
+            if "pattern" in spec:
+                testcase.assertIsNotNone(re.match(rf"^(?:{spec['pattern']})$", val), f"{field}: {val!r}")
+                testcase.assertNotIn("\n", val, field)
+        elif t == "boolean":
+            testcase.assertIsInstance(val, bool, field)
+        elif t == "integer":
+            testcase.assertIsInstance(val, int, field)
+            testcase.assertNotIsInstance(val, bool, field)
+            if "minimum" in spec:
+                testcase.assertGreaterEqual(val, spec["minimum"], field)
+            if "maximum" in spec:
+                testcase.assertLessEqual(val, spec["maximum"], field)
+        elif t == "number":
+            testcase.assertIsInstance(val, (int, float), field)
+            testcase.assertNotIsInstance(val, bool, field)
+        elif t == "array":
+            testcase.assertIsInstance(val, list, field)
+            if "minItems" in spec:
+                testcase.assertGreaterEqual(len(val), spec["minItems"], field)
+            if "maxItems" in spec:
+                testcase.assertLessEqual(len(val), spec["maxItems"], field)
+            if spec.get("uniqueItems"):
+                testcase.assertEqual(len(set(val)), len(val), field)
+            for idx, item in enumerate(val):
+                check_spec(item, spec["items"], f"{field}[{idx}]")
+
+    for k, v in config.items():
+        check_spec(v, props[k], k)
+
+    # Check allOf invariants directly from schema
+    for forbidden_secret in SECURE_STRING_KEYS:
+        testcase.assertNotIn(forbidden_secret, config)
+    if config.get("path") == "automated":
+        testcase.assertEqual(config.get("cloud"), "commercial")
+        testcase.assertNotEqual(config.get("identitySolution"), "EntraId")
+        testcase.assertEqual(config.get("keyManagementDisks"), "CustomerManagedHSM")
+    if config.get("path") == "poc":
+        testcase.assertEqual(config.get("identitySolution"), "EntraKerberos-CloudOnly")
+    if config.get("isLab") is False:
+        testcase.assertIs(config.get("externalAttachEligible"), False)
+        testcase.assertIs(config.get("keyVaultEnablePurgeProtection"), True)
+    if config.get("reuseExistingKeyVault") is True:
+        testcase.assertIs(config.get("keyVaultEnablePurgeProtection"), True)
+    if config.get("defaultRouting") == "nva":
+        testcase.assertIn("nvaIpAddress", config)
+
+
+class YamlSubsetAndConstraintsIntegrityTests(unittest.TestCase):
+    def test_yaml_subset_parsing_rules(self) -> None:
+        doc = loads_yaml(
+            "# leading comment\n"
+            "schema: avd-ops-test/v1 # trailing comment\n"
+            "anchor: ref:adr-0061#disconnected-azure-local\n"
+            "url: https://learn.microsoft.com/azure/virtual-desktop/\n"
+            "emptyKey:\n"
+            "  nestedFlow: {a: [1, {b: true, c: 'x:y#z'}], d: null}\n"
+            "items:\n"
+            "  - first: 42\n"
+            "    flag: false\n"
+            "  - ref:other#sec\n"
+        )
+        self.assertEqual(doc["schema"], "avd-ops-test/v1")
+        self.assertEqual(doc["anchor"], "ref:adr-0061#disconnected-azure-local")
+        self.assertEqual(doc["url"], "https://learn.microsoft.com/azure/virtual-desktop/")
+        self.assertEqual(doc["emptyKey"]["nestedFlow"], {"a": [1, {"b": True, "c": "x:y#z"}], "d": None})
+        self.assertEqual(doc["items"], [{"first": 42, "flag": False}, "ref:other#sec"])
+
+    def test_yaml_subset_rejects_tabs_and_duplicate_keys(self) -> None:
+        with self.assertRaises(YamlSubsetError):
+            loads_yaml("root:\n\tchild: 1\n")
+        with self.assertRaises(YamlSubsetError):
+            loads_yaml("a: 1\na: 2\n")
+        with self.assertRaises(YamlSubsetError):
+            loads_yaml("flow: {k: 1, k: 2}\n")
+
+    def test_yaml_subset_rejects_trailing_quote_garbage_and_invalid_hex_escape(self) -> None:
+        for bad_yaml in (
+            'a: "hello" "world"\n',
+            "a: 'hello' 'world'\n",
+            'a: "hello" trailing\n',
+            'a: "\\xZZ"\n',
+        ):
+            with self.subTest(bad_yaml=bad_yaml), self.assertRaises(YamlSubsetError):
+                loads_yaml(bad_yaml)
+
+    def test_constraints_yaml_invariants(self) -> None:
+        cdata = load_constraints()
+        hard_rules = []
+        for rule in cdata["rules"]:
+            r_id = rule["id"]
+            with self.subTest(rule=r_id):
+                if rule["class"] in ("infeasible", "ineligible"):
+                    self.assertIs(rule["waivable"], False)
+                    self.assertEqual(rule["defaultOutcome"], "blocked")
+                    self.assertTrue(rule["claims"])
+                    self.assertNotEqual(rule.get("standing"), "prior")
+                    hard_rules.append(rule)
+                if rule.get("standing") == "prior":
+                    self.assertNotIn(rule["class"], ("infeasible", "ineligible"))
+                self.assertEqual(eval_k3(rule["when"], rule["positiveFixture"]), "T")
+                self.assertEqual(eval_k3(rule["when"], rule["negativeFixture"]), "F")
+
+        for agg in cdata["aggregateRules"]:
+            if agg.get("standing") == "prior":
+                self.assertNotIn(agg["class"], ("infeasible", "ineligible"))
+
+        order = verify_acyclic_guards(cdata["questions"])
+        self.assertTrue(len(order) > 0)
+
+        status, witness = exists_completion(hard_rules, cdata["domains"], {})
+        self.assertEqual(status, "SAT")
+        self.assertIsNotNone(witness)
+
+    def test_load_constraints_rejects_invalid_rule_standing_or_cycle(self) -> None:
+        cdata = load_constraints()
+        bad_prior = copy.deepcopy(cdata)
+        bad_prior["rules"][0]["standing"] = "prior"
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "bad-prior.yaml"
+            p.write_text(json.dumps(bad_prior), encoding="utf-8")
+            with self.assertRaises(ConstraintSchemaError):
+                load_constraints(p)
+
+        cyclic_questions = [
+            {"id": "q1", "binds": ["a"], "guard": {"op": "eq", "var": "b", "val": 1}},
+            {"id": "q2", "binds": ["b"], "guard": {"op": "eq", "var": "a", "val": 1}},
+        ]
+        with self.assertRaises(ConstraintSchemaError):
+            verify_acyclic_guards(cyclic_questions)
+
+
+class InterrogationDeterminismAndK3Tests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.cdata = load_constraints()
+
+    def test_jcs_and_run_determinism_api_and_cli(self) -> None:
+        # RFC 8785 JCS edge cases: -0.0 -> 0 and UTF-16-BE key order
+        self.assertEqual(jcs_dumps({"b": -0.0, "a": 1.0}), '{"a":1,"b":0}')
+        self.assertEqual(jcs_dumps({"b": 1, "a": 2}), '{"a":2,"b":1}')
+        # Astral UTF-16-BE key sort (U+1F600 -> 0xD83D 0xDE00 < U+FF00)
+        self.assertEqual(jcs_dumps({"\uff00": 1, "\U0001f600": 2}), '{"\U0001f600":2,"\uff00":1}')
+        # Integer-valued floats in [2^53, 10^16) must serialize without ".0" per RFC 8785 / ES6
+        self.assertEqual(jcs_dumps(9007199254740992.0), "9007199254740992")
+        self.assertEqual(jcs_dumps(-9007199254740992.0), "-9007199254740992")
+        self.assertEqual(jcs_dumps(9999999999999998.0), "9999999999999998")
+
+        answers = {
+            "cloud": "commercial",
+            "isolationClass": "standard",
+            "hostPlacement": "azure",
+            "identityLane": "entra-only",
+            "legacyAuthRequired": "entra-kerberos-only",
+            "licenseSku": "m365-e3",
+            "licenseTier": "floor",
+            "infraPosture": "near-zero",
+            "availabilityClass": "best-effort",
+            "regulatedData": False,
+            "endpointPosture": "managed",
+            "appMultiSessionCompat": "compatible",
+            "poolType": "pooled",
+            "hostAgent": "none",
+            "gpuVendor": "none",
+            "profileAuth": "aadkerb",
+            "bcdrModel": "cloud-cache",
+            "mediaTier": "ssd",
+            "externalB2B": False,
+        }
+        r1 = run_interrogation(self.cdata, answers=answers, cohort_users=100, now_date="2026-12-24")
+        r2 = run_interrogation(self.cdata, answers=answers, cohort_users=100, now_date="2026-12-24")
+        self.assertEqual(jcs_dumps(r1), jcs_dumps(r2))
+        self.assertEqual(r1["designFingerprint"], r2["designFingerprint"])
+        self.assertEqual(r1["designFingerprint"], sha256_jcs(
+            {
+                "schema": r1["schema"],
+                "status": r1["status"],
+                "orderingMode": r1["orderingMode"],
+                "askedQuestions": r1["askedQuestions"],
+                "gacDeducedVars": r1["gacDeducedVars"],
+                "cohorts": r1["cohorts"],
+                "activeTensions": [t["ruleId"] for t in r1["activeTensions"]],
+                "discoveryBlockers": r1["discoveryBlockers"],
+            }
+        ))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ans_path = Path(tmp) / "answers.json"
+            ans_path.write_text(json.dumps(answers), encoding="utf-8")
+            cmd = [
+                sys.executable,
+                str(INTERROGATION_DIR / "interrogate.py"),
+                "--answers",
+                str(ans_path),
+                "--cohort-users",
+                "100",
+                "--now",
+                "2026-12-24",
+            ]
+            p1 = subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True, check=True)
+            p2 = subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True, check=True)
+            self.assertEqual(p1.stdout, p2.stdout)
+            cli_obj = json.loads(p1.stdout)
+            self.assertEqual(cli_obj["designFingerprint"], r1["designFingerprint"])
+
+    def test_k3_unknown_vs_undecided_and_immutable_observed_c11(self) -> None:
+        # Strict relational ops & K_3 short-circuiting
+        self.assertEqual(eval_k3({"op": "gt", "var": "maxSessionLimit", "val": 25}, {"maxSessionLimit": "unknown"}), "U")
+        self.assertEqual(eval_k3({"op": "eq", "var": "cloud", "val": "usgov"}, {"cloud": "undecided"}), "U")
+        self.assertEqual(
+            eval_k3(
+                {
+                    "op": "and",
+                    "args": [
+                        {"op": "eq", "var": "cloud", "val": "usgov"},
+                        {"op": "eq", "var": "profileAuth", "val": "aadkerb"},
+                    ],
+                },
+                {"cloud": "commercial", "profileAuth": "unknown"},
+            ),
+            "F",
+        )
+
+        # Preserve unknown vs undecided tags in discoveryBlockers
+        res = run_interrogation(
+            self.cdata,
+            answers={"cloud": "unknown", "identityLane": "undecided"},
+            observed_c11={"hostPlacement": "azure"},
+            cohort_users=50,
+        )
+        self.assertEqual(res["status"], "aligned-with-blockers")
+        blocker_tags = {b["var"]: b["epistemicState"] for b in res["discoveryBlockers"]}
+        self.assertEqual(blocker_tags.get("cloud"), "unknown")
+        self.assertEqual(blocker_tags.get("identityLane"), "undecided")
+
+        # observed-c11 facts are immutable (contradicting answers cannot override observed-c11)
+        res_obs = run_interrogation(
+            self.cdata,
+            answers={"hostPlacement": "azure-local", "connectivity": "disconnected"},
+            observed_c11={"hostPlacement": "azure"},
+            cohort_users=50,
+        )
+        self.assertEqual(res_obs["satStatus"], "SAT")
+
+    def test_h61_four_mode_sweep_and_gac_oracle_equivalence(self) -> None:
+        sweep = run_h61_sweep(self.cdata)
+        self.assertGreater(sweep["deductionsTotal"], 0)
+        self.assertEqual(sweep["deductionsVerified"], sweep["deductionsTotal"])
+        for rate_key in ("0%", "20%", "40%"):
+            row = sweep["rates"][rate_key]
+            self.assertLess(row["activeInfoGainMedian"], row["flatMedian"])
+            self.assertLess(row["activeInfoGainMedian"], row["staticMedian"])
+
+
+class ConflictDiagnosisAndRepairTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.cdata = load_constraints()
+        self.hard = [r for r in self.cdata["rules"] if r["class"] in ("infeasible", "ineligible")]
+        self.domains = self.cdata["domains"]
+
+    def test_fast_diag_priority_and_no_unknown_coercion_repairs(self) -> None:
+        # Conflict: entra-only + ad-ds-ntlm-ldap.
+        # Put entra-only in C_prior (least preferred) and ad-ds-ntlm-ldap in C_confirmed (most preferred).
+        c_prior = [("identityLane", "entra-only")]
+        c_confirmed = [("legacyAuthRequired", "ad-ds-ntlm-ldap")]
+        c_ordered = c_prior + c_confirmed
+        b_bg = {"cloud": "commercial"}
+
+        mus = quick_xplain(self.hard, self.domains, b_bg, c_ordered)
+        self.assertEqual(set(mus), {("identityLane", "entra-only"), ("legacyAuthRequired", "ad-ds-ntlm-ldap")})
+
+        mcs = fast_diag(self.hard, self.domains, b_bg, c_ordered)
+        self.assertEqual(mcs, [("identityLane", "entra-only")])
+
+        # Flip priority: legacyAuthRequired in C_prior, identityLane in C_confirmed -> relaxes legacyAuthRequired
+        mcs_flipped = fast_diag(self.hard, self.domains, b_bg, c_confirmed + c_prior)
+        self.assertEqual(mcs_flipped, [("legacyAuthRequired", "ad-ds-ntlm-ldap")])
+
+        # Verify observed-c11 in b_bg is never relaxed by fast_diag
+        mcs_obs = fast_diag(
+            self.hard,
+            self.domains,
+            {"identityLane": "entra-only"},
+            [("legacyAuthRequired", "ad-ds-ntlm-ldap")],
+        )
+        self.assertEqual(mcs_obs, [("legacyAuthRequired", "ad-ds-ntlm-ldap")])
+
+        repairs = propose_replacement_repairs(self.hard, self.domains, b_bg, c_ordered, mcs)
+        self.assertEqual(len(repairs), 1)
+        verified_vals = repairs[0]["verifiedReplacements"]
+        self.assertTrue(len(verified_vals) > 0)
+        self.assertNotIn("unknown", verified_vals)
+        self.assertNotIn("undecided", verified_vals)
+        for cand in verified_vals:
+            st, _ = exists_completion(
+                self.hard,
+                self.domains,
+                {"cloud": "commercial", "legacyAuthRequired": "ad-ds-ntlm-ldap", "identityLane": cand},
+            )
+            self.assertEqual(st, "SAT")
+
+    def test_unknown_mediated_hidden_conflict_detected(self) -> None:
+        # externalB2B=true + profileAuth=ad-ds-smb fails Sat() even when identityLane=unknown
+        st, _ = exists_completion(
+            self.hard,
+            self.domains,
+            {"externalB2B": True, "profileAuth": "ad-ds-smb", "identityLane": "unknown"},
+        )
+        self.assertEqual(st, "UNSAT")
+
+
+class SigmaJointEstateAndCostGuardTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.cdata = load_constraints()
+
+    def test_sigma_small_cell_and_scoped_retired_inheritance(self) -> None:
+        cohort = {
+            "id": "cohort-main",
+            "stampId": "stamp-1",
+            "storageAccountId": "sa-1",
+            "users": 100,
+            "assignments": {
+                "cloud": "commercial",
+                "infraPosture": "near-zero",
+                "poolType": "pooled",
+            },
+        }
+        retired = {("cloud", "usgov"), ("infraPosture", "enterprise"), ("poolType", "personal")}
+        var_scopes = self.cdata["variableScopes"]
+
+        # 1 <= |U_sub| < 10 hard break -> personal exception pool
+        res_small_hard = apply_sigma_bifurcation(
+            cohort, 5, "app-multisession-incompat", hard_break=True, retired=retired, variable_scopes=var_scopes
+        )
+        self.assertTrue(res_small_hard["split"])
+        base_s, exc_s = res_small_hard["cohorts"]
+        self.assertEqual(base_s["users"], 95)
+        self.assertEqual(exc_s["users"], 5)
+        self.assertTrue(exc_s["smallCellIsolated"])
+        self.assertEqual(exc_s["assignments"]["poolType"], "personal")
+
+        # 1 <= |U_sub| < 10 non-hard -> folds cleanly
+        res_small_soft = apply_sigma_bifurcation(
+            cohort, 5, "minor-pref", hard_break=False, retired=retired, variable_scopes=var_scopes
+        )
+        self.assertFalse(res_small_soft["split"])
+        self.assertTrue(res_small_soft["folded"])
+
+        # |U_sub| >= 10 -> cohort_base inherits all retired; cohort_exc inherits only est/sub retired
+        res_large = apply_sigma_bifurcation(
+            cohort, 15, "app-multisession-incompat", hard_break=True, retired=retired, variable_scopes=var_scopes
+        )
+        base_l, exc_l = res_large["cohorts"]
+        self.assertEqual(set(map(tuple, base_l["retired"])), retired)
+        self.assertEqual(set(map(tuple, exc_l["retired"])), {("cloud", "usgov"), ("infraPosture", "enterprise")})
+
+    def test_joint_estate_check_catches_shared_stamp_overflow(self) -> None:
+        cohorts = [
+            {"id": "c1", "stampId": "stamp-shared", "storageAccountId": "sa-1", "users": 1500, "hosts": 250, "poolCount": 2},
+            {"id": "c2", "stampId": "stamp-shared", "storageAccountId": "sa-2", "users": 1500, "hosts": 250, "poolCount": 2},
+        ]
+        res = run_joint_estate_check(cohorts, self.cdata["aggregateRules"])
+        self.assertTrue(res["individuallyPass"])
+        self.assertFalse(res["jointPass"])
+        violated_ids = {v["ruleId"] for v in res["jointViolations"]}
+        self.assertIn("stamp-host-ceiling", violated_ids)
+
+    def test_h64_cost_guard_floors_and_freshness(self) -> None:
+        snap = self.cdata["retailRateSnapshot"]
+
+        # Pooled-to-pooled off 200 users: u_sub=2 hits 100 GiB floor (75 < 100 -> deltaStorMo > 0)
+        res_u2 = evaluate_cost_guard(200, 2, snap, now_date="2026-12-24", split_kind="pooled-to-pooled")
+        self.assertEqual(res_u2["status"], "priced")
+        self.assertGreater(res_u2["deltaCompMo"], 0.0)
+        self.assertGreater(res_u2["deltaStorMo"], 0.0)
+        self.assertTrue(res_u2["fixedFloorPenaltyDisclosed"])
+
+        # u_sub=10 -> 10*30*1.25 = 375 GiB > 100 GiB floor -> deltaStorMo == 0.0, pure compute-floor delta
+        res_u10 = evaluate_cost_guard(200, 10, snap, now_date="2026-12-24", split_kind="pooled-to-pooled")
+        self.assertEqual(res_u10["status"], "priced")
+        self.assertGreater(res_u10["deltaCompMo"], 0.0)
+        self.assertEqual(res_u10["deltaStorMo"], 0.0)
+
+        # Pooled-to-personal saves vs all-personal fallback
+        res_p2p = evaluate_cost_guard(200, 15, snap, now_date="2026-12-24", split_kind="pooled-to-personal")
+        self.assertEqual(res_p2p["status"], "priced")
+        self.assertGreater(res_p2p["savingsVsAllPersonalPct"], 30.0)
+
+        # Missing rate -> unknown
+        missing_snap = dict(snap)
+        missing_snap["d8adsV5HourlyUsd"] = None
+        res_missing = evaluate_cost_guard(200, 15, missing_snap, now_date="2026-12-24")
+        self.assertEqual(res_missing["status"], "unknown")
+
+        # Stale rate (> 30 days) -> unknown
+        res_stale = evaluate_cost_guard(200, 15, snap, now_date="2027-02-01")
+        self.assertEqual(res_stale["status"], "unknown")
+        self.assertIn("stale-retail-rate-snapshot", res_stale["reason"])
+
+        h64 = run_h64_sweep(self.cdata)
+        self.assertEqual(len(h64["sweep4a"]), 42)
+        self.assertEqual(len(h64["sweep4b"]), 7)
+
+
+class T4PhilosophyProfileIntegrationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.cdata = load_constraints()
+
+    def test_t4_fixtures_all_six_stances_extensions_and_coherence(self) -> None:
+        coherent_cases = [
+            ("t4-near-zero-profile.yaml", {"infraPosture": "near-zero", "poolType": "pooled", "identityLane": "entra-only"}),
+            ("t4-enterprise-overlay-profile.json", {"infraPosture": "enterprise", "poolType": "pooled", "identityLane": "hybrid-ad"}),
+            ("t4-sovereign-profile.json", {"infraPosture": "enterprise", "isolationClass": "sovereign-usgov", "licenseTier": "e5"}),
+            ("t4-automated-enterprise-profile.json", {"infraPosture": "enterprise", "poolType": "pooled", "licenseTier": "e5"}),
+        ]
+        for fname, expected_priors in coherent_cases:
+            with self.subTest(fixture=fname):
+                loaded = load_philosophy_profile(FIXTURES_DIR / fname, self.cdata)
+                self.assertEqual(loaded["coherenceStatus"], "SAT")
+                for k, v in expected_priors.items():
+                    self.assertEqual(loaded["mappedPriors"].get(k), v)
+                bundle = run_interrogation(self.cdata, philosophy_profile=FIXTURES_DIR / fname, cohort_users=100)
+                self.assertIn(bundle["status"], ("aligned", "aligned-with-blockers"))
+                self.assertEqual(bundle["philosophyProfile"]["extensions"], loaded["extensions"])
+
+        # Incoherent profile (consumption-first + active-active -> UNSAT)
+        incoherent = load_philosophy_profile(FIXTURES_DIR / "t4-incoherent-profile.json", self.cdata)
+        self.assertEqual(incoherent["coherenceStatus"], "UNSAT")
+        self.assertTrue(len(incoherent["mus"]) > 0)
+        self.assertTrue(len(incoherent["mcs"]) > 0)
+
+
+class C19ToDeployConfigCompilerTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.contract = _load_json(DEPLOY_CONTRACT_PATH)
+
+    def _compile(self, c19: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
+        defaults: dict[str, Any] = {
+            "tenant_id": SYNTHETIC_TENANT,
+            "target_subscription_id": SYNTHETIC_SUB,
+            "approved_subscriptions": [SYNTHETIC_SUB],
+            "lab_run_id": "lab-20261224-01",
+            "identifier": "avdlab",
+            "vm_prefix": "avdvm",
+            "deadline_utc": SYNTHETIC_DEADLINE,
+            "is_lab": True,
+        }
+        defaults.update(kwargs)
+        return compile_deploy_config(c19, **defaults)
+
+    def test_compile_poc_standard_itar_automated_and_nva_paths(self) -> None:
+        poc_c19 = _load_json(FIXTURES_DIR / "c19-poc-v1.json")
+        poc_cfg1 = self._compile(poc_c19, philosophy=FIXTURES_DIR / "t4-near-zero-profile.yaml")
+        poc_cfg2 = self._compile(poc_c19, philosophy=FIXTURES_DIR / "t4-near-zero-profile.yaml")
+        self.assertEqual(json.dumps(poc_cfg1, sort_keys=True), json.dumps(poc_cfg2, sort_keys=True))
+        _assert_matches_deploy_schema(self, poc_cfg1)
+        self.assertEqual(poc_cfg1["federalAvdRef"], self.contract["pinnedSha40"])
+        self.assertEqual(poc_cfg1["path"], "poc")
+        self.assertEqual(poc_cfg1["identitySolution"], "EntraKerberos-CloudOnly")
+        self.assertIs(poc_cfg1["deployNetworking"], False)
+        self.assertEqual(poc_cfg1["virtualMachineSize"], "Standard_D2as_v6")
+
+        std_itar = _load_json(FIXTURES_DIR / "c19-standard-itar-v2.json")
+        std_cfg = self._compile(
+            std_itar,
+            existing_vnet_id=SYNTHETIC_VNET,
+            existing_subnet_id=SYNTHETIC_SUBNET,
+            vm_prefix="avdstd12345678",  # exactly 14 chars
+        )
+        _assert_matches_deploy_schema(self, std_cfg)
+        self.assertEqual(std_cfg["path"], "standard")
+        self.assertEqual(std_cfg["location"], "eastus2")
+        self.assertEqual(std_cfg["keyManagementDisks"], "CustomerManagedHSM")
+        self.assertEqual(std_cfg["fslogixKeyManagementStorage"], "CustomerManagedHSM")
+        self.assertEqual(std_cfg["storageBackend"], "anf")
+        self.assertIs(std_cfg["deployNetworking"], False)
+        self.assertEqual(std_cfg["existingSubnetResourceId"], SYNTHETIC_SUBNET)
+
+        auto_c19 = _load_json(FIXTURES_DIR / "c19-automated-v2.json")
+        auto_cfg = self._compile(
+            auto_c19,
+            philosophy=FIXTURES_DIR / "t4-automated-enterprise-profile.json",
+            vm_prefix="avdauto123",  # exactly 10 chars
+            default_routing="nva",
+            nva_ip_address="10.10.0.4",
+            is_lab=False,
+        )
+        _assert_matches_deploy_schema(self, auto_cfg)
+        self.assertEqual(auto_cfg["path"], "automated")
+        self.assertEqual(auto_cfg["keyManagementDisks"], "CustomerManagedHSM")
+        self.assertEqual(auto_cfg["failedSessionHostCleanupPolicy"], "KeepOne")
+        self.assertEqual(auto_cfg["defaultRouting"], "nva")
+        self.assertEqual(auto_cfg["nvaIpAddress"], "10.10.0.4")
+        self.assertEqual(auto_cfg["hsmRetentionDays"], 90)
+        self.assertIs(auto_cfg["keyVaultEnablePurgeProtection"], True)
+        self.assertIs(auto_cfg["externalAttachEligible"], False)
+
+    def test_compiler_cli_end_to_end(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out_path = Path(tmp) / "compiled.json"
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(INTERROGATION_DIR / "compile_deploy_config.py"),
+                    "--c19",
+                    str(FIXTURES_DIR / "c19-poc-v1.json"),
+                    "--philosophy",
+                    str(FIXTURES_DIR / "t4-near-zero-profile.yaml"),
+                    "--tenant-id",
+                    SYNTHETIC_TENANT,
+                    "--subscription-id",
+                    SYNTHETIC_SUB,
+                    "--approved-subscriptions",
+                    SYNTHETIC_SUB,
+                    "--lab-run-id",
+                    "lab-20261224-cli",
+                    "--identifier",
+                    "avdcli",
+                    "--vm-prefix",
+                    "avdcli",
+                    "--deadline-utc",
+                    SYNTHETIC_DEADLINE,
+                    "--out",
+                    str(out_path),
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(proc.returncode, 0)
+            emitted = _load_json(out_path)
+            _assert_matches_deploy_schema(self, emitted)
+            self.assertEqual(emitted["path"], "poc")
+
+    def test_fail_closed_rejections(self) -> None:
+        base_poc = _load_json(FIXTURES_DIR / "c19-poc-v1.json")
+        base_std = _load_json(FIXTURES_DIR / "c19-standard-itar-v2.json")
+
+        # 1. secureString credential keys rejected
+        for secret_key in sorted(SECURE_STRING_KEYS):
+            bad = copy.deepcopy(base_poc)
+            bad[secret_key] = "placeholder"
+            with self.subTest(secret_key=secret_key), self.assertRaises(CompileConfigError):
+                self._compile(bad)
+
+        # 2. interrogation.status == "blocked" rejected
+        blocked = copy.deepcopy(base_poc)
+        blocked["interrogation"] = {"status": "blocked"}
+        with self.assertRaises(CompileConfigError):
+            self._compile(blocked)
+
+        # 3. infeasible C19 (entra-only + ad-ds-ntlm-ldap) rejected
+        infeasible = copy.deepcopy(base_poc)
+        infeasible["legacyAuthRequired"] = "ad-ds-ntlm-ldap"
+        with self.assertRaises(CompileConfigError):
+            self._compile(infeasible)
+
+        # 4. azure-local / local-smb rejected
+        az_local = copy.deepcopy(base_poc)
+        az_local["hostPlacement"] = "azure-local"
+        with self.assertRaises(CompileConfigError):
+            self._compile(az_local)
+
+        local_smb = copy.deepcopy(base_poc)
+        local_smb["profileStorageType"] = "local-smb"
+        with self.assertRaises(CompileConfigError):
+            self._compile(local_smb)
+
+        # 5. residency violation rejected
+        with self.assertRaises(CompileConfigError):
+            self._compile(base_std, existing_subnet_id=SYNTHETIC_SUBNET, location_override="westus2")
+
+        # 6. usgov + commercial region contradiction (and vice-versa) rejected
+        usgov_bad_loc = copy.deepcopy(base_poc)
+        usgov_bad_loc["cloud"] = "usgov"
+        usgov_bad_loc["identityConstraints"] = "hybrid-ad"
+        usgov_bad_loc["profileAuth"] = "ad-ds-smb"
+        usgov_bad_loc["preferredRegions"] = ["centralus"]
+        with self.assertRaises(CompileConfigError):
+            self._compile(usgov_bad_loc)
+
+        comm_bad_loc = copy.deepcopy(base_poc)
+        comm_bad_loc["preferredRegions"] = ["usgovvirginia"]
+        with self.assertRaises(CompileConfigError):
+            self._compile(comm_bad_loc)
+
+        # 7. deployNetworking == false without existing_subnet_id on standard/automated rejected
+        with self.assertRaises(CompileConfigError):
+            self._compile(base_std)  # existingHub == "azure-hub" -> deployNetworking=False
+
+        # 8. nva without nva_ip_address rejected
+        auto_c19 = _load_json(FIXTURES_DIR / "c19-automated-v2.json")
+        with self.assertRaises(CompileConfigError):
+            self._compile(
+                auto_c19,
+                philosophy=FIXTURES_DIR / "t4-automated-enterprise-profile.json",
+                default_routing="nva",
+            )
+
+        # 9. vm-prefix length limits (<=10 automated, <=14 poc/standard)
+        with self.assertRaises(CompileConfigError):
+            self._compile(
+                auto_c19,
+                philosophy=FIXTURES_DIR / "t4-automated-enterprise-profile.json",
+                vm_prefix="avdauto1234",  # 11 chars > 10
+            )
+        with self.assertRaises(CompileConfigError):
+            self._compile(base_poc, vm_prefix="avdpoc123456789")  # 15 chars > 14
+
+        # 10. CLI exits non-zero on invalid input
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_path = Path(tmp) / "blocked.json"
+            bad_path.write_text(json.dumps(blocked), encoding="utf-8")
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(INTERROGATION_DIR / "compile_deploy_config.py"),
+                    "--c19",
+                    str(bad_path),
+                    "--tenant-id",
+                    SYNTHETIC_TENANT,
+                    "--subscription-id",
+                    SYNTHETIC_SUB,
+                    "--approved-subscriptions",
+                    SYNTHETIC_SUB,
+                    "--lab-run-id",
+                    "lab-bad",
+                    "--identifier",
+                    "avdbad",
+                    "--vm-prefix",
+                    "avdbad",
+                    "--deadline-utc",
+                    SYNTHETIC_DEADLINE,
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+
+
+class HygieneAndGuardrail6Tests(unittest.TestCase):
+    def test_ast_zero_forbidden_imports_in_interrogation_module(self) -> None:
+        py_files = sorted(INTERROGATION_DIR.glob("*.py"))
+        self.assertTrue(len(py_files) >= 4)
+        for py_file in py_files:
+            tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        self.assertNotIn(alias.name, FORBIDDEN_IMPORTS, py_file.name)
+                        self.assertNotIn(alias.name.split(".")[0], FORBIDDEN_IMPORTS, py_file.name)
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    self.assertNotIn(node.module, FORBIDDEN_IMPORTS, py_file.name)
+                    self.assertNotIn(node.module.split(".")[0], FORBIDDEN_IMPORTS, py_file.name)
+
+    def test_redaction_linter_rejects_pii_ids_and_small_cells(self) -> None:
+        bad_payloads: list[tuple[str, Any]] = [
+            ("guid", {"id": SYNTHETIC_TENANT}),
+            ("email", {"upn": "user@contoso.com"}),
+            ("ipv4", {"ip": "10.20.30.40"}),
+            ("ipv6_full", {"ip": "2001:0db8:0000:0000:0000:0000:0000:0001"}),
+            ("ipv6_link_local", {"ip": "fe80::1"}),
+            ("ipv6_loopback", {"ip": "::1"}),
+            ("ipv6_compressed", {"ip": "2001:db8:85a3::8a2e:370:7334"}),
+            ("netbios", {"account": "CONTOSO\\jdoe"}),
+            ("armId", {"resource": SYNTHETIC_SUBNET}),
+            ("exactUserCount", {"exactUserCount": 42}),
+            ("smallCellExport", {"exportedUsers": 9}),
+        ]
+        for label, payload in bad_payloads:
+            with self.subTest(case=label), self.assertRaises(RedactionError):
+                lint_redaction(payload)
+
+        with self.assertRaises(RedactionError):
+            band_user_count(9)
+        self.assertEqual(band_user_count(10), "10-25")
+
+    def test_zero_repos_json_banned_strings_in_interrogation_files(self) -> None:
+        banned = _load_json(REPO_ROOT / "repos.json")["banned"]
+        pattern = re.compile(rf"(?<![\w-])({'|'.join(re.escape(b) for b in banned)})(?![\w-])", re.IGNORECASE)
+        targets = (
+            list(INTERROGATION_DIR.glob("*"))
+            + list(FIXTURES_DIR.glob("*"))
+            + [Path(__file__).resolve()]
+        )
+        for path in targets:
+            if path.is_dir():
+                continue
+            text = path.read_text(encoding="utf-8")
+            self.assertIsNone(pattern.search(text), f"Banned string found in {path}")
+
+
+if __name__ == "__main__":
+    unittest.main()

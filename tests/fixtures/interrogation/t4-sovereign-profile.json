@@ -1,0 +1,23 @@
+{
+  "schema": "avd-design-philosophy/v1",
+  "profileId": "fixture-sovereign-isolated",
+  "preset": "sovereignty-first",
+  "stances": {
+    "infraPosture": "sovereign-isolated",
+    "hostLifecycle": "managed-rebuild",
+    "trustBoundary": "network-perimeter",
+    "identityModel": "hybrid-synced",
+    "toolingStrategy": "platform-native-maximize",
+    "resiliencyStance": "warm-standby"
+  },
+  "declaredSubstitutes": [],
+  "complianceOverrides": [
+    {
+      "overrideId": "co-usgov",
+      "justification": "US Government sovereign enclave boundary"
+    }
+  ],
+  "extensions": {
+    "sovereignControlPlane": "usgov"
+  }
+}
