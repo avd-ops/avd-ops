@@ -17,8 +17,8 @@ Ten public repos across five architectural layers (nine sibling repos below plus
 <!-- generated:family begin -->
 | Layer | Repo | Role | Docs |
 |---|---|---|---|
-| Assess | [avd-current-state](https://github.com/avd-ops/avd-current-state#readme) | What is there now | [page](docs/knowledge/repos/avd-current-state.md) |
-| Assess | [avd-assess](https://github.com/avd-ops/avd-assess#readme) | Foundation: what it should be | [page](docs/knowledge/repos/avd-assess.md) |
+| Assess | [avd-current-state](https://github.com/avd-ops/avd-current-state#readme) | Discovery collector, validator, and /assess/ portal (what is there now) | [page](docs/knowledge/repos/avd-current-state.md) |
+| Assess | [avd-assess](https://github.com/avd-ops/avd-assess#readme) | Standards, methods, and shared contracts (zero Azure calls; published as the Standards library) | [page](docs/knowledge/repos/avd-assess.md) |
 | Assess | [avd-benchmark](https://github.com/avd-ops/avd-benchmark#readme) | Active Tier 1 benchmark harness and interactive explorer | [page](docs/knowledge/repos/avd-benchmark.md) |
 | Operate | [avd-remediate](https://github.com/avd-ops/avd-remediate#readme) | Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-swarm/remediate/ (ADR 0056) | [page](docs/knowledge/repos/avd-remediate.md) |
 | Operate | [avd-linecheck](https://github.com/avd-ops/avd-linecheck#readme) | Archived read-only; browser network check folded into avd-ops (live at https://avd-ops.app/linecheck/, ADR 0056) | [page](docs/knowledge/repos/avd-linecheck.md) |

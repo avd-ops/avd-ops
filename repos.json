@@ -12,7 +12,7 @@
       "branch": "main",
       "maturity": "proven",
       "layer": "assess",
-      "role": "What is there now",
+      "role": "Discovery collector, validator, and /assess/ portal (what is there now)",
       "docs": "docs/knowledge/repos/avd-current-state.md",
       "portal": "https://avd-ops.app/assess/",
       "status": "https://avd-ops.app/status/"
@@ -23,7 +23,7 @@
       "branch": "main",
       "maturity": "proven",
       "layer": "assess",
-      "role": "Foundation: what it should be",
+      "role": "Standards, methods, and shared contracts (zero Azure calls; published as the Standards library)",
       "docs": "docs/knowledge/repos/avd-assess.md"
     },
     {

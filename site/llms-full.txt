@@ -40,8 +40,8 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 
 Discover any AVD estate, score against pinned standards, and measure live host performance.
 
-- [avd-current-state](https://github.com/avd-ops/avd-current-state) (proven) — What is there now | Demo: https://avd-ops.app/assess/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
-- [avd-assess](https://github.com/avd-ops/avd-assess) (proven) — Foundation: what it should be | [Guide](https://avd-ops.dev/family/avd-assess.html)
+- [avd-current-state](https://github.com/avd-ops/avd-current-state) (proven) — Discovery collector, validator, and /assess/ portal (what is there now) | Demo: https://avd-ops.app/assess/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
+- [avd-assess](https://github.com/avd-ops/avd-assess) (proven) — Standards, methods, and shared contracts (zero Azure calls; published as the Standards library) | [Guide](https://avd-ops.dev/family/avd-assess.html)
 - [avd-benchmark](https://github.com/avd-ops/avd-benchmark) (pre-beta) — Active Tier 1 benchmark harness and interactive explorer | Demo: https://avd-ops.app/benchmark/ | [Guide](https://avd-ops.dev/family/avd-benchmark.html)
 
 ### Remediate and check
@@ -7399,6 +7399,8 @@ What an estate should be, and why: the map and the dictionary every other repo r
 
 An open methodology for assessing Azure Virtual Desktop estates across Azure, Entra ID, Intune, Microsoft 365 and Power Platform: what to collect, how to judge it, what good looks like and how to score it ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md)), plus the benchmark profile definitions and public evidence corpus for the benchmark platform (proposed [decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md)). It is a research index, not a tool.
 
+> **Naming note:** `avd-assess` owns the standards, methods, maps, and shared contracts (`avd-ops.dev/standards/`) with zero Azure or Graph calls. The interactive **`/assess/`** portal and **`/status/`** dashboard live in [avd-current-state](avd-current-state.md).
+
 The repo is the source of truth: [avd-ops/avd-assess](https://github.com/avd-ops/avd-assess). This page says where it fits.
 
 ## What it does
@@ -7497,6 +7499,8 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-cu
 What is in an estate right now, read-only: the collector and the validator across all five control planes.
 
 Read-only PowerShell that answers what is in an AVD environment today across Azure, Entra ID, Intune, Microsoft 365 and Power Platform, whether an estate is ready for a deployment, and whether the deployment landed correctly ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md)).
+
+> **Portal note:** This repo owns the interactive **`/assess/`** paste-back portal and the read-only **`/status/`** estate dashboard. The standards, methods, and shared contracts they score against live in [avd-assess](avd-assess.md) (published at `avd-ops.dev/standards/`).
 
 The repo is the source of truth: [avd-ops/avd-current-state](https://github.com/avd-ops/avd-current-state). This page says where it fits.
 
