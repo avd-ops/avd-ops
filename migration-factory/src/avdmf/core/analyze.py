@@ -18,7 +18,6 @@ from avdmf.core.contracts import (
 )
 from avdmf.core.join import join_estate_model
 
-
 KNOWN_APP_ALIASES: dict[str, str] = {
     "microsoft-365-apps": "microsoft/m365-apps/16",
     "m365-apps": "microsoft/m365-apps/16",
@@ -204,11 +203,23 @@ def _match_persona_and_overlays(
         initial_persona_id = "external-customer"
     elif pool_kind == "Personal":
         initial_persona_id = "developer"
-    elif cpu_p95 is not None and cpu_p95 <= 0.65 and (mem_p95 is None or mem_p95 <= 3.5) and not gpu_required and not needs_local_admin:
-        initial_persona_id = "task-worker"
-    elif delivery_kind == "RemoteApp" and (cpu_p95 is None or cpu_p95 <= 0.70):
-        initial_persona_id = "task-worker"
-    elif raw_apps and "microsoft-365-apps" not in raw_apps and not gpu_required and not needs_local_admin and (cpu_p95 is None or cpu_p95 <= 0.65):
+    elif (
+        (
+            cpu_p95 is not None
+            and cpu_p95 <= 0.65
+            and (mem_p95 is None or mem_p95 <= 3.5)
+            and not gpu_required
+            and not needs_local_admin
+        )
+        or (delivery_kind == "RemoteApp" and (cpu_p95 is None or cpu_p95 <= 0.70))
+        or (
+            raw_apps
+            and "microsoft-365-apps" not in raw_apps
+            and not gpu_required
+            and not needs_local_admin
+            and (cpu_p95 is None or cpu_p95 <= 0.65)
+        )
+    ):
         initial_persona_id = "task-worker"
     else:
         initial_persona_id = "knowledge-worker"
@@ -544,14 +555,17 @@ def analyze_estate(
     engagement_dir: pathlib.Path,
     *,
     extra_catalog_path: pathlib.Path | None = None,
+    evaluation_date: str | None = None,
     repo_root: pathlib.Path | None = None,
 ) -> dict[str, Any]:
     """Run Stage 3 (ANALYZE) over the joined estate model in ``engagement_dir``."""
     model_path = engagement_dir / "estate-model.json"
     if not model_path.exists():
-        model = join_estate_model(engagement_dir)
+        model = join_estate_model(engagement_dir, evaluation_date=evaluation_date)
     else:
         model = json.loads(model_path.read_text(encoding="utf-8"))
+        if evaluation_date is not None and model.get("evaluationDate") != evaluation_date:
+            model = join_estate_model(engagement_dir, evaluation_date=evaluation_date)
 
     use_cases = load_use_cases_library(repo_root=repo_root)
     scale_standards = load_scale_and_sharding_standards(repo_root=repo_root)

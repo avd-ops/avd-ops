@@ -42,37 +42,39 @@ class TestPhase3RenderersAndBinder(unittest.TestCase):
 
     def test_bind_and_lz_bicepparam_validation_across_all_3_estates(self) -> None:
         for archetype in ARCHETYPES:
-            with self.subTest(archetype=archetype):
-                with tempfile.TemporaryDirectory() as tmp:
-                    root_tmp = pathlib.Path(tmp)
-                    eng_dir = root_tmp / "engagement"
-                    vault_dir = root_tmp / "vault"
-                    out_dir = root_tmp / "bound"
+            with (
+                self.subTest(archetype=archetype),
+                tempfile.TemporaryDirectory() as tmp,
+            ):
+                root_tmp = pathlib.Path(tmp)
+                eng_dir = root_tmp / "engagement"
+                vault_dir = root_tmp / "vault"
+                out_dir = root_tmp / "bound"
 
-                    generate_synthetic_estate(
-                        eng_dir,
-                        archetype=archetype,
-                        telemetry_tier="tier-3-external",
-                        seed=42,
-                    )
-                    join_estate_model(eng_dir)
-                    run_decision_gate(eng_dir)
-                    analyze_estate(eng_dir)
-                    design = design_target_state(eng_dir)
+                generate_synthetic_estate(
+                    eng_dir,
+                    archetype=archetype,
+                    telemetry_tier="tier-3-external",
+                    seed=42,
+                )
+                join_estate_model(eng_dir)
+                run_decision_gate(eng_dir)
+                analyze_estate(eng_dir)
+                design = design_target_state(eng_dir)
 
-                    generate_synthetic_vault(eng_dir, vault_dir, seed=42)
-                    summary = bind_target_state(eng_dir, vault_dir, out_dir)
+                generate_synthetic_vault(eng_dir, vault_dir, seed=42)
+                summary = bind_target_state(eng_dir, vault_dir, out_dir)
 
-                    self.assertEqual(len(summary["stamps"]), len(design["manifest"]["stamps"]))
-                    for st_info in summary["stamps"]:
-                        bicep_path = out_dir / st_info["bicepparamFile"]
-                        self.assertTrue(bicep_path.exists())
-                        text = bicep_path.read_text(encoding="utf-8")
-                        self.assertIn("using 'main.bicep'", text)
-                        self.assertIn("param topology = {", text)
-                        self.assertIn("readEnvironmentVariable('AVD_LOCAL_ADMIN_PASSWORD', '')", text)
-                        errors = validate_bicepparam_against_lz(text)
-                        self.assertEqual(errors, [])
+                self.assertEqual(len(summary["stamps"]), len(design["manifest"]["stamps"]))
+                for st_info in summary["stamps"]:
+                    bicep_path = out_dir / st_info["bicepparamFile"]
+                    self.assertTrue(bicep_path.exists())
+                    text = bicep_path.read_text(encoding="utf-8")
+                    self.assertIn("using 'main.bicep'", text)
+                    self.assertIn("param topology = {", text)
+                    self.assertIn("readEnvironmentVariable('AVD_LOCAL_ADMIN_PASSWORD', '')", text)
+                    errors = validate_bicepparam_against_lz(text)
+                    self.assertEqual(errors, [])
 
     def test_lza_hybrid_fallback_renderer_when_blocked_by_ad_ds(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

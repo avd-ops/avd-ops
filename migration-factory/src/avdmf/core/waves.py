@@ -1,5 +1,5 @@
 # Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
-"""Stage 5 (WAVES): configurable 4-factor Wave Solver and 3-path profile migration selector."""
+"""Stage 5 (WAVES): authoritative producer of avd-wave-plan/v1 (4-factor Wave Solver and 5-path profile selector)."""
 
 from __future__ import annotations
 
@@ -131,24 +131,32 @@ def solve_migration_waves(
     waivers: list[dict[str, Any]] | None = None,
     strict_waivers: bool = False,
     now_utc: str | None = None,
+    evaluation_date: str | None = None,
     repo_root: pathlib.Path | None = None,
 ) -> dict[str, Any]:
     """Run Stage 5 (WAVES) 4-factor Wave Solver and emit ``wave-plan.json`` (avd-wave-plan/v1)."""
+    effective_now = now_utc or (
+        f"{evaluation_date}T12:00:00Z" if evaluation_date else "2026-10-27T12:00:00Z"
+    )
+    effective_eval_date = evaluation_date or (now_utc[:10] if now_utc else None)
+
     model_path = engagement_dir / "estate-model.json"
     if not model_path.exists():
-        model = join_estate_model(engagement_dir)
+        model = join_estate_model(engagement_dir, evaluation_date=effective_eval_date)
     else:
         model = json.loads(model_path.read_text(encoding="utf-8"))
+        if effective_eval_date is not None and model.get("evaluationDate") != effective_eval_date:
+            model = join_estate_model(engagement_dir, evaluation_date=effective_eval_date)
 
     analysis_path = engagement_dir / "analysis-report.json"
     if not analysis_path.exists():
-        analysis = analyze_estate(engagement_dir, repo_root=repo_root)
+        analysis = analyze_estate(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
     else:
         analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
 
     manifest_path = engagement_dir / "manifest.json"
     if not manifest_path.exists():
-        design_target_state(engagement_dir, repo_root=repo_root)
+        design_target_state(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
 
     manifest_bytes = manifest_path.read_bytes().replace(b"\r\n", b"\n")
     manifest_sha = hashlib.sha256(manifest_bytes).hexdigest()
@@ -178,8 +186,14 @@ def solve_migration_waves(
         if val not in FACTOR_MODES:
             raise ValueError(f"Wave constraint factor '{name}' must be one of {FACTOR_MODES}, got '{val}'")
 
-    effective_now = now_utc or "2026-10-27T12:00:00Z"
-    as_of_date = effective_now[:10]
+    as_of_date = evaluation_date or (now_utc[:10] if now_utc else str(model.get("evaluationDate") or effective_now[:10]))
+    # C19 intake waivers (model["activeWaivers"] / model["inactiveWaivers"]) apply to assessment checks
+    # and never authorize C29 wave-gate bypasses unless explicit wave-level waivers are provided.
+    join_warnings = [
+        (msg if len(msg) <= 200 else msg[:197] + "...")
+        for msg in model.get("warnings", [])
+        if isinstance(msg, str) and msg
+    ]
     effective_waivers = waivers if waivers is not None else overrides.get("waivers", [])
     effective_strict = bool(strict_waivers or overrides.get("strictWaivers", False))
     waiver_result = validate_wave_waivers(
@@ -267,7 +281,7 @@ def solve_migration_waves(
             shard_users = total_sp_users
             for s_i in range(seen_idx + 1):
                 s_left = total_shards - s_i
-                shard_users = max(5, int(math.ceil(users_rem / s_left)))
+                shard_users = max(5, math.ceil(users_rem / s_left))
                 users_rem = max(0, users_rem - shard_users)
 
             pool_ov = overrides.get("pools", {}).get(sp_id, {})
@@ -358,6 +372,7 @@ def solve_migration_waves(
         default_daily_churn_percent=default_churn_pct,
     )
     w0_status, w0_warns = _resolve_wave_status_and_stamp_warning(first_item["stampId"])
+    w0_warns.extend(join_warnings)
     w0_warns.extend(waiver_result["warnings"])
 
     waves.append(
@@ -402,7 +417,7 @@ def solve_migration_waves(
                 default_daily_churn_percent=default_churn_pct,
             ) / 100.0
             if hours_per_user > 0:
-                bw_user_cap = max(10, int(math.floor(max_sync_hours_budget / hours_per_user)))
+                bw_user_cap = max(10, math.floor(max_sync_hours_budget / hours_per_user))
 
         cap_user_limit = max_users_per_wave if mode_capacity == "enforce" else users_left
         chunk_limit = max(10, min(cap_user_limit, bw_user_cap))

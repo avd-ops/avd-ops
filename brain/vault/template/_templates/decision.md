@@ -3,6 +3,7 @@ type: decision
 id: ADR-NNNN
 status: proposed        # proposed | accepted | superseded | rejected
 date: YYYY-MM-DD
+provenance: declared    # human-authored design intent (never observed telemetry)
 deciders: []
 environments: []        # e.g. [sub-avd-prod]
 lifecycle-id:           # dec-NNNN in lifecycle/<environment>.json (contract C18): the same decision, pseudonymous

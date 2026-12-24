@@ -59,7 +59,7 @@ def render_host_pool_body(
     else:
         lines.append("- **Findings (`C21`, `observed`):** none recorded.")
     if benchmarks:
-        latest = sorted(benchmarks, key=lambda b: (b["completedUtc"], b["runId"]), reverse=True)[0]
+        latest = max(benchmarks, key=lambda b: (b["completedUtc"], b["runId"]))
         lines.append(
             f"- **Benchmarks (`C25`, `observed`):** latest `{latest['runId']}` "
             f"logon P95 `{_fmt_num(latest.get('logonP95Sec'))}s`, "

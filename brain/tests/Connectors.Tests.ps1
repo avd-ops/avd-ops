@@ -260,6 +260,9 @@ Describe 'Foundation contracts vendored from avd-assess (decision 0021)' {
   It 'pins a commit of avd-assess' {
     $script:pins.source | Should -Be 'https://github.com/avd-ops/avd-assess'
     $script:pins.assessCommit | Should -Match '^[0-9a-f]{40}$'
+    if ($script:pins.PSObject.Properties['commit']) {
+      $script:pins.commit | Should -Be $script:pins.assessCommit
+    }
   }
 
   It 'every foundation file is byte-identical to avd-assess at the pinned commit' {
@@ -272,7 +275,7 @@ Describe 'Foundation contracts vendored from avd-assess (decision 0021)' {
 
   It 'covers the foundation contracts and none of the brain''s own' {
     $names = @($script:pins.files.PSObject.Properties.Name)
-    foreach ($f in 'fact-register.json', 'schemas/current-state-facts.schema.json', 'schemas/intake.schema.json', 'schemas/assess-method.schema.json', 'schemas/assessment.schema.json', 'schemas/run-record.schema.json') {
+    foreach ($f in 'fact-register.json', 'schemas/current-state-facts.schema.json', 'schemas/intake.schema.json', 'schemas/intake-v2.schema.json', 'schemas/assess-method.schema.json', 'schemas/assessment.schema.json', 'schemas/run-record.schema.json', 'estate-views.json') {
       $names | Should -Contain $f
     }
     foreach ($f in 'schemas/target-state.schema.json', 'schemas/target-approval.schema.json', 'schemas/sizing-evidence.schema.json', 'schemas/doc-findings.schema.json') {
@@ -816,5 +819,43 @@ Describe 'C36 estate RAG foundation contracts' {
       $schemaPath = Join-Path $script:root ('contracts/' + $pair[1])
       Test-Json -Path $docPath -SchemaFile $schemaPath | Should -BeTrue -Because "$($pair[0]) matches $($pair[1])"
     }
+  }
+
+  It 'projects input_provenance in estate-views.json and allows enriched C21 fields in assessment.schema.json and C15 allowlist' {
+    $views = Get-Content (Join-Path $script:root 'contracts/estate-views.json') -Raw | ConvertFrom-Json
+    $vSummary = $views.views | Where-Object id -eq 'v_findings_summary'
+    $ipCol = $vSummary.columns | Where-Object name -eq 'input_provenance'
+    $ipCol | Should -Not -BeNullOrEmpty
+    @($ipCol.enum) | Should -Be @('observed', 'declared-confirmed', 'declared-prior', 'mixed')
+
+    $c21Allow = ($views.c15FieldAllowlist | Where-Object contract -eq 'C21').fields.path
+    foreach ($p in '/results/*/inputProvenance', '/results/*/reason', '/assessmentScopeDigest', '/interrogation/ruleSetSha256', '/interrogation/designFingerprint', '/interrogation/status', '/interrogation/costGuardOutcome') {
+      $c21Allow | Should -Contain $p
+    }
+
+    $c21Path = Join-Path $script:root 'contracts/examples/assess/assessment.example.json'
+    Test-Json -Path $c21Path -SchemaFile (Join-Path $script:root 'contracts/schemas/assessment.schema.json') | Should -BeTrue
+    $c21 = Get-Content $c21Path -Raw | ConvertFrom-Json
+    $c21.results[0] | Add-Member -NotePropertyName inputProvenance -NotePropertyValue 'declared-confirmed' -Force
+    $c21 | Add-Member -NotePropertyName assessmentScopeDigest -NotePropertyValue ('sha256:' + ('d' * 64)) -Force
+    $c21 | Add-Member -NotePropertyName interrogation -NotePropertyValue ([pscustomobject]@{
+      ruleSetSha256     = 'sha256:' + ('a' * 64)
+      designFingerprint = 'sha256:' + ('c' * 64)
+      status            = 'aligned-with-blockers'
+      costGuardOutcome  = 'non-positive'
+    }) -Force
+    Test-Json -Json ($c21 | ConvertTo-Json -Depth 10) -SchemaFile (Join-Path $script:root 'contracts/schemas/assessment.schema.json') | Should -BeTrue
+  }
+
+  It 'documents provenance: declared and source: interrogation-decision-register in vault/template/' {
+    $tpl = Get-Content (Join-Path $script:root 'vault/template/_templates/decision-register.md') -Raw
+    $tpl | Should -Match '(?m)^provenance:\s*declared\s*$'
+    $tpl | Should -Match '(?m)^source:\s*interrogation-decision-register\s*$'
+    $tpl | Should -Match 'decisions/ADR-NNNN-interrogation\.md'
+    $tpl | Should -Match 'facts/'
+    $tpl | Should -Match 'unsupported-environment'
+    $tpl | Should -Not -Match '(?i)evidenceSaltHex'
+    $readme = Get-Content (Join-Path $script:root 'vault/template/README.md') -Raw
+    $readme | Should -Match 'ADR-NNNN-interrogation\.md'
   }
 }

@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -29,6 +30,7 @@ from .security import (
     Pseudonymizer,
     assert_no_symlink_ancestors,
     derive_source_privacy_class,
+    get_c15_field_rule,
     is_reparse_or_symlink,
     sanitize_text,
     validate_estate_id,
@@ -36,9 +38,11 @@ from .security import (
 )
 from .storage import (
     DEFAULT_RESERVE_BYTES,
+    VALID_C21_INPUT_PROVENANCE,
     acquire_write_lock,
     atomic_write_bytes,
     check_build_capacity,
+    create_estate_schema,
     dir_size_bytes,
     ensure_mode_root,
     fsync_dir,
@@ -51,6 +55,45 @@ from .storage import (
 
 MAX_ROWS_PER_TABLE = 50000
 MAX_FTS_BODY_BYTES = 64 * 1024
+
+SEVERITY_RANK_MAP: dict[str, int] = {"high": 1, "medium": 2, "low": 3}
+
+_SHA256_PREFIXED_RE = re.compile(r"^sha256:[0-9a-f]{64}\Z")
+_FORBIDDEN_INTERROGATION_SCHEMA_PREFIXES = (
+    "avd-interrogation-bundle/",
+    "avd-interrogation-session/",
+    "avd-intake/",
+)
+_FORBIDDEN_INTERROGATION_FILENAMES = frozenset({
+    "interrogation-bundle.json",
+    "intake.json",
+    "intake-v2.json",
+    "decision-register.md",
+})
+_FORBIDDEN_INTERROGATION_CONTRACTS = frozenset({
+    "interrogation-bundle",
+    "avd-interrogation-bundle",
+    "avd-interrogation-session",
+    "intake",
+    "avd-intake",
+    "decision-register",
+})
+_FORBIDDEN_RAW_INTERROGATION_KEYS = frozenset({
+    "evidenceSaltHex",
+    "resolvedScopeVectors",
+    "scopeDeclarations",
+    "controlSubstitutes",
+    "preferredRegions",
+    "existingHub",
+    "identityConstraints",
+})
+_FORBIDDEN_RAW_INTERROGATION_KEYS_CF = frozenset(k.casefold() for k in _FORBIDDEN_RAW_INTERROGATION_KEYS)
+_SUBJECT_KIND_BY_PREFIX = {
+    "est": "estate",
+    "sub": "subscription",
+    "hp": "host-pool",
+    "st": "storage",
+}
 
 
 @dataclass
@@ -77,6 +120,8 @@ class BuildInputs:
     source_window_start_utc: str | None = None
     source_window_end_utc: str | None = None
     raw_canaries: list[str] = field(default_factory=list)
+    assessment_scope_digest: str | None = None
+    c21_interrogation: dict[str, Any] | None = None
 
 
 @dataclass
@@ -98,7 +143,7 @@ def make_snapshot_id(when_utc: str | None = None) -> str:
     if when_utc:
         parsed = dt.datetime.strptime(when_utc, "%Y-%m-%dT%H:%M:%SZ")
     else:
-        parsed = dt.datetime.now(dt.timezone.utc)
+        parsed = dt.datetime.now(dt.UTC)
     return f"{parsed.strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:12]}"
 
 
@@ -184,200 +229,266 @@ def _truncate_fts_body(text: str) -> str:
     return clean
 
 
+def _validate_sha256_prefixed(value: Any, label: str) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or not _SHA256_PREFIXED_RE.fullmatch(value):
+        raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", f"invalid sha256 digest for {label}")
+    return value
+
+
+def _validate_c21_field(field_path: str, value: Any, *, allow_none: bool = True) -> str | None:
+    if value is None:
+        if allow_none:
+            return None
+        raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", f"missing required C21 field {field_path}")
+    if not isinstance(value, str):
+        raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", f"invalid C21 field type for {field_path}")
+    rule = get_c15_field_rule("C21", field_path)
+    if rule is not None and "pattern" in rule and re.fullmatch(rule["pattern"], value) is None:
+        raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", f"invalid C21 field value for {field_path}")
+    return value
+
+
+def _is_forbidden_interrogation_path(raw_path: str) -> bool:
+    norm = unicodedata.normalize("NFC", raw_path).replace("\\", "/").casefold().strip()
+    if not norm:
+        return False
+    parts = [p for p in norm.split("/") if p]
+    if "_templates" in parts:
+        return False
+    base = parts[-1]
+    if base in _FORBIDDEN_INTERROGATION_FILENAMES:
+        return True
+    if base.startswith("interrogation-bundle") and base.endswith(".json"):
+        return True
+    return bool(base.startswith("interrogation-session") and base.endswith(".json"))
+
+
+def reject_raw_interrogation_payload(
+    payload: Any,
+    *,
+    source_path: str | Path | None = None,
+    max_depth: int = 64,
+) -> None:
+    """Explicitly reject raw interrogation-bundle, avd-interrogation-session/v1 (evidenceSaltHex),
+    intake.json, or decision-register.md artifacts from entering C36 estate_rag (ADR 0062).
+    """
+    if source_path is not None and _is_forbidden_interrogation_path(str(source_path)):
+        raise C36Error(
+            "RAW_INTERROGATION_ARTIFACT",
+            "raw interrogation artifact rejected: capture only through enriched C21",
+        )
+
+    def _walk(node: Any, depth: int) -> None:
+        if depth > max_depth:
+            raise C36Error(
+                "RAW_INTERROGATION_ARTIFACT",
+                "raw interrogation payload exceeded recursion limit",
+            )
+        if isinstance(node, dict):
+            schema_val = node.get("schema")
+            if isinstance(schema_val, str) and schema_val.casefold().startswith(_FORBIDDEN_INTERROGATION_SCHEMA_PREFIXES):
+                raise C36Error(
+                    "RAW_INTERROGATION_ARTIFACT",
+                    "forbidden raw interrogation schema rejected: capture only through enriched C21",
+                )
+            for key in ("contract", "recordType", "record_type"):
+                val = node.get(key)
+                if isinstance(val, str) and val.casefold() in _FORBIDDEN_INTERROGATION_CONTRACTS:
+                    raise C36Error(
+                        "RAW_INTERROGATION_ARTIFACT",
+                        f"forbidden raw interrogation {key} rejected",
+                    )
+            for path_key in ("sourcePath", "source_path"):
+                sp = node.get(path_key)
+                if isinstance(sp, str) and _is_forbidden_interrogation_path(sp):
+                    raise C36Error(
+                        "RAW_INTERROGATION_ARTIFACT",
+                        "forbidden raw interrogation source path rejected",
+                    )
+            for body_key in ("bodyMd", "body_md", "summary", "notes", "rawError", "rawTags"):
+                bval = node.get(body_key)
+                if isinstance(bval, str) and "evidencesalthex" in bval.casefold():
+                    raise C36Error(
+                        "RAW_INTERROGATION_ARTIFACT",
+                        "forbidden evidenceSaltHex material in payload",
+                    )
+            for k, v in node.items():
+                if isinstance(k, str) and k.casefold() in _FORBIDDEN_RAW_INTERROGATION_KEYS_CF:
+                    raise C36Error(
+                        "RAW_INTERROGATION_ARTIFACT",
+                        "forbidden raw interrogation key rejected: capture only through enriched C21",
+                    )
+                _walk(v, depth + 1)
+        elif isinstance(node, list):
+            for item in node:
+                _walk(item, depth + 1)
+
+    _walk(payload, 0)
+
+
+def _reject_forbidden_interrogation_inputs(inputs: BuildInputs) -> None:
+    for collection in (
+        inputs.host_pools,
+        inputs.findings,
+        inputs.benchmarks,
+        inputs.fitness_outcomes,
+        inputs.vault_records,
+        inputs.assess_docs,
+    ):
+        reject_raw_interrogation_payload(collection)
+    if inputs.c21_interrogation is not None:
+        reject_raw_interrogation_payload(inputs.c21_interrogation)
+
+
+def _infer_c21_input_provenance(finding: dict[str, Any]) -> str:
+    raw = finding.get("inputProvenance", finding.get("input_provenance"))
+    if raw is not None:
+        if not isinstance(raw, str) or raw not in VALID_C21_INPUT_PROVENANCE:
+            raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "invalid C21 inputProvenance")
+        return raw
+    facts = finding.get("facts")
+    if not isinstance(facts, list) or not facts or not all(isinstance(fid, str) and fid for fid in facts):
+        raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "C21 finding missing explicit inputProvenance or non-empty facts")
+    has_c11 = any(fid.startswith("c11.") for fid in facts)
+    has_intake = any(fid.startswith("intake.") for fid in facts)
+    has_other = any(not fid.startswith(("c11.", "intake.")) for fid in facts)
+    if has_other:
+        raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "C21 finding has unrecognized fact prefix without inputProvenance")
+    if has_c11 and has_intake:
+        return "mixed"
+    if has_intake:
+        raise C36Error(
+            "INCOMPATIBLE_SCHEMA_VERSION",
+            "C21 intake.* finding requires explicit inputProvenance (declared-confirmed or declared-prior)",
+        )
+    if has_c11:
+        return "observed"
+    raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "cannot infer C21 inputProvenance")
+
+
+def _subject_kind_from_id(subject_id: str) -> str:
+    prefix = subject_id.split("-", 1)[0] if "-" in subject_id else ""
+    return _SUBJECT_KIND_BY_PREFIX.get(prefix, "other")
+
+
+def ingest_c21_assessment(
+    payload: dict[str, Any],
+    *,
+    pillar_map: dict[str, str] | None = None,
+    severity_map: dict[str, tuple[str, int]] | None = None,
+    source_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Validate and project an enriched C21 avd-assessment/v2 report into BuildInputs fields.
+
+    Explicitly rejects raw interrogation-bundle, avd-interrogation-session/v1, intake.json,
+    and decision-register.md artifacts.
+    """
+    reject_raw_interrogation_payload(payload, source_path=source_path)
+    if not isinstance(payload, dict) or payload.get("schema") != "avd-assessment/v2":
+        raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "expected avd-assessment/v2 C21 payload")
+
+    scope_digest = _validate_sha256_prefixed(payload.get("assessmentScopeDigest"), "assessmentScopeDigest")
+    interrogation_raw = payload.get("interrogation")
+    c21_interrogation: dict[str, Any] | None = None
+    if interrogation_raw is not None:
+        if not isinstance(interrogation_raw, dict):
+            raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "invalid C21 interrogation metadata")
+        c21_interrogation = {
+            "ruleSetSha256": _validate_sha256_prefixed(
+                interrogation_raw.get("ruleSetSha256"), "interrogation.ruleSetSha256"
+            ),
+            "designFingerprint": _validate_sha256_prefixed(
+                interrogation_raw.get("designFingerprint"), "interrogation.designFingerprint"
+            ),
+            "status": _validate_c21_field("/interrogation/status", interrogation_raw.get("status"), allow_none=False),
+            "costGuardOutcome": _validate_c21_field(
+                "/interrogation/costGuardOutcome", interrogation_raw.get("costGuardOutcome"), allow_none=False
+            ),
+        }
+
+    results_raw = payload.get("results")
+    if not isinstance(results_raw, list):
+        raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "expected list for C21 results")
+
+    p_map = pillar_map or {}
+    s_map = severity_map or {}
+    findings: list[dict[str, Any]] = []
+    for res in results_raw:
+        if not isinstance(res, dict) or "check" not in res or "outcome" not in res:
+            raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "invalid C21 result row")
+        cid = str(res["check"])
+        outcome = _validate_c21_field("/results/*/outcome", res.get("outcome"), allow_none=False)
+        reason = _validate_c21_field("/results/*/reason", res.get("reason"), allow_none=True)
+        plane = _validate_c21_field("/results/*/plane", res.get("plane"), allow_none=True)
+        sev, rank = s_map.get(cid, ("medium", SEVERITY_RANK_MAP["medium"]))
+        subjects_raw = res.get("subjects")
+        if subjects_raw is None:
+            subjects_raw = []
+        if not isinstance(subjects_raw, list):
+            raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "invalid C21 subjects list")
+        norm_subjects: list[dict[str, str]] = []
+        for subj in subjects_raw:
+            if not isinstance(subj, dict):
+                raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "invalid C21 subject entry")
+            sid = subj.get("id")
+            if not isinstance(sid, str) or not sid:
+                raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "invalid C21 subject id")
+            s_out = _validate_c21_field("/results/*/subjects/*/outcome", subj.get("outcome"), allow_none=False)
+            norm_subjects.append({"id": sid, "kind": _subject_kind_from_id(sid), "outcome": str(s_out)})
+
+        hp_id: str | None = None
+        if len(norm_subjects) > 1:
+            scope_kind = "multi-subject"
+        elif len(norm_subjects) == 1:
+            only = norm_subjects[0]
+            if only["id"].startswith("hp-"):
+                scope_kind = "host-pool"
+                hp_id = only["id"]
+            elif only["id"].startswith("est-"):
+                scope_kind = "estate"
+            else:
+                scope_kind = "other"
+        else:
+            scope_kind = "estate"
+
+        row: dict[str, Any] = {
+            "checkId": cid,
+            "hostPoolId": hp_id,
+            "scopeKind": scope_kind,
+            "subjects": norm_subjects,
+            "pillar": p_map.get(cid, "security"),
+            "plane": plane,
+            "severity": sev,
+            "severityRank": rank,
+            "outcome": outcome,
+            "reason": reason,
+            "subjectCount": len(norm_subjects),
+            "inputProvenance": _infer_c21_input_provenance(res),
+        }
+        if c21_interrogation is not None:
+            if c21_interrogation.get("ruleSetSha256"):
+                row["ruleSetSha256"] = c21_interrogation["ruleSetSha256"]
+            if c21_interrogation.get("designFingerprint"):
+                row["designFingerprint"] = c21_interrogation["designFingerprint"]
+            if c21_interrogation.get("status"):
+                row["interrogationStatus"] = c21_interrogation["status"]
+            if c21_interrogation.get("costGuardOutcome"):
+                row["costGuardOutcome"] = c21_interrogation["costGuardOutcome"]
+        if scope_digest:
+            row["assessmentScopeDigest"] = scope_digest
+        findings.append(row)
+
+    return {
+        "findings": findings,
+        "c21_interrogation": c21_interrogation,
+        "assessment_scope_digest": scope_digest,
+    }
+
+
 def _create_schema(conn: sqlite3.Connection) -> None:
-    conn.execute("PRAGMA journal_mode=DELETE")
-    conn.executescript(
-        """
-        CREATE TABLE meta (
-            key TEXT PRIMARY KEY,
-            value TEXT NOT NULL
-        );
-
-        CREATE TABLE facts_c11 (
-            hostPoolId TEXT PRIMARY KEY,
-            region TEXT NOT NULL,
-            poolType TEXT NOT NULL,
-            loadBalancer TEXT NOT NULL,
-            vmSku TEXT NOT NULL,
-            sessionHostCount INTEGER NOT NULL,
-            maxSessionLimit INTEGER,
-            drainModeCount INTEGER NOT NULL,
-            scalingPlanMethod TEXT,
-            entraSso TEXT,
-            tagDigest TEXT,
-            rawTags TEXT,
-            rawError TEXT,
-            rawName TEXT,
-            provenance TEXT NOT NULL,
-            source_privacy_class TEXT NOT NULL
-        );
-
-        CREATE TABLE findings_c21 (
-            rowId INTEGER PRIMARY KEY AUTOINCREMENT,
-            checkId TEXT NOT NULL,
-            hostPoolId TEXT,
-            pillar TEXT NOT NULL,
-            plane TEXT,
-            severity TEXT NOT NULL,
-            severityRank INTEGER NOT NULL,
-            outcome TEXT NOT NULL,
-            subjectCount INTEGER NOT NULL,
-            provenance TEXT NOT NULL,
-            source_privacy_class TEXT NOT NULL
-        );
-
-        CREATE TABLE benchmarks_c25 (
-            runId TEXT PRIMARY KEY,
-            hostPoolId TEXT,
-            tier TEXT NOT NULL,
-            status TEXT NOT NULL,
-            vmSku TEXT NOT NULL,
-            logonP95Sec REAL,
-            rttP95Ms REAL,
-            completedUtc TEXT NOT NULL,
-            provenance TEXT NOT NULL,
-            source_privacy_class TEXT NOT NULL
-        );
-
-        CREATE TABLE fitness_c35 (
-            planId TEXT PRIMARY KEY,
-            sourceContract TEXT NOT NULL,
-            ring TEXT NOT NULL,
-            soakStage TEXT,
-            verdict TEXT NOT NULL,
-            rollbackTriggered INTEGER NOT NULL,
-            generatedUtc TEXT NOT NULL,
-            notes TEXT,
-            provenance TEXT NOT NULL,
-            source_privacy_class TEXT NOT NULL
-        );
-
-        CREATE TABLE vault_records (
-            recordId TEXT PRIMARY KEY,
-            contract TEXT NOT NULL,
-            recordType TEXT NOT NULL,
-            entityId TEXT,
-            severity TEXT,
-            severityRank INTEGER NOT NULL,
-            status TEXT NOT NULL,
-            provenance TEXT NOT NULL,
-            body_md TEXT NOT NULL,
-            source_path TEXT,
-            source_commit TEXT,
-            blob_sha TEXT,
-            assess_refs_json TEXT NOT NULL
-        );
-
-        CREATE TABLE cards (
-            card_id TEXT PRIMARY KEY,
-            snapshot_id TEXT NOT NULL,
-            card_type TEXT NOT NULL,
-            entity_id TEXT NOT NULL,
-            provenance_tiers_json TEXT NOT NULL,
-            privacy_mode TEXT NOT NULL,
-            metadata_sha256 TEXT NOT NULL,
-            body_sha256 TEXT NOT NULL,
-            metadata_json TEXT NOT NULL,
-            body_md TEXT NOT NULL
-        );
-
-        CREATE VIRTUAL TABLE docs_fts USING fts5(
-            doc_id UNINDEXED,
-            scope UNINDEXED,
-            entity_id UNINDEXED,
-            provenance UNINDEXED,
-            privacy_mode UNINDEXED,
-            title,
-            body,
-            tokenize='porter unicode61 remove_diacritics 2'
-        );
-
-        CREATE VIEW v_host_pools AS
-        SELECT
-            p.hostPoolId,
-            p.region,
-            p.poolType,
-            p.loadBalancer,
-            p.sessionHostCount,
-            p.maxSessionLimit,
-            p.drainModeCount,
-            p.scalingPlanMethod,
-            p.entraSso,
-            COALESCE((
-                SELECT COUNT(*) FROM findings_c21 f
-                WHERE f.severity = 'high' AND f.outcome IN ('gap', 'warn')
-                  AND (f.hostPoolId IS NULL OR f.hostPoolId = p.hostPoolId)
-                  AND f.provenance IN ('observed', 'approved')
-            ), 0) AS highFindingCount,
-            COALESCE((
-                SELECT COUNT(*) FROM findings_c21 f
-                WHERE f.severity = 'medium' AND f.outcome IN ('gap', 'warn')
-                  AND (f.hostPoolId IS NULL OR f.hostPoolId = p.hostPoolId)
-                  AND f.provenance IN ('observed', 'approved')
-            ), 0) AS mediumFindingCount,
-            p.provenance
-        FROM facts_c11 p
-        WHERE p.provenance IN ('observed', 'approved');
-
-        CREATE VIEW v_findings_summary AS
-        SELECT
-            checkId,
-            pillar,
-            plane,
-            severity,
-            severityRank,
-            outcome,
-            subjectCount,
-            provenance
-        FROM findings_c21
-        WHERE provenance IN ('observed', 'approved');
-
-        CREATE VIEW v_benchmarks_latest AS
-        SELECT
-            runId,
-            hostPoolId,
-            tier,
-            status,
-            vmSku,
-            logonP95Sec,
-            rttP95Ms,
-            completedUtc,
-            provenance
-        FROM benchmarks_c25
-        WHERE status IN ('completed', 'passed')
-          AND provenance IN ('observed', 'approved')
-        ORDER BY completedUtc DESC, runId DESC;
-
-        CREATE VIEW v_fitness_outcomes AS
-        SELECT
-            planId,
-            sourceContract,
-            ring,
-            soakStage,
-            verdict,
-            rollbackTriggered,
-            generatedUtc,
-            provenance
-        FROM fitness_c35
-        WHERE provenance IN ('observed', 'approved')
-        ORDER BY generatedUtc DESC, planId ASC;
-
-        CREATE VIEW v_raid_open AS
-        SELECT
-            recordId,
-            recordType,
-            entityId,
-            severity,
-            severityRank,
-            status,
-            provenance
-        FROM vault_records
-        WHERE contract = 'vault-raid'
-          AND status IN ('open', 'mitigating', 'blocked')
-          AND provenance IN ('observed', 'approved')
-        ORDER BY severityRank ASC, recordId ASC;
-        """
-    )
+    create_estate_schema(conn)
 
 
 def _hash_records_sha(records: list[dict[str, Any]]) -> str:
@@ -403,6 +514,24 @@ def build_snapshot(
     if len(inputs.host_pools) > MAX_ROWS_PER_TABLE or len(inputs.findings) > MAX_ROWS_PER_TABLE:
         raise C36Error("REQUEST_TOO_LARGE", "row count exceeds 50,000 limit")
 
+    _reject_forbidden_interrogation_inputs(inputs)
+    c11_prov = _classify_contract_provenance("C11", inputs)
+    if inputs.host_pools and c11_prov != "observed":
+        raise C36Error("UNVERIFIED_C11_INPUT", "C11 host_pools require verified observed provenance")
+    default_scope_digest = _validate_sha256_prefixed(inputs.assessment_scope_digest, "assessmentScopeDigest")
+    default_rule_sha = _validate_sha256_prefixed(
+        (inputs.c21_interrogation or {}).get("ruleSetSha256"), "c21_interrogation.ruleSetSha256"
+    )
+    default_design_fp = _validate_sha256_prefixed(
+        (inputs.c21_interrogation or {}).get("designFingerprint"), "c21_interrogation.designFingerprint"
+    )
+    default_interr_status = _validate_c21_field(
+        "/interrogation/status", (inputs.c21_interrogation or {}).get("status"), allow_none=True
+    )
+    default_cost_guard = _validate_c21_field(
+        "/interrogation/costGuardOutcome", (inputs.c21_interrogation or {}).get("costGuardOutcome"), allow_none=True
+    )
+
     root = ensure_mode_root(mode_root, privacy_mode)
     assert_no_symlink_ancestors(root)
 
@@ -410,7 +539,7 @@ def build_snapshot(
     pseudo = Pseudonymizer(secret)
     estate_id = validate_estate_id(inputs.estate_id)
     snapshot_id = validate_snapshot_id(inputs.snapshot_id or make_snapshot_id(inputs.generated_utc))
-    generated_utc = inputs.generated_utc or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    generated_utc = inputs.generated_utc or dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     estimated_bytes = max(
         65536,
@@ -437,6 +566,7 @@ def build_snapshot(
                 # Meta (NO dbSha256, dbSizeBytes, or totalFootprintBytes!)
                 meta_items = {
                     "schemaVersion": "1.0.0",
+                    "dbSchemaVersion": "2",
                     "privacyMode": privacy_mode,
                     "estateId": estate_id,
                     "snapshotId": snapshot_id,
@@ -446,6 +576,7 @@ def build_snapshot(
                     "coverage": inputs.coverage,
                     "collectionStatus": inputs.collection_status,
                 }
+                conn.execute("PRAGMA user_version = 2")
                 conn.executemany("INSERT INTO meta (key, value) VALUES (?, ?)", list(meta_items.items()))
 
                 sources: list[dict[str, Any]] = []
@@ -472,7 +603,6 @@ def build_snapshot(
                     inv_counts[prov] += len(recs)
 
                 # 1. C11 host pools (built-in C15 default-deny in redacted mode).
-                c11_prov = _classify_contract_provenance("C11", inputs)
                 c11_class = derive_source_privacy_class("C11")
                 c11_comp = "truncated" if inputs.collection_status == "truncated" else (
                     "partial-scope" if inputs.coverage == "partial" else "complete"
@@ -522,26 +652,126 @@ def build_snapshot(
                     )
                 track_source("C11", c11_prov, inputs.host_pools, comp=c11_comp)
 
-                # 2. C21 findings.
+                # 2. C21 findings (with input_provenance + interrogation fingerprints + subjects).
                 c21_prov = _classify_contract_provenance("C21", inputs)
                 c21_class = derive_source_privacy_class("C21")
+                norm_findings: list[dict[str, Any]] = []
                 for f in inputs.findings:
-                    hp_ref = f.get("hostPoolId")
-                    if hp_ref and privacy_mode == "redacted":
-                        hp_ref = pseudo.pseudonymize("hp", hp_ref)
-                    conn.execute(
+                    subjects_raw = f.get("subjects") or []
+                    if not isinstance(subjects_raw, list):
+                        raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "invalid subjects list on C21 finding")
+                    norm_subjects: list[dict[str, str]] = []
+                    for subj in subjects_raw:
+                        if not isinstance(subj, dict) or not isinstance(subj.get("id"), str) or not subj["id"]:
+                            raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "invalid subject entry on C21 finding")
+                        raw_sid = subj["id"]
+                        prefix = raw_sid.split("-", 1)[0] if "-" in raw_sid else ""
+                        skind = str(subj.get("kind") or _subject_kind_from_id(raw_sid))
+                        if privacy_mode == "redacted":
+                            sid = pseudo.pseudonymize(prefix if prefix in _SUBJECT_KIND_BY_PREFIX else "ent", raw_sid)
+                        else:
+                            sid = raw_sid
+                        s_out = _validate_c21_field(
+                            "/results/*/subjects/*/outcome",
+                            subj.get("outcome", f["outcome"]),
+                            allow_none=False,
+                        )
+                        norm_subjects.append({"id": sid, "kind": skind, "outcome": str(s_out)})
+
+                    explicit_scope_kind = f.get("scopeKind")
+                    raw_hp = f.get("hostPoolId")
+                    if len(norm_subjects) > 1 or explicit_scope_kind == "multi-subject":
+                        scope_kind = "multi-subject"
+                        hp_ref: str | None = None
+                    elif raw_hp:
+                        scope_kind = "host-pool"
+                        hp_ref = pseudo.pseudonymize("hp", str(raw_hp)) if privacy_mode == "redacted" else str(raw_hp)
+                    elif explicit_scope_kind == "other" or (
+                        len(norm_subjects) == 1 and not norm_subjects[0]["id"].startswith("est-")
+                    ):
+                        if len(norm_subjects) == 1 and norm_subjects[0]["id"].startswith("hp-") and explicit_scope_kind != "other":
+                            scope_kind = "host-pool"
+                            hp_ref = norm_subjects[0]["id"]
+                        else:
+                            scope_kind = "other"
+                            hp_ref = None
+                    else:
+                        scope_kind = "estate"
+                        hp_ref = None
+
+                    input_prov = _infer_c21_input_provenance(f)
+                    f_interr = f.get("interrogation") if isinstance(f.get("interrogation"), dict) else {}
+                    rule_set_sha = _validate_sha256_prefixed(
+                        f.get("ruleSetSha256") or f.get("rule_set_sha256") or f_interr.get("ruleSetSha256") or default_rule_sha,
+                        "findings[].ruleSetSha256",
+                    )
+                    design_fp = _validate_sha256_prefixed(
+                        f.get("designFingerprint") or f.get("design_fingerprint") or f_interr.get("designFingerprint") or default_design_fp,
+                        "findings[].designFingerprint",
+                    )
+                    scope_dig = _validate_sha256_prefixed(
+                        f.get("assessmentScopeDigest") or f.get("assessment_scope_digest") or default_scope_digest,
+                        "findings[].assessmentScopeDigest",
+                    )
+                    f_reason = _validate_c21_field("/results/*/reason", f.get("reason"), allow_none=True)
+                    f_interr_status = _validate_c21_field(
+                        "/interrogation/status",
+                        f.get("interrogationStatus")
+                        or f.get("interrogation_status")
+                        or f_interr.get("status")
+                        or default_interr_status,
+                        allow_none=True,
+                    )
+                    f_cost_guard = _validate_c21_field(
+                        "/interrogation/costGuardOutcome",
+                        f.get("costGuardOutcome")
+                        or f.get("cost_guard_outcome")
+                        or f_interr.get("costGuardOutcome")
+                        or default_cost_guard,
+                        allow_none=True,
+                    )
+                    sev = str(f["severity"])
+                    sev_rank = int(f["severityRank"]) if f.get("severityRank") is not None else SEVERITY_RANK_MAP.get(sev, 2)
+                    cur = conn.execute(
                         """
                         INSERT INTO findings_c21 (
-                            checkId, hostPoolId, pillar, plane, severity, severityRank,
-                            outcome, subjectCount, provenance, source_privacy_class
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            checkId, hostPoolId, scope_kind, pillar, plane, severity, severityRank,
+                            outcome, reason, subjectCount, input_provenance, rule_set_sha256,
+                            design_fingerprint, assessment_scope_digest, interrogation_status,
+                            cost_guard_outcome, provenance, source_privacy_class
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
-                            f["checkId"], hp_ref, f["pillar"], f.get("plane"),
-                            f["severity"], int(f.get("severityRank", 3)), f["outcome"],
-                            int(f.get("subjectCount", 1)), c21_prov, c21_class,
+                            f["checkId"], hp_ref, scope_kind, f["pillar"], f.get("plane"),
+                            sev, sev_rank, f["outcome"], f_reason,
+                            int(f.get("subjectCount", len(norm_subjects) if norm_subjects else 1)),
+                            input_prov, rule_set_sha, design_fp, scope_dig,
+                            f_interr_status, f_cost_guard, c21_prov, c21_class,
                         ),
                     )
+                    finding_row_id = cur.lastrowid
+                    for subj in norm_subjects:
+                        conn.execute(
+                            """
+                            INSERT OR REPLACE INTO finding_subjects_c21 (
+                                finding_row_id, subject_id, subject_kind, outcome
+                            ) VALUES (?, ?, ?, ?)
+                            """,
+                            (finding_row_id, subj["id"], subj["kind"], subj["outcome"]),
+                        )
+                    norm_findings.append({
+                        "checkId": f["checkId"],
+                        "hostPoolId": hp_ref,
+                        "scopeKind": scope_kind,
+                        "subjects": norm_subjects,
+                        "pillar": f["pillar"],
+                        "plane": f.get("plane"),
+                        "severity": sev,
+                        "severityRank": sev_rank,
+                        "outcome": f["outcome"],
+                        "reason": f_reason,
+                        "inputProvenance": input_prov,
+                    })
                 track_source("C21", c21_prov, inputs.findings, comp=c11_comp)
 
                 # 3. C25 benchmarks.
@@ -657,11 +887,16 @@ def build_snapshot(
                 card_count = 0
                 built_cards: list[dict[str, Any]] = []
                 approved_vault = [vr for vr in inputs.vault_records if _classify_vault_provenance(vr) == "approved"]
-                obs_findings = inputs.findings if c21_prov == "observed" else []
+                obs_findings = norm_findings if c21_prov == "observed" else []
                 obs_benchmarks = inputs.benchmarks if c25_prov == "observed" else []
                 for p in norm_pools:
                     hp_id = p["hostPoolId"]
-                    hp_findings = [f for f in obs_findings if not f.get("hostPoolId") or f.get("hostPoolId") == hp_id]
+                    hp_findings = [
+                        f for f in obs_findings
+                        if f.get("scopeKind") == "estate"
+                        or f.get("hostPoolId") == hp_id
+                        or any(s["id"] == hp_id for s in f.get("subjects", []))
+                    ]
                     hp_bench = [b for b in obs_benchmarks if b.get("hostPoolId") == hp_id and b.get("status") in ("completed", "passed")]
                     hp_dec = [v for v in approved_vault if v.get("contract") == "vault-c18" and v.get("entityId") == hp_id]
                     hp_raid = [v for v in approved_vault if v.get("contract") == "vault-raid" and v.get("entityId") == hp_id]
@@ -862,8 +1097,8 @@ def refresh_snapshot(
     if not b.force:
         cur = read_current_pointer(root, mac_key=mac_key)
         if cur:
-            pub = dt.datetime.strptime(cur["publishedUtc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
-            age_min = (dt.datetime.now(dt.timezone.utc) - pub).total_seconds() / 60.0
+            pub = dt.datetime.strptime(cur["publishedUtc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.UTC)
+            age_min = (dt.datetime.now(dt.UTC) - pub).total_seconds() / 60.0
             if age_min < b.cooldown_minutes:
                 raise C36Error("OPERATION_TIMEOUT", f"refresh cooldown active ({age_min:.1f}m < {b.cooldown_minutes}m)")
 
@@ -913,7 +1148,7 @@ def refresh_snapshot(
 
     status = "incomplete" if incomplete else ("truncated" if truncated else "complete")
     coverage = "complete" if scope.get("kind") == "estate" and status == "complete" else "partial"
-    now_utc = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now_utc = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     inputs = BuildInputs(
         estate_id=estate_id,
         collection_scope=scope,

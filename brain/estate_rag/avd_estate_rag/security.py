@@ -23,6 +23,11 @@ MAX_RAW_LOCAL_FREE_TEXT = 256
 MAX_SNIPPET_CODE_POINTS = 300
 MAX_SNIPPET_BYTES = 300
 
+INGESTION_ERROR_TEMPLATES: dict[str, str] = {
+    "RAW_INTERROGATION_ARTIFACT": "Raw interrogation artifact rejected: capture only through enriched C21.",
+    "UNVERIFIED_C11_INPUT": "C11 host pool inputs require verified observed provenance.",
+}
+
 _RESERVED_WIN_NAMES = {
     "CON", "PRN", "AUX", "NUL",
     *(f"COM{i}" for i in range(1, 10)),
@@ -41,9 +46,14 @@ class C36Error(Exception):
     """Structured C36 error carrying an allowlisted errorCode (never raw paths or queries)."""
 
     def __init__(self, error_code: str, detail: str = "") -> None:
-        if error_code not in ERROR_TEMPLATES:
+        if error_code in ERROR_TEMPLATES:
+            msg = ERROR_TEMPLATES[error_code]
+        elif error_code in INGESTION_ERROR_TEMPLATES:
+            msg = INGESTION_ERROR_TEMPLATES[error_code]
+        else:
             error_code = "NOT_FOUND"
-        super().__init__(ERROR_TEMPLATES[error_code])
+            msg = ERROR_TEMPLATES[error_code]
+        super().__init__(msg)
         self.error_code = error_code
         self.detail = detail
 
@@ -82,7 +92,7 @@ def _check_safe_segment(value: str, label: str) -> None:
         raise C36Error("NOT_FOUND", f"empty {label}")
     if any(ch in value for ch in ("/", "\\", "?", "#", ":", "\x00")):
         raise C36Error("NOT_FOUND", f"illegal char in {label}")
-    if ".." in value or value.endswith(".") or value.endswith(" "):
+    if ".." in value or value.endswith((".", " ")):
         raise C36Error("NOT_FOUND", f"unsafe segment in {label}")
     stem = value.split(".")[0].upper()
     if stem in _RESERVED_WIN_NAMES:
@@ -122,9 +132,9 @@ def reject_unsafe_root_string(raw_path: str | Path) -> Path:
     text = str(raw_path)
     if "\x00" in text:
         raise C36Error("NOT_FOUND", "NUL in root path")
-    if text.startswith("\\\\") or text.startswith("//"):
+    if text.startswith(("\\\\", "//")):
         raise C36Error("NOT_FOUND", "UNC or device path rejected")
-    if text.startswith("\\\\?\\") or text.startswith("//?/"):
+    if text.startswith(("\\\\?\\", "//?/")):
         raise C36Error("NOT_FOUND", "extended-length path rejected")
     return Path(text)
 
@@ -146,7 +156,7 @@ def assert_safe_file_path(path: Path) -> None:
     raw = str(path)
     if "\x00" in raw:
         raise C36Error("NOT_FOUND", "NUL in path")
-    if raw.startswith("\\\\") or raw.startswith("//"):
+    if raw.startswith(("\\\\", "//")):
         raise C36Error("NOT_FOUND", "UNC path rejected")
     # Reject NTFS ADS (allow single Windows drive colon at index 1 only).
     colon_idx = raw.find(":")

@@ -202,9 +202,9 @@ class TestPhase7MulticloudIngest(unittest.TestCase):
         self.assertEqual(len(measured["groups"]), 7)
 
         # Verify multi-tenant-avd gets hp-XXXXXXXX pseudonym while non-AVD gets src-XXXXXXXX
-        mt_pool = [sp for sp in src_inv["sourcePools"] if sp["platform"] == "multi-tenant-avd"][0]
+        mt_pool = next(sp for sp in src_inv["sourcePools"] if sp["platform"] == "multi-tenant-avd")
         self.assertTrue(mt_pool["id"].startswith("hp-"))
-        aws_pool = [sp for sp in src_inv["sourcePools"] if sp["platform"] == "aws-workspaces"][0]
+        aws_pool = next(sp for sp in src_inv["sourcePools"] if sp["platform"] == "aws-workspaces")
         self.assertTrue(aws_pool["id"].startswith("src-"))
         self.assertEqual(aws_pool["location"], "eastus")
 
@@ -215,22 +215,24 @@ class TestPhase7MulticloudIngest(unittest.TestCase):
 
     def test_multicloud_hybrid_synthetic_archetype_all_tiers(self) -> None:
         for tier in TELEMETRY_TIERS:
-            with self.subTest(tier=tier):
-                with tempfile.TemporaryDirectory() as tmp:
-                    eng_dir = pathlib.Path(tmp)
-                    generate_synthetic_estate(
-                        eng_dir,
-                        archetype="multicloud-hybrid",
-                        telemetry_tier=tier,
-                        seed=42,
-                    )
-                    model = join_estate_model(eng_dir)
-                    self.assertEqual(len(model["sourcePools"]), 4)
-                    platforms = {sp["platform"] for sp in model["sourcePools"]}
-                    self.assertEqual(
-                        platforms,
-                        {"aws-appstream", "vsphere-rvtools", "aws-workspaces", "rds"},
-                    )
+            with (
+                self.subTest(tier=tier),
+                tempfile.TemporaryDirectory() as tmp,
+            ):
+                eng_dir = pathlib.Path(tmp)
+                generate_synthetic_estate(
+                    eng_dir,
+                    archetype="multicloud-hybrid",
+                    telemetry_tier=tier,
+                    seed=42,
+                )
+                model = join_estate_model(eng_dir)
+                self.assertEqual(len(model["sourcePools"]), 4)
+                platforms = {sp["platform"] for sp in model["sourcePools"]}
+                self.assertEqual(
+                    platforms,
+                    {"aws-appstream", "vsphere-rvtools", "aws-workspaces", "rds"},
+                )
 
     def test_collector_script_and_test_pass_redaction_guard(self) -> None:
         repo_root = pathlib.Path(__file__).resolve().parents[1]

@@ -40,12 +40,247 @@ DEFAULT_MAX_STORAGE_MB = 1024
 DEFAULT_LEASE_TTL_SECONDS = 60
 MAX_ACTIVE_LEASES = 128
 
+VALID_C21_INPUT_PROVENANCE = frozenset({"observed", "declared-confirmed", "declared-prior", "mixed"})
+
+ESTATE_SCHEMA_SQL = """
+CREATE TABLE meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+CREATE TABLE facts_c11 (
+    hostPoolId TEXT PRIMARY KEY,
+    region TEXT NOT NULL,
+    poolType TEXT NOT NULL,
+    loadBalancer TEXT NOT NULL,
+    vmSku TEXT NOT NULL,
+    sessionHostCount INTEGER NOT NULL,
+    maxSessionLimit INTEGER,
+    drainModeCount INTEGER NOT NULL,
+    scalingPlanMethod TEXT,
+    entraSso TEXT,
+    tagDigest TEXT,
+    rawTags TEXT,
+    rawError TEXT,
+    rawName TEXT,
+    provenance TEXT NOT NULL CHECK (provenance = 'observed'),
+    source_privacy_class TEXT NOT NULL
+);
+
+CREATE TABLE findings_c21 (
+    rowId INTEGER PRIMARY KEY AUTOINCREMENT,
+    checkId TEXT NOT NULL,
+    hostPoolId TEXT,
+    scope_kind TEXT NOT NULL DEFAULT 'estate' CHECK (scope_kind IN ('estate', 'host-pool', 'multi-subject', 'other')),
+    pillar TEXT NOT NULL,
+    plane TEXT,
+    severity TEXT NOT NULL,
+    severityRank INTEGER NOT NULL,
+    outcome TEXT NOT NULL,
+    reason TEXT,
+    subjectCount INTEGER NOT NULL,
+    input_provenance TEXT NOT NULL CHECK (input_provenance IN ('observed', 'declared-confirmed', 'declared-prior', 'mixed')),
+    rule_set_sha256 TEXT,
+    design_fingerprint TEXT,
+    assessment_scope_digest TEXT,
+    interrogation_status TEXT,
+    cost_guard_outcome TEXT,
+    provenance TEXT NOT NULL,
+    source_privacy_class TEXT NOT NULL
+);
+
+CREATE TABLE finding_subjects_c21 (
+    finding_row_id INTEGER NOT NULL,
+    subject_id TEXT NOT NULL,
+    subject_kind TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    PRIMARY KEY (finding_row_id, subject_id)
+);
+
+CREATE TABLE benchmarks_c25 (
+    runId TEXT PRIMARY KEY,
+    hostPoolId TEXT,
+    tier TEXT NOT NULL,
+    status TEXT NOT NULL,
+    vmSku TEXT NOT NULL,
+    logonP95Sec REAL,
+    rttP95Ms REAL,
+    completedUtc TEXT NOT NULL,
+    provenance TEXT NOT NULL,
+    source_privacy_class TEXT NOT NULL
+);
+
+CREATE TABLE fitness_c35 (
+    planId TEXT PRIMARY KEY,
+    sourceContract TEXT NOT NULL,
+    ring TEXT NOT NULL,
+    soakStage TEXT,
+    verdict TEXT NOT NULL,
+    rollbackTriggered INTEGER NOT NULL,
+    generatedUtc TEXT NOT NULL,
+    notes TEXT,
+    provenance TEXT NOT NULL,
+    source_privacy_class TEXT NOT NULL
+);
+
+CREATE TABLE vault_records (
+    recordId TEXT PRIMARY KEY,
+    contract TEXT NOT NULL,
+    recordType TEXT NOT NULL,
+    entityId TEXT,
+    severity TEXT,
+    severityRank INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    provenance TEXT NOT NULL,
+    body_md TEXT NOT NULL,
+    source_path TEXT,
+    source_commit TEXT,
+    blob_sha TEXT,
+    assess_refs_json TEXT NOT NULL
+);
+
+CREATE TABLE cards (
+    card_id TEXT PRIMARY KEY,
+    snapshot_id TEXT NOT NULL,
+    card_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    provenance_tiers_json TEXT NOT NULL,
+    privacy_mode TEXT NOT NULL,
+    metadata_sha256 TEXT NOT NULL,
+    body_sha256 TEXT NOT NULL,
+    metadata_json TEXT NOT NULL,
+    body_md TEXT NOT NULL
+);
+
+CREATE VIRTUAL TABLE docs_fts USING fts5(
+    doc_id UNINDEXED,
+    scope UNINDEXED,
+    entity_id UNINDEXED,
+    provenance UNINDEXED,
+    privacy_mode UNINDEXED,
+    title,
+    body,
+    tokenize='porter unicode61 remove_diacritics 2'
+);
+
+CREATE VIEW v_host_pools AS
+SELECT
+    p.hostPoolId,
+    p.region,
+    p.poolType,
+    p.loadBalancer,
+    p.sessionHostCount,
+    p.maxSessionLimit,
+    p.drainModeCount,
+    p.scalingPlanMethod,
+    p.entraSso,
+    COALESCE((
+        SELECT COUNT(*) FROM findings_c21 f
+        WHERE f.severity = 'high' AND f.outcome IN ('gap', 'warn')
+          AND (
+              f.scope_kind = 'estate'
+              OR f.hostPoolId = p.hostPoolId
+              OR EXISTS (
+                  SELECT 1 FROM finding_subjects_c21 fs
+                  WHERE fs.finding_row_id = f.rowId
+                    AND fs.subject_id = p.hostPoolId
+                    AND fs.outcome IN ('gap', 'warn')
+              )
+          )
+          AND f.provenance IN ('observed', 'approved')
+    ), 0) AS highFindingCount,
+    COALESCE((
+        SELECT COUNT(*) FROM findings_c21 f
+        WHERE f.severity = 'medium' AND f.outcome IN ('gap', 'warn')
+          AND (
+              f.scope_kind = 'estate'
+              OR f.hostPoolId = p.hostPoolId
+              OR EXISTS (
+                  SELECT 1 FROM finding_subjects_c21 fs
+                  WHERE fs.finding_row_id = f.rowId
+                    AND fs.subject_id = p.hostPoolId
+                    AND fs.outcome IN ('gap', 'warn')
+              )
+          )
+          AND f.provenance IN ('observed', 'approved')
+    ), 0) AS mediumFindingCount,
+    p.provenance
+FROM facts_c11 p
+WHERE p.provenance = 'observed';
+
+CREATE VIEW v_findings_summary AS
+SELECT
+    checkId,
+    pillar,
+    plane,
+    severity,
+    severityRank,
+    outcome,
+    subjectCount,
+    input_provenance,
+    provenance
+FROM findings_c21
+WHERE provenance IN ('observed', 'approved');
+
+CREATE VIEW v_benchmarks_latest AS
+SELECT
+    runId,
+    hostPoolId,
+    tier,
+    status,
+    vmSku,
+    logonP95Sec,
+    rttP95Ms,
+    completedUtc,
+    provenance
+FROM benchmarks_c25
+WHERE status IN ('completed', 'passed')
+  AND provenance IN ('observed', 'approved')
+ORDER BY completedUtc DESC, runId DESC;
+
+CREATE VIEW v_fitness_outcomes AS
+SELECT
+    planId,
+    sourceContract,
+    ring,
+    soakStage,
+    verdict,
+    rollbackTriggered,
+    generatedUtc,
+    provenance
+FROM fitness_c35
+WHERE provenance IN ('observed', 'approved')
+ORDER BY generatedUtc DESC, planId ASC;
+
+CREATE VIEW v_raid_open AS
+SELECT
+    recordId,
+    recordType,
+    entityId,
+    severity,
+    severityRank,
+    status,
+    provenance
+FROM vault_records
+WHERE contract = 'vault-raid'
+  AND status IN ('open', 'mitigating', 'blocked')
+  AND provenance IN ('observed', 'approved')
+ORDER BY severityRank ASC, recordId ASC;
+"""
+
+
+def create_estate_schema(conn: sqlite3.Connection) -> None:
+    """Create the C36 SQLite tables and views with provenance CHECK constraints."""
+    conn.execute("PRAGMA journal_mode=DELETE")
+    conn.executescript(ESTATE_SCHEMA_SQL)
+
 _VERIFIED_DB_SHA_CACHE: set[tuple[str, str]] = set()
 
 ALLOWED_RELATIONS = frozenset({
     "meta",
     "facts_c11",
     "findings_c21",
+    "finding_subjects_c21",
     "benchmarks_c25",
     "fitness_c35",
     "vault_records",
@@ -283,7 +518,7 @@ def write_current_pointer(
         "generation": generation,
         "estateId": estate_id,
         "privacyMode": privacy_mode,
-        "publishedUtc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "publishedUtc": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     payload["mac"] = compute_current_mac(payload, key)
     raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
@@ -318,8 +553,19 @@ def open_readonly_sqlite(
         if hasattr(conn, "enable_load_extension"):
             conn.enable_load_extension(False)
         apply_sqlite_limits(conn)
-        conn.set_authorizer(_make_authorizer(allowed_relations))
         conn.row_factory = sqlite3.Row
+        try:
+            ver_row = conn.execute("SELECT value FROM meta WHERE key = ?", ("dbSchemaVersion",)).fetchone()
+            if ver_row is None or int(ver_row["value"]) < 2:
+                raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "snapshot SQLite schema is incompatible; rebuild snapshot")
+            conn.execute(
+                "SELECT input_provenance, scope_kind, reason, interrogation_status, cost_guard_outcome "
+                "FROM findings_c21 LIMIT 0"
+            )
+            conn.execute("SELECT finding_row_id FROM finding_subjects_c21 LIMIT 0")
+        except (sqlite3.DatabaseError, ValueError, TypeError) as exc:
+            raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "snapshot SQLite schema is incompatible; rebuild snapshot") from exc
+        conn.set_authorizer(_make_authorizer(allowed_relations))
         row = conn.execute("SELECT value FROM meta WHERE key = ?", ("privacyMode",)).fetchone()
         if row is None or row["value"] != expected_mode:
             raise C36Error("NOT_FOUND", "database privacyMode does not match active profile")
@@ -509,7 +755,7 @@ def _cleanup_expired_leases(leases_dir: Path, now_utc: dt.datetime) -> set[str]:
     for p in list(leases_dir.glob("*.json")):
         try:
             data = parse_json_strict(p.read_bytes().decode("utf-8"))
-            exp = dt.datetime.strptime(data["expiresUtc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+            exp = dt.datetime.strptime(data["expiresUtc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.UTC)
             if exp <= now_utc:
                 with contextlib.suppress(OSError):
                     p.unlink(missing_ok=True)
@@ -526,7 +772,7 @@ def acquire_reader_lease(mode_root: Path, ttl_seconds: int = DEFAULT_LEASE_TTL_S
     """Register a UUID-only TTL-capped reader lease (zero PID/host/user strings)."""
     leases_dir = mode_root / ".leases"
     ensure_owner_only_dir(leases_dir)
-    now = dt.datetime.now(dt.timezone.utc)
+    now = dt.datetime.now(dt.UTC)
     active = _cleanup_expired_leases(leases_dir, now)
     if len(active) >= MAX_ACTIVE_LEASES:
         raise C36Error("INSUFFICIENT_CAPACITY", "too many active reader leases")
@@ -544,7 +790,7 @@ def acquire_reader_lease(mode_root: Path, ttl_seconds: int = DEFAULT_LEASE_TTL_S
 
 
 def active_lease_count(mode_root: Path) -> int:
-    return len(_cleanup_expired_leases(mode_root / ".leases", dt.datetime.now(dt.timezone.utc)))
+    return len(_cleanup_expired_leases(mode_root / ".leases", dt.datetime.now(dt.UTC)))
 
 
 def check_build_capacity(mode_root: Path, estimated_build_bytes: int, reserve_bytes: int = DEFAULT_RESERVE_BYTES) -> int:
