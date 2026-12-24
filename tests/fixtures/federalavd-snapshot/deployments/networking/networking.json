@@ -1,6 +1,6 @@
 {
   "parameters": {
-    "defaultRouting": { "type": "string", "defaultValue": "nat" },
+    "defaultRouting": { "type": "string", "allowedValues": ["default", "nva", "nat"], "defaultValue": "nat" },
     "tags": { "type": "object", "defaultValue": {} }
   },
   "outputs": {

@@ -1,6 +1,7 @@
 {
   "parameters": {
     "keyVaultEnablePurgeProtection": { "type": "bool", "defaultValue": true },
+    "keyVaultRetentionInDays": { "type": "int", "defaultValue": 90 },
     "virtualMachineAdminUserName": { "type": "securestring", "defaultValue": "" },
     "virtualMachineAdminPassword": { "type": "securestring", "defaultValue": "" },
     "domainJoinUserPrincipalName": { "type": "securestring", "defaultValue": "" },

@@ -86,13 +86,14 @@
         virtualMachineNamePrefix: 'avdl',
         virtualMachineSize: 'Standard_D4ads_v5',
         sessionHostCount: 1,
-        storageBackend: 'azurefiles',
+        storageBackend: 'azureFiles',
         teardownDeadlineUtc: initialDeadlineIso(),
         autoShutdownUtc: '22:00',
         enableMonitoring: true,
         deployFSLogixStorage: true,
-        hsmRetentionDays: 7,
+        hsmRetentionDays: 90,
         defaultRouting: 'nat',
+        nvaIpAddress: '',
         skipSharedServices: false,
         enableHelperVm: false,
         domainJoinOperations: false,
@@ -162,6 +163,7 @@
   function buildCoreConfig() {
     const c = state.config;
     const approved = getApprovedSubscriptions();
+    const storageBackend = c.storageBackend === 'azurefiles' ? 'azureFiles' : c.storageBackend;
     return {
       path: c.path,
       cloud: c.cloud,
@@ -175,22 +177,32 @@
       virtualMachineNamePrefix: c.virtualMachineNamePrefix.trim() || 'avdl',
       virtualMachineSize: c.virtualMachineSize,
       sessionHostCount: Math.max(1, parseInt(c.sessionHostCount, 10) || 1),
-      storageBackend: c.storageBackend,
+      storageBackend,
       teardownDeadlineUtc: c.teardownDeadlineUtc.trim() || initialDeadlineIso(),
+      autoShutdownUtc: c.autoShutdownUtc,
       enableMonitoring: Boolean(c.enableMonitoring),
       deployFSLogixStorage: Boolean(c.deployFSLogixStorage),
       keyManagementDisks: c.keyManagementDisks,
-      hsmRetentionDays: Math.max(7, Math.min(90, parseInt(c.hsmRetentionDays, 10) || 7)),
+      hsmRetentionDays: Math.max(7, Math.min(90, parseInt(c.hsmRetentionDays, 10) || 90)),
       isLab: Boolean(c.isLab),
       reuseExistingKeyVault: Boolean(c.reuseExistingKeyVault),
       keyVaultEnablePurgeProtection: c.isLab && !c.reuseExistingKeyVault ? false : true,
+      vnetMode: c.vnetMode,
+      existingVnetResourceId: c.vnetMode === 'existing' ? c.existingVnetResourceId.trim() : '',
+      skipSharedServices: Boolean(c.skipSharedServices),
       defaultRouting: c.defaultRouting,
+      ...(c.defaultRouting === 'nva' && c.nvaIpAddress.trim() ? { nvaIpAddress: c.nvaIpAddress.trim() } : {}),
       enableHelperVm: Boolean(c.enableHelperVm),
       domainJoinOperations: Boolean(c.domainJoinOperations),
       virtualMachineSubnetResourceId: (c.vnetMode === 'existing' ? c.virtualMachineSubnetResourceId.trim() : '') || (state.outputs.subnetResourceIds && state.outputs.subnetResourceIds[0]) || '',
       appGroupSecurityGroups: (c.appGroupSecurityGroupsText || '').split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean),
       federalAvdRef: (DATA.snapshot && DATA.snapshot.ref) || D.PINNED_SHA,
       externalAttachEligible: c.isLab && c.externalAttachEligible,
+      unknownCeilings: state.unknownCeilings,
+      useKeyVaultLookup: Boolean(c.useKeyVaultLookup),
+      keyVaultName: c.keyVaultName.trim(),
+      kvAdminUserSecret: c.kvAdminUserSecret.trim(),
+      kvAdminPassSecret: c.kvAdminPassSecret.trim(),
     };
   }
 
@@ -272,15 +284,23 @@
     $('appgroups-wrap').classList.toggle('hidden', !isPoc);
 
     // Automated defaults & HSM warning
+    if (state.config.storageBackend === 'azurefiles') {
+      state.config.storageBackend = 'azureFiles';
+    }
+    $('cfg-storage').value = state.config.storageBackend;
     const showHsm = state.config.keyManagementDisks === 'CustomerManagedHSM';
     diskSel.value = state.config.keyManagementDisks;
     $('hsm-warning').classList.toggle('hidden', !showHsm);
     $('hsm-days-wrap').classList.toggle('hidden', !showHsm);
 
-    // Step 3/4 skipped states
+    // Step 3/4 skipped states & NVA IP field
     const s3Skip = isStepSkipped(3);
     $('s3-skipped').classList.toggle('hidden', !s3Skip);
     $('s3-active').classList.toggle('hidden', s3Skip);
+    const nvaWrap = $('nva-ip-wrap');
+    if (nvaWrap) {
+      nvaWrap.classList.toggle('hidden', s3Skip || state.config.defaultRouting !== 'nva');
+    }
     if (s3Skip) {
       $('s3-skipped-text').textContent = isPoc
         ? 'Networking is built into hostpoolPoc.json for PoC fast-path. Press Next to continue.'
@@ -364,8 +384,8 @@
     pill.className = est.staleWarning ? 'pill warn-pill' : 'pill good';
 
     $('cost-stale-note').textContent = est.staleWarning
-      ? `Warning: pinned retail snapshot is ${est.ageDays} days old (warning threshold: 30 days). Verify live Azure rates before deploying.`
-      : `Priced from offline retail snapshot (${est.currency}, ${est.cloud}/${est.region}). Zero runtime pricing fetches under connect-src 'none'.`;
+      ? `Warning: pinned retail snapshot is ${est.ageDays} days old (warning threshold: 30 days). Verify live Azure rates before deploying (${est.schema}, ${est.horizonDays}-day horizon; digest computed by CLI harness).`
+      : `Priced from offline retail snapshot (${est.currency}, ${est.cloud}/${est.region}, ${est.schema}, ${est.horizonDays}-day horizon; estimateDigest: null in browser preview). Zero runtime pricing fetches under connect-src 'none'.`;
     $('cost-priced').textContent = `$${est.pricedMonthlyUsd.toFixed(2)}`;
     $('cost-overrun').textContent = `$${est.maxCleanupOverrunUsd.toFixed(2)}`;
     $('cost-total').textContent = `$${est.totalCeilingUsd.toFixed(2)}`;
@@ -705,6 +725,7 @@
     $('cfg-fslogix').checked = c.deployFSLogixStorage;
     $('cfg-hsm-days').value = String(c.hsmRetentionDays);
     $('cfg-routing').value = c.defaultRouting;
+    if ($('cfg-nva-ip')) $('cfg-nva-ip').value = c.nvaIpAddress;
     $('cfg-skip-shared').checked = c.skipSharedServices;
     $('cfg-s4-helper').checked = c.enableHelperVm;
     $('cfg-s4-dj').checked = c.domainJoinOperations;
@@ -986,7 +1007,10 @@
       try {
         const parsed = D.parseJsonSafe(await file.text());
         if (parsed.schema !== 'avdops-deploy-state/v1') throw new Error('Unexpected state schema.');
-        if (parsed.config && typeof parsed.config === 'object') Object.assign(state.config, parsed.config);
+        if (parsed.config && typeof parsed.config === 'object') {
+          Object.assign(state.config, parsed.config);
+          if (state.config.storageBackend === 'azurefiles') state.config.storageBackend = 'azureFiles';
+        }
         if (parsed.unknownCeilings && typeof parsed.unknownCeilings === 'object') state.unknownCeilings = parsed.unknownCeilings;
         if (parsed.outputs) state.outputs = D.normalizeOutputs(parsed.outputs);
         if (parsed.stageStates && typeof parsed.stageStates === 'object') Object.assign(state.stageStates, parsed.stageStates);
@@ -1058,7 +1082,15 @@
     // Step 1 bindings
     document.querySelectorAll('input[name="deploy-path"]').forEach((r) => {
       r.addEventListener('change', (e) => {
-        state.config.path = e.target.value;
+        const nextPath = e.target.value;
+        state.config.path = nextPath;
+        const mat = D.PATH_MATRIX[nextPath];
+        if (mat) {
+          state.config.keyManagementDisks = mat.defaultKeyManagementDisks;
+          state.config.deployFSLogixStorage = Boolean(mat.defaultDeployFSLogixStorage);
+          state.config.enableMonitoring = Boolean(mat.defaultEnableMonitoring);
+        }
+        syncFormFromState();
         renderAll();
       });
     });
@@ -1096,6 +1128,7 @@
     bindField('cfg-fslogix', 'deployFSLogixStorage', true);
     bindField('cfg-hsm-days', 'hsmRetentionDays', false, true);
     bindField('cfg-routing', 'defaultRouting');
+    bindField('cfg-nva-ip', 'nvaIpAddress');
     bindField('cfg-skip-shared', 'skipSharedServices', true);
     bindField('cfg-s4-helper', 'enableHelperVm', true);
     bindField('cfg-s4-dj', 'domainJoinOperations', true);
@@ -1122,6 +1155,19 @@
     $('parse-shared').addEventListener('click', () => handlePaste('paste-shared', 'reply-shared', 'sharedServices'));
     $('parse-hostpool').addEventListener('click', () => handlePaste('paste-hostpool', 'reply-hostpool', 'deploy'));
     $('parse-cleanup').addEventListener('click', () => handlePaste('paste-cleanup', 'reply-cleanup', 'cleanup'));
+
+    // CLI config export (deploy-config/v1)
+    if ($('dl-cli-config')) {
+      $('dl-cli-config').addEventListener('click', () => {
+        try {
+          const cliCfg = D.buildDeployConfig(buildCoreConfig());
+          downloadJson('deploy-config.json', cliCfg);
+          $('cli-config-status').textContent = 'Exported deploy-config.json (deploy-config/v1).';
+        } catch (err) {
+          $('cli-config-status').textContent = `Export blocked: ${err.message}`;
+        }
+      });
+    }
 
     // Parameter & handoff downloads
     $('dl-params-networking').addEventListener('click', () => {
@@ -1189,7 +1235,7 @@
 
     // Wipe sensitive form fields and in-memory outputs on pagehide so bfcache/restore never retains IDs.
     window.addEventListener('pagehide', () => {
-      ['cfg-sub', 'cfg-tenant', 'cfg-approved-subs', 'cfg-existing-vnet', 'cfg-subnet-id', 'cfg-appgroups', 'paste-preflight', 'paste-networking', 'paste-shared', 'paste-hostpool', 'paste-cleanup'].forEach((id) => {
+      ['cfg-sub', 'cfg-tenant', 'cfg-approved-subs', 'cfg-existing-vnet', 'cfg-subnet-id', 'cfg-nva-ip', 'cfg-appgroups', 'paste-preflight', 'paste-networking', 'paste-shared', 'paste-hostpool', 'paste-cleanup'].forEach((id) => {
         const el = $(id);
         if (el) el.value = '';
       });

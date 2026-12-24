@@ -1,9 +1,10 @@
-/* avd-ops FederalAVD paste-back deployment stepper core v1.0.0: deploy-core.js.
+/* avd-ops FederalAVD paste-back deployment stepper core v1.1.0: deploy-core.js.
  * Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
  *
  * Wraps the immutable Portal Engine v1.2.0 modules (core.js, blocks.js, runin.js, statelines.js, redact.js)
  * with zero network access, zero DOM innerHTML, zero localStorage, and zero probe.js dependency.
- * Implements ADR 0064 and docs/federalavd-deploy-stepper-spec.md.
+ * Consumes site/deploy/deploy-contract.json as the single source of truth alongside FederalAvdDeploy.psm1.
+ * Implements ADR 0064, docs/federalavd-deploy-stepper-spec.md, and docs/federalavd-cli-harness-spec.md.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -12,100 +13,112 @@
       require('../assets/engine/blocks.js'),
       require('../assets/engine/runin.js'),
       require('../assets/engine/statelines.js'),
-      require('../assets/engine/redact.js')
+      require('../assets/engine/redact.js'),
+      require('./deploy-contract.json')
     );
   } else {
     const e = root.AvdOpsEngine;
-    root.AvdOpsDeployCore = factory(e.core, e.blocks, e.runin, e.statelines, e.redact);
+    const d = root.AvdOpsDeployData;
+    root.AvdOpsDeployCore = factory(e.core, e.blocks, e.runin, e.statelines, e.redact, d && d.contract);
   }
-})(typeof self !== 'undefined' ? self : this, function (core, blocks, runin, statelines, redact) {
+})(typeof self !== 'undefined' ? self : this, function (core, blocks, runin, statelines, redact, CONTRACT) {
   'use strict';
 
-  const FEDERALAVD_REPO_URL = 'https://github.com/Azure/FederalAVD';
-  const PINNED_SHA = '83fd7b29e25311a0761f48c06b45209946de55cf';
+  if (!CONTRACT || CONTRACT.schema !== 'avdops-deploy-contract/v1') {
+    throw new Error('Missing or invalid deploy-contract.json (expected avdops-deploy-contract/v1).');
+  }
+
+  const FEDERALAVD_REPO_URL = CONTRACT.pinnedRepoUrl;
+  const PINNED_SHA = CONTRACT.pinnedSha40;
   const SENTINEL_MARKER = 'AVDOPS-STATE';
   const WRAPPER_ECHO_PREFIX = "$sOpen = '<<<' + 'AVDOPS-STATE '";
-  const MAX_JSON_BYTES = 524288;
-  const MAX_JSON_DEPTH = 12;
+  const SAFE_LIMITS = CONTRACT.safeLimits;
+  const CLEANUP_DEFAULTS = CONTRACT.cleanupDefaults;
+  const MAX_JSON_BYTES = SAFE_LIMITS.maxJsonBytes;
+  const MAX_JSON_DEPTH = SAFE_LIMITS.maxJsonDepth;
+  const PATH_MATRIX = CONTRACT.pathMatrix;
+  const STAGE_TEMPLATES = CONTRACT.stageTemplates;
+  const AZURE_DNS_SUFFIXES = CONTRACT.azureDnsSuffixes;
+  const METER_DEFINITIONS = CONTRACT.meterDefinitions;
 
-  const PATTERNS = {
-    sha40: /^[0-9a-f]{40}$/i,
-    guid: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
-    keyVaultName: /^[a-zA-Z0-9-]{3,24}$/,
-    secretName: /^[a-zA-Z0-9-]{1,127}$/,
-    rgName: /^[A-Za-z0-9._()-]{1,90}$/,
-    prefix: /^[a-z][a-z0-9-]{1,15}$/i,
-    region: /^[a-z0-9]{2,32}$/,
-    labRunId: /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,47}$/,
-    armResourceId: /^\/subscriptions\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/resourceGroups\/[A-Za-z0-9._()-]{1,90}(\/providers\/[^\s'"]+)?$/i,
-    vmSize: /^Standard_[A-Za-z0-9_]{2,40}$/,
-    policyOrRoleId: /^\/subscriptions\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(\/resourceGroups\/[A-Za-z0-9._()-]{1,90})?\/providers\/Microsoft\.Authorization\/(roleAssignments|policyAssignments|policyDefinitions)\/[A-Za-z0-9._-]{1,128}$/i,
-  };
+  const METER_BY_KEY = Object.create(null);
+  for (const def of METER_DEFINITIONS) {
+    METER_BY_KEY[def.meterKey] = def;
+  }
+
+  // Compile unanchored contract patterns with runtime ^...$ anchors (never m flag so newlines fail).
+  const PATTERNS = {};
+  for (const [key, spec] of Object.entries(CONTRACT.patterns || {})) {
+    PATTERNS[key] = new RegExp(`^${spec.core}$`, spec.caseSensitive ? '' : 'i');
+  }
 
   const RAW_GUID_RE = /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/;
   const PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+  const RESERVED_JSON_KEYS = new Set([
+    '__proto__',
+    'constructor',
+    'prototype',
+    'psobject',
+    'psbase',
+    'psadapted',
+    'psextended',
+    'pstypenames',
+  ]);
   const CONTROL_RE = /[\u0000-\u001f\u007f]/;
+  const SECURE_STRING_KEYS = [
+    'virtualMachineAdminUserName',
+    'virtualMachineAdminPassword',
+    'domainJoinUserPrincipalName',
+    'domainJoinUserPassword',
+  ];
+  const APP_GROUP_SG_RE = /^[A-Za-z0-9._ -]{1,128}$/;
 
-  const PATH_MATRIX = {
-    poc: {
-      template: 'deployments/hostpoolPoc/hostpoolPoc.json',
-      clouds: ['commercial', 'usgov'],
-      identitySolutions: ['EntraKerberos-CloudOnly'],
-      tagParamShape: 'scoped-resourceGroups',
-      supportsNetworkingStep: false,
-      supportsSharedServicesStep: false,
-      defaultKeyManagementDisks: 'PlatformManaged',
-      defaultDeployFSLogixStorage: true,
-      defaultEnableMonitoring: false,
-    },
-    standard: {
-      template: 'deployments/hostpools/hostpool.json',
-      clouds: ['commercial', 'usgov'],
-      identitySolutions: [
-        'ActiveDirectoryDomainServices',
-        'EntraDomainServices',
-        'EntraKerberos-Hybrid',
-        'EntraKerberos-CloudOnly',
-        'EntraId',
-      ],
-      tagParamShape: 'scoped-resourceGroups',
-      supportsNetworkingStep: true,
-      supportsSharedServicesStep: true,
-      defaultKeyManagementDisks: 'PlatformManaged',
-      defaultDeployFSLogixStorage: false,
-      defaultEnableMonitoring: true,
-    },
-    automated: {
-      template: 'deployments/automatedHostPools/automatedHostPool.json',
-      clouds: ['commercial'],
-      identitySolutions: [
-        'ActiveDirectoryDomainServices',
-        'EntraDomainServices',
-        'EntraKerberos-Hybrid',
-        'EntraKerberos-CloudOnly',
-      ],
-      tagParamShape: 'scoped-resourceGroups',
-      supportsNetworkingStep: true,
-      supportsSharedServicesStep: true,
-      defaultKeyManagementDisks: 'CustomerManagedHSM',
-      defaultFailedCleanupPolicy: 'KeepOne',
-      defaultDeployFSLogixStorage: true,
-      defaultEnableMonitoring: false,
-    },
-  };
-
-  const STAGE_TEMPLATES = {
-    networking: { path: 'deployments/networking/networking.json', tagParamShape: 'flat' },
-    sharedServices: { path: 'deployments/sharedServices/sharedServices.json', tagParamShape: 'scoped-resourceGroups' },
-    poc: { path: 'deployments/hostpoolPoc/hostpoolPoc.json', tagParamShape: 'scoped-resourceGroups' },
-    standard: { path: 'deployments/hostpools/hostpool.json', tagParamShape: 'scoped-resourceGroups' },
-    automated: { path: 'deployments/automatedHostPools/automatedHostPool.json', tagParamShape: 'scoped-resourceGroups' },
+  const USAGE_ASSUMPTION_METER_MAP = {
+    nvaDataProcessedGb: 'nva:DataProcessed',
+    natGatewayDataProcessedGb: 'natGateway:DataProcessed',
+    privateEndpointDataProcessedGb: 'privateEndpoint:DataProcessed',
+    privateDnsQueryCount: 'privateDns:Queries',
+    filesProvisionedV2Iops: 'files:ProvisionedV2Iops',
+    filesProvisionedV2ThroughputMiBps: 'files:ProvisionedV2Throughput',
+    filesOverflowSnapshotGb: 'files:OverflowSnapshot',
+    filesSoftDeletedUsageGb: 'files:SoftDeletedUsage',
+    dcrDropProcessingGb: 'dcr:DropProcessing',
+    logAnalyticsExtendedRetentionGb: 'logAnalytics:ExtendedRetention',
+    logAnalyticsBasicAuxQueryGb: 'logAnalytics:BasicAuxQuery',
+    monitorAlertRuleCount: 'monitor:AlertRule',
+    networkInterAzEgressGb: 'network:InterAzEgress',
+    anfFlexibleThroughputMiBps: 'anf:flexibleThroughput',
+    privateEndpointCount: 'privateEndpoint:Standard',
+    privateDnsZoneCount: 'privateDnsZone:Zone',
+    natGatewayFlowlogsCount: 'natGatewayFlowlogs:V1',
+    bastionCount: 'bastion:Standard',
+    erGatewayCount: 'erGateway:Standard',
   };
 
   function utf8Bytes(s) {
     if (typeof Buffer !== 'undefined') return Buffer.byteLength(s, 'utf8');
     if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(s).length;
     return s.length;
+  }
+
+  function round2(n) {
+    return Number(Number(n || 0).toFixed(2));
+  }
+
+  function round6(n) {
+    return Number(Number(n || 0).toFixed(6));
+  }
+
+  function hasTraversalSegment(val) {
+    return String(val || '').split('/').some((seg) => seg === '..');
+  }
+
+  function checkArmResourceId(value, name) {
+    const v = core.check(value, PATTERNS.armResourceId, name || 'armResourceId');
+    if (hasTraversalSegment(v)) {
+      throw new Error(`${name || 'armResourceId'} must not contain ".." path segments.`);
+    }
+    return v;
   }
 
   function checkStrictSha40(sha) {
@@ -124,18 +137,104 @@
     return v;
   }
 
-  function assertSafeJsonTree(value, depth) {
-    if (depth > MAX_JSON_DEPTH) {
-      throw new Error(`JSON nesting depth exceeds maximum (${MAX_JSON_DEPTH}).`);
-    }
-    if (!value || typeof value !== 'object') return;
-    if (Array.isArray(value)) {
-      for (const item of value) assertSafeJsonTree(item, depth + 1);
-      return;
-    }
-    for (const key of Object.keys(value)) {
-      if (PROTO_KEYS.has(key)) throw new Error(`Rejected disallowed JSON key "${key}".`);
-      assertSafeJsonTree(value[key], depth + 1);
+  function scanJsonKeysAndDepth(text, maxDepth) {
+    const stack = [];
+    const n = text.length;
+    let i = 0;
+
+    const skipWs = () => {
+      while (i < n && (text[i] === ' ' || text[i] === '\t' || text[i] === '\r' || text[i] === '\n')) i++;
+    };
+
+    const readStringToken = () => {
+      const start = i;
+      i++; // skip opening "
+      while (i < n) {
+        const ch = text[i];
+        if (ch === '\\') {
+          i += 2;
+          continue;
+        }
+        if (ch === '"') {
+          i++;
+          return JSON.parse(text.slice(start, i));
+        }
+        i++;
+      }
+      return null;
+    };
+
+    const markValueDone = () => {
+      if (stack.length > 0 && stack[stack.length - 1].type === 'object') {
+        stack[stack.length - 1].expect = 'commaOrEnd';
+      }
+    };
+
+    while (i < n) {
+      skipWs();
+      if (i >= n) break;
+      const ch = text[i];
+      const top = stack.length > 0 ? stack[stack.length - 1] : null;
+
+      if (top && top.type === 'object' && top.expect === 'key') {
+        if (ch === '}') {
+          stack.pop();
+          i++;
+          markValueDone();
+          continue;
+        }
+        if (ch === '"') {
+          const key = readStringToken();
+          if (key === null) return; // let JSON.parse report syntax error
+          const lower = key.toLowerCase();
+          if (RESERVED_JSON_KEYS.has(lower)) {
+            throw new Error(`Rejected disallowed JSON key "${key}" (prototype-pollution or PowerShell-reserved).`);
+          }
+          if (top.seen.has(lower)) {
+            throw new Error(`Rejected duplicate JSON key "${key}" (case-insensitive).`);
+          }
+          top.seen.add(lower);
+          top.expect = 'colon';
+          continue;
+        }
+        return; // let JSON.parse report syntax error
+      }
+
+      if (top && top.type === 'object' && top.expect === 'colon') {
+        if (ch === ':') {
+          top.expect = 'value';
+          i++;
+          continue;
+        }
+        return;
+      }
+
+      if (ch === '{') {
+        if (stack.length + 1 > maxDepth) {
+          throw new Error(`JSON nesting depth exceeds maximum (${maxDepth}).`);
+        }
+        stack.push({ type: 'object', seen: new Set(), expect: 'key' });
+        i++;
+      } else if (ch === '[') {
+        if (stack.length + 1 > maxDepth) {
+          throw new Error(`JSON nesting depth exceeds maximum (${maxDepth}).`);
+        }
+        stack.push({ type: 'array' });
+        i++;
+      } else if (ch === '}' || ch === ']') {
+        stack.pop();
+        i++;
+        markValueDone();
+      } else if (ch === ',') {
+        if (top && top.type === 'object') top.expect = 'key';
+        i++;
+      } else if (ch === '"') {
+        if (readStringToken() === null) return;
+        markValueDone();
+      } else {
+        while (i < n && !' \t\r\n,}]'.includes(text[i])) i++;
+        markValueDone();
+      }
     }
   }
 
@@ -147,10 +246,7 @@
     if (utf8Bytes(text) > maxBytes) {
       throw new Error(`JSON input exceeds maximum size (${maxBytes} bytes).`);
     }
-    // Check raw JSON keys before JSON.parse so __proto__ cannot be swallowed as the object's prototype.
-    if (/"(?:__proto__|constructor|prototype)"\s*:/.test(text)) {
-      throw new Error('Rejected disallowed prototype-pollution key in JSON input.');
-    }
+    scanJsonKeysAndDepth(text, maxDepth);
     const parsed = JSON.parse(text);
     const checkDepth = (val, d) => {
       if (d > maxDepth) throw new Error(`JSON nesting depth exceeds maximum (${maxDepth}).`);
@@ -158,8 +254,16 @@
       if (Array.isArray(val)) {
         for (const item of val) checkDepth(item, d + 1);
       } else {
+        const seen = new Set();
         for (const k of Object.keys(val)) {
-          if (PROTO_KEYS.has(k)) throw new Error(`Rejected disallowed JSON key "${k}".`);
+          const lower = k.toLowerCase();
+          if (RESERVED_JSON_KEYS.has(lower)) {
+            throw new Error(`Rejected disallowed JSON key "${k}" (prototype-pollution or PowerShell-reserved).`);
+          }
+          if (seen.has(lower)) {
+            throw new Error(`Rejected duplicate JSON key "${k}" (case-insensitive).`);
+          }
+          seen.add(lower);
           checkDepth(val[k], d + 1);
         }
       }
@@ -181,7 +285,7 @@
       .replace(/((?:connectionString|connection_string)["']?\s*[=:]\s*)["']?[^"'\r\n]+["']?/gi, keep('<secret>'))
       .replace(/(Authorization["']?\s*[:=]\s*["']?(?:Basic|Token|SAS|Digest)\s+)[^\s"',;\}]+/gi, keep('<token>'))
       .replace(/((?:SharedAccessKey|InstrumentationKey|clientSecret|sasToken)["']?\s*[=:]\s*)(?!<)[^\s"',;\}]+/gi, keep('<secret>'))
-      .replace(/\b[0-9a-f]{64,}\b/gi, (m) => { count++; return '<secret>'; });
+      .replace(/\b[0-9a-f]{64,}\b/gi, () => { count++; return '<secret>'; });
     const base = redact.maskSecrets(text);
     return { text: base.text, count: count + base.count };
   }
@@ -347,7 +451,9 @@
     if (['poc', 'standard', 'automated'].includes(masked.path)) out.path = masked.path;
     if (PATH_MATRIX.standard.identitySolutions.includes(masked.identitySolution)) out.identitySolution = masked.identitySolution;
     if (typeof masked.location === 'string' && PATTERNS.region.test(masked.location)) out.location = masked.location;
-    if (typeof masked.existingVnetResourceId === 'string' && PATTERNS.armResourceId.test(masked.existingVnetResourceId)) out.existingVnetResourceId = masked.existingVnetResourceId;
+    if (typeof masked.existingVnetResourceId === 'string' && PATTERNS.armResourceId.test(masked.existingVnetResourceId) && !hasTraversalSegment(masked.existingVnetResourceId)) {
+      out.existingVnetResourceId = masked.existingVnetResourceId;
+    }
     if (typeof masked.virtualMachineSize === 'string' && PATTERNS.vmSize.test(masked.virtualMachineSize)) out.virtualMachineSize = masked.virtualMachineSize;
     if (Number.isInteger(masked.sessionHostCount) && masked.sessionHostCount >= 1 && masked.sessionHostCount <= 500) out.sessionHostCount = masked.sessionHostCount;
     return out;
@@ -449,7 +555,14 @@
     const set = (k, v) => { allowed.push(k); p[k] = { value: v }; };
 
     if (stage === 'networking') {
-      set('defaultRouting', cfg.defaultRouting || 'nat');
+      const routing = cfg.defaultRouting || 'nat';
+      if (!['default', 'nva', 'nat'].includes(routing)) {
+        throw new Error(`Unsupported defaultRouting "${routing}".`);
+      }
+      set('defaultRouting', routing);
+      if (routing === 'nva') {
+        set('nvaIpAddress', core.check(cfg.nvaIpAddress, PATTERNS.ipv4, 'nvaIpAddress'));
+      }
       set('tags', tagsValue);
     } else if (stage === 'sharedServices') {
       set('keyVaultEnablePurgeProtection', cfg.isLab === true && !cfg.reuseExistingKeyVault ? false : true);
@@ -473,13 +586,13 @@
       set('identifier', core.check(cfg.identifier, PATTERNS.prefix, 'identifier'));
       set('identitySolution', cfg.identitySolution);
       set('virtualMachineNamePrefix', core.check(cfg.virtualMachineNamePrefix, PATTERNS.prefix, 'virtualMachineNamePrefix'));
-      set('virtualMachineSubnetResourceId', core.check(cfg.virtualMachineSubnetResourceId, PATTERNS.armResourceId, 'virtualMachineSubnetResourceId'));
+      set('virtualMachineSubnetResourceId', checkArmResourceId(cfg.virtualMachineSubnetResourceId, 'virtualMachineSubnetResourceId'));
       if (stage === 'automated') {
         set('location', core.check(cfg.location, PATTERNS.region, 'location'));
-        set('keyManagementDisks', cfg.keyManagementDisks || 'PlatformManaged');
-        set('failedSessionHostCleanupPolicy', cfg.failedSessionHostCleanupPolicy || 'KeepOne');
+        set('keyManagementDisks', cfg.keyManagementDisks || mat.defaultKeyManagementDisks);
+        set('failedSessionHostCleanupPolicy', cfg.failedSessionHostCleanupPolicy || mat.defaultFailedCleanupPolicy || 'KeepOne');
       } else {
-        set('keyManagementDisks', cfg.keyManagementDisks || 'PlatformManaged');
+        set('keyManagementDisks', cfg.keyManagementDisks || mat.defaultKeyManagementDisks);
       }
       set('keyVaultEnablePurgeProtection', cfg.isLab === true && !cfg.reuseExistingKeyVault ? false : true);
       set('tags', tagsValue);
@@ -490,8 +603,7 @@
       contentVersion: '1.0.0.0',
       parameters: p,
     };
-    const secureNames = ['virtualMachineAdminUserName', 'virtualMachineAdminPassword', 'domainJoinUserPrincipalName', 'domainJoinUserPassword'];
-    validateParametersJson(doc, o.allowedParams || allowed, secureNames);
+    validateParametersJson(doc, o.allowedParams || allowed, SECURE_STRING_KEYS);
     return doc;
   }
 
@@ -521,7 +633,7 @@
     const sha = checkStrictSha40(sha40 || PINNED_SHA);
     return [
       'if (-not (Test-Path .git)) { throw "Missing .git directory in Azure/FederalAVD checkout." }',
-      `$originUrl = (git remote get-url origin).Trim()`,
+      '$originUrl = (git remote get-url origin).Trim()',
       `if ($originUrl -notmatch '^https://github\\.com/Azure/FederalAVD(\\.git)?$') { throw "Unexpected origin remote: $originUrl" }`,
       `git fetch --depth 1 origin ${sha}`,
       `git checkout --detach ${sha}`,
@@ -583,7 +695,7 @@
     const runId = core.check(config.labRunId, PATTERNS.labRunId, 'labRunId');
     const sha = checkStrictSha40(o.sha40 || PINNED_SHA);
     const cloud = config.cloud === 'usgov' ? 'usgov' : 'commercial';
-    const deployName = core.check(`${config.identifier || 'avd'}-${stage}-${runId}`, /^[A-Za-z0-9._-]{1,64}$/, 'deploymentName');
+    const deployName = core.check(`${config.identifier || 'avd'}-${stage}-${runId}`, PATTERNS.deploymentName, 'deploymentName');
     const secrets = activeSecureStrings(stage, config);
     const kv = o.keyVaultLookup;
 
@@ -622,13 +734,33 @@
 
     const whatIfFlag = o.whatIf ? ' -WhatIf' : '';
     lines.push(`  $dep = New-AzSubscriptionDeployment -Name ${blocks.psQuote(deployName)} -Location ${blocks.psQuote(loc)} -TemplateFile ${blocks.psQuote(spec.path)} -TemplateParameterFile $paramFile @secretParams -ErrorAction Stop${whatIfFlag}`);
-    lines.push('  $createdRgs = @()');
+    lines.push('  $createdRgs = @(); $roleAssignmentIds = @(); $policyAssignmentIds = @(); $policyDefinitionIds = @()');
     if (!o.whatIf) {
+      lines.push('  $rgDeployQueue = [System.Collections.Generic.Queue[object]]::new()');
+      lines.push('  $seenDeps = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)');
+      lines.push(`  foreach ($op in @(Get-AzSubscriptionDeploymentOperation -DeploymentName ${blocks.psQuote(deployName)} -ErrorAction Stop)) {`);
+      lines.push('    $tr = $op.Properties.TargetResource; if (-not $tr) { continue }');
+      lines.push('    if ($tr -match "^/subscriptions/[^/]+/resourceGroups/([^/]+)$") { if ($createdRgs -notcontains $Matches[1]) { $createdRgs += $Matches[1] } }');
+      lines.push('    elseif ($tr -match "/providers/Microsoft\\.Authorization/roleAssignments/") { if ($roleAssignmentIds -notcontains $tr) { $roleAssignmentIds += $tr } }');
+      lines.push('    elseif ($tr -match "/providers/Microsoft\\.Authorization/policyAssignments/") { if ($policyAssignmentIds -notcontains $tr) { $policyAssignmentIds += $tr } }');
+      lines.push('    elseif ($tr -match "/providers/Microsoft\\.Authorization/policyDefinitions/") { if ($policyDefinitionIds -notcontains $tr) { $policyDefinitionIds += $tr } }');
+      lines.push('    elseif ($tr -match "^/subscriptions/[^/]+/resourceGroups/([^/]+)/providers/Microsoft\\.Resources/deployments/([^/]+)$") { $k = "$($Matches[1])/$($Matches[2])"; if ($seenDeps.Add($k)) { $rgDeployQueue.Enqueue(@{ Rg = $Matches[1]; Name = $Matches[2] }) } }');
+      lines.push('  }');
+      lines.push('  while ($rgDeployQueue.Count -gt 0) {');
+      lines.push('    $item = $rgDeployQueue.Dequeue()');
+      lines.push('    foreach ($rop in @(Get-AzResourceGroupDeploymentOperation -ResourceGroupName $item.Rg -DeploymentName $item.Name -ErrorAction SilentlyContinue)) {');
+      lines.push('      $tr = $rop.Properties.TargetResource; if (-not $tr) { continue }');
+      lines.push('      if ($tr -match "/providers/Microsoft\\.Authorization/roleAssignments/") { if ($roleAssignmentIds -notcontains $tr) { $roleAssignmentIds += $tr } }');
+      lines.push('      elseif ($tr -match "/providers/Microsoft\\.Authorization/policyAssignments/") { if ($policyAssignmentIds -notcontains $tr) { $policyAssignmentIds += $tr } }');
+      lines.push('      elseif ($tr -match "/providers/Microsoft\\.Authorization/policyDefinitions/") { if ($policyDefinitionIds -notcontains $tr) { $policyDefinitionIds += $tr } }');
+      lines.push('      elseif ($tr -match "^/subscriptions/[^/]+/resourceGroups/([^/]+)/providers/Microsoft\\.Resources/deployments/([^/]+)$") { $k = "$($Matches[1])/$($Matches[2])"; if ($seenDeps.Add($k)) { $rgDeployQueue.Enqueue(@{ Rg = $Matches[1]; Name = $Matches[2] }) } }');
+      lines.push('    }');
+      lines.push('  }');
       lines.push(`  $tagSet = @{ 'avdops-lab-run' = ${blocks.psQuote(runId)}; teardownDeadlineUtc = ${blocks.psQuote(String(config.teardownDeadlineUtc || ''))} }`);
       lines.push('  foreach ($rgName in $createdRgs) { Update-AzTag -ResourceId "/subscriptions/$($ctx.Subscription.Id)/resourceGroups/$rgName" -Tag $tagSet -Operation Merge -ErrorAction Stop | Out-Null }');
     }
     const statusExpr = o.whatIf ? "'whatif'" : "'succeeded'";
-    const outputsExpr = `[ordered]@{ hostPoolResourceId = [string]$dep.Outputs['hostPoolResourceId'].Value; workspaceResourceId = [string]$dep.Outputs['workspaceResourceId'].Value; hostResourceGroupId = [string]($dep.Outputs['hostResourceGroupId'].Value ?? $dep.Outputs['hostResouceGroupId'].Value ?? $dep.Outputs['sessionHostResourceGroupId'].Value); createdResourceGroups = $createdRgs; subscriptionIds = @(${blocks.psQuote(sub)}); roleAssignmentIds = @(); policyAssignmentIds = @(); policyDefinitionIds = @(); labRunId = ${blocks.psQuote(runId)} }`;
+    const outputsExpr = `[ordered]@{ hostPoolResourceId = [string]$dep.Outputs['hostPoolResourceId'].Value; workspaceResourceId = [string]$dep.Outputs['workspaceResourceId'].Value; hostResourceGroupId = [string]($dep.Outputs['hostResourceGroupId'].Value ?? $dep.Outputs['hostResouceGroupId'].Value ?? $dep.Outputs['sessionHostResourceGroupId'].Value); createdResourceGroups = $createdRgs; subscriptionIds = @(${blocks.psQuote(sub)}); roleAssignmentIds = $roleAssignmentIds; policyAssignmentIds = $policyAssignmentIds; policyDefinitionIds = $policyDefinitionIds; labRunId = ${blocks.psQuote(runId)} }`;
     lines.push(...footerLines(stage === 'networking' || stage === 'sharedServices' ? stage : 'deploy', statusExpr, config.path || stage, cloud, outputsExpr).map((l) => `  ${l}`));
     lines.push('} finally {');
     if (useInline) lines.push('  if ($paramFile -and (Test-Path -LiteralPath $paramFile)) { Remove-Item -LiteralPath $paramFile -Force -ErrorAction SilentlyContinue }');
@@ -638,21 +770,46 @@
   }
 
   function buildResumeCommand(config, runIn, opts) {
+    const o = opts || {};
     const approved = (config.approvedSubscriptions || []).map((s) => core.check(s, PATTERNS.guid, 'approvedSubscription'));
     if (!approved.length) throw new Error('approvedSubscriptions allowlist is required.');
     const ten = core.check(config.tenantId, PATTERNS.guid, 'tenantId');
     const runId = core.check(config.labRunId, PATTERNS.labRunId, 'labRunId');
     const cloud = config.cloud === 'usgov' ? 'usgov' : 'commercial';
+    const path = config.path || 'standard';
+    const identifier = core.check(config.identifier || 'avd', PATTERNS.prefix, 'identifier');
+
+    let deploymentNames;
+    if (Array.isArray(o.deploymentNames) && o.deploymentNames.length > 0) {
+      deploymentNames = o.deploymentNames.map((n) => core.check(n, PATTERNS.deploymentName, 'deploymentName'));
+    } else {
+      const stages = [];
+      if (path === 'poc') {
+        stages.push('poc');
+      } else {
+        if (config.deployNetworking !== false && config.vnetMode !== 'existing') stages.push('networking');
+        if (config.deploySharedServices !== false && !config.skipSharedServices) stages.push('sharedServices');
+        stages.push(path);
+      }
+      deploymentNames = stages.map((st) => core.check(`${identifier}-${st}-${runId}`, PATTERNS.deploymentName, 'deploymentName'));
+    }
+
     const lines = [
       `$approved = @(${approved.map(blocks.psQuote).join(', ')})`,
-      '$allRgs = @()',
+      `$depNames = @(${deploymentNames.map(blocks.psQuote).join(', ')})`,
+      '$allRgs = @(); $depStates = @()',
       'foreach ($sid in $approved) {',
       ...contextPinLines(approved[0], ten, cloud).map((l) => `  ${l.replace(blocks.psQuote(approved[0]), '$sid')}`),
-      `  $deps = Get-AzSubscriptionDeployment | Where-Object { $_.DeploymentName -like ${blocks.psQuote(`*${runId}*`)} }`,
-      '  foreach ($d in $deps) { Get-AzSubscriptionDeploymentOperation -DeploymentName $d.DeploymentName | Out-Null }',
+      '  foreach ($depName in $depNames) {',
+      '    $dep = Get-AzSubscriptionDeployment -Name $depName -ErrorAction SilentlyContinue',
+      '    if ($dep) {',
+      '      $depStates += [ordered]@{ name = $dep.DeploymentName; state = [string]$dep.ProvisioningState }',
+      '      Get-AzSubscriptionDeploymentOperation -DeploymentName $dep.DeploymentName | Out-Null',
+      '    }',
+      '  }',
       `  $allRgs += @(Get-AzResourceGroup -Tag @{ 'avdops-lab-run' = ${blocks.psQuote(runId)} } | Select-Object -ExpandProperty ResourceGroupName)`,
       '}',
-      ...footerLines('resume', "'succeeded'", config.path || 'standard', cloud, `[ordered]@{ createdResourceGroups = $allRgs; subscriptionIds = $approved; roleAssignmentIds = @(); policyAssignmentIds = @(); policyDefinitionIds = @(); labRunId = ${blocks.psQuote(runId)} }`),
+      ...footerLines('resume', "'succeeded'", path, cloud, `[ordered]@{ createdResourceGroups = $allRgs; subscriptionIds = $approved; roleAssignmentIds = @(); policyAssignmentIds = @(); policyDefinitionIds = @(); labRunId = ${blocks.psQuote(runId)} }`),
     ];
     return wrapForShell(lines, runIn, cloud, opts);
   }
@@ -680,16 +837,16 @@
 
     const lines = [
       '# Step 7 ordered multi-RG lab teardown (-WhatIf default unless execute=true).',
-      '# 1. Locks and exact captured subscription-scoped policy IDs (never broad-listed by name).',
+      '# 7.1 Locks created by harness deployments and exact captured subscription-scoped policy IDs (never broad-listed by name).',
       `$approved = @(${approved.map(blocks.psQuote).join(', ')})`,
       ...policyAssignIds.map((id) => `Remove-AzPolicyAssignment -Id ${blocks.psQuote(id)}${whatIfFlag}`),
       ...policyDefIds.map((id) => `Remove-AzPolicyDefinition -Id ${blocks.psQuote(id)}${whatIfFlag}`),
-      '# 2. Stop Automated Host Pool VM creation, remove app groups, Remove-AzWvdHostPool -Force:$true, then delete session host VMs/OS disks/NICs (including KeepOne).',
-      '# 3. Delete deploymentResourceGroup helper VMs.',
-      '# 4. Unregister/stop Recovery Services Vault backup items before source VMs/storage (abort cleanly on AlwaysOn 14-day soft-delete or MUA/Resource Guard blocks).',
-      '# 5. Delete and purge Key Vaults (Remove-AzKeyVault -InRemovedState) and Managed HSMs (Remove-AzKeyVaultManagedHsm -InRemovedState / az keyvault purge --hsm-name); abort cleanly if purge protection is locked.',
-      '# 6. Delete ANF volumes -> capacity pools -> NetApp account and cross-RG PEs/peerings/SALs before networking RG.',
-      '# 7. Remove exact captured lab roleAssignmentIds, then delete live-tag-verified lab RGs with 3 bounded retries for RoleDefinitionHasAssignments.',
+      '# 7.2 Pause Automated Host Pool controllers (sessionHostManagement, sessionHostConfiguration, scalingPlanResourceId).',
+      '# 7.3 Unregister/stop Recovery Services & Backup Vault protection (Disable-AzRecoveryServicesBackupProtection / Az.DataProtection) BEFORE deleting VMs or storage (abort cleanly on AlwaysOn 14-day soft-delete or MUA/Resource Guard blocks).',
+      '# 7.4 Remove app groups, Remove-AzWvdHostPool -Force:$true, then delete session host VMs/OS disks/NICs (including KeepOne) and deploymentResourceGroup helper VMs.',
+      '# 7.5 Delete and purge Key Vaults (Remove-AzKeyVault -InRemovedState) and Managed HSMs (Remove-AzKeyVaultManagedHsm -InRemovedState / Invoke-AzRestMethod fallback); abort cleanly if purge protection is locked.',
+      '# 7.6 Delete ANF volumes -> capacity pools -> NetApp account, Private DNS Zone VNet links, and cross-RG PEs/peerings/SALs before networking RG.',
+      '# 7.7 Remove exact captured lab roleAssignmentIds, then delete live-tag-verified lab RGs with 3 bounded retries for RoleDefinitionHasAssignments.',
       ...roleAssignIds.map((id) => `Remove-AzRoleAssignment -Id ${blocks.psQuote(id)}${whatIfFlag}`),
       'foreach ($sid in $approved) {',
       `  Set-AzContext -SubscriptionId $sid -TenantId ${blocks.psQuote(ten)} -ErrorAction Stop | Out-Null`,
@@ -703,91 +860,567 @@
       '  # Cross-subscription residual check including soft-deleted Key Vaults and Managed HSMs.',
       `  Get-AzResourceGroup -Tag @{ 'avdops-lab-run' = ${blocks.psQuote(runId)} }`,
       '  Get-AzKeyVault -InRemovedState',
-      '  az keyvault list-deleted --subscription $sid --resource-type hsm',
+      '  Get-AzKeyVaultManagedHsm -InRemovedState -ErrorAction SilentlyContinue',
       '}',
       ...footerLines('cleanup', o.execute === true ? "'succeeded'" : "'whatif'", config.path || 'standard', cloud, `[ordered]@{ createdResourceGroups = @(); subscriptionIds = $approved; roleAssignmentIds = @(); policyAssignmentIds = @(); policyDefinitionIds = @(); labRunId = ${blocks.psQuote(runId)} }`),
     ];
     return wrapForShell(lines, runIn, cloud, opts);
   }
 
+  function lookupSnapshotPrice(snapItems, cloud, region, meterKey) {
+    const def = METER_BY_KEY[meterKey];
+    const allowedUnits = def ? (def.allowedUnits || [def.unit]) : null;
+    const items = Array.isArray(snapItems) ? snapItems : [];
+    const hit = items.find((i) => i.cloud === cloud && i.region === region && i.meterKey === meterKey)
+      || (cloud === 'commercial' ? items.find((i) => i.cloud === 'commercial' && i.region === 'Global' && i.meterKey === meterKey) : null);
+    if (!hit) return null;
+    if (allowedUnits && !allowedUnits.includes(hit.unit)) return null;
+    return { retailPrice: Number(hit.retailPrice), unit: hit.unit };
+  }
+
   function estimateCost(config, retailSnapshot, opts) {
+    const cfg = config || {};
     const o = opts || {};
     const now = o.now ? new Date(o.now) : new Date();
-    const snap = retailSnapshot || { items: [], snapshotWarnDays: 30, pricedAtUtc: '' };
+    const snap = retailSnapshot || { items: [], snapshotWarnDays: SAFE_LIMITS.snapshotWarnDays, pricedAtUtc: '', priceSource: 'retail-prices-snapshot' };
     const pricedAt = snap.pricedAtUtc ? new Date(snap.pricedAtUtc) : null;
     const ageDays = pricedAt && !Number.isNaN(pricedAt.getTime()) ? Math.floor((now - pricedAt) / 86400000) : Infinity;
-    const staleWarning = ageDays > (snap.snapshotWarnDays || 30);
-    const cloud = config.cloud === 'usgov' ? 'usgov' : 'commercial';
-    const region = config.location || (cloud === 'usgov' ? 'usgovvirginia' : 'eastus2');
-    const lookup = (meterKey) => {
-      const hit = (snap.items || []).find((i) => i.cloud === cloud && i.region === region && i.meterKey === meterKey);
-      return hit ? hit.retailPrice : null;
-    };
+    const staleWarning = ageDays > (snap.snapshotWarnDays || SAFE_LIMITS.snapshotWarnDays);
+    const cloud = cfg.cloud === 'usgov' ? 'usgov' : 'commercial';
+    const region = cfg.location || (cloud === 'usgov' ? 'usgovvirginia' : 'eastus2');
+    const path = cfg.path || 'standard';
+    const mat = PATH_MATRIX[path];
+    if (!mat) throw new Error(`Unknown path "${path}".`);
+
+    const horizonRaw = cfg.horizonDays !== undefined ? cfg.horizonDays : o.horizonDays;
+    const horizonDays = horizonRaw !== undefined ? Number(horizonRaw) : SAFE_LIMITS.ceilingMonthDays;
+    if (!Number.isInteger(horizonDays) || horizonDays < 1 || horizonDays > 365) {
+      throw new Error(`Invalid horizonDays "${horizonRaw}"; expected integer 1..365.`);
+    }
+
+    const rawCeilings = o.unknownCeilings || cfg.unknownCeilings || {};
+    const ceilings = {};
+    for (const [k, v] of Object.entries(rawCeilings)) {
+      if (Number.isFinite(Number(v)) && Number(v) > 0) ceilings[k] = Number(v);
+    }
+    const usage = cfg.usageAssumptions || {};
 
     const lines = [];
     const unknownKeys = [];
-    const add = (key, category, qty, unit, unitPrice, note) => {
-      if (unitPrice === null || unitPrice === undefined) {
+    const resolvedRates = Object.create(null);
+
+    let activeHourlyRaw = 0;
+    let activeMonthlyRaw = 0;
+    let standingDailyRaw = 0;
+    let standingMonthlyRaw = 0;
+    let usageMonthlyRaw = 0;
+    let fixedHorizonRaw = 0;
+    let pricedMonthlyRaw = 0;
+    let backupMonthlyRaw = 0;
+    let azureFilesMonthlyRaw = 0;
+    let anfMonthlyRaw = 0;
+
+    const add = (key, defaultCategory, qty, fallbackUnit, note) => {
+      const def = METER_BY_KEY[key];
+      const category = def ? def.category : defaultCategory;
+      const agg = def ? def.billingAggregation : (category === 'active' ? 'activeHourly' : (category === 'usage' ? 'usageQuantity' : 'standingDaily'));
+      const hit = lookupSnapshotPrice(snap.items, cloud, region, key);
+      const unit = hit ? hit.unit : (def ? def.unit : fallbackUnit);
+      const ceilingVal = Number(ceilings[key]) > 0 ? Number(ceilings[key]) : 0;
+      let effMonthly = 0;
+
+      if (!hit) {
         unknownKeys.push(key);
-        lines.push({ key, category, qty, unit, unitPrice: null, monthlyUsd: null, status: 'unknown', note });
+        effMonthly = ceilingVal;
+        lines.push({ key, category, billingAggregation: agg, qty, unit, unitPrice: null, monthlyUsd: null, status: 'unknown', note });
       } else {
-        const monthly = unit === '1 Hour' ? qty * unitPrice * 730 : qty * unitPrice;
-        lines.push({ key, category, qty, unit, unitPrice, monthlyUsd: Number(monthly.toFixed(2)), status: 'priced', note });
+        const unitPrice = hit.retailPrice;
+        resolvedRates[key] = unitPrice;
+        let monthly = 0;
+        if (agg === 'activeHourly') {
+          monthly = qty * unitPrice * SAFE_LIMITS.ceilingMonthHours;
+        } else if (agg === 'standingDaily') {
+          monthly = unit === '1/Day'
+            ? qty * unitPrice * SAFE_LIMITS.ceilingMonthDays
+            : qty * unitPrice * SAFE_LIMITS.ceilingMonthHours;
+        } else if (agg === 'fixedMonthly') {
+          monthly = (key === 'anf:capacityPoolTiB' && unit === '1 GiB/Hour')
+            ? qty * 1024 * unitPrice * SAFE_LIMITS.ceilingMonthHours
+            : qty * unitPrice;
+        } else {
+          const bq = def ? (def.billingUnitQuantity || 1) : 1;
+          monthly = (def && def.quantityPeriod === 'hour')
+            ? ((qty * SAFE_LIMITS.ceilingMonthHours) / bq) * unitPrice
+            : (qty / bq) * unitPrice;
+        }
+        effMonthly = monthly;
+        pricedMonthlyRaw += monthly;
+        lines.push({ key, category, billingAggregation: agg, qty, unit, unitPrice, monthlyUsd: round2(monthly), status: 'priced', note });
       }
+
+      if (agg === 'activeHourly') {
+        activeMonthlyRaw += effMonthly;
+        activeHourlyRaw += hit ? (qty * hit.retailPrice) : (effMonthly / SAFE_LIMITS.ceilingMonthHours);
+      } else if (agg === 'standingDaily') {
+        standingMonthlyRaw += effMonthly;
+        standingDailyRaw += hit
+          ? (unit === '1/Day' ? qty * hit.retailPrice : qty * hit.retailPrice * 24)
+          : (effMonthly / SAFE_LIMITS.ceilingMonthDays);
+      } else if (agg === 'fixedMonthly') {
+        if (category === 'usage') usageMonthlyRaw += effMonthly;
+        else standingMonthlyRaw += effMonthly;
+        const fMode = def ? def.fixedHorizonMode : 'prorateAfterFirstMonth';
+        if (fMode === 'ceilMonth') {
+          fixedHorizonRaw += effMonthly * Math.ceil(horizonDays / SAFE_LIMITS.ceilingMonthDays);
+        } else {
+          fixedHorizonRaw += effMonthly * Math.max(1, horizonDays / SAFE_LIMITS.ceilingMonthDays);
+        }
+      } else {
+        usageMonthlyRaw += effMonthly;
+      }
+
+      if (key === 'recoveryServicesVault:Base' || key === 'backupVault:Base') backupMonthlyRaw += effMonthly;
+      if (key === 'files:Premium_LRS') azureFilesMonthlyRaw += effMonthly;
+      if (key === 'anf:capacityPoolTiB') anfMonthlyRaw += effMonthly;
     };
 
-    const path = config.path || 'standard';
-    const hosts = path === 'poc' && config.deployFSLogixStorage !== false ? 2 : (config.sessionHostCount || 1);
-    const vmSku = config.virtualMachineSize || 'Standard_D4ads_v5';
-    add(`vm:${vmSku}`, 'active', hosts, '1 Hour', lookup(`vm:${vmSku}`), `${hosts} session host(s)`);
-    if (path === 'poc' || config.defaultRouting === 'nat') {
-      add('natGateway:Standard', 'standing', 1, '1 Hour', lookup('natGateway:Standard'), 'Fixed hourly NAT Gateway meter');
-      add('publicIp:Static', 'standing', 1, '1 Hour', lookup('publicIp:Static'), 'Static Public IP');
-    }
-    if (config.enableMonitoring !== false || path === 'poc') {
-      add('logAnalytics:PerGB2018', 'usage', 1, 'GB/day', null, 'Default lab dailyQuotaGb: 0.05 (above Azure 0.023 GB/day min)');
-    }
-    if (config.storageBackend === 'anf') {
-      add('anf:capacityPoolTiB', 'standing', 4, 'TiB/Month', null, 'FederalAVD pins sizeTiB = 4 (Azure upstream minimum is 1 TiB + Flexible throughput)');
-    }
-    const warnings = [];
-    let hsmOverrunUsd = 0;
-    const diskKeyMgmt = config.keyManagementDisks || PATH_MATRIX[path].defaultKeyManagementDisks;
-    if (diskKeyMgmt === 'CustomerManagedHSM') {
-      warnings.push('CustomerManagedHSM soft-delete cannot be disabled and keeps billing hourly until purged (up to 90 days with purge protection). Opt down to PlatformManaged for disposable labs.');
-      add('managedHsm:StandardB1', 'standing', 1, '1 Hour', null, 'Permanent soft-delete hourly billing');
-      const hsmCeiling = o.unknownCeilings && Number(o.unknownCeilings['managedHsm:StandardB1']);
-      if (hsmCeiling > 0) hsmOverrunUsd = Number(((hsmCeiling / 30) * (config.hsmRetentionDays || 7)).toFixed(2));
+    const deployNetworking = cfg.deployNetworking !== undefined
+      ? Boolean(cfg.deployNetworking)
+      : (cfg.vnetMode !== 'existing' && Boolean(mat.supportsNetworkingStep));
+    const defaultRouting = cfg.defaultRouting || (deployNetworking ? 'nat' : 'default');
+
+    const deployFSLogixStorage = cfg.deployFSLogixStorage !== undefined
+      ? Boolean(cfg.deployFSLogixStorage)
+      : Boolean(mat.defaultDeployFSLogixStorage);
+    const hosts = path === 'poc' && deployFSLogixStorage ? 2 : (cfg.sessionHostCount || 1);
+    const vmSku = cfg.virtualMachineSize || 'Standard_D4ads_v5';
+    add(`vm:${vmSku}`, 'active', hosts, '1 Hour', `${hosts} session host(s)`);
+
+    if (path === 'poc' || (deployNetworking && defaultRouting === 'nat') || Number(usage.natGatewayCount) > 0) {
+      add('natGateway:Standard', 'standing', Number(usage.natGatewayCount) > 0 ? Number(usage.natGatewayCount) : 1, '1 Hour', 'Fixed hourly NAT Gateway meter');
+      add('publicIp:Static', 'standing', Number(usage.publicIpCount) > 0 ? Number(usage.publicIpCount) : 1, '1 Hour', 'Static Public IP');
     }
 
-    const ceilings = o.unknownCeilings || {};
+    const monitoringEnabled = cfg.enableMonitoring !== undefined
+      ? Boolean(cfg.enableMonitoring)
+      : Boolean(mat.defaultEnableMonitoring);
+    if (monitoringEnabled) {
+      if (cfg.reuseExistingLogAnalyticsWorkspace === true) {
+        const reusedGb = Number(cfg.estimatedMonthlyIngestionGb) > 0 ? Number(cfg.estimatedMonthlyIngestionGb) : 1;
+        add('logAnalytics:PerGB2018', 'usage', reusedGb, '1 GB', 'Reused Log Analytics workspace incremental ingestion (daily cap/retention unchanged)');
+      } else {
+        const defaultGbMonth = Number((SAFE_LIMITS.defaultDailyQuotaGb * SAFE_LIMITS.ceilingMonthDays).toFixed(2));
+        add('logAnalytics:PerGB2018', 'usage', defaultGbMonth, '1 GB', 'Default lab dailyQuotaGb: 0.05 (1.55 GB/month; above Azure 0.023 GB/day min)');
+      }
+    }
+
+    const storageBackend = cfg.storageBackend === 'azurefiles' ? 'azureFiles' : (cfg.storageBackend || 'azureFiles');
+    if (deployFSLogixStorage && storageBackend === 'anf') {
+      const anfTiB = Number(usage.anfCapacityPoolTiB) > 0 ? Number(usage.anfCapacityPoolTiB) : SAFE_LIMITS.anfPoolSizeTiBDefault;
+      add('anf:capacityPoolTiB', 'standing', anfTiB, '1 GiB/Hour', 'FederalAVD pins sizeTiB = 4 (ceilMonth minimum)');
+    } else if (deployFSLogixStorage && storageBackend === 'azureFiles') {
+      const filesGiB = usage.filesProvisionedGiB !== undefined ? Number(usage.filesProvisionedGiB) : 100;
+      if (filesGiB > 0) {
+        add('files:Premium_LRS', 'standing', filesGiB, '1 GiB/Month', 'Azure Files Premium LRS provisioned capacity');
+      }
+    }
+
+    if (cfg.deployDDoSNetworkProtection === true) {
+      add('ddos:NetworkProtection', 'standing', 1, '1/Month', 'Azure DDoS Network Protection plan');
+    }
+    if (cfg.virtualNetworkGatewayOnHub === true || Number(usage.vpnGatewayCount) > 0) {
+      add('vpnGateway:VpnGw1', 'standing', Number(usage.vpnGatewayCount) > 0 ? Number(usage.vpnGatewayCount) : 1, '1 Hour', 'Hub VPN Gateway');
+    }
+    if (cfg.enableHelperVm === true || Number(usage.helperVmCount) > 0) {
+      add('helperVm:Standard_D2ads_v5', 'standing', Number(usage.helperVmCount) > 0 ? Number(usage.helperVmCount) : 1, '1 Hour', 'Deployment helper VM');
+    }
+    if (Number(usage.recoveryServicesVaultCount) > 0) {
+      add('recoveryServicesVault:Base', 'standing', Number(usage.recoveryServicesVaultCount), '1/Month', 'Recovery Services Vault base protected instance');
+    }
+    if (Number(usage.backupVaultCount) > 0) {
+      add('backupVault:Base', 'standing', Number(usage.backupVaultCount), '1/Month', 'Azure Backup Vault base protected instance');
+    }
+    for (const [uKey, mKey] of Object.entries(USAGE_ASSUMPTION_METER_MAP)) {
+      if (uKey === 'nvaDataProcessedGb' && defaultRouting !== 'nva') continue;
+      if (Number(usage[uKey]) > 0) {
+        const def = METER_BY_KEY[mKey];
+        add(mKey, def ? def.category : 'usage', Number(usage[uKey]), def ? def.unit : '1 GB', def ? def.note : uKey);
+      }
+    }
+
+    const warnings = [];
+    const diskKeyMgmt = cfg.keyManagementDisks || mat.defaultKeyManagementDisks;
+    const hsmActive = diskKeyMgmt === 'CustomerManagedHSM' || cfg.fslogixKeyManagementStorage === 'CustomerManagedHSM';
+    const rawHsmDays = cfg.hsmRetentionDays ?? cfg.keyVaultRetentionInDays ?? SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays;
+    const hsmRetentionDays = Math.max(
+      SAFE_LIMITS.hsmMinRetentionDays,
+      Math.min(SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays, Number(rawHsmDays) || SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays)
+    );
+    let hsmOverrunHourlyUsd = 0;
+    if (hsmActive) {
+      warnings.push('CustomerManagedHSM soft-delete cannot be disabled and keeps billing hourly until purged (up to 90 days with purge protection). Opt down to PlatformManaged for disposable labs.');
+      add('managedHsm:StandardB1', 'standing', 1, '1 Hour', 'Permanent soft-delete hourly billing');
+      if (resolvedRates['managedHsm:StandardB1'] > 0) {
+        hsmOverrunHourlyUsd = resolvedRates['managedHsm:StandardB1'];
+      } else if (Number(ceilings['managedHsm:StandardB1']) > 0) {
+        hsmOverrunHourlyUsd = Number(ceilings['managedHsm:StandardB1']) / CLEANUP_DEFAULTS.shortMonthDivisorHours;
+      }
+    }
+
+    const hsmCount = hsmActive ? 1 : 0;
+    const hsmOverrunUsd = round2(hsmCount * hsmRetentionDays * 24 * hsmOverrunHourlyUsd);
+    const backupSoftDeleteOverrunUsd = round2(backupMonthlyRaw > 0 ? 0.5 * backupMonthlyRaw : 0);
+    const azureFilesSoftDeleteOverrunUsd = round2(deployFSLogixStorage && storageBackend === 'azureFiles' && azureFilesMonthlyRaw > 0 ? 0.5 * azureFilesMonthlyRaw : 0);
+    const logAnalyticsOverrunUsd = round2(monitoringEnabled && !cfg.reuseExistingLogAnalyticsWorkspace ? (Number(cfg.logAnalyticsOverrunUsd) || 0) : 0);
+    const survivorVmCount = (path === 'automated' && (cfg.failedSessionHostCleanupPolicy || mat.defaultFailedCleanupPolicy || 'KeepOne') === 'KeepOne') ? 1 : 0;
+    const survivorHourlyUsd = resolvedRates[`vm:${vmSku}`] > 0
+      ? resolvedRates[`vm:${vmSku}`]
+      : (Number(ceilings[`vm:${vmSku}`]) > 0 ? Number(ceilings[`vm:${vmSku}`]) / CLEANUP_DEFAULTS.shortMonthDivisorHours : 0);
+    const survivorHoldUsd = round2(survivorVmCount * CLEANUP_DEFAULTS.survivorHoldHours * survivorHourlyUsd);
+    const anfDef = METER_BY_KEY['anf:capacityPoolTiB'];
+    const anfFixedHorizonMode = anfDef ? anfDef.fixedHorizonMode : 'ceilMonth';
+    const anfOverrunUsd = (storageBackend === 'anf' && anfFixedHorizonMode !== 'ceilMonth')
+      ? round2(Math.max(0, (Math.ceil(horizonDays / SAFE_LIMITS.ceilingMonthDays) * SAFE_LIMITS.ceilingMonthDays - horizonDays) * 24) * (anfMonthlyRaw / CLEANUP_DEFAULTS.shortMonthDivisorHours))
+      : 0;
+    const retryBufferUsd = round2(o.retryBufferUsd !== undefined ? Number(o.retryBufferUsd) : CLEANUP_DEFAULTS.retryBufferUsd);
+
+    const usageAssumedDailyRaw = usageMonthlyRaw / SAFE_LIMITS.ceilingMonthDays;
+    const fixedHorizonUsd = round2(fixedHorizonRaw);
+    const horizonUsd = round2(
+      fixedHorizonRaw
+      + (activeHourlyRaw * 24 * horizonDays)
+      + (standingDailyRaw * horizonDays)
+      + (usageAssumedDailyRaw * horizonDays)
+    );
+    const maxCleanupOverrunUsd = round2(
+      hsmOverrunUsd
+      + backupSoftDeleteOverrunUsd
+      + azureFilesSoftDeleteOverrunUsd
+      + logAnalyticsOverrunUsd
+      + survivorHoldUsd
+      + anfOverrunUsd
+      + retryBufferUsd
+    );
+    const totalCeilingUsd = round2(horizonUsd + maxCleanupOverrunUsd);
+
     const unresolvedUnknowns = unknownKeys.filter((k) => !(Number(ceilings[k]) > 0));
-    const pricedMonthly = lines.reduce((sum, l) => sum + (l.monthlyUsd || 0), 0);
-    const ceilingSum = unknownKeys.reduce((sum, k) => sum + (Number(ceilings[k]) > 0 ? Number(ceilings[k]) : 0), 0);
-    const maxCleanupOverrunUsd = Number((hsmOverrunUsd + (Number(o.retryBufferUsd) || 5)).toFixed(2));
-    const totalCeilingUsd = Number((pricedMonthly + ceilingSum + maxCleanupOverrunUsd).toFixed(2));
     const canProceed = unresolvedUnknowns.length === 0 && o.informedConsentChecked === true;
 
-    return {
-      schema: 'written-cost-estimate/v1',
+    const writtenCostEstimate = {
+      schema: 'written-cost-estimate/v2',
       currency: snap.currencyCode || 'USD',
+      horizonDays,
       pricedAtUtc: snap.pricedAtUtc || '',
+      priceSource: snap.priceSource || 'retail-prices-snapshot',
+      ...(Object.keys(ceilings).length > 0 ? { unknownCeilings: ceilings } : {}),
+      ...(o.smallCeilingOverride ? { smallCeilingOverride: o.smallCeilingOverride } : {}),
+      ...(o.goBatchRef ? { goBatchRef: String(o.goBatchRef) } : {}),
+      estimateDigest: null,
+      activeMonthlyUsd: round2(activeMonthlyRaw),
+      standingMonthlyUsd: round2(standingMonthlyRaw),
+      usageMonthlyUsd: round2(usageMonthlyRaw),
+      activeHourlyUsd: round6(activeHourlyRaw),
+      standingDailyUsd: round6(standingDailyRaw),
+      usageAssumedDailyUsd: round6(usageAssumedDailyRaw),
+      fixedHorizonUsd,
+      horizonUsd,
+      hsmOverrunUsd,
+      backupSoftDeleteOverrunUsd,
+      azureFilesSoftDeleteOverrunUsd,
+      logAnalyticsOverrunUsd,
+      survivorHoldUsd,
+      anfOverrunUsd,
+      retryBufferUsd,
+      maxCleanupOverrunUsd,
+      totalCeilingUsd,
+    };
+
+    return {
+      ...writtenCostEstimate,
       ageDays,
       staleWarning,
       cloud,
       region,
-      dailyQuotaGb: 0.05,
-      anfPoolSizeTiBDefault: 4,
+      dailyQuotaGb: SAFE_LIMITS.defaultDailyQuotaGb,
+      anfPoolSizeTiBDefault: SAFE_LIMITS.anfPoolSizeTiBDefault,
       lines,
       unknownKeys,
       unresolvedUnknowns,
       warnings,
-      pricedMonthlyUsd: Number(pricedMonthly.toFixed(2)),
-      maxCleanupOverrunUsd,
-      totalCeilingUsd,
+      pricedMonthlyUsd: round2(pricedMonthlyRaw),
       canProceed,
+      writtenCostEstimate,
       disclaimer: 'Informed-consent checklist only; under connect-src none this page cannot enforce live Azure spend. Maintainer/agent runs still require AGENTS.md go batch.',
     };
+  }
+
+  function buildDeployConfig(config) {
+    const cfg = config || {};
+    for (const secKey of SECURE_STRING_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(cfg, secKey) && cfg[secKey] !== undefined) {
+        throw new Error(`secureString parameter "${secKey}" must not be included in deploy-config/v1.`);
+      }
+    }
+
+    const path = cfg.path || 'standard';
+    const mat = PATH_MATRIX[path];
+    if (!mat) throw new Error(`Unknown path "${path}".`);
+
+    const cloud = cfg.cloud || 'commercial';
+    if (!mat.clouds.includes(cloud)) {
+      throw new Error(`Cloud "${cloud}" is not supported for path "${path}".`);
+    }
+    if (!mat.identitySolutions.includes(cfg.identitySolution)) {
+      throw new Error(`identitySolution "${cfg.identitySolution}" is not supported for path "${path}".`);
+    }
+
+    const targetSub = core.check(cfg.targetSubscriptionId || cfg.subscriptionId, PATTERNS.guid, 'targetSubscriptionId');
+    const tenantId = core.check(cfg.tenantId, PATTERNS.guid, 'tenantId');
+    const rawApproved = Array.isArray(cfg.approvedSubscriptions) && cfg.approvedSubscriptions.length > 0
+      ? cfg.approvedSubscriptions
+      : [targetSub];
+    const approvedSubscriptions = [];
+    const seenSubs = new Set();
+    for (const s of rawApproved) {
+      const checked = core.check(String(s).trim(), PATTERNS.guid, 'approvedSubscriptions');
+      const lower = checked.toLowerCase();
+      if (!seenSubs.has(lower)) {
+        seenSubs.add(lower);
+        approvedSubscriptions.push(checked);
+      }
+    }
+    if (!seenSubs.has(targetSub.toLowerCase())) {
+      throw new Error('targetSubscriptionId must be included in approvedSubscriptions.');
+    }
+
+    const isLab = Boolean(cfg.isLab);
+    const reuseExistingKeyVault = Boolean(cfg.reuseExistingKeyVault);
+    if (cfg.keyVaultEnablePurgeProtection === false && (!isLab || reuseExistingKeyVault)) {
+      throw new Error('keyVaultEnablePurgeProtection cannot be false when isLab is false or reuseExistingKeyVault is true.');
+    }
+    const keyVaultEnablePurgeProtection = (isLab && !reuseExistingKeyVault)
+      ? (cfg.keyVaultEnablePurgeProtection !== undefined ? Boolean(cfg.keyVaultEnablePurgeProtection) : false)
+      : true;
+
+    const deployNetworking = cfg.deployNetworking !== undefined
+      ? Boolean(cfg.deployNetworking)
+      : (path !== 'poc' && cfg.vnetMode !== 'existing');
+    const deploySharedServices = cfg.deploySharedServices !== undefined
+      ? Boolean(cfg.deploySharedServices)
+      : (path !== 'poc' && !cfg.skipSharedServices);
+    const deployFSLogixStorage = cfg.deployFSLogixStorage !== undefined
+      ? Boolean(cfg.deployFSLogixStorage)
+      : Boolean(mat.defaultDeployFSLogixStorage);
+    const enableMonitoring = cfg.enableMonitoring !== undefined
+      ? Boolean(cfg.enableMonitoring)
+      : Boolean(mat.defaultEnableMonitoring);
+
+    const horizonDays = cfg.horizonDays !== undefined ? Number(cfg.horizonDays) : SAFE_LIMITS.ceilingMonthDays;
+    if (!Number.isInteger(horizonDays) || horizonDays < 1 || horizonDays > 365) {
+      throw new Error(`Invalid horizonDays "${cfg.horizonDays}"; expected integer 1..365.`);
+    }
+
+    const out = {
+      schema: 'deploy-config/v1',
+      federalAvdRef: checkStrictSha40(cfg.federalAvdRef || PINNED_SHA),
+      labRunId: core.check(cfg.labRunId, PATTERNS.labRunId, 'labRunId'),
+      path,
+      cloud,
+      location: core.check(cfg.location, PATTERNS.region, 'location'),
+      tenantId,
+      approvedSubscriptions,
+      targetSubscriptionId: targetSub,
+      identifier: core.check(cfg.identifier, PATTERNS.prefix, 'identifier'),
+      virtualMachineNamePrefix: core.check(cfg.virtualMachineNamePrefix, PATTERNS.prefix, 'virtualMachineNamePrefix'),
+      identitySolution: cfg.identitySolution,
+      isLab,
+      teardownDeadlineUtc: core.check(cfg.teardownDeadlineUtc, PATTERNS.isoUtcTimestamp, 'teardownDeadlineUtc'),
+      horizonDays,
+      deployNetworking,
+      deploySharedServices,
+      deployFSLogixStorage,
+      enableMonitoring,
+      reuseExistingKeyVault,
+      keyVaultEnablePurgeProtection,
+      externalAttachEligible: isLab ? Boolean(cfg.externalAttachEligible) : false,
+    };
+
+    if (cfg.sessionHostCount !== undefined && cfg.sessionHostCount !== null && cfg.sessionHostCount !== '') {
+      const shc = Number(cfg.sessionHostCount);
+      if (!Number.isInteger(shc) || shc < 1 || shc > 500) {
+        throw new Error(`Invalid sessionHostCount "${cfg.sessionHostCount}".`);
+      }
+      out.sessionHostCount = shc;
+    }
+
+    if (typeof cfg.virtualMachineSize === 'string' && cfg.virtualMachineSize.trim()) {
+      out.virtualMachineSize = core.check(cfg.virtualMachineSize.trim(), PATTERNS.vmSize, 'virtualMachineSize');
+    }
+
+    if (deployNetworking || cfg.defaultRouting) {
+      const routing = cfg.defaultRouting || 'nat';
+      if (!['default', 'nva', 'nat'].includes(routing)) {
+        throw new Error(`Unsupported defaultRouting "${routing}".`);
+      }
+      out.defaultRouting = routing;
+      if (routing === 'nva') {
+        out.nvaIpAddress = core.check(cfg.nvaIpAddress, PATTERNS.ipv4, 'nvaIpAddress');
+      }
+    }
+
+    for (const boolKey of [
+      'deployDDoSNetworkProtection',
+      'virtualNetworkGatewayOnHub',
+      'reuseExistingLogAnalyticsWorkspace',
+      'enableHelperVm',
+      'domainJoinOperations',
+      'createSessionHosts',
+    ]) {
+      if (typeof cfg[boolKey] === 'boolean') out[boolKey] = cfg[boolKey];
+    }
+
+    if (typeof cfg.existingVnetResourceId === 'string' && cfg.existingVnetResourceId.trim() && cfg.vnetMode !== 'new') {
+      out.existingVnetResourceId = checkArmResourceId(cfg.existingVnetResourceId.trim(), 'existingVnetResourceId');
+    }
+    const rawSubnet = typeof cfg.existingSubnetResourceId === 'string' && cfg.existingSubnetResourceId.trim()
+      ? cfg.existingSubnetResourceId.trim()
+      : (typeof cfg.virtualMachineSubnetResourceId === 'string' && cfg.virtualMachineSubnetResourceId.trim()
+        ? cfg.virtualMachineSubnetResourceId.trim()
+        : '');
+    if (rawSubnet) {
+      out.existingSubnetResourceId = checkArmResourceId(rawSubnet, 'existingSubnetResourceId');
+    }
+    if (typeof cfg.existingLogAnalyticsWorkspaceResourceId === 'string' && cfg.existingLogAnalyticsWorkspaceResourceId.trim()) {
+      out.existingLogAnalyticsWorkspaceResourceId = checkArmResourceId(cfg.existingLogAnalyticsWorkspaceResourceId.trim(), 'existingLogAnalyticsWorkspaceResourceId');
+    }
+
+    if (cfg.storageBackend) {
+      const sb = cfg.storageBackend === 'azurefiles' ? 'azureFiles' : cfg.storageBackend;
+      if (!['azureFiles', 'anf'].includes(sb)) {
+        throw new Error(`Unsupported storageBackend "${cfg.storageBackend}".`);
+      }
+      out.storageBackend = sb;
+    }
+
+    if (typeof cfg.fslogixShardOptions === 'string' && cfg.fslogixShardOptions.trim()) {
+      out.fslogixShardOptions = core.check(cfg.fslogixShardOptions.trim(), PATTERNS.fslogixShardOptions, 'fslogixShardOptions');
+    }
+    if (typeof cfg.fslogixKeyManagementStorage === 'string' && cfg.fslogixKeyManagementStorage) {
+      if (!['PlatformManaged', 'CustomerManaged', 'CustomerManagedHSM'].includes(cfg.fslogixKeyManagementStorage)) {
+        throw new Error(`Unsupported fslogixKeyManagementStorage "${cfg.fslogixKeyManagementStorage}".`);
+      }
+      out.fslogixKeyManagementStorage = cfg.fslogixKeyManagementStorage;
+    }
+
+    if (typeof cfg.estimatedMonthlyIngestionGb === 'number' && cfg.estimatedMonthlyIngestionGb > 0) {
+      out.estimatedMonthlyIngestionGb = cfg.estimatedMonthlyIngestionGb;
+    }
+    if (typeof cfg.logAnalyticsOverrunUsd === 'number' && cfg.logAnalyticsOverrunUsd >= 0) {
+      out.logAnalyticsOverrunUsd = cfg.logAnalyticsOverrunUsd;
+    }
+
+    if (cfg.usageAssumptions && typeof cfg.usageAssumptions === 'object' && !Array.isArray(cfg.usageAssumptions)) {
+      const ua = {};
+      for (const [k, v] of Object.entries(cfg.usageAssumptions)) {
+        if (Number.isFinite(Number(v)) && Number(v) >= 0) ua[k] = Number(v);
+      }
+      if (Object.keys(ua).length > 0) out.usageAssumptions = ua;
+    }
+
+    if (cfg.keyVaultRetentionInDays !== undefined && cfg.keyVaultRetentionInDays !== null) {
+      const kvr = Number(cfg.keyVaultRetentionInDays);
+      if (!Number.isInteger(kvr) || kvr < 7 || kvr > 90) throw new Error('keyVaultRetentionInDays must be integer 7..90.');
+      out.keyVaultRetentionInDays = kvr;
+    }
+
+    const diskKeys = cfg.keyManagementDisks || mat.defaultKeyManagementDisks;
+    if (diskKeys) {
+      if (!['PlatformManaged', 'CustomerManagedHSM'].includes(diskKeys)) {
+        throw new Error(`Unsupported keyManagementDisks "${diskKeys}".`);
+      }
+      out.keyManagementDisks = diskKeys;
+    }
+
+    const hsmActive = out.keyManagementDisks === 'CustomerManagedHSM' || out.fslogixKeyManagementStorage === 'CustomerManagedHSM';
+    if (cfg.hsmRetentionDays !== undefined && cfg.hsmRetentionDays !== null) {
+      const hrd = Number(cfg.hsmRetentionDays);
+      if (!Number.isInteger(hrd) || hrd < 7 || hrd > 90) throw new Error('hsmRetentionDays must be integer 7..90.');
+      if (hsmActive) out.hsmRetentionDays = hrd;
+    } else if (hsmActive) {
+      out.hsmRetentionDays = out.keyVaultRetentionInDays || SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays;
+    }
+
+    if (path === 'automated' || cfg.failedSessionHostCleanupPolicy) {
+      const policy = cfg.failedSessionHostCleanupPolicy || mat.defaultFailedCleanupPolicy || 'KeepOne';
+      if (!['KeepOne', 'DeleteAll'].includes(policy)) throw new Error(`Unsupported failedSessionHostCleanupPolicy "${policy}".`);
+      out.failedSessionHostCleanupPolicy = policy;
+    }
+
+    if (typeof cfg.enableVmAutoShutdown === 'boolean') {
+      out.enableVmAutoShutdown = cfg.enableVmAutoShutdown;
+    } else if (cfg.autoShutdownUtc !== undefined) {
+      out.enableVmAutoShutdown = String(cfg.autoShutdownUtc).trim() !== '';
+    }
+    if (out.enableVmAutoShutdown === false && typeof cfg.autoShutdownOptOutReason === 'string' && cfg.autoShutdownOptOutReason.trim()) {
+      out.autoShutdownOptOutReason = core.check(cfg.autoShutdownOptOutReason.trim(), PATTERNS.safeText, 'autoShutdownOptOutReason');
+    }
+
+    if (Array.isArray(cfg.appGroupSecurityGroups)) {
+      const groups = [...new Set(cfg.appGroupSecurityGroups.map((s) => String(s).trim()).filter(Boolean))];
+      for (const g of groups) {
+        if (!APP_GROUP_SG_RE.test(g)) throw new Error(`Invalid appGroupSecurityGroups entry "${g}".`);
+      }
+      if (groups.length > 0) out.appGroupSecurityGroups = groups;
+    }
+
+    if (cfg.unknownCeilings && typeof cfg.unknownCeilings === 'object' && !Array.isArray(cfg.unknownCeilings)) {
+      const uc = {};
+      for (const [k, v] of Object.entries(cfg.unknownCeilings)) {
+        if (!METER_BY_KEY[k]) throw new Error(`Unknown meterKey "${k}" in unknownCeilings.`);
+        const num = Number(v);
+        if (Number.isFinite(num) && num > 0 && num <= 100000) uc[k] = num;
+      }
+      if (Object.keys(uc).length > 0) out.unknownCeilings = uc;
+    }
+
+    const kvRefs = {};
+    if (cfg.keyVaultSecretRefs && typeof cfg.keyVaultSecretRefs === 'object' && !Array.isArray(cfg.keyVaultSecretRefs)) {
+      for (const [k, ref] of Object.entries(cfg.keyVaultSecretRefs)) {
+        if (!SECURE_STRING_KEYS.includes(k)) throw new Error(`Disallowed keyVaultSecretRefs key "${k}".`);
+        if (ref && typeof ref === 'object' && ref.vaultName && ref.secretName) {
+          kvRefs[k] = {
+            vaultName: core.check(String(ref.vaultName).trim(), PATTERNS.keyVaultName, 'vaultName'),
+            secretName: core.check(String(ref.secretName).trim(), PATTERNS.secretName, 'secretName'),
+          };
+        }
+      }
+    } else if (cfg.useKeyVaultLookup && typeof cfg.keyVaultName === 'string' && cfg.keyVaultName.trim()) {
+      const vn = core.check(cfg.keyVaultName.trim(), PATTERNS.keyVaultName, 'keyVaultName');
+      const mapPairs = [
+        ['virtualMachineAdminUserName', cfg.kvAdminUserSecret],
+        ['virtualMachineAdminPassword', cfg.kvAdminPassSecret],
+        ['domainJoinUserPrincipalName', cfg.kvDomainUserSecret],
+        ['domainJoinUserPassword', cfg.kvDomainPassSecret],
+      ];
+      for (const [paramName, secretName] of mapPairs) {
+        if (typeof secretName === 'string' && secretName.trim()) {
+          kvRefs[paramName] = {
+            vaultName: vn,
+            secretName: core.check(secretName.trim(), PATTERNS.secretName, paramName),
+          };
+        }
+      }
+    }
+    if (Object.keys(kvRefs).length > 0) out.keyVaultSecretRefs = kvRefs;
+
+    return out;
+  }
+
+  function stripAnsiAndControls(s) {
+    return String(s || '')
+      .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
+      .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, '');
   }
 
   function redactForPublicReport(text, context) {
@@ -800,16 +1433,22 @@
       }
       if (v) known.push({ kind: 'name', value: v });
     }
+    const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const dnsAlt = AZURE_DNS_SUFFIXES.map(escapeRe).join('|');
+    const azureHostRe = new RegExp(`\\b(?<value>(?:[A-Za-z0-9-]+\\.)+(?:${dnsAlt}))\\b`, 'gi');
     const patterns = [
-      { kind: 'host', re: /(?<value>[A-Za-z0-9-]+\.(?:blob|file|queue|table)\.(?:core\.)?(?:windows\.net|usgovcloudapi\.net|microsoft\.scloud|eaglex\.ic\.gov))/gi },
-      { kind: 'host', re: /(?<value>[A-Za-z0-9-]+\.vault\.(?:azure\.net|usgovcloudapi\.net|microsoft\.scloud|eaglex\.ic\.gov))/gi },
-      { kind: 'ip', re: /(?<value>(?:[0-9a-fA-F]{1,4}:){1,7}:(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?|(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4})/g },
+      { kind: 'host', re: azureHostRe },
+      // Redact all GUIDs (including redact.js PUBLIC_IDS) so no raw GUID survives in public-redacted outputs.
+      { kind: 'guid', re: /\b(?<value>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\b/g },
+      // Redact all IPv4 and IPv4/CIDR addresses (including RFC1918 private ranges).
+      { kind: 'ip', re: /\b(?<value>(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\/(?:3[0-2]|[12]?\d))?)\b/g },
+      { kind: 'ip', re: /(?<value>(?:[0-9a-fA-F]{1,4}:){1,7}:(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?|::(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6}|1)|(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4})/g },
       { kind: 'user', re: /(?<pre>\/Users\/)(?<value>[^/\s'"]+)/g },
       { kind: 'name', re: /(?<pre>\/resourceGroups\/)(?<value>[^/\s'"]+)/gi },
-      { kind: 'name', re: /(?<pre>\/(?:hostPools|workspaces|virtualNetworks|storageAccounts|vaults)\/)(?<value>[^/\s'"]+)/gi },
+      { kind: 'name', re: /(?<pre>\/(?:hostPools|workspaces|virtualNetworks|storageAccounts|vaults|managedHSMs)\/)(?<value>[^/\s'"]+)/gi },
     ];
-    // Pre-scrub multi-label *.onmicrosoft.{com,us} before redact.js's single-label tenant regex runs.
-    let pre = String(text || '');
+    // Pre-scrub ANSI/C0/C1 controls and multi-label *.onmicrosoft.{com,us} before redact.js runs.
+    let pre = stripAnsiAndControls(text);
     const tenantMap = {};
     let tenantIdx = 0;
     pre = pre.replace(/\b((?:[A-Za-z0-9-]+\.)+)(onmicrosoft\.(?:com|us))\b/gi, (_, left, dom) => {
@@ -824,7 +1463,7 @@
       patterns,
       publicDomains: ['avd-ops.dev', 'avd-ops.app'],
     });
-    return { ...res, shortPrefixWarnings };
+    return { ...res, text: stripAnsiAndControls(res.text), shortPrefixWarnings };
   }
 
   function buildIssueUrl(repoUrl, title, payloadOrText, context, opts) {
@@ -871,12 +1510,18 @@
   }
 
   return {
+    CONTRACT,
     FEDERALAVD_REPO_URL,
     PINNED_SHA,
     SENTINEL_MARKER,
+    SAFE_LIMITS,
+    CLEANUP_DEFAULTS,
+    AZURE_DNS_SUFFIXES,
+    METER_DEFINITIONS,
     PATTERNS,
     PATH_MATRIX,
     STAGE_TEMPLATES,
+    checkArmResourceId,
     checkStrictSha40,
     checkLocalParamFile,
     parseJsonSafe,
@@ -892,6 +1537,7 @@
     buildResumeCommand,
     buildTeardownCommand,
     estimateCost,
+    buildDeployConfig,
     redactForPublicReport,
     buildIssueUrl,
     buildHandoffExport,

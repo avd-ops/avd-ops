@@ -3,6 +3,7 @@
     "identifier": { "type": "string" },
     "identitySolution": { "type": "string", "allowedValues": ["ActiveDirectoryDomainServices", "EntraDomainServices", "EntraKerberos-Hybrid", "EntraKerberos-CloudOnly"] },
     "keyVaultEnablePurgeProtection": { "type": "bool", "defaultValue": true },
+    "keyVaultRetentionInDays": { "type": "int", "defaultValue": 90 },
     "keyManagementDisks": { "type": "string", "defaultValue": "CustomerManagedHSM" },
     "failedSessionHostCleanupPolicy": { "type": "string", "defaultValue": "KeepOne" },
     "virtualMachineAdminUserName": { "type": "securestring", "defaultValue": "" },
