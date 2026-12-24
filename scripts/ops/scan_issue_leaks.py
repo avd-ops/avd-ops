@@ -218,16 +218,24 @@ def scan_text(text: str) -> dict[str, Any]:
             return
         found[cat_id] = {"id": cat_id, "severity": severity, "label": label, "count": count}
 
-    # --- High-severity secrets ---
-    record("pem_private_key", "secret", "PEM private key block", len(RE_PEM_KEY.findall(src)))
-    record("jwt_token", "secret", "JWT token", len(RE_JWT.findall(src)))
-    record("bearer_token", "secret", "Bearer authorization token", len(RE_BEARER.findall(src)))
-    record("azure_sas_sig", "secret", "Azure SAS signature", len(RE_SAS_SIG.findall(src)))
-    azure_keys = [m for m in RE_AZURE_KEY.findall(src) if not _is_safe_secret_val(m)]
-    record("azure_storage_or_key", "secret", "Azure account/shared-access/instrumentation key", len(azure_keys))
-    record("github_token", "secret", "GitHub personal/app token", len(RE_GH_TOKEN.findall(src)))
-    assigned_secrets = [m for m in RE_ASSIGNED_SECRET.findall(src) if not _is_safe_secret_val(m)]
-    record("assigned_secret", "secret", "Assigned password/clientSecret/apiKey", len(assigned_secrets))
+    # --- High-severity secrets --- (count only; never store matched strings in variables)
+    record("pem_private_key", "secret", "PEM private key block", sum(1 for _ in RE_PEM_KEY.finditer(src)))
+    record("jwt_token", "secret", "JWT token", sum(1 for _ in RE_JWT.finditer(src)))
+    record("bearer_token", "secret", "Bearer authorization token", sum(1 for _ in RE_BEARER.finditer(src)))
+    record("azure_sas_sig", "secret", "Azure SAS signature", sum(1 for _ in RE_SAS_SIG.finditer(src)))
+    record(
+        "azure_storage_or_key",
+        "secret",
+        "Azure account/shared-access/instrumentation key",
+        sum(1 for m in RE_AZURE_KEY.finditer(src) if not _is_safe_secret_val(m.group(1))),
+    )
+    record("github_token", "secret", "GitHub personal/app token", sum(1 for _ in RE_GH_TOKEN.finditer(src)))
+    record(
+        "assigned_secret",
+        "secret",
+        "Assigned password/clientSecret/apiKey",
+        sum(1 for m in RE_ASSIGNED_SECRET.finditer(src) if not _is_safe_secret_val(m.group(1))),
+    )
 
     # --- Medium-severity identifiers ---
     arm_subs = [g.lower() for g in RE_ARM_SUB.findall(src) if g.lower() not in SAFE_GUIDS]
@@ -440,8 +448,21 @@ def main(argv: list[str] | None = None) -> int:
     result = scan_text(f"{title}\n{body}" if title else body)
 
     if args.mode == "json":
-        print(json.dumps(result, indent=2))
-        return 1 if result["has_leaks"] else 0
+        safe_payload = {
+            "has_leaks": bool(result["has_leaks"]),
+            "has_secrets": bool(result["has_secrets"]),
+            "categories": [
+                {
+                    "id": str(c["id"]),
+                    "severity": str(c["severity"]),
+                    "label": str(c["label"]),
+                    "count": int(c["count"]),
+                }
+                for c in result["categories"]
+            ],
+        }
+        print(json.dumps(safe_payload, indent=2))
+        return 1 if safe_payload["has_leaks"] else 0
 
     if args.mode == "pr-text":
         if os.environ.get("PR_AUTHOR", "") in BOT_LOGINS:
