@@ -69,6 +69,8 @@ jobs:
         run: |
           node scripts/site/build-agent-readiness.mjs
           node scripts/site/build-llms.mjs
+      - name: Build offline multi-file deploy archive zip
+        run: node scripts/deploy/build-offline-archive.mjs --out /tmp/deploy-offline --zip site/deploy/federalavd-deploy-offline.zip
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

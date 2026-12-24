@@ -56,13 +56,22 @@ test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, and va
     assert.doesNotMatch(dlg, /\baria-modal=/i);
   }
 
-  // Every relative href/src resolves on disk
+  // Every relative href/src resolves on disk (federalavd-deploy-offline.zip is built at publish time in pages.yml).
+  const pagesWf = read('.github/workflows/pages.yml');
+  assert.match(pagesWf, /build-offline-archive\.mjs --out [^\n]+ --zip site\/deploy\/federalavd-deploy-offline\.zip/);
+  assert.match(html, /href="federalavd-deploy-offline\.zip"/);
   for (const [, ref] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     if (/^(https?:|mailto:|#)/.test(ref)) continue;
     const clean = ref.split('#')[0].split('?')[0];
+    if (clean === 'federalavd-deploy-offline.zip') continue;
     const target = join(root, dirname('site/deploy/index.html'), clean);
     assert.ok(existsSync(target), `broken relative link in site/deploy/index.html: ${ref}`);
   }
+  // All paste boxes and approved-subs textarea disable browser autocomplete.
+  for (const [ta] of html.matchAll(/<textarea\b[^>]*class="[^"]*paste[^"]*"[^>]*>/gi)) {
+    assert.match(ta, /\bautocomplete="off"/i, `paste textarea missing autocomplete="off": ${ta}`);
+  }
+  assert.match(html, /<textarea[^>]*id="cfg-approved-subs"[^>]*autocomplete="off"/i);
 });
 
 test('site/deploy/deploy.css uses design tokens only with zero raw hex colors or external URLs', () => {
@@ -118,6 +127,7 @@ test('buildOfflineArchive creates a self-contained multi-file archive and store 
 
     const archivedHtml = readFileSync(join(outDir, 'index.html'), 'utf8');
     assert.doesNotMatch(archivedHtml, /\.\.\/assets\//);
+    assert.doesNotMatch(archivedHtml, /href="federalavd-deploy-offline\.zip"/);
     for (const [, ref] of archivedHtml.matchAll(/(?:href|src)="([^"]+)"/g)) {
       if (/^(https?:|mailto:|#)/.test(ref)) continue;
       const clean = ref.split('#')[0].split('?')[0];
@@ -128,5 +138,32 @@ test('buildOfflineArchive creates a self-contained multi-file archive and store 
     assert.equal(zipBuf.subarray(0, 4).toString('binary'), 'PK\x03\x04');
   } finally {
     rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('deploy-page.js scrubs sensitive fields on pagehide and issue-guard workflows stay SHA-pinned and injection-safe', () => {
+  const pageJs = read('site/deploy/deploy-page.js');
+  assert.match(pageJs, /addEventListener\('pagehide'/);
+  assert.match(pageJs, /report-preview'\)\.addEventListener\('input'/);
+
+  for (const wfPath of ['.github/workflows/reusable-issue-guard.yml', '.github/workflows/issue-guard.yml']) {
+    const wf = read(wfPath);
+    for (const [, ref] of wf.matchAll(/uses:\s*actions\/[a-z0-9-]+@([^\s#]+)/gi)) {
+      assert.match(ref, /^[0-9a-f]{40}$/, `${wfPath}: action not SHA-pinned (${ref})`);
+    }
+    if (wfPath.includes('reusable-issue-guard')) {
+      assert.match(wf, /persist-credentials:\s*false/);
+    }
+    const runBlocks = wf.split(/\n\s+run:\s*\|?\s*\n/).slice(1).map((block) => {
+      const lines = [];
+      for (const line of block.split('\n')) {
+        if (line.trim() === '' || /^\s{10,}/.test(line)) lines.push(line);
+        else break;
+      }
+      return lines.join('\n');
+    });
+    for (const block of runBlocks) {
+      assert.doesNotMatch(block, /\$\{\{/, `${wfPath}: expression interpolated directly in run:`);
+    }
   }
 });

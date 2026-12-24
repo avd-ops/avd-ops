@@ -158,3 +158,13 @@ On Windows, substitute `py -3` if `python3` is not mapped.
 ### Weekly family drift sweep
 
 `scripts/family-check.mjs` (run weekly by `.github/workflows/family.yml`) checks every repository in `repos.json` for strict UTF-8 and Windows-1252 mojibake, and verifies every active repository (`maturity != "parked"`) calls a 40-character SHA-pinned `avd-ops/avd-ops/.github/workflows/reusable-hygiene.yml`.
+
+---
+
+## 8. Automated public-data leak guard for issues, comments, and PR text (`reusable-issue-guard.yml`)
+
+Because public GitHub issues and comments bypass git push protection and preserve edit history, active repositories can opt into `.github/workflows/reusable-issue-guard.yml` backed by `scripts/ops/scan_issue_leaks.py` (Python stdlib only; **never echoes matched raw values**):
+
+- **High-severity secrets** (PEM private keys, JWTs, Bearer tokens, Azure SAS `sig=`, `AccountKey=`/`SharedAccessKey=`/`InstrumentationKey=`, GitHub tokens, assigned passwords/API keys): immediately replaces the offending issue or comment body with a safe placeholder, minimizes comments via GraphQL, applies `needs-redaction`, and posts an idempotent category-only warning reminding the author to rotate credentials and ask a maintainer to permanently delete the item.
+- **Medium-severity identifiers** (non-placeholder ARM `/subscriptions/<guid>`, standalone GUIDs, `*.onmicrosoft.{com,us}`, sovereign/commercial storage & Key Vault hostnames, emails/UPNs, public IPv4s, workstation user paths): applies `needs-redaction` and posts an idempotent category-only warning (on `pull_request`, fails closed via `--mode pr-text`).
+- **Well-known public placeholders stay clean:** `contoso.com`, `example.com`, RFC 1918/5737/CGNAT IPs, `@users.noreply.github.com`, all-zero/synthetic GUIDs, built-in Azure/Graph role IDs, and `<secret>` placeholders pass with zero false positives.

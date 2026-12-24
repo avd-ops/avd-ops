@@ -34,7 +34,7 @@
 <div class="host-banner" id="public-host-banner">
   <div class="warn" role="note">
     <strong>Public host warning: do not paste production IDs here</strong>
-    <p>This page has zero network access (<code>connect-src 'none'</code>), stores pasted outputs only in memory, and never uploads anything. Still, avoid pasting real production tenant, subscription, or resource IDs on a public host. For sensitive runs, download and open the offline multi-file static archive locally.</p>
+    <p>This page has zero network access (<code>connect-src 'none'</code>), stores pasted outputs only in memory, and never uploads anything. Still, avoid pasting real production tenant, subscription, or resource IDs on a public host. For sensitive runs, <a href="federalavd-deploy-offline.zip" download="federalavd-deploy-offline.zip">download the offline archive (.zip)</a> and open <code>index.html</code> locally.</p>
     <p>Looking for the legacy maintenance-mode landing zone portal? <a href="https://avd-ops.github.io/avd-landing-zone/portal/">Open legacy avd-landing-zone portal</a>.</p>
   </div>
 </div>
@@ -225,7 +225,7 @@
         </div>
         <label class="field gap-sm" for="cfg-approved-subs">
           <span>Approved-subscription allowlist (comma or newline separated GUIDs)</span>
-          <textarea class="prose" id="cfg-approved-subs" rows="2" spellcheck="false" placeholder="Leave blank to allow only the target subscription ID above."></textarea>
+          <textarea class="prose" id="cfg-approved-subs" rows="2" autocomplete="off" spellcheck="false" placeholder="Leave blank to allow only the target subscription ID above."></textarea>
           <small>Any pasted state or teardown target outside this allowlist is rejected fail-closed.</small>
         </label>
       </fieldset>
@@ -345,7 +345,7 @@
       <div class="gap">
         <label class="field" for="paste-preflight">
           <span>Paste the preflight output</span>
-          <textarea class="paste" id="paste-preflight" spellcheck="false" placeholder="Paste terminal output containing the AVDOPS-STATE line."></textarea>
+          <textarea class="paste" id="paste-preflight" autocomplete="off" spellcheck="false" placeholder="Paste terminal output containing the AVDOPS-STATE line."></textarea>
           <small>The paste box clears immediately after parsing. Browser memory and undo buffers are not a secure secret store.</small>
         </label>
         <div class="actions">
@@ -400,7 +400,7 @@
         <div class="gap">
           <label class="field" for="paste-networking">
             <span>Paste the networking output</span>
-            <textarea class="paste" id="paste-networking" spellcheck="false" placeholder="Paste terminal output containing the AVDOPS-STATE line."></textarea>
+            <textarea class="paste" id="paste-networking" autocomplete="off" spellcheck="false" placeholder="Paste terminal output containing the AVDOPS-STATE line."></textarea>
             <small>Clears immediately after parsing. Never paste secrets.</small>
           </label>
           <div class="actions">
@@ -470,7 +470,7 @@
           <div class="gap">
             <label class="field" for="paste-shared">
               <span>Paste the shared services output</span>
-              <textarea class="paste" id="paste-shared" spellcheck="false" placeholder="Paste terminal output containing the AVDOPS-STATE line."></textarea>
+              <textarea class="paste" id="paste-shared" autocomplete="off" spellcheck="false" placeholder="Paste terminal output containing the AVDOPS-STATE line."></textarea>
               <small>Clears immediately after parsing. Never paste secrets.</small>
             </label>
             <div class="actions">
@@ -559,7 +559,7 @@
       <div class="gap">
         <label class="field" for="paste-hostpool">
           <span>Paste the host pool output</span>
-          <textarea class="paste" id="paste-hostpool" spellcheck="false" placeholder="Paste terminal output containing the AVDOPS-STATE line."></textarea>
+          <textarea class="paste" id="paste-hostpool" autocomplete="off" spellcheck="false" placeholder="Paste terminal output containing the AVDOPS-STATE line."></textarea>
           <small>Clears immediately after parsing. Do not enable <code>Start-Transcript</code> while supplying secrets.</small>
         </label>
         <div class="actions">
@@ -666,7 +666,7 @@
       <div class="gap">
         <label class="field" for="paste-cleanup">
           <span>Paste the teardown output</span>
-          <textarea class="paste" id="paste-cleanup" spellcheck="false" placeholder="Paste terminal output containing the AVDOPS-STATE cleanup line."></textarea>
+          <textarea class="paste" id="paste-cleanup" autocomplete="off" spellcheck="false" placeholder="Paste terminal output containing the AVDOPS-STATE cleanup line."></textarea>
           <small>Clears immediately after parsing. Verify zero soft-deleted Key Vaults or Managed HSMs remain in every approved subscription.</small>
         </label>
         <div class="actions">
@@ -742,7 +742,11 @@ Community research project. Use at your own risk. No warranty. Built on my own t
 
   <fieldset>
     <legend>Offline multi-file static archive</legend>
-    <p class="form-note">Run locally from an <code>avd-ops</code> checkout to build a self-contained folder or zip with zero network calls:</p>
+    <p class="form-note">Download the self-contained archive (built at publish time, zero network calls), unzip it locally, and open <code>index.html</code>:</p>
+    <div class="actions">
+      <a class="btnlink secondary" href="federalavd-deploy-offline.zip" download="federalavd-deploy-offline.zip">Download offline archive (.zip)</a>
+    </div>
+    <p class="form-note">Or build it yourself from an <code>avd-ops</code> checkout:</p>
     <pre>node scripts/deploy/build-offline-archive.mjs --out ./federalavd-deploy-offline --zip ./federalavd-deploy-offline.zip</pre>
   </fieldset>
 </dialog>

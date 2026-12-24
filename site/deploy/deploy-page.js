@@ -1156,6 +1156,17 @@
     $('report-desc').addEventListener('input', refreshReportPreview);
     $('report-terms').addEventListener('input', refreshReportPreview);
     $('report-include-summary').addEventListener('change', refreshReportPreview);
+    $('report-preview').addEventListener('input', () => {
+      const txt = $('report-preview').value || '';
+      const hasGuid = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(txt);
+      const hasEmail = /[A-Za-z0-9._%+#-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b/.test(txt);
+      const hasTenant = /\bonmicrosoft\.(?:com|us)\b/i.test(txt);
+      if (hasGuid || hasEmail || hasTenant) {
+        $('report-warnings').textContent = 'Warning: your edited preview still looks like it contains a GUID, email, or onmicrosoft domain. Remove it before opening GitHub.';
+      } else {
+        $('report-warnings').textContent = 'No raw GUIDs, emails, or onmicrosoft domains detected in preview.';
+      }
+    });
     $('report-confirm').addEventListener('change', (e) => {
       $('report-open').disabled = !e.target.checked;
     });
@@ -1174,6 +1185,18 @@
       } catch (err) {
         $('report-status').textContent = `Refused: ${err.message}`;
       }
+    });
+
+    // Wipe sensitive form fields and in-memory outputs on pagehide so bfcache/restore never retains IDs.
+    window.addEventListener('pagehide', () => {
+      ['cfg-sub', 'cfg-tenant', 'cfg-approved-subs', 'cfg-existing-vnet', 'cfg-subnet-id', 'cfg-appgroups', 'paste-preflight', 'paste-networking', 'paste-shared', 'paste-hostpool', 'paste-cleanup'].forEach((id) => {
+        const el = $(id);
+        if (el) el.value = '';
+      });
+      state.outputs = D.normalizeOutputs({});
+      state.config.subscriptionId = '';
+      state.config.tenantId = '';
+      state.config.approvedSubscriptionsText = '';
     });
 
     // Legacy portal reference sanity
