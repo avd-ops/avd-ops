@@ -131,12 +131,14 @@ jobs:
       - name: engine manifest
         run: node scripts/site/engine-manifest.mjs --check
 
+  # macos-latest is omitted from hosted CI to avoid 10x Actions minute burn (matching engine-macos);
+  # POSIX/macOS test paths remain intact in Invoke-FederalAvdDeploy.Chaos.Tests.ps1 and Combinatorial.Tests.ps1 for local contributor runs.
   deploy-pester:
     name: deploy-pester (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
