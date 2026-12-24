@@ -1348,14 +1348,15 @@ Describe 'Chaos 4: Fuzzing, ReDoS Bounds, and Cross-OS Filesystem Hostility' {
             { Assert-SafeLocalPath -Path (Join-Path $script:C4Temp $resName) -Purpose 'TestPath' } | Should -Throw '*reserved Windows device name*'
         }
 
-        # Loose ACL rejected
+        # Loose ACL rejected (create via New-HardenedDirectory first so owner matches current SID on elevated Windows runners)
         $looseDir = Join-Path $script:C4Temp 'loose-acl'
-        [void][System.IO.Directory]::CreateDirectory($looseDir)
+        [void](New-HardenedDirectory -Path $looseDir)
         if ($IsWindows) {
-            $acl = Get-Acl -LiteralPath $looseDir
+            $di = [System.IO.DirectoryInfo]::new($looseDir)
+            $ds = [System.IO.FileSystemAclExtensions]::GetAccessControl($di, [System.Security.AccessControl.AccessControlSections]::Access)
             $everyone = [System.Security.Principal.SecurityIdentifier]::new('S-1-1-0')
-            $acl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new($everyone, [System.Security.AccessControl.FileSystemRights]::ReadAndExecute, [System.Security.AccessControl.AccessControlType]::Allow))
-            Set-Acl -LiteralPath $looseDir -AclObject $acl
+            $ds.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new($everyone, [System.Security.AccessControl.FileSystemRights]::ReadAndExecute, [System.Security.AccessControl.AccessControlType]::Allow))
+            [System.IO.FileSystemAclExtensions]::SetAccessControl($di, $ds)
             { New-HardenedDirectory -Path $looseDir } | Should -Throw '*overly broad permissions*'
         }
         else {
