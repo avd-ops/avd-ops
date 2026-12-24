@@ -5,7 +5,68 @@
   <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/releases.html"/>
   <id>https://avd-ops.dev/releases.html</id>
-  <updated>2026-12-23T17:57:51Z</updated>
+  <updated>2026-12-24T20:55:38Z</updated>
+  <entry>
+    <title>avd-assess v5.4.0 — avd-assess 5.4.0</title>
+    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.4.0"/>
+    <id>https://github.com/avd-ops/avd-assess/releases/tag/v5.4.0</id>
+    <updated>2026-12-24T20:55:38Z</updated>
+    <summary>avd-assess v5.4.0 (assess)</summary>
+    <content type="html">&lt;p&gt;avd-assess 5.4.0, built from &lt;code&gt;b9ee28ccc23226c9f39e8881dd589bdf88608517&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
+&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-5.4.0.zip -R avd-ops/avd-assess&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
+&lt;p&gt;Required bump over 5.3.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2&gt;Added&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;contracts/examples/assess/design-philosophy.example.json added&lt;/li&gt;
+&lt;li&gt;contracts/examples/assess/federalavd-handoff-local.example.json added&lt;/li&gt;
+&lt;li&gt;contracts/examples/assess/federalavd-handoff-public.example.json added&lt;/li&gt;
+&lt;li&gt;contracts/examples/assess/intake-v2.example.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/design-philosophy.schema.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/federalavd-handoff.schema.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake-v2.schema.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/interrogation-bundle-v2.schema.json added&lt;/li&gt;
+&lt;li&gt;interrogation-pack.json added&lt;/li&gt;
+&lt;li&gt;interrogation-pack.sha256 added&lt;/li&gt;
+&lt;li&gt;tests/fixtures/interrogation/interrogation-conformance-transcripts.json added&lt;/li&gt;
+&lt;li&gt;tests/fixtures/interrogation/interrogation-jcs-vectors.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/: property &amp;#39;assessmentScopeDigest&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/: property &amp;#39;interrogation&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/results/items: property &amp;#39;inputProvenance&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/trackFingerprint: type &amp;#39;string&amp;#39; -&amp;gt; None&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/trackFingerprint: $ref added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/trackFingerprint: pattern removed&lt;/li&gt;
+&lt;li&gt;contracts/schemas/wave-plan.schema.json#/: property &amp;#39;waivers&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/wave-plan.schema.json#/properties/waves/items/properties/profilePath: enum value &amp;#39;path-4-cross-cloud-smb-sync&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/wave-plan.schema.json#/properties/waves/items/properties/profilePath: enum value &amp;#39;path-5-cloudpc-intune-reset&amp;#39; added&lt;/li&gt;
+&lt;li&gt;index.json: ID aca-ingress-cors-policy-options-preflight added (/observations/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID win11-multisession-pilot-intune-enrollment-and-sxs added (/observations/*/id)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Other&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;NOTICE: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;README.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;benchmarks/deployment-landscape.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;benchmarks/deployment-landscape.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;contracts/README.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;contracts/estate-views.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;contracts/examples/assess/assessment.example.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;contracts/examples/assess/wave-plan.example.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;docs/math-spec.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;tools/AvdAssessBundle.psm1: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;tools/avd_assess_bundle.py: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;tools/c36_validators.py: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;tools/diff_bundle.py: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;tools/ingest_pin_status.py: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;tools/verify_math.py: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;tools/verify_sot_claims.py: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Accepted as not breaking&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/trackFingerprint: type &amp;#39;string&amp;#39; -&amp;gt; None (NOT-BREAKING: Refactored inline string+pattern to equivalent $ref #/$defs/sha256Prefixed)&lt;/li&gt;
+&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/trackFingerprint: $ref added (NOT-BREAKING: Refactored inline string+pattern to equivalent $ref #/$defs/sha256Prefixed)&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
   <entry>
     <title>avd-ops platform-v2026.12.0 — avd-ops platform-v2026.12.0</title>
     <link href="https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.12.0"/>
@@ -2147,37 +2208,6 @@
 &lt;li&gt;@nickprignano made their first contribution in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/1&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/1&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/commits/v0.1.0&quot;&gt;https://github.com/avd-ops/avd-linecheck/commits/v0.1.0&lt;/a&gt;&lt;/p&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-remediate v0.1.0</title>
-    <link href="https://github.com/avd-ops/avd-remediate/releases/tag/v0.1.0"/>
-    <id>https://github.com/avd-ops/avd-remediate/releases/tag/v0.1.0</id>
-    <updated>2026-11-20T18:02:54Z</updated>
-    <summary>avd-remediate v0.1.0 (operate)</summary>
-    <content type="html">&lt;p&gt;avd-ops/avd-remediate &lt;code&gt;v0.1.0&lt;/code&gt;, built from &lt;code&gt;5416389dd64282ed8c19fa42c3df57ad0dceace1&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
-&lt;h2&gt;What&amp;#39;s Changed&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;feat: bootstrap avd-remediate troubleshooting and remediation workbench by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/1&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/1&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(readme): add 2ndbrain-style interlinked family section by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/2&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/2&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(readme): align warning notice with avd-ops.dev site by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/3&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/3&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: wire AzFileDiagnostics, Invoke-FslShrinkDisk, and Azure Monitor Community refs by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/4&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/4&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: align assistant with avd-assistant 4-stage router, modes, and F4 guard by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/6&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/6&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: mechanical non-LLM queries for avd-assess, avd-second-brain, and Microsoft Learn by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/5&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/5&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: add optional fail-closed avd-assistant adapter in /api/chat by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/7&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/7&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add Teams VDI SlimCore not-optimized playbook by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/8&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/8&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add Teams vdi_debug loadErrc/deployErrc parser by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/9&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/9&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Ingest avd-current-state localBundle in diagnose() by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/10&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/10&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Wire localBundle file intake into remediate portal UI by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/11&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/11&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add time zone redirection and W32Time clock-skew diagnostic probe and playbooks by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/12&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/12&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;ci(release): adopt avd-ops reusable release workflow (ADR 0029) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/13&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/13&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;New Contributors&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;@nickprignano made their first contribution in &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/pull/1&quot;&gt;https://github.com/avd-ops/avd-remediate/pull/1&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-remediate/commits/v0.1.0&quot;&gt;https://github.com/avd-ops/avd-remediate/commits/v0.1.0&lt;/a&gt;&lt;/p&gt;
 </content>
   </entry>
 </feed>

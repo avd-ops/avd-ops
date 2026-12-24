@@ -12,7 +12,7 @@ HOSTS ?= 1
 VM_SIZE ?= Standard_E4as_v5
 LZ_REF ?= v1.2.0
 CS_REF ?= v1.4.0
-ASSESS_REF ?= v5.3.0
+ASSESS_REF ?= v5.4.0
 
 .PHONY: replicate
 replicate:
