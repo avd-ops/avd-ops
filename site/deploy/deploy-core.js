@@ -604,7 +604,7 @@
         throw new Error(`virtualMachineNamePrefix "${vmPrefix}" length (${vmPrefix.length}) exceeds maximum ${maxVmPrefixLen} for path "${stage}".`);
       }
       set('virtualMachineNamePrefix', vmPrefix);
-      const rawSubnet = cfg.virtualMachineSubnetResourceId || cfg.existingSubnetResourceId;
+      const rawSubnet = cfg.existingSubnetResourceId || cfg.virtualMachineSubnetResourceId;
       set('virtualMachineSubnetResourceId', checkArmResourceId(rawSubnet, 'virtualMachineSubnetResourceId'));
       const diskMgmt = cfg.keyManagementDisks || mat.defaultKeyManagementDisks;
       if (!['PlatformManaged', 'CustomerManagedHSM'].includes(diskMgmt)) {

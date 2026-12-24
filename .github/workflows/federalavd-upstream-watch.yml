@@ -69,15 +69,17 @@ jobs:
           node scripts/deploy/watch-federalavd-drift.mjs --upstream-dir "$UPSTREAM_DIR" --out "$VERDICT_OUT"
 
       - name: Upload drift verdict artifact
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: federalavd-drift-verdict
           path: ${{ runner.temp }}/verdict.json
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 14
 
   report-drift:
     name: Report actionable drift issue
+    if: always() && needs.detect-drift.result != 'cancelled'
     needs: detect-drift
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -85,6 +87,7 @@ jobs:
       issues: write
     steps:
       - name: Download drift verdict artifact
+        continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: federalavd-drift-verdict
@@ -104,7 +107,7 @@ jobs:
           set -euo pipefail
           node - <<'EOF_JOB_B_RENDER'
           const { createHash } = require('node:crypto');
-          const { appendFileSync, readFileSync, writeFileSync } = require('node:fs');
+          const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs');
 
           const CLASSIFICATIONS = ['no-drift', 'non-contract-change', 'contract-drift', 'pin-unreachable', 'extractor-error'];
           const ACTIONABLE = new Set(['contract-drift', 'pin-unreachable', 'extractor-error']);
@@ -127,11 +130,26 @@ jobs:
           const SHA64_RE = /^[0-9a-f]{64}$/;
           const SAFE_ID_RE = /^[A-Za-z0-9._:/-]{1,128}$/;
 
-          const rawText = readFileSync(process.env.VERDICT_PATH, 'utf8');
-          if (Buffer.byteLength(rawText, 'utf8') > 262144) {
-            throw new Error('verdict.json exceeds 256 KiB bound');
+          let verdict;
+          if (!existsSync(process.env.VERDICT_PATH)) {
+            const pinnedSha40 = '0'.repeat(40);
+            const changes = [{ templateKey: 'global', category: 'extractor', field: 'detect-job-missing-verdict', changeKind: 'error' }];
+            const canonical = JSON.stringify({ classification: 'extractor-error', pinnedSha40, changes });
+            verdict = {
+              schema: 'federalavd-upstream-watch-verdict/v1',
+              classification: 'extractor-error',
+              pinnedSha40,
+              upstreamHeadSha40: null,
+              driftHash: createHash('sha256').update(canonical, 'utf8').digest('hex'),
+              changes,
+            };
+          } else {
+            const rawText = readFileSync(process.env.VERDICT_PATH, 'utf8');
+            if (Buffer.byteLength(rawText, 'utf8') > 262144) {
+              throw new Error('verdict.json exceeds 256 KiB bound');
+            }
+            verdict = JSON.parse(rawText);
           }
-          const verdict = JSON.parse(rawText);
           if (!verdict || typeof verdict !== 'object' || Array.isArray(verdict)) {
             throw new Error('verdict must be an object');
           }

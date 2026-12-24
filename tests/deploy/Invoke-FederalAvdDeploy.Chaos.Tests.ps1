@@ -1574,3 +1574,166 @@ Describe 'Chaos 5: Large-Estate Scale, Checkpoint Round-Trip, and Uniqueness' {
         $counts.SuffixCount | Should -Be 10000
     }
 }
+
+Describe 'PR 407 Red-Team Regression Guards (H1, H2, M3, M5, L1)' {
+    BeforeAll {
+        $script:RtSub = '11111111-1111-1111-1111-111111111111'
+        $script:RtOtherSub = '99999999-9999-9999-9999-999999999999'
+        $script:RtTenant = '22222222-2222-2222-2222-222222222222'
+        $script:RtRepo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    }
+
+    It 'H1: persists created RGs, KVs, and HSMs into checkpoint even when Update-AzTag throws' {
+        Mock -ModuleName FederalAvdDeploy Update-AzTag { throw 'Simulated 429 tag failure' }
+        $ctx = [pscustomobject]@{
+            Subscription = [pscustomobject]@{ Id = $script:RtSub }
+            Tenant       = [pscustomobject]@{ Id = $script:RtTenant }
+            Environment  = [pscustomobject]@{ Name = 'AzureCloud' }
+        }
+        $cpData = [ordered]@{
+            createdResourceGroups = @()
+            taggedOwnedResources  = @()
+            roleAssignmentIds     = @()
+            roleDefinitionIds     = @()
+            policyAssignmentIds   = @()
+            policyDefinitionIds   = @()
+            locksCreated          = @()
+            keyVaults             = @()
+            managedHsms           = @()
+        }
+        $rg1 = "/subscriptions/$($script:RtSub)/resourceGroups/rg-rt-1"
+        $kv1 = "$rg1/providers/Microsoft.KeyVault/vaults/kv-rt-1"
+        $hsm1 = "$rg1/providers/Microsoft.KeyVault/managedHSMs/hsm-rt-1"
+        $captured = [pscustomobject]@{
+            CreatedResourceGroups = @($rg1)
+            TaggedOwnedResources  = @($kv1, $hsm1)
+            RoleAssignmentIds     = @()
+            RoleDefinitionIds     = @()
+            PolicyAssignmentIds   = @()
+            PolicyDefinitionIds   = @()
+            LocksCreated          = @()
+            KeyVaults             = @([ordered]@{ resourceId = $kv1; name = 'kv-rt-1'; location = ''; subscriptionId = $script:RtSub })
+            ManagedHsms           = @([ordered]@{ resourceId = $hsm1; name = 'hsm-rt-1'; location = ''; subscriptionId = $script:RtSub })
+        }
+        {
+            InModuleScope FederalAvdDeploy -Parameters @{ Cp = $cpData; Cap = $captured; Ctx = $ctx } {
+                Merge-CapturedResourcesIntoCheckpoint -CheckpointData $Cp -Captured $Cap `
+                    -TagPayload @{ 'avdops-lab-run' = 'lab-rt-1' } -PinnedContext $Ctx -DefaultLocation 'eastus2' -TagResources
+            }
+        } | Should -Throw '*429*'
+        @($cpData['createdResourceGroups']) | Should -Contain $rg1
+        @($cpData['keyVaults']).Count | Should -Be 1
+        @($cpData['managedHsms']).Count | Should -Be 1
+    }
+
+    It 'H2: redacts and blocks case-variant user home paths and lowercase PEM headers' {
+        $samples = @(
+            'c:\users\alice\notes.txt',
+            '/USERS/alice/secret.txt',
+            '-----begin private key-----'
+        )
+        foreach ($s in $samples) {
+            $bytes = [System.Text.Encoding]::UTF8.GetBytes($s)
+            { Assert-PublicRedactedBytes -Bytes $bytes -RepoRoot $script:RtRepo -ContextLabel 'rt-h2' } | Should -Throw
+        }
+        $redPath = ConvertTo-PublicRedactedText -Text 'c:\users\alice\doc.txt and /USERS/bob/doc.txt' -RepoRoot $script:RtRepo
+        $redPath.Text | Should -Not -Match 'alice|bob'
+        $bytesRed = [System.Text.Encoding]::UTF8.GetBytes($redPath.Text)
+        { Assert-PublicRedactedBytes -Bytes $bytesRed -RepoRoot $script:RtRepo -ContextLabel 'rt-h2-clean' } | Should -Not -Throw
+
+        $maskedPem = Protect-DeploySecrets -InputText "-----begin rsa private key-----`nabc`n-----end rsa private key-----"
+        $maskedPem | Should -Not -Match 'begin rsa private key'
+        $maskedPem | Should -Be '<secret>'
+    }
+
+    It 'M3: fails closed when createdResourceGroups exceeds 100 while preserving first 100' {
+        $ctx = [pscustomobject]@{
+            Subscription = [pscustomobject]@{ Id = $script:RtSub }
+            Tenant       = [pscustomobject]@{ Id = $script:RtTenant }
+            Environment  = [pscustomobject]@{ Name = 'AzureCloud' }
+        }
+        $cpData = [ordered]@{
+            createdResourceGroups = @()
+            taggedOwnedResources  = @()
+            roleAssignmentIds     = @()
+            roleDefinitionIds     = @()
+            policyAssignmentIds   = @()
+            policyDefinitionIds   = @()
+            locksCreated          = @()
+            keyVaults             = @()
+            managedHsms           = @()
+        }
+        $rgs = @(0..100 | ForEach-Object { "/subscriptions/$($script:RtSub)/resourceGroups/rg-cap-$_" })
+        $captured = [pscustomobject]@{
+            CreatedResourceGroups = $rgs
+            TaggedOwnedResources  = @()
+            RoleAssignmentIds     = @()
+            RoleDefinitionIds     = @()
+            PolicyAssignmentIds   = @()
+            PolicyDefinitionIds   = @()
+            LocksCreated          = @()
+            KeyVaults             = @()
+            ManagedHsms           = @()
+        }
+        {
+            InModuleScope FederalAvdDeploy -Parameters @{ Cp = $cpData; Cap = $captured; Ctx = $ctx } {
+                Merge-CapturedResourcesIntoCheckpoint -CheckpointData $Cp -Captured $Cap `
+                    -TagPayload @{ 'avdops-lab-run' = 'lab-rt-cap' } -PinnedContext $Ctx -DefaultLocation 'eastus2'
+            }
+        } | Should -Throw '*createdResourceGroups exceeded schema cap (100)*'
+        @($cpData['createdResourceGroups']).Count | Should -Be 100
+    }
+
+    It 'M5: rejects wrong resource type or unapproved subscription in existingSubnetResourceId' {
+        $stageDir = Join-Path $TestDrive 'rt-m5'
+        New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+        $baseCfg = @{
+            subscriptionId           = $script:RtSub
+            tenantId                 = $script:RtTenant
+            approvedSubscriptions    = @($script:RtSub)
+            location                 = 'eastus2'
+            cloud                    = 'commercial'
+            identifier               = 'avdlab'
+            virtualMachineNamePrefix = 'avdsh'
+            identitySolution         = 'EntraKerberos-CloudOnly'
+            labRunId                 = 'lab-rt-m5'
+            teardownDeadlineUtc      = [DateTimeOffset]::UtcNow.AddDays(2).ToString('yyyy-MM-ddTHH:mm:ssZ')
+            isLab                    = $true
+        }
+        $badTypeCfg = $baseCfg.Clone()
+        $badTypeCfg['existingSubnetResourceId'] = "/subscriptions/$($script:RtSub)/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1"
+        { New-InertParametersFile -Stage 'standard' -Config $badTypeCfg -StagingDirectory $stageDir -RepoRoot $script:RtRepo } | Should -Throw '*virtualNetworks/subnets*'
+
+        $badSubCfg = $baseCfg.Clone()
+        $badSubCfg['existingSubnetResourceId'] = "/subscriptions/$($script:RtOtherSub)/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-1"
+        { New-InertParametersFile -Stage 'standard' -Config $badSubCfg -StagingDirectory $stageDir -RepoRoot $script:RtRepo } | Should -Throw '*subscription*'
+    }
+
+    It 'L1: clamps far-future Retry-After HTTP date to 5s without OverflowException' {
+        $slept = [System.Collections.Generic.List[int]]::new()
+        $farDate = [DateTimeOffset]::new(9999, 12, 31, 23, 59, 59, [TimeSpan]::Zero)
+        $handler = [AvdOps.ChaosMockHttpHandler]::new()
+        $r1 = [System.Net.Http.HttpResponseMessage]::new([System.Net.HttpStatusCode]::TooManyRequests)
+        $r1.Headers.RetryAfter = [System.Net.Http.Headers.RetryConditionHeaderValue]::new($farDate)
+        $r1.Content = [System.Net.Http.StringContent]::new('{}', [System.Text.Encoding]::UTF8, 'application/json')
+        $r2 = [System.Net.Http.HttpResponseMessage]::new([System.Net.HttpStatusCode]::OK)
+        $r2.Content = [System.Net.Http.StringContent]::new('{"Items":[{"currencyCode":"USD","isPrimaryMeterRegion":true,"retailPrice":0.25,"unitOfMeasure":"1 Hour","tierMinimumUnits":0}],"NextPageLink":null}', [System.Text.Encoding]::UTF8, 'application/json')
+        $handler.Responses.Enqueue($r1)
+        $handler.Responses.Enqueue($r2)
+
+        $sleepFn = { param($sec) $slept.Add([int]$sec) }
+        $clockFn = { return [DateTimeOffset]::new(2026, 12, 24, 12, 0, 0, [TimeSpan]::Zero) }
+        $cfg = @{
+            cloud               = 'commercial'
+            location            = 'eastus2'
+            path                = 'poc'
+            sessionHostCount    = 1
+            virtualMachineSize  = 'Standard_D4ads_v5'
+            deployFSLogixStorage = $false
+            enableMonitoring    = $false
+        }
+        $null = Get-DeployPrices -Config $cfg -LivePricing -HttpHandler $handler -SleepFn $sleepFn -ClockFn $clockFn -RepoRoot $script:RtRepo
+        $slept.Count | Should -BeGreaterOrEqual 1
+        $slept[0] | Should -Be 5
+    }
+}

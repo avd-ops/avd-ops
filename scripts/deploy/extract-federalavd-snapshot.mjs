@@ -23,6 +23,8 @@ export const ANF_POOL_BICEP = 'deployments/shared/modules/resourceModules/netApp
 export const DEFAULT_MAX_JSON_BYTES = 4194304;
 export const DEFAULT_MAX_DEPTH = 64;
 export const DEFAULT_MAX_BICEP_BYTES = 1048576;
+export const DEFAULT_MAX_WALKED_FILES = 200;
+export const DEFAULT_MAX_WALKED_BYTES = 16777216;
 
 const SHA40 = /^[0-9a-f]{40}$/i;
 const DISALLOWED_JSON_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -206,20 +208,34 @@ function extractAnfDefault(sourceRoot, opts = {}) {
   return m ? Number(m[1]) : null;
 }
 
+function consumeWalkBudget(budget, relPath, sizeBytes) {
+  if (!budget) return;
+  budget.files += 1;
+  budget.bytes += sizeBytes;
+  if (budget.files > budget.maxFiles) {
+    throw new Error(`Exceeded maxWalkedFiles (${budget.maxFiles}) while scanning ${relPath}`);
+  }
+  if (budget.bytes > budget.maxBytes) {
+    throw new Error(`Exceeded maxWalkedBytes (${budget.maxBytes}) while scanning ${relPath}`);
+  }
+}
+
 function walkBicepModules(sourceRoot, relPath, typesSet, visited, opts = {}) {
   const maxBicepBytes = opts.maxBicepBytes ?? DEFAULT_MAX_BICEP_BYTES;
+  const budget = opts.walkBudget;
   const full = resolveInsideRoot(sourceRoot, join(sourceRoot, relPath));
   if (!full || visited.has(full) || !existsSync(full)) return;
   visited.add(full);
   const text = readTextBounded(full, maxBicepBytes, relPath);
+  consumeWalkBudget(budget, relPath, Buffer.byteLength(text, 'utf8'));
 
-  const resRe = /^\s*resource\s+[A-Za-z_][A-Za-z0-9_]*\s+'([A-Za-z0-9.]+\/[A-Za-z0-9./-]+)@[^']+'\s*=/gm;
+  const resRe = /^[ \t]*resource[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]+'([A-Za-z0-9.]+\/[A-Za-z0-9./-]+)@[^']+'[ \t]*=/gm;
   let m;
   while ((m = resRe.exec(text)) !== null) {
     typesSet.add(m[1]);
   }
 
-  const modRe = /^\s*module\s+[A-Za-z_][A-Za-z0-9_]*\s+'([^']+\.bicep)'\s*=/gm;
+  const modRe = /^[ \t]*module[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]+'([^']+\.bicep)'[ \t]*=/gm;
   while ((m = modRe.exec(text)) !== null) {
     const childAbs = resolveInsideRoot(sourceRoot, join(dirname(full), m[1]));
     if (childAbs) {
@@ -259,6 +275,8 @@ function walkArmResources(resources, typesSet, sourceRoot, baseDir, visitedJson,
             const linkedAbs = resolveInsideRoot(sourceRoot, join(baseDir, linkRel)) || resolveInsideRoot(sourceRoot, join(sourceRoot, linkRel));
             if (linkedAbs && !visitedJson.has(linkedAbs) && existsSync(linkedAbs)) {
               visitedJson.add(linkedAbs);
+              const linkedBytes = statSync(linkedAbs).size;
+              consumeWalkBudget(opts.walkBudget, linkRel, linkedBytes);
               const linkedArm = readJsonBounded(linkedAbs, { ...opts, label: linkRel });
               if (linkedArm && linkedArm.resources) {
                 stack.push(linkedArm.resources);
@@ -334,6 +352,15 @@ export function extractSnapshot(sourceRoot, ref, opts = {}) {
 
 export function extractFullParamSnapshot(sourceRoot, ref, opts = {}) {
   const normRef = validateRef(ref);
+  const walkOpts = {
+    ...opts,
+    walkBudget: opts.walkBudget || {
+      files: 0,
+      bytes: 0,
+      maxFiles: opts.maxWalkedFiles ?? DEFAULT_MAX_WALKED_FILES,
+      maxBytes: opts.maxWalkedBytes ?? DEFAULT_MAX_WALKED_BYTES,
+    },
+  };
   const templates = {};
   for (const t of V1_TEMPLATES) {
     const armPath = resolveInsideRoot(sourceRoot, join(sourceRoot, t.path));
@@ -378,12 +405,12 @@ export function extractFullParamSnapshot(sourceRoot, ref, opts = {}) {
 
     const resourceTypesSet = new Set();
     const visitedJson = new Set([armPath]);
-    walkArmResources(arm.resources, resourceTypesSet, sourceRoot, dirname(armPath), visitedJson, opts);
+    walkArmResources(arm.resources, resourceTypesSet, sourceRoot, dirname(armPath), visitedJson, walkOpts);
 
     const visitedBicep = new Set();
-    walkBicepModules(sourceRoot, t.bicep, resourceTypesSet, visitedBicep, opts);
+    walkBicepModules(sourceRoot, t.bicep, resourceTypesSet, visitedBicep, walkOpts);
     if (ANF_LINKED_TEMPLATE_KEYS.has(t.key)) {
-      walkBicepModules(sourceRoot, ANF_POOL_BICEP, resourceTypesSet, visitedBicep, opts);
+      walkBicepModules(sourceRoot, ANF_POOL_BICEP, resourceTypesSet, visitedBicep, walkOpts);
     }
 
     templates[t.key] = {

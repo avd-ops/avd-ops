@@ -525,4 +525,13 @@ test('buildParametersJson enforces per-path prefix maxLength, DeleteAll->KeepNon
   const pathological = `${'a.'.repeat(25000)}invalid`;
   const redPath = D.redactForPublicReport(pathological);
   assert.equal(redPath.text, pathological);
+
+  // M5: existingSubnetResourceId takes precedence over virtualMachineSubnetResourceId (matches PowerShell)
+  const altSnet = `/subscriptions/${SUB}/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-existing`;
+  const stdSnet = D.buildParametersJson('standard', {
+    ...BASE_CFG,
+    existingSubnetResourceId: altSnet,
+    virtualMachineSubnetResourceId: SNET,
+  });
+  assert.equal(stdSnet.parameters.virtualMachineSubnetResourceId.value, altSnet);
 });

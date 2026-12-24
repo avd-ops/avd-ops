@@ -145,6 +145,10 @@ export function validateWatcherVerdict(verdict) {
   return verdict;
 }
 
+function ordinalCompare(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 function buildVerdict(classification, pinnedSha40, upstreamHeadSha40, rawChanges) {
   const deduped = new Map();
   for (const c of rawChanges) {
@@ -159,10 +163,10 @@ function buildVerdict(classification, pinnedSha40, upstreamHeadSha40, rawChanges
   }
   const changes = [...deduped.values()]
     .sort((a, b) =>
-      a.templateKey.localeCompare(b.templateKey) ||
-      a.category.localeCompare(b.category) ||
-      a.field.localeCompare(b.field) ||
-      a.changeKind.localeCompare(b.changeKind)
+      ordinalCompare(a.templateKey, b.templateKey) ||
+      ordinalCompare(a.category, b.category) ||
+      ordinalCompare(a.field, b.field) ||
+      ordinalCompare(a.changeKind, b.changeKind)
     )
     .slice(0, MAX_CHANGES);
   const driftHash = computeDriftHash(classification, pinnedSha40, changes);
@@ -273,6 +277,14 @@ export function evaluateUpstreamDrift(opts = {}) {
     throw new Error(`pinnedSha40 must be a 40-character lowercase hex SHA; got "${pinnedSha40}"`);
   }
 
+  const slimRef = typeof slimSnap?.ref === 'string' ? slimSnap.ref.toLowerCase() : '';
+  const fullRef = typeof fullSnap?.ref === 'string' ? fullSnap.ref.toLowerCase() : '';
+  if (!SHA40_LOWER_RE.test(slimRef) || !SHA40_LOWER_RE.test(fullRef) || slimRef !== fullRef) {
+    return buildVerdict('extractor-error', pinnedSha40, null, [
+      { templateKey: 'global', category: 'extractor', field: 'snapshot-ref-mismatch', changeKind: 'error' },
+    ]);
+  }
+
   const upstreamDir = opts.upstreamDir;
   if (!upstreamDir || !existsSync(upstreamDir) || !statSync(upstreamDir).isDirectory()) {
     return buildVerdict('pin-unreachable', pinnedSha40, null, [
@@ -350,6 +362,7 @@ export function evaluateUpstreamDrift(opts = {}) {
 
     const oldParams = fullOld.parameters && typeof fullOld.parameters === 'object' ? fullOld.parameters : {};
     const newParams = fullNew.parameters && typeof fullNew.parameters === 'object' ? fullNew.parameters : {};
+    diffSets(changes, tKey, 'paramSchema', Object.keys(oldParams), Object.keys(newParams));
     for (const pName of Object.keys(oldParams)) {
       if (!Object.prototype.hasOwnProperty.call(newParams, pName)) continue;
       const oldP = oldParams[pName];
@@ -435,14 +448,25 @@ if (isMain) {
     console.error('Usage: node scripts/deploy/watch-federalavd-drift.mjs --upstream-dir <dir> --out <verdict.json>');
     process.exit(2);
   }
-  const verdict = evaluateUpstreamDrift({
-    upstreamDir: opts.upstreamDir,
-    slimSnapshotPath: opts.slim,
-    fullSnapshotPath: opts.full,
-    pinnedSha40: opts.pinnedSha,
-    maxJsonBytes: opts.maxJsonBytes !== undefined ? Number(opts.maxJsonBytes) : undefined,
-    maxDepth: opts.maxDepth !== undefined ? Number(opts.maxDepth) : undefined,
-  });
+  let verdict;
+  try {
+    verdict = evaluateUpstreamDrift({
+      upstreamDir: opts.upstreamDir,
+      slimSnapshotPath: opts.slim,
+      fullSnapshotPath: opts.full,
+      pinnedSha40: opts.pinnedSha,
+      maxJsonBytes: opts.maxJsonBytes !== undefined ? Number(opts.maxJsonBytes) : undefined,
+      maxDepth: opts.maxDepth !== undefined ? Number(opts.maxDepth) : undefined,
+    });
+  } catch (err) {
+    const safePin = typeof opts.pinnedSha === 'string' && SHA40_LOWER_RE.test(opts.pinnedSha.toLowerCase())
+      ? opts.pinnedSha.toLowerCase()
+      : '0'.repeat(40);
+    console.error(`Extractor error: ${err?.message || String(err)}`);
+    verdict = buildVerdict('extractor-error', safePin, null, [
+      { templateKey: 'global', category: 'extractor', field: 'evaluator-exception', changeKind: 'error' },
+    ]);
+  }
   mkdirSync(dirname(opts.out), { recursive: true });
   writeFileSync(opts.out, `${JSON.stringify(verdict, null, 2)}\n`, 'utf8');
   console.log(`verdict=${verdict.classification} driftHash=${verdict.driftHash} changes=${verdict.changes.length}`);

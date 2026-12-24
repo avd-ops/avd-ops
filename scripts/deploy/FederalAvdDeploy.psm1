@@ -888,7 +888,7 @@ function Protect-DeploySecrets {
     }
 
     # PEM private keys (bounded to prevent O(N^2) scanning on unclosed markers)
-    $text = [regex]::Replace($text, '-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY-----[\s\S]{0,16384}?-----END [A-Z0-9 ]{0,32}PRIVATE KEY-----', '<secret>', $rxCulture, $rxTimeout)
+    $text = [regex]::Replace($text, '-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY-----[\s\S]{0,16384}?-----END [A-Z0-9 ]{0,32}PRIVATE KEY-----', '<secret>', $rxIgnoreCase, $rxTimeout)
     # JWTs
     $text = [regex]::Replace($text, '\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*', '<token>', $rxCulture, $rxTimeout)
     # Bearer & Authorization headers
@@ -1741,12 +1741,12 @@ function ConvertTo-PublicRedactedText {
         param($m)
         if ($m.Groups[2].Value -match '\A<[a-z]+-\d+>\z') { return $m.Value }
         return $m.Groups[1].Value + (& $getToken 'user' $m.Groups[2].Value)
-    }, $rxCulture, $rxTimeout)
+    }, $rxIgnoreCase, $rxTimeout)
     $out = [regex]::Replace($out, '([A-Za-z]:\\Users\\)([^\\\s"'']+)', {
         param($m)
         if ($m.Groups[2].Value -match '\A<[a-z]+-\d+>\z') { return $m.Value }
         return $m.Groups[1].Value + (& $getToken 'user' $m.Groups[2].Value)
-    }, $rxCulture, $rxTimeout)
+    }, $rxIgnoreCase, $rxTimeout)
 
     # 6. ARM resource group and named resource segments
     $out = [regex]::Replace($out, '(/resourceGroups/)([^/\s''"]+)', {
@@ -1840,13 +1840,13 @@ function Assert-PublicRedactedBytes {
     if ([regex]::IsMatch($text, '(?<![A-Za-z0-9:])(?:(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,7}:(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,7})?|::[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,7})(?![A-Za-z0-9:])', $rxCulture, $rxTimeout)) {
         $violations.Add('IPv6 address survived')
     }
-    if ([regex]::IsMatch($text, '(/Users/|/home/)(?!<[a-z]+-\d+>)[^/\s''"]+', $rxCulture, $rxTimeout) -or [regex]::IsMatch($text, '[A-Za-z]:\\Users\\(?!<[a-z]+-\d+>)[^\\\s"'']+', $rxCulture, $rxTimeout)) {
+    if ([regex]::IsMatch($text, '(/Users/|/home/)(?!<[a-z]+-\d+>)[^/\s''"]+', $rxIgnoreCase, $rxTimeout) -or [regex]::IsMatch($text, '[A-Za-z]:\\Users\\(?!<[a-z]+-\d+>)[^\\\s"'']+', $rxIgnoreCase, $rxTimeout)) {
         $violations.Add('user home path survived')
     }
     if ([regex]::IsMatch($text, '\\\\[0-9a-zA-Z._-]+\\[0-9a-zA-Z._$-]+', $rxCulture, $rxTimeout)) {
         $violations.Add('ANF UNC mount survived')
     }
-    if ([regex]::IsMatch($text, '-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY-----', $rxCulture, $rxTimeout) -or
+    if ([regex]::IsMatch($text, '-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY-----', $rxIgnoreCase, $rxTimeout) -or
         [regex]::IsMatch($text, '\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}', $rxCulture, $rxTimeout) -or
         [regex]::IsMatch($text, '(?:[?&](?:sig|se|sv)=|AccountKey=)(?!<secret>)[A-Za-z0-9%+/=_-]{6,}', $rxIgnoreCase, $rxTimeout) -or
         [regex]::IsMatch($text, 'SharedAccessSignature\s*=\s*(?!<secret>)\S+', $rxIgnoreCase, $rxTimeout)) {
@@ -2866,12 +2866,13 @@ function Get-DeployPrices {
                                 $waitSec = 1
                                 if ($resp.Headers.RetryAfter) {
                                     if ($null -ne $resp.Headers.RetryAfter.Delta) {
-                                        $waitSec = [Math]::Max(0, [Math]::Min(5, [int][Math]::Ceiling($resp.Headers.RetryAfter.Delta.TotalSeconds)))
+                                        [double]$rawSec = [Math]::Ceiling($resp.Headers.RetryAfter.Delta.TotalSeconds)
+                                        $waitSec = [int][Math]::Max(0.0, [Math]::Min(5.0, $rawSec))
                                     }
                                     elseif ($null -ne $resp.Headers.RetryAfter.Date) {
                                         $nowCk = & $getClock
-                                        $deltaSec = [int][Math]::Ceiling(($resp.Headers.RetryAfter.Date - $nowCk).TotalSeconds)
-                                        $waitSec = [Math]::Max(0, [Math]::Min(5, $deltaSec))
+                                        [double]$rawSec = [Math]::Ceiling(($resp.Headers.RetryAfter.Date - $nowCk).TotalSeconds)
+                                        $waitSec = [int][Math]::Max(0.0, [Math]::Min(5.0, $rawSec))
                                     }
                                 }
                                 & $doSleep $waitSec
@@ -3564,7 +3565,7 @@ function New-InertParametersFile {
             if ([string]::IsNullOrWhiteSpace($subnetId)) {
                 throw "Stage '$Stage' requires virtualMachineSubnetResourceId from Config.existingSubnetResourceId or Step 3 networking outputs (fail-closed)."
             }
-            [void](Test-ArmResourceIdSemantic -ResourceId $subnetId -RepoRoot $RepoRoot)
+            [void](Test-ArmResourceIdSemantic -ResourceId $subnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions @($Config['approvedSubscriptions']) -RepoRoot $RepoRoot)
             & $setParam 'virtualMachineSubnetResourceId' $subnetId
             $diskMgmt = if ($Config.Contains('keyManagementDisks') -and -not [string]::IsNullOrWhiteSpace([string]$Config['keyManagementDisks'])) { [string]$Config['keyManagementDisks'] } else { [string]$mat['defaultKeyManagementDisks'] }
             if ($diskMgmt -notin @('PlatformManaged', 'CustomerManagedHSM')) {
@@ -3760,6 +3761,10 @@ function Merge-CapturedResourcesIntoCheckpoint {
         [switch]$TagResources
     )
 
+    $capErrors = [System.Collections.Generic.List[string]]::new()
+    $rgsToTag = [System.Collections.Generic.List[string]]::new()
+    $resourcesToTag = [System.Collections.Generic.List[string]]::new()
+
     $createdRgList = [System.Collections.Generic.List[string]]::new()
     $createdRgSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($existingRg in @($CheckpointData['createdResourceGroups'])) {
@@ -3770,11 +3775,17 @@ function Merge-CapturedResourcesIntoCheckpoint {
     }
     foreach ($rgId in $Captured.CreatedResourceGroups) {
         $rgStr = [string]$rgId
-        if (-not [string]::IsNullOrWhiteSpace($rgStr) -and $createdRgSet.Add($rgStr) -and $createdRgList.Count -lt 100) {
+        if ([string]::IsNullOrWhiteSpace($rgStr)) { continue }
+        if (-not $createdRgSet.Contains($rgStr)) {
+            if ($createdRgList.Count -ge 100) {
+                $capErrors.Add("createdResourceGroups exceeded schema cap (100)")
+                continue
+            }
+            [void]$createdRgSet.Add($rgStr)
             $createdRgList.Add($rgStr)
         }
         if ($TagResources) {
-            [void](Update-AzTag -ResourceId $rgStr -Tag $TagPayload -Operation Merge -DefaultProfile $PinnedContext -ErrorAction Stop)
+            $rgsToTag.Add($rgStr)
         }
     }
     $CheckpointData['createdResourceGroups'] = @($createdRgList.ToArray())
@@ -3793,11 +3804,16 @@ function Merge-CapturedResourcesIntoCheckpoint {
         $resRgId = if ($rStr -match '\A(/subscriptions/[^/]+/resourceGroups/[^/]+)') { $Matches[1] } else { '' }
         $isInsideCreatedRg = (-not [string]::IsNullOrWhiteSpace($resRgId) -and $createdRgSet.Contains($resRgId))
         if ($TagResources -and -not [string]::IsNullOrWhiteSpace($resRgId) -and -not $isInsideCreatedRg) {
-            [void](Update-AzTag -ResourceId $rStr -Tag $TagPayload -Operation Merge -DefaultProfile $PinnedContext -ErrorAction Stop)
+            $resourcesToTag.Add($rStr)
         }
         $isPerHostComputeRes = ($rStr -match '(?i)/providers/(?:Microsoft\.Compute/(?:virtualMachines(?:/[^/]+(?:/extensions/[^/]+)?)?|disks/[^/]+)|Microsoft\.Network/networkInterfaces/[^/]+)\z')
         if (-not $isInsideCreatedRg -or -not $isPerHostComputeRes) {
-            if ($taggedList.Count -lt 500 -and $taggedSet.Add($rStr)) {
+            if (-not $taggedSet.Contains($rStr)) {
+                if ($taggedList.Count -ge 500) {
+                    $capErrors.Add("taggedOwnedResources exceeded schema cap (500)")
+                    continue
+                }
+                [void]$taggedSet.Add($rStr)
                 $taggedList.Add($rStr)
             }
         }
@@ -3819,7 +3835,13 @@ function Merge-CapturedResourcesIntoCheckpoint {
         }
         foreach ($item in $k.Val) {
             $s = [string]$item
-            if (-not [string]::IsNullOrWhiteSpace($s) -and $lst.Count -lt $k.Max -and $set.Add($s)) { $lst.Add($s) }
+            if ([string]::IsNullOrWhiteSpace($s) -or $set.Contains($s)) { continue }
+            if ($lst.Count -ge $k.Max) {
+                $capErrors.Add("$($k.Ck) exceeded schema cap ($($k.Max))")
+                continue
+            }
+            [void]$set.Add($s)
+            $lst.Add($s)
         }
         $CheckpointData[$k.Ck] = @($lst.ToArray())
     }
@@ -3827,32 +3849,59 @@ function Merge-CapturedResourcesIntoCheckpoint {
     $kvList = [System.Collections.Generic.List[object]]::new()
     $kvSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($exKv in @($CheckpointData['keyVaults'])) {
+        if ($null -eq $exKv) { continue }
         $id = [string]$exKv['resourceId']
         if (-not [string]::IsNullOrWhiteSpace($id) -and $kvSet.Add($id)) { $kvList.Add($exKv) }
     }
     foreach ($kv in $Captured.KeyVaults) {
+        if ($null -eq $kv) { continue }
         $id = [string]$kv['resourceId']
-        if (-not [string]::IsNullOrWhiteSpace($id) -and $kvList.Count -lt 50 -and $kvSet.Add($id)) {
-            if ([string]::IsNullOrWhiteSpace([string]$kv['location'])) { $kv['location'] = $DefaultLocation }
-            $kvList.Add($kv)
+        if ([string]::IsNullOrWhiteSpace($id) -or $kvSet.Contains($id)) { continue }
+        if ($kvList.Count -ge 50) {
+            $capErrors.Add("keyVaults exceeded schema cap (50)")
+            continue
         }
+        if ([string]::IsNullOrWhiteSpace([string]$kv['location'])) { $kv['location'] = $DefaultLocation }
+        [void]$kvSet.Add($id)
+        $kvList.Add($kv)
     }
     $CheckpointData['keyVaults'] = @($kvList.ToArray())
 
     $hsmList = [System.Collections.Generic.List[object]]::new()
     $hsmSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($exHsm in @($CheckpointData['managedHsms'])) {
+        if ($null -eq $exHsm) { continue }
         $id = [string]$exHsm['resourceId']
         if (-not [string]::IsNullOrWhiteSpace($id) -and $hsmSet.Add($id)) { $hsmList.Add($exHsm) }
     }
     foreach ($hsm in $Captured.ManagedHsms) {
+        if ($null -eq $hsm) { continue }
         $id = [string]$hsm['resourceId']
-        if (-not [string]::IsNullOrWhiteSpace($id) -and $hsmList.Count -lt 50 -and $hsmSet.Add($id)) {
-            if ([string]::IsNullOrWhiteSpace([string]$hsm['location'])) { $hsm['location'] = $DefaultLocation }
-            $hsmList.Add($hsm)
+        if ([string]::IsNullOrWhiteSpace($id) -or $hsmSet.Contains($id)) { continue }
+        if ($hsmList.Count -ge 50) {
+            $capErrors.Add("managedHsms exceeded schema cap (50)")
+            continue
         }
+        if ([string]::IsNullOrWhiteSpace([string]$hsm['location'])) { $hsm['location'] = $DefaultLocation }
+        [void]$hsmSet.Add($id)
+        $hsmList.Add($hsm)
     }
     $CheckpointData['managedHsms'] = @($hsmList.ToArray())
+
+    # Pass 2: Tag after persisting all checkpoint lists so a tagging failure never drops ownership tracking
+    if ($TagResources) {
+        foreach ($rgStr in $rgsToTag) {
+            [void](Update-AzTag -ResourceId $rgStr -Tag $TagPayload -Operation Merge -DefaultProfile $PinnedContext -ErrorAction Stop)
+        }
+        foreach ($rStr in $resourcesToTag) {
+            [void](Update-AzTag -ResourceId $rStr -Tag $TagPayload -Operation Merge -DefaultProfile $PinnedContext -ErrorAction Stop)
+        }
+    }
+
+    if ($capErrors.Count -gt 0) {
+        $distinctCaps = @($capErrors | Select-Object -Unique) -join '; '
+        throw "Checkpoint ownership tracking cap exceeded (partial state persisted): $distinctCaps"
+    }
 }
 
 function Save-DeployCheckpoint {
@@ -4198,7 +4247,7 @@ function Invoke-FederalAvdStage {
             }
 
             if ([string]::IsNullOrWhiteSpace($laId)) {
-                $discLa = @($CheckpointData['taggedOwnedResources'] | Where-Object { $_ -match '/providers/Microsoft\.OperationalInsights/workspaces/' }) | Select-Object -First 1
+                $discLa = @($CheckpointData['taggedOwnedResources'] | Where-Object { $_ -match '/providers/Microsoft\.OperationalInsights/workspaces/[^/]+\z' }) | Select-Object -First 1
                 if ($discLa) { $laId = [string]$discLa }
             }
 
@@ -4428,7 +4477,7 @@ function Resume-FederalAvdDeploy {
                         if ($rawOut['subnetResourceIds']) { $cpData['outputs']['subnetResourceIds'] = @($rawOut['subnetResourceIds']) }
                     }
                     if ([string]::IsNullOrWhiteSpace($laWs)) {
-                        $discLa = @($cpData['taggedOwnedResources'] | Where-Object { $_ -match '/providers/Microsoft\.OperationalInsights/workspaces/' }) | Select-Object -First 1
+                        $discLa = @($cpData['taggedOwnedResources'] | Where-Object { $_ -match '/providers/Microsoft\.OperationalInsights/workspaces/[^/]+\z' }) | Select-Object -First 1
                         if ($discLa) { $laWs = [string]$discLa }
                     }
                     if (-not [string]::IsNullOrWhiteSpace($laWs) -and $resolvedCfg['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
@@ -4469,7 +4518,11 @@ function Resume-FederalAvdDeploy {
                     $tagPayload = @{ 'avdops-lab-run' = $labRunId; teardownDeadlineUtc = [string]$resolvedCfg['teardownDeadlineUtc'] }
                     Merge-CapturedResourcesIntoCheckpoint -CheckpointData $cpData -Captured $capturedFail -TagPayload $tagPayload -PinnedContext $pinnedCtx -DefaultLocation $location -TagResources
                 }
-                catch { }
+                catch {
+                    $safeFailMsg = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $_.Exception.Message)
+                    if ($safeFailMsg.Length -gt 240) { $safeFailMsg = $safeFailMsg.Substring(0, 240) }
+                    Write-Warning "Failed to capture/tag resources from failed deployment '$depName': $safeFailMsg"
+                }
                 break
             }
             elseif ($psState -eq 'Canceled') {

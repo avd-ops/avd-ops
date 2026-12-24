@@ -115,17 +115,13 @@ test('watcher classifies all 5 fail-closed states deterministically on offline f
     assert.equal(vNoDrift.upstreamHeadSha40, env.pinnedSha40);
     assert.deepEqual(vNoDrift.changes, []);
 
-    // 2. non-contract-change (new optional non-billed parameter + metadata change)
+    // 2. non-contract-change (metadata description edit + docs-only commit)
     const netPath = join(env.repoDir, 'deployments/networking/networking.json');
     const netJson = JSON.parse(readFileSync(netPath, 'utf8'));
-    netJson.parameters.optionalDocsNote = {
-      type: 'string',
-      defaultValue: 'informational',
-      metadata: { description: 'Non-billed annotation' },
-    };
+    netJson.parameters.defaultRouting.metadata = { description: 'Non-contract doc tweak' };
     writeFileSync(netPath, `${JSON.stringify(netJson, null, 2)}\n`, 'utf8');
     runGit(env.repoDir, ['add', '-A']);
-    runGit(env.repoDir, ['commit', '-q', '-m', 'non-contract optional param']);
+    runGit(env.repoDir, ['commit', '-q', '-m', 'non-contract metadata edit']);
     const headNonContract = runGit(env.repoDir, ['rev-parse', 'HEAD']).toLowerCase();
 
     const vNonContract = evaluateUpstreamDrift({
@@ -158,8 +154,7 @@ test('watcher classifies all 5 fail-closed states deterministically on offline f
     assert.ok(vDrift1.changes.some((c) => c.templateKey === 'sharedServices' && c.category === 'resourceTypes' && c.field === 'Microsoft.Network/bastionHosts' && c.changeKind === 'added'));
 
     // Advancing HEAD with an unrelated non-contract commit preserves identical driftHash for dedupe.
-    netJson.parameters.optionalDocsNote2 = { type: 'string', defaultValue: 'v2' };
-    writeFileSync(netPath, `${JSON.stringify(netJson, null, 2)}\n`, 'utf8');
+    writeFileSync(join(env.repoDir, 'README.md'), 'docs-only bump\n', 'utf8');
     runGit(env.repoDir, ['add', '-A']);
     runGit(env.repoDir, ['commit', '-q', '-m', 'second commit same semantic drift']);
     const vDrift2 = evaluateUpstreamDrift({
@@ -170,6 +165,34 @@ test('watcher classifies all 5 fail-closed states deterministically on offline f
     assert.equal(vDrift2.classification, 'contract-drift');
     assert.notEqual(vDrift2.upstreamHeadSha40, vDrift1.upstreamHeadSha40);
     assert.equal(vDrift2.driftHash, vDrift1.driftHash);
+
+    // H3: Adding or removing an optional parameter triggers contract-drift under paramSchema.
+    netJson.parameters.optionalDocsNote2 = { type: 'string', defaultValue: 'v2' };
+    writeFileSync(netPath, `${JSON.stringify(netJson, null, 2)}\n`, 'utf8');
+    runGit(env.repoDir, ['add', '-A']);
+    runGit(env.repoDir, ['commit', '-q', '-m', 'add optional param']);
+    const vOptAdded = evaluateUpstreamDrift({
+      upstreamDir: env.repoDir,
+      slimSnapshotPath: env.slimPath,
+      fullSnapshotPath: env.fullPath,
+    });
+    assert.equal(vOptAdded.classification, 'contract-drift');
+    assert.ok(vOptAdded.changes.some((c) => c.templateKey === 'networking' && c.category === 'paramSchema' && c.field === 'optionalDocsNote2' && c.changeKind === 'added'));
+
+    delete netJson.parameters.optionalDocsNote2;
+    const removedOptKey = Object.keys(netJson.parameters).find((k) => Object.prototype.hasOwnProperty.call(netJson.parameters[k], 'defaultValue') && k !== 'defaultRouting');
+    assert.ok(removedOptKey, 'Expected an optional parameter to remove');
+    delete netJson.parameters[removedOptKey];
+    writeFileSync(netPath, `${JSON.stringify(netJson, null, 2)}\n`, 'utf8');
+    runGit(env.repoDir, ['add', '-A']);
+    runGit(env.repoDir, ['commit', '-q', '-m', 'remove optional param']);
+    const vOptRemoved = evaluateUpstreamDrift({
+      upstreamDir: env.repoDir,
+      slimSnapshotPath: env.slimPath,
+      fullSnapshotPath: env.fullPath,
+    });
+    assert.equal(vOptRemoved.classification, 'contract-drift');
+    assert.ok(vOptRemoved.changes.some((c) => c.templateKey === 'networking' && c.category === 'paramSchema' && c.field === removedOptKey && c.changeKind === 'removed'));
 
     // 4. pin-unreachable (missing dir, mismatched origin, unreachable pinned SHA)
     const vMissingDir = evaluateUpstreamDrift({
@@ -217,6 +240,38 @@ test('watcher classifies all 5 fail-closed states deterministically on offline f
       maxDepth: 2,
     });
     assert.equal(vTooDeep.classification, 'extractor-error');
+
+    // L4: Mismatched slim vs full snapshot refs fail closed with extractor-error.
+    const mismatchedFull = JSON.parse(readFileSync(env.fullPath, 'utf8'));
+    mismatchedFull.ref = 'e'.repeat(40);
+    const mismatchPath = join(td, 'full-mismatch.json');
+    writeFileSync(mismatchPath, `${JSON.stringify(mismatchedFull, null, 2)}\n`, 'utf8');
+    const vRefMismatch = evaluateUpstreamDrift({
+      upstreamDir: env.repoDir,
+      slimSnapshotPath: env.slimPath,
+      fullSnapshotPath: mismatchPath,
+    });
+    assert.equal(vRefMismatch.classification, 'extractor-error');
+    assert.ok(vRefMismatch.changes.some((c) => c.field === 'snapshot-ref-mismatch'));
+
+    // M1: CLI writes valid extractor-error verdict even when evaluateUpstreamDrift throws on bad --pinned-sha.
+    const errOut = join(td, 'cli-error-verdict.json');
+    execFileSync(
+      process.execPath,
+      [
+        join(root, 'scripts/deploy/watch-federalavd-drift.mjs'),
+        '--upstream-dir', env.repoDir,
+        '--slim', env.slimPath,
+        '--full', env.fullPath,
+        '--pinned-sha', 'not-a-sha',
+        '--out', errOut,
+      ],
+      { stdio: 'pipe' }
+    );
+    const cliErrVerdict = JSON.parse(readFileSync(errOut, 'utf8'));
+    assert.equal(cliErrVerdict.classification, 'extractor-error');
+    assert.equal(validateWatcherVerdict(cliErrVerdict).classification, 'extractor-error');
+    assert.ok(cliErrVerdict.changes.some((c) => c.field === 'evaluator-exception'));
   } finally {
     rmSync(td, { recursive: true, force: true });
   }
