@@ -54,6 +54,7 @@
     "isLab == false + externalAttachEligible == true -> illegal",
     "reuseExistingKeyVault == true + keyVaultEnablePurgeProtection == false -> illegal",
     "keyManagementDisks == 'CustomerManaged' -> illegal (deploy-config/v1 allows only PlatformManaged or CustomerManagedHSM)",
+    "automated + keyManagementDisks == 'PlatformManaged' -> illegal (pinned automatedHostPool.bicep omits pure PlatformManaged)",
     "standard/automated + networkingMode == 'existing' + missing existingSubnetResourceId (no chained Step 3 output) -> illegal",
     "automated + virtualMachineNamePrefix length > 10 -> illegal; poc/standard + virtualMachineNamePrefix length > 14 -> illegal",
     "Any secureString key in deploy-config or .parameters.json -> illegal"
@@ -698,24 +699,6 @@
       }
     }
   ],
-  "skippedUpstreamGapCells": [
-    {
-      "cellId": "gap-automated-platform-managed-disks",
-      "skipReason": "Follow-up in docs/open-plans.md: upstream automatedHostPool.bicep lacks pure PlatformManaged in keyManagementDisks.allowedValues.",
-      "path": "automated",
-      "cloud": "commercial",
-      "identitySolution": "EntraKerberos-Hybrid",
-      "networkingMode": "existing",
-      "sharedServices": false,
-      "storageBackend": "azureFiles",
-      "keyManagement": "PlatformManaged",
-      "reuseExisting": "vnet-only",
-      "overrides": {
-        "keyManagementDisks": "PlatformManaged",
-        "fslogixKeyManagementStorage": "CustomerManaged"
-      }
-    }
-  ],
   "negativeCells": [
     {
       "cellId": "neg-poc-entraid",
@@ -776,6 +759,16 @@
       "overrides": {
         "path": "automated",
         "identitySolution": "EntraId"
+      }
+    },
+    {
+      "cellId": "neg-automated-platform-managed-disks",
+      "rule": "automated rejects pure PlatformManaged (pinned upstream automatedHostPool.bicep omits it)",
+      "target": "config-and-params",
+      "stage": "automated",
+      "overrides": {
+        "path": "automated",
+        "keyManagementDisks": "PlatformManaged"
       }
     },
     {
@@ -942,6 +935,7 @@
     "neg-poc-entraid",
     "neg-automated-usgov",
     "neg-automated-entraid",
+    "neg-automated-platform-managed-disks",
     "neg-nva-missing-ip",
     "neg-nonlab-nopurge",
     "neg-nonlab-external-attach",

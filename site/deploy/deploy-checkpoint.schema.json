@@ -310,7 +310,8 @@
           "then": {
             "properties": {
               "cloud": { "const": "commercial" },
-              "identitySolution": { "not": { "const": "EntraId" } }
+              "identitySolution": { "not": { "const": "EntraId" } },
+              "keyManagementDisks": { "const": "CustomerManagedHSM" }
             }
           }
         },

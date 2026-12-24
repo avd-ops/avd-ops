@@ -17,7 +17,7 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 | `/.well-known/agent-skills/avd-ops-demo-hub/SKILL.md` | Public-safe skill for navigating the zero-auth demo hub |
 | `/.well-known/ai-catalog.json` (alias `/.well-known/ard.json`) | ARD v0.9 capability manifest (`application/ai-catalog+json`) |
 | `/assets/*` | `https://avd-ops.dev/assets/*` |
-| `/deploy/*` | `https://avd-ops.github.io/avd-landing-zone/portal/*` |
+| `/deploy/*` | `https://avd-ops.dev/deploy/*` |
 | `/assess/*` | `https://avd-ops.github.io/avd-current-state/portal/*` |
 | `/migrate/*` | Redirects to Decision `0034` (`https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html`) |
 | `/status/*` | `https://avd-ops.github.io/avd-current-state/status/*` |

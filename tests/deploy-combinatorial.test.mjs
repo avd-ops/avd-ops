@@ -482,14 +482,3 @@ test('Tier 1 combinatorial matrix binds parameters strictly against federalavd-t
   const failures = runAggregatedMatrix(allLegal, allNegative);
   assert.equal(failures.length, 0, `Combinatorial failures (${failures.length}):\n${failures.join('\n')}`);
 });
-
-test(
-  'upstream automatedHostPool.bicep lacks pure PlatformManaged in keyManagementDisks.allowedValues',
-  {
-    skip: 'Follow-up in docs/open-plans.md: upstream automatedHostPool.bicep lacks pure PlatformManaged in keyManagementDisks.allowedValues.',
-  },
-  () => {
-    const gapCell = legalityTable.skippedUpstreamGapCells[0];
-    evaluateLegalCell(gapCell);
-  }
-);

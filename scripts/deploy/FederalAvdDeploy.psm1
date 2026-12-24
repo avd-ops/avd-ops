@@ -26,7 +26,7 @@ $script:RequiredAzModuleMap = [ordered]@{
     'Az.Network'               = @('Get-AzVirtualNetwork', 'Get-AzNetworkInterface', 'Remove-AzNetworkInterface', 'Remove-AzPublicIpAddress', 'Remove-AzNatGateway', 'Remove-AzPrivateEndpoint', 'Remove-AzPrivateDnsVirtualNetworkLink')
     'Az.KeyVault'              = @('Get-AzKeyVault', 'Get-AzKeyVaultSecret', 'Remove-AzKeyVault')
     'Az.DesktopVirtualization' = @('Remove-AzWvdHostPool', 'Remove-AzWvdApplicationGroup', 'Remove-AzWvdScalingPlan')
-    'Az.OperationalInsights'   = @('Set-AzOperationalInsightsWorkspace', 'Get-AzOperationalInsightsWorkspace')
+    'Az.OperationalInsights'   = @('Get-AzOperationalInsightsWorkspace', 'Remove-AzOperationalInsightsWorkspace')
     'Az.RecoveryServices'      = @('Get-AzRecoveryServicesVault', 'Get-AzRecoveryServicesBackupContainer', 'Get-AzRecoveryServicesBackupItem', 'Disable-AzRecoveryServicesBackupProtection', 'Remove-AzRecoveryServicesVault')
     'Az.DataProtection'        = @('Get-AzDataProtectionBackupVault', 'Remove-AzDataProtectionBackupInstance', 'Remove-AzDataProtectionBackupVault')
     'Az.NetAppFiles'           = @('Get-AzNetAppFilesAccount', 'Remove-AzNetAppFilesVolume', 'Remove-AzNetAppFilesPool', 'Remove-AzNetAppFilesAccount')
@@ -3571,6 +3571,9 @@ function New-InertParametersFile {
             if ($diskMgmt -notin @('PlatformManaged', 'CustomerManagedHSM')) {
                 throw "Unsupported keyManagementDisks '$diskMgmt'."
             }
+            if ($Stage -eq 'automated' -and $diskMgmt -eq 'PlatformManaged') {
+                throw "Unsupported keyManagementDisks 'PlatformManaged' for path 'automated': pinned Azure/FederalAVD automatedHostPool.bicep omits pure PlatformManaged (use CustomerManagedHSM)."
+            }
             & $setParam 'keyManagementDisks' $diskMgmt
             if ($Stage -eq 'automated') {
                 $locVal = [string]$Config['location']
@@ -4051,6 +4054,42 @@ function Get-SecretParametersForStage {
     return $secretObj
 }
 
+function Set-DeployLogAnalyticsWorkspaceCap {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$WorkspaceResourceId,
+        [Parameter(Mandatory)]
+        [string[]]$ApprovedSubscriptions,
+        [Parameter(Mandatory)]
+        $PinnedContext,
+        [string]$RepoRoot,
+        [decimal]$DailyQuotaGb = [decimal]0.05,
+        [int]$RetentionInDays = 30
+    )
+
+    $parsedLa = Test-ArmResourceIdSemantic -ResourceId $WorkspaceResourceId -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions $ApprovedSubscriptions -RepoRoot $RepoRoot
+    # Use ARM REST PATCH instead of Set-AzOperationalInsightsWorkspace because Az.OperationalInsights types -DailyQuotaGb as Nullable<Int32> (coercing 0.05 to 0).
+    $patchPayload = [ordered]@{
+        properties = [ordered]@{
+            retentionInDays  = $RetentionInDays
+            workspaceCapping = [ordered]@{
+                dailyQuotaGb = [double]$DailyQuotaGb
+            }
+        }
+    } | ConvertTo-Json -Depth 4 -Compress
+    $patchResp = Invoke-AzRestMethod -Method PATCH -Path "${WorkspaceResourceId}?api-version=2023-09-01" -Payload $patchPayload -DefaultProfile $PinnedContext -ErrorAction Stop
+    if ($null -eq $patchResp -or $patchResp.StatusCode -lt 200 -or $patchResp.StatusCode -ge 300) {
+        $statusCode = if ($null -eq $patchResp) { 'null' } else { [string]$patchResp.StatusCode }
+        throw "Hard blocker: Log Analytics workspace '$($parsedLa.ResourceName)' cap PATCH failed with HTTP $statusCode."
+    }
+    $laReadBack = Get-AzOperationalInsightsWorkspace -ResourceGroupName $parsedLa.ResourceGroupName -Name $parsedLa.ResourceName -DefaultProfile $PinnedContext -ErrorAction Stop
+    if ($null -eq $laReadBack -or [decimal]$laReadBack.WorkspaceCapping.DailyQuotaGb -ne $DailyQuotaGb -or [int]$laReadBack.RetentionInDays -ne $RetentionInDays) {
+        throw "Hard blocker: newly created Log Analytics workspace '$($parsedLa.ResourceName)' failed dailyQuotaGb=$DailyQuotaGb / retentionInDays=$RetentionInDays read-back verification."
+    }
+    return $parsedLa
+}
+
 function Invoke-FederalAvdStage {
     [CmdletBinding()]
     param(
@@ -4254,12 +4293,7 @@ function Invoke-FederalAvdStage {
             $laErr = $null
             if (-not [string]::IsNullOrWhiteSpace($laId) -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
                 try {
-                    $parsedLa = Test-ArmResourceIdSemantic -ResourceId $laId -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions @($Config['approvedSubscriptions']) -RepoRoot $RepoRoot
-                    [void](Set-AzOperationalInsightsWorkspace -ResourceGroupName $parsedLa.ResourceGroupName -Name $parsedLa.ResourceName -DailyQuotaGb 0.05 -RetentionInDays 30 -DefaultProfile $PinnedContext -ErrorAction Stop)
-                    $laReadBack = Get-AzOperationalInsightsWorkspace -ResourceGroupName $parsedLa.ResourceGroupName -Name $parsedLa.ResourceName -DefaultProfile $PinnedContext -ErrorAction Stop
-                    if ($null -eq $laReadBack -or [decimal]$laReadBack.WorkspaceCapping.DailyQuotaGb -ne [decimal]0.05 -or [int]$laReadBack.RetentionInDays -ne 30) {
-                        throw "Hard blocker: newly created Log Analytics workspace '$($parsedLa.ResourceName)' failed dailyQuotaGb=0.05 / retentionInDays=30 read-back verification."
-                    }
+                    $parsedLa = Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laId -ApprovedSubscriptions @($Config['approvedSubscriptions']) -PinnedContext $PinnedContext -RepoRoot $RepoRoot -DailyQuotaGb ([decimal]0.05) -RetentionInDays 30
                     Write-DeployLog -Stage $Stage -Message "Verified Log Analytics dailyQuotaGb=0.05 and retentionInDays=30 on $($parsedLa.ResourceName) (UTC reset and soft-cap overrun caveats apply)."
                 }
                 catch {
@@ -4482,12 +4516,7 @@ function Resume-FederalAvdDeploy {
                     }
                     if (-not [string]::IsNullOrWhiteSpace($laWs) -and $resolvedCfg['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
                         try {
-                            $parsedLa = Test-ArmResourceIdSemantic -ResourceId $laWs -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions @($resolvedCfg['approvedSubscriptions']) -RepoRoot $RepoRoot
-                            [void](Set-AzOperationalInsightsWorkspace -ResourceGroupName $parsedLa.ResourceGroupName -Name $parsedLa.ResourceName -DailyQuotaGb 0.05 -RetentionInDays 30 -DefaultProfile $pinnedCtx -ErrorAction Stop)
-                            $laReadBack = Get-AzOperationalInsightsWorkspace -ResourceGroupName $parsedLa.ResourceGroupName -Name $parsedLa.ResourceName -DefaultProfile $pinnedCtx -ErrorAction Stop
-                            if ($null -eq $laReadBack -or [decimal]$laReadBack.WorkspaceCapping.DailyQuotaGb -ne [decimal]0.05 -or [int]$laReadBack.RetentionInDays -ne 30) {
-                                throw "Hard blocker: resumed Log Analytics workspace '$($parsedLa.ResourceName)' failed dailyQuotaGb=0.05 / retentionInDays=30 read-back."
-                            }
+                            [void](Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laWs -ApprovedSubscriptions @($resolvedCfg['approvedSubscriptions']) -PinnedContext $pinnedCtx -RepoRoot $RepoRoot -DailyQuotaGb ([decimal]0.05) -RetentionInDays 30)
                         }
                         catch {
                             $st['status'] = 'failed'
@@ -4668,7 +4697,7 @@ function Invoke-FederalAvdTeardown {
             '  7.2 Pause Automated host-pool controllers (sessionHostManagement, sessionHostConfiguration, scalingPlan)',
             '  7.3 Unregister/stop Recovery Services & Backup Vault protection BEFORE VM/storage deletion',
             '  7.4 Remove app groups, host pool (-Force), session host VMs/disks/NICs (incl. KeepOne), and helper VMs',
-            '  7.5 Active delete + polling + -Location purge for Key Vaults & Managed HSMs (Invoke-AzRestMethod fallback)',
+            '  7.5 Active delete + polling + -Location purge for Key Vaults & Managed HSMs (Invoke-AzRestMethod fallback), plus permanent -ForceDelete for lab-owned Log Analytics workspaces',
             '  7.6 Delete ANF volumes -> pools -> account, Private DNS VNet links, cross-RG PEs/peerings/SALs',
             '  7.7 Remove verified role assignments, check custom role definitions, delete deployment-op-verified lab RGs'
         )
@@ -4996,6 +5025,46 @@ function Invoke-FederalAvdTeardown {
             & $addBlocked $hsmId "Managed HSM purge blocked (purge protection): $($_.Exception.Message)" $schedPurge
         }
     }
+    if ($resolvedCfg['isLab'] -eq $true) {
+        $ownedLaIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        $reusedLaId = [string]$resolvedCfg['existingLogAnalyticsWorkspaceResourceId']
+        foreach ($cand in @($verifiedRes)) {
+            $cStr = [string]$cand
+            if ($cStr -match '/providers/Microsoft\.OperationalInsights/workspaces/[^/]+\z') {
+                [void]$ownedLaIds.Add($cStr)
+            }
+        }
+        if ($cpData.Contains('outputs') -and $null -ne $cpData['outputs'] -and $cpData['outputs'].Contains('logAnalyticsWorkspaceResourceId')) {
+            $outLaId = [string]$cpData['outputs']['logAnalyticsWorkspaceResourceId']
+            if ($outLaId -match '/providers/Microsoft\.OperationalInsights/workspaces/[^/]+\z') {
+                [void]$ownedLaIds.Add($outLaId)
+            }
+        }
+        foreach ($laId in $ownedLaIds) {
+            if (-not [string]::IsNullOrWhiteSpace($reusedLaId) -and $laId -ieq $reusedLaId) { continue }
+            $laRgId = if ($laId -match '\A(/subscriptions/[^/]+/resourceGroups/[^/]+)/providers/') { $Matches[1] } else { '' }
+            if ($laRgId -and $backupProtectedRgIds.Contains($laRgId)) { continue }
+            try {
+                $parsedLa = Test-ArmResourceIdSemantic -ResourceId $laId -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions @($effSubs) -RepoRoot $RepoRoot
+                $ctx = & $getCtxForId $laId
+                $laDelCmd = Get-Command -Name 'Remove-AzOperationalInsightsWorkspace' -ErrorAction SilentlyContinue
+                if ($null -ne $laDelCmd -and $laDelCmd.Parameters.ContainsKey('ForceDelete')) {
+                    Remove-AzOperationalInsightsWorkspace -ResourceGroupName $parsedLa.ResourceGroupName -Name $parsedLa.ResourceName -ForceDelete -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+                }
+                else {
+                    $laDelResp = Invoke-AzRestMethod -Method DELETE -Path "${laId}?api-version=2023-09-01&force=true" -DefaultProfile $ctx -ErrorAction Stop
+                    if ($null -ne $laDelResp -and $laDelResp.StatusCode -ge 400 -and $laDelResp.StatusCode -ne 404) {
+                        throw "ARM permanent delete returned HTTP $($laDelResp.StatusCode)"
+                    }
+                }
+            }
+            catch {
+                if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|could not be found') {
+                    & $addBlocked $laId "Log Analytics permanent delete blocked: $($_.Exception.Message)" ''
+                }
+            }
+        }
+    }
     & $saveStep '7.5'
 
     # Step 7.6: ANF volumes -> pools -> account, Private DNS VNet links, cross-RG PEs
@@ -5092,6 +5161,11 @@ function Invoke-FederalAvdTeardown {
             foreach ($a in @(Get-AzNetAppFilesAccount -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)) { $unexpectedResiduals.Add($a.Id) }
             foreach ($rv in @(Get-AzRecoveryServicesVault -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)) { $unexpectedResiduals.Add($rv.ID) }
             foreach ($bv in @(Get-AzDataProtectionBackupVault -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)) { $unexpectedResiduals.Add($bv.Id) }
+            foreach ($lw in @(Get-AzOperationalInsightsWorkspace -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)) {
+                if ($null -ne $lw -and $lw.PSObject.Properties['ResourceId'] -and -not [string]::IsNullOrWhiteSpace([string]$lw.ResourceId)) {
+                    $unexpectedResiduals.Add([string]$lw.ResourceId)
+                }
+            }
         }
         $remKvs = @(Get-AzKeyVault -InRemovedState -DefaultProfile $ctx -ErrorAction SilentlyContinue)
         foreach ($rkv in $remKvs) {
