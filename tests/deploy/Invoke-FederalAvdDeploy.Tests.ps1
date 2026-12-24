@@ -39,6 +39,7 @@ BeforeAll {
         'Get-AzTenant'                              = 'param($TenantId, $DefaultProfile)'
         'Get-AzSubscription'                        = 'param($SubscriptionId, $DefaultProfile)'
         'Invoke-AzRestMethod'                       = 'param($Method, $Path, $Payload, $DefaultProfile)'
+        'Get-AzSubscriptionDeploymentWhatIfResult'  = 'param($Name, $Location, $TemplateFile, $TemplateParameterObject, $TemplateParameterFile, $DefaultProfile)'
         'Get-AzSubscriptionDeployment'              = 'param($Name, $DefaultProfile)'
         'Get-AzSubscriptionDeploymentOperation'     = 'param($DeploymentName, $DefaultProfile)'
         'Get-AzResourceGroupDeploymentOperation'    = 'param($ResourceGroupName, $DeploymentName, $DefaultProfile)'
@@ -101,6 +102,7 @@ BeforeAll {
     # Define untyped global stub functions for ALL Az.* cmdlets in $azStubDefs (removing any conflicting
     # Az aliases) so Pester Mock never binds preinstalled Az 15.x strict parameter types or dynamic params.
     # (Describe 1 runs unmocked inside isolated child pwsh processes unaffected by parent global functions.)
+    Remove-Item Alias:\Get-AzSubscriptionDeploymentWhatIfResult -Force -ErrorAction SilentlyContinue
     foreach ($kv in $azStubDefs.GetEnumerator()) {
         if (Test-Path -Path "Alias:\$($kv.Key)") {
             Remove-Item -Path "Alias:\$($kv.Key)" -Force -ErrorAction SilentlyContinue
@@ -307,7 +309,7 @@ try { Test-RequiredAzCommands -ThrowOnMissing | Out-Null } catch { `$threw = `$t
 
         $modMap = [ordered]@{
             'Az.Accounts'              = @('Disable-AzContextAutosave', 'Connect-AzAccount', 'Set-AzContext', 'Get-AzContext', 'Get-AzTenant', 'Get-AzSubscription', 'Invoke-AzRestMethod')
-            'Az.Resources'             = @('New-AzSubscriptionDeployment', 'Get-AzSubscriptionDeployment', 'Get-AzSubscriptionDeploymentOperation', 'Get-AzResourceGroupDeploymentOperation', 'Get-AzResourceGroup', 'Remove-AzResourceGroup', 'Get-AzResource', 'Get-AzResourceProvider', 'Update-AzTag', 'Get-AzResourceLock', 'Remove-AzResourceLock', 'Remove-AzPolicyAssignment', 'Remove-AzPolicyDefinition', 'Remove-AzRoleAssignment', 'Get-AzRoleAssignment', 'Remove-AzRoleDefinition')
+            'Az.Resources'             = @('New-AzSubscriptionDeployment', 'Get-AzSubscriptionDeploymentWhatIfResult', 'Get-AzSubscriptionDeployment', 'Get-AzSubscriptionDeploymentOperation', 'Get-AzResourceGroupDeploymentOperation', 'Get-AzResourceGroup', 'Remove-AzResourceGroup', 'Get-AzResource', 'Get-AzResourceProvider', 'Update-AzTag', 'Get-AzResourceLock', 'Remove-AzResourceLock', 'Remove-AzPolicyAssignment', 'Remove-AzPolicyDefinition', 'Remove-AzRoleAssignment', 'Get-AzRoleAssignment', 'Remove-AzRoleDefinition')
             'Az.Compute'               = @('Get-AzVMUsage', 'Get-AzComputeResourceSku', 'Get-AzVM', 'Get-AzDisk', 'Remove-AzVM', 'Remove-AzDisk')
             'Az.MarketplaceOrdering'   = @('Get-AzMarketplaceTerms')
             'Az.Network'               = @('Get-AzVirtualNetwork', 'Get-AzNetworkInterface', 'Remove-AzNetworkInterface', 'Remove-AzPublicIpAddress', 'Remove-AzNatGateway', 'Remove-AzPrivateEndpoint', 'Remove-AzPrivateDnsVirtualNetworkLink')
@@ -464,12 +466,39 @@ Describe '2. Cross-Language Contract Parity, Schemas, Fixtures, AST Bans, and He
             $rawText | Should -Not -Match '(?im)^\s*#requires\s+-modules\s+Az\.'
 
             $calls = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] }, $true)
+            $whatIfResultCalls = 0
             foreach ($c in $calls) {
                 $cmdName = $c.GetCommandName()
                 $cmdName | Should -Not -BeIn @('Start-Transcript', 'Invoke-Expression', 'iex', 'Set-AzOperationalInsightsWorkspace')
                 if ($cmdName -eq 'ConvertFrom-SecureString') {
                     $c.Extent.Text | Should -Not -Match '(?i)-AsPlainText\b'
                 }
+                if ($cmdName -eq 'New-AzSubscriptionDeployment') {
+                    $hasWhatIfParam = $false
+                    foreach ($el in $c.CommandElements) {
+                        if ($el -is [System.Management.Automation.Language.CommandParameterAst] -and $el.ParameterName -ieq 'WhatIf') {
+                            $hasWhatIfParam = $true
+                        }
+                    }
+                    $hasWhatIfParam | Should -BeFalse -Because 'New-AzSubscriptionDeployment -WhatIf returns null in Az.Resources 10.2.3 and must not be used as a WhatIf gate'
+                    $c.Extent.Text | Should -Not -Match '(?i)-WhatIf\b'
+                }
+                if ($cmdName -eq 'Get-AzSubscriptionDeploymentWhatIfResult') {
+                    $whatIfResultCalls++
+                    $hasDefaultProfile = $false
+                    $hasWhatIfParam = $false
+                    foreach ($el in $c.CommandElements) {
+                        if ($el -is [System.Management.Automation.Language.CommandParameterAst]) {
+                            if ($el.ParameterName -ieq 'DefaultProfile') { $hasDefaultProfile = $true }
+                            if ($el.ParameterName -ieq 'WhatIf') { $hasWhatIfParam = $true }
+                        }
+                    }
+                    $hasDefaultProfile | Should -BeTrue
+                    $hasWhatIfParam | Should -BeFalse
+                }
+            }
+            if ($file -eq $script:ModulePath) {
+                $whatIfResultCalls | Should -BeGreaterOrEqual 1
             }
             $members = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.MemberExpressionAst] }, $true)
             foreach ($m in $members) {
@@ -893,9 +922,11 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $pfPass.Passed | Should -BeTrue
         ($pfPass.Warnings -join "`n") | Should -Match 'Owner'
 
-        # Unregistered RP fails
+        # Unregistered RP fails when storageBackend='anf' and Microsoft.NetApp is missing
+        $anfRpCfg = Read-DeployJsonSafe -RawText ($cfg | ConvertTo-Json -Depth 10)
+        $anfRpCfg['storageBackend'] = 'anf'
         Mock -ModuleName FederalAvdDeploy Get-AzResourceProvider { @($allRps | Where-Object { $_.ProviderNamespace -ne 'Microsoft.NetApp' }) }
-        $pfFailRp = Test-DeployPreflight -Config $cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfFailRp = Test-DeployPreflight -Config $anfRpCfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
         $pfFailRp.Passed | Should -BeFalse
         ($pfFailRp.Errors -join "`n") | Should -Match 'Microsoft\.NetApp'
 
@@ -938,6 +969,85 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         ($pfFailCidr.Errors -join "`n") | Should -Match '/26 minimum for Azure Bastion'
         ($pfFailCidr.Errors -join "`n") | Should -Match '/27 minimum for VPN/ER Gateway'
         ($pfFailCidr.Errors -join "`n") | Should -Match '/28 minimum for ANF'
+    }
+
+    It 'gates optional RPs from resolved config defaults and matches RP namespaces case-insensitively' {
+        $ctx = New-MockAzContext
+        $ctxMap = @{ $script:SubId = $ctx }
+        $nonExistAllow = Join-Path $script:PfTemp 'no-lab/lab-subscriptions.json'
+
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscription { [pscustomobject]@{ Id = $script:SubId; Tags = @{ 'avdops-lab-subscription' = 'true' } } }
+        Mock -ModuleName FederalAvdDeploy Get-AzRoleAssignment { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzVMUsage { @([pscustomobject]@{ Name = [pscustomobject]@{ Value = 'cores'; LocalizedValue = 'Total Regional vCPUs' }; CurrentValue = 0; Limit = 50 }) }
+        Mock -ModuleName FederalAvdDeploy Get-AzComputeResourceSku { @([pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D4ads_v5'; Restrictions = @() }) }
+        Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { @() }
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' } }
+
+        $coreRps = @(
+            'Microsoft.DesktopVirtualization', 'Microsoft.Compute', 'Microsoft.Network',
+            'Microsoft.Storage', 'Microsoft.KeyVault', 'Microsoft.ManagedIdentity', 'Microsoft.Authorization'
+        ) | ForEach-Object { [pscustomobject]@{ ProviderNamespace = $_; RegistrationState = 'Registered' } }
+
+        # Case-insensitive RP matching: lowercase microsoft.insights -> registered passes when monitoring is enabled
+        $pocMonCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $pocMonCfg['path'] = 'poc'
+        $pocMonCfg['deployNetworking'] = $false
+        $pocMonCfg['deploySharedServices'] = $false
+        $pocMonCfg['enableMonitoring'] = $true
+        $pocMonCfg.Remove('storageBackend') | Out-Null
+        $pocMonCfg.Remove('usageAssumptions') | Out-Null
+        Mock -ModuleName FederalAvdDeploy Get-AzResourceProvider {
+            $coreRps + @(
+                [pscustomobject]@{ ProviderNamespace = 'Microsoft.OperationalInsights'; RegistrationState = 'Registered' },
+                [pscustomobject]@{ ProviderNamespace = 'microsoft.insights'; RegistrationState = 'registered' }
+            )
+        }
+        $pfCase = Test-DeployPreflight -Config $pocMonCfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfCase.Passed | Should -BeTrue
+
+        # PoC with storageBackend != 'anf' (both omitted and 'azureFiles'), enableMonitoring=$false, and no backup passes with ONLY the 7 core RPs
+        Mock -ModuleName FederalAvdDeploy Get-AzResourceProvider { $coreRps }
+        foreach ($backend in @($null, 'azureFiles')) {
+            $pocNonAnf = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+            $pocNonAnf['path'] = 'poc'
+            $pocNonAnf['deployNetworking'] = $false
+            $pocNonAnf['deploySharedServices'] = $false
+            $pocNonAnf['deployFSLogixStorage'] = $true
+            $pocNonAnf['enableMonitoring'] = $false
+            $pocNonAnf.Remove('usageAssumptions') | Out-Null
+            if ($null -eq $backend) { $pocNonAnf.Remove('storageBackend') | Out-Null }
+            else { $pocNonAnf['storageBackend'] = $backend }
+
+            $pfNonAnf = Test-DeployPreflight -Config $pocNonAnf -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+            $pfNonAnf.Passed | Should -BeTrue
+        }
+
+        # PoC with storageBackend == 'anf' fails when Microsoft.NetApp is missing or unregistered, and passes when Registered
+        $pocAnf = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $pocAnf['path'] = 'poc'
+        $pocAnf['deployNetworking'] = $false
+        $pocAnf['deploySharedServices'] = $false
+        $pocAnf['deployFSLogixStorage'] = $true
+        $pocAnf['storageBackend'] = 'anf'
+        $pocAnf['enableMonitoring'] = $false
+        $pocAnf.Remove('usageAssumptions') | Out-Null
+
+        $pfAnfMissing = Test-DeployPreflight -Config $pocAnf -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfAnfMissing.Passed | Should -BeFalse
+        ($pfAnfMissing.Errors -join "`n") | Should -Match 'Microsoft\.NetApp'
+
+        Mock -ModuleName FederalAvdDeploy Get-AzResourceProvider {
+            $coreRps + @([pscustomobject]@{ ProviderNamespace = 'Microsoft.NetApp'; RegistrationState = 'Unregistered' })
+        }
+        $pfAnfUnreg = Test-DeployPreflight -Config $pocAnf -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfAnfUnreg.Passed | Should -BeFalse
+        ($pfAnfUnreg.Errors -join "`n") | Should -Match 'Microsoft\.NetApp.*Unregistered'
+
+        Mock -ModuleName FederalAvdDeploy Get-AzResourceProvider {
+            $coreRps + @([pscustomobject]@{ ProviderNamespace = 'Microsoft.NetApp'; RegistrationState = 'Registered' })
+        }
+        $pfAnfOk = Test-DeployPreflight -Config $pocAnf -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfAnfOk.Passed | Should -BeTrue
     }
 
     It 'queries live pricing with documented filter/NextPageLink, accepts tierMinimumUnits=0, and falls back atomically on errors' {
@@ -1249,6 +1359,88 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $est.WrittenCostEstimate['horizonUsd'] | Should -Be 153.26D
         $est.WrittenCostEstimate['totalCeilingUsd'] | Should -Be 158.26D
     }
+
+    It 'handles armRegionSource empty, logAnalytics $0+$2.76 conservative ceiling, and ddos 1 Hour fixedMonthly scaling' {
+        $now = [DateTimeOffset]::Parse('2026-12-24T05:00:00Z')
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cfg['path'] = 'poc'
+        $cfg['deployNetworking'] = $false
+        $cfg['deploySharedServices'] = $false
+        $cfg['deployFSLogixStorage'] = $false
+        $cfg['enableMonitoring'] = $true
+        $cfg['deployDDoSNetworkProtection'] = $true
+        $cfg['usageAssumptions'] = @{ privateDnsZoneCount = 1 }
+
+        $seenUrls = [System.Collections.Generic.List[string]]::new()
+        $requester = {
+            param($url, $handler)
+            $seenUrls.Add($url)
+            $decoded = [Uri]::UnescapeDataString($url)
+            if ($decoded -match "meterName eq 'Private Zone'") {
+                return [pscustomobject]@{
+                    StatusCode = 200
+                    Body       = (@{
+                        Items = @(
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.50; unitOfMeasure = '1'; tierMinimumUnits = 0 },
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.10; unitOfMeasure = '1'; tierMinimumUnits = 25 }
+                        )
+                        NextPageLink = $null
+                    } | ConvertTo-Json -Depth 5)
+                }
+            }
+            if ($decoded -match "serviceName eq 'Log Analytics'") {
+                return [pscustomobject]@{
+                    StatusCode = 200
+                    Body       = (@{
+                        Items = @(
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.0; unitOfMeasure = '1 GB'; tierMinimumUnits = 0 },
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 2.76; unitOfMeasure = '1 GB'; tierMinimumUnits = 5 }
+                        )
+                        NextPageLink = $null
+                    } | ConvertTo-Json -Depth 5)
+                }
+            }
+            if ($decoded -match "meterName eq 'Network Protection Plan'") {
+                return [pscustomobject]@{
+                    StatusCode = 200
+                    Body       = (@{
+                        Items = @(
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 4.032258; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0 }
+                        )
+                        NextPageLink = $null
+                    } | ConvertTo-Json -Depth 5)
+                }
+            }
+            return [pscustomobject]@{
+                StatusCode = 200
+                Body       = (@{
+                    Items = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.206; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0 })
+                    NextPageLink = $null
+                } | ConvertTo-Json -Depth 5)
+            }
+        }
+
+        $live = Get-DeployPrices -Config $cfg -LivePricing -NowUtc $now -HttpRequester $requester -RepoRoot $script:RepoRoot
+        $live.UsedLive | Should -BeTrue
+
+        $dnsUrl = $seenUrls | Where-Object { [Uri]::UnescapeDataString($_) -match "meterName eq 'Private Zone'" } | Select-Object -First 1
+        [Uri]::UnescapeDataString($dnsUrl) | Should -Match "armRegionName eq ''"
+        $live.Items['privateDnsZone:Zone']['region'] | Should -Be 'Global'
+        $live.Items['privateDnsZone:Zone']['retailPrice'] | Should -Be 0.5D
+        $live.Items['logAnalytics:PerGB2018']['retailPrice'] | Should -Be 2.76D
+        $live.Items['ddos:NetworkProtection']['unit'] | Should -Be '1 Hour'
+
+        $cfg['horizonDays'] = 31
+        $est31 = Get-DeployCostEstimate -Config $cfg -PriceData $live -RepoRoot $script:RepoRoot
+        $ddosLine = $est31.Lines | Where-Object { $_['meterKey'] -eq 'ddos:NetworkProtection' }
+        $ddosLine['monthlyUsd'] | Should -Be 3000.00D
+        $est31.WrittenCostEstimate['fixedHorizonUsd'] | Should -Be 3000.50D
+
+        $cfg['horizonDays'] = 32
+        $est32 = Get-DeployCostEstimate -Config $cfg -PriceData $live -RepoRoot $script:RepoRoot
+        # ceilMonth (2 * 3000.00) + prorateAfterFirstMonth (0.50 * 32 / 31 = 0.5161...)
+        $est32.WrittenCostEstimate['fixedHorizonUsd'] | Should -Be 6000.52D
+    }
 }
 
 Describe '7. Hardened Git Checkout Guard (Test-FederalAvdCheckout)' {
@@ -1372,14 +1564,53 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
         }
         Mock -ModuleName FederalAvdDeploy Set-AzContext { $ctx }
 
-        # WhatIf unexpected Delete blocks in -Unattended
+        # WhatIf fail-closed gates: null, non-Succeeded status, Error masking, Delete, and referenced-not-owned Modify (+ empty-$resId negative check)
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
-            if ($WhatIf -or $WhatIfPreference) {
-                return [pscustomobject]@{
-                    Changes = @([pscustomobject]@{ ChangeType = 'Delete'; FullyQualifiedResourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-ext" })
-                }
-            }
             return [pscustomobject]@{ Id = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/d1"; Outputs = @{} }
+        }
+
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult { $null }
+        {
+            Invoke-FederalAvdStage -Stage 'standard' -Config $cfg -CheckoutInfo $checkout -PinnedContext $ctx `
+                -OutputPath $outDir -CheckpointPath $cpPath -CheckpointData $cpData `
+                -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+        } | Should -Throw '*returned null*'
+
+        foreach ($badStatus in @('Failed', '')) {
+            $statusVal = $badStatus
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+                [pscustomobject]@{ Status = $statusVal; Changes = @() }
+            }.GetNewClosure()
+            {
+                Invoke-FederalAvdStage -Stage 'standard' -Config $cfg -CheckoutInfo $checkout -PinnedContext $ctx `
+                    -OutputPath $outDir -CheckpointPath $cpPath -CheckpointData $cpData `
+                    -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+            } | Should -Throw '*is not Succeeded*'
+        }
+
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+            [pscustomobject]@{
+                Status  = 'Failed'
+                Error   = [pscustomobject]@{ Code = "InvalidTemplate`e[31m"; Message = 'secret leak password=WhatIfTopSecret999!' }
+                Changes = @()
+            }
+        }
+        $errThrown = $null
+        try {
+            Invoke-FederalAvdStage -Stage 'standard' -Config $cfg -CheckoutInfo $checkout -PinnedContext $ctx `
+                -OutputPath $outDir -CheckpointPath $cpPath -CheckpointData $cpData `
+                -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+        }
+        catch { $errThrown = $_.Exception.Message }
+        $errThrown | Should -Match 'WhatIf check failed'
+        $errThrown | Should -Not -Match 'WhatIfTopSecret999'
+        $errThrown | Should -Not -Match "`e"
+
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+            [pscustomobject]@{
+                Status  = 'Succeeded'
+                Changes = @([pscustomobject]@{ ChangeType = 'Delete'; FullyQualifiedResourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-ext" })
+            }
         }
         {
             Invoke-FederalAvdStage -Stage 'standard' -Config $cfg -CheckoutInfo $checkout -PinnedContext $ctx `
@@ -1387,10 +1618,54 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
                 -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
         } | Should -Throw '*WhatIf reported unexpected Delete*'
 
+        # Referenced-not-owned Modify blocks for existingVnetResourceId, existingSubnetResourceId, and existingLogAnalyticsWorkspaceResourceId
+        $laRefId = "/subscriptions/$($script:SubId)/resourceGroups/rg-ext/providers/Microsoft.OperationalInsights/workspaces/law-ext"
+        $cfgWithLa = Read-DeployJsonSafe -RawText ($cfg | ConvertTo-Json -Depth 12)
+        $cfgWithLa['existingLogAnalyticsWorkspaceResourceId'] = $laRefId
+        foreach ($refTarget in @($cfgWithLa['existingVnetResourceId'], $cfgWithLa['existingSubnetResourceId'], $laRefId)) {
+            $upperTarget = $refTarget.ToUpperInvariant()
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+                [pscustomobject]@{
+                    Status  = 'Succeeded'
+                    Changes = @([pscustomobject]@{ ChangeType = 'Modify'; FullyQualifiedResourceId = $upperTarget })
+                }
+            }.GetNewClosure()
+            {
+                Invoke-FederalAvdStage -Stage 'standard' -Config $cfgWithLa -CheckoutInfo $checkout -PinnedContext $ctx `
+                    -OutputPath $outDir -CheckpointPath $cpPath -CheckpointData $cpData `
+                    -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+            } | Should -Throw '*WhatIf reported Modify on referenced-not-owned resource*'
+        }
+
+        # Negative test: Modify with empty/null resourceId when existing*ResourceId is omitted must NOT false-positive
+        $noRefDir = Join-Path $script:RunTemp 'stage-noref-modify'
+        [void](New-HardenedDirectory -Path $noRefDir)
+        $noRefCpPath = Join-Path $noRefDir 'deploy-checkpoint.json'
+        $noRefCfg = Read-DeployJsonSafe -RawText ($cfg | ConvertTo-Json -Depth 12)
+        $noRefCfg.Remove('existingVnetResourceId') | Out-Null
+        $noRefCfg.Remove('existingSubnetResourceId') | Out-Null
+        $noRefCfg.Remove('existingLogAnalyticsWorkspaceResourceId') | Out-Null
+        $noRefCp = Read-DeployJsonSafe -RawText ($cpData | ConvertTo-Json -Depth 12)
+        $noRefCp['stages'] = @()
+        $noRefCp['outputs'] = @{ subnetResourceIds = @("/subscriptions/$($script:SubId)/resourceGroups/rg-ext/providers/Microsoft.Network/virtualNetworks/vnet-ext/subnets/snet-hp") }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+            [pscustomobject]@{
+                Status  = 'Succeeded'
+                Changes = @([pscustomobject]@{ ChangeType = 'Modify'; FullyQualifiedResourceId = $null; RelativeResourceId = '' })
+            }
+        }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation { @() }
+        $noRefOut = Invoke-FederalAvdStage -Stage 'standard' -Config $noRefCfg -CheckoutInfo $checkout -PinnedContext $ctx `
+            -OutputPath $noRefDir -CheckpointPath $noRefCpPath -CheckpointData $noRefCp `
+            -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+        $noRefOut['status'] | Should -Be 'succeeded'
+
         # Valid deployment + recursive RG operation capture + Log Analytics 0.05/30 read-back failure vs success
         $laWsId = "/subscriptions/$($script:SubId)/resourceGroups/rg-lab-hp/providers/Microsoft.OperationalInsights/workspaces/law-lab"
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+            [pscustomobject]@{ Status = 'Succeeded'; Changes = @() }
+        }
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
-            if ($WhatIf -or $WhatIfPreference) { return [pscustomobject]@{ Changes = @() } }
             return [pscustomobject]@{
                 Id      = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/$Name"
                 Outputs = @{
@@ -1485,8 +1760,10 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
         $partialCp['createdResourceGroups'] = @()
         $partialCp['taggedOwnedResources'] = @()
         $script:TaggedTargets = [System.Collections.Generic.List[string]]::new()
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+            [pscustomobject]@{ Status = 'Succeeded'; Changes = @() }
+        }
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
-            if ($WhatIf -or $WhatIfPreference) { return [pscustomobject]@{ Changes = @() } }
             throw 'Simulated mid-deployment ARM error'
         }
         Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation {
@@ -1552,8 +1829,10 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
             [pscustomobject]@{ SecretValue = $secVal; Version = 'v1'; Attributes = [pscustomobject]@{ Enabled = $true; NotBefore = $null; Expires = $null } }
         }
         Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' } }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+            [pscustomobject]@{ Status = 'Succeeded'; Changes = @() }
+        }
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
-            if ($WhatIf -or $WhatIfPreference) { return [pscustomobject]@{ Changes = @() } }
             return [pscustomobject]@{
                 Id      = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/$Name"
                 Outputs = @{
@@ -1701,8 +1980,10 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
         Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeployment { [pscustomobject]@{ ProvisioningState = 'Succeeded' } }
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { [pscustomobject]@{ VaultName = 'kv-lab-01'; ResourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.KeyVault/vaults/kv-lab-01"; TenantId = $script:TenantId } }
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultSecret { [pscustomobject]@{ SecretValue = $secVal; Version = 'v1'; Attributes = [pscustomobject]@{ Enabled = $true; NotBefore = $null; Expires = $null } } }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+            [pscustomobject]@{ Status = 'Succeeded'; Changes = @() }
+        }
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
-            if ($WhatIf -or $WhatIfPreference) { return [pscustomobject]@{ Changes = @() } }
             return [pscustomobject]@{
                 Id      = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/$Name"
                 Outputs = @{

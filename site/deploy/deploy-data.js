@@ -596,7 +596,7 @@
             "productName": "IP Addresses",
             "skuName": "Standard",
             "meterName": "Standard IPv4 Static Public IP",
-            "armRegionSource": "configRegion",
+            "armRegionSource": "Global",
             "priceType": "Consumption"
           },
           "minFloorUsd": 0.003,
@@ -633,18 +633,19 @@
           "fixedHorizonMode": "prorateAfterFirstMonth",
           "unit": "1/Month",
           "allowedUnits": [
-            "1/Month"
+            "1/Month",
+            "1"
           ],
           "billingUnitQuantity": 1,
           "quantitySource": "privateDnsZoneCount",
           "quantityPeriod": "month",
-          "tierMode": "flat",
+          "tierMode": "graduated",
           "armFilterSpec": {
             "serviceName": "Azure DNS",
             "productName": "Azure DNS",
             "skuName": "Private",
             "meterName": "Private Zone",
-            "armRegionSource": "Global",
+            "armRegionSource": "empty",
             "priceType": "Consumption"
           },
           "minFloorUsd": 0.25,
@@ -652,22 +653,23 @@
         },
         {
           "meterKey": "natGatewayFlowlogs:V1",
-          "category": "standing",
-          "billingAggregation": "standingDaily",
+          "category": "usage",
+          "billingAggregation": "usageQuantity",
           "fixedHorizonMode": null,
-          "unit": "1 Hour",
+          "unit": "1 GB",
           "allowedUnits": [
+            "1 GB",
             "1 Hour"
           ],
           "billingUnitQuantity": 1,
           "quantitySource": "natGatewayFlowlogsCount",
-          "quantityPeriod": "hour",
+          "quantityPeriod": "month",
           "tierMode": "flat",
           "armFilterSpec": {
             "serviceName": "Network Watcher",
             "skuName": "Standard",
-            "meterName": "Flow Logs Collected",
-            "armRegionSource": "configRegion",
+            "meterName": "Standard VNet Flow Logs Collected",
+            "armRegionSource": "Global",
             "priceType": "Consumption"
           },
           "minFloorUsd": 0.01,
@@ -690,7 +692,7 @@
             "serviceName": "Azure Bastion",
             "skuName": "Standard",
             "meterName": "Standard Gateway",
-            "armRegionSource": "configRegion",
+            "armRegionSource": "Global",
             "priceType": "Consumption"
           },
           "minFloorUsd": 0.1,
@@ -713,7 +715,7 @@
             "serviceName": "VPN Gateway",
             "skuName": "VpnGw1",
             "meterName": "VpnGw1",
-            "armRegionSource": "configRegion",
+            "armRegionSource": "Global",
             "priceType": "Consumption"
           },
           "minFloorUsd": 0.1,
@@ -736,7 +738,7 @@
             "serviceName": "ExpressRoute",
             "skuName": "Standard",
             "meterName": "Standard Gateway",
-            "armRegionSource": "configRegion",
+            "armRegionSource": "Global",
             "priceType": "Consumption"
           },
           "minFloorUsd": 0.1,
@@ -749,16 +751,17 @@
           "fixedHorizonMode": "ceilMonth",
           "unit": "1/Month",
           "allowedUnits": [
-            "1/Month"
+            "1/Month",
+            "1 Hour"
           ],
           "billingUnitQuantity": 1,
           "quantitySource": "ddosCount",
           "quantityPeriod": "month",
           "tierMode": "flat",
           "armFilterSpec": {
-            "serviceName": "Azure DDoS Protection",
-            "skuName": "Standard",
-            "meterName": "DDoS Protection Plan",
+            "serviceName": "Azure DDOS Protection",
+            "skuName": "Network Protection",
+            "meterName": "Network Protection Plan",
             "armRegionSource": "Global",
             "priceType": "Consumption"
           },
@@ -780,9 +783,9 @@
           "tierMode": "flat",
           "armFilterSpec": {
             "serviceName": "Key Vault",
-            "productName": "Managed HSM",
+            "productName": "Key Vault HSM Pool",
             "skuName": "Standard B1",
-            "meterName": "Standard B1 HSM Pool",
+            "meterName": "Standard B1 Instance",
             "armRegionSource": "configRegion",
             "priceType": "Consumption"
           },
@@ -852,9 +855,9 @@
           "tierMode": "flat",
           "armFilterSpec": {
             "serviceName": "Backup",
-            "productName": "Azure Backup",
-            "skuName": "Standard",
-            "meterName": "Azure VM Protected Instances",
+            "productName": "Backup",
+            "skuName": "Azure VM",
+            "meterName": "Azure VM Protected Instance",
             "armRegionSource": "configRegion",
             "priceType": "Consumption"
           },
@@ -876,9 +879,9 @@
           "tierMode": "flat",
           "armFilterSpec": {
             "serviceName": "Backup",
-            "productName": "Azure Backup",
-            "skuName": "Standard",
-            "meterName": "Azure Files Protected Instances",
+            "productName": "Backup",
+            "skuName": "Azure Files",
+            "meterName": "Azure Files Protected Instance",
             "armRegionSource": "configRegion",
             "priceType": "Consumption"
           },
@@ -926,8 +929,8 @@
           "tierMode": "flat",
           "armFilterSpec": {
             "serviceName": "Azure NetApp Files",
-            "skuName": "Flexible",
-            "meterName": "Flexible Throughput",
+            "skuName": "Flexible Service Level",
+            "meterName": "Flexible Service Level Throughput MiBps",
             "armRegionSource": "configRegion",
             "priceType": "Consumption"
           },
@@ -974,8 +977,8 @@
           "tierMode": "flat",
           "armFilterSpec": {
             "serviceName": "Log Analytics",
-            "skuName": "PerGB2018",
-            "meterName": "Data Ingestion",
+            "skuName": "Analytics Logs",
+            "meterName": "Analytics Logs Data Ingestion",
             "armRegionSource": "configRegion",
             "priceType": "Consumption"
           },
@@ -999,7 +1002,7 @@
             "serviceName": "Azure Firewall",
             "skuName": "Standard",
             "meterName": "Standard Data Processed",
-            "armRegionSource": "configRegion",
+            "armRegionSource": "Global",
             "priceType": "Consumption"
           },
           "minFloorUsd": 0.01,
@@ -1070,7 +1073,7 @@
             "productName": "Azure DNS",
             "skuName": "Private",
             "meterName": "Private Queries",
-            "armRegionSource": "Global",
+            "armRegionSource": "empty",
             "priceType": "Consumption"
           },
           "minFloorUsd": 0.2,
@@ -1092,9 +1095,9 @@
           "tierMode": "flat",
           "armFilterSpec": {
             "serviceName": "Storage",
-            "productName": "Files v2",
-            "skuName": "Provisioned v2 LRS",
-            "meterName": "Provisioned IOPS",
+            "productName": "Azure Files Provisioned v2",
+            "skuName": "SSD LRS",
+            "meterName": "SSD LRS Provisioned IOPS",
             "armRegionSource": "configRegion",
             "priceType": "Consumption"
           },
@@ -1117,9 +1120,9 @@
           "tierMode": "flat",
           "armFilterSpec": {
             "serviceName": "Storage",
-            "productName": "Files v2",
-            "skuName": "Provisioned v2 LRS",
-            "meterName": "Provisioned Throughput",
+            "productName": "Azure Files Provisioned v2",
+            "skuName": "SSD LRS",
+            "meterName": "SSD LRS Provisioned Throughput MiBPS",
             "armRegionSource": "configRegion",
             "priceType": "Consumption"
           },
@@ -1156,20 +1159,21 @@
           "category": "cleanup",
           "billingAggregation": "usageQuantity",
           "fixedHorizonMode": null,
-          "unit": "1 GiB/Month",
+          "unit": "1 GiB/Hour",
           "allowedUnits": [
+            "1 GiB/Hour",
             "1 GiB/Month",
             "1 GB/Month"
           ],
           "billingUnitQuantity": 1,
           "quantitySource": "filesSoftDeletedUsageGb",
-          "quantityPeriod": "month",
+          "quantityPeriod": "hour",
           "tierMode": "flat",
           "armFilterSpec": {
             "serviceName": "Storage",
-            "productName": "Premium Files",
-            "skuName": "Premium LRS",
-            "meterName": "Premium LRS Soft Deleted",
+            "productName": "Azure Files Provisioned v2",
+            "skuName": "SSD LRS",
+            "meterName": "SSD LRS Soft-Deleted Usage",
             "armRegionSource": "configRegion",
             "priceType": "Consumption"
           },
@@ -1191,8 +1195,8 @@
           "tierMode": "flat",
           "armFilterSpec": {
             "serviceName": "Azure Monitor",
-            "skuName": "Logs",
-            "meterName": "Data Processing",
+            "skuName": "Logs emitted AzMon pipeline",
+            "meterName": "Logs emitted AzMon pipeline Data Emitted",
             "armRegionSource": "configRegion",
             "priceType": "Consumption"
           },
@@ -1215,8 +1219,8 @@
           "tierMode": "flat",
           "armFilterSpec": {
             "serviceName": "Log Analytics",
-            "skuName": "PerGB2018",
-            "meterName": "Data Retention",
+            "skuName": "Analytics Logs",
+            "meterName": "Analytics Logs Data Retention",
             "armRegionSource": "configRegion",
             "priceType": "Consumption"
           },
@@ -1237,9 +1241,9 @@
           "quantityPeriod": "month",
           "tierMode": "flat",
           "armFilterSpec": {
-            "serviceName": "Log Analytics",
-            "skuName": "Basic Logs",
-            "meterName": "Search Queries",
+            "serviceName": "Azure Monitor",
+            "skuName": "Search Queries",
+            "meterName": "Search Queries Scanned",
             "armRegionSource": "configRegion",
             "priceType": "Consumption"
           },
@@ -1261,8 +1265,8 @@
           "tierMode": "flat",
           "armFilterSpec": {
             "serviceName": "Azure Monitor",
-            "skuName": "Metric Alerts",
-            "meterName": "Time Series Monitored",
+            "skuName": "Alerts",
+            "meterName": "Alerts Metric Monitored",
             "armRegionSource": "Global",
             "priceType": "Consumption"
           },
@@ -1284,9 +1288,10 @@
           "tierMode": "flat",
           "armFilterSpec": {
             "serviceName": "Bandwidth",
+            "productName": "Rtn Preference: MGN",
             "skuName": "Standard",
-            "meterName": "Data Transfer Out",
-            "armRegionSource": "configRegion",
+            "meterName": "Standard Inter-Availability Zone Data Transfer Out",
+            "armRegionSource": "Global",
             "priceType": "Consumption"
           },
           "minFloorUsd": 0.01,

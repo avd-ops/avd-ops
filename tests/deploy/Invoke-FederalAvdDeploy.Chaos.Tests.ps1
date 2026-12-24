@@ -33,6 +33,7 @@ BeforeAll {
         'Get-AzTenant'                               = 'param($TenantId, $DefaultProfile)'
         'Get-AzSubscription'                         = 'param($SubscriptionId, $DefaultProfile)'
         'Invoke-AzRestMethod'                        = 'param($Method, $Path, $Payload, $DefaultProfile)'
+        'Get-AzSubscriptionDeploymentWhatIfResult'   = 'param($Name, $Location, $TemplateFile, $TemplateParameterObject, $TemplateParameterFile, $DefaultProfile)'
         'Get-AzSubscriptionDeployment'               = 'param($Name, $DefaultProfile)'
         'Get-AzSubscriptionDeploymentOperation'      = 'param($DeploymentName, $DefaultProfile)'
         'Get-AzResourceGroupDeploymentOperation'     = 'param($ResourceGroupName, $DeploymentName, $DefaultProfile)'
@@ -111,6 +112,7 @@ param(
     $script:AzStubSnapshot = @{}
     $script:AzAliasSnapshot = @{}
 
+    Remove-Item Alias:\Get-AzSubscriptionDeploymentWhatIfResult -Force -ErrorAction SilentlyContinue
     foreach ($cmdName in $script:AzCmdNames) {
         if (Test-Path -Path "Function:\global:$cmdName") {
             $script:AzStubSnapshot[$cmdName] = (Get-Item -Path "Function:\global:$cmdName").ScriptBlock
@@ -419,8 +421,8 @@ Describe 'Chaos 1: Mid-Flight Crash & Resume at Every Stage Boundary' {
         $deployedStages = [System.Collections.Generic.List[string]]::new()
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { [pscustomobject]@{ VaultName = 'kv-lab-01'; ResourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.KeyVault/vaults/kv-lab-01"; TenantId = $script:TenantId } }
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultSecret { [pscustomobject]@{ SecretValue = $secVal; Version = 'v1'; Attributes = [pscustomobject]@{ Enabled = $true; NotBefore = $null; Expires = $null } } }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult { [pscustomobject]@{ Status = 'Succeeded'; Changes = @() } }
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
-            if ($WhatIf -or $WhatIfPreference) { return [pscustomobject]@{ Changes = @() } }
             $deployedStages.Add($Name)
             if ($Name -match '-networking-') {
                 return [pscustomobject]@{
@@ -500,8 +502,8 @@ Describe 'Chaos 1: Mid-Flight Crash & Resume at Every Stage Boundary' {
         Mock -ModuleName FederalAvdDeploy Update-AzTag { $null }
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { [pscustomobject]@{ VaultName = 'kv-lab-01'; ResourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.KeyVault/vaults/kv-lab-01"; TenantId = $script:TenantId } }
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultSecret { [pscustomobject]@{ SecretValue = $secVal; Version = 'v1'; Attributes = [pscustomobject]@{ Enabled = $true; NotBefore = $null; Expires = $null } } }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult { [pscustomobject]@{ Status = 'Succeeded'; Changes = @() } }
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
-            if ($WhatIf -or $WhatIfPreference) { return [pscustomobject]@{ Changes = @() } }
             return [pscustomobject]@{
                 Id      = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/$Name"
                 Outputs = @{
@@ -637,8 +639,8 @@ Describe 'Chaos 1: Mid-Flight Crash & Resume at Every Stage Boundary' {
         }
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { [pscustomobject]@{ VaultName = 'kv-lab-01'; ResourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.KeyVault/vaults/kv-lab-01"; TenantId = $script:TenantId } }
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultSecret { [pscustomobject]@{ SecretValue = $secVal; Version = 'v1'; Attributes = [pscustomobject]@{ Enabled = $true; NotBefore = $null; Expires = $null } } }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult { [pscustomobject]@{ Status = 'Succeeded'; Changes = @() } }
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
-            if ($WhatIf -or $WhatIfPreference) { return [pscustomobject]@{ Changes = @() } }
             return [pscustomobject]@{
                 Id      = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/$Name"
                 Outputs = @{
@@ -813,8 +815,8 @@ Describe 'Chaos 2: Azure API Hostility, Real-Code LivePricing, Depth-33 Checkout
         $secVal.MakeReadOnly()
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { [pscustomobject]@{ VaultName = 'kv-lab-01'; ResourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.KeyVault/vaults/kv-lab-01"; TenantId = $script:TenantId } }
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultSecret { [pscustomobject]@{ SecretValue = $secVal; Version = 'v1'; Attributes = [pscustomobject]@{ Enabled = $true; NotBefore = $null; Expires = $null } } }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult { [pscustomobject]@{ Status = 'Succeeded'; Changes = @() } }
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
-            if ($WhatIf -or $WhatIfPreference) { return [pscustomobject]@{ Changes = @() } }
             throw 'HTTP 401 Unauthorized: AADSTS70043 token expired'
         }
         Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation { throw 'HTTP 401 Unauthorized' }
@@ -1043,9 +1045,12 @@ Describe 'Chaos 2: Azure API Hostility, Real-Code LivePricing, Depth-33 Checkout
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultManagedHsm { & $auditCall 'Get-AzKeyVaultManagedHsm' $DefaultProfile; @() }
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultSecret { & $auditCall 'Get-AzKeyVaultSecret' $DefaultProfile; [pscustomobject]@{ SecretValue = $secVal; Version = 'v1'; Attributes = [pscustomobject]@{ Enabled = $true; NotBefore = $null; Expires = $null } } }
         Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { & $auditCall 'Invoke-AzRestMethod' $DefaultProfile; [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' } }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult {
+            & $auditCall 'Get-AzSubscriptionDeploymentWhatIfResult' $DefaultProfile
+            return [pscustomobject]@{ Status = 'Succeeded'; Changes = @() }
+        }
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
             & $auditCall 'New-AzSubscriptionDeployment' $DefaultProfile
-            if ($WhatIf -or $WhatIfPreference) { return [pscustomobject]@{ Changes = @() } }
             return [pscustomobject]@{
                 Id      = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/$Name"
                 Outputs = @{
@@ -1206,8 +1211,8 @@ Describe 'Chaos 3: Secret-Leak Canary Audit (Interactive, ConfigFile, KeyVault +
             if ($Prompt -match 'Enter virtualMachineAdminUserName') { return 'labadmin' }
             return ''
         }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult { [pscustomobject]@{ Status = 'Succeeded'; Changes = @() } }
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
-            if ($WhatIf -or $WhatIfPreference) { return [pscustomobject]@{ Changes = @() } }
             return [pscustomobject]@{
                 Id      = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/$Name"
                 Outputs = @{
@@ -1243,8 +1248,8 @@ Describe 'Chaos 3: Secret-Leak Canary Audit (Interactive, ConfigFile, KeyVault +
             if ($Prompt -match 'UserName|UserPrincipalName') { return 'labuser' }
             return ''
         }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult { [pscustomobject]@{ Status = 'Succeeded'; Changes = @() } }
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
-            if ($WhatIf -or $WhatIfPreference) { return [pscustomobject]@{ Changes = @() } }
             throw 'Simulated mid-deployment ARM error (QuotaExceeded)'
         }
         $errBefore = $global:Error.Count
@@ -1275,8 +1280,8 @@ Describe 'Chaos 3: Secret-Leak Canary Audit (Interactive, ConfigFile, KeyVault +
             }
             [pscustomobject]@{ SecretValue = $sv; Version = 'v1'; Attributes = [pscustomobject]@{ Enabled = $true; NotBefore = $null; Expires = $null } }
         }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult { [pscustomobject]@{ Status = 'Succeeded'; Changes = @() } }
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
-            if ($WhatIf -or $WhatIfPreference) { return [pscustomobject]@{ Changes = @() } }
             return [pscustomobject]@{
                 Id      = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/$Name"
                 Outputs = @{
@@ -1464,8 +1469,8 @@ Describe 'Chaos 5: Large-Estate Scale, Checkpoint Round-Trip, and Uniqueness' {
         $script:ApiCallCounts = @{ SubDep = 0; SubOps = 0; RgOps = 0; Tag = 0 }
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { [pscustomobject]@{ VaultName = 'kv-lab-01'; ResourceId = $kvId; TenantId = $script:TenantId } }
         Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultSecret { [pscustomobject]@{ SecretValue = $secVal; Version = 'v1'; Attributes = [pscustomobject]@{ Enabled = $true; NotBefore = $null; Expires = $null } } }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult { [pscustomobject]@{ Status = 'Succeeded'; Changes = @() } }
         Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
-            if ($WhatIf -or $WhatIfPreference) { return [pscustomobject]@{ Changes = @() } }
             $script:ApiCallCounts['SubDep']++
             return [pscustomobject]@{
                 Id      = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/$Name"

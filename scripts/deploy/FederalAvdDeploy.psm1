@@ -20,7 +20,7 @@ $script:SignalState = [hashtable]::Synchronized(@{
 
 $script:RequiredAzModuleMap = [ordered]@{
     'Az.Accounts'              = @('Disable-AzContextAutosave', 'Connect-AzAccount', 'Set-AzContext', 'Get-AzContext', 'Get-AzTenant', 'Get-AzSubscription', 'Invoke-AzRestMethod')
-    'Az.Resources'             = @('New-AzSubscriptionDeployment', 'Get-AzSubscriptionDeployment', 'Get-AzSubscriptionDeploymentOperation', 'Get-AzResourceGroupDeploymentOperation', 'Get-AzResourceGroup', 'Remove-AzResourceGroup', 'Get-AzResource', 'Get-AzResourceProvider', 'Update-AzTag', 'Get-AzResourceLock', 'Remove-AzResourceLock', 'Remove-AzPolicyAssignment', 'Remove-AzPolicyDefinition', 'Remove-AzRoleAssignment', 'Get-AzRoleAssignment', 'Remove-AzRoleDefinition')
+    'Az.Resources'             = @('New-AzSubscriptionDeployment', 'Get-AzSubscriptionDeploymentWhatIfResult', 'Get-AzSubscriptionDeployment', 'Get-AzSubscriptionDeploymentOperation', 'Get-AzResourceGroupDeploymentOperation', 'Get-AzResourceGroup', 'Remove-AzResourceGroup', 'Get-AzResource', 'Get-AzResourceProvider', 'Update-AzTag', 'Get-AzResourceLock', 'Remove-AzResourceLock', 'Remove-AzPolicyAssignment', 'Remove-AzPolicyDefinition', 'Remove-AzRoleAssignment', 'Get-AzRoleAssignment', 'Remove-AzRoleDefinition')
     'Az.Compute'               = @('Get-AzVMUsage', 'Get-AzComputeResourceSku', 'Get-AzVM', 'Get-AzDisk', 'Remove-AzVM', 'Remove-AzDisk')
     'Az.MarketplaceOrdering'   = @('Get-AzMarketplaceTerms')
     'Az.Network'               = @('Get-AzVirtualNetwork', 'Get-AzNetworkInterface', 'Remove-AzNetworkInterface', 'Remove-AzPublicIpAddress', 'Remove-AzNatGateway', 'Remove-AzPrivateEndpoint', 'Remove-AzPrivateDnsVirtualNetworkLink')
@@ -31,6 +31,16 @@ $script:RequiredAzModuleMap = [ordered]@{
     'Az.DataProtection'        = @('Get-AzDataProtectionBackupVault', 'Remove-AzDataProtectionBackupInstance', 'Remove-AzDataProtectionBackupVault')
     'Az.NetAppFiles'           = @('Get-AzNetAppFilesAccount', 'Remove-AzNetAppFilesVolume', 'Remove-AzNetAppFilesPool', 'Remove-AzNetAppFilesAccount')
 }
+
+$script:CoreResourceProviders = @(
+    'Microsoft.DesktopVirtualization',
+    'Microsoft.Compute',
+    'Microsoft.Network',
+    'Microsoft.Storage',
+    'Microsoft.KeyVault',
+    'Microsoft.ManagedIdentity',
+    'Microsoft.Authorization'
+)
 
 $script:RequiredResourceProviders = @(
     'Microsoft.DesktopVirtualization',
@@ -46,6 +56,71 @@ $script:RequiredResourceProviders = @(
     'Microsoft.DataProtection',
     'Microsoft.Authorization'
 )
+
+function Get-RequiredResourceProvidersForConfig {
+    param(
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary]$Config,
+        [System.Collections.IDictionary]$Contract
+    )
+
+    $rps = [System.Collections.Generic.List[string]]::new()
+    foreach ($core in $script:CoreResourceProviders) {
+        $rps.Add($core)
+    }
+
+    $pathKey = if ($Config.Contains('path')) { [string]$Config['path'] } else { 'standard' }
+    $mat = if ($null -ne $Contract -and $Contract.Contains('pathMatrix') -and $Contract['pathMatrix'].Contains($pathKey)) {
+        $Contract['pathMatrix'][$pathKey]
+    } else {
+        $null
+    }
+
+    $enableMonitoring = if ($Config.Contains('enableMonitoring')) {
+        [bool]$Config['enableMonitoring']
+    } elseif ($null -ne $mat -and $mat.Contains('defaultEnableMonitoring')) {
+        [bool]$mat['defaultEnableMonitoring']
+    } else {
+        $false
+    }
+    if ($enableMonitoring) {
+        $rps.Add('Microsoft.OperationalInsights')
+        $rps.Add('Microsoft.Insights')
+    }
+
+    $deployFSLogixStorage = if ($Config.Contains('deployFSLogixStorage')) {
+        [bool]$Config['deployFSLogixStorage']
+    } elseif ($null -ne $mat -and $mat.Contains('defaultDeployFSLogixStorage')) {
+        [bool]$mat['defaultDeployFSLogixStorage']
+    } else {
+        $false
+    }
+    $storageBackend = if ($Config.Contains('storageBackend') -and -not [string]::IsNullOrWhiteSpace([string]$Config['storageBackend'])) {
+        [string]$Config['storageBackend']
+    } else {
+        'azureFiles'
+    }
+    if ($deployFSLogixStorage -and ($storageBackend -ieq 'anf')) {
+        $rps.Add('Microsoft.NetApp')
+    }
+
+    $ua = if ($Config.Contains('usageAssumptions') -and $Config['usageAssumptions'] -is [System.Collections.IDictionary]) {
+        $Config['usageAssumptions']
+    } else {
+        @{}
+    }
+    $backupEnabled = ($Config.Contains('recoveryServices') -and [bool]$Config['recoveryServices']) -or
+        ($Config.Contains('enableFSLogixBackup') -and [bool]$Config['enableFSLogixBackup']) -or
+        ($Config.Contains('deployFSLogixBackupVault') -and [bool]$Config['deployFSLogixBackupVault']) -or
+        ($ua.Contains('recoveryServicesVaultCount') -and [decimal]$ua['recoveryServicesVaultCount'] -gt 0) -or
+        ($ua.Contains('backupVaultCount') -and [decimal]$ua['backupVaultCount'] -gt 0)
+    if ($backupEnabled -or ($pathKey -ine 'poc')) {
+        $rps.Add('Microsoft.RecoveryServices')
+        $rps.Add('Microsoft.DataProtection')
+    }
+
+    return @($rps.ToArray())
+}
 
 $script:ReservedJsonKeys = [System.Collections.Generic.HashSet[string]]::new(
     [string[]]@('__proto__', 'constructor', 'prototype', 'psobject', 'psbase', 'psadapted', 'psextended', 'pstypenames'),
@@ -2278,14 +2353,20 @@ function Test-DeployPreflight {
             $warnings.Add("Unable to inspect RBAC role assignments on '$subId': $($_.Exception.Message)")
         }
 
-        # 8. Resource provider registration (all 12 required namespaces)
+        # 8. Resource provider registration (core RPs + config-gated optional RPs, case-insensitive)
         try {
             $rps = @(Get-AzResourceProvider -DefaultProfile $ctx -ErrorAction Stop)
-            $rpMap = @{}
-            foreach ($rp in $rps) { $rpMap[$rp.ProviderNamespace] = $rp.RegistrationState }
-            foreach ($reqNs in $script:RequiredResourceProviders) {
-                if (-not $rpMap.ContainsKey($reqNs) -or $rpMap[$reqNs] -ine 'Registered') {
-                    $errors.Add("Subscription '$subId' resource provider '$reqNs' is not Registered (state: $($rpMap[$reqNs])).")
+            $rpMap = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($rp in $rps) {
+                if ($null -eq $rp -or [string]::IsNullOrWhiteSpace([string]$rp.ProviderNamespace)) { continue }
+                $rpMap[[string]$rp.ProviderNamespace] = [string]$rp.RegistrationState
+            }
+            $requiredRps = Get-RequiredResourceProvidersForConfig -Config $Config -Contract $bundle.Contract
+            foreach ($reqNs in $requiredRps) {
+                $state = $null
+                if (-not $rpMap.TryGetValue($reqNs, [ref]$state) -or $state -ine 'Registered') {
+                    $stateLabel = if ([string]::IsNullOrWhiteSpace($state)) { 'NotFound' } else { $state }
+                    $errors.Add("Subscription '$subId' resource provider '$reqNs' is not Registered (state: $stateLabel).")
                 }
             }
         }
@@ -2873,7 +2954,9 @@ function Get-DeployPrices {
                 if (-not $vmRx.IsMatch($skuVal)) { throw "Invalid armSkuName '$skuVal'." }
                 $clauses.Add("armSkuName eq '$(Escape-ODataLiteral $skuVal)'")
             }
-            $armReg = if ([string]$spec['armRegionSource'] -eq 'Global') { 'Global' } else { $region }
+            $srcReg = [string]$spec['armRegionSource']
+            $armReg = if ($srcReg -eq 'Global') { 'Global' } elseif ($srcReg -eq 'empty') { '' } else { $region }
+            $storedReg = if ($srcReg -eq 'empty') { 'Global' } else { $armReg }
             $clauses.Add("armRegionName eq '$(Escape-ODataLiteral $armReg)'")
             $filterExpr = $clauses -join ' and '
             $baseUrl = "https://prices.azure.com/api/retail/prices?api-version=$apiVer&currencyCode='USD'&meterRegion='primary'&`$filter=$([Uri]::EscapeDataString($filterExpr))"
@@ -2976,7 +3059,7 @@ function Get-DeployPrices {
                     } else { [decimal]0 }
                     $matchedForMeter.Add([ordered]@{
                         cloud            = 'commercial'
-                        region           = $armReg
+                        region           = $storedReg
                         meterKey         = $mk
                         unit             = $u
                         retailPrice      = $rp
@@ -3024,7 +3107,7 @@ function Get-DeployPrices {
                     }
                     $chosen = [ordered]@{
                         cloud       = 'commercial'
-                        region      = $armReg
+                        region      = $storedReg
                         meterKey    = $mk
                         unit        = [string]$sortedTiers[0]['unit']
                         retailPrice = $effRate
@@ -3211,6 +3294,8 @@ function Get-DeployCostEstimate {
                 'fixedMonthly' {
                     $monthlyUsd = if ($mk -eq 'anf:capacityPoolTiB' -and $unitStr -eq '1 GiB/Hour') {
                         $qty * [decimal]1024 * $unitPrice * $monthHours
+                    } elseif ($unitStr -in @('1 Hour', '1/Hour')) {
+                        ($qty / $billQty) * $unitPrice * $monthHours
                     } else {
                         ($qty / $billQty) * $unitPrice
                     }
@@ -4244,7 +4329,8 @@ function Invoke-FederalAvdStage {
             -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended
 
         $depCmdInfo = Get-Command -Name 'New-AzSubscriptionDeployment' -ErrorAction SilentlyContinue
-        $supportsParamObj = ($null -ne $depCmdInfo -and $depCmdInfo.Parameters.ContainsKey('TemplateParameterObject'))
+        $supportsParamObj = ($null -ne $depCmdInfo -and $depCmdInfo.Parameters -and $depCmdInfo.Parameters.ContainsKey('TemplateParameterObject'))
+        $mergedParamObj = $null
         if ($supportsParamObj) {
             $parsedParamsDoc = Read-DeployJsonSafe -Path $paramFile
             $mergedParamObj = @{}
@@ -4263,12 +4349,56 @@ function Invoke-FederalAvdStage {
             }
         }
 
-        # Pre-deployment -WhatIf gate (fail closed on unexpected Delete or Modify on referenced-not-owned)
-        $whatIfResult = New-AzSubscriptionDeployment -Name $deployName -Location $location -TemplateFile $tplInfo.FullPath @deployParamArgs -WhatIf -DefaultProfile $PinnedContext -ErrorAction Stop
-        if ($null -ne $whatIfResult -and $whatIfResult.PSObject.Properties['Changes'] -and $null -ne $whatIfResult.Changes) {
+        $whatIfCmdInfo = Get-Command -Name 'Get-AzSubscriptionDeploymentWhatIfResult' -ErrorAction SilentlyContinue
+        $supportsWhatIfParamObj = ($null -ne $whatIfCmdInfo -and $null -ne $whatIfCmdInfo.Parameters -and $whatIfCmdInfo.Parameters.ContainsKey('TemplateParameterObject'))
+        $whatIfParamArgs = @{}
+        if ($supportsWhatIfParamObj) {
+            if ($null -eq $mergedParamObj) {
+                $parsedParamsDoc = Read-DeployJsonSafe -Path $paramFile
+                $mergedParamObj = @{}
+                foreach ($pk in $parsedParamsDoc['parameters'].Keys) {
+                    $mergedParamObj[$pk] = $parsedParamsDoc['parameters'][$pk]['value']
+                }
+                foreach ($sk in $secretParams.Keys) {
+                    $mergedParamObj[$sk] = $secretParams[$sk]
+                }
+            }
+            $whatIfParamArgs['TemplateParameterObject'] = $mergedParamObj
+        }
+        else {
+            $whatIfParamArgs['TemplateParameterFile'] = $paramFile
+        }
+
+        # Pre-deployment WhatIf gate (fail closed on null/error/non-Succeeded, unexpected Delete, or Modify on referenced-not-owned)
+        $whatIfResult = Get-AzSubscriptionDeploymentWhatIfResult -Name $deployName -Location $location -TemplateFile $tplInfo.FullPath @whatIfParamArgs -DefaultProfile $PinnedContext -ErrorAction Stop
+        if ($null -eq $whatIfResult) {
+            throw "Pre-deployment WhatIf check returned null for stage '$Stage' ($deployName)."
+        }
+        if ($whatIfResult.PSObject.Properties['Error'] -and $null -ne $whatIfResult.Error) {
+            $errCode = if ($whatIfResult.Error.PSObject.Properties['Code'] -and $null -ne $whatIfResult.Error.Code) { [string]$whatIfResult.Error.Code } else { 'WhatIfError' }
+            $errMsg = if ($whatIfResult.Error.PSObject.Properties['Message'] -and $null -ne $whatIfResult.Error.Message) { [string]$whatIfResult.Error.Message } else { [string]$whatIfResult.Error }
+            $safeCode = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $errCode)
+            $safeMsg = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $errMsg)
+            throw "Pre-deployment WhatIf check failed for stage '$Stage' ($deployName) [$safeCode]: $safeMsg"
+        }
+        $whatIfStatus = if ($whatIfResult.PSObject.Properties['Status'] -and $null -ne $whatIfResult.Status) { [string]$whatIfResult.Status } else { '' }
+        if ([string]::IsNullOrWhiteSpace($whatIfStatus) -or ($whatIfStatus -ine 'Succeeded')) {
+            $safeStatus = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $whatIfStatus)
+            throw "Pre-deployment WhatIf check status '$safeStatus' is not Succeeded for stage '$Stage' ($deployName)."
+        }
+        if ($whatIfResult.PSObject.Properties['Changes'] -and $null -ne $whatIfResult.Changes) {
             foreach ($chg in @($whatIfResult.Changes)) {
-                $chgType = [string]$chg.ChangeType
-                $resId = [string]$chg.FullyQualifiedResourceId
+                if ($null -eq $chg) { continue }
+                $chgType = if ($chg.PSObject.Properties['ChangeType']) { [string]$chg.ChangeType } else { '' }
+                $resId = if ($chg.PSObject.Properties['FullyQualifiedResourceId'] -and -not [string]::IsNullOrWhiteSpace([string]$chg.FullyQualifiedResourceId)) {
+                    [string]$chg.FullyQualifiedResourceId
+                }
+                elseif ($chg.PSObject.Properties['RelativeResourceId'] -and -not [string]::IsNullOrWhiteSpace([string]$chg.RelativeResourceId)) {
+                    [string]$chg.RelativeResourceId
+                }
+                else {
+                    ''
+                }
                 if ($chgType -eq 'Delete') {
                     if ($Unattended) {
                         throw "WhatIf reported unexpected Delete on '$resId' in -Unattended mode."
@@ -4277,7 +4407,18 @@ function Invoke-FederalAvdStage {
                     if ($ack -cne 'YES') { throw "Aborted due to WhatIf Delete on '$resId'." }
                 }
                 elseif ($chgType -eq 'Modify') {
-                    $isRef = ($resId -ieq [string]$Config['existingVnetResourceId'] -or $resId -ieq [string]$Config['existingSubnetResourceId'] -or $resId -ieq [string]$Config['existingLogAnalyticsWorkspaceResourceId'])
+                    $isRef = $false
+                    if (-not [string]::IsNullOrWhiteSpace($resId)) {
+                        foreach ($refKey in @('existingVnetResourceId', 'existingSubnetResourceId', 'existingLogAnalyticsWorkspaceResourceId')) {
+                            if ($Config.Contains($refKey)) {
+                                $refVal = [string]$Config[$refKey]
+                                if (-not [string]::IsNullOrWhiteSpace($refVal) -and ($resId -ieq $refVal)) {
+                                    $isRef = $true
+                                    break
+                                }
+                            }
+                        }
+                    }
                     if ($isRef) {
                         if ($Unattended) {
                             throw "WhatIf reported Modify on referenced-not-owned resource '$resId' in -Unattended mode."

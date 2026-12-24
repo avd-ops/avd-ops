@@ -988,7 +988,9 @@
         } else if (agg === 'fixedMonthly') {
           monthly = (key === 'anf:capacityPoolTiB' && unit === '1 GiB/Hour')
             ? qty * 1024 * unitPrice * SAFE_LIMITS.ceilingMonthHours
-            : qty * unitPrice;
+            : ((unit === '1 Hour' || unit === '1/Hour')
+              ? qty * unitPrice * SAFE_LIMITS.ceilingMonthHours
+              : qty * unitPrice);
         } else {
           const bq = def ? (def.billingUnitQuantity || 1) : 1;
           monthly = (def && def.quantityPeriod === 'hour')

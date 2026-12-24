@@ -570,3 +570,46 @@ test('supports Standard_D2as_v6 in centralus snapshot and maps poc appGroupSecur
   assert.equal(vmLine.unitPrice, 0.195);
   assert.equal(est.canProceed, true);
 });
+
+test('estimateCost scales fixedMonthly 1 Hour meter (ddos:NetworkProtection) by SAFE_LIMITS.ceilingMonthHours (744) with ceilMonth', () => {
+  const customSnap = {
+    ...retailSnapshot,
+    items: [
+      ...retailSnapshot.items.filter((i) => i.meterKey !== 'ddos:NetworkProtection'),
+      {
+        cloud: 'commercial',
+        region: 'Global',
+        meterKey: 'ddos:NetworkProtection',
+        unit: '1 Hour',
+        retailPrice: 4.032258,
+      },
+    ],
+  };
+
+  const baseDdosCfg = {
+    ...BASE_CFG,
+    path: 'poc',
+    deployNetworking: false,
+    deploySharedServices: false,
+    deployFSLogixStorage: false,
+    enableMonitoring: false,
+    deployDDoSNetworkProtection: true,
+  };
+
+  const est31 = D.estimateCost(
+    { ...baseDdosCfg, horizonDays: 31 },
+    customSnap,
+    { now: '2026-12-24T18:00:00Z', informedConsentChecked: true }
+  );
+  const ddosLine = est31.lines.find((l) => l.key === 'ddos:NetworkProtection');
+  assert.ok(ddosLine, 'expected ddos:NetworkProtection line');
+  assert.equal(ddosLine.monthlyUsd, 3000);
+  assert.equal(est31.fixedHorizonUsd, 3000);
+
+  const est32 = D.estimateCost(
+    { ...baseDdosCfg, horizonDays: 32 },
+    customSnap,
+    { now: '2026-12-24T18:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(est32.fixedHorizonUsd, 6000);
+});
