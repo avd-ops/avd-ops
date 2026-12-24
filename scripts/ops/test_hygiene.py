@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 from unittest import mock
 
@@ -330,6 +332,279 @@ class TestCheckHygiene(unittest.TestCase):
     def test_repo_self_scan_passes(self) -> None:
         repo_root = Path(__file__).resolve().parents[2]
         self.assertEqual(check_hygiene.main(["--root", str(repo_root)]), 0)
+
+
+class TestWorkflowHygiene(unittest.TestCase):
+    SHARED_RULES = frozenset(
+        {"macos-runner-gate", "paid-larger-runner", "unpinned-uses", "parse-error"}
+    )
+
+    def test_parity_vectors_corpus(self) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        corpus_path = repo_root / "tests" / "workflow-hygiene" / "parity-vectors.json"
+        corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
+        self.assertEqual(corpus["schema_version"], 1)
+        self.assertGreaterEqual(len(corpus["vectors"]), 25)
+
+        for vec in corpus["vectors"]:
+            with self.subTest(vector_id=vec["id"]):
+                rel = f".github/workflows/{vec['filename']}"
+                findings = check_hygiene.check_workflow_text(rel, vec["yaml"])
+                actual = Counter(
+                    (f.rule_id, f.job_id, f.key)
+                    for f in findings
+                    if f.rule_id in self.SHARED_RULES
+                )
+                expected = Counter(tuple(item) for item in vec["expected_findings"])
+                self.assertEqual(actual, expected, vec["description"])
+
+    def test_rule3_permissions_missing_broad_and_multi_job_write(self) -> None:
+        sha = "a" * 40
+        # Missing both top-level and job-level permissions
+        wf_missing = (
+            "on: workflow_dispatch\n"
+            "jobs:\n"
+            "  a:\n"
+            "    runs-on: ubuntu-latest\n"
+            "    steps:\n"
+            f"      - uses: actions/checkout@{sha}\n"
+            "        with:\n"
+            "          persist-credentials: false\n"
+        )
+        findings = check_hygiene.check_workflow_text(".github/workflows/a.yml", wf_missing)
+        self.assertEqual(
+            [(f.rule_id, f.job_id) for f in findings],
+            [("missing-permissions", "a")],
+        )
+
+        # Top-level omitted, every job declares permissions -> clean
+        wf_per_job = (
+            "on: workflow_dispatch\n"
+            "jobs:\n"
+            "  a:\n"
+            "    runs-on: ubuntu-latest\n"
+            "    permissions:\n"
+            "      contents: read\n"
+            "    steps:\n"
+            "      - run: echo ok\n"
+        )
+        self.assertEqual(
+            check_hygiene.check_workflow_text(".github/workflows/a.yml", wf_per_job),
+            [],
+        )
+
+        # Broad permissions (write-all / read-all, quoted/unquoted)
+        wf_broad = (
+            "on: workflow_dispatch\n"
+            "permissions: 'write-all'\n"
+            "jobs:\n"
+            "  a:\n"
+            "    runs-on: ubuntu-latest\n"
+            "    permissions: read-all\n"
+            "    steps:\n"
+            "      - run: echo ok\n"
+        )
+        broad_findings = check_hygiene.check_workflow_text(".github/workflows/b.yml", wf_broad)
+        self.assertEqual(
+            Counter((f.rule_id, f.job_id, f.key) for f in broad_findings),
+            Counter(
+                [
+                    ("broad-permissions", "<workflow>", "write-all"),
+                    ("broad-permissions", "a", "read-all"),
+                ]
+            ),
+        )
+
+        # Multi-job top-level : write requires every job to declare explicit permissions
+        wf_multi_write = (
+            "on: push\n"
+            "permissions:\n"
+            "  contents: read\n"
+            "  issues: write\n"
+            "jobs:\n"
+            "  gate:\n"
+            "    runs-on: ubuntu-latest\n"
+            "    steps:\n"
+            "      - run: echo gate\n"
+            "  act:\n"
+            "    runs-on: ubuntu-latest\n"
+            "    permissions:\n"
+            "      issues: write\n"
+            "    steps:\n"
+            "      - run: echo act\n"
+        )
+        mw_findings = check_hygiene.check_workflow_text(".github/workflows/mw.yml", wf_multi_write)
+        self.assertEqual(
+            [(f.rule_id, f.job_id) for f in mw_findings],
+            [("missing-permissions", "gate")],
+        )
+
+    def test_rule4_checkout_persist_credentials_and_allowlisting(self) -> None:
+        sha = "b" * 40
+        # Case-insensitive actions/checkout match and persist-credentials: false
+        wf_ok = (
+            "on: pull_request\n"
+            "permissions: {}\n"
+            "jobs:\n"
+            "  build:\n"
+            "    runs-on: ubuntu-latest\n"
+            "    permissions:\n"
+            "      contents: read\n"
+            "    steps:\n"
+            f"      - uses: Actions/Checkout@{sha}\n"
+            "        with:\n"
+            "          persist-credentials: FALSE\n"
+        )
+        self.assertEqual(
+            check_hygiene.check_workflow_text(".github/workflows/ok.yml", wf_ok),
+            [],
+        )
+
+        # Default checkout without persist-credentials: false fails
+        wf_missing = (
+            "on: push\n"
+            "permissions: {}\n"
+            "jobs:\n"
+            "  push_job:\n"
+            "    runs-on: ubuntu-latest\n"
+            "    permissions:\n"
+            "      contents: write\n"
+            "    steps:\n"
+            f"      - uses: actions/checkout@{sha}\n"
+        )
+        missing = check_hygiene.check_workflow_text(".github/workflows/push.yml", wf_missing)
+        self.assertEqual([f.rule_id for f in missing], ["checkout-persist-credentials"])
+
+        # Allowlist <workflow_filename>:<job_id> passes
+        self.assertEqual(
+            check_hygiene.check_workflow_text(
+                ".github/workflows/push.yml",
+                wf_missing,
+                allow_persist_jobs={"push.yml:push_job"},
+            ),
+            [],
+        )
+
+        # Explicit persist-credentials: true + allow comment allowed on non-PR workflow
+        wf_comment_ok = (
+            "on: schedule\n"
+            "permissions: {}\n"
+            "jobs:\n"
+            "  push_job:\n"
+            "    runs-on: ubuntu-latest\n"
+            "    permissions:\n"
+            "      contents: write\n"
+            "    steps:\n"
+            f"      - uses: actions/checkout@{sha}\n"
+            "        with:\n"
+            "          persist-credentials: true  # hygiene: allow-persist-credentials\n"
+        )
+        self.assertEqual(
+            check_hygiene.check_workflow_text(".github/workflows/sched.yml", wf_comment_ok),
+            [],
+        )
+
+        # Same comment on uses: line also passes on non-PR workflow
+        wf_uses_comment_ok = (
+            "on: workflow_dispatch\n"
+            "permissions: {}\n"
+            "jobs:\n"
+            "  push_job:\n"
+            "    runs-on: ubuntu-latest\n"
+            "    permissions:\n"
+            "      contents: write\n"
+            "    steps:\n"
+            f"      - uses: actions/checkout@{sha} # hygiene: allow-persist-credentials\n"
+            "        with:\n"
+            "          persist-credentials: true\n"
+        )
+        self.assertEqual(
+            check_hygiene.check_workflow_text(".github/workflows/disp.yml", wf_uses_comment_ok),
+            [],
+        )
+
+        # Comment MUST be disallowed on pull_request and pull_request_target workflows
+        for trig in ("pull_request", "pull_request_target"):
+            wf_pr_disallowed = wf_comment_ok.replace("on: schedule", f"on: {trig}")
+            pr_findings = check_hygiene.check_workflow_text(
+                ".github/workflows/pr.yml", wf_pr_disallowed
+            )
+            self.assertEqual(
+                [f.rule_id for f in pr_findings],
+                ["checkout-persist-credentials"],
+                f"expected failure for {trig}",
+            )
+
+    def test_cli_allow_persist_validation_and_default_flag(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            wf_dir = root / ".github" / "workflows"
+            wf_dir.mkdir(parents=True)
+            (wf_dir / "bad.yml").write_text(
+                "on: pull_request\n"
+                "jobs:\n"
+                "  j:\n"
+                "    runs-on: macos-latest\n"
+                "    steps:\n"
+                "      - uses: actions/checkout@v4\n",
+                encoding="utf-8",
+            )
+            # Default CLI (without --check-workflows) ignores workflow rule findings
+            self.assertEqual(check_hygiene.main(["--root", str(root)]), 0)
+            # Explicit --check-workflows catches violations
+            self.assertEqual(check_hygiene.main(["--root", str(root), "--check-workflows"]), 1)
+
+            # Bare job_id, ./ prefix, or path separator must exit 2
+            for bad_allow in ("j", "./bad.yml:j", ".github/workflows/bad.yml:j", "bad.yml:"):
+                with self.subTest(bad_allow=bad_allow):
+                    with self.assertRaises(SystemExit) as cm:
+                        check_hygiene.main(
+                            [
+                                "--root",
+                                str(root),
+                                "--check-workflows",
+                                "--allow-persist-credentials-jobs",
+                                bad_allow,
+                            ]
+                        )
+                    self.assertEqual(cm.exception.code, 2)
+
+    def test_resource_limits_and_decode_fail_closed(self) -> None:
+        # Size limit
+        big_yaml = "on: workflow_dispatch\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-latest\n" + (
+            "# " + ("x" * 100) + "\n"
+        ) * 6000
+        findings = check_hygiene.check_workflow_text(".github/workflows/big.yml", big_yaml)
+        self.assertEqual([(f.rule_id, f.key) for f in findings], [("parse-error", "size-limit")])
+
+        # Expression length limit
+        long_expr = "github.event_name == 'workflow_dispatch' && " + " && ".join(
+            ["true"] * 400
+        )
+        self.assertGreater(len(long_expr), check_hygiene.MAX_EXPR_LENGTH)
+        self.assertFalse(check_hygiene.evaluate_if_gate(long_expr))
+
+        # Expression AST nesting limit
+        deep_expr = ("(" * 40) + "github.event_name == 'workflow_dispatch'" + (")" * 40)
+        self.assertFalse(check_hygiene.evaluate_if_gate(deep_expr))
+
+        # Invalid UTF-8 file in tempdir fails closed
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            wf_dir = root / ".github" / "workflows"
+            wf_dir.mkdir(parents=True)
+            (wf_dir / "bad.yml").write_bytes(b"on: push\n\xff\xfe\n")
+            count, wf_findings = check_hygiene.check_workflows(root, [])
+            self.assertEqual(count, 1)
+            self.assertEqual(len(wf_findings), 1)
+            self.assertIn("[parse-error]", wf_findings[0])
+
+    def test_repo_self_scan_workflows_passes(self) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        self.assertEqual(
+            check_hygiene.main(["--root", str(repo_root), "--check-workflows"]),
+            0,
+        )
 
 
 if __name__ == "__main__":

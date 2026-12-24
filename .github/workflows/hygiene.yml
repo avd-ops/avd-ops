@@ -19,7 +19,9 @@ jobs:
       check-encoding: true
       check-agent-safety: true
       check-pr-text: true
+      check-workflows: true
       check-ps-help: true
+      use-local-tools: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == 'avd-ops/avd-ops' }}
       ps-entry-points: 'scripts/ops/Check-PsHelpParity.ps1,scripts/deploy/Invoke-FederalAvdDeploy.ps1'
       report-files: 'tests/deploy/fixtures/summary-public-redacted.md'
       notice-files: 'README.md,docs/script-and-report-standards.md'

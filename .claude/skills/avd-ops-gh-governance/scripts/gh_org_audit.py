@@ -9,10 +9,12 @@ Personal project, not for production, as is; not affiliated with the author's em
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import re
 import subprocess
+import sys
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -20,10 +22,45 @@ from pathlib import Path
 from typing import Any
 
 REST_URL = "https://api.github.com"
-USES_ACTION_RE = re.compile(r"^\s*(?:-\s*)?uses:\s*['\"]?([^'\"\s#]+)['\"]?", re.MULTILINE)
-PR_HEAD_CHECKOUT_RE = re.compile(r"^\s*ref:\s*.*(?:pull_request\.head|head_ref)", re.MULTILINE)
+PR_HEAD_REF_RE = re.compile(r"(?:pull_request\.head|head_ref)")
 SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+DOCKER_SHA_RE = re.compile(r"^docker://.+@sha256:[0-9a-f]{64}$")
 REQUIRED_LABELS = ("no-kb", "handoff")
+_HYGIENE_SCRIPT = Path(__file__).resolve().parents[4] / "scripts" / "ops" / "check_hygiene.py"
+_HYGIENE_MOD_CACHE: dict[Path, Any] = {}
+
+
+def _load_hygiene_module(repo_dir: Path | None = None) -> Any | None:
+    candidates = [_HYGIENE_SCRIPT]
+    if repo_dir is not None:
+        candidates.append(repo_dir / "scripts" / "ops" / "check_hygiene.py")
+    for path in candidates:
+        resolved = path.resolve()
+        if resolved in _HYGIENE_MOD_CACHE:
+            return _HYGIENE_MOD_CACHE[resolved]
+        if resolved.is_file():
+            spec = importlib.util.spec_from_file_location("_avd_ops_check_hygiene", resolved)
+            if spec is not None and spec.loader is not None:
+                mod = importlib.util.module_from_spec(spec)
+                sys.modules[spec.name] = mod
+                spec.loader.exec_module(mod)
+                _HYGIENE_MOD_CACHE[resolved] = mod
+                return mod
+    return None
+
+
+def _is_safe_pull_request_target_job(job: Any) -> bool:
+    if job.if_expr and "dependabot[bot]" in job.if_expr:
+        return True
+    runs_auto_merge = any(
+        step.run_text and "scripts/kb/auto_merge.py" in step.run_text
+        for step in job.steps
+    )
+    checks_out_pr_head = any(
+        co.ref_expr and PR_HEAD_REF_RE.search(co.ref_expr)
+        for co in job.checkouts
+    )
+    return runs_auto_merge and not checks_out_pr_head
 
 
 def _default_resolve_token() -> str:
@@ -73,57 +110,133 @@ def audit_repo_workflows_static(
 
     has_sbom_file = (repo_dir / "sbom.spdx.json").is_file()
     saw_sbom_sync = False
+    wf_files = sorted(list(wf_dir.glob("*.yml")) + list(wf_dir.glob("*.yaml")))
+    hygiene_mod = _load_hygiene_module(repo_dir) if wf_files else None
 
-    for wf_path in sorted(list(wf_dir.glob("*.yml")) + list(wf_dir.glob("*.yaml"))):
-        text = wf_path.read_text(encoding="utf-8", errors="replace")
+    for wf_path in wf_files:
         rel = f".github/workflows/{wf_path.name}"
+        if hygiene_mod is None:
+            try:
+                raw_text = wf_path.read_text(encoding="utf-8", errors="replace")
+                if "check-sbom-sync: true" in raw_text:
+                    saw_sbom_sync = True
+            except OSError:
+                pass
+            findings.append(
+                {
+                    "repo": repo_name,
+                    "severity": "warn",
+                    "check": "workflow-parser-unavailable",
+                    "detail": f"{rel}: unable to locate scripts/ops/check_hygiene.py for workflow audit",
+                }
+            )
+            continue
+
+        try:
+            raw = wf_path.read_bytes()
+            if b"\x00" in raw:
+                raise ValueError("workflow contains NUL byte")
+            text = raw.decode("utf-8")
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            findings.append(
+                {
+                    "repo": repo_name,
+                    "severity": "warn",
+                    "check": "workflow-parse-error",
+                    "detail": f"{rel}: {exc}",
+                }
+            )
+            continue
 
         if "check-sbom-sync: true" in text:
             saw_sbom_sync = True
 
-        for m in USES_ACTION_RE.finditer(text):
-            target = m.group(1)
-            if target.startswith("./"):
-                continue
-            if "@" not in target:
-                findings.append(
-                    {
-                        "repo": repo_name,
-                        "severity": "high",
-                        "check": "unpinned-action",
-                        "detail": f"{rel}: unpinned action '{target}'",
-                    }
-                )
-                continue
-            _, ref = target.rsplit("@", 1)
-            if not SHA40_RE.match(ref):
-                findings.append(
-                    {
-                        "repo": repo_name,
-                        "severity": "warn",
-                        "check": "unpinned-action",
-                        "detail": f"{rel}: non-SHA ref '{target}'",
-                    }
-                )
+        try:
+            wf = hygiene_mod.parse_workflow_yaml(text)
+        except hygiene_mod.WorkflowParseError as exc:
+            findings.append(
+                {
+                    "repo": repo_name,
+                    "severity": "warn",
+                    "check": "workflow-parse-error",
+                    "detail": f"{rel}: {exc}",
+                }
+            )
+            continue
 
-        if "macos-latest" in text and "pull_request" in text:
-            gated = "startsWith(github.ref, 'refs/tags/')" in text or 'startsWith(github.ref, "refs/tags/")' in text
-            if not gated:
+        triggers_cost_or_pr = (
+            wf.has_cost_gated_trigger
+            or ("pull_request" in wf.triggers)
+            or ("pull_request_target" in wf.triggers)
+        )
+
+        for job_id, job in wf.jobs.items():
+            for target, _ in job.uses_refs:
+                if target.startswith("./"):
+                    continue
+                if target.startswith("docker://"):
+                    if not DOCKER_SHA_RE.match(target):
+                        if "@" not in target:
+                            findings.append(
+                                {
+                                    "repo": repo_name,
+                                    "severity": "high",
+                                    "check": "unpinned-action",
+                                    "detail": f"{rel}: unpinned action '{target}'",
+                                }
+                            )
+                        else:
+                            findings.append(
+                                {
+                                    "repo": repo_name,
+                                    "severity": "warn",
+                                    "check": "unpinned-action",
+                                    "detail": f"{rel}: non-SHA ref '{target}'",
+                                }
+                            )
+                    continue
+                if "@" not in target:
+                    findings.append(
+                        {
+                            "repo": repo_name,
+                            "severity": "high",
+                            "check": "unpinned-action",
+                            "detail": f"{rel}: unpinned action '{target}'",
+                        }
+                    )
+                    continue
+                _, ref = target.rsplit("@", 1)
+                if not SHA40_RE.match(ref):
+                    findings.append(
+                        {
+                            "repo": repo_name,
+                            "severity": "warn",
+                            "check": "unpinned-action",
+                            "detail": f"{rel}: non-SHA ref '{target}'",
+                        }
+                    )
+
+            has_macos = any(
+                hygiene_mod.MACOS_RUNNER_RE.search(tok) for tok, _ in job.runs_on_tokens
+            )
+            if triggers_cost_or_pr and (has_macos or job.runs_on_unresolved) and not hygiene_mod.evaluate_if_gate(job.if_expr):
                 findings.append(
                     {
                         "repo": repo_name,
                         "severity": "warn",
                         "check": "macos-pr-runner",
-                        "detail": f"{rel}: macos-latest used in workflow with pull_request trigger and no tag gate",
+                        "detail": (
+                            f"{rel}: job '{job_id}' uses macOS runner on cost-gated trigger "
+                            "without a valid workflow_dispatch/tag-ref job-level if: gate"
+                        ),
                     }
                 )
 
-        if "pull_request_target" in text and "dependabot[bot]" not in text:
-            is_base_only_auto_merge = (
-                "scripts/kb/auto_merge.py" in text
-                and not PR_HEAD_CHECKOUT_RE.search(text)
+        if "pull_request_target" in wf.triggers:
+            unsafe_prt = (not wf.jobs) or any(
+                not _is_safe_pull_request_target_job(job) for job in wf.jobs.values()
             )
-            if not is_base_only_auto_merge:
+            if unsafe_prt:
                 findings.append(
                     {
                         "repo": repo_name,

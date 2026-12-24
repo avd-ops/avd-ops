@@ -135,6 +135,8 @@ jobs:
 | `check-encoding` | boolean | `true` | Run strict UTF-8 and Windows-1252 mojibake scan (`scripts/ops/check_hygiene.py`). |
 | `check-agent-safety` | boolean | `true` | Run bidi control, invisible/Unicode Tag smuggling, and hidden prompt-injection comment scan (`scripts/ops/check_hygiene.py`). |
 | `check-pr-text` | boolean | `true` | Check pull request title and body for stray control chars, bare CR, `U+FFFD`, mojibake, bidi/invisible chars, and mangled code fences (`pull_request` events only). |
+| `check-workflows` | boolean | `false` | Run per-job GitHub Actions workflow hygiene checks (`scripts/ops/check_hygiene.py --check-workflows`). |
+| `allow-persist-credentials-jobs` | string | `''` | Optional comma- or newline-separated `<workflow_filename>:<job_id>` allowlist for `actions/checkout` `persist-credentials`. |
 | `check-ps-help` | boolean | `true` | Run AST parse, header blank-line, and `Get-Help -Full` `.PARAMETER` parity check (`scripts/ops/Check-PsHelpParity.ps1`). |
 | `ps-entry-points` | string | `''` | Comma- or newline-separated relative paths or globs. Empty auto-discovers top-level `*.ps1` (excluding `*.Tests.ps1`). |
 | `ps-exclude` | string | `''` | Comma- or newline-separated filenames or relative paths to exclude from PowerShell help parity checks. |
@@ -168,3 +170,28 @@ Because public GitHub issues and comments bypass git push protection and preserv
 - **High-severity secrets** (PEM private keys, JWTs, Bearer tokens, Azure SAS `sig=`, `AccountKey=`/`SharedAccessKey=`/`InstrumentationKey=`, GitHub tokens, assigned passwords/API keys): immediately replaces the offending issue or comment body with a safe placeholder, minimizes comments via GraphQL, applies `needs-redaction`, and posts an idempotent category-only warning reminding the author to rotate credentials and ask a maintainer to permanently delete the item.
 - **Medium-severity identifiers** (non-placeholder ARM `/subscriptions/<guid>`, standalone GUIDs, `*.onmicrosoft.{com,us}`, sovereign/commercial storage & Key Vault hostnames, emails/UPNs, public IPv4s, workstation user paths): applies `needs-redaction` and posts an idempotent category-only warning (on `pull_request`, fails closed via `--mode pr-text`).
 - **Well-known public placeholders stay clean:** `contoso.com`, `example.com`, RFC 1918/5737/CGNAT IPs, `@users.noreply.github.com`, all-zero/synthetic GUIDs, built-in Azure/Graph role IDs, and `<secret>` placeholders pass with zero false positives.
+
+---
+
+## 9. GitHub Actions workflow hygiene (`--check-workflows`)
+
+Repositories opt into per-job GitHub Actions workflow hygiene in `.github/workflows/reusable-hygiene.yml` by setting `check-workflows: true` (default `false` so existing pinned callers keep working until ready). The checker runs from `scripts/ops/check_hygiene.py --check-workflows` using Python's standard library only (no `PyYAML`).
+
+### Supported Workflow YAML Profile v1
+
+Workflow files under `.github/workflows/*.yml` and `.github/workflows/*.yaml` are parsed with strict fail-closed limits (`512 KB` max file size, `2048`-character max expression length, `32` max AST nesting depth):
+
+- **Unsupported constructs fail closed (`parse-error`):** tab indentation on structure lines, YAML anchors (`&name`), aliases (`*name`), merge keys (`<<:`), multi-document streams, or workflows missing top-level `on:` or `jobs:`.
+- **Supported syntax:** multiline single- and double-quoted strings, inline `#` comments outside quotes, block scalars (`|` / `>` with optional indent/chomping), multiline `if:` expressions, flow mappings/sequences (`{ ... }` / `[ ... ]`), and `strategy.matrix` (`include` / `exclude`). `run:` block scalar bodies are captured without parsing their shell or script contents as YAML.
+
+### Enforced workflow rules
+
+1. **Rule 1A — Per-job `macos-*` runner gate (`macos-runner-gate`):** On cost-gated triggers (`pull_request`, `pull_request_target`, `workflow_call`, `schedule`, `merge_group`, non-tag `push`, and any other automatic event; only `workflow_dispatch` and tag-only `push` with `tags:`/`tags-ignore:` and no `branches:`/`branches-ignore:`/`paths:`/`paths-ignore:` are exempt), every job resolving a `macos-*` runner token (or an unresolved dynamic `runs-on:` expression) MUST pass a linear recursive-descent boolean AST check on `job.if`:
+   - `Or(a, b)` requires **both** branches gated; `And(a, b)` passes if **either** branch is gated; `!` negation (`Not`) and non-gate atoms (`matrix.*`, `always()`, `failure()`, `cancelled()`, bare booleans, `!=`) fail closed.
+   - Accepted positive gate predicates are `github.event_name == 'workflow_dispatch'`, `startsWith(github.ref, 'refs/tags/')` (or a narrower `refs/tags/<prefix>`), and `github.ref_type == 'tag'`.
+2. **Rule 1B — Prohibited larger-runner labels (`paid-larger-runner`):** Across **all** triggers (including `workflow_dispatch` and tag-only `push`), fail if any job `runs-on:` resolves to a larger-runner label matching `-(4|8|16|32|64)-cores` or `-(large|xlarge|2xlarge)` (case-insensitive).
+3. **Rule 2 — 40-char SHA-pinned `uses:` (`unpinned-uses`):** Every job-level and step-level `uses:` must be a local path (`./...`), a digest-pinned container (`docker://...@sha256:<64-hex>`), or `<owner>/<repo>(/<path>)?@<40-char-lowercase-sha>`.
+4. **Rule 3 — Explicit least-privilege `permissions:` (`missing-permissions` / `broad-permissions`):** Reject `write-all` and `read-all` anywhere; require top-level `permissions:` or explicit per-job `permissions:` on every job; on multi-job workflows where top-level `permissions:` grants any `: write` scope, require **every** job to declare its own explicit `permissions:`.
+5. **Rule 4 — `persist-credentials: false` on `actions/checkout` (`checkout-persist-credentials`):** Every `actions/checkout` step (matched case-insensitively) must set `with.persist-credentials: false`, unless:
+   - The job is explicitly allowlisted via `--allow-persist-credentials-jobs` / `allow-persist-credentials-jobs` using exact `<workflow_filename>:<job_id>` entries (bare `<job_id>` and path prefixes are rejected with exit code `2`); or
+   - The workflow does **not** trigger on `pull_request` or `pull_request_target`, sets `persist-credentials: true` explicitly, and includes `# hygiene: allow-persist-credentials` on the step's `uses:` or `persist-credentials:` line.

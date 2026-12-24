@@ -1,0 +1,349 @@
+{
+  "schema_version": 1,
+  "policy_version": 1,
+  "corpus_version": 1,
+  "vectors": [
+    {
+      "id": "clean-workflow-dispatch-macos",
+      "description": "workflow_dispatch-only allows ungated macos-latest",
+      "filename": "dispatch.yml",
+      "yaml": "on: workflow_dispatch\npermissions: {}\njobs:\n  build:\n    runs-on: macos-latest\n    permissions:\n      contents: read\n    steps:\n      - uses: actions/checkout@1111111111111111111111111111111111111111\n        with:\n          persist-credentials: false\n",
+      "expected_findings": []
+    },
+    {
+      "id": "clean-tag-only-push-macos",
+      "description": "Tag-only push allows ungated macos-latest",
+      "filename": "release.yml",
+      "yaml": "on:\n  push:\n    tags:\n      - 'v*'\npermissions: {}\njobs:\n  build:\n    runs-on: macos-latest\n    permissions:\n      contents: read\n    steps:\n      - uses: actions/checkout@1111111111111111111111111111111111111111\n        with:\n          persist-credentials: false\n",
+      "expected_findings": []
+    },
+    {
+      "id": "clean-pull-request-gated-ci-pattern",
+      "description": "pull_request with gated macos-latest sibling job passes",
+      "filename": "ci.yml",
+      "yaml": "on: [pull_request, push]\npermissions:\n  contents: read\njobs:\n  linux:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n  mac:\n    if: github.event_name == 'workflow_dispatch' || (startsWith(github.ref, 'refs/tags/') && !startsWith(github.ref, 'refs/tags/platform-v'))\n    runs-on: macos-latest\n    steps:\n      - run: echo mac\n",
+      "expected_findings": []
+    },
+    {
+      "id": "clean-pull-request-gated-ref-type-double-quotes",
+      "description": "Reversed operand order with double quotes and ${{ }} wrapper passes",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  mac:\n    if: ${{ \"tag\" == github.ref_type && github.event_name != \"pull_request\" }}\n    runs-on: macos-latest\n    steps:\n      - run: echo ok\n",
+      "expected_findings": []
+    },
+    {
+      "id": "clean-pull-request-gated-startswith-case-insensitive",
+      "description": "Case-insensitive STARTSWITH and narrower refs/tags/v prefix pass",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  mac:\n    if: STARTSWITH(github.ref, \"refs/tags/v\")\n    runs-on: macos-14\n    steps:\n      - run: echo ok\n",
+      "expected_findings": []
+    },
+    {
+      "id": "mixed-gated-and-ungated-sibling-jobs",
+      "description": "Only the ungated macos-latest sibling job is flagged",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  mac_ok:\n    if: github.event_name == 'workflow_dispatch'\n    runs-on: macos-latest\n    steps:\n      - run: echo ok\n  mac_bad:\n    runs-on: macos-latest\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "mac_bad", "macos-latest"]
+      ]
+    },
+    {
+      "id": "push-with-branches-and-tags-is-cost-gated",
+      "description": "push with both branches and tags is NOT tag-only and requires a gate",
+      "filename": "ci.yml",
+      "yaml": "on:\n  push:\n    branches: [main]\n    tags: ['v*']\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: macos-latest\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "macos-latest"]
+      ]
+    },
+    {
+      "id": "bare-push-mapping-is-cost-gated",
+      "description": "Bare push trigger without tags is cost-gated",
+      "filename": "ci.yml",
+      "yaml": "on:\n  push:\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: macos-latest\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "macos-latest"]
+      ]
+    },
+    {
+      "id": "negated-gate-bypass-rejected",
+      "description": "Negated startsWith gate must be rejected",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    if: \"!startsWith(github.ref, 'refs/tags/')\"\n    runs-on: macos-latest\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "macos-latest"]
+      ]
+    },
+    {
+      "id": "negated-workflow-dispatch-rejected",
+      "description": "Negated parenthesized workflow_dispatch gate must be rejected",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    if: \"!(github.event_name == 'workflow_dispatch')\"\n    runs-on: macos-latest\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "macos-latest"]
+      ]
+    },
+    {
+      "id": "always-or-bypass-rejected",
+      "description": "Nested OR with always() bypasses gate and must be rejected",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    if: github.event_name == 'workflow_dispatch' || always()\n    runs-on: macos-latest\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "macos-latest"]
+      ]
+    },
+    {
+      "id": "literal-true-or-bypass-rejected",
+      "description": "OR with boolean literal true must be rejected",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    if: true || startsWith(github.ref, 'refs/tags/')\n    runs-on: macos-latest\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "macos-latest"]
+      ]
+    },
+    {
+      "id": "failure-cancelled-matrix-gate-rejected",
+      "description": "failure(), cancelled(), and matrix.* cannot gate macOS runners",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    if: failure() || cancelled() || matrix.allow_mac == 'true'\n    runs-on: macos-latest\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "macos-latest"]
+      ]
+    },
+    {
+      "id": "broad-refs-prefix-rejected",
+      "description": "startsWith(github.ref, 'refs/') is too broad and must be rejected",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    if: startsWith(github.ref, 'refs/')\n    runs-on: macos-latest\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "macos-latest"]
+      ]
+    },
+    {
+      "id": "neq-gate-rejected",
+      "description": "Negative != check is not an accepted positive gate",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    if: github.event_name != 'pull_request'\n    runs-on: macos-latest\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "macos-latest"]
+      ]
+    },
+    {
+      "id": "flow-matrix-include-triggers-macos",
+      "description": "Flow matrix.include adding macos-latest is detected",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      matrix:\n        os: [ubuntu-latest]\n        include: [{ name: m, os: macos-latest }]\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "macos-latest"]
+      ]
+    },
+    {
+      "id": "flow-matrix-exclude-exempts-macos",
+      "description": "Unconditionally excluded macos-latest in matrix.exclude does not trigger gate",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      matrix:\n        os: [ubuntu-latest, macos-latest]\n        exclude: [{ os: macos-latest }]\n    steps:\n      - run: echo ok\n",
+      "expected_findings": []
+    },
+    {
+      "id": "matrix-unrelated-dimension-ignored",
+      "description": "Unrelated matrix dimension target: [macos-arm64] is ignored when runs-on uses matrix.os",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      matrix:\n        os: [ubuntu-latest]\n        target: [macos-arm64]\n    steps:\n      - run: echo ok\n",
+      "expected_findings": []
+    },
+    {
+      "id": "non-matrix-dynamic-runs-on-unresolved",
+      "description": "Non-matrix dynamic runs-on fails closed as unresolved when ungated",
+      "filename": "ci.yml",
+      "yaml": "on: workflow_call\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ${{ inputs.runner }}\n    steps:\n      - run: echo maybe-mac\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "<unresolved>"]
+      ]
+    },
+    {
+      "id": "non-matrix-dynamic-runs-on-gated-clean",
+      "description": "Non-matrix dynamic runs-on passes when gated by workflow_dispatch",
+      "filename": "ci.yml",
+      "yaml": "on: workflow_call\npermissions:\n  contents: read\njobs:\n  build:\n    if: github.event_name == 'workflow_dispatch'\n    runs-on: ${{ inputs.runner }}\n    steps:\n      - run: echo ok\n",
+      "expected_findings": []
+    },
+    {
+      "id": "multiline-folded-if-gate-clean",
+      "description": "Multiline if: >- block scalar gate parses cleanly",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    if: >-\n      github.event_name == 'workflow_dispatch' ||\n      startsWith(github.ref, 'refs/tags/')\n    runs-on: macos-latest\n    steps:\n      - run: echo ok\n",
+      "expected_findings": []
+    },
+    {
+      "id": "multiline-literal-if-gate-clean",
+      "description": "Multiline if: | block scalar gate parses cleanly",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    if: |\n      github.event_name == 'workflow_dispatch'\n    runs-on: macos-latest\n    steps:\n      - run: echo ok\n",
+      "expected_findings": []
+    },
+    {
+      "id": "multiline-plain-if-continuation-clean",
+      "description": "Indented multiline plain if: continuation parses cleanly",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    if:\n      github.event_name == 'workflow_dispatch' ||\n      github.ref_type == 'tag'\n    runs-on: macos-latest\n    steps:\n      - run: echo ok\n",
+      "expected_findings": []
+    },
+    {
+      "id": "run-block-scalar-fake-yaml-ignored",
+      "description": "Fake uses/runs-on/anchors inside - run: | block scalar body are ignored",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          echo \"uses: evil/action@v1\"\n          echo \"runs-on: macos-latest\"\n          echo \"&anchor *alias <<:\"\n",
+      "expected_findings": []
+    },
+    {
+      "id": "larger-runner-labels-on-workflow-dispatch",
+      "description": "Prohibited larger-runner labels fail across all triggers including workflow_dispatch",
+      "filename": "ci.yml",
+      "yaml": "on: workflow_dispatch\npermissions:\n  contents: read\njobs:\n  j1:\n    runs-on: ubuntu-latest-8-cores\n    steps:\n      - run: echo 1\n  j2:\n    runs-on: windows-16-cores\n    steps:\n      - run: echo 2\n  j3:\n    runs-on: ubuntu-latest-large\n    steps:\n      - run: echo 3\n  j4:\n    runs-on: ubuntu-latest-xlarge\n    steps:\n      - run: echo 4\n  j5:\n    runs-on: ubuntu-2xlarge\n    steps:\n      - run: echo 5\n",
+      "expected_findings": [
+        ["paid-larger-runner", "j1", "ubuntu-latest-8-cores"],
+        ["paid-larger-runner", "j2", "windows-16-cores"],
+        ["paid-larger-runner", "j3", "ubuntu-latest-large"],
+        ["paid-larger-runner", "j4", "ubuntu-latest-xlarge"],
+        ["paid-larger-runner", "j5", "ubuntu-2xlarge"]
+      ]
+    },
+    {
+      "id": "uses-pinning-valid-and-invalid",
+      "description": "Local, docker@sha256, and 40-char lowercase SHA pass; tags, branches, uppercase, and missing @ fail",
+      "filename": "ci.yml",
+      "yaml": "on: workflow_dispatch\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: ./.github/actions/local\n      - uses: docker://ghcr.io/example/tool@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n      - uses: actions/checkout@1111111111111111111111111111111111111111\n        with:\n          persist-credentials: false\n      - uses: github/codeql-action/init@2222222222222222222222222222222222222222\n      - uses: actions/setup-node@v4\n      - uses: actions/setup-python@main\n      - uses: actions/cache@AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n      - uses: actions/upload-artifact\n      - uses: docker://alpine:latest\n",
+      "expected_findings": [
+        ["unpinned-uses", "test", "actions/setup-node@v4"],
+        ["unpinned-uses", "test", "actions/setup-python@main"],
+        ["unpinned-uses", "test", "actions/cache@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
+        ["unpinned-uses", "test", "actions/upload-artifact"],
+        ["unpinned-uses", "test", "docker://alpine:latest"]
+      ]
+    },
+    {
+      "id": "job-level-reusable-uses-unpinned",
+      "description": "Job-level reusable workflow uses: must also be 40-char SHA pinned",
+      "filename": "ci.yml",
+      "yaml": "on: workflow_dispatch\npermissions:\n  contents: read\njobs:\n  call:\n    uses: org/repo/.github/workflows/ci.yml@main\n",
+      "expected_findings": [
+        ["unpinned-uses", "call", "org/repo/.github/workflows/ci.yml@main"]
+      ]
+    },
+    {
+      "id": "parse-error-yaml-anchor",
+      "description": "YAML anchors fail closed",
+      "filename": "ci.yml",
+      "yaml": "on: workflow_dispatch\npermissions: {}\njobs:\n  a:\n    runs-on: &os ubuntu-latest\n    steps:\n      - run: echo hi\n",
+      "expected_findings": [
+        ["parse-error", "<workflow>", "yaml-anchor-alias"]
+      ]
+    },
+    {
+      "id": "parse-error-yaml-alias",
+      "description": "YAML aliases fail closed",
+      "filename": "ci.yml",
+      "yaml": "on: workflow_dispatch\npermissions: {}\njobs:\n  a:\n    runs-on: *os\n    steps:\n      - run: echo hi\n",
+      "expected_findings": [
+        ["parse-error", "<workflow>", "yaml-anchor-alias"]
+      ]
+    },
+    {
+      "id": "parse-error-yaml-merge-key",
+      "description": "YAML merge keys fail closed",
+      "filename": "ci.yml",
+      "yaml": "on: workflow_dispatch\npermissions: {}\njobs:\n  a:\n    <<: *defaults\n    runs-on: ubuntu-latest\n",
+      "expected_findings": [
+        ["parse-error", "<workflow>", "yaml-merge-key"]
+      ]
+    },
+    {
+      "id": "parse-error-tab-indent",
+      "description": "Tab indentation on structure lines fails closed",
+      "filename": "ci.yml",
+      "yaml": "on: workflow_dispatch\npermissions: {}\njobs:\n\ta:\n\t  runs-on: ubuntu-latest\n",
+      "expected_findings": [
+        ["parse-error", "<workflow>", "tab-indentation"]
+      ]
+    },
+    {
+      "id": "parse-error-missing-on",
+      "description": "Missing top-level on: fails closed",
+      "filename": "ci.yml",
+      "yaml": "permissions: {}\njobs:\n  a:\n    runs-on: ubuntu-latest\n",
+      "expected_findings": [
+        ["parse-error", "<workflow>", "missing-on"]
+      ]
+    },
+    {
+      "id": "parse-error-missing-jobs",
+      "description": "Missing top-level jobs: fails closed",
+      "filename": "ci.yml",
+      "yaml": "on: workflow_dispatch\npermissions: {}\n",
+      "expected_findings": [
+        ["parse-error", "<workflow>", "missing-jobs"]
+      ]
+    },
+    {
+      "id": "quoted-on-key-accepted",
+      "description": "Quoted 'on': key is recognized cleanly",
+      "filename": "ci.yml",
+      "yaml": "'on': [workflow_dispatch]\npermissions: {}\njobs:\n  a:\n    runs-on: macos-latest\n    permissions:\n      contents: read\n    steps:\n      - run: echo ok\n",
+      "expected_findings": []
+    },
+    {
+      "id": "matrix-ternary-macos-bypass-rejected",
+      "description": "Ternary expression in runs-on with matrix.* fails closed on cost-gated triggers",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ${{ matrix.use_ubuntu && 'ubuntu-latest' || 'macos-latest' }}\n    strategy:\n      matrix:\n        use_ubuntu: [false]\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "<unresolved>"]
+      ]
+    },
+    {
+      "id": "matrix-ternary-larger-runner-on-dispatch-rejected",
+      "description": "Ternary expression referencing larger-runner literal fails Rule 1B even on workflow_dispatch",
+      "filename": "ci.yml",
+      "yaml": "on: workflow_dispatch\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ${{ matrix.use_ubuntu && 'ubuntu-latest' || 'ubuntu-latest-8-cores' }}\n    strategy:\n      matrix:\n        use_ubuntu: [false]\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["paid-larger-runner", "build", "ubuntu-latest-8-cores"]
+      ]
+    },
+    {
+      "id": "matrix-template-macos-prefix-rejected",
+      "description": "Template macos-${{ matrix.ver }} expands and triggers macos-runner-gate",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: macos-${{ matrix.ver }}\n    strategy:\n      matrix:\n        ver: ['14']\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "macos-14"]
+      ]
+    },
+    {
+      "id": "matrix-template-larger-cores-rejected",
+      "description": "Template ubuntu-${{ matrix.cores }}-cores expands and triggers paid-larger-runner",
+      "filename": "ci.yml",
+      "yaml": "on: workflow_dispatch\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ubuntu-${{ matrix.cores }}-cores\n    strategy:\n      matrix:\n        cores: ['8']\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["paid-larger-runner", "build", "ubuntu-8-cores"]
+      ]
+    },
+    {
+      "id": "matrix-nested-property-macos-rejected",
+      "description": "Nested matrix property ${{ matrix.cfg.os }} fails closed as unresolved on cost-gated triggers",
+      "filename": "ci.yml",
+      "yaml": "on: pull_request\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ${{ matrix.cfg.os }}\n    strategy:\n      matrix:\n        node: ['20']\n        cfg: [{ os: macos-latest }]\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["macos-runner-gate", "build", "<unresolved>"]
+      ]
+    },
+    {
+      "id": "matrix-nested-property-larger-runner-on-dispatch-rejected",
+      "description": "Nested matrix property with larger-runner value triggers paid-larger-runner on workflow_dispatch",
+      "filename": "ci.yml",
+      "yaml": "on: workflow_dispatch\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ${{ matrix.cfg.os }}\n    strategy:\n      matrix:\n        node: ['20']\n        cfg: [{ os: ubuntu-latest-8-cores }]\n    steps:\n      - run: echo bad\n",
+      "expected_findings": [
+        ["paid-larger-runner", "build", "ubuntu-latest-8-cores"]
+      ]
+    }
+  ]
+}

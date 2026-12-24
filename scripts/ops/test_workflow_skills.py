@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS_DIR = ROOT / ".claude" / "skills"
@@ -130,6 +131,26 @@ class PrPreflightTests(unittest.TestCase):
             ROOT, ["scripts/ops/foo.py", "docs/knowledge/curation.md"], pr_body=""
         )
         self.assertTrue(ok_with_kb_edit)
+
+    def test_needs_ops_checks_detects_workflows(self):
+        self.assertTrue(PR_PREFLIGHT._needs_ops_checks([".github/workflows/ci.yml"], False))
+
+    def test_main_passes_check_workflows_to_check_hygiene(self):
+        recorded: list[tuple[str, list[str]]] = []
+
+        def fake_run_step(name: str, cmd: list[str], _root: Path, env: dict[str, str] | None = None):
+            recorded.append((name, list(cmd)))
+            return {"name": name, "cmd": " ".join(cmd), "returncode": 0, "ok": True, "output": ""}
+
+        with mock.patch.object(PR_PREFLIGHT, "detect_changed_files", return_value=[".github/workflows/ci.yml"]), \
+             mock.patch.object(PR_PREFLIGHT, "_run_step", side_effect=fake_run_step), \
+             mock.patch.object(PR_PREFLIGHT, "check_kb_capture_local", return_value=(True, "ok")):
+            rc = PR_PREFLIGHT.main(["--root", str(ROOT), "--skip-tests"])
+
+        self.assertEqual(rc, 0)
+        hygiene_cmds = [cmd for name, cmd in recorded if name == "hygiene"]
+        self.assertEqual(len(hygiene_cmds), 1)
+        self.assertIn("--check-workflows", hygiene_cmds[0])
 
 
 class ReleasePreflightTests(unittest.TestCase):
@@ -423,6 +444,88 @@ class GhOrgAuditTests(unittest.TestCase):
             prt_generic = [f for f in generic_findings if f["check"] == "pull-request-target"]
             self.assertEqual(len(prt_generic), 1)
             self.assertEqual(prt_generic[0]["severity"], "high")
+
+            (wf / "unsafe-ref.yml").write_text(
+                "on:\n  pull_request_target:\njobs:\n  other:\n    # dependabot[bot] comment should not satisfy actor guard\n    steps:\n"
+                "      - uses: actions/checkout@" + "a" * 40 + "\n",
+                encoding="utf-8",
+            )
+            comment_findings = GH_ORG_AUDIT.audit_repo_workflows_static(repo, "comment-repo", "pre-beta")
+            prt_comment = [f for f in comment_findings if f["check"] == "pull-request-target"]
+            self.assertEqual(len(prt_comment), 1)
+            self.assertEqual(prt_comment[0]["severity"], "high")
+
+    def test_macos_pr_runner_mixed_gated_and_ungated_sibling_jobs(self):
+        sha = "a" * 40
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            wf = repo / ".github" / "workflows"
+            wf.mkdir(parents=True)
+            (repo / ".github" / "dependabot.yml").write_text("version: 2\nupdates: []\n", encoding="utf-8")
+
+            (wf / "ci.yml").write_text(
+                "on:\n  pull_request:\n  push:\n    branches: [main]\n    tags: ['v*']\n  workflow_dispatch:\n"
+                "jobs:\n"
+                "  deploy-pester:\n"
+                "    strategy:\n      matrix:\n        os: [ubuntu-latest, windows-latest]\n"
+                "    runs-on: ${{ matrix.os }}\n"
+                f"    steps:\n      - uses: actions/checkout@{sha}\n"
+                "  deploy-pester-macos:\n"
+                "    if: github.event_name == 'workflow_dispatch' || (startsWith(github.ref, 'refs/tags/') && !startsWith(github.ref, 'refs/tags/platform-v'))\n"
+                "    runs-on: macos-latest\n"
+                f"    steps:\n      - uses: actions/checkout@{sha}\n",
+                encoding="utf-8",
+            )
+            clean_findings = GH_ORG_AUDIT.audit_repo_workflows_static(repo, "clean-repo", "pre-beta")
+            self.assertEqual([f for f in clean_findings if f["check"] == "macos-pr-runner"], [])
+
+            (wf / "ci.yml").write_text(
+                "on: pull_request\n"
+                "jobs:\n"
+                "  mac_ok:\n"
+                "    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')\n"
+                "    runs-on: macos-latest\n"
+                f"    steps:\n      - uses: actions/checkout@{sha}\n"
+                "  mac_bad:\n"
+                "    runs-on: macos-latest\n"
+                f"    steps:\n      - uses: actions/checkout@{sha}\n",
+                encoding="utf-8",
+            )
+            mixed_findings = GH_ORG_AUDIT.audit_repo_workflows_static(repo, "mixed-repo", "pre-beta")
+            mac_findings = [f for f in mixed_findings if f["check"] == "macos-pr-runner"]
+            self.assertEqual(len(mac_findings), 1)
+            self.assertIn("mac_bad", mac_findings[0]["detail"])
+            self.assertNotIn("mac_ok", mac_findings[0]["detail"])
+
+    def test_workflow_parser_unavailable_and_parse_error_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            wf = repo / ".github" / "workflows"
+            wf.mkdir(parents=True)
+            (repo / ".github" / "dependabot.yml").write_text("version: 2\nupdates: []\n", encoding="utf-8")
+            (wf / "a-anchor.yml").write_text(
+                "on: pull_request\njobs:\n  build:\n    runs-on: &anchor ubuntu-latest\n    steps:\n      - run: echo hi\n",
+                encoding="utf-8",
+            )
+            (wf / "b-bad.yml").write_text(
+                "on: pull_request\njobs:\n  bad:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n",
+                encoding="utf-8",
+            )
+
+            with mock.patch.object(GH_ORG_AUDIT, "_HYGIENE_SCRIPT", Path(tmp) / "missing_check_hygiene.py"), \
+                 mock.patch.dict(GH_ORG_AUDIT._HYGIENE_MOD_CACHE, {}, clear=True):
+                unavailable = GH_ORG_AUDIT.audit_repo_workflows_static(repo, "ext-repo", "pre-beta")
+            unavail_checks = [f for f in unavailable if f["check"] == "workflow-parser-unavailable"]
+            self.assertEqual(len(unavail_checks), 2)
+            self.assertTrue(all(f["severity"] == "warn" for f in unavail_checks))
+
+            parsed = GH_ORG_AUDIT.audit_repo_workflows_static(repo, "parse-repo", "pre-beta")
+            parse_errs = [f for f in parsed if f["check"] == "workflow-parse-error"]
+            unpinned = [f for f in parsed if f["check"] == "unpinned-action"]
+            self.assertEqual(len(parse_errs), 1)
+            self.assertIn("a-anchor.yml", parse_errs[0]["detail"])
+            self.assertEqual(len(unpinned), 1)
+            self.assertIn("b-bad.yml", unpinned[0]["detail"])
 
     def test_audit_repo_governance_online_mocked(self):
         import urllib.error
