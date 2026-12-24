@@ -1,0 +1,18 @@
+{
+  "schema": "avd-intake/v2",
+  "cloud": "commercial",
+  "preferredRegions": ["westus2"],
+  "isolationClass": "standard",
+  "hostPlacement": "azure",
+  "connectivity": "connected",
+  "identityConstraints": "hybrid-ad",
+  "legacyAuthRequired": "none",
+  "infraPosture": "enterprise",
+  "licenseTier": "e5",
+  "profileSolution": "fslogix",
+  "profileStorageType": "azureFiles",
+  "existingHub": "none",
+  "interrogation": {
+    "status": "aligned"
+  }
+}

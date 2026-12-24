@@ -1,0 +1,16 @@
+{
+  "schema": "avd-design-philosophy/v1",
+  "profileId": "fixture-incoherent-consumption-active-active",
+  "preset": "custom-contradiction",
+  "stances": {
+    "infraPosture": "consumption-first",
+    "hostLifecycle": "persistent-pet",
+    "trustBoundary": "network-perimeter",
+    "identityModel": "legacy-ad-ds",
+    "toolingStrategy": "platform-native-maximize",
+    "resiliencyStance": "active-active"
+  },
+  "declaredSubstitutes": [],
+  "complianceOverrides": [],
+  "extensions": {}
+}

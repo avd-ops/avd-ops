@@ -1,0 +1,17 @@
+{
+  "schema": "avd-intake/v1",
+  "cloud": "commercial",
+  "preferredRegions": ["centralus"],
+  "isolationClass": "standard",
+  "hostPlacement": "azure",
+  "connectivity": "connected",
+  "identityConstraints": "entra-only",
+  "legacyAuthRequired": "entra-kerberos-only",
+  "infraPosture": "near-zero",
+  "profileSolution": "fslogix",
+  "profileStorageType": "azureFiles",
+  "existingHub": "none",
+  "interrogation": {
+    "status": "aligned"
+  }
+}

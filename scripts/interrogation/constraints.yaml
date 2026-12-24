@@ -1,0 +1,984 @@
+# T6 Deterministic AVD Design Interrogation Rule Base (avd-ops-t6-constraints/v1)
+# Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
+# Grounded rule snapshot: 2026-12-22 (T6 & T6-calibration-sweep.md).
+
+schema: avd-ops-t6-constraints/v1
+snapshotDate: "2026-12-22"
+
+scopes: [est, sub, hp, cross-scope]
+classes: [infeasible, ineligible, tension]
+outcomes: [blocked, conditional, unresolved, allowed]
+
+variableScopes:
+  cloud: est
+  isolationClass: est
+  hostPlacement: sub
+  connectivity: sub
+  poolType: hp
+  identityLane: est
+  legacyAuthRequired: hp
+  licenseSku: est
+  hasWindowsClientAddOn: est
+  desktopOfficeDeployed: hp
+  licenseTier: est
+  infraPosture: sub
+  availabilityClass: hp
+  hostAgent: hp
+  cloudOnlyServiceEnabled: sub
+  sharesBoundaryWithStandard: sub
+  gpuVendor: hp
+  maxSessionLimit: hp
+  sentinelGrantMisuseDetected: sub
+  appMultiSessionCompat: hp
+  endpointPosture: sub
+  mediaTier: hp
+  externalB2B: est
+  profileAuth: hp
+  bcdrModel: hp
+  usbRedirection: hp
+  clipboardRedirection: hp
+  scpEnabled: hp
+  intuneMamByod: sub
+  regulatedData: est
+  clientType: hp
+  delivery: hp
+
+domains:
+  cloud: [commercial, usgov]
+  isolationClass: [standard, regulated-itar-cui, sovereign-usgov, cleanroom, sovereign-enclave]
+  hostPlacement: [azure, azure-local]
+  connectivity: [connected, disconnected]
+  poolType: [pooled, personal]
+  identityLane: [entra-only, hybrid-ad, entra-ds]
+  legacyAuthRequired: [none, entra-kerberos-only, ad-ds-ntlm-ldap]
+  licenseSku: [m365-f1, m365-f3, m365-e3, m365-e5, m365-e7]
+  hasWindowsClientAddOn: [true, false]
+  desktopOfficeDeployed: [true, false]
+  licenseTier: [floor, e5, e7]
+  infraPosture: [near-zero, enterprise]
+  availabilityClass: [best-effort, standard-business, mission-critical-sub-hour, multi-region-active]
+  hostAgent: [none, sse-ztna-client]
+  cloudOnlyServiceEnabled: [true, false]
+  sharesBoundaryWithStandard: [true, false]
+  gpuVendor: [none, nvidia, other]
+  maxSessionLimit: [10, 25, 30]
+  sentinelGrantMisuseDetected: [true, false]
+  appMultiSessionCompat: [compatible, incompatible]
+  endpointPosture: [managed, byod]
+  mediaTier: [ssd, hdd]
+  externalB2B: [true, false]
+  profileAuth: [aadkerb, ad-ds-smb]
+  bcdrModel: [cloud-cache, asr, anf-crr]
+  usbRedirection: [enabled, disabled]
+  clipboardRedirection: [enabled, disabled]
+  scpEnabled: [enabled, disabled]
+  intuneMamByod: [enabled, disabled]
+  regulatedData: [true, false]
+  clientType: [windows-app, web-html5, mobile-app]
+  delivery: [desktop, remoteapp]
+
+rules:
+  - id: avd-azure-local-disconnected
+    scope: sub
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: hostPlacement, val: azure-local}
+        - {op: eq, var: connectivity, val: disconnected}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Use connected Azure Local or Azure IaaS host placement for AVD control-plane brokering."
+    claims:
+      - "ref:adr-0061#disconnected-azure-local"
+      - "https://learn.microsoft.com/azure/azure-local/manage/disconnected-operations-overview"
+    positiveFixture: {hostPlacement: azure-local, connectivity: disconnected}
+    negativeFixture: {hostPlacement: azure-local, connectivity: connected}
+
+  - id: sovereign-enclave-portal-gate
+    scope: est
+    arity: 1
+    when: {op: eq, var: isolationClass, val: sovereign-enclave}
+    class: ineligible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Select sovereign-usgov, regulated-itar-cui, cleanroom, or standard isolation for offline/browser tooling."
+    claims:
+      - "ref:adr-0061#sovereign-enclave-gate"
+    positiveFixture: {isolationClass: sovereign-enclave}
+    negativeFixture: {isolationClass: sovereign-usgov}
+
+  - id: e7-gsa-multisession
+    scope: hp
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: hostAgent, val: sse-ztna-client}
+        - {op: eq, var: poolType, val: pooled}
+    class: ineligible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Remove Global Secure Access / ZTNA client from pooled multi-session hosts or switch to personal single-session."
+    claims:
+      - "ref:gsa-known-limitations#no-multi-session"
+    positiveFixture: {hostAgent: sse-ztna-client, poolType: pooled}
+    negativeFixture: {hostAgent: none, poolType: pooled}
+
+  - id: entra-only-legacy-ad-auth
+    scope: cross-scope
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: identityLane, val: entra-only}
+        - {op: eq, var: legacyAuthRequired, val: ad-ds-ntlm-ldap}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Switch identityLane to hybrid-ad or entra-ds, or eliminate AD DS NTLM/LDAP app dependencies."
+    claims:
+      - "ref:files-entra-kerberos#clients-entra-joined"
+    positiveFixture: {identityLane: entra-only, legacyAuthRequired: ad-ds-ntlm-ldap}
+    negativeFixture: {identityLane: entra-only, legacyAuthRequired: entra-kerberos-only}
+
+  - id: cleanroom-cloud-ai-service
+    scope: cross-scope
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: isolationClass, val: cleanroom}
+        - {op: eq, var: cloudOnlyServiceEnabled, val: true}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Disable cloudOnlyServiceEnabled inside a cleanroom isolation boundary."
+    claims:
+      - "ref:adr-0061#cleanroom-isolation"
+    positiveFixture: {isolationClass: cleanroom, cloudOnlyServiceEnabled: true}
+    negativeFixture: {isolationClass: cleanroom, cloudOnlyServiceEnabled: false}
+
+  - id: cleanroom-shared-edge
+    scope: cross-scope
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: isolationClass, val: cleanroom}
+        - {op: eq, var: sharesBoundaryWithStandard, val: true}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Isolate network and identity boundary from standard pools before deploying a cleanroom enclave."
+    claims:
+      - "ref:adr-0061#cleanroom-shared-edge"
+    positiveFixture: {isolationClass: cleanroom, sharesBoundaryWithStandard: true}
+    negativeFixture: {isolationClass: cleanroom, sharesBoundaryWithStandard: false}
+
+  - id: gpu-grid-25-user-cap
+    scope: hp
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: gpuVendor, val: nvidia}
+        - {op: gt, var: maxSessionLimit, val: 25}
+    class: ineligible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Cap maxSessionLimit at <= 25 concurrent users per NVIDIA GRID GPU host."
+    claims:
+      - "ref:adr-0061#nvidia-grid-25-user-cap"
+    positiveFixture: {gpuVendor: nvidia, maxSessionLimit: 30}
+    negativeFixture: {gpuVendor: nvidia, maxSessionLimit: 25}
+
+  - id: f1-ineligible
+    scope: est
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: licenseSku, val: m365-f1}
+        - {op: eq, var: hasWindowsClientAddOn, val: false}
+    class: ineligible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Upgrade to M365 F3/E3/E5 or attach an eligible Windows Enterprise E3/VDA add-on."
+    claims:
+      - "ref:avd-licensing#m365-f1-ineligible"
+    positiveFixture: {licenseSku: m365-f1, hasWindowsClientAddOn: false}
+    negativeFixture: {licenseSku: m365-f3, hasWindowsClientAddOn: false}
+
+  - id: f3-desktop-apps
+    scope: cross-scope
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: licenseSku, val: m365-f3}
+        - {op: eq, var: desktopOfficeDeployed, val: true}
+    class: ineligible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Remove desktop M365 Apps on F3 hosts (use web apps) or upgrade users to M365 E3/E5."
+    claims:
+      - "ref:avd-licensing#m365-f3-web-only"
+    positiveFixture: {licenseSku: m365-f3, desktopOfficeDeployed: true}
+    negativeFixture: {licenseSku: m365-f3, desktopOfficeDeployed: false}
+
+  - id: e5-sentinel-grant-misuse
+    scope: cross-scope
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: in, var: licenseTier, vals: [e5, e7]}
+        - {op: eq, var: sentinelGrantMisuseDetected, val: true}
+    class: tension
+    defaultOutcome: conditional
+    waivable: true
+    resolutions:
+      - "Enable Microsoft Sentinel on the Log Analytics workspace to consume the 5 MB/user/day M365 E5 grant."
+    claims:
+      - "ref:t4-v2#e5-sentinel-grant-trap"
+    positiveFixture: {licenseTier: e5, sentinelGrantMisuseDetected: true}
+    negativeFixture: {licenseTier: e5, sentinelGrantMisuseDetected: false}
+
+  - id: q3-cost-risk-inversion
+    scope: cross-scope
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: infraPosture, val: enterprise}
+        - {op: eq, var: licenseTier, val: floor}
+    class: tension
+    defaultOutcome: conditional
+    waivable: true
+    resolutions:
+      - "Attest regulatory/isolation need for standing enterprise meters or step up identity/endpoint posture."
+    claims:
+      - "ref:t4-v2#q3-cost-risk-inversion"
+    positiveFixture: {infraPosture: enterprise, licenseTier: floor}
+    negativeFixture: {infraPosture: near-zero, licenseTier: floor}
+
+  - id: near-zero-subhour-rto
+    scope: cross-scope
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: infraPosture, val: near-zero}
+        - {op: in, var: availabilityClass, vals: [mission-critical-sub-hour, multi-region-active]}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Switch infraPosture to enterprise for active-active/sub-hour RTO or relax availabilityClass."
+    claims:
+      - "ref:t4-v2#coherence-gate"
+    positiveFixture: {infraPosture: near-zero, availabilityClass: multi-region-active}
+    negativeFixture: {infraPosture: near-zero, availabilityClass: best-effort}
+
+  - id: usgov-aadkerb-ineligible
+    scope: cross-scope
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: cloud, val: usgov}
+        - {op: eq, var: profileAuth, val: aadkerb}
+    class: ineligible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Use hybrid AD DS SMB authentication for Azure Files in US Government cloud."
+    claims:
+      - "ref:files-entra-kerberos#cloud-only-and-hybrid"
+    positiveFixture: {cloud: usgov, profileAuth: aadkerb}
+    negativeFixture: {cloud: commercial, profileAuth: aadkerb}
+
+  - id: external-b2b-ad-ds-smb
+    scope: cross-scope
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: externalB2B, val: true}
+        - {op: eq, var: profileAuth, val: ad-ds-smb}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Use cloud-native Entra Kerberos (aadkerb) in commercial cloud for external B2B cohorts."
+    claims:
+      - "ref:avd-internal-external#tenant-per-customer"
+    positiveFixture: {externalB2B: true, profileAuth: ad-ds-smb}
+    negativeFixture: {externalB2B: true, profileAuth: aadkerb}
+
+  - id: personal-incompatible-cloud-cache
+    scope: hp
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: appMultiSessionCompat, val: incompatible}
+        - {op: eq, var: bcdrModel, val: cloud-cache}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Move incompatible apps to personal pools with ASR BCDR or isolate into a dedicated pool."
+    claims:
+      - "ref:t6#bcdr-resiliency"
+    positiveFixture: {appMultiSessionCompat: incompatible, bcdrModel: cloud-cache}
+    negativeFixture: {appMultiSessionCompat: incompatible, bcdrModel: asr}
+
+  - id: byod-regulated-redirection
+    scope: cross-scope
+    arity: 3
+    when:
+      op: and
+      args:
+        - {op: eq, var: regulatedData, val: true}
+        - {op: eq, var: endpointPosture, val: byod}
+        - {op: eq, var: usbRedirection, val: enabled}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Disable USB redirection on BYOD sessions accessing regulated data."
+    claims:
+      - "ref:t6#worked-walkthrough"
+    positiveFixture: {regulatedData: true, endpointPosture: byod, usbRedirection: enabled}
+    negativeFixture: {regulatedData: true, endpointPosture: byod, usbRedirection: disabled}
+
+  - id: byod-regulated-clipboard
+    scope: cross-scope
+    arity: 3
+    when:
+      op: and
+      args:
+        - {op: eq, var: regulatedData, val: true}
+        - {op: eq, var: endpointPosture, val: byod}
+        - {op: eq, var: clipboardRedirection, val: enabled}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Disable clipboard redirection on BYOD sessions accessing regulated data."
+    claims:
+      - "ref:t6#worked-walkthrough"
+    positiveFixture: {regulatedData: true, endpointPosture: byod, clipboardRedirection: enabled}
+    negativeFixture: {regulatedData: true, endpointPosture: byod, clipboardRedirection: disabled}
+
+  - id: scp-mobile-byod-mam
+    scope: cross-scope
+    arity: 4
+    when:
+      op: and
+      args:
+        - {op: eq, var: scpEnabled, val: enabled}
+        - {op: eq, var: endpointPosture, val: byod}
+        - {op: eq, var: clientType, val: mobile-app}
+        - {op: eq, var: intuneMamByod, val: disabled}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Enable Intune MAM + Conditional Access for mobile BYOD clients when Screen Capture Protection is enabled."
+    claims:
+      - "https://learn.microsoft.com/azure/virtual-desktop/screen-capture-protection"
+    positiveFixture: {scpEnabled: enabled, endpointPosture: byod, clientType: mobile-app, intuneMamByod: disabled}
+    negativeFixture: {scpEnabled: enabled, endpointPosture: byod, clientType: mobile-app, intuneMamByod: enabled}
+
+  - id: commercial-sovereign-usgov-mismatch
+    scope: est
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: cloud, val: commercial}
+        - {op: eq, var: isolationClass, val: sovereign-usgov}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Set cloud to usgov when sovereign-usgov isolation is required."
+    claims:
+      - "ref:adr-0061#sovereign-usgov-cloud-alignment"
+    positiveFixture: {cloud: commercial, isolationClass: sovereign-usgov}
+    negativeFixture: {cloud: usgov, isolationClass: sovereign-usgov}
+
+  - id: external-b2b-requires-entra
+    scope: est
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: externalB2B, val: true}
+        - {op: in, var: identityLane, vals: [hybrid-ad, entra-ds]}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Use cloud-only entra-only identity lane for external B2B guests."
+    claims:
+      - "ref:avd-internal-external#tenant-per-customer"
+    positiveFixture: {externalB2B: true, identityLane: hybrid-ad}
+    negativeFixture: {externalB2B: true, identityLane: entra-only}
+
+  - id: incompatible-app-no-pooled
+    scope: hp
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: appMultiSessionCompat, val: incompatible}
+        - {op: eq, var: poolType, val: pooled}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Route multi-session-incompatible applications to personal pools or split via sigma."
+    claims:
+      - "gap:use-case-library"
+    positiveFixture: {appMultiSessionCompat: incompatible, poolType: pooled}
+    negativeFixture: {appMultiSessionCompat: incompatible, poolType: personal}
+
+  - id: personal-no-cloud-cache
+    scope: hp
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: poolType, val: personal}
+        - {op: eq, var: bcdrModel, val: cloud-cache}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Use Azure Site Recovery (asr) or ANF CRR for personal persistent host BCDR."
+    claims:
+      - "ref:t6#bcdr-resiliency"
+    positiveFixture: {poolType: personal, bcdrModel: cloud-cache}
+    negativeFixture: {poolType: personal, bcdrModel: asr}
+
+  - id: license-sku-floor-tier-sync
+    scope: est
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: in, var: licenseSku, vals: [m365-f1, m365-f3, m365-e3]}
+        - {op: ne, var: licenseTier, val: floor}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Align licenseTier to floor when licenseSku is M365 F1, F3, or E3."
+    claims:
+      - "ref:t4-v2#axis1-license-tier"
+    positiveFixture: {licenseSku: m365-e3, licenseTier: e5}
+    negativeFixture: {licenseSku: m365-e3, licenseTier: floor}
+
+  - id: license-sku-e5-tier-sync
+    scope: est
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: licenseSku, val: m365-e5}
+        - {op: ne, var: licenseTier, val: e5}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Align licenseTier to e5 when licenseSku is M365 E5."
+    claims:
+      - "ref:t4-v2#axis1-license-tier"
+    positiveFixture: {licenseSku: m365-e5, licenseTier: floor}
+    negativeFixture: {licenseSku: m365-e5, licenseTier: e5}
+
+  - id: license-sku-e7-tier-sync
+    scope: est
+    arity: 2
+    when:
+      op: and
+      args:
+        - {op: eq, var: licenseSku, val: m365-e7}
+        - {op: ne, var: licenseTier, val: e7}
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    resolutions:
+      - "Align licenseTier to e7 when licenseSku is M365 E7."
+    claims:
+      - "ref:t4-v2#axis1-license-tier"
+    positiveFixture: {licenseSku: m365-e7, licenseTier: floor}
+    negativeFixture: {licenseSku: m365-e7, licenseTier: e7}
+
+questions:
+  # Natural topological order: unguarded root questions precede guarded dependents.
+  - id: q-cloud
+    scope: est
+    tier: boundary
+    loadBearing: true
+    binds: [cloud]
+    prompt: "Which Azure cloud environment hosts the AVD deployment?"
+    guard: {op: true}
+    options: [commercial, usgov]
+    claims: ["ref:adr-0061#cloud-scope"]
+
+  - id: q-isolation-class
+    scope: est
+    tier: boundary
+    loadBearing: true
+    binds: [isolationClass]
+    prompt: "What regulatory or enclave isolation level applies?"
+    guard: {op: true}
+    options: [standard, regulated-itar-cui, sovereign-usgov, cleanroom, sovereign-enclave]
+    claims: ["ref:adr-0061#isolation-class"]
+
+  - id: q-cloud-only-service
+    scope: sub
+    tier: boundary
+    loadBearing: true
+    binds: [cloudOnlyServiceEnabled]
+    prompt: "Are any cloud-only external AI or telemetry services enabled inside the enclave?"
+    guard: {op: eq, var: isolationClass, val: cleanroom}
+    options: [false, true]
+    claims: ["ref:adr-0061#cleanroom-isolation"]
+
+  - id: q-shares-boundary
+    scope: sub
+    tier: boundary
+    loadBearing: true
+    binds: [sharesBoundaryWithStandard]
+    prompt: "Does this enclave share a network or identity boundary with standard pools?"
+    guard: {op: eq, var: isolationClass, val: cleanroom}
+    options: [false, true]
+    claims: ["ref:adr-0061#cleanroom-shared-edge"]
+
+  - id: q-host-placement
+    scope: sub
+    tier: boundary
+    loadBearing: true
+    binds: [hostPlacement]
+    prompt: "Where will session host virtual machines run?"
+    guard: {op: true}
+    options: [azure, azure-local]
+    claims: ["ref:adr-0061#host-placement"]
+
+  - id: q-connectivity
+    scope: sub
+    tier: boundary
+    loadBearing: true
+    binds: [connectivity]
+    prompt: "Is the Azure Local cluster connected to Azure or disconnected/air-gapped?"
+    guard: {op: eq, var: hostPlacement, val: azure-local}
+    options: [connected, disconnected]
+    claims: ["ref:adr-0061#disconnected-azure-local"]
+
+  - id: q-external-b2b
+    scope: est
+    tier: identity
+    loadBearing: true
+    binds: [externalB2B]
+    prompt: "Are users external commercial customers / B2B guests rather than internal staff?"
+    guard: {op: true}
+    options: [false, true]
+    claims: ["ref:avd-internal-external#tenant-per-customer"]
+
+  - id: q-identity-lane
+    scope: est
+    tier: identity
+    loadBearing: true
+    binds: [identityLane]
+    prompt: "Do user accounts live only in Entra ID, sync from AD DS, or use Entra Domain Services?"
+    guard: {op: true}
+    options: [entra-only, hybrid-ad, entra-ds]
+    claims: ["ref:files-entra-kerberos#cloud-only-and-hybrid"]
+
+  - id: q-legacy-auth
+    scope: hp
+    tier: identity
+    loadBearing: true
+    binds: [legacyAuthRequired]
+    prompt: "Do applications require on-premises AD computer objects (NTLM/LDAP/legacy GPOs)?"
+    guard: {op: true}
+    options: [none, entra-kerberos-only, ad-ds-ntlm-ldap]
+    claims: ["ref:files-entra-kerberos#clients-entra-joined"]
+
+  - id: q-license-sku
+    scope: est
+    tier: licensing
+    loadBearing: true
+    binds: [licenseSku]
+    prompt: "Which Microsoft 365 / Windows license SKU covers this cohort?"
+    guard: {op: true}
+    options: [m365-f1, m365-f3, m365-e3, m365-e5, m365-e7]
+    claims: ["ref:avd-licensing"]
+
+  - id: q-win-addon
+    scope: est
+    tier: licensing
+    loadBearing: true
+    binds: [hasWindowsClientAddOn]
+    prompt: "Do M365 F1 users carry an eligible Windows Enterprise E3/VDA add-on?"
+    guard: {op: eq, var: licenseSku, val: m365-f1}
+    options: [false, true]
+    claims: ["ref:avd-licensing#m365-f1-ineligible"]
+
+  - id: q-desktop-office
+    scope: hp
+    tier: licensing
+    loadBearing: true
+    binds: [desktopOfficeDeployed]
+    prompt: "Must Microsoft 365 desktop Office apps be installed on the session hosts?"
+    guard: {op: eq, var: licenseSku, val: m365-f3}
+    options: [false, true]
+    claims: ["ref:avd-licensing#m365-f3-web-only"]
+
+  - id: q-license-tier
+    scope: est
+    tier: licensing
+    loadBearing: false
+    binds: [licenseTier]
+    prompt: "Which license tier envelope applies (floor, e5, or e7)?"
+    guard: {op: true}
+    options: [floor, e5, e7]
+    claims: ["ref:t4-v2#axis1-license-tier"]
+
+  - id: q-sentinel-grant
+    scope: sub
+    tier: governance
+    loadBearing: false
+    binds: [sentinelGrantMisuseDetected]
+    prompt: "Are M365/Entra logs sent to Log Analytics without Sentinel enabled?"
+    guard: {op: in, var: licenseTier, vals: [e5, e7]}
+    options: [false, true]
+    claims: ["ref:t4-v2#e5-sentinel-grant-trap"]
+
+  - id: q-infra-posture
+    scope: sub
+    tier: posture
+    loadBearing: true
+    binds: [infraPosture]
+    prompt: "Does this estate follow a lean near-zero posture or standing enterprise perimeter posture?"
+    guard: {op: true}
+    options: [near-zero, enterprise]
+    claims: ["ref:t4-v2#axis2-infra-posture"]
+
+  - id: q-availability-class
+    scope: hp
+    tier: resiliency
+    loadBearing: true
+    binds: [availabilityClass]
+    prompt: "What regional outage availability target applies to this cohort?"
+    guard: {op: true}
+    options: [best-effort, standard-business, mission-critical-sub-hour, multi-region-active]
+    claims: ["ref:t6#bcdr-resiliency"]
+
+  - id: q-regulated-data
+    scope: est
+    tier: security
+    loadBearing: true
+    binds: [regulatedData]
+    prompt: "Will users access regulated or controlled data inside AVD sessions?"
+    guard: {op: true}
+    options: [false, true]
+    claims: ["ref:t6#worked-walkthrough"]
+
+  - id: q-endpoint-posture
+    scope: sub
+    tier: security
+    loadBearing: true
+    binds: [endpointPosture]
+    prompt: "Do users connect from managed corporate endpoints or unmanaged BYOD devices?"
+    guard: {op: true}
+    options: [managed, byod]
+    claims: ["ref:t6#worked-walkthrough"]
+
+  - id: q-intune-mam-byod
+    scope: sub
+    tier: security
+    loadBearing: true
+    binds: [intuneMamByod]
+    prompt: "Is Intune MAM + Conditional Access enforced for unmanaged BYOD devices?"
+    guard: {op: eq, var: endpointPosture, val: byod}
+    options: [enabled, disabled]
+    claims: ["https://learn.microsoft.com/azure/virtual-desktop/screen-capture-protection"]
+
+  - id: q-usb-redirection
+    scope: hp
+    tier: security
+    loadBearing: true
+    binds: [usbRedirection]
+    prompt: "Will USB device redirection be enabled on session hosts?"
+    guard:
+      op: and
+      args:
+        - {op: eq, var: regulatedData, val: true}
+        - {op: eq, var: endpointPosture, val: byod}
+    options: [disabled, enabled]
+    claims: ["ref:t6#worked-walkthrough"]
+
+  - id: q-clipboard-redirection
+    scope: hp
+    tier: security
+    loadBearing: true
+    binds: [clipboardRedirection]
+    prompt: "Will clipboard redirection be enabled on session hosts?"
+    guard:
+      op: and
+      args:
+        - {op: eq, var: regulatedData, val: true}
+        - {op: eq, var: endpointPosture, val: byod}
+    options: [disabled, enabled]
+    claims: ["ref:t6#worked-walkthrough"]
+
+  - id: q-scp-enabled
+    scope: hp
+    tier: security
+    loadBearing: false
+    binds: [scpEnabled]
+    prompt: "Is AVD Screen Capture Protection (SCP) required?"
+    guard:
+      op: or
+      args:
+        - {op: eq, var: regulatedData, val: true}
+        - {op: eq, var: endpointPosture, val: byod}
+    options: [enabled, disabled]
+    claims: ["https://learn.microsoft.com/azure/virtual-desktop/screen-capture-protection"]
+
+  - id: q-client-type
+    scope: hp
+    tier: transport
+    loadBearing: false
+    binds: [clientType]
+    prompt: "Which primary client surface do users connect from?"
+    guard: {op: true}
+    options: [windows-app, web-html5, mobile-app]
+    claims: ["https://learn.microsoft.com/azure/virtual-desktop/screen-capture-protection"]
+
+  - id: q-delivery
+    scope: hp
+    tier: workload
+    loadBearing: false
+    binds: [delivery]
+    prompt: "Are workloads published as full desktops or RemoteApps?"
+    guard: {op: true}
+    options: [desktop, remoteapp]
+    claims: ["https://learn.microsoft.com/azure/virtual-desktop/watermarking"]
+
+  - id: q-app-compat
+    scope: hp
+    tier: workload
+    loadBearing: true
+    binds: [appMultiSessionCompat]
+    prompt: "Are all applications in this cohort compatible with multi-session hosts?"
+    guard: {op: true}
+    breakProbe:
+      predicateId: app-multisession-incompat
+      supportsSubsetSplit: true
+      hardBreak: true
+    options: [compatible, incompatible]
+    claims: ["gap:use-case-library"]
+
+  - id: q-pool-type
+    scope: hp
+    tier: workload
+    loadBearing: true
+    binds: [poolType]
+    prompt: "Should this cohort run on pooled multi-session or personal single-session hosts?"
+    guard: {op: true}
+    options: [pooled, personal]
+    claims: ["ref:t6#sigma-bifurcation"]
+
+  - id: q-host-agent
+    scope: hp
+    tier: networking
+    loadBearing: true
+    binds: [hostAgent]
+    prompt: "Will the Windows Global Secure Access / ZTNA client run on session hosts?"
+    guard: {op: eq, var: poolType, val: pooled}
+    options: [none, sse-ztna-client]
+    claims: ["ref:gsa-known-limitations#no-multi-session"]
+
+  - id: q-gpu-vendor
+    scope: hp
+    tier: compute
+    loadBearing: false
+    binds: [gpuVendor]
+    prompt: "Do workloads require a GPU, and if so which vendor?"
+    guard: {op: true}
+    options: [none, nvidia, other]
+    claims: ["ref:adr-0061#nvidia-grid-25-user-cap"]
+
+  - id: q-max-session-limit
+    scope: hp
+    tier: compute
+    loadBearing: true
+    binds: [maxSessionLimit]
+    prompt: "What maximum concurrent session limit per host is targeted?"
+    guard: {op: eq, var: gpuVendor, val: nvidia}
+    options: [10, 25, 30]
+    claims: ["ref:adr-0061#nvidia-grid-25-user-cap"]
+
+  - id: q-profile-auth
+    scope: hp
+    tier: storage
+    loadBearing: true
+    binds: [profileAuth]
+    prompt: "Which SMB identity authentication method backs FSLogix profile storage?"
+    guard: {op: true}
+    options: [aadkerb, ad-ds-smb]
+    claims: ["ref:files-entra-kerberos#cloud-only-and-hybrid"]
+
+  - id: q-bcdr-model
+    scope: hp
+    tier: resiliency
+    loadBearing: true
+    binds: [bcdrModel]
+    prompt: "Which BCDR replication pattern is planned for profiles and hosts?"
+    guard: {op: true}
+    options: [cloud-cache, asr, anf-crr]
+    claims: ["ref:t6#bcdr-resiliency"]
+
+  - id: q-media-tier
+    scope: hp
+    tier: storage
+    loadBearing: false
+    binds: [mediaTier]
+    prompt: "Which Azure Files storage media tier backs FSLogix containers?"
+    guard: {op: true}
+    options: [ssd, hdd]
+    claims: ["ref:t6#azure-files-limits"]
+
+aggregateRules:
+  - id: pool-host-ceiling
+    constraintKind: global-aggregate
+    scope: hp
+    standing: prior
+    class: tension
+    defaultOutcome: conditional
+    waivable: true
+    metric: hostCountPerPool
+    op: lte
+    limit: 150
+    claims: ["gap:scale-and-sharding"]
+
+  - id: pool-session-ceiling
+    constraintKind: global-aggregate
+    scope: hp
+    standing: prior
+    class: tension
+    defaultOutcome: conditional
+    waivable: true
+    metric: sessionsPerPool
+    op: lte
+    limit: 2500
+    claims: ["gap:scale-and-sharding"]
+
+  - id: stamp-host-ceiling
+    constraintKind: global-aggregate
+    scope: sub
+    standing: prior
+    class: tension
+    defaultOutcome: conditional
+    waivable: true
+    metric: hostsPerStamp
+    op: lte
+    limit: 400
+    claims: ["gap:scale-and-sharding"]
+
+  - id: stamp-user-ceiling
+    constraintKind: global-aggregate
+    scope: sub
+    standing: prior
+    class: tension
+    defaultOutcome: conditional
+    waivable: true
+    metric: usersPerStamp
+    op: lte
+    limit: 5000
+    claims: ["gap:scale-and-sharding"]
+
+  - id: storage-ssd-iops-ceiling
+    constraintKind: global-aggregate
+    scope: sub
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    whenMediaTier: ssd
+    metric: storageAccountDataIops
+    op: lte
+    limit: 100000
+    claims: ["ref:t6#azure-files-limits"]
+
+  - id: storage-ssd-metadata-iops-ceiling
+    constraintKind: global-aggregate
+    scope: sub
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    whenMediaTier: ssd
+    metric: storageAccountMetadataIops
+    op: lte
+    limit: 35000
+    claims: ["ref:t6#azure-files-limits"]
+
+  - id: storage-hdd-iops-ceiling
+    constraintKind: global-aggregate
+    scope: sub
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    whenMediaTier: hdd
+    metric: storageAccountDataIops
+    op: lte
+    limit: 20000
+    claims: ["ref:t6#azure-files-limits"]
+
+  - id: storage-hdd-throughput-ceiling
+    constraintKind: global-aggregate
+    scope: sub
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    whenMediaTier: hdd
+    metric: storageAccountThroughputMiBps
+    op: lte
+    limit: 300
+    claims: ["ref:t6#azure-files-limits"]
+
+retailRateSnapshot:
+  snapshotId: centralus-2026-12-22
+  snapshotDate: "2026-12-22"
+  region: centralus
+  currency: USD
+  d8adsV5HourlyUsd: 0.466
+  d4adsV5ProxyHourlyUsd: 0.233
+  p10OsDiskMonthlyUsd: 19.71
+  premiumFilesV1PerGibMonthlyUsd: 0.181
+  activeHoursPerMonth: 220
+  pooledSessionsPerHost: 32
+  pooledMinHosts: 2
+  pooledHeadroomRatio: 0.10
+  profileBaseGibPerUser: 30.0
+  profilePackingFactor: 1.25
+  filesV1MinGib: 100.0
+  freshnessDays: 30
+  missingOrStaleRatePolicy: return-unknown

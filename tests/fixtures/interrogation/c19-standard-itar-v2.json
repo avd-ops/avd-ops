@@ -1,0 +1,22 @@
+{
+  "schema": "avd-intake/v2",
+  "cloud": "commercial",
+  "residency": {
+    "required": true,
+    "regions": ["eastus2", "centralus"]
+  },
+  "complianceProfile": "itar-cui",
+  "isolationClass": "regulated-itar-cui",
+  "hostPlacement": "azure",
+  "connectivity": "connected",
+  "identityConstraints": "hybrid-ad",
+  "legacyAuthRequired": "none",
+  "infraPosture": "enterprise",
+  "licenseTier": "e5",
+  "profileSolution": "fslogix",
+  "profileStorageType": "anf",
+  "existingHub": "azure-hub",
+  "interrogation": {
+    "status": "aligned-with-blockers"
+  }
+}

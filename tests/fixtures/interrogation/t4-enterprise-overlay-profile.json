@@ -1,0 +1,32 @@
+{
+  "schema": "avd-design-philosophy/v1",
+  "profileId": "fixture-enterprise-overlay",
+  "preset": "overlay-best-of-breed",
+  "stances": {
+    "infraPosture": "perimeter-enterprise",
+    "hostLifecycle": "managed-rebuild",
+    "trustBoundary": "hybrid-layered",
+    "identityModel": "hybrid-synced",
+    "toolingStrategy": "best-of-breed-overlay",
+    "resiliencyStance": "warm-standby"
+  },
+  "declaredSubstitutes": [
+    {
+      "controlId": "hp-profile-management-overlay",
+      "substituteTool": "third-party-workspace-manager",
+      "evidenceNote": "Declared overlay substitute for native profile tuning"
+    }
+  ],
+  "complianceOverrides": [
+    {
+      "overrideId": "co-01",
+      "justification": "Regulated perimeter network inspection boundary required"
+    }
+  ],
+  "extensions": {
+    "customAxis": {
+      "mode": "strict",
+      "tags": ["overlay", "hybrid"]
+    }
+  }
+}

@@ -1,0 +1,1737 @@
+"""Pure-stdlib T6 Deterministic AVD Design Interrogation Engine (Guardrail 6).
+
+Personal project, not for production, as is, not affiliated with the author's
+employer or Microsoft.
+
+Implements:
+  - Strong Kleene (K_3) evaluator for unknown/undecided epistemic states
+  - Fixed-point Generalized Arc Consistency (GAC) domain pruning
+  - Tri-state existential satisfiability oracle (SAT | UNSAT | UNKNOWN)
+  - Four H6.1 question-ordering modes (active-info-gain, active-mrv,
+    static-guarded, flat-exhaustive)
+  - Junker QuickXPlain (MUS) + priority-ordered Felfernig FastDiag (MCS)
+    over C_prior + C_confirmed (observed-c11 immutable in B_bg)
+  - Verified concrete replacement repairs (never coercing to unknown/undecided)
+  - Persona bifurcation operator (sigma), joint estate aggregate check, and
+    H6.4 fixed-floor cost guard (Compute Delta + Storage Delta)
+  - T4 avd-design-philosophy/v1 profile loader, mapper, and coherence gate
+  - RFC 8785 JCS canonicalization, SHA-256 fingerprinting, and redaction linter
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import ipaddress
+import json
+import math
+import re
+import sys
+from datetime import date
+from itertools import product
+from pathlib import Path
+from typing import Any
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+from scripts.interrogation.yaml_subset import load_file as load_yaml_file
+
+DEFAULT_CONSTRAINTS_PATH = Path(__file__).resolve().parent / "constraints.yaml"
+EPISTEMIC_STATES = frozenset({"unknown", "undecided"})
+VALID_SAMPLE_BANDS = frozenset({"10-25", "26-100", "100+"})
+MAX_SAFE_INT = (1 << 53) - 1
+
+_GUID_RE = re.compile(
+    r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b"
+)
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_IPV4_RE = re.compile(
+    r"(?<![0-9.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![0-9.])"
+)
+_IPV6_RE = re.compile(r"(?<![A-Za-z0-9:])(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{0,4}(?![A-Za-z0-9:])")
+_NETBIOS_RE = re.compile(r"\b[A-Za-z0-9_-]{2,15}\\[A-Za-z0-9._-]{1,64}\b")
+_ARM_ID_RE = re.compile(r"/subscriptions/[^/\s]+/resourceGroups/[^/\s]+", re.IGNORECASE)
+_INTERNAL_FQDN_RE = re.compile(
+    r"\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:local|internal|corp|lan|home\.arpa)\b",
+    re.IGNORECASE,
+)
+_IP_TOKEN_SPLIT_RE = re.compile(r'[\s"\'<>\(\)\{\},;/]+')
+_FORBIDDEN_EXPORT_KEYS = frozenset({"exactUserCount", "evidenceSaltHex", "approverRole", "approvedOn"})
+
+_T4_STANCE_VALUES: dict[str, set[str]] = {
+    "infraPosture": {"consumption-first", "perimeter-enterprise", "sovereign-isolated"},
+    "hostLifecycle": {"ephemeral-cattle", "managed-rebuild", "persistent-pet"},
+    "trustBoundary": {"identity-and-endpoint", "network-perimeter", "hybrid-layered"},
+    "identityModel": {"cloud-native-entra", "hybrid-synced", "legacy-ad-ds"},
+    "toolingStrategy": {"floor-minimal", "platform-native-maximize", "best-of-breed-overlay"},
+    "resiliencyStance": {"rebuild-on-demand", "warm-standby", "active-active"},
+}
+
+
+class RedactionError(ValueError):
+    """Raised when an exported artifact violates redaction or small-cell rules."""
+
+
+class ConstraintSchemaError(ValueError):
+    """Raised when constraints.yaml or a T4 philosophy profile fails validation."""
+
+
+# ---------------------------------------------------------------------------
+# Strong Kleene (K_3) three-valued logic
+# ---------------------------------------------------------------------------
+
+def _k3_not(val: str) -> str:
+    if val == "T":
+        return "F"
+    if val == "F":
+        return "T"
+    return "U"
+
+
+def _k3_and(values: list[str]) -> str:
+    if "F" in values:
+        return "F"
+    if all(v == "T" for v in values):
+        return "T"
+    return "U"
+
+
+def _k3_or(values: list[str]) -> str:
+    if "T" in values:
+        return "T"
+    if all(v == "F" for v in values):
+        return "F"
+    return "U"
+
+
+def _is_missing_or_epistemic(val: Any) -> bool:
+    return val is None or (isinstance(val, str) and val in EPISTEMIC_STATES)
+
+
+def eval_k3(ast: dict[str, Any] | None, assignment: dict[str, Any]) -> str:
+    """Evaluate a constraint or guard AST under Strong Kleene (K_3) semantics."""
+    if not ast:
+        return "T"
+    op = ast.get("op")
+    if op == "true":
+        return "T"
+    if op == "false":
+        return "F"
+    if op == "not":
+        return _k3_not(eval_k3(ast["arg"], assignment))
+    if op == "and":
+        return _k3_and([eval_k3(a, assignment) for a in ast.get("args", [])])
+    if op == "or":
+        return _k3_or([eval_k3(a, assignment) for a in ast.get("args", [])])
+    if op == "implies":
+        return _k3_or([_k3_not(eval_k3(ast["if"], assignment)), eval_k3(ast["then"], assignment)])
+
+    var = ast.get("var")
+    if var is None or var not in assignment:
+        return "U"
+    cur = assignment[var]
+    if _is_missing_or_epistemic(cur):
+        return "U"
+
+    if op == "eq":
+        return "T" if cur == ast["val"] else "F"
+    if op == "ne":
+        return "T" if cur != ast["val"] else "F"
+    if op == "in":
+        return "T" if cur in ast.get("vals", []) else "F"
+    if op in ("gt", "gte", "lt", "lte"):
+        if not isinstance(cur, (int, float)) or isinstance(cur, bool):
+            return "U"
+        target = ast["val"]
+        if op == "gt":
+            return "T" if cur > target else "F"
+        if op == "gte":
+            return "T" if cur >= target else "F"
+        if op == "lt":
+            return "T" if cur < target else "F"
+        return "T" if cur <= target else "F"
+    raise ValueError(f"Unsupported AST operator: {op!r}")
+
+
+def ast_variables(ast: dict[str, Any] | None) -> list[str]:
+    """Return sorted unique variable names referenced by an AST."""
+    found: set[str] = set()
+
+    def walk(node: dict[str, Any] | None) -> None:
+        if not isinstance(node, dict):
+            return
+        if "var" in node and isinstance(node["var"], str):
+            found.add(node["var"])
+        if "arg" in node:
+            walk(node["arg"])
+        for a in node.get("args", []):
+            walk(a)
+        if "if" in node:
+            walk(node["if"])
+        if "then" in node:
+            walk(node["then"])
+
+    walk(ast)
+    return sorted(found)
+
+
+# ---------------------------------------------------------------------------
+# Constraints loading & meta-validation
+# ---------------------------------------------------------------------------
+
+def verify_acyclic_guards(questions: list[dict[str, Any]]) -> list[str]:
+    """Verify the directed `guard -> bind` graph over questions is acyclic."""
+    var_to_deps: dict[str, set[str]] = {}
+    all_vars: set[str] = set()
+    for q in questions:
+        binds = q.get("binds", [])
+        guard_vars = ast_variables(q.get("guard"))
+        for b in binds:
+            all_vars.add(b)
+            deps = var_to_deps.setdefault(b, set())
+            for g in guard_vars:
+                all_vars.add(g)
+                deps.add(g)
+
+    state: dict[str, int] = {}  # 0=unvisited, 1=visiting, 2=done
+    order: list[str] = []
+
+    def dfs(node: str) -> None:
+        st = state.get(node, 0)
+        if st == 1:
+            raise ConstraintSchemaError(f"Cycle detected in question guard -> bind graph involving {node!r}.")
+        if st == 2:
+            return
+        state[node] = 1
+        for dep in sorted(var_to_deps.get(node, ())):
+            dfs(dep)
+        state[node] = 2
+        order.append(node)
+
+    for v in sorted(all_vars):
+        dfs(v)
+    return order
+
+
+def load_constraints(path: str | Path | None = None) -> dict[str, Any]:
+    """Load and validate an avd-ops-t6-constraints/v1 YAML rule base."""
+    target = Path(path) if path is not None else DEFAULT_CONSTRAINTS_PATH
+    data = load_yaml_file(target)
+    if not isinstance(data, dict) or data.get("schema") != "avd-ops-t6-constraints/v1":
+        raise ConstraintSchemaError(
+            f"Invalid constraints schema in {target}: expected 'avd-ops-t6-constraints/v1'."
+        )
+    domains = data.get("domains")
+    rules = data.get("rules")
+    questions = data.get("questions")
+    if not isinstance(domains, dict) or not isinstance(rules, list) or not isinstance(questions, list):
+        raise ConstraintSchemaError("constraints.yaml must define domains, rules, and questions.")
+
+    for r in rules:
+        r_id = r.get("id", "<unknown>")
+        r_class = r.get("class")
+        if r_class in ("infeasible", "ineligible"):
+            if r.get("waivable") is not False:
+                raise ConstraintSchemaError(f"Rule {r_id!r} ({r_class}) must have waivable: false.")
+            if r.get("defaultOutcome") != "blocked":
+                raise ConstraintSchemaError(f"Rule {r_id!r} ({r_class}) must have defaultOutcome: blocked.")
+            if not r.get("claims"):
+                raise ConstraintSchemaError(f"Rule {r_id!r} ({r_class}) must have non-empty claims.")
+            if r.get("standing") == "prior":
+                raise ConstraintSchemaError(f"Rule {r_id!r} ({r_class}) cannot carry standing: prior.")
+
+    for agg in data.get("aggregateRules", []):
+        if agg.get("standing") == "prior" and agg.get("class") in ("infeasible", "ineligible"):
+            raise ConstraintSchemaError(
+                f"Aggregate rule {agg.get('id')!r} with standing: prior cannot be {agg.get('class')!r}."
+            )
+
+    verify_acyclic_guards(questions)
+    return data
+
+
+def _hard_rules(constraints: dict[str, Any]) -> list[dict[str, Any]]:
+    return sorted(
+        [r for r in constraints["rules"] if r.get("class") in ("infeasible", "ineligible")],
+        key=lambda r: str(r["id"]),
+    )
+
+
+def _soft_rules(constraints: dict[str, Any]) -> list[dict[str, Any]]:
+    return sorted(
+        [r for r in constraints["rules"] if r.get("class") == "tension"],
+        key=lambda r: str(r["id"]),
+    )
+
+
+# ---------------------------------------------------------------------------
+# GAC pruning & existential Sat() oracle
+# ---------------------------------------------------------------------------
+
+def _init_domains(
+    domains: dict[str, list[Any]],
+    known_assignments: dict[str, Any] | None = None,
+    retired: set[tuple[str, Any]] | None = None,
+) -> tuple[dict[str, list[Any]], bool]:
+    retired_set = retired or set()
+    known = known_assignments or {}
+    cur: dict[str, list[Any]] = {}
+    for var, dom in domains.items():
+        allowed = [val for val in dom if (var, val) not in retired_set]
+        if var in known and not _is_missing_or_epistemic(known[var]):
+            target = known[var]
+            if target not in allowed:
+                cur[var] = []
+                return cur, False
+            cur[var] = [target]
+        else:
+            if not allowed:
+                cur[var] = []
+                return cur, False
+            cur[var] = allowed
+    return cur, True
+
+
+def prune_domains_gac(
+    domains: dict[str, list[Any]],
+    hard_rules: list[dict[str, Any]],
+    known_assignments: dict[str, Any] | None = None,
+    retired: set[tuple[str, Any]] | None = None,
+    max_cartesian: int = 256,
+) -> tuple[dict[str, list[Any]], bool]:
+    """Fixed-point Generalized Arc Consistency over bounded-arity hard rules."""
+    cur, ok = _init_domains(domains, known_assignments, retired)
+    if not ok:
+        return cur, False
+
+    sorted_rules = sorted(hard_rules, key=lambda r: str(r["id"]))
+    rule_vars_cache: list[tuple[dict[str, Any], list[str]]] = [
+        (r, ast_variables(r["when"])) for r in sorted_rules
+    ]
+
+    changed = True
+    while changed:
+        changed = False
+        for rule, r_vars in rule_vars_cache:
+            if not r_vars or len(r_vars) > 4:
+                continue
+            cart = 1
+            for v in r_vars:
+                cart *= len(cur.get(v, []))
+            if cart == 0:
+                return cur, False
+            if cart > max_cartesian:
+                continue
+
+            when_ast = rule["when"]
+            for idx, v in enumerate(r_vars):
+                other_vars = r_vars[:idx] + r_vars[idx + 1 :]
+                other_doms = [cur[ov] for ov in other_vars]
+                kept: list[Any] = []
+                for cand in cur[v]:
+                    supported = False
+                    if not other_vars:
+                        if eval_k3(when_ast, {v: cand}) != "T":
+                            supported = True
+                    else:
+                        for combo in product(*other_doms):
+                            env = dict(zip(other_vars, combo))
+                            env[v] = cand
+                            if eval_k3(when_ast, env) != "T":
+                                supported = True
+                                break
+                    if supported:
+                        kept.append(cand)
+                if not kept:
+                    cur[v] = []
+                    return cur, False
+                if len(kept) < len(cur[v]):
+                    cur[v] = kept
+                    changed = True
+    return cur, True
+
+
+def exists_completion(
+    hard_rules: list[dict[str, Any]],
+    domains: dict[str, list[Any]],
+    known_assignments: dict[str, Any] | None = None,
+    retired: set[tuple[str, Any]] | None = None,
+    node_budget: int = 10000,
+) -> tuple[str, dict[str, Any] | None]:
+    """Tri-state existential Sat() oracle over D_std: returns (SAT|UNSAT|UNKNOWN, witness)."""
+    pruned, ok = prune_domains_gac(domains, hard_rules, known_assignments, retired)
+    if not ok:
+        return "UNSAT", None
+
+    sorted_rules = sorted(hard_rules, key=lambda r: str(r["id"]))
+    rule_entries = [(r["when"], set(ast_variables(r["when"]))) for r in sorted_rules]
+
+    # Map variable -> rules mentioning it for fast incremental checking
+    var_to_rules: dict[str, list[dict[str, Any]]] = {v: [] for v in domains}
+    for when_ast, r_vars in rule_entries:
+        for rv in r_vars:
+            var_to_rules.setdefault(rv, []).append(when_ast)
+
+    assignment: dict[str, Any] = {v: dom[0] for v, dom in pruned.items() if len(dom) == 1}
+    # Check rules on initial singletons (covers any arity > 4 or large Cartesian rules skipped by GAC)
+    for when_ast, _ in rule_entries:
+        if eval_k3(when_ast, assignment) == "T":
+            return "UNSAT", None
+
+    unassigned = [v for v, dom in pruned.items() if len(dom) > 1]
+    nodes = 0
+    budget_hit = False
+
+    def backtrack(assign: dict[str, Any], remaining: list[str]) -> dict[str, Any] | None:
+        nonlocal nodes, budget_hit
+        nodes += 1
+        if nodes > node_budget:
+            budget_hit = True
+            return None
+        if not remaining:
+            for when_ast, _ in rule_entries:
+                if eval_k3(when_ast, assign) == "T":
+                    return None
+            return dict(assign)
+
+        # MRV variable selection with deterministic name tie-break
+        next_var = min(remaining, key=lambda v: (len(pruned[v]), v))
+        next_rem = [v for v in remaining if v != next_var]
+
+        for val in pruned[next_var]:
+            assign[next_var] = val
+            conflict = False
+            for when_ast in var_to_rules.get(next_var, ()):
+                if eval_k3(when_ast, assign) == "T":
+                    conflict = True
+                    break
+            if not conflict:
+                sol = backtrack(assign, next_rem)
+                if sol is not None:
+                    return sol
+                if budget_hit:
+                    assign.pop(next_var, None)
+                    return None
+        assign.pop(next_var, None)
+        return None
+
+    witness = backtrack(assignment, unassigned)
+    if budget_hit:
+        return "UNKNOWN", None
+    if witness is not None:
+        return "SAT", witness
+    return "UNSAT", None
+
+
+# ---------------------------------------------------------------------------
+# Question selection (4 H6.1 ordering modes)
+# ---------------------------------------------------------------------------
+
+def select_next_question(
+    questions: list[dict[str, Any]],
+    domains: dict[str, list[Any]],
+    hard_rules: list[dict[str, Any]],
+    answers: dict[str, Any],
+    ordering: str = "active-info-gain",
+    retired: set[tuple[str, Any]] | None = None,
+) -> dict[str, Any] | None:
+    """Select the next eligible question under the requested H6.1 ordering mode."""
+    valid_modes = {"active-info-gain", "active-mrv", "static-guarded", "flat-exhaustive"}
+    if ordering not in valid_modes:
+        raise ValueError(f"Unsupported ordering mode {ordering!r}; expected one of {sorted(valid_modes)}.")
+
+    if ordering == "flat-exhaustive":
+        for q in questions:
+            if any(v not in answers for v in q.get("binds", [])):
+                return q
+        return None
+
+    if ordering == "static-guarded":
+        for q in questions:
+            if all(v in answers for v in q.get("binds", [])):
+                continue
+            if eval_k3(q.get("guard"), answers) == "F":
+                continue
+            return q
+        return None
+
+    # Active modes: run GAC over concrete answers + retired values
+    pruned, ok = prune_domains_gac(domains, hard_rules, answers, retired)
+    if not ok:
+        return None
+
+    effective_state: dict[str, Any] = dict(answers)
+    for var, dom in pruned.items():
+        if var not in effective_state and len(dom) == 1:
+            effective_state[var] = dom[0]
+
+    candidates: list[tuple[tuple[int, int, str], dict[str, Any]]] = []
+    for q in questions:
+        binds = q.get("binds", [])
+        # Skip if already answered (including unknown/undecided)
+        if all(v in answers for v in binds):
+            continue
+        # Skip if GAC already deduced every bound variable to a singleton
+        if all(len(pruned.get(v, [])) == 1 for v in binds):
+            continue
+        # K_3 guard evaluation: skip ONLY when guard == "F" (keep "T" and "U")
+        if eval_k3(q.get("guard"), effective_state) == "F":
+            continue
+
+        active_degree = 0
+        bind_set = set(binds)
+        for rule in hard_rules:
+            r_vars = set(ast_variables(rule["when"]))
+            if r_vars & bind_set and eval_k3(rule["when"], effective_state) != "F":
+                active_degree += 1
+
+        max_dom = max(len(pruned.get(v, [])) for v in binds) if binds else 0
+        dom_key = -max_dom if ordering == "active-info-gain" else max_dom
+        candidates.append(((-active_degree, dom_key, str(q["id"])), q))
+
+    if not candidates:
+        return None
+    candidates.sort(key=lambda item: item[0])
+    return candidates[0][1]
+
+
+# ---------------------------------------------------------------------------
+# QuickXPlain (MUS), Priority FastDiag (MCS), & Replacement Repairs
+# ---------------------------------------------------------------------------
+
+def _assertions_to_dict(
+    b_bg: dict[str, Any], items: list[tuple[str, Any]]
+) -> tuple[dict[str, Any], bool]:
+    merged: dict[str, Any] = {}
+    for k, v in b_bg.items():
+        if not _is_missing_or_epistemic(v):
+            merged[k] = v
+    for k, v in items:
+        if _is_missing_or_epistemic(v):
+            continue
+        if k in merged and merged[k] != v:
+            return merged, False
+        merged[k] = v
+    return merged, True
+
+
+def _is_consistent_subset(
+    hard_rules: list[dict[str, Any]],
+    domains: dict[str, list[Any]],
+    b_bg: dict[str, Any],
+    items: list[tuple[str, Any]],
+    retired: set[tuple[str, Any]] | None = None,
+) -> bool:
+    merged, no_dup_conflict = _assertions_to_dict(b_bg, items)
+    if not no_dup_conflict:
+        return False
+    status, _ = exists_completion(hard_rules, domains, merged, retired)
+    if status == "UNKNOWN":
+        raise RuntimeError("Existential Sat() oracle hit node budget (UNKNOWN) during diagnosis.")
+    return status == "SAT"
+
+
+def quick_xplain(
+    hard_rules: list[dict[str, Any]],
+    domains: dict[str, list[Any]],
+    b_bg: dict[str, Any],
+    c_ordered: list[tuple[str, Any]],
+    retired: set[tuple[str, Any]] | None = None,
+) -> list[tuple[str, Any]]:
+    """Junker (2004) QuickXPlain returning a Minimal Unsatisfiable Subset (MUS)."""
+    if not c_ordered or _is_consistent_subset(hard_rules, domains, b_bg, c_ordered, retired):
+        return []
+    if not _is_consistent_subset(hard_rules, domains, b_bg, [], retired):
+        return []
+
+    def _qx(bg_items: list[tuple[str, Any]], c_sub: list[tuple[str, Any]], bg_changed: bool) -> list[tuple[str, Any]]:
+        if bg_changed and not _is_consistent_subset(hard_rules, domains, b_bg, bg_items, retired):
+            return []
+        if len(c_sub) == 1:
+            return list(c_sub)
+        mid = len(c_sub) // 2
+        c1, c2 = c_sub[:mid], c_sub[mid:]
+        d2 = _qx(bg_items + c1, c2, True)
+        d1 = _qx(bg_items + d2, c1, bool(d2))
+        return d1 + d2
+
+    return _qx([], list(c_ordered), False)
+
+
+def fast_diag(
+    hard_rules: list[dict[str, Any]],
+    domains: dict[str, list[Any]],
+    b_bg: dict[str, Any],
+    c_ordered: list[tuple[str, Any]],
+    retired: set[tuple[str, Any]] | None = None,
+) -> list[tuple[str, Any]]:
+    """Priority-ordered Felfernig et al. (2012) FastDiag returning preferred MCS.
+
+    `c_ordered` MUST be ordered least-preferred first, most-preferred last
+    (`C_prior + C_confirmed`), with `observed-c11` isolated in `b_bg`.
+    """
+    if not _is_consistent_subset(hard_rules, domains, b_bg, [], retired):
+        raise ValueError("Immutable background constraints (b_bg) are already unsatisfiable.")
+    if not c_ordered or _is_consistent_subset(hard_rules, domains, b_bg, c_ordered, retired):
+        return []
+
+    def _without(full: list[tuple[str, Any]], remove: list[tuple[str, Any]]) -> list[tuple[str, Any]]:
+        remove_indices: set[int] = set()
+        # Match by position-aware multiset in case tuples duplicate
+        remaining_remove = list(remove)
+        for idx, item in enumerate(full):
+            if item in remaining_remove:
+                remove_indices.add(idx)
+                remaining_remove.remove(item)
+        return [item for idx, item in enumerate(full) if idx not in remove_indices]
+
+    def _fd(c_sub: list[tuple[str, Any]], ac_items: list[tuple[str, Any]], diag_removed: bool) -> list[tuple[str, Any]]:
+        if diag_removed and _is_consistent_subset(hard_rules, domains, b_bg, ac_items, retired):
+            return []
+        if len(c_sub) == 1:
+            return list(c_sub)
+        mid = len(c_sub) // 2
+        c1, c2 = c_sub[:mid], c_sub[mid:]
+        # Relax c1 (least-preferred prefix) first by testing c2 with c1 removed from AC
+        d1 = _fd(c2, _without(ac_items, c1), bool(c1))
+        d2 = _fd(c1, _without(ac_items, d1), bool(d1))
+        return d1 + d2
+
+    return _fd(list(c_ordered), list(c_ordered), False)
+
+
+def propose_replacement_repairs(
+    hard_rules: list[dict[str, Any]],
+    domains: dict[str, list[Any]],
+    b_bg: dict[str, Any],
+    c_ordered: list[tuple[str, Any]],
+    mcs: list[tuple[str, Any]],
+    retired: set[tuple[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """Search D_std excluding retired pairs for verified consistent replacement values.
+
+    Invariant: NEVER coerces any variable to `unknown` or `undecided`.
+    """
+    retired_next: set[tuple[str, Any]] = set(retired or set()) | set(mcs)
+    # Build remaining consistent base from c_ordered \ mcs
+    remaining = list(c_ordered)
+    for item in mcs:
+        if item in remaining:
+            remaining.remove(item)
+    base_dict, ok = _assertions_to_dict(b_bg, remaining)
+    if not ok:
+        return []
+
+    repairs: list[dict[str, Any]] = []
+    for var, bad_val in mcs:
+        verified: list[Any] = []
+        for cand in domains.get(var, []):
+            if cand in EPISTEMIC_STATES:
+                continue
+            if cand == bad_val or (var, cand) in retired_next:
+                continue
+            trial = dict(base_dict)
+            trial[var] = cand
+            status, _ = exists_completion(hard_rules, domains, trial, retired_next)
+            if status == "SAT":
+                verified.append(cand)
+        repairs.append(
+            {
+                "var": var,
+                "rejectedValue": bad_val,
+                "verifiedReplacements": verified,
+            }
+        )
+    return repairs
+
+
+# ---------------------------------------------------------------------------
+# Sigma Persona Bifurcation, Joint Estate Check, & H6.4 Cost Guard
+# ---------------------------------------------------------------------------
+
+def apply_sigma_bifurcation(
+    cohort: dict[str, Any],
+    u_sub_count: int,
+    predicate_id: str,
+    hard_break: bool = True,
+    retired: set[tuple[str, Any]] | None = None,
+    variable_scopes: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Apply the bounded Persona Bifurcation Operator (sigma) on a proper subset U_sub."""
+    total_users = int(cohort["users"])
+    if not (1 <= u_sub_count < total_users):
+        raise ValueError(
+            f"u_sub_count ({u_sub_count}) must satisfy 1 <= u_sub_count < cohort.users ({total_users})."
+        )
+
+    retired_set = set(retired or set())
+    scopes = variable_scopes or {}
+    exc_retired = {
+        (var, val) for (var, val) in retired_set if scopes.get(var, "hp") in ("est", "sub")
+    }
+
+    if u_sub_count < 10 and not hard_break:
+        return {
+            "split": False,
+            "folded": True,
+            "predicateId": predicate_id,
+            "cohorts": [dict(cohort)],
+        }
+
+    base_users = total_users - u_sub_count
+    base_id = f"{cohort['id']}-base"
+    exc_id = f"{cohort['id']}-exc"
+
+    base_assignments = dict(cohort.get("assignments", {}))
+    exc_assignments = {
+        k: v for k, v in base_assignments.items() if scopes.get(k, "hp") in ("est", "sub")
+    }
+    if u_sub_count < 10:
+        # Hard break < 10 users isolates into a Personal exception pool
+        exc_assignments["poolType"] = "personal"
+    elif predicate_id == "app-multisession-incompat":
+        exc_assignments["appMultiSessionCompat"] = "incompatible"
+        exc_assignments["poolType"] = "personal"
+
+    cohort_base = {
+        "id": base_id,
+        "parentCohortId": cohort["id"],
+        "stampId": cohort.get("stampId", "stamp-1"),
+        "storageAccountId": cohort.get("storageAccountId", "sa-1"),
+        "users": base_users,
+        "assignments": base_assignments,
+        "retired": sorted(retired_set),
+    }
+    cohort_exc = {
+        "id": exc_id,
+        "parentCohortId": cohort["id"],
+        "stampId": cohort.get("stampId", "stamp-1"),
+        "storageAccountId": cohort.get("storageAccountId", "sa-1"),
+        "users": u_sub_count,
+        "exceptionReason": predicate_id,
+        "smallCellIsolated": u_sub_count < 10,
+        "assignments": exc_assignments,
+        "retired": sorted(exc_retired),
+    }
+    return {
+        "split": True,
+        "folded": False,
+        "predicateId": predicate_id,
+        "cohorts": [cohort_base, cohort_exc],
+    }
+
+
+def _cohort_metric_value(cohort: dict[str, Any], metric: str) -> float:
+    if metric in cohort:
+        return float(cohort[metric])
+    if metric == "hostCountPerPool":
+        hosts = float(cohort.get("hosts", 0))
+        pools = max(1, int(cohort.get("poolCount", 1)))
+        return float(cohort.get("hostsPerPool", hosts / pools))
+    if metric == "sessionsPerPool":
+        sessions = float(cohort.get("sessions", cohort.get("users", 0)))
+        pools = max(1, int(cohort.get("poolCount", 1)))
+        return float(cohort.get("sessionsPerPool", sessions / pools))
+    if metric == "hostsPerStamp":
+        return float(cohort.get("hosts", 0))
+    if metric == "usersPerStamp":
+        return float(cohort.get("users", 0))
+    return float(cohort.get(metric, 0))
+
+
+def evaluate_aggregate_rule(
+    rule: dict[str, Any],
+    cohort_or_cohorts: dict[str, Any] | list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Evaluate a global-aggregate rule on a single cohort or summed list of cohorts."""
+    cohorts = cohort_or_cohorts if isinstance(cohort_or_cohorts, list) else [cohort_or_cohorts]
+    metric = rule["metric"]
+    limit = float(rule["limit"])
+    op = rule.get("op", "lte")
+
+    when_media = rule.get("whenMediaTier")
+    if when_media is not None:
+        relevant = [c for c in cohorts if c.get("mediaTier", c.get("assignments", {}).get("mediaTier")) == when_media]
+    else:
+        relevant = cohorts
+
+    if not relevant:
+        return {"ruleId": rule["id"], "metric": metric, "value": 0.0, "limit": limit, "passed": True}
+
+    if metric in ("hostCountPerPool", "sessionsPerPool"):
+        val = max(_cohort_metric_value(c, metric) for c in relevant)
+    else:
+        val = sum(_cohort_metric_value(c, metric) for c in relevant)
+
+    passed = val <= limit if op == "lte" else val < limit
+    return {
+        "ruleId": rule["id"],
+        "metric": metric,
+        "value": val,
+        "limit": limit,
+        "passed": passed,
+        "class": rule.get("class"),
+        "standing": rule.get("standing"),
+    }
+
+
+def run_joint_estate_check(
+    cohorts: list[dict[str, Any]],
+    aggregate_rules: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Evaluate individual cohort compliance AND joint stamp/storage-account coupling."""
+    cohort_results: list[dict[str, Any]] = []
+    individually_pass = True
+    for c in cohorts:
+        c_violations: list[dict[str, Any]] = []
+        for rule in aggregate_rules:
+            res = evaluate_aggregate_rule(rule, c)
+            if not res["passed"]:
+                c_violations.append(res)
+                individually_pass = False
+        cohort_results.append(
+            {
+                "cohortId": c.get("id"),
+                "passed": len(c_violations) == 0,
+                "violations": c_violations,
+            }
+        )
+
+    joint_violations: list[dict[str, Any]] = []
+    # Group stamp rules by stampId and storage rules by storageAccountId
+    stamps: dict[str, list[dict[str, Any]]] = {}
+    storage_accts: dict[str, list[dict[str, Any]]] = {}
+    for c in cohorts:
+        stamps.setdefault(str(c.get("stampId", "stamp-1")), []).append(c)
+        storage_accts.setdefault(str(c.get("storageAccountId", "sa-1")), []).append(c)
+
+    for rule in aggregate_rules:
+        metric = rule["metric"]
+        if metric in ("hostsPerStamp", "usersPerStamp"):
+            for stamp_id, group in sorted(stamps.items()):
+                res = evaluate_aggregate_rule(rule, group)
+                if not res["passed"]:
+                    res["stampId"] = stamp_id
+                    joint_violations.append(res)
+        elif metric.startswith("storageAccount"):
+            for sa_id, group in sorted(storage_accts.items()):
+                res = evaluate_aggregate_rule(rule, group)
+                if not res["passed"]:
+                    res["storageAccountId"] = sa_id
+                    joint_violations.append(res)
+        else:
+            for c in cohorts:
+                res = evaluate_aggregate_rule(rule, c)
+                if not res["passed"]:
+                    res["cohortId"] = c.get("id")
+                    joint_violations.append(res)
+
+    return {
+        "individuallyPass": individually_pass,
+        "jointPass": len(joint_violations) == 0,
+        "cohortResults": cohort_results,
+        "jointViolations": joint_violations,
+    }
+
+
+def evaluate_cost_guard(
+    total_users: int,
+    exc_users: int,
+    rate_snapshot: dict[str, Any],
+    now_date: str | None = None,
+    split_kind: str = "pooled-to-personal",
+) -> dict[str, Any]:
+    """Price H6.4 fixed-floor Compute Delta + Storage Delta against fallback/no-split."""
+    required_keys = (
+        "d8adsV5HourlyUsd",
+        "d4adsV5ProxyHourlyUsd",
+        "p10OsDiskMonthlyUsd",
+        "premiumFilesV1PerGibMonthlyUsd",
+        "activeHoursPerMonth",
+        "pooledSessionsPerHost",
+        "pooledMinHosts",
+        "pooledHeadroomRatio",
+        "profileBaseGibPerUser",
+        "profilePackingFactor",
+        "filesV1MinGib",
+        "snapshotDate",
+        "freshnessDays",
+    )
+    for k in required_keys:
+        if rate_snapshot.get(k) is None:
+            return {
+                "status": "unknown",
+                "reason": f"missing-retail-rate:{k}",
+                "splitKind": split_kind,
+                "deltaCompMo": None,
+                "deltaStorMo": None,
+            }
+
+    if now_date is not None:
+        snap_dt = date.fromisoformat(str(rate_snapshot["snapshotDate"]))
+        cur_dt = date.fromisoformat(str(now_date)[:10])
+        age_days = (cur_dt - snap_dt).days
+        if age_days > int(rate_snapshot["freshnessDays"]) or age_days < 0:
+            return {
+                "status": "unknown",
+                "reason": f"stale-retail-rate-snapshot:{age_days}d",
+                "splitKind": split_kind,
+                "deltaCompMo": None,
+                "deltaStorMo": None,
+            }
+
+    d8_hr = float(rate_snapshot["d8adsV5HourlyUsd"])
+    d4_hr = float(rate_snapshot["d4adsV5ProxyHourlyUsd"])
+    p10_mo = float(rate_snapshot["p10OsDiskMonthlyUsd"])
+    files_gib_mo = float(rate_snapshot["premiumFilesV1PerGibMonthlyUsd"])
+    hours_mo = float(rate_snapshot["activeHoursPerMonth"])
+    sess_per_host = float(rate_snapshot["pooledSessionsPerHost"])
+    min_hosts = int(rate_snapshot["pooledMinHosts"])
+    headroom = float(rate_snapshot["pooledHeadroomRatio"])
+    base_gib = float(rate_snapshot["profileBaseGibPerUser"])
+    pack_factor = float(rate_snapshot["profilePackingFactor"])
+    files_min_gib = float(rate_snapshot["filesV1MinGib"])
+
+    def pooled_breakdown(u: int) -> tuple[int, float, float, float]:
+        if u <= 0:
+            return 0, 0.0, 0.0, 0.0
+        hosts = max(min_hosts, math.ceil(u * (1.0 + headroom) / sess_per_host))
+        comp = hosts * d8_hr * hours_mo
+        prov_gib = max(files_min_gib, u * base_gib * pack_factor)
+        stor = prov_gib * files_gib_mo
+        return hosts, prov_gib, comp, stor
+
+    all_pers_comp = total_users * d4_hr * hours_mo
+    all_pers_stor = total_users * p10_mo
+    all_pers_mo = all_pers_comp + all_pers_stor
+
+    if split_kind == "pooled-to-personal":
+        base_users = total_users - exc_users
+        b_hosts, b_gib, b_comp, b_stor = pooled_breakdown(base_users)
+        e_comp = exc_users * d4_hr * hours_mo
+        e_stor = exc_users * p10_mo
+        split_comp = b_comp + e_comp
+        split_stor = b_stor + e_stor
+        split_total = split_comp + split_stor
+        delta_comp = round(split_comp - all_pers_comp, 2)
+        delta_stor = round(split_stor - all_pers_stor, 2)
+        savings = round(all_pers_mo - split_total, 2)
+        savings_pct = round((savings / all_pers_mo) * 100.0, 1) if all_pers_mo > 0 else 0.0
+        return {
+            "status": "priced",
+            "splitKind": split_kind,
+            "totalUsers": total_users,
+            "baseUsers": base_users,
+            "excUsers": exc_users,
+            "basePooledHosts": b_hosts,
+            "baseProvisionedGib": b_gib,
+            "allPersonalMo": round(all_pers_mo, 2),
+            "splitMo": round(split_total, 2),
+            "computeMo": round(split_comp, 2),
+            "storageMo": round(split_stor, 2),
+            "deltaCompMo": delta_comp,
+            "deltaStorMo": delta_stor,
+            "savingsVsAllPersonalMo": savings,
+            "savingsVsAllPersonalPct": savings_pct,
+        }
+
+    if split_kind == "pooled-to-pooled":
+        base_users = total_users - exc_users
+        s_hosts, _s_gib, s_comp, s_stor = pooled_breakdown(total_users)
+        b_hosts, b_gib, b_comp, b_stor = pooled_breakdown(base_users)
+        e_hosts, e_gib, e_comp, e_stor = pooled_breakdown(exc_users)
+        single_total = s_comp + s_stor
+        split_total = b_comp + b_stor + e_comp + e_stor
+        delta_comp = round((b_comp + e_comp) - s_comp, 2)
+        delta_stor = round((b_stor + e_stor) - s_stor, 2)
+        penalty_total = round(delta_comp + delta_stor, 2)
+        penalty_pct = round((penalty_total / single_total) * 100.0, 1) if single_total > 0 else 0.0
+        return {
+            "status": "priced",
+            "splitKind": split_kind,
+            "totalUsers": total_users,
+            "baseUsers": base_users,
+            "excUsers": exc_users,
+            "singleHosts": s_hosts,
+            "splitHosts": b_hosts + e_hosts,
+            "excProvisionedGib": e_gib,
+            "singleMo": round(single_total, 2),
+            "splitMo": round(split_total, 2),
+            "deltaCompMo": delta_comp,
+            "deltaStorMo": delta_stor,
+            "totalPenaltyMo": penalty_total,
+            "penaltyPct": penalty_pct,
+            "fixedFloorPenaltyDisclosed": penalty_total > 0.0,
+        }
+
+    raise ValueError(f"Unsupported split_kind: {split_kind!r}")
+
+
+# ---------------------------------------------------------------------------
+# T4 avd-design-philosophy/v1 Profile Loader & Coherence Gate
+# ---------------------------------------------------------------------------
+
+def _load_json_or_yaml(source: dict[str, Any] | str | Path) -> dict[str, Any]:
+    if isinstance(source, dict):
+        return dict(source)
+    p = Path(source)
+    raw = p.read_text(encoding="utf-8")
+    if p.suffix.lower() == ".json":
+        obj = json.loads(raw)
+    else:
+        obj = load_yaml_file(p)
+    if not isinstance(obj, dict):
+        raise ConstraintSchemaError(f"Expected object in {p}.")
+    return obj
+
+
+def load_philosophy_profile(
+    profile_or_path: dict[str, Any] | str | Path,
+    constraints_data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Load a T4 avd-design-philosophy/v1 profile, map all 6 stances, and run Sat() coherence."""
+    profile = _load_json_or_yaml(profile_or_path)
+    if profile.get("schema") != "avd-design-philosophy/v1":
+        raise ConstraintSchemaError(
+            f"Invalid philosophy schema {profile.get('schema')!r}; expected 'avd-design-philosophy/v1'."
+        )
+    profile_id = profile.get("profileId")
+    if not isinstance(profile_id, str) or not profile_id.strip():
+        raise ConstraintSchemaError("T4 profile requires a non-empty string 'profileId'.")
+
+    stances = profile.get("stances", {})
+    if not isinstance(stances, dict):
+        raise ConstraintSchemaError("T4 profile 'stances' must be a mapping.")
+    for dim, val in stances.items():
+        if dim in _T4_STANCE_VALUES and val not in _T4_STANCE_VALUES[dim]:
+            raise ConstraintSchemaError(
+                f"Invalid T4 stance value {val!r} for {dim!r}; expected one of {sorted(_T4_STANCE_VALUES[dim])}."
+            )
+
+    declared_subs = profile.get("declaredSubstitutes", [])
+    if not isinstance(declared_subs, list):
+        raise ConstraintSchemaError("T4 profile 'declaredSubstitutes' must be a list.")
+    compliance_overrides = profile.get("complianceOverrides", [])
+    if not isinstance(compliance_overrides, list):
+        raise ConstraintSchemaError("T4 profile 'complianceOverrides' must be a list.")
+    extensions = profile.get("extensions", {})
+    if not isinstance(extensions, dict):
+        raise ConstraintSchemaError("T4 profile 'extensions' must be a mapping.")
+
+    mapped_priors: dict[str, Any] = {}
+    notes: list[str] = []
+
+    infra = stances.get("infraPosture")
+    if infra == "consumption-first":
+        mapped_priors["infraPosture"] = "near-zero"
+    elif infra == "perimeter-enterprise":
+        mapped_priors["infraPosture"] = "enterprise"
+    elif infra == "sovereign-isolated":
+        mapped_priors["infraPosture"] = "enterprise"
+        mapped_priors["isolationClass"] = "sovereign-usgov"
+
+    lifecycle = stances.get("hostLifecycle")
+    if lifecycle in ("ephemeral-cattle", "managed-rebuild"):
+        mapped_priors["poolType"] = "pooled"
+    elif lifecycle == "persistent-pet":
+        mapped_priors["poolType"] = "personal"
+
+    trust = stances.get("trustBoundary")
+    if trust in ("identity-and-endpoint", "hybrid-layered"):
+        mapped_priors["endpointPosture"] = "managed"
+    elif trust == "network-perimeter" and "infraPosture" not in mapped_priors:
+        mapped_priors["infraPosture"] = "enterprise"
+
+    ident = stances.get("identityModel")
+    if ident == "cloud-native-entra":
+        mapped_priors["identityLane"] = "entra-only"
+        mapped_priors["legacyAuthRequired"] = "entra-kerberos-only"
+    elif ident == "hybrid-synced":
+        mapped_priors["identityLane"] = "hybrid-ad"
+    elif ident == "legacy-ad-ds":
+        mapped_priors["identityLane"] = "hybrid-ad"
+        mapped_priors["legacyAuthRequired"] = "ad-ds-ntlm-ldap"
+
+    tooling = stances.get("toolingStrategy")
+    if tooling == "floor-minimal":
+        mapped_priors["licenseTier"] = "floor"
+    elif tooling == "platform-native-maximize":
+        mapped_priors["licenseTier"] = "e5"
+    elif tooling == "best-of-breed-overlay" and not declared_subs:
+        notes.append("best-of-breed-overlay declared without declaredSubstitutes entries.")
+
+    resiliency = stances.get("resiliencyStance")
+    if resiliency == "rebuild-on-demand":
+        mapped_priors["availabilityClass"] = "best-effort"
+    elif resiliency == "warm-standby":
+        mapped_priors["availabilityClass"] = "standard-business"
+    elif resiliency == "active-active":
+        mapped_priors["availabilityClass"] = "multi-region-active"
+
+    cdata = constraints_data if constraints_data is not None else load_constraints()
+    hard = _hard_rules(cdata)
+    domains = cdata["domains"]
+    sat_status, witness = exists_completion(hard, domains, mapped_priors)
+    mus: list[tuple[str, Any]] = []
+    mcs: list[tuple[str, Any]] = []
+    if sat_status == "UNSAT":
+        c_prior = sorted(mapped_priors.items())
+        mus = quick_xplain(hard, domains, {}, c_prior)
+        mcs = fast_diag(hard, domains, {}, c_prior)
+
+    return {
+        "schema": "avd-design-philosophy/v1",
+        "profileId": profile_id,
+        "preset": profile.get("preset"),
+        "stances": dict(stances),
+        "declaredSubstitutes": list(declared_subs),
+        "complianceOverrides": list(compliance_overrides),
+        "extensions": dict(extensions),
+        "mappedPriors": mapped_priors,
+        "coherenceStatus": sat_status,
+        "coherenceWitness": witness,
+        "mus": [[k, v] for k, v in mus],
+        "mcs": [[k, v] for k, v in mcs],
+        "notes": notes,
+    }
+
+
+# ---------------------------------------------------------------------------
+# RFC 8785 JSON Canonicalization Scheme (JCS), SHA-256, & Redaction Linter
+# ---------------------------------------------------------------------------
+
+def _jcs_number(val: float) -> str:
+    if isinstance(val, float):
+        if math.isnan(val) or math.isinf(val):
+            raise ValueError("Non-finite float is not valid in RFC 8785 JCS.")
+        if val == 0.0:
+            return "0"
+        # Use shortest round-trip repr and normalize to ES6 Number.toString() (RFC 8785)
+        s = repr(val)
+        if "e" in s or "E" in s:
+            mantissa, exp_str = s.lower().split("e")
+            exp = int(exp_str)
+            if -6 <= exp < 21:
+                sign = "-" if mantissa.startswith("-") else ""
+                unsigned = mantissa.lstrip("-")
+                digits = unsigned.replace(".", "")
+                dot_idx = unsigned.find(".")
+                if dot_idx < 0:
+                    dot_idx = len(unsigned)
+                new_dot = dot_idx + exp
+                if new_dot <= 0:
+                    return f"{sign}0.{'0' * (-new_dot)}{digits}"
+                if new_dot >= len(digits):
+                    return f"{sign}{digits}{'0' * (new_dot - len(digits))}"
+                return f"{sign}{digits[:new_dot]}.{digits[new_dot:]}"
+            return f"{mantissa}e{'+' if exp >= 0 else ''}{exp}"
+        if s.endswith(".0"):
+            return s[:-2]
+        return s
+    if abs(val) > MAX_SAFE_INT:
+        raise ValueError(f"Integer {val} exceeds IEEE-754 safe integer bound (2^53 - 1).")
+    return str(val)
+
+
+def jcs_dumps(obj: Any) -> str:
+    """Serialize Python primitives to RFC 8785 canonical JSON (UTF-16 key sort)."""
+    if obj is None:
+        return "null"
+    if isinstance(obj, bool):
+        return "true" if obj else "false"
+    if isinstance(obj, (int, float)):
+        return _jcs_number(obj)
+    if isinstance(obj, str):
+        return json.dumps(obj, ensure_ascii=False)
+    if isinstance(obj, (list, tuple)):
+        return "[" + ",".join(jcs_dumps(item) for item in obj) + "]"
+    if isinstance(obj, dict):
+        items = sorted(obj.items(), key=lambda kv: str(kv[0]).encode("utf-16-be"))
+        return "{" + ",".join(f"{json.dumps(str(k), ensure_ascii=False)}:{jcs_dumps(v)}" for k, v in items) + "}"
+    raise TypeError(f"Unsupported type for JCS serialization: {type(obj).__name__}")
+
+
+def sha256_jcs(obj: Any) -> str:
+    """Return lowercase SHA-256 hex digest over RFC 8785 canonical JSON."""
+    return hashlib.sha256(jcs_dumps(obj).encode("utf-8")).hexdigest()
+
+
+def band_user_count(count: int) -> str:
+    """Map an integer user count >= 10 into a disclosure-risk-reduced sampleBand."""
+    if count < 10:
+        raise RedactionError(
+            f"Cohort user count ({count}) is below small-cell threshold 10 and cannot be exported directly."
+        )
+    if count <= 25:
+        return "10-25"
+    if count <= 100:
+        return "26-100"
+    return "100+"
+
+
+def _detect_ip_in_string(text: str, path: str) -> None:
+    if _IPV4_RE.search(text):
+        raise RedactionError(f"IPv4 address detected at {path}")
+    if _IPV6_RE.search(text):
+        raise RedactionError(f"IPv6 address detected at {path}")
+    for raw_tok in _IP_TOKEN_SPLIT_RE.split(text):
+        tok = raw_tok.strip()
+        if not tok:
+            continue
+        if tok.startswith("[") and "]" in tok:
+            tok = tok[1 : tok.index("]")]
+        else:
+            tok = tok.strip("[]")
+        if "%" in tok:
+            tok = tok.split("%", 1)[0]
+        if ":" not in tok and "." not in tok:
+            continue
+        try:
+            addr = ipaddress.ip_address(tok)
+        except ValueError:
+            continue
+        if isinstance(addr, ipaddress.IPv6Address):
+            raise RedactionError(f"IPv6 address detected at {path}")
+        raise RedactionError(f"IPv4 address detected at {path}")
+
+
+def lint_redaction(obj: Any, path: str = "$") -> None:
+    """Fail-closed runtime redaction linter rejecting raw IDs, PII, and forbidden export fields."""
+    if isinstance(obj, str):
+        if _GUID_RE.search(obj):
+            raise RedactionError(f"Raw GUID detected at {path}")
+        if _EMAIL_RE.search(obj):
+            raise RedactionError(f"Email or UPN detected at {path}")
+        _detect_ip_in_string(obj, path)
+        if _NETBIOS_RE.search(obj):
+            raise RedactionError(f"NetBIOS DOMAIN\\user string detected at {path}")
+        if _ARM_ID_RE.search(obj):
+            raise RedactionError(f"ARM resource ID detected at {path}")
+        if _INTERNAL_FQDN_RE.search(obj):
+            raise RedactionError(f"Internal FQDN detected at {path}")
+        return
+
+    if isinstance(obj, list):
+        for idx, item in enumerate(obj):
+            lint_redaction(item, f"{path}[{idx}]")
+        return
+
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in _FORBIDDEN_EXPORT_KEYS:
+                raise RedactionError(f"Forbidden raw field {k!r} present in exported artifact at {path}.{k}")
+            if k == "sampleBand" and v not in VALID_SAMPLE_BANDS:
+                raise RedactionError(
+                    f"Invalid sampleBand {v!r} at {path}.{k}; expected one of {sorted(VALID_SAMPLE_BANDS)}"
+                )
+            if k == "exportedUsers" and isinstance(v, int) and v < 10:
+                raise RedactionError(f"Small-cell cohort count ({v} < 10) disallowed at {path}.{k}")
+            lint_redaction(str(k), f"{path}.<key:{k}>")
+            lint_redaction(v, f"{path}.{k}")
+
+
+# ---------------------------------------------------------------------------
+# End-to-End Deterministic Interrogation Runner
+# ---------------------------------------------------------------------------
+
+def run_interrogation(
+    constraints_data: dict[str, Any],
+    answers: dict[str, Any] | None = None,
+    observed_c11: dict[str, Any] | None = None,
+    philosophy_profile: dict[str, Any] | str | Path | None = None,
+    subset_splits: list[dict[str, Any]] | None = None,
+    ordering: str = "active-info-gain",
+    cohort_users: int = 100,
+    now_date: str | None = None,
+    acknowledged_tensions: list[str] | None = None,
+    max_repair_iterations: int = 16,
+    max_leaf_cohorts: int = 8,
+) -> dict[str, Any]:
+    """Execute the deterministic T6 interrogation pass and return redacted bundle JSON."""
+    hard = _hard_rules(constraints_data)
+    soft = _soft_rules(constraints_data)
+    domains = constraints_data["domains"]
+    questions = constraints_data["questions"]
+    var_scopes = constraints_data.get("variableScopes", {})
+    rate_snapshot = constraints_data.get("retailRateSnapshot", {})
+    agg_rules = constraints_data.get("aggregateRules", [])
+
+    b_bg: dict[str, Any] = dict(observed_c11 or {})
+    c_prior_dict: dict[str, Any] = {}
+    t4_result: dict[str, Any] | None = None
+    if philosophy_profile is not None:
+        t4_result = load_philosophy_profile(philosophy_profile, constraints_data)
+        c_prior_dict = dict(t4_result["mappedPriors"])
+
+    # Stakeholder confirmed answers (C_confirmed)
+    c_confirmed: dict[str, Any] = dict(answers or {})
+    retired: set[tuple[str, Any]] = set()
+
+    # Check initial satisfiability over B_bg + C_prior + C_confirmed
+    c_prior_items = [(k, v) for k, v in sorted(c_prior_dict.items()) if k not in b_bg]
+    c_conf_items = [(k, v) for k, v in sorted(c_confirmed.items()) if k not in b_bg]
+    c_ordered = c_prior_items + c_conf_items
+
+    merged_known, no_dup = _assertions_to_dict(b_bg, c_ordered)
+    sat_status = "UNSAT"
+    if no_dup:
+        sat_status, _witness = exists_completion(hard, domains, merged_known, retired)
+
+    diagnosis_trace: list[dict[str, Any]] = []
+    repair_iters = 0
+    while sat_status == "UNSAT" and repair_iters < max_repair_iterations:
+        repair_iters += 1
+        if not _is_consistent_subset(hard, domains, b_bg, [], retired):
+            break
+        mus = quick_xplain(hard, domains, b_bg, c_ordered, retired)
+        mcs = fast_diag(hard, domains, b_bg, c_ordered, retired)
+        repairs = propose_replacement_repairs(hard, domains, b_bg, c_ordered, mcs, retired)
+        diagnosis_trace.append(
+            {
+                "iteration": repair_iters,
+                "mus": [[k, v] for k, v in mus],
+                "mcs": [[k, v] for k, v in mcs],
+                "proposedRepairs": repairs,
+            }
+        )
+        # Do not auto-mutate stakeholder answers; exit blocked with actionable MUS/MCS/repairs
+        break
+
+    if sat_status == "UNKNOWN":
+        status = "incomplete"
+    elif sat_status == "UNSAT":
+        status = "blocked"
+    else:
+        status = "aligned"
+
+    # Question progression simulation (H6.1 trace) over provided answers
+    asked_questions: list[str] = []
+    gac_deduced_vars: list[str] = []
+    asked_answers: dict[str, Any] = dict(b_bg)
+
+    if sat_status == "SAT":
+        if ordering in ("active-info-gain", "active-mrv"):
+            pruned_init, _ = prune_domains_gac(domains, hard, asked_answers, retired)
+            for v, d in sorted(pruned_init.items()):
+                if v not in asked_answers and len(d) == 1:
+                    gac_deduced_vars.append(v)
+
+        for _ in range(len(questions) + 1):
+            nxt = select_next_question(questions, domains, hard, asked_answers, ordering=ordering, retired=retired)
+            if nxt is None:
+                break
+            asked_questions.append(str(nxt["id"]))
+            bound_vars = nxt.get("binds", [])
+            # Record provided answer or implicit unknown if omitted from scripted answers
+            for bv in bound_vars:
+                if bv in c_confirmed:
+                    asked_answers[bv] = c_confirmed[bv]
+                elif bv in c_prior_dict:
+                    asked_answers[bv] = c_prior_dict[bv]
+                else:
+                    asked_answers[bv] = "unknown"
+
+        if ordering in ("active-info-gain", "active-mrv"):
+            pruned_final, _ = prune_domains_gac(domains, hard, asked_answers, retired)
+            for v, d in sorted(pruned_final.items()):
+                if v not in asked_answers and len(d) == 1 and v not in gac_deduced_vars:
+                    gac_deduced_vars.append(v)
+
+    # Apply sigma subset splits if provided
+    root_cohort = {
+        "id": "cohort-root",
+        "stampId": "stamp-1",
+        "storageAccountId": "sa-1",
+        "users": cohort_users,
+        "assignments": dict(merged_known),
+    }
+    leaf_cohorts: list[dict[str, Any]] = [root_cohort]
+    split_records: list[dict[str, Any]] = []
+    cost_guards: list[dict[str, Any]] = []
+
+    for split_req in subset_splits or []:
+        if len(leaf_cohorts) >= max_leaf_cohorts:
+            status = "incomplete"
+            break
+        target_id = split_req.get("cohortId", leaf_cohorts[0]["id"])
+        u_sub = int(split_req["subsetUsers"])
+        pred_id = str(split_req.get("predicateId", "app-multisession-incompat"))
+        hard_break = bool(split_req.get("hardBreak", True))
+        split_kind = str(split_req.get("splitKind", "pooled-to-personal"))
+
+        idx = next((i for i, c in enumerate(leaf_cohorts) if c["id"] == target_id), None)
+        if idx is None:
+            raise ValueError(f"Unknown cohortId {target_id!r} in subsetSplits.")
+        target_cohort = leaf_cohorts.pop(idx)
+        res = apply_sigma_bifurcation(
+            target_cohort,
+            u_sub,
+            pred_id,
+            hard_break=hard_break,
+            retired=retired,
+            variable_scopes=var_scopes,
+        )
+        leaf_cohorts.extend(res["cohorts"])
+        split_records.append(
+            {
+                "parentCohortId": target_id,
+                "predicateId": pred_id,
+                "split": res["split"],
+                "folded": res["folded"],
+                "resultCohortIds": [c["id"] for c in res["cohorts"]],
+            }
+        )
+        if res["split"] and split_kind in ("pooled-to-personal", "pooled-to-pooled"):
+            cost_guards.append(
+                evaluate_cost_guard(
+                    total_users=int(target_cohort["users"]),
+                    exc_users=u_sub,
+                    rate_snapshot=rate_snapshot,
+                    now_date=now_date,
+                    split_kind=split_kind,
+                )
+            )
+
+    # Joint estate aggregate check (sizing hosts proportionally when not supplied)
+    sessions_per_host = float(rate_snapshot.get("pooledSessionsPerHost", 32))
+    headroom = float(rate_snapshot.get("pooledHeadroomRatio", 0.10))
+    sized_cohorts: list[dict[str, Any]] = []
+    for c in leaf_cohorts:
+        u = int(c["users"])
+        pool_type = c.get("assignments", {}).get("poolType", "pooled")
+        if "hosts" in c:
+            hosts = int(c["hosts"])
+        elif pool_type == "personal":
+            hosts = u
+        else:
+            hosts = max(2, math.ceil(u * (1.0 + headroom) / sessions_per_host))
+        sized = dict(c)
+        sized["hosts"] = hosts
+        sized["poolCount"] = max(1, math.ceil(hosts / 150))
+        sized_cohorts.append(sized)
+    joint_check = run_joint_estate_check(sized_cohorts, agg_rules)
+
+    # Evaluate soft tensions (C_soft) & Discovery Blockers (load-bearing unknown/undecided)
+    ack_set = set(acknowledged_tensions or [])
+    active_tensions: list[dict[str, Any]] = []
+    for rule in soft:
+        if eval_k3(rule["when"], merged_known) == "T":
+            active_tensions.append(
+                {
+                    "ruleId": rule["id"],
+                    "acknowledged": rule["id"] in ack_set,
+                    "resolutions": list(rule.get("resolutions", [])),
+                    "claims": list(rule.get("claims", [])),
+                }
+            )
+
+    blockers: list[dict[str, Any]] = []
+    for q in questions:
+        if not q.get("loadBearing"):
+            continue
+        if eval_k3(q.get("guard"), asked_answers) == "F":
+            continue
+        for bv in q.get("binds", []):
+            val = asked_answers.get(bv, "unknown")
+            if _is_missing_or_epistemic(val) and bv not in gac_deduced_vars:
+                blockers.append(
+                    {
+                        "var": bv,
+                        "questionId": q["id"],
+                        "epistemicState": val if val in EPISTEMIC_STATES else "unknown",
+                    }
+                )
+
+    if status == "aligned" and blockers:
+        status = "aligned-with-blockers"
+
+    exported_cohorts = []
+    for c in sized_cohorts:
+        u = int(c["users"])
+        entry: dict[str, Any] = {
+            "cohortId": c["id"],
+            "poolType": c.get("assignments", {}).get("poolType", "pooled"),
+            "smallCellIsolated": u < 10,
+        }
+        if u >= 10:
+            entry["sampleBand"] = band_user_count(u)
+        else:
+            entry["suppressedBelowCellThreshold"] = True
+        exported_cohorts.append(entry)
+
+    result: dict[str, Any] = {
+        "schema": "avd-interrogation-bundle/v2",
+        "status": status,
+        "orderingMode": ordering,
+        "satStatus": sat_status,
+        "askedCount": len(asked_questions),
+        "askedQuestions": asked_questions,
+        "gacDeducedVars": sorted(gac_deduced_vars),
+        "diagnosis": diagnosis_trace,
+        "splits": split_records,
+        "costGuards": cost_guards,
+        "jointEstateCheck": joint_check,
+        "activeTensions": active_tensions,
+        "discoveryBlockers": blockers,
+        "cohorts": exported_cohorts,
+    }
+    if t4_result is not None:
+        result["philosophyProfile"] = {
+            "profileId": t4_result["profileId"],
+            "preset": t4_result.get("preset"),
+            "coherenceStatus": t4_result["coherenceStatus"],
+            "declaredSubstitutes": t4_result["declaredSubstitutes"],
+            "complianceOverrides": t4_result["complianceOverrides"],
+            "extensions": t4_result["extensions"],
+        }
+
+    fingerprint_payload = {
+        "schema": result["schema"],
+        "status": result["status"],
+        "orderingMode": result["orderingMode"],
+        "askedQuestions": result["askedQuestions"],
+        "gacDeducedVars": result["gacDeducedVars"],
+        "cohorts": result["cohorts"],
+        "activeTensions": [t["ruleId"] for t in active_tensions],
+        "discoveryBlockers": result["discoveryBlockers"],
+    }
+    result["designFingerprint"] = sha256_jcs(fingerprint_payload)
+    lint_redaction(result)
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Offline H6.1 & H6.4 Deterministic Sweeps
+# ---------------------------------------------------------------------------
+
+def _h61_archetypes() -> list[dict[str, Any]]:
+    base = {
+        "cloud": "commercial",
+        "isolationClass": "standard",
+        "hostPlacement": "azure",
+        "connectivity": "connected",
+        "poolType": "pooled",
+        "identityLane": "entra-only",
+        "legacyAuthRequired": "none",
+        "licenseSku": "m365-e3",
+        "hasWindowsClientAddOn": False,
+        "desktopOfficeDeployed": True,
+        "licenseTier": "floor",
+        "infraPosture": "near-zero",
+        "availabilityClass": "best-effort",
+        "hostAgent": "none",
+        "cloudOnlyServiceEnabled": False,
+        "sharesBoundaryWithStandard": False,
+        "gpuVendor": "none",
+        "maxSessionLimit": 25,
+        "sentinelGrantMisuseDetected": False,
+        "appMultiSessionCompat": "compatible",
+        "endpointPosture": "managed",
+        "mediaTier": "ssd",
+        "externalB2B": False,
+        "profileAuth": "aadkerb",
+        "bcdrModel": "cloud-cache",
+        "usbRedirection": "disabled",
+        "clipboardRedirection": "disabled",
+        "scpEnabled": "disabled",
+        "intuneMamByod": "enabled",
+        "regulatedData": False,
+        "clientType": "windows-app",
+        "delivery": "desktop",
+    }
+    variants = [
+        {},
+        {"licenseSku": "m365-e5", "licenseTier": "e5", "infraPosture": "enterprise", "availabilityClass": "standard-business"},
+        {"licenseSku": "m365-e7", "licenseTier": "e7", "poolType": "personal", "hostAgent": "sse-ztna-client", "bcdrModel": "asr"},
+        {"cloud": "usgov", "isolationClass": "sovereign-usgov", "identityLane": "hybrid-ad", "profileAuth": "ad-ds-smb", "infraPosture": "enterprise"},
+        {"externalB2B": True, "identityLane": "entra-only", "profileAuth": "aadkerb"},
+        {"regulatedData": True, "endpointPosture": "byod", "scpEnabled": "enabled", "clientType": "mobile-app", "intuneMamByod": "enabled"},
+        {"appMultiSessionCompat": "incompatible", "poolType": "personal", "bcdrModel": "asr"},
+        {"gpuVendor": "nvidia", "maxSessionLimit": 25, "licenseSku": "m365-e5", "licenseTier": "e5"},
+        {"hostPlacement": "azure-local", "connectivity": "connected", "identityLane": "hybrid-ad", "profileAuth": "ad-ds-smb"},
+        {"isolationClass": "cleanroom", "cloudOnlyServiceEnabled": False, "sharesBoundaryWithStandard": False, "infraPosture": "enterprise"},
+        {"licenseSku": "m365-f3", "desktopOfficeDeployed": False},
+        {"licenseSku": "m365-f1", "hasWindowsClientAddOn": True},
+    ]
+    out: list[dict[str, Any]] = []
+    for idx in range(24):
+        v = dict(base)
+        v.update(variants[idx % len(variants)])
+        if idx >= 12:
+            v["delivery"] = "remoteapp" if idx % 2 == 0 else "desktop"
+            v["mediaTier"] = "hdd" if idx % 3 == 0 else "ssd"
+        out.append(v)
+    return out
+
+
+def _median(vals: list[int]) -> float:
+    s = sorted(vals)
+    n = len(s)
+    mid = n // 2
+    if n % 2 == 1:
+        return float(s[mid])
+    return (s[mid - 1] + s[mid]) / 2.0
+
+
+def run_h61_sweep(constraints_data: dict[str, Any]) -> dict[str, Any]:
+    """Run deterministic H6.1 4-mode pruning sweep over 24 archetypes x 3 unknown rates."""
+    hard = _hard_rules(constraints_data)
+    domains = constraints_data["domains"]
+    questions = constraints_data["questions"]
+    archetypes = _h61_archetypes()
+    all_vars = sorted(domains.keys())
+    modes = ("flat-exhaustive", "static-guarded", "active-info-gain", "active-mrv")
+    rates = (0.0, 0.20, 0.40)
+    results_by_rate: dict[str, Any] = {}
+    deductions_total = 0
+    deductions_verified = 0
+
+    for rate in rates:
+        mode_counts: dict[str, list[int]] = {m: [] for m in modes}
+        k_unk = round(len(all_vars) * rate)
+        for a_idx, arch in enumerate(archetypes):
+            unk_vars = {all_vars[(a_idx * 5 + j * 3) % len(all_vars)] for j in range(k_unk)}
+            scenario_answers = {
+                k: ("unknown" if k in unk_vars else v) for k, v in arch.items()
+            }
+            for mode in modes:
+                asked = 0
+                cur_ans: dict[str, Any] = {}
+                for _ in range(len(questions) + 1):
+                    q = select_next_question(questions, domains, hard, cur_ans, ordering=mode)
+                    if q is None:
+                        break
+                    asked += 1
+                    for bv in q["binds"]:
+                        cur_ans[bv] = scenario_answers[bv]
+                mode_counts[mode].append(asked)
+
+                if mode in ("active-info-gain", "active-mrv"):
+                    pruned, ok = prune_domains_gac(domains, hard, cur_ans)
+                    assert ok
+                    for var, dom in pruned.items():
+                        if var not in cur_ans and len(dom) == 1:
+                            deductions_total += 1
+                            forced_other = [x for x in domains[var] if x != dom[0]]
+                            all_bad = True
+                            for alt in forced_other:
+                                trial = dict(cur_ans)
+                                trial[var] = alt
+                                st, _ = exists_completion(hard, domains, trial)
+                                if st == "SAT":
+                                    all_bad = False
+                                    break
+                            if all_bad:
+                                deductions_verified += 1
+
+        flat_med = _median(mode_counts["flat-exhaustive"])
+        stat_med = _median(mode_counts["static-guarded"])
+        ig_med = _median(mode_counts["active-info-gain"])
+        mrv_med = _median(mode_counts["active-mrv"])
+        results_by_rate[f"{int(rate * 100)}%"] = {
+            "flatMedian": flat_med,
+            "staticMedian": stat_med,
+            "activeInfoGainMedian": ig_med,
+            "activeMrvMedian": mrv_med,
+            "igReductionVsFlatPct": round((flat_med - ig_med) / flat_med * 100.0, 1),
+            "igReductionVsStaticPct": round((stat_med - ig_med) / stat_med * 100.0, 1),
+        }
+
+    return {
+        "schema": "avd-ops-h61-sweep/v1",
+        "archetypes": len(archetypes),
+        "deductionsTotal": deductions_total,
+        "deductionsVerified": deductions_verified,
+        "rates": results_by_rate,
+    }
+
+
+def run_h64_sweep(constraints_data: dict[str, Any]) -> dict[str, Any]:
+    """Run deterministic H6.4 cost-guard sweep (Sweep 4A + Sweep 4B)."""
+    snap = constraints_data["retailRateSnapshot"]
+    sizes = (20, 50, 100, 250, 500, 1000)
+    fractions = (0.02, 0.05, 0.10, 0.15, 0.25, 0.40, 0.50)
+    sweep_4a: list[dict[str, Any]] = []
+    for n in sizes:
+        for f in fractions:
+            u_exc = max(1, round(n * f))
+            res = evaluate_cost_guard(n, u_exc, snap, split_kind="pooled-to-personal")
+            res["fraction"] = f
+            sweep_4a.append(res)
+
+    sweep_4b: list[dict[str, Any]] = []
+    for u_sub in (2, 5, 10, 15, 25, 40, 64):
+        res = evaluate_cost_guard(200, u_sub, snap, split_kind="pooled-to-pooled")
+        sweep_4b.append(res)
+
+    return {
+        "schema": "avd-ops-h64-sweep/v1",
+        "snapshotId": snap.get("snapshotId"),
+        "sweep4a": sweep_4a,
+        "sweep4b": sweep_4b,
+    }
+
+
+# ---------------------------------------------------------------------------
+# CLI Entrypoint
+# ---------------------------------------------------------------------------
+
+def _build_arg_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="T6 deterministic AVD design interrogation engine (stdlib-only, $0 offline)."
+    )
+    parser.add_argument("--constraints", default=str(DEFAULT_CONSTRAINTS_PATH), help="Path to constraints.yaml")
+    parser.add_argument("--philosophy", default=None, help="Optional T4 avd-design-philosophy/v1 JSON/YAML file")
+    parser.add_argument("--answers", default=None, help="Optional JSON file of stakeholder answers")
+    parser.add_argument("--subset-splits", default=None, help="Optional JSON file of sigma subset split requests")
+    parser.add_argument(
+        "--ordering",
+        default="active-info-gain",
+        choices=("active-info-gain", "active-mrv", "static-guarded", "flat-exhaustive"),
+        help="Question ordering heuristic (H6.1)",
+    )
+    parser.add_argument("--cohort-users", type=int, default=100, help="Root cohort user count (default: 100)")
+    parser.add_argument("--now", default=None, help="Current ISO date (YYYY-MM-DD) for retail snapshot freshness")
+    parser.add_argument("--out", default=None, help="Optional path to write canonical JSON output")
+    parser.add_argument("--h61-sweep", action="store_true", help="Run H6.1 4-mode pruning sweep")
+    parser.add_argument("--h64-sweep", action="store_true", help="Run H6.4 cost-guard sweep")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_arg_parser()
+    args = parser.parse_args(argv)
+    cdata = load_constraints(args.constraints)
+
+    if args.h61_sweep:
+        output = run_h61_sweep(cdata)
+    elif args.h64_sweep:
+        output = run_h64_sweep(cdata)
+    else:
+        answers_obj: dict[str, Any] | None = None
+        if args.answers:
+            answers_obj = json.loads(Path(args.answers).read_text(encoding="utf-8"))
+        splits_obj: list[dict[str, Any]] | None = None
+        if args.subset_splits:
+            splits_obj = json.loads(Path(args.subset_splits).read_text(encoding="utf-8"))
+        output = run_interrogation(
+            constraints_data=cdata,
+            answers=answers_obj,
+            philosophy_profile=args.philosophy,
+            subset_splits=splits_obj,
+            ordering=args.ordering,
+            cohort_users=args.cohort_users,
+            now_date=args.now,
+        )
+
+    rendered = json.dumps(output, indent=2, sort_keys=True) + "\n"
+    if args.out:
+        Path(args.out).write_text(rendered, encoding="utf-8", newline="\n")
+    else:
+        sys.stdout.write(rendered)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

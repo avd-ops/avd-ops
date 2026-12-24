@@ -1,0 +1,18 @@
+{
+  "schema": "avd-design-philosophy/v1",
+  "profileId": "fixture-enterprise-cattle",
+  "preset": "entitlement-first",
+  "stances": {
+    "infraPosture": "perimeter-enterprise",
+    "hostLifecycle": "ephemeral-cattle",
+    "trustBoundary": "identity-and-endpoint",
+    "identityModel": "hybrid-synced",
+    "toolingStrategy": "platform-native-maximize",
+    "resiliencyStance": "warm-standby"
+  },
+  "declaredSubstitutes": [],
+  "complianceOverrides": [],
+  "extensions": {
+    "automationChannel": "azure-hosted-controller"
+  }
+}
