@@ -1874,7 +1874,8 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
     }
 
     It 'permanently deletes lab-owned Log Analytics workspaces (-ForceDelete) and skips reused workspaces' {
-        $laDir = New-IsolatedTempDir -Prefix 'avdops-td-la-'
+        $laDir = Join-Path $script:TdTemp 'la-force-delete'
+        [void](New-HardenedDirectory -Path $laDir)
         try {
             $cpPath = Join-Path $laDir 'deploy-checkpoint.json'
             $ownedLaId = "/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-ss/providers/Microsoft.OperationalInsights/workspaces/law-owned"
