@@ -33,6 +33,18 @@
 > Sections 1 to 10 below remain preserved verbatim as the locked 2026-12-10 pre-registration
 > baseline.
 
+> **Post-registration execution prioritization amendment (2026-12-24):** Without modifying any
+> locked hypothesis, falsifier, or target in Sections 1–10, the 6-month execution plan in
+> [README.md](README.md#portfolio-consolidation-and-6-month-execution-plan-2026-12-24) prioritizes
+> `T1` (`H1.1`/`H1.3`, 3 consecutive traced `Invoke-FederalAvdDeploy.ps1` deploy-assess-teardown
+> runs within the spend gate by month 2) as the active live gate, tracks `T2` freshness (`H2.3`)
+> and corpus-backed disagreement (`H2.6`) as explicit deliverables inside `T1`/`T7` run plans,
+> parks `T1` `H1.4` outside replication, `T2` `H2.5`, and `T3` Pillar A (`RQ4` `N >= 30`
+> inter-rater study and live autonomy drills; Pillar B `C36` Estate RAG remains verified offline)
+> for this 6-month window, and anchors the unnumbered LLM-fronted greenfield design → governed
+> deploy → verify integration capstone (`T6` + `T2` + `T1` + `T3`, no `T8` thesis ID yet) in
+> Topic 30 / Post `P06`.
+
 ## Abstract
 
 Desktop virtualization estates are usually built by hand or from templates, and judged by

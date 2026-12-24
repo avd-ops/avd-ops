@@ -11,6 +11,8 @@
 
 > **Notice:** Personal project, not for production, as is, not affiliated with the author's employer or Microsoft. This document states claims the project intends to test. A claim listed here is not a claim that the project has already proven it; every uncalibrated quantitative threshold is marked `standing: prior`.
 
+> **Post-registration execution amendment (2026-12-24):** Without modifying locked hypotheses or calibration records, only the **offline deterministic runtime slice** of `T6` (`interrogate.py`, `H6.1`/`H6.4` solver checks, `T4` profile fixtures under the shared Design Methodology umbrella, and a thin `C19` → `deploy-config/v1` compiler) is active for the 6-month window ([README.md](README.md#portfolio-consolidation-and-6-month-execution-plan-2026-12-24)). Human and external-expert studies (`H6.2`, `H6.3`, `H6.5`) are parked for this 6-month window.
+
 ---
 
 ## 1. Abstract and Thesis Statement

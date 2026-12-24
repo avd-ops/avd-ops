@@ -15,6 +15,12 @@
 > document states claims the project intends to test. A claim listed here is not a claim that the
 > project has already proven it.
 
+> **Post-registration execution amendment (2026-12-24):** Without modifying locked hypotheses or
+> offline simulation records, `T5`'s empirical migration evaluation is **parked** for the 6-month
+> execution window ([README.md](README.md#portfolio-consolidation-and-6-month-execution-plan-2026-12-24))
+> due to solo-maintainer bandwidth and lack of production migration access. The deterministic
+> migration factory and `$0` simulation remain maintained as an open engineering artifact.
+
 ## 1. Abstract and thesis statement
 
 Enterprise Azure Virtual Desktop (AVD) migration delivery—wave scheduling, application readiness

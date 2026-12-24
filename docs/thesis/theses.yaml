@@ -1,4 +1,9 @@
 schema: avd-ops-theses/v1
+executionWindow:
+  effectiveDate: "2026-12-24"
+  horizonMonths: 6
+  gate: "T1 3 consecutive traced Invoke-FederalAvdDeploy.ps1 deploy-assess-teardown runs within spend gate by month 2"
+  capstone: "Unnumbered integration capstone across T6 + T2 + T1 + T3 (LLM-fronted greenfield AVD design -> governed deploy -> verify, adopter as sole HITL), anchored in Topic 30 / Post P06; no T8 thesis ID yet"
 theses:
   - id: T1
     program: Program 01
@@ -6,6 +11,8 @@ theses:
     domain: platform-engineering
     status: pre-registered
     lockedDate: "2026-12-10"
+    executionStatus: active
+    executionNote: "H1.1 and H1.3 3-run Invoke-FederalAvdDeploy.ps1 gate active; H1.4 outside replication parked for 6-month window."
     file: thesis.md
     protocol: research-design.md
     hypotheses:
@@ -21,6 +28,8 @@ theses:
     domain: platform-engineering
     status: pre-registered
     lockedDate: "2026-12-10"
+    executionStatus: active-deliverable
+    executionNote: "H2.3 freshness and H2.6 corpus-backed disagreement tracked as explicit deliverables inside T1/T7 run plans; H2.5 parked for 6-month window."
     file: thesis.md
     protocol: research-design.md
     hypotheses:
@@ -36,6 +45,8 @@ theses:
     domain: platform-engineering
     status: pre-registered
     lockedDate: "2026-12-10"
+    executionStatus: parked
+    executionNote: "Pillar B C36 Estate RAG verified offline; Pillar A RQ4 N>=30 inter-rater study and live autonomy drills parked for 6-month window."
     file: thesis.md
     protocol: T3-protocol.md
     hypotheses:
@@ -54,6 +65,8 @@ theses:
     domain: design-methodology
     status: pre-registered
     lockedDate: "2026-12-22"
+    executionStatus: bundled-fixture
+    executionNote: "Bundled under Design Methodology umbrella with T6 as fixture/profile layer; H4.4 paired live UX-tax runs parked for 6-month window."
     file: T4-dual-track-avd-design.md
     calibration: T4-calibration-sweep.md
     adr: docs/knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md
@@ -78,6 +91,8 @@ theses:
     domain: platform-engineering
     status: pre-registered
     lockedDate: "2026-12-23"
+    executionStatus: parked
+    executionNote: "Empirical migration thesis parked for 6-month window; deterministic factory and $0 simulation maintained as an open engineering artifact."
     file: T5-near-zero-avd-migration-factory.md
     calibration: T5-simulation-results.md
     adr: docs/knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md
@@ -115,6 +130,8 @@ theses:
     domain: design-methodology
     status: pre-registered
     lockedDate: "2026-12-23"
+    executionStatus: active
+    executionNote: "Offline deterministic runtime slice only: interrogate.py, H6.1/H6.4, T4 profile fixtures, and thin C19->deploy-config/v1 compiler; H6.2/H6.3/H6.5 parked for 6-month window."
     file: T6-deterministic-avd-design-interrogation.md
     calibration: T6-calibration-sweep.md
     adr: docs/knowledge/decisions/0062-deterministic-design-interrogation-engine.md
@@ -154,6 +171,8 @@ theses:
     domain: benchmarking
     status: proposed
     lockedDate: null
+    executionStatus: gated-active
+    executionNote: "Offline parametric sweep active; live C25 runs piggybacked on FederalAVD lab pools only after T1 clears its 3-run gate."
     file: T7-empirical-performance-and-rightsizing.md
     adr: docs/knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md
     hypotheses:

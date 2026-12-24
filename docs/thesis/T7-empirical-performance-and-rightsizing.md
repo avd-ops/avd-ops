@@ -13,6 +13,12 @@
 > all quantitative targets below are starting priors (`standing: prior`) subject to refinement
 > before pre-registration lock.
 
+> **Execution sequencing note (2026-12-24):** Under the 6-month execution plan
+> ([README.md](README.md#portfolio-consolidation-and-6-month-execution-plan-2026-12-24)), `T7` is
+> `gated-active`: the offline parametric sweep proceeds immediately, while live `C25` benchmark
+> runs piggyback onto `FederalAVD` lab pools only **after** `T1` clears its 3-run
+> `Invoke-FederalAvdDeploy.ps1` gate.
+
 ## 1. Abstract and thesis statement
 
 Static per-vCPU sizing heuristics (such as generic `6 / 4 / 2 users/vCPU` rules of thumb) and
