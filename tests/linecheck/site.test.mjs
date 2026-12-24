@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { scanImageMetadata, validateStepsManifest } from '../../scripts/linecheck/check-step-assets.mjs';
 import { evaluateStepsFreshness, extractLearnUpdatedAt } from '../../scripts/linecheck/check-steps-freshness.mjs';
+import { DISCLAIMER } from '../../scripts/site/disclaimer.mjs';
 
 const stepsApi = createRequire(import.meta.url)('../../site/linecheck/steps/steps.js');
 
@@ -33,9 +34,9 @@ test('the shipped page keeps a strict CSP, the notice before the step list, and 
   assert.match(policy[1], /webrtc 'block'/);
   assert.doesNotMatch(policy[1], /unsafe-inline|unsafe-eval|\*/);
   const top = html.split('<ol class="wz-list"')[0];
-  assert.match(top, /Personal project\. Research and learning only\. Not for production\. No warranty\./);
-  assert.match(top, /without warranty of any kind/);
-  assert.match(top, /Not affiliated with, endorsed by or supported by the author's employer/);
+  for (const phrase of [DISCLAIMER.summaryLong, DISCLAIMER.warranty, DISCLAIMER.affiliation]) {
+    assert.ok(top.includes(phrase), `linecheck index is missing ${phrase}`);
+  }
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)[^>]*>/);
   assert.doesNotMatch(html, /<style|\sstyle="|\son[a-z]+\s*=/i);
   for (const f of scripts) {
@@ -72,11 +73,10 @@ test('the portal opens in the avd-ops shell bar, with the credit line', () => {
   const bar = (html.match(/<header class="bar">([\s\S]*?)<\/header>/) || [])[1] || '';
   assert.match(bar, /<a class="brand" href="https:\/\/avd-ops\.dev\/"><img class="mark" src="assets\/brand\/mark\.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops<\/span><span class="tag">See, then act<\/span><\/span><\/a>/);
   const notice = (bar.match(/<details class="notice" id="disclaimer">([\s\S]*?)<\/details>/) || [])[1] || '';
-  assert.match(notice, /<strong class="short">Not for production<\/strong>/);
-  assert.match(notice, /<strong>Personal project, not for production\.<\/strong> Provided "as is," without warranty of any kind/);
-  assert.match(notice, /MIT License/);
-  assert.match(notice, /Not affiliated with, endorsed by or supported by the author's employer/);
-  assert.match(notice, /Not a certification, a compliance attestation or a security audit\./);
+  assert.ok(notice.includes(`<strong class="short">${DISCLAIMER.summaryShort}</strong>`));
+  for (const phrase of [DISCLAIMER.summaryLong, DISCLAIMER.affiliation, DISCLAIMER.labOnly, DISCLAIMER.warranty, DISCLAIMER.linecheckNote, DISCLAIMER.contribute]) {
+    assert.ok(notice.includes(phrase), `linecheck notice is missing ${phrase}`);
+  }
   assert.match(bar, /<a href="https:\/\/avd-ops\.dev\/">Docs<\/a><a href="https:\/\/avd-ops\.app\/deploy\/">Deploy<\/a><a href="https:\/\/avd-ops\.app\/assess\/">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="https:\/\/avd-ops\.dev\/blog\/index\.html">Blog<\/a><a href="https:\/\/avd-ops\.app\/status\/">Status<\/a>/);
   assert.match(bar, /class="iconbtn theme"/);
   assert.doesNotMatch(html, /class="iconbtn menu"|class="side"/, 'no side list in a portal');

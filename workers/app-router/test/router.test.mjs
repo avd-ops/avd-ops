@@ -6,6 +6,7 @@ import { PORTAL_ROUTES, resolveTarget } from '../src/routes.mjs';
 import { renderHubHtml } from '../src/hub.mjs';
 import { handleRequest } from '../src/index.mjs';
 import { prefersMarkdown } from '../src/agent.mjs';
+import { DISCLAIMER } from '../../../scripts/site/disclaimer.mjs';
 
 test('resolveTarget routes root to hub and portal prefixes to upstreams', () => {
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/')), { kind: 'hub' });
@@ -78,7 +79,12 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
 
   const custRes = await handleRequest(new Request('https://avd-ops.app/customizer/'));
   assert.equal(custRes.status, 200);
-  assert.match(await custRes.text(), /id="customizer-panel"/);
+  const custHtml = await custRes.text();
+  assert.match(custHtml, /id="customizer-panel"/);
+  for (const phrase of [DISCLAIMER.summaryLong, DISCLAIMER.affiliation, DISCLAIMER.demoNote]) {
+    assert.ok(html.includes(phrase), `hub HTML missing ${phrase}`);
+    assert.ok(custHtml.includes(phrase), `customizer HTML missing ${phrase}`);
+  }
 
   const proxyRes = await handleRequest(
     new Request('https://avd-ops.app/deploy/'),
@@ -152,6 +158,9 @@ test('agent-readiness endpoints serve valid headers, Markdown negotiation, diges
   assert.match(hubMd.headers.get('link') || '', /rel="alternate"; type="text\/markdown"/);
   const hubMdText = await hubMd.text();
   assert.match(hubMdText, /# avd-ops public demo/);
+  for (const phrase of [DISCLAIMER.summaryLong, DISCLAIMER.affiliation, DISCLAIMER.demoNote]) {
+    assert.ok(hubMdText.includes(phrase), `hub Markdown missing ${phrase}`);
+  }
 
   const hubMdFallback = await handleRequest(new Request('https://avd-ops.app/index.md'));
   assert.equal(hubMdFallback.status, 200);

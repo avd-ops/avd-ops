@@ -13,7 +13,7 @@
       "type": "skill-md",
       "description": "Follow the safe read-only-first avd-ops lab workflow across discovery, posture assessment, benchmarking, and human-approved remediation.",
       "url": "/.well-known/agent-skills/avd-ops-lab-workflow/SKILL.md",
-      "digest": "sha256:3e084c0437bdecb9e41ed665bc4c5439efd7e74e25c9dd022a79de72572e6c9b"
+      "digest": "sha256:e8c69c59f7cff0657efd403a38aae8b626bd7736d22cf4893db2cd8feef296e6"
     }
   ]
 }

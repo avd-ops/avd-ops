@@ -2,13 +2,15 @@
 
 The front door for the AVD repos, published at **<https://avd-ops.dev/>**: the overview, one page for each of the nine sibling public repos centered on any-estate measurement (`avd-current-state`, `avd-assess`), empirical benchmarking (`avd-benchmark`), remediation (`avd-remediate`, `avd-linecheck`), estate memory (`avd-second-brain`), and governed automation (`avd-swarm`), alongside maintenance-mode deployer overlays (`avd-landing-zone`) and the retired HCL reference (`avd-hcl`). Each repo stays the source of truth for itself; avd-ops explains how they fit together and links to them ([decision 0002](docs/knowledge/decisions/0002-avd-ops-is-the-front-door.md), [decision 0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)).
 
+<!-- generated:disclaimer begin -->
 > [!WARNING]
 > **Community research project. Use at your own risk. No warranty.**
 >
-> - This is my own personal project, built on my own time **for research and learning**. It is **not affiliated with, endorsed by or supported by my employer** or Microsoft, and it does not represent their views, products or guidance.
-> - Test it first in a dedicated lab subscription and tenant before using it in production; you are responsible for reviewing the code and validating it for your environment.
-> - It is provided **"as is", without warranty of any kind**, under the [MIT License](LICENSE). You use it at your own risk.
+> - Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.
+> - Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first.
+> - Provided "as is", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs. See the [MIT License](LICENSE).
 > - **Contributions and forks are welcome and encouraged.** See [Contributing](#contributing).
+<!-- generated:disclaimer end -->
 
 ## The family
 
@@ -44,6 +46,7 @@ docs/never-delete-the-last-copy.md  # the family convention for teardown, logs a
 docs/never-leave-the-meter-running.md  # the family convention for anything that bills
 docs/private-companion-repo.md  # your own private repo for run records and the estate vault
 repos.json                 # the public AVD repos avd-ops fronts, read by the tests and the family check
+disclaimer.json            # the one research disclaimer, synced into the site, portals, worker, brand profile and README
 credits.json               # the one list of credits: what we adopt, read and learn from, and help both ways
 scripts/site/build-docs.mjs  # docs/knowledge/ -> site/docs/, with backlinks and graph.json
 scripts/site/build-credits.mjs  # credits.json -> site/credits.html (what we build on, help both ways)
@@ -84,4 +87,6 @@ Fork it, open an issue or a pull request. Run `npm ci`, `node --test "tests/*.te
 
 ## License and disclaimer
 
-[MIT](LICENSE). Community research project, provided as is, use at your own risk, not affiliated with the author's employer or Microsoft.
+<!-- generated:disclaimer-line begin -->
+[MIT](LICENSE). Community research project. Use at your own risk. No warranty. Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.
+<!-- generated:disclaimer-line end -->

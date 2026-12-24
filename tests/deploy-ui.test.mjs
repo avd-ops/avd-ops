@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildOfflineArchive } from '../scripts/deploy/build-offline-archive.mjs';
+import { DISCLAIMER } from '../scripts/site/disclaimer.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
@@ -26,7 +27,9 @@ test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, and va
   assert.match(html, /<meta name="referrer" content="no-referrer">/);
   assert.match(html, /<meta name="color-scheme" content="light dark">/);
   assert.match(html, /<ol class="wz-progress" id="steps-bar"/);
-  assert.match(html, /Community research project\. Use at your own risk\. No warranty\./);
+  for (const phrase of [DISCLAIMER.summaryLong, DISCLAIMER.affiliation, DISCLAIMER.labOnly, DISCLAIMER.warranty, DISCLAIMER.contribute]) {
+    assert.ok(html.includes(phrase), `site/deploy/index.html is missing ${phrase}`);
+  }
   assert.match(html, /https:\/\/avd-ops\.github\.io\/avd-landing-zone\/portal\//);
   assert.match(html, /id="public-host-banner"/);
 

@@ -9,7 +9,7 @@ Use this skill when guiding an operator through evaluating or testing `avd-ops` 
 
 ## Safety guardrails
 
-- Community research project provided "as is" under MIT without warranty. Not affiliated with the author's employer or Microsoft.
+- Community research project. Use at your own risk. No warranty. Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft. Provided "as is", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs.
 - Never run against production environments or tenants that matter.
 - Never request, print, or store tenant IDs, secrets, tokens, or private estate exports in public issues or pull requests.
 - Never initiate cloud spend without explicit owner approval of the written cost estimate, and tear down time-billed resources after testing.

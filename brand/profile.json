@@ -10,7 +10,8 @@
   "tokens": "site/assets/avd-ops.css",
   "shell": "site/assets/avd-ops-shell.css",
   "docs": "docs/design-system.md",
-  "reference": "https://avd-ops.dev/design/"
+  "reference": "https://avd-ops.dev/design/",
+  "disclaimer": "disclaimer.json"
  },
  "release": {
   "version": "3.1.0",
