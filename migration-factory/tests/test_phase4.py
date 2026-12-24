@@ -75,45 +75,47 @@ class TestPhase4WavesAndCutover(unittest.TestCase):
         }
         for archetype in ARCHETYPES:
             for tier in TELEMETRY_TIERS:
-                with self.subTest(archetype=archetype, tier=tier):
-                    with tempfile.TemporaryDirectory() as tmp:
-                        eng_dir = pathlib.Path(tmp)
-                        generate_synthetic_estate(
-                            eng_dir,
-                            archetype=archetype,
-                            telemetry_tier=tier,
-                            seed=42,
-                        )
-                        join_estate_model(eng_dir)
-                        run_decision_gate(eng_dir)
-                        analyze_estate(eng_dir)
-                        design_target_state(eng_dir)
-                        plan = solve_migration_waves(eng_dir)
+                with (
+                    self.subTest(archetype=archetype, tier=tier),
+                    tempfile.TemporaryDirectory() as tmp,
+                ):
+                    eng_dir = pathlib.Path(tmp)
+                    generate_synthetic_estate(
+                        eng_dir,
+                        archetype=archetype,
+                        telemetry_tier=tier,
+                        seed=42,
+                    )
+                    join_estate_model(eng_dir)
+                    run_decision_gate(eng_dir)
+                    analyze_estate(eng_dir)
+                    design_target_state(eng_dir)
+                    plan = solve_migration_waves(eng_dir)
 
-                        validate_contract(plan, "avd-wave-plan/v1")
-                        assert_clean_payload(plan, context="wave-plan")
+                    validate_contract(plan, "avd-wave-plan/v1")
+                    assert_clean_payload(plan, context="wave-plan")
 
-                        waves = plan["waves"]
-                        self.assertGreaterEqual(len(waves), 2)
-                        # Verify wave-00 is pilot canary ring (1%-5% of estate, min 5)
-                        w0 = waves[0]
-                        self.assertEqual(w0["id"], "wave-00")
-                        self.assertEqual(w0["ring"], "canary")
-                        self.assertGreaterEqual(w0["userCount"], 5)
-                        self.assertLessEqual(
-                            w0["userCount"],
-                            max(5, int(expected_users[archetype] * 0.05)),
-                        )
+                    waves = plan["waves"]
+                    self.assertGreaterEqual(len(waves), 2)
+                    # Verify wave-00 is pilot canary ring (1%-5% of estate, min 5)
+                    w0 = waves[0]
+                    self.assertEqual(w0["id"], "wave-00")
+                    self.assertEqual(w0["ring"], "canary")
+                    self.assertGreaterEqual(w0["userCount"], 5)
+                    self.assertLessEqual(
+                        w0["userCount"],
+                        max(5, int(expected_users[archetype] * 0.05)),
+                    )
 
-                        # Verify user conservation across all waves
-                        total_wave_users = sum(w["userCount"] for w in waves)
-                        self.assertEqual(total_wave_users, expected_users[archetype])
+                    # Verify user conservation across all waves
+                    total_wave_users = sum(w["userCount"] for w in waves)
+                    self.assertEqual(total_wave_users, expected_users[archetype])
 
-                        if archetype == "hybrid-rds-vdi":
-                            paths_used = {w["profilePath"] for w in waves}
-                            self.assertIn("path-1-fresh-kfm", paths_used)
-                            self.assertIn("path-2-azcopy-sid-guard", paths_used)
-                            self.assertIn("path-3-profile-transform", paths_used)
+                    if archetype == "hybrid-rds-vdi":
+                        paths_used = {w["profilePath"] for w in waves}
+                        self.assertIn("path-1-fresh-kfm", paths_used)
+                        self.assertIn("path-2-azcopy-sid-guard", paths_used)
+                        self.assertIn("path-3-profile-transform", paths_used)
 
     def test_4_factor_wave_constraints_enforce_warn_off(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -195,56 +197,58 @@ class TestPhase4WavesAndCutover(unittest.TestCase):
         validator = jsonschema.Draft202012Validator(c17_schema)
 
         for archetype in ARCHETYPES:
-            with self.subTest(archetype=archetype):
-                with tempfile.TemporaryDirectory() as tmp:
-                    root_tmp = pathlib.Path(tmp)
-                    eng_dir = root_tmp / "engagement"
-                    vault_dir = root_tmp / "vault"
-                    out_dir = root_tmp / "bound"
+            with (
+                self.subTest(archetype=archetype),
+                tempfile.TemporaryDirectory() as tmp,
+            ):
+                root_tmp = pathlib.Path(tmp)
+                eng_dir = root_tmp / "engagement"
+                vault_dir = root_tmp / "vault"
+                out_dir = root_tmp / "bound"
 
-                    generate_synthetic_estate(
-                        eng_dir,
-                        archetype=archetype,
-                        telemetry_tier="tier-3-external",
-                        seed=42,
-                    )
-                    join_estate_model(eng_dir)
-                    run_decision_gate(eng_dir)
-                    analyze_estate(eng_dir)
-                    design_target_state(eng_dir)
-                    wave_plan = solve_migration_waves(eng_dir)
-                    generate_synthetic_vault(eng_dir, vault_dir, seed=42)
-                    summary = bind_target_state(eng_dir, vault_dir, out_dir)
+                generate_synthetic_estate(
+                    eng_dir,
+                    archetype=archetype,
+                    telemetry_tier="tier-3-external",
+                    seed=42,
+                )
+                join_estate_model(eng_dir)
+                run_decision_gate(eng_dir)
+                analyze_estate(eng_dir)
+                design_target_state(eng_dir)
+                wave_plan = solve_migration_waves(eng_dir)
+                generate_synthetic_vault(eng_dir, vault_dir, seed=42)
+                summary = bind_target_state(eng_dir, vault_dir, out_dir)
 
-                    self.assertEqual(len(summary["waves"]), len(wave_plan["waves"]))
+                self.assertEqual(len(summary["waves"]), len(wave_plan["waves"]))
 
-                    waves_dir = out_dir / "waves"
-                    runs_dir = out_dir / "runs"
-                    self.assertTrue(waves_dir.exists())
-                    self.assertTrue(runs_dir.exists())
+                waves_dir = out_dir / "waves"
+                runs_dir = out_dir / "runs"
+                self.assertTrue(waves_dir.exists())
+                self.assertTrue(runs_dir.exists())
 
-                    for w_info in summary["waves"]:
-                        wid = w_info["waveId"]
-                        for suffix in ("prestage", "cutover", "rollback", "decommission"):
-                            ps1_path = waves_dir / f"{wid}-{suffix}.ps1"
-                            self.assertTrue(ps1_path.exists())
-                            text = ps1_path.read_text(encoding="utf-8")
-                            self.assertIn("<<<AVDMF-STATE", text)
-                            if suffix == "cutover":
-                                # Cutover script must never delete source pools or containers
-                                self.assertNotIn("Remove-AzWvdHostPool", text)
-                                self.assertNotIn("Remove-AzStorageShare", text)
-                            if suffix == "decommission":
-                                # Decommission script must enforce VerifiedBackupSha256 or -DiscardLastCopy
-                                self.assertIn("-DiscardLastCopy", text)
-                                self.assertIn("VerifiedBackupSha256", text)
-                            if w_info["migrationStrategy"] == "in-place-upgrade":
-                                self.assertIn("Invoke-AvdHostRotation.ps1", text)
+                for w_info in summary["waves"]:
+                    wid = w_info["waveId"]
+                    for suffix in ("prestage", "cutover", "rollback", "decommission"):
+                        ps1_path = waves_dir / f"{wid}-{suffix}.ps1"
+                        self.assertTrue(ps1_path.exists())
+                        text = ps1_path.read_text(encoding="utf-8")
+                        self.assertIn("<<<AVDMF-STATE", text)
+                        if suffix == "cutover":
+                            # Cutover script must never delete source pools or containers
+                            self.assertNotIn("Remove-AzWvdHostPool", text)
+                            self.assertNotIn("Remove-AzStorageShare", text)
+                        if suffix == "decommission":
+                            # Decommission script must enforce VerifiedBackupSha256 or -DiscardLastCopy
+                            self.assertIn("-DiscardLastCopy", text)
+                            self.assertIn("VerifiedBackupSha256", text)
+                        if w_info["migrationStrategy"] == "in-place-upgrade":
+                            self.assertIn("Invoke-AvdHostRotation.ps1", text)
 
-                        run_json_path = runs_dir / w_info["runId"] / "run.json"
-                        self.assertTrue(run_json_path.exists())
-                        run_doc = json.loads(run_json_path.read_text(encoding="utf-8"))
-                        self.assertEqual(list(validator.iter_errors(run_doc)), [])
+                    run_json_path = runs_dir / w_info["runId"] / "run.json"
+                    self.assertTrue(run_json_path.exists())
+                    run_doc = json.loads(run_json_path.read_text(encoding="utf-8"))
+                    self.assertEqual(list(validator.iter_errors(run_doc)), [])
 
     def test_cli_waves_and_bind(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

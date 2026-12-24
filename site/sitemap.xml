@@ -313,6 +313,9 @@
     <loc>https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/docs/decisions/0065-cross-repo-interrogation-integration.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/docs/decisions/</loc>
   </url>
   <url>

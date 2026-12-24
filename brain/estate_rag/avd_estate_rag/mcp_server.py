@@ -42,7 +42,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "query_estate",
-        "description": "Exact filtering over allowlisted preaggregated C36 SQLite views (redacted-only, no raw SQL).",
+        "description": "Exact filtering over allowlisted preaggregated C36 SQLite views (redacted-only, no raw SQL; projects input_provenance in v_findings_summary).",
         "inputSchema": {
             "type": "object",
             "required": ["view"],
@@ -58,7 +58,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "explain_entity",
-        "description": "One-call join uniting C11 facts, C21 findings, C25 benchmarks, C35 fitness, assess links, C18 decisions, and RAID items.",
+        "description": "One-call join uniting C11 facts, C21 findings (with input_provenance), C25 benchmarks, C35 fitness, assess links, C18 decisions, and RAID items.",
         "inputSchema": {
             "type": "object",
             "required": ["entity_id"],

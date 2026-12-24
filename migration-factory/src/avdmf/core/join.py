@@ -3,16 +3,154 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import pathlib
+import re
 import sqlite3
 from typing import Any
 
 from avdmf.core.contracts import validate_contract
 from avdmf.core.redact_guard import assert_clean_payload
 
+SUPPORTED_INTAKE_SCHEMAS = ("avd-intake/v1", "avd-intake/v2")
+VALID_WAIVER_APPROVER_ROLES = {
+    "security-architect",
+    "cloud-platform-lead",
+    "compliance-officer",
+    "risk-owner",
+}
+VALID_WAIVER_EXPIRY_DAYS = {30, 90, 180, 365}
+ISO_DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
+SHA256_PREFIXED_RE = re.compile(r"^sha256:[0-9a-f]{64}\Z")
 
-def join_estate_model(engagement_dir: pathlib.Path) -> dict[str, Any]:
+
+def _sanitize_waiver_token(value: Any, fallback: str, max_len: int = 64) -> str:
+    if not isinstance(value, str):
+        return fallback
+    cleaned = re.sub(r"[^A-Za-z0-9_.:-]+", "", value)[:max_len]
+    return cleaned or fallback
+
+
+def _parse_iso_date(value: Any, field_name: str) -> dt.date:
+    if not isinstance(value, str) or not ISO_DATE_RE.fullmatch(value):
+        raise ValueError(f"Invalid ISO date for {field_name}: {value!r}")
+    try:
+        return dt.date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError(f"Invalid ISO date for {field_name}: {value!r}") from exc
+
+
+def _classify_intake_waivers(
+    waivers: list[dict[str, Any]],
+    evaluation_date: str,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
+    """Fail-closed validation for C19 intake waivers relative to ``evaluation_date``.
+
+    A waiver is active if and only if ``approvedOn``, ``approverRole``, ``expiryDays``,
+    and ``evidenceHash`` are all present and valid, and
+    ``approvedOn <= evaluation_date <= approvedOn + expiryDays``.
+    """
+    if not isinstance(waivers, list):
+        raise ValueError("waivers must be a list")  # noqa: TRY004
+
+    eval_date = _parse_iso_date(evaluation_date, "evaluation_date")
+    active: list[dict[str, Any]] = []
+    inactive: list[dict[str, Any]] = []
+    warnings: list[str] = []
+
+    for idx, raw in enumerate(waivers):
+        if not isinstance(raw, dict):
+            raise ValueError(f"waivers[{idx}] must be an object")  # noqa: TRY004
+        waiver = dict(raw)
+        check_id = _sanitize_waiver_token(waiver.get("checkId"), f"waiver-{idx}")
+        scope_id = _sanitize_waiver_token(waiver.get("scopeId"), "<unknown-scope>")
+
+        missing: list[str] = []
+        approved_on = waiver.get("approvedOn")
+        if approved_on is None or approved_on == "":
+            missing.append("approvedOn")
+        approver_role = waiver.get("approverRole")
+        if approver_role is None or approver_role == "":
+            missing.append("approverRole")
+        expiry_days = waiver.get("expiryDays")
+        if expiry_days is None:
+            missing.append("expiryDays")
+        evidence_hash = waiver.get("evidenceHash")
+        if evidence_hash is None or evidence_hash == "":
+            missing.append("evidenceHash")
+
+        if missing:
+            inactive.append(waiver)
+            warnings.append(
+                f"C19 waiver for {check_id} ({scope_id}) is informational/inactive: missing {', '.join(missing)}"
+            )
+            continue
+
+        if not isinstance(approver_role, str) or approver_role not in VALID_WAIVER_APPROVER_ROLES:
+            inactive.append(waiver)
+            warnings.append(
+                f"C19 waiver for {check_id} ({scope_id}) is inactive: invalid approverRole"
+            )
+            continue
+
+        if isinstance(expiry_days, bool) or not isinstance(expiry_days, int) or expiry_days not in VALID_WAIVER_EXPIRY_DAYS:
+            inactive.append(waiver)
+            warnings.append(
+                f"C19 waiver for {check_id} ({scope_id}) is inactive: invalid expiryDays"
+            )
+            continue
+
+        if not isinstance(evidence_hash, str) or not SHA256_PREFIXED_RE.fullmatch(evidence_hash):
+            inactive.append(waiver)
+            warnings.append(
+                f"C19 waiver for {check_id} ({scope_id}) is inactive: invalid evidenceHash"
+            )
+            continue
+
+        try:
+            approved_date = _parse_iso_date(approved_on, f"waivers[{idx}].approvedOn")
+        except ValueError:
+            inactive.append(waiver)
+            warnings.append(
+                f"C19 waiver for {check_id} ({scope_id}) is inactive: invalid approvedOn"
+            )
+            continue
+
+        if approved_date > eval_date:
+            inactive.append(waiver)
+            warnings.append(
+                f"C19 waiver for {check_id} ({scope_id}) is inactive: approvedOn is after evaluation_date ({eval_date.isoformat()})"
+            )
+            continue
+
+        try:
+            expires_on = approved_date + dt.timedelta(days=expiry_days)
+        except OverflowError:
+            inactive.append(waiver)
+            warnings.append(
+                f"C19 waiver for {check_id} ({scope_id}) is inactive: expiry date overflow"
+            )
+            continue
+
+        if expires_on < eval_date:
+            inactive.append(waiver)
+            warnings.append(
+                f"C19 waiver for {check_id} ({scope_id}) expired on {expires_on.isoformat()} "
+                f"(evaluation_date={eval_date.isoformat()})"
+            )
+            continue
+
+        active.append(waiver)
+
+    return active, inactive, warnings
+
+
+def join_estate_model(
+    engagement_dir: pathlib.Path,
+    *,
+    evaluation_date: str | None = None,
+) -> dict[str, Any]:
     """Validate and join pseudonymous inputs in ``engagement_dir`` into the estate model."""
     intake_path = engagement_dir / "intake.json"
     c11_path = engagement_dir / "current-state-facts.json"
@@ -27,8 +165,26 @@ def join_estate_model(engagement_dir: pathlib.Path) -> dict[str, Any]:
         )
 
     intake = json.loads(intake_path.read_text(encoding="utf-8"))
-    validate_contract(intake, "avd-intake/v1")
+    intake_schema = intake.get("schema")
+    if intake_schema not in SUPPORTED_INTAKE_SCHEMAS:
+        raise ValueError(
+            f"Unsupported C19 intake schema {intake_schema!r}; expected one of {SUPPORTED_INTAKE_SCHEMAS}"
+        )
+    validate_contract(intake, intake_schema)
     estate_id = intake["estate"]
+
+    if evaluation_date is not None:
+        eval_date_str = str(evaluation_date)
+    else:
+        answered_on = intake.get("answeredOn")
+        if not isinstance(answered_on, str) or not answered_on:
+            raise ValueError("Missing answeredOn in intake and no evaluation_date provided")
+        eval_date_str = answered_on
+    _parse_iso_date(eval_date_str, "evaluation_date")
+    active_waivers, inactive_waivers, warnings = _classify_intake_waivers(
+        intake.get("waivers", []),
+        eval_date_str,
+    )
 
     c11: dict[str, Any] | None = None
     if c11_path.exists():
@@ -89,7 +245,11 @@ def join_estate_model(engagement_dir: pathlib.Path) -> dict[str, Any]:
     model: dict[str, Any] = {
         "estate": estate_id,
         "telemetryTier": telemetry_tier,
+        "evaluationDate": eval_date_str,
         "intake": intake,
+        "activeWaivers": active_waivers,
+        "inactiveWaivers": inactive_waivers,
+        "warnings": warnings,
         "c11": c11,
         "sourcePools": list(pools_by_id.values()),
         "measuredGate": measured_usage.get("measurementGate") if measured_usage else None,

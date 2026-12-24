@@ -63,7 +63,7 @@ def generate_post_cutover_usage(
             grp["logonDurationSeconds"]["p95"] = round(
                 float(grp["logonDurationSeconds"]["p95"]) * logon_multiplier, 2
             )
-        for reg, rtt in (grp.get("rttMsByRegion") or {}).items():
+        for rtt in (grp.get("rttMsByRegion") or {}).values():
             if rtt:
                 rtt["p50"] = round(float(rtt["p50"]) * rtt_multiplier, 2)
                 rtt["p95"] = round(float(rtt["p95"]) * rtt_multiplier, 2)
@@ -254,29 +254,32 @@ def verify_migration_parity(
     post_usage_path: pathlib.Path | None = None,
     wave_number: int = 0,
     apply_recalibration: bool = True,
+    evaluation_date: str | None = None,
     repo_root: pathlib.Path | None = None,
 ) -> dict[str, Any]:
     """Run Stage 8 (VERIFY): compare before/after measured usage, emit C4 and C12, and recalibrate subsequent stamps."""
     model_path = engagement_dir / "estate-model.json"
     if not model_path.exists():
-        model = join_estate_model(engagement_dir)
+        model = join_estate_model(engagement_dir, evaluation_date=evaluation_date)
     else:
         model = json.loads(model_path.read_text(encoding="utf-8"))
+        if evaluation_date is not None and model.get("evaluationDate") != evaluation_date:
+            model = join_estate_model(engagement_dir, evaluation_date=evaluation_date)
 
     analysis_path = engagement_dir / "analysis-report.json"
     if not analysis_path.exists():
-        analysis = analyze_estate(engagement_dir, repo_root=repo_root)
+        analysis = analyze_estate(engagement_dir, evaluation_date=evaluation_date, repo_root=repo_root)
     else:
         analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
 
     manifest_path = engagement_dir / "manifest.json"
     if not manifest_path.exists():
-        design_target_state(engagement_dir, repo_root=repo_root)
+        design_target_state(engagement_dir, evaluation_date=evaluation_date, repo_root=repo_root)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     wave_plan_path = engagement_dir / "wave-plan.json"
     if not wave_plan_path.exists():
-        solve_migration_waves(engagement_dir, repo_root=repo_root)
+        solve_migration_waves(engagement_dir, evaluation_date=evaluation_date, repo_root=repo_root)
     wave_plan = json.loads(wave_plan_path.read_text(encoding="utf-8"))
 
     before_path = engagement_dir / "measured-usage.json"
@@ -330,7 +333,6 @@ def verify_migration_parity(
     recalibrations_by_persona: dict[str, dict[str, Any]] = {}
 
     any_regression = False
-    any_recalibrate = False
 
     for s_idx, st in enumerate(manifest.get("stamps", [])):
         st_id = st["id"]
@@ -357,7 +359,7 @@ def verify_migration_parity(
             predicted_sessions = int(hp["maxSessions"])
             hosts = int(hp["hosts"])
             num_shards = max(1, shards_per_source.get(sp_id, 1))
-            shard_peak = max(1, int(math.ceil(int(a_grp["peakConcurrency"]) / num_shards)))
+            shard_peak = max(1, math.ceil(int(a_grp["peakConcurrency"]) / num_shards))
 
             if hp["type"] == "Personal":
                 peak_sessions_per_host = 1.0
@@ -386,7 +388,7 @@ def verify_migration_parity(
             after_logon_p95 = float(a_grp["logonDurationSeconds"]["p95"])
 
             rtt_map = a_grp.get("rttMsByRegion") or {}
-            if st_region in rtt_map and rtt_map[st_region]:
+            if rtt_map.get(st_region):
                 after_rtt_p95 = float(rtt_map[st_region]["p95"])
             else:
                 first_rtt = next(iter(rtt_map.values()), {"p95": 35.0})
@@ -403,9 +405,6 @@ def verify_migration_parity(
                 good_pct=mem_good_pct,
             )
 
-            before_cpu_pct = round(
-                min(100.0, (peak_sessions_per_host * before_cpu_cores / max(1, vcpu)) * 100.0), 2
-            )
             before_mem_pct = round(
                 min(100.0, (peak_sessions_per_host * before_mem_gib / max(1, mem_gib)) * 100.0), 2
             )
@@ -438,7 +437,6 @@ def verify_migration_parity(
                 any_regression = True
             elif util_drift_ratio > drift_threshold and hp["type"] == "Pooled":
                 pool_verdict = "recalibrate"
-                any_recalibrate = True
                 reasons.append(
                     f"Measured per-user utilization drifted {round(util_drift_ratio * 100.0, 1)}% (>15% threshold); recalibrating subsequent stamps"
                 )
@@ -591,7 +589,7 @@ def verify_migration_parity(
                 sp_ov = pools_ov.setdefault(vp["sourcePoolId"], {})
                 sp_ov["maxSessions"] = int(rec_by_pid[pid]["recalibratedSessionsPerHost"])
         overrides_path.write_text(json.dumps(overrides, indent=2) + "\n", encoding="utf-8")
-        design_target_state(engagement_dir, repo_root=repo_root)
+        design_target_state(engagement_dir, evaluation_date=evaluation_date, repo_root=repo_root)
         # Refresh manifestSha256 in wave-plan.json to match the recalibrated manifest
         new_manifest_bytes = (engagement_dir / "manifest.json").read_bytes().replace(b"\r\n", b"\n")
         import hashlib as _hashlib

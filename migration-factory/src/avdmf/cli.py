@@ -16,7 +16,11 @@ from avdmf.core.delivery import harden_shared_c29_export
 from avdmf.core.design import design_target_state
 from avdmf.core.gate import run_decision_gate
 from avdmf.core.join import join_estate_model
-from avdmf.core.synthetic import ALL_ARCHETYPES, TELEMETRY_TIERS, generate_synthetic_estate
+from avdmf.core.synthetic import (
+    ALL_ARCHETYPES,
+    TELEMETRY_TIERS,
+    generate_synthetic_estate,
+)
 from avdmf.core.t5_simulator import run_t5_validation_suite
 from avdmf.core.verify import verify_migration_parity
 from avdmf.core.waves import FACTOR_MODES, solve_migration_waves
@@ -41,6 +45,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_join = sub.add_parser("join", help="Join pseudonymous estate inputs into the estate model")
     p_join.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
+    p_join.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD) for waiver expiry checks")
 
     p_gate = sub.add_parser("gate", help="Run the decision-readiness gate over the joined estate model")
     p_gate.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
@@ -51,12 +56,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_analyze.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
     p_analyze.add_argument("--catalog", type=pathlib.Path, default=None, help="Optional extra app catalog JSON path")
+    p_analyze.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD) for waiver expiry checks")
 
     p_design = sub.add_parser(
         "design",
         help="Shard pools into Azure Files shares and subscription stamps, compute sizing/cost, and emit C14 manifests",
     )
     p_design.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
+    p_design.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD) for waiver expiry checks")
 
     p_waves = sub.add_parser(
         "waves",
@@ -67,6 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     p_waves.add_argument("--bandwidth", choices=FACTOR_MODES, default=None, help="Bandwidth constraint mode")
     p_waves.add_argument("--capacity", choices=FACTOR_MODES, default=None, help="Capacity constraint mode")
     p_waves.add_argument("--stamp-ready", dest="stamp_ready", choices=FACTOR_MODES, default=None, help="Stamp readiness mode")
+    p_waves.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD) for waiver expiry checks")
 
     p_approve = sub.add_parser(
         "approve",
@@ -107,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     p_verify.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
     p_verify.add_argument("--post-usage", "--after", dest="post_usage", type=pathlib.Path, default=None, help="Path to post-cutover measured-usage.json")
     p_verify.add_argument("--wave", type=int, default=0, help="Wave number being verified (default: 0)")
+    p_verify.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD) for waiver expiry checks")
 
     p_t5 = sub.add_parser(
         "t5-eval",
@@ -152,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "join":
-        model = join_estate_model(args.engagement)
+        model = join_estate_model(args.engagement, evaluation_date=args.evaluation_date)
         print(
             f"RESULT PASS joined estate {model['estate']} "
             f"({len(model['sourcePools'])} source pools, {len(model['measuredGroups'])} measured groups, {model['telemetryTier']})"
@@ -172,7 +181,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "analyze":
-        report = analyze_estate(args.engagement, extra_catalog_path=args.catalog)
+        report = analyze_estate(
+            args.engagement,
+            extra_catalog_path=args.catalog,
+            evaluation_date=args.evaluation_date,
+        )
         in_place = sum(1 for p in report["pools"] if p["migrationStrategy"] == "in-place-upgrade")
         side_by_side = sum(1 for p in report["pools"] if p["migrationStrategy"] == "side-by-side-migrate")
         state = {
@@ -190,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "design":
-        result = design_target_state(args.engagement)
+        result = design_target_state(args.engagement, evaluation_date=args.evaluation_date)
         manifest = result["manifest"]
         total_pools = sum(len(s["hostPools"]) for s in manifest["stamps"])
         total_shares = sum(len(s["profileShares"]) for s in manifest["stamps"])
@@ -216,6 +229,7 @@ def main(argv: list[str] | None = None) -> int:
             bandwidth=args.bandwidth,
             capacity=args.capacity,
             stamp_ready=args.stamp_ready,
+            evaluation_date=args.evaluation_date,
         )
         total_warnings = sum(len(w["warnings"]) for w in plan["waves"])
         state = {
@@ -300,6 +314,7 @@ def main(argv: list[str] | None = None) -> int:
             args.engagement,
             post_usage_path=args.post_usage,
             wave_number=args.wave,
+            evaluation_date=args.evaluation_date,
         )
         rep = result["verifyReport"]
         state = {

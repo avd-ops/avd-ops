@@ -18,6 +18,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import check_kb_leaks
 from avd_estate_rag import (
     BuildInputs,
+    C36Error,
     build_snapshot,
     diff_snapshots,
     explain_entity,
@@ -25,6 +26,17 @@ from avd_estate_rag import (
     search_knowledge,
 )
 from avd_estate_rag._c36_validators import validate_estate_index_response
+from avd_estate_rag.indexer import (
+    _is_forbidden_interrogation_path,
+    ingest_c21_assessment,
+    reject_raw_interrogation_payload,
+)
+from avd_estate_rag.mcp_server import handle_jsonrpc_request
+from avd_estate_rag.storage import (
+    open_readonly_sqlite,
+    sha256_file,
+    write_current_pointer,
+)
 
 GOLDEN_PATH = Path(__file__).resolve().parent / "fixtures" / "estate-rag-golden.json"
 
@@ -206,6 +218,13 @@ class TestGates1To6(unittest.TestCase):
         self.assertIsNone(part["data"]["totalMatching"])
         self.assertEqual(part["data"]["completeness"], "truncated")
 
+        fs = query_estate(self.redacted_root, "v_findings_summary", snapshot_id=tgt_sid, mac_key=self.mac_key)
+        self.assertEqual(fs["status"], "ok")
+        self.assertEqual(validate_estate_index_response(fs), [])
+        self.assertEqual(fs["data"]["columns"], self.golden["structuredChecks"]["gate1_exactSql"]["v_findings_summary_columns"])
+        ip_idx = fs["data"]["columns"].index("input_provenance")
+        self.assertTrue(all(r[ip_idx] == "observed" for r in fs["data"]["rows"]))
+
     def test_gate2_held_out_retrieval_hit_rate_and_negatives(self) -> None:
         tgt_sid = self.snaps["snapTarget"]["manifest"]["snapshotId"]
         answerable = [q for q in self.golden["queries"] if not q["expectedAbstain"]]
@@ -263,6 +282,8 @@ class TestGates1To6(unittest.TestCase):
         self.assertTrue({r["recordId"] for r in sections["raidItems"]["items"]} >= {"raid-r-012"})
         finding_ids = {f["checkId"] for f in sections["findings"]["items"]}
         self.assertTrue({"asm-pooled-host-redundancy", "asm-entra-sso-enabled", "asm-entra-ca-avd-mfa"} <= finding_ids)
+        for item in sections["findings"]["items"]:
+            self.assertEqual(item["input_provenance"], "observed")
 
         # Per-section pagination works; offset > 0 with section=all rejected.
         paged = explain_entity(self.redacted_root, hp_id, section="findings", section_limit=2, offset=2, snapshot_id=tgt_sid, mac_key=self.mac_key)
@@ -362,6 +383,628 @@ class TestGates1To6(unittest.TestCase):
             all_findings.extend(check_kb_leaks.scan_text(json.dumps(resp), f"op_resp_{idx}", extra_canaries=canary_values, extended=True))
 
         self.assertEqual(all_findings, [], f"Gate 6 canary leaks found: {all_findings[:5]}")
+
+    def test_t6_sqlite_check_constraints(self) -> None:
+        red_db = Path(self.snaps["snapTarget"]["snapshotDir"]) / "estate.sqlite"
+        with tempfile.TemporaryDirectory() as td:
+            copy_db = Path(td) / "copy.sqlite"
+            copy_db.write_bytes(red_db.read_bytes())
+            conn = sqlite3.connect(str(copy_db))
+            try:
+                # facts_c11 enforces CHECK (provenance = 'observed')
+                for bad_prov in ("approved", "proposed", "declared"):
+                    with self.assertRaises(sqlite3.IntegrityError):
+                        conn.execute(
+                            "INSERT INTO facts_c11 (hostPoolId, region, poolType, loadBalancer, vmSku, "
+                            "sessionHostCount, drainModeCount, provenance, source_privacy_class) "
+                            "VALUES ('hp-0000000000000001', 'eastus', 'pooled', 'depth-first', "
+                            "'Standard_D8as_v5', 2, 0, ?, 'pseudonymized-c11')",
+                            (bad_prov,),
+                        )
+                # findings_c21 enforces input_provenance and scope_kind CHECK constraints
+                with self.assertRaises(sqlite3.IntegrityError):
+                    conn.execute(
+                        "INSERT INTO findings_c21 (checkId, hostPoolId, pillar, plane, severity, "
+                        "severityRank, outcome, subjectCount, input_provenance, provenance, source_privacy_class) "
+                        "VALUES ('asm-test-check', NULL, 'security', 'azure', 'high', 1, 'pass', 1, "
+                        "'unknown-origin', 'observed', 'pseudonymized-c11')"
+                    )
+                with self.assertRaises(sqlite3.IntegrityError):
+                    conn.execute(
+                        "INSERT INTO findings_c21 (checkId, hostPoolId, scope_kind, pillar, plane, severity, "
+                        "severityRank, outcome, subjectCount, input_provenance, provenance, source_privacy_class) "
+                        "VALUES ('asm-test-check', NULL, 'invalid-scope', 'security', 'azure', 'high', 1, 'pass', 1, "
+                        "'observed', 'observed', 'pseudonymized-c11')"
+                    )
+            finally:
+                conn.close()
+
+            # build_snapshot with unverified C11 fails fast with C36Error(UNVERIFIED_C11_INPUT) before SQLite staging
+            unverified_inputs = _make_inputs(self.golden, "snapBase")
+            unverified_inputs.pipeline_verified_contracts = {"C21"}
+            unverified_root = Path(td) / "unverified"
+            with self.assertRaises(C36Error) as ctx:
+                build_snapshot(
+                    unverified_root,
+                    unverified_inputs,
+                    privacy_mode="redacted",
+                    hmac_secret=self.hmac_secret,
+                    mac_key=self.mac_key,
+                    reserve_bytes=0,
+                )
+            self.assertEqual(ctx.exception.error_code, "UNVERIFIED_C11_INPUT")
+            self.assertFalse(unverified_root.exists())
+
+    def test_t6_c21_input_provenance_and_fingerprint_roundtrip(self) -> None:
+        rule_sha = "sha256:" + ("a" * 64)
+        design_fp = "sha256:" + ("c" * 64)
+        scope_dig = "sha256:" + ("d" * 64)
+        hp_raw = self.golden["fixtures"]["hostPools"][0]["hostPoolId"]
+        c21_report = {
+            "schema": "avd-assessment/v2",
+            "estate": "est-01234567",
+            "generatedUtc": "2026-12-24T12:00:00Z",
+            "producer": {"name": "avd_current_state_facts.ps1", "version": "1.0.0"},
+            "method": {"version": 1, "commit": "a" * 40, "sha256": "b" * 64, "factRegister": 1},
+            "inputs": {
+                "facts": {"generatedUtc": "2026-12-24T11:00:00Z", "sha256": "e" * 64},
+                "intake": {"answeredOn": "2026-12-24", "sha256": "f" * 64},
+            },
+            "results": [
+                {
+                    "check": "asm-pooled-host-redundancy",
+                    "plane": "azure",
+                    "outcome": "pass",
+                    "inputProvenance": "observed",
+                    "facts": ["c11.hostPool.sessionHosts.total"],
+                    "subjects": [{"id": "hp-a1b2c3d4", "outcome": "pass"}],
+                },
+                {
+                    "check": "asm-entra-sso-enabled",
+                    "plane": "entra",
+                    "outcome": "pass",
+                    "inputProvenance": "declared-confirmed",
+                    "facts": ["intake.identityConstraints"],
+                    "subjects": [{"id": "est-01234567", "outcome": "pass"}],
+                },
+                {
+                    "check": "asm-design-ear-e5-prior",
+                    "plane": "azure",
+                    "outcome": "warn",
+                    "inputProvenance": "declared-prior",
+                    "facts": ["intake.licenseTier"],
+                    "subjects": [],
+                },
+                {
+                    "check": "asm-files-private-endpoint",
+                    "plane": "azure",
+                    "outcome": "not-applicable",
+                    "reason": "waived",
+                    "inputProvenance": "mixed",
+                    "facts": ["c11.storage.privateEndpoint", "intake.waivers"],
+                    "subjects": [],
+                },
+            ],
+            "pillars": [{"pillar": "security", "checks": 4, "assessed": 3, "score": 0.8, "coverage": 1.0}],
+            "decisions": [{"decision": "identity", "readiness": "decidable-with-intake", "status": "supported"}],
+            "assessmentScopeDigest": scope_dig,
+            "interrogation": {
+                "ruleSetSha256": rule_sha,
+                "designFingerprint": design_fp,
+                "status": "aligned-with-blockers",
+                "costGuardOutcome": "non-positive",
+            },
+        }
+        ingested = ingest_c21_assessment(
+            c21_report,
+            pillar_map={
+                "asm-pooled-host-redundancy": "reliability",
+                "asm-entra-sso-enabled": "security",
+                "asm-design-ear-e5-prior": "cost",
+                "asm-files-private-endpoint": "security",
+            },
+            severity_map={
+                "asm-pooled-host-redundancy": ("high", 1),
+                "asm-entra-sso-enabled": ("medium", 2),
+                "asm-design-ear-e5-prior": ("low", 3),
+                "asm-files-private-endpoint": ("high", 1),
+            },
+        )
+        # Attach hostPoolId explicitly so explain_entity joins the C21 rows for hp_raw
+        for row in ingested["findings"]:
+            row["hostPoolId"] = hp_raw
+
+        fx = self.golden["fixtures"]
+        snap = fx["snapshots"][0]
+        hp_base = dict(fx["hostPools"][0])
+        hp_base.update(snap["hostPoolStates"][0])
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "redacted"
+            inputs = BuildInputs(
+                estate_id=fx["estateId"],
+                collection_scope=snap["collectionScope"],
+                coverage="complete",
+                collection_status="complete",
+                assess_pin=snap["assessPin"],
+                captured_utc="2026-12-24T12:00:00Z",
+                generated_utc="2026-12-24T12:00:00Z",
+                snapshot_id="20261224T120000Z-000000000010",
+                host_pools=[hp_base],
+                findings=ingested["findings"],
+                pipeline_verified_contracts={"C11", "C21"},
+                assessment_scope_digest=ingested["assessment_scope_digest"],
+                c21_interrogation=ingested["c21_interrogation"],
+            )
+            built = build_snapshot(
+                root,
+                inputs,
+                privacy_mode="redacted",
+                hmac_secret=self.hmac_secret,
+                mac_key=self.mac_key,
+                reserve_bytes=0,
+            )
+
+            # Verify SQLite persistence of input_provenance + fingerprints
+            conn = sqlite3.connect(str(Path(built["snapshotDir"]) / "estate.sqlite"))
+            try:
+                db_rows = conn.execute(
+                    "SELECT checkId, input_provenance, rule_set_sha256, design_fingerprint, assessment_scope_digest "
+                    "FROM findings_c21 ORDER BY rowId ASC"
+                ).fetchall()
+                self.assertEqual(
+                    [(r[0], r[1]) for r in db_rows],
+                    [
+                        ("asm-pooled-host-redundancy", "observed"),
+                        ("asm-entra-sso-enabled", "declared-confirmed"),
+                        ("asm-design-ear-e5-prior", "declared-prior"),
+                        ("asm-files-private-endpoint", "mixed"),
+                    ],
+                )
+                for r in db_rows:
+                    self.assertEqual(r[2], rule_sha)
+                    self.assertEqual(r[3], design_fp)
+                    self.assertEqual(r[4], scope_dig)
+            finally:
+                conn.close()
+
+            # query_estate filters and projects input_provenance
+            q_decl = query_estate(
+                root,
+                "v_findings_summary",
+                filters={"column": "input_provenance", "op": "in", "value": ["declared-confirmed", "declared-prior"]},
+                mac_key=self.mac_key,
+            )
+            self.assertEqual(q_decl["status"], "ok")
+            self.assertEqual(validate_estate_index_response(q_decl), [])
+            chk_idx = q_decl["data"]["columns"].index("checkId")
+            ip_idx = q_decl["data"]["columns"].index("input_provenance")
+            self.assertEqual(
+                {(r[chk_idx], r[ip_idx]) for r in q_decl["data"]["rows"]},
+                {("asm-entra-sso-enabled", "declared-confirmed"), ("asm-design-ear-e5-prior", "declared-prior")},
+            )
+
+            # explain_entity projects input_provenance + fingerprints
+            exp = explain_entity(root, hp_raw, section="findings", mac_key=self.mac_key)
+            self.assertEqual(exp["status"], "ok")
+            self.assertEqual(validate_estate_index_response(exp), [])
+            items = exp["data"]["sections"]["findings"]["items"]
+            self.assertEqual(len(items), 4)
+            by_check = {it["checkId"]: it for it in items}
+            self.assertEqual(by_check["asm-files-private-endpoint"]["input_provenance"], "mixed")
+            self.assertEqual(by_check["asm-files-private-endpoint"]["rule_set_sha256"], rule_sha)
+            self.assertEqual(by_check["asm-files-private-endpoint"]["design_fingerprint"], design_fp)
+            self.assertEqual(by_check["asm-files-private-endpoint"]["assessment_scope_digest"], scope_dig)
+
+            # MCP server projects input_provenance in query_estate and explain_entity tool responses
+            # (mcp_server uses default mac key, so build without explicit mac_key or verify query_estate via MCP)
+            mcp_root = Path(td) / "mcp-redacted"
+            build_snapshot(mcp_root, inputs, privacy_mode="redacted", hmac_secret=self.hmac_secret, reserve_bytes=0)
+            mcp_q = handle_jsonrpc_request(
+                mcp_root,
+                {
+                    "jsonrpc": "2.0",
+                    "id": 10,
+                    "method": "tools/call",
+                    "params": {"name": "query_estate", "arguments": {"view": "v_findings_summary"}},
+                },
+            )
+            self.assertFalse(mcp_q["result"]["isError"])
+            mcp_q_env = json.loads(mcp_q["result"]["content"][0]["text"])
+            self.assertIn("input_provenance", mcp_q_env["data"]["columns"])
+
+            mcp_e = handle_jsonrpc_request(
+                mcp_root,
+                {
+                    "jsonrpc": "2.0",
+                    "id": 11,
+                    "method": "tools/call",
+                    "params": {"name": "explain_entity", "arguments": {"entity_id": hp_raw, "section": "findings"}},
+                },
+            )
+            self.assertFalse(mcp_e["result"]["isError"])
+            mcp_e_env = json.loads(mcp_e["result"]["content"][0]["text"])
+            self.assertEqual(
+                {it["input_provenance"] for it in mcp_e_env["data"]["sections"]["findings"]["items"]},
+                {"observed", "declared-confirmed", "declared-prior", "mixed"},
+            )
+
+    def test_t6_rejects_raw_interrogation_artifacts(self) -> None:
+        forbidden_payloads = [
+            ("bundle-v1", {"schema": "avd-interrogation-bundle/v1", "estate": "est-01234567", "decisions": []}),
+            ("bundle-v2", {"schema": "avd-interrogation-bundle/v2", "estate": "est-01234567", "decisions": []}),
+            ("session-v1", {"schema": "avd-interrogation-session/v1", "evidenceSaltHex": "0011223344556677"}),
+            ("salt-only", {"evidenceSaltHex": "aabbccddeeff0011"}),
+            ("intake-v1", {"schema": "avd-intake/v1", "estate": "est-01234567", "answeredOn": "2026-12-24"}),
+            ("intake-v2", {"schema": "avd-intake/v2", "estate": "est-01234567", "answeredOn": "2026-12-24"}),
+            ("decision-register-contract", {"recordId": "dr-1", "contract": "decision-register", "sourcePath": "decisions/decision-register.md", "bodyMd": "raw"}),
+        ]
+        for label, payload in forbidden_payloads:
+            with self.subTest(label=label):
+                with self.assertRaises(C36Error) as ctx:
+                    reject_raw_interrogation_payload(payload)
+                self.assertEqual(ctx.exception.error_code, "RAW_INTERROGATION_ARTIFACT")
+                with self.assertRaises(C36Error) as ctx2:
+                    ingest_c21_assessment(payload)
+                self.assertEqual(ctx2.exception.error_code, "RAW_INTERROGATION_ARTIFACT")
+
+        for bad_path in ("interrogation-bundle.json", "sub/intake.json", "decisions/decision-register.md", "session/interrogation-session.json"):
+            with self.subTest(bad_path=bad_path):
+                with self.assertRaises(C36Error) as ctx:
+                    reject_raw_interrogation_payload({"ok": True}, source_path=bad_path)
+                self.assertEqual(ctx.exception.error_code, "RAW_INTERROGATION_ARTIFACT")
+                self.assertNotIn(bad_path, str(ctx.exception))
+
+        # _templates/ path and vault template decision-register.md must NOT self-collide
+        tpl_rel = "vault/template/_templates/decision-register.md"
+        self.assertFalse(_is_forbidden_interrogation_path(tpl_rel))
+        tpl_text = (REPO_ROOT / tpl_rel).read_text(encoding="utf-8")
+        self.assertNotIn("evidencesalthex", tpl_text.casefold())
+        reject_raw_interrogation_payload(
+            {"recordId": "tpl-dr", "contract": "vault-c18", "sourcePath": tpl_rel, "bodyMd": tpl_text}
+        )
+
+        # Benign keys ("cohorts", "workingHours") and clean "notes"/"rawTags"/"rawError" are allowed
+        reject_raw_interrogation_payload({"cohorts": [], "workingHours": "08:00-17:00", "notes": "clean", "rawTags": "env=dev", "rawError": ""})
+
+        # Case-insensitive salt substring in notes/rawTags/rawError and deep nesting (>64) are rejected
+        for label, bad_obj in (
+            ("notes-salt", {"notes": "leaked EVIdenceSaltHex=0011"}),
+            ("rawTags-salt", {"rawTags": "evidenceSaltHex"}),
+            ("rawError-salt", {"rawError": "trace evidenceSaltHex"}),
+            ("source_path", {"source_path": "decisions/decision-register.md"}),
+        ):
+            with self.subTest(extra=label):
+                with self.assertRaises(C36Error) as ctx:
+                    reject_raw_interrogation_payload(bad_obj)
+                self.assertEqual(ctx.exception.error_code, "RAW_INTERROGATION_ARTIFACT")
+
+        deep: dict = {}
+        cur = deep
+        for _ in range(70):
+            nxt: dict = {}
+            cur["nested"] = nxt
+            cur = nxt
+        with self.assertRaises(C36Error) as ctx:
+            reject_raw_interrogation_payload(deep)
+        self.assertEqual(ctx.exception.error_code, "RAW_INTERROGATION_ARTIFACT")
+
+        # Also verify build_snapshot rejects raw artifacts placed into vault_records or findings
+        with tempfile.TemporaryDirectory() as td:
+            for label, vr in (
+                ("vault-decision-register-md", {"recordId": "dec-reg-1", "contract": "vault-c18", "sourcePath": "decisions/decision-register.md", "bodyMd": "raw"}),
+                ("vault-intake-json", {"recordId": "intake-1", "contract": "vault-c18", "sourcePath": "intake.json", "bodyMd": "raw"}),
+                ("vault-salt-hex", {"recordId": "sess-1", "contract": "vault-c18", "sourcePath": "approved/sess.md", "bodyMd": "evidenceSaltHex=0011"}),
+            ):
+                with self.subTest(build_snapshot=label):
+                    bad_inputs = _make_inputs(self.golden, "snapBase")
+                    bad_inputs.vault_records.append(vr)
+                    with self.assertRaises(C36Error) as ctx:
+                        build_snapshot(
+                            Path(td) / label,
+                            bad_inputs,
+                            privacy_mode="redacted",
+                            hmac_secret=self.hmac_secret,
+                            mac_key=self.mac_key,
+                            reserve_bytes=0,
+                        )
+                    self.assertEqual(ctx.exception.error_code, "RAW_INTERROGATION_ARTIFACT")
+
+    def test_t6_schema_version_gate_rejects_pre_change_snapshots(self) -> None:
+        red_db = Path(self.snaps["snapTarget"]["snapshotDir"]) / "estate.sqlite"
+        raw_conn = sqlite3.connect(str(red_db))
+        try:
+            ver_meta = raw_conn.execute("SELECT value FROM meta WHERE key = 'dbSchemaVersion'").fetchone()
+            self.assertEqual(ver_meta[0], "2")
+            user_ver = raw_conn.execute("PRAGMA user_version").fetchone()[0]
+            self.assertEqual(user_ver, 2)
+        finally:
+            raw_conn.close()
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "old-root"
+            built = build_snapshot(
+                root,
+                _make_inputs(self.golden, "snapBase"),
+                privacy_mode="redacted",
+                hmac_secret=self.hmac_secret,
+                mac_key=self.mac_key,
+                reserve_bytes=0,
+            )
+            snap_dir = Path(built["snapshotDir"])
+            db_path = snap_dir / "estate.sqlite"
+            man_path = snap_dir / "manifest.json"
+
+            # Simulate a pre-change v1 snapshot (no dbSchemaVersion in meta, older findings_c21 columns)
+            conn = sqlite3.connect(str(db_path))
+            try:
+                conn.execute("DELETE FROM meta WHERE key = 'dbSchemaVersion'")
+                conn.execute("ALTER TABLE findings_c21 RENAME TO findings_c21_v2")
+                conn.execute(
+                    "CREATE TABLE findings_c21 (rowId INTEGER PRIMARY KEY AUTOINCREMENT, checkId TEXT NOT NULL, "
+                    "hostPoolId TEXT, pillar TEXT NOT NULL, plane TEXT, severity TEXT NOT NULL, severityRank INTEGER NOT NULL, "
+                    "outcome TEXT NOT NULL, subjectCount INTEGER NOT NULL, input_provenance TEXT NOT NULL, "
+                    "provenance TEXT NOT NULL, source_privacy_class TEXT NOT NULL)"
+                )
+                conn.execute("DROP TABLE finding_subjects_c21")
+                conn.commit()
+            finally:
+                conn.close()
+
+            new_sha = sha256_file(db_path)
+            man = json.loads(man_path.read_text(encoding="utf-8"))
+            man["dbSha256"] = new_sha
+            man["dbSizeBytes"] = db_path.stat().st_size
+            man["totalFootprintBytes"] = man["dbSizeBytes"] + len(man_path.read_bytes())
+            man_path.write_text(json.dumps(man, indent=2, sort_keys=True), encoding="utf-8")
+            write_current_pointer(
+                root,
+                snapshot_id=man["snapshotId"],
+                db_sha256=new_sha,
+                generation=built["generation"],
+                estate_id=man["estateId"],
+                privacy_mode="redacted",
+                mac_key=self.mac_key,
+            )
+
+            with self.assertRaises(C36Error) as ctx:
+                open_readonly_sqlite(db_path, expected_mode="redacted", expected_sha256=new_sha, verify_sha_once=False)
+            self.assertEqual(ctx.exception.error_code, "INCOMPATIBLE_SCHEMA_VERSION")
+
+            q_res = query_estate(root, "v_host_pools", mac_key=self.mac_key)
+            self.assertEqual(q_res["status"], "error")
+            self.assertEqual(q_res["errorCode"], "INCOMPATIBLE_SCHEMA_VERSION")
+
+            e_res = explain_entity(root, self.golden["fixtures"]["hostPools"][0]["hostPoolId"], mac_key=self.mac_key)
+            self.assertEqual(e_res["status"], "error")
+            self.assertEqual(e_res["errorCode"], "INCOMPATIBLE_SCHEMA_VERSION")
+
+    def test_t6_epistemic_input_provenance_fail_closed_and_c21_validation(self) -> None:
+        base_report = {
+            "schema": "avd-assessment/v2",
+            "estate": "est-01234567",
+            "generatedUtc": "2026-12-24T12:00:00Z",
+            "producer": {"name": "avd_current_state_facts.ps1", "version": "1.0.0"},
+            "method": {"version": 1, "commit": "a" * 40, "sha256": "b" * 64, "factRegister": 1},
+            "inputs": {"facts": {"generatedUtc": "2026-12-24T11:00:00Z", "sha256": "e" * 64}, "intake": None},
+            "results": [],
+            "pillars": [],
+            "decisions": [],
+        }
+
+        # Fail-closed inputProvenance inference cases
+        for label, bad_row in (
+            ("empty-facts", {"check": "asm-test-1", "outcome": "pass", "facts": [], "subjects": []}),
+            ("untagged-intake", {"check": "asm-test-2", "outcome": "pass", "facts": ["intake.residency"], "subjects": []}),
+            ("unknown-prefix", {"check": "asm-test-3", "outcome": "pass", "facts": ["custom.foo"], "subjects": []}),
+            ("invalid-type", {"check": "asm-test-4", "outcome": "pass", "inputProvenance": 123, "facts": ["c11.a"], "subjects": []}),
+            ("invalid-enum", {"check": "asm-test-5", "outcome": "pass", "inputProvenance": "guessed", "facts": ["c11.a"], "subjects": []}),
+            ("invalid-outcome", {"check": "asm-test-6", "outcome": "bogus", "inputProvenance": "observed", "facts": ["c11.a"], "subjects": []}),
+            ("invalid-reason", {"check": "asm-test-7", "outcome": "not-applicable", "reason": "arbitrary", "inputProvenance": "observed", "facts": ["c11.a"], "subjects": []}),
+        ):
+            with self.subTest(bad_row=label):
+                rep = dict(base_report, results=[bad_row])
+                with self.assertRaises(C36Error) as ctx:
+                    ingest_c21_assessment(rep)
+                self.assertEqual(ctx.exception.error_code, "INCOMPATIBLE_SCHEMA_VERSION")
+
+        # Non-list results, trailing-newline sha256, and invalid interrogation enums fail closed
+        for label, mut in (
+            ("results-not-list", {"results": {"bad": 1}}),
+            ("newline-sha", {"assessmentScopeDigest": "sha256:" + ("a" * 64) + "\n"}),
+            ("bad-interr-status", {"interrogation": {"ruleSetSha256": "sha256:" + ("a" * 64), "designFingerprint": "sha256:" + ("b" * 64), "status": "bogus", "costGuardOutcome": "unknown"}}),
+            ("bad-cost-guard", {"interrogation": {"ruleSetSha256": "sha256:" + ("a" * 64), "designFingerprint": "sha256:" + ("b" * 64), "status": "aligned", "costGuardOutcome": "maybe"}}),
+        ):
+            with self.subTest(bad_top=label):
+                rep = dict(base_report, **mut)
+                with self.assertRaises(C36Error):
+                    ingest_c21_assessment(rep)
+
+        # Valid inference from c11.* and c11.* + intake.*
+        ok_rep = dict(
+            base_report,
+            results=[
+                {"check": "asm-obs-only", "outcome": "pass", "facts": ["c11.hostPool.type"], "subjects": []},
+                {"check": "asm-mix-only", "outcome": "pass", "facts": ["c11.hostPool.type", "intake.residency"], "subjects": []},
+            ],
+        )
+        out = ingest_c21_assessment(ok_rep)
+        self.assertEqual([r["inputProvenance"] for r in out["findings"]], ["observed", "mixed"])
+        self.assertEqual([r["severityRank"] for r in out["findings"]], [2, 2])
+
+    def test_t6_multi_subject_isolation_and_c21_metadata_persistence(self) -> None:
+        rule_sha = "sha256:" + ("a" * 64)
+        design_fp = "sha256:" + ("c" * 64)
+        scope_dig = "sha256:" + ("d" * 64)
+        hp_a = "hp-a1b2c3d4"
+        hp_b = "hp-b2c3d4e5"
+        sub_x = "sub-11223344"
+
+        c21_report = {
+            "schema": "avd-assessment/v2",
+            "estate": "est-01234567",
+            "generatedUtc": "2026-12-24T12:00:00Z",
+            "producer": {"name": "avd_current_state_facts.ps1", "version": "1.0.0"},
+            "method": {"version": 1, "commit": "a" * 40, "sha256": "b" * 64, "factRegister": 1},
+            "inputs": {
+                "facts": {"generatedUtc": "2026-12-24T11:00:00Z", "sha256": "e" * 64},
+                "intake": {"answeredOn": "2026-12-24", "sha256": "f" * 64},
+            },
+            "results": [
+                {
+                    "check": "asm-single-pool-a",
+                    "plane": "azure",
+                    "outcome": "gap",
+                    "inputProvenance": "observed",
+                    "facts": ["c11.hostPool.sessionHosts.total"],
+                    "subjects": [{"id": hp_a, "outcome": "gap"}],
+                },
+                {
+                    "check": "asm-multi-pool-split",
+                    "plane": "azure",
+                    "outcome": "gap",
+                    "inputProvenance": "observed",
+                    "facts": ["c11.hostPool.type"],
+                    "subjects": [{"id": hp_a, "outcome": "gap"}, {"id": hp_b, "outcome": "pass"}],
+                },
+                {
+                    "check": "asm-sub-only-gap",
+                    "plane": "azure",
+                    "outcome": "not-applicable",
+                    "reason": "waived",
+                    "inputProvenance": "declared-confirmed",
+                    "facts": ["intake.waivers"],
+                    "subjects": [{"id": sub_x, "outcome": "not-applicable"}],
+                },
+                {
+                    "check": "asm-estate-wide-warn",
+                    "plane": "entra",
+                    "outcome": "warn",
+                    "inputProvenance": "observed",
+                    "facts": ["c11.entra.sso"],
+                    "subjects": [{"id": "est-01234567", "outcome": "warn"}],
+                },
+            ],
+            "pillars": [{"pillar": "security", "checks": 4, "assessed": 3, "score": 0.5, "coverage": 1.0}],
+            "decisions": [{"decision": "identity", "readiness": "decidable-with-intake", "status": "supported"}],
+            "assessmentScopeDigest": scope_dig,
+            "interrogation": {
+                "ruleSetSha256": rule_sha,
+                "designFingerprint": design_fp,
+                "status": "blocked",
+                "costGuardOutcome": "positive",
+            },
+        }
+        ingested = ingest_c21_assessment(
+            c21_report,
+            pillar_map={
+                "asm-single-pool-a": "reliability",
+                "asm-multi-pool-split": "reliability",
+                "asm-sub-only-gap": "security",
+                "asm-estate-wide-warn": "security",
+            },
+            severity_map={
+                "asm-single-pool-a": ("high", 1),
+                "asm-multi-pool-split": ("high", 1),
+                "asm-sub-only-gap": ("high", 1),
+                "asm-estate-wide-warn": ("medium", 2),
+            },
+        )
+        self.assertEqual([f["scopeKind"] for f in ingested["findings"]], ["host-pool", "multi-subject", "other", "estate"])
+
+        fx = self.golden["fixtures"]
+        snap = fx["snapshots"][0]
+        pools = [
+            {
+                "hostPoolId": hp_a,
+                "region": "eastus",
+                "poolType": "pooled",
+                "loadBalancer": "breadth-first",
+                "vmSku": "Standard_D4s_v5",
+                "sessionHostCount": 4,
+                "maxSessionLimit": 12,
+                "drainModeCount": 0,
+            },
+            {
+                "hostPoolId": hp_b,
+                "region": "westus2",
+                "poolType": "pooled",
+                "loadBalancer": "depth-first",
+                "vmSku": "Standard_D4s_v5",
+                "sessionHostCount": 4,
+                "maxSessionLimit": 12,
+                "drainModeCount": 0,
+            },
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "redacted"
+            inputs = BuildInputs(
+                estate_id=fx["estateId"],
+                collection_scope=snap["collectionScope"],
+                coverage="complete",
+                collection_status="complete",
+                assess_pin=snap["assessPin"],
+                captured_utc="2026-12-24T12:00:00Z",
+                generated_utc="2026-12-24T12:00:00Z",
+                snapshot_id="20261224T120000Z-000000000020",
+                host_pools=pools,
+                findings=ingested["findings"],
+                pipeline_verified_contracts={"C11", "C21"},
+                assessment_scope_digest=ingested["assessment_scope_digest"],
+                c21_interrogation=ingested["c21_interrogation"],
+            )
+            built = build_snapshot(
+                root,
+                inputs,
+                privacy_mode="redacted",
+                hmac_secret=self.hmac_secret,
+                mac_key=self.mac_key,
+                export_cards=True,
+                reserve_bytes=0,
+            )
+
+            hp_q = query_estate(root, "v_host_pools", mac_key=self.mac_key)
+            self.assertEqual(hp_q["status"], "ok")
+            cols = hp_q["data"]["columns"]
+            reg_idx = cols.index("region")
+            hp_idx = cols.index("hostPoolId")
+            hi_idx = cols.index("highFindingCount")
+            med_idx = cols.index("mediumFindingCount")
+            by_region = {r[reg_idx]: r for r in hp_q["data"]["rows"]}
+            pseudo_a = by_region["eastus"][hp_idx]
+            pseudo_b = by_region["westus2"][hp_idx]
+            self.assertNotEqual(pseudo_a, hp_a)
+            self.assertNotEqual(pseudo_b, hp_b)
+            self.assertEqual(by_region["eastus"][hi_idx], 2)
+            self.assertEqual(by_region["eastus"][med_idx], 1)
+            # Pool B was 'pass' on multi-subject and unrelated to pool-a / sub-x -> highFindingCount == 0!
+            self.assertEqual(by_region["westus2"][hi_idx], 0)
+            self.assertEqual(by_region["westus2"][med_idx], 1)
+
+            exp_a = explain_entity(root, pseudo_a, section="findings", mac_key=self.mac_key)
+            self.assertEqual(
+                {it["checkId"] for it in exp_a["data"]["sections"]["findings"]["items"]},
+                {"asm-single-pool-a", "asm-multi-pool-split", "asm-estate-wide-warn"},
+            )
+            for it in exp_a["data"]["sections"]["findings"]["items"]:
+                self.assertEqual(it["interrogation_status"], "blocked")
+                self.assertEqual(it["cost_guard_outcome"], "positive")
+
+            exp_b = explain_entity(root, pseudo_b, section="findings", mac_key=self.mac_key)
+            self.assertEqual(
+                {it["checkId"] for it in exp_b["data"]["sections"]["findings"]["items"]},
+                {"asm-multi-pool-split", "asm-estate-wide-warn"},
+            )
+
+            # Verify redacted cards contain only matching findings and zero raw 8-hex IDs
+            card_b = (Path(built["snapshotDir"]) / "cards" / "host-pool" / f"{pseudo_b}.md").read_text(encoding="utf-8")
+            self.assertIn("asm-multi-pool-split", card_b)
+            self.assertIn("asm-estate-wide-warn", card_b)
+            self.assertNotIn("asm-single-pool-a", card_b)
+            self.assertNotIn("asm-sub-only-gap", card_b)
+            self.assertNotIn(hp_a, card_b)
+            self.assertNotIn(hp_b, card_b)
+            self.assertNotIn(sub_x, card_b)
 
 
 if __name__ == "__main__":

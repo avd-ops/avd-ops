@@ -337,8 +337,8 @@ class TestHardening92(unittest.TestCase):
     def test_check_kb_leaks_python_parity(self) -> None:
         rc = check_kb_leaks.main(["--root", str(REPO_ROOT)])
         self.assertEqual(rc, 0)
-        bad_guid = "-".join(["11111111", "2222", "3333", "4444", "555555555555"])
-        bad_ip = ".".join(["10", "20", "30", "40"])
+        bad_guid = "-".join(str(p) for p in ("11111111", "2222", "3333", "4444", "555555555555"))
+        bad_ip = ".".join(str(n) for n in (10, 20, 30, 40))
         bad_email = "user@" + "private-corp.invalid"
         findings = check_kb_leaks.scan_text(f"{bad_guid} {bad_ip} {bad_email}", "sample.md")
         kinds = {f.check for f in findings}

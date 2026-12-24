@@ -159,77 +159,79 @@ class TestPhase2AnalyzeAndDesign(unittest.TestCase):
         }
         for archetype in ARCHETYPES:
             for tier in TELEMETRY_TIERS:
-                with self.subTest(archetype=archetype, tier=tier):
-                    with tempfile.TemporaryDirectory() as tmp:
-                        eng_dir = pathlib.Path(tmp)
-                        generate_synthetic_estate(
-                            eng_dir,
-                            archetype=archetype,
-                            telemetry_tier=tier,
-                            seed=42,
-                        )
-                        join_estate_model(eng_dir)
-                        run_decision_gate(eng_dir)
-                        analysis = analyze_estate(eng_dir)
-                        design = design_target_state(eng_dir)
+                with (
+                    self.subTest(archetype=archetype, tier=tier),
+                    tempfile.TemporaryDirectory() as tmp,
+                ):
+                    eng_dir = pathlib.Path(tmp)
+                    generate_synthetic_estate(
+                        eng_dir,
+                        archetype=archetype,
+                        telemetry_tier=tier,
+                        seed=42,
+                    )
+                    join_estate_model(eng_dir)
+                    run_decision_gate(eng_dir)
+                    analyze_estate(eng_dir)
+                    design = design_target_state(eng_dir)
 
-                        manifest_v11 = design["manifest"]
-                        approval_v11 = design["approval"]
-                        target_v1 = design["targetStateV1"]
+                    manifest_v11 = design["manifest"]
+                    approval_v11 = design["approval"]
+                    target_v1 = design["targetStateV1"]
 
-                        validate_contract(manifest_v11, "avd-target-state/v1.1")
-                        validate_contract(approval_v11, "avd-target-approval/v1")
-                        validate_contract(target_v1, "avd-target-state/v1")
+                    validate_contract(manifest_v11, "avd-target-state/v1.1")
+                    validate_contract(approval_v11, "avd-target-approval/v1")
+                    validate_contract(target_v1, "avd-target-state/v1")
 
-                        # Verify manifest.approval.json SHA-256 matches exact bytes of manifest.json
-                        manifest_bytes = (eng_dir / "manifest.json").read_bytes()
+                    # Verify manifest.approval.json SHA-256 matches exact bytes of manifest.json
+                    manifest_bytes = (eng_dir / "manifest.json").read_bytes()
+                    self.assertEqual(
+                        hashlib.sha256(manifest_bytes).hexdigest(),
+                        approval_v11["manifestSha256"],
+                    )
+
+                    # Check total user conservation across stamps
+                    total_stamp_users = sum(s["totalUsers"] for s in manifest_v11["stamps"])
+                    self.assertEqual(total_stamp_users, expected_users[archetype])
+
+                    # Check stamp, pool, and Azure Files share ceilings
+                    for stamp in manifest_v11["stamps"]:
+                        self.assertLessEqual(stamp["totalUsers"], DEFAULT_MAX_USERS_PER_STAMP)
+                        self.assertLessEqual(stamp["totalHosts"], DEFAULT_MAX_HOSTS_PER_STAMP)
+                        share_ids_in_stamp = {sh["id"] for sh in stamp["profileShares"]}
+
+                        for sh in stamp["profileShares"]:
+                            self.assertGreaterEqual(sh["quotaGiB"], 100)
+                            self.assertLessEqual(sh["quotaGiB"], AZURE_FILES_PACK_CAPACITY_GIB)
+                            self.assertLessEqual(sh["estimatedPeakIops"], AZURE_FILES_PACK_PEAK_IOPS)
+
+                        for hp in stamp["hostPools"]:
+                            self.assertLessEqual(hp["hosts"], DEFAULT_MAX_HOSTS_PER_POOL)
+                            self.assertIn(hp["profileShareId"], share_ids_in_stamp)
+                            if tier == "tier-1-config":
+                                self.assertEqual(hp["boundBy"], "guidance")
+                                self.assertEqual(hp["confidence"], "low")
+                            else:
+                                self.assertIn(hp["boundBy"], ("cpu", "memory", "guidance"))
+
+                    # Check small-avd single-pool v1 manifest has 0 gaps and in-place-upgrade
+                    if archetype == "small-avd":
+                        self.assertEqual(len(manifest_v11["stamps"]), 1)
+                        self.assertEqual(len(manifest_v11["stamps"][0]["hostPools"]), 1)
                         self.assertEqual(
-                            hashlib.sha256(manifest_bytes).hexdigest(),
-                            approval_v11["manifestSha256"],
+                            manifest_v11["stamps"][0]["hostPools"][0]["migrationStrategy"],
+                            "in-place-upgrade",
                         )
+                        self.assertEqual(target_v1["target"]["gaps"], [])
+                        self.assertIn("stamp-01", design["singlePoolStampManifestsV1"])
 
-                        # Check total user conservation across stamps
-                        total_stamp_users = sum(s["totalUsers"] for s in manifest_v11["stamps"])
-                        self.assertEqual(total_stamp_users, expected_users[archetype])
-
-                        # Check stamp, pool, and Azure Files share ceilings
-                        for stamp in manifest_v11["stamps"]:
-                            self.assertLessEqual(stamp["totalUsers"], DEFAULT_MAX_USERS_PER_STAMP)
-                            self.assertLessEqual(stamp["totalHosts"], DEFAULT_MAX_HOSTS_PER_STAMP)
-                            share_ids_in_stamp = {sh["id"] for sh in stamp["profileShares"]}
-
-                            for sh in stamp["profileShares"]:
-                                self.assertGreaterEqual(sh["quotaGiB"], 100)
-                                self.assertLessEqual(sh["quotaGiB"], AZURE_FILES_PACK_CAPACITY_GIB)
-                                self.assertLessEqual(sh["estimatedPeakIops"], AZURE_FILES_PACK_PEAK_IOPS)
-
-                            for hp in stamp["hostPools"]:
-                                self.assertLessEqual(hp["hosts"], DEFAULT_MAX_HOSTS_PER_POOL)
-                                self.assertIn(hp["profileShareId"], share_ids_in_stamp)
-                                if tier == "tier-1-config":
-                                    self.assertEqual(hp["boundBy"], "guidance")
-                                    self.assertEqual(hp["confidence"], "low")
-                                else:
-                                    self.assertIn(hp["boundBy"], ("cpu", "memory", "guidance"))
-
-                        # Check small-avd single-pool v1 manifest has 0 gaps and in-place-upgrade
-                        if archetype == "small-avd":
-                            self.assertEqual(len(manifest_v11["stamps"]), 1)
-                            self.assertEqual(len(manifest_v11["stamps"][0]["hostPools"]), 1)
-                            self.assertEqual(
-                                manifest_v11["stamps"][0]["hostPools"][0]["migrationStrategy"],
-                                "in-place-upgrade",
-                            )
-                            self.assertEqual(target_v1["target"]["gaps"], [])
-                            self.assertIn("stamp-01", design["singlePoolStampManifestsV1"])
-
-                        # Check enterprise-scale (25,000 users) shards into multiple stamps and pools
-                        if archetype == "enterprise-scale":
-                            self.assertGreaterEqual(len(manifest_v11["stamps"]), 6)
-                            total_target_pools = sum(
-                                len(s["hostPools"]) for s in manifest_v11["stamps"]
-                            )
-                            self.assertGreaterEqual(total_target_pools, 16)
+                    # Check enterprise-scale (25,000 users) shards into multiple stamps and pools
+                    if archetype == "enterprise-scale":
+                        self.assertGreaterEqual(len(manifest_v11["stamps"]), 6)
+                        total_target_pools = sum(
+                            len(s["hostPools"]) for s in manifest_v11["stamps"]
+                        )
+                        self.assertGreaterEqual(total_target_pools, 16)
 
     def test_memory_bound_and_unmatched_sku_cost_handling(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

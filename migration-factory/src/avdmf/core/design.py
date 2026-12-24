@@ -22,7 +22,6 @@ from avdmf.core.contracts import (
 from avdmf.core.gate import run_decision_gate
 from avdmf.core.join import join_estate_model
 
-
 _SCALE_STANDARDS = load_scale_and_sharding_standards()
 _POOL_CEILINGS = _SCALE_STANDARDS["hostPoolCeilings"]
 _STORAGE_CEILINGS = _SCALE_STANDARDS["profileStorageCeilings"]
@@ -113,7 +112,7 @@ def select_region(
                     {
                         "value": cand,
                         "whyNot": why,
-                        "note": f"Higher P95 RTT ({int(round(rtt_val))} ms)",
+                        "note": f"Higher P95 RTT ({round(rtt_val)} ms)",
                     }
                 )
             return chosen, evidence, alternatives
@@ -187,9 +186,10 @@ def size_pool_vm_and_sessions(
     elif target_pattern == "Gpu":
         vm_size = "Standard_NV16as_v4"
     elif pool_type == "Personal":
-        if cpu_p95 is not None and (cpu_p95 > 3.2 or (mem_p95 is not None and mem_p95 > 14.5)):
-            vm_size = "Standard_D8s_v5"
-        elif telemetry_tier == "tier-1-config" and workload_class in ("heavy", "power"):
+        if (
+            (cpu_p95 is not None and (cpu_p95 > 3.2 or (mem_p95 is not None and mem_p95 > 14.5)))
+            or (telemetry_tier == "tier-1-config" and workload_class in ("heavy", "power"))
+        ):
             vm_size = "Standard_D8s_v5"
         else:
             vm_size = "Standard_D4s_v5"
@@ -304,7 +304,7 @@ def _split_pool_into_shards(
     if measured_group and measured_group.get("peakConcurrency") is not None:
         total_peak = max(1, int(measured_group["peakConcurrency"]))
     else:
-        total_peak = max(1, int(round(total_users * 0.80)))
+        total_peak = max(1, round(total_users * 0.80))
 
     total_hosts_unsplit = _compute_pool_hosts(
         sizing["poolType"],
@@ -341,8 +341,8 @@ def _split_pool_into_shards(
 
     for shard_idx in range(num_shards):
         shards_left = num_shards - shard_idx
-        shard_users = max(5, int(math.ceil(users_remaining / shards_left)))
-        shard_peak = max(1, int(math.ceil(peak_remaining / shards_left)))
+        shard_users = max(5, math.ceil(users_remaining / shards_left))
+        shard_peak = max(1, math.ceil(peak_remaining / shards_left))
         users_remaining = max(0, users_remaining - shard_users)
         peak_remaining = max(0, peak_remaining - shard_peak)
 
@@ -358,12 +358,12 @@ def _split_pool_into_shards(
         )
 
         # Profile quota GiB with 20% headroom, bounded by [100, AZURE_FILES_PACK_CAPACITY_GIB]
-        raw_quota_gib = int(math.ceil(shard_users * profile_p95_gib * 1.20))
+        raw_quota_gib = math.ceil(shard_users * profile_p95_gib * 1.20)
         quota_gib = max(100, min(AZURE_FILES_PACK_CAPACITY_GIB, raw_quota_gib))
 
         # Peak IOPS = 85% steady-state + 15% logon-storm concurrent sessions
-        raw_peak_iops = int(
-            math.ceil(shard_peak * 0.85 * steady_iops_p95 + shard_peak * 0.15 * storm_iops_p95)
+        raw_peak_iops = math.ceil(
+            shard_peak * 0.85 * steady_iops_p95 + shard_peak * 0.15 * storm_iops_p95
         )
         peak_iops = max(10, min(AZURE_FILES_PACK_PEAK_IOPS, raw_peak_iops))
 
@@ -545,7 +545,7 @@ def _build_v1_manifest(
             ag_ev = ["c12.group.apps.catalog", f"c11.hostPool.preferredAppGroupType{hp_suffix}"]
         else:
             sizing_ev = [f"c11.hostPool.type{hp_suffix}"]
-            hosts_ev = [f"c11.hostPool.count"]
+            hosts_ev = ["c11.hostPool.count"]
             profile_ev = ["c11.storage.count"]
             type_ev = [f"c11.hostPool.type{hp_suffix}"]
             ag_ev = [f"c11.hostPool.preferredAppGroupType{hp_suffix}"]
@@ -732,14 +732,17 @@ def design_target_state(
     max_hosts_per_pool: int = DEFAULT_MAX_HOSTS_PER_POOL,
     max_sessions_per_pool: int = DEFAULT_MAX_SESSIONS_PER_POOL,
     max_hosts_per_stamp: int = DEFAULT_MAX_HOSTS_PER_STAMP,
+    evaluation_date: str | None = None,
     repo_root: pathlib.Path | None = None,
 ) -> dict[str, Any]:
     """Run Stage 4 (SHARD & DESIGN) to produce multi-stamp v1.1 and single-pool v1 C14 manifests and approvals."""
     model_path = engagement_dir / "estate-model.json"
     if not model_path.exists():
-        model = join_estate_model(engagement_dir)
+        model = join_estate_model(engagement_dir, evaluation_date=evaluation_date)
     else:
         model = json.loads(model_path.read_text(encoding="utf-8"))
+        if evaluation_date is not None and model.get("evaluationDate") != evaluation_date:
+            model = join_estate_model(engagement_dir, evaluation_date=evaluation_date)
 
     gate_path = engagement_dir / "gate-report.json"
     if not gate_path.exists():
@@ -747,7 +750,7 @@ def design_target_state(
 
     analysis_path = engagement_dir / "analysis-report.json"
     if not analysis_path.exists():
-        analysis = analyze_estate(engagement_dir, repo_root=repo_root)
+        analysis = analyze_estate(engagement_dir, evaluation_date=evaluation_date, repo_root=repo_root)
     else:
         analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
 

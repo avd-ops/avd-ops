@@ -662,12 +662,39 @@ def explain_entity(
 
                 if "findings" in want:
                     f_rows = conn.execute(
-                        f"SELECT checkId, pillar, plane, severity, outcome, subjectCount "
-                        f"FROM findings_c21 WHERE (hostPoolId = ? OR hostPoolId IS NULL) "
-                        f"AND provenance IN ({prov_ph}) ORDER BY severityRank ASC, checkId ASC",
-                        [eid, *tiers],
+                        f"SELECT f.checkId, f.pillar, f.plane, f.severity, f.outcome, f.reason, f.subjectCount, "
+                        f"f.input_provenance, f.rule_set_sha256, f.design_fingerprint, f.assessment_scope_digest, "
+                        f"f.interrogation_status, f.cost_guard_outcome "
+                        f"FROM findings_c21 f "
+                        f"WHERE (f.hostPoolId = ? OR f.scope_kind = 'estate' OR EXISTS ("
+                        f"SELECT 1 FROM finding_subjects_c21 fs WHERE fs.finding_row_id = f.rowId AND fs.subject_id = ?"
+                        f")) "
+                        f"AND f.provenance IN ({prov_ph}) ORDER BY f.severityRank ASC, f.checkId ASC",
+                        [eid, eid, *tiers],
                     ).fetchall()
-                    sections_out["findings"] = _page([dict(r) for r in f_rows])
+                    finding_items: list[dict[str, Any]] = []
+                    for r in f_rows:
+                        item: dict[str, Any] = {
+                            "checkId": r["checkId"],
+                            "pillar": r["pillar"],
+                            "plane": r["plane"],
+                            "severity": r["severity"],
+                            "outcome": r["outcome"],
+                            "subjectCount": r["subjectCount"],
+                            "input_provenance": r["input_provenance"],
+                        }
+                        for extra_col in (
+                            "reason",
+                            "rule_set_sha256",
+                            "design_fingerprint",
+                            "assessment_scope_digest",
+                            "interrogation_status",
+                            "cost_guard_outcome",
+                        ):
+                            if r[extra_col] is not None:
+                                item[extra_col] = r[extra_col]
+                        finding_items.append(item)
+                    sections_out["findings"] = _page(finding_items)
 
                 if "benchmarks" in want:
                     b_rows = conn.execute(
@@ -909,11 +936,11 @@ def check_index(
             raise C36Error("INCOMPATIBLE_SCHEMA_VERSION")
         manifest = active["manifest"]
 
-        now = dt.datetime.now(dt.timezone.utc)
-        gen_dt = dt.datetime.strptime(manifest["generatedUtc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        now = dt.datetime.now(dt.UTC)
+        gen_dt = dt.datetime.strptime(manifest["generatedUtc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.UTC)
         build_age_h = round(max(0.0, (now - gen_dt).total_seconds() / 3600.0), 2)
         src_ages = [
-            max(0.0, (now - dt.datetime.strptime(s["capturedUtc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)).total_seconds() / 3600.0)
+            max(0.0, (now - dt.datetime.strptime(s["capturedUtc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.UTC)).total_seconds() / 3600.0)
             for s in manifest.get("sources", [])
         ]
         oldest_h = round(max(src_ages), 2) if src_ages else None

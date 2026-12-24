@@ -15,7 +15,7 @@ _No evidence ingested yet. Run `avd_second_brain.ps1 -BrainPath <this folder> -P
 | Folder or file | Holds | Written by |
 |---|---|---|
 | `environments/` | One folder per subscription: overview, timeline, open findings, `drift/`, `snapshots/`, and automated `health-history/` | The ingest script (plus your notes in the overview) |
-| `decisions/` | Architecture and operational decisions, one per file, never edited after acceptance (supersede instead) | People |
+| `decisions/` | Architecture and operational decisions, one per file, never edited after acceptance (supersede instead). Human-reviewed `ADR-NNNN-interrogation.md` notes derived from interrogation sessions belong here with `provenance: declared` and `source: interrogation-decision-register` ([decision-register template](_templates/decision-register.md)), never under `facts/` (raw `decision-register.md` exports stay excluded from `estate_rag`) | People |
 | `runbooks/` | Repeatable procedures: how to fix a finding, how to scale out, how to rotate a token | People |
 | `lessons/` | Incident write-ups and "we learned this the hard way" notes | People |
 | `recipes/` | Composable, human-auditable reasoning recipes paired with `routing.yaml` (see [recipes/README.md](recipes/README.md)) | People / template |

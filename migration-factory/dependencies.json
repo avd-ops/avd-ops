@@ -3,7 +3,7 @@
   "repositories": {
     "avd-assess": {
       "repository": "https://github.com/avd-ops/avd-assess",
-      "commit": "e24a788585f57a16835765b291b1e0df12ba6592",
+      "commit": "9d953686b9360379e22bf682b6a8c26072e1465c",
       "files": {
         "contracts/fact-register.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/fact-register.json",
@@ -21,9 +21,13 @@
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/intake.schema.json",
           "sha256": "a55339a00aff958d5bdcb80e3994d6ba5a7989e9d709dd3060424d89b7389845"
         },
+        "contracts/schemas/intake-v2.schema.json": {
+          "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/intake-v2.schema.json",
+          "sha256": "04b7e2f7f99f458f43f8b7591b7e3f083fa1daab5f305e8e970f4487feb5519f"
+        },
         "contracts/schemas/assessment.schema.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/assessment.schema.json",
-          "sha256": "6b296d842ad31f6c38609c631ce66f290e309d292292609b7c023dffc491fcf7"
+          "sha256": "05b04f5f4cae92d2795f54a4b5be7910b7ec05545c60c1bc4fb0bafa7a7bbf15"
         },
         "contracts/schemas/remediation-plan.schema.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/remediation-plan.schema.json",
@@ -51,7 +55,7 @@
         },
         "contracts/schemas/wave-plan.schema.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/wave-plan.schema.json",
-          "sha256": "c45ba18fb5f0e1ae421cd31261198322c6426d70b76cde25d95a6f9ae1ccb8ab"
+          "sha256": "0594545666efda69d23ed153dc2bcfaac4364985e4675d172da0190747d13868"
         },
         "contracts/schemas/verify-report.schema.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/verify-report.schema.json",

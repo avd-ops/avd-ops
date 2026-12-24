@@ -155,6 +155,7 @@ Base URL: https://avd-ops.dev/
 - [0062. Adopt a zero-LLM deterministic design interrogation engine for assessment intake and migration waves](https://avd-ops.dev/docs/decisions/0062-deterministic-design-interrogation-engine.md): accepted
 - [0063. Open-source a near-zero AVD migration factory built on Microsoft's free starting points](https://avd-ops.dev/docs/decisions/0063-open-source-near-zero-avd-migration-factory.md): accepted
 - [0064. Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops](https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.md): accepted
+- [0065. Formalize cross-repo interrogation contracts, waiver semantics, and single wave-plan ownership](https://avd-ops.dev/docs/decisions/0065-cross-repo-interrogation-integration.md): proposed
 
 ## Related knowledge bases
 
