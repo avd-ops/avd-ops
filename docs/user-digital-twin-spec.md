@@ -7,7 +7,7 @@ Status: accepted (2026-12-22, [Decision 0060](knowledge/decisions/0060-windows-u
 
 **Sequencing and governance status:** Broad Digital Twin integration ([digital-twin-spec.md](digital-twin-spec.md), [Decision 0031](knowledge/decisions/0031-digital-twin-architecture.md)) remains `status: deprecated` and parked under [Decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) (retained in [Decision 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) §4) and requires a new MADR before unfreezing Tier A State Twin or Admin Twin integration. Under [Decision 0060](knowledge/decisions/0060-windows-user-digital-twin-workload-track.md), the **Windows User Digital Twin** runs independently as an active `avd-benchmark` v2 workload track ([Decision 0052](knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md), [Decision 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)). All live cloud runs remain gated by mandatory spend approval (`-SandboxBatchApproval "go batch <id> $<total>"`) under [never leave the meter running](never-leave-the-meter-running.md).
 
-Related specifications and conventions: [digital-twin-spec.md](digital-twin-spec.md), [avd-benchmark-v2-spec.md](avd-benchmark-v2-spec.md), [rpa-workload-spec.md](rpa-workload-spec.md), [cua-executor-spec.md](cua-executor-spec.md), [build-or-adopt.md](build-or-adopt.md), [family-roles.md](family-roles.md), and [never-leave-the-meter-running.md](never-leave-the-meter-running.md).
+Related specifications and conventions: [digital-twin-spec.md](digital-twin-spec.md), [avd-benchmark-v2-spec.md](avd-benchmark-v2-spec.md), [rpa-workload-spec.md](rpa-workload-spec.md), [cua-executor-spec.md](cua-executor-spec.md), [formal-validation-math-spec.md](formal-validation-math-spec.md), [Decision 0059](knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md), [T7 (proposed)](thesis/T7-empirical-performance-and-rightsizing.md), [build-or-adopt.md](build-or-adopt.md), [family-roles.md](family-roles.md), and [never-leave-the-meter-running.md](never-leave-the-meter-running.md).
 
 ---
 
@@ -15,7 +15,7 @@ Related specifications and conventions: [digital-twin-spec.md](digital-twin-spec
 
 This specification defines the **Windows User Digital Twin** architecture as a **Tier B Ephemeral Execution Twin** workload component owned by `avd-benchmark` (never by `avd-current-state`, `avd-landing-zone`, or `avd-assess`). Dependencies follow [family-roles.md](family-roles.md) strictly downward:
 
-- **`avd-benchmark`:** Owns standalone execution-twin packaging, offline configuration schemas, guest supervisor wrappers, persona timelines, and `C25` (`avd-benchmark-result/v1`) redaction and emission.
+- **`avd-benchmark`:** Owns standalone execution-twin packaging, offline configuration schemas, guest supervisor wrappers, persona timelines, and `C25` (`avd-benchmark-result/v2`) redaction and emission.
 - **`avd-assess`:** Owns versioned benchmark profiles, experience gates, public `C25` corpus records, and pinned upstream references (no execution tools).
 - **`avd-current-state`:** Remains strictly read-only passive telemetry; never launches synthetic users or twin agents.
 - **`avd-landing-zone` / `Azure/FederalAVD`:** Provision ephemeral or non-production lab host pools via contract handoffs (`federalavd-handoff/v1` / `SandboxBatch`) with zero runtime dependency on user-twin tooling.
@@ -108,7 +108,8 @@ In `Infrastructure/ProcessManager.cs`, `GetProcessesInSession()` filters enumera
 ### 3.4 Lab-Confined Outputs and Fail-Closed `C25` Gate
 
 - All raw `ghosts.exe` logs, handler `stdout`/`stderr`, generated scratch documents, and timeline telemetry **stay strictly inside the Tier B lab** and are purged before compute teardown.
-- Only redacted, banded `C25` (`avd-benchmark-result/v1`) aggregates leave the lab after passing **`Test-AvdBenchmarkResult`** (fail-closed schema validation and leak scanner) inside the batch boundary.
+- Only redacted, banded `C25` (`avd-benchmark-result/v2`) aggregates leave the lab after passing **`Test-AvdBenchmarkResult`** (fail-closed schema validation and leak scanner) inside the batch boundary.
+- Under [Decision 0059](knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md) (`avd-assess/tools/verify_math.py`), exported runs must record `experiment.batchId`, `experiment.lifecycleAttestation`, `telemetryIntegrity`, and right-censoring metadata (`censoredLowerBound` / `stepTimeoutSec`) for watchdog-terminated steps rather than silently dropping timeouts from `P95` distributions.
 
 ---
 
@@ -153,7 +154,8 @@ On fatal startup or configuration errors, `Program.cs` blocks waiting for `Conso
   1. Closes or redirects `stdin` (so `Console.ReadLine()` hits EOF immediately rather than waiting indefinitely).
   2. Enforces explicit per-step and total wall-clock timeouts.
   3. Places the `ghosts.exe` process tree in a `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` Windows Job Object so timeout expiration terminates child Office/browser workers cleanly without leaving orphaned processes.
-  4. Prefers timeout-wrapped one-shot `--handle` invocations whenever `Invoke-AvdBenchmark.ps1` orchestrates bounded step timings.
+  4. Maps watchdog-enforced step timeouts (`AvdUserTwin.psm1`) to `C25` `v2` right-censoring and integrity fields (`censoredLowerBound`, `stepTimeoutSec`, `telemetryIntegrity` per [Decision 0059](knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md) / [formal-validation-math-spec.md](formal-validation-math-spec.md)) so timed-out steps remain explicitly accounted for in `P95` statistics and offline verification (`avd-assess/tools/verify_math.py`).
+  5. Prefers timeout-wrapped one-shot `--handle` invocations whenever `Invoke-AvdBenchmark.ps1` orchestrates bounded step timings.
 
 ---
 
@@ -170,9 +172,11 @@ Every metric generated by a User Digital Twin run is tagged **`requires-ephemera
 
 *\*`Outlook`/`Outlookv2` handlers are **excluded from the default MIT-only persona profiles** because they rely on proprietary Outlook Redemption (`lib\Redemption*.dll`). Operators may enable them only as a separate, operator-licensed, SHA-256-pinned override.*
 
+**Reference-workload framing (external validity boundary):** Consistent with [T7 (proposed)](thesis/T7-empirical-performance-and-rightsizing.md) §2.1, the `light`, `medium`, `heavy`, and `power` profiles above are **standardized, open, reproducible reference workloads** (fixed stress curves for apples-to-apples comparisons across SKUs, WDOT, and security stacks). They are **not** empirically calibrated models of real enterprise user behavior; behavioral telemetry calibration (e.g., `ActivityWatch`-inspired studies) remains deferred future work.
+
 ### `C25` Schema Compatibility Note
 
-`avd-assess/contracts/schemas/benchmark-result.schema.json` enforces `additionalProperties: false` with closed enums. User Digital Twin runs emit into the existing **`multisession-density`** and **`host-logon-storm`** profiles (matching `euc-score-byo` for side-by-side Benchmark Explorer comparisons), distinguished by an additive category-based **`extensions.generator.kind: "user-twin"`** token plus **`profile.manifestCommit`**. Rolling out this enum value follows the multi-repo pin order in [rpa-workload-spec.md](rpa-workload-spec.md) §4.2 (starting in the companion `avd-assess` draft PR). All `source: estate` records remain restricted to the canonical 7 quasi-identifiers (`vmSku`, `osImage`, `profileStorageSku`, `profileAuth`, `networkEgress`, `sampleHostsBand >= "3-9"`, `sampleSessionsBand >= "10-25"`) per [Decision 0035](knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md) §2.
+`avd-assess/contracts/schemas/benchmark-result.schema.json` (`avd-benchmark-result/v2`, shipped in `avd-assess` `v5.0.0`+) enforces `additionalProperties: false` with closed enums. User Digital Twin runs emit into the existing **`multisession-density`** and **`host-logon-storm`** profiles (matching `euc-score-byo` for side-by-side Benchmark Explorer comparisons), distinguished by the additive category-based **`extensions.generator.kind: "user-twin"`** token (merged in `avd-assess` PR #164) plus **`profile.manifestCommit`**. All `source: estate` records remain restricted to the canonical 7 quasi-identifiers (`vmSku`, `osImage`, `profileStorageSku`, `profileAuth`, `networkEgress`, `sampleHostsBand >= "3-9"`, `sampleSessionsBand >= "10-25"`) per [Decision 0035](knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md) §2.
 
 ---
 
@@ -191,14 +195,14 @@ Every metric generated by a User Digital Twin run is tagged **`requires-ephemera
 
 ## 7. Phased Rollout Plan
 
-1. **Phase 1 — Offline schemas, MADR & contract tests (\$0 Azure spend):**
-   - Publish a short `avd-ops` MADR activating the User Digital Twin workload track under `avd-benchmark` v2 (keeping Decision 0031 `deprecated`).
-   - Author offline `config/application.json` schema/template and `light`/`medium`/`heavy`/`power` `timeline.json` definitions in `avd-benchmark`.
-   - Add manifest validation confirming zero `Redemption*.dll`/`AutoItX` binaries in the trimmed MIT-only profile.
-   - Add Pester/Node unit tests covering the `Install-AvdBenchmarkGuest.ps1` `ReadAndExecute` ACL delta (default `BUILTIN\Users`, optional `-SessionUserGroup`), reparse-point refusal, role-split scratch cleanup (`%SystemDrive%\AvdBmTmp` + opt-in `%LOCALAPPDATA%\AvdBenchmarkTwin`), and the `Console.ReadLine()` timeout/Job Object supervisor wrapper (`OfflineFixture` tagged `source: "fixture"`).
+1. **Phase 1 — Complete (`$0` Azure spend): Offline schemas, MADR & contract tests:**
+   - Published `avd-ops` [Decision 0060](knowledge/decisions/0060-windows-user-digital-twin-workload-track.md) (PR #355), activating the User Digital Twin workload track under `avd-benchmark` v2 (keeping Decision 0031 `deprecated`).
+   - Merged pinned upstream references and `extensions.generator.kind: "user-twin"` into `avd-assess` (PR #164, shipped in `v5.0.0`+).
+   - Landed offline `config/application.json` schema/template, `light`/`medium`/`heavy`/`power` `timeline.json` definitions, MIT-only manifest checks (zero `Redemption*.dll`/`AutoItX`), `Install-AvdBenchmarkGuest.ps1` `ReadAndExecute` ACL / role-split scratch cleanup delta, and `AvdUserTwin.psm1` `Console.ReadLine()` timeout/Job Object supervisor wrapper + Pester/Node contract tests in `avd-benchmark` (PR #46).
 2. **Phase 2a — Core MIT-only single-host Tier B spike (`go batch <id> $<total>`, zero browser):**
-   - Run a written-estimate, owner-approved single-host `SandboxBatch` or non-production `Azure/FederalAVD` lab `ExternalAttach` pre-flight using non-browser handlers only (`Word`/`Excel`/`PowerShell`/`Clicks`).
-   - Verify self-contained `.NET 11` (`win-x64`) execution under standard non-admin session ACLs, multi-session `SessionId` isolation across ≥2 concurrent sessions, `Console.ReadLine()` watchdog timeout handling, `config/stop.txt` graceful shutdown, `User Input Delay per Session` registration, `-Action Uninstall` clean teardown, and fail-closed `Test-AvdBenchmarkResult` `C25` output with `extensions.generator.kind: "user-twin"`.
+   - **Execution sequencing:** Per [T7 (proposed)](thesis/T7-empirical-performance-and-rightsizing.md) and the `2026-12-24` portfolio consolidation ([docs/thesis/README.md](thesis/README.md#portfolio-consolidation-and-6-month-execution-plan-2026-12-24)), live `C25` runs piggyback onto `Azure/FederalAVD` lab pools via `ExternalAttach` only **after** `T1` clears its 3-run `Invoke-FederalAvdDeploy.ps1` gate, with written-estimate owner approval (`go batch <id> $<total>`).
+   - Run a single-host pre-flight using non-browser handlers only (`Word`/`Excel`/`PowerShell`/`Clicks`).
+   - Verify self-contained `.NET 11` (`win-x64`) execution under standard non-admin session ACLs, multi-session `SessionId` isolation across ≥2 concurrent sessions, `Console.ReadLine()` watchdog timeout handling (mapped to `censoredLowerBound` / `stepTimeoutSec` and `telemetryIntegrity`), `config/stop.txt` graceful shutdown, `User Input Delay per Session` registration, `-Action Uninstall` clean teardown, and fail-closed `Test-AvdBenchmarkResult` `C25` `v2` output with `extensions.generator.kind: "user-twin"`.
 3. **Phase 2b — Air-gapped browser pre-flight (`go batch <id> $<total>`):**
    - Add version-matched, pre-staged `msedgedriver.exe` and `BrowserEdge` targeting the VNet-local mock sidecar (satisfying [avd-benchmark-v2-spec.md](avd-benchmark-v2-spec.md) §1.3 and [rpa-workload-spec.md](rpa-workload-spec.md) §3.3 Job Object egress gates).
 4. **Phase 3 — `FederalAVD` offline bundle integration & optional Track 2/3 spikes:**
@@ -208,9 +212,9 @@ Every metric generated by a User Digital Twin run is tagged **`requires-ephemera
 
 ---
 
-## 8. `avd-assess` Reference Pins (Staged in Companion Draft PR)
+## 8. `avd-assess` Reference Pins (Pinned via `avd-assess` PR #164)
 
-The following eight reference records are staged in a companion `avd-assess` draft PR (`feat/user-digital-twin-refs-and-c25`), matching its YAML schema (`id`, `title`, `url`, `pin`, `read`, `license`, `areas`, `pillars`, `claims`) and allowlisted in `scripts/http_policy.py`:
+The following eight reference records are merged into `avd-assess` (PR #164, shipped in `v5.0.0`+), matching its YAML schema (`id`, `title`, `url`, `pin`, `read`, `license`, `areas`, `pillars`, `claims`) and allowlisted in `scripts/http_policy.py`:
 
 | File | Upstream Source | License (file-verified) | Verified Pin (40-char SHA / Learn `git_commit_id`) | Pillars |
 |---|---|---|---|---|
