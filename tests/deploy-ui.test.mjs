@@ -1,8 +1,9 @@
-// UI, CSP, zero-network, and offline-archive tests for site/deploy/ (ADR 0064).
+// UI, CSP, zero-network, CLI-bridge, and offline-archive tests for site/deploy/ (ADR 0064).
 // Run: node --test tests/deploy-ui.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -10,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { buildOfflineArchive } from '../scripts/deploy/build-offline-archive.mjs';
 import { DISCLAIMER } from '../scripts/site/disclaimer.mjs';
 
+const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
 
@@ -17,11 +19,17 @@ function stripJsComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 }
 
-test('deploy-data.js matches snapshots (build-deploy-data.mjs --check)', () => {
+test('deploy-data.js matches contracts, schemas, and snapshots (build-deploy-data.mjs --check)', () => {
   execFileSync(process.execPath, [join(root, 'scripts/deploy/build-deploy-data.mjs'), '--check'], { stdio: 'pipe' });
+  const data = require(join(root, 'site/deploy/deploy-data.js'));
+  assert.equal(data.contract.schema, 'avdops-deploy-contract/v1');
+  assert.equal(data.configSchema.$id, 'https://avd-ops.dev/schemas/deploy-config/v1.json');
+  assert.equal(data.checkpointSchema.$id, 'https://avd-ops.dev/schemas/deploy-checkpoint/v1.json');
+  assert.equal(data.snapshot.schema, 'federalavd-schema-snapshot/v1');
+  assert.equal(data.retailPrices.schema, 'federalavd-retail-prices/v1');
 });
 
-test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, and valid local links', () => {
+test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, CLI bridge controls, and valid local links', () => {
   const html = read('site/deploy/index.html');
   assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'self'; object-src 'none'">/);
   assert.match(html, /<meta name="referrer" content="no-referrer">/);
@@ -36,6 +44,19 @@ test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, and va
   for (let i = 0; i <= 7; i++) {
     assert.match(html, new RegExp(`data-step="${i}"`), `missing step ${i}`);
   }
+
+  // CLI export bridge, hardened Cloud Shell snippet, defaultRouting (nat/nva/default), and azureFiles
+  assert.match(html, /id="dl-cli-config"/);
+  assert.match(html, /id="cmd-cli-local"/);
+  assert.match(html, /Invoke-FederalAvdDeploy\.ps1 -ConfigFile \.\/deploy-config\.json/);
+  assert.match(html, /id="cmd-cli-cloudshell"/);
+  assert.match(html, /GIT_CONFIG_NOSYSTEM/);
+  assert.match(html, /core\.hooksPath=/);
+  assert.doesNotMatch(html, /include\.path=/);
+  assert.match(html, /<select id="cfg-storage">[\s\S]*?<option value="azureFiles" selected>/);
+  assert.doesNotMatch(html, /<option value="azurefiles"/);
+  assert.match(html, /<select id="cfg-routing">[\s\S]*?<option value="nat" selected>[\s\S]*?<option value="nva">[\s\S]*?<option value="default">/);
+  assert.match(html, /<input[^>]*id="cfg-nva-ip"[^>]*autocomplete="off"/i);
 
   // No inline styles, inline scripts, event handlers, probe.js, or site/assets/theme.js
   assert.doesNotMatch(html, /<style\b/i);
@@ -111,14 +132,17 @@ test('site/deploy scripts make zero network calls, zero unsafe DOM sinks, and ne
   }
 });
 
-test('buildOfflineArchive creates a self-contained multi-file archive and store zip without probe.js or theme.js', () => {
+test('buildOfflineArchive creates a self-contained multi-file archive including contracts/schemas and zero probe.js/theme.js', () => {
   const tmp = mkdtempSync(join(tmpdir(), 'avdops-deploy-archive-'));
   try {
     const outDir = join(tmp, 'offline');
     const zipPath = join(tmp, 'offline.zip');
     const res = buildOfflineArchive(outDir, { zipPath });
-    assert.ok(res.fileCount >= 25, `expected >= 25 files, got ${res.fileCount}`);
+    assert.ok(res.fileCount >= 28, `expected >= 28 files, got ${res.fileCount}`);
     assert.ok(existsSync(join(outDir, 'index.html')));
+    assert.ok(existsSync(join(outDir, 'deploy-contract.json')));
+    assert.ok(existsSync(join(outDir, 'deploy-config.schema.json')));
+    assert.ok(existsSync(join(outDir, 'deploy-checkpoint.schema.json')));
     assert.ok(existsSync(join(outDir, 'assets/avd-ops.css')));
     assert.ok(existsSync(join(outDir, 'assets/engine/core.js')));
     assert.ok(existsSync(join(outDir, 'assets/engine/redact.js')));
@@ -141,9 +165,12 @@ test('buildOfflineArchive creates a self-contained multi-file archive and store 
   }
 });
 
-test('deploy-page.js scrubs sensitive fields on pagehide and issue-guard workflows stay SHA-pinned and injection-safe', () => {
+test('deploy-page.js scrubs sensitive fields on pagehide, wires CLI export, and issue-guard workflows stay SHA-pinned and injection-safe', () => {
   const pageJs = read('site/deploy/deploy-page.js');
   assert.match(pageJs, /addEventListener\('pagehide'/);
+  assert.match(pageJs, /cfg-nva-ip/);
+  assert.match(pageJs, /dl-cli-config/);
+  assert.match(pageJs, /buildDeployConfig/);
   assert.match(pageJs, /report-preview'\)\.addEventListener\('input'/);
 
   for (const wfPath of ['.github/workflows/reusable-issue-guard.yml', '.github/workflows/issue-guard.yml']) {

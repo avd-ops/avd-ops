@@ -23,6 +23,66 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r scripts/kb/requirements.txt
+      - name: check deploy bundle and Draft 2020-12 schemas
+        run: |
+          node scripts/deploy/build-deploy-data.mjs --check
+          python3 - <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+          import jsonschema
+
+          schemas = [
+              (
+                  Path("site/deploy/deploy-config.schema.json"),
+                  Path("tests/deploy/fixtures/deploy-config.valid.json"),
+              ),
+              (
+                  Path("site/deploy/deploy-checkpoint.schema.json"),
+                  Path("tests/deploy/fixtures/deploy-checkpoint.valid.json"),
+              ),
+          ]
+
+          alt_anchor_re = re.compile(r"\$\s*\|\s*\^")
+
+          def lint_patterns(node, path, errors):
+              if isinstance(node, dict):
+                  for k, v in node.items():
+                      if k == "pattern" and isinstance(v, str):
+                          if not (v.startswith("^") and v.endswith("$")):
+                              errors.append(f"{path}.pattern lacks leading ^ and trailing $: {v!r}")
+                          if alt_anchor_re.search(v):
+                              errors.append(f"{path}.pattern contains $^ alternation: {v!r}")
+                          if "\\A" in v or "\\z" in v:
+                              errors.append(f"{path}.pattern contains \\A or \\z: {v!r}")
+                      elif k == "properties" and isinstance(v, dict):
+                          for prop_name, prop_schema in v.items():
+                              lint_patterns(prop_schema, f"{path}.properties.{prop_name}", errors)
+                      else:
+                          lint_patterns(v, f"{path}.{k}", errors)
+              elif isinstance(node, list):
+                  for idx, item in enumerate(node):
+                      lint_patterns(item, f"{path}[{idx}]", errors)
+
+          errors = []
+          for schema_path, fixture_path in schemas:
+              schema = json.loads(schema_path.read_text(encoding="utf-8"))
+              lint_patterns(schema, str(schema_path), errors)
+              jsonschema.Draft202012Validator.check_schema(schema)
+              fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+              jsonschema.validate(instance=fixture, schema=schema, cls=jsonschema.Draft202012Validator)
+
+          if errors:
+              for err in errors:
+                  print(f"::error::{err}", file=sys.stderr)
+              sys.exit(1)
+          print("Deploy schema regex lint and Draft 2020-12 fixture validation passed.")
+          PY
       - name: check agent-readiness and llms.txt routes
         run: |
           node scripts/site/build-agent-readiness.mjs --check
@@ -70,3 +130,28 @@ jobs:
         run: node --test tests/engine.test.mjs
       - name: engine manifest
         run: node scripts/site/engine-manifest.mjs --check
+
+  deploy-pester:
+    name: deploy-pester (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run Pester v5 deploy harness suite
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Scope CurrentUser -Force -SkipPublisherCheck
+          Import-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Force
+          Invoke-Pester -Path ./tests/deploy/Invoke-FederalAvdDeploy.Tests.ps1 -CI -Output Detailed
+      - name: Check PowerShell help parity
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File scripts/ops/Check-PsHelpParity.ps1 -Root . -EntryPoints 'scripts/deploy/Invoke-FederalAvdDeploy.ps1'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

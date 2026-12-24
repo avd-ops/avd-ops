@@ -10,6 +10,9 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const D = require(join(root, 'site/deploy/deploy-core.js'));
+const contract = JSON.parse(readFileSync(join(root, 'site/deploy/deploy-contract.json'), 'utf8'));
+const configSchema = JSON.parse(readFileSync(join(root, 'site/deploy/deploy-config.schema.json'), 'utf8'));
+const checkpointSchema = JSON.parse(readFileSync(join(root, 'site/deploy/deploy-checkpoint.schema.json'), 'utf8'));
 const retailSnapshot = JSON.parse(readFileSync(join(root, 'site/deploy/retail-prices.snapshot.json'), 'utf8'));
 
 const SUB = '11111111-1111-1111-1111-111111111111';
@@ -33,6 +36,86 @@ const BASE_CFG = {
   keyManagementDisks: 'PlatformManaged',
 };
 
+test('deploy-contract.json parity: patterns, regexVectors, azureDnsSuffixes, meterDefinitions, and pinnedSha40', () => {
+  assert.equal(D.PINNED_SHA, contract.pinnedSha40);
+  assert.equal(D.FEDERALAVD_REPO_URL, contract.pinnedRepoUrl);
+  assert.deepEqual(D.PATH_MATRIX, contract.pathMatrix);
+  assert.deepEqual(D.STAGE_TEMPLATES, contract.stageTemplates);
+  assert.equal(contract.azureDnsSuffixes.length, 14);
+  assert.deepEqual(D.AZURE_DNS_SUFFIXES, contract.azureDnsSuffixes);
+
+  const validAggs = new Set(['activeHourly', 'standingDaily', 'fixedMonthly', 'usageQuantity']);
+  for (const m of contract.meterDefinitions) {
+    assert.ok(validAggs.has(m.billingAggregation), `${m.meterKey} billingAggregation`);
+    if (m.billingAggregation === 'fixedMonthly') {
+      assert.ok(['prorateAfterFirstMonth', 'ceilMonth'].includes(m.fixedHorizonMode), `${m.meterKey} fixedHorizonMode`);
+    } else {
+      assert.equal(m.fixedHorizonMode, null, `${m.meterKey} non-fixedMonthly fixedHorizonMode must be null`);
+    }
+  }
+
+  for (const [key, vec] of Object.entries(contract.regexVectors)) {
+    const re = D.PATTERNS[key];
+    assert.ok(re instanceof RegExp, `missing D.PATTERNS.${key}`);
+    assert.equal(re.flags.includes('m'), false, `${key} regex must not use multiline flag`);
+    for (const v of vec.valid) {
+      assert.equal(re.test(v), true, `expected D.PATTERNS.${key} to accept ${JSON.stringify(v)}`);
+    }
+    for (const inv of vec.invalid) {
+      assert.equal(re.test(inv), false, `expected D.PATTERNS.${key} to reject ${JSON.stringify(inv)}`);
+    }
+  }
+
+  assert.throws(() => D.checkArmResourceId(`${SNET}/../escape`, 'subnet'), /\.\./);
+});
+
+test('deploy-checkpoint.schema.json #/$defs/deployConfig matches deploy-config.schema.json 1:1', () => {
+  const resolveNode = (node, rootDoc) => {
+    if (Array.isArray(node)) return node.map((x) => resolveNode(x, rootDoc));
+    if (node && typeof node === 'object') {
+      if (node.$ref && node.$ref.startsWith('#/$defs/')) {
+        const defName = node.$ref.slice('#/$defs/'.length);
+        return resolveNode(rootDoc.$defs[defName], rootDoc);
+      }
+      const out = {};
+      for (const k of Object.keys(node).sort()) {
+        out[k] = resolveNode(node[k], rootDoc);
+      }
+      return out;
+    }
+    return node;
+  };
+
+  const standalone = resolveNode({
+    type: configSchema.type,
+    additionalProperties: configSchema.additionalProperties,
+    maxProperties: configSchema.maxProperties,
+    required: configSchema.required,
+    properties: configSchema.properties,
+    allOf: configSchema.allOf,
+  }, configSchema);
+  const embedded = resolveNode(checkpointSchema.$defs.deployConfig, checkpointSchema);
+  assert.deepEqual(embedded, standalone);
+});
+
+test('tests/fixtures/federalavd-snapshot invariants: tagParamShape, defaultRouting allowedValues, and keyVaultRetentionInDays', () => {
+  const readFix = (rel) => readFileSync(join(root, 'tests/fixtures/federalavd-snapshot', rel), 'utf8');
+  const netJson = JSON.parse(readFix('deployments/networking/networking.json'));
+  assert.deepEqual(netJson.parameters.defaultRouting.allowedValues, ['default', 'nva', 'nat']);
+  assert.match(readFix('deployments/networking/networking.bicep'), /\btags:\s*tags\b/);
+
+  for (const [jsonRel, bicepRel] of [
+    ['deployments/sharedServices/sharedServices.json', 'deployments/sharedServices/sharedServices.bicep'],
+    ['deployments/hostpools/hostpool.json', 'deployments/hostpools/hostpool.bicep'],
+    ['deployments/automatedHostPools/automatedHostPool.json', 'deployments/automatedHostPools/automatedHostPool.bicep'],
+  ]) {
+    const j = JSON.parse(readFix(jsonRel));
+    assert.equal(j.parameters.keyVaultRetentionInDays.defaultValue, 90, jsonRel);
+    assert.match(readFix(bicepRel), /Microsoft\.Resources\/resourceGroups/);
+  }
+  assert.match(readFix('deployments/hostpoolPoc/hostpoolPoc.bicep'), /Microsoft\.Resources\/resourceGroups/);
+});
+
 test('normalizeOutputs fixes hostResouceGroupId typo and maps automated/poc keys', () => {
   assert.equal(D.normalizeOutputs({ hostResouceGroupId: 'rg-std' }).hostResourceGroupId, 'rg-std');
   assert.equal(D.normalizeOutputs({ hostResourceGroupId: 'rg-poc' }).hostResourceGroupId, 'rg-poc');
@@ -41,14 +124,21 @@ test('normalizeOutputs fixes hostResouceGroupId typo and maps automated/poc keys
   assert.equal(D.normalizeOutputs({ virtualNetworkResourceId: 'vnet-1' }).vnetResourceId, 'vnet-1');
 });
 
-test('parseJsonSafe enforces size, nesting depth, and prototype-pollution rejection', () => {
+test('parseJsonSafe enforces size, nesting depth, duplicate-case, and prototype/PowerShell-reserved key rejection', () => {
   assert.throws(() => D.parseJsonSafe('x'.repeat(524289)), /maximum size/);
   let deep = '1';
   for (let i = 0; i < 15; i++) deep = `{"a":${deep}}`;
   assert.throws(() => D.parseJsonSafe(deep), /depth/);
-  assert.throws(() => D.parseJsonSafe('{"__proto__":{"polluted":true}}'), /prototype-pollution/);
-  assert.throws(() => D.parseJsonSafe('{"constructor":{}}'), /prototype-pollution/);
-  assert.throws(() => D.parseJsonSafe('{"prototype":{}}'), /prototype-pollution/);
+  assert.throws(() => D.parseJsonSafe('{"__proto__":{"polluted":true}}'), /disallowed JSON key/);
+  assert.throws(() => D.parseJsonSafe('{"\\u005f\\u005fproto\\u005f\\u005f":{"polluted":true}}'), /disallowed JSON key/);
+  assert.throws(() => D.parseJsonSafe('{"constructor":{}}'), /disallowed JSON key/);
+  assert.throws(() => D.parseJsonSafe('{"prototype":{}}'), /disallowed JSON key/);
+  for (const psKey of ['psobject', 'psbase', 'psadapted', 'PsAdapted', 'psextended', 'pstypenames', '\\u0070sadapted']) {
+    assert.throws(() => D.parseJsonSafe(`{"${psKey}":1}`), /disallowed JSON key/, psKey);
+  }
+  assert.throws(() => D.parseJsonSafe('{"isLab":false,"ISLAB":true}'), /duplicate JSON key/i);
+  assert.throws(() => D.parseJsonSafe('{"nested":{"x":1,"X":2}}'), /duplicate JSON key/i);
+  assert.deepEqual(D.parseJsonSafe('{"a":{"x":1},"b":{"X":2}}'), { a: { x: 1 }, b: { X: 2 } });
   assert.deepEqual(D.parseJsonSafe('{"ok":true}'), { ok: true });
 });
 
@@ -111,13 +201,25 @@ test('extractState extracts before masking, masks nested strings, suppresses ech
   assert.match(corruptRes.error, /Corrupted earlier state line/);
 });
 
-test('buildParametersJson enforces inert rules, tag shape, lab-only purge protection, and secret exclusion', () => {
+test('buildParametersJson enforces inert rules, tag shape, automated HSM default, NVA IP, and secret exclusion', () => {
   const shared = D.buildParametersJson('sharedServices', BASE_CFG);
   assert.ok(shared.parameters.tags.value['Microsoft.Resources/resourceGroups']);
   assert.equal(shared.parameters.keyVaultEnablePurgeProtection.value, false);
 
-  const net = D.buildParametersJson('networking', BASE_CFG);
-  assert.equal(net.parameters.tags.value['avdops-lab-run'], BASE_CFG.labRunId);
+  const netNat = D.buildParametersJson('networking', BASE_CFG);
+  assert.equal(netNat.parameters.defaultRouting.value, 'nat');
+  assert.equal(netNat.parameters.nvaIpAddress, undefined);
+  assert.equal(netNat.parameters.tags.value['avdops-lab-run'], BASE_CFG.labRunId);
+
+  const netNva = D.buildParametersJson('networking', { ...BASE_CFG, defaultRouting: 'nva', nvaIpAddress: '10.0.0.4' });
+  assert.equal(netNva.parameters.defaultRouting.value, 'nva');
+  assert.equal(netNva.parameters.nvaIpAddress.value, '10.0.0.4');
+  assert.throws(() => D.buildParametersJson('networking', { ...BASE_CFG, defaultRouting: 'nva' }), /nvaIpAddress/);
+
+  // Automated path defaults keyManagementDisks to CustomerManagedHSM when omitted.
+  const autoDefault = D.buildParametersJson('automated', { ...BASE_CFG, keyManagementDisks: undefined });
+  assert.equal(autoDefault.parameters.keyManagementDisks.value, 'CustomerManagedHSM');
+  assert.equal(autoDefault.parameters.failedSessionHostCleanupPolicy.value, 'KeepOne');
 
   const poc = D.buildParametersJson('poc', BASE_CFG);
   assert.ok(poc.parameters.tags.value['Microsoft.Resources/resourceGroups']);
@@ -137,7 +239,7 @@ test('buildParametersJson enforces inert rules, tag shape, lab-only purge protec
   assert.throws(() => D.validateParametersJson(badSec, ['virtualMachineAdminPassword'], ['virtualMachineAdminPassword']), /secureString/);
 });
 
-test('command goldens cover poc/standard/automated across all 4 shells with proper scope, pins, and Key Vault SecretValue', () => {
+test('command goldens cover poc/standard/automated, recursive op capture, exact resume names, and Key Vault SecretValue', () => {
   const shells = [
     { where: 'cloudshell', shell: 'pwsh' },
     { where: 'cloudshell', shell: 'bash' },
@@ -152,6 +254,8 @@ test('command goldens cover poc/standard/automated across all 4 shells with prop
         keyVaultLookup: { vaultName: 'kv-lab-01', secretNames: { virtualMachineAdminPassword: 'vm-pass' } },
       });
       assert.ok(cmd.includes('New-AzSubscriptionDeployment'), `${pathKey}/${runIn.where}/${runIn.shell}`);
+      assert.ok(cmd.includes('Get-AzSubscriptionDeploymentOperation'), 'captures sub deployment ops');
+      assert.ok(cmd.includes('Get-AzResourceGroupDeploymentOperation'), 'captures nested RG deployment ops');
       assert.ok(cmd.includes(D.PINNED_SHA), 'pinned 40-char SHA');
       assert.ok(cmd.includes('.SecretValue'), 'uses SecretValue not AsPlainText');
       assert.ok(!cmd.includes('-AsPlainText'), 'no plaintext secret');
@@ -169,12 +273,19 @@ test('command goldens cover poc/standard/automated across all 4 shells with prop
       }
     }
   }
+  const resumeCmd = D.buildResumeCommand({ ...BASE_CFG, path: 'standard' }, { where: 'cloudshell', shell: 'pwsh' });
+  assert.ok(resumeCmd.includes('Get-AzSubscriptionDeployment -Name $depName'));
+  assert.ok(resumeCmd.includes('avdlab-networking-lab-20261223-01'));
+  assert.ok(resumeCmd.includes('avdlab-sharedServices-lab-20261223-01'));
+  assert.ok(resumeCmd.includes('avdlab-standard-lab-20261223-01'));
+  assert.equal(resumeCmd.includes('-like'), false, 'no wildcard deployment matching');
+
   assert.throws(() => D.checkLocalParamFile('-malicious.json'), /disallowed/);
   assert.throws(() => D.checkLocalParamFile('../escape.json'), /traversal/);
   assert.throws(() => D.checkStrictSha40('83fd7b29'), /40-character/);
 });
 
-test('teardown enforces discardLastCopy, approved allowlist, exact IDs, order, and hsm residual check', () => {
+test('teardown enforces discardLastCopy, approved allowlist, backup-before-VM order, and hsm residual check', () => {
   const outputs = {
     subscriptionIds: [SUB],
     createdResourceGroups: ['rg-lab-1'],
@@ -188,41 +299,186 @@ test('teardown enforces discardLastCopy, approved allowlist, exact IDs, order, a
   assert.ok(td.includes('-WhatIf'), 'WhatIf default');
   assert.ok(td.includes('Remove-AzPolicyAssignment -Id'));
   assert.ok(td.includes('Remove-AzRoleAssignment -Id'));
-  assert.ok(td.includes('Remove-AzKeyVaultManagedHsm -InRemovedState') || td.includes('ManagedHsm'));
-  assert.ok(td.includes('az keyvault list-deleted --subscription $sid --resource-type hsm'));
+  const backupIdx = td.indexOf('Disable-AzRecoveryServicesBackupProtection');
+  const vmIdx = td.indexOf('Remove-AzWvdHostPool -Force:$true');
+  assert.ok(backupIdx > 0 && vmIdx > backupIdx, 'Step 7.3 backup unregister precedes Step 7.4 AVD/VM removal');
+  assert.ok(td.includes('Remove-AzKeyVaultManagedHsm -InRemovedState'));
+  assert.ok(td.includes('Get-AzKeyVaultManagedHsm -InRemovedState'));
   assert.ok(td.includes('Get-AzKeyVault -InRemovedState'));
   assert.ok(td.includes('RoleDefinitionHasAssignments'));
 });
 
-test('estimateCost enforces 30-day staleness warning, unknown blocking, HSM overrun, and dailyQuotaGb 0.05', () => {
-  const auto = D.estimateCost({ ...BASE_CFG, path: 'automated', keyManagementDisks: 'CustomerManagedHSM', storageBackend: 'anf' }, retailSnapshot, { now: '2027-02-01T00:00:00Z', informedConsentChecked: true });
+test('estimateCost aligns written-cost-estimate/v2, multi-horizon math, Global snapshot lookup, and LA/HSM rules', () => {
+  // Automated defaults enableMonitoring: false, keyManagementDisks: CustomerManagedHSM, hsmRetentionDays: 90.
+  const auto = D.estimateCost(
+    { ...BASE_CFG, path: 'automated', keyManagementDisks: undefined, storageBackend: 'anf', enableMonitoring: true },
+    retailSnapshot,
+    { now: '2027-02-01T00:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(auto.schema, 'written-cost-estimate/v2');
+  assert.equal(auto.estimateDigest, null);
   assert.equal(auto.staleWarning, true);
   assert.equal(auto.dailyQuotaGb, 0.05);
   assert.equal(auto.anfPoolSizeTiBDefault, 4);
   assert.equal(auto.canProceed, false);
   assert.ok(auto.unknownKeys.includes('managedHsm:StandardB1'));
   assert.ok(auto.unknownKeys.includes('anf:capacityPoolTiB'));
+  assert.ok(auto.unknownKeys.includes('logAnalytics:PerGB2018'));
   assert.ok(auto.warnings.some((w) => /soft-delete/i.test(w)));
 
-  const cleared = D.estimateCost(
-    { ...BASE_CFG, path: 'automated', keyManagementDisks: 'CustomerManagedHSM', storageBackend: 'anf', hsmRetentionDays: 7 },
+  // Commercial Global fallback resolves natGateway:Standard ($0.045) and files:Premium_LRS ($0.16).
+  const poc = D.estimateCost({ ...BASE_CFG, path: 'poc', defaultRouting: 'nat', storageBackend: 'azureFiles' }, retailSnapshot, {
+    now: '2026-12-24T05:00:00Z',
+    informedConsentChecked: true,
+  });
+  assert.equal(poc.unknownKeys.length, 0, 'PoC commercial eastus2 resolves all standing meters incl. Global NAT GW');
+  assert.equal(poc.canProceed, true);
+  assert.equal(poc.azureFilesSoftDeleteOverrunUsd, 8);
+  assert.equal(poc.writtenCostEstimate.schema, 'written-cost-estimate/v2');
+  assert.equal(poc.writtenCostEstimate.lines, undefined, 'writtenCostEstimate omits UI helper fields');
+
+  // Automated default monitoring is false (no logAnalytics line unless enabled).
+  const autoDefaultMon = D.estimateCost(
+    { ...BASE_CFG, path: 'automated', keyManagementDisks: 'PlatformManaged', storageBackend: 'azureFiles' },
     retailSnapshot,
-    {
-      now: '2026-12-23T21:00:00Z',
-      informedConsentChecked: true,
-      unknownCeilings: { 'logAnalytics:PerGB2018': 15, 'anf:capacityPoolTiB': 600, 'managedHsm:StandardB1': 3000 },
-    }
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
   );
-  assert.equal(cleared.staleWarning, false);
-  assert.equal(cleared.canProceed, true);
-  assert.ok(cleared.maxCleanupOverrunUsd > 700, 'includes 7-day HSM soft-delete overrun');
+  assert.equal(autoDefaultMon.lines.some((l) => l.key === 'logAnalytics:PerGB2018'), false);
+  assert.equal(autoDefaultMon.survivorHoldUsd, Number((24 * 0.206).toFixed(2)));
+
+  // HSM retention defaults to 90 and uses / 672 divisor; fslogixKeyManagementStorage: CustomerManagedHSM also triggers.
+  const hsm90 = D.estimateCost(
+    { ...BASE_CFG, path: 'standard', fslogixKeyManagementStorage: 'CustomerManagedHSM', enableMonitoring: false },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true, unknownCeilings: { 'managedHsm:StandardB1': 3360 } }
+  );
+  assert.equal(hsm90.hsmOverrunUsd, 10800); // 90 * 24 * (3360 / 672)
+
+  // Multi-horizon vectors (1, 30, 31, 32, 62, 93) verify ceilMonth vs prorateAfterFirstMonth and 1.55 GB LA.
+  for (const hDays of [1, 30, 31, 32, 62, 93]) {
+    const res = D.estimateCost(
+      {
+        ...BASE_CFG,
+        path: 'automated',
+        keyManagementDisks: 'CustomerManagedHSM',
+        storageBackend: 'anf',
+        hsmRetentionDays: 7,
+        horizonDays: hDays,
+        enableMonitoring: true,
+        logAnalyticsOverrunUsd: 12.5,
+      },
+      retailSnapshot,
+      {
+        now: '2026-12-24T05:00:00Z',
+        informedConsentChecked: true,
+        unknownCeilings: { 'logAnalytics:PerGB2018': 15, 'anf:capacityPoolTiB': 600, 'managedHsm:StandardB1': 3000 },
+      }
+    );
+    assert.equal(res.staleWarning, false);
+    assert.equal(res.canProceed, true);
+    assert.equal(res.hsmOverrunUsd, 750); // 7 * 24 * (3000 / 672)
+    assert.equal(res.logAnalyticsOverrunUsd, 12.5);
+    assert.equal(res.fixedHorizonUsd, 600 * Math.ceil(hDays / 31));
+    assert.equal(res.anfOverrunUsd, 0, 'ceilMonth avoids double-counting');
+    const laLine = res.lines.find((l) => l.key === 'logAnalytics:PerGB2018');
+    assert.equal(laLine.qty, 1.55);
+  }
+
+  // Reused Log Analytics workspace models estimatedMonthlyIngestionGb without 0.05 cap.
+  const reusedLa = D.estimateCost(
+    { ...BASE_CFG, enableMonitoring: true, reuseExistingLogAnalyticsWorkspace: true, estimatedMonthlyIngestionGb: 42 },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true, unknownCeilings: { 'logAnalytics:PerGB2018': 120 } }
+  );
+  const reusedLine = reusedLa.lines.find((l) => l.key === 'logAnalytics:PerGB2018');
+  assert.equal(reusedLine.qty, 42);
+  assert.equal(reusedLa.logAnalyticsOverrunUsd, 0);
+
+  // deployNetworking / defaultRouting parity: standard defaults to nat when networking deployed; existing/false/nva omit NAT GW + PIP.
+  const stdDefaultNet = D.estimateCost({ ...BASE_CFG, path: 'standard', enableMonitoring: false }, retailSnapshot, {
+    now: '2026-12-24T05:00:00Z',
+    informedConsentChecked: true,
+  });
+  assert.equal(stdDefaultNet.lines.some((l) => l.key === 'natGateway:Standard'), true);
+  assert.equal(stdDefaultNet.lines.some((l) => l.key === 'publicIp:Static'), true);
+
+  const stdExistingVnet = D.estimateCost({ ...BASE_CFG, path: 'standard', vnetMode: 'existing', enableMonitoring: false }, retailSnapshot, {
+    now: '2026-12-24T05:00:00Z',
+    informedConsentChecked: true,
+  });
+  assert.equal(stdExistingVnet.lines.some((l) => l.key === 'natGateway:Standard'), false);
+  assert.equal(stdExistingVnet.lines.some((l) => l.key === 'publicIp:Static'), false);
+
+  const stdNva = D.estimateCost({ ...BASE_CFG, path: 'standard', defaultRouting: 'nva', enableMonitoring: false }, retailSnapshot, {
+    now: '2026-12-24T05:00:00Z',
+    informedConsentChecked: true,
+  });
+  assert.equal(stdNva.lines.some((l) => l.key === 'natGateway:Standard'), false);
+  assert.equal(stdNva.lines.some((l) => l.key === 'publicIp:Static'), false);
 });
 
-test('redactForPublicReport and buildIssueUrl strip sovereign/commercial endpoints, IPv6, macOS paths, multi-label onmicrosoft, and block local-attach', () => {
-  const text = `sub=${SUB} st=acct1.file.core.usgovcloudapi.net kv=mykv.vault.microsoft.scloud ig=foo.blob.eaglex.ic.gov com=bar.vault.azure.net ten=contoso.mail.onmicrosoft.us ip=2001:db8::1 mac=/Users/alice/work/file id=/subscriptions/${SUB}/resourceGroups/rg-secret/providers/Microsoft.DesktopVirtualization/hostPools/hp-secret`;
+test('buildDeployConfig maps UI config to strict deploy-config/v1 schema and rejects secrets', () => {
+  const cliCfg = D.buildDeployConfig({
+    ...BASE_CFG,
+    path: 'standard',
+    vnetMode: 'existing',
+    existingVnetResourceId: `/subscriptions/${SUB}/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1`,
+    skipSharedServices: true,
+    storageBackend: 'azurefiles',
+    autoShutdownUtc: '22:00',
+    defaultRouting: 'nat',
+    nvaIpAddress: '10.0.0.4',
+    whatIf3: true,
+    informedConsentChecked: true,
+    useKeyVaultLookup: true,
+    keyVaultName: 'kv-lab-01',
+    kvAdminUserSecret: 'vm-user',
+    kvAdminPassSecret: '',
+    unknownCeilings: { 'logAnalytics:PerGB2018': 20 },
+  });
+
+  assert.equal(cliCfg.schema, 'deploy-config/v1');
+  assert.equal(cliCfg.targetSubscriptionId, SUB);
+  assert.equal(cliCfg.existingSubnetResourceId, SNET);
+  assert.equal(cliCfg.deployNetworking, false);
+  assert.equal(cliCfg.deploySharedServices, false);
+  assert.equal(cliCfg.storageBackend, 'azureFiles');
+  assert.equal(cliCfg.enableVmAutoShutdown, true);
+  assert.equal(cliCfg.nvaIpAddress, undefined, 'nvaIpAddress omitted unless defaultRouting === nva');
+  assert.equal(cliCfg.subscriptionId, undefined);
+  assert.equal(cliCfg.vnetMode, undefined);
+  assert.equal(cliCfg.skipSharedServices, undefined);
+  assert.equal(cliCfg.whatIf3, undefined);
+  assert.deepEqual(cliCfg.keyVaultSecretRefs, {
+    virtualMachineAdminUserName: { vaultName: 'kv-lab-01', secretName: 'vm-user' },
+  });
+
+  const allowedKeys = new Set(Object.keys(configSchema.properties));
+  for (const reqKey of configSchema.required) {
+    assert.ok(Object.hasOwn(cliCfg, reqKey), `missing required key ${reqKey}`);
+  }
+  for (const k of Object.keys(cliCfg)) {
+    assert.ok(allowedKeys.has(k), `unexpected non-schema key ${k}`);
+  }
+
+  // NVA routing requires valid nvaIpAddress
+  const nvaCfg = D.buildDeployConfig({ ...BASE_CFG, defaultRouting: 'nva', nvaIpAddress: '10.0.0.4' });
+  assert.equal(nvaCfg.nvaIpAddress, '10.0.0.4');
+  assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, defaultRouting: 'nva' }), /nvaIpAddress/);
+
+  // Rejects any secureString key
+  assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, virtualMachineAdminPassword: 'secret' }), /secureString/);
+});
+
+test('redactForPublicReport and buildIssueUrl strip ANSI/controls, RFC1918 CIDRs, PUBLIC_IDS, azureDnsSuffixes, and block local-attach', () => {
+  const dnsSamples = contract.azureDnsSuffixes.map((suf, idx) => `res${idx}.${suf}`);
+  const publicIds = ['00000000-0000-0000-0000-000000000000', '00000003-0000-0000-c000-000000000000', '9cdead84-a844-4324-93f2-b2e6bb768d07', 'acdd72a7-3385-48ef-bd42-f606fba81ae7'];
+  const text = `\x1b[31msub=${SUB}\x1b[0m\u0007\u009b ${publicIds.join(' ')} cidr=10.20.30.40/24 priv=172.16.0.0/12 lan=192.168.1.1 ${dnsSamples.join(' ')} ten=contoso.mail.onmicrosoft.us ip=2001:db8::1 mac=/Users/alice/work/file id=/subscriptions/${SUB}/resourceGroups/rg-secret/providers/Microsoft.DesktopVirtualization/hostPools/hp-secret\nkept-newline\tkept-tab`;
   const red = D.redactForPublicReport(text, { prefixes: ['abc'] });
   assert.equal(red.shortPrefixWarnings.length, 1);
-  for (const leak of [SUB, 'acct1.file.core.usgovcloudapi.net', 'mykv.vault.microsoft.scloud', 'foo.blob.eaglex.ic.gov', 'bar.vault.azure.net', 'contoso.mail.onmicrosoft.us', '2001:db8::1', '/Users/alice', 'rg-secret', 'hp-secret']) {
+  assert.ok(red.text.includes('\nkept-newline\tkept-tab'));
+  assert.equal(/\x1b|[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/.test(red.text), false);
+  for (const leak of [SUB, ...publicIds, '10.20.30.40', '/24', '172.16.0.0', '/12', '192.168.1.1', ...dnsSamples, 'contoso.mail.onmicrosoft.us', '2001:db8::1', '/Users/alice', 'rg-secret', 'hp-secret']) {
     assert.ok(!red.text.includes(leak), `leaked: ${leak} in ${red.text}`);
   }
   const localExport = D.buildHandoffExport({ ...BASE_CFG, path: 'standard', isLab: true, externalAttachEligible: true }, { hostPoolResourceId: `/subscriptions/${SUB}/resourceGroups/rg-h/providers/Microsoft.DesktopVirtualization/hostPools/hp-1`, hostResourceGroupId: `/subscriptions/${SUB}/resourceGroups/rg-h`, subscriptionIds: [SUB] }, 'local-attach');
@@ -232,8 +488,16 @@ test('redactForPublicReport and buildIssueUrl strip sovereign/commercial endpoin
   assert.match(built.url, /^https:\/\/github\.com\/avd-ops\/avd-ops\/issues\/new/);
   assert.ok(!built.url.includes(SUB));
 
-  const pubExport = D.buildHandoffExport({ ...BASE_CFG, path: 'standard', isLab: false, externalAttachEligible: true }, { hostPoolResourceId: `/subscriptions/${SUB}/resourceGroups/rg-h/providers/Microsoft.DesktopVirtualization/hostPools/hp-1`, hostResourceGroupId: `/subscriptions/${SUB}/resourceGroups/rg-h`, subscriptionIds: [SUB] }, 'public-redacted');
+  const pubExport = D.buildHandoffExport(
+    { ...BASE_CFG, path: 'standard', isLab: false, externalAttachEligible: true },
+    {
+      hostPoolResourceId: `/subscriptions/${SUB}/resourceGroups/rg-h/providers/Microsoft.DesktopVirtualization/hostPools/hp-1`,
+      hostResourceGroupId: `/subscriptions/${SUB}/resourceGroups/rg-h`,
+      subscriptionIds: [SUB, '9cdead84-a844-4324-93f2-b2e6bb768d07'],
+    },
+    'public-redacted'
+  );
   assert.equal(pubExport.exportMode, 'public-redacted');
   assert.equal(pubExport.externalAttachEligible, false);
-  assert.ok(!JSON.stringify(pubExport.outputs).includes(SUB));
+  assert.equal(/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/.test(JSON.stringify(pubExport.outputs)), false);
 });

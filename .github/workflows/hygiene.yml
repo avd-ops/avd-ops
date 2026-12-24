@@ -20,5 +20,6 @@ jobs:
       check-agent-safety: true
       check-pr-text: true
       check-ps-help: true
-      ps-entry-points: 'scripts/ops/Check-PsHelpParity.ps1'
+      ps-entry-points: 'scripts/ops/Check-PsHelpParity.ps1,scripts/deploy/Invoke-FederalAvdDeploy.ps1'
+      report-files: 'tests/deploy/fixtures/summary-public-redacted.md'
       notice-files: 'README.md,docs/script-and-report-standards.md'

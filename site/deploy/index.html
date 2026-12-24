@@ -249,7 +249,7 @@
           <label class="field" for="cfg-storage">
             <span>Profile storage backend</span>
             <select id="cfg-storage">
-              <option value="azurefiles" selected>Azure Files</option>
+              <option value="azureFiles" selected>Azure Files</option>
               <option value="anf">Azure NetApp Files (4 TiB template default)</option>
             </select>
             <small>Azure/FederalAVD pins ANF capacity pools to <code>sizeTiB = 4</code> (upstream Azure minimum is 1 TiB + Flexible throughput).</small>
@@ -289,8 +289,8 @@
             <small>Auto-shutdown stops VM compute only; standing meters (NAT GW, PIP, ANF, HSM) keep billing.</small>
           </label>
           <label class="field" for="cfg-hsm-days" id="hsm-days-wrap">
-            <span>HSM soft-delete retention days (lab min 7)</span>
-            <input type="number" id="cfg-hsm-days" min="7" max="90" value="7">
+            <span>HSM soft-delete retention days (lab min 7, purge-protected default 90)</span>
+            <input type="number" id="cfg-hsm-days" min="7" max="90" value="90">
           </label>
         </div>
       </fieldset>
@@ -327,6 +327,68 @@
           <span><strong>I understand this is an informed-consent checklist only</strong><br><span class="muted">Under <code>connect-src 'none'</code>, this browser cannot enforce live Azure spend. Azure Budgets lag 8–24 hours (alert-only). Any maintainer- or agent-executed live run still requires <code>AGENTS.md</code> <code>go batch &lt;id&gt; $&lt;total&gt;</code>.</span></span>
         </label>
         <p class="form-note" id="spend-gate-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="panel gap" id="cli-bridge-panel">
+        <h3>Run single-command PowerShell 7 CLI harness (optional)</h3>
+        <p class="form-note">Export a strict <code>deploy-config/v1</code> JSON file (zero secrets) to run Steps 0–6 in one PowerShell 7 session via <code>Invoke-FederalAvdDeploy.ps1</code> without copy-pasting per-step state lines.</p>
+        <div class="actions">
+          <button type="button" class="secondary" id="dl-cli-config">Export CLI config (deploy-config.json)</button>
+          <span class="muted" id="cli-config-status" role="status" aria-live="polite"></span>
+        </div>
+        <div class="term gap-sm" data-shell="pwsh">
+          <div class="term-head">
+            <span class="term-label">Local checkout (pwsh 7)</span>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn" command="--copy" commandfor="cmd-cli-local" aria-label="Copy local CLI harness command">Copy</button>
+              <span class="copy-tip" role="status"></span>
+            </span>
+          </div>
+          <pre id="cmd-cli-local" tabindex="0">pwsh -NoProfile -File scripts/deploy/Invoke-FederalAvdDeploy.ps1 -ConfigFile ./deploy-config.json</pre>
+        </div>
+        <details class="more gap-sm">
+          <summary>Standalone Azure Cloud Shell (hardened pinned SHA)</summary>
+          <p class="form-note">Upload <code>deploy-config.json</code> via Cloud Shell <strong>Manage files &rarr; Upload</strong> to <code>./deploy-config.json</code>, verify <code>$avdOpsSha</code> against the signed <code>avd-ops</code> release notes, then run:</p>
+          <div class="term gap-sm" data-shell="pwsh">
+            <div class="term-head">
+              <span class="term-label">Cloud Shell (hardened pinned SHA)</span>
+              <span class="copy-wrap">
+                <button type="button" class="copy-btn" command="--copy" commandfor="cmd-cli-cloudshell" aria-label="Copy hardened Cloud Shell CLI harness command">Copy</button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </div>
+            <pre id="cmd-cli-cloudshell" tabindex="0">$avdOpsSha = '&lt;pinned-avd-ops-40-char-sha-from-signed-release&gt;'
+$nullDev = if ($IsWindows) { 'NUL' } else { '/dev/null' }
+$env:GIT_CONFIG_NOSYSTEM = '1'; $env:GIT_CONFIG_GLOBAL = $nullDev; $env:GIT_TERMINAL_PROMPT = '0'
+$gitBase = @('-c',"core.hooksPath=$nullDev",'-c','core.fsmonitor=false','-c','core.useBuiltinFSMonitor=false','-c','core.pager=cat','-c','filter.lfs.process=','-c','filter.lfs.smudge=','-c','filter.lfs.required=false','-c','credential.helper=','-c','core.symlinks=false','-c','submodule.recurse=false','-c','fetch.recurseSubmodules=false','-c','protocol.allow=never','-c','protocol.https.allow=always','-c','http.sslVerify=true')
+$repoDir = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path 'avd-ops'))
+$cfgPath = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path 'deploy-config.json'))
+if (-not (Test-Path -LiteralPath $cfgPath -PathType Leaf)) { throw 'deploy-config.json must be a regular file.' }
+if (-not (Test-Path -LiteralPath $repoDir)) {
+  &amp; git @gitBase clone --no-checkout https://github.com/avd-ops/avd-ops.git $repoDir
+  if ($LASTEXITCODE -ne 0) { throw 'git clone failed.' }
+  &amp; git -C $repoDir @gitBase fetch --depth 1 origin $avdOpsSha
+  if ($LASTEXITCODE -ne 0) { throw 'git fetch failed.' }
+  &amp; git -C $repoDir @gitBase checkout --detach $avdOpsSha
+  if ($LASTEXITCODE -ne 0) { throw 'git checkout failed.' }
+}
+$repoItem = Get-Item -LiteralPath $repoDir -Force
+$gitItem = Get-Item -LiteralPath (Join-Path $repoDir '.git') -Force
+if ($repoItem.Attributes -band [IO.FileAttributes]::ReparsePoint -or $gitItem.PSIsContainer -eq $false -or $gitItem.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Symlink/reparse point or non-directory .git rejected.' }
+$badCfg = &amp; git -C $repoDir @gitBase config --local --list | Where-Object { $_ -match '^(url\..*\.(insteadOf|pushInsteadOf)|filter\.|http\.extraHeader|http\..*proxy|include\.|credential\.)' }
+if ($badCfg) { throw "Forbidden local git config detected: $badCfg" }
+$origin = &amp; git -C $repoDir @gitBase remote get-url origin
+if ($LASTEXITCODE -ne 0 -or $origin -notmatch '\Ahttps://github\.com/avd-ops/avd-ops(\.git)?\z') { throw "Unexpected origin: $origin" }
+$head = &amp; git -C $repoDir @gitBase rev-parse HEAD
+if ($LASTEXITCODE -ne 0 -or $head -cne $avdOpsSha) { throw "HEAD mismatch: $head" }
+$hidden = &amp; git -C $repoDir @gitBase ls-files -v | Where-Object { $_ -cmatch '^[hS] ' }
+if ($hidden) { throw 'assume-unchanged/skip-worktree entries detected.' }
+$dirty = &amp; git -C $repoDir @gitBase status --porcelain --ignored | Where-Object { $_ -notmatch '^!! (\.vscode/|\.DS_Store)$' }
+if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Working tree is not clean.' }
+$scriptPath = [IO.Path]::GetFullPath((Join-Path $repoDir 'scripts/deploy/Invoke-FederalAvdDeploy.ps1'))
+pwsh -NoProfile -File $scriptPath -ConfigFile $cfgPath</pre>
+          </div>
+        </details>
       </div>
 
       <h3>Run preflight in your shell</h3>
@@ -371,8 +433,14 @@
             <span>Default outbound routing</span>
             <select id="cfg-routing">
               <option value="nat" selected>NAT Gateway (fixed hourly + Public IP)</option>
-              <option value="firewall">Existing firewall / custom</option>
+              <option value="nva">Existing NVA / firewall IP (nvaIpAddress)</option>
+              <option value="default">Default Azure outbound</option>
             </select>
+          </label>
+          <label class="field hidden" for="cfg-nva-ip" id="nva-ip-wrap">
+            <span>NVA private IPv4 address</span>
+            <input type="text" id="cfg-nva-ip" autocomplete="off" spellcheck="false" placeholder="10.0.0.4" data-error="cfg-nva-ip-error">
+            <span class="field-error" id="cfg-nva-ip-error">Enter a valid IPv4 address for the existing NVA.</span>
           </label>
           <label class="field" for="cfg-local-param-networking">
             <span>Local parameter file path (local pwsh mode)</span>
