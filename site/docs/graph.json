@@ -3061,15 +3061,15 @@
   },
   {
    "source": "repos/avd-assess.md",
+   "target": "repos/avd-current-state.md"
+  },
+  {
+   "source": "repos/avd-assess.md",
    "target": "concepts/organizational-second-brain.md"
   },
   {
    "source": "repos/avd-assess.md",
    "target": "decisions/0049-organizational-second-brain-architecture.md"
-  },
-  {
-   "source": "repos/avd-assess.md",
-   "target": "repos/avd-current-state.md"
   },
   {
    "source": "repos/avd-assess.md",
@@ -3126,6 +3126,10 @@
   {
    "source": "repos/avd-current-state.md",
    "target": "decisions/0010-expand-assess-and-current-state-across-five-control-planes.md"
+  },
+  {
+   "source": "repos/avd-current-state.md",
+   "target": "repos/avd-assess.md"
   },
   {
    "source": "repos/avd-current-state.md",

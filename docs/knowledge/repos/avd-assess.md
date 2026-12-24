@@ -14,6 +14,8 @@ What an estate should be, and why: the map and the dictionary every other repo r
 
 An open methodology for assessing Azure Virtual Desktop estates across Azure, Entra ID, Intune, Microsoft 365 and Power Platform: what to collect, how to judge it, what good looks like and how to score it ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md)), plus the benchmark profile definitions and public evidence corpus for the benchmark platform (proposed [decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md)). It is a research index, not a tool.
 
+> **Naming note:** `avd-assess` owns the standards, methods, maps, and shared contracts (`avd-ops.dev/standards/`) with zero Azure or Graph calls. The interactive **`/assess/`** portal and **`/status/`** dashboard live in [avd-current-state](avd-current-state.md).
+
 The repo is the source of truth: [avd-ops/avd-assess](https://github.com/avd-ops/avd-assess). This page says where it fits.
 
 ## What it does

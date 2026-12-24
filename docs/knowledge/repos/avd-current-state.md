@@ -14,6 +14,8 @@ What is in an estate right now, read-only: the collector and the validator acros
 
 Read-only PowerShell that answers what is in an AVD environment today across Azure, Entra ID, Intune, Microsoft 365 and Power Platform, whether an estate is ready for a deployment, and whether the deployment landed correctly ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md)).
 
+> **Portal note:** This repo owns the interactive **`/assess/`** paste-back portal and the read-only **`/status/`** estate dashboard. The standards, methods, and shared contracts they score against live in [avd-assess](avd-assess.md) (published at `avd-ops.dev/standards/`).
+
 The repo is the source of truth: [avd-ops/avd-current-state](https://github.com/avd-ops/avd-current-state). This page says where it fits.
 
 ## What it does
