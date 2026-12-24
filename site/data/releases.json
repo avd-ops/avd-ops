@@ -3,6 +3,42 @@
   "fetchedAt": "2026-12-24",
   "releases": [
     {
+      "repo": "avd-current-state",
+      "repoFull": "avd-ops/avd-current-state",
+      "layer": "assess",
+      "maturity": "proven",
+      "tagName": "v1.5.0",
+      "name": "v1.5.0",
+      "prerelease": false,
+      "publishedAt": "2026-12-24",
+      "publishedAtRaw": "2026-12-24T23:14:00Z",
+      "url": "https://github.com/avd-ops/avd-current-state/releases/tag/v1.5.0",
+      "author": "github-actions[bot]",
+      "body": "## What's Changed\n* Simplify affiliation disclaimer to employer or Microsoft by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/200\n* feat(portal): add Deploy tab to 6-tab header switcher by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/201\n* ci: sync reusable workflow pins, harden checkout credentials, and enable check-workflows by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/202\n* feat(interrogation,assess): wire C19 v2, Mode B workbench parity, and avd-assess v5.4.0 pin by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/203\n\n\n**Full Changelog**: https://github.com/avd-ops/avd-current-state/compare/v1.4.0...v1.5.0",
+      "assets": [
+        {
+          "name": "avd-current-state-toolkit.zip",
+          "size": 1669514,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.5.0/avd-current-state-toolkit.zip"
+        },
+        {
+          "name": "avd-current-state-toolkit.zip.sha256",
+          "size": 96,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.5.0/avd-current-state-toolkit.zip.sha256"
+        },
+        {
+          "name": "avd_current_state_local.ps1",
+          "size": 77170,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.5.0/avd_current_state_local.ps1"
+        },
+        {
+          "name": "avd_current_state_local.ps1.sha256",
+          "size": 95,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.5.0/avd_current_state_local.ps1.sha256"
+        }
+      ]
+    },
+    {
       "repo": "avd-assess",
       "repoFull": "avd-ops/avd-assess",
       "layer": "assess",

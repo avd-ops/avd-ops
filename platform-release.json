@@ -9,9 +9,9 @@
       "repo": "avd-ops/avd-current-state",
       "layer": "assess",
       "maturity": "proven",
-      "tag": "v1.4.0",
-      "publishedAt": "2026-12-23",
-      "releaseUrl": "https://github.com/avd-ops/avd-current-state/releases/tag/v1.4.0"
+      "tag": "v1.5.0",
+      "publishedAt": "2026-12-24",
+      "releaseUrl": "https://github.com/avd-ops/avd-current-state/releases/tag/v1.5.0"
     },
     {
       "name": "avd-assess",

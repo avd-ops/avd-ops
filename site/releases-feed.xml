@@ -5,7 +5,23 @@
   <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/releases.html"/>
   <id>https://avd-ops.dev/releases.html</id>
-  <updated>2026-12-24T20:55:38Z</updated>
+  <updated>2026-12-24T23:14:00Z</updated>
+  <entry>
+    <title>avd-current-state v1.5.0</title>
+    <link href="https://github.com/avd-ops/avd-current-state/releases/tag/v1.5.0"/>
+    <id>https://github.com/avd-ops/avd-current-state/releases/tag/v1.5.0</id>
+    <updated>2026-12-24T23:14:00Z</updated>
+    <summary>avd-current-state v1.5.0 (assess)</summary>
+    <content type="html">&lt;h2&gt;What&amp;#39;s Changed&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Simplify affiliation disclaimer to employer or Microsoft by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/200&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/200&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;feat(portal): add Deploy tab to 6-tab header switcher by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/201&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/201&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;ci: sync reusable workflow pins, harden checkout credentials, and enable check-workflows by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/202&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/202&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;feat(interrogation,assess): wire C19 v2, Mode B workbench parity, and avd-assess v5.4.0 pin by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/203&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/203&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/compare/v1.4.0...v1.5.0&quot;&gt;https://github.com/avd-ops/avd-current-state/compare/v1.4.0...v1.5.0&lt;/a&gt;&lt;/p&gt;
+</content>
+  </entry>
   <entry>
     <title>avd-assess v5.4.0 — avd-assess 5.4.0</title>
     <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.4.0"/>
@@ -2168,46 +2184,6 @@
 &lt;li&gt;@dependabot[bot] made their first contribution in &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/139&quot;&gt;https://github.com/avd-ops/avd-landing-zone/pull/139&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/commits/v1.0.0&quot;&gt;https://github.com/avd-ops/avd-landing-zone/commits/v1.0.0&lt;/a&gt;&lt;/p&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-linecheck v0.1.0</title>
-    <link href="https://github.com/avd-ops/avd-linecheck/releases/tag/v0.1.0"/>
-    <id>https://github.com/avd-ops/avd-linecheck/releases/tag/v0.1.0</id>
-    <updated>2026-11-20T18:02:54Z</updated>
-    <summary>avd-linecheck v0.1.0 (operate)</summary>
-    <content type="html">&lt;p&gt;avd-ops/avd-linecheck &lt;code&gt;v0.1.0&lt;/code&gt;, built from &lt;code&gt;65488a7a3079f38daf12aa0e0ea0d91546fa6e2b&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
-&lt;h2&gt;What&amp;#39;s Changed&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;v0 foundations: README, LICENSE, CLAUDE.md, CI, and the spec moved in by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/1&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/1&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Spec section 17: fold in the Fable red team of the log bundle by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/2&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/2&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Spec section 18: guided steps with screenshots and animations by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/4&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/4&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Record Nick&amp;#39;s answers: GitHub Pages always, endpoint map in avd-assess, collector in avd-current-state by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/5&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/5&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Spikes S1 to S4: test pages, Pages workflow, first results by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/6&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/6&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Site at linecheck.avd-ops.dev with a served-page check; engine home in avd-ops by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/7&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/7&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;AGENTS.md for every coding agent, plus GEMINI.md by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/8&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/8&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Portal theme (ds-v2.7.0 + pe-v1.1.0), S1-S4 spikes, and complete v0/v1 spec by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/9&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/9&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: add Azure US Government cloud, workload packs, and diagnostic extras by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/10&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/10&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(results): add connection details and performance metrics display and buttons by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/11&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/11&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add guided-step margin SVG callout overlays, metadata scanner, and freshness check by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/12&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/12&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add optional v2a echo and upload sink Worker and client helpers by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/13&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/13&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;AGENTS.md: switch to the hub&amp;#39;s &amp;quot;How to make a change&amp;quot; wording by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/14&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/14&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(kb): adopt handoff issues and kb-capture automation (decisions 0013, 0014) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/16&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/16&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: vendor portal engine pe-v1.2.0 and align avd-gov pack with C26 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/17&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/17&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(agents): add avd-hcl to The family list by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/18&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/18&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(readme): add 2ndbrain-style interlinked family section by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/19&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/19&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(readme): align warning notice with avd-ops.dev site by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/20&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/20&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(azure-local): add local-gateway RDP Shortpath note helper by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/21&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/21&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add Teams VDI optimization fix steps and symptom chip by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/22&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/22&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(site): unify switcher header to avd-ops.app by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/23&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/23&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;ci(release): adopt avd-ops reusable release workflow (ADR 0029) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/24&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/24&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;New Contributors&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;@nickprignano made their first contribution in &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/pull/1&quot;&gt;https://github.com/avd-ops/avd-linecheck/pull/1&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-linecheck/commits/v0.1.0&quot;&gt;https://github.com/avd-ops/avd-linecheck/commits/v0.1.0&lt;/a&gt;&lt;/p&gt;
 </content>
   </entry>
 </feed>
