@@ -131,8 +131,17 @@ export function buildOfflineArchive(outDir, opts = {}) {
   mkdirSync(join(outDir, 'assets', 'brand'), { recursive: true });
   mkdirSync(join(outDir, 'assets', 'fonts'), { recursive: true });
 
-  // Rewrite ../assets/ to assets/ so the archive is fully self-contained.
-  const html = readFileSync(join(DEPLOY_SRC, 'index.html'), 'utf8').replace(/\.\.\/assets\//g, 'assets/');
+  // Rewrite ../assets/ to assets/ so the archive is fully self-contained, and remove self-referential zip links.
+  const html = readFileSync(join(DEPLOY_SRC, 'index.html'), 'utf8')
+    .replace(/\.\.\/assets\//g, 'assets/')
+    .replace(
+      /<a href="federalavd-deploy-offline\.zip" download="federalavd-deploy-offline\.zip">download the offline archive \(\.zip\)<\/a>/g,
+      'run this local offline copy'
+    )
+    .replace(
+      /<a class="btnlink secondary" href="federalavd-deploy-offline\.zip" download="federalavd-deploy-offline\.zip">Download offline archive \(\.zip\)<\/a>/g,
+      '<span class="muted">You are viewing a local or offline copy.</span>'
+    );
   if (/(?:href|src)="[^"]*(?:probe\.js|assets\/theme\.js)"/i.test(html)) {
     throw new Error('Offline archive HTML must not reference probe.js or site/assets/theme.js.');
   }

@@ -1,0 +1,31 @@
+name: issue-guard
+
+# Automated public-data leak protection for issues, issue comments, and PR text (ADR 0046).
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created, edited]
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  guard-issues:
+    if: ${{ github.event_name == 'issues' || github.event_name == 'issue_comment' }}
+    uses: ./.github/workflows/reusable-issue-guard.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      mode: 'github-issue'
+      auto-scrub-secrets: true
+
+  guard-pr-text:
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' }}
+    uses: ./.github/workflows/reusable-issue-guard.yml
+    permissions:
+      contents: read
+    with:
+      mode: 'pr-text'
