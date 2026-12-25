@@ -50,7 +50,7 @@ add it to the topic page it belongs to instead of starting a new file.
 | [concepts/serverless-alert-paging-spec.md](concepts/serverless-alert-paging-spec.md) | Near-zero, strictly OSS and Azure-native alert paging specification using AMBA, Action Groups, split Flex Consumption Durable Functions, and isolated Table Storage | plan |
 | [repos/](repos/README.md) | Each AVD repo, its lifecycle stage and where to read more; every repo is the source of truth for itself | verified |
 | [repos/avd-assess.md](repos/avd-assess.md) | Foundation, what it should be: an open AVD assessment methodology across all five control planes that links pinned published sources and adds what real runs observed | verified |
-| [repos/avd-benchmark.md](repos/avd-benchmark.md) | Active priority Tier 1 benchmark harness, v2 dual-ended explorer, and Azure/FederalAVD contract-chained runner across all four clouds and air-gapped labs | verified |
+| [repos/avd-benchmark.md](repos/avd-benchmark.md) | Active priority Tier 1 benchmark harness, v2 dual-ended explorer, sandbox runner and fleet kit, and FederalAVD contract-chained runs across four clouds | verified |
 | [repos/avd-current-state.md](repos/avd-current-state.md) | What is there now: read-only PowerShell that collects an AVD environment across all five control planes, validates it and writes redacted C11 facts | verified |
 | [repos/avd-hcl.md](repos/avd-hcl.md) | Retired read-only HCL IaC reference (no OpenTofu port planned; adopt Azure/FederalAVD or upstream Azure Verified Modules) | verified |
 | [repos/avd-landing-zone.md](repos/avd-landing-zone.md) | Maintenance-mode cloud-native AVD landing zone, lab harness, portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer) | verified |

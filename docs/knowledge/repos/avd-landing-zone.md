@@ -3,7 +3,7 @@ title: "avd-landing-zone"
 summary: "Maintenance-mode cloud-native AVD landing zone, lab harness, portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer)"
 topic: repos
 status: verified
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-25
 ---
 
 # avd-landing-zone
@@ -35,7 +35,7 @@ It pairs with avd-current-state and works without anything on top.
 - Can read a C14 target-state manifest from [avd-second-brain](avd-second-brain.md) when one exists, and works without one.
 - Under [decision 0036](../decisions/0036-relax-vendor-and-greenfield-stance-for-research.md) and [decision 0050](../decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md), brownfield resource hooks allow attachment to existing subnets, workspaces, and profile shares alongside the cloud-native path above (see the [brownfield and multi-vendor landing-zone spec](../../brownfield-and-multi-vendor-landing-zone-spec.md)).
 - Under [decision 0047](../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), `planes/security/` hosts opt-in deterministic, non-LLM L1 single-host containment with 15-minute auto-revert.
-- Under [decision 0051](../decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md) and [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), `Azure/FederalAVD` is the default reference Azure AVD deployer. Core `bicep/main.bicep` stays in maintenance mode (bug/security fixes and demo parity only), while non-Azure `planes/` overlays and sandbox teardown harnesses remain available via contracts.
+- Under [decision 0051](../decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md) and [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), `Azure/FederalAVD` is the default reference Azure AVD deployer. Core `bicep/main.bicep` stays in maintenance mode (bug/security fixes and demo parity only), while non-Azure `planes/` overlays and sandbox teardown harnesses remain available via contracts; benchmark and lab sandbox orchestration is superseded by `avd-benchmark`'s runner kit ([decision 0066](../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md)).
 - Adds optional `planes/platform/` Bicep + PowerShell Cloud Shell parity for the [serverless alert paging router](../concepts/serverless-alert-paging-spec.md) ([Decision 0040](../decisions/0040-serverless-avd-alz-alert-paging.md)); under [Decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md), canonical ownership of the Python Flex Consumption app bundle relocates from `avd-hcl` into `avd-landing-zone/planes/platform/` (retiring `contracts/paging-python-pin.json` in the follow-up `avd-landing-zone` PR) so `planes/platform/` never depends on a parked repository.
 - Its lessons are recorded in avd-second-brain's knowledge base.
 

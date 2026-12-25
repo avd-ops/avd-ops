@@ -3,7 +3,7 @@ title: "Sandbox batches"
 summary: "How test runs that cost money are queued, priced, approved once at an exact total, run one after another, and torn down with evidence"
 topic: concepts
 status: verified
-last_reviewed: 2026-12-22
+last_reviewed: 2026-12-25
 ---
 
 # Sandbox batches
@@ -18,9 +18,12 @@ the family runs them as **batches**, never one at a time on a whim. This page de
 The repo that runs a test owns its steps, and the rules it builds on are the family's
 [two spend decisions](../getting-started/cloud-shell.md).
 
-The scripts ship with avd-landing-zone and run from Cloud Shell alone: the
+The legacy scripts ship with avd-landing-zone and run from Cloud Shell alone: the
 [operator guide](https://github.com/avd-ops/avd-landing-zone/blob/master/docs/sandbox-runs.md) and
 [decision 0020](https://github.com/avd-ops/avd-landing-zone/blob/master/build/decisions/0020-sandbox-runs-in-the-package.md).
+For benchmark and `Azure/FederalAVD` lab runs, those legacy scripts are superseded by
+[avd-benchmark](../repos/avd-benchmark.md)'s two-tier Sandbox Runner and Fleet Kit
+([decision 0066](../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md)).
 
 ## The shape
 
