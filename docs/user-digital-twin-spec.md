@@ -27,7 +27,7 @@ This specification defines the **Windows User Digital Twin** architecture as a *
 ### Alignment with Existing Specifications
 
 - **[rpa-workload-spec.md](rpa-workload-spec.md):** Keeps the minimal `FlaUI` `net48` Win32/WPF fixture worker as the lightweight deterministic micro-UI timing baseline.
-- **[avd-benchmark-v2-spec.md](avd-benchmark-v2-spec.md):** Provides dual-ended glass/guest/control-plane correlation, the VNet-local mock sidecar VM, `avd-benchmark-run/v2`, and four-cloud `Azure/FederalAVD` `ExternalAttach` (`commercial`, `usgov`, `ussec`, `usnat`).
+- **[avd-benchmark-v2-spec.md](avd-benchmark-v2-spec.md):** Provides dual-ended glass/guest/control-plane correlation, the VNet-local mock sidecar VM, `euc-benchmark-run/v2`, and four-cloud `Azure/FederalAVD` `ExternalAttach` (`commercial`, `usgov`, `ussec`, `usnat`).
 - **[cua-executor-spec.md](cua-executor-spec.md):** Governs `avd-swarm` `external-executor` isolation and defines the parked `microsoft/UFO` (`UFO²`) wrapper hardening caveats reused by Track 3 below.
 
 ---
