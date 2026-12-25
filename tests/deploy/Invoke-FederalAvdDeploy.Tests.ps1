@@ -2702,6 +2702,114 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
             Remove-Item -LiteralPath $laDir -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
+
+    It 'accepts resource-scoped role assignments, owned inline OS disks, child extensions, and preserves host pool name across app group removal' {
+        $rsDir = Join-Path $script:TdTemp 'resource-scoped-rbac'
+        [void](New-HardenedDirectory -Path $rsDir)
+        try {
+            $cpPath = Join-Path $rsDir 'deploy-checkpoint.json'
+            $cp = Read-DeployJsonSafe -Path $script:ValidCheckpointFixture
+            $rgId = "/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-hp"
+            $agId = "$rgId/providers/Microsoft.DesktopVirtualization/applicationGroups/ag-lab"
+            $hpId = "$rgId/providers/Microsoft.DesktopVirtualization/hostPools/hp-avdlab"
+            $vmId = "$rgId/providers/Microsoft.Compute/virtualMachines/vm01"
+            $osDiskId = "$rgId/providers/Microsoft.Compute/disks/vm01-osdisk"
+            $extId = "$vmId/extensions/GuestAttestation"
+            $foreignDiskId = "$rgId/providers/Microsoft.Compute/disks/foreign-disk"
+            $foreignVmId = "$rgId/providers/Microsoft.Compute/virtualMachines/foreign-vm"
+            $raExtId = "$agId/providers/Microsoft.Authorization/roleAssignments/22222222-2222-2222-2222-222222222222"
+            $raRgId = "$rgId/providers/Microsoft.Authorization/roleAssignments/33333333-3333-3333-3333-333333333333"
+
+            $cp['createdResourceGroups'] = @($rgId)
+            $cp['taggedOwnedResources'] = @($agId, $hpId, $vmId)
+            $cp['roleAssignmentIds'] = @($raExtId, $raRgId)
+            $cp['roleDefinitionIds'] = @()
+            $cp['policyAssignmentIds'] = @()
+            $cp['policyDefinitionIds'] = @()
+            $cp['locksCreated'] = @()
+            $cp['keyVaults'] = @()
+            $cp['managedHsms'] = @()
+            $cp['outputs']['hostPoolResourceId'] = $hpId
+            $cp['outputs']['logAnalyticsWorkspaceResourceId'] = ''
+            [System.IO.File]::WriteAllText($cpPath, ($cp | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
+
+            # Schema validation + dry-run accept resource-scoped and RG-scoped role assignments
+            $schema = (Get-DeployContract -RepoRoot $script:RepoRoot).CheckpointSchema
+            $cpLoaded = Read-DeployJsonSafe -Path $cpPath
+            $val = Test-DeployJsonSchema -Data $cpLoaded -Schema $schema
+            $val.Valid | Should -BeTrue -Because ($val.Errors -join '; ')
+
+            $dry = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) -Unattended -RepoRoot $script:RepoRoot
+            $dry.DryRun | Should -BeTrue
+            $dry.ExitCode | Should -Be 0
+
+            $ctx = New-MockAzContext
+            $pinFn = { param($s, $t, $c) return $ctx }
+            $diskTags = [System.Collections.Generic.Dictionary[string, string]]::new()
+            $diskTags['cm-resource-parent'] = $hpId
+            $emptyTags = [System.Collections.Generic.Dictionary[string, string]]::new()
+
+            $script:CapturedAgCalls = [System.Collections.Generic.List[string]]::new()
+            $script:CapturedHpCalls = [System.Collections.Generic.List[string]]::new()
+
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscription { [pscustomobject]@{ Id = $script:SubId; Tags = @{ 'avdops-lab-subscription' = 'true' } } }
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation {
+                @(
+                    [pscustomobject]@{ TargetResource = $rgId; Timestamp = [DateTimeOffset]::Parse('2026-12-24T04:05:00Z') },
+                    [pscustomobject]@{ TargetResource = $agId },
+                    [pscustomobject]@{ TargetResource = $hpId },
+                    [pscustomobject]@{ TargetResource = $vmId }
+                )
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzResource {
+                @(
+                    [pscustomobject]@{ ResourceId = $vmId; Tags = $emptyTags; ManagedBy = $null },
+                    [pscustomobject]@{ ResourceId = $osDiskId; Tags = $diskTags; ManagedBy = $vmId },
+                    [pscustomobject]@{ ResourceId = $extId; Tags = $emptyTags; ManagedBy = $null }
+                )
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceLock { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzRecoveryServicesVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzDataProtectionBackupVault { @() }
+            Mock -ModuleName FederalAvdDeploy Remove-AzWvdApplicationGroup {
+                $script:CapturedAgCalls.Add("${ResourceGroupName}/${Name}")
+            }
+            Mock -ModuleName FederalAvdDeploy Remove-AzWvdHostPool {
+                $script:CapturedHpCalls.Add("${ResourceGroupName}/${Name}")
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzVM { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetworkInterface { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzDisk { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetAppFilesAccount { @() }
+            Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '' } }
+            Mock -ModuleName FederalAvdDeploy Remove-AzResourceGroup { }
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceGroup { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzPublicIpAddress { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNatGateway { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { @() }
+
+            $tdOut = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $tdOut.ExitCode | Should -Be 0
+            $script:CapturedAgCalls | Should -Contain 'rg-avdlab-hp/ag-lab'
+            $script:CapturedHpCalls | Should -Contain 'rg-avdlab-hp/hp-avdlab'
+
+            # Negative guard: unrelated disk with foreign ManagedBy and Dictionary<string,string> Tags lacking avdops-lab-run is still refused
+            Mock -ModuleName FederalAvdDeploy Get-AzResource {
+                @(
+                    [pscustomobject]@{ ResourceId = $foreignDiskId; Tags = $diskTags; ManagedBy = $foreignVmId }
+                )
+            }
+            {
+                Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                    -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            } | Should -Throw '*not attributable to labRunId*'
+        }
+        finally {
+            Remove-Item -LiteralPath $rsDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 Describe '10. Step 6 Handoffs, Public Redaction Parity, Byte-Level Leak Gate, and ADR 0046 Footer' {
