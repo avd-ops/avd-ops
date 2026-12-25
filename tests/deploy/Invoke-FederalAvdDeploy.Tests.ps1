@@ -300,7 +300,7 @@ try { Test-RequiredAzCommands -ThrowOnMissing | Out-Null } catch { `$threw = `$t
         $parsed = $jsonOut | ConvertFrom-Json
         $parsed.Ok | Should -BeFalse
         $parsed.AzCliRequired | Should -BeFalse
-        $parsed.MissingCount | Should -Be 11
+        $parsed.MissingCount | Should -Be 12
         $parsed.Threw | Should -BeTrue
     }
 
@@ -313,7 +313,8 @@ try { Test-RequiredAzCommands -ThrowOnMissing | Out-Null } catch { `$threw = `$t
             'Az.Resources'             = @('New-AzSubscriptionDeployment', 'Get-AzSubscriptionDeploymentWhatIfResult', 'Get-AzSubscriptionDeployment', 'Get-AzSubscriptionDeploymentOperation', 'Get-AzResourceGroupDeploymentOperation', 'Get-AzResourceGroup', 'Remove-AzResourceGroup', 'Get-AzResource', 'Get-AzResourceProvider', 'Update-AzTag', 'Get-AzResourceLock', 'Remove-AzResourceLock', 'Remove-AzPolicyAssignment', 'Remove-AzPolicyDefinition', 'Remove-AzRoleAssignment', 'Get-AzRoleAssignment', 'Remove-AzRoleDefinition')
             'Az.Compute'               = @('Get-AzVMUsage', 'Get-AzComputeResourceSku', 'Get-AzVM', 'Get-AzDisk', 'Remove-AzVM', 'Remove-AzDisk')
             'Az.MarketplaceOrdering'   = @('Get-AzMarketplaceTerms')
-            'Az.Network'               = @('Get-AzVirtualNetwork', 'Get-AzNetworkInterface', 'Remove-AzNetworkInterface', 'Remove-AzPublicIpAddress', 'Remove-AzNatGateway', 'Remove-AzPrivateEndpoint', 'Remove-AzPrivateDnsVirtualNetworkLink')
+            'Az.Network'               = @('Get-AzVirtualNetwork', 'Get-AzNetworkInterface', 'Remove-AzNetworkInterface', 'Remove-AzPublicIpAddress', 'Remove-AzNatGateway', 'Remove-AzPrivateEndpoint')
+            'Az.PrivateDns'            = @('Remove-AzPrivateDnsVirtualNetworkLink')
             'Az.KeyVault'              = @('Get-AzKeyVault', 'Get-AzKeyVaultSecret', 'Remove-AzKeyVault')
             'Az.DesktopVirtualization' = @('Remove-AzWvdHostPool', 'Remove-AzWvdApplicationGroup', 'Remove-AzWvdScalingPlan')
             'Az.OperationalInsights'   = @('Get-AzOperationalInsightsWorkspace', 'Remove-AzOperationalInsightsWorkspace')
@@ -353,7 +354,7 @@ Import-Module '$($script:ModulePath)' -Force
         $parsed.AzCliRequired | Should -BeFalse
         $parsed.MissingModules | Should -Be 0
         $parsed.MissingCommands | Should -Be 0
-        $parsed.ModuleCount | Should -Be 11
+        $parsed.ModuleCount | Should -Be 12
     }
 }
 
