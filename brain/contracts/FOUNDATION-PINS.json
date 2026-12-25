@@ -1,7 +1,7 @@
 {
     "description": "Foundation contracts (C11, C15, C17, C19, C20 with the assess map, C21, C22, C23, C24, C25, C26, C27, C28, C29, C30, C31, C35, C36) vendored from avd-assess, their authority since decision 0021. Each must be byte-identical to the file at assessCommit; tests/Connectors.Tests.ps1 checks the hashes. To update: copy the files from avd-assess at a new commit, then update assessCommit and the hashes in the same PR. The other files in contracts/ are this repo's own.",
     "source": "https://github.com/avd-ops/avd-assess",
-    "assessCommit": "b9ee28ccc23226c9f39e8881dd589bdf88608517",
+    "assessCommit": "31d984ff37fb98dd4a315284b9f7f725b9b8ff6b",
     "files": {
         "cloud-environments.json": "f1910eae622d2793c8d783a9d5a20aa7a4f184207e3d62468d6e0e44e612bc55",
         "examples/assess/assessment.example.json": "0a6d93e29f74516340faaf55eed4f7d4c541e7a6d3ca86dbcf3bd1644f767bcf",
@@ -19,7 +19,7 @@
         "fact-register.json": "e2acf588468472eb3a8717bd408b43c0f3b0c510dbda7bbcbea8e9621cafa884",
         "run-use-cases.json": "e9d981d5584df77d3d806dcb248b0a1159c250af8a349a081288ad0e29ac6714",
         "schemas/assess-index.schema.json": "9946a45f09ae3a445b900f74e02066655627e44278548c3f3cf2a20c2a5d383f",
-        "schemas/assess-map.schema.json": "15ca0d802d488480ba3c67dd3b7e55e9d93c0ad4ef93d3effc0754eb9c99f144",
+        "schemas/assess-map.schema.json": "069d40a458fec922af8b05bd8fad9e23b1b78379aa7005ada6d6930d51139f53",
         "schemas/assess-method.schema.json": "24632b2cab478a2c686392e2310c027bb13d3375a6cb5edad1caaa47cc3e7b53",
         "schemas/assessment-review.schema.json": "9a73626621afecff3fe95ac9f84158c4d912cbf744ea51e181e04c5cfac949de",
         "schemas/assessment.schema.json": "05b04f5f4cae92d2795f54a4b5be7910b7ec05545c60c1bc4fb0bafa7a7bbf15",
@@ -34,7 +34,7 @@
         "schemas/run-journal.schema.json": "08108ab95806e1cba0090d256dbd5e7128b0c68c4cd126f8553cfdd2221860b6",
         "schemas/run-record.schema.json": "a02a3a9e3bde2076ebd562ca8eae2a95c476eb4980a00b7398c916cbb3044d50",
         "schemas/measured-usage.schema.json": "b8aa9dea2e7c8907dbf91485673a51befb7e6ac2335b8fd7053ae9395bd5fcee",
-        "schemas/source-inventory.schema.json": "aa66560873462d5411ed9fd9408dfd7c45046dd1af69764db7319440b6c583ae",
+        "schemas/source-inventory.schema.json": "04b9d7c10b5a4aa2aabb0c7c781b3ad3a13aee8bf430008eb8fc3caaeee66dd3",
         "schemas/wave-plan.schema.json": "0594545666efda69d23ed153dc2bcfaac4364985e4675d172da0190747d13868",
         "schemas/verify-report.schema.json": "d35e16d8c7fd95daadbab58a34d9591773adc176e14331e583200db83d49bd4f",
         "examples/assess/measured-usage.example.json": "7aeced5238d952d00352566205aabbd1f9e952547baafaf1c50a509cf02f9bdf",
@@ -59,7 +59,9 @@
         "schemas/c26-bindings.schema.json": "c063bd3da455dda60f4bb348005bb166da15d3b1a014b00a68b3bb6a1157d0b7",
         "schemas/pin-status.schema.json": "6e68b5b08d129d9eb296b035903bc38674e6a4e3b304c214940e29026e6f6383",
         "examples/assess/pin-status.example.json": "c6e344f4bcb4914b4fd944ebb1254a65163a0cc8141a41b27353d524cbb0f7d9",
-        "schemas/intake-v2.schema.json": "04b7e2f7f99f458f43f8b7591b7e3f083fa1daab5f305e8e970f4487feb5519f"
+        "schemas/intake-v2.schema.json": "04b7e2f7f99f458f43f8b7591b7e3f083fa1daab5f305e8e970f4487feb5519f",
+        "schemas/migration-scenarios.schema.json": "2b9d89f1856b7b2fcc432de4dbab73778e662d99dbff383559c084b231507a44",
+        "examples/assess/migration-scenarios.example.json": "589e8dd66337a4daf00da471b7fc3193b6778b5e233ca21787902fb9fe2ec0d5"
     },
-    "commit": "b9ee28ccc23226c9f39e8881dd589bdf88608517"
+    "commit": "31d984ff37fb98dd4a315284b9f7f725b9b8ff6b"
 }

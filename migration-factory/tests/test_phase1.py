@@ -15,7 +15,6 @@ from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 import jsonschema
-
 from avdmf.cli import main as cli_main
 from avdmf.core.contracts import (
     INCUBATING_SCHEMAS,
@@ -23,6 +22,7 @@ from avdmf.core.contracts import (
     check_pinned_dependencies,
     get_repo_root,
     load_fact_register,
+    load_migration_scenarios,
     load_schema,
     load_use_cases_library,
 )
@@ -44,11 +44,22 @@ class TestPhase1(unittest.TestCase):
     def test_all_schemas_are_valid_draft_2020_12(self) -> None:
         self.assertIn("avd-wave-plan/v1", PINNED_SCHEMAS)
         self.assertIn("avd-intake/v2", PINNED_SCHEMAS)
+        self.assertIn("avd-source-inventory/v1", PINNED_SCHEMAS)
+        self.assertIn("avd-assess-migration-scenarios/v1", PINNED_SCHEMAS)
         self.assertNotIn("avd-wave-plan/v1", INCUBATING_SCHEMAS)
+        self.assertNotIn("avd-source-inventory/v1", INCUBATING_SCHEMAS)
         self.assertFalse((get_repo_root() / "contracts" / "incubating" / "wave-plan.schema.json").exists())
+        self.assertFalse((get_repo_root() / "contracts" / "incubating" / "source-inventory.schema.json").exists())
         for schema_id in list(PINNED_SCHEMAS) + list(INCUBATING_SCHEMAS):
             schema = load_schema(schema_id)
             jsonschema.Draft202012Validator.check_schema(schema)
+
+    def test_migration_scenarios_catalog_loads(self) -> None:
+        doc = load_migration_scenarios()
+        self.assertEqual(doc["schema"], "avd-assess-migration-scenarios/v1")
+        self.assertEqual(len(doc["axes"]), 9)
+        self.assertGreaterEqual(len(doc["rules"]), 12)
+        self.assertGreaterEqual(len(doc["archetypes"]), 10)
 
     def test_use_cases_and_fact_register_load(self) -> None:
         lib = load_use_cases_library()
