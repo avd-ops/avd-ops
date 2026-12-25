@@ -10,7 +10,7 @@ BeforeAll {
     $script:RdsCollector        = Join-Path $script:RepoRoot 'scripts/collectors/Export-RdsSourceInventory.ps1'
     $script:VdiCollector        = Join-Path $script:RepoRoot 'scripts/collectors/Export-VdiSourceInventory.ps1'
     $script:FactoryCli          = Join-Path $script:RepoRoot 'Invoke-AvdMigrationFactory.ps1'
-    $script:InventorySchema     = Join-Path $script:RepoRoot 'contracts/incubating/source-inventory.schema.json'
+    $script:InventorySchema     = Join-Path $script:RepoRoot 'contracts/pinned/avd-assess/contracts/schemas/source-inventory.schema.json'
 }
 
 Describe 'avd-migration-factory PowerShell Collectors and Entry Points' {

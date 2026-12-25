@@ -3,7 +3,7 @@
   "repositories": {
     "avd-assess": {
       "repository": "https://github.com/avd-ops/avd-assess",
-      "commit": "b9ee28ccc23226c9f39e8881dd589bdf88608517",
+      "commit": "31d984ff37fb98dd4a315284b9f7f725b9b8ff6b",
       "files": {
         "contracts/fact-register.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/fact-register.json",
@@ -51,7 +51,7 @@
         },
         "contracts/schemas/source-inventory.schema.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/source-inventory.schema.json",
-          "sha256": "aa66560873462d5411ed9fd9408dfd7c45046dd1af69764db7319440b6c583ae"
+          "sha256": "04b9d7c10b5a4aa2aabb0c7c781b3ad3a13aee8bf430008eb8fc3caaeee66dd3"
         },
         "contracts/schemas/wave-plan.schema.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/wave-plan.schema.json",
@@ -60,6 +60,14 @@
         "contracts/schemas/verify-report.schema.json": {
           "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/verify-report.schema.json",
           "sha256": "d35e16d8c7fd95daadbab58a34d9591773adc176e14331e583200db83d49bd4f"
+        },
+        "migration-scenarios.yaml": {
+          "pinnedPath": "contracts/pinned/avd-assess/migration-scenarios.yaml",
+          "sha256": "6c193730d15fb68a693af4833a54d95e48d98861047741959720f142bf60ed07"
+        },
+        "contracts/schemas/migration-scenarios.schema.json": {
+          "pinnedPath": "contracts/pinned/avd-assess/contracts/schemas/migration-scenarios.schema.json",
+          "sha256": "2b9d89f1856b7b2fcc432de4dbab73778e662d99dbff383559c084b231507a44"
         }
       }
     },

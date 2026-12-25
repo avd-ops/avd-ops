@@ -27,6 +27,8 @@ PINNED_SCHEMAS: dict[str, str] = {
     "avd-remediation-plan/v1": "contracts/pinned/avd-assess/contracts/schemas/remediation-plan.schema.json",
     "avd-fact-register/v1": "contracts/pinned/avd-assess/contracts/schemas/fact-register.schema.json",
     "avd-wave-plan/v1": "contracts/pinned/avd-assess/contracts/schemas/wave-plan.schema.json",
+    "avd-source-inventory/v1": "contracts/pinned/avd-assess/contracts/schemas/source-inventory.schema.json",
+    "avd-assess-migration-scenarios/v1": "contracts/pinned/avd-assess/contracts/schemas/migration-scenarios.schema.json",
     "avd-target-state/v1": "contracts/pinned/avd-landing-zone/contracts/schemas/target-state.schema.json",
     "avd-target-approval/v1": "contracts/pinned/avd-landing-zone/contracts/schemas/target-approval.schema.json",
     "avd-sizing-evidence/v1": "contracts/pinned/avd-second-brain/contracts/schemas/sizing-evidence.schema.json",
@@ -34,7 +36,6 @@ PINNED_SCHEMAS: dict[str, str] = {
 
 INCUBATING_SCHEMAS: dict[str, str] = {
     "avd-measured-usage/v1": "contracts/incubating/measured-usage.schema.json",
-    "avd-source-inventory/v1": "contracts/incubating/source-inventory.schema.json",
     "avd-target-state/v1.1": "contracts/incubating/target-state-v1.1.schema.json",
     "avd-gate-report/v1": "contracts/incubating/gate-report.schema.json",
     "avd-analysis-report/v1": "contracts/incubating/analysis-report.schema.json",
@@ -169,6 +170,22 @@ def load_migration_readiness_standards(repo_root: pathlib.Path | None = None) ->
     if data.get("schema") != "avd-assess-migration-readiness/v1":
         raise ValueError(f"Unsupported migration-readiness.yaml schema: {data.get('schema')}")
     assert_clean_payload(data, context="avd-assess-migration-readiness/v1")
+    return data
+
+
+def load_migration_scenarios(repo_root: pathlib.Path | None = None) -> dict[str, Any]:
+    """Load and schema-validate the pinned avd-assess migration-scenarios.yaml catalog.
+
+    Intentionally skips assert_clean_payload() because pinned SOT catalogs may name released
+    third-party VDI products factually as interoperability targets (avd-ops Decision 0036/0053).
+    """
+    root = repo_root or get_repo_root()
+    path = root / "contracts/pinned/avd-assess/migration-scenarios.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if data.get("schema") != "avd-assess-migration-scenarios/v1":
+        raise ValueError(f"Unsupported migration-scenarios.yaml schema: {data.get('schema')}")
+    schema = load_schema("avd-assess-migration-scenarios/v1", repo_root=root)
+    jsonschema.Draft202012Validator(schema).validate(data)
     return data
 
 
