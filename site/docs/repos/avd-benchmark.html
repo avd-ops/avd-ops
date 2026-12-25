@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>avd-benchmark | avd-ops docs</title>
-<meta name="description" content="Active priority Tier 1 benchmark harness, v2 dual-ended explorer, and Azure/FederalAVD contract-chained runner across all four clouds and air-gapped labs">
+<meta name="description" content="Active priority Tier 1 benchmark harness, v2 dual-ended explorer, sandbox runner and fleet kit, and FederalAVD contract-chained runs across four clouds">
 <link rel="alternate" type="text/markdown" href="avd-benchmark.md">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
@@ -55,6 +55,7 @@
 <li>Supports all four <code>Azure/FederalAVD</code> clouds (<code>commercial</code>, <code>usgov</code>, <code>ussec</code>, <code>usnat</code>), five identity models, Azure Files Provisioned v2 / Azure NetApp Files, Zero Trust posture descriptors, and offline air-gapped staging bundles (<code>packaging/federalavd/</code>).</li>
 <li>Enforces closed enums, public VM SKUs (including active <code>C32</code> GPU SKUs), banded sample counts (<code>1-2</code>, <code>3-9</code>, <code>10-25</code>, <code>26-100</code>, <code>100+</code>) and aggregate percentiles only (<code>p50</code>, <code>p90</code>, <code>p95</code>, <code>p99</code>), with a fail-closed leak scanner blocking GUIDs, UPNs, IPs, resource IDs, and commercial or sovereign storage/vault endpoints.</li>
 <li>Ships an interactive static portal (<code>site/portal/</code>) to compare SKUs side by side, generate standalone Cloud Shell commands, and submit validated <code>C25</code> evidence.</li>
+<li>Owns the two-tier Sandbox Runner and Fleet Kit (<a href="../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.html">decision 0066</a>): Wave 1 control-plane runner (<code>Local</code> and <code>DetachedAci</code>, guard isolation, 4-layer deadline cascade) and Wave 2 in-VNet driver/sidecar fleet and staging kit.</li>
 </ul>
 </details>
 </section>
@@ -64,6 +65,8 @@
 
 <details class="more"><summary>More</summary>
 <ul>
+<li><p>Supersedes <code>avd-landing-zone</code>&#39;s legacy batch and detached runner for benchmark and lab runs (<a href="../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.html">decision 0066</a>), keeping <code>avd-landing-zone</code> in maintenance mode while private companion queue repos remain thin 40-character SHA-pinned callers.</p>
+</li>
 <li><p>Next priority under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>: enforce a fail-closed guard restricting hardcoded fixture arrays strictly to <code>-Mode OfflineFixture</code>, and run the first live <code>ExternalAttach</code> measurement producing real empirical <code>C25</code> records in <code>avd-assess/benchmarks/corpus.json</code>.</p>
 </li>
 <li><p>Reads benchmark profile definitions and experience gates from <a href="avd-assess.html">avd-assess</a> and sizing priors from <a href="avd-second-brain.html">avd-second-brain</a> (unparked).</p>
@@ -81,13 +84,14 @@
 <ul>
 <li><a href="https://avd-ops.app/benchmark/">Benchmark Explorer &amp; Runner Portal</a></li>
 <li><a href="https://github.com/avd-ops/avd-benchmark/blob/main/README.md">README and quick start</a></li>
+<li><a href="https://github.com/avd-ops/avd-ops/blob/main/docs/sandbox-runner-kit-spec.md">Sandbox Runner and Fleet Kit specification</a> (<a href="../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.html">decision 0066</a>)</li>
 <li><a href="https://github.com/avd-ops/avd-ops/blob/main/docs/avd-benchmark-v2-spec.md">Platform-agnostic benchmark v2 specification</a> (<a href="../decisions/0041-platform-agnostic-dual-ended-benchmark.html">decision 0041</a>, <a href="../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">decision 0052</a>, superseding <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/benchmark-platform-spec.md">benchmark-platform-spec.md</a>)</li>
 <li><a href="https://github.com/Azure/FederalAVD">Chaining with Azure/FederalAVD</a> (<a href="../decisions/0051-federalavd-alignment-chaining-and-universal-documentation.html">decision 0051</a>, <a href="../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">decision 0052</a>)</li>
 <li><a href="https://github.com/avd-ops/avd-ops/blob/main/docs/user-digital-twin-spec.md">Windows User Digital Twin specification</a> (<a href="../decisions/0060-windows-user-digital-twin-workload-track.html">decision 0060</a>)</li>
 </ul>
 </details>
-<details class="more linked"><summary>Linked from 6 pages</summary>
-<ul class="backlinks"><li><a href="../concepts/digital-twin.html">Digital Twin</a></li><li><a href="../decisions/0045-noca-external-cua-executor-prior-art.html">0045. Treat NVIDIA NOCA as parked external CUA executor prior art and future CUA-on-AVD research</a></li><li><a href="../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">0052. Prioritize avd-benchmark and align with Azure/FederalAVD</a></li><li><a href="../decisions/0060-windows-user-digital-twin-workload-track.html">0060. Activate Windows User Digital Twin as an avd-benchmark v2 workload track</a></li><li><a href="index.html">The repos</a></li><li><a href="../roadmap.html">Roadmap</a></li></ul></details>
+<details class="more linked"><summary>Linked from 8 pages</summary>
+<ul class="backlinks"><li><a href="../concepts/digital-twin.html">Digital Twin</a></li><li><a href="../concepts/sandbox-batches.html">Sandbox batches</a></li><li><a href="../decisions/0045-noca-external-cua-executor-prior-art.html">0045. Treat NVIDIA NOCA as parked external CUA executor prior art and future CUA-on-AVD research</a></li><li><a href="../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.html">0052. Prioritize avd-benchmark and align with Azure/FederalAVD</a></li><li><a href="../decisions/0060-windows-user-digital-twin-workload-track.html">0060. Activate Windows User Digital Twin as an avd-benchmark v2 workload track</a></li><li><a href="../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.html">0066. Consolidate the sandbox runner and measurement fleet kit inside avd-benchmark</a></li><li><a href="index.html">The repos</a></li><li><a href="../roadmap.html">Roadmap</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="avd-assess.html" data-page="avd-assess">Back</a><span class="where">avd-benchmark</span><a class="sc-next" href="avd-current-state.html" data-page="avd-current-state">Next<span class="pg">: avd-current-state</span></a></div></nav>
 </article>

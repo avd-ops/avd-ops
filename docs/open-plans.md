@@ -2,7 +2,7 @@
 
 Research project, not for production. Anyone may contribute or fork.
 
-The one list of plans that are designed or being built in the public avd-ops repos, with where each plan's detail lives. Each repo stays the source of truth for its own plan; this page only points. As of 2026-12-24.
+The one list of plans that are designed or being built in the public avd-ops repos, with where each plan's detail lives. Each repo stays the source of truth for its own plan; this page only points. As of 2026-12-25.
 
 > **ADR 0053 realignment (merged 2026-12-21):** Moves 1–4 are now merged on `main` across the family — [ADR 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (`avd-ops#305`), fail-closed live `avd-benchmark` runners (`avd-benchmark#28`), any-estate `avd-current-state` discovery and brownfield rebuild maps (`avd-current-state#161`), offline L0–L3 oversight rubric (`avd-swarm#201`), deployment-agnostic C24 remediation adapters (`avd-remediate#18`), and ADR 0049 four-pillar vault reconciliation (`avd-second-brain#221`). `Azure/FederalAVD` is the default upstream deployer; `avd-landing-zone` core Bicep is in maintenance mode (optional non-Azure `planes/` overlays retained); `avd-hcl` is retired read-only.
 
@@ -15,6 +15,8 @@ The one list of plans that are designed or being built in the public avd-ops rep
 
 | Plan | State | Next step | Who | Detail |
 |---|---|---|---|---|
+| avd-benchmark Sandbox Runner and Fleet Kit (Wave 1/2) | Spec and ADR 0066 accepted in avd-ops (2026-12-25) | Build Wave 1 ($0 offline control-plane runner kit, `infra/guard/`, Pester suite) in `avd-benchmark`, run Wave 1 live probes G1–G6 (`go batch`), then Wave 2 in-VNet fleet kit | anyone (offline), owner (live runs) | [`docs/sandbox-runner-kit-spec.md`](sandbox-runner-kit-spec.md), [ADR 0066](knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md) |
+| avd-benchmark v2 dual-ended harness and Windows User Digital Twin | ADRs 0041, 0052, 0059, and 0060 accepted; fail-closed v0.2.0 runners merged (`avd-benchmark#28`) | Complete Phase 2 offline contracts and User Digital Twin Phase 1 ($0), then Phase 3 8-item pre-flight and Twin Phase 2a/2b (`go batch`) | anyone (offline), owner (live runs) | [`docs/avd-benchmark-v2-spec.md`](avd-benchmark-v2-spec.md), [`docs/user-digital-twin-spec.md`](user-digital-twin-spec.md), [ADR 0060](knowledge/decisions/0060-windows-user-digital-twin-workload-track.md) |
 | avd-swarm core and adapters (WP0 to WP8) | Decision 0009 accepted; check runner, alert path and runbook endpoint merged | First runbook sandbox run, then one estimate for the check runner and alert path, red team before build step 3 | owner | [avd-swarm `docs/core-and-adapters.md`](https://github.com/avd-ops/avd-swarm/blob/main/docs/core-and-adapters.md) |
 | Sandbox skill for coding agents (batch runner first) | Plan in [avd-swarm #48](https://github.com/avd-ops/avd-swarm/pull/48), tracking issue #47 | Owner merges the plan and decides on roadmap labels; then write the skill offline | owner, then anyone | [avd-swarm `docs/sandbox-skill.md`](https://github.com/avd-ops/avd-swarm/blob/main/docs/sandbox-skill.md) |
 | Tripwire kit | Spec merged | Build the landing zone and current-state plumbing first, on the owner's go | owner | [avd-swarm `docs/tripwires.md`](https://github.com/avd-ops/avd-swarm/blob/main/docs/tripwires.md) |

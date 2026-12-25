@@ -46,9 +46,12 @@ teardown that must leave nothing behind. Those runs cost money and use shared re
 the family runs them as <strong>batches</strong>, never one at a time on a whim. This page describes the method.
 The repo that runs a test owns its steps, and the rules it builds on are the family&#39;s
 <a href="../getting-started/cloud-shell.html">two spend decisions</a>.</p>
-<p>The scripts ship with avd-landing-zone and run from Cloud Shell alone: the
+<p>The legacy scripts ship with avd-landing-zone and run from Cloud Shell alone: the
 <a href="https://github.com/avd-ops/avd-landing-zone/blob/master/docs/sandbox-runs.md">operator guide</a> and
-<a href="https://github.com/avd-ops/avd-landing-zone/blob/master/build/decisions/0020-sandbox-runs-in-the-package.md">decision 0020</a>.</p>
+<a href="https://github.com/avd-ops/avd-landing-zone/blob/master/build/decisions/0020-sandbox-runs-in-the-package.md">decision 0020</a>.
+For benchmark and <code>Azure/FederalAVD</code> lab runs, those legacy scripts are superseded by
+<a href="../repos/avd-benchmark.html">avd-benchmark</a>&#39;s two-tier Sandbox Runner and Fleet Kit
+(<a href="../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.html">decision 0066</a>).</p>
 </details>
 </section>
 <section class="screen" id="the-shape">
@@ -221,8 +224,8 @@ results: rebase and retry before writing.</li>
 app role assignment instead.</li>
 </ul>
 </details>
-<details class="more linked"><summary>Linked from 8 pages</summary>
-<ul class="backlinks"><li><a href="digital-twin.html">Digital Twin</a></li><li><a href="glossary.html">Glossary</a></li><li><a href="../decisions/0019-multi-subscription-multi-tenant-lab-topology.html">0019. Multi-subscription and multi-tenant AVD lab topology</a></li><li><a href="../decisions/0031-digital-twin-architecture.html">0031. Contract-driven Digital Twin architecture</a></li><li><a href="../getting-started/cloud-shell.html">Working from Cloud Shell</a></li><li><a href="../getting-started/multi-tenant-lab-bootstrap.html">Multi-tenant and multi-subscription lab bootstrap</a></li><li><a href="../getting-started/near-zero-security-validation.html">Near-zero security posture and detection validation</a></li><li><a href="../getting-started/shell-options.html">Cloud Shell and its alternatives</a></li></ul></details>
+<details class="more linked"><summary>Linked from 9 pages</summary>
+<ul class="backlinks"><li><a href="digital-twin.html">Digital Twin</a></li><li><a href="glossary.html">Glossary</a></li><li><a href="../decisions/0019-multi-subscription-multi-tenant-lab-topology.html">0019. Multi-subscription and multi-tenant AVD lab topology</a></li><li><a href="../decisions/0031-digital-twin-architecture.html">0031. Contract-driven Digital Twin architecture</a></li><li><a href="../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.html">0066. Consolidate the sandbox runner and measurement fleet kit inside avd-benchmark</a></li><li><a href="../getting-started/cloud-shell.html">Working from Cloud Shell</a></li><li><a href="../getting-started/multi-tenant-lab-bootstrap.html">Multi-tenant and multi-subscription lab bootstrap</a></li><li><a href="../getting-started/near-zero-security-validation.html">Near-zero security posture and detection validation</a></li><li><a href="../getting-started/shell-options.html">Cloud Shell and its alternatives</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="rsi-fitness-contract.html" data-page="Estate fitness and outcome contract (C35)">Back</a><span class="where">Sandbox batches</span><a class="sc-next" href="secure-staff-ai-use-avd.html" data-page="Near-zero-cost controls for staff AI use in AVD">Next<span class="pg">: Near-zero-cost controls for staff AI use in AVD</span></a></div></nav>
 </article>
