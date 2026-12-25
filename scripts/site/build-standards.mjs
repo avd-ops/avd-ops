@@ -1190,8 +1190,9 @@ const epRowsHtml = libEndpoints.map((e) => {
 </tr>`;
 }).join('\n');
 
+const totalAtlasCount = counts.claims + counts.dimensions + counts.observations + counts.gaps + counts.endpoints + counts.checks;
 const atlasHead = '<script type="module" src="../assets/standards.js" defer></script>\n';
-out.set('standards/index.html', page('standards/index.html', 'Standards library', 'AVD Reference Atlas: task routing, instant search across 1,634 AVD standards records, 205-row Dimension Atlas, 42-row Endpoint Matrix, and 21 method essays from avd-assess.', `<h1>AVD Reference Atlas &mdash; Standards library</h1>
+out.set('standards/index.html', page('standards/index.html', 'Standards library', `AVD Reference Atlas: task routing, instant search across ${totalAtlasCount.toLocaleString('en-US')} AVD standards records, ${counts.dimensions}-row Dimension Atlas, ${counts.endpoints}-row Endpoint Matrix, and ${methods.length} method essays from avd-assess.`, `<h1>AVD Reference Atlas &mdash; Standards library</h1>
 ${edition('')}
 <p class="lede">Every Azure Virtual Desktop design decision mapped from task or symptom to pinned Microsoft documentation, empirical field reality, automated checks, and IaC parameters.</p>
 <p>Built from <a href="${esc(lock.source)}">avd-assess</a> at commit <span class="mono">${SHORT}</span>; these pages present the pinned standards without adding unpinned claims. Explore <a href="field-reality.html">Docs vs. Field Reality</a> or follow the <a href="changes.html">Upstream AVD SOT Changelog</a> (<a href="changes.xml">RSS</a>).</p>

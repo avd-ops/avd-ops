@@ -416,7 +416,7 @@ test('every source page header and claim section carries 1-click contribution li
   assert.equal(totalClaimSections, EXPECTED_COUNTS.claims, 'verified all 1,231 claim sections');
 });
 
-test('library.json and standards-core.js provide 1:1 facet parity and < 50 ms search/filtering across all 1,634 records', () => {
+test('library.json and standards-core.js provide 1:1 facet parity and < 50 ms search/filtering across all 1,663 records', () => {
   const coreJs = read('site/assets/standards-core.js').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(coreJs, /\b(fetch|XMLHttpRequest|document|window)\b/, 'standards-core.js is pure with zero network or DOM calls');
 
@@ -573,7 +573,7 @@ test('library.json and standards-core.js provide 1:1 facet parity and < 50 ms se
     assert.doesNotMatch(url, /\/main\b|\/master\b/);
   }
 
-  // Performance budget: < 50 ms on representative queries across all 1,634 records.
+  // Performance budget: < 50 ms on representative queries across all 1,663 records.
   filterAtlas(atlas, { query: 'fslogix' }); // 1-call JIT warmup
   const queries = [
     { query: 'fslogix' },
