@@ -2810,6 +2810,107 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
             Remove-Item -LiteralPath $rsDir -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
+
+    It 'suppresses Remove-Az* response objects so Invoke-FederalAvdTeardown and Invoke-FederalAvdCli return cleanly without ExitCode errors' {
+        $pipeDir = Join-Path $script:TdTemp 'pipeline-suppression'
+        [void](New-HardenedDirectory -Path $pipeDir)
+        try {
+            $cpPath = Join-Path $pipeDir 'deploy-checkpoint.json'
+            $cp = Read-DeployJsonSafe -Path $script:ValidCheckpointFixture
+            $rgId = "/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-pipe"
+            $agId = "$rgId/providers/Microsoft.DesktopVirtualization/applicationGroups/ag-pipe"
+            $hpId = "$rgId/providers/Microsoft.DesktopVirtualization/hostPools/hp-pipe"
+            $vmId = "$rgId/providers/Microsoft.Compute/virtualMachines/vm-pipe"
+            $nicId = "$rgId/providers/Microsoft.Network/networkInterfaces/nic-pipe"
+            $diskId = "$rgId/providers/Microsoft.Compute/disks/disk-pipe"
+            $lockId = "$rgId/providers/Microsoft.Authorization/locks/lk-pipe"
+            $paId = "$rgId/providers/Microsoft.Authorization/policyAssignments/pa-pipe"
+            $pdId = "/subscriptions/$($script:SubId)/providers/Microsoft.Authorization/policyDefinitions/pd-pipe"
+            $rdId = "/subscriptions/$($script:SubId)/providers/Microsoft.Authorization/roleDefinitions/44444444-4444-4444-4444-444444444444"
+
+            $cp['createdResourceGroups'] = @($rgId)
+            $cp['taggedOwnedResources'] = @($agId, $hpId, $vmId, $nicId, $diskId)
+            $cp['locksCreated'] = @($lockId)
+            $cp['policyAssignmentIds'] = @($paId)
+            $cp['policyDefinitionIds'] = @($pdId)
+            $cp['roleAssignmentIds'] = @()
+            $cp['roleDefinitionIds'] = @($rdId)
+            $cp['keyVaults'] = @()
+            $cp['managedHsms'] = @()
+            $cp['outputs']['hostPoolResourceId'] = $hpId
+            $cp['outputs']['logAnalyticsWorkspaceResourceId'] = ''
+            [System.IO.File]::WriteAllText($cpPath, ($cp | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
+
+            $ctx = New-MockAzContext
+            $pinFn = { param($s, $t, $c) return $ctx }
+
+            Mock -ModuleName FederalAvdDeploy Test-RequiredAzCommands { [pscustomobject]@{ Ok = $true; MissingModules = @(); MissingCommands = @() } }
+            Mock -ModuleName FederalAvdDeploy Initialize-DeployAzContext { $ctx }
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscription { [pscustomobject]@{ Id = $script:SubId; Tags = @{ 'avdops-lab-subscription' = 'true' } } }
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation {
+                @(
+                    [pscustomobject]@{ TargetResource = $rgId; Timestamp = [DateTimeOffset]::Parse('2026-12-24T04:05:00Z') },
+                    [pscustomobject]@{ TargetResource = $agId },
+                    [pscustomobject]@{ TargetResource = $hpId },
+                    [pscustomobject]@{ TargetResource = $vmId },
+                    [pscustomobject]@{ TargetResource = $nicId },
+                    [pscustomobject]@{ TargetResource = $diskId }
+                )
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzResource { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceLock { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzRecoveryServicesVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzDataProtectionBackupVault { @() }
+            $script:PipeRgRemoved = $false
+            Mock -ModuleName FederalAvdDeploy Get-AzVM {
+                if ($script:PipeRgRemoved) { return @() }
+                @([pscustomobject]@{ Name = 'vm-pipe'; Id = $vmId })
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetworkInterface {
+                if ($script:PipeRgRemoved) { return @() }
+                @([pscustomobject]@{ Name = 'nic-pipe'; Id = $nicId })
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzDisk {
+                if ($script:PipeRgRemoved) { return @() }
+                @([pscustomobject]@{ Name = 'disk-pipe'; Id = $diskId })
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetAppFilesAccount { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzRoleAssignment { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceGroup { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzPublicIpAddress { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNatGateway { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { @() }
+
+            # Realistic Az cmdlet outputs that would otherwise pollute the PowerShell output pipeline
+            Mock -ModuleName FederalAvdDeploy Remove-AzResourceLock { $true }
+            Mock -ModuleName FederalAvdDeploy Remove-AzPolicyAssignment { $true }
+            Mock -ModuleName FederalAvdDeploy Remove-AzPolicyDefinition { $true }
+            Mock -ModuleName FederalAvdDeploy Remove-AzWvdApplicationGroup { [pscustomobject]@{ Status = 'Succeeded' } }
+            Mock -ModuleName FederalAvdDeploy Remove-AzWvdHostPool { [pscustomobject]@{ Status = 'Succeeded' } }
+            Mock -ModuleName FederalAvdDeploy Remove-AzVM { [pscustomobject]@{ Status = 'Succeeded'; IsSuccessStatusCode = $true } }
+            Mock -ModuleName FederalAvdDeploy Remove-AzNetworkInterface { [pscustomobject]@{ Status = 'Succeeded' } }
+            Mock -ModuleName FederalAvdDeploy Remove-AzDisk { [pscustomobject]@{ Status = 'Succeeded' } }
+            Mock -ModuleName FederalAvdDeploy Remove-AzRoleDefinition { [pscustomobject]@{ Status = 'Succeeded' } }
+            Mock -ModuleName FederalAvdDeploy Remove-AzResourceGroup { $script:PipeRgRemoved = $true; $true }
+
+            $tdOut = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            @($tdOut).Count | Should -Be 1
+            ($tdOut -is [pscustomobject]) | Should -BeTrue
+            $tdOut.ExitCode | Should -Be 0
+
+            # Reset flag so Invoke-FederalAvdCli also exercises Remove-Az* response suppression under StrictMode
+            $script:PipeRgRemoved = $false
+            $cliExit = Invoke-FederalAvdCli -ParameterSetName 'Teardown' -Resume $cpPath -TenantId $script:TenantId `
+                -ApprovedSubscriptions @($script:SubId) -Teardown -Execute -DiscardLastCopy -Unattended -RepoRoot $script:RepoRoot
+            ($cliExit -is [int]) | Should -BeTrue
+            $cliExit | Should -Be 0
+        }
+        finally {
+            Remove-Item -LiteralPath $pipeDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 Describe '10. Step 6 Handoffs, Public Redaction Parity, Byte-Level Leak Gate, and ADR 0046 Footer' {
