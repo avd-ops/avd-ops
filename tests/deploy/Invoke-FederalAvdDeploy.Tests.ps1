@@ -1600,6 +1600,50 @@ Describe '7. Hardened Git Checkout Guard (Test-FederalAvdCheckout)' {
         [System.IO.File]::WriteAllText((Join-Path $badGitDir '.git'), 'gitdir: ../elsewhere')
         { Test-FederalAvdCheckout -FederalAvdPath $badGitDir -RepoRoot $mockRepo.RepoRoot -OfflineOnly } | Should -Throw '*.git must be a real directory*'
     }
+
+    It 'accepts Windows core.autocrlf=true CRLF checkout of LF blobs while still rejecting content tampering' {
+        $caseDir = Join-Path $script:GitTemp 'crlf-case'
+        [void][System.IO.Directory]::CreateDirectory($caseDir)
+        $mockRepo = New-MockFederalAvdRepo -BaseDir $caseDir
+
+        $tplPath = Join-Path $mockRepo.RepoDir 'deployments/hostpoolPoc/hostpoolPoc.json'
+        $origBytes = [System.IO.File]::ReadAllBytes($tplPath)
+        $origText = [System.Text.Encoding]::UTF8.GetString($origBytes)
+        $origText.Contains("`n") | Should -BeTrue
+        $origText.Contains("`r`n") | Should -BeFalse
+
+        # Simulate a Git for Windows default checkout (LF blob in index, CRLF bytes on disk).
+        & git -C $mockRepo.RepoDir -c core.autocrlf=true rm --cached -r -q .
+        $LASTEXITCODE | Should -Be 0
+        & git -C $mockRepo.RepoDir -c core.autocrlf=true reset --hard -q HEAD
+        $LASTEXITCODE | Should -Be 0
+
+        if ($IsWindows) {
+            $diskText = [System.Text.Encoding]::UTF8.GetString([System.IO.File]::ReadAllBytes($tplPath))
+            $diskText.Contains("`r`n") | Should -BeTrue
+        }
+
+        $res = Test-FederalAvdCheckout -FederalAvdPath $mockRepo.RepoDir -RepoRoot $mockRepo.RepoRoot -OfflineOnly
+        $res.Verified | Should -BeTrue
+        $res.HeadSha | Should -Be $mockRepo.CommitSha
+
+        # Flip 1 printable ASCII byte while keeping exact file length and a non-racy LastWriteTimeUtc
+        # so git status stat-cache treats the file as clean and only blob-hash verification catches it.
+        $preTime = [System.DateTime]::UtcNow.AddSeconds(-5)
+        [System.IO.File]::SetLastWriteTimeUtc($tplPath, $preTime)
+        & git -C $mockRepo.RepoDir -c core.autocrlf=true update-index --refresh -q | Out-Null
+        $preBytes = [System.IO.File]::ReadAllBytes($tplPath)
+        $preTime = [System.IO.File]::GetLastWriteTimeUtc($tplPath)
+        $tamperedText = [System.Text.Encoding]::UTF8.GetString($preBytes)
+        $tamperedText = $tamperedText -replace 'Standard_D4ads_v5', 'Standard_D4ads_v6'
+        $tamperedBytes = [System.Text.Encoding]::UTF8.GetBytes($tamperedText)
+        $tamperedBytes.Length | Should -Be $preBytes.Length
+        ($tamperedText -cne [System.Text.Encoding]::UTF8.GetString($preBytes)) | Should -BeTrue
+        [System.IO.File]::WriteAllBytes($tplPath, $tamperedBytes)
+        [System.IO.File]::SetLastWriteTimeUtc($tplPath, $preTime)
+
+        { Test-FederalAvdCheckout -FederalAvdPath $mockRepo.RepoDir -RepoRoot $mockRepo.RepoRoot -OfflineOnly } | Should -Throw '*Blob hash mismatch*'
+    }
 }
 
 Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Exit-Code Precedence' {
