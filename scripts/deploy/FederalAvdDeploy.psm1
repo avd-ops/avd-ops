@@ -646,18 +646,22 @@ function Test-IsInsideGitRepo {
 function Assert-NoReparsePointInSubtree {
     param(
         [string]$BasePath,
-        [Parameter(Mandatory)][string]$TargetPath
+        [Parameter(Mandatory)][string]$TargetPath,
+        [System.Collections.Generic.HashSet[string]]$CheckedPaths
     )
     $targetFull = [System.IO.Path]::GetFullPath($TargetPath)
 
     if (-not [string]::IsNullOrWhiteSpace($BasePath)) {
         $baseFull = [System.IO.Path]::GetFullPath($BasePath).TrimEnd('\', '/')
         $cur = $baseFull
-        if (Test-Path -LiteralPath $cur) {
-            $item = Get-Item -LiteralPath $cur -Force
-            if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
-                throw "Refusing symlink/reparse point directory: $cur"
+        if ($null -eq $CheckedPaths -or -not $CheckedPaths.Contains($cur)) {
+            if (Test-Path -LiteralPath $cur) {
+                $item = Get-Item -LiteralPath $cur -Force
+                if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                    throw "Refusing symlink/reparse point directory: $cur"
+                }
             }
+            if ($null -ne $CheckedPaths) { [void]$CheckedPaths.Add($cur) }
         }
         if ($targetFull.Length -gt $baseFull.Length -and $targetFull.StartsWith($baseFull, [System.StringComparison]::OrdinalIgnoreCase)) {
             $rel = $targetFull.Substring($baseFull.Length).TrimStart('\', '/')
@@ -665,12 +669,14 @@ function Assert-NoReparsePointInSubtree {
             foreach ($part in $parts) {
                 if ([string]::IsNullOrEmpty($part)) { continue }
                 $cur = Join-Path $cur $part
+                if ($null -ne $CheckedPaths -and $CheckedPaths.Contains($cur)) { continue }
                 if (Test-Path -LiteralPath $cur) {
                     $it = Get-Item -LiteralPath $cur -Force
                     if ($it.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
                         throw "Refusing symlink/reparse point in path: $cur"
                     }
                 }
+                if ($null -ne $CheckedPaths) { [void]$CheckedPaths.Add($cur) }
             }
             return
         }
@@ -2052,7 +2058,8 @@ function Test-FederalAvdCheckout {
         }
 
         # Clean working tree & ignored files under executable/template paths
-        $statusLines = @(& git -C $repoDir @gitBase status --porcelain --ignored)
+        $statusGitArgs = if ($IsWindows) { @($gitBase + @('-c', 'core.autocrlf=input')) } else { $gitBase }
+        $statusLines = @(& git -C $repoDir @statusGitArgs status --porcelain --ignored)
         if ($LASTEXITCODE -ne 0) { throw 'git status --porcelain --ignored failed.' }
         foreach ($st in $statusLines) {
             if ([string]::IsNullOrWhiteSpace($st)) { continue }
@@ -2060,20 +2067,62 @@ function Test-FederalAvdCheckout {
             throw "FederalAVD checkout is dirty or contains disallowed ignored path: $st"
         }
 
-        # Verify blob hashes (ls-tree vs hash-object) for all .ps1, .psm1, and template .json files
+        # Verify blob hashes (ls-tree vs hash-object) for all .ps1, .psm1, .json, .bicep, and deployments/ files
         $treeLines = @(& git -C $repoDir @gitBase ls-tree -r $pinnedSha)
         if ($LASTEXITCODE -ne 0) { throw 'git ls-tree -r failed.' }
+        $blobEntries = [System.Collections.Generic.List[pscustomobject]]::new()
+        $checkedReparsePaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         foreach ($tl in $treeLines) {
             if ($tl -match '^(\d+)\s+blob\s+([0-9a-f]{40})\t(.+)$') {
                 $expectedBlob = $Matches[2]
                 $relPath = $Matches[3]
                 if ($relPath -match '\.(?:ps1|psm1|json|bicep)\z' -or $relPath.StartsWith('deployments/')) {
-                    $diskPath = Join-Path $repoDir $relPath
-                    Assert-NoReparsePointInSubtree -BasePath $repoDir -TargetPath $diskPath
-                    $actualBlob = ([string](& git -C $repoDir @gitBase hash-object -- $relPath)).Trim().ToLowerInvariant()
-                    if ($LASTEXITCODE -ne 0 -or $actualBlob -cne $expectedBlob) {
-                        throw "Blob hash mismatch on '$relPath' (expected $expectedBlob, got $actualBlob)."
+                    if ($relPath.StartsWith('"') -or $relPath -match '[\r\n]') {
+                        throw "Disallowed quoted or multiline path in FederalAVD tree: '$relPath'."
                     }
+                    $diskPath = Join-Path $repoDir $relPath
+                    Assert-NoReparsePointInSubtree -BasePath $repoDir -TargetPath $diskPath -CheckedPaths $checkedReparsePaths
+                    $blobEntries.Add([pscustomobject]@{
+                        RelPath      = $relPath
+                        ExpectedBlob = $expectedBlob
+                    })
+                }
+            }
+        }
+        if ($blobEntries.Count -gt 0) {
+            $rawHashes = @($blobEntries.RelPath | & git -C $repoDir @gitBase hash-object --stdin-paths)
+            if ($LASTEXITCODE -ne 0 -or $rawHashes.Count -ne $blobEntries.Count) {
+                throw "git hash-object --stdin-paths failed (exit=$LASTEXITCODE, expected=$($blobEntries.Count), got=$($rawHashes.Count))."
+            }
+            $mismatchedIndices = [System.Collections.Generic.List[int]]::new()
+            for ($i = 0; $i -lt $blobEntries.Count; $i++) {
+                $actualBlob = ([string]$rawHashes[$i]).Trim().ToLowerInvariant()
+                if ($actualBlob -cne $blobEntries[$i].ExpectedBlob) {
+                    $mismatchedIndices.Add($i)
+                }
+            }
+            if ($mismatchedIndices.Count -gt 0) {
+                if ($IsWindows) {
+                    # Git for Windows defaults to core.autocrlf=true; because GIT_CONFIG_NOSYSTEM/GLOBAL
+                    # disables that setting, hash-object hashes raw CRLF bytes unless normalized with input.
+                    $normPaths = @($mismatchedIndices | ForEach-Object { $blobEntries[$_].RelPath })
+                    $normHashes = @($normPaths | & git -C $repoDir @gitBase -c core.autocrlf=input hash-object --stdin-paths)
+                    if ($LASTEXITCODE -ne 0 -or $normHashes.Count -ne $mismatchedIndices.Count) {
+                        throw "git hash-object -c core.autocrlf=input --stdin-paths failed (exit=$LASTEXITCODE, expected=$($mismatchedIndices.Count), got=$($normHashes.Count))."
+                    }
+                    for ($j = 0; $j -lt $mismatchedIndices.Count; $j++) {
+                        $idx = $mismatchedIndices[$j]
+                        $normBlob = ([string]$normHashes[$j]).Trim().ToLowerInvariant()
+                        if ($normBlob -cne $blobEntries[$idx].ExpectedBlob) {
+                            $rawBlob = ([string]$rawHashes[$idx]).Trim().ToLowerInvariant()
+                            throw "Blob hash mismatch on '$($blobEntries[$idx].RelPath)' (expected $($blobEntries[$idx].ExpectedBlob), got $rawBlob)."
+                        }
+                    }
+                }
+                else {
+                    $idx = $mismatchedIndices[0]
+                    $rawBlob = ([string]$rawHashes[$idx]).Trim().ToLowerInvariant()
+                    throw "Blob hash mismatch on '$($blobEntries[$idx].RelPath)' (expected $($blobEntries[$idx].ExpectedBlob), got $rawBlob)."
                 }
             }
         }
