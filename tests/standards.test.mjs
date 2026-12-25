@@ -46,15 +46,27 @@ const EXPECTED_COUNTS = {
 const escHtml = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const decodeHref = (href) =>
-  href.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+const HTML_ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+const decodeHref = (href) => href.replace(/&(?:amp|lt|gt|quot|#39);/g, (m) => HTML_ENTITIES[m]);
+
+function stripTags(html) {
+  let out = '';
+  let depth = 0;
+  for (let i = 0; i < html.length; i += 1) {
+    const ch = html[i];
+    if (ch === '<') depth += 1;
+    else if (ch === '>') depth = Math.max(0, depth - 1);
+    else if (depth === 0) out += ch;
+  }
+  return out;
+}
 
 function extractIssueLinks(html) {
   const links = [];
   for (const [, rawHref, rawText] of html.matchAll(/<a\b[^>]*\bhref="(https:\/\/github\.com\/avd-ops\/avd-assess\/issues\/new\?[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
     const urlStr = decodeHref(rawHref);
     const parsed = new URL(urlStr);
-    const text = rawText.replace(/<[^>]+>/g, '').trim();
+    const text = stripTags(rawText).trim();
     links.push({
       href: urlStr,
       text,
@@ -259,7 +271,7 @@ test('/standards/index.html opens with routing.yaml task cards above #methods, 2
   const dimSection = html.slice(dimsPos, epsPos);
   assert.match(dimSection, /data-atlas-table="dimensions"/);
   const dimHeads = [...(dimSection.match(/<thead>[\s\S]*?<\/thead>/)?.[0] || '').matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)].map((m) =>
-    m[1].replace(/<[^>]+>/g, '').trim()
+    stripTags(m[1]).trim()
   );
   assert.deepEqual(
     dimHeads,
@@ -281,7 +293,7 @@ test('/standards/index.html opens with routing.yaml task cards above #methods, 2
   const epSection = html.slice(epsPos, methodsPos);
   assert.match(epSection, /data-atlas-table="endpoints"/);
   const epHeads = [...(epSection.match(/<thead>[\s\S]*?<\/thead>/)?.[0] || '').matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)].map((m) =>
-    m[1].replace(/<[^>]+>/g, '').trim()
+    stripTags(m[1]).trim()
   );
   assert.deepEqual(
     epHeads,
