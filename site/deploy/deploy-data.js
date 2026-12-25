@@ -142,7 +142,7 @@
           "caseSensitive": true
         },
         "policyOrRoleId": {
-          "core": "/subscriptions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?:/resourceGroups/[A-Za-z0-9._()-]{1,90})?/providers/Microsoft\\.Authorization/(?:roleAssignments|roleDefinitions|policyAssignments|policyDefinitions)/[A-Za-z0-9._-]{1,128}",
+          "core": "/subscriptions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?:/resourceGroups/[A-Za-z0-9._()-]{1,90}(?:/providers/[A-Za-z0-9._-]+(?:/[A-Za-z0-9._()-]+)+)?)?/providers/Microsoft\\.Authorization/(?:roleAssignments|roleDefinitions|policyAssignments|policyDefinitions)/[A-Za-z0-9._-]{1,128}",
           "caseSensitive": false
         },
         "deploymentName": {
@@ -310,12 +310,15 @@
           "valid": [
             "/subscriptions/11111111-1111-1111-1111-111111111111/providers/Microsoft.Authorization/roleAssignments/ra-1",
             "/subscriptions/11111111-1111-1111-1111-111111111111/providers/Microsoft.Authorization/roleDefinitions/rd-1",
-            "/SUBSCRIPTIONS/AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA/RESOURCEGROUPS/rg-lab/PROVIDERS/Microsoft.Authorization/policyAssignments/pa-1"
+            "/SUBSCRIPTIONS/AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA/RESOURCEGROUPS/rg-lab/PROVIDERS/Microsoft.Authorization/policyAssignments/pa-1",
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-lab/providers/Microsoft.DesktopVirtualization/applicationGroups/ag-1/providers/Microsoft.Authorization/roleAssignments/22222222-2222-2222-2222-222222222222",
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-1/providers/Microsoft.Authorization/roleAssignments/ra-sub-1"
           ],
           "invalid": [
             "/subscriptions/11111111-1111-1111-1111-111111111111/providers/Microsoft.Compute/virtualMachines/vm1",
             "/subscriptions/11111111-1111-1111-1111-111111111111/providers/Microsoft.Authorization/roleAssignments/ra-1\n",
             "/subscriptions/11111111-1111-1111-1111-111111111111/providers/Microsoft.Authorization/roleAssignments/ra-1/extra",
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg-lab/providers/Microsoft.DesktopVirtualization/applicationGroups/ag-1/providers/Microsoft.Authorization/roleAssignments/ra-1/extra",
             "/subscriptions/11111111-1111-1111-1111-111111111111/providers/Microsoft.Authorization/roleAssignments/ra-1\nz"
           ]
         },
@@ -2173,7 +2176,7 @@
         "policyOrRoleId": {
           "type": "string",
           "maxLength": 512,
-          "pattern": "^/[sS][uU][bB][sS][cC][rR][iI][pP][tT][iI][oO][nN][sS]/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?:/[rR][eE][sS][oO][uU][rR][cC][eE][gG][rR][oO][uU][pP][sS]/[A-Za-z0-9._()-]{1,90})?/[pP][rR][oO][vV][iI][dD][eE][rR][sS]/[mM][iI][cC][rR][oO][sS][oO][fF][tT]\\.[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]/(?:[rR][oO][lL][eE][aA][sS][sS][iI][gG][nN][mM][eE][nN][tT][sS]|[rR][oO][lL][eE][dD][eE][fF][iI][nN][iI][tT][iI][oO][nN][sS]|[pP][oO][lL][iI][cC][yY][aA][sS][sS][iI][gG][nN][mM][eE][nN][tT][sS]|[pP][oO][lL][iI][cC][yY][dD][eE][fF][iI][nN][iI][tT][iI][oO][nN][sS])/[A-Za-z0-9._-]{1,128}$"
+          "pattern": "^/[sS][uU][bB][sS][cC][rR][iI][pP][tT][iI][oO][nN][sS]/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?:/[rR][eE][sS][oO][uU][rR][cC][eE][gG][rR][oO][uU][pP][sS]/[A-Za-z0-9._()-]{1,90}(?:/[pP][rR][oO][vV][iI][dD][eE][rR][sS]/[A-Za-z0-9._-]+(?:/[A-Za-z0-9._()-]+)+)?)?/[pP][rR][oO][vV][iI][dD][eE][rR][sS]/[mM][iI][cC][rR][oO][sS][oO][fF][tT]\\.[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]/(?:[rR][oO][lL][eE][aA][sS][sS][iI][gG][nN][mM][eE][nN][tT][sS]|[rR][oO][lL][eE][dD][eE][fF][iI][nN][iI][tT][iI][oO][nN][sS]|[pP][oO][lL][iI][cC][yY][aA][sS][sS][iI][gG][nN][mM][eE][nN][tT][sS]|[pP][oO][lL][iI][cC][yY][dD][eE][fF][iI][nN][iI][tT][iI][oO][nN][sS])/[A-Za-z0-9._-]{1,128}$"
         },
         "safeText": {
           "type": "string",

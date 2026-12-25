@@ -5135,6 +5135,13 @@ function Invoke-FederalAvdTeardown {
     foreach ($kv in @($cpData['keyVaults'])) { if ($kv['resourceId']) { [void]$knownOwnedIds.Add([string]$kv['resourceId']) } }
     foreach ($hm in @($cpData['managedHsms'])) { if ($hm['resourceId']) { [void]$knownOwnedIds.Add([string]$hm['resourceId']) } }
 
+    $ownedProviderPrefixes = [System.Collections.Generic.List[string]]::new()
+    foreach ($ownedId in $knownOwnedIds) {
+        if ($ownedId -match '(?i)/providers/') {
+            $ownedProviderPrefixes.Add($ownedId)
+        }
+    }
+
     foreach ($rgId in $verifiedRgs) {
         if ($rgId -match '\A/subscriptions/[^/]+/resourceGroups/([^/]+)\z') {
             $rgName = $Matches[1]
@@ -5150,8 +5157,28 @@ function Invoke-FederalAvdTeardown {
             foreach ($lr in $liveResources) {
                 $lrId = if ($lr.PSObject.Properties['ResourceId']) { [string]$lr.ResourceId } elseif ($lr.PSObject.Properties['Id']) { [string]$lr.Id } else { '' }
                 if ([string]::IsNullOrWhiteSpace($lrId)) { continue }
-                $hasLabTag = ($lr.PSObject.Properties['Tags'] -and $null -ne $lr.Tags -and $lr.Tags['avdops-lab-run'] -ceq $labRunId)
-                if (-not $knownOwnedIds.Contains($lrId) -and -not $hasLabTag) {
+                $hasLabTag = $false
+                if ($lr.PSObject.Properties['Tags'] -and $null -ne $lr.Tags) {
+                    if ($lr.Tags -is [System.Collections.Generic.IDictionary[string, string]]) {
+                        [string]$tagVal = $null
+                        if ($lr.Tags.TryGetValue('avdops-lab-run', [ref]$tagVal)) {
+                            $hasLabTag = ($tagVal -ceq $labRunId)
+                        }
+                    }
+                    elseif ($lr.Tags -is [System.Collections.IDictionary] -and $lr.Tags.Contains('avdops-lab-run')) {
+                        $hasLabTag = ([string]$lr.Tags['avdops-lab-run'] -ceq $labRunId)
+                    }
+                }
+                $managedBy = if ($lr.PSObject.Properties['ManagedBy'] -and $null -ne $lr.ManagedBy) { [string]$lr.ManagedBy } else { '' }
+                $isManagedByOwned = (-not [string]::IsNullOrWhiteSpace($managedBy) -and $knownOwnedIds.Contains($managedBy))
+                $isChildOfOwned = $false
+                foreach ($parentId in $ownedProviderPrefixes) {
+                    if ($lrId.StartsWith($parentId + '/', [System.StringComparison]::OrdinalIgnoreCase)) {
+                        $isChildOfOwned = $true
+                        break
+                    }
+                }
+                if (-not $knownOwnedIds.Contains($lrId) -and -not $hasLabTag -and -not $isManagedByOwned -and -not $isChildOfOwned) {
                     $nonOwned.Add($lrId)
                 }
             }
@@ -5212,8 +5239,9 @@ function Invoke-FederalAvdTeardown {
     }
     foreach ($rgId in $verifiedRgs) {
         if ($rgId -match '\A/subscriptions/[^/]+/resourceGroups/([^/]+)\z') {
+            $lockRgName = $Matches[1]
             $ctx = & $getCtxForId $rgId
-            $liveLocks = @(Get-AzResourceLock -ResourceGroupName $Matches[1] -DefaultProfile $ctx -ErrorAction SilentlyContinue)
+            $liveLocks = @(Get-AzResourceLock -ResourceGroupName $lockRgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)
             foreach ($lk in $liveLocks) {
                 if ($lk.LockId -and -not $createdLockSet.Contains([string]$lk.LockId)) {
                     & $addBlocked $lk.LockId 'Non-harness resource lock requires manual operator review.' ''
@@ -5242,8 +5270,10 @@ function Invoke-FederalAvdTeardown {
     }
     $spId = [string]$outputs['scalingPlanResourceId']
     if (-not [string]::IsNullOrWhiteSpace($spId) -and $spId -match '/resourceGroups/([^/]+)/providers/Microsoft\.DesktopVirtualization/scalingPlans/([^/]+)\z') {
+        $spRgName = $Matches[1]
+        $spName = $Matches[2]
         $ctx = & $getCtxForId $spId
-        Remove-AzWvdScalingPlan -ResourceGroupName $Matches[1] -Name $Matches[2] -DefaultProfile $ctx -ErrorAction SilentlyContinue
+        Remove-AzWvdScalingPlan -ResourceGroupName $spRgName -Name $spName -DefaultProfile $ctx -ErrorAction SilentlyContinue
     }
     & $saveStep '7.2'
 
@@ -5294,6 +5324,8 @@ function Invoke-FederalAvdTeardown {
     $hpId = [string]$outputs['hostPoolResourceId']
     if (-not [string]::IsNullOrWhiteSpace($hpId) -and $hpId -match '\A(/subscriptions/[^/]+/resourceGroups/([^/]+))/providers/Microsoft\.DesktopVirtualization/hostPools/([^/]+)\z') {
         $hpRgId = $Matches[1]
+        $hpRgName = $Matches[2]
+        $hpName = $Matches[3]
         if (-not $backupProtectedRgIds.Contains($hpRgId)) {
             $ctx = & $getCtxForId $hpId
             foreach ($agId in @($verifiedRes | Where-Object { $_ -match '/providers/Microsoft\.DesktopVirtualization/applicationGroups/' })) {
@@ -5301,7 +5333,7 @@ function Invoke-FederalAvdTeardown {
                     Remove-AzWvdApplicationGroup -ResourceGroupName $Matches[1] -Name $Matches[2] -DefaultProfile $ctx -ErrorAction SilentlyContinue
                 }
             }
-            Remove-AzWvdHostPool -ResourceGroupName $Matches[2] -Name $Matches[3] -Force:$true -DefaultProfile $ctx -ErrorAction SilentlyContinue
+            Remove-AzWvdHostPool -ResourceGroupName $hpRgName -Name $hpName -Force:$true -DefaultProfile $ctx -ErrorAction SilentlyContinue
         }
     }
     foreach ($rgId in $verifiedRgs) {
