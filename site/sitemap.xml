@@ -499,6 +499,9 @@
     <loc>https://avd-ops.dev/standards/methods/m365.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/methods/migration.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/methods/network.html</loc>
   </url>
   <url>
@@ -530,6 +533,12 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/methods/use-cases.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/aca-auth-configs.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/aca-authentication.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/aca-mcp-authentication.html</loc>
@@ -635,6 +644,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/avd-agent-overview.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/avd-app-attach-partners.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/avd-authentication.html</loc>
@@ -746,6 +758,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/avd-mfa-conditional-access.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/avd-move-resources.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/avd-multimedia-redirection.html</loc>
@@ -860,6 +875,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/azure-pen-testing.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-sub-tenant-transfer.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/azurehound.html</loc>
@@ -1414,13 +1432,25 @@
     <loc>https://avd-ops.dev/standards/sources/wdot.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/win365-gov-overview.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/win365-gov-requirements.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/win365-gov.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/win365-migration-api.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/win365-operations-guide.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/win365-planning-guide.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/win365-whats-new-gov-mhn.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/windows-365-intune.html</loc>

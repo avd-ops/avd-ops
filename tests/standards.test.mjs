@@ -28,19 +28,19 @@ const pages = ['standards', 'standards/methods', 'standards/sources'].flatMap((d
     .map((f) => `site/${d}/${f}`)
 );
 
-const EXPECTED_COMMIT = 'b9ee28ccc23226c9f39e8881dd589bdf88608517';
+const EXPECTED_COMMIT = '4a4d60d6fe39983e855255b24303bd3fc834faee';
 const EXPECTED_COUNTS = {
-  references: 315,
-  claims: 1203,
+  references: 324,
+  claims: 1231,
   observations: 56,
-  gaps: 54,
+  gaps: 55,
   dimensions: 205,
-  pillars: 22,
+  pillars: 23,
   endpoints: 42,
   checks: 74,
-  routes: 9,
-  methods: 21,
-  totalAtlasItems: 1634,
+  routes: 25,
+  methods: 22,
+  totalAtlasItems: 1663,
 };
 
 const escHtml = (s) =>
@@ -126,7 +126,7 @@ test('the library is built from the locked avd-assess files and is up to date', 
   for (const f of requiredFiles) assert.ok(f in lock.files, `${f} is locked`);
 
   const methodFiles = Object.keys(lock.files).filter((p) => p.startsWith('methods/') && p.endsWith('.md'));
-  assert.equal(methodFiles.length, EXPECTED_COUNTS.methods, 'all 21 methods/*.md are locked');
+  assert.equal(methodFiles.length, EXPECTED_COUNTS.methods, 'all 22 methods/*.md are locked');
 
   for (const [f, hash] of Object.entries(lock.files)) {
     assert.equal(
@@ -147,15 +147,15 @@ test('the library is built from the locked avd-assess files and is up to date', 
 
   // Verify pinned dataset cardinalities.
   const claimCount = index.references.reduce((n, r) => n + r.claims.length, 0);
-  assert.equal(index.references.length, EXPECTED_COUNTS.references, '315 references');
-  assert.equal(claimCount, EXPECTED_COUNTS.claims, '1203 claims');
+  assert.equal(index.references.length, EXPECTED_COUNTS.references, '324 references');
+  assert.equal(claimCount, EXPECTED_COUNTS.claims, '1231 claims');
   assert.equal(index.observations.length, EXPECTED_COUNTS.observations, '56 observations');
-  assert.equal(index.gaps.length, EXPECTED_COUNTS.gaps, '54 gaps');
+  assert.equal(index.gaps.length, EXPECTED_COUNTS.gaps, '55 gaps');
   assert.equal(map.dimensions.length, EXPECTED_COUNTS.dimensions, '205 dimensions');
-  assert.equal(map.pillars.length, EXPECTED_COUNTS.pillars, '22 pillars');
+  assert.equal(map.pillars.length, EXPECTED_COUNTS.pillars, '23 pillars');
   assert.equal(endpointsData.endpoints.length, EXPECTED_COUNTS.endpoints, '42 endpoints');
   assert.equal(method.checks.length, EXPECTED_COUNTS.checks, '74 checks');
-  assert.equal(routing.routes.length, EXPECTED_COUNTS.routes, '9 routing.yaml routes');
+  assert.equal(routing.routes.length, EXPECTED_COUNTS.routes, '25 routing.yaml routes');
 
   // pages.yml stays npm-free of build-standards.mjs (verified via --check in CI).
   assert.doesNotMatch(read('.github/workflows/pages.yml'), /build-standards\.mjs/, 'pages.yml stays free of build-standards.mjs');
@@ -240,10 +240,10 @@ test('/standards/index.html opens with routing.yaml task cards above #methods, 2
   assert.ok(dimsPos < methodsPos, '#dimensions appears above #methods');
   assert.ok(epsPos < methodsPos, '#endpoints appears above #methods');
 
-  // 9 Task / Symptom Entry Cards from routing.yaml.
+  // 25 Task / Symptom Entry Cards from routing.yaml.
   const tasksSection = html.slice(tasksPos, searchPos);
   const routeQueryButtons = [...tasksSection.matchAll(/data-route-query="([^"]*)"/g)];
-  assert.equal(routeQueryButtons.length, EXPECTED_COUNTS.routes, '9 task cards with data-route-query');
+  assert.equal(routeQueryButtons.length, EXPECTED_COUNTS.routes, '25 task cards with data-route-query');
   for (const r of routing.routes) {
     assert.ok(tasksSection.includes(escHtml(r.intent)), `task card displays intent for ${r.id}`);
     assert.ok(tasksSection.includes('href="'), `task card for ${r.id} includes links`);
@@ -413,7 +413,7 @@ test('every source page header and claim section carries 1-click contribution li
       assertContributionLinks(body, `ref:${r.id}#${claimId}`, `Claim ${r.id}#${claimId}`);
     }
   }
-  assert.equal(totalClaimSections, EXPECTED_COUNTS.claims, 'verified all 1,203 claim sections');
+  assert.equal(totalClaimSections, EXPECTED_COUNTS.claims, 'verified all 1,231 claim sections');
 });
 
 test('library.json and standards-core.js provide 1:1 facet parity and < 50 ms search/filtering across all 1,634 records', () => {
@@ -453,7 +453,7 @@ test('library.json and standards-core.js provide 1:1 facet parity and < 50 ms se
   }
 
   const atlas = buildAtlasIndex(lib, map);
-  assert.equal(atlas.items.length, EXPECTED_COUNTS.totalAtlasItems, '1,634 total indexed atlas items');
+  assert.equal(atlas.items.length, EXPECTED_COUNTS.totalAtlasItems, '1,663 total indexed atlas items');
   assert.equal(atlas.counts.claim, EXPECTED_COUNTS.claims);
   assert.equal(atlas.counts.dimension, EXPECTED_COUNTS.dimensions);
   assert.equal(atlas.counts.observation, EXPECTED_COUNTS.observations);
@@ -533,7 +533,7 @@ test('library.json and standards-core.js provide 1:1 facet parity and < 50 ms se
     assert.ok(standingSelect.includes(`value="${standing}"`), `standing select offers option ${standing}`);
   }
   const validatedRes = filterAtlas(atlas, { standing: 'validated' });
-  assert.equal(validatedRes.total, 0, 'standing=validated matches 0 items at b9ee28c (0 replicated measured obs)');
+  assert.equal(validatedRes.total, 0, 'standing=validated matches 0 items at 4a4d60d (0 replicated measured obs)');
   for (const standing of ['observed', 'disputed', 'gap', 'implemented', 'measurable', 'help-wanted', 'mapped']) {
     const res = filterAtlas(atlas, { standing });
     assert.ok(res.total > 0, `standing=${standing} returns matches`);
