@@ -1418,6 +1418,44 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         [math]::Round([double]$anfGibEst.WrittenCostEstimate['fixedHorizonUsd'], 2) | Should -Be ([math]::Round((4 * 1024 * 0.0002 * 744), 2))
     }
 
+    It 'keeps EstimateDigest deterministic across live pricedAtUtc timestamps while staying sensitive to priceSource and retailPrice' {
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cfg['deployFSLogixStorage'] = $false
+        $cfg['enableMonitoring'] = $false
+        $makeLivePrice = {
+            param([string]$Ts, [string]$Source = 'azure-retail-prices-live', [decimal]$VmRate = 0.206D)
+            [pscustomobject]@{
+                PriceSource  = $Source
+                PricedAtUtc  = $Ts
+                AgeDays      = 0
+                StaleWarning = $false
+                UsedLive     = ($Source -eq 'azure-retail-prices-live')
+                Items        = @{
+                    'vm:Standard_D4ads_v5' = @{ meterKey = 'vm:Standard_D4ads_v5'; unit = '1 Hour'; retailPrice = $VmRate; region = 'eastus2' }
+                    'natGateway:Standard'  = @{ meterKey = 'natGateway:Standard'; unit = '1 Hour'; retailPrice = 0.045D; region = 'Global' }
+                    'publicIp:Static'      = @{ meterKey = 'publicIp:Static'; unit = '1 Hour'; retailPrice = 0.006D; region = 'eastus2' }
+                }
+            }
+        }
+        $estA = Get-DeployCostEstimate -Config $cfg -PriceData (& $makeLivePrice '2026-12-25T08:40:10Z') -RepoRoot $script:RepoRoot
+        $estB = Get-DeployCostEstimate -Config $cfg -PriceData (& $makeLivePrice '2026-12-25T08:40:15Z') -RepoRoot $script:RepoRoot
+        $estA.WrittenCostEstimate['pricedAtUtc'] | Should -Be '2026-12-25T08:40:10Z'
+        $estB.WrittenCostEstimate['pricedAtUtc'] | Should -Be '2026-12-25T08:40:15Z'
+        $estA.EstimateDigest | Should -Be $estB.EstimateDigest
+
+        $ceil = [math]::Ceiling([decimal]$estA.WrittenCostEstimate['totalCeilingUsd'])
+        $ok = Confirm-SpendGate -EstimateResult $estB -Config $cfg -ApproveEstimate $ceil `
+            -ApproveEstimateDigest $estA.EstimateDigest -GoBatchRef "go batch lab01 `$$ceil" `
+            -Unattended -NowUtc ([DateTimeOffset]::Parse('2026-12-25T08:40:15Z')) -RepoRoot $script:RepoRoot
+        $ok | Should -BeTrue
+
+        $estSnap = Get-DeployCostEstimate -Config $cfg -PriceData (& $makeLivePrice '2026-12-25T08:40:15Z' 'azure-retail-prices-snapshot') -RepoRoot $script:RepoRoot
+        $estSnap.EstimateDigest | Should -Not -Be $estA.EstimateDigest
+
+        $estRate = Get-DeployCostEstimate -Config $cfg -PriceData (& $makeLivePrice '2026-12-25T08:40:15Z' 'azure-retail-prices-live' 0.250D) -RepoRoot $script:RepoRoot
+        $estRate.EstimateDigest | Should -Not -Be $estA.EstimateDigest
+    }
+
     It 'omits natGateway:Standard and publicIp:Static on standard/automated when deployNetworking is false even with defaultRouting nat' {
         $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
         $cfg['path'] = 'standard'
@@ -2761,5 +2799,63 @@ Describe '10. Step 6 Handoffs, Public Redaction Parity, Byte-Level Leak Gate, an
             $md | Should -Match 'WarningCount'
             $md | Should -Match '(?m)^Report Complete\s*$'
         }
+    }
+
+    It 'coerces JArray or enumerable ARM output elements to strings for checkpoint, handoff, and summary exports' {
+        $outDir = Join-Path $script:RedTemp 'exports-jarray'
+        [void](New-HardenedDirectory -Path $outDir)
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cp = Read-DeployJsonSafe -Path $script:ValidCheckpointFixture
+        $sub = [string]$cfg['targetSubscriptionId']
+        $subnetId = "/subscriptions/$sub/resourceGroups/rg-avd-net/providers/Microsoft.Network/virtualNetworks/vnet-avd/subnets/snet-sh"
+        $stId = "/subscriptions/$sub/resourceGroups/rg-avd-st/providers/Microsoft.Storage/storageAccounts/stavd01"
+
+        $jArrayType = 'Newtonsoft.Json.Linq.JArray' -as [type]
+        if ($null -ne $jArrayType) {
+            $subnetArr = $jArrayType::Parse("[`"$subnetId`"]")
+            $stArr = $jArrayType::Parse("[`"$stId`"]")
+            $vmArr = $jArrayType::Parse('["vm-0","vm-1"]')
+        }
+        else {
+            # Fallback wrapper mimicking Newtonsoft JValue (IEnumerable whose ToString() yields scalar string)
+            if (-not ('AvdOpsTest.EnumerableScalarToken' -as [type])) {
+                Add-Type -TypeDefinition @'
+using System.Collections;
+namespace AvdOpsTest {
+    public sealed class EnumerableScalarToken : IEnumerable {
+        private readonly string _val;
+        public EnumerableScalarToken(string val) { _val = val; }
+        public IEnumerator GetEnumerator() { yield break; }
+        public override string ToString() { return _val; }
+    }
+}
+'@
+            }
+            $subnetArr = @([AvdOpsTest.EnumerableScalarToken]::new($subnetId))
+            $stArr = @([AvdOpsTest.EnumerableScalarToken]::new($stId))
+            $vmArr = @([AvdOpsTest.EnumerableScalarToken]::new('vm-0'), [AvdOpsTest.EnumerableScalarToken]::new('vm-1'))
+        }
+
+        if (-not $cp.Contains('outputs') -or $null -eq $cp['outputs']) { $cp['outputs'] = [ordered]@{} }
+        $cp['outputs']['subnetResourceIds'] = $subnetArr
+        $cp['outputs']['fslogixLocalProfileStorageAccountResourceIds'] = $stArr
+        $cp['outputs']['virtualMachineNames'] = $vmArr
+
+        $handoffs = Export-FederalAvdHandoff -Config $cfg -CheckpointData $cp -OutputPath $outDir -RepoRoot $script:RepoRoot
+        $localRaw = [System.IO.File]::ReadAllText($handoffs.localAttach)
+        $localRaw | Should -Not -Match '\[\s*\[\s*\]'
+        $localDoc = Read-DeployJsonSafe -Path $handoffs.localAttach
+        $pubDoc = Read-DeployJsonSafe -Path $handoffs.publicRedacted
+        $handoffSchema = (Get-DeployContract -RepoRoot $script:RepoRoot).HandoffSchema
+        (Test-DeployJsonSchema -Data $localDoc -Schema $handoffSchema).Valid | Should -BeTrue
+        (Test-DeployJsonSchema -Data $pubDoc -Schema $handoffSchema).Valid | Should -BeTrue
+        @($localDoc['outputs']['subnetResourceIds']) | Should -Be @($subnetId)
+        @($localDoc['outputs']['fslogixLocalProfileStorageAccountResourceIds']) | Should -Be @($stId)
+
+        $reports = Write-DeploySummaryReport -Config $cfg -CheckpointData $cp -OutputPath $outDir `
+            -StartUtc ([DateTimeOffset]::Parse('2026-12-25T08:40:00Z')) `
+            -EndUtc ([DateTimeOffset]::Parse('2026-12-25T08:41:00Z')) `
+            -GoBatchRef 'go batch lab01 $300.00' -RepoRoot $script:RepoRoot
+        [System.IO.File]::ReadAllText($reports.summaryPublicRedacted) | Should -Not -Match '\bvm-0\b'
     }
 }

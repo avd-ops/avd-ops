@@ -3491,10 +3491,16 @@ function Get-DeployCostEstimate {
         }
     }
 
-    # Compute deterministic estimateDigest BEFORE attaching goBatchRef so dry-run & unattended digests match
+    # Compute deterministic estimateDigest excluding volatile pricedAtUtc and goBatchRef so dry-run & unattended digests match
+    $digestWritten = [ordered]@{}
+    foreach ($wk in $written.Keys) {
+        if ($wk -ne 'pricedAtUtc') {
+            $digestWritten[$wk] = $written[$wk]
+        }
+    }
     $digestInput = [ordered]@{
         resolvedConfig      = $Config
-        writtenCostEstimate = $written
+        writtenCostEstimate = $digestWritten
     }
     $estimateDigest = Get-Sha256Hex -Text (ConvertTo-CanonicalJson -InputObject $digestInput)
     $written['estimateDigest'] = $estimateDigest
@@ -4623,10 +4629,11 @@ function Invoke-FederalAvdStage {
                 if ($spId) { $normOut['scalingPlanResourceId'] = $spId }
                 if ($shCfgId) { $normOut['sessionHostConfigurationResourceId'] = $shCfgId }
                 if ($shMgmtId) { $normOut['sessionHostManagementResourceId'] = $shMgmtId }
-                if ($rawOut['subnetResourceIds']) { $normOut['subnetResourceIds'] = @($rawOut['subnetResourceIds']) }
-                elseif ($rawOut['sessionHostSubnetResourceId']) { $normOut['subnetResourceIds'] = @([string]$rawOut['sessionHostSubnetResourceId']) }
-                if ($rawOut['fslogixLocalProfileStorageAccountResourceIds']) { $normOut['fslogixLocalProfileStorageAccountResourceIds'] = @($rawOut['fslogixLocalProfileStorageAccountResourceIds']) }
-                if ($rawOut['virtualMachineNames']) { $normOut['virtualMachineNames'] = @($rawOut['virtualMachineNames']) }
+                # Coerce ARM array outputs to [string[]] so Newtonsoft.Json.Linq.JArray/JValue items do not serialize as [] and elements are unwrapped from PSObject
+                if ($rawOut['subnetResourceIds']) { $normOut['subnetResourceIds'] = [string[]]@($rawOut['subnetResourceIds'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) }
+                elseif ($rawOut['sessionHostSubnetResourceId']) { $normOut['subnetResourceIds'] = [string[]]@([string]$rawOut['sessionHostSubnetResourceId']) }
+                if ($rawOut['fslogixLocalProfileStorageAccountResourceIds']) { $normOut['fslogixLocalProfileStorageAccountResourceIds'] = [string[]]@($rawOut['fslogixLocalProfileStorageAccountResourceIds'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) }
+                if ($rawOut['virtualMachineNames']) { $normOut['virtualMachineNames'] = [string[]]@($rawOut['virtualMachineNames'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) }
                 $stageEntry['outputs'] = $normOut
                 if (-not $CheckpointData.Contains('outputs') -or $null -eq $CheckpointData['outputs']) {
                     $CheckpointData['outputs'] = [ordered]@{}
@@ -5610,8 +5617,8 @@ function Export-FederalAvdHandoff {
             $rawOutputs[$k] = [string]$outputsSrc[$k]
         }
     }
-    $rawOutputs['subnetResourceIds'] = @(if ($outputsSrc.Contains('subnetResourceIds')) { @($outputsSrc['subnetResourceIds']) })
-    $rawOutputs['fslogixLocalProfileStorageAccountResourceIds'] = @(if ($outputsSrc.Contains('fslogixLocalProfileStorageAccountResourceIds')) { @($outputsSrc['fslogixLocalProfileStorageAccountResourceIds']) })
+    $rawOutputs['subnetResourceIds'] = [string[]]@(if ($outputsSrc.Contains('subnetResourceIds')) { @($outputsSrc['subnetResourceIds'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) })
+    $rawOutputs['fslogixLocalProfileStorageAccountResourceIds'] = [string[]]@(if ($outputsSrc.Contains('fslogixLocalProfileStorageAccountResourceIds')) { @($outputsSrc['fslogixLocalProfileStorageAccountResourceIds'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) })
     $rawOutputs['createdResourceGroups'] = @($CheckpointData['createdResourceGroups'])
     $rawOutputs['subscriptionIds'] = @($Config['approvedSubscriptions'] | ForEach-Object { ([string]$_).ToLowerInvariant() })
     $rawOutputs['roleAssignmentIds'] = @($CheckpointData['roleAssignmentIds'])
@@ -5642,7 +5649,7 @@ function Export-FederalAvdHandoff {
     }
 
     # Public-redacted export: redact outputs.* (including labRunId) and validate against federalavd-handoff.schema.json + final-byte gate
-    $vmNames = if ($outputsSrc.Contains('virtualMachineNames')) { @($outputsSrc['virtualMachineNames']) } else { @() }
+    $vmNames = if ($outputsSrc.Contains('virtualMachineNames')) { [string[]]@($outputsSrc['virtualMachineNames'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) } else { [string[]]@() }
     $bareRgs = @($CheckpointData['createdResourceGroups'] | ForEach-Object { ($_ -split '/')[-1] })
     $redOutputsJson = ConvertTo-PublicRedactedText -Text ($rawOutputs | ConvertTo-Json -Compress -Depth 12) `
         -Config $Config -VirtualMachineNames $vmNames -TenantDomains $TenantDomains `
@@ -5758,7 +5765,7 @@ function Write-DeploySummaryReport {
     }
 
     $outputsSrc = if ($CheckpointData.Contains('outputs') -and $CheckpointData['outputs'] -is [System.Collections.IDictionary]) { $CheckpointData['outputs'] } else { @{} }
-    $vmNames = if ($outputsSrc.Contains('virtualMachineNames')) { @($outputsSrc['virtualMachineNames']) } else { @() }
+    $vmNames = if ($outputsSrc.Contains('virtualMachineNames')) { [string[]]@($outputsSrc['virtualMachineNames'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) } else { [string[]]@() }
     $bareRgs = @($rgsList | ForEach-Object { ($_ -split '/')[-1] })
 
     $rawPublicDraft = @(
