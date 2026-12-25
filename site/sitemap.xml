@@ -460,6 +460,9 @@
     <loc>https://avd-ops.dev/standards/changes.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/field-reality.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/how-to-cite.html</loc>
   </url>
   <url>
@@ -527,6 +530,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/methods/use-cases.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/aca-mcp-authentication.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/accelerated-networking.html</loc>
@@ -823,6 +829,9 @@
     <loc>https://avd-ops.dev/standards/sources/avd-whats-new.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-catalyst-overview.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/azure-files-backup.html</loc>
   </url>
   <url>
@@ -862,6 +871,9 @@
     <loc>https://avd-ops.dev/standards/sources/ca-require-compliant-device.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/caf-assess-cloud-risks.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/caf-avd-assess.html</loc>
   </url>
   <url>
@@ -890,6 +902,12 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/caf-avd-security-governance.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/caf-migration-execution.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/caf-migration-roadmap.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/caf-resource-abbreviations.html</loc>
@@ -989,6 +1007,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/entra-tenant-restrictions-v2.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/fasttrack-win365-app-assure.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/files-ad-ds-password.html</loc>
@@ -1342,6 +1363,9 @@
     <loc>https://avd-ops.dev/standards/sources/universal-print-avd.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/vdi-get-started-readiness.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/vdi-optimization-guide.html</loc>
   </url>
   <url>
@@ -1378,6 +1402,9 @@
     <loc>https://avd-ops.dev/standards/sources/waf-review-assessment.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/waf-safe-deployments.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/wara.html</loc>
   </url>
   <url>
@@ -1388,6 +1415,12 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/win365-gov.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/win365-operations-guide.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/win365-planning-guide.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/windows-365-intune.html</loc>
