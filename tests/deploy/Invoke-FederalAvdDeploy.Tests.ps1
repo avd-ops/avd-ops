@@ -1601,7 +1601,7 @@ Describe '7. Hardened Git Checkout Guard (Test-FederalAvdCheckout)' {
         { Test-FederalAvdCheckout -FederalAvdPath $badGitDir -RepoRoot $mockRepo.RepoRoot -OfflineOnly } | Should -Throw '*.git must be a real directory*'
     }
 
-    It 'accepts Windows core.autocrlf=true CRLF checkout of LF blobs while still rejecting content tampering' {
+    It 'accepts Windows core.autocrlf=true CRLF checkout of LF blobs while still rejecting content tampering' -Skip:(-not $IsWindows) {
         $caseDir = Join-Path $script:GitTemp 'crlf-case'
         [void][System.IO.Directory]::CreateDirectory($caseDir)
         $mockRepo = New-MockFederalAvdRepo -BaseDir $caseDir
