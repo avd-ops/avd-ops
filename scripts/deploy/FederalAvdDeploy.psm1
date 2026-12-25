@@ -2541,7 +2541,17 @@ function Test-DeployPreflight {
         try {
             $stUsages = @(Get-AzStorageUsage -Location $location -DefaultProfile $tCtx -ErrorAction SilentlyContinue)
             foreach ($su in $stUsages) {
-                if ($su.Name.Value -ieq 'StorageAccounts' -and ($su.CurrentValue + 1) -gt $su.Limit) {
+                if ($null -eq $su) { continue }
+                $suName = if ($su.Name -is [string]) {
+                    $su.Name
+                }
+                elseif ($null -ne $su.Name -and $su.Name.PSObject.Properties['Value']) {
+                    [string]$su.Name.Value
+                }
+                else {
+                    [string]$su.Name
+                }
+                if ($suName -ieq 'StorageAccounts' -and ($su.CurrentValue + 1) -gt $su.Limit) {
                     $errors.Add("Insufficient Storage Account quota in '$location': current=$($su.CurrentValue), limit=$($su.Limit).")
                 }
             }
@@ -4330,6 +4340,7 @@ function Invoke-FederalAvdStage {
 
     $secretParams = @{}
     $deployParamArgs = @{}
+    $whatIfParamArgs = @{}
     $paramFile = $null
     $chainedOut = if ($CheckpointData.Contains('outputs') -and $CheckpointData['outputs'] -is [System.Collections.IDictionary]) { $CheckpointData['outputs'] } else { $null }
     try {
@@ -4337,48 +4348,64 @@ function Invoke-FederalAvdStage {
         $secretParams = Get-SecretParametersForStage -Stage $Stage -Config $Config -TemplateJson $tplInfo.TemplateJson -PinnedContext $PinnedContext `
             -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended
 
-        $depCmdInfo = Get-Command -Name 'New-AzSubscriptionDeployment' -ErrorAction SilentlyContinue
-        $supportsParamObj = ($null -ne $depCmdInfo -and $depCmdInfo.Parameters -and $depCmdInfo.Parameters.ContainsKey('TemplateParameterObject'))
-        $mergedParamObj = $null
-        if ($supportsParamObj) {
-            $parsedParamsDoc = Read-DeployJsonSafe -Path $paramFile
-            $mergedParamObj = @{}
+        $parsedParamsDoc = Read-DeployJsonSafe -Path $paramFile
+        $suppliedParams = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        if ($parsedParamsDoc -is [System.Collections.IDictionary] -and $parsedParamsDoc.Contains('parameters') -and $parsedParamsDoc['parameters'] -is [System.Collections.IDictionary]) {
             foreach ($pk in $parsedParamsDoc['parameters'].Keys) {
-                $mergedParamObj[$pk] = $parsedParamsDoc['parameters'][$pk]['value']
+                [void]$suppliedParams.Add([string]$pk)
             }
-            foreach ($sk in $secretParams.Keys) {
-                $mergedParamObj[$sk] = $secretParams[$sk]
-            }
-            $deployParamArgs['TemplateParameterObject'] = $mergedParamObj
         }
-        else {
-            $deployParamArgs['TemplateParameterFile'] = $paramFile
-            foreach ($sk in $secretParams.Keys) {
-                $deployParamArgs[$sk] = $secretParams[$sk]
+        foreach ($sk in $secretParams.Keys) {
+            [void]$suppliedParams.Add([string]$sk)
+        }
+
+        # Fail closed if any required template parameter (no defaultValue) is absent so omitting
+        # -SkipTemplateParameterPrompt for dynamic SecureString binding never triggers interactive prompts.
+        if ($tplInfo.TemplateJson -is [System.Collections.IDictionary] -and $tplInfo.TemplateJson.Contains('parameters') -and $tplInfo.TemplateJson['parameters'] -is [System.Collections.IDictionary]) {
+            foreach ($tpName in $tplInfo.TemplateJson['parameters'].Keys) {
+                $tpDef = $tplInfo.TemplateJson['parameters'][$tpName]
+                if ($tpDef -is [System.Collections.IDictionary] -and -not $tpDef.Contains('defaultValue') -and -not $suppliedParams.Contains([string]$tpName)) {
+                    throw "Stage '$Stage' is missing required template parameter '$tpName' before WhatIf/deploy invocation."
+                }
             }
         }
 
-        $whatIfCmdInfo = Get-Command -Name 'Get-AzSubscriptionDeploymentWhatIfResult' -ErrorAction SilentlyContinue
-        $supportsWhatIfParamObj = ($null -ne $whatIfCmdInfo -and $null -ne $whatIfCmdInfo.Parameters -and $whatIfCmdInfo.Parameters.ContainsKey('TemplateParameterObject'))
-        $whatIfParamArgs = @{}
-        if ($supportsWhatIfParamObj) {
-            if ($null -eq $mergedParamObj) {
-                $parsedParamsDoc = Read-DeployJsonSafe -Path $paramFile
-                $mergedParamObj = @{}
-                foreach ($pk in $parsedParamsDoc['parameters'].Keys) {
-                    $mergedParamObj[$pk] = $parsedParamsDoc['parameters'][$pk]['value']
-                }
-                foreach ($sk in $secretParams.Keys) {
-                    $mergedParamObj[$sk] = $secretParams[$sk]
-                }
+        $reservedCmdParams = [System.Collections.Generic.HashSet[string]]::new(
+            [string[]]@(
+                'Name', 'Location', 'TemplateFile', 'TemplateParameterFile', 'TemplateParameterObject',
+                'TemplateUri', 'TemplateObject', 'TemplateSpecId', 'TemplateParameterUri',
+                'SkipTemplateParameterPrompt', 'DefaultProfile', 'ResultFormat', 'ExcludeChangeType',
+                'ValidationLevel', 'Pre', 'WhatIf', 'Confirm', 'Mode', 'DeploymentDebugLogLevel',
+                'AsJob', 'Tag', 'QueryString', 'Verbose', 'Debug', 'ErrorAction', 'WarningAction',
+                'InformationAction', 'ProgressAction', 'ErrorVariable', 'WarningVariable',
+                'InformationVariable', 'OutVariable', 'OutBuffer', 'PipelineVariable'
+            ),
+            [System.StringComparer]::OrdinalIgnoreCase
+        )
+        foreach ($sk in $secretParams.Keys) {
+            if ($reservedCmdParams.Contains([string]$sk)) {
+                throw "Secret parameter name '$sk' collides with a reserved deployment cmdlet parameter on stage '$Stage'."
             }
-            $whatIfParamArgs['TemplateParameterObject'] = $mergedParamObj
+        }
+
+        # Az.Resources 10.2.3 throws "Unable to serialize secure string value" when [SecureString]
+        # is passed inside -TemplateParameterObject, and disables dynamic template parameter binding
+        # when -SkipTemplateParameterPrompt is set. Always pass the zero-secret inert parameter file
+        # plus splatted dynamic [SecureString] parameters when secrets exist.
+        $deployParamArgs['TemplateParameterFile'] = $paramFile
+        $whatIfParamArgs['TemplateParameterFile'] = $paramFile
+        if ($secretParams.Count -gt 0) {
+            foreach ($sk in $secretParams.Keys) {
+                $deployParamArgs[$sk] = $secretParams[$sk]
+                $whatIfParamArgs[$sk] = $secretParams[$sk]
+            }
         }
         else {
-            if ($secretParams.Count -gt 0) {
-                throw "Get-AzSubscriptionDeploymentWhatIfResult does not support -TemplateParameterObject while stage '$Stage' requires secure parameters."
+            $depCmdInfo = Get-Command -Name 'New-AzSubscriptionDeployment' -ErrorAction SilentlyContinue
+            if ($null -ne $depCmdInfo -and $null -ne $depCmdInfo.Parameters -and $depCmdInfo.Parameters.ContainsKey('SkipTemplateParameterPrompt')) {
+                $deployParamArgs['SkipTemplateParameterPrompt'] = $true
             }
-            $whatIfParamArgs['TemplateParameterFile'] = $paramFile
+            $whatIfCmdInfo = Get-Command -Name 'Get-AzSubscriptionDeploymentWhatIfResult' -ErrorAction SilentlyContinue
             if ($null -ne $whatIfCmdInfo -and $null -ne $whatIfCmdInfo.Parameters -and $whatIfCmdInfo.Parameters.ContainsKey('SkipTemplateParameterPrompt')) {
                 $whatIfParamArgs['SkipTemplateParameterPrompt'] = $true
             }
@@ -4603,7 +4630,9 @@ function Invoke-FederalAvdStage {
             $secretParams.Remove($k)
         }
         $deployParamArgs.Clear()
+        $whatIfParamArgs.Clear()
         Remove-Variable -Name deployParamArgs -ErrorAction SilentlyContinue
+        Remove-Variable -Name whatIfParamArgs -ErrorAction SilentlyContinue
         Remove-Variable -Name secretParams -ErrorAction SilentlyContinue
         if (Test-Path -LiteralPath $stagingDir) {
             Remove-Item -LiteralPath $stagingDir -Recurse -Force -ErrorAction SilentlyContinue

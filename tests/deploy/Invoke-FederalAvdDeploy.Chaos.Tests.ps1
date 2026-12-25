@@ -33,7 +33,7 @@ BeforeAll {
         'Get-AzTenant'                               = 'param($TenantId, $DefaultProfile)'
         'Get-AzSubscription'                         = 'param($SubscriptionId, $DefaultProfile)'
         'Invoke-AzRestMethod'                        = 'param($Method, $Path, $Payload, $DefaultProfile)'
-        'Get-AzSubscriptionDeploymentWhatIfResult'   = 'param($Name, $Location, $TemplateFile, $TemplateParameterObject, $TemplateParameterFile, $DefaultProfile)'
+        'Get-AzSubscriptionDeploymentWhatIfResult'   = 'param($Name, $Location, $TemplateFile, $TemplateParameterObject, $TemplateParameterFile, [switch]$SkipTemplateParameterPrompt, $DefaultProfile, $virtualMachineAdminUserName, $virtualMachineAdminPassword, $domainJoinUserPrincipalName, $domainJoinUserPassword)'
         'Get-AzSubscriptionDeployment'               = 'param($Name, $DefaultProfile)'
         'Get-AzSubscriptionDeploymentOperation'      = 'param($DeploymentName, $DefaultProfile)'
         'Get-AzResourceGroupDeploymentOperation'     = 'param($ResourceGroupName, $DeploymentName, $DefaultProfile)'
@@ -98,6 +98,7 @@ param(
     $TemplateFile,
     $TemplateParameterFile,
     $TemplateParameterObject,
+    [switch]$SkipTemplateParameterPrompt,
     [switch]$WhatIf,
     $DefaultProfile,
     $virtualMachineAdminUserName,
