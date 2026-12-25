@@ -5235,7 +5235,7 @@ function Invoke-FederalAvdTeardown {
     foreach ($lockId in @($cpData['locksCreated'])) {
         [void]$createdLockSet.Add([string]$lockId)
         $ctx = & $getCtxForId $lockId
-        Remove-AzResourceLock -LockId $lockId -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue
+        Remove-AzResourceLock -LockId $lockId -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
     }
     foreach ($rgId in $verifiedRgs) {
         if ($rgId -match '\A/subscriptions/[^/]+/resourceGroups/([^/]+)\z') {
@@ -5251,11 +5251,11 @@ function Invoke-FederalAvdTeardown {
     }
     foreach ($paId in @($cpData['policyAssignmentIds'])) {
         $ctx = & $getCtxForId $paId
-        Remove-AzPolicyAssignment -Id $paId -DefaultProfile $ctx -ErrorAction SilentlyContinue
+        Remove-AzPolicyAssignment -Id $paId -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
     }
     foreach ($pdId in @($cpData['policyDefinitionIds'])) {
         $ctx = & $getCtxForId $pdId
-        Remove-AzPolicyDefinition -Id $pdId -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue
+        Remove-AzPolicyDefinition -Id $pdId -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
     }
     & $saveStep '7.1'
 
@@ -5273,7 +5273,7 @@ function Invoke-FederalAvdTeardown {
         $spRgName = $Matches[1]
         $spName = $Matches[2]
         $ctx = & $getCtxForId $spId
-        Remove-AzWvdScalingPlan -ResourceGroupName $spRgName -Name $spName -DefaultProfile $ctx -ErrorAction SilentlyContinue
+        Remove-AzWvdScalingPlan -ResourceGroupName $spRgName -Name $spName -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
     }
     & $saveStep '7.2'
 
@@ -5290,14 +5290,14 @@ function Invoke-FederalAvdTeardown {
                     foreach ($vc in $vmContainers) {
                         $vmItems = @(Get-AzRecoveryServicesBackupItem -WorkloadType 'AzureVM' -Container $vc -VaultId $rsv.ID -DefaultProfile $ctx -ErrorAction SilentlyContinue)
                         foreach ($item in $vmItems) {
-                            Disable-AzRecoveryServicesBackupProtection -Item $item -VaultId $rsv.ID -RemoveRecoveryPoints -Force -DefaultProfile $ctx -ErrorAction Stop
+                            Disable-AzRecoveryServicesBackupProtection -Item $item -VaultId $rsv.ID -RemoveRecoveryPoints -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
                         }
                     }
                     $fsContainers = @(Get-AzRecoveryServicesBackupContainer -ContainerType 'AzureStorage' -Status 'Registered' -VaultId $rsv.ID -DefaultProfile $ctx -ErrorAction SilentlyContinue)
                     foreach ($fc in $fsContainers) {
                         $fsItems = @(Get-AzRecoveryServicesBackupItem -WorkloadType 'AzureFiles' -Container $fc -VaultId $rsv.ID -DefaultProfile $ctx -ErrorAction SilentlyContinue)
                         foreach ($item in $fsItems) {
-                            Disable-AzRecoveryServicesBackupProtection -Item $item -VaultId $rsv.ID -RemoveRecoveryPoints -Force -DefaultProfile $ctx -ErrorAction Stop
+                            Disable-AzRecoveryServicesBackupProtection -Item $item -VaultId $rsv.ID -RemoveRecoveryPoints -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
                         }
                     }
                 }
@@ -5309,7 +5309,7 @@ function Invoke-FederalAvdTeardown {
             $bvs = @(Get-AzDataProtectionBackupVault -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)
             foreach ($bv in $bvs) {
                 try {
-                    Remove-AzDataProtectionBackupVault -ResourceGroupName $rgName -VaultName $bv.Name -DefaultProfile $ctx -ErrorAction Stop
+                    Remove-AzDataProtectionBackupVault -ResourceGroupName $rgName -VaultName $bv.Name -DefaultProfile $ctx -ErrorAction Stop | Out-Null
                 }
                 catch {
                     & $addBlocked $bv.Id "Backup Vault deletion blocked: $($_.Exception.Message)" ''
@@ -5330,10 +5330,10 @@ function Invoke-FederalAvdTeardown {
             $ctx = & $getCtxForId $hpId
             foreach ($agId in @($verifiedRes | Where-Object { $_ -match '/providers/Microsoft\.DesktopVirtualization/applicationGroups/' })) {
                 if ($agId -match '/resourceGroups/([^/]+)/providers/Microsoft\.DesktopVirtualization/applicationGroups/([^/]+)\z') {
-                    Remove-AzWvdApplicationGroup -ResourceGroupName $Matches[1] -Name $Matches[2] -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                    Remove-AzWvdApplicationGroup -ResourceGroupName $Matches[1] -Name $Matches[2] -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
                 }
             }
-            Remove-AzWvdHostPool -ResourceGroupName $hpRgName -Name $hpName -Force:$true -DefaultProfile $ctx -ErrorAction SilentlyContinue
+            Remove-AzWvdHostPool -ResourceGroupName $hpRgName -Name $hpName -Force:$true -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
         }
     }
     foreach ($rgId in $verifiedRgs) {
@@ -5343,15 +5343,15 @@ function Invoke-FederalAvdTeardown {
             $ctx = & $getCtxForId $rgId
             $vms = @(Get-AzVM -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)
             foreach ($vm in $vms) {
-                Remove-AzVM -ResourceGroupName $rgName -Name $vm.Name -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                Remove-AzVM -ResourceGroupName $rgName -Name $vm.Name -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
             }
             $nics = @(Get-AzNetworkInterface -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)
             foreach ($nic in $nics) {
-                Remove-AzNetworkInterface -ResourceGroupName $rgName -Name $nic.Name -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                Remove-AzNetworkInterface -ResourceGroupName $rgName -Name $nic.Name -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
             }
             $disks = @(Get-AzDisk -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)
             foreach ($d in $disks) {
-                Remove-AzDisk -ResourceGroupName $rgName -Name $d.Name -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                Remove-AzDisk -ResourceGroupName $rgName -Name $d.Name -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
             }
         }
     }
@@ -5366,7 +5366,7 @@ function Invoke-FederalAvdTeardown {
         $ctx = & $getCtxForId $kvId
         try {
             try {
-                Remove-AzKeyVault -VaultName $kvName -ResourceGroupName $rgName -Force -DefaultProfile $ctx -ErrorAction Stop
+                Remove-AzKeyVault -VaultName $kvName -ResourceGroupName $rgName -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
             }
             catch {
                 if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|VaultNotFound|could not be found') {
@@ -5375,7 +5375,7 @@ function Invoke-FederalAvdTeardown {
             }
             $soft = Get-AzKeyVault -VaultName $kvName -Location $kvLoc -InRemovedState -DefaultProfile $ctx -ErrorAction SilentlyContinue
             if ($null -ne $soft) {
-                Remove-AzKeyVault -VaultName $kvName -Location $kvLoc -InRemovedState -Force -DefaultProfile $ctx -ErrorAction Stop
+                Remove-AzKeyVault -VaultName $kvName -Location $kvLoc -InRemovedState -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
             }
         }
         catch {
@@ -5391,7 +5391,7 @@ function Invoke-FederalAvdTeardown {
         $ctx = & $getCtxForId $hsmId
         try {
             try {
-                Remove-AzKeyVaultManagedHsm -Name $hsmName -ResourceGroupName $rgName -Force -DefaultProfile $ctx -ErrorAction Stop
+                Remove-AzKeyVaultManagedHsm -Name $hsmName -ResourceGroupName $rgName -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
             }
             catch {
                 if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|could not be found') {
@@ -5402,7 +5402,7 @@ function Invoke-FederalAvdTeardown {
             if ($null -ne $hsmCmd -and $hsmCmd.Parameters.ContainsKey('InRemovedState')) {
                 $softHsm = Get-AzKeyVaultManagedHsm -Name $hsmName -Location $hsmLoc -InRemovedState -DefaultProfile $ctx -ErrorAction SilentlyContinue
                 if ($null -ne $softHsm) {
-                    Remove-AzKeyVaultManagedHsm -Name $hsmName -Location $hsmLoc -InRemovedState -Force -DefaultProfile $ctx -ErrorAction Stop
+                    Remove-AzKeyVaultManagedHsm -Name $hsmName -Location $hsmLoc -InRemovedState -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
                 }
             }
             else {
@@ -5471,19 +5471,19 @@ function Invoke-FederalAvdTeardown {
                 foreach ($pool in $pools) {
                     $vols = @(Get-AzNetAppFilesVolume -ResourceGroupName $rgName -AccountName $acc.Name -PoolName $pool.Name -DefaultProfile $ctx -ErrorAction SilentlyContinue)
                     foreach ($vol in $vols) {
-                        Remove-AzNetAppFilesVolume -ResourceGroupName $rgName -AccountName $acc.Name -PoolName $pool.Name -Name $vol.Name -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                        Remove-AzNetAppFilesVolume -ResourceGroupName $rgName -AccountName $acc.Name -PoolName $pool.Name -Name $vol.Name -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
                     }
-                    Remove-AzNetAppFilesPool -ResourceGroupName $rgName -AccountName $acc.Name -Name $pool.Name -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                    Remove-AzNetAppFilesPool -ResourceGroupName $rgName -AccountName $acc.Name -Name $pool.Name -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
                 }
-                Remove-AzNetAppFilesAccount -ResourceGroupName $rgName -Name $acc.Name -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                Remove-AzNetAppFilesAccount -ResourceGroupName $rgName -Name $acc.Name -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
             }
             foreach ($peId in @($verifiedRes | Where-Object { $_ -match "/resourceGroups/$rgName/providers/Microsoft\.Network/privateEndpoints/" })) {
                 $peName = ($peId -split '/')[-1]
-                Remove-AzPrivateEndpoint -ResourceGroupName $rgName -Name $peName -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                Remove-AzPrivateEndpoint -ResourceGroupName $rgName -Name $peName -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
             }
             foreach ($lnkId in @($verifiedRes | Where-Object { $_ -match "/resourceGroups/$rgName/providers/Microsoft\.Network/privateDnsZones/([^/]+)/virtualNetworkLinks/([^/]+)\z" })) {
                 if ($lnkId -match '/privateDnsZones/([^/]+)/virtualNetworkLinks/([^/]+)\z') {
-                    Remove-AzPrivateDnsVirtualNetworkLink -ResourceGroupName $rgName -ZoneName $Matches[1] -Name $Matches[2] -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                    Remove-AzPrivateDnsVirtualNetworkLink -ResourceGroupName $rgName -ZoneName $Matches[1] -Name $Matches[2] -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
                 }
             }
         }
@@ -5503,7 +5503,7 @@ function Invoke-FederalAvdTeardown {
             & $addBlocked $rdId 'Custom role definition still referenced by non-owned role assignments.' ''
         }
         else {
-            Remove-AzRoleDefinition -Id ($rdId -split '/')[-1] -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue
+            Remove-AzRoleDefinition -Id ($rdId -split '/')[-1] -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
         }
     }
 
