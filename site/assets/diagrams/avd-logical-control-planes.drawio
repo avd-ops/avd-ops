@@ -6,20 +6,20 @@
         <mxCell id="1" parent="0"/>
         <mxCell id="sources" value="Microsoft Sources
 (Learn, WARA, Checklist)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf1f1;strokeColor=#4e5e62;dashed=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="200" height="70" as="geometry"/></mxCell>
-        <mxCell id="brain" value="avd-second-brain
-(ADR 0049 Vault, C18 Lifecycle)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="320" y="40" width="220" height="70" as="geometry"/></mxCell>
+        <mxCell id="brain" value="avd-ops/brain/
+(ADR 0049 Vault, C18, 0056 Fold)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="320" y="40" width="220" height="70" as="geometry"/></mxCell>
         <mxCell id="swarm" value="avd-swarm
-(L0-L3 Rubric, Gate, Kill Switch)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="620" y="40" width="220" height="70" as="geometry"/></mxCell>
+(L0-L3 Rubric, Gate, AVD Workbench)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="620" y="40" width="220" height="70" as="geometry"/></mxCell>
         <mxCell id="assess" value="avd-assess
 (Method, C19, C20)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="40" y="200" width="180" height="70" as="geometry"/></mxCell>
         <mxCell id="cs" value="avd-current-state
 (Any-Estate, C11, C21)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="250" y="200" width="190" height="70" as="geometry"/></mxCell>
         <mxCell id="bench" value="avd-benchmark
 (Live C25 Benchmarks)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="470" y="200" width="180" height="70" as="geometry"/></mxCell>
-        <mxCell id="rem" value="avd-remediate
-(C24 Adapters, C35)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="680" y="200" width="190" height="70" as="geometry"/></mxCell>
+        <mxCell id="rem" value="avd-swarm/remediate
+(C24 Adapters, C35, 0056 Fold)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="680" y="200" width="190" height="70" as="geometry"/></mxCell>
         <mxCell id="lc" value="avd-linecheck
-(Browser RTT Probe)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="900" y="200" width="180" height="70" as="geometry"/></mxCell>
+(Browser RTT Probe, 0056 Fold)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="900" y="200" width="180" height="70" as="geometry"/></mxCell>
         <mxCell id="fed" value="Azure/FederalAVD
 (Default Greenfield Deployer)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f3e9;strokeColor=#18794e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="40" y="350" width="300" height="65" as="geometry"/></mxCell>
         <mxCell id="byo" value="Any Existing AVD IaC
