@@ -12,7 +12,7 @@ theses:
     status: pre-registered
     lockedDate: "2026-12-10"
     executionStatus: active
-    executionNote: "H1.1 and H1.3 3-run Invoke-FederalAvdDeploy.ps1 gate active; H1.4 outside replication parked for 6-month window."
+    executionNote: "H1.1 and H1.3 3-run Invoke-FederalAvdDeploy.ps1 gate cleared 2026-12-26 (3/3 clean PoC deploy-assess-teardown runs with bit-for-bit C21/C34 parity and zero-fallback Step 7 teardown); H1.4 outside replication remains parked for 6-month window."
     file: thesis.md
     protocol: research-design.md
     hypotheses:
@@ -29,7 +29,7 @@ theses:
     status: pre-registered
     lockedDate: "2026-12-10"
     executionStatus: active-deliverable
-    executionNote: "H2.3 freshness and H2.6 corpus-backed disagreement tracked as explicit deliverables inside T1/T7 run plans; H2.5 parked for 6-month window."
+    executionNote: "H2.3 pin freshness (Azure/FederalAVD pinned at 83fd7b29e253) and H2.6 operational observations tracked inside T1/T7 runs and promoted to avd-assess; H2.5 parked for 6-month window."
     file: thesis.md
     protocol: research-design.md
     hypotheses:
@@ -172,7 +172,7 @@ theses:
     status: proposed
     lockedDate: null
     executionStatus: gated-active
-    executionNote: "Offline parametric sweep active; live C25 runs piggybacked on FederalAVD lab pools only after T1 clears its 3-run gate."
+    executionNote: "Offline parametric sweep active; T1 3-run gate cleared 2026-12-26, unblocking live C25 runs piggybacked on FederalAVD lab pools."
     file: T7-empirical-performance-and-rightsizing.md
     adr: docs/knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md
     hypotheses:

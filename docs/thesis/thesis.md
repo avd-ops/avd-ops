@@ -45,6 +45,17 @@
 > deploy → verify integration capstone (`T6` + `T2` + `T1` + `T3`, no `T8` thesis ID yet) in
 > Topic 30 / Post `P06`.
 
+> **Post-registration evidence note (2026-12-26):** Without modifying Sections 1-10 below, the
+> Month-2 `T1` 3-run `Invoke-FederalAvdDeploy.ps1` gate (`H1.1` + `H1.3`, PoC
+> `1x Standard_D2as_v6`, `centralus`, `Azure/FederalAVD@83fd7b29e253`) cleared 3/3 consecutive
+> clean deploy-assess-teardown runs (`avd-ops@c3ae160fde83`) with bit-for-bit identical `C21`
+> (`cost 0.688`, `operations 1.000`, `performance 1.000`, `reliability 0.667`, `security 0.821`;
+> `17 pass / 5 warn / 3 gap / 45 unknown`) and `C34` (`9 pass / 3 warn / 1 fail / 7 unknown`)
+> results and zero-fallback primary Step 7 teardown (`exit 0`, `0` leftovers) on Run 3. This
+> unblocks `T7` live `C25` piggyback runs and Topic 30 capstone progression; `H1.4` outside
+> replication remains parked for this 6-month window. See
+> [operations KB](../knowledge/operations/README.md#tier-4-live-repeatability-validation-2026-12-26).
+
 ## Abstract
 
 Desktop virtualization estates are usually built by hand or from templates, and judged by
