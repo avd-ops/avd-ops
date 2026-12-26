@@ -21,6 +21,7 @@ from avdmf.core.join import (
     SHA256_PREFIXED_RE,
     _classify_intake_waivers,
     _parse_iso_date,
+    cached_evaluation_date_matches,
     join_estate_model,
     resolve_evaluation_date,
 )
@@ -362,6 +363,8 @@ class TestT6WaiverAndEvaluationDateHardening(unittest.TestCase):
         self.assertEqual(resolve_evaluation_date("2026-10-27"), "2026-10-27")
         self.assertEqual(resolve_evaluation_date("2026-10-27T23:59:59Z"), "2026-10-27")
         self.assertEqual(resolve_evaluation_date("2026-10-27T00:00:00+00:00"), "2026-10-27")
+        self.assertTrue(cached_evaluation_date_matches({"evaluationDate": "2026-10-27T12:00:00Z"}, "2026-10-27"))
+        self.assertFalse(cached_evaluation_date_matches({"evaluationDate": "2026-10-28"}, "2026-10-27"))
 
         bad_values: list[object] = [
             "",
@@ -459,6 +462,33 @@ class TestT6WaiverAndEvaluationDateHardening(unittest.TestCase):
                     recomputed_m2 = json.loads(manifest_path.read_text(encoding="utf-8"))
                     self.assertEqual(recomputed_m2["evaluationDate"], "2026-10-27")
                     self.assertNotEqual(recomputed_m2["cost"]["monthlyTotal"], 888888.88)
+
+                    # Also verify solve_migration_waves and verify_migration_parity directly invalidate stale analysis-report.json
+                    for caller_name, caller_fn in (
+                        ("waves", lambda: solve_migration_waves(eng, evaluation_date="2026-10-27")),
+                        ("verify", lambda: verify_migration_parity(eng, wave_number=0, evaluation_date="2026-10-27")),
+                    ):
+                        with self.subTest(caller=caller_name, cache_file="analysis-report.json", mode=mode):
+                            adoc = json.loads(analysis_path.read_text(encoding="utf-8"))
+                            adoc["appClusters"] = [
+                                {
+                                    "clusterId": "cluster-99",
+                                    "poolIds": ["hp-00000000"],
+                                    "sharedApps": ["stale-sentinel"],
+                                    "minJaccardSimilarity": 1.0,
+                                }
+                            ]
+                            if mode == "missing":
+                                adoc.pop("evaluationDate", None)
+                            elif mode == "malformed":
+                                adoc["evaluationDate"] = "not-a-date"
+                            else:
+                                adoc["evaluationDate"] = "2026-10-28"
+                            analysis_path.write_text(json.dumps(adoc, indent=2) + "\n", encoding="utf-8")
+                            caller_fn()
+                            recomputed_a = json.loads(analysis_path.read_text(encoding="utf-8"))
+                            self.assertEqual(recomputed_a["evaluationDate"], "2026-10-27")
+                            self.assertNotIn("stale-sentinel", json.dumps(recomputed_a))
 
 
 if __name__ == "__main__":
