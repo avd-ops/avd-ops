@@ -29,7 +29,9 @@ from .security import (
     check_sentinel,
     compute_current_mac,
     ensure_owner_only_dir,
+    read_file_bounded,
     reject_unsafe_root_string,
+    sanitize_text,
     validate_snapshot_id,
     verify_current_mac,
 )
@@ -556,13 +558,62 @@ def open_readonly_sqlite(
         conn.row_factory = sqlite3.Row
         try:
             ver_row = conn.execute("SELECT value FROM meta WHERE key = ?", ("dbSchemaVersion",)).fetchone()
-            if ver_row is None or int(ver_row["value"]) < 2:
+            if ver_row is None or int(ver_row["value"]) < 3:
                 raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "snapshot SQLite schema is incompatible; rebuild snapshot")
+            uv_row = conn.execute("PRAGMA user_version").fetchone()
+            if uv_row is None or int(uv_row[0]) < 3:
+                raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "snapshot SQLite user_version is incompatible; rebuild snapshot")
             conn.execute(
                 "SELECT input_provenance, scope_kind, reason, interrogation_status, cost_guard_outcome "
                 "FROM findings_c21 LIMIT 0"
             )
             conn.execute("SELECT finding_row_id FROM finding_subjects_c21 LIMIT 0")
+            if expected_mode == "redacted":
+                leaked_vr = conn.execute(
+                    "SELECT COUNT(*) FROM vault_records WHERE body_md != ''"
+                ).fetchone()
+                if leaked_vr is None or int(leaked_vr[0]) != 0:
+                    raise C36Error(
+                        "INCOMPATIBLE_SCHEMA_VERSION",
+                        "redacted snapshot contains non-empty vault body_md; rebuild snapshot",
+                    )
+                fts_rows = conn.execute(
+                    "SELECT df.doc_id, df.title, df.body, vr.recordId, vr.recordType, vr.severity, vr.status, vr.assess_refs_json "
+                    "FROM docs_fts df "
+                    "LEFT JOIN vault_records vr ON vr.recordId = df.doc_id "
+                    "WHERE df.scope = 'vault'"
+                ).fetchall()
+                for frow in fts_rows:
+                    if frow["recordId"] is None:
+                        raise C36Error(
+                            "INCOMPATIBLE_SCHEMA_VERSION",
+                            "redacted snapshot docs_fts contains unverified vault entry; rebuild snapshot",
+                        )
+                    refs = json.loads(frow["assess_refs_json"])
+                    allowed_body_tokens = {
+                        part
+                        for tok in (frow["recordId"], frow["recordType"], frow["severity"], frow["status"], *refs)
+                        if isinstance(tok, str) and tok
+                        for part in sanitize_text(tok, 128, 128).split()
+                    }
+                    body_val = frow["body"] or ""
+                    if any(part not in allowed_body_tokens for part in body_val.split()):
+                        raise C36Error(
+                            "INCOMPATIBLE_SCHEMA_VERSION",
+                            "redacted snapshot docs_fts contains unredacted vault body text; rebuild snapshot",
+                        )
+                    allowed_title_tokens = {
+                        part
+                        for tok in (frow["recordId"], frow["recordType"])
+                        if isinstance(tok, str) and tok
+                        for part in sanitize_text(tok, 160, 160).split()
+                    }
+                    title_val = frow["title"] or ""
+                    if any(part not in allowed_title_tokens for part in title_val.split()):
+                        raise C36Error(
+                            "INCOMPATIBLE_SCHEMA_VERSION",
+                            "redacted snapshot docs_fts contains unredacted vault title text; rebuild snapshot",
+                        )
         except (sqlite3.DatabaseError, ValueError, TypeError) as exc:
             raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "snapshot SQLite schema is incompatible; rebuild snapshot") from exc
         conn.set_authorizer(_make_authorizer(allowed_relations))
@@ -672,8 +723,9 @@ def verify_catalog_against_manifests(mode_root: Path) -> list[dict[str, Any]]:
         man_path = snap_dir / "manifest.json"
         if not man_path.is_file():
             raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "catalog references missing manifest")
-        assert_safe_file_path(man_path)
-        manifest = parse_json_strict(man_path.read_bytes().decode("utf-8"))
+        assert_no_symlink_ancestors(man_path)
+        raw_man, _ = read_file_bounded(man_path)
+        manifest = parse_json_strict(raw_man.decode("utf-8"))
         if validate_estate_index(manifest):
             raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "manifest failed C36 validation")
         if manifest["dbSha256"] != entry["db_sha256"] or manifest["snapshotId"] != entry["snapshot_id"]:

@@ -81,20 +81,22 @@ def main(argv: list[str] | None = None) -> int:
     p_vec.add_argument("--tier1-pins", default=str(Path(__file__).resolve().parents[1] / "tier1" / "tier1-pins.json"))
     p_vec.add_argument("--use-subprocess", action="store_true")
 
-    sub.add_parser("serve-mcp", help="Run locked redacted-only stdio MCP server")
+    p_mcp = sub.add_parser("serve-mcp", help="Run locked redacted-only stdio MCP server")
+    p_mcp.add_argument("--vault-root", help="Optional raw vault root to enforce strict path isolation")
 
     args = ap.parse_args(argv)
     root = Path(args.root)
     mode = args.privacy_mode
 
     try:
+        if args.cmd == "serve-mcp":
+            if mode != "redacted" or args.unlock_token_file is not None or args.verbose:
+                raise C36Error("NOT_FOUND", "default MCP server is redacted-only")
+            vault_root = Path(args.vault_root) if args.vault_root else None
+            return run_stdio_server(root, vault_root=vault_root)
+
         if mode == "raw-local":
             verify_raw_local_unlock(Path(args.unlock_token_file) if args.unlock_token_file else None)
-
-        if args.cmd == "serve-mcp":
-            if mode != "redacted":
-                raise C36Error("NOT_FOUND", "default MCP server is redacted-only")
-            return run_stdio_server(root)
 
         if args.cmd == "search":
             t1_mode = None if args.tier1_mode == "none" else args.tier1_mode
@@ -155,10 +157,14 @@ def main(argv: list[str] | None = None) -> int:
         _emit_json(res)
         return 1 if res.get("status") == "error" else 0
     except C36Error as exc:
-        emit_stderr_error(exc.error_code, privacy_mode=mode, verbose=args.verbose, detail=exc.detail)
+        err_mode = "redacted" if args.cmd == "serve-mcp" else mode
+        err_verbose = False if args.cmd == "serve-mcp" else args.verbose
+        emit_stderr_error(exc.error_code, privacy_mode=err_mode, verbose=err_verbose, detail=exc.detail)
         return 1
     except ValueError as exc:
-        emit_stderr_error("REQUEST_TOO_LARGE", privacy_mode=mode, verbose=args.verbose, detail=str(exc))
+        err_mode = "redacted" if args.cmd == "serve-mcp" else mode
+        err_verbose = False if args.cmd == "serve-mcp" else args.verbose
+        emit_stderr_error("REQUEST_TOO_LARGE", privacy_mode=err_mode, verbose=err_verbose, detail=str(exc))
         return 1
 
 
