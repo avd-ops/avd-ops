@@ -5,6 +5,7 @@ Personal project, not for production, as is; not affiliated with the author's em
 from __future__ import annotations
 
 import json
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -693,6 +694,9 @@ class TestGates1To6(unittest.TestCase):
                 self.assertNotIn(bad_path, str(ctx.exception))
 
         # _templates/ path and vault template decision-register.md must NOT self-collide
+        self.assertFalse(_is_forbidden_interrogation_path("///"))
+        self.assertFalse(_is_forbidden_interrogation_path("/"))
+        self.assertFalse(_is_forbidden_interrogation_path(""))
         tpl_rel = "vault/template/_templates/decision-register.md"
         tpl_repo_rel = f"brain/{tpl_rel}"
         self.assertFalse(_is_forbidden_interrogation_path(tpl_rel))
@@ -704,6 +708,10 @@ class TestGates1To6(unittest.TestCase):
         )
         reject_raw_interrogation_payload(
             {"recordId": "tpl-dr-2", "contract": "vault-c18", "sourcePath": tpl_repo_rel, "bodyMd": tpl_text}
+        )
+        reject_raw_interrogation_payload(
+            [{"recordId": "tpl-list-ok", "contract": "vault-c18", "bodyMd": tpl_text}],
+            source_path=tpl_rel,
         )
 
         # Other _templates paths and spoofed allowlisted template payloads MUST be rejected
@@ -721,8 +729,12 @@ class TestGates1To6(unittest.TestCase):
         for spoof_label, spoof_args in (
             ("spoofed-body", ({"recordId": "tpl-spoof", "contract": "vault-c18", "sourcePath": tpl_rel, "bodyMd": "real secret decisions"}, None)),
             ("spoofed-repo-body", ({"recordId": "tpl-spoof-2", "contract": "vault-c18", "sourcePath": tpl_repo_rel, "bodyMd": "real secret decisions"}, None)),
+            ("valid-body-plus-sensitive-summary", ({"recordId": "tpl-smuggle", "contract": "vault-c18", "sourcePath": tpl_rel, "bodyMd": tpl_text, "summary": "SENSITIVE decision summary"}, None)),
             ("missing-body", ({"recordId": "tpl-missing", "contract": "vault-c18", "sourcePath": tpl_rel}, None)),
             ("spoofed-source-path-arg", ({"ok": True}, tpl_rel)),
+            ("list-empty-source-path-arg", ([], tpl_rel)),
+            ("list-spoofed-item-source-path-arg", ([{"ok": True}], tpl_rel)),
+            ("list-spoofed-body-source-path-arg", ([{"recordId": "tpl-list-spoof", "bodyMd": "spoofed"}], tpl_rel)),
         ):
             with self.subTest(spoof=spoof_label):
                 with self.assertRaises(C36Error) as ctx:
@@ -856,6 +868,16 @@ class TestGates1To6(unittest.TestCase):
                 ("leaked-body-md-runbook", "UPDATE vault_records SET body_md = 'leaked rb prose' WHERE contract = 'vault-runbook';"),
                 ("leaked-fts-joined", "UPDATE docs_fts SET body = 'leaked joined prose' WHERE scope = 'vault';"),
                 ("leaked-fts-prose", "INSERT INTO docs_fts (doc_id, scope, entity_id, provenance, privacy_mode, title, body) VALUES ('dec-004', 'vault', '', 'approved', 'redacted', 'dec-004 decision', 'leaked secret prose');"),
+                (
+                    "unlisted-contract-vault-episode",
+                    (
+                        "INSERT INTO vault_records (recordId, contract, recordType, entityId, severity, severityRank, status, provenance, body_md, assess_refs_json) "
+                        "VALUES ('ep-leak-01', 'vault-episode', 'episode', '', NULL, 3, 'accepted', 'approved', 'leaked episode body', '[]'); "
+                        "INSERT INTO docs_fts (doc_id, scope, entity_id, provenance, privacy_mode, title, body) "
+                        "VALUES ('ep-leak-01', 'vault', '', 'approved', 'redacted', 'ep-leak-01 episode', 'leaked episode body');"
+                    ),
+                ),
+                ("leaked-fts-title", "UPDATE docs_fts SET title = title || ' SENSITIVE_TITLE_CANARY' WHERE scope = 'vault';"),
             ):
                 with self.subTest(mut=mut_label):
                     mut_root = Path(td) / f"mut-{mut_label}"
@@ -867,7 +889,8 @@ class TestGates1To6(unittest.TestCase):
                         mac_key=self.mac_key,
                         reserve_bytes=0,
                     )
-                    mut_db = Path(mut_built["snapshotDir"]) / "estate.sqlite"
+                    mut_snap_dir = Path(mut_built["snapshotDir"])
+                    mut_db = mut_snap_dir / "estate.sqlite"
                     mconn = sqlite3.connect(str(mut_db))
                     try:
                         mconn.executescript(sql_stmt)
@@ -875,9 +898,30 @@ class TestGates1To6(unittest.TestCase):
                     finally:
                         mconn.close()
                     msha = sha256_file(mut_db)
+                    mut_man_path = mut_snap_dir / "manifest.json"
+                    mut_man = json.loads(mut_man_path.read_text(encoding="utf-8"))
+                    mut_man["dbSha256"] = msha
+                    mut_man["dbSizeBytes"] = mut_db.stat().st_size
+                    mut_man["totalFootprintBytes"] = mut_man["dbSizeBytes"] + len(mut_man_path.read_bytes())
+                    mut_man_path.write_text(json.dumps(mut_man, indent=2, sort_keys=True), encoding="utf-8")
+                    (mut_snap_dir / "manifest.mac").write_text(
+                        compute_current_mac(mut_man, self.mac_key) + "\n", encoding="ascii"
+                    )
+                    write_current_pointer(
+                        mut_root,
+                        snapshot_id=mut_man["snapshotId"],
+                        db_sha256=msha,
+                        generation=mut_built["generation"],
+                        estate_id=mut_man["estateId"],
+                        privacy_mode="redacted",
+                        mac_key=self.mac_key,
+                    )
                     with self.assertRaises(C36Error) as mctx:
                         open_readonly_sqlite(mut_db, expected_mode="redacted", expected_sha256=msha, verify_sha_once=False)
                     self.assertEqual(mctx.exception.error_code, "INCOMPATIBLE_SCHEMA_VERSION")
+                    s_res = search_knowledge(mut_root, "dec", ["vault"], mac_key=self.mac_key)
+                    self.assertEqual(s_res["status"], "error")
+                    self.assertEqual(s_res["errorCode"], "INCOMPATIBLE_SCHEMA_VERSION")
 
     def test_t6_snapshot_mac_tamper_and_missing_rejected(self) -> None:
         base_sid = self.snaps["snapBase"]["manifest"]["snapshotId"]
@@ -934,6 +978,38 @@ class TestGates1To6(unittest.TestCase):
                 with self.subTest(missing_mac_file=op_name):
                     self.assertEqual(op_res["status"], "error")
                     self.assertEqual(op_res["errorCode"], "INCOMPATIBLE_SCHEMA_VERSION")
+
+            # Cross-snapshot authenticated bundle substitution: copying signed S1/{manifest.json, manifest.mac, estate.sqlite}
+            # into S2/ must fail closed due to manifest.snapshotId != S2.
+            sub_root = Path(td) / "sub-root"
+            build_snapshot(
+                sub_root,
+                _make_inputs(self.golden, "snapBase"),
+                privacy_mode="redacted",
+                hmac_secret=self.hmac_secret,
+                mac_key=self.mac_key,
+                reserve_bytes=0,
+            )
+            build_snapshot(
+                sub_root,
+                _make_inputs(self.golden, "snapTarget"),
+                privacy_mode="redacted",
+                hmac_secret=self.hmac_secret,
+                mac_key=self.mac_key,
+                reserve_bytes=0,
+            )
+            s1_dir = sub_root / "snapshots" / base_sid
+            s2_dir = sub_root / "snapshots" / tgt_sid
+            for fname in ("manifest.json", "manifest.mac", "estate.sqlite"):
+                shutil.copy2(s1_dir / fname, s2_dir / fname)
+
+            q_sub = query_estate(sub_root, "v_host_pools", snapshot_id=tgt_sid, mac_key=self.mac_key)
+            self.assertEqual(q_sub["status"], "error")
+            self.assertEqual(q_sub["errorCode"], "INCOMPATIBLE_SCHEMA_VERSION")
+
+            d_sub = diff_snapshots(sub_root, base_sid, tgt_sid, mac_key=self.mac_key)
+            self.assertEqual(d_sub["status"], "error")
+            self.assertEqual(d_sub["errorCode"], "INCOMPATIBLE_SCHEMA_VERSION")
 
     def test_t6_epistemic_input_provenance_fail_closed_and_c21_validation(self) -> None:
         base_report = {
