@@ -847,7 +847,13 @@
     <loc>https://avd-ops.dev/standards/sources/avd-whats-new.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/avdaccelerator.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/azure-catalyst-overview.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-federalavd.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/azure-files-backup.html</loc>
@@ -1030,6 +1036,9 @@
     <loc>https://avd-ops.dev/standards/sources/entra-tenant-restrictions-v2.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/euc-score.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/fasttrack-win365-app-assure.html</loc>
   </url>
   <url>
@@ -1210,13 +1219,22 @@
     <loc>https://avd-ops.dev/standards/sources/nat-gateway.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/nvidia-noca.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/onedrive-vdi.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/openadapt.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/osworld-v2.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/perfmon-troubleshooting.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/phoronix-test-suite.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/policy-assignment-structure.html</loc>

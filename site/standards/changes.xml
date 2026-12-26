@@ -3,16 +3,86 @@
   <channel>
     <title>avd-ops Upstream AVD SOT Changelog</title>
     <link>https://avd-ops.dev/standards/changes.html</link>
-    <description>Gold-standard transitions, field observations, and upstream Microsoft Learn pin updates from avd-assess (4a4d60d).</description>
+    <description>Gold-standard transitions, field observations, and upstream Microsoft Learn pin updates from avd-assess (f8bb90a).</description>
     <language>en-us</language>
     <lastBuildDate>Fri, 25 Dec 2026 00:00:00 GMT</lastBuildDate>
     <atom:link href="https://avd-ops.dev/standards/changes.xml" rel="self" type="application/rss+xml"/>
     <item>
-      <title>avd-assess edition 4a4d60d (2026-12-25)</title>
+      <title>Observation federalavd-poc-monitoring-quota-rest-patch (extends)</title>
+      <link>https://avd-ops.dev/standards/field-reality.html#obs-federalavd-poc-monitoring-quota-rest-patch</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:obs:federalavd-poc-monitoring-quota-rest-patch:2026-12-26</guid>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+      <description>ref:azure-federalavd#monitoring-log-analytics-default (operational/single): Across three live hostpoolPoc deployments with enableMonitoring=true, enforcing a 0.05 GB/day lab ingestion cap requires an ARM REST PATCH (api-version=2023-09-01) or Azure CLI --quota 0.05 because Az.OperationalInsights Set-AzOperationalInsightsWorkspace -DailyQuotaGb accepts Nullable&lt;Int32&gt; and rejects fractional caps below 1 GB/day. Permanent lab teardown also requires force-delete (-ForceDelete / force=true) to avoid 14-day soft-delete retention blocking repeat runs.</description>
+    </item>
+    <item>
+      <title>Observation federalavd-poc-repeatable-c21-parity (agrees)</title>
+      <link>https://avd-ops.dev/standards/field-reality.html#obs-federalavd-poc-repeatable-c21-parity</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:obs:federalavd-poc-repeatable-c21-parity:2026-12-26</guid>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+      <description>ref:azure-federalavd#poc-subscription-deploy (operational/single): Three consecutive fresh deployments of pinned Azure/FederalAVD hostpoolPoc.json (1x Standard_D2as_v6, centralus, deployFSLogixStorage=false, enableMonitoring=true capped 0.05 GB/day) via avd-ops Invoke-FederalAvdDeploy.ps1 reached Available state in ~22-29 min each, refused all four negative guards, produced identical C21 (method v11 f6be422: cost 0.688 [6/9], operations 1.000 [2/11], performance 1.000 [2/11], reliability 0.667 [3/16], security 0.821 [12/27]; 17 pass / 5 warn / 3 gap / 45 unknown) and C34 (9 pass / 3 warn / 1 fail [sec-ctrl-defender-servers] / 7 unknown) scores via avd-current-state, and tore down to zero leftovers (Run 3 primary Step 7 exit 0, zero fallback).</description>
+    </item>
+    <item>
+      <title>Source pin: Azure Proactive Resiliency Library v2, Microsoft.DesktopVirtualization</title>
+      <link>https://avd-ops.dev/standards/sources/aprl-desktop-virtualization.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:aprl-desktop-virtualization:2026-12-26</guid>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/Azure-Proactive-Resiliency-Library-v2. Read 2026-12-26. Pin: https://github.com/Azure/Azure-Proactive-Resiliency-Library-v2/tree/78db959ac5d70f09953e7bd50e7261f0168fbece/azure-resources/DesktopVirtualization</description>
+    </item>
+    <item>
+      <title>Source pin: Azure Virtual Desktop Landing Zone Accelerator (Azure/avdaccelerator)</title>
+      <link>https://avd-ops.dev/standards/sources/avdaccelerator.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:avdaccelerator:2026-12-26</guid>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/avdaccelerator. Read 2026-12-26. Pin: https://github.com/Azure/avdaccelerator/tree/9b253190637bb394e41a881f6d6b3ca4e7d3100f</description>
+    </item>
+    <item>
+      <title>Source pin: Azure FederalAVD (AVD Landing Zone Accelerator reference templates)</title>
+      <link>https://avd-ops.dev/standards/sources/azure-federalavd.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-federalavd:2026-12-26</guid>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/FederalAVD. Read 2026-12-26. Pin: https://github.com/Azure/FederalAVD/tree/c14ad92291c83b05949767d5864adcf1eaf47ebc</description>
+    </item>
+    <item>
+      <title>Source pin: EUC Score Freeware and Methodology (eucscore.com)</title>
+      <link>https://avd-ops.dev/standards/sources/euc-score.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:euc-score:2026-12-26</guid>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+      <description>eucscore.com. Read 2026-12-26. Pin: https://web.archive.org/web/20250618150305/https://eucscore.com/freeware/index.html</description>
+    </item>
+    <item>
+      <title>Source pin: NVIDIA-Labs Open Computer Agent (NVIDIA/NOCA)</title>
+      <link>https://avd-ops.dev/standards/sources/nvidia-noca.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:nvidia-noca:2026-12-26</guid>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, NVIDIA/NOCA. Read 2026-12-26. Pin: https://github.com/NVIDIA/NOCA/tree/0807956d52a0da2664259973ceb5d1e9122dd00f</description>
+    </item>
+    <item>
+      <title>Source pin: OSWorld-V2 Desktop Agent Benchmark (xlang-ai/OSWorld-V2)</title>
+      <link>https://avd-ops.dev/standards/sources/osworld-v2.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:osworld-v2:2026-12-26</guid>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, xlang-ai/OSWorld-V2. Read 2026-12-26. Pin: https://github.com/xlang-ai/OSWorld-V2/tree/d1f4b375a118065825e157b940282bcde0af6cd5</description>
+    </item>
+    <item>
+      <title>Source pin: Phoronix Test Suite (phoronix-test-suite/phoronix-test-suite)</title>
+      <link>https://avd-ops.dev/standards/sources/phoronix-test-suite.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:phoronix-test-suite:2026-12-26</guid>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, phoronix-test-suite/phoronix-test-suite. Read 2026-12-26. Pin: https://github.com/phoronix-test-suite/phoronix-test-suite/tree/30d8c85fe95db91ac830f4cfebf80e1716983578</description>
+    </item>
+    <item>
+      <title>Source pin: Azure review checklists, Azure Virtual Desktop</title>
+      <link>https://avd-ops.dev/standards/sources/review-checklists-avd.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:review-checklists-avd:2026-12-26</guid>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/review-checklists. Read 2026-12-26. Pin: https://github.com/Azure/review-checklists/blob/e193027afbdd1d4adf19ad3f09e6e67057b13bfe/checklists/avd_checklist.en.json</description>
+    </item>
+    <item>
+      <title>avd-assess edition f8bb90a (2026-12-25)</title>
       <link>https://avd-ops.dev/standards/changes.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:edition:4a4d60d6fe39983e855255b24303bd3fc834faee</guid>
+      <guid isPermaLink="false">urn:avd-ops:standards:edition:f8bb90a7852847f1366da1997096773056efa541</guid>
       <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Pinned avd-assess at 4a4d60d: 324 sources, 1231 claims, 205 dimensions, 56 observations, 55 gaps, 42 endpoints, 74 checks.</description>
+      <description>Pinned avd-assess at f8bb90a: 330 sources, 1255 claims, 205 dimensions, 58 observations, 55 gaps, 42 endpoints, 74 checks.</description>
     </item>
     <item>
       <title>Observation usgov-capability-gaps-not-applicable (extends)</title>
@@ -239,62 +309,6 @@
       <description>ref:prowler-azure#readonly-substrate-checks (operational/single): Commercial Azure lab validation of Prowler 5.55.0 (Apache-2.0, read-only json-ocsf output) completed in 112 seconds (exit code 3, normal when FAIL findings exist) with 1,617 findings across 65 unique Azure substrate checks (575 PASS, 647 FAIL, 395 MANUAL, 0 indeterminate) covering iam (439), manual (395), entra (268), network (169), defender (146), monitor (118), keyvault (66), policy (10), and appinsights (6), and confirmed 0 Desktop Virtualization (AVD) checks. On Windows with LongPathsEnabled=0, running via uvx failed with FileNotFoundError on defender_additional_email_configured_with_a_security_contact.metadata.json due to Win32 MAX_PATH; running from a short venv succeeded cleanly.</description>
     </item>
     <item>
-      <title>Source pin: Accelerated Networking overview</title>
-      <link>https://avd-ops.dev/standards/sources/accelerated-networking.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:accelerated-networking:2026-12-22</guid>
-      <pubDate>Tue, 22 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-22, Learn updated 2026-12-17. Pin: Learn git_commit_id 7f88f0e516d1d8b991d5cc37aec0150a120f3413, updated_at 2026-12-17</description>
-    </item>
-    <item>
-      <title>Source pin: Activity log in Azure Monitor</title>
-      <link>https://avd-ops.dev/standards/sources/activity-log.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:activity-log:2026-12-22</guid>
-      <pubDate>Tue, 22 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-22, Learn updated 2026-11-11. Pin: Learn git_commit_id 5fefb90fd5716e894fede0ae32e8b4c6c1121186, updated_at 2026-11-11</description>
-    </item>
-    <item>
-      <title>Source pin: ActivityWatch local-first window and AFK activity tracker (ActivityWatch/activitywatch)</title>
-      <link>https://avd-ops.dev/standards/sources/activitywatch.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:activitywatch:2026-12-22</guid>
-      <pubDate>Tue, 22 Dec 2026 00:00:00 GMT</pubDate>
-      <description>GitHub, ActivityWatch/activitywatch. Read 2026-12-22. Pin: https://github.com/ActivityWatch/activitywatch/tree/df53abdea1dd4b6466a4d64ded7b85e3828b8f8b</description>
-    </item>
-    <item>
-      <title>Source pin: Local agents in Microsoft 365 admin center</title>
-      <link>https://avd-ops.dev/standards/sources/agent-365-local-agents.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:agent-365-local-agents:2026-12-22</guid>
-      <pubDate>Tue, 22 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-22, Learn updated 2026-12-19. Pin: Learn git_commit_id 4fe743f3b64a5d229a5d63f13ccf718c983d03cd, updated_at 2026-12-19</description>
-    </item>
-    <item>
-      <title>Source pin: Create and manage Active Directory connections for Azure NetApp Files</title>
-      <link>https://avd-ops.dev/standards/sources/anf-ad-connections.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:anf-ad-connections:2026-12-22</guid>
-      <pubDate>Tue, 22 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-22, Learn updated 2026-12-08. Pin: Learn git_commit_id 07575c1c1ed36f60e4918304b43581f3cebd8d22, updated_at 2026-12-08</description>
-    </item>
-    <item>
-      <title>Source pin: Run command on Azure Arc-enabled servers</title>
-      <link>https://avd-ops.dev/standards/sources/arc-servers-run-command.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:arc-servers-run-command:2026-12-22</guid>
-      <pubDate>Tue, 22 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-22, Learn updated 2026-12-10. Pin: Learn git_commit_id c75c6dcd48cc9582299909380ecfebda225d697f, updated_at 2026-12-10</description>
-    </item>
-    <item>
-      <title>Source pin: Azure Architecture Center, Azure Virtual Desktop landing zone design guide</title>
-      <link>https://avd-ops.dev/standards/sources/arch-avd-design-guide.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:arch-avd-design-guide:2026-12-22</guid>
-      <pubDate>Tue, 22 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-22, Learn updated 2026-11-26. Pin: Learn git_commit_id 6a0c26433953a0fe862782d4a9ba1d2c7cf86e11, updated_at 2026-11-26</description>
-    </item>
-    <item>
-      <title>Source pin: Enable Azure VM disaster recovery between availability zones (Site Recovery)</title>
-      <link>https://avd-ops.dev/standards/sources/asr-zone-to-zone.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:asr-zone-to-zone:2026-12-22</guid>
-      <pubDate>Tue, 22 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-22, Learn updated 2026-11-29. Pin: Learn git_commit_id 555a19ff6253a5b0a0a65079a48ee7afc86acf4e, updated_at 2026-11-29</description>
-    </item>
-    <item>
       <title>Gold standard rtt-to-region: candidate</title>
       <link>https://avd-ops.dev/standards/changes.html#gold-standards</link>
       <guid isPermaLink="false">urn:avd-ops:standards:gold:rtt-to-region:candidate:2026-12-09:0</guid>
@@ -342,20 +356,6 @@
       <guid isPermaLink="false">urn:avd-ops:standards:obs:usgov-itar-redirection-default:2026-11-09</guid>
       <pubDate>Mon, 09 Nov 2026 00:00:00 GMT</pubDate>
       <description>ref:avd-security-guide#device-redirection (design/none): While commercial estates keep clipboard, printer, smart card, WebAuthn and camera redirection enabled by default for usability and score them as warn, estates with complianceProfile set to itar-cui disable clipboard, drive, USB and printer redirection by default and evaluate enabled redirection as a high-severity gap.</description>
-    </item>
-    <item>
-      <title>Observation sandbox-standing-meter-tradeoffs (extends)</title>
-      <link>https://avd-ops.dev/standards/field-reality.html#obs-sandbox-standing-meter-tradeoffs</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:obs:sandbox-standing-meter-tradeoffs:2026-11-08</guid>
-      <pubDate>Sun, 08 Nov 2026 00:00:00 GMT</pubDate>
-      <description>ref:waf-cost-optimization-checklist#CO:08 (design/none): Keeping a nonproduction sandbox retrieval stack under 1 USD/month standing (or about 10 USD/month with Static Web Apps Standard) uses deliberate tradeoffs against standing hourly meters. Instead of Azure AI Search Basic (about 73 USD/month standing; F0 caps at 50 MB without managed identity), WVD* and Perf stay in Pay-As-You-Go Log Analytics inside the 5 GB/month free allowance (31-day retention, 0.5 GB/day cap) queried via KQL catalog IDs and the read-only Azure MCP Server, while semantic memory lives in Git or Cosmos DB NoSQL Serverless vector search. Container Apps Consumption (minReplicas 0), Content Safety F0, LRS storage (shared keys off), Entra-only auth instead of Private Endpoints (about 7.30 USD/month each), and code-first KQL checks keep idle spend near zero.</description>
-    </item>
-    <item>
-      <title>Observation transport-column-names-disagree (not-yet-tested)</title>
-      <link>https://avd-ops.dev/standards/field-reality.html#obs-transport-column-names-disagree</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:obs:transport-column-names-disagree:2026-11-08</guid>
-      <pubDate>Sun, 08 Nov 2026 00:00:00 GMT</pubDate>
-      <description>ref:configure-rdp-shortpath#verify-transport (none/none): Two Learn pages query a WVDConnections UdpUse column, while the table reference lists TransportType (Shortpath, TURN, Websocket) and no UdpUse, and Insights uses a third set of values. Because a bare UdpUse identifier in KQL fails compilation (SEM0100) when a workspace schema carries only TransportType, avd-swarm&apos;s connection transport query wraps UdpUse in column_ifexists(&apos;UdpUse&apos;, &apos;&apos;) alongside TransportType until a live sandbox connection settles which column exists (gap:transport-classification).</description>
     </item>
   </channel>
 </rss>
