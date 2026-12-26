@@ -5,7 +5,7 @@
   "description": "Strict Draft 2020-12 configuration contract shared by /deploy/ browser export and Invoke-FederalAvdDeploy.ps1. Prohibits all secureString secrets and unsupported keywords.",
   "type": "object",
   "additionalProperties": false,
-  "maxProperties": 50,
+  "maxProperties": 60,
   "required": [
     "schema",
     "federalAvdRef",
@@ -229,6 +229,11 @@
       "maximum": 365,
       "default": 31
     },
+    "horizonHours": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 24
+    },
     "sessionHostCount": {
       "type": "integer",
       "minimum": 1,
@@ -305,6 +310,11 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "maximum": 100000
+    },
+    "logAnalyticsDailyQuotaGb": {
+      "type": "number",
+      "minimum": 0.023,
+      "maximum": 100
     },
     "logAnalyticsOverrunUsd": {
       "type": "number",
@@ -449,6 +459,18 @@
       },
       "then": {
         "required": ["nvaIpAddress"]
+      }
+    },
+    { "not": { "required": ["horizonDays", "horizonHours"] } },
+    {
+      "if": {
+        "required": ["horizonHours"]
+      },
+      "then": {
+        "required": ["isLab"],
+        "properties": {
+          "isLab": { "const": true }
+        }
       }
     }
   ]

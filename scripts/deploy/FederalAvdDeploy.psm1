@@ -2744,7 +2744,19 @@ function Resolve-MeterNeedsForConfig {
             $needed['logAnalytics:PerGB2018'] = $ing
         }
         else {
-            $needed['logAnalytics:PerGB2018'] = [decimal]0.05 * [decimal]31
+            $minQuota = [decimal]$Contract['safeLimits']['minDailyQuotaGb']
+            $maxQuota = [decimal]$Contract['safeLimits']['maxDailyQuotaGb']
+            $defaultQuota = [decimal]$Contract['safeLimits']['defaultDailyQuotaGb']
+            $dailyQuotaGb = if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
+                [decimal]$Config['logAnalyticsDailyQuotaGb']
+            }
+            else {
+                $defaultQuota
+            }
+            if ($dailyQuotaGb -lt $minQuota -or $dailyQuotaGb -gt $maxQuota) {
+                throw "logAnalyticsDailyQuotaGb ($dailyQuotaGb) must be between $minQuota and $maxQuota."
+            }
+            $needed['logAnalytics:PerGB2018'] = [math]::Round($dailyQuotaGb * [decimal]$Contract['safeLimits']['ceilingMonthDays'], 4)
         }
     }
 
@@ -3279,8 +3291,34 @@ function Get-DeployCostEstimate {
     $pathKey = [string]$Config['path']
     $mat = $contract['pathMatrix'][$pathKey]
 
-    $horizonDays = if ($Config.Contains('horizonDays')) { [int]$Config['horizonDays'] } else { 31 }
-    if ($horizonDays -lt 1) { throw 'horizonDays must be >= 1.' }
+    $hasHorizonDays = $Config.Contains('horizonDays') -and $null -ne $Config['horizonDays']
+    $hasHorizonHours = $Config.Contains('horizonHours') -and $null -ne $Config['horizonHours']
+    if ($hasHorizonDays -and $hasHorizonHours) {
+        throw 'Cannot specify both horizonDays and horizonHours.'
+    }
+    $horizonHours = $null
+    if ($hasHorizonHours) {
+        if ($Config['isLab'] -ne $true) {
+            throw 'horizonHours is only permitted when isLab is true.'
+        }
+        $rawHh = $Config['horizonHours']
+        if ($rawHh -is [bool] -or $rawHh -is [string] -or ([decimal]$rawHh -ne [math]::Truncate([decimal]$rawHh))) {
+            throw 'horizonHours must be an integer between 1 and 24.'
+        }
+        $horizonHours = [int]$rawHh
+        if ($horizonHours -lt 1 -or $horizonHours -gt 24) {
+            throw 'horizonHours must be an integer between 1 and 24.'
+        }
+        $horizonDays = 1
+        $effectiveHours = [decimal]$horizonHours
+        $effectiveDays = $effectiveHours / [decimal]24
+    }
+    else {
+        $horizonDays = if ($hasHorizonDays) { [int]$Config['horizonDays'] } else { 31 }
+        if ($horizonDays -lt 1 -or $horizonDays -gt 365) { throw 'horizonDays must be between 1 and 365.' }
+        $effectiveHours = [decimal]24 * $horizonDays
+        $effectiveDays = [decimal]$horizonDays
+    }
 
     $monthHours = [decimal]$limits['ceilingMonthHours']   # 744
     $monthDays = [decimal]$limits['ceilingMonthDays']     # 31
@@ -3354,7 +3392,7 @@ function Get-DeployCostEstimate {
                     }
                     'fixedMonthly' {
                         if ($category -eq 'usage') { $usageMonthlyUsd += $monthlyUsd } else { $standingMonthlyUsd += $monthlyUsd }
-                        $mult = if ($fixedMode -eq 'ceilMonth') { [decimal][math]::Ceiling($horizonDays / 31.0) } else { [decimal][math]::Max(1.0, $horizonDays / 31.0) }
+                        $mult = if ($fixedMode -eq 'ceilMonth') { [decimal][math]::Ceiling([double]($effectiveDays / [decimal]31)) } else { [decimal][math]::Max(1.0, [double]($effectiveDays / [decimal]31)) }
                         $fixedHorizonUsd += ($monthlyUsd * $mult)
                         $resolvedRates[$mk] = [ordered]@{ hourly = $monthlyUsd / $shortHours; monthly = $monthlyUsd; fromCeiling = $true }
                     }
@@ -3394,7 +3432,7 @@ function Get-DeployCostEstimate {
                         ($qty / $billQty) * $unitPrice
                     }
                     if ($category -eq 'usage') { $usageMonthlyUsd += $monthlyUsd } else { $standingMonthlyUsd += $monthlyUsd }
-                    $mult = if ($fixedMode -eq 'ceilMonth') { [decimal][math]::Ceiling($horizonDays / 31.0) } else { [decimal][math]::Max(1.0, $horizonDays / 31.0) }
+                    $mult = if ($fixedMode -eq 'ceilMonth') { [decimal][math]::Ceiling([double]($effectiveDays / [decimal]31)) } else { [decimal][math]::Max(1.0, [double]($effectiveDays / [decimal]31)) }
                     $fixedHorizonUsd += ($monthlyUsd * $mult)
                     $resolvedRates[$mk] = [ordered]@{ monthly = $monthlyUsd; fromCeiling = $false }
                 }
@@ -3422,9 +3460,9 @@ function Get-DeployCostEstimate {
     $usageAssumedDailyUsd = $usageMonthlyUsd / $monthDays
     $horizonUsd = [math]::Round(
         $fixedHorizonUsd +
-        ($activeHourlyUsd * [decimal]24 * $horizonDays) +
-        ($standingDailyUsd * $horizonDays) +
-        ($usageAssumedDailyUsd * $horizonDays),
+        ($activeHourlyUsd * $effectiveHours) +
+        ($standingDailyUsd * $effectiveDays) +
+        ($usageAssumedDailyUsd * $effectiveDays),
         2
     )
 
@@ -3467,7 +3505,18 @@ function Get-DeployCostEstimate {
     $survivorHoldUsd = [math]::Round([decimal]$survivorCount * [decimal]$cleanup['survivorHoldHours'] * $survivorHourly, 2)
 
     $anfOverrunUsd = [decimal]0 # ceilMonth already bills full minimum month inside fixedHorizonUsd
-    $retryBuf = [math]::Round($RetryBufferUsd, 2)
+    if ($PSBoundParameters.ContainsKey('RetryBufferUsd')) {
+        $retryBuf = [math]::Round($RetryBufferUsd, 2)
+    }
+    elseif ($hasHorizonHours) {
+        $defaultRetryBuf = [decimal]$cleanup['retryBufferUsd']
+        $minSubDayRetryBuf = [decimal]$cleanup['minSubDayRetryBufferUsd']
+        $scaledRetry = [math]::Round($defaultRetryBuf * ($effectiveHours / [decimal]24), 2)
+        $retryBuf = [math]::Min($defaultRetryBuf, [math]::Max($minSubDayRetryBuf, $scaledRetry))
+    }
+    else {
+        $retryBuf = [math]::Round([decimal]$cleanup['retryBufferUsd'], 2)
+    }
 
     $maxCleanupOverrunUsd = [math]::Round(
         $hsmOverrunUsd +
@@ -3504,6 +3553,18 @@ function Get-DeployCostEstimate {
         retryBufferUsd                = $retryBuf
         maxCleanupOverrunUsd          = $maxCleanupOverrunUsd
         totalCeilingUsd               = $totalCeilingUsd
+    }
+
+    if ($hasHorizonHours) {
+        # Rebuild ordered dictionary with horizonHours immediately after horizonDays
+        $reordered = [ordered]@{}
+        foreach ($wk in $written.Keys) {
+            $reordered[$wk] = $written[$wk]
+            if ($wk -eq 'horizonDays') {
+                $reordered['horizonHours'] = $horizonHours
+            }
+        }
+        $written = $reordered
     }
 
     if ($ceilings.Count -gt 0) {
@@ -3622,7 +3683,8 @@ function Confirm-SpendGate {
         }
     }
     else {
-        Write-Host "Estimated totalCeilingUsd: `$$totalCeiling USD (horizonDays=$($written['horizonDays']), estimateDigest=$($EstimateResult.EstimateDigest))"
+        $horizonLabel = if ($written.Contains('horizonHours')) { "horizonHours=$($written['horizonHours'])" } else { "horizonDays=$($written['horizonDays'])" }
+        Write-Host "Estimated totalCeilingUsd: `$$totalCeiling USD ($horizonLabel, estimateDigest=$($EstimateResult.EstimateDigest))"
         Write-Host 'Note: RG tags do not stop Azure billing; VM auto-shutdown ignores standing meters; Azure Budgets lag 8-24h (alert-only).'
         if ($EstimateResult.HsmActive -and -not $ConfirmManagedHsmSoftDeleteBilling) {
             $hsmAck = Read-Host "CustomerManagedHSM soft-delete retains billing hourly for up to $($EstimateResult.HsmRetentionDays) days. Type YES to acknowledge"
@@ -4379,7 +4441,8 @@ function Set-DeployLogAnalyticsWorkspaceCap {
         throw "Hard blocker: Log Analytics workspace '$($parsedLa.ResourceName)' cap PATCH failed with HTTP $statusCode."
     }
     $laReadBack = Get-AzOperationalInsightsWorkspace -ResourceGroupName $parsedLa.ResourceGroupName -Name $parsedLa.ResourceName -DefaultProfile $PinnedContext -ErrorAction Stop
-    if ($null -eq $laReadBack -or [decimal]$laReadBack.WorkspaceCapping.DailyQuotaGb -ne $DailyQuotaGb -or [int]$laReadBack.RetentionInDays -ne $RetentionInDays) {
+    $readBackQuota = if ($null -ne $laReadBack -and $null -ne $laReadBack.WorkspaceCapping) { $laReadBack.WorkspaceCapping.DailyQuotaGb } else { $null }
+    if ($null -eq $laReadBack -or $null -eq $readBackQuota -or ([math]::Abs([double]$readBackQuota - [double]$DailyQuotaGb) -gt 1e-6) -or [int]$laReadBack.RetentionInDays -ne $RetentionInDays) {
         throw "Hard blocker: newly created Log Analytics workspace '$($parsedLa.ResourceName)' failed dailyQuotaGb=$DailyQuotaGb / retentionInDays=$RetentionInDays read-back verification."
     }
     return $parsedLa
@@ -4697,8 +4760,21 @@ function Invoke-FederalAvdStage {
             $laErr = $null
             if (-not [string]::IsNullOrWhiteSpace($laId) -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
                 try {
-                    $parsedLa = Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laId -ApprovedSubscriptions @($Config['approvedSubscriptions']) -PinnedContext $PinnedContext -RepoRoot $RepoRoot -DailyQuotaGb ([decimal]0.05) -RetentionInDays 30
-                    Write-DeployLog -Stage $Stage -Message "Verified Log Analytics dailyQuotaGb=0.05 and retentionInDays=30 on $($parsedLa.ResourceName) (UTC reset and soft-cap overrun caveats apply)."
+                    $stageLimits = (Get-DeployContract -RepoRoot $RepoRoot).Contract['safeLimits']
+                    $minLaQuota = [decimal]$stageLimits['minDailyQuotaGb']
+                    $maxLaQuota = [decimal]$stageLimits['maxDailyQuotaGb']
+                    $laDailyQuotaGb = if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
+                        [decimal]$Config['logAnalyticsDailyQuotaGb']
+                    }
+                    else {
+                        [decimal]$stageLimits['defaultDailyQuotaGb']
+                    }
+                    if ($laDailyQuotaGb -lt $minLaQuota -or $laDailyQuotaGb -gt $maxLaQuota) {
+                        throw "logAnalyticsDailyQuotaGb ($laDailyQuotaGb) must be between $minLaQuota and $maxLaQuota."
+                    }
+                    $laRetentionDays = [int]$stageLimits['defaultLogRetentionDays']
+                    $parsedLa = Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laId -ApprovedSubscriptions @($Config['approvedSubscriptions']) -PinnedContext $PinnedContext -RepoRoot $RepoRoot -DailyQuotaGb $laDailyQuotaGb -RetentionInDays $laRetentionDays
+                    Write-DeployLog -Stage $Stage -Message "Verified Log Analytics dailyQuotaGb=$laDailyQuotaGb and retentionInDays=$laRetentionDays on $($parsedLa.ResourceName) (UTC reset and soft-cap overrun caveats apply)."
                 }
                 catch {
                     $laErr = $_
@@ -4923,7 +4999,20 @@ function Resume-FederalAvdDeploy {
                     }
                     if (-not [string]::IsNullOrWhiteSpace($laWs) -and $resolvedCfg['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
                         try {
-                            [void](Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laWs -ApprovedSubscriptions @($resolvedCfg['approvedSubscriptions']) -PinnedContext $pinnedCtx -RepoRoot $RepoRoot -DailyQuotaGb ([decimal]0.05) -RetentionInDays 30)
+                            $resumeLimits = $bundle.Contract['safeLimits']
+                            $minLaQuota = [decimal]$resumeLimits['minDailyQuotaGb']
+                            $maxLaQuota = [decimal]$resumeLimits['maxDailyQuotaGb']
+                            $laDailyQuotaGb = if ($resolvedCfg.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $resolvedCfg['logAnalyticsDailyQuotaGb']) {
+                                [decimal]$resolvedCfg['logAnalyticsDailyQuotaGb']
+                            }
+                            else {
+                                [decimal]$resumeLimits['defaultDailyQuotaGb']
+                            }
+                            if ($laDailyQuotaGb -lt $minLaQuota -or $laDailyQuotaGb -gt $maxLaQuota) {
+                                throw "logAnalyticsDailyQuotaGb ($laDailyQuotaGb) must be between $minLaQuota and $maxLaQuota."
+                            }
+                            $laRetentionDays = [int]$resumeLimits['defaultLogRetentionDays']
+                            [void](Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laWs -ApprovedSubscriptions @($resolvedCfg['approvedSubscriptions']) -PinnedContext $pinnedCtx -RepoRoot $RepoRoot -DailyQuotaGb $laDailyQuotaGb -RetentionInDays $laRetentionDays)
                         }
                         catch {
                             $st['status'] = 'failed'

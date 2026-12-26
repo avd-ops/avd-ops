@@ -390,9 +390,10 @@
     pill.textContent = est.staleWarning ? `Snapshot stale (${est.ageDays}d old)` : `Snapshot ${est.pricedAtUtc.slice(0, 10)} (${est.ageDays}d old)`;
     pill.className = est.staleWarning ? 'pill warn-pill' : 'pill good';
 
+    const horizonLabel = est.horizonHours ? `${est.horizonHours}-hour` : `${est.horizonDays}-day`;
     $('cost-stale-note').textContent = est.staleWarning
-      ? `Warning: pinned retail snapshot is ${est.ageDays} days old (warning threshold: 30 days). Verify live Azure rates before deploying (${est.schema}, ${est.horizonDays}-day horizon; digest computed by CLI harness).`
-      : `Priced from offline retail snapshot (${est.currency}, ${est.cloud}/${est.region}, ${est.schema}, ${est.horizonDays}-day horizon; estimateDigest: null in browser preview). Zero runtime pricing fetches under connect-src 'none'.`;
+      ? `Warning: pinned retail snapshot is ${est.ageDays} days old (warning threshold: 30 days). Verify live Azure rates before deploying (${est.schema}, ${horizonLabel} horizon; digest computed by CLI harness).`
+      : `Priced from offline retail snapshot (${est.currency}, ${est.cloud}/${est.region}, ${est.schema}, ${horizonLabel} horizon; estimateDigest: null in browser preview). Zero runtime pricing fetches under connect-src 'none'.`;
     $('cost-priced').textContent = `$${est.pricedMonthlyUsd.toFixed(2)}`;
     $('cost-overrun').textContent = `$${est.maxCleanupOverrunUsd.toFixed(2)}`;
     $('cost-total').textContent = `$${est.totalCeilingUsd.toFixed(2)}`;

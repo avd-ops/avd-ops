@@ -188,7 +188,7 @@
     "deployConfig": {
       "type": "object",
       "additionalProperties": false,
-      "maxProperties": 50,
+      "maxProperties": 60,
       "required": [
         "schema",
         "federalAvdRef",
@@ -236,6 +236,7 @@
         "isLab": { "type": "boolean" },
         "teardownDeadlineUtc": { "$ref": "#/$defs/isoUtcTimestamp" },
         "horizonDays": { "type": "integer", "minimum": 1, "maximum": 365, "default": 31 },
+        "horizonHours": { "type": "integer", "minimum": 1, "maximum": 24 },
         "sessionHostCount": { "type": "integer", "minimum": 1, "maximum": 500 },
         "virtualMachineSize": { "type": "string", "maxLength": 49, "pattern": "^Standard_[A-Za-z0-9_]{2,40}$" },
         "deployNetworking": { "type": "boolean" },
@@ -269,6 +270,7 @@
         "reuseExistingLogAnalyticsWorkspace": { "type": "boolean" },
         "existingLogAnalyticsWorkspaceResourceId": { "$ref": "#/$defs/armResourceId" },
         "estimatedMonthlyIngestionGb": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
+        "logAnalyticsDailyQuotaGb": { "type": "number", "minimum": 0.023, "maximum": 100 },
         "logAnalyticsOverrunUsd": { "type": "number", "minimum": 0, "maximum": 100000 },
         "usageAssumptions": { "$ref": "#/$defs/usageAssumptionsMap" },
         "reuseExistingKeyVault": { "type": "boolean" },
@@ -370,6 +372,18 @@
           },
           "then": {
             "required": ["nvaIpAddress"]
+          }
+        },
+        { "not": { "required": ["horizonDays", "horizonHours"] } },
+        {
+          "if": {
+            "required": ["horizonHours"]
+          },
+          "then": {
+            "required": ["isLab"],
+            "properties": {
+              "isLab": { "const": true }
+            }
           }
         }
       ]
@@ -546,6 +560,7 @@
         "schema": { "type": "string", "const": "written-cost-estimate/v2" },
         "currency": { "type": "string", "const": "USD" },
         "horizonDays": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "horizonHours": { "type": "integer", "minimum": 1, "maximum": 24 },
         "pricedAtUtc": { "$ref": "#/$defs/isoUtcTimestamp" },
         "priceSource": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9._-]{1,64}$" },
         "unknownCeilings": { "$ref": "#/$defs/unknownCeilingsMap" },
