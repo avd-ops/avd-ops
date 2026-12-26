@@ -149,7 +149,7 @@ pwsh -NoLogo -Command 'Get-AuthenticodeSignature ./Get-AvdLogBundle.ps1 | Format
 ```
 
 ```bash
-gh attestation verify ./Get-AvdLogBundle.ps1 -R avd-ops/avd-current-state
+gh attestation verify ./Get-AvdLogBundle.ps1 -R avd-ops/avd-current-state --signer-workflow avd-ops/avd-current-state/.github/workflows/release.yml --source-ref refs/tags/vX.Y.Z
 ```
 
 Step-by-step setup (including exact `az artifact-signing` commands, mandatory Portal identity
@@ -161,7 +161,7 @@ validation, OIDC scoping, and GitHub release protections):
 | Check | Offline? |
 | --- | --- |
 | Authenticode on Windows | The chain and timestamp, yes. Revocation needs the network or a cached list |
-| Artifact attestation | Yes, after fetching two files while online: `gh attestation download <file> -R <repo>` and `gh attestation trusted-root > trusted_root.jsonl`, then `gh attestation verify <file> -R <repo> --bundle <bundle> --custom-trusted-root trusted_root.jsonl`. The trusted root is good until Sigstore rotates keys, a few times a year, and a revoked key is unknown offline until the root is fetched again |
+| Artifact attestation | Yes, after fetching two files while online: `gh attestation download <file> -R <repo>` and `gh attestation trusted-root > trusted_root.jsonl`, then `gh attestation verify <file> -R <repo> --signer-workflow <owner>/<repo>/.github/workflows/<workflow>.yml --source-ref refs/tags/vX.Y.Z --bundle <bundle> --custom-trusted-root trusted_root.jsonl` (`gh >= 2.50`; `avd-assess` `release.yml` pins `--signer-workflow avd-ops/avd-assess/.github/workflows/release.yml --source-ref refs/tags/v5.4.0 --predicate-type https://slsa.dev/provenance/v1`). The trusted root is good until Sigstore rotates keys, a few times a year, and a revoked key is unknown offline until the root is fetched again |
 | A SHA-256 hash | Yes, but a hash published on the same site as the file proves nothing if that site is compromised; it is a convenience, not evidence |
 
 ## 6. Things that break if done carelessly

@@ -147,7 +147,7 @@ function claimStandings(state) {
 }
 
 /**
- * Build a deterministic, pre-normalized search and facet index across all 1,634 records
+ * Build a deterministic, pre-normalized search and facet index across all 1,663 records
  * (claims, dimensions, observations, gaps, endpoints, checks) strictly from (library, map).
  */
 export function buildAtlasIndex(library, map) {
@@ -265,7 +265,7 @@ export function buildAtlasIndex(library, map) {
 
   const items = [];
 
-  /* 1. Claims (1,203) */
+  /* 1. Claims (1,231) */
   for (const r of references) {
     const rPillars = r.pillars?.length ? uniq(r.pillars) : ['governance'];
     for (const c of r.claims || []) {
@@ -418,7 +418,7 @@ export function buildAtlasIndex(library, map) {
     });
   }
 
-  /* 4. Gaps (54) */
+  /* 4. Gaps (55) */
   for (const g of gaps) {
     const gapToken = `gap:${g.id}`;
     const refDims = dimsByToken.get(gapToken) || [];
@@ -611,7 +611,7 @@ export function buildAtlasIndex(library, map) {
 }
 
 /**
- * Filter pre-indexed atlas items in <50 ms across all 1,634 records.
+ * Filter pre-indexed atlas items in <50 ms across all 1,663 records.
  */
 export function filterAtlas(index, filters = {}) {
   const {

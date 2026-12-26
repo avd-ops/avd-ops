@@ -35,11 +35,13 @@ This specification hardens [`avd-assess`](knowledge/repos/avd-assess.md) as the 
 
 ---
 
-## 2. Verified Current-State Baseline (2026-12-22)
+## 2. Verified Current-State Baseline (2026-12-22; Reconciled 2026-12-26)
 
-| Surface | Verified State Today | Gap Closed by This Spec |
+| Surface | Verified State at Spec Ship (`v4.7.0`, 2026-12-22) | Gap Closed by This Spec |
 |---|---|---|
 | **`avd-assess` corpus** | `272` references, `1,121` claims (`792` `published`, `313` `guidance`, `16` `prior`; `0` missing `kind`), `47` observations, `51` gaps, `21` checks in `scripts/check_all.py`. | `claims[].kind` is optional in schema; no `clouds` field on refs/claims/obs; `anchor` is disallowed by `additionalProperties: false`. |
+
+> **2026-12-26 snapshot reconciliation (`avd-assess` `v5.4.0` / `4a4d60d6`, `standards.lock.json`):** Reconciled corpus counts are `324` references, `1,231` claims, `56` observations (`31` `extends`, `15` `not-yet-tested`, `9` `agrees`, `1` `disagrees`; `25` `design`, `16` `operational`, `15` `none`, `0` `measured`; `40` `none`, `16` `single`, `0` `replicated`), `55` gaps, `74` method checks, `34` checks in `scripts/check_all.py`, `13` gold-standards (`9` `candidate`, `4` `baseline`, `0` `gold`), and `3` `C25` pilot records (`2` observational, `1` synthetic, `0` paired comparisons, `0` replicated).
 | **`avd-assess` contracts** | `C26` (`contracts/cloud-environments.json`) holds booleans for `commercial` and `usgov` ([`govcloud-support-spec.md`](govcloud-support-spec.md)). `assess-index.schema.json` enforces 40-char GitHub commit or `Learn git_commit_id` pins and restricts `observations[].claim` to `^ref:...`. `distribution-spec.md` §6 allows `NOT-BREAKING:` only for widening schema changes. | Needs author-time `kind` rule (`v1` unchanged), `clouds` with strict subset inheritance, `anchor`, consumer-compatibility checks for strict `additionalProperties: false` readers, canonical `(cloud, capability) -> ref_ids[]` binding, and additive `C26` fields. |
 | **`avd-assess` pin drift** | `scripts/check_pins.py --json` emits `avd-assess-pin-drift/v1`, merging `learn_one`/`github_one` errors with Wayback, landing-zone, and checklist errors into one `failures` list. `.github/workflows/pins.yml` uploads `maintain-report` (`retention-days: 7`) and can fetch up to `--limit 200` historical release zips. | Needs split `refFailures` vs. `auxFailures`, bounded release-zip byte/time limits, `(url, pin)` deduplication, and an attested rolling `pin-status.json` feed with complete per-reference coverage. |
 | **`avd-swarm` pins & `C26`** | `contracts/PINS.json` vendors flat-key `"fact-register.json"` (`C15`) using `{commit, files}` SHA-256 hashes (`scripts/check_runbooks.py` imports `yaml`). `gate/avd_gate/evidence.py` keeps a hardcoded `CLOUD_ENVIRONMENTS` dict with different keys, defaults missing `plan.cloud` to `'commercial'`, and defaults missing flags to `True`. | Does not vendor `index.json`, `map.json`, or `cloud-environments.json`; needs pure-stdlib `verify_pins()`, canonical `C26` mapping, and 3-state fail-closed defaults in `evidence.py`. |

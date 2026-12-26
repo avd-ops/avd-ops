@@ -12,7 +12,7 @@ This specification defines:
 
 ## 1. Content Roadmap: Fleshing Out `avd-assess`
 
-Today, `avd-assess` (pinned in `avd-ops` at `cfcc302`) contains **110 pinned sources**, **447 claims**, **18 method pages**, **31 observations**, **44 gaps**, and **49 checks**. To complete its content foundation across all five control planes (`azure`, `entra`, `intune`, `m365`, `power-platform`), three content tracks are required.
+At original authoring (`cfcc302`, 2026-10-28), `avd-assess` contained **110 pinned sources**, **447 claims**, **18 method pages**, **31 observations**, **44 gaps**, and **49 checks**. At the **2026-12-26 reconciled snapshot (`standards.lock.json` `4a4d60d6` / `v5.4.0`)**, `avd-assess` contains **`324` references**, **`1,231` claims**, **`22` method pages**, **`56` observations** (`31` `extends`, `15` `not-yet-tested`, `9` `agrees`, `1` `disagrees`; `0` `measured`, `0` `replicated`), **`55` gaps**, **`74` checks**, and **`3` `C25` pilot records** (`2` observational, `1` synthetic, `0` paired comparisons, `0` replicated). To complete its content foundation across all five control planes (`azure`, `entra`, `intune`, `m365`, `power-platform`), three content tracks are required.
 
 ### 1.1 Track A: Empirical Validation of the 15 `not-yet-tested` Observations and Sizing Priors
 

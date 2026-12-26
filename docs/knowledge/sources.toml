@@ -44,3 +44,53 @@ kind = "github_commits"
 repo = "nickprignano/liquidware-ninja"
 path = "docs/knowledge/decisions"
 kb_page = "curation.md"
+
+# --- Tracked practitioners (experts.yaml) & community aggregators ---------------
+
+[[source]]
+name = "Travis Roberts (Ciraltos)"
+kind = "feed"
+url = "https://www.ciraltos.com/feed/"
+expert = "travis-roberts"
+kb_page = "curation.md"
+
+[[source]]
+name = "Marcel Meurer (ITProCloud)"
+kind = "feed"
+url = "https://blog.itprocloud.de/feed.xml"
+expert = "marcel-meurer"
+kb_page = "curation.md"
+
+[[source]]
+name = "Sander Rozemuller"
+kind = "feed"
+url = "https://rozemuller.com/index.xml"
+expert = "sander-rozemuller"
+kb_page = "curation.md"
+
+[[source]]
+name = "James Rankin"
+kind = "feed"
+url = "https://james-rankin.com/feed/"
+expert = "james-rankin"
+kb_page = "curation.md"
+
+[[source]]
+name = "Christiaan Brinkhoff"
+kind = "feed"
+url = "https://christiaanbrinkhoff.com/feed/"
+expert = "christiaan-brinkhoff"
+kb_page = "curation.md"
+
+[[source]]
+name = "Bram Wolfs (RDAnalyzer releases)"
+kind = "github_releases"
+repo = "RDAnalyzer/release"
+expert = "bram-wolfs"
+kb_page = "curation.md"
+
+[[source]]
+name = "EUCdigest"
+kind = "feed"
+url = "https://eucdigest.com/feed.xml"
+kb_page = "curation.md"
