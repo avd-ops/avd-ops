@@ -169,9 +169,14 @@ Before moving `T7` from `proposed` to `pre-registered`:
 - **`avd-current-state`:** Read-only estate utilization, sizing, and cost-ledger collection feeding
   Layer 2 comparisons.
 - **Current status:** **`proposed` (not yet locked).** Zero replicated `C25` groups exist today
-  (pilot records only). Offline parametric crossover simulator (`PAYG vs. RI/SP`,
-  `autoscale vs. always-on`, `AVD vs. Windows 365`) is the next prerequisite before locking `T7`
-  as `pre-registered`.
+  (pilot records only: the first live `C25 v2` `ExternalAttach` pilot run on `Azure/FederalAVD`
+  landed 3 validated records — `storage-fslogix-io`, `control-plane-autoscale`, and
+  `insights-observational` — in `avd-assess#200`, promoting `azure-federalavd` to `pilot`). The
+  `$0` offline parametric crossover simulator
+  ([T7-crossover-sweep.md](T7-crossover-sweep.md), `scripts/finops/t7_crossover_sim.py`) is
+  complete over a SHA-256-pinned `2026-12-26` `centralus` pricing snapshot. Next prerequisites
+  before locking `T7` as `pre-registered`: live `deployFSLogixStorage=true` SMB I/O validation
+  (`H7.3`) and spend-gated variance pilots.
 
 ## 7. Amendments
 
