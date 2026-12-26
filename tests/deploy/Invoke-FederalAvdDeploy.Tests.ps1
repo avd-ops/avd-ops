@@ -2911,6 +2911,64 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
             Remove-Item -LiteralPath $pipeDir -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
+
+    It 'surfaces redacted unexpected residual and blocked resource warnings when teardown exits non-zero' {
+        $diagDir = Join-Path $script:TdTemp 'teardown-diagnostics'
+        [void](New-HardenedDirectory -Path $diagDir)
+        try {
+            $cpPath = Join-Path $diagDir 'deploy-checkpoint.json'
+            $resId = "/subscriptions/$($script:SubId)/resourceGroups/rg-helper-kv"
+            $blkId = "/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-blk/providers/Microsoft.KeyVault/vaults/kv-blk"
+            $blkReason = "Purge blocked for $($script:TenantId)"
+
+            Mock -ModuleName FederalAvdDeploy Test-RequiredAzCommands { [pscustomobject]@{ Ok = $true; MissingModules = @(); MissingCommands = @() } }
+            Mock -ModuleName FederalAvdDeploy Invoke-FederalAvdTeardown {
+                [pscustomobject]@{
+                    ExitCode            = 1
+                    DryRun              = $false
+                    BlockedResources    = @()
+                    UnexpectedResiduals = @($resId)
+                }
+            }
+
+            $warn1 = $null
+            $exit1 = Invoke-FederalAvdCli -ParameterSetName 'Teardown' -Resume $cpPath -TenantId $script:TenantId `
+                -ApprovedSubscriptions @($script:SubId) -Teardown -Execute -DiscardLastCopy -Unattended -RepoRoot $script:RepoRoot `
+                -WarningVariable warn1 -WarningAction SilentlyContinue
+            ($exit1 -is [int]) | Should -BeTrue
+            $exit1 | Should -Be 1
+            $warnText1 = (@($warn1) | ForEach-Object { [string]$_ }) -join "`n"
+            $warnText1 | Should -Match 'rg-helper-kv'
+            $warnText1 | Should -Match '/subscriptions/<subscription-id>/resourceGroups/rg-helper-kv'
+            $warnText1.Contains($script:SubId) | Should -BeFalse
+
+            Mock -ModuleName FederalAvdDeploy Invoke-FederalAvdTeardown {
+                [pscustomobject]@{
+                    ExitCode            = 2
+                    DryRun              = $false
+                    BlockedResources    = @([ordered]@{ resourceId = $blkId; reason = $blkReason })
+                    UnexpectedResiduals = @()
+                }
+            }
+
+            $warn2 = $null
+            $exit2 = Invoke-FederalAvdCli -ParameterSetName 'Teardown' -Resume $cpPath -TenantId $script:TenantId `
+                -ApprovedSubscriptions @($script:SubId) -Teardown -Execute -DiscardLastCopy -Unattended -RepoRoot $script:RepoRoot `
+                -WarningVariable warn2 -WarningAction SilentlyContinue
+            ($exit2 -is [int]) | Should -BeTrue
+            $exit2 | Should -Be 2
+            $warnText2 = (@($warn2) | ForEach-Object { [string]$_ }) -join "`n"
+            $warnText2 | Should -Match 'kv-blk'
+            $warnText2 | Should -Match 'Purge blocked'
+            $warnText2 | Should -Match '/subscriptions/<subscription-id>/resourceGroups/rg-avdlab-blk/providers/Microsoft\.KeyVault/vaults/kv-blk'
+            $warnText2 | Should -Match '<guid>'
+            $warnText2.Contains($script:SubId) | Should -BeFalse
+            $warnText2.Contains($script:TenantId) | Should -BeFalse
+        }
+        finally {
+            Remove-Item -LiteralPath $diagDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 Describe '10. Step 6 Handoffs, Public Redaction Parity, Byte-Level Leak Gate, and ADR 0046 Footer' {

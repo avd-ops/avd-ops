@@ -5974,7 +5974,39 @@ function Invoke-FederalAvdCli {
             }
             $tdRes = Invoke-FederalAvdTeardown -CheckpointPath $Resume -TenantId $TenantId -ApprovedSubscriptions $ApprovedSubscriptions `
                 -Execute:$Execute -DiscardLastCopy:$DiscardLastCopy -Unattended:$Unattended -RepoRoot $RepoRoot
-            return [int]$tdRes.ExitCode
+            $tdExit = [int]$tdRes.ExitCode
+            if ($tdExit -ne 0) {
+                $redactDiag = {
+                    param([string]$Text)
+                    $safe = Strip-ControlAndAnsi -Text (Protect-DeploySecrets -InputText $Text)
+                    $safe = [regex]::Replace($safe, '(?i)/subscriptions/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '/subscriptions/<subscription-id>')
+                    $safe = [regex]::Replace($safe, '(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', '<guid>')
+                    return $safe
+                }
+                $residualItems = @(if ($tdRes.PSObject.Properties['UnexpectedResiduals'] -and $null -ne $tdRes.UnexpectedResiduals) { $tdRes.UnexpectedResiduals })
+                if ($residualItems.Count -gt 0) {
+                    $shownResiduals = @($residualItems | Select-Object -First 10 | ForEach-Object { & $redactDiag ([string]$_) })
+                    $extraResiduals = if ($residualItems.Count -gt 10) { " (+$($residualItems.Count - 10) more)" } else { '' }
+                    Write-Warning "Teardown exited ${tdExit}: $($residualItems.Count) unexpected residual(s) found: $($shownResiduals -join ', ')${extraResiduals}"
+                }
+                $blockedItems = @(if ($tdRes.PSObject.Properties['BlockedResources'] -and $null -ne $tdRes.BlockedResources) { $tdRes.BlockedResources })
+                if ($blockedItems.Count -gt 0) {
+                    $shownBlocked = @($blockedItems | Select-Object -First 10 | ForEach-Object {
+                        $bId = if ($_ -is [System.Collections.IDictionary]) { [string]$_['resourceId'] } elseif ($_.PSObject.Properties['resourceId']) { [string]$_.resourceId } else { [string]$_ }
+                        $bReason = if ($_ -is [System.Collections.IDictionary]) { [string]$_['reason'] } elseif ($_.PSObject.Properties['reason']) { [string]$_.reason } else { '' }
+                        $bIdSafe = & $redactDiag $bId
+                        if ([string]::IsNullOrWhiteSpace($bReason)) {
+                            $bIdSafe
+                        }
+                        else {
+                            "$bIdSafe ($(& $redactDiag $bReason))"
+                        }
+                    })
+                    $extraBlocked = if ($blockedItems.Count -gt 10) { " (+$($blockedItems.Count - 10) more)" } else { '' }
+                    Write-Warning "Teardown exited ${tdExit}: $($blockedItems.Count) blocked resource(s): $($shownBlocked -join ', ')${extraBlocked}"
+                }
+            }
+            return $tdExit
         }
 
         if ($ParameterSetName -eq 'Resume') {
