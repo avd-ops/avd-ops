@@ -1,4 +1,220 @@
 # Experts study: people the KB follows, scored with the method in experts.md.
 # Schema: schema/experts.schema.json. Use the same id for the same person across the family.
-reviewed: '2026-10-18'
-experts: []
+reviewed: '2026-12-26'
+experts:
+  - id: travis-roberts
+    name: Travis Roberts
+    affiliation: independent
+    status: tracked
+    found_via: [vendors, blogs, snowballing]
+    links:
+      blog: https://www.ciraltos.com/
+      feed: https://www.ciraltos.com/feed/
+      youtube: https://www.youtube.com/@TravisRoberts
+      github: tsrob50
+    identity: https://www.ciraltos.com/
+    latest:
+      date: '2026-12-22'
+      url: https://www.ciraltos.com/the-ai-901-course-is-now-available-on-my-cloud-coach/
+    evidence:
+      - https://www.ciraltos.com/
+      - https://www.ciraltos.com/feed/
+      - https://github.com/tsrob50
+    gates:
+      original: true
+      recent: true
+      feed: true
+      identity: true
+    scores:
+      relevance: 3
+      depth: 3
+      recency: 3
+      track_record: 3
+      feedability: 3
+    reviewed: '2026-12-26'
+    notes: Microsoft MVP and MCT publishing regular Azure, AVD, and Terraform tutorials via Ciraltos RSS and YouTube.
+
+  - id: marcel-meurer
+    name: Marcel Meurer
+    affiliation: other-vendor
+    status: tracked
+    found_via: [github, blogs, conferences]
+    links:
+      blog: https://blog.itprocloud.de/
+      feed: https://blog.itprocloud.de/feed.xml
+      github: MarcelMeurer
+    identity: https://blog.itprocloud.de/
+    latest:
+      date: '2026-12-19'
+      url: https://blog.itprocloud.de/AVD-Cold-Start-Hydra-UX-Optimizer-Warm-Up-Faster-First-Logon-FSLogix/
+    evidence:
+      - https://blog.itprocloud.de/
+      - https://blog.itprocloud.de/feed.xml
+      - https://github.com/MarcelMeurer
+    gates:
+      original: true
+      recent: true
+      feed: true
+      identity: true
+    scores:
+      relevance: 3
+      depth: 3
+      recency: 3
+      track_record: 3
+      feedability: 3
+    reviewed: '2026-12-26'
+    notes: Maintainer of WVDAdmin and WVD-Hydra; publishes AVD and Windows 365 deep dives on ITProCloud.
+
+  - id: sander-rozemuller
+    name: Sander Rozemuller
+    affiliation: independent
+    status: tracked
+    found_via: [github, blogs, snowballing]
+    links:
+      blog: https://rozemuller.com/
+      feed: https://rozemuller.com/index.xml
+      github: srozemuller
+    identity: https://rozemuller.com/
+    latest:
+      date: '2026-12-07'
+      url: https://rozemuller.com/find-intune-os-version-limits-that-break-on-five-digit-windows-builds/
+    evidence:
+      - https://rozemuller.com/
+      - https://rozemuller.com/index.xml
+      - https://github.com/srozemuller
+    gates:
+      original: true
+      recent: true
+      feed: true
+      identity: true
+    scores:
+      relevance: 3
+      depth: 3
+      recency: 3
+      track_record: 3
+      feedability: 3
+    reviewed: '2026-12-26'
+    notes: Microsoft MVP and AzAvd author publishing active AVD, Intune, Entra ID, and Graph automation posts.
+
+  - id: james-rankin
+    name: James Rankin
+    affiliation: independent
+    status: tracked
+    found_via: [blogs, conferences, snowballing]
+    links:
+      blog: https://james-rankin.com/
+      feed: https://james-rankin.com/feed/
+      github: james-rankin
+    identity: https://james-rankin.com/
+    latest:
+      date: '2026-06-17'
+      url: https://james-rankin.com/articles/quickpost-windows-11-start-menu-reverts-to-category-view-after-group-policy-refresh/
+    evidence:
+      - https://james-rankin.com/
+      - https://james-rankin.com/feed/
+      - https://github.com/james-rankin
+    gates:
+      original: true
+      recent: true
+      feed: true
+      identity: true
+    scores:
+      relevance: 3
+      depth: 3
+      recency: 2
+      track_record: 3
+      feedability: 3
+    reviewed: '2026-12-26'
+    notes: Independent EUC practitioner publishing deep-dive Windows, FSLogix, and session-host troubleshooting articles.
+
+  - id: christiaan-brinkhoff
+    name: Christiaan Brinkhoff
+    affiliation: other-vendor
+    status: tracked
+    found_via: [vendors, conferences, blogs]
+    links:
+      blog: https://christiaanbrinkhoff.com/
+      feed: https://christiaanbrinkhoff.com/feed/
+      youtube: https://www.youtube.com/@brinkhoff_C
+      github: christiaanbrinkhoff
+    identity: https://christiaanbrinkhoff.com/
+    latest:
+      date: '2026-07-19'
+      url: https://christiaanbrinkhoff.com/?p=59265
+    evidence:
+      - https://christiaanbrinkhoff.com/
+      - https://christiaanbrinkhoff.com/feed/
+      - https://github.com/christiaanbrinkhoff
+    gates:
+      original: true
+      recent: true
+      feed: true
+      identity: true
+    scores:
+      relevance: 3
+      depth: 2
+      recency: 2
+      track_record: 3
+      feedability: 3
+    reviewed: '2026-12-26'
+    notes: EUC architect covering Windows 365, AVD, Intune, and community DaaS surveys.
+
+  - id: bram-wolfs
+    name: Bram Wolfs
+    affiliation: other-vendor
+    status: tracked
+    found_via: [github, conferences, snowballing]
+    links:
+      blog: https://rdanalyzer.com/
+      feed: https://github.com/RDAnalyzer/release/releases.atom
+      github: RDAnalyzer
+    identity: https://rdanalyzer.com/about/
+    latest:
+      date: '2026-02-09'
+      url: https://github.com/RDAnalyzer/release/releases/tag/2602.039.1
+    evidence:
+      - https://rdanalyzer.com/about/
+      - https://github.com/RDAnalyzer/release/releases.atom
+    gates:
+      original: true
+      recent: true
+      feed: true
+      identity: true
+    scores:
+      relevance: 3
+      depth: 2
+      recency: 2
+      track_record: 3
+      feedability: 2
+    reviewed: '2026-12-26'
+    notes: Founder and lead developer of Remote Display Analyzer covering RDP Shortpath, HDX, and Blast protocol diagnostics.
+
+  - id: carl-stalhood
+    name: Carl Stalhood
+    affiliation: independent
+    status: watch
+    found_via: [blogs, snowballing]
+    links:
+      blog: https://www.carlstalhood.com/
+      feed: https://www.carlstalhood.com/feed/
+      github: carlstalhood
+    identity: https://www.carlstalhood.com/
+    latest:
+      date: '2025-04-26'
+      url: https://www.carlstalhood.com/euc-weekly-digest-april-26-2025/
+    evidence:
+      - https://www.carlstalhood.com/
+      - https://www.carlstalhood.com/feed/
+    gates:
+      original: true
+      recent: false
+      feed: true
+      identity: true
+    scores:
+      relevance: 2
+      depth: 3
+      recency: 0
+      track_record: 3
+      feedability: 3
+    reviewed: '2026-12-26'
+    notes: Step-by-step Citrix and Horizon practitioner reference; held on watch list because latest RSS post is >12 months old (2025-04-26).

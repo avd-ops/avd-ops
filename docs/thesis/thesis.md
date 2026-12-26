@@ -437,6 +437,8 @@ run with evidence; "untested" means no evidence yet.
 | H3.6 and the layering thesis | [Family roles](../family-roles.md) (rules 1 to 3 recorded); [decision 0003](../knowledge/decisions/0003-the-family-ends-at-its-contracts.md) (proposed, not yet accepted) | Rules recorded or proposed; no automated check yet |
 | Oversight rubric (RQ4) | Section 5 of this document | Proposed only |
 
+> **2026-12-26 reconciled status note (`avd-assess` `v5.4.0` / `4a4d60d6`, `standards.lock.json`):** Without altering the locked 2026-12-10 pre-registration baseline in Sections 1–10, the pinned `avd-assess` corpus stands at `324` references, `1,231` claims, `23` pillars, `205` dimensions, `42` endpoints, `74` checks, `25` routes, `22` methods (`1,663` total atlas items), `56` observations (`31` `extends`, `15` `not-yet-tested`, `9` `agrees`, `1` `disagrees`; `25` `design`, `16` `operational`, `15` `none`, `0` `measured`; `40` `none`, `16` `single`, `0` `replicated`), `55` gaps, `13` gold-standards (`9` `candidate`, `4` `baseline`, `0` `gold`), and `3` `C25` pilot records (`2` observational, `1` synthetic, `0` paired comparisons, `0` replicated).
+
 ## 9. Threats to validity
 
 - **Circularity (internal).** The same author writes the deployer and the checks. A deployment that

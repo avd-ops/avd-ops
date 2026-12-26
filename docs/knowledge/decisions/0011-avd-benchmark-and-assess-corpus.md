@@ -18,6 +18,8 @@ How should the project turn its assessment baselines and untested observations i
 
 `avd-assess` holds 15 `not-yet-tested` observations, 44 open methodology gaps and sizing numbers that are still Microsoft priors rather than measured evidence. Turning `avd-assess` into a reproducible benchmark platform like OpenBenchmarking.org requires both a public corpus of versioned test profiles and statistical results, and an executable test harness that runs synthetic storage, logon storm, multi-session density and control-plane benchmarks. Under [family roles](../../family-roles.md), `avd-assess` is the map and the dictionary (never a tool), and `avd-current-state` is strictly read-only (`tests/ReadOnlyGuard.Tests.ps1`). Where should the benchmark definitions, results corpus, executable harness and comparison UI live?
 
+**2026-12-26 snapshot reconciliation (`avd-assess` `v5.4.0` / `4a4d60d6`):** Reconciled against `standards.lock.json`, the corpus holds `324` references, `1,231` claims, `56` observations (`31` `extends`, `15` `not-yet-tested`, `9` `agrees`, `1` `disagrees`; `0` `measured`, `0` `replicated`), `55` gaps, `205` dimensions, `23` pillars, `42` endpoints, `74` checks, `25` routes, `22` methods, `1,663` total atlas items, `13` gold-standards (`0` `gold`), and `3` `C25` pilot records (`2` observational, `1` synthetic, `0` paired comparisons, `0` replicated).
+
 ## Considered Options
 
 Three options were weighed.

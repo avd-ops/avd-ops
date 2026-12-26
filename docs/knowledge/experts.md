@@ -15,7 +15,7 @@ list is chosen, so anyone can check it, re-run it or challenge it. The data is i
 every KB of the family; each KB scores people against its own topic.
 
 <!-- BEGIN GENERATED: experts-balance (from experts.yaml; run scripts/kb/build.py) -->
-Last scored 2026-10-18: 0 tracked (none), 0 on the watch list, 0 declined, 0 nominated and waiting to be scored.
+Last scored 2026-12-26: 6 tracked (3 independent, 3 other-vendor), 1 on the watch list, 0 declined, 0 nominated and waiting to be scored.
 <!-- END GENERATED: experts-balance -->
 
 ## The method
@@ -94,13 +94,22 @@ ask to be removed by opening an issue.
 ## Tracked
 
 <!-- BEGIN GENERATED: experts-tracked (from experts.yaml; run scripts/kb/build.py) -->
-None.
+| Name | Affiliation | Links | Score (rel/depth/recency/record/feed) | Latest AI post | Notes |
+|---|---|---|---|---|---|
+| Marcel Meurer | other-vendor | [blog](https://blog.itprocloud.de/), [GitHub](https://github.com/MarcelMeurer) | 15 (3/3/3/3/3) | [2026-12-19](https://blog.itprocloud.de/AVD-Cold-Start-Hydra-UX-Optimizer-Warm-Up-Faster-First-Logon-FSLogix/) | Maintainer of WVDAdmin and WVD-Hydra; publishes AVD and Windows 365 deep dives on ITProCloud. |
+| Sander Rozemuller | independent | [blog](https://rozemuller.com/), [GitHub](https://github.com/srozemuller) | 15 (3/3/3/3/3) | [2026-12-07](https://rozemuller.com/find-intune-os-version-limits-that-break-on-five-digit-windows-builds/) | Microsoft MVP and AzAvd author publishing active AVD, Intune, Entra ID, and Graph automation posts. |
+| Travis Roberts | independent | [blog](https://www.ciraltos.com/), [YouTube](https://www.youtube.com/@TravisRoberts), [GitHub](https://github.com/tsrob50) | 15 (3/3/3/3/3) | [2026-12-22](https://www.ciraltos.com/the-ai-901-course-is-now-available-on-my-cloud-coach/) | Microsoft MVP and MCT publishing regular Azure, AVD, and Terraform tutorials via Ciraltos RSS and YouTube. |
+| James Rankin | independent | [blog](https://james-rankin.com/), [GitHub](https://github.com/james-rankin) | 14 (3/3/2/3/3) | [2026-06-17](https://james-rankin.com/articles/quickpost-windows-11-start-menu-reverts-to-category-view-after-group-policy-refresh/) | Independent EUC practitioner publishing deep-dive Windows, FSLogix, and session-host troubleshooting articles. |
+| Christiaan Brinkhoff | other-vendor | [blog](https://christiaanbrinkhoff.com/), [YouTube](https://www.youtube.com/@brinkhoff_C), [GitHub](https://github.com/christiaanbrinkhoff) | 13 (3/2/2/3/3) | [2026-07-19](https://christiaanbrinkhoff.com/?p=59265) | EUC architect covering Windows 365, AVD, Intune, and community DaaS surveys. |
+| Bram Wolfs | other-vendor | [blog](https://rdanalyzer.com/), [GitHub](https://github.com/RDAnalyzer) | 12 (3/2/2/3/2) | [2026-02-09](https://github.com/RDAnalyzer/release/releases/tag/2602.039.1) | Founder and lead developer of Remote Display Analyzer covering RDP Shortpath, HDX, and Blast protocol diagnostics. |
 <!-- END GENERATED: experts-tracked -->
 
 ## Watch list
 
 <!-- BEGIN GENERATED: experts-watch (from experts.yaml; run scripts/kb/build.py) -->
-None.
+| Name | Affiliation | Links | Score (rel/depth/recency/record/feed) | Latest AI post | Notes |
+|---|---|---|---|---|---|
+| Carl Stalhood | independent | [blog](https://www.carlstalhood.com/), [GitHub](https://github.com/carlstalhood) | 11 (2/3/0/3/3) | [2025-04-26](https://www.carlstalhood.com/euc-weekly-digest-april-26-2025/) | Fails: recent. Step-by-step Citrix and Horizon practitioner reference; held on watch list because latest RSS post is >12 months old (2025-04-26). |
 <!-- END GENERATED: experts-watch -->
 
 ## Declined
