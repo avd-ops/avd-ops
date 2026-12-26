@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import math
 import pathlib
@@ -17,7 +18,11 @@ from avdmf.core.contracts import (
 )
 from avdmf.core.delivery import classify_verify_hold_cause  # noqa: F401
 from avdmf.core.design import VM_SKU_CATALOG, design_target_state
-from avdmf.core.join import join_estate_model
+from avdmf.core.join import (
+    cached_evaluation_date_matches,
+    join_estate_model,
+    resolve_evaluation_date,
+)
 from avdmf.core.waves import solve_migration_waves
 
 
@@ -258,29 +263,45 @@ def verify_migration_parity(
     repo_root: pathlib.Path | None = None,
 ) -> dict[str, Any]:
     """Run Stage 8 (VERIFY): compare before/after measured usage, emit C4 and C12, and recalibrate subsequent stamps."""
+    effective_eval_date = resolve_evaluation_date(evaluation_date)
+
     model_path = engagement_dir / "estate-model.json"
     if not model_path.exists():
-        model = join_estate_model(engagement_dir, evaluation_date=evaluation_date)
+        model = join_estate_model(engagement_dir, evaluation_date=effective_eval_date)
     else:
         model = json.loads(model_path.read_text(encoding="utf-8"))
-        if evaluation_date is not None and model.get("evaluationDate") != evaluation_date:
-            model = join_estate_model(engagement_dir, evaluation_date=evaluation_date)
+        if not cached_evaluation_date_matches(model, effective_eval_date):
+            model = join_estate_model(engagement_dir, evaluation_date=effective_eval_date)
 
     analysis_path = engagement_dir / "analysis-report.json"
     if not analysis_path.exists():
-        analysis = analyze_estate(engagement_dir, evaluation_date=evaluation_date, repo_root=repo_root)
+        analysis = analyze_estate(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
     else:
         analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
+        if not cached_evaluation_date_matches(analysis, effective_eval_date):
+            analysis = analyze_estate(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
 
     manifest_path = engagement_dir / "manifest.json"
     if not manifest_path.exists():
-        design_target_state(engagement_dir, evaluation_date=evaluation_date, repo_root=repo_root)
+        design_target_state(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
+    else:
+        cached_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not cached_evaluation_date_matches(cached_manifest, effective_eval_date):
+            design_target_state(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
+    manifest_sha = hashlib.sha256(manifest_path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     wave_plan_path = engagement_dir / "wave-plan.json"
     if not wave_plan_path.exists():
-        solve_migration_waves(engagement_dir, evaluation_date=evaluation_date, repo_root=repo_root)
-    wave_plan = json.loads(wave_plan_path.read_text(encoding="utf-8"))
+        solve_migration_waves(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
+        wave_plan = json.loads(wave_plan_path.read_text(encoding="utf-8"))
+    else:
+        wave_plan = json.loads(wave_plan_path.read_text(encoding="utf-8"))
+        if wave_plan.get("manifestSha256") != manifest_sha or not cached_evaluation_date_matches(
+            {"evaluationDate": wave_plan.get("generatedUtc")}, effective_eval_date
+        ):
+            solve_migration_waves(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
+            wave_plan = json.loads(wave_plan_path.read_text(encoding="utf-8"))
 
     before_path = engagement_dir / "measured-usage.json"
     if not before_path.exists():
@@ -589,12 +610,10 @@ def verify_migration_parity(
                 sp_ov = pools_ov.setdefault(vp["sourcePoolId"], {})
                 sp_ov["maxSessions"] = int(rec_by_pid[pid]["recalibratedSessionsPerHost"])
         overrides_path.write_text(json.dumps(overrides, indent=2) + "\n", encoding="utf-8")
-        design_target_state(engagement_dir, evaluation_date=evaluation_date, repo_root=repo_root)
+        design_target_state(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
         # Refresh manifestSha256 in wave-plan.json to match the recalibrated manifest
         new_manifest_bytes = (engagement_dir / "manifest.json").read_bytes().replace(b"\r\n", b"\n")
-        import hashlib as _hashlib
-
-        wave_plan["manifestSha256"] = _hashlib.sha256(new_manifest_bytes).hexdigest()
+        wave_plan["manifestSha256"] = hashlib.sha256(new_manifest_bytes).hexdigest()
 
     validate_contract(wave_plan, "avd-wave-plan/v1", repo_root=repo_root)
     wave_plan_path.write_text(json.dumps(wave_plan, indent=2) + "\n", encoding="utf-8")

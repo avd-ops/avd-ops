@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_join = sub.add_parser("join", help="Join pseudonymous estate inputs into the estate model")
     p_join.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
-    p_join.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD) for waiver expiry checks")
+    p_join.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD or UTC timestamp) for waiver expiry checks (defaults to current UTC)")
 
     p_gate = sub.add_parser("gate", help="Run the decision-readiness gate over the joined estate model")
     p_gate.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
@@ -56,14 +56,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_analyze.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
     p_analyze.add_argument("--catalog", type=pathlib.Path, default=None, help="Optional extra app catalog JSON path")
-    p_analyze.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD) for waiver expiry checks")
+    p_analyze.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD or UTC timestamp) for waiver expiry checks (defaults to current UTC)")
 
     p_design = sub.add_parser(
         "design",
         help="Shard pools into Azure Files shares and subscription stamps, compute sizing/cost, and emit C14 manifests",
     )
     p_design.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
-    p_design.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD) for waiver expiry checks")
+    p_design.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD or UTC timestamp) for waiver expiry checks (defaults to current UTC)")
 
     p_waves = sub.add_parser(
         "waves",
@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     p_waves.add_argument("--bandwidth", choices=FACTOR_MODES, default=None, help="Bandwidth constraint mode")
     p_waves.add_argument("--capacity", choices=FACTOR_MODES, default=None, help="Capacity constraint mode")
     p_waves.add_argument("--stamp-ready", dest="stamp_ready", choices=FACTOR_MODES, default=None, help="Stamp readiness mode")
-    p_waves.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD) for waiver expiry checks")
+    p_waves.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD or UTC timestamp) for waiver expiry checks (defaults to current UTC)")
 
     p_approve = sub.add_parser(
         "approve",
@@ -115,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     p_verify.add_argument("--engagement", "-e", type=pathlib.Path, required=True, help="Engagement directory")
     p_verify.add_argument("--post-usage", "--after", dest="post_usage", type=pathlib.Path, default=None, help="Path to post-cutover measured-usage.json")
     p_verify.add_argument("--wave", type=int, default=0, help="Wave number being verified (default: 0)")
-    p_verify.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD) for waiver expiry checks")
+    p_verify.add_argument("--evaluation-date", dest="evaluation_date", default=None, help="ISO-8601 evaluation date (YYYY-MM-DD or UTC timestamp) for waiver expiry checks (defaults to current UTC)")
 
     p_t5 = sub.add_parser(
         "t5-eval",

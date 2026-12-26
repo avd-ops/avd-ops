@@ -41,6 +41,10 @@
     "generatedUtc": {
       "$ref": "#/$defs/utc"
     },
+    "evaluationDate": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?:T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?(?:Z|\\+00:00))?$"
+    },
     "producer": {
       "type": "object",
       "required": ["name", "version"],

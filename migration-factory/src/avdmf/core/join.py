@@ -22,6 +22,11 @@ VALID_WAIVER_APPROVER_ROLES = {
 }
 VALID_WAIVER_EXPIRY_DAYS = {30, 90, 180, 365}
 ISO_DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
+ISO_UTC_TIMESTAMP_RE = re.compile(
+    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|\+00:00)\Z"
+)
+DEFAULT_MIN_EVAL_DATE = "2020-01-01"
+DEFAULT_MAX_EVAL_DATE = "2100-01-01"
 SHA256_PREFIXED_RE = re.compile(r"^sha256:[0-9a-f]{64}\Z")
 
 
@@ -39,6 +44,84 @@ def _parse_iso_date(value: Any, field_name: str) -> dt.date:
         return dt.date.fromisoformat(value)
     except ValueError as exc:
         raise ValueError(f"Invalid ISO date for {field_name}: {value!r}") from exc
+
+
+def parse_utc_timestamp(
+    value: Any,
+    field_name: str = "now_utc",
+    *,
+    min_date: str = DEFAULT_MIN_EVAL_DATE,
+    max_date: str = DEFAULT_MAX_EVAL_DATE,
+) -> dt.datetime:
+    """Strictly parse a canonical UTC ISO-8601 timestamp and enforce calendar bounds."""
+    if not isinstance(value, str) or not ISO_UTC_TIMESTAMP_RE.fullmatch(value):
+        raise ValueError(f"Invalid UTC timestamp for {field_name}: {value!r}")
+    norm = value[:-1] + "+00:00" if value.endswith("Z") else value
+    try:
+        parsed_dt = dt.datetime.fromisoformat(norm).astimezone(dt.UTC)
+    except ValueError as exc:
+        raise ValueError(f"Invalid UTC timestamp for {field_name}: {value!r}") from exc
+    min_d = _parse_iso_date(min_date, "min_date")
+    max_d = _parse_iso_date(max_date, "max_date")
+    if min_d > max_d:
+        raise ValueError(f"min_date ({min_date}) must not exceed max_date ({max_date})")
+    if parsed_dt.date() < min_d or parsed_dt.date() > max_d:
+        raise ValueError(
+            f"{field_name} {parsed_dt.date().isoformat()} outside allowed bounds "
+            f"[{min_d.isoformat()}, {max_d.isoformat()}]"
+        )
+    return parsed_dt
+
+
+def resolve_evaluation_date(
+    evaluation_date: str | None = None,
+    *,
+    min_date: str = DEFAULT_MIN_EVAL_DATE,
+    max_date: str = DEFAULT_MAX_EVAL_DATE,
+) -> str:
+    """Resolve ``evaluation_date`` to canonical ``YYYY-MM-DD``, defaulting to current UTC.
+
+    Accepts ``YYYY-MM-DD`` or canonical UTC timestamps (``...Z`` / ``...+00:00``), fails
+    closed on malformed inputs, and enforces bounded calendar sanity checks.
+    """
+    min_d = _parse_iso_date(min_date, "min_date")
+    max_d = _parse_iso_date(max_date, "max_date")
+    if min_d > max_d:
+        raise ValueError(f"min_date ({min_date}) must not exceed max_date ({max_date})")
+
+    if evaluation_date is None:
+        parsed_date = dt.datetime.now(dt.UTC).date()
+    elif isinstance(evaluation_date, str) and ISO_DATE_RE.fullmatch(evaluation_date):
+        parsed_date = _parse_iso_date(evaluation_date, "evaluation_date")
+    elif isinstance(evaluation_date, str) and ISO_UTC_TIMESTAMP_RE.fullmatch(evaluation_date):
+        parsed_date = parse_utc_timestamp(
+            evaluation_date,
+            "evaluation_date",
+            min_date=min_date,
+            max_date=max_date,
+        ).date()
+    else:
+        raise ValueError(f"Invalid evaluation_date format: {evaluation_date!r}")
+
+    if parsed_date < min_d or parsed_date > max_d:
+        raise ValueError(
+            f"evaluation_date {parsed_date.isoformat()} outside allowed bounds "
+            f"[{min_d.isoformat()}, {max_d.isoformat()}]"
+        )
+    return parsed_date.isoformat()
+
+
+def cached_evaluation_date_matches(payload: Any, expected_eval_date: str) -> bool:
+    """Return True iff ``payload['evaluationDate']`` is valid and normalizes to ``expected_eval_date``."""
+    if not isinstance(payload, dict):
+        return False
+    raw = payload.get("evaluationDate")
+    if not isinstance(raw, str) or not raw:
+        return False
+    try:
+        return resolve_evaluation_date(raw) == expected_eval_date
+    except ValueError:
+        return False
 
 
 def _classify_intake_waivers(
@@ -173,14 +256,7 @@ def join_estate_model(
     validate_contract(intake, intake_schema)
     estate_id = intake["estate"]
 
-    if evaluation_date is not None:
-        eval_date_str = str(evaluation_date)
-    else:
-        answered_on = intake.get("answeredOn")
-        if not isinstance(answered_on, str) or not answered_on:
-            raise ValueError("Missing answeredOn in intake and no evaluation_date provided")
-        eval_date_str = answered_on
-    _parse_iso_date(eval_date_str, "evaluation_date")
+    eval_date_str = resolve_evaluation_date(evaluation_date)
     active_waivers, inactive_waivers, warnings = _classify_intake_waivers(
         intake.get("waivers", []),
         eval_date_str,
