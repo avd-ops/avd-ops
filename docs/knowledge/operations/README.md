@@ -3,7 +3,7 @@ title: "Operating an estate"
 summary: "Day-2 operations: detections, playbooks, episodes, and the handoff to avd-swarm for anything that changes an estate"
 topic: operations
 status: partial
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-26
 ---
 
 # Operating an estate
@@ -185,4 +185,17 @@ Learned hardening the zero-credential `Azure/FederalAVD` deployment stepper (`si
 - **Verify Log Analytics `0.05 GB/day` and `30`-day retention before marking Stage 4 `succeeded`.** In `Resume-FederalAvdDeploy`, read back the newly created workspace cap and retention (falling back to `taggedOwnedResources` when deployment outputs omit `logAnalyticsWorkspaceResourceId`) *before* transitioning Stage 4 to `succeeded`, keeping `status: 'failed'` and blocking Stage 5 if verification throws.
 - **Keep Step 7.5 `-Teardown -Resume` idempotent when an active vault or Managed HSM is already soft-deleted.** Treat `NotFound` / `ResourceNotFound` on active `Remove-AzKeyVault` / `Remove-AzKeyVaultManagedHsm` calls as already soft-deleted and continue directly to `-InRemovedState` polling and purge instead of recording a false `blockedResources` entry.
 - **Extract `SocketsHttpHandler` factories and fake-clock/sleep hooks for deterministic HTTP testing, and bound FQDN regexes.** Separating `New-DeployPricesHttpHandler` (`Tls12 | Tls13`, `AllowAutoRedirect = $false`, `UseCookies = false`, `Credentials = $null`) and injecting `$ClockFn` / `$SleepFn` lets Tier 2 tests exercise real `HttpClient` stream-size caps, redirect refusal, `NextPageLink` checks, and `429`/`503` retries with zero real sleeps. Bounding DNS label repetition (`(?:[A-Za-z0-9-]{1,63}\.){1,16}`) with a `100 ms` timeout prevents `O(N^2)` backtracking in redaction scans.
+
+### Tier 4 live repeatability validation (2026-12-26)
+
+Three consecutive fresh `Invoke-FederalAvdDeploy.ps1` deploy -> `avd-current-state` (`C11`/`C21`/`C34`) assess -> Step 7 `-Teardown -Execute -DiscardLastCopy` runs in `centralus` (`deployments/hostpoolPoc/hostpoolPoc.json`, `1x Standard_D2as_v6`, `deployFSLogixStorage=false`, `enableMonitoring=true` capped `0.05 GB/day`) against pinned `Azure/FederalAVD@83fd7b29e25311a0761f48c06b45209946de55cf` and `avd-ops@c3ae160fde839f31fb877da66aeae197153806e6` completed cleanly (`~22-29 min` per run, `0` residual resources, all four negative safety guards refusing as designed):
+
+- **Deterministic `C21`/`C34` parity (3/3 bit-for-bit):** Every run produced identical `avd-current-state@46e69d872af0` scores -- `C21` (`avd-assess` method v11 at `f6be422`): `cost 0.688 [6/9]`, `operations 1.000 [2/11]`, `performance 1.000 [2/11]`, `reliability 0.667 [3/16]`, `security 0.821 [12/27]`, `17 pass / 5 warn / 3 gap / 45 unknown`; `C34` (`avd-security-posture/v1`): `9 pass / 3 warn / 1 fail [sec-ctrl-defender-servers] / 7 unknown`.
+- **Zero-fallback Step 7 teardown proof:** Run 3 completed primary `Invoke-FederalAvdDeploy.ps1 -Teardown -Execute -DiscardLastCopy -Unattended` with `exit 0` (`completedTeardownSteps: 7.1-7.7`, `blockedResources: []`, `blockedResourceGroups: []`, `0` leftovers) and zero external CLI fallback.
+- **Five live-run hardening lessons (PRs `#422`, `#424`, `#426`, `#428`, `#430`):**
+  1. Normalize CRLF to LF bytes before computing template blob hashes on Windows Git checkouts (`core.autocrlf=true`) (`#422`).
+  2. Exclude volatile `pricedAtUtc` from canonical `estimateDigest` hashing and coerce single-element JSON arrays explicitly (`#424`).
+  3. Handle resource-scoped RBAC role assignments, `PSResource.Tags`, inline OS disk `ManagedBy` resolution, and `$Matches` preservation across Step 7 teardown calls (`#426`).
+  4. Discard `Remove-Az*` pipeline output inside `Invoke-FederalAvdTeardown` so `Invoke-FederalAvdCli` returns a scalar `[int]` exit code (`#428`), and emit redacted `Write-Warning` diagnostics on non-zero teardown exit (`#430`), wrapping conditional array assignments in `@(if (...) { ... })` so `Set-StrictMode` never unrolls single-element arrays.
+  5. Never tag external test-helper resource groups (such as an ephemeral secret Key Vault RG) with `avdops-lab-run=<labRunId>`, because Step 7's cross-subscription residual scan flags any remaining RG carrying that tag.
 
