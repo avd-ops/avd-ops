@@ -380,6 +380,7 @@
   "cleanupDefaults": {
     "survivorHoldHours": 24,
     "retryBufferUsd": 5.0,
+    "minSubDayRetryBufferUsd": 1.0,
     "shortMonthDivisorHours": 672,
     "shortMonthDivisorDays": 28
   },
@@ -390,6 +391,8 @@
     "snapshotWarnDays": 30,
     "livePriceTtlMinutes": 60,
     "defaultDailyQuotaGb": 0.05,
+    "minDailyQuotaGb": 0.023,
+    "maxDailyQuotaGb": 100,
     "defaultLogRetentionDays": 30,
     "anfPoolSizeTiBDefault": 4,
     "hsmMinRetentionDays": 7,

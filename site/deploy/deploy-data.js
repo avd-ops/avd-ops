@@ -402,6 +402,7 @@
       "cleanupDefaults": {
         "survivorHoldHours": 24,
         "retryBufferUsd": 5,
+        "minSubDayRetryBufferUsd": 1,
         "shortMonthDivisorHours": 672,
         "shortMonthDivisorDays": 28
       },
@@ -412,6 +413,8 @@
         "snapshotWarnDays": 30,
         "livePriceTtlMinutes": 60,
         "defaultDailyQuotaGb": 0.05,
+        "minDailyQuotaGb": 0.023,
+        "maxDailyQuotaGb": 100,
         "defaultLogRetentionDays": 30,
         "anfPoolSizeTiBDefault": 4,
         "hsmMinRetentionDays": 7,
@@ -1306,7 +1309,7 @@
       "description": "Strict Draft 2020-12 configuration contract shared by /deploy/ browser export and Invoke-FederalAvdDeploy.ps1. Prohibits all secureString secrets and unsupported keywords.",
       "type": "object",
       "additionalProperties": false,
-      "maxProperties": 50,
+      "maxProperties": 60,
       "required": [
         "schema",
         "federalAvdRef",
@@ -1792,6 +1795,11 @@
           "maximum": 365,
           "default": 31
         },
+        "horizonHours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        },
         "sessionHostCount": {
           "type": "integer",
           "minimum": 1,
@@ -1889,6 +1897,11 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 100000
+        },
+        "logAnalyticsDailyQuotaGb": {
+          "type": "number",
+          "minimum": 0.023,
+          "maximum": 100
         },
         "logAnalyticsOverrunUsd": {
           "type": "number",
@@ -2119,6 +2132,31 @@
             "required": [
               "nvaIpAddress"
             ]
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "horizonDays",
+              "horizonHours"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "horizonHours"
+            ]
+          },
+          "then": {
+            "required": [
+              "isLab"
+            ],
+            "properties": {
+              "isLab": {
+                "const": true
+              }
+            }
           }
         }
       ]
@@ -2568,7 +2606,7 @@
         "deployConfig": {
           "type": "object",
           "additionalProperties": false,
-          "maxProperties": 50,
+          "maxProperties": 60,
           "required": [
             "schema",
             "federalAvdRef",
@@ -2664,6 +2702,11 @@
               "minimum": 1,
               "maximum": 365,
               "default": 31
+            },
+            "horizonHours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
             },
             "sessionHostCount": {
               "type": "integer",
@@ -2762,6 +2805,11 @@
               "type": "number",
               "exclusiveMinimum": 0,
               "maximum": 100000
+            },
+            "logAnalyticsDailyQuotaGb": {
+              "type": "number",
+              "minimum": 0.023,
+              "maximum": 100
             },
             "logAnalyticsOverrunUsd": {
               "type": "number",
@@ -2992,6 +3040,31 @@
                 "required": [
                   "nvaIpAddress"
                 ]
+              }
+            },
+            {
+              "not": {
+                "required": [
+                  "horizonDays",
+                  "horizonHours"
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "horizonHours"
+                ]
+              },
+              "then": {
+                "required": [
+                  "isLab"
+                ],
+                "properties": {
+                  "isLab": {
+                    "const": true
+                  }
+                }
               }
             }
           ]
@@ -3321,6 +3394,11 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 365
+            },
+            "horizonHours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
             },
             "pricedAtUtc": {
               "$ref": "#/$defs/isoUtcTimestamp"

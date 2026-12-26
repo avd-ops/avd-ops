@@ -934,10 +934,35 @@
     const mat = PATH_MATRIX[path];
     if (!mat) throw new Error(`Unknown path "${path}".`);
 
-    const horizonRaw = cfg.horizonDays !== undefined ? cfg.horizonDays : o.horizonDays;
-    const horizonDays = horizonRaw !== undefined ? Number(horizonRaw) : SAFE_LIMITS.ceilingMonthDays;
-    if (!Number.isInteger(horizonDays) || horizonDays < 1 || horizonDays > 365) {
-      throw new Error(`Invalid horizonDays "${horizonRaw}"; expected integer 1..365.`);
+    const rawHorizonDays = cfg.horizonDays !== undefined ? cfg.horizonDays : o.horizonDays;
+    const rawHorizonHours = cfg.horizonHours !== undefined ? cfg.horizonHours : o.horizonHours;
+    const hasHorizonDays = rawHorizonDays !== undefined && rawHorizonDays !== null;
+    const hasHorizonHours = rawHorizonHours !== undefined && rawHorizonHours !== null;
+    if (hasHorizonDays && hasHorizonHours) {
+      throw new Error('Cannot specify both horizonDays and horizonHours.');
+    }
+    let horizonDays;
+    let horizonHours = null;
+    let effectiveHours;
+    let effectiveDays;
+    if (hasHorizonHours) {
+      if (cfg.isLab !== true) {
+        throw new Error('horizonHours is only permitted when isLab is true.');
+      }
+      horizonHours = Number(rawHorizonHours);
+      if (!Number.isInteger(horizonHours) || horizonHours < 1 || horizonHours > 24) {
+        throw new Error(`Invalid horizonHours "${rawHorizonHours}"; expected integer 1..24.`);
+      }
+      horizonDays = 1;
+      effectiveHours = horizonHours;
+      effectiveDays = horizonHours / 24;
+    } else {
+      horizonDays = hasHorizonDays ? Number(rawHorizonDays) : SAFE_LIMITS.ceilingMonthDays;
+      if (!Number.isInteger(horizonDays) || horizonDays < 1 || horizonDays > 365) {
+        throw new Error(`Invalid horizonDays "${rawHorizonDays}"; expected integer 1..365.`);
+      }
+      effectiveHours = horizonDays * 24;
+      effectiveDays = horizonDays;
     }
 
     const rawCeilings = o.unknownCeilings || cfg.unknownCeilings || {};
@@ -1017,9 +1042,9 @@
         else standingMonthlyRaw += effMonthly;
         const fMode = def ? def.fixedHorizonMode : 'prorateAfterFirstMonth';
         if (fMode === 'ceilMonth') {
-          fixedHorizonRaw += effMonthly * Math.ceil(horizonDays / SAFE_LIMITS.ceilingMonthDays);
+          fixedHorizonRaw += effMonthly * Math.ceil(effectiveDays / SAFE_LIMITS.ceilingMonthDays);
         } else {
-          fixedHorizonRaw += effMonthly * Math.max(1, horizonDays / SAFE_LIMITS.ceilingMonthDays);
+          fixedHorizonRaw += effMonthly * Math.max(1, effectiveDays / SAFE_LIMITS.ceilingMonthDays);
         }
       } else {
         usageMonthlyRaw += effMonthly;
@@ -1047,6 +1072,15 @@
       add('publicIp:Static', 'standing', Number(usage.publicIpCount) > 0 ? Number(usage.publicIpCount) : 1, '1 Hour', 'Static Public IP');
     }
 
+    let dailyQuotaGb = SAFE_LIMITS.defaultDailyQuotaGb;
+    if (cfg.logAnalyticsDailyQuotaGb !== undefined && cfg.logAnalyticsDailyQuotaGb !== null && cfg.logAnalyticsDailyQuotaGb !== '') {
+      const qVal = Number(cfg.logAnalyticsDailyQuotaGb);
+      if (!Number.isFinite(qVal) || qVal < SAFE_LIMITS.minDailyQuotaGb || qVal > SAFE_LIMITS.maxDailyQuotaGb) {
+        throw new Error(`Invalid logAnalyticsDailyQuotaGb "${cfg.logAnalyticsDailyQuotaGb}"; expected number ${SAFE_LIMITS.minDailyQuotaGb}..${SAFE_LIMITS.maxDailyQuotaGb}.`);
+      }
+      dailyQuotaGb = qVal;
+    }
+
     const monitoringEnabled = cfg.enableMonitoring !== undefined
       ? Boolean(cfg.enableMonitoring)
       : Boolean(mat.defaultEnableMonitoring);
@@ -1055,8 +1089,8 @@
         const reusedGb = Number(cfg.estimatedMonthlyIngestionGb) > 0 ? Number(cfg.estimatedMonthlyIngestionGb) : 1;
         add('logAnalytics:PerGB2018', 'usage', reusedGb, '1 GB', 'Reused Log Analytics workspace incremental ingestion (daily cap/retention unchanged)');
       } else {
-        const defaultGbMonth = Number((SAFE_LIMITS.defaultDailyQuotaGb * SAFE_LIMITS.ceilingMonthDays).toFixed(2));
-        add('logAnalytics:PerGB2018', 'usage', defaultGbMonth, '1 GB', 'Default lab dailyQuotaGb: 0.05 (1.55 GB/month; above Azure 0.023 GB/day min)');
+        const quotaGbMonth = Number((dailyQuotaGb * SAFE_LIMITS.ceilingMonthDays).toFixed(4));
+        add('logAnalytics:PerGB2018', 'usage', quotaGbMonth, '1 GB', `Lab dailyQuotaGb: ${dailyQuotaGb} (${quotaGbMonth} GB/month; above Azure 0.023 GB/day min)`);
       }
     }
 
@@ -1128,15 +1162,19 @@
     const anfOverrunUsd = (storageBackend === 'anf' && anfFixedHorizonMode !== 'ceilMonth')
       ? round2(Math.max(0, (Math.ceil(horizonDays / SAFE_LIMITS.ceilingMonthDays) * SAFE_LIMITS.ceilingMonthDays - horizonDays) * 24) * (anfMonthlyRaw / CLEANUP_DEFAULTS.shortMonthDivisorHours))
       : 0;
-    const retryBufferUsd = round2(o.retryBufferUsd !== undefined ? Number(o.retryBufferUsd) : CLEANUP_DEFAULTS.retryBufferUsd);
+    const retryBufferUsd = o.retryBufferUsd !== undefined
+      ? round2(Number(o.retryBufferUsd))
+      : (hasHorizonHours
+        ? Math.min(CLEANUP_DEFAULTS.retryBufferUsd, Math.max(CLEANUP_DEFAULTS.minSubDayRetryBufferUsd, round2(CLEANUP_DEFAULTS.retryBufferUsd * (effectiveHours / 24))))
+        : round2(CLEANUP_DEFAULTS.retryBufferUsd));
 
     const usageAssumedDailyRaw = usageMonthlyRaw / SAFE_LIMITS.ceilingMonthDays;
     const fixedHorizonUsd = round2(fixedHorizonRaw);
     const horizonUsd = round2(
       fixedHorizonRaw
-      + (activeHourlyRaw * 24 * horizonDays)
-      + (standingDailyRaw * horizonDays)
-      + (usageAssumedDailyRaw * horizonDays)
+      + (activeHourlyRaw * effectiveHours)
+      + (standingDailyRaw * effectiveDays)
+      + (usageAssumedDailyRaw * effectiveDays)
     );
     const maxCleanupOverrunUsd = round2(
       hsmOverrunUsd
@@ -1156,6 +1194,7 @@
       schema: 'written-cost-estimate/v2',
       currency: snap.currencyCode || 'USD',
       horizonDays,
+      ...(hasHorizonHours ? { horizonHours } : {}),
       pricedAtUtc: snap.pricedAtUtc || '',
       priceSource: snap.priceSource || 'retail-prices-snapshot',
       ...(Object.keys(ceilings).length > 0 ? { unknownCeilings: ceilings } : {}),
@@ -1187,7 +1226,7 @@
       staleWarning,
       cloud,
       region,
-      dailyQuotaGb: SAFE_LIMITS.defaultDailyQuotaGb,
+      dailyQuotaGb,
       anfPoolSizeTiBDefault: SAFE_LIMITS.anfPoolSizeTiBDefault,
       lines,
       unknownKeys,
@@ -1261,9 +1300,26 @@
       ? Boolean(cfg.enableMonitoring)
       : Boolean(mat.defaultEnableMonitoring);
 
-    const horizonDays = cfg.horizonDays !== undefined ? Number(cfg.horizonDays) : SAFE_LIMITS.ceilingMonthDays;
-    if (!Number.isInteger(horizonDays) || horizonDays < 1 || horizonDays > 365) {
-      throw new Error(`Invalid horizonDays "${cfg.horizonDays}"; expected integer 1..365.`);
+    const hasBuildHorizonHours = cfg.horizonHours !== undefined && cfg.horizonHours !== null && cfg.horizonHours !== '';
+    const hasBuildHorizonDays = cfg.horizonDays !== undefined && cfg.horizonDays !== null && cfg.horizonDays !== '';
+    if (hasBuildHorizonHours && hasBuildHorizonDays) {
+      throw new Error('Cannot specify both horizonDays and horizonHours.');
+    }
+    let horizonDays;
+    let horizonHours;
+    if (hasBuildHorizonHours) {
+      if (!isLab) {
+        throw new Error('horizonHours is only permitted when isLab is true.');
+      }
+      horizonHours = Number(cfg.horizonHours);
+      if (!Number.isInteger(horizonHours) || horizonHours < 1 || horizonHours > 24) {
+        throw new Error(`Invalid horizonHours "${cfg.horizonHours}"; expected integer 1..24.`);
+      }
+    } else {
+      horizonDays = hasBuildHorizonDays ? Number(cfg.horizonDays) : SAFE_LIMITS.ceilingMonthDays;
+      if (!Number.isInteger(horizonDays) || horizonDays < 1 || horizonDays > 365) {
+        throw new Error(`Invalid horizonDays "${cfg.horizonDays}"; expected integer 1..365.`);
+      }
     }
 
     const out = {
@@ -1281,7 +1337,7 @@
       identitySolution: cfg.identitySolution,
       isLab,
       teardownDeadlineUtc: core.check(cfg.teardownDeadlineUtc, PATTERNS.isoUtcTimestamp, 'teardownDeadlineUtc'),
-      horizonDays,
+      ...(hasBuildHorizonHours ? { horizonHours } : { horizonDays }),
       deployNetworking,
       deploySharedServices,
       deployFSLogixStorage,
@@ -1360,6 +1416,13 @@
 
     if (typeof cfg.estimatedMonthlyIngestionGb === 'number' && cfg.estimatedMonthlyIngestionGb > 0) {
       out.estimatedMonthlyIngestionGb = cfg.estimatedMonthlyIngestionGb;
+    }
+    if (cfg.logAnalyticsDailyQuotaGb !== undefined && cfg.logAnalyticsDailyQuotaGb !== null && cfg.logAnalyticsDailyQuotaGb !== '') {
+      const qVal = Number(cfg.logAnalyticsDailyQuotaGb);
+      if (!Number.isFinite(qVal) || qVal < SAFE_LIMITS.minDailyQuotaGb || qVal > SAFE_LIMITS.maxDailyQuotaGb) {
+        throw new Error(`Invalid logAnalyticsDailyQuotaGb "${cfg.logAnalyticsDailyQuotaGb}"; expected number ${SAFE_LIMITS.minDailyQuotaGb}..${SAFE_LIMITS.maxDailyQuotaGb}.`);
+      }
+      out.logAnalyticsDailyQuotaGb = qVal;
     }
     if (typeof cfg.logAnalyticsOverrunUsd === 'number' && cfg.logAnalyticsOverrunUsd >= 0) {
       out.logAnalyticsOverrunUsd = cfg.logAnalyticsOverrunUsd;

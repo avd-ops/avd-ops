@@ -670,3 +670,85 @@ test('estimateCost fixedMonthly divides by billingUnitQuantity', () => {
     origDef.billingUnitQuantity = origBq;
   }
 });
+
+test('estimateCost and buildDeployConfig support sub-day horizonHours and configurable logAnalyticsDailyQuotaGb', () => {
+  const baseLabCfg = {
+    ...BASE_CFG,
+    path: 'poc',
+    location: 'centralus',
+    virtualMachineSize: 'Standard_D2as_v6',
+    deployFSLogixStorage: false,
+    enableMonitoring: true,
+    isLab: true,
+  };
+  const opts = {
+    now: '2026-12-24T18:00:00Z',
+    informedConsentChecked: true,
+    unknownCeilings: { 'logAnalytics:PerGB2018': 2.0 },
+  };
+
+  // Sub-day horizonHours scaling and continuity with horizonDays: 1 at 24h
+  const est2h = D.estimateCost({ ...baseLabCfg, horizonHours: 2 }, retailSnapshot, opts);
+  const est12h = D.estimateCost({ ...baseLabCfg, horizonHours: 12 }, retailSnapshot, opts);
+  const est24h = D.estimateCost({ ...baseLabCfg, horizonHours: 24 }, retailSnapshot, opts);
+  const est1d = D.estimateCost({ ...baseLabCfg, horizonDays: 1 }, retailSnapshot, opts);
+
+  assert.equal(est2h.writtenCostEstimate.horizonHours, 2);
+  assert.equal(est2h.writtenCostEstimate.horizonDays, 1);
+  assert.equal(est2h.retryBufferUsd, 1.0);
+  assert.equal(est12h.retryBufferUsd, 2.5);
+  assert.equal(est24h.retryBufferUsd, 5.0);
+  assert.equal(est24h.horizonUsd, est1d.horizonUsd);
+  assert.equal(est24h.retryBufferUsd, est1d.retryBufferUsd);
+  assert.equal(est24h.totalCeilingUsd, est1d.totalCeilingUsd);
+  assert.equal(est1d.writtenCostEstimate.horizonHours, undefined, 'omit horizonHours when unset');
+  assert.ok(est2h.horizonUsd < est1d.horizonUsd);
+
+  // Explicit retryBufferUsd override takes precedence for sub-day runs
+  const estOverride = D.estimateCost({ ...baseLabCfg, horizonHours: 2 }, retailSnapshot, { ...opts, retryBufferUsd: 3.25 });
+  assert.equal(estOverride.retryBufferUsd, 3.25);
+
+  // fixedMonthly meter retains full 1-month minimum for sub-day horizonHours
+  const ddosSnap = {
+    ...retailSnapshot,
+    items: [
+      ...retailSnapshot.items.filter((i) => i.meterKey !== 'ddos:NetworkProtection'),
+      { cloud: 'commercial', region: 'Global', meterKey: 'ddos:NetworkProtection', unit: '1 Hour', retailPrice: 4.032258 },
+    ],
+  };
+  const ddos2h = D.estimateCost(
+    { ...baseLabCfg, deployNetworking: false, deploySharedServices: false, enableMonitoring: false, deployDDoSNetworkProtection: true, horizonHours: 2 },
+    ddosSnap,
+    { now: '2026-12-24T18:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(ddos2h.fixedHorizonUsd, 3000);
+
+  // Validation guards: mutual exclusion, isLab required, integer 1..24 bounds
+  assert.throws(() => D.estimateCost({ ...baseLabCfg, horizonDays: 1, horizonHours: 2 }, retailSnapshot, opts), /both horizonDays and horizonHours/);
+  assert.throws(() => D.estimateCost({ ...baseLabCfg, isLab: false, horizonHours: 2 }, retailSnapshot, opts), /isLab/);
+  for (const badHh of [0, 25, 1.5]) {
+    assert.throws(() => D.estimateCost({ ...baseLabCfg, horizonHours: badHh }, retailSnapshot, opts), /horizonHours/);
+  }
+
+  // logAnalyticsDailyQuotaGb overrides default 0.05 (1.55 GB/mo)
+  const estDefaultLa = D.estimateCost({ ...baseLabCfg, horizonHours: 2 }, retailSnapshot, opts);
+  assert.equal(estDefaultLa.dailyQuotaGb, 0.05);
+  assert.equal(estDefaultLa.lines.find((l) => l.key === 'logAnalytics:PerGB2018').qty, 1.55);
+
+  const estCustomLa = D.estimateCost({ ...baseLabCfg, horizonHours: 2, logAnalyticsDailyQuotaGb: 0.5 }, retailSnapshot, opts);
+  assert.equal(estCustomLa.dailyQuotaGb, 0.5);
+  assert.equal(estCustomLa.lines.find((l) => l.key === 'logAnalytics:PerGB2018').qty, 15.5);
+
+  for (const badQ of [0, 0.01, 101]) {
+    assert.throws(() => D.estimateCost({ ...baseLabCfg, logAnalyticsDailyQuotaGb: badQ }, retailSnapshot, opts), /logAnalyticsDailyQuotaGb/);
+  }
+
+  // buildDeployConfig maps horizonHours (omitting horizonDays) and logAnalyticsDailyQuotaGb
+  const built = D.buildDeployConfig({ ...baseLabCfg, horizonHours: 2, logAnalyticsDailyQuotaGb: 0.5 });
+  assert.equal(built.horizonHours, 2);
+  assert.equal(built.horizonDays, undefined);
+  assert.equal(built.logAnalyticsDailyQuotaGb, 0.5);
+  assert.throws(() => D.buildDeployConfig({ ...baseLabCfg, horizonDays: 1, horizonHours: 2 }), /both horizonDays and horizonHours/);
+  assert.throws(() => D.buildDeployConfig({ ...baseLabCfg, isLab: false, horizonHours: 2 }), /isLab/);
+  assert.throws(() => D.buildDeployConfig({ ...baseLabCfg, logAnalyticsDailyQuotaGb: 0.01 }), /logAnalyticsDailyQuotaGb/);
+});

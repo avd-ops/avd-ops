@@ -1634,6 +1634,78 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $est32.WrittenCostEstimate['fixedHorizonUsd'] | Should -Be 6000.52D
     }
 
+    It 'supports sub-day horizonHours and configurable logAnalyticsDailyQuotaGb in schema and cost estimates' {
+        $bundle = Get-DeployContract -RepoRoot $script:RepoRoot
+        $cfgSchema = $bundle.ConfigSchema
+        $cpSchema = $bundle.CheckpointSchema
+        $now = [DateTimeOffset]::Parse('2026-12-24T18:00:00Z')
+
+        $baseLab = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $baseLab['path'] = 'poc'
+        $baseLab['location'] = 'centralus'
+        $baseLab['virtualMachineSize'] = 'Standard_D2as_v6'
+        $baseLab['deployFSLogixStorage'] = $false
+        $baseLab['enableMonitoring'] = $true
+        $baseLab['isLab'] = $true
+        $baseLab['unknownCeilings'] = @{ 'logAnalytics:PerGB2018' = 2.0 }
+        $baseLab.Remove('horizonDays') | Out-Null
+
+        # Schema acceptance and rejection cases
+        $okLab = Read-DeployJsonSafe -RawText ($baseLab | ConvertTo-Json -Depth 12)
+        $okLab['horizonHours'] = 2
+        $okLab['logAnalyticsDailyQuotaGb'] = 0.5
+        (Test-DeployJsonSchema -Data $okLab -Schema $cfgSchema).Valid | Should -BeTrue
+
+        $bothH = Read-DeployJsonSafe -RawText ($okLab | ConvertTo-Json -Depth 12)
+        $bothH['horizonDays'] = 1
+        (Test-DeployJsonSchema -Data $bothH -Schema $cfgSchema).Valid | Should -BeFalse
+
+        $nonLab = Read-DeployJsonSafe -RawText ($okLab | ConvertTo-Json -Depth 12)
+        $nonLab['isLab'] = $false
+        (Test-DeployJsonSchema -Data $nonLab -Schema $cfgSchema).Valid | Should -BeFalse
+
+        foreach ($badHh in @(0, 25)) {
+            $badCfg = Read-DeployJsonSafe -RawText ($okLab | ConvertTo-Json -Depth 12)
+            $badCfg['horizonHours'] = $badHh
+            (Test-DeployJsonSchema -Data $badCfg -Schema $cfgSchema).Valid | Should -BeFalse
+        }
+        foreach ($badQ in @(0.01, 101)) {
+            $badCfg = Read-DeployJsonSafe -RawText ($okLab | ConvertTo-Json -Depth 12)
+            $badCfg['logAnalyticsDailyQuotaGb'] = $badQ
+            (Test-DeployJsonSchema -Data $badCfg -Schema $cfgSchema).Valid | Should -BeFalse
+        }
+
+        $prices = Get-DeployPrices -Config $okLab -NowUtc $now -RepoRoot $script:RepoRoot
+        $est2h = Get-DeployCostEstimate -Config $okLab -PriceData $prices -RepoRoot $script:RepoRoot
+        $est2h.WrittenCostEstimate['horizonHours'] | Should -Be 2
+        $est2h.WrittenCostEstimate['horizonDays'] | Should -Be 1
+        $est2h.WrittenCostEstimate['retryBufferUsd'] | Should -Be 1.00D
+        $laLine = $est2h.Lines | Where-Object { $_['meterKey'] -eq 'logAnalytics:PerGB2018' }
+        $laLine['qty'] | Should -Be 15.5D
+        (Test-DeployJsonSchema -Data $est2h.WrittenCostEstimate -Schema $cpSchema['$defs']['writtenCostEstimate'] -RootSchema $cpSchema).Valid | Should -BeTrue
+
+        $cfg12h = Read-DeployJsonSafe -RawText ($baseLab | ConvertTo-Json -Depth 12)
+        $cfg12h['horizonHours'] = 12
+        $est12h = Get-DeployCostEstimate -Config $cfg12h -PriceData $prices -RepoRoot $script:RepoRoot
+        $est12h.WrittenCostEstimate['retryBufferUsd'] | Should -Be 2.50D
+
+        $cfg24h = Read-DeployJsonSafe -RawText ($baseLab | ConvertTo-Json -Depth 12)
+        $cfg24h['horizonHours'] = 24
+        $est24h = Get-DeployCostEstimate -Config $cfg24h -PriceData $prices -RepoRoot $script:RepoRoot
+
+        $cfg1d = Read-DeployJsonSafe -RawText ($baseLab | ConvertTo-Json -Depth 12)
+        $cfg1d['horizonDays'] = 1
+        $est1d = Get-DeployCostEstimate -Config $cfg1d -PriceData $prices -RepoRoot $script:RepoRoot
+
+        $est24h.WrittenCostEstimate['horizonUsd'] | Should -Be $est1d.WrittenCostEstimate['horizonUsd']
+        $est24h.WrittenCostEstimate['retryBufferUsd'] | Should -Be 5.00D
+        $est24h.WrittenCostEstimate['totalCeilingUsd'] | Should -Be $est1d.WrittenCostEstimate['totalCeilingUsd']
+        $est1d.WrittenCostEstimate.Contains('horizonHours') | Should -BeFalse
+
+        $estOverride = Get-DeployCostEstimate -Config $okLab -PriceData $prices -RetryBufferUsd 3.25 -RepoRoot $script:RepoRoot
+        $estOverride.WrittenCostEstimate['retryBufferUsd'] | Should -Be 3.25D
+    }
+
     It 'falls back to snapshot cleanly when a meter defines an unknown armRegionSource (M7)' {
         $bundle = Get-DeployContract -RepoRoot $script:RepoRoot
         $pipDef = $bundle.Contract['meterDefinitions'] | Where-Object { [string]$_['meterKey'] -eq 'publicIp:Static' } | Select-Object -First 1
@@ -2080,6 +2152,31 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
         $lastLaPatch | Should -Match 'api-version=2023-09-01'
         $lastLaPatch | Should -Match '"dailyQuotaGb":0\.05'
         $lastLaPatch | Should -Match '"retentionInDays":30'
+
+        # Custom logAnalyticsDailyQuotaGb (0.5 GB/day) patches and verifies read-back against 0.5
+        $customLaCfg = Read-DeployJsonSafe -RawText ($cfg | ConvertTo-Json -Depth 12)
+        $customLaCfg['logAnalyticsDailyQuotaGb'] = 0.5
+        Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace {
+            [pscustomobject]@{ WorkspaceCapping = [pscustomobject]@{ DailyQuotaGb = 0.05 }; RetentionInDays = 30 }
+        }
+        $cpData['stages'] = @()
+        {
+            Invoke-FederalAvdStage -Stage 'standard' -Config $customLaCfg -CheckoutInfo $checkout -PinnedContext $ctx `
+                -OutputPath $outDir -CheckpointPath $cpPath -CheckpointData $cpData `
+                -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+        } | Should -Throw '*dailyQuotaGb=0.5*'
+
+        Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace {
+            [pscustomobject]@{ WorkspaceCapping = [pscustomobject]@{ DailyQuotaGb = 0.5 }; RetentionInDays = 30 }
+        }
+        $cpData['stages'] = @()
+        $customStageOut = Invoke-FederalAvdStage -Stage 'standard' -Config $customLaCfg -CheckoutInfo $checkout -PinnedContext $ctx `
+            -OutputPath $outDir -CheckpointPath $cpPath -CheckpointData $cpData `
+            -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot
+        $customStageOut['status'] | Should -Be 'succeeded'
+        $customLaPatch = $script:LaPatchCalls[$script:LaPatchCalls.Count - 1]
+        $customLaPatch | Should -Match '"dailyQuotaGb":0\.5'
+        $customLaPatch | Should -Match '"retentionInDays":30'
 
         $stageOut['status'] | Should -Be 'succeeded'
         $cpData['createdResourceGroups'] | Should -Contain "/subscriptions/$($script:SubId)/resourceGroups/rg-lab-hp"
