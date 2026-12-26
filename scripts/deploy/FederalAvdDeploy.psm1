@@ -3233,6 +3233,31 @@ function Get-DeployPrices {
     }
 }
 
+function Assert-DeployLivePricingPolicy {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        $PriceData,
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary]$Config,
+        [switch]$LivePricing,
+        [switch]$Unattended
+    )
+
+    if (-not $LivePricing -or $PriceData.UsedLive) {
+        return
+    }
+    $reason = if (-not [string]::IsNullOrWhiteSpace([string]$PriceData.FallbackReason)) {
+        [string]$PriceData.FallbackReason
+    } else {
+        'unknown live-pricing fallback'
+    }
+    if ($Unattended -and ([string]$Config['cloud']) -eq 'commercial') {
+        throw "Unattended -LivePricing fell back to bundled snapshot ($($PriceData.PriceSource)): $reason. Omit -LivePricing to use deterministic snapshot pricing or retry when Azure Retail Prices API is reachable."
+    }
+    Write-Warning "Live pricing fell back to bundled snapshot ($($PriceData.PriceSource)): $reason"
+}
+
 function Get-DeployCostEstimate {
     [CmdletBinding()]
     param(
@@ -3571,10 +3596,10 @@ function Confirm-SpendGate {
             throw "Unattended -ApproveEstimate ($ApproveEstimate) must be > 0 and <= $($limits['maxEstimateUsdSanity'])."
         }
         if ($ApproveEstimate -lt $totalCeiling) {
-            throw "Computed totalCeilingUsd ($totalCeiling USD) exceeds -ApproveEstimate ($ApproveEstimate USD)."
+            throw "Computed totalCeilingUsd ($totalCeiling USD) exceeds -ApproveEstimate ($ApproveEstimate USD) [priceSource=$($written['priceSource'])]."
         }
         if ([string]::IsNullOrWhiteSpace($ApproveEstimateDigest) -or $ApproveEstimateDigest -cne $EstimateResult.EstimateDigest) {
-            throw "Unattended -ApproveEstimateDigest mismatch: expected '$($EstimateResult.EstimateDigest)', got '$ApproveEstimateDigest'."
+            throw "Unattended -ApproveEstimateDigest mismatch [priceSource=$($written['priceSource'])]: expected '$($EstimateResult.EstimateDigest)', got '$ApproveEstimateDigest'."
         }
         if (-not [string]::IsNullOrWhiteSpace($ApprovalExpiresUtc)) {
             $expCheck = Test-IsoUtcTimestamp -Value $ApprovalExpiresUtc -ReferenceUtc $NowUtc -RequireFuture
@@ -4804,6 +4829,7 @@ function Resume-FederalAvdDeploy {
     # Re-run Step 2 live-price TTL check / fallback and full spend gate
     $cachedLive = if ($cpData.Contains('cachedLivePrices')) { $cpData['cachedLivePrices'] } else { $null }
     $prices = Get-DeployPrices -Config $resolvedCfg -LivePricing:$LivePricing -CachedLivePrices $cachedLive -NowUtc $NowUtc -HttpRequester $HttpRequester -SleepFn $SleepFn -RepoRoot $RepoRoot
+    Assert-DeployLivePricingPolicy -PriceData $prices -Config $resolvedCfg -LivePricing:$LivePricing -Unattended:$Unattended
     $est = Get-DeployCostEstimate -Config $resolvedCfg -PriceData $prices -GoBatchRef $GoBatchRef `
         -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -RepoRoot $RepoRoot
     [void](Confirm-SpendGate -EstimateResult $est -Config $resolvedCfg -ApproveEstimate $ApproveEstimate `
@@ -6140,6 +6166,7 @@ function Invoke-FederalAvdCli {
         }
 
         $prices = Get-DeployPrices -Config $config -LivePricing:$LivePricing -NowUtc $startUtc -RepoRoot $RepoRoot
+        Assert-DeployLivePricingPolicy -PriceData $prices -Config $config -LivePricing:$LivePricing -Unattended:$Unattended
         $est = Get-DeployCostEstimate -Config $config -PriceData $prices -GoBatchRef $GoBatchRef `
             -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -RepoRoot $RepoRoot
         [void](Confirm-SpendGate -EstimateResult $est -Config $config -ApproveEstimate $ApproveEstimate `
@@ -6260,6 +6287,7 @@ Export-ModuleMember -Function @(
     'Test-DeployPreflight',
     'New-DeployPricesHttpHandler',
     'Get-DeployPrices',
+    'Assert-DeployLivePricingPolicy',
     'Get-DeployCostEstimate',
     'Confirm-SpendGate',
     'New-InertParametersFile',

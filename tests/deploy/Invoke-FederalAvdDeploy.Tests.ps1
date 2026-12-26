@@ -1407,10 +1407,10 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
 
         # Negative SpendGate checks
         $est31 = Get-DeployCostEstimate -Config $baseCfg -PriceData $prices -RepoRoot $script:RepoRoot
-        { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 9000 -ApproveEstimateDigest ('0' * 64) -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $9000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*ApproveEstimateDigest*'
+        { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 9000 -ApproveEstimateDigest ('0' * 64) -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $9000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*ApproveEstimateDigest*priceSource=*'
         { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 9000 -ApproveEstimateDigest $est31.EstimateDigest -GoBatchRef 'go batch lab01 $9000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*ConfirmManagedHsmSoftDeleteBilling*'
         { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 9000 -ApproveEstimateDigest $est31.EstimateDigest -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*GoBatchRef*'
-        { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 10 -ApproveEstimateDigest $est31.EstimateDigest -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $9000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*exceeds -ApproveEstimate*'
+        { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 10 -ApproveEstimateDigest $est31.EstimateDigest -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $9000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*exceeds -ApproveEstimate*priceSource=*'
 
         # Small unknown ceiling requires explicit opt-in & justification
         $smallCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
@@ -1623,6 +1623,33 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $res = Get-DeployPrices -Config $cfg -LivePricing -HttpRequester $okRequester -RepoRoot $script:RepoRoot
         $res.UsedLive | Should -BeFalse
         $res.FallbackReason | Should -Match "Unsupported armRegionSource 'MarsWest'"
+    }
+
+    It 'fails closed on unattended -LivePricing fallback for commercial and warns otherwise' {
+        $fbData = [pscustomobject]@{
+            PriceSource    = 'azure-retail-prices-api-and-usgov-pin'
+            UsedLive       = $false
+            FallbackReason = 'HTTP 503 returned by Retail Prices API.'
+        }
+        $commCfg = @{ cloud = 'commercial' }
+        { Assert-DeployLivePricingPolicy -PriceData $fbData -Config $commCfg -LivePricing -Unattended } | Should -Throw '*Unattended -LivePricing fell back*HTTP 503*'
+
+        $warns = $null
+        Assert-DeployLivePricingPolicy -PriceData $fbData -Config $commCfg -LivePricing -WarningVariable warns -WarningAction SilentlyContinue
+        ($warns -join ' ') | Should -Match 'Live pricing fell back to bundled snapshot'
+
+        $govCfg = @{ cloud = 'usgov' }
+        $govWarns = $null
+        Assert-DeployLivePricingPolicy -PriceData $fbData -Config $govCfg -LivePricing -Unattended -WarningVariable govWarns -WarningAction SilentlyContinue
+        ($govWarns -join ' ') | Should -Match 'Live pricing fell back to bundled snapshot'
+
+        $liveData = [pscustomobject]@{
+            PriceSource    = 'azure-retail-prices-live'
+            UsedLive       = $true
+            FallbackReason = $null
+        }
+        { Assert-DeployLivePricingPolicy -PriceData $liveData -Config $commCfg -LivePricing -Unattended } | Should -Not -Throw
+        { Assert-DeployLivePricingPolicy -PriceData $fbData -Config $commCfg -Unattended } | Should -Not -Throw
     }
 }
 
