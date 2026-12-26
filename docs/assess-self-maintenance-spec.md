@@ -8,6 +8,7 @@ This specification defines the bounded **self-maintenance loop** for [`avd-asses
 
 Following adversarial red-team review (`2026-12-13`, Section 7):
 - **Phase 1 (this spec + Decision `0039`)** covers a **100% deterministic Expand reporter/stub PR**, a **report-only Prune scanner**, and an **informational `C21` weight-sensitivity table**.
+- **Phase 1B / 1C extensions ([`assess-rsi-signal-hardening-spec.md`](assess-rsi-signal-hardening-spec.md))** harden Phase 1 with attested cross-run drift-transition state (`avd-assess-pin-drift-state/v1`), four-job workflow privilege separation, upstream GitHub repository health checks (archived/renamed/disabled/license), and policy-scoped PR fallback resilience (with gap-driven discovery deferred to Phase 1C).
 - **Optimize automation** (`gold-standards.yaml` promotions, `observations/` generation, threshold/baseline calibration) is **deferred to a post-Half-B MADR** until prerequisite hardening (`C1`–`C3`), a human-authored metric mapping, and replicated `C25` corpus runs exist.
 - **Multi-vendor / brownfield expansion** remains excluded until [Decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) Half A and both [Decision 0036](knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md) preconditions complete.
 
