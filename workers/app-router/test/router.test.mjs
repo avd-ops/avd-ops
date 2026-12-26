@@ -32,11 +32,20 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
     kind: 'proxy',
     targetUrl: 'https://avd-ops.github.io/avd-swarm/'
   });
-  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assistant')), { kind: 'redirect', location: '/workbench/' });
-  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assistant/')), { kind: 'redirect', location: '/workbench/' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assistant')), {
+    kind: 'redirect',
+    location: '/workbench/',
+    status: 302
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assistant/')), {
+    kind: 'redirect',
+    location: '/workbench/',
+    status: 302
+  });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assistant/app.js?v=1')), {
     kind: 'redirect',
-    location: '/workbench/app.js?v=1'
+    location: '/workbench/app.js?v=1',
+    status: 302
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/migrate')), {
     kind: 'redirect',
@@ -118,10 +127,113 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
 
   const assessRes = await handleRequest(
     new Request('https://avd-ops.app/assess/'),
-    async () => new Response('ok', { status: 200, headers: { 'content-type': 'text/html' } })
+    async () => new Response('ok', {
+      status: 200,
+      headers: {
+        'content-type': 'text/html',
+        'content-security-policy': "default-src *",
+        'content-security-policy-report-only': "default-src *"
+      }
+    })
   );
   assert.equal(assessRes.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
   assert.equal(assessRes.headers.get('content-security-policy'), null);
+  assert.equal(assessRes.headers.get('content-security-policy-report-only'), null);
+
+  const assistantNoSlashRes = await handleRequest(new Request('https://avd-ops.app/assistant'));
+  assert.equal(assistantNoSlashRes.status, 302);
+  assert.equal(assistantNoSlashRes.headers.get('location'), 'https://avd-ops.app/workbench/');
+
+  const assistantRes = await handleRequest(new Request('https://avd-ops.app/assistant/'));
+  assert.equal(assistantRes.status, 302);
+  assert.equal(assistantRes.headers.get('location'), 'https://avd-ops.app/workbench/');
+
+  const assistantSubRes = await handleRequest(new Request('https://avd-ops.app/assistant/app.js?v=1'));
+  assert.equal(assistantSubRes.status, 302);
+  assert.equal(assistantSubRes.headers.get('location'), 'https://avd-ops.app/workbench/app.js?v=1');
+
+  const migrateNoSlashRes = await handleRequest(new Request('https://avd-ops.app/migrate'));
+  assert.equal(migrateNoSlashRes.status, 301);
+
+  const migrateRes = await handleRequest(new Request('https://avd-ops.app/migrate/'));
+  assert.equal(migrateRes.status, 301);
+  assert.equal(
+    migrateRes.headers.get('location'),
+    'https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html'
+  );
+});
+
+test('/workbench/ sets CSP Level 3 Report-Only, strict headers, and strips upstream CSP', async () => {
+  const res = await handleRequest(
+    new Request('https://avd-ops.app/workbench/'),
+    async (targetUrl) => {
+      assert.equal(targetUrl, 'https://avd-ops.github.io/avd-swarm/');
+      return new Response('ok', {
+        status: 200,
+        headers: {
+          'content-type': 'text/html',
+          'content-security-policy': "default-src 'unsafe-inline' *",
+          'content-security-policy-report-only': "default-src *",
+          'referrer-policy': 'unsafe-url',
+          'set-cookie': 'session=leak'
+        }
+      });
+    }
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('set-cookie'), null);
+  assert.equal(res.headers.get('content-security-policy'), null);
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+  assert.ok(res.headers.get('permissions-policy'));
+  assert.match(res.headers.get('permissions-policy') || '', /camera=\(\)/);
+
+  const csp = res.headers.get('content-security-policy-report-only') || '';
+  for (const directive of [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "connect-src 'self'",
+    "img-src 'self' data:",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "require-trusted-types-for 'script'",
+    'trusted-types default'
+  ]) {
+    assert.ok(csp.includes(directive), `missing CSP directive: ${directive}`);
+  }
+  assert.doesNotMatch(csp, /unsafe-inline|\*/);
+
+  for (const req of [
+    new Request('https://avd-ops.app/workbench/app.js'),
+    new Request('https://avd-ops.app/workbench/', { method: 'HEAD' })
+  ]) {
+    const subRes = await handleRequest(
+      req,
+      async () => new Response('/* body */', {
+        status: 200,
+        headers: {
+          'content-type': 'text/javascript',
+          'content-security-policy': "default-src *",
+          'content-security-policy-report-only': "default-src *"
+        }
+      })
+    );
+    assert.equal(subRes.status, 200);
+    assert.equal(subRes.headers.get('content-security-policy'), null);
+    assert.equal(subRes.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(subRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.ok(subRes.headers.get('permissions-policy'));
+    assert.equal(subRes.headers.get('content-security-policy-report-only'), csp);
+  }
+
+  const wranglerCfg = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+  assert.equal('run_worker_first' in wranglerCfg, false);
+  assert.equal('assets' in wranglerCfg, false);
 });
 
 test('renderHubHtml stays clean of inline styles and private banned terms', () => {
