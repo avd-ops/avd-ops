@@ -140,6 +140,10 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
   assert.equal(assessRes.headers.get('content-security-policy'), null);
   assert.equal(assessRes.headers.get('content-security-policy-report-only'), null);
 
+  const assistantNoSlashRes = await handleRequest(new Request('https://avd-ops.app/assistant'));
+  assert.equal(assistantNoSlashRes.status, 302);
+  assert.equal(assistantNoSlashRes.headers.get('location'), 'https://avd-ops.app/workbench/');
+
   const assistantRes = await handleRequest(new Request('https://avd-ops.app/assistant/'));
   assert.equal(assistantRes.status, 302);
   assert.equal(assistantRes.headers.get('location'), 'https://avd-ops.app/workbench/');
@@ -147,6 +151,9 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
   const assistantSubRes = await handleRequest(new Request('https://avd-ops.app/assistant/app.js?v=1'));
   assert.equal(assistantSubRes.status, 302);
   assert.equal(assistantSubRes.headers.get('location'), 'https://avd-ops.app/workbench/app.js?v=1');
+
+  const migrateNoSlashRes = await handleRequest(new Request('https://avd-ops.app/migrate'));
+  assert.equal(migrateNoSlashRes.status, 301);
 
   const migrateRes = await handleRequest(new Request('https://avd-ops.app/migrate/'));
   assert.equal(migrateRes.status, 301);
@@ -200,6 +207,33 @@ test('/workbench/ sets CSP Level 3 Report-Only, strict headers, and strips upstr
     assert.ok(csp.includes(directive), `missing CSP directive: ${directive}`);
   }
   assert.doesNotMatch(csp, /unsafe-inline|\*/);
+
+  for (const req of [
+    new Request('https://avd-ops.app/workbench/app.js'),
+    new Request('https://avd-ops.app/workbench/', { method: 'HEAD' })
+  ]) {
+    const subRes = await handleRequest(
+      req,
+      async () => new Response('/* body */', {
+        status: 200,
+        headers: {
+          'content-type': 'text/javascript',
+          'content-security-policy': "default-src *",
+          'content-security-policy-report-only': "default-src *"
+        }
+      })
+    );
+    assert.equal(subRes.status, 200);
+    assert.equal(subRes.headers.get('content-security-policy'), null);
+    assert.equal(subRes.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(subRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.ok(subRes.headers.get('permissions-policy'));
+    assert.equal(subRes.headers.get('content-security-policy-report-only'), csp);
+  }
+
+  const wranglerCfg = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+  assert.equal('run_worker_first' in wranglerCfg, false);
+  assert.equal('assets' in wranglerCfg, false);
 });
 
 test('renderHubHtml stays clean of inline styles and private banned terms', () => {
