@@ -24,7 +24,7 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 | `/benchmark/*` | `https://avd-ops.github.io/avd-benchmark/portal/*` |
 | `/linecheck/*` | `https://avd-ops.dev/linecheck/*` |
 | `/workbench/*` | `https://avd-ops.github.io/avd-swarm/*` |
-| `/assistant/*` | `301` redirect to `/workbench/*` |
+| `/assistant/*` | Temporary `302` redirect to `/workbench/*` |
 
 ## Test and deploy
 

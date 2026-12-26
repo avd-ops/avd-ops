@@ -115,13 +115,14 @@ export function resolveTarget(url) {
     return { kind: 'customizer_md' };
   }
 
+  // Temporary 302 until WS4 Phase 1 exit gates pass so rollback is instantaneous and not pinned in client caches.
   if (pathname === '/assistant' || pathname === '/assistant/') {
-    return { kind: 'redirect', location: `/workbench/${search}` };
+    return { kind: 'redirect', location: `/workbench/${search}`, status: 302 };
   }
 
   if (pathname.startsWith('/assistant/')) {
     const rest = pathname.slice('/assistant'.length);
-    return { kind: 'redirect', location: `/workbench${rest}${search}` };
+    return { kind: 'redirect', location: `/workbench${rest}${search}`, status: 302 };
   }
 
   if (pathname === '/migrate' || pathname.startsWith('/migrate/')) {

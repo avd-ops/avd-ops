@@ -27,19 +27,35 @@ const SECURITY_HEADERS = {
 
 const DEPLOY_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'";
 
+// Report-Only until WS4 verifies live /workbench/ and webmcp.js Trusted Types policy via curl -I and headless browser.
+const WORKBENCH_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types default";
+
+const WORKBENCH_PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()';
+
 function isDeployPath(pathname) {
   return pathname === '/deploy' || pathname.startsWith('/deploy/');
+}
+
+function isWorkbenchPath(pathname) {
+  return pathname === '/workbench' || pathname.startsWith('/workbench/');
 }
 
 function withSecurityHeaders(headersInit, contentType, opts = {}) {
   const headers = new Headers(headersInit);
   headers.delete('set-cookie');
+  headers.delete('content-security-policy');
+  headers.delete('content-security-policy-report-only');
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
     headers.set(k, v);
   }
   if (opts.deployCsp) {
     headers.set('content-security-policy', DEPLOY_CSP);
     headers.set('referrer-policy', 'no-referrer');
+  }
+  if (opts.workbenchCsp) {
+    headers.set('content-security-policy-report-only', WORKBENCH_CSP);
+    headers.set('referrer-policy', 'no-referrer');
+    headers.set('permissions-policy', WORKBENCH_PERMISSIONS_POLICY);
   }
   if (contentType) headers.set('content-type', contentType);
   return headers;
@@ -136,7 +152,7 @@ export async function handleRequest(request, fetchImpl = fetch) {
 
   if (resolved.kind === 'redirect') {
     const location = new URL(resolved.location, url.origin).toString();
-    return Response.redirect(location, 301);
+    return Response.redirect(location, resolved.status || 301);
   }
 
   if (resolved.kind === 'not_found') {
@@ -156,7 +172,10 @@ export async function handleRequest(request, fetchImpl = fetch) {
   return new Response(request.method === 'HEAD' ? null : upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
-    headers: withSecurityHeaders(upstream.headers, null, { deployCsp: isDeployPath(url.pathname) })
+    headers: withSecurityHeaders(upstream.headers, null, {
+      deployCsp: isDeployPath(url.pathname),
+      workbenchCsp: isWorkbenchPath(url.pathname)
+    })
   });
 }
 
