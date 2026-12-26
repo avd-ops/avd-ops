@@ -52,7 +52,7 @@
 </section>
 <section aria-labelledby="release-coverage-heading">
 <h2 id="release-coverage-heading">Platform release coverage</h2>
-<p class="rm-meta">Latest published release per repository from <code>repos.json</code> (snapshot as of 2026-12-24).</p>
+<p class="rm-meta">Latest published release per repository from <code>repos.json</code> (snapshot as of 2026-12-26).</p>
 <div class="rm-repo-grid">
 <article class="card rm-repo-card">
 <div class="rm-top"><a class="mono" href="family/avd-current-state.html"><strong>avd-current-state</strong></a> <span class="mark-badge m-proven">Proven</span> <span class="chip">assess</span></div>
@@ -61,7 +61,7 @@
 </article>
 <article class="card rm-repo-card">
 <div class="rm-top"><a class="mono" href="family/avd-assess.html"><strong>avd-assess</strong></a> <span class="mark-badge m-proven">Proven</span> <span class="chip">assess</span></div>
-<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-assess/releases/tag/v5.4.0">v5.4.0</a> &middot; 2026-12-24</span></p>
+<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-assess/releases/tag/v5.5.0">v5.5.0</a> &middot; 2026-12-26</span></p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-assess/releases">GitHub Releases</a> &middot; <a href="https://github.com/avd-ops/avd-assess/blob/main/CHANGELOG.md">Changelog</a></p>
 </article>
 <article class="card rm-repo-card">
@@ -107,7 +107,7 @@
 </div>
 </section>
 <section aria-labelledby="release-notes-heading">
-<h2 id="release-notes-heading">All releases (40)</h2>
+<h2 id="release-notes-heading">All releases (41)</h2>
 <div class="rm-filters" data-release-filters>
 <div class="rm-filter-row" role="group" aria-label="Filter by layer">
 <span class="rm-filter-label">Layer</span>
@@ -144,6 +144,175 @@
 </div>
 </div>
 <div class="rm-list">
+<article class="card rm-card" id="release-avd-assess-v5.5.0" data-release-card data-layer="assess" data-repo="avd-assess" data-channel="stable">
+<div class="rm-top"><span class="chip mono">2026-12-26</span> <span class="chip mono">avd-assess</span> <span class="chip">assess</span> <span class="rm-stage">Stable</span></div>
+<h3><a href="https://github.com/avd-ops/avd-assess/releases/tag/v5.5.0">avd-assess v5.5.0 — avd-assess 5.5.0</a></h3>
+<div class="blog-post">
+<p>avd-assess 5.5.0, built from <code>f8bb90a7852847f1366da1997096773056efa541</code>. Personal project, not for production, as is; not affiliated with the author&#39;s employer or Microsoft.</p>
+<p>Check before use: <code>gh attestation verify avd-assess-5.5.0.zip -R avd-ops/avd-assess --signer-workflow avd-ops/avd-assess/.github/workflows/release.yml --source-ref refs/tags/v5.5.0 --predicate-type https://slsa.dev/provenance/v1</code>, then pin the SHA-256 of <code>datapackage.json</code> (docs/distribution-spec.md section 9).</p>
+<p>Required bump over 5.4.0: <strong>minor</strong>.</p>
+<h2>Deprecated</h2>
+<ul>
+<li>index.json: ID win365-gov#anc-required-no-mhn deprecated (replaced by ref:win365-gov-requirements#mhn-no-azure-sub-required)</li>
+</ul>
+<h2>Added</h2>
+<ul>
+<li>contracts/examples/assess/migration-scenarios.example.json added</li>
+<li>contracts/examples/assess/routing.example.json added</li>
+<li>contracts/schemas/assess-routing.schema.json added</li>
+<li>contracts/schemas/migration-scenarios.schema.json added</li>
+<li>endpoints-usgov.json added</li>
+<li>gaps/migration-scenarios.md added</li>
+<li>methods/migration.md added</li>
+<li>routing.json added</li>
+<li>tools/assess_query.py added</li>
+<li>contracts/schemas/assess-endpoints.schema.json#/properties/cloud: enum value &#39;azure-usgov&#39; added</li>
+<li>contracts/schemas/assess-index.schema.json#/properties/references/items/properties/pin: pattern &#39;(^<a href="https://github%5C%5C.com/%5B%5E/%5D+/%5B%5E/%5D+/(blob%7Ctree)/%5B0-9a-f%5D%7B40%7D(/%7C$)%7C%5ELearn">https://github\\.com/[^/]+/[^/]+/(blob|tree)/[0-9a-f]{40}(/|$)|^Learn</a> git_commit_id [0-9a-f]{40}, updated_at [0-9]{4}-[0-9]{2}-[0-9]{2}$)&#39; -&gt; &#39;(^<a href="https://github%5C%5C.com/%5B%5E/%5D+/%5B%5E/%5D+/(blob%7Ctree)/%5B0-9a-f%5D%7B40%7D(/%7C$)%7C%5ELearn">https://github\\.com/[^/]+/[^/]+/(blob|tree)/[0-9a-f]{40}(/|$)|^Learn</a> git_commit_id [0-9a-f]{40}, updated_at [0-9]{4}-[0-9]{2}-[0-9]{2}$|^<a href="https://web%5C%5C.archive%5C%5C.org/web/%5B0-9%5D%7B14%7D/https://%5C%5CS+$">https://web\\.archive\\.org/web/[0-9]{14}/https://\\S+$</a>)&#39;</li>
+<li>contracts/schemas/assess-map.schema.json#/: property &#39;migrationScenarios&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items: property &#39;localHardwareLatencyMsP95&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items: property &#39;onPremDataSovereigntyRequired&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items: property &#39;requiresAdDs&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items: property &#39;shiftBasedFrontline&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items: property &#39;sourceCloud&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items: property &#39;sourceControlPlane&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/platform: enum value &#39;avd-classic&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/platform: enum value &#39;avd-managed&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/platform: enum value &#39;avd-brokered&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/platform: enum value &#39;windows-365&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/platform: enum value &#39;aws-workspaces&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/platform: enum value &#39;aws-appstream&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/platform: enum value &#39;gcp-vdi&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/platform: enum value &#39;vsphere-rvtools&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/platform: enum value &#39;hyper-v&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/platform: enum value &#39;physical-pc&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/platform: enum value &#39;multi-tenant-avd&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/profileFormat: enum value &#39;aws-fsx-smb&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/profileFormat: enum value &#39;aws-s3-appstream&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/profileFormat: enum value &#39;gcp-filestore-smb&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/profileFormat: enum value &#39;onprem-smb-share&#39; added</li>
+<li>contracts/schemas/source-inventory.schema.json#/properties/sourcePools/items/properties/profileFormat: enum value &#39;cloudpc-local&#39; added</li>
+<li>index.json: ID migration-scenarios added (/gaps/*/id)</li>
+<li>index.json: ID federalavd-poc-monitoring-quota-rest-patch added (/observations/*/id)</li>
+<li>index.json: ID federalavd-poc-repeatable-c21-parity added (/observations/*/id)</li>
+<li>index.json: ID aca-auth-configs#easy-auth-return401-tokenstore added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID aca-authentication#client-principal-headers added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID avd-app-attach-partners#approved-app-attach-partners added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID avd-app-attach-partners#control-plane-and-named-pipe-integration added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID avd-authentication#no-cross-cloud-b2b added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID avd-licensing#mto-license-per-tenant added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID avd-move-resources#move-as-a-set added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID avd-move-resources#no-arm-resource-move added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID avd-move-resources#session-hosts-must-recreate added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID avdaccelerator#brownfield-and-workbooks added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID avdaccelerator#caf-lza-baseline added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID avdaccelerator#federalavd-migration-plan added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID azure-federalavd#airgap-and-freshness added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID azure-federalavd#automated-hsm-encryption added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID azure-federalavd#cla-contribution-gate added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID azure-federalavd#deployment-paths added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID azure-federalavd#monitoring-log-analytics-default added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID azure-federalavd#poc-subscription-deploy added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID azure-federalavd#secure-baseline-defaults added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID azure-sub-tenant-transfer#csp-unsupported added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID azure-sub-tenant-transfer#entra-ds-not-transferable added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID azure-sub-tenant-transfer#keyvault-and-files-impact added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID azure-sub-tenant-transfer#rbac-and-mi-break added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID euc-score#closed-binary-exclusion added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID euc-score#community-eligibility-and-sharing added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID euc-score#perceptual-ux-video-method added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID euc-score#simloads-and-data-miner added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID fslogix-entra-profile#cloud-only-commercial-only added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID fslogix-entra-profile#kerberos-rc4-to-aes-sha1 added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID intune-avd-personal#no-cloning-enrolled-devices added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID nvidia-noca#desktop-and-input-cleanup added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID nvidia-noca#not-vdi-capacity-benchmark added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID nvidia-noca#password-redaction-fail-closed added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID nvidia-noca#windows-hwnd-process-generation added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID osworld-v2#local-mirrored-services added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID osworld-v2#pinned-task-releases added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID osworld-v2#vlm-timing-exclusion added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID phoronix-test-suite#distribution-result-storage added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID phoronix-test-suite#lacks-remote-protocol-timing added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID phoronix-test-suite#profile-and-cli-separation added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-gov#gcc-mhn-default-optional-anc added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-gov-overview#gcc-offerings-il2 added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-gov-overview#gcch-offerings-il4 added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-gov-requirements#flex-shared-single-region added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-gov-requirements#gcc-gcch-regions-enterprise-flex-dedicated added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-gov-requirements#mhn-no-azure-sub-required added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-migration-api#commercial-enterprise-no-cross-tenant added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-migration-api#graph-api-no-intune-ux added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-migration-api#vhd-snapshot-only-constraints added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID win365-whats-new-gov-mhn#gcch-mhn-multi-region added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID windows-multisession-faq#approved-providers-only added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID windows-multisession-faq#no-inplace-sku-upgrade added (/references/<em>/claims/</em>/id)</li>
+<li>index.json: ID aca-auth-configs added (/references/*/id)</li>
+<li>index.json: ID aca-authentication added (/references/*/id)</li>
+<li>index.json: ID avd-app-attach-partners added (/references/*/id)</li>
+<li>index.json: ID avd-move-resources added (/references/*/id)</li>
+<li>index.json: ID avdaccelerator added (/references/*/id)</li>
+<li>index.json: ID azure-federalavd added (/references/*/id)</li>
+<li>index.json: ID azure-sub-tenant-transfer added (/references/*/id)</li>
+<li>index.json: ID euc-score added (/references/*/id)</li>
+<li>index.json: ID nvidia-noca added (/references/*/id)</li>
+<li>index.json: ID osworld-v2 added (/references/*/id)</li>
+<li>index.json: ID phoronix-test-suite added (/references/*/id)</li>
+<li>index.json: ID win365-gov-overview added (/references/*/id)</li>
+<li>index.json: ID win365-gov-requirements added (/references/*/id)</li>
+<li>index.json: ID win365-migration-api added (/references/*/id)</li>
+<li>index.json: ID win365-whats-new-gov-mhn added (/references/*/id)</li>
+<li>ref:aca-mcp-authentication#easy-auth-bearer-return401: the claim&#39;s words changed</li>
+<li>ref:aca-mcp-authentication#entra-v2-delegated-scopes: the claim&#39;s words changed</li>
+<li>ref:entra-kerberos-usgov#usgov-kerberos-endpoints: the claim&#39;s words changed</li>
+<li>ref:rdp-printer-redirection#enable-on-hosts-control-on-pool: the claim&#39;s words changed</li>
+<li>ref:win365-gov#anc-required-no-mhn: the claim&#39;s words changed</li>
+<li>ref:win365-gov#cross-cloud-anc: the claim&#39;s words changed</li>
+<li>map.json: ID avd-to-windows-365 added (/migrationScenarios/archetypes/*/id)</li>
+<li>map.json: ID brokered-avd-to-native-avd added (/migrationScenarios/archetypes/*/id)</li>
+<li>map.json: ID commercial-to-usgov-avd added (/migrationScenarios/archetypes/*/id)</li>
+<li>map.json: ID managed-overlay-to-native-avd added (/migrationScenarios/archetypes/*/id)</li>
+<li>map.json: ID native-avd-to-vendor-managed-or-brokered added (/migrationScenarios/archetypes/*/id)</li>
+<li>map.json: ID onprem-vdi-rds-to-avd-native added (/migrationScenarios/archetypes/*/id)</li>
+<li>map.json: ID other-cloud-vdi-to-avd-native added (/migrationScenarios/archetypes/*/id)</li>
+<li>map.json: ID physical-pc-to-avd-native added (/migrationScenarios/archetypes/*/id)</li>
+<li>map.json: ID tenant-to-tenant-avd added (/migrationScenarios/archetypes/*/id)</li>
+<li>map.json: ID windows-365-to-avd-native added (/migrationScenarios/archetypes/*/id)</li>
+<li>map.json: ID avd-control-plane-no-arm-move added (/migrationScenarios/rules/*/id)</li>
+<li>map.json: ID avd-hybrid-no-multisession-or-autoscale added (/migrationScenarios/rules/*/id)</li>
+<li>map.json: ID brokered-multisession-approved-providers added (/migrationScenarios/rules/*/id)</li>
+<li>map.json: ID no-cross-cloud-b2b-external-id added (/migrationScenarios/rules/*/id)</li>
+<li>map.json: ID no-cross-cloud-intune-enrollment added (/migrationScenarios/rules/*/id)</li>
+<li>map.json: ID overlay-attach-disable-native-autoscale added (/migrationScenarios/rules/*/id)</li>
+<li>map.json: ID overlay-decouple-replace-day2-first added (/migrationScenarios/rules/*/id)</li>
+<li>map.json: ID physical-pc-no-intune-clone-or-hybrid added (/migrationScenarios/rules/*/id)</li>
+<li>map.json: ID smb-kerberos-aes-sha1-hardening added (/migrationScenarios/rules/*/id)</li>
+<li>map.json: ID t2t-no-in-place-sub-transfer added (/migrationScenarios/rules/*/id)</li>
+<li>map.json: ID usgov-entra-kerberos-no-cloud-only added (/migrationScenarios/rules/*/id)</li>
+<li>map.json: ID win365-migration-api-gates added (/migrationScenarios/rules/*/id)</li>
+<li>map.json: ID migration added (/pillars/*/id)</li>
+</ul>
+<h2>Other</h2>
+<ul>
+<li>contracts/README.md: content changed (no ID, field or method change found)</li>
+<li>contracts/c26-bindings.json: content changed (no ID, field or method change found)</li>
+<li>contracts/cloud-environments.json: content changed (no ID, field or method change found)</li>
+<li>gaps/migration-readiness.md: content changed (no ID, field or method change found)</li>
+<li>ref:aprl-desktop-virtualization: pin refreshed, same claims</li>
+<li>ref:review-checklists-avd: pin refreshed, same claims</li>
+<li>llms.txt: content changed (no ID, field or method change found)</li>
+<li>methods/intune.md: content changed (no ID, field or method change found)</li>
+<li>tools/AvdAssessBundle.psm1: content changed (no ID, field or method change found)</li>
+<li>tools/avd_assess_bundle.py: content changed (no ID, field or method change found)</li>
+</ul>
+<h2>Accepted as not breaking</h2>
+<ul>
+<li>contracts/schemas/assess-index.schema.json#/properties/references/items/properties/pin: pattern &#39;(^<a href="https://github%5C%5C.com/%5B%5E/%5D+/%5B%5E/%5D+/(blob%7Ctree)/%5B0-9a-f%5D%7B40%7D(/%7C$)%7C%5ELearn">https://github\\.com/[^/]+/[^/]+/(blob|tree)/[0-9a-f]{40}(/|$)|^Learn</a> git_commit_id [0-9a-f]{40}, updated_at [0-9]{4}-[0-9]{2}-[0-9]{2}$)&#39; -&gt; &#39;(^<a href="https://github%5C%5C.com/%5B%5E/%5D+/%5B%5E/%5D+/(blob%7Ctree)/%5B0-9a-f%5D%7B40%7D(/%7C$)%7C%5ELearn">https://github\\.com/[^/]+/[^/]+/(blob|tree)/[0-9a-f]{40}(/|$)|^Learn</a> git_commit_id [0-9a-f]{40}, updated_at [0-9]{4}-[0-9]{2}-[0-9]{2}$|^<a href="https://web%5C%5C.archive%5C%5C.org/web/%5B0-9%5D%7B14%7D/https://%5C%5CS+$">https://web\\.archive\\.org/web/[0-9]{14}/https://\\S+$</a>)&#39; (NOT-BREAKING: widens pin pattern with an optional immutable Wayback snapshot URL while leaving all GitHub and Learn pins unchanged)</li>
+</ul>
+
+</div>
+<div class="rel-assets"><p class="rm-meta"><strong>Assets:</strong> <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/assess-bundle.schema.json">assess-bundle.schema.json</a> (3.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/assess-endpoints.schema.json">assess-endpoints.schema.json</a> (8.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/assess-index.schema.json">assess-index.schema.json</a> (9.2 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/assess-map.schema.json">assess-map.schema.json</a> (13.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/assess-method.schema.json">assess-method.schema.json</a> (9.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/assess-predicates.schema.json">assess-predicates.schema.json</a> (4.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/assess-routing.schema.json">assess-routing.schema.json</a> (3.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/assess-security-review.schema.json">assess-security-review.schema.json</a> (6.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/assessment-review.schema.json">assessment-review.schema.json</a> (3.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/assessment.example.json">assessment.example.json</a> (3.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/assessment.schema.json">assessment.schema.json</a> (13.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/avd-assess-5.5.0.zip">avd-assess-5.5.0.zip</a> (699.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/benchmark-result.example.json">benchmark-result.example.json</a> (2.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/benchmark-result.schema.json">benchmark-result.schema.json</a> (17.0 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/bm-20261222-insights-observational-d2asv6.json">bm-20261222-insights-observational-d2asv6.json</a> (2.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/bm-20261223-insights-observational-d2asv6.json">bm-20261223-insights-observational-d2asv6.json</a> (2.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/bm-20261223-storage-fslogix-io-d2asv6.json">bm-20261223-storage-fslogix-io-d2asv6.json</a> (2.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/c26-bindings.json">c26-bindings.json</a> (3.0 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/c26-bindings.schema.json">c26-bindings.schema.json</a> (1.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/catalog.example.json">catalog.example.json</a> (2.2 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/check-catalog.schema.json">check-catalog.schema.json</a> (12.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/cloud-environments.json">cloud-environments.json</a> (10.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/cloud-environments.schema.json">cloud-environments.schema.json</a> (10.4 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/corpus.json">corpus.json</a> (19.0 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/cost.example.json">cost.example.json</a> (1.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/current-state-facts.schema.json">current-state-facts.schema.json</a> (36.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/datapackage.json">datapackage.json</a> (63.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/deployment-landscape.json">deployment-landscape.json</a> (38.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/deployment-landscape.schema.json">deployment-landscape.schema.json</a> (5.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/design-philosophy.example.json">design-philosophy.example.json</a> (1013 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/design-philosophy.schema.json">design-philosophy.schema.json</a> (4.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/endpoints-usgov.json">endpoints-usgov.json</a> (20.4 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/endpoints.example.json">endpoints.example.json</a> (4.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/endpoints.json">endpoints.json</a> (27.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/estate-card.example.json">estate-card.example.json</a> (773 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/estate-card.schema.json">estate-card.schema.json</a> (3.0 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/estate-index-response.example.json">estate-index-response.example.json</a> (2.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/estate-index-response.schema.json">estate-index-response.schema.json</a> (20.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/estate-index.example.json">estate-index.example.json</a> (2.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/estate-index.schema.json">estate-index.schema.json</a> (7.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/estate-views.json">estate-views.json</a> (21.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/estate-views.schema.json">estate-views.schema.json</a> (6.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/fact-register.json">fact-register.json</a> (100.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/fact-register.schema.json">fact-register.schema.json</a> (5.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/federalavd-handoff-local.example.json">federalavd-handoff-local.example.json</a> (1.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/federalavd-handoff-public.example.json">federalavd-handoff-public.example.json</a> (1.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/federalavd-handoff.schema.json">federalavd-handoff.schema.json</a> (7.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/fitness-outcome.example.json">fitness-outcome.example.json</a> (1.0 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/fitness-outcome.schema.json">fitness-outcome.schema.json</a> (2.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/gcp-outputs.example.json">gcp-outputs.example.json</a> (586 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/gcp-outputs.schema.json">gcp-outputs.schema.json</a> (2.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/golden-vectors.json">golden-vectors.json</a> (3.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/gpu-skus.json">gpu-skus.json</a> (3.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/gpu-skus.schema.json">gpu-skus.schema.json</a> (1.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/index.example.json">index.example.json</a> (5.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/index.json">index.json</a> (558.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/intake-v2.example.json">intake-v2.example.json</a> (1.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/intake-v2.schema.json">intake-v2.schema.json</a> (19.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/intake.example.json">intake.example.json</a> (1.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/intake.schema.json">intake.schema.json</a> (19.4 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/interrogation-bundle-v2.schema.json">interrogation-bundle-v2.schema.json</a> (5.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/interrogation-bundle.schema.json">interrogation-bundle.schema.json</a> (4.0 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/interrogation-conformance-transcripts.json">interrogation-conformance-transcripts.json</a> (35.0 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/interrogation-jcs-vectors.json">interrogation-jcs-vectors.json</a> (5.2 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/interrogation-pack.json">interrogation-pack.json</a> (33.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/interrogation-pack.schema.json">interrogation-pack.schema.json</a> (1.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/interrogation-questions.schema.json">interrogation-questions.schema.json</a> (4.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/map.example.json">map.example.json</a> (4.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/map.json">map.json</a> (372.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/measured-usage.example.json">measured-usage.example.json</a> (1.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/measured-usage.schema.json">measured-usage.schema.json</a> (5.2 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/method.example.json">method.example.json</a> (3.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/method.json">method.json</a> (115.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/migration-scenarios.example.json">migration-scenarios.example.json</a> (2.2 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/migration-scenarios.schema.json">migration-scenarios.schema.json</a> (7.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/networking-outputs.example.json">networking-outputs.example.json</a> (1.5 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/networking-outputs.schema.json">networking-outputs.schema.json</a> (2.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/pin-status.example.json">pin-status.example.json</a> (496 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/pin-status.schema.json">pin-status.schema.json</a> (2.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/plan.example.json">plan.example.json</a> (1.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/predicates.example.json">predicates.example.json</a> (1.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/predicates.json">predicates.json</a> (7.2 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/remediation-plan.schema.json">remediation-plan.schema.json</a> (5.7 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/review.example.json">review.example.json</a> (532 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/routing.example.json">routing.example.json</a> (2.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/routing.json">routing.json</a> (36.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/run-cost.schema.json">run-cost.schema.json</a> (3.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/run-journal.schema.json">run-journal.schema.json</a> (3.2 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/run-record.schema.json">run-record.schema.json</a> (5.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/run-use-cases.json">run-use-cases.json</a> (1.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/run.example.json">run.example.json</a> (1.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/schema.json">schema.json</a> (5.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/security-outputs.example.json">security-outputs.example.json</a> (824 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/security-outputs.schema.json">security-outputs.schema.json</a> (3.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/security-posture.example.json">security-posture.example.json</a> (2.2 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/security-posture.schema.json">security-posture.schema.json</a> (3.8 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/security-review.json">security-review.json</a> (85.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/SHA256SUMS">SHA256SUMS</a> (20.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/source-inventory.example.json">source-inventory.example.json</a> (659 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/source-inventory.schema.json">source-inventory.schema.json</a> (5.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/ticket-ref.schema.json">ticket-ref.schema.json</a> (1.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/verify-report.example.json">verify-report.example.json</a> (940 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/verify-report.schema.json">verify-report.schema.json</a> (5.1 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/wave-plan.example.json">wave-plan.example.json</a> (1013 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-assess/releases/download/v5.5.0/wave-plan.schema.json">wave-plan.schema.json</a> (4.3 KB)</p></div>
+<p class="rm-meta"><a href="https://github.com/avd-ops/avd-assess/releases/tag/v5.5.0">View release on GitHub</a> &middot; <a href="family/avd-assess.html">Repo guide</a></p>
+</article>
 <article class="card rm-card" id="release-avd-current-state-v1.5.0" data-release-card data-layer="assess" data-repo="avd-current-state" data-channel="stable">
 <div class="rm-top"><span class="chip mono">2026-12-24</span> <span class="chip mono">avd-current-state</span> <span class="chip">assess</span> <span class="rm-stage">Stable</span></div>
 <h3><a href="https://github.com/avd-ops/avd-current-state/releases/tag/v1.5.0">avd-current-state v1.5.0</a></h3>
