@@ -261,6 +261,10 @@
           "type": "string",
           "enum": ["Legacy", "ProvisionedV2"]
         },
+        "storagePublicNetworkAccess": {
+          "type": "string",
+          "enum": ["Disabled", "Enabled", "EnabledWithRestrictions"]
+        },
         "enableMonitoring": { "type": "boolean" },
         "reuseExistingLogAnalyticsWorkspace": { "type": "boolean" },
         "existingLogAnalyticsWorkspaceResourceId": { "$ref": "#/$defs/armResourceId" },

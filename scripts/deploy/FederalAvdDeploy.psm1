@@ -3811,6 +3811,13 @@ function New-InertParametersFile {
                 }
                 & $setParam 'fslogixProfileStorageBillingModel' $fsBilling
             }
+            if ($Config.Contains('storagePublicNetworkAccess') -and -not [string]::IsNullOrWhiteSpace([string]$Config['storagePublicNetworkAccess'])) {
+                $storagePna = [string]$Config['storagePublicNetworkAccess']
+                if ($storagePna -notin @('Disabled', 'Enabled', 'EnabledWithRestrictions')) {
+                    throw "Unsupported storagePublicNetworkAccess '$storagePna' (allowed: Disabled, Enabled, EnabledWithRestrictions)."
+                }
+                & $setParam 'storagePublicNetworkAccess' $storagePna
+            }
             $enMon = if ($Config.Contains('enableMonitoring')) { [bool]$Config['enableMonitoring'] } else { $false }
             & $setParam 'enableMonitoring' $enMon
             & $setParam 'tags' $tagsVal

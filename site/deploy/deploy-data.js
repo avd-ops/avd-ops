@@ -1868,6 +1868,14 @@
             "ProvisionedV2"
           ]
         },
+        "storagePublicNetworkAccess": {
+          "type": "string",
+          "enum": [
+            "Disabled",
+            "Enabled",
+            "EnabledWithRestrictions"
+          ]
+        },
         "enableMonitoring": {
           "type": "boolean"
         },
@@ -2731,6 +2739,14 @@
               "enum": [
                 "Legacy",
                 "ProvisionedV2"
+              ]
+            },
+            "storagePublicNetworkAccess": {
+              "type": "string",
+              "enum": [
+                "Disabled",
+                "Enabled",
+                "EnabledWithRestrictions"
               ]
             },
             "enableMonitoring": {
