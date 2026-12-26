@@ -1,0 +1,132 @@
+{
+  "schema": "avd-t7-pricing-snapshot/v1",
+  "region": "centralus",
+  "currency": "USD",
+  "snapshotDate": "2026-12-26",
+  "hoursPerMonth": 730,
+  "provenance": {
+    "azureMeters": "Live Azure Retail Prices API snapshot in centralus read on 2026-12-26 (Consumption, Savings Plan 1-yr/3-yr, Reservation 1-yr/3-yr).",
+    "windows365": "Public US monthly list pricing read on 2026-12-26 from microsoft.com (auto-renewing subscription; M365/Windows 11 entitlement prerequisite excluded).",
+    "forStandingPresets": "Derived from docs/thesis/T4-calibration-sweep.md (centralus, 2026-12-22).",
+    "provisionedV2Baseline": "Standard included baseline priors (SSD: 3,000 IOPS + 1 IOPS/GiB and 100 MiB/s + 0.04 MiB/s/GiB; HDD: 500 IOPS + 0.2 IOPS/GiB and 60 MiB/s + 0.02 MiB/s/GiB) applied before charging incremental Provisioned v2 IOPS and throughput meters."
+  },
+  "vms": {
+    "Standard_D2as_v6": {
+      "vcpu": 2,
+      "memoryGiB": 8,
+      "ephemeralOsDisk": false,
+      "ahbHourly": 0.103,
+      "windowsPaygHourly": 0.195,
+      "sp1YrHourly": 0.062624,
+      "sp3YrHourly": 0.041715,
+      "ri1YrTotal": 469.0,
+      "ri3YrTotal": 907.0
+    },
+    "Standard_D4as_v6": {
+      "vcpu": 4,
+      "memoryGiB": 16,
+      "ephemeralOsDisk": false,
+      "ahbHourly": 0.205,
+      "windowsPaygHourly": 0.389,
+      "sp1YrHourly": 0.12464,
+      "sp3YrHourly": 0.083025,
+      "ri1YrTotal": 939.0,
+      "ri3YrTotal": 1814.0
+    },
+    "Standard_D8as_v6": {
+      "vcpu": 8,
+      "memoryGiB": 32,
+      "ephemeralOsDisk": false,
+      "ahbHourly": 0.41,
+      "windowsPaygHourly": 0.778,
+      "sp1YrHourly": 0.24928,
+      "sp3YrHourly": 0.16605,
+      "ri1YrTotal": 1877.0,
+      "ri3YrTotal": 3627.0
+    },
+    "Standard_D8as_v5": {
+      "vcpu": 8,
+      "memoryGiB": 32,
+      "ephemeralOsDisk": false,
+      "ahbHourly": 0.389,
+      "windowsPaygHourly": 0.757,
+      "sp1YrHourly": 0.234956,
+      "sp3YrHourly": 0.157545,
+      "ri1YrTotal": 1778.0,
+      "ri3YrTotal": 3435.0
+    },
+    "Standard_D8ads_v6": {
+      "vcpu": 8,
+      "memoryGiB": 32,
+      "ephemeralOsDisk": true,
+      "ahbHourly": 0.516,
+      "windowsPaygHourly": 0.884,
+      "sp1YrHourly": 0.312696,
+      "sp3YrHourly": 0.208464
+    }
+  },
+  "osDisksMonthly": {
+    "P6_LRS": 10.207,
+    "P10_LRS": 19.71,
+    "P15_LRS": 38.012142
+  },
+  "profileStorage": {
+    "premium_v1_lrs": {
+      "label": "Provisioned v1 Premium LRS",
+      "gibMonthUsd": 0.181,
+      "minGiB": 100
+    },
+    "provisioned_v2_ssd_lrs": {
+      "label": "Provisioned v2 SSD LRS",
+      "gibHourUsd": 0.000169,
+      "iopsHourUsd": 0.000046,
+      "throughputMibpsHourUsd": 0.000066,
+      "minGiB": 32,
+      "freeIopsBase": 3000,
+      "freeIopsPerGiB": 1,
+      "freeThroughputBaseMibps": 100,
+      "freeThroughputPerGiBMibps": 0.04
+    },
+    "provisioned_v2_hdd_lrs": {
+      "label": "Provisioned v2 HDD LRS",
+      "gibHourUsd": 0.000012,
+      "iopsHourUsd": 0.000068,
+      "throughputMibpsHourUsd": 0.000101,
+      "minGiB": 32,
+      "freeIopsBase": 500,
+      "freeIopsPerGiB": 0.2,
+      "freeThroughputBaseMibps": 60,
+      "freeThroughputPerGiBMibps": 0.02
+    }
+  },
+  "windows365Monthly": {
+    "enterprise": {
+      "2vcpu_8gb_128gb": 41.0,
+      "4vcpu_16gb_128gb": 66.0,
+      "8vcpu_32gb_256gb": 132.0
+    },
+    "frontline": {
+      "2vcpu_8gb_128gb": 62.0,
+      "4vcpu_16gb_128gb": 99.0,
+      "8vcpu_32gb_128gb": 185.0,
+      "maxUsersPerLicense": 3
+    }
+  },
+  "forStandingPresetsMonthly": {
+    "none": {
+      "fixedMonthly": 0.0,
+      "perHostMonthly": 0.0,
+      "description": "Active AVD compute + OS disk + FSLogix storage only (excludes shared standing overhead)"
+    },
+    "nz_clean": {
+      "fixedMonthly": 1.7,
+      "perHostMonthly": 0.0,
+      "description": "T4 Near-Zero clean standing overhead ($1.70/mo)"
+    },
+    "ent_std_q4_e5": {
+      "fixedMonthly": 1200.0,
+      "perHostMonthly": 36.7,
+      "description": "T4 Enterprise Standard Q4 E5 standing floor (Azure Firewall Std + Bastion Std + 5 PEs + 3 DNS zones + Defender/LA marginal per-host)"
+    }
+  }
+}
