@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import pathlib
 import sys
@@ -21,6 +22,7 @@ from avdmf.core.join import (
     _classify_intake_waivers,
     _parse_iso_date,
     join_estate_model,
+    resolve_evaluation_date,
 )
 from avdmf.core.redact_guard import assert_clean_file
 from avdmf.core.synthetic import generate_synthetic_estate
@@ -281,6 +283,182 @@ class TestT6WaiverAndEvaluationDateHardening(unittest.TestCase):
 
     def test_file_passes_redaction_guard(self) -> None:
         assert_clean_file(pathlib.Path(__file__), allow_doc_placeholders=True)
+
+    def test_default_utc_evaluation_expires_historical_waivers_on_replay(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            eng = pathlib.Path(tmp)
+            historical_c19_waiver = {
+                "checkId": "asm-files-private-endpoint",
+                "scopeId": "hp-00000001",
+                "reasonCode": "third-party-equivalent",
+                "approverRole": "security-architect",
+                "expiryDays": 90,
+                "approvedOn": "2024-05-01",
+                "evidenceHash": VALID_HASH,
+            }
+            self._make_v2_estate(eng, [historical_c19_waiver])
+            hp_id = json.loads((eng / "source-inventory.json").read_text(encoding="utf-8"))["sourcePools"][0]["id"]
+            intake_doc = json.loads((eng / "intake.json").read_text(encoding="utf-8"))
+            intake_doc["answeredOn"] = "2024-06-01"
+            intake_doc["waivers"][0]["scopeId"] = hp_id
+            (eng / "intake.json").write_text(json.dumps(intake_doc, indent=2) + "\n", encoding="utf-8")
+
+            # Seed engagement at historical date 2024-06-01 where both C19 and C29 waivers are active
+            historical_c29_waiver = {
+                "gateId": "capacity",
+                "ownerRole": "lead-architect",
+                "reasonCode": "compensating-control",
+                "expiresOn": "2024-07-30",
+                "evidenceHash": VALID_HASH,
+            }
+            m_hist = join_estate_model(eng, evaluation_date="2024-06-01")
+            self.assertEqual(len(m_hist["activeWaivers"]), 1)
+            wp_hist = solve_migration_waves(
+                eng,
+                capacity="off",
+                waivers=[historical_c29_waiver],
+                strict_waivers=True,
+                evaluation_date="2024-06-01",
+            )
+            self.assertEqual(wp_hist["generatedUtc"], "2024-06-01T12:00:00Z")
+
+            # Replay without evaluation_date defaults to current UTC, expiring both historical waivers
+            today_utc = dt.datetime.now(dt.UTC).date().isoformat()
+            m_replay = join_estate_model(eng)
+            self.assertEqual(m_replay["evaluationDate"], today_utc)
+            self.assertEqual(m_replay["activeWaivers"], [])
+            self.assertTrue(any("expired on 2024-07-30" in w for w in m_replay["warnings"]))
+
+            # Re-seed historical cache and replay solve_migration_waves with omitted evaluation_date
+            join_estate_model(eng, evaluation_date="2024-06-01")
+            analyze_estate(eng, evaluation_date="2024-06-01")
+            design_target_state(eng, evaluation_date="2024-06-01")
+
+            with self.assertRaises(ValueError):
+                solve_migration_waves(
+                    eng,
+                    capacity="off",
+                    waivers=[historical_c29_waiver],
+                    strict_waivers=True,
+                )
+
+            wp_replay = solve_migration_waves(eng)
+            self.assertTrue(wp_replay["generatedUtc"].startswith(f"{today_utc}T"))
+            self.assertNotEqual(wp_replay["generatedUtc"], "2026-10-27T12:00:00Z")
+            self.assertEqual(
+                json.loads((eng / "estate-model.json").read_text(encoding="utf-8"))["evaluationDate"],
+                today_utc,
+            )
+            self.assertEqual(
+                json.loads((eng / "analysis-report.json").read_text(encoding="utf-8"))["evaluationDate"],
+                today_utc,
+            )
+            self.assertEqual(
+                json.loads((eng / "manifest.json").read_text(encoding="utf-8"))["evaluationDate"],
+                today_utc,
+            )
+
+    def test_evaluation_date_validation_and_malformed_inputs_fail_closed(self) -> None:
+        self.assertEqual(resolve_evaluation_date("2026-10-27"), "2026-10-27")
+        self.assertEqual(resolve_evaluation_date("2026-10-27T23:59:59Z"), "2026-10-27")
+        self.assertEqual(resolve_evaluation_date("2026-10-27T00:00:00+00:00"), "2026-10-27")
+
+        bad_values: list[object] = [
+            "",
+            "not-a-date",
+            "2026-13-01",
+            "2026-10-27\n",
+            "2026-10-27T12:00:00",
+            "2026-10-27T12:00:00+05:00",
+            "1999-12-31",
+            "2101-01-01",
+            12345,
+        ]
+        for bad in bad_values:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                resolve_evaluation_date(bad)  # type: ignore[arg-type]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            eng = pathlib.Path(tmp)
+            self._make_v2_estate(eng, [])
+            for fn in (
+                lambda: join_estate_model(eng, evaluation_date="bad-date"),
+                lambda: analyze_estate(eng, evaluation_date="2026-10-27T12:00:00"),
+                lambda: design_target_state(eng, evaluation_date="1999-01-01"),
+                lambda: solve_migration_waves(eng, evaluation_date="2026-10-27\n"),
+                lambda: solve_migration_waves(eng, now_utc="not-a-timestamp"),
+                lambda: verify_migration_parity(eng, evaluation_date="2105-01-01"),
+                lambda: cli_main(["join", "--engagement", str(eng), "--evaluation-date", "bad-date"]),
+            ):
+                with self.assertRaises(ValueError):
+                    fn()
+
+    def test_cached_analysis_and_manifest_invalidation_on_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            eng = pathlib.Path(tmp)
+            self._make_v2_estate(eng, [])
+
+            for mode in ("missing", "malformed", "mismatched"):
+                with self.subTest(cache_file="analysis-report.json", mode=mode):
+                    join_estate_model(eng, evaluation_date="2026-10-27")
+                    analyze_estate(eng, evaluation_date="2026-10-27")
+                    analysis_path = eng / "analysis-report.json"
+                    doc = json.loads(analysis_path.read_text(encoding="utf-8"))
+                    doc["appClusters"] = [
+                        {
+                            "clusterId": "cluster-99",
+                            "poolIds": ["hp-00000000"],
+                            "sharedApps": ["stale-sentinel"],
+                            "minJaccardSimilarity": 1.0,
+                        }
+                    ]
+                    if mode == "missing":
+                        doc.pop("evaluationDate", None)
+                    elif mode == "malformed":
+                        doc["evaluationDate"] = "not-a-date"
+                    else:
+                        doc["evaluationDate"] = "2026-10-28"
+                    analysis_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+
+                    design_target_state(eng, evaluation_date="2026-10-27")
+                    recomputed = json.loads(analysis_path.read_text(encoding="utf-8"))
+                    self.assertEqual(recomputed["evaluationDate"], "2026-10-27")
+                    self.assertNotIn("stale-sentinel", json.dumps(recomputed))
+
+                with self.subTest(cache_file="manifest.json", mode=mode):
+                    design_target_state(eng, evaluation_date="2026-10-27")
+                    manifest_path = eng / "manifest.json"
+                    mdoc = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    mdoc["cost"]["monthlyTotal"] = 999999.99
+                    if mode == "missing":
+                        mdoc.pop("evaluationDate", None)
+                    elif mode == "malformed":
+                        mdoc["evaluationDate"] = "2026-99-99"
+                    else:
+                        mdoc["evaluationDate"] = "2026-10-28"
+                    manifest_path.write_text(json.dumps(mdoc, indent=2) + "\n", encoding="utf-8")
+
+                    wp = solve_migration_waves(eng, evaluation_date="2026-10-27")
+                    recomputed_m = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    self.assertEqual(recomputed_m["evaluationDate"], "2026-10-27")
+                    self.assertNotEqual(recomputed_m["cost"]["monthlyTotal"], 999999.99)
+                    self.assertEqual(wp["generatedUtc"], "2026-10-27T12:00:00Z")
+
+                    # Also verify verify_migration_parity invalidates stale manifest.json and analysis-report.json
+                    mdoc2 = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    mdoc2["cost"]["monthlyTotal"] = 888888.88
+                    if mode == "missing":
+                        mdoc2.pop("evaluationDate", None)
+                    elif mode == "malformed":
+                        mdoc2["evaluationDate"] = "bad-date"
+                    else:
+                        mdoc2["evaluationDate"] = "2026-10-29"
+                    manifest_path.write_text(json.dumps(mdoc2, indent=2) + "\n", encoding="utf-8")
+
+                    verify_migration_parity(eng, wave_number=0, evaluation_date="2026-10-27")
+                    recomputed_m2 = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    self.assertEqual(recomputed_m2["evaluationDate"], "2026-10-27")
+                    self.assertNotEqual(recomputed_m2["cost"]["monthlyTotal"], 888888.88)
 
 
 if __name__ == "__main__":

@@ -20,7 +20,11 @@ from avdmf.core.contracts import (
     validate_contract,
 )
 from avdmf.core.gate import run_decision_gate
-from avdmf.core.join import join_estate_model
+from avdmf.core.join import (
+    cached_evaluation_date_matches,
+    join_estate_model,
+    resolve_evaluation_date,
+)
 
 _SCALE_STANDARDS = load_scale_and_sharding_standards()
 _POOL_CEILINGS = _SCALE_STANDARDS["hostPoolCeilings"]
@@ -736,13 +740,15 @@ def design_target_state(
     repo_root: pathlib.Path | None = None,
 ) -> dict[str, Any]:
     """Run Stage 4 (SHARD & DESIGN) to produce multi-stamp v1.1 and single-pool v1 C14 manifests and approvals."""
+    effective_eval_date = resolve_evaluation_date(evaluation_date)
+
     model_path = engagement_dir / "estate-model.json"
     if not model_path.exists():
-        model = join_estate_model(engagement_dir, evaluation_date=evaluation_date)
+        model = join_estate_model(engagement_dir, evaluation_date=effective_eval_date)
     else:
         model = json.loads(model_path.read_text(encoding="utf-8"))
-        if evaluation_date is not None and model.get("evaluationDate") != evaluation_date:
-            model = join_estate_model(engagement_dir, evaluation_date=evaluation_date)
+        if not cached_evaluation_date_matches(model, effective_eval_date):
+            model = join_estate_model(engagement_dir, evaluation_date=effective_eval_date)
 
     gate_path = engagement_dir / "gate-report.json"
     if not gate_path.exists():
@@ -750,9 +756,11 @@ def design_target_state(
 
     analysis_path = engagement_dir / "analysis-report.json"
     if not analysis_path.exists():
-        analysis = analyze_estate(engagement_dir, evaluation_date=evaluation_date, repo_root=repo_root)
+        analysis = analyze_estate(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
     else:
         analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
+        if not cached_evaluation_date_matches(analysis, effective_eval_date):
+            analysis = analyze_estate(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
 
     overrides: dict[str, Any] = {}
     overrides_path = engagement_dir / "overrides.json"
@@ -968,6 +976,7 @@ def design_target_state(
         "estate": estate_id,
         "engagement": engagement_id,
         "generatedUtc": generated_utc,
+        "evaluationDate": effective_eval_date,
         "producer": {"name": "avdmf", "version": "0.1.0"},
         "pins": {
             "assessCommit": assess_commit,
