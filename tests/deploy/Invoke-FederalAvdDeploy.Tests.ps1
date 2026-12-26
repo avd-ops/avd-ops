@@ -1327,6 +1327,48 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $redacted | Should -Not -Match $grpGuid
     }
 
+    It 'forwards optional fslogixProfileStorageTier and fslogixProfileStorageBillingModel for poc stage and fails closed on invalid values' {
+        $configSchema = (Get-DeployContract -RepoRoot $script:RepoRoot).ConfigSchema
+        $stageDir = Join-Path $TestDrive 'stage-poc-fslogix-tier'
+        [void](New-HardenedDirectory -Path $stageDir)
+
+        # Default omission preserves backward compatibility with hostpoolPoc.json defaults
+        $omitCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $omitCfg['path'] = 'poc'
+        $omitCfg['deployFSLogixStorage'] = $true
+        $omitCfg.Remove('fslogixProfileStorageTier') | Out-Null
+        $omitCfg.Remove('fslogixProfileStorageBillingModel') | Out-Null
+        $omitPath = New-InertParametersFile -Stage 'poc' -Config $omitCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot
+        $omitParams = Read-DeployJsonSafe -Path $omitPath
+        $omitParams['parameters'].Contains('fslogixProfileStorageTier') | Should -BeFalse
+        $omitParams['parameters'].Contains('fslogixProfileStorageBillingModel') | Should -BeFalse
+
+        # Valid optional overrides pass schema validation and forward verbatim
+        $setCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $setCfg['path'] = 'poc'
+        $setCfg['deployFSLogixStorage'] = $true
+        $setCfg['fslogixProfileStorageTier'] = 'Premium'
+        $setCfg['fslogixProfileStorageBillingModel'] = 'ProvisionedV2'
+        (Test-DeployJsonSchema -Data $setCfg -Schema $configSchema).Valid | Should -BeTrue
+        $setPath = New-InertParametersFile -Stage 'poc' -Config $setCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot
+        $setParams = Read-DeployJsonSafe -Path $setPath
+        $setParams['parameters']['fslogixProfileStorageTier']['value'] | Should -Be 'Premium'
+        $setParams['parameters']['fslogixProfileStorageBillingModel']['value'] | Should -Be 'ProvisionedV2'
+
+        # Invalid enum values fail closed in both schema validation and New-InertParametersFile
+        $badTierCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $badTierCfg['path'] = 'poc'
+        $badTierCfg['fslogixProfileStorageTier'] = 'Ultra'
+        (Test-DeployJsonSchema -Data $badTierCfg -Schema $configSchema).Valid | Should -BeFalse
+        { New-InertParametersFile -Stage 'poc' -Config $badTierCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot } | Should -Throw '*fslogixProfileStorageTier*'
+
+        $badBillCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $badBillCfg['path'] = 'poc'
+        $badBillCfg['fslogixProfileStorageBillingModel'] = 'PayAsYouGo'
+        (Test-DeployJsonSchema -Data $badBillCfg -Schema $configSchema).Valid | Should -BeFalse
+        { New-InertParametersFile -Stage 'poc' -Config $badBillCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot } | Should -Throw '*fslogixProfileStorageBillingModel*'
+    }
+
     It 'computes written-cost-estimate/v2 golden multi-horizon vectors and enforces digest-bound SpendGate' {
         $now = [DateTimeOffset]::Parse('2026-12-24T05:00:00Z')
         $baseCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
