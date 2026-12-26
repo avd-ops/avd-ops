@@ -694,11 +694,16 @@ class TestGates1To6(unittest.TestCase):
 
         # _templates/ path and vault template decision-register.md must NOT self-collide
         tpl_rel = "vault/template/_templates/decision-register.md"
+        tpl_repo_rel = f"brain/{tpl_rel}"
         self.assertFalse(_is_forbidden_interrogation_path(tpl_rel))
+        self.assertFalse(_is_forbidden_interrogation_path(tpl_repo_rel))
         tpl_text = (REPO_ROOT / tpl_rel).read_text(encoding="utf-8")
         self.assertNotIn("evidencesalthex", tpl_text.casefold())
         reject_raw_interrogation_payload(
             {"recordId": "tpl-dr", "contract": "vault-c18", "sourcePath": tpl_rel, "bodyMd": tpl_text}
+        )
+        reject_raw_interrogation_payload(
+            {"recordId": "tpl-dr-2", "contract": "vault-c18", "sourcePath": tpl_repo_rel, "bodyMd": tpl_text}
         )
 
         # Other _templates paths and spoofed allowlisted template payloads MUST be rejected
@@ -713,13 +718,15 @@ class TestGates1To6(unittest.TestCase):
                     reject_raw_interrogation_payload({"ok": True}, source_path=bad_tpl)
                 self.assertEqual(ctx.exception.error_code, "RAW_INTERROGATION_ARTIFACT")
 
-        for spoof_label, spoof_payload in (
-            ("spoofed-body", {"recordId": "tpl-spoof", "contract": "vault-c18", "sourcePath": tpl_rel, "bodyMd": "real secret decisions"}),
-            ("missing-body", {"recordId": "tpl-missing", "contract": "vault-c18", "sourcePath": tpl_rel}),
+        for spoof_label, spoof_args in (
+            ("spoofed-body", ({"recordId": "tpl-spoof", "contract": "vault-c18", "sourcePath": tpl_rel, "bodyMd": "real secret decisions"}, None)),
+            ("spoofed-repo-body", ({"recordId": "tpl-spoof-2", "contract": "vault-c18", "sourcePath": tpl_repo_rel, "bodyMd": "real secret decisions"}, None)),
+            ("missing-body", ({"recordId": "tpl-missing", "contract": "vault-c18", "sourcePath": tpl_rel}, None)),
+            ("spoofed-source-path-arg", ({"ok": True}, tpl_rel)),
         ):
             with self.subTest(spoof=spoof_label):
                 with self.assertRaises(C36Error) as ctx:
-                    reject_raw_interrogation_payload(spoof_payload)
+                    reject_raw_interrogation_payload(spoof_args[0], source_path=spoof_args[1])
                 self.assertEqual(ctx.exception.error_code, "RAW_INTERROGATION_ARTIFACT")
 
         # Benign keys ("cohorts", "workingHours") and clean "notes"/"rawTags"/"rawError" are allowed
@@ -753,6 +760,7 @@ class TestGates1To6(unittest.TestCase):
                 ("vault-decision-register-md", {"recordId": "dec-reg-1", "contract": "vault-c18", "sourcePath": "decisions/decision-register.md", "bodyMd": "raw"}),
                 ("vault-intake-json", {"recordId": "intake-1", "contract": "vault-c18", "sourcePath": "intake.json", "bodyMd": "raw"}),
                 ("vault-salt-hex", {"recordId": "sess-1", "contract": "vault-c18", "sourcePath": "approved/sess.md", "bodyMd": "evidenceSaltHex=0011"}),
+                ("vault-template-spoof", {"recordId": "tpl-1", "contract": "vault-c18", "sourcePath": tpl_rel, "bodyMd": "spoofed template body"}),
             ):
                 with self.subTest(build_snapshot=label):
                     bad_inputs = _make_inputs(self.golden, "snapBase")
@@ -842,7 +850,11 @@ class TestGates1To6(unittest.TestCase):
             # Also verify legacy v2 redacted DB and v3 redacted DB with leaked body_md or docs_fts prose fail closed.
             for mut_label, sql_stmt in (
                 ("legacy-v2", "UPDATE meta SET value = '2' WHERE key = 'dbSchemaVersion'; PRAGMA user_version = 2;"),
-                ("leaked-body-md", "UPDATE vault_records SET body_md = 'leaked secret prose' WHERE contract = 'vault-c18';"),
+                ("user-version-2", "PRAGMA user_version = 2;"),
+                ("leaked-body-md-c18", "UPDATE vault_records SET body_md = 'leaked secret prose' WHERE contract = 'vault-c18';"),
+                ("leaked-body-md-raid", "UPDATE vault_records SET body_md = 'leaked raid prose' WHERE contract = 'vault-raid';"),
+                ("leaked-body-md-runbook", "UPDATE vault_records SET body_md = 'leaked rb prose' WHERE contract = 'vault-runbook';"),
+                ("leaked-fts-joined", "UPDATE docs_fts SET body = 'leaked joined prose' WHERE scope = 'vault';"),
                 ("leaked-fts-prose", "INSERT INTO docs_fts (doc_id, scope, entity_id, provenance, privacy_mode, title, body) VALUES ('dec-004', 'vault', '', 'approved', 'redacted', 'dec-004 decision', 'leaked secret prose');"),
             ):
                 with self.subTest(mut=mut_label):
@@ -888,18 +900,40 @@ class TestGates1To6(unittest.TestCase):
                 mac_key=self.mac_key,
                 reserve_bytes=0,
             )
+            # Missing mac_key on explicit snapshot_id (_resolve_snapshot) fails closed across query APIs.
+            hp_id = self.golden["fixtures"]["hostPools"][0]["hostPoolId"]
+            for op_name, op_res in (
+                ("query_estate", query_estate(root, "v_host_pools", snapshot_id=base_sid)),
+                ("search_knowledge", search_knowledge(root, "pool", ["assess"], snapshot_id=base_sid)),
+                ("explain_entity", explain_entity(root, hp_id, snapshot_id=base_sid)),
+                ("diff_snapshots", diff_snapshots(root, base_sid, tgt_sid)),
+            ):
+                with self.subTest(missing_mac_key=op_name):
+                    self.assertEqual(op_res["status"], "error")
+                    self.assertEqual(op_res["errorCode"], "INCOMPATIBLE_SCHEMA_VERSION")
+
             # Tampered manifest.mac fails closed even if catalog.sqlite matches dbSha256.
             mac_file = root / "snapshots" / base_sid / "manifest.mac"
             mac_file.write_text(("0" * 64) + "\n", encoding="ascii")
-            tampered = diff_snapshots(root, base_sid, tgt_sid, mac_key=self.mac_key)
-            self.assertEqual(tampered["status"], "error")
-            self.assertEqual(tampered["errorCode"], "INCOMPATIBLE_SCHEMA_VERSION")
+            for op_name, op_res in (
+                ("query_estate", query_estate(root, "v_host_pools", snapshot_id=base_sid, mac_key=self.mac_key)),
+                ("search_knowledge", search_knowledge(root, "pool", ["assess"], snapshot_id=base_sid, mac_key=self.mac_key)),
+                ("explain_entity", explain_entity(root, hp_id, snapshot_id=base_sid, mac_key=self.mac_key)),
+                ("diff_snapshots", diff_snapshots(root, base_sid, tgt_sid, mac_key=self.mac_key)),
+            ):
+                with self.subTest(tampered_mac=op_name):
+                    self.assertEqual(op_res["status"], "error")
+                    self.assertEqual(op_res["errorCode"], "INCOMPATIBLE_SCHEMA_VERSION")
 
             # Missing manifest.mac fails closed.
             mac_file.unlink()
-            missing = diff_snapshots(root, base_sid, tgt_sid, mac_key=self.mac_key)
-            self.assertEqual(missing["status"], "error")
-            self.assertEqual(missing["errorCode"], "INCOMPATIBLE_SCHEMA_VERSION")
+            for op_name, op_res in (
+                ("query_estate", query_estate(root, "v_host_pools", snapshot_id=base_sid, mac_key=self.mac_key)),
+                ("diff_snapshots", diff_snapshots(root, base_sid, tgt_sid, mac_key=self.mac_key)),
+            ):
+                with self.subTest(missing_mac_file=op_name):
+                    self.assertEqual(op_res["status"], "error")
+                    self.assertEqual(op_res["errorCode"], "INCOMPATIBLE_SCHEMA_VERSION")
 
     def test_t6_epistemic_input_provenance_fail_closed_and_c21_validation(self) -> None:
         base_report = {
