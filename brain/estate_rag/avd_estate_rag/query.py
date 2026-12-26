@@ -227,6 +227,8 @@ def _resolve_snapshot(
         if manifest.get("dbSha256") != expected_sha:
             raise C36Error("INCOMPATIBLE_SCHEMA_VERSION")
 
+    if manifest.get("snapshotId") != sid:
+        raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "snapshot manifest snapshotId mismatch")
     if manifest.get("schema") != "avd-estate-index/v1" or not str(manifest.get("schemaVersion", "")).startswith("1."):
         raise C36Error("INCOMPATIBLE_SCHEMA_VERSION")
     if validate_estate_index(manifest):

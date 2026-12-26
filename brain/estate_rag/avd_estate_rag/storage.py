@@ -570,8 +570,7 @@ def open_readonly_sqlite(
             conn.execute("SELECT finding_row_id FROM finding_subjects_c21 LIMIT 0")
             if expected_mode == "redacted":
                 leaked_vr = conn.execute(
-                    "SELECT COUNT(*) FROM vault_records "
-                    "WHERE contract IN ('vault-c18', 'vault-raid', 'vault-runbook') AND body_md != ''"
+                    "SELECT COUNT(*) FROM vault_records WHERE body_md != ''"
                 ).fetchone()
                 if leaked_vr is None or int(leaked_vr[0]) != 0:
                     raise C36Error(
@@ -579,36 +578,42 @@ def open_readonly_sqlite(
                         "redacted snapshot contains non-empty vault body_md; rebuild snapshot",
                     )
                 fts_rows = conn.execute(
-                    "SELECT vr.recordId, vr.recordType, vr.severity, vr.status, vr.assess_refs_json, df.body "
-                    "FROM vault_records vr "
-                    "JOIN docs_fts df ON df.doc_id = vr.recordId AND df.scope = 'vault' "
-                    "WHERE vr.contract IN ('vault-c18', 'vault-raid', 'vault-runbook')"
+                    "SELECT df.doc_id, df.title, df.body, vr.recordId, vr.recordType, vr.severity, vr.status, vr.assess_refs_json "
+                    "FROM docs_fts df "
+                    "LEFT JOIN vault_records vr ON vr.recordId = df.doc_id "
+                    "WHERE df.scope = 'vault'"
                 ).fetchall()
                 for frow in fts_rows:
-                    body_val = frow["body"] or ""
-                    if not body_val:
-                        continue
+                    if frow["recordId"] is None:
+                        raise C36Error(
+                            "INCOMPATIBLE_SCHEMA_VERSION",
+                            "redacted snapshot docs_fts contains unverified vault entry; rebuild snapshot",
+                        )
                     refs = json.loads(frow["assess_refs_json"])
-                    allowed_tokens = {
-                        sanitize_text(tok, 128, 128)
+                    allowed_body_tokens = {
+                        part
                         for tok in (frow["recordId"], frow["recordType"], frow["severity"], frow["status"], *refs)
                         if isinstance(tok, str) and tok
+                        for part in sanitize_text(tok, 128, 128).split()
                     }
-                    if any(part not in allowed_tokens for part in body_val.split()):
+                    body_val = frow["body"] or ""
+                    if any(part not in allowed_body_tokens for part in body_val.split()):
                         raise C36Error(
                             "INCOMPATIBLE_SCHEMA_VERSION",
                             "redacted snapshot docs_fts contains unredacted vault body text; rebuild snapshot",
                         )
-                orphan_fts = conn.execute(
-                    "SELECT COUNT(*) FROM docs_fts df "
-                    "WHERE df.scope = 'vault' AND df.body != '' "
-                    "AND NOT EXISTS (SELECT 1 FROM vault_records vr WHERE vr.recordId = df.doc_id)"
-                ).fetchone()
-                if orphan_fts is None or int(orphan_fts[0]) != 0:
-                    raise C36Error(
-                        "INCOMPATIBLE_SCHEMA_VERSION",
-                        "redacted snapshot docs_fts contains unverified vault entry; rebuild snapshot",
-                    )
+                    allowed_title_tokens = {
+                        part
+                        for tok in (frow["recordId"], frow["recordType"])
+                        if isinstance(tok, str) and tok
+                        for part in sanitize_text(tok, 160, 160).split()
+                    }
+                    title_val = frow["title"] or ""
+                    if any(part not in allowed_title_tokens for part in title_val.split()):
+                        raise C36Error(
+                            "INCOMPATIBLE_SCHEMA_VERSION",
+                            "redacted snapshot docs_fts contains unredacted vault title text; rebuild snapshot",
+                        )
         except (sqlite3.DatabaseError, ValueError, TypeError) as exc:
             raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "snapshot SQLite schema is incompatible; rebuild snapshot") from exc
         conn.set_authorizer(_make_authorizer(allowed_relations))

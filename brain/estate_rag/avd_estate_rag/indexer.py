@@ -285,6 +285,8 @@ def _is_forbidden_interrogation_path(raw_path: str) -> bool:
     if norm in _ALLOWLISTED_TEMPLATE_PATHS:
         return False
     parts = [p for p in norm.split("/") if p]
+    if not parts:
+        return False
     if "_templates" in parts:
         return True
     base = parts[-1]
@@ -293,6 +295,31 @@ def _is_forbidden_interrogation_path(raw_path: str) -> bool:
     if base.startswith("interrogation-bundle") and base.endswith(".json"):
         return True
     return bool(base.startswith("interrogation-session") and base.endswith(".json"))
+
+
+def _validate_allowlisted_template_node(node: Any) -> None:
+    if not isinstance(node, dict):
+        raise C36Error(
+            "RAW_INTERROGATION_ARTIFACT",
+            "allowlisted template payload must be an object",
+        )
+    present_bodies: list[Any] = [
+        node[key]
+        for key in ("bodyMd", "body_md", "summary")
+        if key in node and node[key] is not None
+    ]
+    if not present_bodies:
+        raise C36Error(
+            "RAW_INTERROGATION_ARTIFACT",
+            "allowlisted template payload missing template body",
+        )
+    for bval in present_bodies:
+        if not isinstance(bval, str):
+            raise C36Error(
+                "RAW_INTERROGATION_ARTIFACT",
+                "allowlisted template payload has non-string body",
+            )
+        _verify_allowlisted_template_content(bval)
 
 
 def reject_raw_interrogation_payload(
@@ -317,13 +344,20 @@ def reject_raw_interrogation_payload(
                 raw_bytes, _ = read_file_bounded(source_path)
                 _verify_allowlisted_template_content(raw_bytes.decode("utf-8"))
             if isinstance(payload, dict):
-                body = payload.get("bodyMd", payload.get("body_md", payload.get("summary")))
-                if not isinstance(body, str):
+                _validate_allowlisted_template_node(payload)
+            elif isinstance(payload, list):
+                if not payload:
                     raise C36Error(
                         "RAW_INTERROGATION_ARTIFACT",
-                        "allowlisted template payload missing template body",
+                        "allowlisted template payload list cannot be empty",
                     )
-                _verify_allowlisted_template_content(body)
+                for item in payload:
+                    _validate_allowlisted_template_node(item)
+            else:
+                raise C36Error(
+                    "RAW_INTERROGATION_ARTIFACT",
+                    "allowlisted template payload must be an object or non-empty list of objects",
+                )
 
     def _walk(node: Any, depth: int) -> None:
         if depth > max_depth:
@@ -354,13 +388,7 @@ def reject_raw_interrogation_payload(
                             "forbidden raw interrogation source path rejected",
                         )
                     if _normalize_interrogation_path(sp) in _ALLOWLISTED_TEMPLATE_PATHS:
-                        body = node.get("bodyMd", node.get("body_md", node.get("summary")))
-                        if not isinstance(body, str):
-                            raise C36Error(
-                                "RAW_INTERROGATION_ARTIFACT",
-                                "allowlisted template payload missing template body",
-                            )
-                        _verify_allowlisted_template_content(body)
+                        _validate_allowlisted_template_node(node)
             for body_key in ("bodyMd", "body_md", "summary", "notes", "rawError", "rawTags"):
                 bval = node.get(body_key)
                 if isinstance(bval, str) and "evidencesalthex" in bval.casefold():

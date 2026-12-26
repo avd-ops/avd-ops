@@ -338,7 +338,7 @@ def handle_jsonrpc_request(
                 "content": [
                     {
                         "type": "text",
-                        "text": json.dumps(envelope, sort_keys=True, separators=(",", ":"), ensure_ascii=True),
+                        "text": json.dumps(envelope, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False),
                     }
                 ],
                 "isError": envelope["status"] == "error",
@@ -368,7 +368,7 @@ def run_stdio_server(
             while chunk and not chunk.endswith("\n"):
                 chunk = in_stream.readline(MAX_STDIO_LINE_BYTES + 1)
             err = _jsonrpc_error(None, -32003, "Request too large", "REQUEST_TOO_LARGE")
-            out_stream.write(json.dumps(err, ensure_ascii=True) + "\n")
+            out_stream.write(json.dumps(err, ensure_ascii=True, allow_nan=False) + "\n")
             out_stream.flush()
             continue
 
@@ -379,11 +379,11 @@ def run_stdio_server(
             msg = parse_json_strict(raw)
         except ValueError:
             err = _jsonrpc_error(None, -32700, "Parse error", "PARSE_ERROR")
-            out_stream.write(json.dumps(err, ensure_ascii=True) + "\n")
+            out_stream.write(json.dumps(err, ensure_ascii=True, allow_nan=False) + "\n")
             out_stream.flush()
             continue
         resp = handle_jsonrpc_request(redacted_root, msg, mac_key=mac_key)
         if resp is not None:
-            out_stream.write(json.dumps(resp, ensure_ascii=True) + "\n")
+            out_stream.write(json.dumps(resp, ensure_ascii=True, allow_nan=False) + "\n")
             out_stream.flush()
     return 0
