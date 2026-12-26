@@ -28,11 +28,11 @@ const pages = ['standards', 'standards/methods', 'standards/sources'].flatMap((d
     .map((f) => `site/${d}/${f}`)
 );
 
-const EXPECTED_COMMIT = '4a4d60d6fe39983e855255b24303bd3fc834faee';
+const EXPECTED_COMMIT = 'f8bb90a7852847f1366da1997096773056efa541';
 const EXPECTED_COUNTS = {
-  references: 324,
-  claims: 1231,
-  observations: 56,
+  references: 330,
+  claims: 1255,
+  observations: 58,
   gaps: 55,
   dimensions: 205,
   pillars: 23,
@@ -40,7 +40,7 @@ const EXPECTED_COUNTS = {
   checks: 74,
   routes: 25,
   methods: 22,
-  totalAtlasItems: 1663,
+  totalAtlasItems: 1689,
 };
 
 const escHtml = (s) =>
@@ -147,9 +147,9 @@ test('the library is built from the locked avd-assess files and is up to date', 
 
   // Verify pinned dataset cardinalities.
   const claimCount = index.references.reduce((n, r) => n + r.claims.length, 0);
-  assert.equal(index.references.length, EXPECTED_COUNTS.references, '324 references');
-  assert.equal(claimCount, EXPECTED_COUNTS.claims, '1231 claims');
-  assert.equal(index.observations.length, EXPECTED_COUNTS.observations, '56 observations');
+  assert.equal(index.references.length, EXPECTED_COUNTS.references, '330 references');
+  assert.equal(claimCount, EXPECTED_COUNTS.claims, '1255 claims');
+  assert.equal(index.observations.length, EXPECTED_COUNTS.observations, '58 observations');
   assert.equal(index.gaps.length, EXPECTED_COUNTS.gaps, '55 gaps');
   assert.equal(map.dimensions.length, EXPECTED_COUNTS.dimensions, '205 dimensions');
   assert.equal(map.pillars.length, EXPECTED_COUNTS.pillars, '23 pillars');
@@ -391,7 +391,7 @@ test('field-reality.html spotlights disagrees and extends observations side-by-s
   assert.match(html, /extends/i);
 
   const extendsObs = index.observations.filter((o) => o.verdict === 'extends');
-  assert.equal(extendsObs.length, 31, '31 extends observations');
+  assert.equal(extendsObs.length, 32, '32 extends observations');
   for (const o of index.observations) {
     assert.ok(html.includes(`id="obs-${o.id}"`), `field-reality.html renders obs-${o.id}`);
   }
@@ -453,7 +453,7 @@ test('library.json and standards-core.js provide 1:1 facet parity and < 50 ms se
   }
 
   const atlas = buildAtlasIndex(lib, map);
-  assert.equal(atlas.items.length, EXPECTED_COUNTS.totalAtlasItems, '1,663 total indexed atlas items');
+  assert.equal(atlas.items.length, EXPECTED_COUNTS.totalAtlasItems, '1,689 total indexed atlas items');
   assert.equal(atlas.counts.claim, EXPECTED_COUNTS.claims);
   assert.equal(atlas.counts.dimension, EXPECTED_COUNTS.dimensions);
   assert.equal(atlas.counts.observation, EXPECTED_COUNTS.observations);
@@ -533,7 +533,7 @@ test('library.json and standards-core.js provide 1:1 facet parity and < 50 ms se
     assert.ok(standingSelect.includes(`value="${standing}"`), `standing select offers option ${standing}`);
   }
   const validatedRes = filterAtlas(atlas, { standing: 'validated' });
-  assert.equal(validatedRes.total, 0, 'standing=validated matches 0 items at 4a4d60d (0 replicated measured obs)');
+  assert.equal(validatedRes.total, 0, 'standing=validated matches 0 items at f8bb90a (0 replicated measured obs)');
   for (const standing of ['observed', 'disputed', 'gap', 'implemented', 'measurable', 'help-wanted', 'mapped']) {
     const res = filterAtlas(atlas, { standing });
     assert.ok(res.total > 0, `standing=${standing} returns matches`);

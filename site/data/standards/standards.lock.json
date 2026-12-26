@@ -1,10 +1,10 @@
 {
   "description": "site/data/standards/ holds byte-identical copies of these avd-assess files at commit (contracts/fact-register.json is stored as fact-register.json); tests/standards.test.mjs checks every hash. To update, run node scripts/site/build-standards.mjs --pin <avd-assess checkout> [--ref <commit>], then node scripts/site/build-standards.mjs, in one PR.",
   "source": "https://github.com/avd-ops/avd-assess",
-  "commit": "4a4d60d6fe39983e855255b24303bd3fc834faee",
+  "commit": "f8bb90a7852847f1366da1997096773056efa541",
   "date": "2026-12-25",
   "files": {
-    "index.json": "2f43bb2e19a6d40fcb0d1e8d10e4dc9bf3b241c2696027d5148f68e42edb92f4",
+    "index.json": "7fd749ac7adfc64a4cd6ddbf12b194e22b75a5ea1699bf2ee97647f5b394d649",
     "method.json": "921ad4ec3cc51dddcda85ce7727f88e5ef6ce7213ee537907b90fbdb3bdfc8b6",
     "contracts/fact-register.json": "e2acf588468472eb3a8717bd408b43c0f3b0c510dbda7bbcbea8e9621cafa884",
     "map.json": "05cbdc129f4d674438d0993562630b8723c2f0d005200e01167402ce5b0491ae",
