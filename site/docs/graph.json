@@ -2299,15 +2299,19 @@
   },
   {
    "source": "decisions/0059-formal-validation-mathematics-and-reproducibility.md",
+   "target": "decisions/0008-code-signing.md"
+  },
+  {
+   "source": "decisions/0059-formal-validation-mathematics-and-reproducibility.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "decisions/0059-formal-validation-mathematics-and-reproducibility.md",
    "target": "repos/avd-assess.md"
   },
   {
    "source": "decisions/0059-formal-validation-mathematics-and-reproducibility.md",
    "target": "decisions/0041-platform-agnostic-dual-ended-benchmark.md"
-  },
-  {
-   "source": "decisions/0059-formal-validation-mathematics-and-reproducibility.md",
-   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
   },
   {
    "source": "decisions/0059-formal-validation-mathematics-and-reproducibility.md",
