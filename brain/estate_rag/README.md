@@ -20,26 +20,36 @@ Zero-dependency Python 3.10+ standard library runtime implementing foundation co
 
 ## CLI and MCP Usage
 
+Run commands from `brain/` (`PYTHONPATH=estate_rag`) or from the repository root (`PYTHONPATH=brain/estate_rag`):
+
 ```bash
 # Inspect index health, freshness, lineage, and Cloud Shell preflight
-PYTHONPATH=estate_rag python3 -m avd_estate_rag --root /path/to/redacted check
+PYTHONPATH=brain/estate_rag python3 -m avd_estate_rag --root /path/to/redacted check
 
 # Search pinned knowledge, approved vault blobs, and Estate Cards
-PYTHONPATH=estate_rag python3 -m avd_estate_rag --root /path/to/redacted search "depth-first scaling plan"
+PYTHONPATH=brain/estate_rag python3 -m avd_estate_rag --root /path/to/redacted search "depth-first scaling plan"
 
 # Query an allowlisted preaggregated view with a structured filter AST
-PYTHONPATH=estate_rag python3 -m avd_estate_rag --root /path/to/redacted query v_host_pools --filters '{"column":"poolType","op":"eq","value":"pooled"}'
+PYTHONPATH=brain/estate_rag python3 -m avd_estate_rag --root /path/to/redacted query v_host_pools --filters '{"column":"poolType","op":"eq","value":"pooled"}'
 
 # Start the locked redacted-only stdio MCP server
-PYTHONPATH=estate_rag python3 -m avd_estate_rag --root /path/to/redacted serve-mcp
+PYTHONPATH=brain/estate_rag python3 -m avd_estate_rag --root /path/to/redacted serve-mcp
 
 # Run the stdlib Python leak check (Cloud Shell parity with scripts/Test-KbLeaks.ps1)
-python3 scripts/check_kb_leaks.py
+python3 brain/scripts/check_kb_leaks.py
 ```
 
 ## Verification
 
 ```bash
+# CI stdlib runner (from brain/)
 python3 -m unittest discover -s estate_rag/tests -v
-python3 scripts/check_kb_leaks.py
+
+# Repo-root pytest runner
+py -3 -m pytest brain/estate_rag/tests/
+
+# Repo-wide KB, SBOM, and leak checks
+python3 brain/scripts/check_kb_leaks.py
+py -3 scripts/kb/validate.py
+py -3 scripts/ops/sbom.py --check
 ```

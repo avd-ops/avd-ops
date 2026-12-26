@@ -26,11 +26,14 @@ from .security import (
     MAX_SNIPPET_BYTES,
     MAX_SNIPPET_CODE_POINTS,
     C36Error,
+    assert_no_symlink_ancestors,
     check_sentinel,
+    read_file_bounded,
     reject_unsafe_root_string,
     sanitize_text,
     validate_entity_id,
     validate_snapshot_id,
+    verify_current_mac,
 )
 from .storage import (
     acquire_reader_lease,
@@ -164,6 +167,41 @@ def _check_deadline(deadline: float) -> None:
         raise C36Error("OPERATION_TIMEOUT")
 
 
+def _read_and_verify_manifest(
+    snap_dir: Path,
+    mac_key: bytes | None,
+    *,
+    require_mac: bool,
+) -> dict[str, Any]:
+    man_path = snap_dir / "manifest.json"
+    if not man_path.is_file():
+        raise C36Error("NOT_FOUND")
+    assert_no_symlink_ancestors(man_path)
+    raw_man, _ = read_file_bounded(man_path)
+    try:
+        manifest = parse_json_strict(raw_man.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "malformed snapshot manifest") from exc
+    if not isinstance(manifest, dict):
+        raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "snapshot manifest must be a JSON object")
+
+    if require_mac or mac_key is not None:
+        if mac_key is None:
+            raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "mac_key required for authenticated snapshot resolution")
+        mac_path = snap_dir / "manifest.mac"
+        if not mac_path.is_file():
+            raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "missing snapshot manifest.mac")
+        assert_no_symlink_ancestors(mac_path)
+        raw_mac, _ = read_file_bounded(mac_path, max_bytes=256)
+        try:
+            mac_hex = raw_mac.decode("ascii", errors="strict").strip()
+        except UnicodeDecodeError as exc:
+            raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "malformed snapshot manifest.mac") from exc
+        if not verify_current_mac({**manifest, "mac": mac_hex}, mac_key):
+            raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "snapshot manifest MAC verification failed")
+    return manifest
+
+
 def _resolve_snapshot(
     mode_root: Path,
     privacy_mode: str,
@@ -171,14 +209,12 @@ def _resolve_snapshot(
     mac_key: bytes | None = None,
 ) -> tuple[Path, dict[str, Any], sqlite3.Connection]:
     root = reject_unsafe_root_string(mode_root)
+    assert_no_symlink_ancestors(root)
     check_sentinel(root, privacy_mode)
     if snapshot_id is not None:
         sid = validate_snapshot_id(snapshot_id)
         snap_dir = root / "snapshots" / sid
-        man_path = snap_dir / "manifest.json"
-        if not man_path.is_file():
-            raise C36Error("NOT_FOUND")
-        manifest = parse_json_strict(man_path.read_bytes().decode("utf-8"))
+        manifest = _read_and_verify_manifest(snap_dir, mac_key, require_mac=True)
         expected_sha = manifest.get("dbSha256")
     else:
         cur = read_current_pointer(root, mac_key=mac_key)
@@ -186,10 +222,7 @@ def _resolve_snapshot(
             raise C36Error("NOT_FOUND")
         sid = validate_snapshot_id(cur["snapshotId"])
         snap_dir = root / "snapshots" / sid
-        man_path = snap_dir / "manifest.json"
-        if not man_path.is_file():
-            raise C36Error("NOT_FOUND")
-        manifest = parse_json_strict(man_path.read_bytes().decode("utf-8"))
+        manifest = _read_and_verify_manifest(snap_dir, mac_key, require_mac=(mac_key is not None))
         expected_sha = cur["dbSha256"]
         if manifest.get("dbSha256") != expected_sha:
             raise C36Error("INCOMPATIBLE_SCHEMA_VERSION")
@@ -728,7 +761,11 @@ def explain_entity(
                         [eid, *tiers],
                     ).fetchall()
                     sections_out["decisions"] = _page([
-                        {"recordId": r["recordId"], "status": r["status"], "summary": sanitize_text(r["body_md"], 256, 256)}
+                        {
+                            "recordId": r["recordId"],
+                            "status": r["status"],
+                            "summary": None if privacy_mode == "redacted" else sanitize_text(r["body_md"], 256, 256),
+                        }
                         for r in d_rows
                     ])
 
@@ -745,7 +782,7 @@ def explain_entity(
                             "recordType": r["recordType"],
                             "severity": r["severity"],
                             "status": r["status"],
-                            "summary": sanitize_text(r["body_md"], 256, 256),
+                            "summary": None if privacy_mode == "redacted" else sanitize_text(r["body_md"], 256, 256),
                         }
                         for r in r_rows
                     ])
@@ -785,6 +822,7 @@ def diff_snapshots(
     privacy_mode: str = "redacted",
     include_proposed: bool = False,
     deadline_ms: int = DEFAULT_DEADLINE_MS,
+    mac_key: bytes | None = None,
 ) -> dict[str, Any]:
     req = {
         "base_snapshot_id": base_snapshot_id,
@@ -806,9 +844,13 @@ def diff_snapshots(
         prov_ph = ", ".join("?" for _ in tiers)
 
         with acquire_reader_lease(mode_root):
-            _, base_man, base_conn = _resolve_snapshot(mode_root, privacy_mode, snapshot_id=base_sid)
+            _, base_man, base_conn = _resolve_snapshot(
+                mode_root, privacy_mode, snapshot_id=base_sid, mac_key=mac_key
+            )
             try:
-                _, tgt_man, tgt_conn = _resolve_snapshot(mode_root, privacy_mode, snapshot_id=target_sid)
+                _, tgt_man, tgt_conn = _resolve_snapshot(
+                    mode_root, privacy_mode, snapshot_id=target_sid, mac_key=mac_key
+                )
                 try:
                     _attach_deadline(base_conn, deadline)
                     _attach_deadline(tgt_conn, deadline)
@@ -925,6 +967,7 @@ def check_index(
 ) -> dict[str, Any]:
     try:
         root = reject_unsafe_root_string(mode_root)
+        assert_no_symlink_ancestors(root)
         check_sentinel(root, privacy_mode)
         preflight = run_preflight(root, privacy_mode)
         verified = verify_catalog_against_manifests(root)
@@ -934,7 +977,10 @@ def check_index(
         active = next((v for v in verified if v["snapshot_id"] == cur["snapshotId"]), None)
         if active is None:
             raise C36Error("INCOMPATIBLE_SCHEMA_VERSION")
-        manifest = active["manifest"]
+        if mac_key is not None:
+            manifest = _read_and_verify_manifest(root / "snapshots" / cur["snapshotId"], mac_key, require_mac=True)
+        else:
+            manifest = active["manifest"]
 
         now = dt.datetime.now(dt.UTC)
         gen_dt = dt.datetime.strptime(manifest["generatedUtc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.UTC)
