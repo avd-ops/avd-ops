@@ -3772,6 +3772,20 @@ function New-InertParametersFile {
             & $setParam 'virtualMachineSize' $vmSku
             $deployFs = if ($Config.Contains('deployFSLogixStorage')) { [bool]$Config['deployFSLogixStorage'] } else { $true }
             & $setParam 'deployFSLogixStorage' $deployFs
+            if ($Config.Contains('fslogixProfileStorageTier') -and -not [string]::IsNullOrWhiteSpace([string]$Config['fslogixProfileStorageTier'])) {
+                $fsTier = [string]$Config['fslogixProfileStorageTier']
+                if ($fsTier -notin @('Standard', 'Premium')) {
+                    throw "Unsupported fslogixProfileStorageTier '$fsTier' (allowed: Standard, Premium)."
+                }
+                & $setParam 'fslogixProfileStorageTier' $fsTier
+            }
+            if ($Config.Contains('fslogixProfileStorageBillingModel') -and -not [string]::IsNullOrWhiteSpace([string]$Config['fslogixProfileStorageBillingModel'])) {
+                $fsBilling = [string]$Config['fslogixProfileStorageBillingModel']
+                if ($fsBilling -notin @('Legacy', 'ProvisionedV2')) {
+                    throw "Unsupported fslogixProfileStorageBillingModel '$fsBilling' (allowed: Legacy, ProvisionedV2)."
+                }
+                & $setParam 'fslogixProfileStorageBillingModel' $fsBilling
+            }
             $enMon = if ($Config.Contains('enableMonitoring')) { [bool]$Config['enableMonitoring'] } else { $false }
             & $setParam 'enableMonitoring' $enMon
             & $setParam 'tags' $tagsVal

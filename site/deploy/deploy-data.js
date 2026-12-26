@@ -1854,6 +1854,20 @@
             "CustomerManagedHSM"
           ]
         },
+        "fslogixProfileStorageTier": {
+          "type": "string",
+          "enum": [
+            "Standard",
+            "Premium"
+          ]
+        },
+        "fslogixProfileStorageBillingModel": {
+          "type": "string",
+          "enum": [
+            "Legacy",
+            "ProvisionedV2"
+          ]
+        },
         "enableMonitoring": {
           "type": "boolean"
         },
@@ -2703,6 +2717,20 @@
                 "PlatformManaged",
                 "CustomerManaged",
                 "CustomerManagedHSM"
+              ]
+            },
+            "fslogixProfileStorageTier": {
+              "type": "string",
+              "enum": [
+                "Standard",
+                "Premium"
+              ]
+            },
+            "fslogixProfileStorageBillingModel": {
+              "type": "string",
+              "enum": [
+                "Legacy",
+                "ProvisionedV2"
               ]
             },
             "enableMonitoring": {
