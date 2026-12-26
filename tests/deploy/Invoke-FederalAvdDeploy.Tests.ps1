@@ -1369,6 +1369,40 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         { New-InertParametersFile -Stage 'poc' -Config $badBillCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot } | Should -Throw '*fslogixProfileStorageBillingModel*'
     }
 
+    It 'forwards optional storagePublicNetworkAccess for poc stage and fails closed on invalid values' {
+        $configSchema = (Get-DeployContract -RepoRoot $script:RepoRoot).ConfigSchema
+        $stageDir = Join-Path $TestDrive 'stage-poc-storage-pna'
+        [void](New-HardenedDirectory -Path $stageDir)
+
+        # Default omission preserves upstream hostpoolPoc.json Disabled default
+        $omitCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $omitCfg['path'] = 'poc'
+        $omitCfg['deployFSLogixStorage'] = $true
+        $omitCfg.Remove('storagePublicNetworkAccess') | Out-Null
+        $omitPath = New-InertParametersFile -Stage 'poc' -Config $omitCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot
+        $omitParams = Read-DeployJsonSafe -Path $omitPath
+        $omitParams['parameters'].Contains('storagePublicNetworkAccess') | Should -BeFalse
+
+        # Valid enum overrides pass schema validation and forward verbatim
+        foreach ($mode in @('Disabled', 'Enabled', 'EnabledWithRestrictions')) {
+            $setCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+            $setCfg['path'] = 'poc'
+            $setCfg['deployFSLogixStorage'] = $true
+            $setCfg['storagePublicNetworkAccess'] = $mode
+            (Test-DeployJsonSchema -Data $setCfg -Schema $configSchema).Valid | Should -BeTrue
+            $setPath = New-InertParametersFile -Stage 'poc' -Config $setCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot
+            $setParams = Read-DeployJsonSafe -Path $setPath
+            $setParams['parameters']['storagePublicNetworkAccess']['value'] | Should -Be $mode
+        }
+
+        # Invalid enum value fails closed in both schema validation and New-InertParametersFile
+        $badCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $badCfg['path'] = 'poc'
+        $badCfg['storagePublicNetworkAccess'] = 'Public'
+        (Test-DeployJsonSchema -Data $badCfg -Schema $configSchema).Valid | Should -BeFalse
+        { New-InertParametersFile -Stage 'poc' -Config $badCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot } | Should -Throw '*storagePublicNetworkAccess*'
+    }
+
     It 'computes written-cost-estimate/v2 golden multi-horizon vectors and enforces digest-bound SpendGate' {
         $now = [DateTimeOffset]::Parse('2026-12-24T05:00:00Z')
         $baseCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
