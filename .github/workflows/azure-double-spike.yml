@@ -217,30 +217,82 @@ jobs:
             exit 1
           fi
 
-          ss -tlnp | python3 - <<'PY'
+          python3 - <<'PY'
+          import ipaddress
+          import pathlib
           import re
-          import sys
+          import shutil
+          import socket
+          import struct
+          import subprocess
 
-          lines = sys.stdin.read().splitlines()
           expected_ports = {7400, 7401, 7402, 7403, 7404}
           seen_ports = set()
+          nearby_listeners = []
 
-          for line in lines:
-              cols = line.split()
-              if len(cols) < 4:
+          def sanitize(text: str) -> str:
+              cleaned = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", text)
+              cleaned = "".join(
+                  ch for ch in cleaned if ch in ("\t",) or (ord(ch) >= 0x20 and ord(ch) != 0x7F)
+              )
+              cleaned = re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", cleaned)
+              if cleaned.lstrip().startswith("::"):
+                  cleaned = " " + cleaned
+              return cleaned
+
+          def decode_addr(family: int, addr_hex: str):
+              if family == socket.AF_INET and len(addr_hex) == 8:
+                  raw = struct.pack("=I", int(addr_hex, 16))
+              elif family == socket.AF_INET6 and len(addr_hex) == 32:
+                  raw = b"".join(
+                      struct.pack("=I", int(addr_hex[i : i + 8], 16)) for i in range(0, 32, 8)
+                  )
+              else:
+                  return None
+              return ipaddress.ip_address(socket.inet_ntop(family, raw))
+
+          for proc_path, family in (
+              (pathlib.Path("/proc/net/tcp"), socket.AF_INET),
+              (pathlib.Path("/proc/net/tcp6"), socket.AF_INET6),
+          ):
+              if not proc_path.is_file():
                   continue
-              local_addr = cols[3]
-              m = re.search(r":(740[0-4])$", local_addr)
-              if not m:
-                  continue
-              port = int(m.group(1))
-              host = local_addr[: m.start()]
-              if host not in ("127.0.0.1", "[::1]"):
-                  raise SystemExit(f"Non-loopback listener detected for port {port}: {local_addr}")
-              seen_ports.add(port)
+              for line in proc_path.read_text(encoding="ascii", errors="ignore").splitlines()[1:]:
+                  cols = line.split()
+                  if len(cols) < 4 or cols[3] != "0A":
+                      continue
+                  local = cols[1]
+                  if ":" not in local:
+                      continue
+                  addr_hex, port_hex = local.split(":", 1)
+                  port = int(port_hex, 16)
+                  ip = decode_addr(family, addr_hex)
+                  if ip is None:
+                      continue
+                  if 7000 <= port <= 7999:
+                      nearby_listeners.append((str(ip), port))
+                  if port not in expected_ports:
+                      continue
+                  is_loopback = ip.is_loopback or (
+                      ip.version == 6
+                      and ip.ipv4_mapped is not None
+                      and ip.ipv4_mapped.is_loopback
+                  )
+                  if not is_loopback:
+                      raise SystemExit(f"Non-loopback listener detected for port {port}: {ip}")
+                  seen_ports.add(port)
 
           missing = sorted(expected_ports - seen_ports)
           if missing:
+              print(f"Listening sockets in 7000..7999: {sorted(nearby_listeners)}")
+              ss_bin = shutil.which("ss")
+              if ss_bin:
+                  proc = subprocess.run(
+                      [ss_bin, "-tln"], capture_output=True, text=True, check=False
+                  )
+                  for line in (proc.stdout or "").splitlines():
+                      if "740" in line:
+                          print(f"ss: {sanitize(line)}")
               raise SystemExit(f"Missing loopback listeners for ports: {missing}")
           print(f"Verified loopback-only listeners on ports: {sorted(seen_ports)}")
           PY
