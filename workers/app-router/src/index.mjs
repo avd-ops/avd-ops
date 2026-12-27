@@ -2,7 +2,7 @@
 // Routes the public demo hub and static portal proxies with zero auth and zero backend state.
 // Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 
-import { resolveTarget } from './routes.mjs';
+import { hasUnsafeRawPath, resolveTarget } from './routes.mjs';
 import { renderHubHtml } from './hub.mjs';
 import { renderCustomizerHtml } from './customizer.mjs';
 import {
@@ -26,7 +26,7 @@ const SECURITY_HEADERS = {
   'x-avd-ops-demo': 'static-sample'
 };
 
-export const DEPLOY_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'";
+export const DEPLOY_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 
 export const WORKBENCH_CSP = "default-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types default";
 
@@ -38,8 +38,28 @@ function isDeployPath(pathname) {
   return pathname === '/deploy' || pathname.startsWith('/deploy/');
 }
 
-function isWorkbenchDeployPath(pathname) {
-  return pathname === '/workbench/deploy' || pathname.startsWith('/workbench/deploy/');
+function isAssessOrStatusPath(pathname) {
+  return (
+    pathname === '/assess' ||
+    pathname.startsWith('/assess/') ||
+    pathname === '/status' ||
+    pathname.startsWith('/status/')
+  );
+}
+
+function isWorkbenchZoneAPath(pathname) {
+  return (
+    pathname === '/workbench/deploy' ||
+    pathname.startsWith('/workbench/deploy/') ||
+    pathname === '/workbench/assess' ||
+    pathname.startsWith('/workbench/assess/') ||
+    pathname === '/workbench/status' ||
+    pathname.startsWith('/workbench/status/')
+  );
+}
+
+export function isZoneAPath(pathname) {
+  return isDeployPath(pathname) || isAssessOrStatusPath(pathname) || isWorkbenchZoneAPath(pathname);
 }
 
 function isWorkbenchPath(pathname) {
@@ -91,6 +111,17 @@ export async function handleRequest(request, fetchImpl = fetch) {
     return new Response('Method Not Allowed', {
       status: 405,
       headers: withSecurityHeaders({ allow: 'GET, HEAD' }, 'text/plain; charset=utf-8')
+    });
+  }
+
+  if (hasUnsafeRawPath(request.url)) {
+    return new Response('Bad Request', {
+      status: 400,
+      headers: withSecurityHeaders(
+        { 'cache-control': 'no-store' },
+        'text/plain; charset=utf-8',
+        { deployCsp: true, workbenchPermissions: true }
+      )
     });
   }
 
@@ -206,14 +237,15 @@ export async function handleRequest(request, fetchImpl = fetch) {
     }
   });
 
-  const workbenchDeploy = isWorkbenchDeployPath(url.pathname);
+  const workbenchZoneA = isWorkbenchZoneAPath(url.pathname);
+  const zoneA = isZoneAPath(url.pathname);
   return new Response(request.method === 'HEAD' ? null : upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
     headers: withSecurityHeaders(upstream.headers, null, {
-      deployCsp: isDeployPath(url.pathname) || workbenchDeploy,
-      workbenchCsp: isWorkbenchPath(url.pathname) && !workbenchDeploy,
-      workbenchPermissions: workbenchDeploy,
+      deployCsp: zoneA,
+      workbenchCsp: isWorkbenchPath(url.pathname) && !workbenchZoneA,
+      workbenchPermissions: zoneA,
       interrogateCsp: isInterrogatePath(url.pathname)
     })
   });

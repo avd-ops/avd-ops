@@ -177,6 +177,7 @@
 <li><a href="https://webmachinelearning.github.io/webmcp/">WebMCP</a></li>
 <li><a href="0018-split-project-site-and-public-demo-domains.html">Decision 0018: Split project site (avd-ops.dev) and public demo hub (avd-ops.app)</a></li>
 <li><code>workers/app-router/</code> — Worker source, Wrangler config, and unit tests</li>
+<li><strong>Eligible #2 soak manifest (<code>2026-12-27</code>):</strong> During the PR 4 <code>302</code> soak phase (<code>&gt;= 48 h</code>, <code>&lt;= 7 d</code>), <code>/.well-known/workbench-deploy-manifest.json</code> (<code>renderWorkbenchDeployManifestJson()</code>) lists <code>/workbench/assess/*</code> and <code>/workbench/status/*</code> under <code>cspProfiles.zoneA.routes</code> (<code>form-action &#39;none&#39;</code>) and <code>/assess/*</code> + <code>/status/*</code> in <code>soakRedirects</code> (<code>Cache-Control: no-store</code>), while <code>sitemap.xml</code>, <code>llms.txt</code>, <code>ai-catalog.json</code>, and <code>PORTAL_ROUTES</code> keep <code>/assess/</code> and <code>/status/</code> until PR 4b <code>301</code> promotion (<a href="0055-avd-workbench-single-pane-of-glass.html">Decision 0055</a>).</li>
 </ul>
 </details>
 <details class="more linked"><summary>Linked from 3 pages</summary>

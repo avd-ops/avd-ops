@@ -1327,6 +1327,10 @@
    "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
   },
   {
+   "source": "decisions/0018-split-project-site-and-public-demo-domains.md",
+   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
+  },
+  {
    "source": "decisions/0019-multi-subscription-multi-tenant-lab-topology.md",
    "target": "decisions/0016-terraform-as-enterprise-iac-option.md"
   },
@@ -2149,6 +2153,10 @@
   {
    "source": "decisions/0054-agent-readiness-for-avd-ops-sites.md",
    "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
+  },
+  {
+   "source": "decisions/0054-agent-readiness-for-avd-ops-sites.md",
+   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
   },
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
@@ -3419,6 +3427,10 @@
    "target": "repos/avd-landing-zone.md"
   },
   {
+   "source": "repos/avd-current-state.md",
+   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
+  },
+  {
    "source": "repos/avd-hcl.md",
    "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
@@ -3593,6 +3605,10 @@
   {
    "source": "repos/avd-swarm.md",
    "target": "decisions/0025-unify-remediate-and-swarm-assistants.md"
+  },
+  {
+   "source": "repos/avd-swarm.md",
+   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
   },
   {
    "source": "roadmap/README.md",

@@ -35,6 +35,7 @@ It only knows what the brain cites, and checks live state again before any chang
 - Changes together with avd-second-brain (decision 0003 and [decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)).
 - Shares `avd-assistant`'s 4-stage router, modes, and `Guru` playbook summaries with [avd-remediate](avd-remediate.md) ([decision 0025](../decisions/0025-unify-remediate-and-swarm-assistants.md)).
 - Houses `remediate/` (ADR 0056 Fold 3, `avd-swarm#228`) behind `governance/protected-paths.yml` (`remediate/**`), keeping read-only `C24` diagnosis strictly separated from gated `C9` execution.
+- Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) (Eligible #2 Hybrid Split), `buddy/app/{assess,status}/` hosts one-way commit-pinned Zone A `$0` static sub-routes (`DEPLOY_CSP` with `connect-src 'none'` and `form-action 'none'`, plus 4-font `file://` offline `.zip` bundles) served from header-capable static origins (`avd-ops.app/workbench/{assess,status}/`, loopback `buddy/server.py`, or SWA Free), while Tier 2 ACA hosts Zone B (`/` + `/api/*`) only and links out to static Zone A.
 
 ## Read more in the repo
 
