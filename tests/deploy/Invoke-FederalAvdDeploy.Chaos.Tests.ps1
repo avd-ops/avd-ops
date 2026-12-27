@@ -39,7 +39,7 @@ BeforeAll {
         'Get-AzResourceGroupDeploymentOperation'     = 'param($ResourceGroupName, $DeploymentName, $DefaultProfile)'
         'Get-AzResourceGroup'                        = 'param($Name, $Tag, $DefaultProfile)'
         'Remove-AzResourceGroup'                     = 'param($Name, [switch]$Force, $DefaultProfile)'
-        'Get-AzResource'                             = 'param($ResourceId, $ResourceGroupName, $DefaultProfile)'
+        'Get-AzResource'                             = 'param($ResourceId, $ResourceGroupName, $ResourceType, $Tag, $DefaultProfile)'
         'Get-AzResourceProvider'                     = 'param($ProviderNamespace, $DefaultProfile)'
         'Update-AzTag'                               = 'param($ResourceId, $Tag, $Operation, $DefaultProfile)'
         'Get-AzResourceLock'                         = 'param($ResourceGroupName, $DefaultProfile)'
@@ -776,6 +776,98 @@ Describe 'Chaos 1: Mid-Flight Crash & Resume at Every Stage Boundary' {
         $script:PurgedHsm | Should -BeTrue
         $td2.BlockedResources.Count | Should -Be 0
         $td2.UnexpectedResiduals.Count | Should -Be 0
+    }
+
+    It 'fails closed on Step 7.4/7.6/7.7 deletion failures (ExitCode 2) and residual query 500/403 errors (ExitCode 1)' {
+        $dir = Join-Path $script:C1Temp 'step7-chaos-fail'
+        $cpPath = Join-Path $dir 'deploy-checkpoint.json'
+        $hmacDir = Join-Path $script:C1Temp 'hmac-step7-chaos-fail'
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cfg['federalAvdRef'] = $script:C1Repo.CommitSha
+        $cfg['deployNetworking'] = $false
+        $cfg['deploySharedServices'] = $false
+        $cfg['teardownDeadlineUtc'] = [DateTimeOffset]::UtcNow.AddDays(3).ToString('yyyy-MM-ddTHH:mm:ssZ')
+
+        $rgHp = "/subscriptions/$($script:SubId)/resourceGroups/rg-hp"
+        $peId = "$rgHp/providers/Microsoft.Network/privateEndpoints/pe-chaos-1"
+        $raId = "$rgHp/providers/Microsoft.Authorization/roleAssignments/ra-chaos-1"
+        $stdStage = [ordered]@{
+            stage          = 'standard'
+            deploymentName = 'avdlab-standard-lab-20261224-01'
+            subscriptionId = $script:SubId
+            location       = 'eastus2'
+            status         = 'failed'
+            startedAtUtc   = '2026-12-24T04:01:00Z'
+        }
+        $seeded = New-ChaosSignedCheckpoint -CheckpointPath $cpPath -HmacDir $hmacDir -Config $cfg -RepoRoot $script:C1Repo.RepoRoot `
+            -Stages @($stdStage) -CreatedRgs @($rgHp) -TaggedOwned @($peId)
+        $seeded.Checkpoint['roleAssignmentIds'] = @($raId)
+        $seeded.Checkpoint['checkpointHmac'] = $null
+        $forHmac = [ordered]@{}
+        foreach ($k in $seeded.Checkpoint.Keys) { if ($k -ne 'checkpointHmac') { $forHmac[$k] = $seeded.Checkpoint[$k] } }
+        $seeded.Checkpoint['checkpointHmac'] = Get-DeployCheckpointHmac -CanonicalPayload (ConvertTo-CanonicalJson -InputObject $forHmac) -KeyDirectory $hmacDir
+        [System.IO.File]::WriteAllText($cpPath, ([System.Text.Json.JsonSerializer]::Serialize($seeded.Checkpoint, [object], [System.Text.Json.JsonSerializerOptions]@{ WriteIndented = $true })), [System.Text.UTF8Encoding]::new($false))
+
+        $ctx = New-ChaosAzContext
+        $pinFn = { param($s, $t, $c) return $ctx }
+
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscription { [pscustomobject]@{ Id = $script:SubId; Tags = @{ 'avdops-lab-subscription' = 'true' } } }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation {
+            @(
+                [pscustomobject]@{ TargetResource = $rgHp; Timestamp = [DateTimeOffset]::Parse('2026-12-24T04:02:00Z') },
+                [pscustomobject]@{ TargetResource = $peId }
+            )
+        }
+        Mock -ModuleName FederalAvdDeploy Get-AzResource { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzResourceLock { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzRecoveryServicesVault { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzDataProtectionBackupVault { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzVM { @([pscustomobject]@{ Name = 'vm-chaos-0' }) }
+        Mock -ModuleName FederalAvdDeploy Remove-AzVM { throw 'HTTP 409 VM lease conflict' }
+        Mock -ModuleName FederalAvdDeploy Get-AzNetworkInterface { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzDisk { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzNetAppFilesAccount { @() }
+        Mock -ModuleName FederalAvdDeploy Remove-AzPrivateEndpoint { throw 'HTTP 403 PE delete forbidden' }
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+            if ($Method -eq 'DELETE' -and $Path -match 'roleAssignments/') {
+                return [pscustomobject]@{ StatusCode = 500; Content = 'InternalServerError' }
+            }
+            return [pscustomobject]@{ StatusCode = 200; Content = '' }
+        }
+        Mock -ModuleName FederalAvdDeploy Get-AzRoleAssignment { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzResourceGroup { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultManagedHsm { @() }
+
+        $tdBlocked = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+            -Execute -DiscardLastCopy -Unattended -HmacKeyDirectory $hmacDir -PinContextFn $pinFn -RepoRoot $script:C1Repo.RepoRoot
+        $tdBlocked.ExitCode | Should -Be 2
+        $blkIds = @($tdBlocked.BlockedResources | ForEach-Object { $_['resourceId'] })
+        $blkIds | Should -Contain "$rgHp/providers/Microsoft.Compute/virtualMachines/vm-chaos-0"
+        $blkIds | Should -Contain $peId
+        $blkIds | Should -Contain $raId
+
+        # Now clear deletions but fail residual Get-AzResource -> ExitCode 1 (fail-closed)
+        Mock -ModuleName FederalAvdDeploy Get-AzVM { @() }
+        Mock -ModuleName FederalAvdDeploy Remove-AzPrivateEndpoint { $null }
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '' } }
+        Mock -ModuleName FederalAvdDeploy Remove-AzResourceGroup { $null }
+        Mock -ModuleName FederalAvdDeploy Get-AzDisk { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzNetworkInterface { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzPublicIpAddress { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzNatGateway { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzRecoveryServicesVault { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzDataProtectionBackupVault { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzResource {
+            if ($ResourceType) { throw 'HTTP 503 ResourceGraphUnavailable' }
+            return @()
+        }
+
+        $tdResErr = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+            -Execute -DiscardLastCopy -Unattended -HmacKeyDirectory $hmacDir -PinContextFn $pinFn -RepoRoot $script:C1Repo.RepoRoot
+        $tdResErr.ExitCode | Should -Be 1
+        ($tdResErr.UnexpectedResiduals -join ',') | Should -Match 'residual-query-failed:Get-AzResource'
     }
 }
 

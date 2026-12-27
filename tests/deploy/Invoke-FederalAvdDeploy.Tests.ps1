@@ -45,7 +45,7 @@ BeforeAll {
         'Get-AzResourceGroupDeploymentOperation'    = 'param($ResourceGroupName, $DeploymentName, $DefaultProfile)'
         'Get-AzResourceGroup'                       = 'param($Name, $Tag, $DefaultProfile)'
         'Remove-AzResourceGroup'                    = 'param($Name, [switch]$Force, $DefaultProfile)'
-        'Get-AzResource'                            = 'param($ResourceId, $ResourceGroupName, $DefaultProfile)'
+        'Get-AzResource'                            = 'param($ResourceId, $ResourceGroupName, $ResourceType, $Tag, $DefaultProfile)'
         'Get-AzResourceProvider'                    = 'param($ProviderNamespace, $DefaultProfile)'
         'Update-AzTag'                              = 'param($ResourceId, $Tag, $Operation, $DefaultProfile)'
         'Get-AzResourceLock'                        = 'param($ResourceGroupName, $DefaultProfile)'
@@ -76,7 +76,7 @@ BeforeAll {
         'Get-AzKeyVault'                            = 'param($VaultName, $Location, [switch]$InRemovedState, $DefaultProfile)'
         'Get-AzKeyVaultSecret'                      = 'param($VaultName, $Name, $DefaultProfile)'
         'Remove-AzKeyVault'                         = 'param($VaultName, $ResourceGroupName, $Location, [switch]$InRemovedState, [switch]$Force, $DefaultProfile)'
-        'Get-AzKeyVaultManagedHsm'                  = 'param($Name, $Location, $DefaultProfile)'
+        'Get-AzKeyVaultManagedHsm'                  = 'param($Name, $Location, [switch]$InRemovedState, $DefaultProfile)'
         'Remove-AzKeyVaultManagedHsm'               = 'param($Name, $ResourceGroupName, [switch]$Force, $DefaultProfile)'
         'Remove-AzWvdHostPool'                      = 'param($ResourceGroupName, $Name, [switch]$Force, $DefaultProfile)'
         'Remove-AzWvdApplicationGroup'              = 'param($ResourceGroupName, $Name, $DefaultProfile)'
@@ -3367,6 +3367,7 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
             $cp['taggedOwnedResources'] = @($ownedLaId, $reusedLaId)
             $cp['keyVaults'] = @()
             $cp['managedHsms'] = @()
+            $cp['roleAssignmentIds'] = @()
             [System.IO.File]::WriteAllText($cpPath, ($cp | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
 
             $ctx = New-MockAzContext
@@ -3691,6 +3692,354 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
         }
         finally {
             Remove-Item -LiteralPath $diagDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'records Step 7.4, 7.6, and 7.7 deletion failures (including REST HTTP 403/500) via BlockedResources and exits 2' {
+        $failDir = Join-Path $script:TdTemp 'step7-delete-failures'
+        [void](New-HardenedDirectory -Path $failDir)
+        try {
+            $cpPath = Join-Path $failDir 'deploy-checkpoint.json'
+            $cp = Read-DeployJsonSafe -Path $script:ValidCheckpointFixture
+            $rgNet = "/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-net"
+            $rgHp = "/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-hp"
+            $hpId = "$rgHp/providers/Microsoft.DesktopVirtualization/hostPools/hp-avdlab"
+            $agId = "$rgHp/providers/Microsoft.DesktopVirtualization/applicationGroups/ag-1"
+            $peId = "$rgNet/providers/Microsoft.Network/privateEndpoints/pe-1"
+            $lnkId = "$rgNet/providers/Microsoft.Network/privateDnsZones/privatelink.wvd.microsoft.com/virtualNetworkLinks/lnk-1"
+            $raId = "/subscriptions/$($script:SubId)/providers/Microsoft.Authorization/roleAssignments/ra-01"
+            $rdId = "/subscriptions/$($script:SubId)/providers/Microsoft.Authorization/roleDefinitions/rd-custom-1"
+
+            $cp['createdResourceGroups'] = @($rgNet, $rgHp)
+            $cp['taggedOwnedResources'] = @($agId, $hpId, $peId, $lnkId)
+            $cp['roleAssignmentIds'] = @($raId)
+            $cp['roleDefinitionIds'] = @($rdId)
+            $cp['policyAssignmentIds'] = @()
+            $cp['policyDefinitionIds'] = @()
+            $cp['locksCreated'] = @()
+            $cp['keyVaults'] = @()
+            $cp['managedHsms'] = @()
+            $cp['outputs']['hostPoolResourceId'] = $hpId
+            $cp['outputs']['logAnalyticsWorkspaceResourceId'] = ''
+            [System.IO.File]::WriteAllText($cpPath, ($cp | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
+
+            $ctx = New-MockAzContext
+            $pinFn = { param($s, $t, $c) return $ctx }
+
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscription { [pscustomobject]@{ Id = $script:SubId; Tags = @{ 'avdops-lab-subscription' = 'true' } } }
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation {
+                @(
+                    [pscustomobject]@{ TargetResource = $rgNet; Timestamp = [DateTimeOffset]::Parse('2026-12-24T04:01:00Z') },
+                    [pscustomobject]@{ TargetResource = $rgHp; Timestamp = [DateTimeOffset]::Parse('2026-12-24T04:05:00Z') },
+                    [pscustomobject]@{ TargetResource = $agId },
+                    [pscustomobject]@{ TargetResource = $hpId },
+                    [pscustomobject]@{ TargetResource = $peId },
+                    [pscustomobject]@{ TargetResource = $lnkId }
+                )
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzResource { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceLock { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzRecoveryServicesVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzDataProtectionBackupVault { @() }
+
+            # Step 7.4 failures: app group, host pool, VM, NIC, disk
+            Mock -ModuleName FederalAvdDeploy Remove-AzWvdApplicationGroup { throw 'AppGroup locked' }
+            Mock -ModuleName FederalAvdDeploy Remove-AzWvdHostPool { throw 'HostPool in use' }
+            Mock -ModuleName FederalAvdDeploy Get-AzVM {
+                if ($ResourceGroupName -eq 'rg-avdlab-hp') { return @([pscustomobject]@{ Name = 'avdsh-0' }) }
+                return @()
+            }
+            Mock -ModuleName FederalAvdDeploy Remove-AzVM { throw 'VM delete conflict' }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetworkInterface {
+                if ($ResourceGroupName -eq 'rg-avdlab-hp') { return @([pscustomobject]@{ Name = 'nic-0' }) }
+                return @()
+            }
+            Mock -ModuleName FederalAvdDeploy Remove-AzNetworkInterface { throw 'NIC attached' }
+            Mock -ModuleName FederalAvdDeploy Get-AzDisk {
+                if ($ResourceGroupName -eq 'rg-avdlab-hp') { return @([pscustomobject]@{ Name = 'disk-0' }) }
+                return @()
+            }
+            Mock -ModuleName FederalAvdDeploy Remove-AzDisk { throw 'Disk lease active' }
+
+            # Step 7.6 failures: ANF volume/pool/account, PE, DNS link
+            Mock -ModuleName FederalAvdDeploy Get-AzNetAppFilesAccount {
+                if ($ResourceGroupName -eq 'rg-avdlab-net') { return @([pscustomobject]@{ Name = 'anf-acc' }) }
+                return @()
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetAppFilesPool { @([pscustomobject]@{ Name = 'pool-1' }) }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetAppFilesVolume { @([pscustomobject]@{ Name = 'vol-1' }) }
+            Mock -ModuleName FederalAvdDeploy Remove-AzNetAppFilesVolume { throw 'ANF vol busy' }
+            Mock -ModuleName FederalAvdDeploy Remove-AzNetAppFilesPool { throw 'ANF pool non-empty' }
+            Mock -ModuleName FederalAvdDeploy Remove-AzNetAppFilesAccount { throw 'ANF acc non-empty' }
+            Mock -ModuleName FederalAvdDeploy Remove-AzPrivateEndpoint { throw 'PE delete forbidden' }
+            Mock -ModuleName FederalAvdDeploy Remove-AzPrivateDnsVirtualNetworkLink { throw 'DNS link delete failed' }
+
+            # Step 7.7 failures: REST DELETE 403 on roleAssignment + Remove-AzRoleDefinition failure
+            Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+                if ($Method -eq 'DELETE' -and $Path -match 'roleAssignments/') {
+                    return [pscustomobject]@{ StatusCode = 403; Content = 'AuthorizationFailed' }
+                }
+                return [pscustomobject]@{ StatusCode = 200; Content = '' }
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzRoleAssignment { @() }
+            Mock -ModuleName FederalAvdDeploy Remove-AzRoleDefinition { throw 'RoleDef delete failed' }
+            Mock -ModuleName FederalAvdDeploy Remove-AzResourceGroup { throw 'Should not delete blocked RGs' }
+
+            # Residual queries clean (both RGs blocked so RG-level checks skipped)
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceGroup { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultManagedHsm { @() }
+
+            $res = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+
+            $res.ExitCode | Should -Be 2
+            $res.UnexpectedResiduals.Count | Should -Be 0
+            $blockedIds = @($res.BlockedResources | ForEach-Object { $_['resourceId'] })
+            $blockedIds | Should -Contain $agId
+            $blockedIds | Should -Contain $hpId
+            $blockedIds | Should -Contain "$rgHp/providers/Microsoft.Compute/virtualMachines/avdsh-0"
+            $blockedIds | Should -Contain "$rgHp/providers/Microsoft.Network/networkInterfaces/nic-0"
+            $blockedIds | Should -Contain "$rgHp/providers/Microsoft.Compute/disks/disk-0"
+            $blockedIds | Should -Contain "$rgNet/providers/Microsoft.NetApp/netAppAccounts/anf-acc/capacityPools/pool-1/volumes/vol-1"
+            $blockedIds | Should -Contain "$rgNet/providers/Microsoft.NetApp/netAppAccounts/anf-acc/capacityPools/pool-1"
+            $blockedIds | Should -Contain "$rgNet/providers/Microsoft.NetApp/netAppAccounts/anf-acc"
+            $blockedIds | Should -Contain $peId
+            $blockedIds | Should -Contain $lnkId
+            $blockedIds | Should -Contain $raId
+            $blockedIds | Should -Contain $rdId
+        }
+        finally {
+            Remove-Item -LiteralPath $failDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'fails closed with ExitCode 1 when residual queries error or deletedManagedHSMs returns non-200 or malformed JSON (preserving empty 200 Content)' {
+        $rqDir = Join-Path $script:TdTemp 'residual-fail-closed'
+        [void](New-HardenedDirectory -Path $rqDir)
+        try {
+            $cpPath = Join-Path $rqDir 'deploy-checkpoint.json'
+            $cp = Read-DeployJsonSafe -Path $script:ValidCheckpointFixture
+            $rgHp = "/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-hp"
+            $cp['createdResourceGroups'] = @($rgHp)
+            $cp['taggedOwnedResources'] = @()
+            $cp['roleAssignmentIds'] = @()
+            $cp['roleDefinitionIds'] = @()
+            $cp['policyAssignmentIds'] = @()
+            $cp['policyDefinitionIds'] = @()
+            $cp['locksCreated'] = @()
+            $cp['keyVaults'] = @()
+            $cp['managedHsms'] = @(@{
+                resourceId     = "$rgHp/providers/Microsoft.KeyVault/managedHSMs/mhsm-lab-01"
+                name           = 'mhsm-lab-01'
+                location       = 'eastus2'
+                subscriptionId = $script:SubId
+            })
+            $cp['outputs']['hostPoolResourceId'] = ''
+            $cp['outputs']['logAnalyticsWorkspaceResourceId'] = ''
+            [System.IO.File]::WriteAllText($cpPath, ($cp | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
+
+            $ctx = New-MockAzContext
+            $pinFn = { param($s, $t, $c) return $ctx }
+
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscription { [pscustomobject]@{ Id = $script:SubId; Tags = @{ 'avdops-lab-subscription' = 'true' } } }
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation { @([pscustomobject]@{ TargetResource = $rgHp; Timestamp = [DateTimeOffset]::Parse('2026-12-24T04:05:00Z') }) }
+            Mock -ModuleName FederalAvdDeploy Get-AzResource { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceLock { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzRecoveryServicesVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzDataProtectionBackupVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzVM { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetworkInterface { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzDisk { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetAppFilesAccount { @() }
+            Mock -ModuleName FederalAvdDeploy Remove-AzKeyVaultManagedHsm { $null }
+            Mock -ModuleName FederalAvdDeploy Remove-AzResourceGroup { $null }
+            Mock -ModuleName FederalAvdDeploy Get-AzPublicIpAddress { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNatGateway { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace { @() }
+
+            # Case 1: Get-AzResourceGroup throws -> ExitCode 1
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceGroup { throw 'ARM 503' }
+            Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultManagedHsm { @() }
+            Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '' } }
+            $rRgErr = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $rRgErr.ExitCode | Should -Be 1
+            ($rRgErr.UnexpectedResiduals -join ',') | Should -Match 'residual-query-failed:Get-AzResourceGroup'
+
+            # Case 2: Get-AzKeyVault -InRemovedState throws -> ExitCode 1
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceGroup { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { throw 'KeyVault query 403' }
+            $rKvErr = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $rKvErr.ExitCode | Should -Be 1
+            ($rKvErr.UnexpectedResiduals -join ',') | Should -Match 'residual-query-failed:Get-AzKeyVault'
+
+            # Case 3: Get-AzKeyVaultManagedHsm -InRemovedState throws -> ExitCode 1
+            Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultManagedHsm { throw 'ManagedHSM query 500' }
+            $rHsmCmdErr = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $rHsmCmdErr.ExitCode | Should -Be 1
+            ($rHsmCmdErr.UnexpectedResiduals -join ',') | Should -Match 'residual-query-failed:Get-AzKeyVaultManagedHsm'
+
+            # Case 4: REST deletedManagedHSMs fallback: StatusCode 200 + empty Content passes; 500 and malformed JSON fail closed
+            Mock -ModuleName FederalAvdDeploy Get-Command -ParameterFilter { $Name -eq 'Get-AzKeyVaultManagedHsm' } { $null }
+            Mock -ModuleName FederalAvdDeploy Get-Command -ParameterFilter { $Name -eq 'Remove-AzKeyVaultManagedHsm' } { $null }
+            Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '' } }
+            $rEmpty200 = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $rEmpty200.ExitCode | Should -Be 0
+
+            Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+                if ($Method -eq 'GET' -and $Path -match 'deletedManagedHSMs') {
+                    return [pscustomobject]@{ StatusCode = 500; Content = 'ServerError' }
+                }
+                return [pscustomobject]@{ StatusCode = 200; Content = '' }
+            }
+            $rRest500 = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $rRest500.ExitCode | Should -Be 1
+            ($rRest500.UnexpectedResiduals -join ',') | Should -Match 'residual-query-failed:deletedManagedHSMs'
+
+            Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+                if ($Method -eq 'GET' -and $Path -match 'deletedManagedHSMs') {
+                    return [pscustomobject]@{ StatusCode = 200; Content = '{not-valid-json' }
+                }
+                return [pscustomobject]@{ StatusCode = 200; Content = '' }
+            }
+            $rBadJson = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $rBadJson.ExitCode | Should -Be 1
+            ($rBadJson.UnexpectedResiduals -join ',') | Should -Match 'residual-query-failed:deletedManagedHSMs'
+        }
+        finally {
+            Remove-Item -LiteralPath $rqDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'scans expanded run-owned residual types across approvedSubscriptions while ignoring pre-existing/reused resources and foreign role assignments' {
+        $expDir = Join-Path $script:TdTemp 'expanded-residuals'
+        [void](New-HardenedDirectory -Path $expDir)
+        try {
+            $cpPath = Join-Path $expDir 'deploy-checkpoint.json'
+            $cp = Read-DeployJsonSafe -Path $script:ValidCheckpointFixture
+            $rgLab = "/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-net"
+            $rgReused = "/subscriptions/$($script:SubId)/resourceGroups/rg-shared-preexisting"
+            $reusedVnet = "$rgReused/providers/Microsoft.Network/virtualNetworks/vnet-shared"
+            $reusedSa = "$rgReused/providers/Microsoft.Storage/storageAccounts/sapreexisting"
+            $otherRunPe = "$rgReused/providers/Microsoft.Network/privateEndpoints/pe-other-run"
+            $foreignSubSa = "/subscriptions/$($script:ForeignSubId)/resourceGroups/rg-other/providers/Microsoft.Storage/storageAccounts/saforeignsub"
+
+            $ownedPe = "$rgReused/providers/Microsoft.Network/privateEndpoints/pe-run-owned"
+            $ownedBastion = "$rgLab/providers/Microsoft.Network/bastionHosts/bas-run-owned"
+            $ownedGw = "$rgLab/providers/Microsoft.Network/virtualNetworkGateways/vgw-run-owned"
+            $ownedDdos = "$rgLab/providers/Microsoft.Network/ddosProtectionPlans/ddos-run-owned"
+            $ownedSa = "$rgReused/providers/Microsoft.Storage/storageAccounts/sarunowned"
+            $ownedKv = "$rgReused/providers/Microsoft.KeyVault/vaults/kv-run-owned"
+            $ownedHsm = "$rgReused/providers/Microsoft.KeyVault/managedHSMs/mhsm-run-owned"
+            $ownedRa = "/subscriptions/$($script:SubId)/providers/Microsoft.Authorization/roleAssignments/ra-01"
+
+            $cp['resolvedConfig']['existingVnetResourceId'] = $reusedVnet
+            $cp['resolvedConfigDigest'] = Get-Sha256Hex -Text (ConvertTo-CanonicalJson -InputObject $cp['resolvedConfig'])
+            $cp['createdResourceGroups'] = @($rgLab)
+            $cp['taggedOwnedResources'] = @($ownedPe, $reusedVnet)
+            $cp['roleAssignmentIds'] = @($ownedRa)
+            $cp['roleDefinitionIds'] = @()
+            $cp['policyAssignmentIds'] = @()
+            $cp['policyDefinitionIds'] = @()
+            $cp['locksCreated'] = @()
+            $cp['keyVaults'] = @()
+            $cp['managedHsms'] = @()
+            $cp['outputs']['hostPoolResourceId'] = ''
+            $cp['outputs']['logAnalyticsWorkspaceResourceId'] = ''
+            [System.IO.File]::WriteAllText($cpPath, ($cp | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
+
+            $ctx = New-MockAzContext
+            $pinFn = { param($s, $t, $c) return $ctx }
+
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscription { [pscustomobject]@{ Id = $script:SubId; Tags = @{ 'avdops-lab-subscription' = 'true' } } }
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation { @([pscustomobject]@{ TargetResource = $rgLab; Timestamp = [DateTimeOffset]::Parse('2026-12-24T04:01:00Z') }) }
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceLock { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzRecoveryServicesVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzDataProtectionBackupVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzVM { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetworkInterface { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzDisk { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetAppFilesAccount { @() }
+            Mock -ModuleName FederalAvdDeploy Remove-AzPrivateEndpoint { $null }
+            Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '' } }
+            Mock -ModuleName FederalAvdDeploy Remove-AzResourceGroup { $null }
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceGroup { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzPublicIpAddress { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNatGateway { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultManagedHsm { @() }
+
+            $runTag = @{ 'avdops-lab-run' = [string]$cp['labRunId'] }
+            $otherRunTag = @{ 'avdops-lab-run' = 'lab-other-999' }
+
+            # First pass: ONLY pre-existing/unowned/foreign resources returned -> ExitCode 0
+            Mock -ModuleName FederalAvdDeploy Get-AzResource {
+                if ($ResourceGroupName) { return @() }
+                switch ($ResourceType) {
+                    'Microsoft.Storage/storageAccounts' {
+                        return @(
+                            [pscustomobject]@{ ResourceId = $reusedSa; Tags = @{} },
+                            [pscustomobject]@{ ResourceId = $foreignSubSa; Tags = $runTag }
+                        )
+                    }
+                    'Microsoft.Network/privateEndpoints' {
+                        return @([pscustomobject]@{ ResourceId = $otherRunPe; Tags = $otherRunTag })
+                    }
+                    default { return @() }
+                }
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzRoleAssignment {
+                @([pscustomobject]@{ RoleAssignmentId = 'foreign-ra-99'; RoleDefinitionId = 'rd-other' })
+            }
+
+            $rClean = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $rClean.ExitCode | Should -Be 0
+            $rClean.UnexpectedResiduals.Count | Should -Be 0
+
+            # Second pass: run-owned residuals across all 7 resource types + run-owned roleAssignment -> all detected (ExitCode 1)
+            Mock -ModuleName FederalAvdDeploy Get-AzResource {
+                if ($ResourceGroupName) { return @() }
+                switch ($ResourceType) {
+                    'Microsoft.Network/privateEndpoints'       { return @([pscustomobject]@{ ResourceId = $ownedPe; Tags = $runTag }) }
+                    'Microsoft.Network/bastionHosts'           { return @([pscustomobject]@{ ResourceId = $ownedBastion; Tags = $runTag }) }
+                    'Microsoft.Network/virtualNetworkGateways' { return @([pscustomobject]@{ ResourceId = $ownedGw; Tags = $runTag }) }
+                    'Microsoft.Network/ddosProtectionPlans'    { return @([pscustomobject]@{ ResourceId = $ownedDdos; Tags = $runTag }) }
+                    'Microsoft.Storage/storageAccounts'        { return @([pscustomobject]@{ ResourceId = $ownedSa; Tags = $runTag }, [pscustomobject]@{ ResourceId = $reusedSa; Tags = @{} }) }
+                    'Microsoft.KeyVault/vaults'                { return @([pscustomobject]@{ ResourceId = $ownedKv; Tags = $runTag }) }
+                    'Microsoft.KeyVault/managedHSMs'           { return @([pscustomobject]@{ ResourceId = $ownedHsm; Tags = $runTag }) }
+                    default { return @() }
+                }
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzRoleAssignment {
+                @(
+                    [pscustomobject]@{ RoleAssignmentId = 'foreign-ra-99'; RoleDefinitionId = 'rd-other' },
+                    [pscustomobject]@{ RoleAssignmentId = 'ra-01'; RoleDefinitionId = 'rd-lab' }
+                )
+            }
+
+            $rDirty = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $rDirty.ExitCode | Should -Be 1
+            foreach ($expected in @($ownedPe, $ownedBastion, $ownedGw, $ownedDdos, $ownedSa, $ownedKv, $ownedHsm, $ownedRa)) {
+                $rDirty.UnexpectedResiduals | Should -Contain $expected
+            }
+            $rDirty.UnexpectedResiduals | Should -Not -Contain $reusedSa
+            $rDirty.UnexpectedResiduals | Should -Not -Contain $foreignSubSa
+            $rDirty.UnexpectedResiduals | Should -Not -Contain $otherRunPe
+            $rDirty.UnexpectedResiduals | Should -Not -Contain 'foreign-ra-99'
+        }
+        finally {
+            Remove-Item -LiteralPath $expDir -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
 }

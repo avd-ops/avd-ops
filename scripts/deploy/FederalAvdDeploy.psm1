@@ -5533,6 +5533,7 @@ function Invoke-FederalAvdTeardown {
     # Deployment-op-proven ownership (never tag-only fallback!)
     $verifiedRgs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $verifiedRes = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $verifiedRaIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $stages = @($cpData['stages'])
     if ($stages.Count -eq 0) {
         throw 'Teardown -Execute aborted: checkpoint records zero deployment stages for ownership proof.'
@@ -5557,6 +5558,7 @@ function Invoke-FederalAvdTeardown {
         }
         foreach ($rg in $disc.CreatedResourceGroups) { [void]$verifiedRgs.Add($rg) }
         foreach ($r in $disc.TaggedOwnedResources) { [void]$verifiedRes.Add($r) }
+        foreach ($ra in $disc.RoleAssignmentIds) { [void]$verifiedRaIds.Add($ra) }
     }
 
     # Exclude referenced-not-owned Step 1 RGs/VNets
@@ -5703,7 +5705,18 @@ function Invoke-FederalAvdTeardown {
         $ctrlId = [string]$outputs[$ctrlKey]
         if (-not [string]::IsNullOrWhiteSpace($ctrlId)) {
             $ctx = & $getCtxForId $ctrlId
-            Invoke-AzRestMethod -Method DELETE -Path ($ctrlId + '?api-version=2024-04-03') -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
+            try {
+                $ctrlResp = Invoke-AzRestMethod -Method DELETE -Path ($ctrlId + '?api-version=2024-04-03') -DefaultProfile $ctx -ErrorAction Stop
+                if ($null -eq $ctrlResp -or ($ctrlResp.StatusCode -ge 400 -and $ctrlResp.StatusCode -ne 404)) {
+                    $sc = if ($null -eq $ctrlResp) { 'null' } else { [string]$ctrlResp.StatusCode }
+                    throw "ARM DELETE returned HTTP $sc"
+                }
+            }
+            catch {
+                if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                    & $addBlocked $ctrlId "Host pool controller delete failed: $($_.Exception.Message)" ''
+                }
+            }
         }
     }
     $spId = [string]$outputs['scalingPlanResourceId']
@@ -5711,7 +5724,14 @@ function Invoke-FederalAvdTeardown {
         $spRgName = $Matches[1]
         $spName = $Matches[2]
         $ctx = & $getCtxForId $spId
-        Remove-AzWvdScalingPlan -ResourceGroupName $spRgName -Name $spName -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
+        try {
+            Remove-AzWvdScalingPlan -ResourceGroupName $spRgName -Name $spName -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+        }
+        catch {
+            if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                & $addBlocked $spId "Scaling plan delete failed: $($_.Exception.Message)" ''
+            }
+        }
     }
     & $saveStep '7.2'
 
@@ -5768,10 +5788,24 @@ function Invoke-FederalAvdTeardown {
             $ctx = & $getCtxForId $hpId
             foreach ($agId in @($verifiedRes | Where-Object { $_ -match '/providers/Microsoft\.DesktopVirtualization/applicationGroups/' })) {
                 if ($agId -match '/resourceGroups/([^/]+)/providers/Microsoft\.DesktopVirtualization/applicationGroups/([^/]+)\z') {
-                    Remove-AzWvdApplicationGroup -ResourceGroupName $Matches[1] -Name $Matches[2] -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
+                    try {
+                        Remove-AzWvdApplicationGroup -ResourceGroupName $Matches[1] -Name $Matches[2] -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+                    }
+                    catch {
+                        if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                            & $addBlocked $agId "Application group delete failed: $($_.Exception.Message)" ''
+                        }
+                    }
                 }
             }
-            Remove-AzWvdHostPool -ResourceGroupName $hpRgName -Name $hpName -Force:$true -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
+            try {
+                Remove-AzWvdHostPool -ResourceGroupName $hpRgName -Name $hpName -Force:$true -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+            }
+            catch {
+                if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                    & $addBlocked $hpId "Host pool delete failed: $($_.Exception.Message)" ''
+                }
+            }
         }
     }
     foreach ($rgId in $verifiedRgs) {
@@ -5779,17 +5813,65 @@ function Invoke-FederalAvdTeardown {
         if ($rgId -match '\A/subscriptions/[^/]+/resourceGroups/([^/]+)\z') {
             $rgName = $Matches[1]
             $ctx = & $getCtxForId $rgId
-            $vms = @(Get-AzVM -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)
+            $vms = @()
+            try {
+                $vms = @(Get-AzVM -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction Stop | Where-Object { $null -ne $_ })
+            }
+            catch {
+                if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                    & $addBlocked $rgId "VM enumeration failed: $($_.Exception.Message)" ''
+                }
+            }
             foreach ($vm in $vms) {
-                Remove-AzVM -ResourceGroupName $rgName -Name $vm.Name -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
+                $vmId = if ($vm.PSObject.Properties['Id'] -and -not [string]::IsNullOrWhiteSpace([string]$vm.Id)) { [string]$vm.Id } else { "$rgId/providers/Microsoft.Compute/virtualMachines/$($vm.Name)" }
+                try {
+                    Remove-AzVM -ResourceGroupName $rgName -Name $vm.Name -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                        & $addBlocked $vmId "VM delete failed: $($_.Exception.Message)" ''
+                    }
+                }
             }
-            $nics = @(Get-AzNetworkInterface -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)
+            $nics = @()
+            try {
+                $nics = @(Get-AzNetworkInterface -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction Stop | Where-Object { $null -ne $_ })
+            }
+            catch {
+                if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                    & $addBlocked $rgId "NIC enumeration failed: $($_.Exception.Message)" ''
+                }
+            }
             foreach ($nic in $nics) {
-                Remove-AzNetworkInterface -ResourceGroupName $rgName -Name $nic.Name -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
+                $nicId = if ($nic.PSObject.Properties['Id'] -and -not [string]::IsNullOrWhiteSpace([string]$nic.Id)) { [string]$nic.Id } else { "$rgId/providers/Microsoft.Network/networkInterfaces/$($nic.Name)" }
+                try {
+                    Remove-AzNetworkInterface -ResourceGroupName $rgName -Name $nic.Name -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                        & $addBlocked $nicId "NIC delete failed: $($_.Exception.Message)" ''
+                    }
+                }
             }
-            $disks = @(Get-AzDisk -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)
+            $disks = @()
+            try {
+                $disks = @(Get-AzDisk -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction Stop | Where-Object { $null -ne $_ })
+            }
+            catch {
+                if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                    & $addBlocked $rgId "Disk enumeration failed: $($_.Exception.Message)" ''
+                }
+            }
             foreach ($d in $disks) {
-                Remove-AzDisk -ResourceGroupName $rgName -Name $d.Name -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
+                $diskId = if ($d.PSObject.Properties['Id'] -and -not [string]::IsNullOrWhiteSpace([string]$d.Id)) { [string]$d.Id } else { "$rgId/providers/Microsoft.Compute/disks/$($d.Name)" }
+                try {
+                    Remove-AzDisk -ResourceGroupName $rgName -Name $d.Name -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                        & $addBlocked $diskId "Disk delete failed: $($_.Exception.Message)" ''
+                    }
+                }
             }
         }
     }
@@ -5845,8 +5927,9 @@ function Invoke-FederalAvdTeardown {
             }
             else {
                 $purgeResp = Invoke-AzRestMethod -Method POST -Path "/subscriptions/$hsmSub/providers/Microsoft.KeyVault/locations/$hsmLoc/deletedManagedHSMs/$hsmName/purge?api-version=2023-07-01" -DefaultProfile $ctx -ErrorAction Stop
-                if ($purgeResp.StatusCode -ge 400) {
-                    throw "ARM purge returned HTTP $($purgeResp.StatusCode)"
+                if ($null -eq $purgeResp -or ($purgeResp.StatusCode -ge 400 -and $purgeResp.StatusCode -ne 404)) {
+                    $sc = if ($null -eq $purgeResp) { 'null' } else { [string]$purgeResp.StatusCode }
+                    throw "ARM purge returned HTTP $sc"
                 }
             }
         }
@@ -5883,8 +5966,9 @@ function Invoke-FederalAvdTeardown {
                 }
                 else {
                     $laDelResp = Invoke-AzRestMethod -Method DELETE -Path "${laId}?api-version=2023-09-01&force=true" -DefaultProfile $ctx -ErrorAction Stop
-                    if ($null -ne $laDelResp -and $laDelResp.StatusCode -ge 400 -and $laDelResp.StatusCode -ne 404) {
-                        throw "ARM permanent delete returned HTTP $($laDelResp.StatusCode)"
+                    if ($null -eq $laDelResp -or ($laDelResp.StatusCode -ge 400 -and $laDelResp.StatusCode -ne 404)) {
+                        $sc = if ($null -eq $laDelResp) { 'null' } else { [string]$laDelResp.StatusCode }
+                        throw "ARM permanent delete returned HTTP $sc"
                     }
                 }
             }
@@ -5898,30 +5982,126 @@ function Invoke-FederalAvdTeardown {
     & $saveStep '7.5'
 
     # Step 7.6: ANF volumes -> pools -> account, Private DNS VNet links, cross-RG PEs
+    $handledNetResIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($rgId in $verifiedRgs) {
         if ($backupProtectedRgIds.Contains($rgId)) { continue }
         if ($rgId -match '\A/subscriptions/[^/]+/resourceGroups/([^/]+)\z') {
             $rgName = $Matches[1]
+            $rgEsc = [regex]::Escape($rgName)
             $ctx = & $getCtxForId $rgId
-            $anfAccounts = @(Get-AzNetAppFilesAccount -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)
-            foreach ($acc in $anfAccounts) {
-                $pools = @(Get-AzNetAppFilesPool -ResourceGroupName $rgName -AccountName $acc.Name -DefaultProfile $ctx -ErrorAction SilentlyContinue)
-                foreach ($pool in $pools) {
-                    $vols = @(Get-AzNetAppFilesVolume -ResourceGroupName $rgName -AccountName $acc.Name -PoolName $pool.Name -DefaultProfile $ctx -ErrorAction SilentlyContinue)
-                    foreach ($vol in $vols) {
-                        Remove-AzNetAppFilesVolume -ResourceGroupName $rgName -AccountName $acc.Name -PoolName $pool.Name -Name $vol.Name -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
-                    }
-                    Remove-AzNetAppFilesPool -ResourceGroupName $rgName -AccountName $acc.Name -Name $pool.Name -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
+            $anfAccounts = @()
+            try {
+                $anfAccounts = @(Get-AzNetAppFilesAccount -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction Stop | Where-Object { $null -ne $_ })
+            }
+            catch {
+                if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                    & $addBlocked $rgId "ANF account enumeration failed: $($_.Exception.Message)" ''
                 }
-                Remove-AzNetAppFilesAccount -ResourceGroupName $rgName -Name $acc.Name -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
             }
-            foreach ($peId in @($verifiedRes | Where-Object { $_ -match "/resourceGroups/$rgName/providers/Microsoft\.Network/privateEndpoints/" })) {
+            foreach ($acc in $anfAccounts) {
+                $accId = if ($acc.PSObject.Properties['Id'] -and -not [string]::IsNullOrWhiteSpace([string]$acc.Id)) { [string]$acc.Id } else { "$rgId/providers/Microsoft.NetApp/netAppAccounts/$($acc.Name)" }
+                $pools = @()
+                try {
+                    $pools = @(Get-AzNetAppFilesPool -ResourceGroupName $rgName -AccountName $acc.Name -DefaultProfile $ctx -ErrorAction Stop | Where-Object { $null -ne $_ })
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                        & $addBlocked $accId "ANF pool enumeration failed: $($_.Exception.Message)" ''
+                    }
+                }
+                foreach ($pool in $pools) {
+                    $poolId = if ($pool.PSObject.Properties['Id'] -and -not [string]::IsNullOrWhiteSpace([string]$pool.Id)) { [string]$pool.Id } else { "$accId/capacityPools/$($pool.Name)" }
+                    $vols = @()
+                    try {
+                        $vols = @(Get-AzNetAppFilesVolume -ResourceGroupName $rgName -AccountName $acc.Name -PoolName $pool.Name -DefaultProfile $ctx -ErrorAction Stop | Where-Object { $null -ne $_ })
+                    }
+                    catch {
+                        if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                            & $addBlocked $poolId "ANF volume enumeration failed: $($_.Exception.Message)" ''
+                        }
+                    }
+                    foreach ($vol in $vols) {
+                        $volId = if ($vol.PSObject.Properties['Id'] -and -not [string]::IsNullOrWhiteSpace([string]$vol.Id)) { [string]$vol.Id } else { "$poolId/volumes/$($vol.Name)" }
+                        try {
+                            Remove-AzNetAppFilesVolume -ResourceGroupName $rgName -AccountName $acc.Name -PoolName $pool.Name -Name $vol.Name -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+                        }
+                        catch {
+                            if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                                & $addBlocked $volId "ANF volume delete failed: $($_.Exception.Message)" ''
+                            }
+                        }
+                    }
+                    try {
+                        Remove-AzNetAppFilesPool -ResourceGroupName $rgName -AccountName $acc.Name -Name $pool.Name -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+                    }
+                    catch {
+                        if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                            & $addBlocked $poolId "ANF pool delete failed: $($_.Exception.Message)" ''
+                        }
+                    }
+                }
+                try {
+                    Remove-AzNetAppFilesAccount -ResourceGroupName $rgName -Name $acc.Name -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                        & $addBlocked $accId "ANF account delete failed: $($_.Exception.Message)" ''
+                    }
+                }
+            }
+            foreach ($peId in @($verifiedRes | Where-Object { $_ -match "/resourceGroups/$rgEsc/providers/Microsoft\.Network/privateEndpoints/" })) {
+                [void]$handledNetResIds.Add($peId)
                 $peName = ($peId -split '/')[-1]
-                Remove-AzPrivateEndpoint -ResourceGroupName $rgName -Name $peName -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
+                try {
+                    Remove-AzPrivateEndpoint -ResourceGroupName $rgName -Name $peName -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                        & $addBlocked $peId "Private endpoint delete failed: $($_.Exception.Message)" ''
+                    }
+                }
             }
-            foreach ($lnkId in @($verifiedRes | Where-Object { $_ -match "/resourceGroups/$rgName/providers/Microsoft\.Network/privateDnsZones/([^/]+)/virtualNetworkLinks/([^/]+)\z" })) {
+            foreach ($lnkId in @($verifiedRes | Where-Object { $_ -match "/resourceGroups/$rgEsc/providers/Microsoft\.Network/privateDnsZones/([^/]+)/virtualNetworkLinks/([^/]+)\z" })) {
+                [void]$handledNetResIds.Add($lnkId)
                 if ($lnkId -match '/privateDnsZones/([^/]+)/virtualNetworkLinks/([^/]+)\z') {
-                    Remove-AzPrivateDnsVirtualNetworkLink -ResourceGroupName $rgName -ZoneName $Matches[1] -Name $Matches[2] -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
+                    try {
+                        Remove-AzPrivateDnsVirtualNetworkLink -ResourceGroupName $rgName -ZoneName $Matches[1] -Name $Matches[2] -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+                    }
+                    catch {
+                        if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                            & $addBlocked $lnkId "Private DNS VNet link delete failed: $($_.Exception.Message)" ''
+                        }
+                    }
+                }
+            }
+        }
+    }
+    foreach ($peId in @($verifiedRes | Where-Object { $_ -match '\A(/subscriptions/[^/]+/resourceGroups/([^/]+))/providers/Microsoft\.Network/privateEndpoints/([^/]+)\z' })) {
+        if ($handledNetResIds.Contains($peId)) { continue }
+        if ($peId -match '\A(/subscriptions/[^/]+/resourceGroups/([^/]+))/providers/Microsoft\.Network/privateEndpoints/([^/]+)\z') {
+            if ($backupProtectedRgIds.Contains($Matches[1])) { continue }
+            $ctx = & $getCtxForId $peId
+            try {
+                Remove-AzPrivateEndpoint -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+            }
+            catch {
+                if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                    & $addBlocked $peId "Cross-RG private endpoint delete failed: $($_.Exception.Message)" ''
+                }
+            }
+        }
+    }
+    foreach ($lnkId in @($verifiedRes | Where-Object { $_ -match '\A(/subscriptions/[^/]+/resourceGroups/([^/]+))/providers/Microsoft\.Network/privateDnsZones/([^/]+)/virtualNetworkLinks/([^/]+)\z' })) {
+        if ($handledNetResIds.Contains($lnkId)) { continue }
+        if ($lnkId -match '\A(/subscriptions/[^/]+/resourceGroups/([^/]+))/providers/Microsoft\.Network/privateDnsZones/([^/]+)/virtualNetworkLinks/([^/]+)\z') {
+            if ($backupProtectedRgIds.Contains($Matches[1])) { continue }
+            $ctx = & $getCtxForId $lnkId
+            try {
+                Remove-AzPrivateDnsVirtualNetworkLink -ResourceGroupName $Matches[2] -ZoneName $Matches[3] -Name $Matches[4] -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+            }
+            catch {
+                if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                    & $addBlocked $lnkId "Cross-RG Private DNS VNet link delete failed: $($_.Exception.Message)" ''
                 }
             }
         }
@@ -5931,17 +6111,35 @@ function Invoke-FederalAvdTeardown {
     # Step 7.7: Remove verified role assignments by exact ARM ID, check custom role definitions, delete unblocked lab RGs (3 retries)
     foreach ($raId in @($cpData['roleAssignmentIds'])) {
         $ctx = & $getCtxForId $raId
-        Invoke-AzRestMethod -Method DELETE -Path "${raId}?api-version=2022-04-01" -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
+        try {
+            $raResp = Invoke-AzRestMethod -Method DELETE -Path "${raId}?api-version=2022-04-01" -DefaultProfile $ctx -ErrorAction Stop
+            if ($null -eq $raResp -or ($raResp.StatusCode -ge 400 -and $raResp.StatusCode -ne 404)) {
+                $sc = if ($null -eq $raResp) { 'null' } else { [string]$raResp.StatusCode }
+                throw "ARM roleAssignment DELETE returned HTTP $sc"
+            }
+        }
+        catch {
+            if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                & $addBlocked $raId "Role assignment delete failed: $($_.Exception.Message)" ''
+            }
+        }
     }
     foreach ($rdId in @($cpData['roleDefinitionIds'])) {
         $ctx = & $getCtxForId $rdId
-        $allAssigns = @(Get-AzRoleAssignment -DefaultProfile $ctx -ErrorAction SilentlyContinue | Where-Object { $_.RoleDefinitionId -and $rdId.EndsWith($_.RoleDefinitionId, [System.StringComparison]::OrdinalIgnoreCase) })
-        $foreign = @($allAssigns | Where-Object { -not (@($cpData['roleAssignmentIds']) -contains $_.RoleAssignmentId) })
-        if ($foreign.Count -gt 0) {
-            & $addBlocked $rdId 'Custom role definition still referenced by non-owned role assignments.' ''
+        try {
+            $allAssigns = @(Get-AzRoleAssignment -DefaultProfile $ctx -ErrorAction Stop | Where-Object { $null -ne $_ -and $_.RoleDefinitionId -and $rdId.EndsWith($_.RoleDefinitionId, [System.StringComparison]::OrdinalIgnoreCase) })
+            $foreign = @($allAssigns | Where-Object { -not (@($cpData['roleAssignmentIds']) -contains $_.RoleAssignmentId) })
+            if ($foreign.Count -gt 0) {
+                & $addBlocked $rdId 'Custom role definition still referenced by non-owned role assignments.' ''
+            }
+            else {
+                Remove-AzRoleDefinition -Id ($rdId -split '/')[-1] -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+            }
         }
-        else {
-            Remove-AzRoleDefinition -Id ($rdId -split '/')[-1] -Force -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
+        catch {
+            if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                & $addBlocked $rdId "Custom role definition check/delete failed: $($_.Exception.Message)" ''
+            }
         }
     }
 
@@ -5971,47 +6169,222 @@ function Invoke-FederalAvdTeardown {
     }
     & $saveStep '7.7'
 
-    # Expanded cross-subscription residual check
+    # Expanded cross-subscription residual check (strictly scoped to approvedSubscriptions and run-owned resources)
     $unexpectedResiduals = [System.Collections.Generic.List[string]]::new()
+    $unexpectedResidualSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $addUnexpected = {
+        param([string]$ResVal)
+        if (-not [string]::IsNullOrWhiteSpace($ResVal) -and $unexpectedResidualSet.Add($ResVal)) {
+            $unexpectedResiduals.Add($ResVal)
+        }
+    }
+
+    $blockedResIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($br in $blockedRes) {
+        if ($br['resourceId']) { [void]$blockedResIds.Add([string]$br['resourceId']) }
+    }
+    $isBlockedOrChild = {
+        param([string]$Id)
+        if ([string]::IsNullOrWhiteSpace($Id)) { return $false }
+        if ($blockedResIds.Contains($Id)) { return $true }
+        foreach ($bId in $blockedResIds) {
+            if ($Id.StartsWith($bId + '/', [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+        }
+        return $false
+    }
+
+    $reusedResIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($refKey in @('existingVnetResourceId', 'existingSubnetResourceId', 'existingLogAnalyticsWorkspaceResourceId')) {
+        $refVal = [string]$resolvedCfg[$refKey]
+        if (-not [string]::IsNullOrWhiteSpace($refVal)) { [void]$reusedResIds.Add($refVal) }
+    }
+
+    $runOwnedIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($r in $verifiedRes) { if ($r -and -not $reusedResIds.Contains([string]$r)) { [void]$runOwnedIds.Add([string]$r) } }
+    foreach ($r in @($cpData['taggedOwnedResources'])) { if ($r -and -not $reusedResIds.Contains([string]$r)) { [void]$runOwnedIds.Add([string]$r) } }
+    foreach ($kv in @($cpData['keyVaults'])) { if ($kv['resourceId'] -and -not $reusedResIds.Contains([string]$kv['resourceId'])) { [void]$runOwnedIds.Add([string]$kv['resourceId']) } }
+    foreach ($hm in @($cpData['managedHsms'])) { if ($hm['resourceId'] -and -not $reusedResIds.Contains([string]$hm['resourceId'])) { [void]$runOwnedIds.Add([string]$hm['resourceId']) } }
+    foreach ($outK in @('hostPoolResourceId', 'workspaceResourceId', 'vnetResourceId', 'logAnalyticsWorkspaceResourceId', 'fslogixBackupVaultResourceId', 'scalingPlanResourceId', 'sessionHostConfigurationResourceId', 'sessionHostManagementResourceId')) {
+        if ($outputs.Contains($outK) -and -not [string]::IsNullOrWhiteSpace([string]$outputs[$outK])) {
+            $ov = [string]$outputs[$outK]
+            if (-not $reusedResIds.Contains($ov)) { [void]$runOwnedIds.Add($ov) }
+        }
+    }
+    if ($outputs.Contains('fslogixLocalProfileStorageAccountResourceIds') -and $null -ne $outputs['fslogixLocalProfileStorageAccountResourceIds']) {
+        foreach ($saOut in @($outputs['fslogixLocalProfileStorageAccountResourceIds'])) {
+            $saStr = [string]$saOut
+            if (-not [string]::IsNullOrWhiteSpace($saStr) -and -not $reusedResIds.Contains($saStr)) { [void]$runOwnedIds.Add($saStr) }
+        }
+    }
+
+    $runOwnedRaIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($ra in @($cpData['roleAssignmentIds'])) { if (-not [string]::IsNullOrWhiteSpace([string]$ra)) { [void]$runOwnedRaIds.Add([string]$ra) } }
+    foreach ($ra in $verifiedRaIds) { if (-not [string]::IsNullOrWhiteSpace([string]$ra)) { [void]$runOwnedRaIds.Add([string]$ra) } }
+
+    $getTagValue = {
+        param($Obj, [string]$Key)
+        if ($null -eq $Obj -or -not $Obj.PSObject.Properties['Tags'] -or $null -eq $Obj.Tags) { return $null }
+        if ($Obj.Tags -is [System.Collections.Generic.IDictionary[string, string]]) {
+            [string]$tv = $null
+            if ($Obj.Tags.TryGetValue($Key, [ref]$tv)) { return $tv }
+        }
+        elseif ($Obj.Tags -is [System.Collections.IDictionary] -and $Obj.Tags.Contains($Key)) {
+            return [string]$Obj.Tags[$Key]
+        }
+        return $null
+    }
+
+    $isRunOwnedResource = {
+        param([string]$ResId, $ResObj)
+        if ([string]::IsNullOrWhiteSpace($ResId) -or $reusedResIds.Contains($ResId)) { return $false }
+        $tagVal = & $getTagValue $ResObj 'avdops-lab-run'
+        if ($null -ne $tagVal) {
+            return ($tagVal -ceq $labRunId)
+        }
+        if ($runOwnedIds.Contains($ResId)) { return $true }
+        if ($ResId -match '\A(/subscriptions/[^/]+/resourceGroups/[^/]+)/' -and $verifiedRgs.Contains($Matches[1])) {
+            return $true
+        }
+        return $false
+    }
+
+    $expandedResidualTypes = @(
+        'Microsoft.Network/privateEndpoints',
+        'Microsoft.Network/bastionHosts',
+        'Microsoft.Network/virtualNetworkGateways',
+        'Microsoft.Network/ddosProtectionPlans',
+        'Microsoft.Storage/storageAccounts',
+        'Microsoft.KeyVault/vaults',
+        'Microsoft.KeyVault/managedHSMs'
+    )
+
     foreach ($subId in $effSubs) {
         $ctx = $ctxBySub[$subId]
-        $remRgs = @(Get-AzResourceGroup -Tag @{ 'avdops-lab-run' = $labRunId } -DefaultProfile $ctx -ErrorAction SilentlyContinue)
-        foreach ($rrg in $remRgs) {
-            if (-not $blockedRgSet.Contains($rrg.ResourceId)) {
-                $unexpectedResiduals.Add($rrg.ResourceId)
-            }
-        }
-        foreach ($rgId in $verifiedRgs) {
-            if ($blockedRgSet.Contains($rgId) -or $rgId -notmatch "\A/subscriptions/$subId/resourceGroups/([^/]+)\z") { continue }
-            $rgName = $Matches[1]
-            foreach ($d in @(Get-AzDisk -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)) { $unexpectedResiduals.Add($d.Id) }
-            foreach ($n in @(Get-AzNetworkInterface -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)) { $unexpectedResiduals.Add($n.Id) }
-            foreach ($p in @(Get-AzPublicIpAddress -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)) { $unexpectedResiduals.Add($p.Id) }
-            foreach ($g in @(Get-AzNatGateway -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)) { $unexpectedResiduals.Add($g.Id) }
-            foreach ($a in @(Get-AzNetAppFilesAccount -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)) { $unexpectedResiduals.Add($a.Id) }
-            foreach ($rv in @(Get-AzRecoveryServicesVault -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)) { $unexpectedResiduals.Add($rv.ID) }
-            foreach ($bv in @(Get-AzDataProtectionBackupVault -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)) { $unexpectedResiduals.Add($bv.Id) }
-            foreach ($lw in @(Get-AzOperationalInsightsWorkspace -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction SilentlyContinue)) {
-                if ($null -ne $lw -and $lw.PSObject.Properties['ResourceId'] -and -not [string]::IsNullOrWhiteSpace([string]$lw.ResourceId)) {
-                    $unexpectedResiduals.Add([string]$lw.ResourceId)
+        try {
+            $remRgs = @(Get-AzResourceGroup -Tag @{ 'avdops-lab-run' = $labRunId } -DefaultProfile $ctx -ErrorAction Stop | Where-Object { $null -ne $_ })
+            foreach ($rrg in $remRgs) {
+                $rrgTag = & $getTagValue $rrg 'avdops-lab-run'
+                if ($null -ne $rrgTag -and $rrgTag -cne $labRunId) { continue }
+                if (-not $blockedRgSet.Contains($rrg.ResourceId)) {
+                    & $addUnexpected $rrg.ResourceId
                 }
             }
         }
-        $remKvs = @(Get-AzKeyVault -InRemovedState -DefaultProfile $ctx -ErrorAction SilentlyContinue)
-        foreach ($rkv in $remKvs) {
-            if (@($cpData['keyVaults'] | Where-Object { $_['name'] -ieq $rkv.VaultName }).Count -gt 0 -and
-                -not ($blockedRes | Where-Object { $_['resourceId'] -match "/vaults/$($rkv.VaultName)$" })) {
-                $unexpectedResiduals.Add("soft-deleted-kv:$($rkv.VaultName)")
+        catch {
+            & $addUnexpected "residual-query-failed:Get-AzResourceGroup:${subId}"
+        }
+
+        foreach ($rgId in $verifiedRgs) {
+            if ($blockedRgSet.Contains($rgId) -or $rgId -notmatch "\A/subscriptions/$([regex]::Escape($subId))/resourceGroups/([^/]+)\z") { continue }
+            $rgName = $Matches[1]
+            foreach ($rgCheck in @(
+                @{ Name = 'Get-AzDisk'; Fn = { Get-AzDisk -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction Stop }; Prop = 'Id' },
+                @{ Name = 'Get-AzNetworkInterface'; Fn = { Get-AzNetworkInterface -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction Stop }; Prop = 'Id' },
+                @{ Name = 'Get-AzPublicIpAddress'; Fn = { Get-AzPublicIpAddress -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction Stop }; Prop = 'Id' },
+                @{ Name = 'Get-AzNatGateway'; Fn = { Get-AzNatGateway -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction Stop }; Prop = 'Id' },
+                @{ Name = 'Get-AzNetAppFilesAccount'; Fn = { Get-AzNetAppFilesAccount -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction Stop }; Prop = 'Id' },
+                @{ Name = 'Get-AzRecoveryServicesVault'; Fn = { Get-AzRecoveryServicesVault -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction Stop }; Prop = 'ID' },
+                @{ Name = 'Get-AzDataProtectionBackupVault'; Fn = { Get-AzDataProtectionBackupVault -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction Stop }; Prop = 'Id' },
+                @{ Name = 'Get-AzOperationalInsightsWorkspace'; Fn = { Get-AzOperationalInsightsWorkspace -ResourceGroupName $rgName -DefaultProfile $ctx -ErrorAction Stop }; Prop = 'ResourceId' }
+            )) {
+                try {
+                    $items = @(& $rgCheck.Fn | Where-Object { $null -ne $_ })
+                    foreach ($it in $items) {
+                        $itId = if ($it.PSObject.Properties[$rgCheck.Prop]) { [string]$it.($rgCheck.Prop) } elseif ($it.PSObject.Properties['Id']) { [string]$it.Id } elseif ($it.PSObject.Properties['ResourceId']) { [string]$it.ResourceId } else { '' }
+                        if (-not [string]::IsNullOrWhiteSpace($itId) -and -not (& $isBlockedOrChild $itId) -and -not $reusedResIds.Contains($itId)) {
+                            & $addUnexpected $itId
+                        }
+                    }
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found') {
+                        & $addUnexpected "residual-query-failed:$($rgCheck.Name):${rgName}"
+                    }
+                }
             }
         }
+
+        foreach ($resType in $expandedResidualTypes) {
+            $rtEsc = [regex]::Escape($resType)
+            try {
+                $foundRes = @(Get-AzResource -ResourceType $resType -DefaultProfile $ctx -ErrorAction Stop | Where-Object { $null -ne $_ })
+                foreach ($fr in $foundRes) {
+                    $frId = if ($fr.PSObject.Properties['ResourceId'] -and -not [string]::IsNullOrWhiteSpace([string]$fr.ResourceId)) { [string]$fr.ResourceId } elseif ($fr.PSObject.Properties['Id']) { [string]$fr.Id } else { '' }
+                    if ([string]::IsNullOrWhiteSpace($frId)) { continue }
+                    if ($frId -notmatch "\A/subscriptions/$([regex]::Escape($subId))/" -or $frId -notmatch "/providers/$rtEsc/[^/]+\z") { continue }
+                    if (& $isBlockedOrChild $frId) { continue }
+                    if (& $isRunOwnedResource $frId $fr) {
+                        & $addUnexpected $frId
+                    }
+                }
+            }
+            catch {
+                & $addUnexpected "residual-query-failed:Get-AzResource:${resType}:${subId}"
+            }
+        }
+
+        # Subscription-scoped run-owned role assignments
+        $subRaLeafSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        $subRaFullSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($raId in $runOwnedRaIds) {
+            if ($raId -match "\A/subscriptions/$([regex]::Escape($subId))(?:/.+)?/providers/Microsoft\.Authorization/roleAssignments/([^/]+)\z") {
+                [void]$subRaFullSet.Add($raId)
+                [void]$subRaLeafSet.Add($Matches[1])
+            }
+        }
+        if ($subRaFullSet.Count -gt 0) {
+            try {
+                $liveRas = @(Get-AzRoleAssignment -Scope "/subscriptions/$subId" -DefaultProfile $ctx -ErrorAction Stop | Where-Object { $null -ne $_ })
+                foreach ($lra in $liveRas) {
+                    $lraId = if ($lra.PSObject.Properties['RoleAssignmentId'] -and -not [string]::IsNullOrWhiteSpace([string]$lra.RoleAssignmentId)) { [string]$lra.RoleAssignmentId } elseif ($lra.PSObject.Properties['Id']) { [string]$lra.Id } else { '' }
+                    if ([string]::IsNullOrWhiteSpace($lraId)) { continue }
+                    $matchedRa = $null
+                    if ($lraId -match '\A/subscriptions/') {
+                        if ($subRaFullSet.Contains($lraId)) { $matchedRa = $lraId }
+                    }
+                    elseif ($subRaLeafSet.Contains($lraId)) {
+                        $matchedRa = @($subRaFullSet | Where-Object { $_ -match "/roleAssignments/$([regex]::Escape($lraId))\z" }) | Select-Object -First 1
+                    }
+                    if (-not [string]::IsNullOrWhiteSpace($matchedRa) -and -not (& $isBlockedOrChild $matchedRa)) {
+                        & $addUnexpected $matchedRa
+                    }
+                }
+            }
+            catch {
+                & $addUnexpected "residual-query-failed:Get-AzRoleAssignment:${subId}"
+            }
+        }
+
+        try {
+            $remKvs = @(Get-AzKeyVault -InRemovedState -DefaultProfile $ctx -ErrorAction Stop | Where-Object { $null -ne $_ })
+            foreach ($rkv in $remKvs) {
+                $kvName = [string]$rkv.VaultName
+                if (-not [string]::IsNullOrWhiteSpace($kvName) -and
+                    @($cpData['keyVaults'] | Where-Object { $_['name'] -ieq $kvName }).Count -gt 0 -and
+                    -not ($blockedRes | Where-Object { $_['resourceId'] -match "/vaults/$([regex]::Escape($kvName))$" })) {
+                    & $addUnexpected "soft-deleted-kv:$kvName"
+                }
+            }
+        }
+        catch {
+            & $addUnexpected "residual-query-failed:Get-AzKeyVault:${subId}"
+        }
+
         $hsmCmd = Get-Command -Name 'Get-AzKeyVaultManagedHsm' -ErrorAction SilentlyContinue
         if ($null -ne $hsmCmd -and $hsmCmd.Parameters.ContainsKey('InRemovedState')) {
-            $remHsms = @(Get-AzKeyVaultManagedHsm -InRemovedState -DefaultProfile $ctx -ErrorAction SilentlyContinue)
-            foreach ($rh in $remHsms) {
-                if (@($cpData['managedHsms'] | Where-Object { $_['name'] -ieq $rh.Name }).Count -gt 0 -and
-                    -not ($blockedRes | Where-Object { $_['resourceId'] -match "/managedHSMs/$($rh.Name)$" })) {
-                    $unexpectedResiduals.Add("soft-deleted-hsm:$($rh.Name)")
+            try {
+                $remHsms = @(Get-AzKeyVaultManagedHsm -InRemovedState -DefaultProfile $ctx -ErrorAction Stop | Where-Object { $null -ne $_ })
+                foreach ($rh in $remHsms) {
+                    $rhName = [string]$rh.Name
+                    if (-not [string]::IsNullOrWhiteSpace($rhName) -and
+                        @($cpData['managedHsms'] | Where-Object { $_['name'] -ieq $rhName }).Count -gt 0 -and
+                        -not ($blockedRes | Where-Object { $_['resourceId'] -match "/managedHSMs/$([regex]::Escape($rhName))$" })) {
+                        & $addUnexpected "soft-deleted-hsm:$rhName"
+                    }
                 }
+            }
+            catch {
+                & $addUnexpected "residual-query-failed:Get-AzKeyVaultManagedHsm:${subId}"
             }
         }
         else {
@@ -6021,17 +6394,30 @@ function Invoke-FederalAvdTeardown {
                 if (-not [string]::IsNullOrWhiteSpace([string]$hm['location'])) { [void]$locsToCheck.Add([string]$hm['location']) }
             }
             foreach ($hLoc in $locsToCheck) {
-                $restRes = Invoke-AzRestMethod -Method GET -Path "/subscriptions/$subId/providers/Microsoft.KeyVault/locations/$hLoc/deletedManagedHSMs?api-version=2023-07-01" -DefaultProfile $ctx -ErrorAction SilentlyContinue
-                if ($null -ne $restRes -and $restRes.StatusCode -eq 200 -and -not [string]::IsNullOrWhiteSpace($restRes.Content)) {
-                    $parsedHsm = Read-DeployJsonSafe -RawText $restRes.Content
-                    foreach ($item in @($parsedHsm['value'])) {
-                        $hName = [string]$item['name']
-                        if (-not [string]::IsNullOrWhiteSpace($hName) -and
-                            @($cpData['managedHsms'] | Where-Object { $_['name'] -ieq $hName }).Count -gt 0 -and
-                            -not ($blockedRes | Where-Object { $_['resourceId'] -match "/managedHSMs/$hName$" })) {
-                            $unexpectedResiduals.Add("soft-deleted-hsm:$hName")
+                try {
+                    $restRes = Invoke-AzRestMethod -Method GET -Path "/subscriptions/$subId/providers/Microsoft.KeyVault/locations/$hLoc/deletedManagedHSMs?api-version=2023-07-01" -DefaultProfile $ctx -ErrorAction Stop
+                    if ($null -eq $restRes -or $restRes.StatusCode -ne 200) {
+                        $sc = if ($null -eq $restRes) { 'null' } else { [string]$restRes.StatusCode }
+                        throw "ARM deletedManagedHSMs query returned HTTP $sc"
+                    }
+                    if (-not [string]::IsNullOrWhiteSpace($restRes.Content)) {
+                        $parsedHsm = Read-DeployJsonSafe -RawText $restRes.Content
+                        if ($parsedHsm -isnot [System.Collections.IDictionary]) {
+                            throw 'Unexpected non-object JSON payload from deletedManagedHSMs.'
+                        }
+                        foreach ($item in @($parsedHsm['value'])) {
+                            if ($null -eq $item) { continue }
+                            $hName = [string]$item['name']
+                            if (-not [string]::IsNullOrWhiteSpace($hName) -and
+                                @($cpData['managedHsms'] | Where-Object { $_['name'] -ieq $hName }).Count -gt 0 -and
+                                -not ($blockedRes | Where-Object { $_['resourceId'] -match "/managedHSMs/$([regex]::Escape($hName))$" })) {
+                                & $addUnexpected "soft-deleted-hsm:$hName"
+                            }
                         }
                     }
+                }
+                catch {
+                    & $addUnexpected "residual-query-failed:deletedManagedHSMs:${subId}:${hLoc}"
                 }
             }
         }
