@@ -164,6 +164,38 @@
         "fslogixShardOptions": {
           "core": "[A-Za-z0-9._,-]{1,64}",
           "caseSensitive": true
+        },
+        "cafToken": {
+          "core": "[a-z0-9][a-z0-9-]{0,15}",
+          "caseSensitive": true
+        },
+        "resourceTypeCode": {
+          "core": "[a-z0-9]{1,12}",
+          "caseSensitive": true
+        },
+        "tagKeyAscii": {
+          "core": "[\\x20-\\x24\\x27-\\x2e\\x30-\\x3b=\\x40-\\x5b\\x5d-\\x7e]{1,512}",
+          "caseSensitive": true
+        },
+        "tagValueSafe": {
+          "core": "[^\\x00-\\x1f\\x7f-\\x9f\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]{0,256}",
+          "caseSensitive": true
+        },
+        "storagePrefix13": {
+          "core": "[a-z0-9]{1,13}",
+          "caseSensitive": true
+        },
+        "storagePrefix5": {
+          "core": "[a-z0-9]{1,5}",
+          "caseSensitive": true
+        },
+        "vmNameConvOverride": {
+          "core": "(?=.*SHNAME)[A-Za-z0-9][A-Za-z0-9-]{4,13}[A-Za-z0-9]",
+          "caseSensitive": true
+        },
+        "vmDiskOrNicConvOverride": {
+          "core": "[A-Za-z0-9._-]{1,80}",
+          "caseSensitive": true
         }
       },
       "regexVectors": {
@@ -380,6 +412,124 @@
             "shard 1",
             "shard-1\n",
             "shard-1\nz"
+          ]
+        },
+        "cafToken": {
+          "valid": [
+            "avd",
+            "prod-east-01",
+            "a"
+          ],
+          "invalid": [
+            "",
+            "-lead",
+            "Prod",
+            "token_01",
+            "token-exceeds-16-chars",
+            "avd\n"
+          ]
+        },
+        "resourceTypeCode": {
+          "valid": [
+            "kv",
+            "vdpool",
+            "abc123456789"
+          ],
+          "invalid": [
+            "",
+            "KV",
+            "vd-pool",
+            "vd_pool",
+            "code123456789",
+            "kv\n"
+          ]
+        },
+        "tagKeyAscii": {
+          "valid": [
+            "costCenter",
+            "org:avd-stamp_01",
+            "Environment Tier"
+          ],
+          "invalid": [
+            "",
+            "bad<tag",
+            "bad>tag",
+            "bad%tag",
+            "bad&tag",
+            "bad\\tag",
+            "bad?tag",
+            "bad/tag",
+            "bad\ntag"
+          ]
+        },
+        "tagValueSafe": {
+          "valid": [
+            "",
+            "Production AVD (East US 2)",
+            "team@contoso.com / tier-1"
+          ],
+          "invalid": [
+            "line1\nline2",
+            "null\u0000byte",
+            "tab\tchar",
+            "esc\u001bchar",
+            "delchar"
+          ]
+        },
+        "storagePrefix13": {
+          "valid": [
+            "a",
+            "fslprof01",
+            "abcdefghijklm"
+          ],
+          "invalid": [
+            "",
+            "FslProf01",
+            "fsl-prof",
+            "abcdefghijklmn",
+            "fsl\n"
+          ]
+        },
+        "storagePrefix5": {
+          "valid": [
+            "a",
+            "img01",
+            "abcde"
+          ],
+          "invalid": [
+            "",
+            "Img01",
+            "img-1",
+            "abcdef",
+            "img\n"
+          ]
+        },
+        "vmNameConvOverride": {
+          "valid": [
+            "SHNAME",
+            "avd-SHNAME-01",
+            "VDI01SHNAME1234"
+          ],
+          "invalid": [
+            "SHNAM",
+            "avd-host-01",
+            "-SHNAME",
+            "SHNAME-",
+            "avd_SHNAME",
+            "avd-SHNAME-01234",
+            "SHNAME\n"
+          ]
+        },
+        "vmDiskOrNicConvOverride": {
+          "valid": [
+            "SHNAME-osdisk",
+            "SHNAME.nic_01"
+          ],
+          "invalid": [
+            "",
+            "SHNAME osdisk",
+            "SHNAME/osdisk",
+            "SHNAME-osdisk\n"
           ]
         }
       },
@@ -1311,7 +1461,7 @@
       "description": "Strict Draft 2020-12 configuration contract shared by /deploy/ browser export and Invoke-FederalAvdDeploy.ps1. Prohibits all secureString secrets and unsupported keywords.",
       "type": "object",
       "additionalProperties": false,
-      "maxProperties": 60,
+      "maxProperties": 64,
       "required": [
         "schema",
         "federalAvdRef",
@@ -1378,7 +1528,7 @@
         "usageAssumptionsMap": {
           "type": "object",
           "additionalProperties": false,
-          "maxProperties": 26,
+          "maxProperties": 28,
           "propertyNames": {
             "type": "string",
             "maxLength": 48,
@@ -1431,6 +1581,16 @@
               "maximum": 10000000
             },
             "logAnalyticsExtendedRetentionGb": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "logAnalyticsArchiveRestoreGb": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "logAnalyticsArchiveSearchGb": {
               "type": "number",
               "minimum": 0,
               "maximum": 10000000
@@ -1711,6 +1871,198 @@
               "type": "number",
               "exclusiveMinimum": 0,
               "maximum": 100000
+            }
+          }
+        },
+        "rgName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 90,
+          "pattern": "^(?!\\.\\.?$)[A-Za-z0-9._()-]{0,89}[A-Za-z0-9_()-]$"
+        },
+        "cafToken": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "pattern": "^[a-z0-9][a-z0-9-]{0,15}$"
+        },
+        "tagKeyAscii": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[\\x20-\\x24\\x27-\\x2e\\x30-\\x3b=\\x40-\\x5b\\x5d-\\x7e]{1,512}$"
+        },
+        "tagValueSafe": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]{0,256}$"
+        },
+        "namingComponent": {
+          "enum": [
+            "resourceType",
+            "workload",
+            "purpose",
+            "environment",
+            "location",
+            "customToken1",
+            "customToken2"
+          ]
+        },
+        "namingConvention": {
+          "type": "object",
+          "additionalProperties": false,
+          "maxProperties": 17,
+          "properties": {
+            "components": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 7,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/namingComponent"
+              }
+            },
+            "delimiter": {
+              "enum": [
+                "-",
+                "_",
+                ""
+              ]
+            },
+            "workload": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "environment": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "customToken1": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "customToken2": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "resourceTypeCodes": {
+              "type": "object",
+              "maxProperties": 40,
+              "propertyNames": {
+                "enum": [
+                  "applicationInsights",
+                  "appServicePlans",
+                  "automationAccounts",
+                  "availabilitySets",
+                  "computeGalleries",
+                  "dataCollectionEndpoints",
+                  "dataCollectionRules",
+                  "desktopApplicationGroups",
+                  "diskAccesses",
+                  "diskEncryptionSets",
+                  "functionApps",
+                  "hostPools",
+                  "imageDefinitions",
+                  "keyVaults",
+                  "logAnalyticsWorkspaces",
+                  "natGateways",
+                  "netAppAccounts",
+                  "netAppCapacityPools",
+                  "networkInterfaces",
+                  "networkSecurityGroups",
+                  "osdisks",
+                  "privateEndpoints",
+                  "privateLinkScopes",
+                  "publicIPAddresses",
+                  "recoveryServicesVaults",
+                  "remoteApplicationGroups",
+                  "resourceGroups",
+                  "routeTables",
+                  "scalingPlans",
+                  "storageAccounts",
+                  "subnets",
+                  "templateSpecs",
+                  "userAssignedIdentities",
+                  "virtualMachines",
+                  "virtualNetworks",
+                  "workspaces"
+                ]
+              },
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12,
+                "pattern": "^[a-z0-9]{1,12}$"
+              }
+            },
+            "locationAbbreviation": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "cpLocationAbbreviation": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "vmsLocationAbbreviation": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "fslogixProfileStoragePrefix": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 13,
+              "pattern": "^[a-z0-9]{1,13}$"
+            },
+            "fslogixOfficeStoragePrefix": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 13,
+              "pattern": "^[a-z0-9]{1,13}$"
+            },
+            "imageManagementStoragePrefix": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 5,
+              "pattern": "^[a-z0-9]{1,5}$"
+            },
+            "keyVaultNameOverride": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 24,
+              "pattern": "^[a-zA-Z](?!.*--)[a-zA-Z0-9-]{1,22}[a-zA-Z0-9]$"
+            },
+            "virtualMachineNameConvOverride": {
+              "type": "string",
+              "minLength": 6,
+              "maxLength": 15,
+              "pattern": "^(?=.*SHNAME)[A-Za-z0-9][A-Za-z0-9-]{4,13}[A-Za-z0-9]$"
+            },
+            "virtualMachineDiskNameConvOverride": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z0-9._-]{1,80}$"
+            },
+            "virtualMachineNicNameConvOverride": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z0-9._-]{1,80}$"
+            }
+          }
+        },
+        "resourceGroupOverrides": {
+          "type": "object",
+          "additionalProperties": false,
+          "maxProperties": 5,
+          "properties": {
+            "consolidatedResourceGroupName": {
+              "$ref": "#/$defs/rgName"
+            },
+            "avdControlPlaneResourceGroupNameOverride": {
+              "$ref": "#/$defs/rgName"
+            },
+            "globalFeedResourceGroupNameOverride": {
+              "$ref": "#/$defs/rgName"
+            },
+            "vnetResourceGroupName": {
+              "$ref": "#/$defs/rgName"
+            },
+            "privateDNSZonesResourceGroupName": {
+              "$ref": "#/$defs/rgName"
             }
           }
         }
@@ -2001,6 +2353,49 @@
               "$ref": "#/$defs/keyVaultSecretRef"
             }
           }
+        },
+        "namingConvention": {
+          "$ref": "#/$defs/namingConvention"
+        },
+        "tags": {
+          "type": "object",
+          "maxProperties": 50,
+          "propertyNames": {
+            "$ref": "#/$defs/tagKeyAscii"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/tagValueSafe"
+          }
+        },
+        "requiredTagKeys": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/tagKeyAscii"
+          }
+        },
+        "resourceGroupOverrides": {
+          "$ref": "#/$defs/resourceGroupOverrides"
+        },
+        "monitoringSubscriptionId": {
+          "$ref": "#/$defs/guid"
+        },
+        "privateDnsZonesSubscriptionId": {
+          "$ref": "#/$defs/guid"
+        },
+        "readOnlyPlatformSubscriptions": {
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/guid"
+          }
+        },
+        "auditRetentionDays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4383
         }
       },
       "allOf": [
@@ -2214,6 +2609,25 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "required": [
+              "isLab"
+            ],
+            "properties": {
+              "isLab": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "tags": {
+                "maxProperties": 45
+              }
+            }
+          }
         }
       ]
     },
@@ -2323,7 +2737,7 @@
         "usageAssumptionsMap": {
           "type": "object",
           "additionalProperties": false,
-          "maxProperties": 26,
+          "maxProperties": 28,
           "propertyNames": {
             "type": "string",
             "maxLength": 48,
@@ -2376,6 +2790,16 @@
               "maximum": 10000000
             },
             "logAnalyticsExtendedRetentionGb": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "logAnalyticsArchiveRestoreGb": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "logAnalyticsArchiveSearchGb": {
               "type": "number",
               "minimum": 0,
               "maximum": 10000000
@@ -2659,10 +3083,202 @@
             }
           }
         },
+        "rgName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 90,
+          "pattern": "^(?!\\.\\.?$)[A-Za-z0-9._()-]{0,89}[A-Za-z0-9_()-]$"
+        },
+        "cafToken": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "pattern": "^[a-z0-9][a-z0-9-]{0,15}$"
+        },
+        "tagKeyAscii": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[\\x20-\\x24\\x27-\\x2e\\x30-\\x3b=\\x40-\\x5b\\x5d-\\x7e]{1,512}$"
+        },
+        "tagValueSafe": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]{0,256}$"
+        },
+        "namingComponent": {
+          "enum": [
+            "resourceType",
+            "workload",
+            "purpose",
+            "environment",
+            "location",
+            "customToken1",
+            "customToken2"
+          ]
+        },
+        "namingConvention": {
+          "type": "object",
+          "additionalProperties": false,
+          "maxProperties": 17,
+          "properties": {
+            "components": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 7,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/namingComponent"
+              }
+            },
+            "delimiter": {
+              "enum": [
+                "-",
+                "_",
+                ""
+              ]
+            },
+            "workload": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "environment": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "customToken1": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "customToken2": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "resourceTypeCodes": {
+              "type": "object",
+              "maxProperties": 40,
+              "propertyNames": {
+                "enum": [
+                  "applicationInsights",
+                  "appServicePlans",
+                  "automationAccounts",
+                  "availabilitySets",
+                  "computeGalleries",
+                  "dataCollectionEndpoints",
+                  "dataCollectionRules",
+                  "desktopApplicationGroups",
+                  "diskAccesses",
+                  "diskEncryptionSets",
+                  "functionApps",
+                  "hostPools",
+                  "imageDefinitions",
+                  "keyVaults",
+                  "logAnalyticsWorkspaces",
+                  "natGateways",
+                  "netAppAccounts",
+                  "netAppCapacityPools",
+                  "networkInterfaces",
+                  "networkSecurityGroups",
+                  "osdisks",
+                  "privateEndpoints",
+                  "privateLinkScopes",
+                  "publicIPAddresses",
+                  "recoveryServicesVaults",
+                  "remoteApplicationGroups",
+                  "resourceGroups",
+                  "routeTables",
+                  "scalingPlans",
+                  "storageAccounts",
+                  "subnets",
+                  "templateSpecs",
+                  "userAssignedIdentities",
+                  "virtualMachines",
+                  "virtualNetworks",
+                  "workspaces"
+                ]
+              },
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12,
+                "pattern": "^[a-z0-9]{1,12}$"
+              }
+            },
+            "locationAbbreviation": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "cpLocationAbbreviation": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "vmsLocationAbbreviation": {
+              "$ref": "#/$defs/cafToken"
+            },
+            "fslogixProfileStoragePrefix": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 13,
+              "pattern": "^[a-z0-9]{1,13}$"
+            },
+            "fslogixOfficeStoragePrefix": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 13,
+              "pattern": "^[a-z0-9]{1,13}$"
+            },
+            "imageManagementStoragePrefix": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 5,
+              "pattern": "^[a-z0-9]{1,5}$"
+            },
+            "keyVaultNameOverride": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 24,
+              "pattern": "^[a-zA-Z](?!.*--)[a-zA-Z0-9-]{1,22}[a-zA-Z0-9]$"
+            },
+            "virtualMachineNameConvOverride": {
+              "type": "string",
+              "minLength": 6,
+              "maxLength": 15,
+              "pattern": "^(?=.*SHNAME)[A-Za-z0-9][A-Za-z0-9-]{4,13}[A-Za-z0-9]$"
+            },
+            "virtualMachineDiskNameConvOverride": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z0-9._-]{1,80}$"
+            },
+            "virtualMachineNicNameConvOverride": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z0-9._-]{1,80}$"
+            }
+          }
+        },
+        "resourceGroupOverrides": {
+          "type": "object",
+          "additionalProperties": false,
+          "maxProperties": 5,
+          "properties": {
+            "consolidatedResourceGroupName": {
+              "$ref": "#/$defs/rgName"
+            },
+            "avdControlPlaneResourceGroupNameOverride": {
+              "$ref": "#/$defs/rgName"
+            },
+            "globalFeedResourceGroupNameOverride": {
+              "$ref": "#/$defs/rgName"
+            },
+            "vnetResourceGroupName": {
+              "$ref": "#/$defs/rgName"
+            },
+            "privateDNSZonesResourceGroupName": {
+              "$ref": "#/$defs/rgName"
+            }
+          }
+        },
         "deployConfig": {
           "type": "object",
           "additionalProperties": false,
-          "maxProperties": 60,
+          "maxProperties": 64,
           "required": [
             "schema",
             "federalAvdRef",
@@ -2963,6 +3579,49 @@
                   "$ref": "#/$defs/keyVaultSecretRef"
                 }
               }
+            },
+            "namingConvention": {
+              "$ref": "#/$defs/namingConvention"
+            },
+            "tags": {
+              "type": "object",
+              "maxProperties": 50,
+              "propertyNames": {
+                "$ref": "#/$defs/tagKeyAscii"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/tagValueSafe"
+              }
+            },
+            "requiredTagKeys": {
+              "type": "array",
+              "maxItems": 50,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/tagKeyAscii"
+              }
+            },
+            "resourceGroupOverrides": {
+              "$ref": "#/$defs/resourceGroupOverrides"
+            },
+            "monitoringSubscriptionId": {
+              "$ref": "#/$defs/guid"
+            },
+            "privateDnsZonesSubscriptionId": {
+              "$ref": "#/$defs/guid"
+            },
+            "readOnlyPlatformSubscriptions": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/guid"
+              }
+            },
+            "auditRetentionDays": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4383
             }
           },
           "allOf": [
@@ -3173,6 +3832,25 @@
                 "properties": {
                   "isLab": {
                     "const": true
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "isLab"
+                ],
+                "properties": {
+                  "isLab": {
+                    "const": true
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "tags": {
+                    "maxProperties": 45
                   }
                 }
               }

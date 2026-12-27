@@ -17,13 +17,46 @@ import {
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
 
-test('hash-locked federalavd-handoff.schema.json matches avd-assess pin byte for byte', () => {
+test('hash-locked federalavd-handoff.schema.json and caf-binding.schema.json match avd-assess pins byte for byte', () => {
   const lock = JSON.parse(read('site/deploy/federalavd-handoff.lock.json'));
   assert.match(lock.commit, /^[0-9a-f]{40}$/);
   assert.equal(lock.source, 'https://github.com/avd-ops/avd-assess');
   const raw = readFileSync(join(root, 'site/deploy/federalavd-handoff.schema.json'));
   const sha = createHash('sha256').update(raw).digest('hex');
   assert.equal(sha, lock.sha256);
+
+  const cafLock = JSON.parse(read('site/deploy/caf-binding.lock.json'));
+  assert.match(cafLock.commit, /^[0-9a-f]{40}$/);
+  assert.equal(cafLock.source, 'https://github.com/avd-ops/avd-assess');
+  assert.equal(cafLock.path, 'contracts/schemas/caf-binding.schema.json');
+  const cafRaw = readFileSync(join(root, 'site/deploy/caf-binding.schema.json'));
+  assert.equal(cafRaw.length, 9912);
+  const cafSha = createHash('sha256').update(cafRaw).digest('hex');
+  assert.equal(cafSha, cafLock.sha256);
+  assert.equal(cafSha, '488133619c74ac03772a390c805609a5daab517fc3863508ad51fd45168eec61');
+});
+
+test('committed federalavd-naming-snapshot.json captures pinned FederalAVD naming rules without entering deploy-data.js', () => {
+  const naming = JSON.parse(read('site/deploy/federalavd-naming-snapshot.json'));
+  assert.equal(naming.schema, 'federalavd-naming-snapshot/v1');
+  assert.equal(naming.source, 'https://github.com/Azure/FederalAVD');
+  assert.equal(naming.ref, '83fd7b29e25311a0761f48c06b45209946de55cf');
+  assert.deepEqual(naming.defaults.components, ['resourceType', 'workload', 'purpose', 'location']);
+  assert.equal(naming.limits.deploymentVm, 15);
+  assert.equal(naming.limits.fslogixProfileStoragePrefix, 13);
+  assert.equal(naming.limits.imageManagementStoragePrefix, 5);
+  assert.equal(Object.keys(naming.resourceTypes).length, 36);
+  assert.equal(Object.keys(naming.resources).length, 47);
+  assert.equal(Object.keys(naming.resourceAbbreviations).length, 37);
+  assert.equal(naming.patterns.osDiskNamePattern, 'SHNAME-osdisk');
+  assert.equal(naming.locations.AzureCloud.eastus2.abbreviation, 'use2');
+  assert.equal(naming.locations.AzureUSGovernment.usgovvirginia.abbreviation, 'va');
+  assert.equal(naming.locations.other.north.abbreviation, 'no');
+
+  const deployData = read('site/deploy/deploy-data.js');
+  assert.equal(deployData.includes('"resourceTypes"'), false);
+  assert.equal(deployData.includes('federalavd-naming-snapshot/v1'), false);
+  assert.equal(deployData.includes('avd-caf-binding/v1'), false);
 });
 
 test('extract-federalavd-snapshot runs strictly offline on committed fixtures and detects slim + full drift', () => {

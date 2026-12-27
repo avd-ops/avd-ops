@@ -212,7 +212,8 @@ BeforeAll {
             [System.Collections.IDictionary]$ParamsDoc,
             [System.Collections.IDictionary]$MergedParamObj,
             [System.Collections.IDictionary]$SecretParams,
-            [System.Collections.IDictionary]$TemplateSnap
+            [System.Collections.IDictionary]$TemplateSnap,
+            [bool]$IsLab = $true
         )
 
         $tplParams = $TemplateSnap['parameters']
@@ -254,13 +255,24 @@ BeforeAll {
             if ($tagsVal.Contains('Microsoft.Resources/resourceGroups')) {
                 throw "stage ${Stage}: expected flat tags, got scoped-resourceGroups"
             }
-            if (-not $tagsVal.Contains('avdops-lab-run')) {
-                throw "stage ${Stage}: flat tags missing avdops-lab-run"
+            if ($IsLab) {
+                if (-not $tagsVal.Contains('avdops-lab-run')) {
+                    throw "stage ${Stage}: flat tags missing avdops-lab-run"
+                }
+            }
+            else {
+                if ($tagsVal.Contains('avdops-lab-run') -or $tagsVal.Contains('teardownDeadlineUtc')) {
+                    throw "stage ${Stage}: non-lab flat tags unexpectedly contained lab runtime tags"
+                }
             }
         }
         elseif ($expectedTagShape -eq 'scoped-resourceGroups') {
             if (-not $tagsVal.Contains('Microsoft.Resources/resourceGroups') -or $tagsVal['Microsoft.Resources/resourceGroups'] -isnot [System.Collections.IDictionary]) {
                 throw "stage ${Stage}: expected scoped-resourceGroups tags"
+            }
+            $rgScoped = $tagsVal['Microsoft.Resources/resourceGroups']
+            if (-not $IsLab -and ($rgScoped.Contains('avdops-lab-run') -or $rgScoped.Contains('teardownDeadlineUtc'))) {
+                throw "stage ${Stage}: non-lab scoped tags unexpectedly contained lab runtime tags"
             }
         }
         else {
@@ -454,7 +466,7 @@ Describe 'Tier 1 Combinatorial Parameter-Binding Suite' {
                 }
 
                 Assert-StageBindingsAgainstSnapshot -Stage $st -ParamsDoc $paramsDoc -MergedParamObj $mergedParamObj `
-                    -SecretParams $secretParams -TemplateSnap $tplSnap
+                    -SecretParams $secretParams -TemplateSnap $tplSnap -IsLab ([bool]$cfg['isLab'])
 
                 if ($cell.Contains('expectedMappedCleanupPolicy') -and $st -eq 'automated') {
                     $actualCleanup = [string]$paramsDoc['parameters']['failedSessionHostCleanupPolicy']['value']

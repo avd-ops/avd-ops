@@ -132,36 +132,10 @@ function validateSchemaNode(val, rawSchema, rootSchema, path, errors) {
   if (Array.isArray(s.enum) && !s.enum.includes(val)) {
     errors.push(`${path}: value ${JSON.stringify(val)} not in enum [${s.enum.join(', ')}]`);
   }
-  if (val && typeof val === 'object' && !Array.isArray(val)) {
-    const keys = Object.keys(val);
-    if (typeof s.maxProperties === 'number' && keys.length > s.maxProperties) {
-      errors.push(`${path}: property count > maxProperties`);
-    }
-    if (Array.isArray(s.required)) {
-      for (const req of s.required) {
-        if (!Object.hasOwn(val, req)) errors.push(`${path}: missing required property "${req}"`);
-      }
-    }
-    if (s.properties) {
-      for (const k of keys) {
-        if (Object.hasOwn(s.properties, k)) {
-          validateSchemaNode(val[k], s.properties[k], rootSchema, `${path}.${k}`, errors);
-        } else if (s.additionalProperties === false) {
-          errors.push(`${path}: unexpected property "${k}"`);
-        }
-      }
-    }
-  }
   if (s.type === 'string') {
     if (typeof val !== 'string') {
       errors.push(`${path}: expected string`);
       return;
-    }
-    if (typeof s.maxLength === 'number' && val.length > s.maxLength) {
-      errors.push(`${path}: length ${val.length} > maxLength ${s.maxLength}`);
-    }
-    if (typeof s.pattern === 'string' && !new RegExp(s.pattern).test(val)) {
-      errors.push(`${path}: does not match pattern ${s.pattern}`);
     }
   } else if (s.type === 'boolean') {
     if (typeof val !== 'boolean') errors.push(`${path}: expected boolean`);
@@ -183,6 +157,10 @@ function validateSchemaNode(val, rawSchema, rootSchema, path, errors) {
     }
     if (typeof s.minItems === 'number' && val.length < s.minItems) errors.push(`${path}: len < minItems`);
     if (typeof s.maxItems === 'number' && val.length > s.maxItems) errors.push(`${path}: len > maxItems`);
+    if (s.uniqueItems === true) {
+      const seen = new Set(val.map((item) => JSON.stringify(item)));
+      if (seen.size !== val.length) errors.push(`${path}: duplicate item violates uniqueItems`);
+    }
     if (s.items) {
       val.forEach((item, idx) => validateSchemaNode(item, s.items, rootSchema, `${path}[${idx}]`, errors));
     }
@@ -192,15 +170,56 @@ function validateSchemaNode(val, rawSchema, rootSchema, path, errors) {
       return;
     }
   }
+  if (typeof val === 'string') {
+    if (typeof s.minLength === 'number' && val.length < s.minLength) {
+      errors.push(`${path}: length ${val.length} < minLength ${s.minLength}`);
+    }
+    if (typeof s.maxLength === 'number' && val.length > s.maxLength) {
+      errors.push(`${path}: length ${val.length} > maxLength ${s.maxLength}`);
+    }
+    if (typeof s.pattern === 'string' && !new RegExp(s.pattern).test(val)) {
+      errors.push(`${path}: does not match pattern ${s.pattern}`);
+    }
+  }
+  if (val && typeof val === 'object' && !Array.isArray(val)) {
+    const keys = Object.keys(val);
+    if (typeof s.maxProperties === 'number' && keys.length > s.maxProperties) {
+      errors.push(`${path}: property count > maxProperties`);
+    }
+    if (Array.isArray(s.required)) {
+      for (const req of s.required) {
+        if (!Object.hasOwn(val, req)) errors.push(`${path}: missing required property "${req}"`);
+      }
+    }
+    if (s.propertyNames && typeof s.propertyNames === 'object') {
+      for (const k of keys) {
+        validateSchemaNode(k, s.propertyNames, rootSchema, `${path}.<key:${k}>`, errors);
+      }
+    }
+    const props = s.properties || null;
+    for (const k of keys) {
+      if (props && Object.hasOwn(props, k)) {
+        validateSchemaNode(val[k], props[k], rootSchema, `${path}.${k}`, errors);
+      } else if (s.additionalProperties === false) {
+        errors.push(`${path}: unexpected property "${k}"`);
+      } else if (s.additionalProperties && typeof s.additionalProperties === 'object') {
+        validateSchemaNode(val[k], s.additionalProperties, rootSchema, `${path}.${k}`, errors);
+      }
+    }
+  }
   if (s.not) {
     const subErr = [];
     validateSchemaNode(val, s.not, rootSchema, path, subErr);
     if (subErr.length === 0) errors.push(`${path}: matched forbidden "not" subschema`);
   }
-  if (s.if && s.then) {
+  if (s.if && typeof s.if === 'object') {
     const condErr = [];
     validateSchemaNode(val, s.if, rootSchema, path, condErr);
-    if (condErr.length === 0) validateSchemaNode(val, s.then, rootSchema, path, errors);
+    if (condErr.length === 0 && s.then) {
+      validateSchemaNode(val, s.then, rootSchema, path, errors);
+    } else if (condErr.length > 0 && s.else) {
+      validateSchemaNode(val, s.else, rootSchema, path, errors);
+    }
   }
   if (Array.isArray(s.allOf)) {
     for (const branch of s.allOf) validateSchemaNode(val, branch, rootSchema, path, errors);
@@ -481,4 +500,82 @@ test('Tier 1 combinatorial matrix binds parameters strictly against federalavd-t
 
   const failures = runAggregatedMatrix(allLegal, allNegative);
   assert.equal(failures.length, 0, `Combinatorial failures (${failures.length}):\n${failures.join('\n')}`);
+});
+
+test('Phase 2 recursive schema validation enforces isLab 45-tag cap, tagKeyAscii, namingConvention, and archive usageAssumptions', () => {
+  const base = buildRawConfigForCell({
+    path: 'standard',
+    cloud: 'commercial',
+    identitySolution: 'EntraKerberos-CloudOnly',
+    networkingMode: 'nat',
+    sharedServices: true,
+    storageBackend: 'azureFiles',
+    keyManagement: 'PlatformManaged',
+    reuseExisting: 'all-off',
+  });
+  const makeTags = (count) => {
+    const t = {};
+    for (let i = 0; i < count; i++) t[`tag_${i}`] = `val_${i}`;
+    return t;
+  };
+
+  assertDeployConfigSchemaValid({
+    ...base,
+    tags: makeTags(45),
+    requiredTagKeys: ['owner', 'costCenter'],
+    namingConvention: {
+      components: ['resourceType', 'workload', 'purpose', 'location'],
+      delimiter: '-',
+      workload: 'avd',
+      resourceTypeCodes: { hostPools: 'hp' },
+    },
+    resourceGroupOverrides: { vnetResourceGroupName: 'rg-net-01' },
+    monitoringSubscriptionId: SUB,
+    privateDnsZonesSubscriptionId: SUB,
+    readOnlyPlatformSubscriptions: ['33333333-3333-3333-3333-333333333333'],
+    auditRetentionDays: 31,
+    usageAssumptions: {
+      logAnalyticsArchiveRestoreGb: 12.5,
+      logAnalyticsArchiveSearchGb: 25,
+    },
+  });
+
+  assert.throws(() => assertDeployConfigSchemaValid({ ...base, isLab: true, tags: makeTags(46) }), /maxProperties/);
+  assertDeployConfigSchemaValid({
+    ...base,
+    isLab: false,
+    externalAttachEligible: false,
+    keyVaultEnablePurgeProtection: true,
+    tags: makeTags(50),
+  });
+  assert.throws(
+    () => assertDeployConfigSchemaValid({
+      ...base,
+      isLab: false,
+      externalAttachEligible: false,
+      keyVaultEnablePurgeProtection: true,
+      tags: makeTags(51),
+    }),
+    /maxProperties/
+  );
+  assert.throws(() => assertDeployConfigSchemaValid({ ...base, tags: { 'bad/key': 'ok' } }), /pattern/);
+  assert.throws(
+    () => assertDeployConfigSchemaValid({ ...base, namingConvention: { resourceTypeCodes: { unknownType: 'xx' } } }),
+    /enum/
+  );
+  assert.throws(
+    () => assertDeployConfigSchemaValid({ ...base, namingConvention: { components: ['resourceType'] } }),
+    /minItems/
+  );
+
+  const elseSchema = {
+    type: 'object',
+    if: { properties: { mode: { const: 'a' } }, required: ['mode'] },
+    then: { properties: { x: { type: 'integer', minimum: 1 } }, required: ['x'] },
+    else: { properties: { y: { type: 'string', minLength: 2 } }, required: ['y'] },
+  };
+  const elseErrs = [];
+  validateSchemaNode({ mode: 'b', y: 'z' }, elseSchema, elseSchema, '$', elseErrs);
+  assert.equal(elseErrs.length, 1);
+  assert.match(elseErrs[0], /minLength/);
 });

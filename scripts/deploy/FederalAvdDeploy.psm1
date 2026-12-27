@@ -128,6 +128,64 @@ $script:ReservedJsonKeys = [System.Collections.Generic.HashSet[string]]::new(
     [System.StringComparer]::OrdinalIgnoreCase
 )
 
+$script:ReservedLabTagKeys = [System.Collections.Generic.HashSet[string]]::new(
+    [string[]]@('avdops-lab-run', 'teardownDeadlineUtc', 'avdops-lab-subscription'),
+    [System.StringComparer]::OrdinalIgnoreCase
+)
+
+$script:NamingRedactionScalars = @(
+    'workload', 'environment', 'customToken1', 'customToken2',
+    'fslogixProfileStoragePrefix', 'fslogixOfficeStoragePrefix', 'imageManagementStoragePrefix',
+    'keyVaultNameOverride', 'locationAbbreviation', 'cpLocationAbbreviation', 'vmsLocationAbbreviation'
+)
+
+$script:NamingStrippedFields = @(
+    'resourceTypeCodes',
+    'keyVaultNameOverride',
+    'fslogixProfileStoragePrefix',
+    'fslogixOfficeStoragePrefix',
+    'imageManagementStoragePrefix'
+)
+
+function Get-ContextForSubscription {
+    param(
+        [Parameter(Mandatory)][string]$SubscriptionId,
+        [hashtable]$PinnedContexts,
+        [hashtable]$ReadOnlyContexts
+    )
+    if ($null -ne $PinnedContexts) {
+        foreach ($k in $PinnedContexts.Keys) {
+            if ([string]$k -ieq $SubscriptionId) { return $PinnedContexts[$k] }
+        }
+    }
+    if ($null -ne $ReadOnlyContexts) {
+        foreach ($k in $ReadOnlyContexts.Keys) {
+            if ([string]$k -ieq $SubscriptionId) { return $ReadOnlyContexts[$k] }
+        }
+    }
+    return $null
+}
+
+function Assert-WriteVsReadOnlyDisjoint {
+    [CmdletBinding()]
+    param(
+        [string[]]$ApprovedSubscriptions = @(),
+        [string[]]$ReadOnlyPlatformSubscriptions = @()
+    )
+    $approvedSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($s in @($ApprovedSubscriptions)) {
+        if (-not [string]::IsNullOrWhiteSpace($s)) {
+            [void]$approvedSet.Add($s.Trim())
+        }
+    }
+    foreach ($ro in @($ReadOnlyPlatformSubscriptions)) {
+        if (-not [string]::IsNullOrWhiteSpace($ro) -and $approvedSet.Contains($ro.Trim())) {
+            throw "Subscription '$($ro.Trim())' cannot appear in both approvedSubscriptions and readOnlyPlatformSubscriptions."
+        }
+    }
+    return $true
+}
+
 $script:ReservedWindowsNames = [System.Collections.Generic.HashSet[string]]::new(
     [string[]]@(
         'CON', 'PRN', 'AUX', 'NUL', 'CONIN$', 'CONOUT$',
@@ -349,11 +407,11 @@ function Get-DeployContract {
         [switch]$ForceReload
     )
 
-    if (-not $ForceReload -and $null -ne $script:CachedContractBundle -and [string]::IsNullOrWhiteSpace($RepoRoot)) {
+    $root = Get-RepoRootPath -RepoRoot $RepoRoot
+    if (-not $ForceReload -and $null -ne $script:CachedContractBundle -and $script:CachedContractBundle.RepoRoot -ieq $root) {
         return $script:CachedContractBundle
     }
 
-    $root = Get-RepoRootPath -RepoRoot $RepoRoot
     $deployDir = Join-Path $root 'site/deploy'
     $contractPath = Join-Path $deployDir 'deploy-contract.json'
     $configSchemaPath = Join-Path $deployDir 'deploy-config.schema.json'
@@ -392,9 +450,7 @@ function Get-DeployContract {
         RetailPrices     = $retailPrices
     }
 
-    if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
-        $script:CachedContractBundle = $bundle
-    }
+    $script:CachedContractBundle = $bundle
     return $bundle
 }
 
@@ -506,8 +562,9 @@ function Resolve-DeployExitCodePrecedence {
 function Strip-ControlAndAnsi {
     param([AllowEmptyString()][string]$Text)
     if ([string]::IsNullOrEmpty($Text)) { return '' }
-    $noAnsi = [regex]::Replace($Text, '\x1b\[[0-9;?]*[A-Za-z]|\x1b.', '')
-    return [regex]::Replace($noAnsi, '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]', '')
+    $noAnsi = [regex]::Replace($Text, '\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b.', '')
+    $noControls = [regex]::Replace($noAnsi, '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]', '')
+    return [regex]::Replace($noControls, '\uDB40[\uDC00-\uDC7F]', '')
 }
 
 function Assert-SafeLocalPath {
@@ -954,6 +1011,10 @@ function Protect-DeploySecrets {
     $rxCulture = [System.Text.RegularExpressions.RegexOptions]::CultureInvariant
     $rxIgnoreCase = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor $rxCulture
 
+    # Strip C1, zero-width, bidi, and astral Unicode tag smuggling characters (preserve \r, \n, \t)
+    $text = [regex]::Replace($text, '[\x80-\x9F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]', '', $rxCulture, $rxTimeout)
+    $text = [regex]::Replace($text, '\uDB40[\uDC00-\uDC7F]', '', $rxCulture, $rxTimeout)
+
     # Exact run-scoped sensitive values (longest first)
     $exactList = [System.Collections.Generic.List[string]]::new()
     foreach ($v in $script:RunScopedSensitiveValues) { $exactList.Add($v) }
@@ -973,12 +1034,14 @@ function Protect-DeploySecrets {
     $text = [regex]::Replace($text, '-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY-----[\s\S]{0,16384}?-----END [A-Z0-9 ]{0,32}PRIVATE KEY-----', '<secret>', $rxIgnoreCase, $rxTimeout)
     # JWTs
     $text = [regex]::Replace($text, '\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*', '<token>', $rxCulture, $rxTimeout)
+    # Cloud / VCS / SaaS provider tokens
+    $text = [regex]::Replace($text, '\b(?:AKIA[0-9A-Z]{16}|(?:ghp|gho|ghu|ghs|ghr|github_pat|glpat|sk|xoxb)[_-][A-Za-z0-9_-]{10,})\b', '<token>', $rxCulture, $rxTimeout)
     # Bearer & Authorization headers
     $text = [regex]::Replace($text, '\b(Bearer\s+)(?!<)[A-Za-z0-9._~+/=-]{16,}', '$1<token>', $rxIgnoreCase, $rxTimeout)
     $text = [regex]::Replace($text, '(Authorization["'']?\s*[:=]\s*["'']?(?:Basic|Token|SAS|Digest)\s+)[^\s"'',;\}]+', '$1<token>', $rxIgnoreCase, $rxTimeout)
-    # SAS query parameters (sig=, se=, sv=, etc.)
-    $text = [regex]::Replace($text, '([?&](?:sig|se|sv)=)(?!<)[^&\s"'']+', '$1<secret>', $rxIgnoreCase, $rxTimeout)
-    # SharedAccessSignature=
+    # SAS query parameters (sig=, sig%3D, se=, sv=, etc.) and Azure Storage connection string prefixes
+    $text = [regex]::Replace($text, '([?&](?:sig|se|sv)(?:=|%3D))(?!<)[^&\s"'']+', '$1<secret>', $rxIgnoreCase, $rxTimeout)
+    $text = [regex]::Replace($text, '(DefaultEndpointsProtocol=)(?!<)[^;\s"'']+', '$1<secret>', $rxIgnoreCase, $rxTimeout)
     $text = [regex]::Replace($text, '(SharedAccessSignature\s*=\s*)(?!<)[^\s"'';\}]+', '$1<secret>', $rxIgnoreCase, $rxTimeout)
     # Escaped JSON quotes (e.g., \"password\":\"...\")
     $text = [regex]::Replace($text, '((?:SharedAccessKey|AccountKey|InstrumentationKey|clientSecret|client_secret|sasToken|sas_token|password|passwd|pwd|secret|apiKey|api_key|virtualMachineAdminUserName|virtualMachineAdminPassword|domainJoinUserPrincipalName|domainJoinUserPassword)\\?["'']?\s*[=:]\s*\\?["''])([^"''\r\n\\]+)(\\?["''])', '$1<secret>$3', $rxIgnoreCase, $rxTimeout)
@@ -1463,6 +1526,9 @@ function Test-SchemaNodeInternal {
                 $Errors.Add("${InstancePath}: string does not match pattern.")
             }
         }
+        if ($InstancePath -match '(?:\A|\.)(?:tags|requiredTagKeys)(?:\[|\.<)' -and [regex]::IsMatch($Value, '\uDB40[\uDC00-\uDC7F]', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))) {
+            $Errors.Add("${InstancePath}: string contains disallowed Unicode tag character.")
+        }
         if ($Schema.Contains('format') -and [string]$Schema['format'] -eq 'date-time') {
             $tsCheck = Test-IsoUtcTimestamp -Value $Value
             if (-not $tsCheck.Valid) {
@@ -1513,6 +1579,7 @@ function Test-SchemaNodeInternal {
     }
 
     if ($Value -is [System.Collections.IDictionary]) {
+        $isSensitiveMap = ($InstancePath -match '(?:\A|\.)(?:tags|namingConvention|resourceGroupOverrides)\z')
         if ($Schema.Contains('maxProperties') -and $Value.Count -gt [int]$Schema['maxProperties']) {
             $Errors.Add("${InstancePath}: object property count $($Value.Count) > maxProperties $($Schema['maxProperties']).")
         }
@@ -1524,24 +1591,35 @@ function Test-SchemaNodeInternal {
             }
         }
         if ($Schema.Contains('propertyNames') -and $Schema['propertyNames'] -is [System.Collections.IDictionary]) {
+            $kIdx = 0
             foreach ($k in $Value.Keys) {
-                [void](Test-SchemaNodeInternal -Value ([string]$k) -Schema $Schema['propertyNames'] -RootSchema $RootSchema -InstancePath "${InstancePath}.<key:$k>" -Depth ($Depth + 1) -Errors $Errors)
+                $keyPathLabel = if ($isSensitiveMap) { "${InstancePath}.<key[$kIdx]>" } else { "${InstancePath}.<key:$k>" }
+                [void](Test-SchemaNodeInternal -Value ([string]$k) -Schema $Schema['propertyNames'] -RootSchema $RootSchema -InstancePath $keyPathLabel -Depth ($Depth + 1) -Errors $Errors)
+                $kIdx++
             }
         }
         $propsSchema = if ($Schema.Contains('properties') -and $Schema['properties'] -is [System.Collections.IDictionary]) { $Schema['properties'] } else { $null }
+        $pIdx = 0
         foreach ($k in $Value.Keys) {
+            $propPathLabel = if ($InstancePath -match '(?:\A|\.)tags\z') { "${InstancePath}[$pIdx]" } else { "${InstancePath}.$k" }
             if ($null -ne $propsSchema -and $propsSchema.Contains($k)) {
-                [void](Test-SchemaNodeInternal -Value $Value[$k] -Schema $propsSchema[$k] -RootSchema $RootSchema -InstancePath "${InstancePath}.$k" -Depth ($Depth + 1) -Errors $Errors)
+                [void](Test-SchemaNodeInternal -Value $Value[$k] -Schema $propsSchema[$k] -RootSchema $RootSchema -InstancePath $propPathLabel -Depth ($Depth + 1) -Errors $Errors)
             }
             elseif ($Schema.Contains('additionalProperties')) {
                 $ap = $Schema['additionalProperties']
                 if ($ap -is [bool] -and -not $ap) {
-                    $Errors.Add("${InstancePath}.${k}: additionalProperties is false (unexpected property '$k').")
+                    if ($isSensitiveMap) {
+                        $Errors.Add("${InstancePath}: additionalProperties is false (unexpected property at index $pIdx).")
+                    }
+                    else {
+                        $Errors.Add("${InstancePath}.${k}: additionalProperties is false (unexpected property '$k').")
+                    }
                 }
                 elseif ($ap -is [System.Collections.IDictionary]) {
-                    [void](Test-SchemaNodeInternal -Value $Value[$k] -Schema $ap -RootSchema $RootSchema -InstancePath "${InstancePath}.$k" -Depth ($Depth + 1) -Errors $Errors)
+                    [void](Test-SchemaNodeInternal -Value $Value[$k] -Schema $ap -RootSchema $RootSchema -InstancePath $propPathLabel -Depth ($Depth + 1) -Errors $Errors)
                 }
             }
+            $pIdx++
         }
     }
 
@@ -1727,6 +1805,29 @@ function Build-KnownRedactionList {
         & $add ([string]$Config['identifier'])
         & $add ([string]$Config['virtualMachineNamePrefix'])
         & $add ([string]$Config['labRunId'])
+        if ($Config.Contains('namingConvention') -and $Config['namingConvention'] -is [System.Collections.IDictionary]) {
+            $nc = $Config['namingConvention']
+            foreach ($nk in $script:NamingRedactionScalars) {
+                if ($nc.Contains($nk) -and $null -ne $nc[$nk]) {
+                    & $add ([string]$nc[$nk])
+                }
+            }
+        }
+        if ($Config.Contains('resourceGroupOverrides') -and $Config['resourceGroupOverrides'] -is [System.Collections.IDictionary]) {
+            foreach ($rv in $Config['resourceGroupOverrides'].Values) {
+                if ($null -ne $rv) {
+                    & $add ([string]$rv)
+                }
+            }
+        }
+        if ($Config.Contains('tags') -and $Config['tags'] -is [System.Collections.IDictionary]) {
+            foreach ($tk in $Config['tags'].Keys) {
+                & $add ([string]$tk)
+                if ($null -ne $Config['tags'][$tk]) {
+                    & $add ([string]$Config['tags'][$tk])
+                }
+            }
+        }
     }
     & $add $env:USERNAME
     & $add ([Environment]::UserName)
@@ -1773,9 +1874,39 @@ function ConvertTo-PublicRedactedText {
         -ExtraKnown $ExtraKnown
 
     $shortWarnings = [System.Collections.Generic.List[string]]::new()
+    $warnedShort = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($kv in $known) {
-        if ($kv.Length -lt 5) {
+        if ($kv.Length -lt 5 -and $warnedShort.Add($kv)) {
             $shortWarnings.Add("Short known identifier '$kv' (< 5 chars) uses token-boundary matching and may survive if concatenated.")
+        }
+    }
+    if ($null -ne $Config) {
+        $checkShortTerm = {
+            param([string]$v)
+            if (-not [string]::IsNullOrWhiteSpace($v)) {
+                $tr = $v.Trim()
+                if ($tr.Length -gt 0 -and $tr.Length -lt 5 -and $warnedShort.Add($tr)) {
+                    $shortWarnings.Add("Short known identifier '$tr' (< 5 chars) may survive if concatenated.")
+                }
+            }
+        }
+        if ($Config.Contains('namingConvention') -and $Config['namingConvention'] -is [System.Collections.IDictionary]) {
+            foreach ($nk in $script:NamingRedactionScalars) {
+                if ($Config['namingConvention'].Contains($nk) -and $null -ne $Config['namingConvention'][$nk]) {
+                    & $checkShortTerm ([string]$Config['namingConvention'][$nk])
+                }
+            }
+        }
+        if ($Config.Contains('resourceGroupOverrides') -and $Config['resourceGroupOverrides'] -is [System.Collections.IDictionary]) {
+            foreach ($rv in $Config['resourceGroupOverrides'].Values) {
+                if ($null -ne $rv) { & $checkShortTerm ([string]$rv) }
+            }
+        }
+        if ($Config.Contains('tags') -and $Config['tags'] -is [System.Collections.IDictionary]) {
+            foreach ($tk in $Config['tags'].Keys) {
+                & $checkShortTerm ([string]$tk)
+                if ($null -ne $Config['tags'][$tk]) { & $checkShortTerm ([string]$Config['tags'][$tk]) }
+            }
         }
     }
 
@@ -1855,7 +1986,7 @@ function ConvertTo-PublicRedactedText {
         if ($m.Groups[2].Value -match '\A<[a-z]+-\d+>\z') { return $m.Value }
         return $m.Groups[1].Value + (& $getToken 'name' $m.Groups[2].Value)
     }, $rxIgnoreCase, $rxTimeout)
-    $out = [regex]::Replace($out, '(/(?:hostPools|workspaces|virtualNetworks|subnets|storageAccounts|vaults|managedHSMs|virtualMachines|capacityPools|volumes|roleAssignments|policyAssignments)/)([^/\s''"]+)', {
+    $out = [regex]::Replace($out, '(/(?:hostPools|workspaces|virtualNetworks|subnets|storageAccounts|vaults|managedHSMs|dataCollectionEndpoints|dataCollectionRules|galleries|scalingPlans|automationAccounts|privateEndpoints|privateDnsZones|capacityPools|volumes|virtualMachines|roleAssignments|policyAssignments)/)([^/\s''"]+)', {
         param($m)
         if ($m.Groups[2].Value -match '\A<[a-z]+-\d+>\z') { return $m.Value }
         return $m.Groups[1].Value + (& $getToken 'name' $m.Groups[2].Value)
@@ -1949,12 +2080,15 @@ function Assert-PublicRedactedBytes {
     }
     if ([regex]::IsMatch($text, '-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY-----', $rxIgnoreCase, $rxTimeout) -or
         [regex]::IsMatch($text, '\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}', $rxCulture, $rxTimeout) -or
-        [regex]::IsMatch($text, '(?:[?&](?:sig|se|sv)=|AccountKey=)(?!<secret>)[A-Za-z0-9%+/=_-]{6,}', $rxIgnoreCase, $rxTimeout) -or
+        [regex]::IsMatch($text, '\b(?:AKIA[0-9A-Z]{16}|(?:ghp|gho|ghu|ghs|ghr|github_pat|glpat|sk|xoxb)[_-][A-Za-z0-9_-]{10,})\b', $rxCulture, $rxTimeout) -or
+        [regex]::IsMatch($text, '(?:[?&](?:sig|se|sv)(?:=|%3D)|AccountKey=|SharedAccessKey=|InstrumentationKey=|DefaultEndpointsProtocol=)(?!<secret>)[A-Za-z0-9%+/=_;:-]{4,}', $rxIgnoreCase, $rxTimeout) -or
         [regex]::IsMatch($text, 'SharedAccessSignature\s*=\s*(?!<secret>)\S+', $rxIgnoreCase, $rxTimeout)) {
         $violations.Add('secret/token/PEM pattern survived')
     }
-    if ($text.IndexOf([char]0x1B) -ge 0) {
-        $violations.Add('ANSI escape sequence survived')
+    if ($text.IndexOf([char]0x1B) -ge 0 -or
+        [regex]::IsMatch($text, '[\u0080-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]', $rxCulture, $rxTimeout) -or
+        [regex]::IsMatch($text, '\uDB40[\uDC00-\uDC7F]', $rxCulture, $rxTimeout)) {
+        $violations.Add('ANSI or control/smuggling escape sequence survived')
     }
     foreach ($kv in @($KnownValues)) {
         if ([string]::IsNullOrWhiteSpace($kv) -or $kv.Length -lt 3) { continue }
@@ -2275,7 +2409,8 @@ function Assert-PinnedAzContext {
         [Parameter(Mandatory)]
         [ValidateSet('commercial', 'usgov')]
         [string]$ExpectedCloud,
-        [string[]]$ApprovedSubscriptions = @()
+        [string[]]$ApprovedSubscriptions = @(),
+        [string[]]$ReadOnlySubscriptions = @()
     )
 
     if ($null -eq $PinnedContext -or $null -eq $PinnedContext.Subscription -or $null -eq $PinnedContext.Tenant -or $null -eq $PinnedContext.Environment) {
@@ -2285,8 +2420,20 @@ function Assert-PinnedAzContext {
     if ($PinnedContext.Subscription.Id -ine $ExpectedSubscriptionId) {
         throw "Azure context subscription drift: expected '$ExpectedSubscriptionId', got '$($PinnedContext.Subscription.Id)'."
     }
-    if ($ApprovedSubscriptions.Count -gt 0 -and -not ($ApprovedSubscriptions | Where-Object { $_ -ieq $PinnedContext.Subscription.Id })) {
-        throw "Subscription '$($PinnedContext.Subscription.Id)' is not in approvedSubscriptions."
+    $hasApproved = ($ApprovedSubscriptions.Count -gt 0)
+    $hasReadOnly = ($ReadOnlySubscriptions.Count -gt 0)
+    if ($hasApproved -or $hasReadOnly) {
+        $inApproved = @($ApprovedSubscriptions | Where-Object { $_ -ieq $PinnedContext.Subscription.Id }).Count -gt 0
+        $inReadOnly = @($ReadOnlySubscriptions | Where-Object { $_ -ieq $PinnedContext.Subscription.Id }).Count -gt 0
+        if ($inApproved -and $inReadOnly) {
+            throw "Subscription '$($PinnedContext.Subscription.Id)' cannot appear in both approvedSubscriptions and readOnlyPlatformSubscriptions."
+        }
+        if ($hasApproved -and -not $hasReadOnly -and -not $inApproved) {
+            throw "Subscription '$($PinnedContext.Subscription.Id)' is not in approvedSubscriptions."
+        }
+        if ($hasReadOnly -and -not $inApproved -and -not $inReadOnly) {
+            throw "Subscription '$($PinnedContext.Subscription.Id)' is not in approvedSubscriptions or readOnlyPlatformSubscriptions."
+        }
     }
     if ($PinnedContext.Tenant.Id -ine $ExpectedTenantId) {
         throw "Azure context tenant drift: expected '$ExpectedTenantId', got '$($PinnedContext.Tenant.Id)'."
@@ -2376,6 +2523,7 @@ function Test-DeployPreflight {
         [System.Collections.IDictionary]$Config,
         [Parameter(Mandatory)]
         [hashtable]$PinnedContexts,
+        [hashtable]$ReadOnlyContexts = @{},
         [string]$LabSubscriptionsPath,
         [switch]$Unattended,
         [string]$RepoRoot
@@ -2386,24 +2534,129 @@ function Test-DeployPreflight {
     $cloud = [string]$Config['cloud']
     $location = [string]$Config['location']
     $tenantId = [string]$Config['tenantId']
-    $approved = @($Config['approvedSubscriptions'])
+    $approved = [string[]]@($Config['approvedSubscriptions'])
+    $readOnlySubs = [string[]]@(if ($Config.Contains('readOnlyPlatformSubscriptions') -and $null -ne $Config['readOnlyPlatformSubscriptions']) {
+        $Config['readOnlyPlatformSubscriptions'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    })
     $targetSub = [string]$Config['targetSubscriptionId']
     $warnings = [System.Collections.Generic.List[string]]::new()
     $errors = [System.Collections.Generic.List[string]]::new()
 
+    [void](Assert-WriteVsReadOnlyDisjoint -ApprovedSubscriptions $approved -ReadOnlyPlatformSubscriptions $readOnlySubs)
+
     if (-not ($approved | Where-Object { $_ -ieq $targetSub })) {
         throw "targetSubscriptionId '$targetSub' is not in approvedSubscriptions."
     }
+    if ($readOnlySubs | Where-Object { $_ -ieq $targetSub }) {
+        throw "targetSubscriptionId '$targetSub' cannot be in readOnlyPlatformSubscriptions."
+    }
+
+    $mat = if ($bundle.Contract.Contains('pathMatrix') -and $bundle.Contract['pathMatrix'].Contains($pathKey)) {
+        $bundle.Contract['pathMatrix'][$pathKey]
+    } else {
+        $null
+    }
+    $enableMonitoringEff = if ($Config.Contains('enableMonitoring') -and $null -ne $Config['enableMonitoring']) {
+        [bool]$Config['enableMonitoring']
+    } elseif ($null -ne $mat -and $mat.Contains('defaultEnableMonitoring')) {
+        [bool]$mat['defaultEnableMonitoring']
+    } else {
+        $false
+    }
+    $deployNewLa = $enableMonitoringEff -and ($Config['reuseExistingLogAnalyticsWorkspace'] -ne $true)
+    if ($Config.Contains('monitoringSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['monitoringSubscriptionId'])) {
+        $monSub = [string]$Config['monitoringSubscriptionId']
+        if ($readOnlySubs | Where-Object { $_ -ieq $monSub }) {
+            if ($deployNewLa) {
+                $errors.Add("monitoringSubscriptionId '$monSub' cannot be in readOnlyPlatformSubscriptions when deploying a new Log Analytics workspace.")
+            }
+        }
+        elseif (-not ($approved | Where-Object { $_ -ieq $monSub })) {
+            $errors.Add("monitoringSubscriptionId '$monSub' must be in approvedSubscriptions.")
+        }
+    }
+
+    $deployNetEff = if ($Config.Contains('deployNetworking') -and $null -ne $Config['deployNetworking']) {
+        [bool]$Config['deployNetworking']
+    } elseif ($null -ne $mat -and $mat.Contains('supportsNetworkingStep')) {
+        [bool]$mat['supportsNetworkingStep']
+    } else {
+        $false
+    }
+    if ($Config.Contains('privateDnsZonesSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['privateDnsZonesSubscriptionId'])) {
+        $dnsSub = [string]$Config['privateDnsZonesSubscriptionId']
+        if ($readOnlySubs | Where-Object { $_ -ieq $dnsSub }) {
+            if ($deployNetEff) {
+                $errors.Add("privateDnsZonesSubscriptionId '$dnsSub' cannot be in readOnlyPlatformSubscriptions when deploying Private DNS zones.")
+            }
+        }
+        elseif (-not ($approved | Where-Object { $_ -ieq $dnsSub })) {
+            $errors.Add("privateDnsZonesSubscriptionId '$dnsSub' must be in approvedSubscriptions.")
+        }
+    }
+
+    $isLabCfg = [bool]$Config['isLab']
+    if ($isLabCfg -and $Config.Contains('auditRetentionDays') -and $null -ne $Config['auditRetentionDays'] -and [int]$Config['auditRetentionDays'] -gt 31) {
+        $errors.Add("caf-audit-retention-gate: auditRetentionDays ($($Config['auditRetentionDays'])) cannot exceed 31 days when isLab is true.")
+    }
+
+    # Tag & requiredTagKeys governance checks (non-echoing for private keys/values)
+    $rxTimeout = [timespan]::FromMilliseconds(100)
+    $rxCulture = [System.Text.RegularExpressions.RegexOptions]::CultureInvariant
+    if ($Config.Contains('requiredTagKeys') -and $null -ne $Config['requiredTagKeys']) {
+        $seenReqTags = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        $reqIdx = 0
+        foreach ($rk in @($Config['requiredTagKeys'])) {
+            $rkStr = [string]$rk
+            if ($script:ReservedLabTagKeys.Contains($rkStr)) {
+                $errors.Add("Reserved lab tag key rejected at requiredTagKeys[$reqIdx].")
+            }
+            elseif ([regex]::IsMatch($rkStr, '\uDB40[\uDC00-\uDC7F]', $rxCulture, $rxTimeout)) {
+                $errors.Add("Disallowed Unicode tag character at requiredTagKeys[$reqIdx].")
+            }
+            elseif (-not $seenReqTags.Add($rkStr)) {
+                $errors.Add("Duplicate case-insensitive tag key at requiredTagKeys[$reqIdx].")
+            }
+            $reqIdx++
+        }
+    }
+    if ($Config.Contains('tags') -and $null -ne $Config['tags']) {
+        if ($Config['tags'] -isnot [System.Collections.IDictionary]) {
+            $errors.Add('Config.tags must be a dictionary.')
+        }
+        else {
+            $maxUserTags = if ($isLabCfg) { 45 } else { 50 }
+            if ($Config['tags'].Count -gt $maxUserTags) {
+                $errors.Add("User tags count ($($Config['tags'].Count)) exceeds maximum $maxUserTags.")
+            }
+            $seenUserTags = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            $tIdx = 0
+            foreach ($tk in $Config['tags'].Keys) {
+                $tkStr = [string]$tk
+                $tvStr = if ($null -eq $Config['tags'][$tk]) { '' } else { [string]$Config['tags'][$tk] }
+                if ($script:ReservedLabTagKeys.Contains($tkStr)) {
+                    $errors.Add("Reserved lab tag key rejected at tags[$tIdx].")
+                }
+                elseif ([regex]::IsMatch($tkStr, '\uDB40[\uDC00-\uDC7F]', $rxCulture, $rxTimeout) -or [regex]::IsMatch($tvStr, '\uDB40[\uDC00-\uDC7F]', $rxCulture, $rxTimeout)) {
+                    $errors.Add("Disallowed Unicode tag character at tags[$tIdx].")
+                }
+                elseif (-not $seenUserTags.Add($tkStr)) {
+                    $errors.Add("Duplicate case-insensitive tag key at tags[$tIdx].")
+                }
+                $tIdx++
+            }
+        }
+    }
 
     foreach ($subId in $approved) {
-        if (-not $PinnedContexts.ContainsKey($subId)) {
+        $ctx = Get-ContextForSubscription -SubscriptionId $subId -PinnedContexts $PinnedContexts
+        if ($null -eq $ctx) {
             throw "Missing pinned context for approved subscription '$subId'."
         }
-        $ctx = $PinnedContexts[$subId]
         Assert-PinnedAzContext -PinnedContext $ctx -ExpectedSubscriptionId $subId -ExpectedTenantId $tenantId -ExpectedCloud $cloud -ApprovedSubscriptions $approved
 
         # 1. Out-of-band isLab marker check when isLab=true
-        if ([bool]$Config['isLab']) {
+        if ($isLabCfg) {
             $labCheck = Test-IsLabSubscription -SubscriptionId $subId -PinnedContext $ctx -LabSubscriptionsPath $LabSubscriptionsPath -Unattended:$Unattended
             if (-not $labCheck.Verified) {
                 $errors.Add("Subscription '$subId' lacks out-of-band lab marker (tag avdops-lab-subscription=true or hardened lab-subscriptions.json).")
@@ -2449,8 +2702,36 @@ function Test-DeployPreflight {
         }
     }
 
+    # Validate read-only platform subscription contexts (skip lab-marker and write/RP checks)
+    foreach ($roSub in $readOnlySubs) {
+        $roCtx = Get-ContextForSubscription -SubscriptionId $roSub -ReadOnlyContexts $ReadOnlyContexts
+        if ($null -ne $roCtx) {
+            Assert-PinnedAzContext -PinnedContext $roCtx -ExpectedSubscriptionId $roSub -ExpectedTenantId $tenantId -ExpectedCloud $cloud -ReadOnlySubscriptions $readOnlySubs
+        }
+    }
+
     # Target subscription deep checks (3, 4, 5, 6, 7, 9)
-    $tCtx = $PinnedContexts[$targetSub]
+    $tCtx = Get-ContextForSubscription -SubscriptionId $targetSub -PinnedContexts $PinnedContexts
+    if ($isLabCfg) {
+        if ($Config.Contains('resourceGroupStrategy') -and [string]$Config['resourceGroupStrategy'] -ieq 'existing-precreated') {
+            $errors.Add("caf-precreated-rg-lab-ban: resourceGroupStrategy 'existing-precreated' is forbidden when isLab is true.")
+        }
+        if ($Config.Contains('resourceGroupOverrides') -and $Config['resourceGroupOverrides'] -is [System.Collections.IDictionary]) {
+            foreach ($rgEntry in $Config['resourceGroupOverrides'].GetEnumerator()) {
+                $rgName = [string]$rgEntry.Value
+                if ([string]::IsNullOrWhiteSpace($rgName)) { continue }
+                $rgCheckCtx = $tCtx
+                if ([string]$rgEntry.Key -eq 'privateDNSZonesResourceGroupName' -and $Config.Contains('privateDnsZonesSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['privateDnsZonesSubscriptionId'])) {
+                    $dnsCtx = Get-ContextForSubscription -SubscriptionId ([string]$Config['privateDnsZonesSubscriptionId']) -PinnedContexts $PinnedContexts -ReadOnlyContexts $ReadOnlyContexts
+                    if ($null -ne $dnsCtx) { $rgCheckCtx = $dnsCtx }
+                }
+                $existingRg = Get-AzResourceGroup -Name $rgName -DefaultProfile $rgCheckCtx -ErrorAction SilentlyContinue
+                if ($null -ne $existingRg) {
+                    $errors.Add("caf-precreated-rg-lab-ban: resourceGroupOverrides.$($rgEntry.Key) '$rgName' already exists in Azure (forbidden when isLab is true).")
+                }
+            }
+        }
+    }
     $vmSize = if ($Config.Contains('virtualMachineSize')) { [string]$Config['virtualMachineSize'] } else { 'Standard_D4ads_v5' }
     if ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) {
         $rawShcPre = $Config['sessionHostCount']
@@ -2526,6 +2807,7 @@ function Test-DeployPreflight {
 
     # 5 & 9. Referenced resource live verification + subnet CIDR minimums & IP headroom
     $preExistingResSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $allowedRefSubs = [string[]]@(@($approved) + @($readOnlySubs))
     foreach ($refField in @(
         @{ Key = 'existingVnetResourceId'; Type = 'Microsoft.Network/virtualNetworks' },
         @{ Key = 'existingSubnetResourceId'; Type = 'Microsoft.Network/virtualNetworks/subnets' },
@@ -2533,9 +2815,13 @@ function Test-DeployPreflight {
     )) {
         if ($Config.Contains($refField.Key) -and -not [string]::IsNullOrWhiteSpace([string]$Config[$refField.Key])) {
             $resId = [string]$Config[$refField.Key]
-            $parsedId = Test-ArmResourceIdSemantic -ResourceId $resId -ExpectedProviderAndType $refField.Type -ApprovedSubscriptions $approved -RepoRoot $RepoRoot
+            $parsedId = Test-ArmResourceIdSemantic -ResourceId $resId -ExpectedProviderAndType $refField.Type -ApprovedSubscriptions $allowedRefSubs -RepoRoot $RepoRoot
             [void]$preExistingResSet.Add($resId)
-            $refCtx = $PinnedContexts[$parsedId.SubscriptionId]
+            $refCtx = Get-ContextForSubscription -SubscriptionId $parsedId.SubscriptionId -PinnedContexts $PinnedContexts -ReadOnlyContexts $ReadOnlyContexts
+            if ($null -eq $refCtx) {
+                $errors.Add("Missing pinned or read-only context for referenced subscription '$($parsedId.SubscriptionId)' ($($refField.Key)).")
+                continue
+            }
             try {
                 $liveRes = Get-AzResource -ResourceId $resId -DefaultProfile $refCtx -ErrorAction Stop
                 if ($null -eq $liveRes) {
@@ -2598,8 +2884,12 @@ function Test-DeployPreflight {
 
     if (-not [string]::IsNullOrWhiteSpace($vnetRefForCheck)) {
         try {
-            $parsedVnet = Test-ArmResourceIdSemantic -ResourceId $vnetRefForCheck -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $approved -RepoRoot $RepoRoot
-            $vnetCtx = $PinnedContexts[$parsedVnet.SubscriptionId]
+            $parsedVnet = Test-ArmResourceIdSemantic -ResourceId $vnetRefForCheck -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $allowedRefSubs -RepoRoot $RepoRoot
+            $vnetCtx = Get-ContextForSubscription -SubscriptionId $parsedVnet.SubscriptionId -PinnedContexts $PinnedContexts -ReadOnlyContexts $ReadOnlyContexts
+            if ($null -eq $vnetCtx) {
+                $errors.Add("Missing pinned or read-only context for referenced VNet subscription '$($parsedVnet.SubscriptionId)'.")
+            }
+            else {
             $vnetObj = Get-AzVirtualNetwork -ResourceGroupName $parsedVnet.ResourceGroupName -Name $parsedVnet.ResourceName -DefaultProfile $vnetCtx -ErrorAction SilentlyContinue
             if ($null -ne $vnetObj -and $vnetObj.Subnets) {
                 $targetSnetId = [string]$Config['existingSubnetResourceId']
@@ -2627,6 +2917,7 @@ function Test-DeployPreflight {
                         }
                     }
                 }
+            }
             }
         }
         catch {
@@ -2811,6 +3102,26 @@ function Test-DeployPreflight {
             }
         }
     }
+    $defaultRoutingPf = if ($Config.Contains('defaultRouting') -and -not [string]::IsNullOrWhiteSpace([string]$Config['defaultRouting'])) {
+        [string]$Config['defaultRouting']
+    } elseif ($deployNetEff) { 'nat' } else { 'default' }
+    $hasExistingVnet = ($Config.Contains('existingVnetResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['existingVnetResourceId']))
+    $neededVnets = if (($deployNetEff -or $pathKey -eq 'poc') -and -not $hasExistingVnet) { 1 } else { 0 }
+    $neededNat = if ($uaPf.Contains('natGatewayCount') -and [decimal]$uaPf['natGatewayCount'] -gt 0) {
+        [int][math]::Ceiling([decimal]$uaPf['natGatewayCount'])
+    } elseif ($pathKey -eq 'poc' -or ($deployNetEff -and $defaultRoutingPf -eq 'nat')) { 1 } else { 0 }
+    $neededPip = if ($uaPf.Contains('publicIpCount') -and [decimal]$uaPf['publicIpCount'] -gt 0) {
+        [int][math]::Ceiling([decimal]$uaPf['publicIpCount'])
+    } elseif ($neededNat -gt 0) { $neededNat } else { 0 }
+    if ($Config['virtualNetworkGatewayOnHub'] -eq $true) {
+        $neededPip += if ($uaPf.Contains('vpnGatewayCount') -and [decimal]$uaPf['vpnGatewayCount'] -gt 0) { [int][math]::Ceiling([decimal]$uaPf['vpnGatewayCount']) } else { 1 }
+    }
+    elseif ($uaPf.Contains('vpnGatewayCount') -and [decimal]$uaPf['vpnGatewayCount'] -gt 0) {
+        $neededPip += [int][math]::Ceiling([decimal]$uaPf['vpnGatewayCount'])
+    }
+    if ($uaPf.Contains('bastionCount') -and [decimal]$uaPf['bastionCount'] -gt 0) {
+        $neededPip += [int][math]::Ceiling([decimal]$uaPf['bastionCount'])
+    }
 
     $bastionNeeded = if ($uaPf.Contains('bastionCount') -and [decimal]$uaPf['bastionCount'] -gt 0) {
         [int][math]::Ceiling([decimal]$uaPf['bastionCount'])
@@ -2833,8 +3144,14 @@ function Test-DeployPreflight {
             foreach ($nu in $netUsages) {
                 $m = & $readUsageFields $nu
                 if ($null -eq $m) { continue }
-                if ($m.Name -in @('PublicIPAddresses', 'NatGateways', 'VirtualNetworks') -and ($m.CurrentValue + 1) -gt $m.Limit) {
-                    $errors.Add("Insufficient network quota for $($m.Name) in '$location': current=$($m.CurrentValue), limit=$($m.Limit).")
+                $neededNet = switch ($m.Name) {
+                    'PublicIPAddresses' { $neededPip }
+                    'NatGateways'       { $neededNat }
+                    'VirtualNetworks'   { $neededVnets }
+                    default             { 0 }
+                }
+                if ($neededNet -gt 0 -and ($m.CurrentValue + $neededNet) -gt $m.Limit) {
+                    $errors.Add("Insufficient network quota for $($m.Name) in '$location': current=$($m.CurrentValue), needed=$neededNet, limit=$($m.Limit).")
                 }
                 if ($bastionNeeded -gt 0 -and ($m.Name -imatch 'Bastion' -or $m.LocalizedValue -imatch 'Bastion')) {
                     $foundBastion = $true
@@ -2978,6 +3295,21 @@ function Test-DeployPreflight {
             $warnings.Add("Log Analytics workspace quota check unverified in '$location': $($_.Exception.Message)")
         }
     }
+
+    $ncPf = if ($Config.Contains('namingConvention') -and $Config['namingConvention'] -is [System.Collections.IDictionary]) { $Config['namingConvention'] } else { @{} }
+    $neededStorageAccounts = 0
+    if ($deployFsPf -and $storageBackendPf -ine 'anf') {
+        $neededStorageAccounts += 1
+        if ($ncPf.Contains('fslogixOfficeStoragePrefix') -and -not [string]::IsNullOrWhiteSpace([string]$ncPf['fslogixOfficeStoragePrefix'])) {
+            $neededStorageAccounts += 1
+        }
+    }
+    if ($ncPf.Contains('imageManagementStoragePrefix') -and -not [string]::IsNullOrWhiteSpace([string]$ncPf['imageManagementStoragePrefix'])) {
+        $neededStorageAccounts += 1
+    }
+    if (($deployFsPf -and $storageBackendPf -ine 'anf') -or $enableMonitoringEff) {
+        $neededStorageAccounts = [Math]::Max(1, $neededStorageAccounts)
+    }
     if (Get-Command -Name 'Get-AzStorageUsage' -ErrorAction SilentlyContinue) {
         try {
             $stUsages = @(Get-AzStorageUsage -Location $location -DefaultProfile $tCtx -ErrorAction SilentlyContinue)
@@ -2992,8 +3324,8 @@ function Test-DeployPreflight {
                 else {
                     [string]$su.Name
                 }
-                if ($suName -ieq 'StorageAccounts' -and ($su.CurrentValue + 1) -gt $su.Limit) {
-                    $errors.Add("Insufficient Storage Account quota in '$location': current=$($su.CurrentValue), limit=$($su.Limit).")
+                if ($suName -ieq 'StorageAccounts' -and $neededStorageAccounts -gt 0 -and ($su.CurrentValue + $neededStorageAccounts) -gt $su.Limit) {
+                    $errors.Add("Insufficient Storage Account quota in '$location': current=$($su.CurrentValue), needed=$neededStorageAccounts, limit=$($su.Limit).")
                 }
             }
         }
@@ -3004,10 +3336,16 @@ function Test-DeployPreflight {
 
     # 7. Soft-deleted Key Vault & Managed HSM name collision checks
     try {
+        $kvOverride = if ($ncPf.Contains('keyVaultNameOverride') -and -not [string]::IsNullOrWhiteSpace([string]$ncPf['keyVaultNameOverride'])) {
+            [string]$ncPf['keyVaultNameOverride']
+        } else { '' }
         $deletedKvs = @(Get-AzKeyVault -InRemovedState -DefaultProfile $tCtx -ErrorAction SilentlyContinue)
         $prefix = ([string]$Config['identifier']).ToLowerInvariant()
         foreach ($dkv in $deletedKvs) {
-            if ($dkv.VaultName -and $dkv.VaultName.ToLowerInvariant().Contains($prefix)) {
+            if (-not [string]::IsNullOrWhiteSpace($kvOverride) -and $dkv.VaultName -and $dkv.VaultName -ieq $kvOverride) {
+                $errors.Add("Soft-deleted Key Vault '$($dkv.VaultName)' collides with namingConvention.keyVaultNameOverride '$kvOverride'; purge or choose a different vault name.")
+            }
+            elseif ($dkv.VaultName -and $dkv.VaultName.ToLowerInvariant().Contains($prefix)) {
                 $warnings.Add("Soft-deleted Key Vault '$($dkv.VaultName)' matches identifier '$prefix'; purge or choose a new suffix if colliding.")
             }
         }
@@ -3016,7 +3354,10 @@ function Test-DeployPreflight {
         if ($null -ne $hsmCmd -and $hsmCmd.Parameters.ContainsKey('InRemovedState')) {
             $deletedHsms = @(Get-AzKeyVaultManagedHsm -InRemovedState -DefaultProfile $tCtx -ErrorAction SilentlyContinue)
             foreach ($dh in $deletedHsms) {
-                if ($dh.Name -and $dh.Name.ToLowerInvariant().Contains($prefix)) {
+                if (-not [string]::IsNullOrWhiteSpace($kvOverride) -and $dh.Name -and $dh.Name -ieq $kvOverride) {
+                    $errors.Add("Soft-deleted Managed HSM '$($dh.Name)' collides with namingConvention.keyVaultNameOverride '$kvOverride'; purge or choose a different vault name.")
+                }
+                elseif ($dh.Name -and $dh.Name.ToLowerInvariant().Contains($prefix)) {
                     $warnings.Add("Soft-deleted Managed HSM '$($dh.Name)' matches identifier '$prefix'.")
                 }
             }
@@ -3026,8 +3367,12 @@ function Test-DeployPreflight {
             if ($null -ne $restResp -and $restResp.StatusCode -eq 200 -and -not [string]::IsNullOrWhiteSpace($restResp.Content)) {
                 $parsedHsm = Read-DeployJsonSafe -RawText $restResp.Content
                 foreach ($item in @($parsedHsm['value'])) {
-                    if ($item['name'] -and ([string]$item['name']).ToLowerInvariant().Contains($prefix)) {
-                        $warnings.Add("Soft-deleted Managed HSM '$($item['name'])' matches identifier '$prefix'.")
+                    $itemName = if ($item['name']) { [string]$item['name'] } else { '' }
+                    if (-not [string]::IsNullOrWhiteSpace($kvOverride) -and -not [string]::IsNullOrWhiteSpace($itemName) -and $itemName -ieq $kvOverride) {
+                        $errors.Add("Soft-deleted Managed HSM '$itemName' collides with namingConvention.keyVaultNameOverride '$kvOverride'; purge or choose a different vault name.")
+                    }
+                    elseif (-not [string]::IsNullOrWhiteSpace($itemName) -and $itemName.ToLowerInvariant().Contains($prefix)) {
+                        $warnings.Add("Soft-deleted Managed HSM '$itemName' matches identifier '$prefix'.")
                     }
                 }
             }
@@ -4287,6 +4632,8 @@ function New-InertParametersFile {
 
         [System.Collections.IDictionary]$TemplateJson,
 
+        [switch]$StrictNaming,
+
         [string]$RepoRoot
     )
 
@@ -4294,21 +4641,106 @@ function New-InertParametersFile {
     $contract = $bundle.Contract
     $stageSpec = $contract['stageTemplates'][$Stage]
     $tagShape = [string]$stageSpec['tagParamShape']
+    $isLabCfg = ($Config['isLab'] -eq $true)
 
-    if ($Config['keyVaultEnablePurgeProtection'] -eq $false -and -not ($Config['isLab'] -eq $true -and $Config['reuseExistingKeyVault'] -ne $true)) {
+    $approvedSubs = [string[]]@(if ($Config.Contains('approvedSubscriptions') -and $null -ne $Config['approvedSubscriptions']) {
+        $Config['approvedSubscriptions'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    })
+    $roSubs = [string[]]@(if ($Config.Contains('readOnlyPlatformSubscriptions') -and $null -ne $Config['readOnlyPlatformSubscriptions']) {
+        $Config['readOnlyPlatformSubscriptions'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    })
+    [void](Assert-WriteVsReadOnlyDisjoint -ApprovedSubscriptions $approvedSubs -ReadOnlyPlatformSubscriptions $roSubs)
+
+    if ($Config['keyVaultEnablePurgeProtection'] -eq $false -and -not ($isLabCfg -and $Config['reuseExistingKeyVault'] -ne $true)) {
         throw 'keyVaultEnablePurgeProtection=false is strictly restricted to disposable labs without Key Vault reuse.'
     }
 
-    $baseTags = [ordered]@{
-        'avdops-lab-run'    = [string]$Config['labRunId']
-        teardownDeadlineUtc = [string]$Config['teardownDeadlineUtc']
+    $rxTimeout = [timespan]::FromMilliseconds(100)
+    $rxCulture = [System.Text.RegularExpressions.RegexOptions]::CultureInvariant
+    $tagKeyRx = $bundle.CompiledPatterns['tagKeyAscii']
+    $tagValRx = $bundle.CompiledPatterns['tagValueSafe']
+
+    if ($Config.Contains('requiredTagKeys') -and $null -ne $Config['requiredTagKeys']) {
+        $seenReqTags = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        $reqIdx = 0
+        foreach ($rk in @($Config['requiredTagKeys'])) {
+            $rkStr = [string]$rk
+            if ($script:ReservedLabTagKeys.Contains($rkStr)) {
+                throw "Reserved lab tag key rejected at requiredTagKeys[$reqIdx]."
+            }
+            if (-not $tagKeyRx.IsMatch($rkStr) -or [regex]::IsMatch($rkStr, '\uDB40[\uDC00-\uDC7F]', $rxCulture, $rxTimeout)) {
+                throw "Invalid tag key at requiredTagKeys[$reqIdx]."
+            }
+            if (-not $seenReqTags.Add($rkStr)) {
+                throw "Duplicate case-insensitive tag key at requiredTagKeys[$reqIdx]."
+            }
+            $reqIdx++
+        }
     }
+
+    $baseTags = [ordered]@{}
+    if ($Config.Contains('tags') -and $null -ne $Config['tags']) {
+        if ($Config['tags'] -isnot [System.Collections.IDictionary]) {
+            throw 'Config.tags must be a dictionary.'
+        }
+        $maxUserTags = if ($isLabCfg) { 45 } else { 50 }
+        if ($Config['tags'].Count -gt $maxUserTags) {
+            throw "User tags count ($($Config['tags'].Count)) exceeds maximum $maxUserTags."
+        }
+        $seenTags = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        $tIdx = 0
+        foreach ($tk in $Config['tags'].Keys) {
+            $tkStr = [string]$tk
+            $tvStr = if ($null -eq $Config['tags'][$tk]) { '' } else { [string]$Config['tags'][$tk] }
+            if ($script:ReservedLabTagKeys.Contains($tkStr)) {
+                throw "Reserved lab tag key rejected at tags[$tIdx]."
+            }
+            if (-not $tagKeyRx.IsMatch($tkStr) -or [regex]::IsMatch($tkStr, '\uDB40[\uDC00-\uDC7F]', $rxCulture, $rxTimeout)) {
+                throw "Invalid tag key at tags[$tIdx]."
+            }
+            if (-not $tagValRx.IsMatch($tvStr) -or [regex]::IsMatch($tvStr, '\uDB40[\uDC00-\uDC7F]', $rxCulture, $rxTimeout)) {
+                throw "Invalid tag value at tags[$tIdx]."
+            }
+            if (-not $seenTags.Add($tkStr)) {
+                throw "Duplicate case-insensitive tag key at tags[$tIdx]."
+            }
+            $baseTags[$tkStr] = $tvStr
+            $tIdx++
+        }
+    }
+
+    # Stamp runtime lab tags LAST, and ONLY when isLab is true
+    if ($isLabCfg) {
+        $baseTags['avdops-lab-run'] = [string]$Config['labRunId']
+        $baseTags['teardownDeadlineUtc'] = [string]$Config['teardownDeadlineUtc']
+    }
+
     $tagsVal = if ($tagShape -eq 'scoped-resourceGroups') {
         [ordered]@{ 'Microsoft.Resources/resourceGroups' = $baseTags }
     }
     else {
         $baseTags
     }
+
+    $emitNamingDiag = {
+        param([string]$Msg)
+        if ($StrictNaming) {
+            throw "StrictNaming violation on stage '$Stage': $Msg"
+        }
+        Write-Warning "Stage '$Stage': $Msg"
+    }
+
+    $nc = if ($Config.Contains('namingConvention') -and $Config['namingConvention'] -is [System.Collections.IDictionary]) { $Config['namingConvention'] } else { $null }
+    $strippedNc = [ordered]@{}
+    if ($null -ne $nc) {
+        foreach ($nk in $nc.Keys) {
+            if ($script:NamingStrippedFields -contains [string]$nk) { continue }
+            $strippedNc[[string]$nk] = $nc[$nk]
+        }
+    }
+    $rgOv = if ($Config.Contains('resourceGroupOverrides') -and $Config['resourceGroupOverrides'] -is [System.Collections.IDictionary]) { $Config['resourceGroupOverrides'] } else { $null }
+    $hasRtc = ($null -ne $nc -and $nc.Contains('resourceTypeCodes') -and $nc['resourceTypeCodes'] -is [System.Collections.IDictionary] -and $nc['resourceTypeCodes'].Count -gt 0)
+    $hasKvOverride = ($null -ne $nc -and $nc.Contains('keyVaultNameOverride') -and -not [string]::IsNullOrWhiteSpace([string]$nc['keyVaultNameOverride']))
 
     $params = [ordered]@{}
     $setParam = {
@@ -4318,10 +4750,11 @@ function New-InertParametersFile {
 
     $secretNames = @('virtualMachineAdminUserName', 'virtualMachineAdminPassword', 'domainJoinUserPrincipalName', 'domainJoinUserPassword')
 
-    $prefixRx = Get-DeployContractRegex -Name 'prefix' -RepoRoot $RepoRoot
-    $ipv4Rx = Get-DeployContractRegex -Name 'ipv4' -RepoRoot $RepoRoot
-    $regionRx = Get-DeployContractRegex -Name 'region' -RepoRoot $RepoRoot
-    $vmSizeRx = Get-DeployContractRegex -Name 'vmSize' -RepoRoot $RepoRoot
+    $prefixRx = $bundle.CompiledPatterns['prefix']
+    $ipv4Rx = $bundle.CompiledPatterns['ipv4']
+    $regionRx = $bundle.CompiledPatterns['region']
+    $vmSizeRx = $bundle.CompiledPatterns['vmSize']
+    $guidRx = $bundle.CompiledPatterns['guid']
 
     switch ($Stage) {
         'networking' {
@@ -4340,6 +4773,28 @@ function New-InertParametersFile {
                 }
                 & $setParam 'nvaIpAddress' $nvaIp
             }
+            if ($strippedNc.Count -gt 0) {
+                & $setParam 'namingConvention' $strippedNc
+            }
+            if ($null -ne $rgOv) {
+                if ($rgOv.Contains('vnetResourceGroupName') -and -not [string]::IsNullOrWhiteSpace([string]$rgOv['vnetResourceGroupName'])) {
+                    & $setParam 'vnetResourceGroupName' ([string]$rgOv['vnetResourceGroupName'])
+                }
+                if ($rgOv.Contains('privateDNSZonesResourceGroupName') -and -not [string]::IsNullOrWhiteSpace([string]$rgOv['privateDNSZonesResourceGroupName'])) {
+                    & $setParam 'privateDNSZonesResourceGroupName' ([string]$rgOv['privateDNSZonesResourceGroupName'])
+                }
+                $otherNetRgs = @($rgOv.Keys | Where-Object { $_ -notin @('vnetResourceGroupName', 'privateDNSZonesResourceGroupName') -and -not [string]::IsNullOrWhiteSpace([string]$rgOv[$_]) })
+                if ($otherNetRgs.Count -gt 0) {
+                    & $emitNamingDiag "resourceGroupOverrides ($($otherNetRgs -join ', ')) are not supported by networking template."
+                }
+            }
+            if ($Config.Contains('privateDnsZonesSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['privateDnsZonesSubscriptionId'])) {
+                $dnsSubId = [string]$Config['privateDnsZonesSubscriptionId']
+                if (-not $guidRx.IsMatch($dnsSubId)) { throw "Invalid privateDnsZonesSubscriptionId '$dnsSubId'." }
+                & $setParam 'privateDNSZonesSubscriptionId' $dnsSubId
+            }
+            if ($hasRtc) { & $emitNamingDiag 'namingConvention.resourceTypeCodes is not supported by networking template.' }
+            if ($hasKvOverride) { & $emitNamingDiag 'namingConvention.keyVaultNameOverride is not supported by networking template.' }
             & $setParam 'tags' $tagsVal
         }
         'sharedServices' {
@@ -4378,8 +4833,9 @@ function New-InertParametersFile {
                 }
                 if ($TemplateJson['parameters'].Contains('dailyQuotaGb')) {
                     $monStage = if ($Config.Contains('enableMonitoring')) { [bool]$Config['enableMonitoring'] } else { $false }
-                    if ($monStage -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
-                        $laQuotaDec = if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
+                    $hasExplicitQuota = ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb'])
+                    if ($monStage -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true -and ($isLabCfg -or $hasExplicitQuota)) {
+                        $laQuotaDec = if ($hasExplicitQuota) {
                             $rawLaQ = $Config['logAnalyticsDailyQuotaGb']
                             if ($rawLaQ -is [bool] -or ($rawLaQ -is [string] -and [string]::IsNullOrWhiteSpace($rawLaQ))) {
                                 throw "Invalid logAnalyticsDailyQuotaGb '$rawLaQ'; expected finite number."
@@ -4400,6 +4856,29 @@ function New-InertParametersFile {
                     }
                 }
             }
+            if ($strippedNc.Count -gt 0) {
+                & $setParam 'namingConvention' $strippedNc
+            }
+            if ($hasKvOverride) {
+                & $setParam 'keyVaultNameOverride' ([string]$nc['keyVaultNameOverride'])
+            }
+            if ($null -ne $rgOv) {
+                foreach ($ssRgKey in @('consolidatedResourceGroupName', 'avdControlPlaneResourceGroupNameOverride', 'globalFeedResourceGroupNameOverride')) {
+                    if ($rgOv.Contains($ssRgKey) -and -not [string]::IsNullOrWhiteSpace([string]$rgOv[$ssRgKey])) {
+                        & $setParam $ssRgKey ([string]$rgOv[$ssRgKey])
+                    }
+                }
+                $otherSsRgs = @($rgOv.Keys | Where-Object { $_ -notin @('consolidatedResourceGroupName', 'avdControlPlaneResourceGroupNameOverride', 'globalFeedResourceGroupNameOverride') -and -not [string]::IsNullOrWhiteSpace([string]$rgOv[$_]) })
+                if ($otherSsRgs.Count -gt 0) {
+                    & $emitNamingDiag "resourceGroupOverrides ($($otherSsRgs -join ', ')) are not supported by sharedServices template."
+                }
+            }
+            if ($Config.Contains('monitoringSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['monitoringSubscriptionId'])) {
+                $monSubId = [string]$Config['monitoringSubscriptionId']
+                if (-not $guidRx.IsMatch($monSubId)) { throw "Invalid monitoringSubscriptionId '$monSubId'." }
+                & $setParam 'logAnalyticsWorkspaceSubscriptionId' $monSubId
+            }
+            if ($hasRtc) { & $emitNamingDiag 'namingConvention.resourceTypeCodes is not supported by sharedServices template.' }
             & $setParam 'tags' $tagsVal
         }
         'poc' {
@@ -4472,6 +4951,16 @@ function New-InertParametersFile {
             }
             $enMon = if ($Config.Contains('enableMonitoring')) { [bool]$Config['enableMonitoring'] } else { $false }
             & $setParam 'enableMonitoring' $enMon
+            if ($null -ne $nc -and $nc.Count -gt 0) {
+                $pocUnsupported = [System.Collections.Generic.List[string]]::new()
+                $pocUnsupported.Add('namingConvention')
+                if ($hasRtc) { $pocUnsupported.Add('resourceTypeCodes') }
+                if ($hasKvOverride) { $pocUnsupported.Add('keyVaultNameOverride') }
+                & $emitNamingDiag "$($pocUnsupported -join ', ') not supported by hostpoolPoc template."
+            }
+            if ($null -ne $rgOv -and $rgOv.Count -gt 0) {
+                & $emitNamingDiag 'resourceGroupOverrides is not supported by hostpoolPoc template.'
+            }
             & $setParam 'tags' $tagsVal
         }
         { $_ -in @('standard', 'automated') } {
@@ -4512,7 +5001,8 @@ function New-InertParametersFile {
             if ([string]::IsNullOrWhiteSpace($subnetId)) {
                 throw "Stage '$Stage' requires virtualMachineSubnetResourceId from Config.existingSubnetResourceId or Step 3 networking outputs (fail-closed)."
             }
-            [void](Test-ArmResourceIdSemantic -ResourceId $subnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions @($Config['approvedSubscriptions']) -RepoRoot $RepoRoot)
+            $allowedSubnetSubs = [string[]]@(@($approvedSubs) + @($roSubs))
+            [void](Test-ArmResourceIdSemantic -ResourceId $subnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $allowedSubnetSubs -RepoRoot $RepoRoot)
             & $setParam 'virtualMachineSubnetResourceId' $subnetId
             $diskMgmt = if ($Config.Contains('keyManagementDisks') -and -not [string]::IsNullOrWhiteSpace([string]$Config['keyManagementDisks'])) { [string]$Config['keyManagementDisks'] } else { [string]$mat['defaultKeyManagementDisks'] }
             if ($diskMgmt -notin @('PlatformManaged', 'CustomerManagedHSM')) {
@@ -4534,6 +5024,41 @@ function New-InertParametersFile {
                 }
                 if ($cleanupPol -eq 'DeleteAll') { $cleanupPol = 'KeepNone' }
                 & $setParam 'failedSessionHostCleanupPolicy' $cleanupPol
+            }
+            if ($strippedNc.Count -gt 0) {
+                & $setParam 'namingConvention' $strippedNc
+            }
+            if ($hasKvOverride) {
+                & $setParam 'keyVaultNameOverride' ([string]$nc['keyVaultNameOverride'])
+            }
+            if ($null -ne $nc) {
+                if ($nc.Contains('fslogixProfileStoragePrefix') -and -not [string]::IsNullOrWhiteSpace([string]$nc['fslogixProfileStoragePrefix'])) {
+                    & $setParam 'fslogixProfileStorageAccountNamePrefix' ([string]$nc['fslogixProfileStoragePrefix'])
+                }
+                if ($nc.Contains('fslogixOfficeStoragePrefix') -and -not [string]::IsNullOrWhiteSpace([string]$nc['fslogixOfficeStoragePrefix'])) {
+                    & $setParam 'fslogixOfficeStorageAccountNamePrefix' ([string]$nc['fslogixOfficeStoragePrefix'])
+                }
+            }
+            if ($Stage -eq 'standard') {
+                if ($hasRtc) {
+                    & $setParam 'namingResourceTypeCodes' $nc['resourceTypeCodes']
+                }
+                if ($Config.Contains('monitoringSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['monitoringSubscriptionId'])) {
+                    $monSubId = [string]$Config['monitoringSubscriptionId']
+                    if (-not $guidRx.IsMatch($monSubId)) { throw "Invalid monitoringSubscriptionId '$monSubId'." }
+                    & $setParam 'monitoringSubscriptionId' $monSubId
+                }
+                if ($null -ne $rgOv -and $rgOv.Count -gt 0) {
+                    & $emitNamingDiag 'resourceGroupOverrides is not supported by hostpool template.'
+                }
+            }
+            else {
+                if ($hasRtc) {
+                    & $emitNamingDiag 'namingConvention.resourceTypeCodes is not supported by automatedHostPool template.'
+                }
+                if ($null -ne $rgOv -and $rgOv.Count -gt 0) {
+                    & $emitNamingDiag 'resourceGroupOverrides is not supported by automatedHostPool template.'
+                }
             }
             $purgeProt = ($Config['isLab'] -ne $true) -or ($Config['reuseExistingKeyVault'] -eq $true) -or ($Config['keyVaultEnablePurgeProtection'] -eq $true)
             & $setParam 'keyVaultEnablePurgeProtection' $purgeProt
@@ -4570,8 +5095,9 @@ function New-InertParametersFile {
                 }
                 if ($TemplateJson['parameters'].Contains('dailyQuotaGb')) {
                     $monStage = if ($Config.Contains('enableMonitoring')) { [bool]$Config['enableMonitoring'] } else { [bool]$mat['defaultEnableMonitoring'] }
-                    if ($monStage -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
-                        $laQuotaDec = if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
+                    $hasExplicitQuota = ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb'])
+                    if ($monStage -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true -and ($isLabCfg -or $hasExplicitQuota)) {
+                        $laQuotaDec = if ($hasExplicitQuota) {
                             $rawLaQ = $Config['logAnalyticsDailyQuotaGb']
                             if ($rawLaQ -is [bool] -or ($rawLaQ -is [string] -and [string]::IsNullOrWhiteSpace($rawLaQ))) {
                                 throw "Invalid logAnalyticsDailyQuotaGb '$rawLaQ'; expected finite number."
@@ -4763,8 +5289,19 @@ function Merge-CapturedResourcesIntoCheckpoint {
         [Parameter(Mandatory)][hashtable]$TagPayload,
         [Parameter(Mandatory)]$PinnedContext,
         [Parameter(Mandatory)][string]$DefaultLocation,
+        [Nullable[bool]]$IsLab = $null,
         [switch]$TagResources
     )
+
+    $effectiveIsLab = if ($PSBoundParameters.ContainsKey('IsLab') -and $null -ne $IsLab) {
+        [bool]$IsLab
+    }
+    elseif ($CheckpointData.Contains('isLab') -and $null -ne $CheckpointData['isLab']) {
+        [bool]$CheckpointData['isLab']
+    }
+    else {
+        $true
+    }
 
     $capErrors = [System.Collections.Generic.List[string]]::new()
     $rgsToTag = [System.Collections.Generic.List[string]]::new()
@@ -4789,7 +5326,7 @@ function Merge-CapturedResourcesIntoCheckpoint {
             [void]$createdRgSet.Add($rgStr)
             $createdRgList.Add($rgStr)
         }
-        if ($TagResources) {
+        if ($TagResources -and $effectiveIsLab) {
             $rgsToTag.Add($rgStr)
         }
     }
@@ -4808,13 +5345,13 @@ function Merge-CapturedResourcesIntoCheckpoint {
         if ([string]::IsNullOrWhiteSpace($rStr)) { continue }
         $resRgId = if ($rStr -match '\A(/subscriptions/[^/]+/resourceGroups/[^/]+)') { $Matches[1] } else { '' }
         $isInsideCreatedRg = (-not [string]::IsNullOrWhiteSpace($resRgId) -and $createdRgSet.Contains($resRgId))
-        if ($TagResources -and -not [string]::IsNullOrWhiteSpace($resRgId) -and -not $isInsideCreatedRg) {
+        if ($TagResources -and $effectiveIsLab -and -not [string]::IsNullOrWhiteSpace($resRgId) -and -not $isInsideCreatedRg) {
             $resourcesToTag.Add($rStr)
         }
         $isPerHostComputeRes = ($rStr -match '(?i)/providers/(?:Microsoft\.Compute/(?:virtualMachines(?:/[^/]+(?:/extensions/[^/]+)?)?|disks/[^/]+)|Microsoft\.Network/networkInterfaces/[^/]+)\z')
         if (-not $isInsideCreatedRg -or -not $isPerHostComputeRes) {
             if (-not $taggedSet.Contains($rStr)) {
-                if ($taggedList.Count -ge 500) {
+                if ($effectiveIsLab -and $taggedList.Count -ge 500) {
                     $capErrors.Add("taggedOwnedResources exceeded schema cap (500)")
                     continue
                 }
@@ -4893,13 +5430,65 @@ function Merge-CapturedResourcesIntoCheckpoint {
     }
     $CheckpointData['managedHsms'] = @($hsmList.ToArray())
 
-    # Pass 2: Tag after persisting all checkpoint lists so a tagging failure never drops ownership tracking
-    if ($TagResources) {
-        foreach ($rgStr in $rgsToTag) {
-            [void](Update-AzTag -ResourceId $rgStr -Tag $TagPayload -Operation Merge -DefaultProfile $PinnedContext -ErrorAction Stop)
+    # Pass 2: Tag after persisting all checkpoint lists so a tagging failure never drops ownership tracking.
+    # Never stamp lab tags when isLab is false; verify <= 50 combined tags via Get-AzResourceGroup / Get-AzResource before Update-AzTag.
+    if ($TagResources -and $effectiveIsLab) {
+        $effectiveTagPayload = [ordered]@{}
+        foreach ($tk in $TagPayload.Keys) {
+            $tkStr = [string]$tk
+            if (-not $script:ReservedLabTagKeys.Contains($tkStr)) {
+                $effectiveTagPayload[$tkStr] = $TagPayload[$tk]
+            }
         }
-        foreach ($rStr in $resourcesToTag) {
-            [void](Update-AzTag -ResourceId $rStr -Tag $TagPayload -Operation Merge -DefaultProfile $PinnedContext -ErrorAction Stop)
+        foreach ($labKey in @('avdops-lab-run', 'teardownDeadlineUtc', 'avdops-lab-subscription')) {
+            foreach ($tk in $TagPayload.Keys) {
+                if ([string]$tk -ieq $labKey) {
+                    $effectiveTagPayload[$labKey] = $TagPayload[$tk]
+                    break
+                }
+            }
+        }
+        if ($effectiveTagPayload.Count -gt 0) {
+            $assertTagHeadroom = {
+                param([string]$TargetId, $LiveObj)
+                if ($null -ne $LiveObj -and $LiveObj.PSObject.Properties['Tags'] -and $null -ne $LiveObj.Tags) {
+                    $unionKeys = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                    if ($LiveObj.Tags -is [System.Collections.IDictionary]) {
+                        foreach ($ek in $LiveObj.Tags.Keys) { [void]$unionKeys.Add([string]$ek) }
+                    }
+                    else {
+                        foreach ($prop in $LiveObj.Tags.PSObject.Properties) { [void]$unionKeys.Add([string]$prop.Name) }
+                    }
+                    foreach ($nk in $effectiveTagPayload.Keys) { [void]$unionKeys.Add([string]$nk) }
+                    if ($unionKeys.Count -gt 50) {
+                        throw "Tagging '$TargetId' would exceed Azure's 50-tag limit (combined tag count: $($unionKeys.Count))."
+                    }
+                }
+            }
+            foreach ($rgStr in $rgsToTag) {
+                if ($rgStr -match '\A/subscriptions/[^/]+/resourceGroups/([^/]+)\z') {
+                    $rgLive = $null
+                    try {
+                        $rgLive = Get-AzResourceGroup -Name $Matches[1] -DefaultProfile $PinnedContext -ErrorAction SilentlyContinue | Select-Object -First 1
+                    }
+                    catch {
+                        $rgLive = $null
+                    }
+                    & $assertTagHeadroom $rgStr $rgLive
+                }
+                [void](Update-AzTag -ResourceId $rgStr -Tag $effectiveTagPayload -Operation Merge -DefaultProfile $PinnedContext -ErrorAction Stop)
+            }
+            foreach ($rStr in $resourcesToTag) {
+                $resLive = $null
+                try {
+                    $resLive = Get-AzResource -ResourceId $rStr -DefaultProfile $PinnedContext -ErrorAction SilentlyContinue | Select-Object -First 1
+                }
+                catch {
+                    $resLive = $null
+                }
+                & $assertTagHeadroom $rStr $resLive
+                [void](Update-AzTag -ResourceId $rStr -Tag $effectiveTagPayload -Operation Merge -DefaultProfile $PinnedContext -ErrorAction Stop)
+            }
         }
     }
 
@@ -5066,19 +5655,40 @@ function Set-DeployLogAnalyticsWorkspaceCap {
         [Parameter(Mandatory)]
         $PinnedContext,
         [string]$RepoRoot,
-        [decimal]$DailyQuotaGb = [decimal]0.05,
+        [Nullable[decimal]]$DailyQuotaGb = [decimal]0.05,
         [int]$RetentionInDays = 30
     )
 
     $parsedLa = Test-ArmResourceIdSemantic -ResourceId $WorkspaceResourceId -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions $ApprovedSubscriptions -RepoRoot $RepoRoot
-    # Use ARM REST PATCH instead of Set-AzOperationalInsightsWorkspace because Az.OperationalInsights types -DailyQuotaGb as Nullable<Int32> (coercing 0.05 to 0).
-    $patchPayload = [ordered]@{
-        properties = [ordered]@{
-            retentionInDays  = $RetentionInDays
-            workspaceCapping = [ordered]@{
-                dailyQuotaGb = [double]$DailyQuotaGb
-            }
+    $effectiveRetention = $RetentionInDays
+    if ($effectiveRetention -lt 30) {
+        Write-Warning "Requested Log Analytics workspace retention ($RetentionInDays days) is below Azure workspace minimum 30; clamping to 30 days."
+        $effectiveRetention = 30
+    }
+    elseif ($effectiveRetention -gt 730) {
+        Write-Warning "Requested Log Analytics workspace retention ($RetentionInDays days) exceeds 730-day workspace limit; clamping workspace retentionInDays to 730 days (configure archive retention per-table)."
+        $effectiveRetention = 730
+    }
+
+    $existingWs = Get-AzOperationalInsightsWorkspace -ResourceGroupName $parsedLa.ResourceGroupName -Name $parsedLa.ResourceName -DefaultProfile $PinnedContext -ErrorAction SilentlyContinue
+    if ($null -ne $existingWs -and $existingWs.PSObject.Properties['RetentionInDays'] -and $null -ne $existingWs.RetentionInDays) {
+        $prevRet = [int]$existingWs.RetentionInDays
+        if ($prevRet -ne $effectiveRetention) {
+            Write-Warning "Changing existing Log Analytics workspace '$($parsedLa.ResourceName)' retentionInDays from $prevRet to $effectiveRetention."
         }
+    }
+
+    # Use ARM REST PATCH instead of Set-AzOperationalInsightsWorkspace because Az.OperationalInsights types -DailyQuotaGb as Nullable<Int32> (coercing 0.05 to 0).
+    $propsObj = [ordered]@{
+        retentionInDays = $effectiveRetention
+    }
+    if ($null -ne $DailyQuotaGb) {
+        $propsObj['workspaceCapping'] = [ordered]@{
+            dailyQuotaGb = [double]$DailyQuotaGb
+        }
+    }
+    $patchPayload = [ordered]@{
+        properties = $propsObj
     } | ConvertTo-Json -Depth 4 -Compress
     $patchResp = Invoke-AzRestMethod -Method PATCH -Path "${WorkspaceResourceId}?api-version=2023-09-01" -Payload $patchPayload -DefaultProfile $PinnedContext -ErrorAction Stop
     if ($null -eq $patchResp -or $patchResp.StatusCode -lt 200 -or $patchResp.StatusCode -ge 300) {
@@ -5086,9 +5696,14 @@ function Set-DeployLogAnalyticsWorkspaceCap {
         throw "Hard blocker: Log Analytics workspace '$($parsedLa.ResourceName)' cap PATCH failed with HTTP $statusCode."
     }
     $laReadBack = Get-AzOperationalInsightsWorkspace -ResourceGroupName $parsedLa.ResourceGroupName -Name $parsedLa.ResourceName -DefaultProfile $PinnedContext -ErrorAction Stop
-    $readBackQuota = if ($null -ne $laReadBack -and $null -ne $laReadBack.WorkspaceCapping) { $laReadBack.WorkspaceCapping.DailyQuotaGb } else { $null }
-    if ($null -eq $laReadBack -or $null -eq $readBackQuota -or ([math]::Abs([double]$readBackQuota - [double]$DailyQuotaGb) -gt 1e-6) -or [int]$laReadBack.RetentionInDays -ne $RetentionInDays) {
-        throw "Hard blocker: newly created Log Analytics workspace '$($parsedLa.ResourceName)' failed dailyQuotaGb=$DailyQuotaGb / retentionInDays=$RetentionInDays read-back verification."
+    if ($null -eq $laReadBack -or [int]$laReadBack.RetentionInDays -ne $effectiveRetention) {
+        throw "Hard blocker: newly created Log Analytics workspace '$($parsedLa.ResourceName)' failed retentionInDays=$effectiveRetention read-back verification."
+    }
+    if ($null -ne $DailyQuotaGb) {
+        $readBackQuota = if ($null -ne $laReadBack.WorkspaceCapping) { $laReadBack.WorkspaceCapping.DailyQuotaGb } else { $null }
+        if ($null -eq $readBackQuota -or ([math]::Abs([double]$readBackQuota - [double]$DailyQuotaGb) -gt 1e-6)) {
+            throw "Hard blocker: newly created Log Analytics workspace '$($parsedLa.ResourceName)' failed dailyQuotaGb=$DailyQuotaGb / retentionInDays=$effectiveRetention read-back verification."
+        }
     }
     return $parsedLa
 }
@@ -5118,6 +5733,8 @@ function Invoke-FederalAvdStage {
         [Parameter(Mandatory)]
         [System.Collections.IDictionary]$CheckpointData,
 
+        [string[]]$ReadOnlySubscriptions = @(),
+        [hashtable]$PinnedContexts = @{},
         [switch]$UseKeyVaultLookup,
         [string[]]$ApprovedKeyVaults = @(),
         [switch]$Unattended,
@@ -5132,6 +5749,27 @@ function Invoke-FederalAvdStage {
     $labRunId = [string]$Config['labRunId']
     $identifier = [string]$Config['identifier']
     $deployName = "$identifier-$Stage-$labRunId"
+
+    $roSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($ro in @($ReadOnlySubscriptions)) {
+        if (-not [string]::IsNullOrWhiteSpace($ro)) { [void]$roSet.Add($ro.Trim()) }
+    }
+    if ($Config.Contains('readOnlyPlatformSubscriptions') -and $null -ne $Config['readOnlyPlatformSubscriptions']) {
+        foreach ($ro in @($Config['readOnlyPlatformSubscriptions'])) {
+            if (-not [string]::IsNullOrWhiteSpace([string]$ro)) { [void]$roSet.Add(([string]$ro).Trim()) }
+        }
+    }
+    [void](Assert-WriteVsReadOnlyDisjoint -ApprovedSubscriptions @($Config['approvedSubscriptions']) -ReadOnlyPlatformSubscriptions @($roSet))
+    if ($roSet.Contains($subId)) {
+        throw "Refusing stage '$Stage' deployment: targetSubscriptionId '$subId' is in readOnlyPlatformSubscriptions."
+    }
+    if ($Stage -eq 'networking' -and $Config.Contains('privateDnsZonesSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['privateDnsZonesSubscriptionId']) -and $roSet.Contains(([string]$Config['privateDnsZonesSubscriptionId']).Trim())) {
+        throw "Refusing stage 'networking' deployment: privateDnsZonesSubscriptionId '$($Config['privateDnsZonesSubscriptionId'])' is in readOnlyPlatformSubscriptions."
+    }
+    $isLabStage = [bool]$Config['isLab']
+    if ($Config.Contains('monitoringSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['monitoringSubscriptionId']) -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true -and $Config['enableMonitoring'] -eq $true -and $roSet.Contains(([string]$Config['monitoringSubscriptionId']).Trim())) {
+        throw "Refusing stage '$Stage' deployment: monitoringSubscriptionId '$($Config['monitoringSubscriptionId'])' is in readOnlyPlatformSubscriptions."
+    }
 
     $depRx = Get-DeployContractRegex -Name 'deploymentName' -RepoRoot $RepoRoot
     if (-not $depRx.IsMatch($deployName)) {
@@ -5264,6 +5902,12 @@ function Invoke-FederalAvdStage {
                 else {
                     ''
                 }
+                if ($roSet.Count -gt 0 -and $chgType -in @('Create', 'Modify', 'Delete', 'Deploy') -and $resId -match '(?i)/subscriptions/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:/|\z)') {
+                    $chgSubId = $Matches[1]
+                    if ($roSet.Contains($chgSubId)) {
+                        throw "WhatIf reported write change '$chgType' targeting read-only platform subscription '$chgSubId' on '$resId'."
+                    }
+                }
                 if ([string]::IsNullOrWhiteSpace($chgType) -or ($chgType -ieq 'Unsupported') -or ($chgType -notin $allowedChangeTypes)) {
                     $safeChgType = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $chgType)
                     $safeResId = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $resId)
@@ -5343,15 +5987,24 @@ function Invoke-FederalAvdStage {
             $stageError = $_
         }
         finally {
-            # Capture deployment operations, tag created RGs + owned Step 1 resources, enforce LA 0.05/30, and flush checkpoint even on partial failure
+            # Capture deployment operations, tag created RGs + owned Step 1 resources (lab runs only), enforce LA cap/retention, and flush checkpoint even on partial failure
             $captureErr = $null
             try {
                 $captured = Get-RecursiveDeploymentResources -DeploymentResourceId $depId -PinnedContext $PinnedContext
-                $tagPayload = @{
-                    'avdops-lab-run'    = $labRunId
-                    teardownDeadlineUtc = [string]$Config['teardownDeadlineUtc']
+                $tagPayload = @{}
+                if ($Config.Contains('tags') -and $Config['tags'] -is [System.Collections.IDictionary]) {
+                    foreach ($tk in $Config['tags'].Keys) {
+                        $tkStr = [string]$tk
+                        if (-not $script:ReservedLabTagKeys.Contains($tkStr)) {
+                            $tagPayload[$tkStr] = $Config['tags'][$tk]
+                        }
+                    }
                 }
-                Merge-CapturedResourcesIntoCheckpoint -CheckpointData $CheckpointData -Captured $captured -TagPayload $tagPayload -PinnedContext $PinnedContext -DefaultLocation $location -TagResources
+                if ($isLabStage) {
+                    $tagPayload['avdops-lab-run'] = $labRunId
+                    $tagPayload['teardownDeadlineUtc'] = [string]$Config['teardownDeadlineUtc']
+                }
+                Merge-CapturedResourcesIntoCheckpoint -CheckpointData $CheckpointData -Captured $captured -TagPayload $tagPayload -PinnedContext $PinnedContext -DefaultLocation $location -IsLab:$isLabStage -TagResources:$isLabStage
             }
             catch {
                 $captureErr = $_
@@ -5408,7 +6061,12 @@ function Invoke-FederalAvdStage {
                     $stageLimits = (Get-DeployContract -RepoRoot $RepoRoot).Contract['safeLimits']
                     $minLaQuota = [decimal]$stageLimits['minDailyQuotaGb']
                     $maxLaQuota = [decimal]$stageLimits['maxDailyQuotaGb']
-                    $laDailyQuotaGb = if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
+                    $hasAuditRet = ($Config.Contains('auditRetentionDays') -and $null -ne $Config['auditRetentionDays'])
+                    if ($isLabStage -and $hasAuditRet -and [int]$Config['auditRetentionDays'] -gt 31) {
+                        throw "auditRetentionDays ($($Config['auditRetentionDays'])) cannot exceed 31 days when isLab is true."
+                    }
+                    [Nullable[decimal]]$laDailyQuotaGb = $null
+                    if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
                         $rawStageQuota = $Config['logAnalyticsDailyQuotaGb']
                         if ($rawStageQuota -is [bool] -or ($rawStageQuota -is [string] -and [string]::IsNullOrWhiteSpace($rawStageQuota))) {
                             throw "Invalid logAnalyticsDailyQuotaGb '$rawStageQuota'; expected finite number."
@@ -5417,16 +6075,30 @@ function Invoke-FederalAvdStage {
                         if ([double]::IsNaN($stageQuotaDbl) -or [double]::IsInfinity($stageQuotaDbl)) {
                             throw "Invalid logAnalyticsDailyQuotaGb '$rawStageQuota'; expected finite number."
                         }
-                        [math]::Round([decimal]$rawStageQuota, 6)
+                        $laDailyQuotaGb = [math]::Round([decimal]$rawStageQuota, 6)
+                        if ($laDailyQuotaGb -lt $minLaQuota -or $laDailyQuotaGb -gt $maxLaQuota) {
+                            throw "logAnalyticsDailyQuotaGb ($laDailyQuotaGb) must be between $minLaQuota and $maxLaQuota."
+                        }
+                    }
+                    elseif ($isLabStage) {
+                        $laDailyQuotaGb = [decimal]$stageLimits['defaultDailyQuotaGb']
+                    }
+                    $laRetentionDays = if (-not $isLabStage -and $hasAuditRet) {
+                        [int]$Config['auditRetentionDays']
                     }
                     else {
-                        [decimal]$stageLimits['defaultDailyQuotaGb']
+                        [int]$stageLimits['defaultLogRetentionDays']
                     }
-                    if ($laDailyQuotaGb -lt $minLaQuota -or $laDailyQuotaGb -gt $maxLaQuota) {
-                        throw "logAnalyticsDailyQuotaGb ($laDailyQuotaGb) must be between $minLaQuota and $maxLaQuota."
+                    $laCtx = $PinnedContext
+                    if ($laId -match '\A/subscriptions/([^/]+)/') {
+                        $laSub = $Matches[1]
+                        if ($roSet.Contains($laSub)) {
+                            throw "Refusing Log Analytics workspace PATCH targeting read-only subscription '$laSub'."
+                        }
+                        $mappedLaCtx = Get-ContextForSubscription -SubscriptionId $laSub -PinnedContexts $PinnedContexts
+                        if ($null -ne $mappedLaCtx) { $laCtx = $mappedLaCtx }
                     }
-                    $laRetentionDays = [int]$stageLimits['defaultLogRetentionDays']
-                    $parsedLa = Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laId -ApprovedSubscriptions @($Config['approvedSubscriptions']) -PinnedContext $PinnedContext -RepoRoot $RepoRoot -DailyQuotaGb $laDailyQuotaGb -RetentionInDays $laRetentionDays
+                    $parsedLa = Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laId -ApprovedSubscriptions @($Config['approvedSubscriptions']) -PinnedContext $laCtx -RepoRoot $RepoRoot -DailyQuotaGb $laDailyQuotaGb -RetentionInDays $laRetentionDays
                     Write-DeployLog -Stage $Stage -Message "Verified Log Analytics dailyQuotaGb=$laDailyQuotaGb and retentionInDays=$laRetentionDays on $($parsedLa.ResourceName) (UTC reset and soft-cap overrun caveats apply)."
                 }
                 catch {
@@ -5597,11 +6269,52 @@ function Resume-FederalAvdDeploy {
     $cloud = [string]$cpData['cloud']
     $labRunId = [string]$cpData['labRunId']
     $location = [string]$resolvedCfg['location']
-    $pinnedCtx = if ($null -ne $PinContextFn) {
-        & $PinContextFn $subId $tenId $cloud
+    $roSubs = if ($resolvedCfg.Contains('readOnlyPlatformSubscriptions') -and $null -ne $resolvedCfg['readOnlyPlatformSubscriptions']) {
+        @($resolvedCfg['readOnlyPlatformSubscriptions'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    } else {
+        @()
     }
-    else {
-        Initialize-DeployAzContext -LabRunId $labRunId -SubscriptionId $subId -TenantId $tenId -Cloud $cloud
+    [void](Assert-WriteVsReadOnlyDisjoint -ApprovedSubscriptions @($resolvedCfg['approvedSubscriptions']) -ReadOnlyPlatformSubscriptions $roSubs)
+    $roSetResume = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($ro in $roSubs) { [void]$roSetResume.Add($ro) }
+    if ($roSetResume.Contains($subId)) {
+        throw "Refusing -Resume: targetSubscriptionId '$subId' is in readOnlyPlatformSubscriptions."
+    }
+    $isLabResume = [bool]$resolvedCfg['isLab']
+    $resumeTagPayload = @{}
+    if ($resolvedCfg.Contains('tags') -and $resolvedCfg['tags'] -is [System.Collections.IDictionary]) {
+        foreach ($tk in $resolvedCfg['tags'].Keys) {
+            $tkStr = [string]$tk
+            if (-not $script:ReservedLabTagKeys.Contains($tkStr)) {
+                $resumeTagPayload[$tkStr] = $resolvedCfg['tags'][$tk]
+            }
+        }
+    }
+    if ($isLabResume) {
+        $resumeTagPayload['avdops-lab-run'] = $labRunId
+        $resumeTagPayload['teardownDeadlineUtc'] = [string]$resolvedCfg['teardownDeadlineUtc']
+    }
+
+    $pinnedContexts = @{}
+    foreach ($apSub in @($resolvedCfg['approvedSubscriptions'])) {
+        $apStr = [string]$apSub
+        if ([string]::IsNullOrWhiteSpace($apStr)) { continue }
+        $pinnedContexts[$apStr] = if ($null -ne $PinContextFn) {
+            & $PinContextFn $apStr $tenId $cloud
+        }
+        else {
+            Initialize-DeployAzContext -LabRunId $labRunId -SubscriptionId $apStr -TenantId $tenId -Cloud $cloud
+        }
+    }
+    $pinnedCtx = Get-ContextForSubscription -SubscriptionId $subId -PinnedContexts $pinnedContexts
+    if ($null -eq $pinnedCtx) {
+        $pinnedCtx = if ($null -ne $PinContextFn) {
+            & $PinContextFn $subId $tenId $cloud
+        }
+        else {
+            Initialize-DeployAzContext -LabRunId $labRunId -SubscriptionId $subId -TenantId $tenId -Cloud $cloud
+        }
+        $pinnedContexts[$subId] = $pinnedCtx
     }
 
     $exitCode = 0
@@ -5646,8 +6359,7 @@ function Resume-FederalAvdDeploy {
                     $captureFailed = $false
                     try {
                         $captured = Get-RecursiveDeploymentResources -DeploymentResourceId $depId -PinnedContext $pinnedCtx
-                        $tagPayload = @{ 'avdops-lab-run' = $labRunId; teardownDeadlineUtc = [string]$resolvedCfg['teardownDeadlineUtc'] }
-                        Merge-CapturedResourcesIntoCheckpoint -CheckpointData $cpData -Captured $captured -TagPayload $tagPayload -PinnedContext $pinnedCtx -DefaultLocation $location -TagResources
+                        Merge-CapturedResourcesIntoCheckpoint -CheckpointData $cpData -Captured $captured -TagPayload $resumeTagPayload -PinnedContext $pinnedCtx -DefaultLocation $location -IsLab:$isLabResume -TagResources:$isLabResume
                     }
                     catch {
                         $captureFailed = $true
@@ -5673,7 +6385,12 @@ function Resume-FederalAvdDeploy {
                             $resumeLimits = $bundle.Contract['safeLimits']
                             $minLaQuota = [decimal]$resumeLimits['minDailyQuotaGb']
                             $maxLaQuota = [decimal]$resumeLimits['maxDailyQuotaGb']
-                            $laDailyQuotaGb = if ($resolvedCfg.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $resolvedCfg['logAnalyticsDailyQuotaGb']) {
+                            $hasAuditRetResume = ($resolvedCfg.Contains('auditRetentionDays') -and $null -ne $resolvedCfg['auditRetentionDays'])
+                            if ($isLabResume -and $hasAuditRetResume -and [int]$resolvedCfg['auditRetentionDays'] -gt 31) {
+                                throw "auditRetentionDays ($($resolvedCfg['auditRetentionDays'])) cannot exceed 31 days when isLab is true."
+                            }
+                            [Nullable[decimal]]$laDailyQuotaGb = $null
+                            if ($resolvedCfg.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $resolvedCfg['logAnalyticsDailyQuotaGb']) {
                                 $rawResumeQuota = $resolvedCfg['logAnalyticsDailyQuotaGb']
                                 if ($rawResumeQuota -is [bool] -or ($rawResumeQuota -is [string] -and [string]::IsNullOrWhiteSpace($rawResumeQuota))) {
                                     throw "Invalid logAnalyticsDailyQuotaGb '$rawResumeQuota'; expected finite number."
@@ -5682,16 +6399,30 @@ function Resume-FederalAvdDeploy {
                                 if ([double]::IsNaN($resumeQuotaDbl) -or [double]::IsInfinity($resumeQuotaDbl)) {
                                     throw "Invalid logAnalyticsDailyQuotaGb '$rawResumeQuota'; expected finite number."
                                 }
-                                [math]::Round([decimal]$rawResumeQuota, 6)
+                                $laDailyQuotaGb = [math]::Round([decimal]$rawResumeQuota, 6)
+                                if ($laDailyQuotaGb -lt $minLaQuota -or $laDailyQuotaGb -gt $maxLaQuota) {
+                                    throw "logAnalyticsDailyQuotaGb ($laDailyQuotaGb) must be between $minLaQuota and $maxLaQuota."
+                                }
+                            }
+                            elseif ($isLabResume) {
+                                $laDailyQuotaGb = [decimal]$resumeLimits['defaultDailyQuotaGb']
+                            }
+                            $laRetentionDays = if (-not $isLabResume -and $hasAuditRetResume) {
+                                [int]$resolvedCfg['auditRetentionDays']
                             }
                             else {
-                                [decimal]$resumeLimits['defaultDailyQuotaGb']
+                                [int]$resumeLimits['defaultLogRetentionDays']
                             }
-                            if ($laDailyQuotaGb -lt $minLaQuota -or $laDailyQuotaGb -gt $maxLaQuota) {
-                                throw "logAnalyticsDailyQuotaGb ($laDailyQuotaGb) must be between $minLaQuota and $maxLaQuota."
+                            $laCtx = $pinnedCtx
+                            if ($laWs -match '\A/subscriptions/([^/]+)/') {
+                                $laSub = $Matches[1]
+                                if ($roSetResume.Contains($laSub)) {
+                                    throw "Refusing Log Analytics workspace PATCH targeting read-only subscription '$laSub'."
+                                }
+                                $mappedLaCtx = Get-ContextForSubscription -SubscriptionId $laSub -PinnedContexts $pinnedContexts
+                                if ($null -ne $mappedLaCtx) { $laCtx = $mappedLaCtx }
                             }
-                            $laRetentionDays = [int]$resumeLimits['defaultLogRetentionDays']
-                            [void](Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laWs -ApprovedSubscriptions @($resolvedCfg['approvedSubscriptions']) -PinnedContext $pinnedCtx -RepoRoot $RepoRoot -DailyQuotaGb $laDailyQuotaGb -RetentionInDays $laRetentionDays)
+                            [void](Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laWs -ApprovedSubscriptions @($resolvedCfg['approvedSubscriptions']) -PinnedContext $laCtx -RepoRoot $RepoRoot -DailyQuotaGb $laDailyQuotaGb -RetentionInDays $laRetentionDays)
                         }
                         catch {
                             $st['status'] = 'failed'
@@ -5719,8 +6450,7 @@ function Resume-FederalAvdDeploy {
                 $depId = if ($depObj.PSObject.Properties['Id'] -and -not [string]::IsNullOrWhiteSpace([string]$depObj.Id)) { [string]$depObj.Id } else { "/subscriptions/$subId/providers/Microsoft.Resources/deployments/$depName" }
                 try {
                     $capturedFail = Get-RecursiveDeploymentResources -DeploymentResourceId $depId -PinnedContext $pinnedCtx
-                    $tagPayload = @{ 'avdops-lab-run' = $labRunId; teardownDeadlineUtc = [string]$resolvedCfg['teardownDeadlineUtc'] }
-                    Merge-CapturedResourcesIntoCheckpoint -CheckpointData $cpData -Captured $capturedFail -TagPayload $tagPayload -PinnedContext $pinnedCtx -DefaultLocation $location -TagResources
+                    Merge-CapturedResourcesIntoCheckpoint -CheckpointData $cpData -Captured $capturedFail -TagPayload $resumeTagPayload -PinnedContext $pinnedCtx -DefaultLocation $location -IsLab:$isLabResume -TagResources:$isLabResume
                 }
                 catch {
                     $safeFailMsg = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $_.Exception.Message)
@@ -5778,7 +6508,7 @@ function Resume-FederalAvdDeploy {
             $checkoutInfo = Test-FederalAvdCheckout -FederalAvdPath $FederalAvdPath -RepoRoot $RepoRoot
             foreach ($remStage in $remaining) {
                 [void](Invoke-FederalAvdStage -Stage $remStage -Config $resolvedCfg -CheckoutInfo $checkoutInfo -PinnedContext $pinnedCtx `
-                    -OutputPath $cpDir -CheckpointPath $cpSafePath -CheckpointData $cpData `
+                    -OutputPath $cpDir -CheckpointPath $cpSafePath -CheckpointData $cpData -ReadOnlySubscriptions $roSubs -PinnedContexts $pinnedContexts `
                     -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot)
             }
         }
@@ -5849,6 +6579,56 @@ function Invoke-FederalAvdTeardown {
     $cloud = [string]$cpData['cloud']
     $labRunId = [string]$cpData['labRunId']
 
+    $roSubs = if ($resolvedCfg.Contains('readOnlyPlatformSubscriptions') -and $null -ne $resolvedCfg['readOnlyPlatformSubscriptions']) {
+        @($resolvedCfg['readOnlyPlatformSubscriptions'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    } else {
+        @()
+    }
+    [void](Assert-WriteVsReadOnlyDisjoint -ApprovedSubscriptions $cpSubs -ReadOnlyPlatformSubscriptions $roSubs)
+    $roSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($ro in $roSubs) { [void]$roSet.Add($ro) }
+    $cpSubSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($cs in $cpSubs) { [void]$cpSubSet.Add([string]$cs) }
+
+    $writeTargetList = [System.Collections.Generic.List[string]]::new()
+    $writeTargetSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $addWriteSub = {
+        param([string]$Candidate, [switch]$RequireInCpApproved)
+        if ([string]::IsNullOrWhiteSpace($Candidate)) { return }
+        $trimmed = $Candidate.Trim()
+        if ($roSet.Contains($trimmed)) { return }
+        if ($RequireInCpApproved -and -not $cpSubSet.Contains($trimmed)) { return }
+        if ($writeTargetSet.Add($trimmed)) {
+            $writeTargetList.Add($trimmed)
+        }
+    }
+    if ($resolvedCfg.Contains('targetSubscriptionId')) {
+        $tSub = [string]$resolvedCfg['targetSubscriptionId']
+        if ($roSet.Contains($tSub)) {
+            throw "Checkpoint targetSubscriptionId '$tSub' is in readOnlyPlatformSubscriptions; refusing teardown."
+        }
+        & $addWriteSub $tSub
+    }
+    foreach ($st in @($cpData['stages'])) {
+        if ($null -ne $st -and $st.Contains('subscriptionId')) {
+            $stSub = [string]$st['subscriptionId']
+            if ($roSet.Contains($stSub)) {
+                throw "Checkpoint stage '$($st['stage'])' targets read-only subscription '$stSub'; refusing teardown."
+            }
+            & $addWriteSub $stSub
+        }
+    }
+    if ($resolvedCfg.Contains('monitoringSubscriptionId')) {
+        & $addWriteSub ([string]$resolvedCfg['monitoringSubscriptionId']) -RequireInCpApproved
+    }
+    if ($resolvedCfg.Contains('privateDnsZonesSubscriptionId')) {
+        & $addWriteSub ([string]$resolvedCfg['privateDnsZonesSubscriptionId']) -RequireInCpApproved
+    }
+    if ($writeTargetList.Count -eq 0) {
+        foreach ($cs in $cpSubs) { & $addWriteSub ([string]$cs) }
+    }
+    $writeTargetSubs = @($writeTargetList.ToArray())
+
     if ($Unattended) {
         if ([string]::IsNullOrWhiteSpace($TenantId) -or $ApprovedSubscriptions.Count -eq 0) {
             throw '-Teardown -Unattended requires explicit -TenantId and -ApprovedSubscriptions.'
@@ -5856,14 +6636,14 @@ function Invoke-FederalAvdTeardown {
         if ($TenantId -ine $cpTenant) {
             throw "TenantId '$TenantId' does not match checkpoint '$cpTenant'."
         }
-        foreach ($s in $cpSubs) {
+        foreach ($s in $writeTargetSubs) {
             if (-not ($ApprovedSubscriptions | Where-Object { $_ -ieq $s })) {
-                throw "Checkpoint subscription '$s' missing from -ApprovedSubscriptions."
+                throw "Checkpoint write-target subscription '$s' missing from -ApprovedSubscriptions."
             }
         }
     }
 
-    $effSubs = if ($ApprovedSubscriptions.Count -gt 0) { $ApprovedSubscriptions } else { $cpSubs }
+    $effSubs = $writeTargetSubs
 
     if (-not $Execute) {
         $plan = @(
@@ -6830,6 +7610,44 @@ function Invoke-FederalAvdTeardown {
 
 #region Step 6 Handoffs, Reports, Signal Handlers, and CLI Orchestrator
 
+function ConvertTo-PublicRedactedObject {
+    param(
+        $Value,
+        [System.Collections.IDictionary]$Config,
+        [string[]]$VirtualMachineNames = @(),
+        [string[]]$TenantDomains = @(),
+        [string[]]$SubscriptionDisplayNames = @(),
+        [string[]]$BareResourceGroupNames = @(),
+        [string[]]$ExtraKnown = @(),
+        [string]$RepoRoot
+    )
+
+    if ($Value -is [string]) {
+        return (ConvertTo-PublicRedactedText -Text $Value -Config $Config -VirtualMachineNames $VirtualMachineNames `
+            -TenantDomains $TenantDomains -SubscriptionDisplayNames $SubscriptionDisplayNames `
+            -BareResourceGroupNames $BareResourceGroupNames -ExtraKnown $ExtraKnown -RepoRoot $RepoRoot).Text
+    }
+    if ($Value -is [System.Collections.IList]) {
+        $arr = [System.Collections.Generic.List[object]]::new()
+        foreach ($item in $Value) {
+            $arr.Add((ConvertTo-PublicRedactedObject -Value $item -Config $Config -VirtualMachineNames $VirtualMachineNames `
+                -TenantDomains $TenantDomains -SubscriptionDisplayNames $SubscriptionDisplayNames `
+                -BareResourceGroupNames $BareResourceGroupNames -ExtraKnown $ExtraKnown -RepoRoot $RepoRoot))
+        }
+        return ,$arr.ToArray()
+    }
+    if ($Value -is [System.Collections.IDictionary]) {
+        $out = [ordered]@{}
+        foreach ($k in $Value.Keys) {
+            $out[$k] = ConvertTo-PublicRedactedObject -Value $Value[$k] -Config $Config -VirtualMachineNames $VirtualMachineNames `
+                -TenantDomains $TenantDomains -SubscriptionDisplayNames $SubscriptionDisplayNames `
+                -BareResourceGroupNames $BareResourceGroupNames -ExtraKnown $ExtraKnown -RepoRoot $RepoRoot
+        }
+        return $out
+    }
+    return $Value
+}
+
 function Export-FederalAvdHandoff {
     [CmdletBinding()]
     param(
@@ -6890,13 +7708,14 @@ function Export-FederalAvdHandoff {
         $writtenFiles['localAttach'] = Write-AtomicHardenedFile -Path (Join-Path $OutputPath 'federalavd-handoff-local-attach.json') -Content $localJson -BaseDirectory $OutputPath
     }
 
-    # Public-redacted export: redact outputs.* (including labRunId) and validate against federalavd-handoff.schema.json + final-byte gate
+    # Public-redacted export: value-only recursive redaction (never corrupting JSON keys) + final-byte gate
     $vmNames = if ($outputsSrc.Contains('virtualMachineNames')) { [string[]]@($outputsSrc['virtualMachineNames'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) } else { [string[]]@() }
     $bareRgs = @($CheckpointData['createdResourceGroups'] | ForEach-Object { ($_ -split '/')[-1] })
-    $redOutputsJson = ConvertTo-PublicRedactedText -Text ($rawOutputs | ConvertTo-Json -Compress -Depth 12) `
+    $redOutputs = ConvertTo-PublicRedactedObject -Value $rawOutputs `
         -Config $Config -VirtualMachineNames $vmNames -TenantDomains $TenantDomains `
         -SubscriptionDisplayNames $SubscriptionDisplayNames -BareResourceGroupNames $bareRgs -RepoRoot $RepoRoot
-    $redOutputs = Read-DeployJsonSafe -RawText $redOutputsJson.Text
+    $knownForGate = Build-KnownRedactionList -Config $Config -VirtualMachineNames $vmNames `
+        -TenantDomains $TenantDomains -SubscriptionDisplayNames $SubscriptionDisplayNames -BareResourceGroupNames $bareRgs
 
     $pubDoc = [ordered]@{
         schema                 = 'federalavd-handoff/v1'
@@ -6913,9 +7732,44 @@ function Export-FederalAvdHandoff {
         outputs                = $redOutputs
     }
     [void](Test-DeployJsonSchema -Data $pubDoc -Schema $handoffSchema -ThrowOnError)
+    $utf8NoBom = [System.Text.UTF8Encoding]::new($false, $true)
+    $leafValues = [System.Collections.Generic.List[string]]::new()
+    $collectLeaves = $null
+    $collectLeaves = {
+        param($node)
+        if ($node -is [string]) {
+            $leafValues.Add($node)
+        }
+        elseif ($node -is [System.Collections.IList]) {
+            foreach ($item in $node) { & $collectLeaves $item }
+        }
+        elseif ($node -is [System.Collections.IDictionary]) {
+            foreach ($k in $node.Keys) { & $collectLeaves $node[$k] }
+        }
+    }
+    & $collectLeaves $redOutputs
+    $leafText = ($leafValues.ToArray() -join "`n")
+    $leafBytes = $utf8NoBom.GetBytes($leafText)
+    [void](Assert-PublicRedactedBytes -Bytes $leafBytes -KnownValues $knownForGate -RepoRoot $RepoRoot -ContextLabel 'federalavd-handoff-public-redacted.json#outputs')
+
+    $handoffSchemaKeys = @(
+        'schema', 'exportMode', 'federalAvdRef', 'path', 'cloud', 'identitySolution', 'isLab',
+        'deployedAtUtc', 'teardownDeadlineUtc', 'externalAttachEligible', 'automatedHostPool',
+        'outputs', 'hostPoolResourceId', 'workspaceResourceId', 'hostResourceGroupId',
+        'vnetResourceId', 'logAnalyticsWorkspaceResourceId', 'subnetResourceIds',
+        'fslogixLocalProfileStorageAccountResourceIds', 'createdResourceGroups', 'subscriptionIds',
+        'roleAssignmentIds', 'policyAssignmentIds', 'policyDefinitionIds', 'labRunId'
+    )
+    $knownForRawBytes = @(
+        $knownForGate | Where-Object {
+            $cand = $_
+            -not ($handoffSchemaKeys | Where-Object { $_.IndexOf($cand, [System.StringComparison]::OrdinalIgnoreCase) -ge 0 })
+        }
+    )
+
     $pubJson = ($pubDoc | ConvertTo-Json -Depth 12)
-    $pubBytes = ([System.Text.UTF8Encoding]::new($false, $true)).GetBytes($pubJson)
-    [void](Assert-PublicRedactedBytes -Bytes $pubBytes -KnownValues $redOutputsJson.KnownValues -RepoRoot $RepoRoot -ContextLabel 'federalavd-handoff-public-redacted.json')
+    $pubBytes = $utf8NoBom.GetBytes($pubJson)
+    [void](Assert-PublicRedactedBytes -Bytes $pubBytes -KnownValues $knownForRawBytes -RepoRoot $RepoRoot -ContextLabel 'federalavd-handoff-public-redacted.json')
     $writtenFiles['publicRedacted'] = Write-AtomicHardenedFile -Path (Join-Path $OutputPath 'federalavd-handoff-public-redacted.json') -Content $pubJson -BaseDirectory $OutputPath
 
     return $writtenFiles
@@ -7361,14 +8215,25 @@ function Invoke-FederalAvdCli {
         }
         $checkoutInfo = Test-FederalAvdCheckout -FederalAvdPath $FederalAvdPath -RepoRoot $RepoRoot
 
-        # Pin contexts for all approvedSubscriptions
+        # Pin contexts for all approvedSubscriptions and readOnlyPlatformSubscriptions (disjoint)
+        $readOnlySubs = if ($config.Contains('readOnlyPlatformSubscriptions') -and $null -ne $config['readOnlyPlatformSubscriptions']) {
+            @($config['readOnlyPlatformSubscriptions'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+        } else {
+            @()
+        }
+        [void](Assert-WriteVsReadOnlyDisjoint -ApprovedSubscriptions @($config['approvedSubscriptions']) -ReadOnlyPlatformSubscriptions $readOnlySubs)
+
         $pinnedContexts = @{}
         foreach ($s in @($config['approvedSubscriptions'])) {
             $pinnedContexts[$s] = Initialize-DeployAzContext -LabRunId $runId -SubscriptionId $s -TenantId ([string]$config['tenantId']) -Cloud ([string]$config['cloud']) -HeadlessDeviceCode:$HeadlessDeviceCode
         }
+        $readOnlyContexts = @{}
+        foreach ($ro in $readOnlySubs) {
+            $readOnlyContexts[$ro] = Initialize-DeployAzContext -LabRunId $runId -SubscriptionId $ro -TenantId ([string]$config['tenantId']) -Cloud ([string]$config['cloud']) -HeadlessDeviceCode:$HeadlessDeviceCode
+        }
 
         # Step 2 Preflight, Pricing & Spend Gate
-        $pf = Test-DeployPreflight -Config $config -PinnedContexts $pinnedContexts -Unattended:$Unattended -RepoRoot $RepoRoot
+        $pf = Test-DeployPreflight -Config $config -PinnedContexts $pinnedContexts -ReadOnlyContexts $readOnlyContexts -Unattended:$Unattended -RepoRoot $RepoRoot
         if (-not $pf.Passed) {
             throw "Step 2 preflight failed: $($pf.Errors -join '; ')"
         }
@@ -7447,16 +8312,16 @@ function Invoke-FederalAvdCli {
         if (-not $AllowInRepo) {
             if ([bool]$mat['supportsNetworkingStep'] -and $config['deployNetworking'] -eq $true) {
                 [void](Invoke-FederalAvdStage -Stage 'networking' -Config $config -CheckoutInfo $checkoutInfo -PinnedContext $targetCtx `
-                    -OutputPath $effOutputPath -CheckpointPath $cpPath -CheckpointData $cpData `
+                    -OutputPath $effOutputPath -CheckpointPath $cpPath -CheckpointData $cpData -ReadOnlySubscriptions $readOnlySubs -PinnedContexts $pinnedContexts `
                     -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -RepoRoot $RepoRoot)
             }
             if ([bool]$mat['supportsSharedServicesStep'] -and $config['deploySharedServices'] -eq $true) {
                 [void](Invoke-FederalAvdStage -Stage 'sharedServices' -Config $config -CheckoutInfo $checkoutInfo -PinnedContext $targetCtx `
-                    -OutputPath $effOutputPath -CheckpointPath $cpPath -CheckpointData $cpData `
+                    -OutputPath $effOutputPath -CheckpointPath $cpPath -CheckpointData $cpData -ReadOnlySubscriptions $readOnlySubs -PinnedContexts $pinnedContexts `
                     -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -RepoRoot $RepoRoot)
             }
             [void](Invoke-FederalAvdStage -Stage $pathKey -Config $config -CheckoutInfo $checkoutInfo -PinnedContext $targetCtx `
-                -OutputPath $effOutputPath -CheckpointPath $cpPath -CheckpointData $cpData `
+                -OutputPath $effOutputPath -CheckpointPath $cpPath -CheckpointData $cpData -ReadOnlySubscriptions $readOnlySubs -PinnedContexts $pinnedContexts `
                 -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -RepoRoot $RepoRoot)
 
             [void](Export-FederalAvdHandoff -Config $config -CheckpointData $cpData -OutputPath $effOutputPath -AllowInRepo:$AllowInRepo -RepoRoot $RepoRoot)
@@ -7518,6 +8383,7 @@ Export-ModuleMember -Function @(
     'Assert-TemplateSecureStringParam',
     'Initialize-DeployAzContext',
     'Assert-PinnedAzContext',
+    'Assert-WriteVsReadOnlyDisjoint',
     'Test-IsLabSubscription',
     'Test-DeployPreflight',
     'New-DeployPricesHttpHandler',
@@ -7527,6 +8393,8 @@ Export-ModuleMember -Function @(
     'Confirm-SpendGate',
     'New-InertParametersFile',
     'Get-RecursiveDeploymentResources',
+    'Merge-CapturedResourcesIntoCheckpoint',
+    'Set-DeployLogAnalyticsWorkspaceCap',
     'Invoke-FederalAvdStage',
     'Resume-FederalAvdDeploy',
     'Invoke-FederalAvdTeardown',

@@ -39,15 +39,22 @@ from .interrogate import (
     sha256_jcs,
     verify_acyclic_guards,
 )
+from .preview_caf_names import (
+    DEFAULT_NAMING_SNAPSHOT_PATH,
+    CafNamePreviewError,
+    preview_caf_names,
+)
 from .yaml_subset import YamlSubsetError
 from .yaml_subset import load_file as load_yaml_file
 from .yaml_subset import loads as loads_yaml
 
 __all__ = [
     "DEFAULT_CONSTRAINTS_PATH",
+    "DEFAULT_NAMING_SNAPSHOT_PATH",
     "EPISTEMIC_STATES",
     "SECURE_STRING_KEYS",
     "VALID_SAMPLE_BANDS",
+    "CafNamePreviewError",
     "CompileConfigError",
     "ConstraintSchemaError",
     "RedactionError",
@@ -67,6 +74,7 @@ __all__ = [
     "load_philosophy_profile",
     "load_yaml_file",
     "loads_yaml",
+    "preview_caf_names",
     "propose_replacement_repairs",
     "prune_domains_gac",
     "quick_xplain",
