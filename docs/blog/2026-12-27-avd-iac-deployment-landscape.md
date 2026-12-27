@@ -21,7 +21,7 @@ Every AVD IaC choice trades off four things: control-plane completeness, ARM API
 | [`Azure/FederalAVD`](https://github.com/Azure/FederalAVD) (planned AVD Accelerator v2) | Bicep | **High** (modular, 5 identity models, ANF, CMK-HSM) | Good (`Microsoft.Compute/virtualMachines` + Commercial preview Automated Host Pools) | Low-moderate (`hostPools@2023-09-05`, no `identity` block yet) | **Best** (Commercial, Gov, Secret, Top Secret) | **None** (no `AzureStackHCI`, `extendedLocation`, or `CloudDeviceExtension`) |
 | [AVM Bicep](https://github.com/Azure/bicep-registry-modules) (`avm/res/desktop-virtualization/*`, `avm/ptn/avd-lza/*`) | Bicep | High for resource & management-plane modules | **Incomplete** (`avm/ptn/avd-lza/session-hosts` has `metadata.json` only) | Low (`host-pool` uses `2025-03-01-preview`, exposes `managementType` & UDP; no `identity`) | Good (cloud-agnostic primitives) | Compose manually (`az` / raw Bicep for HCI & Arc) |
 | [`Azure/avdaccelerator`](https://github.com/Azure/avdaccelerator) v1 (`workload/bicep`, `workload/terraform`) | Bicep / ARM / Terraform | **Transitioning** (freezing v1 per [issue #877](https://github.com/Azure/avdaccelerator/issues/877)) | Legacy scripts & templates (`workload/terraform/` last substantive commit Nov 2025) | High (frozen baseline) | Commercial-focused | None |
-| AVM Terraform + `azurerm` (`avm-ptn-avd-lza-*`) | HCL (Terraform / OpenTofu) | **High** for management plane (`v0.4.0`) & insights (`v0.5.0`, pure `azapi`) | **Missing** (`avm-ptn-avd-lza-sessionhosts` has 0 releases, VNet template stub) | **High** (`azurerm_virtual_desktop_host_pool` omits `identity`, `management_type`, UDP) | Moderate (manual sovereign testing) | Weak via `azurerm` alone |
+| AVM Terraform + `azurerm` (`avm-ptn-avd-lza-*`) | HCL (Terraform / OpenTofu) | **High** for management plane (`v0.4.0`) & insights (`v0.5.0`; DCR migrated to `azapi` in `v0.4.0`) | **Missing** (`avm-ptn-avd-lza-sessionhosts` has 0 releases, VNet template stub) | **High** (`azurerm_virtual_desktop_host_pool` omits `identity`; `managementType` & UDP need preview API) | Moderate (manual sovereign testing) | Weak via `azurerm` alone |
 | Terraform / OpenTofu + [`azapi_resource`](https://registry.terraform.io/providers/Azure/azapi/latest) | HCL (Terraform / OpenTofu) | High when paired with AVM modules | Flexible (best paired with Automated Host Pools or separate state) | **None** (raw ARM API surface on day zero) | Good (cloud endpoints configurable) | **Best in HCL** (`2025-10-10` host pool MI, `virtualMachineInstances`, Arc extensions) |
 | Pulumi (`pulumi-azure-native`) | TypeScript, Python, Go, C#, YAML | Moderate-high (full resource coverage, no Microsoft LZA accelerator) | DIY (pair with Automated Host Pools or custom component) | **Minimal** (auto-generated from Azure OpenAPI specs) | Good | Good (`azure-native` tracks ARM specs directly) |
 | Crossplane (`provider-upjet-azure`) | Kubernetes YAML | Moderate (`desktopvirtualization` CRDs exist) | Awkward (Kubernetes reconciliation over stateful cattle VMs) | **High** (Upjet wraps `terraform-provider-azurerm`, inherits its schema lag) | Limited community testing | Weak (inherits `azurerm` gaps) |
@@ -41,7 +41,7 @@ Under [`Azure/avdaccelerator#877`](https://github.com/Azure/avdaccelerator/issue
 Where `FederalAVD` stops today is non-Azure host placement:
 
 - **Zero Azure Local or AVD Hybrid support:** Source code, docs, and issues contain no `Microsoft.AzureStackHCI`, `extendedLocation`, `Microsoft.HybridCompute`, or `Microsoft.AzureVirtualDesktop.CloudDeviceExtension` templates.
-- **Control-plane-only reuse hits an API pin wall:** `deployments/hostpools/hostpool.bicep` allows `sessionHostCount = 0`, which is useful when you want to bring your own hosts. However, its underlying resource module (`deployments/shared/modules/resourceModules/desktopVirtualization/hostPools/deploy.bicep`) pins `Microsoft.DesktopVirtualization/hostPools@2023-09-05` and does **not** expose an `identity` block—a hard prerequisite for AVD Hybrid.
+- **Control-plane-only reuse hits an API pin wall:** `deployments/hostpools/hostpool.bicep` allows `sessionHostCount = 0`, which is useful when you want to bring your own hosts. However, its underlying standard resource module (`deployments/shared/modules/resourceModules/desktopVirtualization/hostPools/deploy.bicep`) pins `Microsoft.DesktopVirtualization/hostPools@2023-09-05` and does **not** expose an `identity` block (unlike `deployAutomated.bicep`, which already implements `SystemAssigned` identity and `principalId` output for Automated Host Pools).
 
 ### Azure Verified Modules (AVM) for Bicep
 
@@ -64,19 +64,17 @@ Checking the `Azure/terraform-azurerm-avm-*` repositories live in December 2026:
 
 - **Actively maintained control plane & monitoring:**
   - [`avm-ptn-avd-lza-managementplane`](https://github.com/Azure/terraform-azurerm-avm-ptn-avd-lza-managementplane) (`v0.4.0`, November 2026) — host pool, app group, workspace, scaling plan, diagnostics, and AVD service RBAC.
-  - [`avm-ptn-avd-lza-insights`](https://github.com/Azure/terraform-azurerm-avm-ptn-avd-lza-insights) (`v0.5.0`, October 2026) — Data Collection Rules for AVD Insights, notably migrated completely from `azurerm` to **`azapi`** so it is no longer locked to `azurerm` major-version lag.
+  - [`avm-ptn-avd-lza-insights`](https://github.com/Azure/terraform-azurerm-avm-ptn-avd-lza-insights) (`v0.5.0`, October 2026) — Data Collection Rules for AVD Insights, notably migrated from `azurerm` to **`azapi`** in `v0.4.0` (so it is no longer locked to `azurerm` major-version lag), followed by replacing `modtm`/`random` telemetry in `v0.5.0`.
   - Resource modules (`v0.4.0`–`v0.6.0`, October 2026): `avm-res-desktopvirtualization-hostpool`, `applicationgroup`, `workspace`, and `scalingplan`.
 - **The empty session-hosts pattern repo:** [`Azure/terraform-azurerm-avm-ptn-avd-lza-sessionhosts`](https://github.com/Azure/terraform-azurerm-avm-ptn-avd-lza-sessionhosts) has **zero releases**, and its `main` branch is still the unimplemented AVM template stub referencing `Microsoft.Network/virtualNetworks@2024-07-01`. Its tracking issue, [`Azure/Azure-Verified-Modules#119`](https://github.com/Azure/Azure-Verified-Modules/issues/119) (labeled `Needs: Module Owner` and `Status: Long Term`), was parked in September 2024 specifically because the AVD LZA team was keeping pattern logic inside `Azure/avdaccelerator`—before `avdaccelerator#877` pivoted v2 to Bicep-only `FederalAVD`.
 
 ### Verified azurerm schema lag (Go SDK vs. Terraform schema)
 
-A subtle trap trips up teams reading Go SDK bump changelogs: in `hashicorp/terraform-provider-azurerm`, `internal/services/desktopvirtualization/resources/virtual_desktop_host_pool/resource.go` imports **`go-azure-sdk/resource-manager/desktopvirtualization/2025-10-10/hostpool`**, yet `r_schema.go` **still omits**:
+A subtle trap trips up teams reading Go SDK bump changelogs: in `hashicorp/terraform-provider-azurerm`, `internal/services/desktopvirtualization/resources/virtual_desktop_host_pool/resource.go` imports **`go-azure-sdk/resource-manager/desktopvirtualization/2025-10-10/hostpool`**, which exposes `Identity` (`*identity.SystemAssigned` only), yet `r_schema.go` **still omits `identity`** (needed to attach a `SystemAssigned` managed identity for AVD Hybrid).
 
-- `identity` (needed to attach a `SystemAssigned` managed identity for AVD Hybrid),
-- `management_type` (needed to switch a host pool to `Automated`), and
-- RDP Shortpath transport toggles (`directUDP`, `relayUDP`, `publicUDP`, `managedPrivateUDP`).
+Separately, `managementType` (needed to switch a host pool to `Automated`) and RDP Shortpath transport toggles (`directUDP`, `relayUDP`, `publicUDP`, `managedPrivateUDP`) are **absent from GA `2025-10-10` itself** (`model_hostpoolproperties.go`) and require a preview API version such as `2025-03-01-preview`, `2025-11-01-preview`, or `2026-08-01-preview`.
 
-Because `avm-res-desktopvirtualization-hostpool` wraps `azurerm_virtual_desktop_host_pool`, it inherits that exact schema gap. Until `azurerm` exposes those fields—or the module migrates to `azapi` like `avm-ptn-avd-lza-insights` did—HCL teams need **`azapi_resource`** as an escape hatch for any newer ARM property.
+Because `avm-res-desktopvirtualization-hostpool` wraps `azurerm_virtual_desktop_host_pool`, it inherits that exact schema gap. Until `azurerm` exposes `identity`—or the module migrates to `azapi` like `avm-ptn-avd-lza-insights` did in `v0.4.0`—HCL teams need **`azapi_resource`** as an escape hatch for both `identity` (GA `2025-10-10`) and preview-only properties.
 
 ### OpenTofu compatibility
 
@@ -135,18 +133,19 @@ Non-Azure session hosts expose every shortcut in an IaC tool—most failures hap
 
 | Tool / module | API version | `identity` (`SystemAssigned`) | `managementType` (`Automated`) | Shortpath UDP (`directUDP` / `relayUDP`) |
 | --- | --- | --- | --- | --- |
-| Raw ARM / `azapi_resource` | `2025-10-10` | Yes | Yes | Yes |
-| `pulumi-azure-native` | OpenAPI-generated (tracks ARM) | Yes | Yes | Yes |
+| Raw ARM / `azapi_resource` (GA) | `2025-10-10` | Yes | No (preview API required) | No (preview API required) |
+| Raw ARM / `azapi_resource` (preview) | `2025-11-01-preview` / `2026-08-01-preview` | Yes | Yes | Yes |
+| `pulumi-azure-native` | OpenAPI-generated (tracks ARM) | Yes | Yes (preview version) | Yes (preview version) |
 | AVM Bicep `avm/res/desktop-virtualization/host-pool` | `2025-03-01-preview` | No | Yes | Yes |
-| `Azure/FederalAVD` `hostPools/deploy.bicep` | `2023-09-05` | No | No (separate preview path) | No |
-| `azurerm_virtual_desktop_host_pool` (`r_schema.go`) & AVM Terraform wrapper | Go SDK `2025-10-10` | No | No | No |
+| `Azure/FederalAVD` `hostPools/deploy.bicep` | `2023-09-05` | No (`deployAutomated.bicep` has it) | No (separate preview module) | No |
+| `azurerm_virtual_desktop_host_pool` (`r_schema.go`) & AVM Terraform wrapper | Go SDK `2025-10-10` | No (`Identity` in SDK only) | No (not in GA `2025-10-10`) | No (not in GA `2025-10-10`) |
 | Crossplane `provider-upjet-azure` | Inherits `azurerm` via Upjet | No | No | No |
 
 ### 1. AVD Hybrid requires `hostPools@2025-10-10` for managed identity
 
-[AVD Hybrid](https://learn.microsoft.com/azure/virtual-desktop/hybrid-overview) (GA September 2026) keeps the AVD control plane in Azure while onboarding existing on-premises VMs or headless physical servers through Azure Arc. The host pool **must** carry a `SystemAssigned` managed identity granted **`Reader`** RBAC on the Arc servers' resource group.
+[AVD Hybrid](https://learn.microsoft.com/azure/virtual-desktop/hybrid-overview) (GA September 2026) keeps the AVD control plane in Azure while onboarding existing on-premises VMs or headless physical servers through Azure Arc. Microsoft Learn specifies attaching a `SystemAssigned` or `UserAssigned` managed identity granted **`Reader`** RBAC on a dedicated resource group containing only the Arc-enabled AVD session hosts (enforced in a future release).
 
-- **API version trap:** Deploying `identity: { type: "SystemAssigned" }` against older GA versions like `2023-09-05` or `2024-04-03` fails unless you use preview feature flags. Pin `Microsoft.DesktopVirtualization/hostPools@2025-10-10` (via `azapi_resource`, Bicep, ARM, or Pulumi `azure-native`).
+- **API version trap:** Deploying `identity: { type: "SystemAssigned" }` against older GA versions like `2023-09-05` or `2024-04-03` fails unless you use preview feature flags. Pin `Microsoft.DesktopVirtualization/hostPools@2025-10-10` (GA: `None` or `SystemAssigned` only) via `azapi_resource`, Bicep, ARM, or Pulumi `azure-native`; `UserAssigned` requires a preview API version (such as `2026-08-01-preview`).
 - **Feature boundaries to encode in IaC:** AVD Hybrid supports single-session Windows 10/11 Enterprise and Windows Server 2016–2025 only—**no** Windows 10/11 Enterprise multi-session, **no** AutoScale, **no** Start VM on Connect, **no** power management, and **no** Session Host Configuration.
 
 ### 2. `CloudDeviceExtension` protected settings trap
