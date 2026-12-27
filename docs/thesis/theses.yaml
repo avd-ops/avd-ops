@@ -172,7 +172,7 @@ theses:
     status: proposed
     lockedDate: null
     executionStatus: gated-active
-    executionNote: "Offline parametric sweep active; T1 3-run gate cleared 2026-12-26, unblocking live C25 runs piggybacked on FederalAVD lab pools."
+    executionNote: "Offline parametric sweep active; 2026-12-26 live C25 v2 pilot series completed with 11 records in avd-assess (including two-tier Provisioned v2 SMB H7.3 pilot across PremiumV2_LRS and StandardV2_LRS); spend-gated variance and replicated (N>=5) pilots remain before locking."
     file: T7-empirical-performance-and-rightsizing.md
     calibration: T7-crossover-sweep.md
     adr: docs/knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md

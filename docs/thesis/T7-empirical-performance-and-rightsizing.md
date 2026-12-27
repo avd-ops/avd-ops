@@ -168,15 +168,17 @@ Before moving `T7` from `proposed` to `pre-registered`:
   verification.
 - **`avd-current-state`:** Read-only estate utilization, sizing, and cost-ledger collection feeding
   Layer 2 comparisons.
-- **Current status:** **`proposed` (not yet locked).** Zero replicated `C25` groups exist today
-  (pilot records only: the first live `C25 v2` `ExternalAttach` pilot run on `Azure/FederalAVD`
-  landed 3 validated records — `storage-fslogix-io`, `control-plane-autoscale`, and
-  `insights-observational` — in `avd-assess#200`, promoting `azure-federalavd` to `pilot`). The
-  `$0` offline parametric crossover simulator
-  ([T7-crossover-sweep.md](T7-crossover-sweep.md), `scripts/finops/t7_crossover_sim.py`) is
-  complete over a SHA-256-pinned `2026-12-26` `centralus` pricing snapshot. Next prerequisites
-  before locking `T7` as `pre-registered`: live `deployFSLogixStorage=true` SMB I/O validation
-  (`H7.3`) and spend-gated variance pilots.
+- **Current status:** **`proposed` (not yet locked).** Eleven live `C25 v2` pilot records from `ExternalAttach` runs on `Azure/FederalAVD` (`Standard_D2as_v6`) are merged in `avd-assess` across 6 corpus groups ([`#200`](https://github.com/avd-ops/avd-assess/pull/200), [`#202`](https://github.com/avd-ops/avd-assess/pull/202), [`#203`](https://github.com/avd-ops/avd-assess/pull/203), [`#206`](https://github.com/avd-ops/avd-assess/pull/206), plus the `profileStorageSku` corpus grouping fix and `obs:azure-files-provisioned-v2-smb-tier-cliff` in [`avd-assess#210`](https://github.com/avd-ops/avd-assess/pull/210)):
+
+| Pilot Cell / Profile (`Standard_D2as_v6`) | `N` | Standing | Measured `C25 v2` Summary | Source |
+|---|---:|---|---|---|
+| `storage-fslogix-io` (`profileStorageSku: none`, local P10 OS disk) | 2 | `pilot` | Read `4040.25-6805.55` p50 IOPS (`0.147-0.273 ms` p50); write `471.0-678.25` p50 IOPS (`1.573-2.123 ms` p50) | [`#200`](https://github.com/avd-ops/avd-assess/pull/200), [`#202`](https://github.com/avd-ops/avd-assess/pull/202) |
+| `control-plane-autoscale` | 2 | `pilot` | `coldBootToAvailableSec` `107-139 s`; `drainToDeallocateSec` `33-34 s` | [`#200`](https://github.com/avd-ops/avd-assess/pull/200), [`#202`](https://github.com/avd-ops/avd-assess/pull/202) |
+| `insights-observational` (sandbox runs) | 4 | `pilot` | `inputDelayMs p95 = 0.0 ms`; `cpuPct p95 = 53.95-80.18%` | [`#200`](https://github.com/avd-ops/avd-assess/pull/200), [`#202`](https://github.com/avd-ops/avd-assess/pull/202) |
+| `storage-fslogix-io` (`PremiumV2_LRS`, `100 GiB` SSD SMB, `3100 IOPS / 110 MiB/s`) | 1 | `pilot` | QD=1 4 KiB (`n=6`): `538.75` R / `445.55` W p50 IOPS (`1.859 / 2.244 ms` p50; `2.021 / 3.240 ms` p95) | [`#203`](https://github.com/avd-ops/avd-assess/pull/203), [`#210`](https://github.com/avd-ops/avd-assess/pull/210) |
+| `storage-fslogix-io` (`StandardV2_LRS`, `100 GiB` HDD SMB, `1020 IOPS / 62 MiB/s`) | 1 | `pilot` | QD=1 (`n=6`): `563.1` R / `321.75` W p50 IOPS (`1.777 / 3.108 ms` p50; `2.565 / 5.031 ms` p95); multi-stream ramp (`QD=1 -> 16 -> 32`, `n=3`): `411.5 R / 307.3 W` (`2.43 / 3.26 ms`) -> `986.7 R / 685.1 W` (`16.22 / 23.35 ms`, `6.7x-7.2x`) -> `1143.9 R / 805.9 W` (`27.98 / 39.71 ms`, `11.5x-12.2x`) | [`#206`](https://github.com/avd-ops/avd-assess/pull/206), [`#210`](https://github.com/avd-ops/avd-assess/pull/210) |
+
+  Zero replicated `C25` groups exist yet (`N=1` per SMB tier, `N=2` autoscale, `N=2` local P10, `N=4` observational — all remain `pilot`; `replicated` standing requires `N >= 5` independent runs across `>= 3` batches). The `$0` offline parametric crossover simulator ([T7-crossover-sweep.md](T7-crossover-sweep.md), `scripts/finops/t7_crossover_sim.py`) is complete over a SHA-256-pinned `2026-12-26` `centralus` pricing snapshot. Next prerequisites before locking `T7` as `pre-registered`: the two-tier `H7.3` SMB pilot ([`#203`](https://github.com/avd-ops/avd-assess/pull/203)/[`#206`](https://github.com/avd-ops/avd-assess/pull/206), [`avd-assess#210`](https://github.com/avd-ops/avd-assess/pull/210)) is completed, and only spend-gated variance / replicated (`N >= 5`) pilots remain before locking `T7`.
 
 ## 7. Amendments
 
