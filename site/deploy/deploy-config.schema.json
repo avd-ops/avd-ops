@@ -411,6 +411,7 @@
         "properties": { "path": { "const": "automated" } }
       },
       "then": {
+        "required": ["keyManagementDisks"],
         "properties": {
           "cloud": { "const": "commercial" },
           "identitySolution": { "not": { "const": "EntraId" } },
@@ -424,6 +425,7 @@
         "properties": { "path": { "const": "poc" } }
       },
       "then": {
+        "required": ["identitySolution"],
         "properties": {
           "identitySolution": { "const": "EntraKerberos-CloudOnly" }
         }
@@ -435,6 +437,7 @@
         "properties": { "isLab": { "const": false } }
       },
       "then": {
+        "required": ["externalAttachEligible", "keyVaultEnablePurgeProtection"],
         "properties": {
           "externalAttachEligible": { "const": false },
           "keyVaultEnablePurgeProtection": { "const": true }
@@ -447,9 +450,19 @@
         "properties": { "reuseExistingKeyVault": { "const": true } }
       },
       "then": {
+        "required": ["keyVaultEnablePurgeProtection"],
         "properties": {
           "keyVaultEnablePurgeProtection": { "const": true }
         }
+      }
+    },
+    {
+      "if": {
+        "required": ["reuseExistingLogAnalyticsWorkspace"],
+        "properties": { "reuseExistingLogAnalyticsWorkspace": { "const": true } }
+      },
+      "then": {
+        "required": ["existingLogAnalyticsWorkspaceResourceId"]
       }
     },
     {
@@ -459,6 +472,18 @@
       },
       "then": {
         "required": ["nvaIpAddress"]
+      }
+    },
+    {
+      "if": {
+        "required": ["deployNetworking", "path"],
+        "properties": {
+          "deployNetworking": { "const": false },
+          "path": { "enum": ["standard", "automated"] }
+        }
+      },
+      "then": {
+        "required": ["existingSubnetResourceId"]
       }
     },
     { "not": { "required": ["horizonDays", "horizonHours"] } },

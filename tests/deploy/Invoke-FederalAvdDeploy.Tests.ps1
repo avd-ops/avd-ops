@@ -430,6 +430,77 @@ Describe '2. Cross-Language Contract Parity, Schemas, Fixtures, AST Bans, and He
         $nvaMissingIp['defaultRouting'] = 'nva'
         (Test-DeployJsonSchema -Data $nvaMissingIp -Schema $bundle.ConfigSchema).Valid | Should -BeFalse
 
+        # PR-0a.3: allOf then.required rejections and poc exception
+        $autoNoDisk = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $autoNoDisk['path'] = 'automated'
+        $autoNoDisk.Remove('keyManagementDisks') | Out-Null
+        (Test-DeployJsonSchema -Data $autoNoDisk -Schema $bundle.ConfigSchema).Valid | Should -BeFalse
+
+        $nonLabNoExt = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $nonLabNoExt['isLab'] = $false
+        $nonLabNoExt['keyVaultEnablePurgeProtection'] = $true
+        $nonLabNoExt.Remove('externalAttachEligible') | Out-Null
+        (Test-DeployJsonSchema -Data $nonLabNoExt -Schema $bundle.ConfigSchema).Valid | Should -BeFalse
+
+        $nonLabNoPurge = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $nonLabNoPurge['isLab'] = $false
+        $nonLabNoPurge['externalAttachEligible'] = $false
+        $nonLabNoPurge.Remove('keyVaultEnablePurgeProtection') | Out-Null
+        (Test-DeployJsonSchema -Data $nonLabNoPurge -Schema $bundle.ConfigSchema).Valid | Should -BeFalse
+
+        $reuseKvNoPurge = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $reuseKvNoPurge['reuseExistingKeyVault'] = $true
+        $reuseKvNoPurge.Remove('keyVaultEnablePurgeProtection') | Out-Null
+        (Test-DeployJsonSchema -Data $reuseKvNoPurge -Schema $bundle.ConfigSchema).Valid | Should -BeFalse
+
+        $reuseLaNoId = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $reuseLaNoId['reuseExistingLogAnalyticsWorkspace'] = $true
+        $reuseLaNoId.Remove('existingLogAnalyticsWorkspaceResourceId') | Out-Null
+        (Test-DeployJsonSchema -Data $reuseLaNoId -Schema $bundle.ConfigSchema).Valid | Should -BeFalse
+
+        foreach ($reqNetPath in @('standard', 'automated')) {
+            $noSubnet = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+            $noSubnet['path'] = $reqNetPath
+            if ($reqNetPath -eq 'automated') { $noSubnet['keyManagementDisks'] = 'CustomerManagedHSM' }
+            $noSubnet['deployNetworking'] = $false
+            $noSubnet.Remove('existingSubnetResourceId') | Out-Null
+            (Test-DeployJsonSchema -Data $noSubnet -Schema $bundle.ConfigSchema).Valid | Should -BeFalse
+        }
+
+        $pocNoSubnet = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $pocNoSubnet['path'] = 'poc'
+        $pocNoSubnet['deployNetworking'] = $false
+        $pocNoSubnet.Remove('existingSubnetResourceId') | Out-Null
+        (Test-DeployJsonSchema -Data $pocNoSubnet -Schema $bundle.ConfigSchema).Valid | Should -BeTrue
+
+        $pocNoId = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $pocNoId['path'] = 'poc'
+        $pocNoId.Remove('identitySolution') | Out-Null
+        (Test-DeployJsonSchema -Data $pocNoId -Schema $bundle.ConfigSchema).Valid | Should -BeFalse
+
+        # Optional discriminators omitted (isLab=true): must NOT falsely trigger then.required rules
+        $optOmitted = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        foreach ($optKey in @('deployNetworking', 'defaultRouting', 'reuseExistingKeyVault', 'reuseExistingLogAnalyticsWorkspace', 'keyVaultEnablePurgeProtection', 'externalAttachEligible', 'existingSubnetResourceId')) {
+            $optOmitted.Remove($optKey) | Out-Null
+        }
+        (Test-DeployJsonSchema -Data $optOmitted -Schema $bundle.ConfigSchema).Valid | Should -BeTrue
+        $pocOptOmitted = Read-DeployJsonSafe -RawText ($optOmitted | ConvertTo-Json -Depth 10)
+        $pocOptOmitted['path'] = 'poc'
+        (Test-DeployJsonSchema -Data $pocOptOmitted -Schema $bundle.ConfigSchema).Valid | Should -BeTrue
+
+        # PR-0a.2/0a.3 checkpoint parity: blockedRecord.resourceId oneOf accepts armResourceId + subscription-scoped policyOrRoleId, plus extendedDeadlineJustification
+        $cpBlocked = Read-DeployJsonSafe -Path $script:ValidCheckpointFixture
+        $cpBlocked['extendedDeadlineJustification'] = 'Approved 21-day extended lab validation window.'
+        $cpBlocked['blockedResources'] = @(
+            [ordered]@{ resourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-net/providers/Microsoft.KeyVault/vaults/kv-1"; reason = 'Purge protection' },
+            [ordered]@{ resourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-net/providers/Microsoft.Authorization/roleAssignments/ra-rg"; reason = 'RG-scoped RBAC' },
+            [ordered]@{ resourceId = "/subscriptions/$($script:SubId)/providers/Microsoft.Authorization/roleAssignments/ra-sub"; reason = 'Subscription-scoped RBAC' }
+        )
+        (Test-DeployJsonSchema -Data $cpBlocked -Schema $bundle.CheckpointSchema).Valid | Should -BeTrue
+        $cpBlockedBad = Read-DeployJsonSafe -RawText ($cpBlocked | ConvertTo-Json -Depth 12)
+        $cpBlockedBad['blockedResources'] = @([ordered]@{ resourceId = 'not-an-arm-id'; reason = 'bad' })
+        (Test-DeployJsonSchema -Data $cpBlockedBad -Schema $bundle.CheckpointSchema).Valid | Should -BeFalse
+
         # exclusiveMinimum: 0
         $zeroCeil = Read-DeployJsonSafe -Path $script:ValidConfigFixture
         $zeroCeil['unknownCeilings']['backupVault:Base'] = 0
@@ -525,6 +596,11 @@ Describe '2. Cross-Language Contract Parity, Schemas, Fixtures, AST Bans, and He
         $cmdInfo.ParameterSets.Name | Should -Contain 'Config'
         $cmdInfo.ParameterSets.Name | Should -Contain 'Resume'
         $cmdInfo.ParameterSets.Name | Should -Contain 'Teardown'
+        @($cmdInfo.Parameters['NowUtc'].ParameterSets.Keys).Count | Should -BeGreaterThan 0
+        @($cmdInfo.Parameters['AllowExtendedDeadline'].ParameterSets.Keys) | Should -Contain 'Interactive'
+        @($cmdInfo.Parameters['AllowExtendedDeadline'].ParameterSets.Keys) | Should -Contain 'Config'
+        @($cmdInfo.Parameters['ExtendedDeadlineJustification'].ParameterSets.Keys) | Should -Contain 'Interactive'
+        @($cmdInfo.Parameters['ExtendedDeadlineJustification'].ParameterSets.Keys | Sort-Object) | Should -Be @('Config', 'Interactive')
 
         $helpParityScript = Join-Path $script:RepoRoot 'scripts/ops/Check-PsHelpParity.ps1'
         $parityOut = & pwsh -NoProfile -File $helpParityScript -Root $script:RepoRoot -EntryPoints 'scripts/deploy/Invoke-FederalAvdDeploy.ps1'
@@ -1126,6 +1202,223 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $pfFullObj = Test-DeployPreflight -Config $cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
         $pfFullObj.Passed | Should -BeFalse
         ($pfFullObj.Errors -join "`n") | Should -Match 'Insufficient Storage Account quota'
+    }
+
+    It 'enforces PR-0a.3 generation-exact VM family matching, Managed HSM usages+404 fallback, gated ANF, Bastion/GW/DDoS/RSV/BV/LA quotas, and OwnershipBaseline' {
+        $ctx = New-MockAzContext
+        $ctxMap = @{ $script:SubId = $ctx }
+        $nonExistAllow = Join-Path $script:PfTemp 'no-lab/lab-subscriptions.json'
+
+        $allRps = @(
+            'Microsoft.DesktopVirtualization', 'Microsoft.Compute', 'Microsoft.Network',
+            'Microsoft.Storage', 'Microsoft.KeyVault', 'Microsoft.OperationalInsights',
+            'Microsoft.Insights', 'Microsoft.ManagedIdentity', 'Microsoft.NetApp',
+            'Microsoft.RecoveryServices', 'Microsoft.DataProtection', 'Microsoft.Authorization'
+        ) | ForEach-Object { [pscustomobject]@{ ProviderNamespace = $_; RegistrationState = 'Registered' } }
+
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscription { [pscustomobject]@{ Id = $script:SubId; Tags = @{ 'avdops-lab-subscription' = 'true' } } }
+        Mock -ModuleName FederalAvdDeploy Get-AzRoleAssignment { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzResourceProvider { $allRps }
+        Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzStorageUsage { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzNetworkUsage { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzResource { @() }
+
+        # 1. VM family v4/v5/v6 generation-exact matching (Standard_D4ads_v5 ignores exhausted v4/v6; Standard_D2as_v6 matches only dasv6; Standard_B2s matches bs not bsv2)
+        Mock -ModuleName FederalAvdDeploy Get-AzComputeResourceSku {
+            @(
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D4ads_v5'; Restrictions = @() },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2as_v6'; Restrictions = @() },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_B2s'; Restrictions = @() }
+            )
+        }
+        Mock -ModuleName FederalAvdDeploy Get-AzVMUsage {
+            @(
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'cores'; LocalizedValue = 'Total Regional vCPUs' }; CurrentValue = 0; Limit = 100 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDAdsv4Family'; LocalizedValue = 'Standard DADSv4 Family vCPUs' }; CurrentValue = 100; Limit = 100 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDAdsv5Family'; LocalizedValue = 'Standard DADSv5 Family vCPUs' }; CurrentValue = 0; Limit = 10 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDAdsv6Family'; LocalizedValue = 'Standard DADSv6 Family vCPUs' }; CurrentValue = 100; Limit = 100 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDAsv6Family'; LocalizedValue = 'Standard DASv6 Family vCPUs' }; CurrentValue = 9; Limit = 10 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardBsv2Family'; LocalizedValue = 'Standard BSv2 Family vCPUs' }; CurrentValue = 100; Limit = 100 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardBSFamily'; LocalizedValue = 'Standard BS Family vCPUs' }; CurrentValue = 0; Limit = 10 },
+                # Legacy Get-AzVMUsage HSM entry must be ignored in favor of Microsoft.KeyVault/locations/<loc>/usages
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'managedHsm'; LocalizedValue = 'Managed HSM' }; CurrentValue = 99; Limit = 5 }
+            )
+        }
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' } }
+
+        $v5Cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $v5Cfg['virtualMachineSize'] = 'Standard_D4ads_v5'
+        $v5Cfg['keyManagementDisks'] = 'CustomerManagedHSM'
+        $pfV5 = Test-DeployPreflight -Config $v5Cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfV5.Passed | Should -BeTrue
+        ($pfV5.Warnings -join "`n") | Should -Match 'Managed HSM quota check unverified'
+
+        $v6Cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $v6Cfg['virtualMachineSize'] = 'Standard_D2as_v6'
+        $pfV6 = Test-DeployPreflight -Config $v6Cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfV6.Passed | Should -BeFalse
+        ($pfV6.Errors -join "`n") | Should -Match 'standardDAsv6Family'
+
+        $b2sCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $b2sCfg['virtualMachineSize'] = 'Standard_B2s'
+        $pfB2s = Test-DeployPreflight -Config $b2sCfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfB2s.Passed | Should -BeTrue
+
+        # 2. Managed HSM quota via Microsoft.KeyVault/locations/<loc>/usages (exceeded -> fail; 404 -> active+deleted vs limit 5)
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+            if ($Path -match 'Microsoft\.KeyVault/locations/[^/]+/usages') {
+                return [pscustomobject]@{
+                    StatusCode = 200
+                    Content    = '{"value":[{"name":{"value":"managedHsms","localizedValue":"Managed HSMs"},"currentValue":5,"limit":5}]}'
+                }
+            }
+            return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' }
+        }
+        $pfHsmFull = Test-DeployPreflight -Config $v5Cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfHsmFull.Passed | Should -BeFalse
+        ($pfHsmFull.Errors -join "`n") | Should -Match 'Insufficient Managed HSM regional instance quota'
+
+        # 404 fallback: 3 active + 2 deleted = 5 (+1 needed = 6 > 5) -> fail closed
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+            if ($Path -match 'Microsoft\.KeyVault/locations/[^/]+/usages') {
+                return [pscustomobject]@{ StatusCode = 404; Content = '' }
+            }
+            if ($Path -match 'Microsoft\.KeyVault/managedHSMs') {
+                return [pscustomobject]@{
+                    StatusCode = 200
+                    Content    = '{"value":[{"name":"h1","location":"eastus2"},{"name":"h2","location":"eastus2"},{"name":"h3","location":"eastus2"}]}'
+                }
+            }
+            if ($Path -match 'deletedManagedHSMs') {
+                return [pscustomobject]@{
+                    StatusCode = 200
+                    Content    = '{"value":[{"name":"d1"},{"name":"d2"}]}'
+                }
+            }
+            return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' }
+        }
+        $pfHsmFbFail = Test-DeployPreflight -Config $v5Cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfHsmFbFail.Passed | Should -BeFalse
+        ($pfHsmFbFail.Errors -join "`n") | Should -Match 'active=3.*soft-deleted=2.*limit=5'
+
+        # 404 fallback: 1 active + 1 deleted = 2 (+1 <= 5) -> pass with warning
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+            if ($Path -match 'Microsoft\.KeyVault/locations/[^/]+/usages') {
+                return [pscustomobject]@{ StatusCode = 404; Content = '' }
+            }
+            if ($Path -match 'Microsoft\.KeyVault/managedHSMs') {
+                return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"name":"h1","location":"eastus2"}]}' }
+            }
+            if ($Path -match 'deletedManagedHSMs') {
+                return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"name":"d1"}]}' }
+            }
+            return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' }
+        }
+        $pfHsmFbPass = Test-DeployPreflight -Config $v5Cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfHsmFbPass.Passed | Should -BeTrue
+        ($pfHsmFbPass.Warnings -join "`n") | Should -Match 'verified fallback active=1 \+ soft-deleted=1'
+
+        # Usages HTTP 200 with headroom (4 + 1 <= 5) passes without unverified warning
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+            if ($Path -match 'Microsoft\.KeyVault/locations/[^/]+/usages') {
+                return [pscustomobject]@{
+                    StatusCode = 200
+                    Content    = '{"value":[{"name":{"value":"managedHsms","localizedValue":"Managed HSMs"},"currentValue":4,"limit":5}]}'
+                }
+            }
+            return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' }
+        }
+        $pfHsmOk = Test-DeployPreflight -Config $v5Cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfHsmOk.Passed | Should -BeTrue
+        ($pfHsmOk.Warnings -join "`n") | Should -Not -Match 'Managed HSM quota check unverified'
+
+        # 404 fallback when managedHSMs list returns 500 degrades to unverified warning cleanly
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+            if ($Path -match 'Microsoft\.KeyVault/locations/[^/]+/usages') { return [pscustomobject]@{ StatusCode = 404; Content = '' } }
+            if ($Path -match 'Microsoft\.KeyVault/managedHSMs') { return [pscustomobject]@{ StatusCode = 500; Content = '' } }
+            return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' }
+        }
+        $pfHsmFbErr = Test-DeployPreflight -Config $v5Cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfHsmFbErr.Passed | Should -BeTrue
+        ($pfHsmFbErr.Warnings -join "`n") | Should -Match 'Managed HSM quota check unverified'
+
+        # 3. ANF quota check strictly gated on deployFSLogixStorage && storageBackend=='anf'; Bastion/GW/DDoS/RSV/BV/LA exceeded fail closed
+        $script:SeenUsagePaths = [System.Collections.Generic.List[string]]::new()
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+            $script:SeenUsagePaths.Add($Path)
+            return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' }
+        }
+        $nonAnfCheckCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $nonAnfCheckCfg['deployFSLogixStorage'] = $true
+        $nonAnfCheckCfg['storageBackend'] = 'azureFiles'
+        $nonAnfCheckCfg['enableMonitoring'] = $true
+        $nonAnfCheckCfg['deployDDoSNetworkProtection'] = $true
+        $nonAnfCheckCfg['virtualNetworkGatewayOnHub'] = $true
+        $nonAnfCheckCfg['usageAssumptions'] = @{ bastionCount = 1 }
+        $pfWarnAll = Test-DeployPreflight -Config $nonAnfCheckCfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfWarnAll.Passed | Should -BeTrue
+        @($script:SeenUsagePaths | Where-Object { $_ -match 'Microsoft\.NetApp' }).Count | Should -Be 0
+        ($pfWarnAll.Warnings -join "`n") | Should -Match 'Azure Bastion quota check unverified'
+        ($pfWarnAll.Warnings -join "`n") | Should -Match 'VPN/ExpressRoute Gateway quota check unverified'
+        ($pfWarnAll.Warnings -join "`n") | Should -Match 'DDoS Protection Plan quota check unverified'
+        ($pfWarnAll.Warnings -join "`n") | Should -Match 'Recovery Services Vault quota check unverified'
+        ($pfWarnAll.Warnings -join "`n") | Should -Match 'Backup Vault quota check unverified'
+        ($pfWarnAll.Warnings -join "`n") | Should -Match 'Log Analytics workspace quota check unverified'
+
+        # deployFSLogixStorage=false with storageBackend='anf' also skips Microsoft.NetApp quota query
+        $script:SeenUsagePaths.Clear()
+        $fsOffAnfCfg = Read-DeployJsonSafe -RawText ($nonAnfCheckCfg | ConvertTo-Json -Depth 10)
+        $fsOffAnfCfg['deployFSLogixStorage'] = $false
+        $fsOffAnfCfg['storageBackend'] = 'anf'
+        $pfFsOffAnf = Test-DeployPreflight -Config $fsOffAnfCfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfFsOffAnf.Passed | Should -BeTrue
+        @($script:SeenUsagePaths | Where-Object { $_ -match 'Microsoft\.NetApp' }).Count | Should -Be 0
+
+        # Fail closed when Bastion, GW, DDoS, ANF, RSV, BV, and LA usages exceed limit
+        $allQuotaCfg = Read-DeployJsonSafe -RawText ($nonAnfCheckCfg | ConvertTo-Json -Depth 10)
+        $allQuotaCfg['storageBackend'] = 'anf'
+        $allQuotaCfg['usageAssumptions'] = @{ bastionCount = 1; anfCapacityPoolTiB = 4 }
+        Mock -ModuleName FederalAvdDeploy Get-AzNetworkUsage {
+            @(
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'BastionHosts' }; CurrentValue = 1; Limit = 1 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'VirtualNetworkGateways' }; CurrentValue = 1; Limit = 1 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'DdosProtectionPlans' }; CurrentValue = 1; Limit = 1 }
+            )
+        }
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+            if ($Path -match 'Microsoft\.NetApp/locations/[^/]+/usages') {
+                return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"name":{"value":"totalTiBsPerSubscription"},"currentValue":22,"limit":25}]}' }
+            }
+            if ($Path -match 'Microsoft\.RecoveryServices/locations/[^/]+/usages') {
+                return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"name":{"value":"vaults"},"currentValue":500,"limit":500}]}' }
+            }
+            if ($Path -match 'Microsoft\.DataProtection/locations/[^/]+/usages') {
+                return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"name":{"value":"backupVaults"},"currentValue":200,"limit":200}]}' }
+            }
+            if ($Path -match 'Microsoft\.OperationalInsights/locations/[^/]+/usages') {
+                return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"name":{"value":"workspaces"},"currentValue":1000,"limit":1000}]}' }
+            }
+            return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' }
+        }
+        $preRes = "/subscriptions/$($script:SubId)/resourceGroups/rg-pre/providers/Microsoft.Storage/storageAccounts/stpre01"
+        Mock -ModuleName FederalAvdDeploy Get-AzResource {
+            if ($ResourceType -eq 'Microsoft.Storage/storageAccounts') {
+                return @([pscustomobject]@{ ResourceId = $preRes; Tags = @{} })
+            }
+            return @()
+        }
+        $pfExceeded = Test-DeployPreflight -Config $allQuotaCfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfExceeded.Passed | Should -BeFalse
+        $errJoined = $pfExceeded.Errors -join "`n"
+        $errJoined | Should -Match 'Insufficient Azure Bastion quota'
+        $errJoined | Should -Match 'Insufficient VPN/ExpressRoute Gateway quota'
+        $errJoined | Should -Match 'Insufficient DDoS Protection Plan quota'
+        $errJoined | Should -Match 'Insufficient ANF capacity quota'
+        $errJoined | Should -Match 'Insufficient Recovery Services Vault quota'
+        $errJoined | Should -Match 'Insufficient Backup Vault quota'
+        $errJoined | Should -Match 'Insufficient Log Analytics workspace quota'
+        $pfExceeded.OwnershipBaseline['preExistingResourceIds'] | Should -Contain $preRes
     }
 
     It 'queries live pricing with documented filter/NextPageLink, accepts tierMinimumUnits=0, and falls back atomically on errors' {
@@ -3151,6 +3444,206 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
         $nullOut = & pwsh -NoProfile -NonInteractive -File $script:EntryScriptPath -ConfigFile $missingCfg -Unattended 2>&1
         $LASTEXITCODE | Should -Be 1
     }
+
+    It 'enforces PR-0a.3 horizon vs deadline invariants, deterministic -NowUtc, and 14-day cap across Interactive and Config with persisted justification' {
+        $dlTemp = Join-Path $script:RunTemp 'deadline-cap-tests'
+        [void](New-HardenedDirectory -Path $dlTemp)
+        $nowFixed = [DateTimeOffset]::Parse('2026-12-24T05:00:00Z')
+
+        $allRps = @(
+            'Microsoft.DesktopVirtualization', 'Microsoft.Compute', 'Microsoft.Network',
+            'Microsoft.Storage', 'Microsoft.KeyVault', 'Microsoft.OperationalInsights',
+            'Microsoft.Insights', 'Microsoft.ManagedIdentity', 'Microsoft.NetApp',
+            'Microsoft.RecoveryServices', 'Microsoft.DataProtection', 'Microsoft.Authorization'
+        ) | ForEach-Object { [pscustomobject]@{ ProviderNamespace = $_; RegistrationState = 'Registered' } }
+        $ctx = New-MockAzContext
+        $secVal = [System.Security.SecureString]::new()
+        'Pass123!'.ToCharArray() | ForEach-Object { $secVal.AppendChar($_) }
+        $secVal.MakeReadOnly()
+
+        Mock -ModuleName FederalAvdDeploy Disable-AzContextAutosave { $null }
+        Mock -ModuleName FederalAvdDeploy Get-AzContext { $ctx }
+        Mock -ModuleName FederalAvdDeploy Set-AzContext { $ctx }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscription { [pscustomobject]@{ Id = $script:SubId; Tags = @{ 'avdops-lab-subscription' = 'true' } } }
+        Mock -ModuleName FederalAvdDeploy Get-AzRoleAssignment { @() }
+        Mock -ModuleName FederalAvdDeploy Get-AzResourceProvider { $allRps }
+        Mock -ModuleName FederalAvdDeploy Get-AzVMUsage { @([pscustomobject]@{ Name = [pscustomobject]@{ Value = 'cores'; LocalizedValue = 'Total Regional vCPUs' }; CurrentValue = 0; Limit = 50 }) }
+        Mock -ModuleName FederalAvdDeploy Get-AzComputeResourceSku {
+            @(
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D4ads_v5'; Restrictions = @() },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2as_v6'; Restrictions = @() }
+            )
+        }
+        Mock -ModuleName FederalAvdDeploy Get-AzKeyVault {
+            if ($InRemovedState) { return @() }
+            [pscustomobject]@{ VaultName = 'kv-lab-01'; ResourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.KeyVault/vaults/kv-lab-01"; TenantId = $script:TenantId }
+        }
+        Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultSecret {
+            [pscustomobject]@{ SecretValue = $secVal; Version = 'v1'; Attributes = [pscustomobject]@{ Enabled = $true; NotBefore = $null; Expires = $null } }
+        }
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' } }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult { [pscustomobject]@{ Status = 'Succeeded'; Changes = @() } }
+        Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
+            [pscustomobject]@{
+                Id      = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/$Name"
+                Outputs = @{
+                    hostPoolResourceId  = @{ Value = "/subscriptions/$($script:SubId)/resourceGroups/rg-poc/providers/Microsoft.DesktopVirtualization/hostPools/hp-poc" }
+                    hostResourceGroupId = @{ Value = "/subscriptions/$($script:SubId)/resourceGroups/rg-poc" }
+                }
+            }
+        }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation { @([pscustomobject]@{ TargetResource = "/subscriptions/$($script:SubId)/resourceGroups/rg-poc"; Timestamp = $nowFixed }) }
+        Mock -ModuleName FederalAvdDeploy Update-AzTag { $null }
+
+        $baseCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $baseCfg['federalAvdRef'] = $script:MockRepo.CommitSha
+        $baseCfg['path'] = 'poc'
+        $baseCfg['deployNetworking'] = $false
+        $baseCfg['deploySharedServices'] = $false
+        $baseCfg['deployFSLogixStorage'] = $false
+        $baseCfg['enableMonitoring'] = $false
+
+        # 1. horizonDays < ceil((teardownDeadlineUtc - nowUtc)/24h) fails closed
+        $shortHorizonCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+        $shortHorizonCfg['horizonDays'] = 3
+        $shortHorizonCfg['teardownDeadlineUtc'] = $nowFixed.AddDays(3).AddHours(2).ToString('yyyy-MM-ddTHH:mm:ssZ')
+        $shortHorizonFile = Join-Path $dlTemp 'short-horizon.json'
+        [System.IO.File]::WriteAllText($shortHorizonFile, ($shortHorizonCfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+        $errShort = $null
+        $codeShort = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $shortHorizonFile -FederalAvdPath $script:MockRepo.RepoDir `
+            -OutputPath (Join-Path $dlTemp 'out-short') -Unattended -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') `
+            -ApproveEstimate 300 -ApproveEstimateDigest ('0' * 64) -GoBatchRef 'go batch d01 $300.00' -NowUtc $nowFixed `
+            -RepoRoot $script:MockRepo.RepoRoot -ErrorVariable errShort -ErrorAction SilentlyContinue
+        $codeShort | Should -Be 1
+        ($errShort -join "`n") | Should -Match 'horizonDays \(3\) must be >= 4'
+
+        # 2. Sub-day horizonHours: teardownDeadlineUtc > nowUtc.AddHours(horizonHours) fails closed
+        $subDayCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+        $subDayCfg.Remove('horizonDays') | Out-Null
+        $subDayCfg['horizonHours'] = 4
+        $subDayCfg['teardownDeadlineUtc'] = $nowFixed.AddHours(5).ToString('yyyy-MM-ddTHH:mm:ssZ')
+        $subDayFile = Join-Path $dlTemp 'subday-over.json'
+        [System.IO.File]::WriteAllText($subDayFile, ($subDayCfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+        $errSubDay = $null
+        $codeSubDay = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $subDayFile -FederalAvdPath $script:MockRepo.RepoDir `
+            -OutputPath (Join-Path $dlTemp 'out-subday') -Unattended -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') `
+            -ApproveEstimate 300 -ApproveEstimateDigest ('0' * 64) -GoBatchRef 'go batch d01 $300.00' -NowUtc $nowFixed `
+            -RepoRoot $script:MockRepo.RepoRoot -ErrorVariable errSubDay -ErrorAction SilentlyContinue
+        $codeSubDay | Should -Be 1
+        ($errSubDay -join "`n") | Should -Match 'exceeds sub-day horizonHours \(4h'
+
+        # 3. 14-day cap enforced on interactive Config (without -Unattended) and on Interactive ParameterSet
+        $extCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+        $extCfg['horizonDays'] = 25
+        $extCfg['teardownDeadlineUtc'] = $nowFixed.AddDays(20).ToString('yyyy-MM-ddTHH:mm:ssZ')
+        $extFile = Join-Path $dlTemp 'ext-cfg.json'
+        [System.IO.File]::WriteAllText($extFile, ($extCfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+
+        Mock -ModuleName FederalAvdDeploy Read-Host {
+            if ($AsSecureString) { return $secVal }
+            if ($Prompt -match 'Teardown deadline UTC') { return $nowFixed.AddDays(20).ToString('yyyy-MM-ddTHH:mm:ssZ') }
+            if ($Prompt -match 'Deployment path') { return 'poc' }
+            if ($Prompt -match 'Cloud') { return 'commercial' }
+            if ($Prompt -match 'Azure region') { return 'eastus2' }
+            if ($Prompt -match 'Tenant GUID') { return $script:TenantId }
+            if ($Prompt -match 'Target Subscription GUID') { return $script:SubId }
+            if ($Prompt -match 'Short identifier') { return 'avdlab' }
+            if ($Prompt -match 'VM name prefix') { return 'avdsh' }
+            if ($Prompt -match 'Azure/FederalAVD') { return $script:MockRepo.RepoDir }
+            if ($Prompt -match 'monthly USD ceiling') { return '5' }
+            if ($Prompt -match 'go batch') { return 'go batch d01 $500.00' }
+            if ($Prompt -match 'UserName') { return 'labadmin' }
+            return ''
+        }
+
+        $errCfgInter = $null
+        $codeCfgInter = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $extFile -FederalAvdPath $script:MockRepo.RepoDir `
+            -OutputPath (Join-Path $dlTemp 'out-cfg-inter') -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') `
+            -GoBatchRef 'go batch d01 $500.00' -NowUtc $nowFixed -RepoRoot $script:MockRepo.RepoRoot -ErrorVariable errCfgInter -ErrorAction SilentlyContinue
+        $codeCfgInter | Should -Be 1
+        ($errCfgInter -join "`n") | Should -Match 'exceeds maximum 14-day horizon'
+
+        $errInter = $null
+        $codeInter = Invoke-FederalAvdCli -ParameterSetName 'Interactive' -OutputPath (Join-Path $dlTemp 'out-inter-14') `
+            -NowUtc $nowFixed -RepoRoot $script:MockRepo.RepoRoot -ErrorVariable errInter -ErrorAction SilentlyContinue
+        $codeInter | Should -Be 1
+        ($errInter -join "`n") | Should -Match 'exceeds maximum 14-day horizon'
+
+        # 4. -AllowExtendedDeadline without non-empty -ExtendedDeadlineJustification fails closed
+        $errNoJust = $null
+        $codeNoJust = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $extFile -FederalAvdPath $script:MockRepo.RepoDir `
+            -OutputPath (Join-Path $dlTemp 'out-nojust') -Unattended -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') `
+            -ApproveEstimate 500 -ApproveEstimateDigest ('0' * 64) -GoBatchRef 'go batch d01 $500.00' `
+            -AllowExtendedDeadline -ExtendedDeadlineJustification '   ' -NowUtc $nowFixed `
+            -RepoRoot $script:MockRepo.RepoRoot -ErrorVariable errNoJust -ErrorAction SilentlyContinue
+        $codeNoJust | Should -Be 1
+        ($errNoJust -join "`n") | Should -Match 'ExtendedDeadlineJustification is required'
+
+        # 5. Valid -AllowExtendedDeadline + -ExtendedDeadlineJustification succeeds and persists justification + ownershipManifest in checkpoint
+        $pricesExt = Get-DeployPrices -Config $extCfg -NowUtc $nowFixed -RepoRoot $script:MockRepo.RepoRoot
+        $estExt = Get-DeployCostEstimate -Config $extCfg -PriceData $pricesExt -GoBatchRef 'go batch d01 $500.00' -RepoRoot $script:MockRepo.RepoRoot
+        $outExtOk = Join-Path $dlTemp 'out-ext-ok'
+        $codeExtOk = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $extFile -FederalAvdPath $script:MockRepo.RepoDir `
+            -OutputPath $outExtOk -Unattended -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') `
+            -ApproveEstimate 500 -ApproveEstimateDigest $estExt.EstimateDigest -GoBatchRef 'go batch d01 $500.00' `
+            -AllowExtendedDeadline -ExtendedDeadlineJustification 'Long-soak lab benchmark approved' -NowUtc $nowFixed `
+            -RepoRoot $script:MockRepo.RepoRoot
+        $codeExtOk | Should -Be 0
+        $savedCp = Read-DeployJsonSafe -Path (Join-Path $outExtOk 'deploy-checkpoint.json')
+        $savedCp['extendedDeadlineJustification'] | Should -Be 'Long-soak lab benchmark approved'
+        $savedCp['ownershipManifest']['labRunId'] | Should -Be $extCfg['labRunId']
+        (Test-DeployJsonSchema -Data $savedCp -Schema (Get-DeployContract -RepoRoot $script:MockRepo.RepoRoot).CheckpointSchema).Valid | Should -BeTrue
+
+        # 6. -Unattended Config > 14 days without -AllowExtendedDeadline fails closed; omitted horizonDays (default 31) with 32d deadline fails closed
+        $errUnatt14 = $null
+        $codeUnatt14 = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $extFile -FederalAvdPath $script:MockRepo.RepoDir `
+            -OutputPath (Join-Path $dlTemp 'out-unatt-14') -Unattended -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') `
+            -ApproveEstimate 500 -ApproveEstimateDigest $estExt.EstimateDigest -GoBatchRef 'go batch d01 $500.00' -NowUtc $nowFixed `
+            -RepoRoot $script:MockRepo.RepoRoot -ErrorVariable errUnatt14 -ErrorAction SilentlyContinue
+        $codeUnatt14 | Should -Be 1
+        ($errUnatt14 -join "`n") | Should -Match 'exceeds maximum 14-day horizon'
+
+        $omitHorizonCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+        $omitHorizonCfg.Remove('horizonDays') | Out-Null
+        $omitHorizonCfg['teardownDeadlineUtc'] = $nowFixed.AddDays(32).ToString('yyyy-MM-ddTHH:mm:ssZ')
+        $omitHorizonFile = Join-Path $dlTemp 'omit-horizon-32d.json'
+        [System.IO.File]::WriteAllText($omitHorizonFile, ($omitHorizonCfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+        $errOmit32 = $null
+        $codeOmit32 = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $omitHorizonFile -FederalAvdPath $script:MockRepo.RepoDir `
+            -OutputPath (Join-Path $dlTemp 'out-omit-32d') -Unattended -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') `
+            -ApproveEstimate 500 -ApproveEstimateDigest ('0' * 64) -GoBatchRef 'go batch d01 $500.00' `
+            -AllowExtendedDeadline -ExtendedDeadlineJustification '32d test' -NowUtc $nowFixed `
+            -RepoRoot $script:MockRepo.RepoRoot -ErrorVariable errOmit32 -ErrorAction SilentlyContinue
+        $codeOmit32 | Should -Be 1
+        ($errOmit32 -join "`n") | Should -Match 'horizonDays \(31\) must be >= 32'
+
+        # 7. Sub-day horizonHours exact boundary (4h <= 4h) succeeds, while past deadline fails closed
+        $subOkCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+        $subOkCfg.Remove('horizonDays') | Out-Null
+        $subOkCfg['horizonHours'] = 4
+        $subOkCfg['teardownDeadlineUtc'] = $nowFixed.AddHours(4).ToString('yyyy-MM-ddTHH:mm:ssZ')
+        $subOkFile = Join-Path $dlTemp 'subday-ok.json'
+        [System.IO.File]::WriteAllText($subOkFile, ($subOkCfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+        $pricesSubOk = Get-DeployPrices -Config $subOkCfg -NowUtc $nowFixed -RepoRoot $script:MockRepo.RepoRoot
+        $estSubOk = Get-DeployCostEstimate -Config $subOkCfg -PriceData $pricesSubOk -GoBatchRef 'go batch d01 $300.00' -RepoRoot $script:MockRepo.RepoRoot
+        $codeSubOk = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $subOkFile -FederalAvdPath $script:MockRepo.RepoDir `
+            -OutputPath (Join-Path $dlTemp 'out-subday-ok') -Unattended -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') `
+            -ApproveEstimate 300 -ApproveEstimateDigest $estSubOk.EstimateDigest -GoBatchRef 'go batch d01 $300.00' -NowUtc $nowFixed `
+            -RepoRoot $script:MockRepo.RepoRoot
+        $codeSubOk | Should -Be 0
+
+        $subPastCfg = Read-DeployJsonSafe -RawText ($subOkCfg | ConvertTo-Json -Depth 10)
+        $subPastCfg['teardownDeadlineUtc'] = $nowFixed.AddMinutes(-5).ToString('yyyy-MM-ddTHH:mm:ssZ')
+        $subPastFile = Join-Path $dlTemp 'subday-past.json'
+        [System.IO.File]::WriteAllText($subPastFile, ($subPastCfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+        $errSubPast = $null
+        $codeSubPast = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $subPastFile -FederalAvdPath $script:MockRepo.RepoDir `
+            -OutputPath (Join-Path $dlTemp 'out-subday-past') -Unattended -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') `
+            -ApproveEstimate 300 -ApproveEstimateDigest ('0' * 64) -GoBatchRef 'go batch d01 $300.00' -NowUtc $nowFixed `
+            -RepoRoot $script:MockRepo.RepoRoot -ErrorVariable errSubPast -ErrorAction SilentlyContinue
+        $codeSubPast | Should -Be 1
+        ($errSubPast -join "`n") | Should -Match 'must be in the future'
+    }
 }
 
 Describe '9. Step 7 Ordered Teardown & Residual Verification' {
@@ -4085,7 +4578,22 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
             $rDirty.UnexpectedResiduals | Should -Not -Contain $otherRunPe
             $rDirty.UnexpectedResiduals | Should -Not -Contain 'foreign-ra-99'
 
-            # Third pass: foreign-ra-99 blocks custom roleDefinition deletion (BlockedResources -> ExitCode 2), without escalating to ExitCode 1
+            # Third pass: checkpoint ownershipManifest.preExistingResourceIds also excludes pre-existing resources even if tagged or listed
+            $cp['ownershipManifest'] = [ordered]@{
+                labRunId               = [string]$cp['labRunId']
+                approvedSubscriptions  = @($script:SubId)
+                preExistingResourceIds = @($ownedSa)
+                capturedAtUtc          = '2026-12-24T04:00:00Z'
+            }
+            [System.IO.File]::WriteAllText($cpPath, ($cp | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
+            $rWithManifest = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $rWithManifest.ExitCode | Should -Be 1
+            $rWithManifest.UnexpectedResiduals | Should -Not -Contain $ownedSa
+            $rWithManifest.UnexpectedResiduals | Should -Contain $ownedPe
+
+            # Fourth pass: foreign-ra-99 blocks custom roleDefinition deletion (BlockedResources -> ExitCode 2), without escalating to ExitCode 1
+            [void]$cp.Remove('ownershipManifest')
             $cp['roleDefinitionIds'] = @("/subscriptions/$($script:SubId)/providers/Microsoft.Authorization/roleDefinitions/rd-custom-1")
             [System.IO.File]::WriteAllText($cpPath, ($cp | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
             Mock -ModuleName FederalAvdDeploy Get-AzResource {

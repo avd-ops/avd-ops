@@ -144,7 +144,7 @@ $script:SupportedSchemaKeywords = [System.Collections.Generic.HashSet[string]]::
         'type', 'const', 'enum', 'required', 'properties', 'propertyNames',
         'items', 'uniqueItems', 'minItems', 'maxItems', 'maxProperties',
         'minLength', 'maxLength', 'minimum', 'exclusiveMinimum', 'maximum',
-        'pattern', 'format', 'additionalProperties', 'not', '$defs', '$ref',
+        'pattern', 'format', 'additionalProperties', 'not', 'oneOf', '$defs', '$ref',
         'allOf', 'if', 'then', 'else',
         '$schema', '$id', 'title', 'description', 'default', '$comment'
     ),
@@ -1302,6 +1302,13 @@ function Assert-SupportedJsonSchemaInternal {
             $idx++
         }
     }
+    if ($Schema.Contains('oneOf') -and $Schema['oneOf'] -is [System.Collections.IList]) {
+        $idx = 0
+        foreach ($sub in $Schema['oneOf']) {
+            Assert-SupportedJsonSchemaInternal -Schema $sub -Path "$Path/oneOf[$idx]"
+            $idx++
+        }
+    }
 }
 
 function Test-JsonValueEqual {
@@ -1563,6 +1570,18 @@ function Test-SchemaNodeInternal {
         }
     }
 
+    if ($Schema.Contains('oneOf') -and $Schema['oneOf'] -is [System.Collections.IList]) {
+        $oneOfMatches = 0
+        foreach ($subSchema in $Schema['oneOf']) {
+            $subErrs = [System.Collections.Generic.List[string]]::new()
+            $subOk = Test-SchemaNodeInternal -Value $Value -Schema $subSchema -RootSchema $RootSchema -InstancePath $InstancePath -Depth ($Depth + 1) -Errors $subErrs
+            if ($subOk) { $oneOfMatches++ }
+        }
+        if ($oneOfMatches -ne 1) {
+            $Errors.Add("${InstancePath}: value matched $oneOfMatches 'oneOf' subschemas (expected exactly 1).")
+        }
+    }
+
     return ($Errors.Count -eq $startErrCount)
 }
 
@@ -1601,8 +1620,8 @@ function Test-DeployJsonSchema {
 function ConvertTo-CanonicalValueInternal {
     param($Value)
     if ($null -eq $Value) { return $null }
-    if ($Value -is [psobject] -and $null -ne $Value.BaseObject) {
-        $Value = $Value.BaseObject
+    if ($Value -is [psobject] -and $null -ne $Value.PSObject -and $null -ne $Value.PSObject.BaseObject) {
+        $Value = $Value.PSObject.BaseObject
     }
     if ($Value -is [System.Collections.IDictionary]) {
         $sorted = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
@@ -2456,12 +2475,13 @@ function Test-DeployPreflight {
         if ($null -ne $regional -and ($regional.CurrentValue + $neededTotalVcpus) -gt $regional.Limit) {
             $errors.Add("Insufficient Total Regional vCPUs in '$location': current=$($regional.CurrentValue), needed=$neededTotalVcpus, limit=$($regional.Limit).")
         }
-        $famToken = ($vmSize -replace '^Standard_', '' -replace '\d+', '' -replace '_', '').ToLowerInvariant()
+        $famToken = ($vmSize -replace '^Standard_', '' -replace '(?<=[A-Za-z])\d+(?=[A-Za-z]|_v\d+\z)', '' -replace '_', '').ToLowerInvariant()
         if (-not [string]::IsNullOrWhiteSpace($famToken)) {
+            $famPattern = '(?:standard|\A)' + [regex]::Escape($famToken) + '(?:family|\z)'
             $famUsage = $usages | Where-Object {
                 $_.Name.Value -ine 'cores' -and (
-                    (($_.Name.Value -replace '[^A-Za-z]', '').ToLowerInvariant() -match $famToken) -or
-                    (($_.Name.LocalizedValue -replace '[^A-Za-z]', '').ToLowerInvariant() -match $famToken)
+                    (($_.Name.Value -replace '[^A-Za-z0-9]', '').ToLowerInvariant() -match $famPattern) -or
+                    (($_.Name.LocalizedValue -replace '[^A-Za-z0-9]', '').ToLowerInvariant() -match $famPattern)
                 )
             } | Select-Object -First 1
             if ($null -ne $famUsage -and ($famUsage.CurrentValue + (($hostCount + $keepOneHeadroom) * $vcpusPerHost)) -gt $famUsage.Limit) {
@@ -2505,6 +2525,7 @@ function Test-DeployPreflight {
     }
 
     # 5 & 9. Referenced resource live verification + subnet CIDR minimums & IP headroom
+    $preExistingResSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($refField in @(
         @{ Key = 'existingVnetResourceId'; Type = 'Microsoft.Network/virtualNetworks' },
         @{ Key = 'existingSubnetResourceId'; Type = 'Microsoft.Network/virtualNetworks/subnets' },
@@ -2513,6 +2534,7 @@ function Test-DeployPreflight {
         if ($Config.Contains($refField.Key) -and -not [string]::IsNullOrWhiteSpace([string]$Config[$refField.Key])) {
             $resId = [string]$Config[$refField.Key]
             $parsedId = Test-ArmResourceIdSemantic -ResourceId $resId -ExpectedProviderAndType $refField.Type -ApprovedSubscriptions $approved -RepoRoot $RepoRoot
+            [void]$preExistingResSet.Add($resId)
             $refCtx = $PinnedContexts[$parsedId.SubscriptionId]
             try {
                 $liveRes = Get-AzResource -ResourceId $resId -DefaultProfile $refCtx -ErrorAction Stop
@@ -2531,6 +2553,48 @@ function Test-DeployPreflight {
     } elseif ($Config.Contains('existingSubnetResourceId') -and [string]$Config['existingSubnetResourceId'] -match '\A(/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\.Network/virtualNetworks/[^/]+)/subnets/') {
         $Matches[1]
     } else { $null }
+
+    if (-not [string]::IsNullOrWhiteSpace($vnetRefForCheck)) {
+        [void]$preExistingResSet.Add($vnetRefForCheck)
+    }
+
+    # Capture pre-deploy baseline of expanded resource types across approvedSubscriptions for Step 7 ownership alignment
+    $baselineRunId = [string]$Config['labRunId']
+    foreach ($bSubId in $approved) {
+        $bCtx = $PinnedContexts[$bSubId]
+        foreach ($bType in @(
+            'Microsoft.Network/privateEndpoints',
+            'Microsoft.Network/bastionHosts',
+            'Microsoft.Network/virtualNetworkGateways',
+            'Microsoft.Network/ddosProtectionPlans',
+            'Microsoft.Storage/storageAccounts',
+            'Microsoft.KeyVault/vaults',
+            'Microsoft.KeyVault/managedHSMs'
+        )) {
+            try {
+                $existingItems = @(Get-AzResource -ResourceType $bType -DefaultProfile $bCtx -ErrorAction Stop | Where-Object { $null -ne $_ })
+                foreach ($ei in $existingItems) {
+                    $eiId = if ($ei.PSObject.Properties['ResourceId'] -and -not [string]::IsNullOrWhiteSpace([string]$ei.ResourceId)) { [string]$ei.ResourceId } elseif ($ei.PSObject.Properties['Id']) { [string]$ei.Id } else { '' }
+                    if ([string]::IsNullOrWhiteSpace($eiId) -or $eiId -notmatch "\A/subscriptions/$([regex]::Escape($bSubId))/") { continue }
+                    $eiTag = $null
+                    if ($ei.PSObject.Properties['Tags'] -and $null -ne $ei.Tags) {
+                        if ($ei.Tags -is [System.Collections.Generic.IDictionary[string, string]]) {
+                            [void]$ei.Tags.TryGetValue('avdops-lab-run', [ref]$eiTag)
+                        }
+                        elseif ($ei.Tags -is [System.Collections.IDictionary] -and $ei.Tags.Contains('avdops-lab-run')) {
+                            $eiTag = [string]$ei.Tags['avdops-lab-run']
+                        }
+                    }
+                    if ($null -eq $eiTag -or $eiTag -cne $baselineRunId) {
+                        [void]$preExistingResSet.Add($eiId)
+                    }
+                }
+            }
+            catch {
+                # Pre-existing baseline discovery is best-effort; Step 7 remains deployment-op-proven
+            }
+        }
+    }
 
     if (-not [string]::IsNullOrWhiteSpace($vnetRefForCheck)) {
         try {
@@ -2570,14 +2634,55 @@ function Test-DeployPreflight {
         }
     }
 
-    # 6. Disk, network, storage, ANF, and HSM quotas
+    # 6. Disk, network (Bastion/VPN-ER/DDoS), storage, ANF (only when enabled), RSV/Backup Vault, Log Analytics, and HSM quotas
+    $readUsageFields = {
+        param($Entry)
+        if ($null -eq $Entry) { return $null }
+        $uName = ''; $uLoc = ''; $uUnit = ''; $uCur = $null; $uLim = $null
+        if ($Entry -is [System.Collections.IDictionary]) {
+            $nObj = if ($Entry.Contains('name')) { $Entry['name'] } elseif ($Entry.Contains('Name')) { $Entry['Name'] } else { $null }
+            if ($nObj -is [string]) { $uName = $nObj }
+            elseif ($nObj -is [System.Collections.IDictionary]) {
+                if ($nObj.Contains('value')) { $uName = [string]$nObj['value'] }
+                elseif ($nObj.Contains('Value')) { $uName = [string]$nObj['Value'] }
+                if ($nObj.Contains('localizedValue')) { $uLoc = [string]$nObj['localizedValue'] }
+                elseif ($nObj.Contains('LocalizedValue')) { $uLoc = [string]$nObj['LocalizedValue'] }
+            }
+            $uUnit = if ($Entry.Contains('unit')) { [string]$Entry['unit'] } elseif ($Entry.Contains('Unit')) { [string]$Entry['Unit'] } else { '' }
+            $uCur = if ($Entry.Contains('currentValue')) { $Entry['currentValue'] } elseif ($Entry.Contains('CurrentValue')) { $Entry['CurrentValue'] } else { $null }
+            $uLim = if ($Entry.Contains('limit')) { $Entry['limit'] } elseif ($Entry.Contains('Limit')) { $Entry['Limit'] } else { $null }
+        }
+        else {
+            $nObj = if ($Entry.PSObject.Properties['Name']) { $Entry.Name } else { $null }
+            if ($nObj -is [string]) { $uName = $nObj }
+            elseif ($null -ne $nObj) {
+                if ($nObj.PSObject.Properties['Value']) { $uName = [string]$nObj.Value } else { $uName = [string]$nObj }
+                if ($nObj.PSObject.Properties['LocalizedValue']) { $uLoc = [string]$nObj.LocalizedValue }
+            }
+            $uUnit = if ($Entry.PSObject.Properties['Unit']) { [string]$Entry.Unit } else { '' }
+            $uCur = if ($Entry.PSObject.Properties['CurrentValue']) { $Entry.CurrentValue } else { $null }
+            $uLim = if ($Entry.PSObject.Properties['Limit']) { $Entry.Limit } else { $null }
+        }
+        if ($null -eq $uCur -or $null -eq $uLim) { return $null }
+        return [pscustomobject]@{
+            Name           = $uName
+            LocalizedValue = $uLoc
+            Unit           = $uUnit
+            CurrentValue   = [decimal]$uCur
+            Limit          = [decimal]$uLim
+        }
+    }
+
     $matPf = $bundle.Contract['pathMatrix'][$pathKey]
-    $deployFsPf = if ($Config.Contains('deployFSLogixStorage')) { [bool]$Config['deployFSLogixStorage'] } else { [bool]$matPf['defaultDeployFSLogixStorage'] }
+    $uaPf = if ($Config.Contains('usageAssumptions') -and $Config['usageAssumptions'] -is [System.Collections.IDictionary]) { $Config['usageAssumptions'] } else { @{} }
+    $deployFsPf = if ($Config.Contains('deployFSLogixStorage') -and $null -ne $Config['deployFSLogixStorage']) { [bool]$Config['deployFSLogixStorage'] } else { [bool]$matPf['defaultDeployFSLogixStorage'] }
+    $deploySsPf = if ($Config.Contains('deploySharedServices') -and $null -ne $Config['deploySharedServices']) { [bool]$Config['deploySharedServices'] } else { [bool]$matPf['supportsSharedServicesStep'] }
+    $enableMonPf = if ($Config.Contains('enableMonitoring') -and $null -ne $Config['enableMonitoring']) { [bool]$Config['enableMonitoring'] } else { [bool]$matPf['defaultEnableMonitoring'] }
     $storageBackendPf = if ($Config.Contains('storageBackend') -and -not [string]::IsNullOrWhiteSpace([string]$Config['storageBackend'])) { [string]$Config['storageBackend'] } else { 'azureFiles' }
+
     if ($deployFsPf -and $storageBackendPf -eq 'anf') {
         $anfMinTiB = [decimal]$bundle.Contract['safeLimits']['anfPoolSizeTiBMin']
         $anfTemplateFloorTiB = [decimal]$bundle.Contract['safeLimits']['anfPoolSizeTiBDefault']
-        $uaPf = if ($Config.Contains('usageAssumptions') -and $Config['usageAssumptions'] -is [System.Collections.IDictionary]) { $Config['usageAssumptions'] } else { @{} }
         $actualAnfTiB = if ($uaPf.Contains('anfCapacityPoolTiB') -and [decimal]$uaPf['anfCapacityPoolTiB'] -gt 0) { [decimal]$uaPf['anfCapacityPoolTiB'] } else { $anfTemplateFloorTiB }
         if ($actualAnfTiB -lt $anfMinTiB) {
             $errors.Add("ANF capacity pool minimum must be >= $anfMinTiB TiB (Microsoft Learn official minimum; got $actualAnfTiB TiB).")
@@ -2585,25 +2690,292 @@ function Test-DeployPreflight {
         elseif ($actualAnfTiB -lt $anfTemplateFloorTiB) {
             $warnings.Add("ANF capacity pool sized at $actualAnfTiB TiB (Microsoft Learn min $anfMinTiB TiB; FederalAVD pinned template defaults to $anfTemplateFloorTiB TiB floor).")
         }
-    }
-    $diskKeyMgmtPf = if ($Config.Contains('keyManagementDisks')) { [string]$Config['keyManagementDisks'] } else { [string]$bundle.Contract['pathMatrix'][$pathKey]['defaultKeyManagementDisks'] }
-    if ($diskKeyMgmtPf -eq 'CustomerManagedHSM' -or $Config['fslogixKeyManagementStorage'] -eq 'CustomerManagedHSM') {
-        $hsmUsage = $usages | Where-Object { $_.Name.Value -match 'managedHsm|hsm' } | Select-Object -First 1
-        if ($null -ne $hsmUsage -and ($hsmUsage.CurrentValue + 1) -gt $hsmUsage.Limit) {
-            $errors.Add("Insufficient Managed HSM regional instance quota in '$location': current=$($hsmUsage.CurrentValue), limit=$($hsmUsage.Limit).")
+
+        try {
+            $anfResp = Invoke-AzRestMethod -Method GET -Path "/subscriptions/$targetSub/providers/Microsoft.NetApp/locations/$location/usages?api-version=2024-03-01" -DefaultProfile $tCtx -ErrorAction Stop
+            if ($null -ne $anfResp -and $anfResp.StatusCode -eq 200 -and -not [string]::IsNullOrWhiteSpace($anfResp.Content)) {
+                $parsedAnf = Read-DeployJsonSafe -RawText $anfResp.Content
+                $anfVals = if ($parsedAnf -is [System.Collections.IDictionary] -and $parsedAnf.Contains('value')) { @($parsedAnf['value']) } else { @() }
+                $foundAnfQuota = $false
+                foreach ($av in $anfVals) {
+                    $m = & $readUsageFields $av
+                    if ($null -eq $m) { continue }
+                    if ($m.Name -imatch 'netAppAccounts|accounts' -or $m.LocalizedValue -imatch 'NetApp Accounts') {
+                        $foundAnfQuota = $true
+                        if (($m.CurrentValue + 1) -gt $m.Limit) {
+                            $errors.Add("Insufficient ANF account quota in '$location': current=$($m.CurrentValue), needed=1, limit=$($m.Limit).")
+                        }
+                    }
+                    elseif ($m.Name -imatch 'TiB|GiB|capacity|pool' -or $m.LocalizedValue -imatch 'TiB|GiB|Capacity|Pool') {
+                        $foundAnfQuota = $true
+                        $neededCap = if ($m.Name -imatch 'GiB' -or $m.Unit -imatch 'GiB') { $actualAnfTiB * 1024 } else { $actualAnfTiB }
+                        if (($m.CurrentValue + $neededCap) -gt $m.Limit) {
+                            $errors.Add("Insufficient ANF capacity quota in '$location': current=$($m.CurrentValue), needed=$neededCap, limit=$($m.Limit).")
+                        }
+                    }
+                }
+                if (-not $foundAnfQuota) {
+                    $warnings.Add("ANF quota check unverified in '$location': usage entry absent.")
+                }
+            }
+            else {
+                $sc = if ($null -eq $anfResp) { 'null' } else { [string]$anfResp.StatusCode }
+                $warnings.Add("ANF quota check unverified in '$location' (HTTP $sc).")
+            }
+        }
+        catch {
+            $warnings.Add("ANF quota check unverified in '$location': $($_.Exception.Message)")
         }
     }
+
+    $diskKeyMgmtPf = if ($Config.Contains('keyManagementDisks') -and $null -ne $Config['keyManagementDisks']) { [string]$Config['keyManagementDisks'] } else { [string]$bundle.Contract['pathMatrix'][$pathKey]['defaultKeyManagementDisks'] }
+    if ($diskKeyMgmtPf -eq 'CustomerManagedHSM' -or $Config['fslogixKeyManagementStorage'] -eq 'CustomerManagedHSM') {
+        $runHsmFallback = $false
+        $hsmUsagesStatus = ''
+        try {
+            $kvUsageResp = Invoke-AzRestMethod -Method GET -Path "/subscriptions/$targetSub/providers/Microsoft.KeyVault/locations/$location/usages?api-version=2023-07-01" -DefaultProfile $tCtx -ErrorAction Stop
+            if ($null -ne $kvUsageResp -and $kvUsageResp.StatusCode -eq 200) {
+                $kvVals = @()
+                if (-not [string]::IsNullOrWhiteSpace($kvUsageResp.Content)) {
+                    $parsedKvUsage = Read-DeployJsonSafe -RawText $kvUsageResp.Content
+                    if ($parsedKvUsage -is [System.Collections.IDictionary] -and $parsedKvUsage.Contains('value')) {
+                        $kvVals = @($parsedKvUsage['value'])
+                    }
+                }
+                $hsmEntry = $null
+                foreach ($kvItem in $kvVals) {
+                    $m = & $readUsageFields $kvItem
+                    if ($null -ne $m -and ($m.Name -imatch 'managedHsm|hsm' -or $m.LocalizedValue -imatch 'Managed HSM|HSM')) {
+                        $hsmEntry = $m
+                        break
+                    }
+                }
+                if ($null -ne $hsmEntry) {
+                    if (($hsmEntry.CurrentValue + 1) -gt $hsmEntry.Limit) {
+                        $errors.Add("Insufficient Managed HSM regional instance quota in '$location': current=$($hsmEntry.CurrentValue), needed=1, limit=$($hsmEntry.Limit).")
+                    }
+                }
+                else {
+                    $warnings.Add("Managed HSM quota check unverified in '$location': Microsoft.KeyVault usages returned no Managed HSM entry.")
+                }
+            }
+            elseif ($null -ne $kvUsageResp -and ($kvUsageResp.StatusCode -in @(404, 400, 501))) {
+                $runHsmFallback = $true
+                $hsmUsagesStatus = [string]$kvUsageResp.StatusCode
+            }
+            else {
+                $sc = if ($null -eq $kvUsageResp) { 'null' } else { [string]$kvUsageResp.StatusCode }
+                $warnings.Add("Managed HSM quota check unverified in '$location' (HTTP $sc).")
+            }
+        }
+        catch {
+            if ($_.Exception.Message -match '404|NotFound|Unsupported|BadRequest|501') {
+                $runHsmFallback = $true
+                $hsmUsagesStatus = 'unsupported'
+            }
+            else {
+                $warnings.Add("Managed HSM quota check unverified in '$location': $($_.Exception.Message)")
+            }
+        }
+
+        if ($runHsmFallback) {
+            try {
+                $activeResp = Invoke-AzRestMethod -Method GET -Path "/subscriptions/$targetSub/providers/Microsoft.KeyVault/managedHSMs?api-version=2023-07-01" -DefaultProfile $tCtx -ErrorAction Stop
+                $deletedResp = Invoke-AzRestMethod -Method GET -Path "/subscriptions/$targetSub/providers/Microsoft.KeyVault/locations/$location/deletedManagedHSMs?api-version=2023-07-01" -DefaultProfile $tCtx -ErrorAction Stop
+                if ($null -ne $activeResp -and $activeResp.StatusCode -eq 200 -and $null -ne $deletedResp -and $deletedResp.StatusCode -eq 200) {
+                    $activeParsed = if (-not [string]::IsNullOrWhiteSpace($activeResp.Content)) { Read-DeployJsonSafe -RawText $activeResp.Content } else { @{} }
+                    $deletedParsed = if (-not [string]::IsNullOrWhiteSpace($deletedResp.Content)) { Read-DeployJsonSafe -RawText $deletedResp.Content } else { @{} }
+                    $activeCount = 0
+                    foreach ($ah in @($activeParsed['value'])) {
+                        if ($null -eq $ah) { continue }
+                        $ahLoc = if ($ah -is [System.Collections.IDictionary] -and $ah.Contains('location')) { [string]$ah['location'] } else { '' }
+                        if ([string]::IsNullOrWhiteSpace($ahLoc) -or $ahLoc -ieq $location) {
+                            $activeCount++
+                        }
+                    }
+                    $deletedCount = @($deletedParsed['value'] | Where-Object { $null -ne $_ }).Count
+                    $hsmLimit = 5
+                    if (($activeCount + $deletedCount + 1) -gt $hsmLimit) {
+                        $errors.Add("Insufficient Managed HSM regional quota in '$location': active=$activeCount, soft-deleted=$deletedCount, needed=1, limit=$hsmLimit.")
+                    }
+                    else {
+                        $warnings.Add("Managed HSM usages endpoint returned $hsmUsagesStatus; verified fallback active=$activeCount + soft-deleted=$deletedCount against regional limit $hsmLimit.")
+                    }
+                }
+                else {
+                    $warnings.Add("Managed HSM quota check unverified in '$location' (usages $hsmUsagesStatus and fallback query unavailable).")
+                }
+            }
+            catch {
+                $warnings.Add("Managed HSM quota check unverified in '$location': $($_.Exception.Message)")
+            }
+        }
+    }
+
+    $bastionNeeded = if ($uaPf.Contains('bastionCount') -and [decimal]$uaPf['bastionCount'] -gt 0) {
+        [int][math]::Ceiling([decimal]$uaPf['bastionCount'])
+    } elseif ($Config.Contains('deployBastion') -and $Config['deployBastion'] -eq $true) { 1 } else { 0 }
+    $vpnNeeded = if ($uaPf.Contains('vpnGatewayCount') -and [decimal]$uaPf['vpnGatewayCount'] -gt 0) {
+        [int][math]::Ceiling([decimal]$uaPf['vpnGatewayCount'])
+    } elseif ($Config['virtualNetworkGatewayOnHub'] -eq $true) { 1 } else { 0 }
+    $erNeeded = if ($uaPf.Contains('erGatewayCount') -and [decimal]$uaPf['erGatewayCount'] -gt 0) {
+        [int][math]::Ceiling([decimal]$uaPf['erGatewayCount'])
+    } else { 0 }
+    $gwNeeded = $vpnNeeded + $erNeeded
+    $ddosNeeded = if ($Config['deployDDoSNetworkProtection'] -eq $true -or ($uaPf.Contains('ddosCount') -and [decimal]$uaPf['ddosCount'] -gt 0)) { 1 } else { 0 }
+
+    $foundBastion = $false
+    $foundGw = $false
+    $foundDdos = $false
     if (Get-Command -Name 'Get-AzNetworkUsage' -ErrorAction SilentlyContinue) {
         try {
             $netUsages = @(Get-AzNetworkUsage -Location $location -DefaultProfile $tCtx -ErrorAction SilentlyContinue)
             foreach ($nu in $netUsages) {
-                if ($nu.Name.Value -in @('PublicIPAddresses', 'NatGateways', 'VirtualNetworks') -and ($nu.CurrentValue + 1) -gt $nu.Limit) {
-                    $errors.Add("Insufficient network quota for $($nu.Name.Value) in '$location': current=$($nu.CurrentValue), limit=$($nu.Limit).")
+                $m = & $readUsageFields $nu
+                if ($null -eq $m) { continue }
+                if ($m.Name -in @('PublicIPAddresses', 'NatGateways', 'VirtualNetworks') -and ($m.CurrentValue + 1) -gt $m.Limit) {
+                    $errors.Add("Insufficient network quota for $($m.Name) in '$location': current=$($m.CurrentValue), limit=$($m.Limit).")
+                }
+                if ($bastionNeeded -gt 0 -and ($m.Name -imatch 'Bastion' -or $m.LocalizedValue -imatch 'Bastion')) {
+                    $foundBastion = $true
+                    if (($m.CurrentValue + $bastionNeeded) -gt $m.Limit) {
+                        $errors.Add("Insufficient Azure Bastion quota in '$location': current=$($m.CurrentValue), needed=$bastionNeeded, limit=$($m.Limit).")
+                    }
+                }
+                if ($gwNeeded -gt 0 -and ($m.Name -imatch 'VirtualNetworkGateways|NetworkGateways' -or $m.LocalizedValue -imatch 'Virtual Network Gateways')) {
+                    $foundGw = $true
+                    if (($m.CurrentValue + $gwNeeded) -gt $m.Limit) {
+                        $errors.Add("Insufficient VPN/ExpressRoute Gateway quota in '$location': current=$($m.CurrentValue), needed=$gwNeeded, limit=$($m.Limit).")
+                    }
+                }
+                if ($ddosNeeded -gt 0 -and ($m.Name -imatch 'DdosProtectionPlans|Ddos' -or $m.LocalizedValue -imatch 'DDoS Protection Plans')) {
+                    $foundDdos = $true
+                    if (($m.CurrentValue + $ddosNeeded) -gt $m.Limit) {
+                        $errors.Add("Insufficient DDoS Protection Plan quota in '$location': current=$($m.CurrentValue), needed=$ddosNeeded, limit=$($m.Limit).")
+                    }
                 }
             }
         }
         catch {
             $warnings.Add("Network quota check skipped: $($_.Exception.Message)")
+        }
+    }
+    if ($bastionNeeded -gt 0 -and -not $foundBastion) {
+        $warnings.Add("Azure Bastion quota check unverified in '$location': usage entry absent.")
+    }
+    if ($gwNeeded -gt 0 -and -not $foundGw) {
+        $warnings.Add("VPN/ExpressRoute Gateway quota check unverified in '$location': usage entry absent.")
+    }
+    if ($ddosNeeded -gt 0 -and -not $foundDdos) {
+        $warnings.Add("DDoS Protection Plan quota check unverified in '$location': usage entry absent.")
+    }
+
+    $rsvNeeded = if ($uaPf.Contains('recoveryServicesVaultCount')) {
+        [int][math]::Ceiling([decimal]$uaPf['recoveryServicesVaultCount'])
+    } elseif ((($pathKey -in @('standard', 'automated')) -and $deployFsPf) -or ($Config['recoveryServices'] -eq $true) -or ($Config['enableFSLogixBackup'] -eq $true) -or ($Config['deployFSLogixBackupVault'] -eq $true)) {
+        1
+    } else { 0 }
+    if ($rsvNeeded -gt 0) {
+        try {
+            $rsvResp = Invoke-AzRestMethod -Method GET -Path "/subscriptions/$targetSub/providers/Microsoft.RecoveryServices/locations/$location/usages?api-version=2024-04-01" -DefaultProfile $tCtx -ErrorAction Stop
+            if ($null -ne $rsvResp -and $rsvResp.StatusCode -eq 200 -and -not [string]::IsNullOrWhiteSpace($rsvResp.Content)) {
+                $parsedRsv = Read-DeployJsonSafe -RawText $rsvResp.Content
+                $rsvVals = if ($parsedRsv -is [System.Collections.IDictionary] -and $parsedRsv.Contains('value')) { @($parsedRsv['value']) } else { @() }
+                $rsvHit = $null
+                foreach ($rv in $rsvVals) {
+                    $m = & $readUsageFields $rv
+                    if ($null -ne $m -and ($m.Name -imatch 'vaults|recoveryServices' -or $m.LocalizedValue -imatch 'Vaults|Recovery Services')) {
+                        $rsvHit = $m
+                        break
+                    }
+                }
+                if ($null -ne $rsvHit) {
+                    if (($rsvHit.CurrentValue + $rsvNeeded) -gt $rsvHit.Limit) {
+                        $errors.Add("Insufficient Recovery Services Vault quota in '$location': current=$($rsvHit.CurrentValue), needed=$rsvNeeded, limit=$($rsvHit.Limit).")
+                    }
+                }
+                else {
+                    $warnings.Add("Recovery Services Vault quota check unverified in '$location': usage entry absent.")
+                }
+            }
+            else {
+                $sc = if ($null -eq $rsvResp) { 'null' } else { [string]$rsvResp.StatusCode }
+                $warnings.Add("Recovery Services Vault quota check unverified in '$location' (HTTP $sc).")
+            }
+        }
+        catch {
+            $warnings.Add("Recovery Services Vault quota check unverified in '$location': $($_.Exception.Message)")
+        }
+    }
+
+    $bvNeeded = if ($uaPf.Contains('backupVaultCount')) {
+        [int][math]::Ceiling([decimal]$uaPf['backupVaultCount'])
+    } elseif ($deploySsPf -and $deployFsPf) {
+        1
+    } else { 0 }
+    if ($bvNeeded -gt 0) {
+        try {
+            $bvResp = Invoke-AzRestMethod -Method GET -Path "/subscriptions/$targetSub/providers/Microsoft.DataProtection/locations/$location/usages?api-version=2024-04-01" -DefaultProfile $tCtx -ErrorAction Stop
+            if ($null -ne $bvResp -and $bvResp.StatusCode -eq 200 -and -not [string]::IsNullOrWhiteSpace($bvResp.Content)) {
+                $parsedBv = Read-DeployJsonSafe -RawText $bvResp.Content
+                $bvVals = if ($parsedBv -is [System.Collections.IDictionary] -and $parsedBv.Contains('value')) { @($parsedBv['value']) } else { @() }
+                $bvHit = $null
+                foreach ($bvi in $bvVals) {
+                    $m = & $readUsageFields $bvi
+                    if ($null -ne $m -and ($m.Name -imatch 'backupVaults|vaults' -or $m.LocalizedValue -imatch 'Backup Vaults|Vaults')) {
+                        $bvHit = $m
+                        break
+                    }
+                }
+                if ($null -ne $bvHit) {
+                    if (($bvHit.CurrentValue + $bvNeeded) -gt $bvHit.Limit) {
+                        $errors.Add("Insufficient Backup Vault quota in '$location': current=$($bvHit.CurrentValue), needed=$bvNeeded, limit=$($bvHit.Limit).")
+                    }
+                }
+                else {
+                    $warnings.Add("Backup Vault quota check unverified in '$location': usage entry absent.")
+                }
+            }
+            else {
+                $sc = if ($null -eq $bvResp) { 'null' } else { [string]$bvResp.StatusCode }
+                $warnings.Add("Backup Vault quota check unverified in '$location' (HTTP $sc).")
+            }
+        }
+        catch {
+            $warnings.Add("Backup Vault quota check unverified in '$location': $($_.Exception.Message)")
+        }
+    }
+
+    if ($enableMonPf -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
+        try {
+            $laResp = Invoke-AzRestMethod -Method GET -Path "/subscriptions/$targetSub/providers/Microsoft.OperationalInsights/locations/$location/usages?api-version=2023-09-01" -DefaultProfile $tCtx -ErrorAction Stop
+            if ($null -ne $laResp -and $laResp.StatusCode -eq 200 -and -not [string]::IsNullOrWhiteSpace($laResp.Content)) {
+                $parsedLaU = Read-DeployJsonSafe -RawText $laResp.Content
+                $laVals = if ($parsedLaU -is [System.Collections.IDictionary] -and $parsedLaU.Contains('value')) { @($parsedLaU['value']) } else { @() }
+                $laHit = $null
+                foreach ($lv in $laVals) {
+                    $m = & $readUsageFields $lv
+                    if ($null -ne $m -and ($m.Name -imatch 'workspaces|operationalInsights|logAnalytics' -or $m.LocalizedValue -imatch 'Workspaces|Log Analytics')) {
+                        $laHit = $m
+                        break
+                    }
+                }
+                if ($null -ne $laHit) {
+                    if (($laHit.CurrentValue + 1) -gt $laHit.Limit) {
+                        $errors.Add("Insufficient Log Analytics workspace quota in '$location': current=$($laHit.CurrentValue), needed=1, limit=$($laHit.Limit).")
+                    }
+                }
+                else {
+                    $warnings.Add("Log Analytics workspace quota check unverified in '$location': usage entry absent.")
+                }
+            }
+            else {
+                $sc = if ($null -eq $laResp) { 'null' } else { [string]$laResp.StatusCode }
+                $warnings.Add("Log Analytics workspace quota check unverified in '$location' (HTTP $sc).")
+            }
+        }
+        catch {
+            $warnings.Add("Log Analytics workspace quota check unverified in '$location': $($_.Exception.Message)")
         }
     }
     if (Get-Command -Name 'Get-AzStorageUsage' -ErrorAction SilentlyContinue) {
@@ -2666,9 +3038,14 @@ function Test-DeployPreflight {
     }
 
     return [pscustomobject]@{
-        Passed   = ($errors.Count -eq 0)
-        Errors   = @($errors.ToArray())
-        Warnings = @($warnings.ToArray())
+        Passed            = ($errors.Count -eq 0)
+        Errors            = @($errors.ToArray())
+        Warnings          = @($warnings.ToArray())
+        OwnershipBaseline = [ordered]@{
+            labRunId               = [string]$Config['labRunId']
+            approvedSubscriptions  = [string[]]@($approved | ForEach-Object { ([string]$_).ToLowerInvariant() })
+            preExistingResourceIds = [string[]]@($preExistingResSet | ForEach-Object { [string]$_ })
+        }
     }
 }
 
@@ -6198,6 +6575,15 @@ function Invoke-FederalAvdTeardown {
         $refVal = [string]$resolvedCfg[$refKey]
         if (-not [string]::IsNullOrWhiteSpace($refVal)) { [void]$reusedResIds.Add($refVal) }
     }
+    if ($cpData.Contains('ownershipManifest') -and $cpData['ownershipManifest'] -is [System.Collections.IDictionary]) {
+        $om = $cpData['ownershipManifest']
+        if ($om.Contains('labRunId') -and [string]$om['labRunId'] -ceq $labRunId -and $om.Contains('preExistingResourceIds')) {
+            foreach ($preId in @($om['preExistingResourceIds'])) {
+                $preStr = [string]$preId
+                if (-not [string]::IsNullOrWhiteSpace($preStr)) { [void]$reusedResIds.Add($preStr) }
+            }
+        }
+    }
 
     $runOwnedIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($r in $verifiedRes) { if ($r -and -not $reusedResIds.Contains([string]$r)) { [void]$runOwnedIds.Add([string]$r) } }
@@ -6778,11 +7164,13 @@ function Invoke-FederalAvdCli {
         [switch]$AllowSmallUnknownCeiling,
         [string]$SmallCeilingJustification,
         [switch]$AllowExtendedDeadline,
+        [string]$ExtendedDeadlineJustification,
+        [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
         [switch]$DebugRequested,
         [string]$RepoRoot
     )
 
-    $startUtc = [DateTimeOffset]::UtcNow
+    $startUtc = $NowUtc.ToUniversalTime()
     $exitCode = 0
     $bundle = Get-DeployContract -RepoRoot $RepoRoot
 
@@ -6840,7 +7228,7 @@ function Invoke-FederalAvdCli {
                 -OutputPath $OutputPath -AllowInRepo:$AllowInRepo -ApproveEstimate $ApproveEstimate `
                 -ApproveEstimateDigest $ApproveEstimateDigest -ApprovalExpiresUtc $ApprovalExpiresUtc `
                 -ConfirmManagedHsmSoftDeleteBilling:$ConfirmManagedHsmSoftDeleteBilling -GoBatchRef $GoBatchRef `
-                -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -RepoRoot $RepoRoot
+                -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -NowUtc $startUtc -RepoRoot $RepoRoot
             return [int]$resOut.ExitCode
         }
 
@@ -6865,7 +7253,9 @@ function Invoke-FederalAvdCli {
             if ([string]::IsNullOrWhiteSpace($identIn)) { $identIn = 'avdlab' }
             $prefixIn = Read-Host 'VM name prefix (2-16 chars) [avdsh]'
             if ([string]::IsNullOrWhiteSpace($prefixIn)) { $prefixIn = 'avdsh' }
-            $deadline = $startUtc.AddHours([int]$bundle.Contract['safeLimits']['defaultLabTtlHours']).ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+            $defaultDeadline = $startUtc.AddHours([int]$bundle.Contract['safeLimits']['defaultLabTtlHours']).ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+            $deadlineIn = Read-Host "Teardown deadline UTC (ISO-8601 Z) [$defaultDeadline]"
+            $deadline = if ([string]::IsNullOrWhiteSpace($deadlineIn)) { $defaultDeadline } else { $deadlineIn.Trim() }
 
             $config = [ordered]@{
                 schema                  = 'deploy-config/v1'
@@ -6890,11 +7280,45 @@ function Invoke-FederalAvdCli {
             [void](Read-DeployJsonSafe -Path $IntakeFile)
         }
 
-        # Validate teardownDeadlineUtc against fresh deploy rules
-        $maxDays = if ($Unattended -and -not $AllowExtendedDeadline) { [int]$bundle.Contract['safeLimits']['maxLabDeadlineDays'] } else { 0 }
+        # Validate teardownDeadlineUtc and horizon invariants on BOTH Interactive and Config (unattended & interactive)
+        $maxLabDays = [int]$bundle.Contract['safeLimits']['maxLabDeadlineDays']
+        $cleanExtJust = $null
+        if ($AllowExtendedDeadline) {
+            if ([string]::IsNullOrWhiteSpace($ExtendedDeadlineJustification)) {
+                throw '-ExtendedDeadlineJustification is required (non-empty) when -AllowExtendedDeadline is supplied.'
+            }
+            $cleanExtJust = (Strip-ControlAndAnsi -Text $ExtendedDeadlineJustification).Trim()
+            $safeTextRx = Get-DeployContractRegex -Name 'safeText' -RepoRoot $RepoRoot
+            if (-not $safeTextRx.IsMatch($cleanExtJust)) {
+                throw '-ExtendedDeadlineJustification contains disallowed characters or exceeds 240 characters.'
+            }
+        }
+        $maxDays = if (-not $AllowExtendedDeadline) { $maxLabDays } else { 0 }
         $dlCheck = Test-IsoUtcTimestamp -Value ([string]$config['teardownDeadlineUtc']) -ReferenceUtc $startUtc -RequireFuture -MaxDaysAhead $maxDays
         if (-not $dlCheck.Valid) {
             throw "Invalid teardownDeadlineUtc: $($dlCheck.Reason)"
+        }
+        $deadlineUtc = $dlCheck.ParsedUtc
+        if ($config.Contains('horizonHours') -and $null -ne $config['horizonHours']) {
+            $hHours = [int]$config['horizonHours']
+            if ($deadlineUtc -gt $startUtc.AddHours($hHours)) {
+                throw "Invalid teardownDeadlineUtc '$($config['teardownDeadlineUtc'])': exceeds sub-day horizonHours (${hHours}h from NowUtc)."
+            }
+        }
+        else {
+            $requiredHorizonDays = [int][math]::Max(1, [math]::Ceiling(($deadlineUtc - $startUtc).TotalDays))
+            if ($ParameterSetName -eq 'Interactive' -and $AllowExtendedDeadline -and -not $config.Contains('horizonDays') -and $requiredHorizonDays -gt [int]$bundle.Contract['safeLimits']['ceilingMonthDays']) {
+                $config['horizonDays'] = $requiredHorizonDays
+            }
+            $effHorizonDays = if ($config.Contains('horizonDays') -and $null -ne $config['horizonDays']) {
+                [int]$config['horizonDays']
+            }
+            else {
+                [int]$bundle.Contract['safeLimits']['ceilingMonthDays']
+            }
+            if ($effHorizonDays -lt $requiredHorizonDays) {
+                throw "Configured horizonDays ($effHorizonDays) must be >= $requiredHorizonDays for teardownDeadlineUtc '$($config['teardownDeadlineUtc'])'."
+            }
         }
 
         # OutputPath validation & hardening
@@ -7003,6 +7427,17 @@ function Invoke-FederalAvdCli {
             blockedResourceGroups   = @()
             completedTeardownSteps  = @()
             writtenCostEstimate     = $est.WrittenCostEstimate
+        }
+        if (-not [string]::IsNullOrWhiteSpace($cleanExtJust)) {
+            $cpData['extendedDeadlineJustification'] = $cleanExtJust
+        }
+        if ($pf.PSObject.Properties['OwnershipBaseline'] -and $null -ne $pf.OwnershipBaseline) {
+            $cpData['ownershipManifest'] = [ordered]@{
+                labRunId               = $runId
+                approvedSubscriptions  = [string[]]@($pf.OwnershipBaseline['approvedSubscriptions'] | ForEach-Object { [string]$_ })
+                preExistingResourceIds = [string[]]@($pf.OwnershipBaseline['preExistingResourceIds'] | Select-Object -First 500 | ForEach-Object { [string]$_ })
+                capturedAtUtc          = $startUtc.ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+            }
         }
 
         $targetCtx = $pinnedContexts[[string]$config['targetSubscriptionId']]

@@ -669,6 +669,7 @@ Describe 'Chaos 1: Mid-Flight Crash & Resume at Every Stage Boundary' {
         $cfg['federalAvdRef'] = $script:C1Repo.CommitSha
         $cfg['deployNetworking'] = $false
         $cfg['deploySharedServices'] = $false
+        $cfg['existingSubnetResourceId'] = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-hp"
         $cfg['teardownDeadlineUtc'] = [DateTimeOffset]::UtcNow.AddDays(3).ToString('yyyy-MM-ddTHH:mm:ssZ')
 
         $stdStage = [ordered]@{
@@ -786,6 +787,7 @@ Describe 'Chaos 1: Mid-Flight Crash & Resume at Every Stage Boundary' {
         $cfg['federalAvdRef'] = $script:C1Repo.CommitSha
         $cfg['deployNetworking'] = $false
         $cfg['deploySharedServices'] = $false
+        $cfg['existingSubnetResourceId'] = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-hp"
         $cfg['teardownDeadlineUtc'] = [DateTimeOffset]::UtcNow.AddDays(3).ToString('yyyy-MM-ddTHH:mm:ssZ')
 
         $rgHp = "/subscriptions/$($script:SubId)/resourceGroups/rg-hp"
@@ -1527,6 +1529,7 @@ Describe 'Chaos 5: Large-Estate Scale, Checkpoint Round-Trip, and Uniqueness' {
         $cfg['deployNetworking'] = $false
         $cfg['deploySharedServices'] = $false
         $cfg['reuseExistingLogAnalyticsWorkspace'] = $true
+        $cfg['existingLogAnalyticsWorkspaceResourceId'] = "/subscriptions/$($script:SubId)/resourceGroups/rg-ops/providers/Microsoft.OperationalInsights/workspaces/law-existing-01"
         $cfg['existingSubnetResourceId'] = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-hp"
         $cfg['teardownDeadlineUtc'] = [DateTimeOffset]::UtcNow.AddDays(3).ToString('yyyy-MM-ddTHH:mm:ssZ')
 
