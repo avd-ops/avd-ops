@@ -328,16 +328,31 @@ test('estimateCost aligns written-cost-estimate/v2, multi-horizon math, Global s
   assert.ok(auto.unknownKeys.includes('logAnalytics:PerGB2018'));
   assert.ok(auto.warnings.some((w) => /soft-delete/i.test(w)));
 
-  // Commercial Global fallback resolves natGateway:Standard ($0.045) and files:Premium_LRS ($0.16).
-  const poc = D.estimateCost({ ...BASE_CFG, path: 'poc', defaultRouting: 'nat', storageBackend: 'azureFiles' }, retailSnapshot, {
-    now: '2026-12-24T05:00:00Z',
-    informedConsentChecked: true,
-  });
-  assert.equal(poc.unknownKeys.length, 0, 'PoC commercial eastus2 resolves all standing meters incl. Global NAT GW');
+  // Commercial Global fallback resolves natGateway:Standard ($0.045) and files:Premium_LRS ($0.16), plus OS disks & stage-implied meters.
+  const poc = D.estimateCost(
+    {
+      ...BASE_CFG,
+      path: 'poc',
+      defaultRouting: 'nat',
+      storageBackend: 'azureFiles',
+      usageAssumptions: {
+        privateEndpointDataProcessedGb: 0,
+        natGatewayDataProcessedGb: 0,
+        networkInterAzEgressGb: 0,
+      },
+    },
+    retailSnapshot,
+    {
+      now: '2026-12-24T05:00:00Z',
+      informedConsentChecked: true,
+    }
+  );
+  assert.equal(poc.unknownKeys.length, 0, 'PoC commercial eastus2 resolves all priced standing meters when variable usage meters are explicitly zeroed');
   assert.equal(poc.canProceed, true);
   assert.equal(poc.azureFilesSoftDeleteOverrunUsd, 8);
   assert.equal(poc.writtenCostEstimate.schema, 'written-cost-estimate/v2');
   assert.equal(poc.writtenCostEstimate.lines, undefined, 'writtenCostEstimate omits UI helper fields');
+  assert.equal(poc.lines.find((l) => l.key === 'disk:P10_LRS').qty, 2);
 
   // Automated default monitoring is false (no logAnalytics line unless enabled); keyManagementDisks uses CustomerManagedHSM.
   const autoDefaultMon = D.estimateCost(
@@ -347,6 +362,8 @@ test('estimateCost aligns written-cost-estimate/v2, multi-horizon math, Global s
   );
   assert.equal(autoDefaultMon.lines.some((l) => l.key === 'logAnalytics:PerGB2018'), false);
   assert.equal(autoDefaultMon.survivorHoldUsd, Number((24 * 0.206).toFixed(2)));
+  assert.equal(autoDefaultMon.hsmRetentionDays, 90);
+  assert.equal(autoDefaultMon.hsmOverrunUsd, 6480); // 90 * 24 * $3.00/hr soft-delete floor when unresolved
 
   // HSM retention defaults to 90 and uses / 672 divisor; fslogixKeyManagementStorage: CustomerManagedHSM also triggers.
   const hsm90 = D.estimateCost(
@@ -356,7 +373,7 @@ test('estimateCost aligns written-cost-estimate/v2, multi-horizon math, Global s
   );
   assert.equal(hsm90.hsmOverrunUsd, 10800); // 90 * 24 * (3360 / 672)
 
-  // Multi-horizon vectors (1, 30, 31, 32, 62, 93) verify ceilMonth vs prorateAfterFirstMonth and 1.55 GB LA.
+  // Multi-horizon vectors (1, 30, 31, 32, 62, 93) verify automated CMK locks 90-day HSM retention even if hsmRetentionDays=7, ceilMonth vs prorateAfterFirstMonth, and 1.55 GB LA.
   for (const hDays of [1, 30, 31, 32, 62, 93]) {
     const res = D.estimateCost(
       {
@@ -368,6 +385,17 @@ test('estimateCost aligns written-cost-estimate/v2, multi-horizon math, Global s
         horizonDays: hDays,
         enableMonitoring: true,
         logAnalyticsOverrunUsd: 12.5,
+        usageAssumptions: {
+          privateEndpointDataProcessedGb: 0,
+          privateDnsZoneCount: 0,
+          privateDnsQueryCount: 0,
+          natGatewayDataProcessedGb: 0,
+          recoveryServicesVaultCount: 0,
+          backupVaultCount: 0,
+          networkInterAzEgressGb: 0,
+          anfFlexibleThroughputMiBps: 0,
+          dcrDropProcessingGb: 0,
+        },
       },
       retailSnapshot,
       {
@@ -378,13 +406,45 @@ test('estimateCost aligns written-cost-estimate/v2, multi-horizon math, Global s
     );
     assert.equal(res.staleWarning, false);
     assert.equal(res.canProceed, true);
-    assert.equal(res.hsmOverrunUsd, 750); // 7 * 24 * (3000 / 672)
+    assert.equal(res.hsmRetentionDays, 90);
+    assert.equal(res.hsmOverrunUsd, 9642.86); // 90 * 24 * (3000 / 672)
     assert.equal(res.logAnalyticsOverrunUsd, 12.5);
-    assert.equal(res.fixedHorizonUsd, 600 * Math.ceil(hDays / 31));
+    assert.equal(res.fixedHorizonUsd, Number((600 * Math.ceil(hDays / 31) + 17.92 * Math.max(1, hDays / 31)).toFixed(2)));
     assert.equal(res.anfOverrunUsd, 0, 'ceilMonth avoids double-counting');
     const laLine = res.lines.find((l) => l.key === 'logAnalytics:PerGB2018');
     assert.equal(laLine.qty, 1.55);
   }
+
+  // Standard path with purge protection disabled (isLab: true, reuseExistingKeyVault: false) honors explicit hsmRetentionDays: 7 -> 750.0.
+  const stdHsm7 = D.estimateCost(
+    {
+      ...BASE_CFG,
+      path: 'standard',
+      isLab: true,
+      reuseExistingKeyVault: false,
+      keyVaultEnablePurgeProtection: false,
+      keyManagementDisks: 'CustomerManagedHSM',
+      hsmRetentionDays: 7,
+      enableMonitoring: false,
+    },
+    retailSnapshot,
+    {
+      now: '2026-12-24T05:00:00Z',
+      informedConsentChecked: true,
+      unknownCeilings: { 'managedHsm:StandardB1': 3000 },
+    }
+  );
+  assert.equal(stdHsm7.hsmRetentionDays, 7);
+  assert.equal(stdHsm7.hsmOverrunUsd, 750);
+
+  // isLab: false or reuseExistingKeyVault: true forces 90-day HSM retention even on standard path.
+  const nonLabHsm90 = D.estimateCost(
+    { ...BASE_CFG, path: 'standard', isLab: false, keyManagementDisks: 'CustomerManagedHSM', hsmRetentionDays: 7, enableMonitoring: false },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true, unknownCeilings: { 'managedHsm:StandardB1': 3000 } }
+  );
+  assert.equal(nonLabHsm90.hsmRetentionDays, 90);
+  assert.equal(nonLabHsm90.hsmOverrunUsd, 9642.86);
 
   // Reused Log Analytics workspace models estimatedMonthlyIngestionGb without 0.05 cap.
   const reusedLa = D.estimateCost(
@@ -395,6 +455,20 @@ test('estimateCost aligns written-cost-estimate/v2, multi-horizon math, Global s
   const reusedLine = reusedLa.lines.find((l) => l.key === 'logAnalytics:PerGB2018');
   assert.equal(reusedLine.qty, 42);
   assert.equal(reusedLa.logAnalyticsOverrunUsd, 0);
+
+  // New monitoring workspace defaults logAnalyticsOverrunUsd to 5.0 unless explicitly overridden to 0.
+  const defaultLaOverrun = D.estimateCost(
+    { ...BASE_CFG, enableMonitoring: true, reuseExistingLogAnalyticsWorkspace: false },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(defaultLaOverrun.logAnalyticsOverrunUsd, 5);
+  const zeroLaOverrun = D.estimateCost(
+    { ...BASE_CFG, enableMonitoring: true, reuseExistingLogAnalyticsWorkspace: false, logAnalyticsOverrunUsd: 0 },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(zeroLaOverrun.logAnalyticsOverrunUsd, 0);
 
   // deployNetworking / defaultRouting parity: standard defaults to nat when networking deployed; existing/false/nva omit NAT GW + PIP.
   const stdDefaultNet = D.estimateCost({ ...BASE_CFG, path: 'standard', enableMonitoring: false }, retailSnapshot, {
@@ -562,7 +636,15 @@ test('supports Standard_D2as_v6 in centralus snapshot and maps poc appGroupSecur
   const est = D.estimateCost(
     { ...cfg, sessionHostCount: 1, horizonDays: 1 },
     retailSnapshot,
-    { now: '2026-12-24T18:00:00Z', informedConsentChecked: true, unknownCeilings: { 'logAnalytics:PerGB2018': 2.0 } }
+    {
+      now: '2026-12-24T18:00:00Z',
+      informedConsentChecked: true,
+      unknownCeilings: {
+        'logAnalytics:PerGB2018': 2.0,
+        'dcr:DropProcessing': 1.0,
+        'natGateway:DataProcessed': 1.0,
+      },
+    }
   );
   const vmLine = est.lines.find((l) => l.key === 'vm:Standard_D2as_v6');
   assert.ok(vmLine, 'expected vm:Standard_D2as_v6 line in estimateCost output');
@@ -597,7 +679,7 @@ test('estimateCost scales fixedMonthly 1 Hour meter (ddos:NetworkProtection) by 
   };
 
   const est31 = D.estimateCost(
-    { ...baseDdosCfg, horizonDays: 31 },
+    { ...baseDdosCfg, horizonDays: 31, usageAssumptions: { premiumDiskCount: 0, natGatewayDataProcessedGb: 0 } },
     customSnap,
     { now: '2026-12-24T18:00:00Z', informedConsentChecked: true }
   );
@@ -607,7 +689,7 @@ test('estimateCost scales fixedMonthly 1 Hour meter (ddos:NetworkProtection) by 
   assert.equal(est31.fixedHorizonUsd, 3000);
 
   const est32 = D.estimateCost(
-    { ...baseDdosCfg, horizonDays: 32 },
+    { ...baseDdosCfg, horizonDays: 32, usageAssumptions: { premiumDiskCount: 0, natGatewayDataProcessedGb: 0 } },
     customSnap,
     { now: '2026-12-24T18:00:00Z', informedConsentChecked: true }
   );
@@ -717,7 +799,7 @@ test('estimateCost and buildDeployConfig support sub-day horizonHours and config
     ],
   };
   const ddos2h = D.estimateCost(
-    { ...baseLabCfg, deployNetworking: false, deploySharedServices: false, enableMonitoring: false, deployDDoSNetworkProtection: true, horizonHours: 2 },
+    { ...baseLabCfg, deployNetworking: false, deploySharedServices: false, enableMonitoring: false, deployDDoSNetworkProtection: true, horizonHours: 2, usageAssumptions: { premiumDiskCount: 0, natGatewayDataProcessedGb: 0 } },
     ddosSnap,
     { now: '2026-12-24T18:00:00Z', informedConsentChecked: true }
   );
@@ -751,4 +833,90 @@ test('estimateCost and buildDeployConfig support sub-day horizonHours and config
   assert.throws(() => D.buildDeployConfig({ ...baseLabCfg, horizonDays: 1, horizonHours: 2 }), /both horizonDays and horizonHours/);
   assert.throws(() => D.buildDeployConfig({ ...baseLabCfg, isLab: false, horizonHours: 2 }), /isLab/);
   assert.throws(() => D.buildDeployConfig({ ...baseLabCfg, logAnalyticsDailyQuotaGb: 0.01 }), /logAnalyticsDailyQuotaGb/);
+});
+
+test('PR-0a.1: buildParametersJson emits keyVaultRetentionInDays, estimateCost covers OS disks, 10 stage-implied meters, and ANF sizing', () => {
+  // keyVaultRetentionInDays emitted on sharedServices/standard/automated, forced 90 when purge protection locked
+  const ssLab = D.buildParametersJson('sharedServices', { ...BASE_CFG, isLab: true, reuseExistingKeyVault: false, keyVaultRetentionInDays: 14 });
+  assert.equal(ssLab.parameters.keyVaultRetentionInDays.value, 14);
+  const ssLocked = D.buildParametersJson('sharedServices', { ...BASE_CFG, isLab: false, keyVaultRetentionInDays: 14 });
+  assert.equal(ssLocked.parameters.keyVaultRetentionInDays.value, 90);
+  const stdLab = D.buildParametersJson('standard', { ...BASE_CFG, isLab: true, reuseExistingKeyVault: false, keyVaultRetentionInDays: 21 });
+  assert.equal(stdLab.parameters.keyVaultRetentionInDays.value, 21);
+  const autoLocked = D.buildParametersJson('automated', { ...BASE_CFG, keyManagementDisks: 'CustomerManagedHSM', isLab: true, reuseExistingKeyVault: true, keyVaultRetentionInDays: 7 });
+  assert.equal(autoLocked.parameters.keyVaultRetentionInDays.value, 90);
+
+  // OS disks computed from sessionHostCount + helperVmCount
+  const diskEst = D.estimateCost(
+    { ...BASE_CFG, path: 'standard', sessionHostCount: 3, enableHelperVm: true, deployNetworking: false, deploySharedServices: false, deployFSLogixStorage: false, enableMonitoring: false },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(diskEst.lines.find((l) => l.key === 'disk:P10_LRS').qty, 4);
+  const stdSsdEst = D.estimateCost(
+    { ...BASE_CFG, path: 'standard', sessionHostCount: 2, diskSku: 'StandardSSD_LRS', deployNetworking: false, deploySharedServices: false, deployFSLogixStorage: false, enableMonitoring: false },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(stdSsdEst.lines.find((l) => l.key === 'disk:E10_LRS').qty, 2);
+
+  // All 10 stage-implied meters auto-included when enabled stages active; fail closed in unresolvedUnknowns
+  const allActive = D.estimateCost(
+    {
+      ...BASE_CFG,
+      path: 'standard',
+      deployNetworking: true,
+      defaultRouting: 'nat',
+      deploySharedServices: true,
+      deployFSLogixStorage: true,
+      storageBackend: 'anf',
+      enableMonitoring: true,
+    },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  const activeKeys = new Set(allActive.lines.map((l) => l.key));
+  for (const mKey of [
+    'privateEndpoint:Standard',
+    'privateEndpoint:DataProcessed',
+    'privateDnsZone:Zone',
+    'privateDns:Queries',
+    'natGateway:DataProcessed',
+    'recoveryServicesVault:Base',
+    'backupVault:Base',
+    'network:InterAzEgress',
+    'anf:flexibleThroughput',
+    'dcr:DropProcessing',
+  ]) {
+    assert.ok(activeKeys.has(mKey), `expected stage-implied meter ${mKey}`);
+  }
+  assert.equal(allActive.canProceed, false);
+  assert.ok(allActive.unresolvedUnknowns.includes('privateEndpoint:DataProcessed'));
+  assert.ok(allActive.unresolvedUnknowns.includes('dcr:DropProcessing'));
+
+  // ANF pool sizing: respects 1 TiB Microsoft Learn min vs 4 TiB pinned template floor, gated on storageBackend === 'anf'
+  const anf2TiB = D.estimateCost(
+    { ...BASE_CFG, path: 'standard', deployFSLogixStorage: true, storageBackend: 'anf', usageAssumptions: { anfCapacityPoolTiB: 2 } },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(anf2TiB.anfPoolSizeTiBMin, 1);
+  assert.equal(anf2TiB.anfPoolSizeTiBDefault, 4);
+  assert.equal(anf2TiB.lines.find((l) => l.key === 'anf:capacityPoolTiB').qty, 2);
+  assert.ok(anf2TiB.warnings.some((w) => /1 TiB.*4 TiB/i.test(w)));
+
+  const anfHalfTiB = D.estimateCost(
+    { ...BASE_CFG, path: 'standard', deployFSLogixStorage: true, storageBackend: 'anf', usageAssumptions: { anfCapacityPoolTiB: 0.5 } },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(anfHalfTiB.lines.find((l) => l.key === 'anf:capacityPoolTiB').qty, 1);
+
+  const nonAnf = D.estimateCost(
+    { ...BASE_CFG, path: 'standard', deployFSLogixStorage: false, storageBackend: 'anf', enableMonitoring: false },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(nonAnf.lines.some((l) => l.key === 'anf:capacityPoolTiB'), false);
+  assert.equal(nonAnf.lines.some((l) => l.key === 'anf:flexibleThroughput'), false);
 });

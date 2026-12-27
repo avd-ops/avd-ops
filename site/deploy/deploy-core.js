@@ -577,7 +577,15 @@
       }
       set('tags', tagsValue);
     } else if (stage === 'sharedServices') {
-      set('keyVaultEnablePurgeProtection', cfg.isLab === true && !cfg.reuseExistingKeyVault ? false : true);
+      const purgeProt = cfg.isLab === true && !cfg.reuseExistingKeyVault ? false : true;
+      set('keyVaultEnablePurgeProtection', purgeProt);
+      const kvRet = (purgeProt || cfg.reuseExistingKeyVault === true || cfg.isLab !== true)
+        ? SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays
+        : (Number.isInteger(Number(cfg.keyVaultRetentionInDays)) ? Number(cfg.keyVaultRetentionInDays) : SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays);
+      if (kvRet < SAFE_LIMITS.hsmMinRetentionDays || kvRet > SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays) {
+        throw new Error(`keyVaultRetentionInDays (${kvRet}) must be between ${SAFE_LIMITS.hsmMinRetentionDays} and ${SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays}.`);
+      }
+      set('keyVaultRetentionInDays', kvRet);
       set('tags', tagsValue);
     } else if (stage === 'poc') {
       const mat = PATH_MATRIX.poc;
@@ -636,7 +644,15 @@
       } else {
         set('keyManagementDisks', diskMgmt);
       }
-      set('keyVaultEnablePurgeProtection', cfg.isLab === true && !cfg.reuseExistingKeyVault ? false : true);
+      const purgeProt = cfg.isLab === true && !cfg.reuseExistingKeyVault ? false : true;
+      set('keyVaultEnablePurgeProtection', purgeProt);
+      const kvRet = (purgeProt || cfg.reuseExistingKeyVault === true || cfg.isLab !== true)
+        ? SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays
+        : (Number.isInteger(Number(cfg.keyVaultRetentionInDays)) ? Number(cfg.keyVaultRetentionInDays) : SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays);
+      if (kvRet < SAFE_LIMITS.hsmMinRetentionDays || kvRet > SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays) {
+        throw new Error(`keyVaultRetentionInDays (${kvRet}) must be between ${SAFE_LIMITS.hsmMinRetentionDays} and ${SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays}.`);
+      }
+      set('keyVaultRetentionInDays', kvRet);
       set('tags', tagsValue);
     }
 
@@ -1058,6 +1074,9 @@
     const deployNetworking = cfg.deployNetworking !== undefined
       ? Boolean(cfg.deployNetworking)
       : (cfg.vnetMode !== 'existing' && Boolean(mat.supportsNetworkingStep));
+    const deploySharedServices = cfg.deploySharedServices !== undefined
+      ? Boolean(cfg.deploySharedServices)
+      : (!cfg.skipSharedServices && Boolean(mat.supportsSharedServicesStep));
     const defaultRouting = cfg.defaultRouting || (deployNetworking ? 'nat' : 'default');
 
     const deployFSLogixStorage = cfg.deployFSLogixStorage !== undefined
@@ -1067,7 +1086,8 @@
     const vmSku = cfg.virtualMachineSize || 'Standard_D4ads_v5';
     add(`vm:${vmSku}`, 'active', hosts, '1 Hour', `${hosts} session host(s)`);
 
-    if (path === 'poc' || (deployNetworking && defaultRouting === 'nat') || Number(usage.natGatewayCount) > 0) {
+    const natActive = path === 'poc' || (deployNetworking && defaultRouting === 'nat') || Number(usage.natGatewayCount) > 0;
+    if (natActive) {
       add('natGateway:Standard', 'standing', Number(usage.natGatewayCount) > 0 ? Number(usage.natGatewayCount) : 1, '1 Hour', 'Fixed hourly NAT Gateway meter');
       add('publicIp:Static', 'standing', Number(usage.publicIpCount) > 0 ? Number(usage.publicIpCount) : 1, '1 Hour', 'Static Public IP');
     }
@@ -1094,10 +1114,23 @@
       }
     }
 
+    const warnings = [];
     const storageBackend = cfg.storageBackend === 'azurefiles' ? 'azureFiles' : (cfg.storageBackend || 'azureFiles');
+    const anfMinTiB = Number(SAFE_LIMITS.anfPoolSizeTiBMin ?? 1);
+    const anfDefaultTiB = Number(SAFE_LIMITS.anfPoolSizeTiBDefault ?? 4);
     if (deployFSLogixStorage && storageBackend === 'anf') {
-      const anfTiB = Number(usage.anfCapacityPoolTiB) > 0 ? Number(usage.anfCapacityPoolTiB) : SAFE_LIMITS.anfPoolSizeTiBDefault;
-      add('anf:capacityPoolTiB', 'standing', anfTiB, '1 GiB/Hour', 'FederalAVD pins sizeTiB = 4 (ceilMonth minimum)');
+      const hasExplicitAnf = usage.anfCapacityPoolTiB !== undefined && Number(usage.anfCapacityPoolTiB) > 0;
+      const actualAnfTiB = hasExplicitAnf ? Number(usage.anfCapacityPoolTiB) : anfDefaultTiB;
+      const effectiveMinTiB = hasExplicitAnf ? anfMinTiB : anfDefaultTiB;
+      const anfTiB = Math.max(actualAnfTiB, effectiveMinTiB);
+      const anfNote = `ANF capacity pool sized at ${anfTiB} TiB (Microsoft Learn official min: ${anfMinTiB} TiB; FederalAVD pinned template floor: ${anfDefaultTiB} TiB)`;
+      add('anf:capacityPoolTiB', 'standing', anfTiB, '1 GiB/Hour', anfNote);
+      warnings.push(`${anfNote}.`);
+
+      const anfFlexQty = usage.anfFlexibleThroughputMiBps !== undefined ? Number(usage.anfFlexibleThroughputMiBps) : 1;
+      if (anfFlexQty > 0) {
+        add('anf:flexibleThroughput', 'standing', anfFlexQty, '1/Hour', 'ANF Flexible service level throughput MiB/s');
+      }
     } else if (deployFSLogixStorage && storageBackend === 'azureFiles') {
       const filesGiB = usage.filesProvisionedGiB !== undefined ? Number(usage.filesProvisionedGiB) : 100;
       if (filesGiB > 0) {
@@ -1111,16 +1144,76 @@
     if (cfg.virtualNetworkGatewayOnHub === true || Number(usage.vpnGatewayCount) > 0) {
       add('vpnGateway:VpnGw1', 'standing', Number(usage.vpnGatewayCount) > 0 ? Number(usage.vpnGatewayCount) : 1, '1 Hour', 'Hub VPN Gateway');
     }
-    if (cfg.enableHelperVm === true || Number(usage.helperVmCount) > 0) {
-      add('helperVm:Standard_D2ads_v5', 'standing', Number(usage.helperVmCount) > 0 ? Number(usage.helperVmCount) : 1, '1 Hour', 'Deployment helper VM');
+    const helperHosts = (cfg.enableHelperVm === true || Number(usage.helperVmCount) > 0)
+      ? (Number(usage.helperVmCount) > 0 ? Number(usage.helperVmCount) : 1)
+      : 0;
+    if (helperHosts > 0) {
+      add('helperVm:Standard_D2ads_v5', 'standing', helperHosts, '1 Hour', 'Deployment helper VM');
     }
-    if (Number(usage.recoveryServicesVaultCount) > 0) {
-      add('recoveryServicesVault:Base', 'standing', Number(usage.recoveryServicesVaultCount), '1/Month', 'Recovery Services Vault base protected instance');
+
+    // OS disks for session hosts + helper VMs
+    const osDiskCount = hosts + helperHosts;
+    const useStdSsd = cfg.diskSku === 'StandardSSD_LRS';
+    if (useStdSsd) {
+      const e10Qty = usage.standardSsdDiskCount !== undefined ? Number(usage.standardSsdDiskCount) : osDiskCount;
+      if (e10Qty > 0) add('disk:E10_LRS', 'standing', e10Qty, '1/Month', 'Standard SSD E10 LRS managed OS disk');
+      if (Number(usage.premiumDiskCount) > 0) add('disk:P10_LRS', 'standing', Number(usage.premiumDiskCount), '1/Month', 'Premium SSD P10 LRS managed OS disk');
+    } else {
+      const p10Qty = usage.premiumDiskCount !== undefined ? Number(usage.premiumDiskCount) : osDiskCount;
+      if (p10Qty > 0) add('disk:P10_LRS', 'standing', p10Qty, '1/Month', 'Premium SSD P10 LRS managed OS disk');
+      if (Number(usage.standardSsdDiskCount) > 0) add('disk:E10_LRS', 'standing', Number(usage.standardSsdDiskCount), '1/Month', 'Standard SSD E10 LRS managed OS disk');
     }
-    if (Number(usage.backupVaultCount) > 0) {
-      add('backupVault:Base', 'standing', Number(usage.backupVaultCount), '1/Month', 'Azure Backup Vault base protected instance');
-    }
+
+    const diskKeyMgmt = cfg.keyManagementDisks || mat.defaultKeyManagementDisks;
+    const fsKeyMgmt = cfg.fslogixKeyManagementStorage || 'PlatformManaged';
+    const hsmActive = diskKeyMgmt === 'CustomerManagedHSM' || fsKeyMgmt === 'CustomerManagedHSM';
+
+    const addStageImplied = (mKey, qSrc, stageActive, defaultQty, strictGate) => {
+      const def = METER_BY_KEY[mKey];
+      const cat = def ? def.category : 'usage';
+      const unit = def ? def.unit : '1 GB';
+      const note = def ? def.note : qSrc;
+      if (stageActive) {
+        const qtyVal = usage[qSrc] !== undefined ? Number(usage[qSrc]) : defaultQty;
+        if (qtyVal > 0) add(mKey, cat, qtyVal, unit, note);
+      } else if (!strictGate && Number(usage[qSrc]) > 0) {
+        add(mKey, cat, Number(usage[qSrc]), unit, note);
+      }
+    };
+
+    const peActive = deploySharedServices || deployFSLogixStorage || hsmActive;
+    addStageImplied('privateEndpoint:Standard', 'privateEndpointCount', peActive, 1, false);
+    addStageImplied('privateEndpoint:DataProcessed', 'privateEndpointDataProcessedGb', peActive, 1, false);
+    addStageImplied('privateDnsZone:Zone', 'privateDnsZoneCount', deployNetworking, 1, false);
+    addStageImplied('privateDns:Queries', 'privateDnsQueryCount', deployNetworking, 1000000, false);
+    addStageImplied('natGateway:DataProcessed', 'natGatewayDataProcessedGb', natActive, 1, false);
+
+    const backupVmEnabled = cfg.recoveryServices === true || cfg.enableFSLogixBackup === true || cfg.deployFSLogixBackupVault === true;
+    const rsvActive = ((path === 'standard' || path === 'automated') && deployFSLogixStorage) || backupVmEnabled;
+    addStageImplied('recoveryServicesVault:Base', 'recoveryServicesVaultCount', rsvActive, 1, false);
+
+    const bvActive = deploySharedServices && deployFSLogixStorage;
+    addStageImplied('backupVault:Base', 'backupVaultCount', bvActive, 1, false);
+
+    const egressActive = deployNetworking || hosts > 1 || deployFSLogixStorage;
+    addStageImplied('network:InterAzEgress', 'networkInterAzEgressGb', egressActive, 1, false);
+
+    addStageImplied('dcr:DropProcessing', 'dcrDropProcessingGb', monitoringEnabled, 1, true);
+
+    const stageGatedUsageKeys = new Set([
+      'privateEndpointCount',
+      'privateEndpointDataProcessedGb',
+      'privateDnsZoneCount',
+      'privateDnsQueryCount',
+      'natGatewayDataProcessedGb',
+      'recoveryServicesVaultCount',
+      'backupVaultCount',
+      'networkInterAzEgressGb',
+      'anfFlexibleThroughputMiBps',
+      'dcrDropProcessingGb',
+    ]);
     for (const [uKey, mKey] of Object.entries(USAGE_ASSUMPTION_METER_MAP)) {
+      if (stageGatedUsageKeys.has(uKey)) continue;
       if (uKey === 'nvaDataProcessedGb' && defaultRouting !== 'nva') continue;
       if (Number(usage[uKey]) > 0) {
         const def = METER_BY_KEY[mKey];
@@ -1128,22 +1221,26 @@
       }
     }
 
-    const warnings = [];
-    const diskKeyMgmt = cfg.keyManagementDisks || mat.defaultKeyManagementDisks;
-    const hsmActive = diskKeyMgmt === 'CustomerManagedHSM' || cfg.fslogixKeyManagementStorage === 'CustomerManagedHSM';
+    const purgeLocks90 = cfg.isLab !== true || cfg.reuseExistingKeyVault === true || cfg.keyVaultEnablePurgeProtection === true || path === 'automated';
     const rawHsmDays = cfg.hsmRetentionDays ?? cfg.keyVaultRetentionInDays ?? SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays;
-    const hsmRetentionDays = Math.max(
-      SAFE_LIMITS.hsmMinRetentionDays,
-      Math.min(SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays, Number(rawHsmDays) || SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays)
-    );
+    const hsmRetentionDays = (!hsmActive || purgeLocks90)
+      ? SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays
+      : Math.max(
+        SAFE_LIMITS.hsmMinRetentionDays,
+        Math.min(SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays, Number(rawHsmDays) || SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays)
+      );
+    const hsmDef = METER_BY_KEY['managedHsm:StandardB1'];
+    const hsmFloorHourlyUsd = hsmDef && hsmDef.minFloorUsd ? Number(hsmDef.minFloorUsd) : 3.0;
     let hsmOverrunHourlyUsd = 0;
     if (hsmActive) {
-      warnings.push('CustomerManagedHSM soft-delete cannot be disabled and keeps billing hourly until purged (up to 90 days with purge protection). Opt down to PlatformManaged for disposable labs.');
-      add('managedHsm:StandardB1', 'standing', 1, '1 Hour', 'Permanent soft-delete hourly billing');
+      warnings.push(`CustomerManagedHSM soft-delete cannot be disabled and keeps billing hourly ($${hsmFloorHourlyUsd.toFixed(2)}/hr floor) for up to ${hsmRetentionDays} days until purged. Opt down to PlatformManaged for disposable labs.`);
+      add('managedHsm:StandardB1', 'standing', 1, '1 Hour', `Permanent soft-delete hourly billing ($${hsmFloorHourlyUsd.toFixed(2)}/hr floor, ${hsmRetentionDays}d retention)`);
       if (resolvedRates['managedHsm:StandardB1'] > 0) {
         hsmOverrunHourlyUsd = resolvedRates['managedHsm:StandardB1'];
       } else if (Number(ceilings['managedHsm:StandardB1']) > 0) {
         hsmOverrunHourlyUsd = Number(ceilings['managedHsm:StandardB1']) / CLEANUP_DEFAULTS.shortMonthDivisorHours;
+      } else {
+        hsmOverrunHourlyUsd = hsmFloorHourlyUsd;
       }
     }
 
@@ -1151,7 +1248,11 @@
     const hsmOverrunUsd = round2(hsmCount * hsmRetentionDays * 24 * hsmOverrunHourlyUsd);
     const backupSoftDeleteOverrunUsd = round2(backupMonthlyRaw > 0 ? 0.5 * backupMonthlyRaw : 0);
     const azureFilesSoftDeleteOverrunUsd = round2(deployFSLogixStorage && storageBackend === 'azureFiles' && azureFilesMonthlyRaw > 0 ? 0.5 * azureFilesMonthlyRaw : 0);
-    const logAnalyticsOverrunUsd = round2(monitoringEnabled && !cfg.reuseExistingLogAnalyticsWorkspace ? (Number(cfg.logAnalyticsOverrunUsd) || 0) : 0);
+    const defaultLaOverrun = Number(SAFE_LIMITS.defaultLogAnalyticsOverrunUsd ?? 5.0);
+    const hasExplicitLaOverrun = cfg.logAnalyticsOverrunUsd !== undefined && cfg.logAnalyticsOverrunUsd !== null && cfg.logAnalyticsOverrunUsd !== '';
+    const logAnalyticsOverrunUsd = (monitoringEnabled && !cfg.reuseExistingLogAnalyticsWorkspace)
+      ? round2(hasExplicitLaOverrun ? Number(cfg.logAnalyticsOverrunUsd) : defaultLaOverrun)
+      : 0;
     const survivorVmCount = (path === 'automated' && (cfg.failedSessionHostCleanupPolicy || mat.defaultFailedCleanupPolicy || 'KeepOne') === 'KeepOne') ? 1 : 0;
     const survivorHourlyUsd = resolvedRates[`vm:${vmSku}`] > 0
       ? resolvedRates[`vm:${vmSku}`]
@@ -1227,7 +1328,10 @@
       cloud,
       region,
       dailyQuotaGb,
-      anfPoolSizeTiBDefault: SAFE_LIMITS.anfPoolSizeTiBDefault,
+      anfPoolSizeTiBMin: anfMinTiB,
+      anfPoolSizeTiBDefault: anfDefaultTiB,
+      hsmRetentionDays,
+      hsmSoftDeleteFloorHourlyUsd: hsmFloorHourlyUsd,
       lines,
       unknownKeys,
       unresolvedUnknowns,
