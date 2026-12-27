@@ -44,7 +44,7 @@ ${renderNoticeHtml('https://avd-ops.dev/', { extraBullets: [DISCLAIMER.demoNote]
 <div class="hero-copy">
 <h1 id="h-demo">avd-ops public demo</h1>
 <p class="lede">Explore the browser portals on static Contoso sample data. Nothing authenticates to Azure, nothing is stored, and no cloud resources are created.</p>
-<div class="actions"><a class="cta" href="/deploy/">Open Deploy demo</a><a class="cta ghost" href="/assess/">Open Assess demo</a><a class="cta ghost" href="https://avd-ops.dev/">Read the docs on avd-ops.dev</a></div>
+<div class="actions"><a class="cta" href="/workbench/">Open AVD Workbench demo</a><a class="cta ghost" href="/deploy/">Open Deploy demo</a><a class="cta ghost" href="/assess/">Open Assess demo</a><a class="cta ghost" href="https://avd-ops.dev/">Read the docs on avd-ops.dev</a></div>
 </div>
 </section>
 <section aria-labelledby="h-portals">

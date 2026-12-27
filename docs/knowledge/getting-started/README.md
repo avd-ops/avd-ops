@@ -26,6 +26,7 @@ Pick the row that matches what you want to do, and open that repo.
 
 | You want to | Start with | Then |
 |---|---|---|
+| Adopt the unified AVD Workbench `.app` (Tier 0 -> Tier 1 -> Tier 2) | [Adopt AVD Workbench (.app)](workbench-adopter-onboarding.md) | [avd-swarm](../repos/avd-swarm.md) and [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) |
 | Measure any existing AVD environment, read-only | [avd-current-state](../repos/avd-current-state.md) | Feed redacted facts to [avd-second-brain](../repos/avd-second-brain.md) |
 | Validate AVD security posture or sandbox detections at near-zero incremental cost | [Near-zero security validation](near-zero-security-validation.md) | [avd-assess](../repos/avd-assess.md) |
 | Read the assessment standards or guided learning path | [Standards and learning](standards-and-learning.md) | [avd-assess](../repos/avd-assess.md) |
