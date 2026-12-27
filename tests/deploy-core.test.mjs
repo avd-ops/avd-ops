@@ -66,6 +66,23 @@ test('deploy-contract.json parity: patterns, regexVectors, azureDnsSuffixes, met
     }
   }
 
+  for (const newKey of [
+    'cafToken',
+    'resourceTypeCode',
+    'tagKeyAscii',
+    'tagValueSafe',
+    'storagePrefix13',
+    'storagePrefix5',
+    'vmNameConvOverride',
+    'vmDiskOrNicConvOverride',
+  ]) {
+    assert.ok(D.PATTERNS[newKey] instanceof RegExp, `missing Phase 2 pattern ${newKey}`);
+    assert.ok(contract.regexVectors[newKey], `missing Phase 2 regexVectors ${newKey}`);
+  }
+  for (const badUnicode of ['bidi\u202eoverride', 'zwsp\u200bchar', 'bom\ufeffchar', 'c1\u009fctrl']) {
+    assert.equal(D.PATTERNS.tagValueSafe.test(badUnicode), false, `tagValueSafe must reject ${JSON.stringify(badUnicode)}`);
+  }
+
   assert.throws(() => D.checkArmResourceId(`${SNET}/../escape`, 'subnet'), /\.\./);
 });
 
@@ -96,6 +113,11 @@ test('deploy-checkpoint.schema.json #/$defs/deployConfig matches deploy-config.s
   }, configSchema);
   const embedded = resolveNode(checkpointSchema.$defs.deployConfig, checkpointSchema);
   assert.deepEqual(embedded, standalone);
+  assert.deepEqual(
+    resolveNode(checkpointSchema.$defs.usageAssumptionsMap, checkpointSchema),
+    resolveNode(configSchema.$defs.usageAssumptionsMap, configSchema)
+  );
+  assert.equal(JSON.stringify(checkpointSchema).includes('.json#'), false, 'checkpoint schema must have zero external $ref');
 });
 
 test('tests/fixtures/federalavd-snapshot invariants: tagParamShape, defaultRouting allowedValues, and keyVaultRetentionInDays', () => {
@@ -575,6 +597,46 @@ test('buildDeployConfig maps UI config to strict deploy-config/v1 schema and rej
 
   // Rejects any secureString key
   assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, virtualMachineAdminPassword: 'secret' }), /secureString/);
+
+  // Phase 2 optional properties passthrough & guards
+  const roSub = '44444444-4444-4444-4444-444444444444';
+  const phase2Cfg = D.buildDeployConfig({
+    ...BASE_CFG,
+    namingConvention: {
+      components: ['resourceType', 'workload', 'purpose', 'location'],
+      delimiter: '-',
+      workload: 'avd',
+      resourceTypeCodes: { hostPools: 'hp' },
+      keyVaultNameOverride: 'kv-avd-custom01',
+    },
+    tags: { owner: 'platform-team', costCenter: 'cc-100' },
+    requiredTagKeys: ['owner', 'costCenter'],
+    resourceGroupOverrides: { vnetResourceGroupName: 'rg-net-shared' },
+    monitoringSubscriptionId: roSub,
+    privateDnsZonesSubscriptionId: roSub,
+    readOnlyPlatformSubscriptions: [roSub],
+    auditRetentionDays: 30,
+  });
+  assert.equal(phase2Cfg.monitoringSubscriptionId, roSub);
+  assert.deepEqual(phase2Cfg.readOnlyPlatformSubscriptions, [roSub]);
+  assert.equal(phase2Cfg.auditRetentionDays, 30);
+  assert.equal(phase2Cfg.namingConvention.keyVaultNameOverride, 'kv-avd-custom01');
+
+  assert.throws(
+    () => D.buildDeployConfig({ ...BASE_CFG, readOnlyPlatformSubscriptions: [SUB.toUpperCase()] }),
+    /both approvedSubscriptions and readOnlyPlatformSubscriptions/
+  );
+  assert.throws(
+    () => D.buildDeployConfig({ ...BASE_CFG, tags: { 'AvdOps-Lab-Run': 'x' } }),
+    /Reserved lab tag/
+  );
+  assert.throws(
+    () => D.buildDeployConfig({ ...BASE_CFG, requiredTagKeys: ['teardownDeadlineUtc'] }),
+    /Reserved lab tag/
+  );
+  const tooManyLabTags = {};
+  for (let i = 0; i < 46; i++) tooManyLabTags[`k_${i}`] = `v_${i}`;
+  assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, isLab: true, tags: tooManyLabTags }), /exceeds maximum 45/);
 });
 
 test('redactForPublicReport and buildIssueUrl strip ANSI/controls, RFC1918 CIDRs, PUBLIC_IDS, azureDnsSuffixes, and block local-attach', () => {
@@ -607,6 +669,104 @@ test('redactForPublicReport and buildIssueUrl strip ANSI/controls, RFC1918 CIDRs
   assert.equal(pubExport.exportMode, 'public-redacted');
   assert.equal(pubExport.externalAttachEligible, false);
   assert.equal(/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/.test(JSON.stringify(pubExport.outputs)), false);
+
+  // Expanded Phase 2 ARM segments, local paths, smuggling chars, and context harvesting
+  const phase2Text = [
+    `/subscriptions/${SUB}/resourceGroups/rg-ops/providers/Microsoft.Insights/dataCollectionEndpoints/dce-priv`,
+    `/subscriptions/${SUB}/resourceGroups/rg-ops/providers/Microsoft.Insights/dataCollectionRules/dcr-priv`,
+    `/subscriptions/${SUB}/resourceGroups/rg-ops/providers/Microsoft.Compute/galleries/gal_priv`,
+    `/subscriptions/${SUB}/resourceGroups/rg-ops/providers/Microsoft.DesktopVirtualization/scalingPlans/sp-priv`,
+    `/subscriptions/${SUB}/resourceGroups/rg-ops/providers/Microsoft.Automation/automationAccounts/aa-priv`,
+    `/subscriptions/${SUB}/resourceGroups/rg-ops/providers/Microsoft.Network/privateEndpoints/pe-priv`,
+    `/subscriptions/${SUB}/resourceGroups/rg-ops/providers/Microsoft.Network/privateDnsZones/privatelink.blob.core.windows.net`,
+    `/subscriptions/${SUB}/resourceGroups/rg-ops/providers/Microsoft.Network/virtualNetworks/vnet-priv/subnets/snet-priv`,
+    `/subscriptions/${SUB}/resourceGroups/rg-ops/providers/Microsoft.NetApp/netAppAccounts/naa-1/capacityPools/pool-priv/volumes/vol-priv`,
+    `/subscriptions/${SUB}/resourceGroups/rg-ops/providers/Microsoft.Compute/virtualMachines/vm-priv`,
+    `/subscriptions/${SUB}/providers/Microsoft.Authorization/roleAssignments/ra-priv`,
+    `/subscriptions/${SUB}/providers/Microsoft.Authorization/policyAssignments/pa-priv`,
+    '/users/bob/repo /home/carol/app C:\\Users\\dave\\work',
+    'tok=customWorkloadToken rg=rg-custom-override tagk=PrivateTagKey tagv=PrivateTagVal',
+    'smuggle=\u202e\u200b\ufeff\u{E0001}clean',
+  ].join('\n');
+  const red2 = D.redactForPublicReport(phase2Text, {
+    namingConvention: { workload: 'customWorkloadToken', customToken1: 'abc' },
+    resourceGroupOverrides: { vnetResourceGroupName: 'rg-custom-override' },
+    tags: { PrivateTagKey: 'PrivateTagVal' },
+  });
+  assert.ok(red2.shortPrefixWarnings.some((w) => w.includes('abc')));
+  assert.equal(/[\u202a-\u202e\u200b-\u200f\ufeff]|[\u{E0000}-\u{E007F}]/u.test(red2.text), false);
+  for (const leak of [
+    'dce-priv', 'dcr-priv', 'gal_priv', 'sp-priv', 'aa-priv', 'pe-priv',
+    'vnet-priv', 'snet-priv', 'pool-priv', 'vol-priv', 'vm-priv', 'ra-priv', 'pa-priv',
+    '/users/bob', '/home/carol', 'C:\\Users\\dave',
+    'customWorkloadToken', 'rg-custom-override', 'PrivateTagKey', 'PrivateTagVal',
+  ]) {
+    assert.ok(!red2.text.includes(leak), `Phase 2 leak: ${leak} in ${red2.text}`);
+  }
+
+  // Value-only handoff redaction preserves JSON keys even when tags collide with schema keys
+  const handoffCollide = D.buildHandoffExport(
+    {
+      ...BASE_CFG,
+      isLab: false,
+      tags: { owner: 'workspaces', workspace: 'secretWsToken' },
+    },
+    {
+      workspaceResourceId: `/subscriptions/${SUB}/resourceGroups/rg-h/providers/Microsoft.DesktopVirtualization/workspaces/secretWsToken`,
+      subscriptionIds: [SUB],
+    },
+    'public-redacted'
+  );
+  assert.ok(Object.hasOwn(handoffCollide.outputs, 'workspaceResourceId'), 'JSON key workspaceResourceId must not be corrupted');
+  assert.ok(!handoffCollide.outputs.workspaceResourceId.includes('secretWsToken'));
+
+  // Regression: redactForPublicReport, buildHandoffExport('public-redacted'), and buildIssueUrl must invoke maskDeploySecrets
+  const hexSecret = 'b'.repeat(64);
+  const awsKey = 'AKIA' + '1234567890ABCDEF';
+  const ghTok = 'ghp_' + 'syntheticTokenValue123456';
+  const pemBody = 'MIIBVQIBADANBgkqhkiG9w0';
+  const sigVal = 'syntheticEncodedSig987';
+  const sasVal = 'syntheticSasSecretValue';
+  const secretReport = [
+    `aws=${awsKey}`,
+    `gh=${ghTok}`,
+    `hex=${hexSecret}`,
+    `-----BEGIN PRIVATE KEY-----\n${pemBody}\n-----END PRIVATE KEY-----`,
+    `url=https://acct.blob.core.windows.net/c?sig%3D${sigVal}`,
+    `SAS_TOKEN="${sasVal}"`,
+  ].join('\n');
+  const redSecrets = D.redactForPublicReport(secretReport);
+  assert.ok(redSecrets.counts.secret >= 6, `expected >= 6 masked secrets, got ${redSecrets.counts.secret}`);
+  for (const leaked of [awsKey, ghTok, hexSecret, pemBody, sigVal, sasVal]) {
+    assert.ok(!redSecrets.text.includes(leaked), `secret leaked in redactForPublicReport: ${leaked}`);
+  }
+
+  const secretHandoff = D.buildHandoffExport(
+    { ...BASE_CFG, isLab: false },
+    {
+      hostPoolResourceId: `/subscriptions/${SUB}/resourceGroups/rg-h/providers/Microsoft.DesktopVirtualization/hostPools/hp-1`,
+      createdResourceGroups: [`rg-${awsKey}`, `rg-${ghTok}`, `rg-${hexSecret}`],
+      subscriptionIds: [SUB],
+      labRunId: `SAS_TOKEN="${sasVal}"`,
+    },
+    'public-redacted'
+  );
+  const handoffJson = JSON.stringify(secretHandoff.outputs);
+  for (const leaked of [awsKey, ghTok, hexSecret, sasVal]) {
+    assert.ok(!handoffJson.includes(leaked), `secret leaked in public-redacted handoff: ${leaked}`);
+  }
+
+  const secretIssue = D.buildIssueUrl(
+    'https://github.com/avd-ops/avd-ops',
+    'bug',
+    { note: secretReport, subscriptionId: SUB },
+    {},
+    { previewConfirmed: true }
+  );
+  const decodedUrl = decodeURIComponent(secretIssue.url);
+  for (const leaked of [SUB, awsKey, ghTok, hexSecret, pemBody, sigVal, sasVal]) {
+    assert.ok(!decodedUrl.includes(leaked), `secret leaked in buildIssueUrl: ${leaked}`);
+  }
 });
 
 test('buildParametersJson enforces per-path prefix maxLength, DeleteAll->KeepNone mapping, and linear-time FQDN redaction', () => {

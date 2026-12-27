@@ -73,6 +73,37 @@
   ];
   const APP_GROUP_SG_RE = /^[A-Za-z0-9._ :-]{1,165}$/;
   const ENTRA_GROUP_PAIR_RE = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}):(.+)$/;
+  const RESERVED_LAB_TAG_KEYS = new Set(['avdops-lab-run', 'teardowndeadlineutc', 'avdops-lab-subscription']);
+  const ASTRAL_TAG_TEST_RE = /[\u{E0000}-\u{E007F}]/u;
+  const ASTRAL_TAG_GLOBAL_RE = /[\u{E0000}-\u{E007F}]/gu;
+  const SMUGGLE_BMP_RE = /[\u0080-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+  const STRICT_RG_NAME_RE = /^(?!\.\.?$)[A-Za-z0-9._()-]{0,89}[A-Za-z0-9_()-]$/;
+  const KV_NAME_OVERRIDE_RE = /^[a-zA-Z](?!.*--)[a-zA-Z0-9-]{1,22}[a-zA-Z0-9]$/;
+  const ALLOWED_NAMING_COMPONENTS = new Set([
+    'resourceType', 'workload', 'purpose', 'environment', 'location', 'customToken1', 'customToken2',
+  ]);
+  const ALLOWED_RESOURCE_TYPE_CODES = new Set([
+    'applicationInsights', 'appServicePlans', 'automationAccounts', 'availabilitySets',
+    'computeGalleries', 'dataCollectionEndpoints', 'dataCollectionRules', 'desktopApplicationGroups',
+    'diskAccesses', 'diskEncryptionSets', 'functionApps', 'hostPools', 'imageDefinitions',
+    'keyVaults', 'logAnalyticsWorkspaces', 'natGateways', 'netAppAccounts', 'netAppCapacityPools',
+    'networkInterfaces', 'networkSecurityGroups', 'osdisks', 'privateEndpoints', 'privateLinkScopes',
+    'publicIPAddresses', 'recoveryServicesVaults', 'remoteApplicationGroups', 'resourceGroups',
+    'routeTables', 'scalingPlans', 'storageAccounts', 'subnets', 'templateSpecs',
+    'userAssignedIdentities', 'virtualMachines', 'virtualNetworks', 'workspaces',
+  ]);
+  const ALLOWED_RG_OVERRIDE_KEYS = new Set([
+    'consolidatedResourceGroupName',
+    'avdControlPlaneResourceGroupNameOverride',
+    'globalFeedResourceGroupNameOverride',
+    'vnetResourceGroupName',
+    'privateDNSZonesResourceGroupName',
+  ]);
+  const NAMING_REDACTION_SCALARS = [
+    'workload', 'environment', 'customToken1', 'customToken2',
+    'fslogixProfileStoragePrefix', 'fslogixOfficeStoragePrefix', 'imageManagementStoragePrefix',
+    'keyVaultNameOverride', 'locationAbbreviation', 'cpLocationAbbreviation', 'vmsLocationAbbreviation',
+  ];
 
   function formatPocEntraGroups(groups) {
     if (!Array.isArray(groups)) return [];
@@ -284,19 +315,26 @@
     return parsed;
   }
 
-  // Extended secret masking covering quoted passwords with spaces, extra key names, PEM blocks, and hex keys.
+  // Extended secret masking covering quoted passwords with spaces, extra key names, PEM blocks, provider tokens, and hex keys.
   function maskDeploySecrets(input) {
     let count = 0;
     const inc = (rep) => () => { count++; return rep; };
     const keep = (rep) => (all, pre) => { count++; return pre + rep; };
-    let text = String(input || '');
+    let text = String(input || '')
+      .replace(SMUGGLE_BMP_RE, '')
+      .replace(ASTRAL_TAG_GLOBAL_RE, '');
     text = text
       .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g, inc('<secret>'))
+      .replace(/((?:SharedAccessKey|AccountKey|InstrumentationKey|clientSecret|client_secret|sasToken|sas_token|password|passwd|pwd|apiKey|api_key)\\?["']?\s*[=:]\s*)\\"([^"\r\n\\]+)\\"/gi, (_, pre) => { count++; return `${pre}\\"<secret>\\"`; })
       .replace(/((?:SharedAccessKey|AccountKey|InstrumentationKey|clientSecret|client_secret|sasToken|sas_token|password|passwd|pwd|apiKey|api_key)["']?\s*[=:]\s*)"([^"\r\n]+)"/gi, (_, pre) => { count++; return `${pre}"<secret>"`; })
       .replace(/((?:SharedAccessKey|AccountKey|InstrumentationKey|clientSecret|client_secret|sasToken|sas_token|password|passwd|pwd|apiKey|api_key)["']?\s*[=:]\s*)'([^'\r\n]+)'/gi, (_, pre) => { count++; return `${pre}'<secret>'`; })
       .replace(/((?:connectionString|connection_string)["']?\s*[=:]\s*)["']?[^"'\r\n]+["']?/gi, keep('<secret>'))
+      .replace(/(DefaultEndpointsProtocol=)(?!<)[^;\s"']+/gi, keep('<secret>'))
+      .replace(/(SharedAccessSignature=)(?!<)[^\s"';\}]+/gi, keep('<secret>'))
+      .replace(/((?:[?&]|%3F|%26|\b)(?:sig|se|sv)(?:=|%3D))(?!<)[^&\s"']+/gi, keep('<secret>'))
+      .replace(/\b(?:AKIA[0-9A-Z]{16}|(?:ghp|gho|ghu|ghs|ghr|github_pat|glpat|sk|xoxb)[_-][A-Za-z0-9_-]{10,})\b/g, inc('<token>'))
       .replace(/(Authorization["']?\s*[:=]\s*["']?(?:Basic|Token|SAS|Digest)\s+)[^\s"',;\}]+/gi, keep('<token>'))
-      .replace(/((?:SharedAccessKey|InstrumentationKey|clientSecret|sasToken)["']?\s*[=:]\s*)(?!<)[^\s"',;\}]+/gi, keep('<secret>'))
+      .replace(/((?:SharedAccessKey|AccountKey|InstrumentationKey|clientSecret|client_secret|sasToken|sas_token|apiKey|api_key)["']?\s*[=:]\s*)(?!<)[^\s"',;\}]+/gi, keep('<secret>'))
       .replace(/\b[0-9a-f]{64,}\b/gi, () => { count++; return '<secret>'; });
     const base = redact.maskSecrets(text);
     return { text: base.text, count: count + base.count };
@@ -1706,6 +1744,231 @@
     }
     if (Object.keys(kvRefs).length > 0) out.keyVaultSecretRefs = kvRefs;
 
+    if (cfg.readOnlyPlatformSubscriptions !== undefined) {
+      if (!Array.isArray(cfg.readOnlyPlatformSubscriptions)) {
+        throw new Error('readOnlyPlatformSubscriptions must be an array.');
+      }
+      const roSubs = [];
+      const seenRo = new Set();
+      for (const s of cfg.readOnlyPlatformSubscriptions) {
+        const checked = core.check(String(s).trim(), PATTERNS.guid, 'readOnlyPlatformSubscriptions');
+        const lower = checked.toLowerCase();
+        if (seenSubs.has(lower)) {
+          throw new Error(`Subscription "${checked}" cannot appear in both approvedSubscriptions and readOnlyPlatformSubscriptions.`);
+        }
+        if (!seenRo.has(lower)) {
+          seenRo.add(lower);
+          roSubs.push(checked);
+        }
+      }
+      if (roSubs.length > 20) {
+        throw new Error('readOnlyPlatformSubscriptions exceeds maximum 20 entries.');
+      }
+      out.readOnlyPlatformSubscriptions = roSubs;
+    }
+
+    if (cfg.monitoringSubscriptionId !== undefined && cfg.monitoringSubscriptionId !== null && cfg.monitoringSubscriptionId !== '') {
+      out.monitoringSubscriptionId = core.check(String(cfg.monitoringSubscriptionId).trim(), PATTERNS.guid, 'monitoringSubscriptionId');
+    }
+
+    if (cfg.privateDnsZonesSubscriptionId !== undefined && cfg.privateDnsZonesSubscriptionId !== null && cfg.privateDnsZonesSubscriptionId !== '') {
+      out.privateDnsZonesSubscriptionId = core.check(String(cfg.privateDnsZonesSubscriptionId).trim(), PATTERNS.guid, 'privateDnsZonesSubscriptionId');
+    }
+
+    if (cfg.auditRetentionDays !== undefined && cfg.auditRetentionDays !== null && cfg.auditRetentionDays !== '') {
+      if (typeof cfg.auditRetentionDays === 'boolean') {
+        throw new Error('auditRetentionDays must be an integer 0..4383.');
+      }
+      const ard = Number(cfg.auditRetentionDays);
+      if (!Number.isInteger(ard) || ard < 0 || ard > 4383) {
+        throw new Error(`Invalid auditRetentionDays "${cfg.auditRetentionDays}"; expected integer 0..4383.`);
+      }
+      out.auditRetentionDays = ard;
+    }
+
+    if (cfg.resourceGroupOverrides !== undefined) {
+      if (!cfg.resourceGroupOverrides || typeof cfg.resourceGroupOverrides !== 'object' || Array.isArray(cfg.resourceGroupOverrides)) {
+        throw new Error('resourceGroupOverrides must be an object.');
+      }
+      const rgo = {};
+      const entries = Object.entries(cfg.resourceGroupOverrides);
+      if (entries.length > 5) throw new Error('resourceGroupOverrides exceeds maximum 5 properties.');
+      for (const [k, v] of entries) {
+        if (!ALLOWED_RG_OVERRIDE_KEYS.has(k)) {
+          throw new Error(`Unsupported resourceGroupOverrides key "${k}".`);
+        }
+        if (typeof v !== 'string' || !STRICT_RG_NAME_RE.test(v)) {
+          throw new Error(`Invalid resourceGroupOverrides.${k} value.`);
+        }
+        rgo[k] = v;
+      }
+      out.resourceGroupOverrides = rgo;
+    }
+
+    if (cfg.requiredTagKeys !== undefined) {
+      if (!Array.isArray(cfg.requiredTagKeys)) {
+        throw new Error('requiredTagKeys must be an array.');
+      }
+      if (cfg.requiredTagKeys.length > 50) {
+        throw new Error('requiredTagKeys exceeds maximum 50 entries.');
+      }
+      const seenReqTags = new Set();
+      const reqTags = [];
+      for (let i = 0; i < cfg.requiredTagKeys.length; i++) {
+        const key = cfg.requiredTagKeys[i];
+        if (typeof key !== 'string' || !PATTERNS.tagKeyAscii.test(key) || ASTRAL_TAG_TEST_RE.test(key)) {
+          throw new Error(`Invalid tag key at requiredTagKeys[${i}].`);
+        }
+        const lower = key.toLowerCase();
+        if (RESERVED_LAB_TAG_KEYS.has(lower)) {
+          throw new Error(`Reserved lab tag key rejected at requiredTagKeys[${i}].`);
+        }
+        if (seenReqTags.has(lower)) {
+          throw new Error(`Duplicate case-insensitive tag key at requiredTagKeys[${i}].`);
+        }
+        seenReqTags.add(lower);
+        reqTags.push(key);
+      }
+      out.requiredTagKeys = reqTags;
+    }
+
+    if (cfg.tags !== undefined) {
+      if (!cfg.tags || typeof cfg.tags !== 'object' || Array.isArray(cfg.tags)) {
+        throw new Error('tags must be an object.');
+      }
+      const entries = Object.entries(cfg.tags);
+      const maxTags = isLab ? 45 : 50;
+      if (entries.length > maxTags) {
+        throw new Error(`tags count (${entries.length}) exceeds maximum ${maxTags}${isLab ? ' for isLab runs' : ''}.`);
+      }
+      const cleanTags = {};
+      const seenTagKeys = new Set();
+      for (let i = 0; i < entries.length; i++) {
+        const [k, v] = entries[i];
+        if (typeof k !== 'string' || !PATTERNS.tagKeyAscii.test(k) || ASTRAL_TAG_TEST_RE.test(k)) {
+          throw new Error(`Invalid tag key at tags[${i}].`);
+        }
+        const lower = k.toLowerCase();
+        if (RESERVED_LAB_TAG_KEYS.has(lower)) {
+          throw new Error(`Reserved lab tag key rejected at tags[${i}].`);
+        }
+        if (seenTagKeys.has(lower)) {
+          throw new Error(`Duplicate case-insensitive tag key at tags[${i}].`);
+        }
+        seenTagKeys.add(lower);
+        if (typeof v !== 'string' || !PATTERNS.tagValueSafe.test(v) || ASTRAL_TAG_TEST_RE.test(v)) {
+          throw new Error(`Invalid tag value at tags[${i}].`);
+        }
+        cleanTags[k] = v;
+      }
+      out.tags = cleanTags;
+    }
+
+    if (cfg.namingConvention !== undefined) {
+      if (!cfg.namingConvention || typeof cfg.namingConvention !== 'object' || Array.isArray(cfg.namingConvention)) {
+        throw new Error('namingConvention must be an object.');
+      }
+      const nc = cfg.namingConvention;
+      const cleanNc = {};
+      const allowedNcKeys = new Set([
+        'components', 'delimiter', 'workload', 'environment', 'customToken1', 'customToken2',
+        'resourceTypeCodes', 'locationAbbreviation', 'cpLocationAbbreviation', 'vmsLocationAbbreviation',
+        'fslogixProfileStoragePrefix', 'fslogixOfficeStoragePrefix', 'imageManagementStoragePrefix',
+        'keyVaultNameOverride', 'virtualMachineNameConvOverride',
+        'virtualMachineDiskNameConvOverride', 'virtualMachineNicNameConvOverride',
+      ]);
+      const ncKeys = Object.keys(nc);
+      if (ncKeys.length > 17) throw new Error('namingConvention exceeds maximum 17 properties.');
+      for (const k of ncKeys) {
+        if (!allowedNcKeys.has(k)) {
+          throw new Error(`Unsupported namingConvention property "${k}".`);
+        }
+      }
+      if (nc.components !== undefined) {
+        if (!Array.isArray(nc.components) || nc.components.length < 2 || nc.components.length > 7) {
+          throw new Error('namingConvention.components must be an array of 2..7 items.');
+        }
+        const seenComp = new Set();
+        for (const comp of nc.components) {
+          if (typeof comp !== 'string' || !ALLOWED_NAMING_COMPONENTS.has(comp) || seenComp.has(comp)) {
+            throw new Error(`Invalid or duplicate namingConvention.components item "${String(comp)}".`);
+          }
+          seenComp.add(comp);
+        }
+        cleanNc.components = nc.components.slice();
+      }
+      if (nc.delimiter !== undefined) {
+        if (!['-', '_', ''].includes(nc.delimiter)) {
+          throw new Error('namingConvention.delimiter must be "-", "_", or "".');
+        }
+        cleanNc.delimiter = nc.delimiter;
+      }
+      for (const tokKey of [
+        'workload', 'environment', 'customToken1', 'customToken2',
+        'locationAbbreviation', 'cpLocationAbbreviation', 'vmsLocationAbbreviation',
+      ]) {
+        if (nc[tokKey] !== undefined) {
+          if (typeof nc[tokKey] !== 'string' || !PATTERNS.cafToken.test(nc[tokKey])) {
+            throw new Error(`Invalid namingConvention.${tokKey} value.`);
+          }
+          cleanNc[tokKey] = nc[tokKey];
+        }
+      }
+      if (nc.resourceTypeCodes !== undefined) {
+        if (!nc.resourceTypeCodes || typeof nc.resourceTypeCodes !== 'object' || Array.isArray(nc.resourceTypeCodes)) {
+          throw new Error('namingConvention.resourceTypeCodes must be an object.');
+        }
+        const rtcEntries = Object.entries(nc.resourceTypeCodes);
+        if (rtcEntries.length > 40) throw new Error('namingConvention.resourceTypeCodes exceeds maximum 40 entries.');
+        const cleanRtc = {};
+        for (const [rk, rv] of rtcEntries) {
+          if (!ALLOWED_RESOURCE_TYPE_CODES.has(rk)) {
+            throw new Error(`Unsupported resourceTypeCodes key "${rk}".`);
+          }
+          if (typeof rv !== 'string' || !PATTERNS.resourceTypeCode.test(rv)) {
+            throw new Error(`Invalid resourceTypeCodes.${rk} value.`);
+          }
+          cleanRtc[rk] = rv;
+        }
+        cleanNc.resourceTypeCodes = cleanRtc;
+      }
+      for (const pKey of ['fslogixProfileStoragePrefix', 'fslogixOfficeStoragePrefix']) {
+        if (nc[pKey] !== undefined) {
+          if (typeof nc[pKey] !== 'string' || !PATTERNS.storagePrefix13.test(nc[pKey])) {
+            throw new Error(`Invalid namingConvention.${pKey} value.`);
+          }
+          cleanNc[pKey] = nc[pKey];
+        }
+      }
+      if (nc.imageManagementStoragePrefix !== undefined) {
+        if (typeof nc.imageManagementStoragePrefix !== 'string' || !PATTERNS.storagePrefix5.test(nc.imageManagementStoragePrefix)) {
+          throw new Error('Invalid namingConvention.imageManagementStoragePrefix value.');
+        }
+        cleanNc.imageManagementStoragePrefix = nc.imageManagementStoragePrefix;
+      }
+      if (nc.keyVaultNameOverride !== undefined) {
+        if (typeof nc.keyVaultNameOverride !== 'string' || !KV_NAME_OVERRIDE_RE.test(nc.keyVaultNameOverride)) {
+          throw new Error('Invalid namingConvention.keyVaultNameOverride value.');
+        }
+        cleanNc.keyVaultNameOverride = nc.keyVaultNameOverride;
+      }
+      if (nc.virtualMachineNameConvOverride !== undefined) {
+        if (typeof nc.virtualMachineNameConvOverride !== 'string' || !PATTERNS.vmNameConvOverride.test(nc.virtualMachineNameConvOverride)) {
+          throw new Error('Invalid namingConvention.virtualMachineNameConvOverride value.');
+        }
+        cleanNc.virtualMachineNameConvOverride = nc.virtualMachineNameConvOverride;
+      }
+      for (const dKey of ['virtualMachineDiskNameConvOverride', 'virtualMachineNicNameConvOverride']) {
+        if (nc[dKey] !== undefined) {
+          if (typeof nc[dKey] !== 'string' || !PATTERNS.vmDiskOrNicConvOverride.test(nc[dKey])) {
+            throw new Error(`Invalid namingConvention.${dKey} value.`);
+          }
+          cleanNc[dKey] = nc[dKey];
+        }
+      }
+      out.namingConvention = cleanNc;
+    }
+
     return out;
   }
 
@@ -1713,18 +1976,45 @@
     return String(s || '')
       .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
       .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
-      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, '');
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '')
+      .replace(ASTRAL_TAG_GLOBAL_RE, '');
   }
 
   function redactForPublicReport(text, context) {
     const ctx = context || {};
     const known = (ctx.known || []).slice();
+    const seenKnown = new Set(known.filter((k) => k && k.value).map((k) => `${k.kind || 'name'}:${String(k.value).toLowerCase()}`));
     const shortPrefixWarnings = [];
-    for (const v of ctx.prefixes || []) {
-      if (typeof v === 'string' && v.length > 0 && v.length < 5) {
-        shortPrefixWarnings.push(`Short prefix "${v}" (< 5 chars) may appear concatenated inside resource names.`);
+    const seenShort = new Set();
+    const addSensitiveTerm = (v) => {
+      if (typeof v !== 'string') return;
+      const trimmed = v.trim();
+      if (!trimmed) return;
+      if (trimmed.length < 5) {
+        const w = `Short prefix "${trimmed}" (< 5 chars) may appear concatenated inside resource names.`;
+        if (!seenShort.has(w)) {
+          seenShort.add(w);
+          shortPrefixWarnings.push(w);
+        }
       }
-      if (v) known.push({ kind: 'name', value: v });
+      const key = `name:${trimmed.toLowerCase()}`;
+      if (!seenKnown.has(key)) {
+        seenKnown.add(key);
+        known.push({ kind: 'name', value: trimmed });
+      }
+    };
+    for (const v of ctx.prefixes || []) addSensitiveTerm(v);
+    if (ctx.namingConvention && typeof ctx.namingConvention === 'object') {
+      for (const k of NAMING_REDACTION_SCALARS) addSensitiveTerm(ctx.namingConvention[k]);
+    }
+    if (ctx.resourceGroupOverrides && typeof ctx.resourceGroupOverrides === 'object') {
+      for (const v of Object.values(ctx.resourceGroupOverrides)) addSensitiveTerm(v);
+    }
+    if (ctx.tags && typeof ctx.tags === 'object') {
+      for (const [k, v] of Object.entries(ctx.tags)) {
+        addSensitiveTerm(k);
+        addSensitiveTerm(v);
+      }
     }
     const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const dnsAlt = AZURE_DNS_SUFFIXES.map(escapeRe).join('|');
@@ -1736,12 +2026,14 @@
       // Redact all IPv4 and IPv4/CIDR addresses (including RFC1918 private ranges).
       { kind: 'ip', re: /\b(?<value>(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\/(?:3[0-2]|[12]?\d))?)\b/g },
       { kind: 'ip', re: /(?<value>(?:[0-9a-fA-F]{1,4}:){1,7}:(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?|::(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6}|1)|(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4})/g },
-      { kind: 'user', re: /(?<pre>\/Users\/)(?<value>[^/\s'"]+)/g },
+      { kind: 'user', re: /(?<pre>\/(?:Users|home)\/)(?<value>[^/\s'"]+)/gi },
+      { kind: 'user', re: /(?<pre>[A-Za-z]:\\Users\\)(?<value>[^\\\s'"]+)/gi },
       { kind: 'name', re: /(?<pre>\/resourceGroups\/)(?<value>[^/\s'"]+)/gi },
-      { kind: 'name', re: /(?<pre>\/(?:hostPools|workspaces|virtualNetworks|storageAccounts|vaults|managedHSMs)\/)(?<value>[^/\s'"]+)/gi },
+      { kind: 'name', re: /(?<pre>\/(?:hostPools|workspaces|virtualNetworks|subnets|storageAccounts|vaults|managedHSMs|dataCollectionEndpoints|dataCollectionRules|galleries|scalingPlans|automationAccounts|privateEndpoints|privateDnsZones|capacityPools|volumes|virtualMachines|roleAssignments|policyAssignments)\/)(?<value>[^/\s'"]+)/gi },
     ];
-    // Pre-scrub ANSI/C0/C1 controls and multi-label *.onmicrosoft.{com,us} before redact.js runs.
-    let pre = stripAnsiAndControls(text);
+    // Pre-scrub ANSI/C0/C1/bidi/zero-width/tag controls, secrets, and multi-label *.onmicrosoft.{com,us} before redact.js runs.
+    const masked = maskDeploySecrets(stripAnsiAndControls(text));
+    let pre = masked.text;
     const tenantMap = {};
     let tenantIdx = 0;
     pre = pre.replace(/\b((?:[A-Za-z0-9-]{1,63}\.){1,16})(onmicrosoft\.(?:com|us))\b/gi, (_, left, dom) => {
@@ -1756,7 +2048,25 @@
       patterns,
       publicDomains: ['avd-ops.dev', 'avd-ops.app'],
     });
-    return { ...res, text: stripAnsiAndControls(res.text), shortPrefixWarnings };
+    const counts = { ...(res.counts || {}) };
+    if (masked.count > 0) {
+      counts.secret = (counts.secret || 0) + masked.count;
+    }
+    const total = Object.values(counts).reduce((acc, n) => acc + n, 0);
+    return { ...res, counts, total, text: stripAnsiAndControls(res.text), shortPrefixWarnings };
+  }
+
+  function redactJsonValues(val, context) {
+    if (typeof val === 'string') return redactForPublicReport(val, context).text;
+    if (Array.isArray(val)) return val.map((item) => redactJsonValues(item, context));
+    if (val && typeof val === 'object') {
+      const out = {};
+      for (const k of Object.keys(val)) {
+        if (!PROTO_KEYS.has(k)) out[k] = redactJsonValues(val[k], context);
+      }
+      return out;
+    }
+    return val;
   }
 
   function buildIssueUrl(repoUrl, title, payloadOrText, context, opts) {
@@ -1796,8 +2106,13 @@
       outputs: norm,
     };
     if (exportMode === 'public-redacted') {
-      const red = redactForPublicReport(JSON.stringify(norm), context);
-      base.outputs = JSON.parse(red.text);
+      const effContext = {
+        ...(context || {}),
+        ...(config && config.namingConvention && !(context && context.namingConvention) ? { namingConvention: config.namingConvention } : {}),
+        ...(config && config.resourceGroupOverrides && !(context && context.resourceGroupOverrides) ? { resourceGroupOverrides: config.resourceGroupOverrides } : {}),
+        ...(config && config.tags && !(context && context.tags) ? { tags: config.tags } : {}),
+      };
+      base.outputs = redactJsonValues(norm, effContext);
     }
     return base;
   }

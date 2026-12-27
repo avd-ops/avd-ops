@@ -5,7 +5,7 @@
   "description": "Strict Draft 2020-12 configuration contract shared by /deploy/ browser export and Invoke-FederalAvdDeploy.ps1. Prohibits all secureString secrets and unsupported keywords.",
   "type": "object",
   "additionalProperties": false,
-  "maxProperties": 60,
+  "maxProperties": 64,
   "required": [
     "schema",
     "federalAvdRef",
@@ -69,7 +69,7 @@
     "usageAssumptionsMap": {
       "type": "object",
       "additionalProperties": false,
-      "maxProperties": 26,
+      "maxProperties": 28,
       "propertyNames": {
         "type": "string",
         "maxLength": 48,
@@ -86,6 +86,8 @@
         "filesSoftDeletedUsageGb": { "type": "number", "minimum": 0, "maximum": 10000000 },
         "dcrDropProcessingGb": { "type": "number", "minimum": 0, "maximum": 10000000 },
         "logAnalyticsExtendedRetentionGb": { "type": "number", "minimum": 0, "maximum": 10000000 },
+        "logAnalyticsArchiveRestoreGb": { "type": "number", "minimum": 0, "maximum": 10000000 },
+        "logAnalyticsArchiveSearchGb": { "type": "number", "minimum": 0, "maximum": 10000000 },
         "logAnalyticsBasicAuxQueryGb": { "type": "number", "minimum": 0, "maximum": 10000000 },
         "monitorAlertRuleCount": { "type": "number", "minimum": 0, "maximum": 10000000 },
         "networkInterAzEgressGb": { "type": "number", "minimum": 0, "maximum": 10000000 },
@@ -151,6 +153,90 @@
         "logAnalytics:BasicAuxQuery": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
         "monitor:AlertRule": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
         "network:InterAzEgress": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 }
+      }
+    },
+    "rgName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 90,
+      "pattern": "^(?!\\.\\.?$)[A-Za-z0-9._()-]{0,89}[A-Za-z0-9_()-]$"
+    },
+    "cafToken": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16,
+      "pattern": "^[a-z0-9][a-z0-9-]{0,15}$"
+    },
+    "tagKeyAscii": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[\\x20-\\x24\\x27-\\x2e\\x30-\\x3b=\\x40-\\x5b\\x5d-\\x7e]{1,512}$"
+    },
+    "tagValueSafe": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]{0,256}$"
+    },
+    "namingComponent": {
+      "enum": ["resourceType", "workload", "purpose", "environment", "location", "customToken1", "customToken2"]
+    },
+    "namingConvention": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 17,
+      "properties": {
+        "components": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 7,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/namingComponent" }
+        },
+        "delimiter": { "enum": ["-", "_", ""] },
+        "workload": { "$ref": "#/$defs/cafToken" },
+        "environment": { "$ref": "#/$defs/cafToken" },
+        "customToken1": { "$ref": "#/$defs/cafToken" },
+        "customToken2": { "$ref": "#/$defs/cafToken" },
+        "resourceTypeCodes": {
+          "type": "object",
+          "maxProperties": 40,
+          "propertyNames": {
+            "enum": [
+              "applicationInsights", "appServicePlans", "automationAccounts", "availabilitySets",
+              "computeGalleries", "dataCollectionEndpoints", "dataCollectionRules", "desktopApplicationGroups",
+              "diskAccesses", "diskEncryptionSets", "functionApps", "hostPools", "imageDefinitions",
+              "keyVaults", "logAnalyticsWorkspaces", "natGateways", "netAppAccounts", "netAppCapacityPools",
+              "networkInterfaces", "networkSecurityGroups", "osdisks", "privateEndpoints", "privateLinkScopes",
+              "publicIPAddresses", "recoveryServicesVaults", "remoteApplicationGroups", "resourceGroups",
+              "routeTables", "scalingPlans", "storageAccounts", "subnets", "templateSpecs",
+              "userAssignedIdentities", "virtualMachines", "virtualNetworks", "workspaces"
+            ]
+          },
+          "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 12, "pattern": "^[a-z0-9]{1,12}$" }
+        },
+        "locationAbbreviation": { "$ref": "#/$defs/cafToken" },
+        "cpLocationAbbreviation": { "$ref": "#/$defs/cafToken" },
+        "vmsLocationAbbreviation": { "$ref": "#/$defs/cafToken" },
+        "fslogixProfileStoragePrefix": { "type": "string", "minLength": 1, "maxLength": 13, "pattern": "^[a-z0-9]{1,13}$" },
+        "fslogixOfficeStoragePrefix": { "type": "string", "minLength": 1, "maxLength": 13, "pattern": "^[a-z0-9]{1,13}$" },
+        "imageManagementStoragePrefix": { "type": "string", "minLength": 1, "maxLength": 5, "pattern": "^[a-z0-9]{1,5}$" },
+        "keyVaultNameOverride": { "type": "string", "minLength": 3, "maxLength": 24, "pattern": "^[a-zA-Z](?!.*--)[a-zA-Z0-9-]{1,22}[a-zA-Z0-9]$" },
+        "virtualMachineNameConvOverride": { "type": "string", "minLength": 6, "maxLength": 15, "pattern": "^(?=.*SHNAME)[A-Za-z0-9][A-Za-z0-9-]{4,13}[A-Za-z0-9]$" },
+        "virtualMachineDiskNameConvOverride": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[A-Za-z0-9._-]{1,80}$" },
+        "virtualMachineNicNameConvOverride": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[A-Za-z0-9._-]{1,80}$" }
+      }
+    },
+    "resourceGroupOverrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 5,
+      "properties": {
+        "consolidatedResourceGroupName": { "$ref": "#/$defs/rgName" },
+        "avdControlPlaneResourceGroupNameOverride": { "$ref": "#/$defs/rgName" },
+        "globalFeedResourceGroupNameOverride": { "$ref": "#/$defs/rgName" },
+        "vnetResourceGroupName": { "$ref": "#/$defs/rgName" },
+        "privateDNSZonesResourceGroupName": { "$ref": "#/$defs/rgName" }
       }
     }
   },
@@ -398,6 +484,41 @@
         "domainJoinUserPrincipalName": { "$ref": "#/$defs/keyVaultSecretRef" },
         "domainJoinUserPassword": { "$ref": "#/$defs/keyVaultSecretRef" }
       }
+    },
+    "namingConvention": {
+      "$ref": "#/$defs/namingConvention"
+    },
+    "tags": {
+      "type": "object",
+      "maxProperties": 50,
+      "propertyNames": { "$ref": "#/$defs/tagKeyAscii" },
+      "additionalProperties": { "$ref": "#/$defs/tagValueSafe" }
+    },
+    "requiredTagKeys": {
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/tagKeyAscii" }
+    },
+    "resourceGroupOverrides": {
+      "$ref": "#/$defs/resourceGroupOverrides"
+    },
+    "monitoringSubscriptionId": {
+      "$ref": "#/$defs/guid"
+    },
+    "privateDnsZonesSubscriptionId": {
+      "$ref": "#/$defs/guid"
+    },
+    "readOnlyPlatformSubscriptions": {
+      "type": "array",
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/guid" }
+    },
+    "auditRetentionDays": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4383
     }
   },
   "allOf": [
@@ -495,6 +616,17 @@
         "required": ["isLab"],
         "properties": {
           "isLab": { "const": true }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["isLab"],
+        "properties": { "isLab": { "const": true } }
+      },
+      "then": {
+        "properties": {
+          "tags": { "maxProperties": 45 }
         }
       }
     }
