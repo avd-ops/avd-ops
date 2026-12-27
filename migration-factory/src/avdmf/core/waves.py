@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import math
@@ -17,7 +18,13 @@ from avdmf.core.contracts import (
 )
 from avdmf.core.delivery import compute_wave00_size, validate_wave_waivers
 from avdmf.core.design import design_target_state
-from avdmf.core.join import join_estate_model
+from avdmf.core.join import (
+    ISO_UTC_TIMESTAMP_RE,
+    cached_evaluation_date_matches,
+    join_estate_model,
+    parse_utc_timestamp,
+    resolve_evaluation_date,
+)
 
 FACTOR_MODES = ("enforce", "warn", "off")
 PROFILE_PATHS = (
@@ -135,17 +142,33 @@ def solve_migration_waves(
     repo_root: pathlib.Path | None = None,
 ) -> dict[str, Any]:
     """Run Stage 5 (WAVES) 4-factor Wave Solver and emit ``wave-plan.json`` (avd-wave-plan/v1)."""
-    effective_now = now_utc or (
-        f"{evaluation_date}T12:00:00Z" if evaluation_date else "2026-10-27T12:00:00Z"
-    )
-    effective_eval_date = evaluation_date or (now_utc[:10] if now_utc else None)
+    if now_utc is not None:
+        effective_now = parse_utc_timestamp(now_utc, "now_utc").strftime("%Y-%m-%dT%H:%M:%SZ")
+    else:
+        effective_now = None
+
+    if evaluation_date is not None:
+        effective_eval_date = resolve_evaluation_date(evaluation_date)
+        if effective_now is None:
+            if ISO_UTC_TIMESTAMP_RE.fullmatch(evaluation_date):
+                effective_now = parse_utc_timestamp(evaluation_date, "evaluation_date").strftime(
+                    "%Y-%m-%dT%H:%M:%SZ"
+                )
+            else:
+                effective_now = f"{effective_eval_date}T12:00:00Z"
+    elif effective_now is not None:
+        effective_eval_date = resolve_evaluation_date(effective_now)
+    else:
+        current_utc = dt.datetime.now(dt.UTC)
+        effective_now = current_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+        effective_eval_date = resolve_evaluation_date(current_utc.date().isoformat())
 
     model_path = engagement_dir / "estate-model.json"
     if not model_path.exists():
         model = join_estate_model(engagement_dir, evaluation_date=effective_eval_date)
     else:
         model = json.loads(model_path.read_text(encoding="utf-8"))
-        if effective_eval_date is not None and model.get("evaluationDate") != effective_eval_date:
+        if not cached_evaluation_date_matches(model, effective_eval_date):
             model = join_estate_model(engagement_dir, evaluation_date=effective_eval_date)
 
     analysis_path = engagement_dir / "analysis-report.json"
@@ -153,10 +176,16 @@ def solve_migration_waves(
         analysis = analyze_estate(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
     else:
         analysis = json.loads(analysis_path.read_text(encoding="utf-8"))
+        if not cached_evaluation_date_matches(analysis, effective_eval_date):
+            analysis = analyze_estate(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
 
     manifest_path = engagement_dir / "manifest.json"
     if not manifest_path.exists():
         design_target_state(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
+    else:
+        cached_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not cached_evaluation_date_matches(cached_manifest, effective_eval_date):
+            design_target_state(engagement_dir, evaluation_date=effective_eval_date, repo_root=repo_root)
 
     manifest_bytes = manifest_path.read_bytes().replace(b"\r\n", b"\n")
     manifest_sha = hashlib.sha256(manifest_bytes).hexdigest()
@@ -186,7 +215,7 @@ def solve_migration_waves(
         if val not in FACTOR_MODES:
             raise ValueError(f"Wave constraint factor '{name}' must be one of {FACTOR_MODES}, got '{val}'")
 
-    as_of_date = evaluation_date or (now_utc[:10] if now_utc else str(model.get("evaluationDate") or effective_now[:10]))
+    as_of_date = effective_eval_date
     # C19 intake waivers (model["activeWaivers"] / model["inactiveWaivers"]) apply to assessment checks
     # and never authorize C29 wave-gate bypasses unless explicit wave-level waivers are provided.
     join_warnings = [

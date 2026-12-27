@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import math
@@ -238,8 +239,12 @@ class TestPhase1(unittest.TestCase):
             }
             intake_path.write_text(json.dumps(intake_v2, indent=2) + "\n", encoding="utf-8")
 
-            # Default evaluation_date == intake["answeredOn"] == "2026-10-27"
-            model = join_estate_model(eng_dir)
+            # Default evaluation_date uses current UTC (does NOT inherit intake["answeredOn"])
+            model_default = join_estate_model(eng_dir)
+            self.assertEqual(model_default["evaluationDate"], dt.datetime.now(dt.UTC).date().isoformat())
+
+            # Explicit historical replay at 2026-10-27 evaluates C19 waivers deterministically
+            model = join_estate_model(eng_dir, evaluation_date="2026-10-27")
             self.assertEqual(model["evaluationDate"], "2026-10-27")
             self.assertEqual(model["activeWaivers"], [active_w])
             self.assertEqual(len(model["inactiveWaivers"]), 3)

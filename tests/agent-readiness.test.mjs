@@ -32,13 +32,15 @@ test('site/robots.txt declares open MIT Content-Signal, AI bot rules, Sitemap, a
   assert.match(robots, /^Agentmap:\s*https:\/\/avd-ops\.dev\/\.well-known\/ai-catalog\.json$/m);
 });
 
-test('site/sitemap.xml lists canonical URLs for every HTML page and excludes thesis', () => {
+test('site/sitemap.xml lists canonical URLs for every HTML page and excludes thesis and .app apps', () => {
   const xml = read('site/sitemap.xml');
   assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
   assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
   assert.ok(xml.includes('<loc>https://avd-ops.dev/</loc>'));
   assert.doesNotMatch(xml, /thesis/i);
-  const htmlFiles = walk('site').filter((f) => f.endsWith('.html'));
+  assert.doesNotMatch(xml, /https:\/\/avd-ops\.dev\/deploy\//);
+  assert.doesNotMatch(xml, /https:\/\/avd-ops\.dev\/linecheck\//);
+  const htmlFiles = walk('site').filter((f) => f.endsWith('.html') && !f.startsWith('site/deploy/') && !f.startsWith('site/linecheck/'));
   for (const f of htmlFiles) {
     const rel = f.slice('site/'.length);
     const expected = rel === 'index.html'

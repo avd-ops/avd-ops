@@ -83,7 +83,7 @@ function xmlEscape(s) {
 function renderSitemapXml() {
   const htmlFiles = walk(SITE)
     .map((f) => relative(SITE, f).replace(/\\/g, '/'))
-    .filter((f) => f.endsWith('.html') && !f.includes('thesis'))
+    .filter((f) => f.endsWith('.html') && !f.includes('thesis') && !f.startsWith('deploy/') && !f.startsWith('linecheck/'))
     .sort((a, b) => a.localeCompare(b));
   const urls = htmlFiles.map((rel) => `  <url>\n    <loc>${xmlEscape(urlForSiteHtml(rel))}</loc>\n  </url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
@@ -125,6 +125,7 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 
 - [Demo hub](https://avd-ops.app/) — zero sign-in, zero backend storage, zero Azure spend
 - [Assessment portal](https://avd-ops.app/assess/)
+- [Design interrogation](https://avd-ops.app/interrogate/)
 - [Benchmark explorer](https://avd-ops.app/benchmark/)
 - [Estate status dashboard](https://avd-ops.app/status/)
 - [Deploy portal](https://avd-ops.app/deploy/)

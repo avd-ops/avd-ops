@@ -4,6 +4,13 @@
 
 export const PORTAL_ROUTES = [
   {
+    prefix: '/workbench',
+    upstream: 'https://avd-ops.github.io/avd-swarm',
+    title: 'AVD Workbench',
+    repo: 'avd-swarm',
+    summary: 'Single-pane-of-glass AVD operations workbench (0-token-first posture, plan & gate, and evidence views).'
+  },
+  {
     prefix: '/deploy',
     upstream: 'https://avd-ops.dev/deploy',
     title: 'Deploy',
@@ -16,6 +23,13 @@ export const PORTAL_ROUTES = [
     title: 'Assess',
     repo: 'avd-current-state',
     summary: 'Inspect a Contoso sample estate across Entra, Intune, M365, Azure, and Power Platform.'
+  },
+  {
+    prefix: '/interrogate',
+    upstream: 'https://avd-ops.github.io/avd-current-state/interrogate',
+    title: 'Interrogate',
+    repo: 'avd-current-state',
+    summary: 'Run the zero-LLM deterministic AVD design interrogation workbench (WebCrypto SHA-256 verified rule pack).'
   },
   {
     prefix: '/status',
@@ -37,13 +51,6 @@ export const PORTAL_ROUTES = [
     title: 'Linecheck',
     repo: 'avd-ops',
     summary: 'Run the browser-only network reachability, RTT, jitter, and download check.'
-  },
-  {
-    prefix: '/workbench',
-    upstream: 'https://avd-ops.github.io/avd-swarm',
-    title: 'AVD Workbench',
-    repo: 'avd-swarm',
-    summary: 'Single-pane-of-glass AVD operations workbench (0-token-first posture, plan & gate, and evidence views).'
   },
   {
     prefix: '/customizer',
@@ -98,6 +105,10 @@ export function resolveTarget(url) {
     return { kind: 'ai_catalog' };
   }
 
+  if (pathname === '/.well-known/workbench-deploy-manifest.json') {
+    return { kind: 'workbench_manifest' };
+  }
+
   if (pathname.startsWith('/assets/')) {
     const rest = pathname.slice('/assets'.length);
     return { kind: 'proxy', targetUrl: `${ASSET_UPSTREAM}${rest}${search}` };
@@ -115,13 +126,24 @@ export function resolveTarget(url) {
     return { kind: 'customizer_md' };
   }
 
+  // Temporary 302 soak with no-store until live parity completes so rollback is instantaneous.
   if (pathname === '/assistant' || pathname === '/assistant/') {
-    return { kind: 'redirect', location: `/workbench/${search}` };
+    return { kind: 'redirect', location: `/workbench/${search}`, status: 302, noStore: true };
   }
 
   if (pathname.startsWith('/assistant/')) {
     const rest = pathname.slice('/assistant'.length);
-    return { kind: 'redirect', location: `/workbench${rest}${search}` };
+    return { kind: 'redirect', location: `/workbench${rest}${search}`, status: 302, noStore: true };
+  }
+
+  if (pathname === '/workbench/deploy') {
+    return {
+      kind: 'redirect',
+      location: `/workbench/deploy/${search}`,
+      status: 302,
+      noStore: true,
+      deployCsp: true
+    };
   }
 
   if (pathname === '/migrate' || pathname.startsWith('/migrate/')) {

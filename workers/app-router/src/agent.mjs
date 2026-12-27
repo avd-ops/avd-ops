@@ -173,6 +173,7 @@ Base URL: ${APP_ORIGIN}/
 - [Adopter Theme Customizer (Markdown)](${APP_ORIGIN}/customizer/index.md): Theme preset and CSS customizer overview
 - [Agent Skills discovery index](${APP_ORIGIN}/.well-known/agent-skills/index.json): RFC v0.2.0 skill index with SHA-256 digests
 - [ARD AI Catalog manifest](${APP_ORIGIN}/.well-known/ai-catalog.json): Agentic Resource Discovery manifest for avd-ops.app
+- [Workbench deploy manifest](${APP_ORIGIN}/.well-known/workbench-deploy-manifest.json): Tier 0 Trust Zone A/B deploy and CSP manifest
 - [XML sitemap](${APP_ORIGIN}/sitemap.xml): Canonical demo hub routes
 - [Project docs (avd-ops.dev)](${DEV_ORIGIN}/llms.txt): Full documentation, architecture decisions, and repo guides
 
@@ -274,7 +275,46 @@ export function renderAiCatalogJson() {
           'how WebMCP tools work on the customizer page',
         ],
       },
+      {
+        identifier: 'urn:air:avd-ops.app:workbench:deploy-manifest',
+        displayName: 'AVD Workbench Tier 0 Deploy Manifest',
+        type: 'application/json',
+        url: `${APP_ORIGIN}/.well-known/workbench-deploy-manifest.json`,
+        representativeQueries: [
+          'what trust zones and CSP headers does avd-ops.app enforce',
+          'where is the AVD Workbench Tier 0 deploy manifest',
+          'which temporary redirects are active for /assistant/',
+        ],
+      },
     ],
+  };
+  return `${JSON.stringify(doc, null, 2)}\n`;
+}
+
+export function renderWorkbenchDeployManifestJson({ deployCsp, workbenchCsp }) {
+  const doc = {
+    schemaVersion: 'workbench-deploy-manifest/v1',
+    tier: 0,
+    trustZone: 'A+B',
+    canonicalOrigin: APP_ORIGIN,
+    soakRedirects: [
+      {
+        from: '/assistant/*',
+        to: '/workbench/*',
+        status: 302,
+        cacheControl: 'no-store',
+      },
+    ],
+    cspProfiles: {
+      zoneA: {
+        routes: ['/deploy/*', '/workbench/deploy/*'],
+        contentSecurityPolicy: deployCsp,
+      },
+      zoneB: {
+        routes: ['/workbench/*'],
+        contentSecurityPolicy: workbenchCsp,
+      },
+    },
   };
   return `${JSON.stringify(doc, null, 2)}\n`;
 }

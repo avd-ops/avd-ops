@@ -60,14 +60,14 @@ export const INLINE_SVGS = {
 <text class="d-sub" x="130" y="124" text-anchor="middle">AVD review checklist</text>
 
 <rect class="d-top" x="330" y="54" width="220" height="90" rx="8"/>
-<text class="d-name" x="440" y="86" text-anchor="middle">avd-second-brain</text>
-<text class="d-sub" x="440" y="106" text-anchor="middle">ADR 0049 vault &amp; KB</text>
+<text class="d-name" x="440" y="86" text-anchor="middle">avd-ops/brain/</text>
+<text class="d-sub" x="440" y="106" text-anchor="middle">ADR 0049 vault &amp; KB (0056 fold)</text>
 <text class="d-sub" x="440" y="122" text-anchor="middle">C18 lifecycle · zero write creds</text>
 
 <rect class="d-top" x="640" y="54" width="220" height="90" rx="8"/>
 <text class="d-name" x="750" y="86" text-anchor="middle">avd-swarm</text>
 <text class="d-sub" x="750" y="106" text-anchor="middle">L0-L3 oversight rubric</text>
-<text class="d-sub" x="750" y="122" text-anchor="middle">gate, kill switch, avd-assistant</text>
+<text class="d-sub" x="750" y="122" text-anchor="middle">gate, kill switch, AVD Workbench</text>
 
 <rect class="d-ext" x="940" y="54" width="160" height="90" rx="8"/>
 <text class="d-name" x="1020" y="88" text-anchor="middle">Azure SRE Agent</text>
@@ -89,13 +89,13 @@ export const INLINE_SVGS = {
 <text class="d-sub" x="560" y="386" text-anchor="middle">C25 measured results</text>
 
 <rect class="d-top" x="678" y="318" width="206" height="90" rx="8"/>
-<text class="d-name" x="781" y="350" text-anchor="middle">avd-remediate</text>
-<text class="d-sub" x="781" y="370" text-anchor="middle">C24 target adapters</text>
+<text class="d-name" x="781" y="350" text-anchor="middle">avd-swarm/remediate</text>
+<text class="d-sub" x="781" y="370" text-anchor="middle">C24 adapters (ADR 0056 fold)</text>
 <text class="d-sub" x="781" y="386" text-anchor="middle">C35 fitness · rollback</text>
 
 <rect class="d-info" x="904" y="318" width="196" height="90" rx="8"/>
 <text class="d-name" x="1002" y="350" text-anchor="middle">avd-linecheck</text>
-<text class="d-sub" x="1002" y="370" text-anchor="middle">browser RTT probe</text>
+<text class="d-sub" x="1002" y="370" text-anchor="middle">browser RTT probe (0056 fold)</text>
 <text class="d-sub" x="1002" y="386" text-anchor="middle">client reachability</text>
 
 <rect class="d-good" x="20" y="492" width="320" height="76" rx="8"/>
@@ -356,8 +356,8 @@ function wrapStandaloneSvg(inlineSvg) {
 const MERMAID_FILES = {
   'avd-logical-control-planes': `flowchart TB
   subgraph Top["Governed Automation & Organizational Memory (ADR 0053)"]
-    Brain["avd-second-brain\\nADR 0049 Vault, KB, C18 Lifecycle\\n(Zero Write Credentials)"]
-    Swarm["avd-swarm\\nL0-L3 Oversight Rubric,\\nGate, Kill Switch, avd-assistant"]
+    Brain["avd-ops/brain/\\nADR 0049 Vault, KB, C18 Lifecycle\\n(0056 Fold · Zero Write Credentials)"]
+    Swarm["avd-swarm\\nL0-L3 Oversight Rubric,\\nGate, Kill Switch, AVD Workbench"]
     SRE["Azure SRE Agent\\n(Optional Add-on)"]
   end
 
@@ -366,8 +366,8 @@ const MERMAID_FILES = {
     Assess["avd-assess\\nMethod, C19 Intake, C20 Rules"]
     CS["avd-current-state\\nAny-Estate Collector & Validator\\nC11 Facts, C21 Report"]
     Bench["avd-benchmark\\nLive Host & Storage Benchmarks\\nC25 Measured Results"]
-    Rem["avd-remediate\\nC24 Target Adapters\\nC35 Fitness & Rollback"]
-    LC["avd-linecheck\\nBrowser Client RTT Probe"]
+    Rem["avd-swarm/remediate\\nC24 Target Adapters (0056 Fold)\\nC35 Fitness & Rollback"]
+    LC["avd-linecheck\\nBrowser Client RTT Probe (0056 Fold)"]
   end
 
   subgraph Deployers["Deployers & Optional Non-Azure Overlays"]
@@ -504,13 +504,13 @@ const DRAWIO_FILES = {
     'AVD Logical Architecture (ADR 0053)',
     [
       { id: 'sources', label: 'Microsoft Sources\n(Learn, WARA, Checklist)', x: 40, y: 40, w: 200, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;' },
-      { id: 'brain', label: 'avd-second-brain\n(ADR 0049 Vault, C18 Lifecycle)', x: 320, y: 40, w: 220, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
-      { id: 'swarm', label: 'avd-swarm\n(L0-L3 Rubric, Gate, Kill Switch)', x: 620, y: 40, w: 220, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
+      { id: 'brain', label: 'avd-ops/brain/\n(ADR 0049 Vault, C18, 0056 Fold)', x: 320, y: 40, w: 220, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
+      { id: 'swarm', label: 'avd-swarm\n(L0-L3 Rubric, Gate, AVD Workbench)', x: 620, y: 40, w: 220, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
       { id: 'assess', label: 'avd-assess\n(Method, C19, C20)', x: 40, y: 200, w: 180, h: 70 },
       { id: 'cs', label: 'avd-current-state\n(Any-Estate, C11, C21)', x: 250, y: 200, w: 190, h: 70 },
       { id: 'bench', label: 'avd-benchmark\n(Live C25 Benchmarks)', x: 470, y: 200, w: 180, h: 70 },
-      { id: 'rem', label: 'avd-remediate\n(C24 Adapters, C35)', x: 680, y: 200, w: 190, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
-      { id: 'lc', label: 'avd-linecheck\n(Browser RTT Probe)', x: 900, y: 200, w: 180, h: 70 },
+      { id: 'rem', label: 'avd-swarm/remediate\n(C24 Adapters, C35, 0056 Fold)', x: 680, y: 200, w: 190, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
+      { id: 'lc', label: 'avd-linecheck\n(Browser RTT Probe, 0056 Fold)', x: 900, y: 200, w: 180, h: 70 },
       { id: 'fed', label: 'Azure/FederalAVD\n(Default Greenfield Deployer)', x: 40, y: 350, w: 300, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;' },
       { id: 'byo', label: 'Any Existing AVD IaC\n(Brownfield / Terraform / AVM)', x: 370, y: 350, w: 290, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;' },
       { id: 'lz', label: 'avd-landing-zone (maintenance)\nOptional non-Azure planes/ overlays', x: 690, y: 350, w: 390, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;' },

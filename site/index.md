@@ -23,6 +23,7 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 
 - [Demo hub](https://avd-ops.app/) — zero sign-in, zero backend storage, zero Azure spend
 - [Assessment portal](https://avd-ops.app/assess/)
+- [Design interrogation](https://avd-ops.app/interrogate/)
 - [Benchmark explorer](https://avd-ops.app/benchmark/)
 - [Estate status dashboard](https://avd-ops.app/status/)
 - [Deploy portal](https://avd-ops.app/deploy/)
@@ -50,7 +51,7 @@ Deployment-agnostic remediation workflows and client-side network checks.
 
 Organizational estate memory and human-gated automation on top.
 
-- [avd-swarm](https://github.com/avd-ops/avd-swarm) (pre-beta) — On top: Desktop DevOps agents across AVD, Windows 365 and Intune | [Guide](https://avd-ops.dev/family/avd-swarm.html)
+- [avd-swarm](https://github.com/avd-ops/avd-swarm) (pre-beta) — On top: Desktop DevOps agents across AVD, Windows 365 and Intune | Demo: https://avd-ops.app/workbench/ | [Guide](https://avd-ops.dev/family/avd-swarm.html)
 - [avd-second-brain](https://github.com/avd-ops/avd-second-brain) (parked) — Archived read-only; operational KB and runtime engine folded into avd-ops (docs/knowledge/ and brain/, ADR 0056) | [Guide](https://avd-ops.dev/family/avd-second-brain.html)
 
 ### Deployer overlays (maintenance)

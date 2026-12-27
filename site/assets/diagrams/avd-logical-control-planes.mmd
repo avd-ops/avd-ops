@@ -1,7 +1,7 @@
 flowchart TB
   subgraph Top["Governed Automation & Organizational Memory (ADR 0053)"]
-    Brain["avd-second-brain\nADR 0049 Vault, KB, C18 Lifecycle\n(Zero Write Credentials)"]
-    Swarm["avd-swarm\nL0-L3 Oversight Rubric,\nGate, Kill Switch, avd-assistant"]
+    Brain["avd-ops/brain/\nADR 0049 Vault, KB, C18 Lifecycle\n(0056 Fold · Zero Write Credentials)"]
+    Swarm["avd-swarm\nL0-L3 Oversight Rubric,\nGate, Kill Switch, AVD Workbench"]
     SRE["Azure SRE Agent\n(Optional Add-on)"]
   end
 
@@ -10,8 +10,8 @@ flowchart TB
     Assess["avd-assess\nMethod, C19 Intake, C20 Rules"]
     CS["avd-current-state\nAny-Estate Collector & Validator\nC11 Facts, C21 Report"]
     Bench["avd-benchmark\nLive Host & Storage Benchmarks\nC25 Measured Results"]
-    Rem["avd-remediate\nC24 Target Adapters\nC35 Fitness & Rollback"]
-    LC["avd-linecheck\nBrowser Client RTT Probe"]
+    Rem["avd-swarm/remediate\nC24 Target Adapters (0056 Fold)\nC35 Fitness & Rollback"]
+    LC["avd-linecheck\nBrowser Client RTT Probe (0056 Fold)"]
   end
 
   subgraph Deployers["Deployers & Optional Non-Azure Overlays"]

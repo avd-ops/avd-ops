@@ -28,6 +28,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [Cloud Shell and its alternatives](docs/knowledge/getting-started/shell-options.md): What Azure Cloud Shell keeps and loses, and the near-free options (Codespaces, a small VM, your own PC) with costs, persistence, setup and security compared (status: partial)
 - [A small Linux VM as your shell](docs/knowledge/getting-started/shell-small-vm.md): Stand up a B2ats v2 Linux VM with no public IP, reached through Bastion Developer and shut down nightly, for long runs and private network access (status: partial)
 - [Standards and learning](docs/knowledge/getting-started/standards-and-learning.md): How avd-assess holds the shared standards and contracts, and how avd-learn walks through them interactively (status: unverified)
+- [Adopt AVD Workbench (.app)](docs/knowledge/getting-started/workbench-adopter-onboarding.md): Progressive Tier 0, Tier 1, and Tier 2 onboarding guide for running AVD Workbench under one codebase with zero UI write roles. (status: verified)
 - [First principles](docs/knowledge/concepts/README.md): The ideas the AVD repos share: lifecycle stages, contracts, read-first agents, tenant data boundaries and knowledge capture (status: verified)
 - [Bounded recursive self-improvement (RSI) specification](docs/knowledge/concepts/bounded-rsi-spec.md): End-to-end architecture, ring-promotion state machine, platform learning loop, cross-repo ownership, and red-team hardening for bounded RSI (status: plan)
 - [Near-zero JIT cyber recovery desktops specification](docs/knowledge/concepts/cyber-recovery-jit-desktops-spec.md): Composable three-pattern AVD cyber recovery clean-room spec (Pattern B ephemeral v1, A stopped-pool, C pilot-burst) with Bicep and runbook contracts (status: plan)
@@ -134,7 +135,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0052. Prioritize avd-benchmark and align with Azure/FederalAVD](docs/knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md): accepted
 - [0053. Recenter avd-ops on deployment-agnostic measurement, benchmarking, and governed automation](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md): accepted
 - [0054. Align avd-ops.dev and avd-ops.app with Cloudflare Agent Readiness (Tier 1)](docs/knowledge/decisions/0054-agent-readiness-for-avd-ops-sites.md): accepted
-- [0055. Evolve avd-assistant into the AVD Workbench single-pane-of-glass UI](docs/knowledge/decisions/0055-avd-workbench-single-pane-of-glass.md): proposed
+- [0055. Evolve avd-assistant into the AVD Workbench single-pane-of-glass UI](docs/knowledge/decisions/0055-avd-workbench-single-pane-of-glass.md): accepted
 - [0056. Fix CI policy amplification first and stage repo consolidation to a five-repo core](docs/knowledge/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md): accepted
 - [0057. Make Microsoft 365 Copilot a Tier 1 integration across operator and estate planes](docs/knowledge/decisions/0057-m365-copilot-tier1-integration.md): accepted
 - [0058. Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework](docs/knowledge/decisions/0058-dual-track-avd-design-and-research-framework.md): accepted
@@ -146,6 +147,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0064. Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops](docs/knowledge/decisions/0064-federalavd-paste-back-deploy-stepper.md): accepted
 - [0065. Formalize cross-repo interrogation contracts, waiver semantics, and single wave-plan ownership](docs/knowledge/decisions/0065-cross-repo-interrogation-integration.md): proposed
 - [0066. Consolidate the sandbox runner and measurement fleet kit inside avd-benchmark](docs/knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md): accepted
+- [0067. Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37)](docs/knowledge/decisions/0067-caf-naming-tagging-and-governance-bindings.md): proposed
 
 ## Related knowledge bases
 

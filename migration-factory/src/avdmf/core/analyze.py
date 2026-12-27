@@ -16,7 +16,11 @@ from avdmf.core.contracts import (
     load_use_cases_library,
     validate_contract,
 )
-from avdmf.core.join import join_estate_model
+from avdmf.core.join import (
+    cached_evaluation_date_matches,
+    join_estate_model,
+    resolve_evaluation_date,
+)
 
 KNOWN_APP_ALIASES: dict[str, str] = {
     "microsoft-365-apps": "microsoft/m365-apps/16",
@@ -559,13 +563,15 @@ def analyze_estate(
     repo_root: pathlib.Path | None = None,
 ) -> dict[str, Any]:
     """Run Stage 3 (ANALYZE) over the joined estate model in ``engagement_dir``."""
+    effective_eval_date = resolve_evaluation_date(evaluation_date)
+
     model_path = engagement_dir / "estate-model.json"
     if not model_path.exists():
-        model = join_estate_model(engagement_dir, evaluation_date=evaluation_date)
+        model = join_estate_model(engagement_dir, evaluation_date=effective_eval_date)
     else:
         model = json.loads(model_path.read_text(encoding="utf-8"))
-        if evaluation_date is not None and model.get("evaluationDate") != evaluation_date:
-            model = join_estate_model(engagement_dir, evaluation_date=evaluation_date)
+        if not cached_evaluation_date_matches(model, effective_eval_date):
+            model = join_estate_model(engagement_dir, evaluation_date=effective_eval_date)
 
     use_cases = load_use_cases_library(repo_root=repo_root)
     scale_standards = load_scale_and_sharding_standards(repo_root=repo_root)
@@ -699,6 +705,7 @@ def analyze_estate(
         "schema": "avd-analysis-report/v1",
         "estate": model["estate"],
         "generatedUtc": "2026-10-27T12:00:00Z",
+        "evaluationDate": effective_eval_date,
         "telemetryTier": telemetry_tier,
         "useCasesSchema": use_cases["schema"],
         "appClusters": app_clusters,

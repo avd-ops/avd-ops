@@ -482,7 +482,7 @@
    "title": "0055. Evolve avd-assistant into the AVD Workbench single-pane-of-glass UI",
    "url": "decisions/0055-avd-workbench-single-pane-of-glass.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md",
@@ -560,6 +560,13 @@
    "url": "decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.html",
    "topic": "decisions",
    "status": "accepted"
+  },
+  {
+   "id": "decisions/0067-caf-naming-tagging-and-governance-bindings.md",
+   "title": "0067. Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37)",
+   "url": "decisions/0067-caf-naming-tagging-and-governance-bindings.html",
+   "topic": "decisions",
+   "status": "proposed"
   },
   {
    "id": "decisions/README.md",
@@ -679,6 +686,13 @@
    "url": "getting-started/standards-and-learning.html",
    "topic": "getting-started",
    "status": "unverified"
+  },
+  {
+   "id": "getting-started/workbench-adopter-onboarding.md",
+   "title": "Adopt AVD Workbench (.app)",
+   "url": "getting-started/workbench-adopter-onboarding.html",
+   "topic": "getting-started",
+   "status": "verified"
   },
   {
    "id": "repos/README.md",
@@ -2127,6 +2141,14 @@
   },
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
    "target": "decisions/0025-unify-remediate-and-swarm-assistants.md"
   },
   {
@@ -2155,11 +2177,15 @@
   },
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
   },
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
-   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+   "target": "decisions/0065-cross-repo-interrogation-integration.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
@@ -2176,10 +2202,6 @@
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
    "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
-  },
-  {
-   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
-   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
   },
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
@@ -2522,6 +2544,34 @@
    "target": "decisions/0060-windows-user-digital-twin-workload-track.md"
   },
   {
+   "source": "decisions/0067-caf-naming-tagging-and-governance-bindings.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0067-caf-naming-tagging-and-governance-bindings.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "decisions/0067-caf-naming-tagging-and-governance-bindings.md",
+   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
+  },
+  {
+   "source": "decisions/0067-caf-naming-tagging-and-governance-bindings.md",
+   "target": "decisions/0062-deterministic-design-interrogation-engine.md"
+  },
+  {
+   "source": "decisions/0067-caf-naming-tagging-and-governance-bindings.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
+   "source": "decisions/0067-caf-naming-tagging-and-governance-bindings.md",
+   "target": "decisions/0065-cross-repo-interrogation-integration.md"
+  },
+  {
+   "source": "decisions/0067-caf-naming-tagging-and-governance-bindings.md",
+   "target": "decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -2786,6 +2836,10 @@
    "target": "decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md"
   },
   {
+   "source": "decisions/README.md",
+   "target": "decisions/0067-caf-naming-tagging-and-governance-bindings.md"
+  },
+  {
    "source": "getting-started/bounded-rsi-loop.md",
    "target": "decisions/0030-bounded-rsi-loop.md"
   },
@@ -3010,6 +3064,10 @@
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
+   "source": "getting-started/remediate-and-swarm.md",
+   "target": "getting-started/workbench-adopter-onboarding.md"
+  },
+  {
    "source": "getting-started/shell-cloud-shell-storage.md",
    "target": "getting-started/shell-options.md"
   },
@@ -3068,6 +3126,30 @@
   {
    "source": "getting-started/standards-and-learning.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "repos/avd-swarm.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "getting-started/shell-options.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "getting-started/remediate-and-swarm.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "decisions/0065-cross-repo-interrogation-integration.md"
   },
   {
    "source": "repos/README.md",

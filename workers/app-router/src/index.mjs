@@ -17,6 +17,7 @@ import {
   renderLlmsTxt,
   renderRobotsTxt,
   renderSitemapXml,
+  renderWorkbenchDeployManifestJson,
 } from './agent.mjs';
 
 const SECURITY_HEADERS = {
@@ -25,20 +26,52 @@ const SECURITY_HEADERS = {
   'x-avd-ops-demo': 'static-sample'
 };
 
-const DEPLOY_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'";
+export const DEPLOY_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'";
+
+export const WORKBENCH_CSP = "default-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types default";
+
+const WORKBENCH_PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()';
+
+const INTERROGATE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 function isDeployPath(pathname) {
   return pathname === '/deploy' || pathname.startsWith('/deploy/');
 }
 
+function isWorkbenchDeployPath(pathname) {
+  return pathname === '/workbench/deploy' || pathname.startsWith('/workbench/deploy/');
+}
+
+function isWorkbenchPath(pathname) {
+  return pathname === '/workbench' || pathname.startsWith('/workbench/');
+}
+
+function isInterrogatePath(pathname) {
+  return pathname === '/interrogate' || pathname.startsWith('/interrogate/');
+}
+
 function withSecurityHeaders(headersInit, contentType, opts = {}) {
   const headers = new Headers(headersInit);
   headers.delete('set-cookie');
+  headers.delete('content-security-policy');
+  headers.delete('content-security-policy-report-only');
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
     headers.set(k, v);
   }
   if (opts.deployCsp) {
     headers.set('content-security-policy', DEPLOY_CSP);
+    headers.set('referrer-policy', 'no-referrer');
+    if (opts.workbenchPermissions) {
+      headers.set('permissions-policy', WORKBENCH_PERMISSIONS_POLICY);
+    }
+  }
+  if (opts.workbenchCsp) {
+    headers.set('content-security-policy', WORKBENCH_CSP);
+    headers.set('referrer-policy', 'no-referrer');
+    headers.set('permissions-policy', WORKBENCH_PERMISSIONS_POLICY);
+  }
+  if (opts.interrogateCsp) {
+    headers.set('content-security-policy', INTERROGATE_CSP);
     headers.set('referrer-policy', 'no-referrer');
   }
   if (contentType) headers.set('content-type', contentType);
@@ -134,9 +167,29 @@ export async function handleRequest(request, fetchImpl = fetch) {
     });
   }
 
+  if (resolved.kind === 'workbench_manifest') {
+    return respondText(
+      request,
+      renderWorkbenchDeployManifestJson({ deployCsp: DEPLOY_CSP, workbenchCsp: WORKBENCH_CSP }),
+      'application/json; charset=utf-8',
+      { 'access-control-allow-origin': '*' }
+    );
+  }
+
   if (resolved.kind === 'redirect') {
     const location = new URL(resolved.location, url.origin).toString();
-    return Response.redirect(location, 301);
+    if (resolved.noStore || resolved.deployCsp) {
+      const initHeaders = { location };
+      if (resolved.noStore) initHeaders['cache-control'] = 'no-store';
+      return new Response(null, {
+        status: resolved.status || 302,
+        headers: withSecurityHeaders(initHeaders, null, {
+          deployCsp: Boolean(resolved.deployCsp),
+          workbenchPermissions: Boolean(resolved.deployCsp)
+        })
+      });
+    }
+    return Response.redirect(location, resolved.status || 301);
   }
 
   if (resolved.kind === 'not_found') {
@@ -153,10 +206,16 @@ export async function handleRequest(request, fetchImpl = fetch) {
     }
   });
 
+  const workbenchDeploy = isWorkbenchDeployPath(url.pathname);
   return new Response(request.method === 'HEAD' ? null : upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
-    headers: withSecurityHeaders(upstream.headers, null, { deployCsp: isDeployPath(url.pathname) })
+    headers: withSecurityHeaders(upstream.headers, null, {
+      deployCsp: isDeployPath(url.pathname) || workbenchDeploy,
+      workbenchCsp: isWorkbenchPath(url.pathname) && !workbenchDeploy,
+      workbenchPermissions: workbenchDeploy,
+      interrogateCsp: isInterrogatePath(url.pathname)
+    })
   });
 }
 

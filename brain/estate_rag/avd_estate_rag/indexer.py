@@ -29,9 +29,11 @@ from .security import (
     C36Error,
     Pseudonymizer,
     assert_no_symlink_ancestors,
+    compute_current_mac,
     derive_source_privacy_class,
     get_c15_field_rule,
     is_reparse_or_symlink,
+    read_file_bounded,
     sanitize_text,
     validate_estate_id,
     validate_snapshot_id,
@@ -39,6 +41,7 @@ from .security import (
 from .storage import (
     DEFAULT_RESERVE_BYTES,
     VALID_C21_INPUT_PROVENANCE,
+    _default_mac_key,
     acquire_write_lock,
     atomic_write_bytes,
     check_build_capacity,
@@ -250,19 +253,73 @@ def _validate_c21_field(field_path: str, value: Any, *, allow_none: bool = True)
     return value
 
 
-def _is_forbidden_interrogation_path(raw_path: str) -> bool:
+_ALLOWLISTED_TEMPLATE_PATHS = frozenset({
+    "brain/vault/template/_templates/decision-register.md",
+    "vault/template/_templates/decision-register.md",
+})
+_DECISION_REGISTER_TEMPLATE_SHA256 = "fa18d410a87c1dc6cafd44ae63ac5100d81a242d0d1c3d21d51c438b9b51cbca"
+_REDACT_DROP_VAULT_CONTRACTS = frozenset({"vault-c18", "vault-raid", "vault-runbook"})
+
+
+def _normalize_interrogation_path(raw_path: str) -> str:
     norm = unicodedata.normalize("NFC", raw_path).replace("\\", "/").casefold().strip()
+    while norm.startswith("./"):
+        norm = norm[2:]
+    return norm
+
+
+def _verify_allowlisted_template_content(content: str) -> None:
+    lf_bytes = content.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+    digest = hashlib.sha256(lf_bytes).hexdigest()
+    if digest != _DECISION_REGISTER_TEMPLATE_SHA256:
+        raise C36Error(
+            "RAW_INTERROGATION_ARTIFACT",
+            "allowlisted template path content hash mismatch",
+        )
+
+
+def _is_forbidden_interrogation_path(raw_path: str) -> bool:
+    norm = _normalize_interrogation_path(raw_path)
     if not norm:
         return False
-    parts = [p for p in norm.split("/") if p]
-    if "_templates" in parts:
+    if norm in _ALLOWLISTED_TEMPLATE_PATHS:
         return False
+    parts = [p for p in norm.split("/") if p]
+    if not parts:
+        return False
+    if "_templates" in parts:
+        return True
     base = parts[-1]
     if base in _FORBIDDEN_INTERROGATION_FILENAMES:
         return True
     if base.startswith("interrogation-bundle") and base.endswith(".json"):
         return True
     return bool(base.startswith("interrogation-session") and base.endswith(".json"))
+
+
+def _validate_allowlisted_template_node(node: Any) -> None:
+    if not isinstance(node, dict):
+        raise C36Error(
+            "RAW_INTERROGATION_ARTIFACT",
+            "allowlisted template payload must be an object",
+        )
+    present_bodies: list[Any] = [
+        node[key]
+        for key in ("bodyMd", "body_md", "summary")
+        if key in node and node[key] is not None
+    ]
+    if not present_bodies:
+        raise C36Error(
+            "RAW_INTERROGATION_ARTIFACT",
+            "allowlisted template payload missing template body",
+        )
+    for bval in present_bodies:
+        if not isinstance(bval, str):
+            raise C36Error(
+                "RAW_INTERROGATION_ARTIFACT",
+                "allowlisted template payload has non-string body",
+            )
+        _verify_allowlisted_template_content(bval)
 
 
 def reject_raw_interrogation_payload(
@@ -274,11 +331,33 @@ def reject_raw_interrogation_payload(
     """Explicitly reject raw interrogation-bundle, avd-interrogation-session/v1 (evidenceSaltHex),
     intake.json, or decision-register.md artifacts from entering C36 estate_rag (ADR 0062).
     """
-    if source_path is not None and _is_forbidden_interrogation_path(str(source_path)):
-        raise C36Error(
-            "RAW_INTERROGATION_ARTIFACT",
-            "raw interrogation artifact rejected: capture only through enriched C21",
-        )
+    if source_path is not None:
+        sp_str = str(source_path)
+        if _is_forbidden_interrogation_path(sp_str):
+            raise C36Error(
+                "RAW_INTERROGATION_ARTIFACT",
+                "raw interrogation artifact rejected: capture only through enriched C21",
+            )
+        if _normalize_interrogation_path(sp_str) in _ALLOWLISTED_TEMPLATE_PATHS:
+            if isinstance(source_path, Path) and source_path.is_file():
+                assert_no_symlink_ancestors(source_path)
+                raw_bytes, _ = read_file_bounded(source_path)
+                _verify_allowlisted_template_content(raw_bytes.decode("utf-8"))
+            if isinstance(payload, dict):
+                _validate_allowlisted_template_node(payload)
+            elif isinstance(payload, list):
+                if not payload:
+                    raise C36Error(
+                        "RAW_INTERROGATION_ARTIFACT",
+                        "allowlisted template payload list cannot be empty",
+                    )
+                for item in payload:
+                    _validate_allowlisted_template_node(item)
+            else:
+                raise C36Error(
+                    "RAW_INTERROGATION_ARTIFACT",
+                    "allowlisted template payload must be an object or non-empty list of objects",
+                )
 
     def _walk(node: Any, depth: int) -> None:
         if depth > max_depth:
@@ -302,11 +381,14 @@ def reject_raw_interrogation_payload(
                     )
             for path_key in ("sourcePath", "source_path"):
                 sp = node.get(path_key)
-                if isinstance(sp, str) and _is_forbidden_interrogation_path(sp):
-                    raise C36Error(
-                        "RAW_INTERROGATION_ARTIFACT",
-                        "forbidden raw interrogation source path rejected",
-                    )
+                if isinstance(sp, str):
+                    if _is_forbidden_interrogation_path(sp):
+                        raise C36Error(
+                            "RAW_INTERROGATION_ARTIFACT",
+                            "forbidden raw interrogation source path rejected",
+                        )
+                    if _normalize_interrogation_path(sp) in _ALLOWLISTED_TEMPLATE_PATHS:
+                        _validate_allowlisted_template_node(node)
             for body_key in ("bodyMd", "body_md", "summary", "notes", "rawError", "rawTags"):
                 bval = node.get(body_key)
                 if isinstance(bval, str) and "evidencesalthex" in bval.casefold():
@@ -566,7 +648,7 @@ def build_snapshot(
                 # Meta (NO dbSha256, dbSizeBytes, or totalFootprintBytes!)
                 meta_items = {
                     "schemaVersion": "1.0.0",
-                    "dbSchemaVersion": "2",
+                    "dbSchemaVersion": "3",
                     "privacyMode": privacy_mode,
                     "estateId": estate_id,
                     "snapshotId": snapshot_id,
@@ -576,7 +658,7 @@ def build_snapshot(
                     "coverage": inputs.coverage,
                     "collectionStatus": inputs.collection_status,
                 }
-                conn.execute("PRAGMA user_version = 2")
+                conn.execute("PRAGMA user_version = 3")
                 conn.executemany("INSERT INTO meta (key, value) VALUES (?, ?)", list(meta_items.items()))
 
                 sources: list[dict[str, Any]] = []
@@ -827,16 +909,38 @@ def build_snapshot(
 
                 # 5. Vault records (C18 / RAID / runbooks / episodes) + FTS5.
                 vault_by_key: dict[tuple[str, str], list[dict[str, Any]]] = {}
+                norm_vault_records: list[dict[str, Any]] = []
                 for vr in inputs.vault_records:
                     prov = _classify_vault_provenance(vr)
                     contract = vr.get("contract", "vault-runbook")
                     ent = vr.get("entityId")
                     if ent and privacy_mode == "redacted":
-                        prefix = ent.split("-", 1)[0] if "-" in ent else "hp"
-                        if prefix in ("est", "sub", "hp", "st"):
-                            ent = pseudo.pseudonymize(prefix, ent)
-                    body_clean = _truncate_fts_body(vr.get("bodyMd", vr.get("summary", "")))
+                        prefix = ent.split("-", 1)[0] if "-" in ent else "ent"
+                        ent = pseudo.pseudonymize(prefix if prefix in _SUBJECT_KIND_BY_PREFIX else "ent", ent)
                     assess_refs = sorted(set(vr.get("assessRefs", [])))
+                    norm_vr = dict(vr)
+                    norm_vr["entityId"] = ent
+                    norm_vr["provenance"] = prov
+                    if privacy_mode == "redacted":
+                        if contract in _REDACT_DROP_VAULT_CONTRACTS:
+                            norm_vr["bodyMd"] = None
+                            norm_vr["summary"] = None
+                        else:
+                            norm_vr["bodyMd"] = None
+                            norm_vr["summary"] = None
+                        body_clean = ""
+                        source_path_val = None
+                        meta_tokens = [
+                            sanitize_text(tok, 128, 128)
+                            for tok in (vr.get("recordType"), vr.get("severity"), vr.get("status"), *assess_refs)
+                            if isinstance(tok, str) and tok
+                        ]
+                        fts_body = sanitize_text(" ".join(meta_tokens), MAX_FTS_BODY_BYTES, MAX_FTS_BODY_BYTES)
+                    else:
+                        body_clean = _truncate_fts_body(vr.get("bodyMd", vr.get("summary", "")) or "")
+                        source_path_val = vr.get("sourcePath")
+                        fts_body = sanitize_text(f"{body_clean} {' '.join(assess_refs)}", MAX_FTS_BODY_BYTES, MAX_FTS_BODY_BYTES)
+
                     conn.execute(
                         """
                         INSERT INTO vault_records (
@@ -849,12 +953,11 @@ def build_snapshot(
                             vr["recordId"], contract, vr.get("recordType", "runbook"), ent,
                             vr.get("severity"), int(vr.get("severityRank", 3)),
                             vr.get("status", "accepted"), prov, body_clean,
-                            vr.get("sourcePath"), vr.get("sourceCommit"), vr.get("blobSha"),
+                            source_path_val, vr.get("sourceCommit"), vr.get("blobSha"),
                             json.dumps(assess_refs),
                         ),
                     )
                     fts_title = sanitize_text(f"{vr['recordId']} {vr.get('recordType', '')}", 160, 160)
-                    fts_body = sanitize_text(f"{body_clean} {' '.join(assess_refs)}", MAX_FTS_BODY_BYTES, MAX_FTS_BODY_BYTES)
                     conn.execute(
                         """
                         INSERT INTO docs_fts (doc_id, scope, entity_id, provenance, privacy_mode, title, body)
@@ -862,7 +965,8 @@ def build_snapshot(
                         """,
                         (vr["recordId"], "vault", ent or "", prov, privacy_mode, fts_title, fts_body),
                     )
-                    vault_by_key.setdefault((contract, prov), []).append(vr)
+                    norm_vault_records.append(norm_vr)
+                    vault_by_key.setdefault((contract, prov), []).append(norm_vr)
                 for (contract, prov), recs in sorted(vault_by_key.items()):
                     track_source(contract, prov, recs)
 
@@ -886,7 +990,7 @@ def build_snapshot(
                 # 7. Canonical Estate Cards (one per host pool, excluding proposed records from default cards!).
                 card_count = 0
                 built_cards: list[dict[str, Any]] = []
-                approved_vault = [vr for vr in inputs.vault_records if _classify_vault_provenance(vr) == "approved"]
+                approved_vault = [vr for vr in norm_vault_records if vr.get("provenance") == "approved"]
                 obs_findings = norm_findings if c21_prov == "observed" else []
                 obs_benchmarks = inputs.benchmarks if c25_prov == "observed" else []
                 for p in norm_pools:
@@ -1036,6 +1140,9 @@ def build_snapshot(
                 raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "; ".join(val_errs[:3]))
 
             atomic_write_bytes(staging_dir / "manifest.json", man_bytes)
+            effective_mac_key = mac_key if mac_key is not None else _default_mac_key(root)
+            manifest_mac = compute_current_mac(manifest, effective_mac_key)
+            atomic_write_bytes(staging_dir / "manifest.mac", (manifest_mac + "\n").encode("ascii"))
 
             # Transition staging -> sealed
             final_dir = root / "snapshots" / snapshot_id

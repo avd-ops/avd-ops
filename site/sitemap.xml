@@ -73,9 +73,6 @@
     <loc>https://avd-ops.dev/credits.html</loc>
   </url>
   <url>
-    <loc>https://avd-ops.dev/deploy/</loc>
-  </url>
-  <url>
     <loc>https://avd-ops.dev/design/</loc>
   </url>
   <url>
@@ -319,6 +316,9 @@
     <loc>https://avd-ops.dev/docs/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/docs/decisions/0067-caf-naming-tagging-and-governance-bindings.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/docs/decisions/</loc>
   </url>
   <url>
@@ -368,6 +368,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/getting-started/standards-and-learning.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/docs/getting-started/workbench-adopter-onboarding.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/graph.html</loc>
@@ -437,12 +440,6 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/legal.html</loc>
-  </url>
-  <url>
-    <loc>https://avd-ops.dev/linecheck/</loc>
-  </url>
-  <url>
-    <loc>https://avd-ops.dev/linecheck/steps/</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/metrics.html</loc>

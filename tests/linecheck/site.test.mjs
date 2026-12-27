@@ -77,10 +77,13 @@ test('the portal opens in the avd-ops shell bar, with the credit line', () => {
   for (const phrase of [DISCLAIMER.summaryLong, DISCLAIMER.affiliation, DISCLAIMER.labOnly, DISCLAIMER.warranty, DISCLAIMER.linecheckNote, DISCLAIMER.contribute]) {
     assert.ok(notice.includes(phrase), `linecheck notice is missing ${phrase}`);
   }
-  assert.match(bar, /<a href="https:\/\/avd-ops\.dev\/">Docs<\/a><a href="https:\/\/avd-ops\.app\/deploy\/">Deploy<\/a><a href="https:\/\/avd-ops\.app\/assess\/">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="https:\/\/avd-ops\.dev\/blog\/index\.html">Blog<\/a><a href="https:\/\/avd-ops\.app\/status\/">Status<\/a>/);
+  assert.match(bar, /<a href="https:\/\/avd-ops\.dev\/">Docs<\/a><a href="https:\/\/avd-ops\.app\/workbench\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/deploy\/">Deploy<\/a><a href="https:\/\/avd-ops\.app\/assess\/">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="https:\/\/avd-ops\.dev\/blog\/index\.html">Blog<\/a><a href="https:\/\/avd-ops\.app\/status\/">Status<\/a>/);
   assert.match(bar, /class="iconbtn theme"/);
   assert.doesNotMatch(html, /class="iconbtn menu"|class="side"/, 'no side list in a portal');
   assert.match(html, /<p class="credit">A <a href="https:\/\/prignano\.ai\/">prignano\.ai<\/a> production<\/p>/);
+  const stepsHtml = read('site/linecheck/steps/index.html');
+  const stepsBar = (stepsHtml.match(/<header class="bar">([\s\S]*?)<\/header>/) || [])[1] || '';
+  assert.match(stepsBar, /<a href="https:\/\/avd-ops\.dev\/">Docs<\/a><a href="https:\/\/avd-ops\.app\/workbench\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/deploy\/">Deploy<\/a><a href="https:\/\/avd-ops\.app\/assess\/">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="https:\/\/avd-ops\.dev\/blog\/index\.html">Blog<\/a><a href="https:\/\/avd-ops\.app\/status\/">Status<\/a>/);
 });
 
 test('vendored design assets match design-system.lock.json and MANIFEST.json', () => {
@@ -153,7 +156,8 @@ test('the portal is a wizard: every step has its screen, a title, one purpose li
 
 test('American English, ASCII only, local assets, and safe DOM APIs in the pages and scripts', () => {
   for (const f of pages) {
-    for (const [, url] of read(f).matchAll(/<(?:script|link|img)[^>]+(?:src|href)="([^"]+)"/g)) {
+    for (const [tag, url] of read(f).matchAll(/<(?:script|link|img)[^>]+(?:src|href)="([^"]+)"/g)) {
+      if (/^<link\s+rel="canonical"\s/.test(tag) && url.startsWith('https://avd-ops.app/')) continue;
       assert.doesNotMatch(url, /^(https?:)?\/\//, `${f}: ${url}`);
       assert.ok(existsSync(join(root, dirname(f), url.split('#')[0])), `${f}: ${url} resolves`);
     }
