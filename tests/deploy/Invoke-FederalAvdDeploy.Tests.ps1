@@ -2402,6 +2402,8 @@ console.log(JSON.stringify({
         # 1. Lab config with keyVaultEnablePurgeProtection = $true emits $true and forces retention 90
         $outDir = New-IsolatedTempDir -Prefix 'avdops-gate2-'
         try {
+            $stageDir = Join-Path $outDir 'staging'
+            [void](New-HardenedDirectory -Path $stageDir)
             $hsmTpl = @{ parameters = @{ keyVaultRetentionInDays = @{ type = 'int' }; hsmRetentionDays = @{ type = 'int' }; dailyQuotaGb = @{ type = 'number' } } }
             foreach ($st in @('sharedServices', 'standard')) {
                 $lpCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
@@ -2411,7 +2413,7 @@ console.log(JSON.stringify({
                 $lpCfg['keyVaultEnablePurgeProtection'] = $true
                 $lpCfg['keyVaultRetentionInDays'] = 14
                 $lpCfg['existingSubnetResourceId'] = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-hp"
-                $lpPath = New-InertParametersFile -Stage $st -Config $lpCfg -StagingDirectory $outDir -TemplateJson $hsmTpl -RepoRoot $script:RepoRoot
+                $lpPath = New-InertParametersFile -Stage $st -Config $lpCfg -StagingDirectory $stageDir -TemplateJson $hsmTpl -RepoRoot $script:RepoRoot
                 $lpDoc = Read-DeployJsonSafe -Path $lpPath
                 $lpDoc['parameters']['keyVaultEnablePurgeProtection']['value'] | Should -BeTrue
                 $lpDoc['parameters']['keyVaultRetentionInDays']['value'] | Should -Be 90
@@ -2439,7 +2441,7 @@ console.log(JSON.stringify({
             $minQCfg['logAnalyticsDailyQuotaGb'] = [double]0.023
             $minQEst = Get-DeployCostEstimate -Config $minQCfg -PriceData $prices -RepoRoot $script:RepoRoot
             ($minQEst.Lines | Where-Object { $_['meterKey'] -eq 'logAnalytics:PerGB2018' })['qty'] | Should -Be 0.713D
-            $minQPath = New-InertParametersFile -Stage 'sharedServices' -Config $minQCfg -StagingDirectory $outDir -TemplateJson $hsmTpl -RepoRoot $script:RepoRoot
+            $minQPath = New-InertParametersFile -Stage 'sharedServices' -Config $minQCfg -StagingDirectory $stageDir -TemplateJson $hsmTpl -RepoRoot $script:RepoRoot
             $minQDoc = Read-DeployJsonSafe -Path $minQPath
             [double]$minQDoc['parameters']['dailyQuotaGb']['value'] | Should -Be 0.023
 
