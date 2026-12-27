@@ -3,7 +3,7 @@ title: "FSLogix profiles"
 summary: "FSLogix profile containers on Azure Files with Entra Kerberos: share setup, SMB settings, permissions and what breaks"
 topic: fslogix
 status: verified
-last_reviewed: 2026-10-28
+last_reviewed: 2026-12-27
 ---
 
 # FSLogix profiles
@@ -36,3 +36,11 @@ Checked against Microsoft Learn on 2026-10-20 ([Azure Files backup support matri
 
 - When a host pool runs with `hostPlacement: "azure-local"` (Decision 0023), FSLogix profile containers use a bring-your-own on-premises SMB share (`localSmbProfilePath`, either a clustered file server on the Azure Local instance or an external SMB share on the same network).
 - Never recommend migrating `azure-local` profile containers to Azure Files / Azure NetApp Files, and never recommend adding Azure IaaS VMs (`Microsoft.Compute/virtualMachines`) to an `azure-local` host pool (strict host-pool separation; mixed pools fail `network.azure-local.no-mixed-pools`). Azure-VM-only checks score as `not-applicable` (`reason: "azure-local-host"`).
+
+## Provisioned v2 tier selection (H7.3 pilot)
+
+Use `PremiumV2_LRS` (SSD) rather than `StandardV2_LRS` (HDD) for pooled FSLogix containers; HDD stays RTT-bound at QD=1 but hits a 6.7x-12.2x latency cliff under concurrent I/O (pilot N=1/tier).
+
+- **QD=1 4 KiB random SMB 3.1.1 comparison (`100 GiB` over VNet Service Endpoint, `Standard_D2as_v6`, `n=6`):** Single-stream reads remain RTT-bound on both tiers (`StandardV2_LRS` HDD `563.1` IOPS / `1.777 ms` p50, `2.565 ms` p95 vs `PremiumV2_LRS` SSD `538.75` IOPS / `1.859 ms` p50, `2.021 ms` p95), whereas HDD writes incur commit overhead (`321.75` IOPS / `3.108 ms` p50, `5.031 ms` p95 vs `445.55` IOPS / `2.244 ms` p50, `3.240 ms` p95: `-28%` write IOPS, `+38.5%` p50 and `+55.3%` p95 write latency).
+- **`StandardV2_LRS` multi-stream saturation ramp (`100 GiB`, `1020` provisioned IOPS / `62 MiB/s`, `n=3` trials/QD):** Latency climbs from `2.43 / 3.26 ms` (`411.5 R / 307.3 W` IOPS) at `QD=1` to `16.22 / 23.35 ms` (`986.7 R / 685.1 W`, `6.7x-7.2x`) at `QD=16` and `27.98 / 39.71 ms` (`1143.9 R / 805.9 W`, `11.5x-12.2x`) at `QD=32`, confirming HDD saturation cliffs under concurrent logon-storm I/O despite low `QD=1` read latency.
+- **Pricing vs. empirical standing:** While offline `centralus` modeling ([T7 crossover sweep](../../thesis/T7-crossover-sweep.md)) shows lower list cost for `StandardV2_LRS` at small share sizes (`100-500 GiB`), the empirical `H7.3` pilot ([T7](../../thesis/T7-empirical-performance-and-rightsizing.md)) keeps `PremiumV2_LRS` as the pooled FSLogix default until replicated (`N >= 5`) multi-host concurrency runs exist. Evidence: [avd-assess#203](https://github.com/avd-ops/avd-assess/pull/203), [avd-assess#206](https://github.com/avd-ops/avd-assess/pull/206), and [avd-assess#210](https://github.com/avd-ops/avd-assess/pull/210).
