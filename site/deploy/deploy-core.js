@@ -1561,6 +1561,12 @@
     if (typeof cfg.existingLogAnalyticsWorkspaceResourceId === 'string' && cfg.existingLogAnalyticsWorkspaceResourceId.trim()) {
       out.existingLogAnalyticsWorkspaceResourceId = checkArmResourceId(cfg.existingLogAnalyticsWorkspaceResourceId.trim(), 'existingLogAnalyticsWorkspaceResourceId');
     }
+    if (!out.deployNetworking && (path === 'standard' || path === 'automated') && !out.existingSubnetResourceId) {
+      throw new Error(`existingSubnetResourceId is required when deployNetworking is false for path "${path}".`);
+    }
+    if (out.reuseExistingLogAnalyticsWorkspace === true && !out.existingLogAnalyticsWorkspaceResourceId) {
+      throw new Error('existingLogAnalyticsWorkspaceResourceId is required when reuseExistingLogAnalyticsWorkspace is true.');
+    }
 
     if (cfg.storageBackend) {
       const sb = cfg.storageBackend === 'azurefiles' ? 'azureFiles' : cfg.storageBackend;
