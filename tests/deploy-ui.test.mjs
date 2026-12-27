@@ -8,6 +8,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import { assertDeployDataBudget, DEPLOY_DATA_MAX_BYTES } from '../scripts/deploy/build-deploy-data.mjs';
 import { buildOfflineArchive } from '../scripts/deploy/build-offline-archive.mjs';
 import { DISCLAIMER } from '../scripts/site/disclaimer.mjs';
@@ -152,6 +153,9 @@ test('buildOfflineArchive creates a self-contained multi-file archive including 
     assert.ok(existsSync(join(outDir, 'deploy-contract.json')));
     assert.ok(existsSync(join(outDir, 'deploy-config.schema.json')));
     assert.ok(existsSync(join(outDir, 'deploy-checkpoint.schema.json')));
+    assert.ok(existsSync(join(outDir, 'caf-binding.schema.json')));
+    assert.ok(existsSync(join(outDir, 'caf-binding.lock.json')));
+    assert.ok(existsSync(join(outDir, 'federalavd-naming-snapshot.json')));
     assert.ok(existsSync(join(outDir, 'assets/avd-ops.css')));
     assert.ok(existsSync(join(outDir, 'assets/engine/core.js')));
     assert.ok(existsSync(join(outDir, 'assets/engine/redact.js')));
@@ -177,10 +181,43 @@ test('buildOfflineArchive creates a self-contained multi-file archive including 
 test('deploy-page.js scrubs sensitive fields on pagehide, wires CLI export, and issue-guard workflows stay SHA-pinned and injection-safe', () => {
   const pageJs = read('site/deploy/deploy-page.js');
   assert.match(pageJs, /addEventListener\('pagehide'/);
+  assert.match(pageJs, /addEventListener\('pageshow'/);
+  assert.match(pageJs, /event\.persisted/);
+  assert.match(pageJs, /parseCafBinding/);
+  assert.match(pageJs, /mergeCafBindings/);
+  assert.match(pageJs, /cafOrgBinding/);
+  assert.match(pageJs, /cafStampBinding/);
   assert.match(pageJs, /cfg-nva-ip/);
   assert.match(pageJs, /dl-cli-config/);
   assert.match(pageJs, /buildDeployConfig/);
   assert.match(pageJs, /report-preview'\)\.addEventListener\('input'/);
+
+  const html = read('site/deploy/index.html');
+  for (const id of [
+    'caf-org-file', 'caf-stamp-file', 'caf-preview', 'caf-kv', 'caf-error', 'caf-clear',
+    'cfg-caf-workload', 'cfg-caf-env', 'cfg-caf-delimiter', 'cfg-caf-req-tags', 'cfg-caf-tags',
+    'cfg-rg-overrides', 'cfg-mon-sub', 'cfg-dns-sub', 'cfg-ro-subs', 'cfg-audit-retention',
+    'cfg-ingestion-gb', 'caf-config-error',
+  ]) {
+    assert.match(html, new RegExp(`id="${id}"`), `index.html missing C37 element #${id}`);
+  }
+  for (const textId of [
+    'cfg-caf-workload', 'cfg-caf-env', 'cfg-caf-req-tags', 'cfg-caf-tags',
+    'cfg-rg-overrides', 'cfg-mon-sub', 'cfg-dns-sub', 'cfg-ro-subs',
+  ]) {
+    assert.match(html, new RegExp(`id="${textId}"[^>]*autocomplete="off"`, 'i'), `#${textId} missing autocomplete="off"`);
+    assert.match(html, new RegExp(`id="${textId}"[^>]*spellcheck="false"`, 'i'), `#${textId} missing spellcheck="false"`);
+  }
+
+  for (const id of [
+    'cfg-sub', 'cfg-tenant', 'cfg-approved-subs', 'cfg-existing-vnet', 'cfg-subnet-id',
+    'cfg-nva-ip', 'cfg-appgroups', 'cfg-kv-name', 'cfg-kv-admin-user', 'cfg-kv-admin-pass',
+    'cfg-caf-workload', 'cfg-caf-env', 'cfg-caf-req-tags', 'cfg-caf-tags', 'cfg-rg-overrides',
+    'cfg-mon-sub', 'cfg-dns-sub', 'cfg-ro-subs', 'cfg-audit-retention', 'cfg-ingestion-gb',
+    'intake-file', 'state-load-file', 'caf-org-file', 'caf-stamp-file',
+  ]) {
+    assert.ok(pageJs.includes(`'${id}'`), `deploy-page.js missing pagehide wipe for ${id}`);
+  }
 
   for (const wfPath of ['.github/workflows/reusable-issue-guard.yml', '.github/workflows/issue-guard.yml']) {
     const wf = read(wfPath);
@@ -202,4 +239,295 @@ test('deploy-page.js scrubs sensitive fields on pagehide, wires CLI export, and 
       assert.doesNotMatch(block, /\$\{\{/, `${wfPath}: expression interpolated directly in run:`);
     }
   }
+});
+
+test('deploy-page.js C37 import, inline auditRetentionDays error resilience, public-redacted scrubbing, and pagehide/pageshow wipe', async () => {
+  const html = read('site/deploy/index.html');
+  const elements = new Map();
+  const docListeners = new Map();
+  const winListeners = new Map();
+
+  const makeMockEl = (tag, id = '') => {
+    const classes = new Set();
+    const attrs = new Map();
+    const listeners = new Map();
+    const children = [];
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      type: '',
+      value: '',
+      checked: false,
+      disabled: false,
+      textContent: '',
+      dataset: {},
+      options: [],
+      children,
+      validity: { valid: true },
+      get firstChild() { return children[0] || null; },
+      get nextElementSibling() { return null; },
+      classList: {
+        add: (...cs) => cs.forEach((c) => classes.add(c)),
+        remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+        toggle: (c, force) => (force === undefined ? (classes.has(c) ? classes.delete(c) : classes.add(c)) : (force ? classes.add(c) : classes.delete(c))),
+        contains: (c) => classes.has(c),
+      },
+      setAttribute: (k, v) => { attrs.set(k, String(v)); },
+      getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+      removeAttribute: (k) => { attrs.delete(k); },
+      hasAttribute: (k) => attrs.has(k),
+      appendChild: (ch) => { children.push(ch); return ch; },
+      removeChild: (ch) => {
+        const idx = children.indexOf(ch);
+        if (idx >= 0) children.splice(idx, 1);
+        return ch;
+      },
+      addEventListener: (evt, fn) => {
+        if (!listeners.has(evt)) listeners.set(evt, []);
+        listeners.get(evt).push(fn);
+      },
+      dispatchEvent: async (eventObj) => {
+        const ev = eventObj || {};
+        if (!ev.target) ev.target = el;
+        for (const fn of (listeners.get(ev.type) || [])) {
+          await fn(ev);
+        }
+      },
+      querySelector: (sel) => {
+        if (sel === 'option[value="PlatformManaged"]') return makeMockEl('option');
+        return null;
+      },
+      querySelectorAll: () => [],
+      matches: () => false,
+      click: () => {},
+      remove: () => {},
+      focus: () => {},
+    };
+    return el;
+  };
+
+  for (const [, fullTag, tagName, attrs] of html.matchAll(/(<([a-z0-9-]+)\b([^>]*\bid="([^"]+)"[^>]*)>)/gi)) {
+    const idMatch = attrs.match(/\bid="([^"]+)"/i);
+    const id = idMatch && idMatch[1];
+    if (!id || elements.has(id)) continue;
+    const el = makeMockEl(tagName, id);
+    const typeMatch = attrs.match(/\btype="([^"]+)"/i);
+    if (typeMatch) el.type = typeMatch[1];
+    if (id === 'cfg-cloud') el.options = [{ value: 'commercial', disabled: false }, { value: 'usgov', disabled: false }];
+    if (id === 'cfg-identity') {
+      el.options = ['ActiveDirectoryDomainServices', 'EntraDomainServices', 'EntraKerberos-Hybrid', 'EntraKerberos-CloudOnly', 'EntraId']
+        .map((value) => ({ value, disabled: false }));
+    }
+    elements.set(id, el);
+  }
+  const radioMap = {
+    'input[name="deploy-path"][value="standard"]': makeMockEl('input'),
+    'input[name="deploy-path"][value="poc"]': makeMockEl('input'),
+    'input[name="deploy-path"][value="automated"]': makeMockEl('input'),
+    'input[name="runin"][value="cloudshell-pwsh"]': makeMockEl('input'),
+  };
+
+  let lastDownloaded = null;
+  const mockBlob = class {
+    constructor(parts) {
+      this.textContent = parts.join('');
+    }
+  };
+  const ctxObj = {
+    console,
+    setTimeout,
+    clearTimeout,
+    requestAnimationFrame: (fn) => fn(),
+    Blob: mockBlob,
+    URL: {
+      createObjectURL: (blob) => { lastDownloaded = blob.textContent; return 'blob:mock'; },
+      revokeObjectURL: () => {},
+    },
+    localStorage: { getItem: () => null, setItem: () => {} },
+    HTMLButtonElement: function HTMLButtonElement() {},
+    HTMLDialogElement: function HTMLDialogElement() {},
+    CSS: { supports: () => true },
+    document: {
+      getElementById: (id) => elements.get(id) || null,
+      createElement: (tag) => makeMockEl(tag),
+      querySelector: (sel) => radioMap[sel] || null,
+      querySelectorAll: () => [],
+      addEventListener: (evt, fn) => {
+        if (!docListeners.has(evt)) docListeners.set(evt, []);
+        docListeners.get(evt).push(fn);
+      },
+      body: { appendChild: () => {} },
+    },
+  };
+  ctxObj.window = ctxObj;
+  ctxObj.self = ctxObj;
+  ctxObj.location = { protocol: 'http:', hostname: 'localhost' };
+  ctxObj.scrollTo = () => {};
+  ctxObj.addEventListener = (evt, fn) => {
+    if (!winListeners.has(evt)) winListeners.set(evt, []);
+    winListeners.get(evt).push(fn);
+  };
+  const context = vm.createContext(ctxObj);
+  for (const rel of [
+    'site/assets/engine/core.js',
+    'site/assets/engine/blocks.js',
+    'site/assets/engine/runin.js',
+    'site/assets/engine/statelines.js',
+    'site/assets/engine/redact.js',
+    'site/deploy/deploy-data.js',
+    'site/deploy/deploy-core.js',
+    'site/deploy/deploy-page.js',
+  ]) {
+    vm.runInContext(read(rel), context, { filename: rel });
+  }
+
+  const SUB = '11111111-1111-1111-1111-111111111111';
+  const RO_SUB = '44444444-4444-4444-4444-444444444444';
+  const TEN = '22222222-2222-2222-2222-222222222222';
+
+  const orgDoc = {
+    schema: 'avd-caf-binding/v1',
+    layer: 'org',
+    profileName: 'contoso-secret-org',
+    tenantId: TEN,
+    approvedSubscriptions: [SUB],
+    monitoringSubscription: { subscriptionId: RO_SUB, readOnlyPlatformSubscription: true },
+    naming: {
+      components: ['resourceType', 'workload', 'purpose', 'environment', 'location'],
+      delimiter: '-',
+      workload: 'secretwork',
+      environment: 'prod',
+    },
+    tagging: {
+      requiredTagKeys: ['owner'],
+      standardTags: { owner: 'SecretOwnerTag' },
+    },
+  };
+  const stampDoc = {
+    schema: 'avd-caf-binding/v1',
+    layer: 'stamp',
+    profileName: 'contoso-stamp',
+    tenantId: TEN,
+    targetSubscriptionId: SUB,
+    identifier: 'avd01',
+    virtualMachineNamePrefix: 'avdvm',
+    resourceGroups: {
+      strategy: 'layered',
+      overrides: { vnetResourceGroupName: 'rg-secret-vnet' },
+    },
+  };
+
+  await elements.get('caf-org-file').dispatchEvent({
+    type: 'change',
+    target: {
+      files: [{ name: 'org.json', size: 100, text: async () => JSON.stringify(orgDoc) }],
+      value: 'C:\\fakepath\\org.json',
+    },
+  });
+  await elements.get('caf-stamp-file').dispatchEvent({
+    type: 'change',
+    target: {
+      files: [{ name: 'stamp.json', size: 100, text: async () => JSON.stringify(stampDoc) }],
+      value: 'C:\\fakepath\\stamp.json',
+    },
+  });
+
+  assert.equal(elements.get('caf-error').textContent, '');
+  assert.equal(elements.get('caf-preview').classList.contains('hidden'), false);
+  assert.equal(elements.get('cfg-sub').value, SUB);
+  assert.equal(elements.get('cfg-tenant').value, TEN);
+  assert.equal(elements.get('cfg-caf-workload').value, 'secretwork');
+  assert.equal(elements.get('cfg-mon-sub').value, RO_SUB);
+
+  // Trigger auditRetentionDays > 31 in lab mode -> must render inline error without throwing, including during handlePaste
+  elements.get('cfg-audit-retention').value = '90';
+  await elements.get('cfg-audit-retention').dispatchEvent({ type: 'input', target: elements.get('cfg-audit-retention') });
+  assert.match(elements.get('caf-config-error').textContent, /caf-audit-retention-gate/);
+  assert.match(elements.get('spend-gate-status').textContent, /Blocked:.*31/);
+
+  const preflightStateLine = `<<<AVDOPS-STATE ${JSON.stringify({
+    v: 1,
+    stage: 'predeploy',
+    status: 'ready',
+    path: 'standard',
+    cloud: 'commercial',
+    templateRef: '83fd7b29e25311a0761f48c06b45209946de55cf',
+    outputs: { subscriptionIds: [SUB], createdResourceGroups: [], labRunId: 'lab-001' },
+    errors: [],
+    warnings: [],
+  })} AVDOPS-STATE>>>`;
+  elements.get('paste-preflight').value = preflightStateLine;
+  await elements.get('parse-preflight').dispatchEvent({ type: 'click' });
+  assert.equal(elements.get('paste-preflight').value, '');
+  assert.ok(elements.get('reply-preflight').children.length > 0);
+  assert.equal(elements.get('reply-preflight').classList.contains('hidden'), false);
+
+  // Trigger consolidatedResourceGroupName in lab mode -> must pre-surface caf-rg-lab-ban in #caf-config-error during renderCost()
+  const prevAuditRetention = elements.get('cfg-audit-retention').value;
+  const prevRgOverrides = elements.get('cfg-rg-overrides').value;
+  elements.get('cfg-audit-retention').value = '';
+  await elements.get('cfg-audit-retention').dispatchEvent({ type: 'input', target: elements.get('cfg-audit-retention') });
+  elements.get('cfg-rg-overrides').value = 'consolidatedResourceGroupName=rg-lab-consolidated';
+  await elements.get('cfg-rg-overrides').dispatchEvent({ type: 'input', target: elements.get('cfg-rg-overrides') });
+  assert.match(elements.get('caf-config-error').textContent, /caf-rg-lab-ban/);
+  assert.match(elements.get('spend-gate-status').textContent, /Blocked:.*consolidatedResourceGroupName/);
+
+  // Clearing override in lab mode clears #caf-config-error immediately
+  elements.get('cfg-rg-overrides').value = prevRgOverrides;
+  await elements.get('cfg-rg-overrides').dispatchEvent({ type: 'input', target: elements.get('cfg-rg-overrides') });
+  assert.equal(elements.get('caf-config-error').textContent, '');
+
+  // Turning isLab off also allows consolidatedResourceGroupName without error
+  elements.get('cfg-rg-overrides').value = 'consolidatedResourceGroupName=rg-prod-consolidated';
+  elements.get('cfg-is-lab').checked = false;
+  await elements.get('cfg-is-lab').dispatchEvent({ type: 'change', target: elements.get('cfg-is-lab') });
+  assert.equal(elements.get('caf-config-error').textContent, '');
+
+  // Restore lab mode and prior override/retention values for remaining checks
+  elements.get('cfg-is-lab').checked = true;
+  await elements.get('cfg-is-lab').dispatchEvent({ type: 'change', target: elements.get('cfg-is-lab') });
+  elements.get('cfg-rg-overrides').value = prevRgOverrides;
+  await elements.get('cfg-rg-overrides').dispatchEvent({ type: 'input', target: elements.get('cfg-rg-overrides') });
+  elements.get('cfg-audit-retention').value = prevAuditRetention;
+  await elements.get('cfg-audit-retention').dispatchEvent({ type: 'input', target: elements.get('cfg-audit-retention') });
+
+  // Switch off lab mode and add monthly ingestion GB -> gate clears and CLI export produces valid deploy-config/v1
+  elements.get('cfg-is-lab').checked = false;
+  await elements.get('cfg-is-lab').dispatchEvent({ type: 'change', target: elements.get('cfg-is-lab') });
+  elements.get('cfg-ingestion-gb').value = '10';
+  await elements.get('cfg-ingestion-gb').dispatchEvent({ type: 'input', target: elements.get('cfg-ingestion-gb') });
+  assert.equal(elements.get('caf-config-error').textContent, '');
+  assert.ok(elements.get('cmd-preflight').textContent.includes(SUB));
+
+  await elements.get('dl-cli-config').dispatchEvent({ type: 'click' });
+  const exported = JSON.parse(lastDownloaded);
+  assert.equal(exported.schema, 'deploy-config/v1');
+  assert.equal(exported.namingConvention.workload, 'secretwork');
+  assert.equal(exported.monitoringSubscriptionId, RO_SUB);
+  assert.equal(exported.auditRetentionDays, 90);
+  assert.equal(exported.unknownCeilings['logAnalytics:ExtendedRetention'], 1.0);
+
+  // public-redacted handoff export scrubs C37 workload, tags, RG overrides, and GUIDs
+  await elements.get('dl-handoff').dispatchEvent({ type: 'click' });
+  for (const leaked of [SUB, RO_SUB, TEN, 'secretwork', 'SecretOwnerTag', 'rg-secret-vnet']) {
+    assert.equal(lastDownloaded.includes(leaked), false, `public-redacted handoff leaked ${leaked}`);
+  }
+
+  // Trigger pagehide -> ALL transient fields, reply-* nodes, cmd-* <pre> blocks, & state wiped, then pageshow persisted -> DOM synced clean
+  for (const fn of (winListeners.get('pagehide') || [])) fn({ type: 'pagehide' });
+  for (const id of [
+    'cfg-sub', 'cfg-tenant', 'cfg-caf-workload', 'cfg-caf-env', 'cfg-caf-tags',
+    'cfg-rg-overrides', 'cfg-mon-sub', 'cfg-ro-subs', 'cfg-audit-retention', 'cfg-ingestion-gb',
+  ]) {
+    assert.equal(elements.get(id).value, '', `pagehide did not wipe #${id}`);
+  }
+  assert.equal(elements.get('caf-preview').classList.contains('hidden'), true);
+  assert.equal(elements.get('reply-preflight').children.length, 0, 'pagehide did not clear reply-preflight children');
+  assert.equal(elements.get('reply-preflight').classList.contains('hidden'), true);
+  for (const cmdId of ['cmd-preflight', 'cmd-resume-3', 'cmd-resume-4', 'cmd-resume-5', 'cmd-networking', 'cmd-shared', 'cmd-hostpool', 'cmd-teardown']) {
+    assert.equal(elements.get(cmdId).textContent, '', `pagehide did not wipe #${cmdId}`);
+  }
+  for (const fn of (winListeners.get('pageshow') || [])) fn({ type: 'pageshow', persisted: true });
+  assert.equal(elements.get('cfg-sub').value, '');
+  assert.equal(elements.get('cfg-caf-workload').value, '');
 });

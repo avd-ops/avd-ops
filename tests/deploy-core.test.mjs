@@ -1393,3 +1393,340 @@ test('PR-0a.3: schema allOf then.required parity, buildDeployConfig completeness
     /existingLogAnalyticsWorkspaceResourceId/
   );
 });
+
+test('Slice 1A C37: parseCafBinding and mergeCafBindings enforce org/stamp schemas, disjointness, naming, tagging, and RG guards', () => {
+  const RO_SUB = '44444444-4444-4444-4444-444444444444';
+  const CONN_SUB = '55555555-5555-5555-5555-555555555555';
+  const SUB_B = '33333333-3333-3333-3333-333333333333';
+
+  const validOrg = {
+    schema: 'avd-caf-binding/v1',
+    layer: 'org',
+    profileName: 'contoso-org',
+    tenantId: TENANT,
+    approvedSubscriptions: [SUB, SUB_B],
+    monitoringSubscription: { subscriptionId: RO_SUB, readOnlyPlatformSubscription: true },
+    connectivitySubscription: { subscriptionId: CONN_SUB, readOnlyPlatformSubscription: true },
+    naming: {
+      components: ['resourceType', 'workload', 'purpose', 'environment', 'location'],
+      delimiter: '-',
+      workload: 'avd',
+      environment: 'prod',
+      resourceTypeCodes: { hostPools: 'vdpool', workspaces: 'vdws' },
+    },
+    tagging: {
+      requiredTagKeys: ['environment', 'workload', 'owner', 'costCenter'],
+      standardTags: { environment: 'prod', workload: 'avd', owner: 'platform-team', costCenter: 'cc-1000' },
+      customTags: { orgUnit: 'vdi' },
+    },
+    resourceGroups: { strategy: 'layered' },
+    subscriptionGovernance: {
+      allowedLocations: ['eastus2', 'centralus'],
+      monthlyBudgetAmount: 2500,
+      budgetActionGroupId: `/subscriptions/${SUB}/resourceGroups/rg-mon/providers/Microsoft.Insights/actionGroups/ag-budget`,
+      autoShutdownBudgetPercent: 90,
+    },
+  };
+
+  const validStamp = {
+    schema: 'avd-caf-binding/v1',
+    layer: 'stamp',
+    profileName: 'contoso-eus2-stamp',
+    tenantId: TENANT,
+    approvedSubscriptions: [SUB],
+    targetSubscriptionId: SUB,
+    identifier: 'avd01',
+    virtualMachineNamePrefix: 'avdvm',
+    privateDnsZonesSubscription: { subscriptionId: RO_SUB, readOnlyPlatformSubscription: true },
+    naming: {
+      components: ['resourceType', 'workload', 'purpose', 'customToken1', 'location'],
+      delimiter: '-',
+      customToken1: 'eus2',
+      locationAbbreviation: 'eus2',
+      fslogixProfileStoragePrefix: 'stcontosoprof',
+      resourceTypeCodes: { storageAccounts: 'st' },
+    },
+    tagging: {
+      requiredTagKeys: ['environment', 'workload', 'owner', 'costCenter', 'stamp'],
+      standardTags: { owner: 'stamp-team' },
+      customTags: { stamp: 'eus2-01' },
+    },
+    resourceGroups: {
+      strategy: 'layered',
+      overrides: { vnetResourceGroupName: 'rg-contoso-net-eus2' },
+    },
+    platformReferences: {
+      existingVnetResourceId: `/subscriptions/${SUB}/resourceGroups/rg-contoso-net-eus2/providers/Microsoft.Network/virtualNetworks/vnet-1`,
+      existingSubnetResourceId: `/subscriptions/${SUB}/resourceGroups/rg-contoso-net-eus2/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-hosts`,
+    },
+  };
+
+  const parsedOrg = D.parseCafBinding(JSON.stringify(validOrg));
+  const parsedStamp = D.parseCafBinding(JSON.stringify(validStamp));
+  assert.equal(parsedOrg.layer, 'org');
+  assert.equal(parsedStamp.layer, 'stamp');
+
+  const merged = D.mergeCafBindings(parsedOrg, parsedStamp, {
+    ...BASE_CFG,
+    isLab: false,
+    location: 'eastus2',
+    reuseExistingKeyVault: true,
+    keyVaultEnablePurgeProtection: true,
+  });
+  assert.equal(merged.identifier, 'avd01');
+  assert.equal(merged.virtualMachineNamePrefix, 'avdvm');
+  assert.deepEqual(merged.approvedSubscriptions, [SUB]);
+  assert.deepEqual(merged.readOnlyPlatformSubscriptions, [RO_SUB, CONN_SUB]);
+  assert.equal(merged.monitoringSubscriptionId, RO_SUB);
+  assert.equal(merged.privateDnsZonesSubscriptionId, RO_SUB);
+  assert.equal(merged.connectivitySubscriptionId, undefined, 'connectivitySubscriptionId must never be emitted');
+  assert.deepEqual(merged.namingConvention.resourceTypeCodes, {
+    hostPools: 'vdpool',
+    workspaces: 'vdws',
+    storageAccounts: 'st',
+  });
+  assert.equal(merged.tags.owner, 'stamp-team');
+  assert.equal(merged.tags.stamp, 'eus2-01');
+  assert.deepEqual(merged.requiredTagKeys, ['costCenter', 'environment', 'owner', 'stamp', 'workload']);
+  assert.deepEqual(merged.resourceGroupOverrides, { vnetResourceGroupName: 'rg-contoso-net-eus2' });
+
+  const built = D.buildDeployConfig(merged);
+  assert.equal(built.schema, 'deploy-config/v1');
+  assert.equal(built.connectivitySubscriptionId, undefined);
+  assert.deepEqual(built.readOnlyPlatformSubscriptions, [RO_SUB, CONN_SUB]);
+
+  // parseCafBinding fail-closed checks
+  assert.throws(() => D.parseCafBinding('{"schema":"other/v1","layer":"org"}'), /Unsupported CAF binding schema/);
+  assert.throws(() => D.parseCafBinding(JSON.stringify({ ...validOrg, tenantId: undefined })), /requires tenantId/);
+  assert.throws(() => D.parseCafBinding(JSON.stringify({ ...validStamp, identifier: undefined })), /requires identifier/);
+  assert.throws(() => D.parseCafBinding(JSON.stringify({ ...validOrg, extraField: 1 })), /Unsupported CAF binding property/);
+  assert.throws(() => D.parseCafBinding(JSON.stringify({ ...validOrg, profileName: null })), /explicit null/);
+  assert.throws(() => D.parseCafBinding(JSON.stringify({ ...validOrg, tagging: { customTags: { k: 'bad\u202eval' } } })), /Unicode/);
+  assert.throws(() => D.parseCafBinding(JSON.stringify({ ...validOrg, tagging: { customTags: { clientSecret: 'x' } } })), /secret-like/);
+  assert.throws(() => D.parseCafBinding(JSON.stringify({
+    ...validOrg,
+    subscriptionGovernance: { autoShutdownBudgetPercent: 80 },
+  })), /requires budgetActionGroupId/);
+
+  // mergeCafBindings fail-closed checks
+  assert.throws(() => D.mergeCafBindings(parsedOrg, { ...parsedStamp, tenantId: SUB_BAD }, {}), /tenantId mismatch/);
+  assert.throws(() => D.mergeCafBindings(parsedOrg, { ...parsedStamp, approvedSubscriptions: [SUB_BAD] }, {}), /not a subset/);
+  assert.throws(() => D.mergeCafBindings({
+    ...parsedOrg,
+    monitoringSubscription: { subscriptionId: SUB, readOnlyPlatformSubscription: true },
+  }, null, { isLab: true }), /both approvedSubscriptions and readOnlyPlatformSubscriptions/);
+  assert.throws(() => D.mergeCafBindings(parsedOrg, {
+    ...parsedStamp,
+    naming: { components: ['resourceType', 'workload', 'location'] },
+  }, { isLab: true }), /must include "purpose"/);
+  assert.throws(() => D.mergeCafBindings(parsedOrg, {
+    ...parsedStamp,
+    naming: { components: ['resourceType', 'workload', 'purpose', 'customToken2', 'location'] },
+  }, { isLab: true }), /customToken2 is required/);
+  assert.throws(() => D.mergeCafBindings(parsedOrg, {
+    ...parsedStamp,
+    tagging: { requiredTagKeys: ['CostCenter'] },
+  }, { isLab: true }), /casing conflict/);
+  assert.throws(() => D.mergeCafBindings(parsedOrg, {
+    ...parsedStamp,
+    tagging: { customTags: { owner: 'dup-std' } },
+  }, { isLab: true }), /collides with standardTags/);
+  assert.throws(() => D.mergeCafBindings(parsedOrg, {
+    ...parsedStamp,
+    tagging: { customTags: { 'avdops-lab-run': 'bad' } },
+  }, { isLab: true }), /Reserved lab tag/);
+  assert.throws(() => D.mergeCafBindings(parsedOrg, {
+    ...parsedStamp,
+    resourceGroups: { strategy: 'existing-precreated', overrides: { consolidatedResourceGroupName: 'rg-pre' } },
+  }, { isLab: true }), /forbids existing-precreated/);
+});
+
+test('Slice 1A caf-audit-retention-gate in buildDeployConfig and estimateCost', () => {
+  // Lab mode rejects auditRetentionDays > 31
+  assert.throws(
+    () => D.buildDeployConfig({ ...BASE_CFG, isLab: true, auditRetentionDays: 32 }),
+    /caf-audit-retention-gate.*31/
+  );
+  assert.throws(
+    () => D.estimateCost({ ...BASE_CFG, isLab: true, auditRetentionDays: 90 }, retailSnapshot),
+    /caf-audit-retention-gate.*31/
+  );
+  const lab31 = D.buildDeployConfig({ ...BASE_CFG, isLab: true, auditRetentionDays: 31 });
+  assert.equal(lab31.auditRetentionDays, 31);
+  assert.equal(lab31.unknownCeilings, undefined);
+
+  // Non-lab > 31 requires estimatedMonthlyIngestionGb > 0
+  assert.throws(
+    () => D.buildDeployConfig({ ...BASE_CFG, isLab: false, keyVaultEnablePurgeProtection: true, auditRetentionDays: 90 }),
+    /estimatedMonthlyIngestionGb > 0/
+  );
+  assert.throws(
+    () => D.estimateCost({ ...BASE_CFG, isLab: false, keyVaultEnablePurgeProtection: true, auditRetentionDays: 90 }, retailSnapshot),
+    /estimatedMonthlyIngestionGb > 0/
+  );
+
+  // Non-lab > 31 with ingestion GB projects logAnalyticsExtendedRetentionGb + deterministic unknownCeilings['logAnalytics:ExtendedRetention'] = 1.0
+  const nonLabCfg = D.buildDeployConfig({
+    ...BASE_CFG,
+    isLab: false,
+    keyVaultEnablePurgeProtection: true,
+    auditRetentionDays: 90,
+    estimatedMonthlyIngestionGb: 10,
+  });
+  const expectedExtendedGb = Number((10 * ((90 - 31) / 30.4375)).toFixed(4));
+  assert.equal(nonLabCfg.usageAssumptions.logAnalyticsExtendedRetentionGb, expectedExtendedGb);
+  assert.equal(nonLabCfg.unknownCeilings['logAnalytics:ExtendedRetention'], 1.0);
+
+  // estimateCost emits logAnalytics:ExtendedRetention line and resolves it when ceiling is supplied
+  const estWithoutCeiling = D.estimateCost(
+    {
+      ...BASE_CFG,
+      isLab: false,
+      keyVaultEnablePurgeProtection: true,
+      auditRetentionDays: 90,
+      estimatedMonthlyIngestionGb: 10,
+      usageAssumptions: {
+        privateEndpointDataProcessedGb: 0,
+        privateDnsZoneCount: 0,
+        privateDnsQueryCount: 0,
+        natGatewayDataProcessedGb: 0,
+        recoveryServicesVaultCount: 0,
+        backupVaultCount: 0,
+        networkInterAzEgressGb: 0,
+        dcrDropProcessingGb: 0,
+      },
+    },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true, unknownCeilings: { 'logAnalytics:PerGB2018': 5 } }
+  );
+  const extLine = estWithoutCeiling.lines.find((l) => l.key === 'logAnalytics:ExtendedRetention');
+  assert.ok(extLine, 'expected logAnalytics:ExtendedRetention line');
+  assert.equal(extLine.qty, expectedExtendedGb);
+  assert.ok(estWithoutCeiling.unresolvedUnknowns.includes('logAnalytics:ExtendedRetention'));
+  assert.equal(estWithoutCeiling.canProceed, false);
+
+  const estWithBuilt = D.estimateCost(
+    {
+      ...nonLabCfg,
+      usageAssumptions: {
+        ...nonLabCfg.usageAssumptions,
+        privateEndpointDataProcessedGb: 0,
+        privateDnsZoneCount: 0,
+        privateDnsQueryCount: 0,
+        natGatewayDataProcessedGb: 0,
+        recoveryServicesVaultCount: 0,
+        backupVaultCount: 0,
+        networkInterAzEgressGb: 0,
+        dcrDropProcessingGb: 0,
+      },
+    },
+    retailSnapshot,
+    {
+      now: '2026-12-24T05:00:00Z',
+      informedConsentChecked: true,
+      unknownCeilings: { ...nonLabCfg.unknownCeilings, 'logAnalytics:PerGB2018': 5 },
+    }
+  );
+  assert.equal(estWithBuilt.unresolvedUnknowns.length, 0);
+  assert.equal(estWithBuilt.canProceed, true);
+});
+
+test('Gate 2 regressions: single-dot traversal, ARM provider/type semantics, budgetActionGroupId sub, stamp-only RO sub, and lab consolidated RG ban', () => {
+  const RO_SUB = '44444444-4444-4444-4444-444444444444';
+  const UNAPPROVED_SUB = '66666666-6666-6666-6666-666666666666';
+
+  // 1. Single-dot and double-dot ARM traversal rejection
+  assert.throws(() => D.checkArmResourceId(`${SNET}/./sub`, 'subnet'), /\." or "\.\./);
+  assert.throws(() => D.checkArmResourceId(`${SNET}/..`, 'subnet'), /\." or "\.\./);
+
+  // 2. Exact ARM provider/type semantics in parseCafBinding
+  const baseStamp = {
+    schema: 'avd-caf-binding/v1',
+    layer: 'stamp',
+    targetSubscriptionId: SUB,
+    identifier: 'avd01',
+    virtualMachineNamePrefix: 'avdvm',
+  };
+  assert.throws(() => D.parseCafBinding(JSON.stringify({
+    ...baseStamp,
+    platformReferences: {
+      existingVnetResourceId: `/subscriptions/${SUB}/resourceGroups/rg-net/providers/Microsoft.Compute/virtualMachines/vm-1`,
+    },
+  })), /Microsoft\.Network/);
+  assert.throws(() => D.parseCafBinding(JSON.stringify({
+    ...baseStamp,
+    platformReferences: {
+      existingSubnetResourceId: `/subscriptions/${SUB}/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1`,
+    },
+  })), /Microsoft\.Network\/virtualNetworks\/subnets/);
+  assert.throws(() => D.parseCafBinding(JSON.stringify({
+    ...baseStamp,
+    platformReferences: {
+      existingLogAnalyticsWorkspaceResourceId: `/subscriptions/${SUB}/resourceGroups/rg-net/providers/Microsoft.KeyVault/vaults/kv-1`,
+    },
+  })), /Microsoft\.OperationalInsights/);
+  assert.throws(() => D.parseCafBinding(JSON.stringify({
+    ...baseStamp,
+    platformReferences: {
+      existingKeyVaultResourceId: `/subscriptions/${SUB}/resourceGroups/rg-net/providers/Microsoft.OperationalInsights/workspaces/law-1`,
+    },
+  })), /Microsoft\.KeyVault/);
+  assert.throws(() => D.parseCafBinding(JSON.stringify({
+    ...baseStamp,
+    subscriptionGovernance: {
+      budgetActionGroupId: `/subscriptions/${SUB}/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1`,
+    },
+  })), /Microsoft\.Insights/);
+
+  // 3. budgetActionGroupId subscription checked against authorizedSubs in mergeCafBindings
+  assert.throws(() => D.mergeCafBindings(null, {
+    ...baseStamp,
+    approvedSubscriptions: [SUB],
+    subscriptionGovernance: {
+      budgetActionGroupId: `/subscriptions/${UNAPPROVED_SUB}/resourceGroups/rg-mon/providers/Microsoft.Insights/actionGroups/ag-1`,
+    },
+  }, { isLab: true }), /budgetActionGroupId.*unapproved subscription/);
+
+  // 4. Stamp-only C37 (omitting approvedSubscriptions) with a readOnlyPlatformSubscription allows platformReferences in targetSubscriptionId
+  const stampOnlyRo = D.mergeCafBindings(null, {
+    ...baseStamp,
+    monitoringSubscription: { subscriptionId: RO_SUB, readOnlyPlatformSubscription: true },
+    platformReferences: {
+      existingVnetResourceId: `/subscriptions/${SUB}/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1`,
+      existingSubnetResourceId: `/subscriptions/${SUB}/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-1`,
+      existingLogAnalyticsWorkspaceResourceId: `/subscriptions/${RO_SUB}/resourceGroups/rg-mon/providers/Microsoft.OperationalInsights/workspaces/law-1`,
+    },
+  }, { isLab: true });
+  assert.equal(stampOnlyRo.targetSubscriptionId, SUB);
+  assert.deepEqual(stampOnlyRo.readOnlyPlatformSubscriptions, [RO_SUB]);
+  assert.ok(stampOnlyRo.existingVnetResourceId);
+
+  // Stamp-only C37 with RO sub still rejects platformReferences in an unapproved third subscription
+  assert.throws(() => D.mergeCafBindings(null, {
+    ...baseStamp,
+    monitoringSubscription: { subscriptionId: RO_SUB, readOnlyPlatformSubscription: true },
+    platformReferences: {
+      existingVnetResourceId: `/subscriptions/${UNAPPROVED_SUB}/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1`,
+    },
+  }, { isLab: true }), /unapproved subscription/);
+
+  // Stamp-only C37 rejects RO sub colliding with targetSubscriptionId
+  assert.throws(() => D.mergeCafBindings(null, {
+    ...baseStamp,
+    monitoringSubscription: { subscriptionId: SUB, readOnlyPlatformSubscription: true },
+  }, { isLab: true }), /both approvedSubscriptions and readOnlyPlatformSubscriptions/);
+
+  // 5. buildDeployConfig rejects resourceGroupOverrides.consolidatedResourceGroupName when isLab is true (without C37 file)
+  assert.throws(() => D.buildDeployConfig({
+    ...BASE_CFG,
+    isLab: true,
+    resourceGroupOverrides: { consolidatedResourceGroupName: 'rg-lab-consolidated' },
+  }), /consolidatedResourceGroupName.*isLab/);
+  const nonLabConsolidated = D.buildDeployConfig({
+    ...BASE_CFG,
+    isLab: false,
+    keyVaultEnablePurgeProtection: true,
+    resourceGroupOverrides: { consolidatedResourceGroupName: 'rg-prod-consolidated' },
+  });
+  assert.equal(nonLabConsolidated.resourceGroupOverrides.consolidatedResourceGroupName, 'rg-prod-consolidated');
+});
