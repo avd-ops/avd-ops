@@ -1,0 +1,562 @@
+name: Azure Double Spike
+
+# Manual-only consumer spike validating FederalAvdDeploy.psm1 Step 7 against Azure/double on ubuntu-latest.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: azure-double-spike
+  cancel-in-progress: true
+
+jobs:
+  spike:
+    name: Azure/double consumer spike
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Detect and install PowerShell modules
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $azShareDirs = @(
+            Get-ChildItem -Path '/usr/share' -Directory -Filter 'az_*' -ErrorAction SilentlyContinue |
+              Sort-Object Name -Descending |
+              ForEach-Object { $_.FullName }
+          )
+          if ($azShareDirs.Count -gt 0) {
+            $prefix = $azShareDirs -join ':'
+            $updatedModulePath = if ([string]::IsNullOrWhiteSpace($env:PSModulePath)) {
+              $prefix
+            } else {
+              "${prefix}:$($env:PSModulePath)"
+            }
+            $env:PSModulePath = $updatedModulePath
+            "PSModulePath=$updatedModulePath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+            Write-Host "Prepended preinstalled Az module paths: $prefix"
+          } else {
+            Write-Host 'No /usr/share/az_* directories detected; will check PSModulePath and install missing pinned modules.'
+          }
+
+          $repoConfigured = $false
+          function Ensure-PsGalleryTrusted {
+            if (-not $script:repoConfigured) {
+              Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+              $script:repoConfigured = $true
+            }
+          }
+
+          $pesterInstalled = Get-Module -ListAvailable -Name Pester |
+            Where-Object { $_.Version -ge [version]'5.5.0' -and $_.Version -le [version]'5.99.99' } |
+            Sort-Object Version -Descending |
+            Select-Object -First 1
+          if (-not $pesterInstalled) {
+            Ensure-PsGalleryTrusted
+            Install-Module -Name Pester -RequiredVersion '5.7.1' -Repository PSGallery -Scope CurrentUser -Force -SkipPublisherCheck
+          } else {
+            Write-Host "Using preinstalled Pester $($pesterInstalled.Version)"
+          }
+
+          $psaInstalled = Get-Module -ListAvailable -Name PSScriptAnalyzer |
+            Where-Object { $_.Version -ge [version]'1.24.0' } |
+            Sort-Object Version -Descending |
+            Select-Object -First 1
+          if (-not $psaInstalled) {
+            Ensure-PsGalleryTrusted
+            Install-Module -Name PSScriptAnalyzer -RequiredVersion '1.24.0' -Repository PSGallery -Scope CurrentUser -Force -SkipPublisherCheck
+          } else {
+            Write-Host "Using preinstalled PSScriptAnalyzer $($psaInstalled.Version)"
+          }
+
+          $azPinned = @(
+            @{ Name = 'Az.Accounts'; Version = '5.5.5' },
+            @{ Name = 'Az.Resources'; Version = '10.2.3' },
+            @{ Name = 'Az.KeyVault'; Version = '6.6.2' }
+          )
+          foreach ($mod in $azPinned) {
+            $present = Get-Module -ListAvailable -Name $mod.Name | Select-Object -First 1
+            if (-not $present) {
+              Ensure-PsGalleryTrusted
+              Install-Module -Name $mod.Name -RequiredVersion $mod.Version -Repository PSGallery -Scope CurrentUser -Force -SkipPublisherCheck
+            } else {
+              Write-Host "Using preinstalled $($mod.Name) $($present.Version)"
+            }
+          }
+
+      - name: Download and verify Azure/double binary
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          AZURE_DOUBLE_TAG="v0.1.1-next.169"
+          AZURE_DOUBLE_ASSET="azure-double-0.1.1-next.169-x86_64-unknown-linux-musl.tar.gz"
+          AZURE_DOUBLE_SHA256="d1bdddf817798289ce035ccebd5084802dd2bd572e074af3ebe1054d80753545"
+          BASE_URL="https://github.com/Azure/double/releases/download/${AZURE_DOUBLE_TAG}"
+
+          curl --fail --show-error --location --proto '=https' --tlsv1.2 --max-time 60 --retry 3 --retry-all-errors \
+            -o "$RUNNER_TEMP/SHA256SUMS" "${BASE_URL}/SHA256SUMS"
+          curl --fail --show-error --location --proto '=https' --tlsv1.2 --max-time 60 --retry 3 --retry-all-errors \
+            -o "$RUNNER_TEMP/${AZURE_DOUBLE_ASSET}" "${BASE_URL}/${AZURE_DOUBLE_ASSET}"
+
+          if [ "$(grep -Fc "  ${AZURE_DOUBLE_ASSET}" "$RUNNER_TEMP/SHA256SUMS")" -ne 1 ]; then
+            echo "::error::Expected exactly one SHA256SUMS entry for ${AZURE_DOUBLE_ASSET}"
+            exit 1
+          fi
+
+          (cd "$RUNNER_TEMP" && grep -F "  ${AZURE_DOUBLE_ASSET}" "$RUNNER_TEMP/SHA256SUMS" | sha256sum --check -)
+          printf '%s  %s\n' "${AZURE_DOUBLE_SHA256}" "$RUNNER_TEMP/${AZURE_DOUBLE_ASSET}" | sha256sum --check -
+
+          while IFS= read -r entry; do
+            if [[ "$entry" == /* ]] || [[ "$entry" =~ (^|/)\.\.(/|$) ]]; then
+              echo "::error::Unsafe archive path in tarball: $entry"
+              exit 1
+            fi
+          done < <(tar -tzf "$RUNNER_TEMP/${AZURE_DOUBLE_ASSET}")
+
+          while IFS= read -r line; do
+            if [[ "$line" =~ ^[lhcbps] ]]; then
+              echo "::error::Unsupported archive entry type in tarball: $line"
+              exit 1
+            fi
+          done < <(tar -tvzf "$RUNNER_TEMP/${AZURE_DOUBLE_ASSET}")
+
+          mkdir -p "$RUNNER_TEMP/azure-double-bin"
+          chmod 0700 "$RUNNER_TEMP/azure-double-bin"
+          tar -xzf "$RUNNER_TEMP/${AZURE_DOUBLE_ASSET}" --strip-components=1 -C "$RUNNER_TEMP/azure-double-bin"
+          rm -f "$RUNNER_TEMP/${AZURE_DOUBLE_ASSET}" "$RUNNER_TEMP/SHA256SUMS"
+
+          "$RUNNER_TEMP/azure-double-bin/bin/azure-double" --version
+
+      - name: Materialize ephemeral tenant seed and check directory
+        id: seed
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SPIKE_SECRET="$(openssl rand -hex 24)"
+          echo "::add-mask::$SPIKE_SECRET"
+
+          SPIKE_SECRET="$SPIKE_SECRET" python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          template_path = Path("tests/azure-double/tenant.seed.json")
+          out_path = Path(os.environ["RUNNER_TEMP"]) / "tenant.seed.json"
+          secret = os.environ["SPIKE_SECRET"]
+
+          raw = template_path.read_text(encoding="utf-8")
+          if "__EPHEMERAL_SPIKE_SECRET__" not in raw:
+              raise SystemExit("Missing __EPHEMERAL_SPIKE_SECRET__ placeholder in tenant.seed.json")
+
+          rendered = raw.replace("__EPHEMERAL_SPIKE_SECRET__", secret)
+          fd = os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+          with os.fdopen(fd, "w", encoding="utf-8") as fh:
+              fh.write(rendered)
+          os.chmod(out_path, 0o600)
+          PY
+
+          echo "spike_secret=$SPIKE_SECRET" >> "$GITHUB_OUTPUT"
+          "$RUNNER_TEMP/azure-double-bin/bin/azure-double" directory check "$RUNNER_TEMP/tenant.seed.json"
+
+      - name: Start Azure/double daemon and verify loopback listeners
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          BIN="$RUNNER_TEMP/azure-double-bin/bin/azure-double"
+          "$BIN" start \
+            --seed "$RUNNER_TEMP/tenant.seed.json" \
+            --key-vault-origin https://localhost:7404 \
+            --request-log "$RUNNER_TEMP/azure-double-requests.jsonl" \
+            </dev/null >>"$RUNNER_TEMP/azure-double.log" 2>&1 &
+          daemon_pid=$!
+          echo "$daemon_pid" > "$RUNNER_TEMP/azure-double.pid"
+
+          ready=0
+          for _ in $(seq 1 30); do
+            if ! kill -0 "$daemon_pid" 2>/dev/null; then
+              echo "::error::azure-double exited prematurely before becoming ready"
+              exit 1
+            fi
+            status_json="$(curl --fail --silent --max-time 2 http://127.0.0.1:7400/api/status || true)"
+            if [ -n "$status_json" ]; then
+              is_ready="$(STATUS_JSON="$status_json" python3 - <<'PY'
+          import json
+          import os
+          try:
+              data = json.loads(os.environ["STATUS_JSON"])
+              print("1" if data.get("status") == "ready" else "0")
+          except Exception:
+              print("0")
+          PY
+          )"
+              if [ "$is_ready" = "1" ]; then
+                ready=1
+                break
+              fi
+            fi
+            sleep 1
+          done
+
+          if [ "$ready" -ne 1 ]; then
+            echo "::error::Timed out waiting for azure-double /api/status ready state"
+            exit 1
+          fi
+
+          ss -tlnp | python3 - <<'PY'
+          import re
+          import sys
+
+          lines = sys.stdin.read().splitlines()
+          expected_ports = {7400, 7401, 7402, 7403, 7404}
+          seen_ports = set()
+
+          for line in lines:
+              cols = line.split()
+              if len(cols) < 4:
+                  continue
+              local_addr = cols[3]
+              m = re.search(r":(740[0-4])$", local_addr)
+              if not m:
+                  continue
+              port = int(m.group(1))
+              host = local_addr[: m.start()]
+              if host not in ("127.0.0.1", "[::1]"):
+                  raise SystemExit(f"Non-loopback listener detected for port {port}: {local_addr}")
+              seen_ports.add(port)
+
+          missing = sorted(expected_ports - seen_ports)
+          if missing:
+              raise SystemExit(f"Missing loopback listeners for ports: {missing}")
+          print(f"Verified loopback-only listeners on ports: {sorted(seen_ports)}")
+          PY
+
+      - name: Export and validate installation root CA
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          BIN="$RUNNER_TEMP/azure-double-bin/bin/azure-double"
+          ROOT_PEM="$RUNNER_TEMP/azure-double-root.pem"
+          BUNDLE_PEM="$RUNNER_TEMP/azure-double-ca-bundle.pem"
+
+          "$BIN" certificate export --out "$ROOT_PEM"
+
+          if [ ! -f "$ROOT_PEM" ] || [ -L "$ROOT_PEM" ]; then
+            echo "::error::Exported CA PEM must be a regular non-symlink file"
+            exit 1
+          fi
+          if [ "$(grep -c '^-----BEGIN CERTIFICATE-----$' "$ROOT_PEM")" -ne 1 ] || \
+             [ "$(grep -c '^-----END CERTIFICATE-----$' "$ROOT_PEM")" -ne 1 ]; then
+            echo "::error::Exported CA PEM must contain exactly one certificate block"
+            exit 1
+          fi
+          if ! openssl x509 -in "$ROOT_PEM" -noout -text | grep -q 'CA:TRUE'; then
+            echo "::error::Exported CA PEM is missing CA:TRUE basic constraint"
+            exit 1
+          fi
+
+          cat /etc/ssl/certs/ca-certificates.crt "$ROOT_PEM" > "$BUNDLE_PEM"
+          chmod 0644 "$BUNDLE_PEM"
+
+          sudo cp "$ROOT_PEM" /usr/local/share/ca-certificates/azure-double.crt
+          sudo chmod 0644 /usr/local/share/ca-certificates/azure-double.crt
+          sudo update-ca-certificates
+
+      - name: Run Azure/double Pester spike suite
+        timeout-minutes: 8
+        shell: pwsh
+        env:
+          AVDOPS_AZURE_DOUBLE_SPIKE: '1'
+          AVDOPS_SPIKE_SECRET: ${{ steps.seed.outputs.spike_secret }}
+          AZURE_CORE_INSTANCE_DISCOVERY: 'false'
+          AZURE_CORE_COLLECT_TELEMETRY: 'false'
+          POWERSHELL_TELEMETRY_OPTOUT: '1'
+          POWERSHELL_UPDATECHECK: 'Off'
+          AZUREPS_CHECK_FOR_UPGRADE: 'false'
+          SSL_CERT_FILE: ${{ runner.temp }}/azure-double-ca-bundle.pem
+          REQUESTS_CA_BUNDLE: ${{ runner.temp }}/azure-double-ca-bundle.pem
+          AZURE_DOUBLE_BIN: ${{ runner.temp }}/azure-double-bin/bin/azure-double
+          AZURE_DOUBLE_REQUEST_LOG: ${{ runner.temp }}/azure-double-requests.jsonl
+          AZURE_DOUBLE_CA_PEM: ${{ runner.temp }}/azure-double-root.pem
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $testPath = (Resolve-Path './tests/azure-double/FederalAvdDeploy.AzureDouble.Tests.ps1').Path
+          $tokens = $null
+          $parseErrors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile($testPath, [ref]$tokens, [ref]$parseErrors)
+          if ($parseErrors -and $parseErrors.Count -gt 0) {
+            foreach ($err in $parseErrors) {
+              Write-Error $err.ToString()
+            }
+            exit 1
+          }
+
+          $psa = Get-Module -ListAvailable -Name PSScriptAnalyzer |
+            Where-Object { $_.Version -ge [version]'1.24.0' } |
+            Sort-Object Version -Descending |
+            Select-Object -First 1
+          if (-not $psa) {
+            throw 'PSScriptAnalyzer >= 1.24.0 is required.'
+          }
+          Import-Module -Name $psa.Path -Force
+          Invoke-ScriptAnalyzer -Path $testPath -Severity Warning,Error -EnableExit
+
+          Import-Module -Name Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Force
+          $cfg = New-PesterConfiguration
+          $cfg.Run.Path = $testPath
+          $cfg.Run.Exit = $true
+          $cfg.Output.Verbosity = 'Detailed'
+          $cfg.TestResult.Enabled = $true
+          $cfg.TestResult.OutputFormat = 'NUnitXml'
+          $cfg.TestResult.OutputPath = (Join-Path $env:RUNNER_TEMP 'pester-azure-double.xml')
+          Invoke-Pester -Configuration $cfg
+
+      - name: Stop daemon, redact request log, and clean up CA and secrets
+        if: always()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cleanup_sensitive() {
+            rm -f \
+              "$RUNNER_TEMP/tenant.seed.json" \
+              "$RUNNER_TEMP/azure-double.log" \
+              "$RUNNER_TEMP/azure-double-requests.json" \
+              "$RUNNER_TEMP/azure-double-requests.jsonl" \
+              "$RUNNER_TEMP/azure-double-root.pem" \
+              "$RUNNER_TEMP/azure-double-ca-bundle.pem" \
+              "$RUNNER_TEMP/azure-double.pid"
+          }
+          trap cleanup_sensitive EXIT
+
+          BIN="$RUNNER_TEMP/azure-double-bin/bin/azure-double"
+          PID_FILE="$RUNNER_TEMP/azure-double.pid"
+          RAW_JSON="$RUNNER_TEMP/azure-double-requests.json"
+          RAW_JSONL="$RUNNER_TEMP/azure-double-requests.jsonl"
+          REDACTED_JSON="$RUNNER_TEMP/azure-double-requests.redacted.json"
+
+          if [ -f "$PID_FILE" ]; then
+            daemon_pid="$(cat "$PID_FILE" || true)"
+            if [ -n "$daemon_pid" ] && kill -0 "$daemon_pid" 2>/dev/null; then
+              if ! "$BIN" request list --output json --limit 1000 > "$RAW_JSON" 2>/dev/null; then
+                echo '[]' > "$RAW_JSON"
+              fi
+              kill -TERM "$daemon_pid" 2>/dev/null || true
+              for _ in $(seq 1 5); do
+                if ! kill -0 "$daemon_pid" 2>/dev/null; then
+                  break
+                fi
+                sleep 1
+              done
+              if kill -0 "$daemon_pid" 2>/dev/null; then
+                kill -KILL "$daemon_pid" 2>/dev/null || true
+              fi
+            fi
+          fi
+
+          if [ ! -f "$RAW_JSON" ]; then
+            echo '[]' > "$RAW_JSON"
+          fi
+
+          if [ -f /usr/local/share/ca-certificates/azure-double.crt ]; then
+            sudo rm -f /usr/local/share/ca-certificates/azure-double.crt
+          fi
+          sudo update-ca-certificates --fresh
+
+          rm -f \
+            "$RUNNER_TEMP/tenant.seed.json" \
+            "$RUNNER_TEMP/azure-double.log" \
+            "$RUNNER_TEMP/azure-double-root.pem" \
+            "$RUNNER_TEMP/azure-double-ca-bundle.pem" \
+            "$RUNNER_TEMP/azure-double.pid"
+
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+          from urllib.parse import parse_qsl, urlencode
+
+          runner_temp = Path(os.environ["RUNNER_TEMP"])
+          raw_json_path = runner_temp / "azure-double-requests.json"
+          raw_jsonl_path = runner_temp / "azure-double-requests.jsonl"
+          redacted_path = runner_temp / "azure-double-requests.redacted.json"
+
+          MAX_BYTES = 5 * 1024 * 1024
+          ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+          CTRL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+          BIDI_ZW_RE = re.compile(r"[\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
+          SENSITIVE_QUERY_KEYS = {
+              "sig", "signature", "token", "access_token", "refresh_token",
+              "id_token", "client_secret", "secret", "password", "code", "key",
+          }
+
+          def clean_str(val):
+              if val is None:
+                  return None
+              s = str(val)
+              s = ANSI_RE.sub("", s)
+              s = CTRL_RE.sub("", s)
+              s = BIDI_ZW_RE.sub("", s)
+              out_lines = []
+              for line in s.splitlines():
+                  if line.lstrip().startswith("::"):
+                      line = "[cmd-neutralized] " + line.lstrip()[2:]
+                  out_lines.append(line)
+              return "\n".join(out_lines)
+
+          def sanitize_query(raw_query, path_str):
+              q_source = raw_query
+              if not q_source and path_str and "?" in path_str:
+                  _, q_source = path_str.split("?", 1)
+              if not q_source:
+                  return None, None
+              q_str = str(q_source).lstrip("?")
+              pairs = parse_qsl(q_str, keep_blank_values=True)
+              api_ver = None
+              safe_pairs = []
+              for k, v in pairs:
+                  kl = k.lower()
+                  if kl == "api-version":
+                      api_ver = clean_str(v)
+                  if kl in SENSITIVE_QUERY_KEYS or "secret" in kl or "token" in kl or "password" in kl:
+                      safe_pairs.append((clean_str(k), "[REDACTED]"))
+                  else:
+                      safe_pairs.append((clean_str(k), clean_str(v)))
+              return api_ver, urlencode(safe_pairs) if safe_pairs else None
+
+          def extract_error_code(entry):
+              if not isinstance(entry, dict):
+                  return None
+              for key in ("errorCode", "error_code", "code"):
+                  if entry.get(key):
+                      return clean_str(entry.get(key))
+              err = entry.get("error")
+              if isinstance(err, dict) and err.get("code"):
+                  return clean_str(err.get("code"))
+              resp = entry.get("response") or entry.get("responseBody")
+              if isinstance(resp, dict):
+                  inner_err = resp.get("error")
+                  if isinstance(inner_err, dict) and inner_err.get("code"):
+                      return clean_str(inner_err.get("code"))
+                  if resp.get("error"):
+                      return clean_str(resp.get("error"))
+              elif isinstance(resp, str):
+                  try:
+                      parsed = json.loads(resp)
+                      if isinstance(parsed, dict):
+                          inner_err = parsed.get("error")
+                          if isinstance(inner_err, dict) and inner_err.get("code"):
+                              return clean_str(inner_err.get("code"))
+                          if isinstance(parsed.get("error"), str):
+                              return clean_str(parsed.get("error"))
+                  except Exception:
+                      pass
+              return None
+
+          entries = []
+          try:
+              if raw_json_path.is_file():
+                  loaded = json.loads(raw_json_path.read_text(encoding="utf-8", errors="replace"))
+                  if isinstance(loaded, list):
+                      entries = loaded
+                  elif isinstance(loaded, dict):
+                      for k in ("requests", "items", "value"):
+                          if isinstance(loaded.get(k), list):
+                              entries = loaded[k]
+                              break
+          except Exception:
+              entries = []
+
+          if not entries and raw_jsonl_path.is_file():
+              for line in raw_jsonl_path.read_text(encoding="utf-8", errors="replace").splitlines():
+                  line = line.strip()
+                  if not line:
+                      continue
+                  try:
+                      obj = json.loads(line)
+                      if isinstance(obj, dict):
+                          entries.append(obj)
+                  except Exception:
+                      continue
+
+          sanitized = []
+          for item in entries:
+              if not isinstance(item, dict):
+                  continue
+              raw_path = item.get("path") or ""
+              base_path = raw_path.split("?", 1)[0] if isinstance(raw_path, str) else ""
+              api_ver, safe_query = sanitize_query(item.get("query"), raw_path if isinstance(raw_path, str) else "")
+              if not api_ver and item.get("apiVersion"):
+                  api_ver = clean_str(item.get("apiVersion"))
+              record = {
+                  "time": clean_str(item.get("time") or item.get("timestamp")),
+                  "host": clean_str(item.get("host")),
+                  "method": clean_str(item.get("method")),
+                  "path": clean_str(base_path),
+                  "api-version": api_ver,
+                  "query": safe_query,
+                  "status": item.get("status"),
+                  "durationMs": item.get("durationMs") if "durationMs" in item else item.get("duration_ms"),
+                  "answeredBy": clean_str(item.get("answeredBy") or item.get("answered_by")),
+                  "errorCode": extract_error_code(item),
+              }
+              sanitized.append({k: v for k, v in record.items() if v is not None})
+
+          payload = {"count": len(sanitized), "truncated": False, "requests": sanitized}
+          encoded = json.dumps(payload, indent=2).encode("utf-8")
+          if len(encoded) > MAX_BYTES:
+              lo, hi = 0, len(sanitized)
+              best_encoded = json.dumps(
+                  {"count": 0, "truncated": True, "requests": []},
+                  indent=2,
+              ).encode("utf-8")
+              while lo <= hi:
+                  mid = (lo + hi) // 2
+                  candidate = json.dumps(
+                      {"count": mid, "truncated": True, "requests": sanitized[:mid]},
+                      indent=2,
+                  ).encode("utf-8")
+                  if len(candidate) <= MAX_BYTES:
+                      best_encoded = candidate
+                      lo = mid + 1
+                  else:
+                      hi = mid - 1
+              encoded = best_encoded
+
+          redacted_path.write_bytes(encoded)
+          PY
+
+          rm -f \
+            "$RUNNER_TEMP/azure-double-requests.json" \
+            "$RUNNER_TEMP/azure-double-requests.jsonl"
+
+      - name: Upload redacted spike diagnostics
+        if: always()
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: azure-double-spike-diagnostics
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/pester-azure-double.xml
+            ${{ runner.temp }}/azure-double-requests.redacted.json
