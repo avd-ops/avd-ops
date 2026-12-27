@@ -338,6 +338,8 @@ jobs:
           AVDOPS_SPIKE_SECRET: ${{ steps.seed.outputs.spike_secret }}
           AZURE_CORE_INSTANCE_DISCOVERY: 'false'
           AZURE_CORE_COLLECT_TELEMETRY: 'false'
+          AZURE_PS_HTTP_MAX_RETRIES_FOR_429: '2'
+          AZURE_PS_HTTP_MAX_RETRIES: '1'
           POWERSHELL_TELEMETRY_OPTOUT: '1'
           POWERSHELL_UPDATECHECK: 'Off'
           AZUREPS_CHECK_FOR_UPGRADE: 'false'
@@ -373,12 +375,20 @@ jobs:
           Import-Module -Name Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Force
           $cfg = New-PesterConfiguration
           $cfg.Run.Path = $testPath
-          $cfg.Run.Exit = $true
+          $cfg.Run.Exit = $false
+          $cfg.Run.PassThru = $true
           $cfg.Output.Verbosity = 'Detailed'
           $cfg.TestResult.Enabled = $true
           $cfg.TestResult.OutputFormat = 'NUnitXml'
           $cfg.TestResult.OutputPath = (Join-Path $env:RUNNER_TEMP 'pester-azure-double.xml')
-          Invoke-Pester -Configuration $cfg
+          $pesterResult = Invoke-Pester -Configuration $cfg
+          if ($null -eq $pesterResult -or $pesterResult.TotalCount -eq 0 -or $pesterResult.FailedCount -gt 0) {
+            $passed = if ($null -ne $pesterResult) { $pesterResult.PassedCount } else { 0 }
+            $failed = if ($null -ne $pesterResult) { $pesterResult.FailedCount } else { -1 }
+            $total = if ($null -ne $pesterResult) { $pesterResult.TotalCount } else { 0 }
+            Write-Error "Azure/double Pester spike failed (Passed=$passed, Failed=$failed, Total=$total)."
+            exit 1
+          }
 
       - name: Stop daemon, redact request log, and clean up CA and secrets
         if: always()
