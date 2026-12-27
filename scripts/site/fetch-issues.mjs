@@ -58,7 +58,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   try {
     const issues = [];
-    for (const r of repos) {
+    for (const r of repos.filter((x) => x.maturity !== 'parked')) {
       const res = await fetch(`https://api.github.com/repos/${r.repo}/issues?state=all&labels=accepted&per_page=100`, { headers });
       if (!res.ok) throw new Error(`${r.repo}: HTTP ${res.status}`);
       const list = await res.json();

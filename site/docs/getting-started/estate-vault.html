@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Stand up and use an estate vault | avd-ops docs</title>
-<meta name="description" content="Create a private companion repo, initialize an adopter estate vault with avd-second-brain, ingest avd-current-state packages, and harvest generalized findings">
+<meta name="description" content="Create a private companion repo, initialize an adopter estate vault from avd-ops/brain, ingest avd-current-state packages, and harvest generalized findings">
 <link rel="alternate" type="text/markdown" href="estate-vault.md">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
@@ -41,7 +41,7 @@
 <p class="bl">Keep unredacted environment history, validation snapshots, and runbooks in your own private companion repo while keeping public repos strictly free of tenant data.</p>
 
 <details class="more"><summary>More</summary>
-<p>This walkthrough connects <a href="../repos/avd-current-state.html">avd-current-state</a> and <a href="../repos/avd-second-brain.html">avd-second-brain</a> using self-contained Azure Cloud Shell (PowerShell) blocks (<a href="cloud-shell.html">working from Cloud Shell</a>). For the full four-pillar layout (<code>routing.yaml</code>, <code>recipes/</code>, <code>check_vault_health.py</code>, human-only <code>inbox/</code>, and <code>health-history/</code>), see <a href="../concepts/organizational-second-brain.html">organizational second brain</a> and <a href="../decisions/0049-organizational-second-brain-architecture.html">decision 0049</a>.</p>
+<p>This walkthrough connects <a href="../repos/avd-current-state.html">avd-current-state</a> with the estate vault engine folded from <code>avd-second-brain</code> into <code>avd-ops/brain/</code> under <a href="../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.html">decision 0056</a> (see <a href="../repos/avd-second-brain.html">avd-second-brain</a> for the consolidation map and <a href="ai-ready-toolkit.html">AI-ready AVD toolkit</a> for the browser/MCP overview). It uses self-contained Azure Cloud Shell (PowerShell) blocks (<a href="cloud-shell.html">working from Cloud Shell</a>). For the full four-pillar layout (<code>routing.yaml</code>, <code>recipes/</code>, <code>check_vault_health.py</code>, human-only <code>inbox/</code>, and <code>health-history/</code>), see <a href="../concepts/organizational-second-brain.html">organizational second brain</a> and <a href="../decisions/0049-organizational-second-brain-architecture.html">decision 0049</a>.</p>
 </details>
 </section>
 <section class="screen" id="1-create-a-private-companion-repo-0">
@@ -54,13 +54,13 @@
 </section>
 <section class="screen" id="2-initialize-the-estate-vault-0">
 <h2 tabindex="-1">2. Initialize the estate vault ($0)</h2>
-<p class="bl">Clone <code>avd-second-brain</code> and initialize your private vault directory with <code>-Init</code>, which seeds the folder layout and copies any shared runbooks from <code>knowledge/runbooks/</code>.</p>
+<p class="bl">Clone <code>avd-ops</code> and initialize your private vault directory with <code>-Init</code>, which seeds the folder layout and copies shared runbooks from <code>./brain/knowledge/runbooks/</code>.</p>
 
 <details class="more"><summary>More</summary>
 <p>Existing files in your vault are never overwritten by <code>-Init</code>.</p>
-<pre><code class="language-powershell">if (-not (Test-Path ~/avd-second-brain/.git)) { git clone https://github.com/avd-ops/avd-second-brain.git ~/avd-second-brain }
-Set-Location ~/avd-second-brain; git checkout -q main; git pull -q --ff-only
-./vault/avd_second_brain.ps1 -BrainPath ~/avd-private/vault -Init
+<pre><code class="language-powershell">if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
+Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
+./brain/vault/avd_second_brain.ps1 -BrainPath ~/avd-private/vault -Init -KnowledgePath ./brain/knowledge
 </code></pre>
 </details>
 </section>
@@ -70,26 +70,26 @@ Set-Location ~/avd-second-brain; git checkout -q main; git pull -q --ff-only
 
 <details class="more"><summary>More</summary>
 <p>Run <code>avd-current-state</code> first, then pass its output folder or ZIP archive to <code>-PackagePath</code>.</p>
-<pre><code class="language-powershell">if (-not (Test-Path ~/avd-second-brain/.git)) { git clone https://github.com/avd-ops/avd-second-brain.git ~/avd-second-brain }
-Set-Location ~/avd-second-brain; git checkout -q main; git pull -q --ff-only
-./vault/avd_second_brain.ps1 -BrainPath ~/avd-private/vault -PackagePath ~/avd-current-state/output
+<pre><code class="language-powershell">if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
+Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
+./brain/vault/avd_second_brain.ps1 -BrainPath ~/avd-private/vault -PackagePath ~/avd-current-state/output
 </code></pre>
 </details>
 </section>
 <section class="screen" id="4-search-knowledge-and-propose-generalized-harvests-0">
 <h2 tabindex="-1">4. Search knowledge and propose generalized harvests ($0)</h2>
-<p class="bl">Query the shared knowledge base alongside your private vault, and inspect what can be generalized back to <code>avd-second-brain</code> without leaking tenant data.</p>
+<p class="bl">Query the shared knowledge base alongside your private vault, and inspect what can be generalized back to <code>avd-ops</code> without leaking tenant data.</p>
 
 <details class="more"><summary>More</summary>
 <p><code>Get-VaultHarvest.ps1</code> writes nothing and flags lines that look like tenant-specific data so a person can strip them before opening a PR.</p>
-<pre><code class="language-powershell">if (-not (Test-Path ~/avd-second-brain/.git)) { git clone https://github.com/avd-ops/avd-second-brain.git ~/avd-second-brain }
-Set-Location ~/avd-second-brain; git checkout -q main; git pull -q --ff-only
-./scripts/Find-BrainKnowledge.ps1 -Query &quot;registration token&quot; -VaultPath ~/avd-private/vault
-./scripts/Get-VaultHarvest.ps1 -VaultPath ~/avd-private/vault
+<pre><code class="language-powershell">if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
+Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
+./brain/scripts/Find-BrainKnowledge.ps1 -Query &quot;registration token&quot; -VaultPath ~/avd-private/vault
+./brain/scripts/Get-VaultHarvest.ps1 -VaultPath ~/avd-private/vault
 </code></pre>
 </details>
-<details class="more linked"><summary>Linked from 3 pages</summary>
-<ul class="backlinks"><li><a href="../concepts/organizational-second-brain.html">Organizational second brain</a></li><li><a href="bounded-rsi-loop.html">Run a bounded RSI loop on a lab estate</a></li><li><a href="../repos/index.html">The repos</a></li></ul></details>
+<details class="more linked"><summary>Linked from 4 pages</summary>
+<ul class="backlinks"><li><a href="../concepts/organizational-second-brain.html">Organizational second brain</a></li><li><a href="ai-ready-toolkit.html">AI-ready AVD toolkit</a></li><li><a href="bounded-rsi-loop.html">Run a bounded RSI loop on a lab estate</a></li><li><a href="../repos/index.html">The repos</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="control-planes.html" data-page="Control-plane modules">Back</a><span class="where">Stand up and use an estate vault</span><a class="sc-next" href="lab-walkthrough.html" data-page="Lab walkthrough: empty subscription to validated landing zone">Next<span class="pg">: Lab walkthrough: empty subscription to validated landing zone</span></a></div></nav>
 </article>

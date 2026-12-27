@@ -33,7 +33,12 @@ export const MATURITY = {
   parked: { label: 'Parked', cls: 'm-parked', desc: 'Frozen in place until the core loop passes end-to-end.' },
 };
 
-export function resolveRoadmap(reposDoc, roadmapDoc, issuesDoc, { now = '2026-11-09' } = {}) {
+export function resolveRoadmap(
+  reposDoc,
+  roadmapDoc,
+  issuesDoc,
+  { now = issuesDoc?.fetchedAt || new Date().toISOString().slice(0, 10) } = {},
+) {
   const publicRepos = new Map(reposDoc.repos.map((r) => [r.name, r]));
   const repoByFull = new Map(reposDoc.repos.map((r) => [r.repo, r]));
   const approvers = new Set(roadmapDoc.approvers || []);
@@ -179,8 +184,14 @@ export function resolveRoadmap(reposDoc, roadmapDoc, issuesDoc, { now = '2026-11
   };
 }
 
-export function buildRoadmapHtml(reposDoc, roadmapDoc, issuesDoc, routingDoc) {
-  const data = resolveRoadmap(reposDoc, roadmapDoc, issuesDoc);
+export function buildRoadmapHtml(
+  reposDoc,
+  roadmapDoc,
+  issuesDoc,
+  routingDoc,
+  { now = issuesDoc?.fetchedAt || new Date().toISOString().slice(0, 10) } = {},
+) {
+  const data = resolveRoadmap(reposDoc, roadmapDoc, issuesDoc, { now });
   const themes = new Map((roadmapDoc.themes || []).map((t) => [t.id, t]));
   const repoLink = (name) => (name === 'avd-ops' ? '<a href="index.html">avd-ops</a>' : `<a href="family/${esc(name)}.html">${esc(name)}</a>`);
   const matMark = (m) => {

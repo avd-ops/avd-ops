@@ -3,7 +3,7 @@ title: "Get started"
 summary: "What the AVD repos do, which one to open first, and how to try them safely in a lab"
 topic: getting-started
 status: verified
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-27
 ---
 
 # Get started
@@ -26,6 +26,7 @@ Pick the row that matches what you want to do, and open that repo.
 
 | You want to | Start with | Then |
 |---|---|---|
+| Adopt the AI-ready AVD toolkit (browser, Cloud Shell, local MCP, or hosted Copilot) | [AI-ready AVD toolkit](ai-ready-toolkit.md) | [Adopt AVD Workbench (.app)](workbench-adopter-onboarding.md) and [AI agents in the AVD repos](../agents/README.md) |
 | Adopt the unified AVD Workbench `.app` (Tier 0 -> Tier 1 -> Tier 2) | [Adopt AVD Workbench (.app)](workbench-adopter-onboarding.md) | [avd-swarm](../repos/avd-swarm.md) and [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) |
 | Measure any existing AVD environment, read-only | [avd-current-state](../repos/avd-current-state.md) | Feed redacted facts to [avd-second-brain](../repos/avd-second-brain.md) |
 | Validate AVD security posture or sandbox detections at near-zero incremental cost | [Near-zero security validation](near-zero-security-validation.md) | [avd-assess](../repos/avd-assess.md) |
