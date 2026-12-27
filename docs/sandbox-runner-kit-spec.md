@@ -341,10 +341,10 @@ Every sovereign-cloud capability not yet proven by a live passing test in that c
 | Concrete environment profile | Built-in `AzureCloud` | Built-in `AzureUSGovernment` | Required local JSON profile (`armEndpoint`, `storageSuffix`, `keyVaultSuffix`, `mcrMirror`, `authAuthority`, `graphEndpoint`) — **fails closed** on missing fields or unknown service |
 | `Local` attended runner (`pwsh 7+`) | Supported | Supported | Supported on disconnected jumpbox with offline bundle |
 | `DetachedAci` runner | Digest-pinned public MCR image + scoped VNet/PE | Private ACR mirror recommended; MCR reachability `[verify in cloud]` | Requires private ACR mirror + Private Endpoints `[verify in cloud]` |
-| Two-sub cross-sub UAMI attachment to ACI | `[verify in cloud]` (live probe required per release) | `[verify in cloud]` | `[verify in cloud]` |
-| Automation `Basic` 500 free job min/mo | Verified ([Learn](https://learn.microsoft.com/azure/automation/troubleshoot/runbooks#scenario-runbook-job-fails-because-allocated-quota-was-exceeded)); overage priced | `[verify in cloud]` | `[verify in cloud]` (use local scheduled reaper fallback if unavailable) |
-| Azure RBAC 4-dimension ABAC conditions | `[verify in cloud]` (live negative probe required) | `[verify in cloud]` | `[verify in cloud]` |
-| Storage `allowSharedKeyAccess: false` + append blob / unlocked retention | Recommended ([Learn WORM](https://learn.microsoft.com/azure/storage/blobs/immutable-storage-overview#recommended-blob-types)); live probe | `[verify in cloud]` | `[verify in cloud]` |
+| Two-sub cross-sub UAMI attachment to ACI | Verified live (2026-12-27, `centralus`, delegated VNet subnet with private IP, `avd-benchmark@9a75cbd`); re-verify per release | `[verify in cloud]` | `[verify in cloud]` |
+| Automation `Basic` 500 free job min/mo | Verified ([Learn](https://learn.microsoft.com/azure/automation/troubleshoot/runbooks#scenario-runbook-job-fails-because-allocated-quota-was-exceeded)); overage priced. Live Commercial `BasicRegionalAutomationAccounts` quota is `2` per subscription/region (`api-version=2024-10-23`; override via `automationLocation` in `infra/guard/main.bicep` when default region is full) and `PowerShell72` runbooks publish via ARM REST `PUT` (`2023-11-01` `publishContentLink.uri`) | `[verify in cloud]` | `[verify in cloud]` (use local scheduled reaper fallback if unavailable) |
+| Azure RBAC 4-dimension ABAC conditions | Template & condition syntax verified via live ARM validate (`avd-benchmark@9a75cbd`); live runner-impersonated `403` negative probe `[verify in cloud]` | `[verify in cloud]` | `[verify in cloud]` |
+| Storage `allowSharedKeyAccess: false` + append blob / unlocked retention | Verified live (2026-12-27, `centralus`, unlocked 30d retention / 90d lifecycle, Private Endpoint; [Learn WORM](https://learn.microsoft.com/azure/storage/blobs/immutable-storage-overview#recommended-blob-types)). ABAC `noBlobDeleteCondition` must match `blobs/delete` only (ARM rejects actions outside `Storage Blob Data Contributor`'s 5 `dataActions`) | `[verify in cloud]` | `[verify in cloud]` |
 | Retail Prices | Snapshot + opt-in `-LivePricing` | Snapshot / override (`-LivePricing` Commercial-only) | Operator override / snapshot (`source: "override"`) |
 | `infra/sidecar-vm/` (`customData` / PE + stdlib Python 3) | Supported (`defaultOutboundAccess: false`) | `[verify in cloud]` | `[verify in cloud]` (zero internet/`apt` dependency) |
 | `automated` pool VM App staging | Commercial only per pinned `Azure/FederalAVD` contract `[verify removal]` | Not applicable (`standard` / `poc` only) | Not applicable (`standard` / `poc` only) |
@@ -367,6 +367,9 @@ avd-benchmark/
     guard/
       main.bicep                         # Wave 1: rg-avdbm-guard + unlocked retention + Policy Deny
       runner-target.bicep                # Wave 1: RG-scoped vs 4-dim ABAC sub-scope RBAC
+      modules/
+        rg-role-assignment.bicep         # Wave 1: RG-scoped role assignment module (emits nested $schema)
+        rg-policy-assignment.bicep       # Wave 1: RG-scoped policy assignment module (emits nested $schema)
     driver-vm/
       main.bicep                         # Wave 2: extend existing hardened template
       driver-bootstrap.ps1               # Wave 2: Winlogon+LSA bmdriver + scheduled-task harness
