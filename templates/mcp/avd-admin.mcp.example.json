@@ -1,0 +1,31 @@
+{
+  "mcpServers": {
+    "azure-mcp": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@azure/mcp@4.0.0-beta.14",
+        "--mode",
+        "all",
+        "--read-only",
+        "--namespace",
+        "virtualdesktop"
+      ]
+    },
+    "avd-estate-rag": {
+      "command": "avd-estate-rag",
+      "args": [
+        "--root",
+        "<path-to-redacted-estate-rag-root>",
+        "serve-mcp"
+      ]
+    },
+    "avd-swarm-mcp": {
+      "command": "avd-swarm-mcp",
+      "args": [
+        "--egress-mode",
+        "redacted"
+      ]
+    }
+  }
+}

@@ -37,6 +37,72 @@
         "get full text of avd-ops concepts, repos, and decisions",
         "bulk ingest avd-ops markdown documentation"
       ]
+    },
+    {
+      "identifier": "urn:air:avd-ops.dev:agent-skills:avd-ops-docs",
+      "displayName": "avd-ops Documentation Navigation Skill",
+      "type": "text/markdown",
+      "url": "https://avd-ops.dev/.well-known/agent-skills/avd-ops-docs/SKILL.md",
+      "representativeQueries": [
+        "how do I read avd-ops docs and architecture decisions via llms.txt",
+        "where are the Markdown companions for avd-ops.dev",
+        "navigate avd-ops repository guides without scraping HTML"
+      ]
+    },
+    {
+      "identifier": "urn:air:avd-ops.dev:agent-skills:avd-ops-lab-workflow",
+      "displayName": "avd-ops Read-Only-First Lab Workflow Skill",
+      "type": "text/markdown",
+      "url": "https://avd-ops.dev/.well-known/agent-skills/avd-ops-lab-workflow/SKILL.md",
+      "representativeQueries": [
+        "what is the safe read-only-first sequence for testing avd-ops in a lab",
+        "how do avd-current-state, avd-assess, avd-benchmark, and avd-swarm fit together",
+        "what guardrails govern lab spend and remediation in avd-ops"
+      ]
+    },
+    {
+      "identifier": "urn:air:avd-ops.dev:agent-skills:avd-assess-estate",
+      "displayName": "avd-ops Read-Only Estate Assessment Skill",
+      "type": "text/markdown",
+      "url": "https://avd-ops.dev/.well-known/agent-skills/avd-assess-estate/SKILL.md",
+      "representativeQueries": [
+        "how do I collect redacted C11 facts and run a C21 AVD assessment",
+        "what read-only Azure MCP flags are safe for inspecting AVD host pools",
+        "how does inputProvenance distinguish observed vs declared AVD findings"
+      ]
+    },
+    {
+      "identifier": "urn:air:avd-ops.dev:agent-skills:avd-design-interrogate",
+      "displayName": "avd-ops Deterministic Design Interrogation Skill",
+      "type": "text/markdown",
+      "url": "https://avd-ops.dev/.well-known/agent-skills/avd-design-interrogate/SKILL.md",
+      "representativeQueries": [
+        "how do I run the deterministic zero-LLM AVD design interrogation CLI",
+        "how does QuickXPlain and FastDiag resolve AVD constraint conflicts",
+        "what redaction and waiver rules apply to C19 avd-intake/v2 exports"
+      ]
+    },
+    {
+      "identifier": "urn:air:avd-ops.dev:agent-skills:avd-deploy-federalavd",
+      "displayName": "avd-ops Azure/FederalAVD Deploy Harness Skill",
+      "type": "text/markdown",
+      "url": "https://avd-ops.dev/.well-known/agent-skills/avd-deploy-federalavd/SKILL.md",
+      "representativeQueries": [
+        "how do I deploy Azure/FederalAVD using the avd-ops deploy stepper or CLI harness",
+        "what spend gates and go batch approvals apply before AVD deployment",
+        "how do I run ordered lab teardown with Invoke-FederalAvdDeploy.ps1"
+      ]
+    },
+    {
+      "identifier": "urn:air:avd-ops.dev:agent-skills:avd-query-estate-memory",
+      "displayName": "avd-ops Redacted Estate Memory & Swarm MCP Skill",
+      "type": "text/markdown",
+      "url": "https://avd-ops.dev/.well-known/agent-skills/avd-query-estate-memory/SKILL.md",
+      "representativeQueries": [
+        "how do I start avd-estate-rag serve-mcp over a redacted C36 index",
+        "what read-only tools does avd-estate-rag expose over stdio MCP",
+        "how does avd-swarm-mcp enforce redacted egress and isPerson false"
+      ]
     }
   ]
 }

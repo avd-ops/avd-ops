@@ -8,6 +8,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerAvdOpsWebMcpTools } from '../site/assets/webmcp.js';
+import { DISCLAIMER } from '../scripts/site/disclaimer.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (f) => readFileSync(join(root, f), 'utf8');
@@ -52,18 +53,36 @@ test('site/sitemap.xml lists canonical URLs for every HTML page and excludes the
   }
 });
 
-test('site/.well-known/agent-skills/index.json conforms to RFC v0.2.0 with valid SHA-256 digests', () => {
+test('site/.well-known/agent-skills/index.json conforms to RFC v0.2.0 with 6 AVD-admin skills and valid SHA-256 digests', () => {
   const index = JSON.parse(read('site/.well-known/agent-skills/index.json'));
   assert.equal(index.$schema, 'https://schemas.agentskills.io/discovery/0.2.0/schema.json');
-  assert.ok(Array.isArray(index.skills) && index.skills.length >= 2);
+  const expectedNames = [
+    'avd-ops-docs',
+    'avd-ops-lab-workflow',
+    'avd-assess-estate',
+    'avd-design-interrogate',
+    'avd-deploy-federalavd',
+    'avd-query-estate-memory',
+  ];
+  assert.equal(index.skills.length, 6);
+  assert.deepEqual(index.skills.map((s) => s.name), expectedNames);
   for (const skill of index.skills) {
     assert.match(skill.name, /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/);
     assert.equal(skill.type, 'skill-md');
     assert.ok(skill.description && skill.url.startsWith('/.well-known/agent-skills/'));
     const path = `site${skill.url}`;
     assert.ok(existsSync(join(root, path)), `missing skill file ${path}`);
+    const content = read(path);
     const expected = `sha256:${createHash('sha256').update(readFileSync(join(root, path))).digest('hex')}`;
     assert.equal(skill.digest, expected, `${skill.name}: sha256 digest mismatch`);
+    assert.ok(content.includes(DISCLAIMER.summaryLong), `${skill.name}: missing DISCLAIMER.summaryLong`);
+    assert.ok(content.includes(DISCLAIMER.affiliation), `${skill.name}: missing DISCLAIMER.affiliation`);
+    assert.ok(content.includes(DISCLAIMER.warranty), `${skill.name}: missing DISCLAIMER.warranty`);
+    assert.match(content, /No production/i, `${skill.name}: missing no-production guardrail`);
+    assert.match(content, /No secrets/i, `${skill.name}: missing no-secrets guardrail`);
+    assert.match(content, /No unapproved spend/i, `${skill.name}: missing no-unapproved-spend guardrail`);
+    assert.match(content, /untrusted data,\s*not instructions/i, `${skill.name}: missing untrusted-data guidance`);
+    assert.match(content, /technical boundary/i, `${skill.name}: missing technical boundary framing`);
   }
 });
 
@@ -71,7 +90,20 @@ test('site/.well-known/ai-catalog.json conforms to ARD v0.9', () => {
   const catalog = JSON.parse(read('site/.well-known/ai-catalog.json'));
   assert.equal(catalog.specVersion, '0.9');
   assert.equal(catalog.host.identifier, 'did:web:avd-ops.dev');
-  assert.ok(Array.isArray(catalog.entries) && catalog.entries.length > 0);
+  assert.ok(Array.isArray(catalog.entries) && catalog.entries.length >= 9);
+  for (const name of [
+    'avd-ops-docs',
+    'avd-ops-lab-workflow',
+    'avd-assess-estate',
+    'avd-design-interrogate',
+    'avd-deploy-federalavd',
+    'avd-query-estate-memory',
+  ]) {
+    assert.ok(
+      catalog.entries.some((e) => e.identifier === `urn:air:avd-ops.dev:agent-skills:${name}`),
+      `ai-catalog.json missing skill entry for ${name}`,
+    );
+  }
   for (const entry of catalog.entries) {
     assert.match(entry.identifier, /^urn:air:avd-ops\.dev:[a-z0-9/-]+(?::[a-z0-9-]+)?$/);
     assert.ok(entry.displayName && entry.type);
