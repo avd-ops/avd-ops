@@ -13,6 +13,7 @@ import {
 const DEFAULT_PORTALS = [
   { prefix: '/deploy/', title: 'Deploy', repo: 'avd-ops', summary: 'Zero-credential Azure/FederalAVD paste-back deployment stepper (Cloud Shell first, spend gate, and multi-RG teardown).' },
   { prefix: '/assess/', title: 'Assess', repo: 'avd-current-state', summary: 'Inspect a Contoso sample estate across Entra, Intune, M365, Azure, and Power Platform.' },
+  { prefix: '/interrogate/', title: 'Interrogate', repo: 'avd-current-state', summary: 'Run the zero-LLM deterministic AVD design interrogation workbench (WebCrypto SHA-256 verified rule pack).' },
   { prefix: '/status/', title: 'Status', repo: 'avd-current-state', summary: 'View the redacted five-plane estate status dashboard on static sample data.' },
   { prefix: '/benchmark/', title: 'Benchmark', repo: 'avd-benchmark', summary: 'Explore Tier 1 AVD benchmark profiles and reference corpus results.' },
   { prefix: '/linecheck/', title: 'Linecheck', repo: 'avd-linecheck', summary: 'Run the browser-only network reachability, RTT, jitter, and download check.' },

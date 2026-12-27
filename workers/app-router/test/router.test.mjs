@@ -21,6 +21,11 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
     kind: 'proxy',
     targetUrl: 'https://avd-ops.github.io/avd-current-state/portal/app.js'
   });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/interrogate')), { kind: 'redirect', location: '/interrogate/' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/interrogate/interrogate-core.mjs')), {
+    kind: 'proxy',
+    targetUrl: 'https://avd-ops.github.io/avd-current-state/interrogate/interrogate-core.mjs'
+  });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assets/avd-ops.css')), {
     kind: 'proxy',
     targetUrl: 'https://avd-ops.dev/assets/avd-ops.css'
@@ -139,6 +144,20 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
   assert.equal(assessRes.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
   assert.equal(assessRes.headers.get('content-security-policy'), null);
   assert.equal(assessRes.headers.get('content-security-policy-report-only'), null);
+
+  const intRes = await handleRequest(
+    new Request('https://avd-ops.app/interrogate/'),
+    async (targetUrl) => {
+      assert.equal(targetUrl, 'https://avd-ops.github.io/avd-current-state/interrogate/');
+      return new Response('ok', { status: 200, headers: { 'content-type': 'text/html' } });
+    }
+  );
+  assert.equal(intRes.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(intRes.headers.get('content-security-policy-report-only'), null);
+  const intCsp = intRes.headers.get('content-security-policy') || '';
+  assert.match(intCsp, /frame-ancestors 'none'/);
+  assert.match(intCsp, /connect-src 'self'/);
+  assert.match(intCsp, /form-action 'none'/);
 
   const assistantNoSlashRes = await handleRequest(new Request('https://avd-ops.app/assistant'));
   assert.equal(assistantNoSlashRes.status, 302);
