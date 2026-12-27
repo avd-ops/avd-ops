@@ -178,6 +178,12 @@
       "job": "Unit tests, offline scenarios and template guards"
     },
     {
+      "name": "Azure Double",
+      "url": "https://github.com/Azure/double",
+      "license": "MIT",
+      "job": "Local control-plane emulator for $0 CI validation of Azure CLI, Az PowerShell, and fault-injection teardown paths"
+    },
+    {
       "name": "PSScriptAnalyzer",
       "url": "https://github.com/PowerShell/PSScriptAnalyzer",
       "license": "MIT",
