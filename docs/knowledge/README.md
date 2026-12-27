@@ -18,17 +18,18 @@ add it to the topic page it belongs to instead of starting a new file.
 | Page | What's in it | Status |
 |---|---|---|
 | [getting-started/](getting-started/README.md) | What the AVD repos do, which one to open first, and how to try them safely in a lab | verified |
+| [getting-started/ai-ready-toolkit.md](getting-started/ai-ready-toolkit.md) | Use avd-ops from a browser, Azure Cloud Shell, local MCP companion, or hosted Copilot tiers at $0 to $1/mo idle | unverified |
 | [getting-started/bounded-rsi-loop.md](getting-started/bounded-rsi-loop.md) | Connect avd-current-state, avd-remediate, an estate vault, and avd-swarm into a human-gated recursive self-improvement loop | plan |
 | [getting-started/brownfield-and-accelerator.md](getting-started/brownfield-and-accelerator.md) | How to inspect an existing or Azure/avdaccelerator estate read-only and adopt avd-landing-zone using existing subnets, monitoring, and profile storage | verified |
 | [getting-started/cloud-shell.md](getting-started/cloud-shell.md) | The conventions every AVD repo follows for Azure Cloud Shell: one self-contained block, pinned sources, nothing kept in the shell, one sign-in, redact before sharing, tear down with evidence | verified |
 | [getting-started/control-planes.md](getting-started/control-planes.md) | How the modular control-plane repos (Entra, Intune, M365, Azure, networking, security, and Power Platform) compose behind avd-landing-zone | unverified |
-| [getting-started/estate-vault.md](getting-started/estate-vault.md) | Create a private companion repo, initialize an adopter estate vault with avd-second-brain, ingest avd-current-state packages, and harvest generalized findings | unverified |
+| [getting-started/estate-vault.md](getting-started/estate-vault.md) | Create a private companion repo, initialize an adopter estate vault from avd-ops/brain, ingest avd-current-state packages, and harvest generalized findings | unverified |
 | [getting-started/lab-walkthrough.md](getting-started/lab-walkthrough.md) | Take an empty lab subscription to a deployed Azure Virtual Desktop landing zone, validate it with avd-current-state, and run the clean-room replication checklist from Cloud Shell | verified |
 | [getting-started/migrate-and-benchmark.md](getting-started/migrate-and-benchmark.md) | Run offline or lab benchmarks with avd-benchmark (avd-ops.app/benchmark/) and collect client network verdicts with avd-linecheck; avd-migrate is retired per decision 0034 | unverified |
 | [getting-started/migration-playbook.md](getting-started/migration-playbook.md) | Run an open-source, Microsoft-aligned AVD migration using CAF/WAF/Windows 365 guidance, migration-factory, and Wave Runbook Packages | partial |
 | [getting-started/multi-tenant-lab-bootstrap.md](getting-started/multi-tenant-lab-bootstrap.md) | Bootstrap checklist for the 4-subscription ALZ primary tenant and secondary T2T Entra tenant at $0/mo idle cost | plan |
 | [getting-started/near-zero-security-validation.md](getting-started/near-zero-security-validation.md) | Operator runbook, AVD threat coverage matrix, incremental-cost and sovereign capability tables, preflight checklist, and external tool decay rules | verified |
-| [getting-started/remediate-and-swarm.md](getting-started/remediate-and-swarm.md) | Launch the avd-remediate local troubleshooting portal against an estate vault, and run the spend-guarded avd-swarm S1a spike in a dedicated lab | unverified |
+| [getting-started/remediate-and-swarm.md](getting-started/remediate-and-swarm.md) | Launch the folded avd-swarm/remediate local troubleshooting portal against an estate vault, and run the spend-guarded avd-swarm S1a spike in a dedicated lab | unverified |
 | [getting-started/shell-cloud-shell-storage.md](getting-started/shell-cloud-shell-storage.md) | Mount a storage account so Cloud Shell keeps your home folder, and add a start-up profile that checks the session and reinstalls missing modules | partial |
 | [getting-started/shell-codespaces.md](getting-started/shell-codespaces.md) | Set up a GitHub codespace with PowerShell 7, Azure CLI and Bicep for the AVD repos, kept at $0 inside the free monthly allowance | partial |
 | [getting-started/shell-options.md](getting-started/shell-options.md) | What Azure Cloud Shell keeps and loses, and the near-free options (Codespaces, a small VM, your own PC) with costs, persistence, setup and security compared | partial |
@@ -68,7 +69,7 @@ add it to the topic page it belongs to instead of starting a new file.
 | [assessment/](assessment/README.md) | How the AVD repos assess an estate and size host pools: the app catalog, workload tiers, sizing calibration and measured evidence | plan |
 | [operations/](operations/README.md) | Day-2 operations: detections, playbooks, episodes, and the handoff to avd-swarm for anything that changes an estate | partial |
 | [operations/cross-tenant-subscription-creation-and-transfer.md](operations/cross-tenant-subscription-creation-and-transfer.md) | Configure MCA billing and Entra tenant subscription policy exemptions to create and transfer subscriptions across tenants | verified |
-| [agents/](agents/README.md) | How the AVD repos use Claude: the brain's agents, avd-swarm's agents, model access and their identities | partial |
+| [agents/](agents/README.md) | How the AVD repos separate Dev-loop AI, Operator AI harnesses, and Staff AI in AVD across avd-ops/brain, avd-swarm, and M365 Copilot | partial |
 | [cost/](cost/README.md) | Estimating, pricing and capping AVD and sandbox spend: the retail price API, auto shutdown and run-cost evidence | partial |
 | [microsoft/drafts/](microsoft/drafts/README.md) | Where an upstream issue, docs fix or pull request is drafted and reviewed before a person files it | plan |
 | [microsoft/upstream-contributions.md](microsoft/upstream-contributions.md) | Gaps, API asks and doc fixes we could raise with Microsoft, with evidence | verified |

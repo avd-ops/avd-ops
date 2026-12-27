@@ -1,9 +1,9 @@
 ---
 title: "AI agents in the AVD repos"
-summary: "How the AVD repos use Claude: the brain's agents, avd-swarm's agents, model access and their identities"
+summary: "How the AVD repos separate Dev-loop AI, Operator AI harnesses, and Staff AI in AVD across avd-ops/brain, avd-swarm, and M365 Copilot"
 topic: agents
 status: partial
-last_reviewed: 2026-12-26
+last_reviewed: 2026-12-27
 sources:
   - https://github.com/microsoft/mcp
   - https://learn.microsoft.com/en-us/graph/api/resources/cloudpc?view=graph-rest-1.0
@@ -55,12 +55,27 @@ sources:
 
 # AI agents in the AVD repos
 
-How the AVD repos use AI: the brain's agents (triage, diagnose, critic, retro), avd-swarm's agents and judge, how they reach Claude, and the identities they run under. General research on Claude, the Claude API, prompting and evals is outside this project; this page keeps only how the AVD repos use them. The security section, avd-buddy's voice and avd-buddy as an installable app are written so far.
+How the AVD repos separate Dev-loop coding agents, Operator AI harnesses (`avd-swarm`, `avd-ops/brain/`, M365 Copilot Plane A), and Staff AI inside AVD (Plane B), plus their identities and model access.
 
 ## Where it lives today
 
-- [avd-swarm spec](https://github.com/avd-ops/avd-swarm/blob/main/docs/spec.md) and [identities](https://github.com/avd-ops/avd-swarm/blob/main/docs/identities.md)
+- [AI-ready AVD toolkit](../getting-started/ai-ready-toolkit.md) and [Adopt AVD Workbench (.app)](../getting-started/workbench-adopter-onboarding.md)
+- [avd-ops/brain/](../../../brain/README.md) (`avd-second-brain` folded into `avd-ops/brain/` per [decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md))
+- [avd-swarm spec](https://github.com/avd-ops/avd-swarm/blob/main/docs/spec.md), [workbench spec](https://github.com/avd-ops/avd-swarm/blob/main/docs/workbench-spec.md), [MCP server spec](https://github.com/avd-ops/avd-swarm/blob/main/docs/mcp-server-spec.md), and [identities](https://github.com/avd-ops/avd-swarm/blob/main/docs/identities.md)
 - [How avd-swarm answers a question](https://github.com/avd-ops/avd-swarm/blob/main/docs/spec.md) (spec §4a): split, fan out, claim check, merge
+
+## Three AI lanes and post-fold architecture (ADRs 0054–0057, 0062)
+
+The AVD repos separate AI into three distinct lanes—Dev-loop AI, Operator AI harnesses, and Staff AI inside AVD—so coding assistants, operator runtimes, and end-user M365 Copilot never share credentials or write gates.
+
+- **Dev-loop AI (repo engineering and PRs):** Coding agents (Claude Code, GitHub Copilot, Gemini CLI, Codex) follow `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, scoped `.github/instructions/*.instructions.md`, `.claude/skills/`, and `copilot-setup-steps.yml` to author changes through pull requests and offline CI checks.
+- **Operator AI harness & Workbench (read-first operations):**
+  - **Agent Readiness Tier 1 ([decision 0054](../decisions/0054-agent-readiness-for-avd-ops-sites.md)):** `avd-ops.dev` and `avd-ops.app` publish `llms.txt`, `llms-full.txt`, static `.md` companions, RFC v0.2.0 `/.well-known/agent-skills/index.json`, ARD v0.9 `/.well-known/ai-catalog.json`, and zero-network read-only `webmcp.js` tools.
+  - **AVD Workbench ([decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md)):** Consolidates `avd-swarm/buddy/` and folded `avd-swarm/remediate/` into a 3-pane single pane of glass across Tier 0 (`?sim=1`), Tier 1 (`buddy/server.py` loopback), and Tier 2 (Easy Auth ACA with `tokenStore: { enabled: false }`, blocked `/.auth/me`, fail-closed `agent_api` Posture reads, zero UI writes, and the 7-point Fold Gate).
+  - **Post-fold runtime consolidation ([decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md)):** `avd-second-brain`'s operational KB, `vault/`, `estate_rag/` (`C36` stdio MCP), `concierge/`, and `contracts/` now live under `avd-ops/brain/`; `avd-remediate`'s `C24` diagnostic portal lives under `avd-swarm/remediate/` while `avd-current-state`, `avd-assess`, and `avd-benchmark` remain separate.
+  - **M365 Copilot Plane A & Operator MCP Harness ([decision 0057](../decisions/0057-m365-copilot-tier1-integration.md)):** Plane A exposes `avd-swarm-mcp`'s frozen 11-tool allowlist and sandboxed `ui://` MCP Apps widgets to `$0` Copilot Chat (Declarative Agent manifests, DCR disabled, `azp`/`appid` mapped to `interactive-harness` with `isPerson: false`, `halt-agents` blocks harnesses while browser Workbench Layer 0 reads remain open) alongside an optional Phase A2 M365 Agents SDK adapter, explicitly separated from GitHub Copilot's `interactive-harness` MCP lane.
+  - **Zero-LLM `T6` deterministic interrogation ([decision 0062](../decisions/0062-deterministic-design-interrogation-engine.md)):** `scripts/interrogation/interrogate.py` and `avd-ops.app/interrogate/` run a pure-stdlib Dynamic CSP solver with Strong Kleene `K3`, `QuickXPlain`/`FastDiag`, persona bifurcation (`sigma`), and RFC 8785 JCS parity; any LLM stays strictly out-of-core as an untrusted, scrubbed, human-confirmed pre-filler.
+- **Staff AI inside AVD (Plane B, [decision 0057](../decisions/0057-m365-copilot-tier1-integration.md)):** [Near-zero-cost controls for staff AI use in AVD](../concepts/secure-staff-ai-use-avd.md) designates Microsoft 365 Copilot / Copilot Chat with Enterprise Data Protection (EDP) as the sole v1 sanctioned staff AI service on session hosts, enforced via strict RDP defaults, Edge for Business policies, Windows TRv2, hostname rules, and closed-loop verification across `avd-assess`, `avd-current-state`, `planes/`, and `avd-swarm/remediate/`.
 
 ## Instruction files for coding agents: AGENTS.md, CLAUDE.md, GEMINI.md (2026-10-22)
 

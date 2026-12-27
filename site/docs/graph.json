@@ -576,6 +576,13 @@
    "section": true
   },
   {
+   "id": "getting-started/ai-ready-toolkit.md",
+   "title": "AI-ready AVD toolkit",
+   "url": "getting-started/ai-ready-toolkit.html",
+   "topic": "getting-started",
+   "status": "unverified"
+  },
+  {
    "id": "getting-started/bounded-rsi-loop.md",
    "title": "Run a bounded RSI loop on a lab estate",
    "url": "getting-started/bounded-rsi-loop.html",
@@ -2844,6 +2851,54 @@
    "target": "decisions/0067-caf-naming-tagging-and-governance-bindings.md"
   },
   {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "getting-started/workbench-adopter-onboarding.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "getting-started/cloud-shell.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "decisions/0054-agent-readiness-for-avd-ops-sites.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "getting-started/shell-options.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "repos/avd-current-state.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "decisions/0062-deterministic-design-interrogation-engine.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "getting-started/estate-vault.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "getting-started/remediate-and-swarm.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "decisions/0057-m365-copilot-tier1-integration.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "concepts/secure-staff-ai-use-avd.md"
+  },
+  {
    "source": "getting-started/bounded-rsi-loop.md",
    "target": "decisions/0030-bounded-rsi-loop.md"
   },
@@ -2913,7 +2968,15 @@
   },
   {
    "source": "getting-started/estate-vault.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "getting-started/estate-vault.md",
    "target": "repos/avd-second-brain.md"
+  },
+  {
+   "source": "getting-started/estate-vault.md",
+   "target": "getting-started/ai-ready-toolkit.md"
   },
   {
    "source": "getting-started/estate-vault.md",
@@ -3061,15 +3124,23 @@
   },
   {
    "source": "getting-started/remediate-and-swarm.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "getting-started/remediate-and-swarm.md",
+   "target": "repos/avd-remediate.md"
+  },
+  {
+   "source": "getting-started/remediate-and-swarm.md",
    "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
    "source": "getting-started/remediate-and-swarm.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+   "target": "getting-started/workbench-adopter-onboarding.md"
   },
   {
    "source": "getting-started/remediate-and-swarm.md",
-   "target": "getting-started/workbench-adopter-onboarding.md"
+   "target": "getting-started/ai-ready-toolkit.md"
   },
   {
    "source": "getting-started/shell-cloud-shell-storage.md",

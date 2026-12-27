@@ -45,9 +45,9 @@
 
 <nav class="rm-jump" aria-label="Page sections">
 <a class="chip" href="#repos">Repo status &amp; backlog (10)</a>
-<a class="chip" href="#board">Feature board (7)</a>
+<a class="chip" href="#board">Feature board (6)</a>
 <a class="chip" href="#col-now">Now (2)</a>
-<a class="chip" href="#col-next">Next (3)</a>
+<a class="chip" href="#col-next">Next (2)</a>
 <a class="chip" href="#col-later">Later (1)</a>
 <a class="chip" href="#recently-done">Recently done (1)</a>
 </nav>
@@ -82,13 +82,13 @@
 <div class="rm-layer-head"><h3>Remediate and check <span class="mono">(2)</span></h3><p>Deployment-agnostic remediation workflows and client-side network checks.</p></div>
 <div class="rm-repo-grid">
 <article class="card rm-repo-card" id="avd-remediate" data-layer="operate">
-<div class="rm-top"><a href="family/avd-remediate.html">avd-remediate</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Folded into avd-swarm (ADR 0056)</span></div>
+<div class="rm-top"><a href="family/avd-remediate.html">avd-remediate</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Archived (Read-Only) · Folded into avd-swarm (ADR 0056)</span></div>
 <p class="rm-status"><b>Status:</b> Archived read-only; troubleshooting portal, C24 diagnostic probes, C35 fitness scoring, and playbooks folded into avd-swarm/remediate/ (ADR 0056).</p>
 <p class="rm-backlog"><b>Backlog:</b> Active C24 remediation and closed-loop triage work continues inside avd-swarm/remediate/ and AVD Workbench (ADR 0055).</p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-remediate/issues">Issues</a></p>
 </article>
 <article class="card rm-repo-card" id="avd-linecheck" data-layer="operate">
-<div class="rm-top"><a href="family/avd-linecheck.html">avd-linecheck</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Folded into avd-ops (ADR 0056)</span></div>
+<div class="rm-top"><a href="family/avd-linecheck.html">avd-linecheck</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Archived (Read-Only) · Folded into avd-ops (ADR 0056)</span></div>
 <p class="rm-status"><b>Status:</b> Archived read-only; end-user browser network check portal folded into avd-ops (live at avd-ops.app/linecheck/, ADR 0056).</p>
 <p class="rm-backlog"><b>Backlog:</b> Standalone browser RTT probe maintenance continues in avd-ops/site/linecheck/ (remains standalone outside AVD Workbench per ADR 0055).</p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-linecheck/issues">Issues</a> &middot; <a href="https://avd-ops.app/linecheck/">Portal</a></p>
@@ -105,10 +105,10 @@
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-swarm/issues">Issues</a> &middot; <a href="https://avd-ops.app/workbench/">Portal</a></p>
 </article>
 <article class="card rm-repo-card" id="avd-second-brain" data-layer="intelligence">
-<div class="rm-top"><a href="family/avd-second-brain.html">avd-second-brain</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Folded into avd-ops (ADR 0056)</span></div>
+<div class="rm-top"><a href="family/avd-second-brain.html">avd-second-brain</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Archived (Read-Only) · Folded into avd-ops (ADR 0056)</span></div>
 <p class="rm-status"><b>Status:</b> Archived read-only; operational KB and runtime engine (estate_rag, concierge, contracts, vault) folded into avd-ops/docs/knowledge/ and avd-ops/brain/ (ADR 0056).</p>
 <p class="rm-backlog"><b>Backlog:</b> Active C26 cloud registry, freshness sweeps, and second-brain-lineage/v1 integration continue inside avd-ops/brain/.</p>
-<p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-second-brain">1 next</button><a href="https://github.com/avd-ops/avd-second-brain/issues">Issues</a></p>
+<p class="rm-links"><a href="https://github.com/avd-ops/avd-second-brain/issues">Issues</a></p>
 </article>
 </div>
 </section>
@@ -189,7 +189,7 @@
 </div>
 </section>
 <section class="rm-col" id="col-next">
-<h2>Next <span class="mono rm-col-count" data-total="3">(3)</span></h2>
+<h2>Next <span class="mono rm-col-count" data-total="2">(2)</span></h2>
 <p class="rm-sub">Planned: decided and designed, not started yet.</p>
 <div class="rm-list">
 <article class="card rm-card" id="item-avd-assess-61" data-repo="avd-assess" data-layer="assess" data-theme="foundation">
@@ -205,13 +205,6 @@
 <p>Add -Cloud usgov support to the current-state collector, validator and assessment portal.</p>
 
 <p class="rm-foot"><span class="chip">Measurement, standards &amp; benchmarks</span> <a class="mono" href="https://github.com/avd-ops/avd-current-state/issues/67">avd-current-state#67</a> &middot; updated 2026-11-08</p>
-</article>
-<article class="card rm-card" id="item-avd-second-brain-138" data-repo="avd-second-brain" data-layer="intelligence" data-theme="intelligence">
-<div class="rm-top"><a href="family/avd-second-brain.html">avd-second-brain</a> <span class="mark-badge m-parked">Parked</span> <span class="status s-planned">Planned</span></div>
-<h3><a href="https://github.com/avd-ops/avd-second-brain/issues/138">Handoff: Azure US Government &amp; Microsoft 365 GCC High (usgov) - Phase 2</a></h3>
-<p>Add C26 cloud registry, sovereign workload placement rules and lessons to the second brain.</p>
-
-<p class="rm-foot"><span class="chip">Estate memory &amp; governed automation</span> <a class="mono" href="https://github.com/avd-ops/avd-second-brain/issues/138">avd-second-brain#138</a> &middot; updated 2026-11-08</p>
 </article>
 </div>
 </section>

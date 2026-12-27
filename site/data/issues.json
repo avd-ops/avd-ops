@@ -117,25 +117,6 @@
       ]
     },
     {
-      "repo": "avd-second-brain",
-      "number": 138,
-      "url": "https://github.com/avd-ops/avd-second-brain/issues/138",
-      "title": "Handoff: Azure US Government & Microsoft 365 GCC High (usgov) - Phase 2",
-      "state": "open",
-      "stateReason": null,
-      "private": false,
-      "updatedAt": "2026-11-08",
-      "closedAt": null,
-      "lastTitleChange": null,
-      "closingPr": null,
-      "requester": null,
-      "labels": [
-        {"name": "roadmap", "by": "nickprignano", "at": "2026-11-08T00:00:00Z"},
-        {"name": "accepted", "by": "nickprignano", "at": "2026-11-08T00:00:00Z"},
-        {"name": "status:planned", "by": "nickprignano", "at": "2026-11-08T00:00:00Z"}
-      ]
-    },
-    {
       "repo": "avd-assess",
       "number": 12,
       "url": "https://github.com/avd-ops/avd-assess/issues/12",

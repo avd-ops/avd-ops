@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Stand up avd-remediate and avd-swarm in a lab | avd-ops docs</title>
-<meta name="description" content="Launch the avd-remediate local troubleshooting portal against an estate vault, and run the spend-guarded avd-swarm S1a spike in a dedicated lab">
+<meta name="description" content="Launch the folded avd-swarm/remediate local troubleshooting portal against an estate vault, and run the spend-guarded avd-swarm S1a spike in a dedicated lab">
 <link rel="alternate" type="text/markdown" href="remediate-and-swarm.md">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
@@ -35,30 +35,30 @@
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#stand-up-avd-remediate-and-avd-swarm-in-a-lab" title="Stand up avd-remediate and avd-swarm in a lab"><span class="n">1</span><span class="t">Stand up avd-remediate and avd-swarm in a lab</span></a></li><li><a href="#1-launch-avd-remediate-against-your-estate-vault-0" title="1. Launch avd-remediate against your estate vault ($0)"><span class="n">2</span><span class="t">1. Launch avd-remediate against your estate vault ($0)</span></a></li><li><a href="#2-export-a-human-approved-remediation-plan-0" title="2. Export a human-approved remediation plan ($0)"><span class="n">3</span><span class="t">2. Export a human-approved remediation plan ($0)</span></a></li><li><a href="#3-run-the-avd-swarm-s1a-spike-in-a-lab-spend-guarded" title="3. Run the avd-swarm S1a spike in a lab (spend-guarded)"><span class="n">4</span><span class="t">3. Run the avd-swarm S1a spike in a lab (spend-guarded)</span></a></li><li><a href="#4-schedule-diagnostic-runbooks-zero-actions-or-optional-private-workflow" title="4. Schedule diagnostic runbooks (zero-Actions or optional private workflow)"><span class="n">5</span><span class="t">4. Schedule diagnostic runbooks (zero-Actions or optional private workflow)</span></a></li></ol></nav>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#stand-up-avd-remediate-and-avd-swarm-in-a-lab" title="Stand up avd-remediate and avd-swarm in a lab"><span class="n">1</span><span class="t">Stand up avd-remediate and avd-swarm in a lab</span></a></li><li><a href="#1-launch-remediate-against-your-estate-vault-0" title="1. Launch remediate against your estate vault ($0)"><span class="n">2</span><span class="t">1. Launch remediate against your estate vault ($0)</span></a></li><li><a href="#2-export-a-human-approved-remediation-plan-0" title="2. Export a human-approved remediation plan ($0)"><span class="n">3</span><span class="t">2. Export a human-approved remediation plan ($0)</span></a></li><li><a href="#3-run-the-avd-swarm-s1a-spike-in-a-lab-spend-guarded" title="3. Run the avd-swarm S1a spike in a lab (spend-guarded)"><span class="n">4</span><span class="t">3. Run the avd-swarm S1a spike in a lab (spend-guarded)</span></a></li><li><a href="#4-schedule-diagnostic-runbooks-zero-actions-or-optional-private-workflow" title="4. Schedule diagnostic runbooks (zero-Actions or optional private workflow)"><span class="n">5</span><span class="t">4. Schedule diagnostic runbooks (zero-Actions or optional private workflow)</span></a></li></ol></nav>
 <section class="screen" id="stand-up-avd-remediate-and-avd-swarm-in-a-lab">
 <h1 tabindex="-1">Stand up avd-remediate and avd-swarm in a lab</h1>
-<p class="bl">Run <code>avd-remediate</code> locally at <code>$0</code> for guided diagnosis and human-approved fix plans, and try <code>avd-swarm</code>&#39;s spend-guarded S1a spike in a throwaway lab subscription.</p>
+<p class="bl">Run <code>avd-swarm/remediate/</code> locally at <code>$0</code> for guided diagnosis and human-approved fix plans, and try <code>avd-swarm</code>&#39;s spend-guarded S1a spike in a throwaway lab subscription.</p>
 
 <details class="more"><summary>More</summary>
-<p>Both tools are <strong>unparked</strong> for thin-loop lab validation under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> (amending <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>). They remain experimental; never run them against a production tenant. For <code>avd-swarm</code>, the write path only runs from a private adopter repo (<a href="https://github.com/avd-ops/avd-swarm#readme">avd-swarm README</a>). For the unified browser UI path across Tiers 0, 1, and 2, follow <a href="workbench-adopter-onboarding.html">Adopt AVD Workbench (.app)</a>.</p>
+<p>Per <a href="../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.html">decision 0056</a> (Fold 3), <code>avd-remediate</code> folded into <code>avd-swarm/remediate/</code> while keeping read-only <code>C24</code> diagnosis separated from gated <code>C9</code> execution (see <a href="../repos/avd-remediate.html">avd-remediate</a>). Both tools remain experimental under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>; never run them against a production tenant. For <code>avd-swarm</code>, the write path only runs from a private adopter repo (<a href="https://github.com/avd-ops/avd-swarm#readme">avd-swarm README</a>). For the unified browser UI path across Tiers 0, 1, and 2, follow <a href="workbench-adopter-onboarding.html">Adopt AVD Workbench (.app)</a> and the <a href="ai-ready-toolkit.html">AI-ready AVD toolkit</a>.</p>
 </details>
 </section>
-<section class="screen" id="1-launch-avd-remediate-against-your-estate-vault-0">
-<h2 tabindex="-1">1. Launch <code>avd-remediate</code> against your estate vault ($0)</h2>
-<p class="bl">Start the local portal server pointed at your private estate vault to correlate <code>C11</code> facts, <code>C21</code> assessments, and <code>C24</code> remediation plans.</p>
+<section class="screen" id="1-launch-remediate-against-your-estate-vault-0">
+<h2 tabindex="-1">1. Launch <code>remediate</code> against your estate vault ($0)</h2>
+<p class="bl">Start the local portal server from <code>avd-swarm/remediate/</code> pointed at your private estate vault to correlate <code>C11</code> facts, <code>C21</code> assessments, and <code>C24</code> remediation plans.</p>
 
 <details class="more"><summary>More</summary>
-<p>In Azure Cloud Shell, use <strong>Web preview</strong> on port <code>8787</code> after starting the server. You can also open <code>site/portal/index.html</code> directly as a static portal with no backend.</p>
-<pre><code class="language-powershell">if (-not (Test-Path ~/avd-remediate/.git)) { git clone https://github.com/avd-ops/avd-remediate.git ~/avd-remediate }
-Set-Location ~/avd-remediate; git checkout -q main; git pull -q --ff-only
-node ./scripts/server.mjs --vault ~/avd-private/vault --port 8787
+<p>In Azure Cloud Shell, use <strong>Web preview</strong> on port <code>8787</code> after starting the server. You can also open <code>remediate/site/portal/index.html</code> directly as a static portal with no backend.</p>
+<pre><code class="language-powershell">if (-not (Test-Path ~/avd-swarm/.git)) { git clone https://github.com/avd-ops/avd-swarm.git ~/avd-swarm }
+Set-Location ~/avd-swarm; git checkout -q main; git pull -q --ff-only
+node ./remediate/scripts/server.mjs --vault ~/avd-private/vault --port 8787
 </code></pre>
 </details>
 </section>
 <section class="screen" id="2-export-a-human-approved-remediation-plan-0">
 <h2 tabindex="-1">2. Export a human-approved remediation plan ($0)</h2>
-<p class="bl">Inside the <code>avd-remediate</code> portal, correlate read-only probes with your vault context and choose one of three human-gated outputs:</p>
+<p class="bl">Inside the <code>remediate/site/portal/index.html</code> portal, correlate read-only probes with your vault context and choose one of three human-gated outputs:</p>
 
 <details class="more"><summary>More</summary>
 <ul>
@@ -87,8 +87,8 @@ Set-Location ~/avd-swarm; git checkout -q main; git pull -q --ff-only
 <details class="more"><summary>More</summary>
 <p>Run scheduled diagnostics via <strong>Azure Automation</strong>, <strong>Azure Container Apps Jobs</strong>, or local <code>cron</code> / Task Scheduler using your private companion repo, or optionally copy <code>templates/workflows/runbooks.yml</code> into your private repo with a read-only runner identity and kill switch (<a href="https://github.com/avd-ops/avd-swarm/blob/main/runbooks/README.md">avd-swarm runbooks</a>).</p>
 </details>
-<details class="more linked"><summary>Linked from 3 pages</summary>
-<ul class="backlinks"><li><a href="bounded-rsi-loop.html">Run a bounded RSI loop on a lab estate</a></li><li><a href="workbench-adopter-onboarding.html">Adopt AVD Workbench (.app)</a></li><li><a href="../repos/index.html">The repos</a></li></ul></details>
+<details class="more linked"><summary>Linked from 4 pages</summary>
+<ul class="backlinks"><li><a href="ai-ready-toolkit.html">AI-ready AVD toolkit</a></li><li><a href="bounded-rsi-loop.html">Run a bounded RSI loop on a lab estate</a></li><li><a href="workbench-adopter-onboarding.html">Adopt AVD Workbench (.app)</a></li><li><a href="../repos/index.html">The repos</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="near-zero-security-validation.html" data-page="Near-zero security posture and detection validation">Back</a><span class="where">Stand up avd-remediate and avd-swarm in a lab</span><a class="sc-next" href="shell-cloud-shell-storage.html" data-page="Keep your files in Cloud Shell">Next<span class="pg">: Keep your files in Cloud Shell</span></a></div></nav>
 </article>

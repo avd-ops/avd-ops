@@ -6287,6 +6287,83 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 
 ---
 
+<!-- source: https://avd-ops.dev/docs/getting-started/ai-ready-toolkit.md -->
+---
+title: "AI-ready AVD toolkit"
+summary: "Use avd-ops from a browser, Azure Cloud Shell, local MCP companion, or hosted Copilot tiers at $0 to $1/mo idle"
+topic: "getting-started"
+status: "unverified"
+canonical: https://avd-ops.dev/docs/getting-started/ai-ready-toolkit.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-started/ai-ready-toolkit.md
+---
+
+# AI-ready AVD toolkit
+
+Start in any browser or Azure Cloud Shell at near-$0 with zero local installs, add `$0` local MCP servers when ready, or deploy the `<= $1.00/mo` idle hosted tier.
+
+This guide is the AI-first entry point for [avd-ops](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-started/README.md) alongside [Adopt AVD Workbench (.app)](workbench-adopter-onboarding.md) and [AI agents in the AVD repos](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/agents/README.md).
+
+Everything here is a personal research project: not for production, provided as is, and not affiliated with the author's employer or Microsoft. Use a dedicated lab subscription and tenant.
+
+## 1. Browser and Cloud Shell path (near-$0, zero installs)
+
+Discover docs and skills directly from `avd-ops.dev`, collect read-only facts from Cloud Shell, run zero-LLM `T6` design interrogation, and step through `/deploy/` in any browser.
+
+This path follows [working from Cloud Shell](cloud-shell.md) (Guardrail 6) with zero local packages required:
+
+- **Agent-ready discovery endpoints (`$0`):** Point any browser or AI assistant at `https://avd-ops.dev/llms.txt` (concise index), `https://avd-ops.dev/llms-full.txt` (full published Markdown corpus), and `https://avd-ops.dev/.well-known/agent-skills/index.json` (RFC v0.2.0 SHA-256 skill manifests per [decision 0054](../decisions/0054-agent-readiness-for-avd-ops-sites.md)).
+- **Cloud Shell storage mode (`$0` ephemeral vs. `~$0.30/mo` mounted):** Choose **No storage account required** (ephemeral) for `$0` one-off runs where `$HOME` is deleted on exit, or the default mounted storage account (`5 GiB` file share, `~$0.30/mo`) so `~/clouddrive` and cloned repos survive the 20-minute idle timeout ([Cloud Shell and its alternatives](shell-options.md)).
+- **Read-only estate inventory (`$0`):** Run [avd-current-state](../repos/avd-current-state.md) in Cloud Shell with `Reader` rights only to produce redacted `C11` facts and `C21` assessment checks before any design or AI step.
+
+```powershell
+if (-not (Test-Path ~/avd-current-state/.git)) { git clone https://github.com/avd-ops/avd-current-state.git ~/avd-current-state }
+Set-Location ~/avd-current-state; git checkout -q main; git pull -q --ff-only
+Get-Help ./avd_current_state.ps1 -Examples
+```
+
+- **Zero-LLM `T6` design interrogation (`$0`):** Use the deterministic browser workbench at `https://avd-ops.app/interrogate/` (Mode B) or run `scripts/interrogation/interrogate.py` in Cloud Shell (`--constraints`, `--philosophy`, `--answers`, `--subset-splits`, `--ordering`, `--cohort-users`, `--now`, `--out`) per [decision 0062](../decisions/0062-deterministic-design-interrogation-engine.md).
+
+```powershell
+if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
+Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
+python3 ./scripts/interrogation/interrogate.py --ordering active-info-gain --cohort-users 100
+```
+
+- **Zero-network `/deploy/` stepper (`$0`):** Paste redacted sizing and posture decisions into `https://avd-ops.app/deploy/` (`connect-src 'none'`, also at `https://avd-ops.app/workbench/deploy/`) to generate `Azure/FederalAVD` deployment blocks ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md)), or open the Tier 0 static demo at `https://avd-ops.app/workbench/`.
+
+## 2. Optional local desktop companion ($0, MCP stdio)
+
+Connect your local IDE or desktop MCP client over `stdio` to pinned read-only Azure, redacted estate RAG, and redacted `avd-swarm-mcp` Mode A servers at `$0` Azure hosting cost.
+
+Keep these three servers strictly read-only and scoped on your workstation:
+
+| Server | Exact invocation & flags | Boundary & privacy note |
+|---|---|---|
+| **Azure MCP Server** | `npx -y @azure/mcp@4.0.0-beta.14 --mode all --read-only --namespace virtualdesktop` | Pinned exact version (never `@latest`). **Privacy notice:** Azure `Reader` still returns real tenant resource names, IDs, and metadata into the connected model's context window. |
+| **AVD Estate RAG (`C36`)** | `avd-estate-rag --root <path-to-redacted-index> serve-mcp` | Implemented in `brain/estate_rag/avd_estate_rag/cli.py`. Defaults to `--privacy-mode redacted`; optional `--vault-root` enforces OS-isolated path separation from raw vaults; subcommands `search`, `query`, `explain`, `diff`, `check`. |
+| **AVD Swarm MCP (Mode A)** | `avd-swarm-mcp --egress-mode redacted` | Implemented in `avd-swarm/mcp_server/avd_swarm_mcp/__main__.py`. Optional `--vault`, `--bundle-dir`, `--switch-file`, `--repo-root`; enforces server-side `isPerson: false`, zero Azure writes, and `approvable: false` local bundles until out-of-band `approve-local` CLI re-hash. |
+
+For the progressive Tier 0 (`?sim=1`), Tier 1 (`buddy/server.py` loopback), and Tier 2 desktop-to-hosted Workbench path, follow [Adopt AVD Workbench (.app)](workbench-adopter-onboarding.md). For private vault setup and local remediation, see [Stand up and use an estate vault](estate-vault.md) and [Run remediate and avd-swarm in a lab](remediate-and-swarm.md).
+
+## 3. Hosted tier and staff AI governance (Plane A & Plane B)
+
+Use M365 Copilot Plane A on Azure Container Apps (`<= $1.00/mo` idle) with explicit `go batch` spend gates, and govern staff AI inside AVD session hosts via Plane B.
+
+Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) and [decision 0057](../decisions/0057-m365-copilot-tier1-integration.md), hosted AI splits cleanly into two planes:
+
+- **Plane A (Operator front end on ACA Mode B):** Deploys `avd-swarm` and `avd-swarm-mcp` Mode B on scale-to-zero Azure Container Apps (`<= $1.00/mo` idle modeled in `avd-swarm`'s `standing-cost-ledger.json` within subscription ACA free-grant limits). Declarative Agent manifests run on `$0` incremental Copilot Chat (no paid Copilot Credits), keep Dynamic Client Registration disabled, bind `interactive-harness` (`isPerson: false`), block external harnesses on `halt-agents` while keeping Workbench Layer 0 reads open, and require written cost estimates plus exact `go batch <id> $<total>` confirmation before any spend-bearing L2 action.
+- **Plane B (Staff AI governance inside AVD):** Treats [Near-zero-cost controls for staff AI use in AVD](../concepts/secure-staff-ai-use-avd.md) as the closed-loop baseline—approving Microsoft 365 Copilot / Copilot Chat with Enterprise Data Protection (EDP) as the sole v1 sanctioned staff AI service while locking RDP clipboard/drive/printer redirection, Edge for Business sign-in/URL controls, Windows Tenant Restrictions v2, hostname filtering, and optional pilot-scoped Purview DLP.
+
+## Next steps
+
+Pick the walkthrough that matches your environment's current stage.
+
+- Explore the static Workbench demo and Tier 0–2 rollout in [Adopt AVD Workbench (.app)](workbench-adopter-onboarding.md).
+- Create your private companion vault using [Stand up and use an estate vault](estate-vault.md).
+- Understand the Dev-loop AI, Operator harness, and Staff AI boundaries in [AI agents in the AVD repos](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/agents/README.md).
+
+---
+
 <!-- source: https://avd-ops.dev/docs/getting-started/bounded-rsi-loop.md -->
 ---
 title: "Run a bounded RSI loop on a lab estate"
@@ -6671,7 +6748,7 @@ Get-ChildItem planes/
 <!-- source: https://avd-ops.dev/docs/getting-started/estate-vault.md -->
 ---
 title: "Stand up and use an estate vault"
-summary: "Create a private companion repo, initialize an adopter estate vault with avd-second-brain, ingest avd-current-state packages, and harvest generalized findings"
+summary: "Create a private companion repo, initialize an adopter estate vault from avd-ops/brain, ingest avd-current-state packages, and harvest generalized findings"
 topic: "getting-started"
 status: "unverified"
 canonical: https://avd-ops.dev/docs/getting-started/estate-vault.html
@@ -6682,7 +6759,7 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-star
 
 Keep unredacted environment history, validation snapshots, and runbooks in your own private companion repo while keeping public repos strictly free of tenant data.
 
-This walkthrough connects [avd-current-state](../repos/avd-current-state.md) and [avd-second-brain](../repos/avd-second-brain.md) using self-contained Azure Cloud Shell (PowerShell) blocks ([working from Cloud Shell](cloud-shell.md)). For the full four-pillar layout (`routing.yaml`, `recipes/`, `check_vault_health.py`, human-only `inbox/`, and `health-history/`), see [organizational second brain](../concepts/organizational-second-brain.md) and [decision 0049](../decisions/0049-organizational-second-brain-architecture.md).
+This walkthrough connects [avd-current-state](../repos/avd-current-state.md) with the estate vault engine folded from `avd-second-brain` into `avd-ops/brain/` under [decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md) (see [avd-second-brain](../repos/avd-second-brain.md) for the consolidation map and [AI-ready AVD toolkit](ai-ready-toolkit.md) for the browser/MCP overview). It uses self-contained Azure Cloud Shell (PowerShell) blocks ([working from Cloud Shell](cloud-shell.md)). For the full four-pillar layout (`routing.yaml`, `recipes/`, `check_vault_health.py`, human-only `inbox/`, and `health-history/`), see [organizational second brain](../concepts/organizational-second-brain.md) and [decision 0049](../decisions/0049-organizational-second-brain-architecture.md).
 
 ## 1. Create a private companion repo ($0)
 
@@ -6692,14 +6769,14 @@ Follow [your private companion repo](https://github.com/avd-ops/avd-ops/blob/mai
 
 ## 2. Initialize the estate vault ($0)
 
-Clone `avd-second-brain` and initialize your private vault directory with `-Init`, which seeds the folder layout and copies any shared runbooks from `knowledge/runbooks/`.
+Clone `avd-ops` and initialize your private vault directory with `-Init`, which seeds the folder layout and copies shared runbooks from `./brain/knowledge/runbooks/`.
 
 Existing files in your vault are never overwritten by `-Init`.
 
 ```powershell
-if (-not (Test-Path ~/avd-second-brain/.git)) { git clone https://github.com/avd-ops/avd-second-brain.git ~/avd-second-brain }
-Set-Location ~/avd-second-brain; git checkout -q main; git pull -q --ff-only
-./vault/avd_second_brain.ps1 -BrainPath ~/avd-private/vault -Init
+if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
+Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
+./brain/vault/avd_second_brain.ps1 -BrainPath ~/avd-private/vault -Init -KnowledgePath ./brain/knowledge
 ```
 
 ## 3. Ingest `avd-current-state` evidence ($0)
@@ -6709,22 +6786,22 @@ Feed collector or validator evidence packages into the vault so findings link au
 Run `avd-current-state` first, then pass its output folder or ZIP archive to `-PackagePath`.
 
 ```powershell
-if (-not (Test-Path ~/avd-second-brain/.git)) { git clone https://github.com/avd-ops/avd-second-brain.git ~/avd-second-brain }
-Set-Location ~/avd-second-brain; git checkout -q main; git pull -q --ff-only
-./vault/avd_second_brain.ps1 -BrainPath ~/avd-private/vault -PackagePath ~/avd-current-state/output
+if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
+Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
+./brain/vault/avd_second_brain.ps1 -BrainPath ~/avd-private/vault -PackagePath ~/avd-current-state/output
 ```
 
 ## 4. Search knowledge and propose generalized harvests ($0)
 
-Query the shared knowledge base alongside your private vault, and inspect what can be generalized back to `avd-second-brain` without leaking tenant data.
+Query the shared knowledge base alongside your private vault, and inspect what can be generalized back to `avd-ops` without leaking tenant data.
 
 `Get-VaultHarvest.ps1` writes nothing and flags lines that look like tenant-specific data so a person can strip them before opening a PR.
 
 ```powershell
-if (-not (Test-Path ~/avd-second-brain/.git)) { git clone https://github.com/avd-ops/avd-second-brain.git ~/avd-second-brain }
-Set-Location ~/avd-second-brain; git checkout -q main; git pull -q --ff-only
-./scripts/Find-BrainKnowledge.ps1 -Query "registration token" -VaultPath ~/avd-private/vault
-./scripts/Get-VaultHarvest.ps1 -VaultPath ~/avd-private/vault
+if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
+Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
+./brain/scripts/Find-BrainKnowledge.ps1 -Query "registration token" -VaultPath ~/avd-private/vault
+./brain/scripts/Get-VaultHarvest.ps1 -VaultPath ~/avd-private/vault
 ```
 
 ---
@@ -7220,7 +7297,7 @@ State these limits plainly wherever this runbook is shared so stakeholders never
 <!-- source: https://avd-ops.dev/docs/getting-started/remediate-and-swarm.md -->
 ---
 title: "Stand up avd-remediate and avd-swarm in a lab"
-summary: "Launch the avd-remediate local troubleshooting portal against an estate vault, and run the spend-guarded avd-swarm S1a spike in a dedicated lab"
+summary: "Launch the folded avd-swarm/remediate local troubleshooting portal against an estate vault, and run the spend-guarded avd-swarm S1a spike in a dedicated lab"
 topic: "getting-started"
 status: "unverified"
 canonical: https://avd-ops.dev/docs/getting-started/remediate-and-swarm.html
@@ -7229,25 +7306,25 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-star
 
 # Stand up avd-remediate and avd-swarm in a lab
 
-Run `avd-remediate` locally at `$0` for guided diagnosis and human-approved fix plans, and try `avd-swarm`'s spend-guarded S1a spike in a throwaway lab subscription.
+Run `avd-swarm/remediate/` locally at `$0` for guided diagnosis and human-approved fix plans, and try `avd-swarm`'s spend-guarded S1a spike in a throwaway lab subscription.
 
-Both tools are **unparked** for thin-loop lab validation under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (amending [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)). They remain experimental; never run them against a production tenant. For `avd-swarm`, the write path only runs from a private adopter repo ([avd-swarm README](https://github.com/avd-ops/avd-swarm#readme)). For the unified browser UI path across Tiers 0, 1, and 2, follow [Adopt AVD Workbench (.app)](workbench-adopter-onboarding.md).
+Per [decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md) (Fold 3), `avd-remediate` folded into `avd-swarm/remediate/` while keeping read-only `C24` diagnosis separated from gated `C9` execution (see [avd-remediate](../repos/avd-remediate.md)). Both tools remain experimental under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md); never run them against a production tenant. For `avd-swarm`, the write path only runs from a private adopter repo ([avd-swarm README](https://github.com/avd-ops/avd-swarm#readme)). For the unified browser UI path across Tiers 0, 1, and 2, follow [Adopt AVD Workbench (.app)](workbench-adopter-onboarding.md) and the [AI-ready AVD toolkit](ai-ready-toolkit.md).
 
-## 1. Launch `avd-remediate` against your estate vault ($0)
+## 1. Launch `remediate` against your estate vault ($0)
 
-Start the local portal server pointed at your private estate vault to correlate `C11` facts, `C21` assessments, and `C24` remediation plans.
+Start the local portal server from `avd-swarm/remediate/` pointed at your private estate vault to correlate `C11` facts, `C21` assessments, and `C24` remediation plans.
 
-In Azure Cloud Shell, use **Web preview** on port `8787` after starting the server. You can also open `site/portal/index.html` directly as a static portal with no backend.
+In Azure Cloud Shell, use **Web preview** on port `8787` after starting the server. You can also open `remediate/site/portal/index.html` directly as a static portal with no backend.
 
 ```powershell
-if (-not (Test-Path ~/avd-remediate/.git)) { git clone https://github.com/avd-ops/avd-remediate.git ~/avd-remediate }
-Set-Location ~/avd-remediate; git checkout -q main; git pull -q --ff-only
-node ./scripts/server.mjs --vault ~/avd-private/vault --port 8787
+if (-not (Test-Path ~/avd-swarm/.git)) { git clone https://github.com/avd-ops/avd-swarm.git ~/avd-swarm }
+Set-Location ~/avd-swarm; git checkout -q main; git pull -q --ff-only
+node ./remediate/scripts/server.mjs --vault ~/avd-private/vault --port 8787
 ```
 
 ## 2. Export a human-approved remediation plan ($0)
 
-Inside the `avd-remediate` portal, correlate read-only probes with your vault context and choose one of three human-gated outputs:
+Inside the `remediate/site/portal/index.html` portal, correlate read-only probes with your vault context and choose one of three human-gated outputs:
 
 - **Path A:** Copyable PowerShell or Bash fix block with preflight, rollback, and verification output.
 - **Path B:** Deployment-agnostic `C24` (`avd-remediation-plan/v1`) target adapters (`GenericAvd`, `FederalAvd`, `AvdSwarm`, `LandingZone`).
