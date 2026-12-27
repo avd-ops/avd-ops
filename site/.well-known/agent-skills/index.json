@@ -20,7 +20,7 @@
       "type": "skill-md",
       "description": "Collect read-only C11 estate facts and evaluate C21 AVD posture assessments using avd-current-state, avd-assess, and scoped read-only Azure MCP tools.",
       "url": "/.well-known/agent-skills/avd-assess-estate/SKILL.md",
-      "digest": "sha256:73352bd5dada1919e4c6e4b418a874b9007fc45772900ae7a626264512fc6340"
+      "digest": "sha256:0a5ed89d4f8d45c660226d88c2bb17401dbe5aeba60f38f40cfefd3ef358fcae"
     },
     {
       "name": "avd-design-interrogate",
@@ -34,7 +34,7 @@
       "type": "skill-md",
       "description": "Prepare and verify pinned Azure/FederalAVD lab deployments using the /deploy/ paste-back stepper, PowerShell CLI harness, written cost estimates, and ordered teardown.",
       "url": "/.well-known/agent-skills/avd-deploy-federalavd/SKILL.md",
-      "digest": "sha256:a89a82be5b8ab766d4db6b505fc0be0cb66c78248673ba9abf004ddd3e63d4af"
+      "digest": "sha256:daeb0a60d169e7bddfc08e03b7338e3df86e02df15cbea476b776e267ee46995"
     },
     {
       "name": "avd-query-estate-memory",
