@@ -1,0 +1,75 @@
+{
+  "organization": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "displayName": "Contoso Spike",
+    "verifiedDomains": [
+      {
+        "name": "contoso.example",
+        "isDefault": true,
+        "isInitial": true
+      }
+    ]
+  },
+  "applications": [
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "appId": "33333333-3333-4333-8333-333333333333",
+      "displayName": "AvdOps Spike Client",
+      "passwordCredentials": [
+        {
+          "keyId": "55555555-5555-4555-8555-555555555555",
+          "secretText": "__EPHEMERAL_SPIKE_SECRET__",
+          "startDateTime": "2020-01-01T00:00:00Z",
+          "endDateTime": "2099-01-01T00:00:00Z"
+        }
+      ]
+    }
+  ],
+  "servicePrincipals": [
+    {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "appId": "33333333-3333-4333-8333-333333333333",
+      "displayName": "AvdOps Spike Client",
+      "accountEnabled": true,
+      "servicePrincipalNames": [
+        "33333333-3333-4333-8333-333333333333"
+      ]
+    },
+    {
+      "id": "66666666-6666-4666-8666-666666666666",
+      "appId": "797f4846-ba00-4fd7-ba43-dac1f8f63013",
+      "displayName": "Windows Azure Service Management API",
+      "accountEnabled": true,
+      "servicePrincipalNames": [
+        "797f4846-ba00-4fd7-ba43-dac1f8f63013",
+        "https://management.core.windows.net/",
+        "https://management.core.windows.net",
+        "https://management.azure.com/",
+        "https://management.azure.com",
+        "https://localhost:7401/",
+        "https://localhost:7401"
+      ]
+    },
+    {
+      "id": "77777777-7777-4777-8777-777777777777",
+      "appId": "cfa8b339-82a2-471a-a3c9-0fc0be7a4093",
+      "displayName": "Azure Key Vault",
+      "accountEnabled": true,
+      "servicePrincipalNames": [
+        "cfa8b339-82a2-471a-a3c9-0fc0be7a4093",
+        "https://vault.azure-double.localhost:7404",
+        "https://vault.azure.net"
+      ]
+    }
+  ],
+  "subscriptions": [
+    {
+      "subscriptionId": "22222222-2222-4222-8222-222222222222",
+      "displayName": "Contoso Lab Subscription",
+      "state": "Enabled",
+      "tags": {
+        "avdops-lab-subscription": "true"
+      }
+    }
+  ]
+}
