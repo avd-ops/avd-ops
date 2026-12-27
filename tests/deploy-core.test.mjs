@@ -1186,18 +1186,33 @@ test('PR-0a.1 Gate 2 regressions: lab purge protection, HSM fallback removal, $3
 });
 
 test('PR-0a.3: schema allOf then.required parity, buildDeployConfig completeness, and blockedRecord oneOf', () => {
-  // Every if block in deploy-config.schema.json has required[] on its discriminator
+  // Every if block in deploy-config.schema.json and deploy-checkpoint.schema.json #/$defs/deployConfig has required[] on its discriminator
   for (const rule of configSchema.allOf) {
     if (rule.if) {
       assert.ok(Array.isArray(rule.if.required) && rule.if.required.length > 0, `if block missing required: ${JSON.stringify(rule.if)}`);
     }
   }
+  assert.deepEqual(checkpointSchema.$defs.deployConfig.allOf, configSchema.allOf);
 
   // blockedRecord.resourceId supports oneOf armResourceId | (policyOrRoleId & !armResourceId)
   const brResId = checkpointSchema.$defs.blockedRecord.properties.resourceId;
   assert.ok(Array.isArray(brResId.oneOf) && brResId.oneOf.length === 2);
   assert.ok(checkpointSchema.properties.extendedDeadlineJustification);
   assert.ok(checkpointSchema.properties.ownershipManifest);
+
+  // buildDeployConfig emits all then.required fields for automated, poc, non-lab, reused KV, and reused LA
+  const autoBuilt = D.buildDeployConfig({ ...BASE_CFG, path: 'automated', keyManagementDisks: 'CustomerManagedHSM' });
+  assert.equal(autoBuilt.keyManagementDisks, 'CustomerManagedHSM');
+  const pocBuilt = D.buildDeployConfig({ ...BASE_CFG, path: 'poc' });
+  assert.equal(pocBuilt.identitySolution, 'EntraKerberos-CloudOnly');
+  const nonLabBuilt = D.buildDeployConfig({ ...BASE_CFG, isLab: false, externalAttachEligible: false, keyVaultEnablePurgeProtection: true });
+  assert.equal(nonLabBuilt.externalAttachEligible, false);
+  assert.equal(nonLabBuilt.keyVaultEnablePurgeProtection, true);
+  const reuseKvBuilt = D.buildDeployConfig({ ...BASE_CFG, reuseExistingKeyVault: true });
+  assert.equal(reuseKvBuilt.keyVaultEnablePurgeProtection, true);
+  const laResId = `/subscriptions/${SUB}/resourceGroups/rg-ops/providers/Microsoft.OperationalInsights/workspaces/law-01`;
+  const reuseLaBuilt = D.buildDeployConfig({ ...BASE_CFG, reuseExistingLogAnalyticsWorkspace: true, existingLogAnalyticsWorkspaceResourceId: laResId });
+  assert.equal(reuseLaBuilt.existingLogAnalyticsWorkspaceResourceId, laResId);
 
   // buildDeployConfig rejects missing existingSubnetResourceId when deployNetworking=false for standard/automated, allows poc
   assert.throws(

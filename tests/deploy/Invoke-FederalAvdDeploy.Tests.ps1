@@ -473,6 +473,21 @@ Describe '2. Cross-Language Contract Parity, Schemas, Fixtures, AST Bans, and He
         $pocNoSubnet.Remove('existingSubnetResourceId') | Out-Null
         (Test-DeployJsonSchema -Data $pocNoSubnet -Schema $bundle.ConfigSchema).Valid | Should -BeTrue
 
+        $pocNoId = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $pocNoId['path'] = 'poc'
+        $pocNoId.Remove('identitySolution') | Out-Null
+        (Test-DeployJsonSchema -Data $pocNoId -Schema $bundle.ConfigSchema).Valid | Should -BeFalse
+
+        # Optional discriminators omitted (isLab=true): must NOT falsely trigger then.required rules
+        $optOmitted = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        foreach ($optKey in @('deployNetworking', 'defaultRouting', 'reuseExistingKeyVault', 'reuseExistingLogAnalyticsWorkspace', 'keyVaultEnablePurgeProtection', 'externalAttachEligible', 'existingSubnetResourceId')) {
+            $optOmitted.Remove($optKey) | Out-Null
+        }
+        (Test-DeployJsonSchema -Data $optOmitted -Schema $bundle.ConfigSchema).Valid | Should -BeTrue
+        $pocOptOmitted = Read-DeployJsonSafe -RawText ($optOmitted | ConvertTo-Json -Depth 10)
+        $pocOptOmitted['path'] = 'poc'
+        (Test-DeployJsonSchema -Data $pocOptOmitted -Schema $bundle.ConfigSchema).Valid | Should -BeTrue
+
         # PR-0a.2/0a.3 checkpoint parity: blockedRecord.resourceId oneOf accepts armResourceId + subscription-scoped policyOrRoleId, plus extendedDeadlineJustification
         $cpBlocked = Read-DeployJsonSafe -Path $script:ValidCheckpointFixture
         $cpBlocked['extendedDeadlineJustification'] = 'Approved 21-day extended lab validation window.'
@@ -1304,6 +1319,30 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $pfHsmFbPass.Passed | Should -BeTrue
         ($pfHsmFbPass.Warnings -join "`n") | Should -Match 'verified fallback active=1 \+ soft-deleted=1'
 
+        # Usages HTTP 200 with headroom (4 + 1 <= 5) passes without unverified warning
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+            if ($Path -match 'Microsoft\.KeyVault/locations/[^/]+/usages') {
+                return [pscustomobject]@{
+                    StatusCode = 200
+                    Content    = '{"value":[{"name":{"value":"managedHsms","localizedValue":"Managed HSMs"},"currentValue":4,"limit":5}]}'
+                }
+            }
+            return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' }
+        }
+        $pfHsmOk = Test-DeployPreflight -Config $v5Cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfHsmOk.Passed | Should -BeTrue
+        ($pfHsmOk.Warnings -join "`n") | Should -Not -Match 'Managed HSM quota check unverified'
+
+        # 404 fallback when managedHSMs list returns 500 degrades to unverified warning cleanly
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+            if ($Path -match 'Microsoft\.KeyVault/locations/[^/]+/usages') { return [pscustomobject]@{ StatusCode = 404; Content = '' } }
+            if ($Path -match 'Microsoft\.KeyVault/managedHSMs') { return [pscustomobject]@{ StatusCode = 500; Content = '' } }
+            return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' }
+        }
+        $pfHsmFbErr = Test-DeployPreflight -Config $v5Cfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfHsmFbErr.Passed | Should -BeTrue
+        ($pfHsmFbErr.Warnings -join "`n") | Should -Match 'Managed HSM quota check unverified'
+
         # 3. ANF quota check strictly gated on deployFSLogixStorage && storageBackend=='anf'; Bastion/GW/DDoS/RSV/BV/LA exceeded fail closed
         $script:SeenUsagePaths = [System.Collections.Generic.List[string]]::new()
         Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
@@ -1326,6 +1365,15 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         ($pfWarnAll.Warnings -join "`n") | Should -Match 'Recovery Services Vault quota check unverified'
         ($pfWarnAll.Warnings -join "`n") | Should -Match 'Backup Vault quota check unverified'
         ($pfWarnAll.Warnings -join "`n") | Should -Match 'Log Analytics workspace quota check unverified'
+
+        # deployFSLogixStorage=false with storageBackend='anf' also skips Microsoft.NetApp quota query
+        $script:SeenUsagePaths.Clear()
+        $fsOffAnfCfg = Read-DeployJsonSafe -RawText ($nonAnfCheckCfg | ConvertTo-Json -Depth 10)
+        $fsOffAnfCfg['deployFSLogixStorage'] = $false
+        $fsOffAnfCfg['storageBackend'] = 'anf'
+        $pfFsOffAnf = Test-DeployPreflight -Config $fsOffAnfCfg -PinnedContexts $ctxMap -LabSubscriptionsPath $nonExistAllow -Unattended -RepoRoot $script:RepoRoot
+        $pfFsOffAnf.Passed | Should -BeTrue
+        @($script:SeenUsagePaths | Where-Object { $_ -match 'Microsoft\.NetApp' }).Count | Should -Be 0
 
         # Fail closed when Bastion, GW, DDoS, ANF, RSV, BV, and LA usages exceed limit
         $allQuotaCfg = Read-DeployJsonSafe -RawText ($nonAnfCheckCfg | ConvertTo-Json -Depth 10)
@@ -3543,6 +3591,56 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
         $savedCp['extendedDeadlineJustification'] | Should -Be 'Long-soak lab benchmark approved'
         $savedCp['ownershipManifest']['labRunId'] | Should -Be $extCfg['labRunId']
         (Test-DeployJsonSchema -Data $savedCp -Schema (Get-DeployContract -RepoRoot $script:MockRepo.RepoRoot).CheckpointSchema).Valid | Should -BeTrue
+
+        # 6. -Unattended Config > 14 days without -AllowExtendedDeadline fails closed; omitted horizonDays (default 31) with 32d deadline fails closed
+        $errUnatt14 = $null
+        $codeUnatt14 = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $extFile -FederalAvdPath $script:MockRepo.RepoDir `
+            -OutputPath (Join-Path $dlTemp 'out-unatt-14') -Unattended -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') `
+            -ApproveEstimate 500 -ApproveEstimateDigest $estExt.EstimateDigest -GoBatchRef 'go batch d01 $500.00' -NowUtc $nowFixed `
+            -RepoRoot $script:MockRepo.RepoRoot -ErrorVariable errUnatt14 -ErrorAction SilentlyContinue
+        $codeUnatt14 | Should -Be 1
+        ($errUnatt14 -join "`n") | Should -Match 'exceeds maximum 14-day horizon'
+
+        $omitHorizonCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+        $omitHorizonCfg.Remove('horizonDays') | Out-Null
+        $omitHorizonCfg['teardownDeadlineUtc'] = $nowFixed.AddDays(32).ToString('yyyy-MM-ddTHH:mm:ssZ')
+        $omitHorizonFile = Join-Path $dlTemp 'omit-horizon-32d.json'
+        [System.IO.File]::WriteAllText($omitHorizonFile, ($omitHorizonCfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+        $errOmit32 = $null
+        $codeOmit32 = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $omitHorizonFile -FederalAvdPath $script:MockRepo.RepoDir `
+            -OutputPath (Join-Path $dlTemp 'out-omit-32d') -Unattended -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') `
+            -ApproveEstimate 500 -ApproveEstimateDigest ('0' * 64) -GoBatchRef 'go batch d01 $500.00' `
+            -AllowExtendedDeadline -ExtendedDeadlineJustification '32d test' -NowUtc $nowFixed `
+            -RepoRoot $script:MockRepo.RepoRoot -ErrorVariable errOmit32 -ErrorAction SilentlyContinue
+        $codeOmit32 | Should -Be 1
+        ($errOmit32 -join "`n") | Should -Match 'horizonDays \(31\) must be >= 32'
+
+        # 7. Sub-day horizonHours exact boundary (4h <= 4h) succeeds, while past deadline fails closed
+        $subOkCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+        $subOkCfg.Remove('horizonDays') | Out-Null
+        $subOkCfg['horizonHours'] = 4
+        $subOkCfg['teardownDeadlineUtc'] = $nowFixed.AddHours(4).ToString('yyyy-MM-ddTHH:mm:ssZ')
+        $subOkFile = Join-Path $dlTemp 'subday-ok.json'
+        [System.IO.File]::WriteAllText($subOkFile, ($subOkCfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+        $pricesSubOk = Get-DeployPrices -Config $subOkCfg -NowUtc $nowFixed -RepoRoot $script:MockRepo.RepoRoot
+        $estSubOk = Get-DeployCostEstimate -Config $subOkCfg -PriceData $pricesSubOk -GoBatchRef 'go batch d01 $300.00' -RepoRoot $script:MockRepo.RepoRoot
+        $codeSubOk = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $subOkFile -FederalAvdPath $script:MockRepo.RepoDir `
+            -OutputPath (Join-Path $dlTemp 'out-subday-ok') -Unattended -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') `
+            -ApproveEstimate 300 -ApproveEstimateDigest $estSubOk.EstimateDigest -GoBatchRef 'go batch d01 $300.00' -NowUtc $nowFixed `
+            -RepoRoot $script:MockRepo.RepoRoot
+        $codeSubOk | Should -Be 0
+
+        $subPastCfg = Read-DeployJsonSafe -RawText ($subOkCfg | ConvertTo-Json -Depth 10)
+        $subPastCfg['teardownDeadlineUtc'] = $nowFixed.AddMinutes(-5).ToString('yyyy-MM-ddTHH:mm:ssZ')
+        $subPastFile = Join-Path $dlTemp 'subday-past.json'
+        [System.IO.File]::WriteAllText($subPastFile, ($subPastCfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+        $errSubPast = $null
+        $codeSubPast = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $subPastFile -FederalAvdPath $script:MockRepo.RepoDir `
+            -OutputPath (Join-Path $dlTemp 'out-subday-past') -Unattended -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') `
+            -ApproveEstimate 300 -ApproveEstimateDigest ('0' * 64) -GoBatchRef 'go batch d01 $300.00' -NowUtc $nowFixed `
+            -RepoRoot $script:MockRepo.RepoRoot -ErrorVariable errSubPast -ErrorAction SilentlyContinue
+        $codeSubPast | Should -Be 1
+        ($errSubPast -join "`n") | Should -Match 'must be in the future'
     }
 }
 
