@@ -3707,12 +3707,16 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
             $agId = "$rgHp/providers/Microsoft.DesktopVirtualization/applicationGroups/ag-1"
             $peId = "$rgNet/providers/Microsoft.Network/privateEndpoints/pe-1"
             $lnkId = "$rgNet/providers/Microsoft.Network/privateDnsZones/privatelink.wvd.microsoft.com/virtualNetworkLinks/lnk-1"
+            $crossRg = "/subscriptions/$($script:SubId)/resourceGroups/rg-cross-shared"
+            $crossPeId = "$crossRg/providers/Microsoft.Network/privateEndpoints/pe-cross-1"
+            $crossLnkId = "$crossRg/providers/Microsoft.Network/privateDnsZones/privatelink.file.core.windows.net/virtualNetworkLinks/lnk-cross-1"
             $raId = "/subscriptions/$($script:SubId)/providers/Microsoft.Authorization/roleAssignments/ra-01"
+            $raNullId = "/subscriptions/$($script:SubId)/providers/Microsoft.Authorization/roleAssignments/ra-null-resp"
             $rdId = "/subscriptions/$($script:SubId)/providers/Microsoft.Authorization/roleDefinitions/rd-custom-1"
 
             $cp['createdResourceGroups'] = @($rgNet, $rgHp)
-            $cp['taggedOwnedResources'] = @($agId, $hpId, $peId, $lnkId)
-            $cp['roleAssignmentIds'] = @($raId)
+            $cp['taggedOwnedResources'] = @($agId, $hpId, $peId, $lnkId, $crossPeId, $crossLnkId)
+            $cp['roleAssignmentIds'] = @($raId, $raNullId)
             $cp['roleDefinitionIds'] = @($rdId)
             $cp['policyAssignmentIds'] = @()
             $cp['policyDefinitionIds'] = @()
@@ -3734,7 +3738,9 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
                     [pscustomobject]@{ TargetResource = $agId },
                     [pscustomobject]@{ TargetResource = $hpId },
                     [pscustomobject]@{ TargetResource = $peId },
-                    [pscustomobject]@{ TargetResource = $lnkId }
+                    [pscustomobject]@{ TargetResource = $lnkId },
+                    [pscustomobject]@{ TargetResource = $crossPeId },
+                    [pscustomobject]@{ TargetResource = $crossLnkId }
                 )
             }
             Mock -ModuleName FederalAvdDeploy Get-AzResource { @() }
@@ -3774,8 +3780,11 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
             Mock -ModuleName FederalAvdDeploy Remove-AzPrivateEndpoint { throw 'PE delete forbidden' }
             Mock -ModuleName FederalAvdDeploy Remove-AzPrivateDnsVirtualNetworkLink { throw 'DNS link delete failed' }
 
-            # Step 7.7 failures: REST DELETE 403 on roleAssignment + Remove-AzRoleDefinition failure
+            # Step 7.7 failures: REST DELETE 403 / null response on roleAssignments + Remove-AzRoleDefinition failure
             Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+                if ($Method -eq 'DELETE' -and $Path -match 'roleAssignments/ra-null-resp') {
+                    return $null
+                }
                 if ($Method -eq 'DELETE' -and $Path -match 'roleAssignments/') {
                     return [pscustomobject]@{ StatusCode = 403; Content = 'AuthorizationFailed' }
                 }
@@ -3806,7 +3815,10 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
             $blockedIds | Should -Contain "$rgNet/providers/Microsoft.NetApp/netAppAccounts/anf-acc"
             $blockedIds | Should -Contain $peId
             $blockedIds | Should -Contain $lnkId
+            $blockedIds | Should -Contain $crossPeId
+            $blockedIds | Should -Contain $crossLnkId
             $blockedIds | Should -Contain $raId
+            $blockedIds | Should -Contain $raNullId
             $blockedIds | Should -Contain $rdId
         }
         finally {
@@ -3913,6 +3925,28 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
                 -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
             $rBadJson.ExitCode | Should -Be 1
             ($rBadJson.UnexpectedResiduals -join ',') | Should -Match 'residual-query-failed:deletedManagedHSMs'
+
+            # Case 5: REST deletedManagedHSMs returning non-empty JSON detects residual soft-deleted HSM -> ExitCode 1
+            Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
+                if ($Method -eq 'GET' -and $Path -match 'deletedManagedHSMs') {
+                    return [pscustomobject]@{ StatusCode = 200; Content = '{"value":[{"name":"mhsm-lab-01"}]}' }
+                }
+                return [pscustomobject]@{ StatusCode = 200; Content = '' }
+            }
+            $rSoftHsmFound = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $rSoftHsmFound.ExitCode | Should -Be 1
+            $rSoftHsmFound.UnexpectedResiduals | Should -Contain 'soft-deleted-hsm:mhsm-lab-01'
+
+            # Case 6: Get-AzRoleAssignment throwing during residual scan -> ExitCode 1
+            $cp['roleAssignmentIds'] = @("/subscriptions/$($script:SubId)/providers/Microsoft.Authorization/roleAssignments/ra-01")
+            [System.IO.File]::WriteAllText($cpPath, ($cp | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
+            Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '' } }
+            Mock -ModuleName FederalAvdDeploy Get-AzRoleAssignment { throw 'Graph RBAC 503' }
+            $rRaErr = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $rRaErr.ExitCode | Should -Be 1
+            ($rRaErr.UnexpectedResiduals -join ',') | Should -Match 'residual-query-failed:Get-AzRoleAssignment'
         }
         finally {
             Remove-Item -LiteralPath $rqDir -Recurse -Force -ErrorAction SilentlyContinue
@@ -3929,12 +3963,15 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
             $rgReused = "/subscriptions/$($script:SubId)/resourceGroups/rg-shared-preexisting"
             $reusedVnet = "$rgReused/providers/Microsoft.Network/virtualNetworks/vnet-shared"
             $reusedSa = "$rgReused/providers/Microsoft.Storage/storageAccounts/sapreexisting"
+            $reusedKv = "$rgReused/providers/Microsoft.KeyVault/vaults/kv-preexisting"
+            $reusedBastion = "$rgReused/providers/Microsoft.Network/bastionHosts/bas-preexisting"
             $otherRunPe = "$rgReused/providers/Microsoft.Network/privateEndpoints/pe-other-run"
             $foreignSubSa = "/subscriptions/$($script:ForeignSubId)/resourceGroups/rg-other/providers/Microsoft.Storage/storageAccounts/saforeignsub"
 
             $ownedPe = "$rgReused/providers/Microsoft.Network/privateEndpoints/pe-run-owned"
             $ownedBastion = "$rgLab/providers/Microsoft.Network/bastionHosts/bas-run-owned"
             $ownedGw = "$rgLab/providers/Microsoft.Network/virtualNetworkGateways/vgw-run-owned"
+            $ownedErGw = "$rgLab/providers/Microsoft.Network/virtualNetworkGateways/ergw-run-owned"
             $ownedDdos = "$rgLab/providers/Microsoft.Network/ddosProtectionPlans/ddos-run-owned"
             $ownedSa = "$rgReused/providers/Microsoft.Storage/storageAccounts/sarunowned"
             $ownedKv = "$rgReused/providers/Microsoft.KeyVault/vaults/kv-run-owned"
@@ -3994,6 +4031,12 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
                     'Microsoft.Network/privateEndpoints' {
                         return @([pscustomobject]@{ ResourceId = $otherRunPe; Tags = $otherRunTag })
                     }
+                    'Microsoft.Network/bastionHosts' {
+                        return @([pscustomobject]@{ ResourceId = $reusedBastion; Tags = @{} })
+                    }
+                    'Microsoft.KeyVault/vaults' {
+                        return @([pscustomobject]@{ ResourceId = $reusedKv; Tags = @{} })
+                    }
                     default { return @() }
                 }
             }
@@ -4006,16 +4049,16 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
             $rClean.ExitCode | Should -Be 0
             $rClean.UnexpectedResiduals.Count | Should -Be 0
 
-            # Second pass: run-owned residuals across all 7 resource types + run-owned roleAssignment -> all detected (ExitCode 1)
+            # Second pass: run-owned residuals across all 7 resource types (incl. VPN & ExpressRoute gateways) + run-owned roleAssignment -> all detected (ExitCode 1)
             Mock -ModuleName FederalAvdDeploy Get-AzResource {
                 if ($ResourceGroupName) { return @() }
                 switch ($ResourceType) {
                     'Microsoft.Network/privateEndpoints'       { return @([pscustomobject]@{ ResourceId = $ownedPe; Tags = $runTag }) }
-                    'Microsoft.Network/bastionHosts'           { return @([pscustomobject]@{ ResourceId = $ownedBastion; Tags = $runTag }) }
-                    'Microsoft.Network/virtualNetworkGateways' { return @([pscustomobject]@{ ResourceId = $ownedGw; Tags = $runTag }) }
+                    'Microsoft.Network/bastionHosts'           { return @([pscustomobject]@{ ResourceId = $ownedBastion; Tags = $runTag }, [pscustomobject]@{ ResourceId = $reusedBastion; Tags = @{} }) }
+                    'Microsoft.Network/virtualNetworkGateways' { return @([pscustomobject]@{ ResourceId = $ownedGw; Tags = $runTag }, [pscustomobject]@{ ResourceId = $ownedErGw; Tags = $runTag }) }
                     'Microsoft.Network/ddosProtectionPlans'    { return @([pscustomobject]@{ ResourceId = $ownedDdos; Tags = $runTag }) }
                     'Microsoft.Storage/storageAccounts'        { return @([pscustomobject]@{ ResourceId = $ownedSa; Tags = $runTag }, [pscustomobject]@{ ResourceId = $reusedSa; Tags = @{} }) }
-                    'Microsoft.KeyVault/vaults'                { return @([pscustomobject]@{ ResourceId = $ownedKv; Tags = $runTag }) }
+                    'Microsoft.KeyVault/vaults'                { return @([pscustomobject]@{ ResourceId = $ownedKv; Tags = $runTag }, [pscustomobject]@{ ResourceId = $reusedKv; Tags = @{} }) }
                     'Microsoft.KeyVault/managedHSMs'           { return @([pscustomobject]@{ ResourceId = $ownedHsm; Tags = $runTag }) }
                     default { return @() }
                 }
@@ -4030,13 +4073,31 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
             $rDirty = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
                 -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
             $rDirty.ExitCode | Should -Be 1
-            foreach ($expected in @($ownedPe, $ownedBastion, $ownedGw, $ownedDdos, $ownedSa, $ownedKv, $ownedHsm, $ownedRa)) {
+            foreach ($expected in @($ownedPe, $ownedBastion, $ownedGw, $ownedErGw, $ownedDdos, $ownedSa, $ownedKv, $ownedHsm, $ownedRa)) {
                 $rDirty.UnexpectedResiduals | Should -Contain $expected
             }
             $rDirty.UnexpectedResiduals | Should -Not -Contain $reusedSa
+            $rDirty.UnexpectedResiduals | Should -Not -Contain $reusedKv
+            $rDirty.UnexpectedResiduals | Should -Not -Contain $reusedBastion
             $rDirty.UnexpectedResiduals | Should -Not -Contain $foreignSubSa
             $rDirty.UnexpectedResiduals | Should -Not -Contain $otherRunPe
             $rDirty.UnexpectedResiduals | Should -Not -Contain 'foreign-ra-99'
+
+            # Third pass: foreign-ra-99 blocks custom roleDefinition deletion (BlockedResources -> ExitCode 2), without escalating to ExitCode 1
+            $cp['roleDefinitionIds'] = @("/subscriptions/$($script:SubId)/providers/Microsoft.Authorization/roleDefinitions/rd-custom-1")
+            [System.IO.File]::WriteAllText($cpPath, ($cp | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
+            Mock -ModuleName FederalAvdDeploy Get-AzResource {
+                if ($ResourceGroupName) { return @() }
+                if ($ResourceType -eq 'Microsoft.Storage/storageAccounts') { return @([pscustomobject]@{ ResourceId = $reusedSa; Tags = @{} }) }
+                return @()
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzRoleAssignment {
+                @([pscustomobject]@{ RoleAssignmentId = 'foreign-ra-99'; RoleDefinitionId = 'rd-custom-1' })
+            }
+            $rForeignBlock = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $rForeignBlock.ExitCode | Should -Be 2
+            $rForeignBlock.UnexpectedResiduals.Count | Should -Be 0
         }
         finally {
             Remove-Item -LiteralPath $expDir -Recurse -Force -ErrorAction SilentlyContinue
