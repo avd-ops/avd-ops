@@ -12,10 +12,9 @@
       "branch": "main",
       "maturity": "proven",
       "layer": "assess",
-      "role": "Discovery collector, validator, and /assess/ portal (what is there now)",
+      "role": "Discovery collector, validator, and standalone /interrogate/ portal (Assess & Status folded into AVD Workbench)",
       "docs": "docs/knowledge/repos/avd-current-state.md",
-      "portal": "https://avd-ops.app/assess/",
-      "status": "https://avd-ops.app/status/"
+      "portal": "https://avd-ops.app/interrogate/"
     },
     {
       "name": "avd-assess",
@@ -101,7 +100,7 @@
       "layer": "front-door",
       "role": "Front door",
       "docs": "docs/knowledge/getting-started/README.md",
-      "portal": "https://avd-ops.app/deploy/"
+      "portal": "https://avd-ops.app/workbench/deploy/"
     }
   ]
 }

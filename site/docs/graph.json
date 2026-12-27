@@ -2220,11 +2220,11 @@
   },
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
-   "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
   },
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
-   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+   "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
   },
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",

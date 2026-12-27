@@ -13,7 +13,7 @@ What is in an estate right now, read-only: the collector and the validator acros
 
 Read-only PowerShell that answers what is in an AVD environment today across Azure, Entra ID, Intune, Microsoft 365 and Power Platform, whether an estate is ready for a deployment, and whether the deployment landed correctly ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md)).
 
-> **Portal note:** This repo owns the interactive **`/assess/`** paste-back portal and the read-only **`/status/`** estate dashboard. The standards, methods, and shared contracts they score against live in [avd-assess](avd-assess.md) (published at `avd-ops.dev/standards/`).
+> **Portal note:** This repo owns the standalone **`/interrogate/`** header tab and remains upstream source for the **`/workbench/assess/`** paste-back portal and read-only **`/workbench/status/`** estate dashboard (permanent `301` from `/assess/` and `/status/`). The standards, methods, and shared contracts they score against live in [avd-assess](avd-assess.md) (published at `avd-ops.dev/standards/`).
 
 The repo is the source of truth: [avd-ops/avd-current-state](https://github.com/avd-ops/avd-current-state). This page says where it fits.
 
@@ -33,13 +33,14 @@ It collects evidence, checks a deployment before and after across selected contr
 Its redacted facts feed the brain, and its validator and assessment portal check the five-plane landing zone.
 
 - Its C11 facts feed [avd-second-brain](avd-second-brain.md); avd-swarm sees them only as cited evidence from the brain.
-- The validator checks a [avd-landing-zone](avd-landing-zone.md) deployment before and after across [avd-entra](avd-landing-zone.md), [avd-intune](avd-landing-zone.md), [avd-m365](avd-landing-zone.md), [avd-azure](avd-landing-zone.md) and [avd-power-platform](avd-landing-zone.md), and the assessment portal (`https://avd-ops.app/assess/`) and estate status dashboard (`https://avd-ops.app/status/`) render five-plane posture, as-is diagrams (exportable as SVG, Mermaid `.mmd` and Draw.io `.drawio`) and plane-grouped C24 remediation plans.
-- Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) (Eligible #2 Hybrid Split), `avd-current-state` retains upstream ownership of `site/portal/` (`/assess/`), `site/status/` (`/status/`), `site/assets/portal-theme.js`, and the `avdcs-portal-state/v1` and `avd-status-bundle/v1` schemas while `avd-ops.app/assess/` and `avd-ops.app/status/` run a `302` soak (`>= 48 h`, `<= 7 d`) to `/workbench/assess/` and `/workbench/status/` under HTTP `DEPLOY_CSP` (`form-action 'none'`). Bare `avd-ops.github.io` origins emit no HTTP CSP and no `frame-ancestors`, so canonical operator access uses header-enforcing `avd-ops.app`, loopback `buddy/server.py`, or operator-hosted Azure Static Web Apps.
+- The validator checks a [avd-landing-zone](avd-landing-zone.md) deployment before and after across [avd-entra](avd-landing-zone.md), [avd-intune](avd-landing-zone.md), [avd-m365](avd-landing-zone.md), [avd-azure](avd-landing-zone.md) and [avd-power-platform](avd-landing-zone.md), and the assessment portal (`https://avd-ops.app/workbench/assess/`) and estate status dashboard (`https://avd-ops.app/workbench/status/`) render five-plane posture, as-is diagrams (exportable as SVG, Mermaid `.mmd` and Draw.io `.drawio`) and plane-grouped C24 remediation plans.
+- Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) (Eligible #2 Hybrid Split, PR 4b cutover `2026-12-27`), `avd-current-state` retains upstream ownership of `site/portal/`, `site/status/`, `site/assets/portal-theme.js`, and the `avdcs-portal-state/v1` and `avd-status-bundle/v1` schemas, while `/assess*` and `/status*` permanently `301`-redirect to `/workbench/assess*` and `/workbench/status*` under HTTP `DEPLOY_CSP` (`form-action 'none'`). `avd-current-state`'s standalone `/interrogate/` portal holds the repo's header switcher tab. Bare `avd-ops.github.io` origins emit no HTTP CSP and no `frame-ancestors`, so canonical operator access uses header-enforcing `avd-ops.app`, loopback `buddy/server.py`, or operator-hosted Azure Static Web Apps.
 
 ## Read more in the repo
 
 The repo has the full detail. Start here:
 
 - [README and quick start](https://github.com/avd-ops/avd-current-state/blob/main/README.md)
-- [Estate status dashboard](https://avd-ops.app/status/)
-- [Assessment portal](https://avd-ops.app/assess/)
+- [Interrogate portal](https://avd-ops.app/interrogate/)
+- [Estate status dashboard](https://avd-ops.app/workbench/status/)
+- [Assessment portal](https://avd-ops.app/workbench/assess/)

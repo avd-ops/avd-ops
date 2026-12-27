@@ -17,7 +17,7 @@ Use this skill when helping an operator collect redacted `C11` facts, validate a
 
 ## Workflow
 
-1. **Collect redacted `C11` facts (`avd-current-state`):** Run the read-only PowerShell collector in a lab subscription or inspect the static Contoso sample demo at `https://avd-ops.app/assess/`.
+1. **Collect redacted `C11` facts (`avd-current-state`):** Run the read-only PowerShell collector in a lab subscription or inspect the static Contoso sample demo at `https://avd-ops.app/workbench/assess/`.
 2. **Validate `C21` assessment posture (`avd-assess`):** Check findings, pillar coverage, `inputProvenance` (`observed` vs `declared-confirmed` vs `declared-prior` vs `mixed`), and drift against pinned standards.
 3. **Optional desktop `azure-mcp` companion (read-only):** When using a local MCP client with `npx -y @azure/mcp@4.0.0-beta.14 --mode all --read-only --namespace virtualdesktop`, verify queries stay read-only and **remember that Azure `Reader` still returns real tenant resource metadata into the connected model context**.
 

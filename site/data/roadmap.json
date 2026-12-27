@@ -32,7 +32,7 @@
       "stage": "Live / Proven",
       "status": "Read-only PowerShell collector, validator, and redacted C11 facts snapshot across Azure, Entra ID, Intune, Microsoft 365, and Power Platform; any-estate expansion unblocked (decision 0053).",
       "backlog": "Remove remaining avdlz-* / vdpool- coupling, ship joinModel and signatures/vendors.json, generic drift baselines, and -Cloud usgov (C26).",
-      "portal": "https://avd-ops.app/assess/",
+      "portal": "https://avd-ops.app/interrogate/",
       "counts": {
         "now": 0,
         "next": 1,
@@ -176,7 +176,7 @@
       "stage": "Active",
       "status": "Front-door site (avd-ops.dev), standards library, security review, architecture diagrams, and onboarding docs.",
       "backlog": "Automated issue-board sync, operator walkthroughs, and cross-repo roadmap coverage.",
-      "portal": "https://avd-ops.app/deploy/",
+      "portal": "https://avd-ops.app/workbench/deploy/",
       "counts": {
         "now": 2,
         "next": 0,

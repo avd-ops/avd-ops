@@ -11,13 +11,10 @@ import {
 } from './customizer-core.js';
 
 const DEFAULT_PORTALS = [
-  { prefix: '/deploy/', title: 'Deploy', repo: 'avd-ops', summary: 'Zero-credential Azure/FederalAVD paste-back deployment stepper (Cloud Shell first, spend gate, and multi-RG teardown).' },
-  { prefix: '/assess/', title: 'Assess', repo: 'avd-current-state', summary: 'Inspect a Contoso sample estate across Entra, Intune, M365, Azure, and Power Platform.' },
+  { prefix: '/workbench/', title: 'AVD Workbench', repo: 'avd-swarm', summary: 'Single-pane-of-glass AVD operations workbench (Posture, Plan & Gate, Evidence, plus Zone A Deploy, Assess, and Status portals).' },
   { prefix: '/interrogate/', title: 'Interrogate', repo: 'avd-current-state', summary: 'Run the zero-LLM deterministic AVD design interrogation workbench (WebCrypto SHA-256 verified rule pack).' },
-  { prefix: '/status/', title: 'Status', repo: 'avd-current-state', summary: 'View the redacted five-plane estate status dashboard on static sample data.' },
   { prefix: '/benchmark/', title: 'Benchmark', repo: 'avd-benchmark', summary: 'Explore Tier 1 AVD benchmark profiles and reference corpus results.' },
   { prefix: '/linecheck/', title: 'Linecheck', repo: 'avd-ops', summary: 'Run the browser-only network reachability, RTT, jitter, and download check.' },
-  { prefix: '/workbench/', title: 'AVD Workbench', repo: 'avd-swarm', summary: 'Single-pane-of-glass AVD operations workbench (0-token-first posture, plan & gate, and evidence views).' },
   { prefix: '/customizer/', title: 'Customizer', repo: 'avd-ops', summary: 'Customize color palettes, typography pairings, and brand marks, then export adopter-theme.css.' },
 ];
 

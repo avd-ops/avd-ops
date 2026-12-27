@@ -16,7 +16,7 @@ Discover any AVD estate, score against pinned standards, and measure live host p
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-current-state](avd-current-state.md) | Any-estate read-only discovery and validation | Proven | [avd-ops.app/assess](https://avd-ops.app/assess/) |
+| [avd-current-state](avd-current-state.md) | Any-estate read-only discovery and validation | Proven | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
 | [avd-assess](avd-assess.md) | What it should be, and why (pinned standards & contracts) | Pre-beta | — |
 | [avd-benchmark](avd-benchmark.md) | Fail-closed live Tier 1 benchmark harness (`C25`) and explorer | Pre-beta | [avd-ops.app/benchmark](https://avd-ops.app/benchmark/) |
 
@@ -44,7 +44,7 @@ Optional non-Azure control-plane overlays alongside `Azure/FederalAVD` or your e
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-landing-zone](avd-landing-zone.md) | Maintenance-mode Bicep lab harness, portal, and optional non-Azure `planes/` overlays | Proven | [avd-ops.app/deploy](https://avd-ops.app/deploy/) |
+| [avd-landing-zone](avd-landing-zone.md) | Maintenance-mode Bicep lab harness, portal, and optional non-Azure `planes/` overlays | Proven | [avd-ops.app/workbench/deploy](https://avd-ops.app/workbench/deploy/) |
 | [avd-hcl](avd-hcl.md) | Retired read-only HCL IaC reference (no OpenTofu port; adopt `Azure/FederalAVD` or upstream AVM) | Parked | — |
 
 <!-- more -->
