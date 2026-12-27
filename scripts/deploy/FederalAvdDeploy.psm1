@@ -2433,7 +2433,17 @@ function Test-DeployPreflight {
     # Target subscription deep checks (3, 4, 5, 6, 7, 9)
     $tCtx = $PinnedContexts[$targetSub]
     $vmSize = if ($Config.Contains('virtualMachineSize')) { [string]$Config['virtualMachineSize'] } else { 'Standard_D4ads_v5' }
-    $hostCount = if ($pathKey -eq 'poc' -and $Config['deployFSLogixStorage'] -ne $false) { 2 } elseif ($Config.Contains('sessionHostCount')) { [int]$Config['sessionHostCount'] } else { 1 }
+    if ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) {
+        $rawShcPre = $Config['sessionHostCount']
+        if ($rawShcPre -is [bool] -or ($rawShcPre -is [string] -and [string]::IsNullOrWhiteSpace($rawShcPre))) {
+            throw "Invalid sessionHostCount '$rawShcPre'; expected integer >= 0."
+        }
+        $shcPreDbl = [double]$rawShcPre
+        if ([double]::IsNaN($shcPreDbl) -or [double]::IsInfinity($shcPreDbl) -or $shcPreDbl -lt 0 -or ([decimal]$shcPreDbl -ne [math]::Truncate([decimal]$shcPreDbl))) {
+            throw "Invalid sessionHostCount '$rawShcPre'; expected integer >= 0."
+        }
+    }
+    $hostCount = if ($pathKey -eq 'poc' -and $Config['deployFSLogixStorage'] -ne $false) { 2 } elseif ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) { [int]$Config['sessionHostCount'] } else { 1 }
     $helperCount = if ($Config['enableHelperVm'] -eq $true) { 1 } else { 0 }
     $keepOneHeadroom = if ($pathKey -eq 'automated' -and ($Config['failedSessionHostCleanupPolicy'] -ne 'DeleteAll')) { 1 } else { 0 }
     $vcpusPerHost = Get-VcpuCountForVmSku -VmSize $vmSize
@@ -2727,7 +2737,17 @@ function Resolve-MeterNeedsForConfig {
     $mat = $Contract['pathMatrix'][$pathKey]
     $needed = [ordered]@{}
 
-    $hosts = if ($pathKey -eq 'poc' -and $Config['deployFSLogixStorage'] -ne $false) { 2 } elseif ($Config.Contains('sessionHostCount')) { [int]$Config['sessionHostCount'] } else { 1 }
+    if ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) {
+        $rawHosts = $Config['sessionHostCount']
+        if ($rawHosts -is [bool] -or ($rawHosts -is [string] -and [string]::IsNullOrWhiteSpace($rawHosts))) {
+            throw "Invalid sessionHostCount '$rawHosts'; expected integer >= 0."
+        }
+        $hostsDouble = [double]$rawHosts
+        if ([double]::IsNaN($hostsDouble) -or [double]::IsInfinity($hostsDouble) -or $hostsDouble -lt 0 -or ([decimal]$hostsDouble -ne [math]::Truncate([decimal]$hostsDouble))) {
+            throw "Invalid sessionHostCount '$rawHosts'; expected integer >= 0."
+        }
+    }
+    $hosts = if ($pathKey -eq 'poc' -and $Config['deployFSLogixStorage'] -ne $false) { 2 } elseif ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) { [int]$Config['sessionHostCount'] } else { 1 }
     $vmSku = if ($Config.Contains('virtualMachineSize')) { [string]$Config['virtualMachineSize'] } else { 'Standard_D4ads_v5' }
     $needed["vm:$vmSku"] = [decimal]$hosts
 
@@ -2759,7 +2779,15 @@ function Resolve-MeterNeedsForConfig {
             $maxQuota = [decimal]$Contract['safeLimits']['maxDailyQuotaGb']
             $defaultQuota = [decimal]$Contract['safeLimits']['defaultDailyQuotaGb']
             $dailyQuotaGb = if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
-                [decimal]$Config['logAnalyticsDailyQuotaGb']
+                $rawQuota = $Config['logAnalyticsDailyQuotaGb']
+                if ($rawQuota -is [bool] -or ($rawQuota -is [string] -and [string]::IsNullOrWhiteSpace($rawQuota))) {
+                    throw "Invalid logAnalyticsDailyQuotaGb '$rawQuota'; expected finite number."
+                }
+                $quotaDouble = [double]$rawQuota
+                if ([double]::IsNaN($quotaDouble) -or [double]::IsInfinity($quotaDouble)) {
+                    throw "Invalid logAnalyticsDailyQuotaGb '$rawQuota'; expected finite number."
+                }
+                [math]::Round([decimal]$rawQuota, 6)
             }
             else {
                 $defaultQuota
@@ -3447,8 +3475,9 @@ function Get-DeployCostEstimate {
             $unknownKeys.Add($mk)
             if ($ceilings.Contains($mk) -and [decimal]$ceilings[$mk] -gt 0) {
                 $cVal = [decimal]$ceilings[$mk]
-                if ($cVal -lt $minFloor) {
-                    $smallCeilingWarnings.Add("Ceiling $cVal for '$mk' is below minFloorUsd ($minFloor).")
+                $effectiveMinFloor = if ($mk -eq 'managedHsm:StandardB1') { $minFloor * $shortHours } else { $minFloor }
+                if ($cVal -lt $effectiveMinFloor) {
+                    $smallCeilingWarnings.Add("Ceiling $cVal for '$mk' is below minFloorUsd ($effectiveMinFloor).")
                 }
                 $monthlyUsd = $cVal
                 switch ($agg) {
@@ -3550,10 +3579,11 @@ function Get-DeployCostEstimate {
         $hsmDefaultRetention
     }
     elseif ($Config.Contains('hsmRetentionDays') -and $null -ne $Config['hsmRetentionDays']) {
-        [math]::Max($hsmMinRetention, [math]::Min($hsmDefaultRetention, [int]$Config['hsmRetentionDays']))
-    }
-    elseif ($Config.Contains('keyVaultRetentionInDays') -and $null -ne $Config['keyVaultRetentionInDays']) {
-        [math]::Max($hsmMinRetention, [math]::Min($hsmDefaultRetention, [int]$Config['keyVaultRetentionInDays']))
+        $rawHsmRet = $Config['hsmRetentionDays']
+        if ($rawHsmRet -is [bool] -or ($rawHsmRet -is [string] -and [string]::IsNullOrWhiteSpace($rawHsmRet))) {
+            throw "Invalid hsmRetentionDays '$rawHsmRet'; expected integer."
+        }
+        [math]::Max($hsmMinRetention, [math]::Min($hsmDefaultRetention, [int]$rawHsmRet))
     }
     else {
         $hsmDefaultRetention
@@ -3563,7 +3593,7 @@ function Get-DeployCostEstimate {
     $hsmOverrunHourlyUsd = [decimal]0
     if ($hsmActive) {
         if ($resolvedRates.ContainsKey('managedHsm:StandardB1')) {
-            $hsmOverrunHourlyUsd = [decimal]$resolvedRates['managedHsm:StandardB1']['hourly']
+            $hsmOverrunHourlyUsd = [math]::Max($hsmFloorHourlyUsd, [decimal]$resolvedRates['managedHsm:StandardB1']['hourly'])
         }
         else {
             $hsmOverrunHourlyUsd = $hsmFloorHourlyUsd
@@ -3589,11 +3619,23 @@ function Get-DeployCostEstimate {
         $warnings.Add("ANF capacity pool sized at $anfSizedTiB TiB (Microsoft Learn official min: $anfMinTiB TiB; FederalAVD pinned template floor: $anfDefaultTiB TiB).")
     }
 
+    $explicitLaOverrun = $null
+    if ($Config.Contains('logAnalyticsOverrunUsd') -and $null -ne $Config['logAnalyticsOverrunUsd']) {
+        $rawLaOverrun = $Config['logAnalyticsOverrunUsd']
+        if ($rawLaOverrun -is [bool] -or ($rawLaOverrun -is [string] -and [string]::IsNullOrWhiteSpace($rawLaOverrun))) {
+            throw "Invalid logAnalyticsOverrunUsd '$rawLaOverrun'; expected finite number >= 0."
+        }
+        $laDouble = [double]$rawLaOverrun
+        if ([double]::IsNaN($laDouble) -or [double]::IsInfinity($laDouble) -or $laDouble -lt 0) {
+            throw "Invalid logAnalyticsOverrunUsd '$rawLaOverrun'; expected finite number >= 0."
+        }
+        $explicitLaOverrun = [math]::Round([decimal]$rawLaOverrun, 2)
+    }
     $monitoring = if ($Config.Contains('enableMonitoring')) { [bool]$Config['enableMonitoring'] } else { [bool]$mat['defaultEnableMonitoring'] }
     $defaultLaOverrun = [decimal]$limits['defaultLogAnalyticsOverrunUsd']
     $logAnalyticsOverrunUsd = if ($monitoring -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
-        if ($Config.Contains('logAnalyticsOverrunUsd') -and $null -ne $Config['logAnalyticsOverrunUsd']) {
-            [math]::Round([decimal]$Config['logAnalyticsOverrunUsd'], 2)
+        if ($null -ne $explicitLaOverrun) {
+            $explicitLaOverrun
         }
         else {
             [math]::Round($defaultLaOverrun, 2)
@@ -3614,6 +3656,9 @@ function Get-DeployCostEstimate {
 
     $anfOverrunUsd = [decimal]0 # ceilMonth already bills full minimum month inside fixedHorizonUsd
     if ($PSBoundParameters.ContainsKey('RetryBufferUsd')) {
+        if ($RetryBufferUsd -lt [decimal]0) {
+            throw "RetryBufferUsd ($RetryBufferUsd) must be >= 0."
+        }
         $retryBuf = [math]::Round($RetryBufferUsd, 2)
     }
     elseif ($hasHorizonHours) {
@@ -3921,7 +3966,7 @@ function New-InertParametersFile {
             & $setParam 'tags' $tagsVal
         }
         'sharedServices' {
-            $purgeProt = if ($Config['isLab'] -eq $true -and $Config['reuseExistingKeyVault'] -ne $true) { $false } else { $true }
+            $purgeProt = ($Config['isLab'] -ne $true) -or ($Config['reuseExistingKeyVault'] -eq $true) -or ($Config['keyVaultEnablePurgeProtection'] -eq $true)
             & $setParam 'keyVaultEnablePurgeProtection' $purgeProt
             $kvMinRet = [int]$contract['safeLimits']['hsmMinRetentionDays']
             $kvMaxRet = [int]$contract['safeLimits']['hsmPurgeProtectedDefaultRetentionDays']
@@ -3957,13 +4002,24 @@ function New-InertParametersFile {
                 if ($TemplateJson['parameters'].Contains('dailyQuotaGb')) {
                     $monStage = if ($Config.Contains('enableMonitoring')) { [bool]$Config['enableMonitoring'] } else { $false }
                     if ($monStage -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
-                        $laQuota = if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
-                            [double]$Config['logAnalyticsDailyQuotaGb']
+                        $laQuotaDec = if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
+                            $rawLaQ = $Config['logAnalyticsDailyQuotaGb']
+                            if ($rawLaQ -is [bool] -or ($rawLaQ -is [string] -and [string]::IsNullOrWhiteSpace($rawLaQ))) {
+                                throw "Invalid logAnalyticsDailyQuotaGb '$rawLaQ'; expected finite number."
+                            }
+                            $qDbl = [double]$rawLaQ
+                            if ([double]::IsNaN($qDbl) -or [double]::IsInfinity($qDbl)) {
+                                throw "Invalid logAnalyticsDailyQuotaGb '$rawLaQ'; expected finite number."
+                            }
+                            [math]::Round([decimal]$rawLaQ, 6)
                         }
                         else {
-                            [double]$contract['safeLimits']['defaultDailyQuotaGb']
+                            [decimal]$contract['safeLimits']['defaultDailyQuotaGb']
                         }
-                        & $setParam 'dailyQuotaGb' $laQuota
+                        if ($laQuotaDec -lt [decimal]$contract['safeLimits']['minDailyQuotaGb'] -or $laQuotaDec -gt [decimal]$contract['safeLimits']['maxDailyQuotaGb']) {
+                            throw "logAnalyticsDailyQuotaGb ($laQuotaDec) must be between $($contract['safeLimits']['minDailyQuotaGb']) and $($contract['safeLimits']['maxDailyQuotaGb'])."
+                        }
+                        & $setParam 'dailyQuotaGb' ([double]$laQuotaDec)
                     }
                 }
             }
@@ -4102,7 +4158,7 @@ function New-InertParametersFile {
                 if ($cleanupPol -eq 'DeleteAll') { $cleanupPol = 'KeepNone' }
                 & $setParam 'failedSessionHostCleanupPolicy' $cleanupPol
             }
-            $purgeProt = if ($Config['isLab'] -eq $true -and $Config['reuseExistingKeyVault'] -ne $true) { $false } else { $true }
+            $purgeProt = ($Config['isLab'] -ne $true) -or ($Config['reuseExistingKeyVault'] -eq $true) -or ($Config['keyVaultEnablePurgeProtection'] -eq $true)
             & $setParam 'keyVaultEnablePurgeProtection' $purgeProt
             $kvMinRet = [int]$contract['safeLimits']['hsmMinRetentionDays']
             $kvMaxRet = [int]$contract['safeLimits']['hsmPurgeProtectedDefaultRetentionDays']
@@ -4138,13 +4194,24 @@ function New-InertParametersFile {
                 if ($TemplateJson['parameters'].Contains('dailyQuotaGb')) {
                     $monStage = if ($Config.Contains('enableMonitoring')) { [bool]$Config['enableMonitoring'] } else { [bool]$mat['defaultEnableMonitoring'] }
                     if ($monStage -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
-                        $laQuota = if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
-                            [double]$Config['logAnalyticsDailyQuotaGb']
+                        $laQuotaDec = if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
+                            $rawLaQ = $Config['logAnalyticsDailyQuotaGb']
+                            if ($rawLaQ -is [bool] -or ($rawLaQ -is [string] -and [string]::IsNullOrWhiteSpace($rawLaQ))) {
+                                throw "Invalid logAnalyticsDailyQuotaGb '$rawLaQ'; expected finite number."
+                            }
+                            $qDbl = [double]$rawLaQ
+                            if ([double]::IsNaN($qDbl) -or [double]::IsInfinity($qDbl)) {
+                                throw "Invalid logAnalyticsDailyQuotaGb '$rawLaQ'; expected finite number."
+                            }
+                            [math]::Round([decimal]$rawLaQ, 6)
                         }
                         else {
-                            [double]$contract['safeLimits']['defaultDailyQuotaGb']
+                            [decimal]$contract['safeLimits']['defaultDailyQuotaGb']
                         }
-                        & $setParam 'dailyQuotaGb' $laQuota
+                        if ($laQuotaDec -lt [decimal]$contract['safeLimits']['minDailyQuotaGb'] -or $laQuotaDec -gt [decimal]$contract['safeLimits']['maxDailyQuotaGb']) {
+                            throw "logAnalyticsDailyQuotaGb ($laQuotaDec) must be between $($contract['safeLimits']['minDailyQuotaGb']) and $($contract['safeLimits']['maxDailyQuotaGb'])."
+                        }
+                        & $setParam 'dailyQuotaGb' ([double]$laQuotaDec)
                     }
                 }
             }
@@ -4965,7 +5032,15 @@ function Invoke-FederalAvdStage {
                     $minLaQuota = [decimal]$stageLimits['minDailyQuotaGb']
                     $maxLaQuota = [decimal]$stageLimits['maxDailyQuotaGb']
                     $laDailyQuotaGb = if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
-                        [decimal]$Config['logAnalyticsDailyQuotaGb']
+                        $rawStageQuota = $Config['logAnalyticsDailyQuotaGb']
+                        if ($rawStageQuota -is [bool] -or ($rawStageQuota -is [string] -and [string]::IsNullOrWhiteSpace($rawStageQuota))) {
+                            throw "Invalid logAnalyticsDailyQuotaGb '$rawStageQuota'; expected finite number."
+                        }
+                        $stageQuotaDbl = [double]$rawStageQuota
+                        if ([double]::IsNaN($stageQuotaDbl) -or [double]::IsInfinity($stageQuotaDbl)) {
+                            throw "Invalid logAnalyticsDailyQuotaGb '$rawStageQuota'; expected finite number."
+                        }
+                        [math]::Round([decimal]$rawStageQuota, 6)
                     }
                     else {
                         [decimal]$stageLimits['defaultDailyQuotaGb']
@@ -5222,7 +5297,15 @@ function Resume-FederalAvdDeploy {
                             $minLaQuota = [decimal]$resumeLimits['minDailyQuotaGb']
                             $maxLaQuota = [decimal]$resumeLimits['maxDailyQuotaGb']
                             $laDailyQuotaGb = if ($resolvedCfg.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $resolvedCfg['logAnalyticsDailyQuotaGb']) {
-                                [decimal]$resolvedCfg['logAnalyticsDailyQuotaGb']
+                                $rawResumeQuota = $resolvedCfg['logAnalyticsDailyQuotaGb']
+                                if ($rawResumeQuota -is [bool] -or ($rawResumeQuota -is [string] -and [string]::IsNullOrWhiteSpace($rawResumeQuota))) {
+                                    throw "Invalid logAnalyticsDailyQuotaGb '$rawResumeQuota'; expected finite number."
+                                }
+                                $resumeQuotaDbl = [double]$rawResumeQuota
+                                if ([double]::IsNaN($resumeQuotaDbl) -or [double]::IsInfinity($resumeQuotaDbl)) {
+                                    throw "Invalid logAnalyticsDailyQuotaGb '$rawResumeQuota'; expected finite number."
+                                }
+                                [math]::Round([decimal]$rawResumeQuota, 6)
                             }
                             else {
                                 [decimal]$resumeLimits['defaultDailyQuotaGb']

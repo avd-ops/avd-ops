@@ -1049,3 +1049,138 @@ test('PR-0a.1: buildParametersJson emits keyVaultRetentionInDays, estimateCost c
   assert.throws(() => D.buildParametersJson('sharedServices', { ...BASE_CFG, isLab: true, reuseExistingKeyVault: false, keyVaultRetentionInDays: 6 }), /keyVaultRetentionInDays/);
   assert.throws(() => D.buildParametersJson('sharedServices', { ...BASE_CFG, isLab: true, reuseExistingKeyVault: false, keyVaultRetentionInDays: 91 }), /keyVaultRetentionInDays/);
 });
+
+test('PR-0a.1 Gate 2 regressions: lab purge protection, HSM fallback removal, $3 floor, null/0 parity, and override validation', () => {
+  // 1. Lab config with keyVaultEnablePurgeProtection: true emits true and locks keyVaultRetentionInDays to 90.
+  for (const st of ['sharedServices', 'standard']) {
+    const labPurge = D.buildParametersJson(st, {
+      ...BASE_CFG,
+      path: 'standard',
+      isLab: true,
+      reuseExistingKeyVault: false,
+      keyVaultEnablePurgeProtection: true,
+      keyVaultRetentionInDays: 14,
+    });
+    assert.equal(labPurge.parameters.keyVaultEnablePurgeProtection.value, true);
+    assert.equal(labPurge.parameters.keyVaultRetentionInDays.value, 90);
+  }
+
+  // 2. Omitted hsmRetentionDays does NOT fall back to keyVaultRetentionInDays < 90 in estimateCost or buildDeployConfig.
+  const noHsmFallback = D.estimateCost(
+    {
+      ...BASE_CFG,
+      path: 'standard',
+      isLab: true,
+      reuseExistingKeyVault: false,
+      keyVaultEnablePurgeProtection: false,
+      keyVaultRetentionInDays: 14,
+      keyManagementDisks: 'CustomerManagedHSM',
+      enableMonitoring: false,
+    },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(noHsmFallback.hsmRetentionDays, 90);
+  assert.equal(noHsmFallback.hsmOverrunUsd, 6480);
+
+  const cfgNoHsmFallback = D.buildDeployConfig({
+    ...BASE_CFG,
+    path: 'standard',
+    isLab: true,
+    reuseExistingKeyVault: false,
+    keyVaultEnablePurgeProtection: false,
+    keyVaultRetentionInDays: 14,
+    keyManagementDisks: 'CustomerManagedHSM',
+  });
+  assert.equal(cfgNoHsmFallback.hsmRetentionDays, 90);
+
+  // 3. Minimum 0.023 daily quota accepted cleanly.
+  const minQuota = D.estimateCost(
+    { ...BASE_CFG, enableMonitoring: true, logAnalyticsDailyQuotaGb: 0.023 },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(minQuota.dailyQuotaGb, 0.023);
+
+  // 4. Small unknownCeilings['managedHsm:StandardB1'] = 10 still enforces $3.00/hr floor and emits smallCeilingWarnings; 3000 emits none.
+  const smallHsmCeiling = D.estimateCost(
+    {
+      ...BASE_CFG,
+      path: 'standard',
+      isLab: true,
+      reuseExistingKeyVault: false,
+      keyVaultEnablePurgeProtection: false,
+      keyManagementDisks: 'CustomerManagedHSM',
+      hsmRetentionDays: 7,
+      enableMonitoring: false,
+    },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true, unknownCeilings: { 'managedHsm:StandardB1': 10 } }
+  );
+  assert.equal(smallHsmCeiling.hsmOverrunUsd, 504); // 7 * 24 * $3.00/hr floor (not 10/672)
+  assert.ok(smallHsmCeiling.smallCeilingWarnings.some((w) => /managedHsm:StandardB1/.test(w) && /2016/.test(w)));
+
+  const okHsmCeiling = D.estimateCost(
+    {
+      ...BASE_CFG,
+      path: 'standard',
+      isLab: true,
+      reuseExistingKeyVault: false,
+      keyVaultEnablePurgeProtection: false,
+      keyManagementDisks: 'CustomerManagedHSM',
+      hsmRetentionDays: 7,
+      enableMonitoring: false,
+    },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true, unknownCeilings: { 'managedHsm:StandardB1': 3000 } }
+  );
+  assert.equal(okHsmCeiling.smallCeilingWarnings.length, 0);
+  assert.equal(okHsmCeiling.hsmOverrunUsd, 750);
+
+  // 5. PS/JS parity: hsmRetentionDays: 0 clamps to 7 in estimateCost; keyVaultRetentionInDays: null defaults to 90 in buildParametersJson.
+  const zeroHsmDays = D.estimateCost(
+    {
+      ...BASE_CFG,
+      path: 'standard',
+      isLab: true,
+      reuseExistingKeyVault: false,
+      keyVaultEnablePurgeProtection: false,
+      keyManagementDisks: 'CustomerManagedHSM',
+      hsmRetentionDays: 0,
+      enableMonitoring: false,
+    },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(zeroHsmDays.hsmRetentionDays, 7);
+  assert.equal(zeroHsmDays.hsmOverrunUsd, 504);
+
+  for (const st of ['sharedServices', 'standard']) {
+    const nullKvRet = D.buildParametersJson(st, { ...BASE_CFG, isLab: true, reuseExistingKeyVault: false, keyVaultRetentionInDays: null });
+    assert.equal(nullKvRet.parameters.keyVaultRetentionInDays.value, 90);
+  }
+
+  // 6. Fail closed on negative, NaN, Infinity, boolean, or non-numeric overrides.
+  for (const badLa of [-1, Number.NaN, Number.POSITIVE_INFINITY, 'abc', true]) {
+    assert.throws(
+      () => D.estimateCost({ ...BASE_CFG, enableMonitoring: true, logAnalyticsOverrunUsd: badLa }, retailSnapshot),
+      /logAnalyticsOverrunUsd/
+    );
+    assert.throws(
+      () => D.buildDeployConfig({ ...BASE_CFG, enableMonitoring: true, logAnalyticsOverrunUsd: badLa }),
+      /logAnalyticsOverrunUsd/
+    );
+  }
+  for (const badHosts of [-1, Number.NaN, Number.POSITIVE_INFINITY, 'abc', true]) {
+    assert.throws(
+      () => D.estimateCost({ ...BASE_CFG, path: 'standard', sessionHostCount: badHosts }, retailSnapshot),
+      /sessionHostCount/
+    );
+  }
+  for (const badRetry of [-1, Number.NaN, Number.POSITIVE_INFINITY, 'abc', true, null]) {
+    assert.throws(
+      () => D.estimateCost({ ...BASE_CFG }, retailSnapshot, { retryBufferUsd: badRetry }),
+      /retryBufferUsd/
+    );
+  }
+});

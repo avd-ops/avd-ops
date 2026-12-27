@@ -2100,6 +2100,97 @@ console.log(JSON.stringify({
             $jsParity.lines | ForEach-Object { "$($_.key):$($_.qty)" } | Sort-Object
         )
     }
+
+    It 'enforces Gate 2 regressions: lab purge protection lock, no HSM-to-KV retention fallback, 0.023 double precision, $3/hr HSM floor with small ceiling warnings, and fail-closed overrides' {
+        $baseCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $now = [DateTimeOffset]::Parse('2026-12-24T05:00:00Z')
+        $prices = Get-DeployPrices -Config $baseCfg -NowUtc $now -RepoRoot $script:RepoRoot
+
+        # 1. Lab config with keyVaultEnablePurgeProtection = $true emits $true and forces retention 90
+        $outDir = New-IsolatedTempDir -Prefix 'avdops-gate2-'
+        try {
+            $hsmTpl = @{ parameters = @{ keyVaultRetentionInDays = @{ type = 'int' }; hsmRetentionDays = @{ type = 'int' }; dailyQuotaGb = @{ type = 'number' } } }
+            foreach ($st in @('sharedServices', 'standard')) {
+                $lpCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+                $lpCfg['path'] = 'standard'
+                $lpCfg['isLab'] = $true
+                $lpCfg['reuseExistingKeyVault'] = $false
+                $lpCfg['keyVaultEnablePurgeProtection'] = $true
+                $lpCfg['keyVaultRetentionInDays'] = 14
+                $lpCfg['existingSubnetResourceId'] = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-hp"
+                $lpPath = New-InertParametersFile -Stage $st -Config $lpCfg -StagingDirectory $outDir -TemplateJson $hsmTpl -RepoRoot $script:RepoRoot
+                $lpDoc = Read-DeployJsonSafe -Path $lpPath
+                $lpDoc['parameters']['keyVaultEnablePurgeProtection']['value'] | Should -BeTrue
+                $lpDoc['parameters']['keyVaultRetentionInDays']['value'] | Should -Be 90
+                $lpDoc['parameters']['hsmRetentionDays']['value'] | Should -Be 90
+            }
+
+            # 2. Omitted hsmRetentionDays does NOT fall back to keyVaultRetentionInDays < 90
+            $noFbCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+            $noFbCfg['path'] = 'standard'
+            $noFbCfg['isLab'] = $true
+            $noFbCfg['reuseExistingKeyVault'] = $false
+            $noFbCfg['keyVaultEnablePurgeProtection'] = $false
+            $noFbCfg['keyVaultRetentionInDays'] = 14
+            $noFbCfg['keyManagementDisks'] = 'CustomerManagedHSM'
+            $noFbCfg['enableMonitoring'] = $false
+            $noFbCfg.Remove('hsmRetentionDays') | Out-Null
+            $noFbEst = Get-DeployCostEstimate -Config $noFbCfg -PriceData $prices -RepoRoot $script:RepoRoot
+            $noFbEst.HsmRetentionDays | Should -Be 90
+            $noFbEst.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be 6480.0D
+
+            # 3. [double]0.023 logAnalyticsDailyQuotaGb passes precision check cleanly
+            $minQCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+            $minQCfg['enableMonitoring'] = $true
+            $minQCfg['reuseExistingLogAnalyticsWorkspace'] = $false
+            $minQCfg['logAnalyticsDailyQuotaGb'] = [double]0.023
+            $minQEst = Get-DeployCostEstimate -Config $minQCfg -PriceData $prices -RepoRoot $script:RepoRoot
+            ($minQEst.Lines | Where-Object { $_['meterKey'] -eq 'logAnalytics:PerGB2018' })['qty'] | Should -Be 0.713D
+            $minQPath = New-InertParametersFile -Stage 'sharedServices' -Config $minQCfg -StagingDirectory $outDir -TemplateJson $hsmTpl -RepoRoot $script:RepoRoot
+            $minQDoc = Read-DeployJsonSafe -Path $minQPath
+            [double]$minQDoc['parameters']['dailyQuotaGb']['value'] | Should -Be 0.023
+
+            # 4. Small unknownCeilings['managedHsm:StandardB1'] = 10 enforces $3.00/hr floor AND triggers SmallCeilingWarnings
+            $smallHsmCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+            $smallHsmCfg['path'] = 'standard'
+            $smallHsmCfg['isLab'] = $true
+            $smallHsmCfg['reuseExistingKeyVault'] = $false
+            $smallHsmCfg['keyVaultEnablePurgeProtection'] = $false
+            $smallHsmCfg['keyManagementDisks'] = 'CustomerManagedHSM'
+            $smallHsmCfg['hsmRetentionDays'] = 7
+            $smallHsmCfg['enableMonitoring'] = $false
+            $smallHsmCfg['usageAssumptions'] = @{
+                privateEndpointDataProcessedGb = 0
+                privateDnsZoneCount            = 0
+                privateDnsQueryCount           = 0
+                natGatewayDataProcessedGb      = 0
+                recoveryServicesVaultCount     = 0
+                backupVaultCount               = 0
+                networkInterAzEgressGb         = 0
+            }
+            $smallHsmCfg['unknownCeilings'] = @{ 'managedHsm:StandardB1' = 10.0 }
+            $smallHsmEst = Get-DeployCostEstimate -Config $smallHsmCfg -PriceData $prices -RepoRoot $script:RepoRoot
+            $smallHsmEst.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be 504.0D
+            @($smallHsmEst.SmallCeilingWarnings | Where-Object { $_ -match 'managedHsm:StandardB1' -and $_ -match '2016' }).Count | Should -Be 1
+            { Confirm-SpendGate -EstimateResult $smallHsmEst -Config $smallHsmCfg -ApproveEstimate 25000 -ApproveEstimateDigest $smallHsmEst.EstimateDigest -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $25000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*minFloorUsd*'
+
+            # 5. Negative, NaN, Infinity, boolean, and non-numeric overrides fail closed
+            foreach ($badLa in @(-1, [double]::NaN, [double]::PositiveInfinity, 'abc', $true)) {
+                $badLaCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+                $badLaCfg['logAnalyticsOverrunUsd'] = $badLa
+                { Get-DeployCostEstimate -Config $badLaCfg -PriceData $prices -RepoRoot $script:RepoRoot } | Should -Throw
+            }
+            foreach ($badShc in @(-1, [double]::NaN, [double]::PositiveInfinity, 'abc', $true)) {
+                $badShcCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+                $badShcCfg['sessionHostCount'] = $badShc
+                { Get-DeployCostEstimate -Config $badShcCfg -PriceData $prices -RepoRoot $script:RepoRoot } | Should -Throw
+            }
+            { Get-DeployCostEstimate -Config $baseCfg -PriceData $prices -RetryBufferUsd -1 -RepoRoot $script:RepoRoot } | Should -Throw '*RetryBufferUsd*'
+        }
+        finally {
+            Remove-Item -LiteralPath $outDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 Describe '7. Hardened Git Checkout Guard (Test-FederalAvdCheckout)' {

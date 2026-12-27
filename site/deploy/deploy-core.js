@@ -577,11 +577,16 @@
       }
       set('tags', tagsValue);
     } else if (stage === 'sharedServices') {
-      const purgeProt = cfg.isLab === true && !cfg.reuseExistingKeyVault ? false : true;
+      const purgeProt = (cfg.isLab !== true) || (cfg.reuseExistingKeyVault === true) || (cfg.keyVaultEnablePurgeProtection === true);
       set('keyVaultEnablePurgeProtection', purgeProt);
-      const kvRet = (purgeProt || cfg.reuseExistingKeyVault === true || cfg.isLab !== true)
-        ? SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays
-        : (Number.isInteger(Number(cfg.keyVaultRetentionInDays)) ? Number(cfg.keyVaultRetentionInDays) : SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays);
+      const hasKvRet = cfg.keyVaultRetentionInDays !== undefined && cfg.keyVaultRetentionInDays !== null && cfg.keyVaultRetentionInDays !== '';
+      let kvRet = SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays;
+      if (!(purgeProt || cfg.reuseExistingKeyVault === true || cfg.isLab !== true) && hasKvRet) {
+        if (typeof cfg.keyVaultRetentionInDays === 'boolean' || !Number.isInteger(Number(cfg.keyVaultRetentionInDays))) {
+          throw new Error(`keyVaultRetentionInDays must be integer ${SAFE_LIMITS.hsmMinRetentionDays}..${SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays}.`);
+        }
+        kvRet = Number(cfg.keyVaultRetentionInDays);
+      }
       if (kvRet < SAFE_LIMITS.hsmMinRetentionDays || kvRet > SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays) {
         throw new Error(`keyVaultRetentionInDays (${kvRet}) must be between ${SAFE_LIMITS.hsmMinRetentionDays} and ${SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays}.`);
       }
@@ -644,11 +649,16 @@
       } else {
         set('keyManagementDisks', diskMgmt);
       }
-      const purgeProt = cfg.isLab === true && !cfg.reuseExistingKeyVault ? false : true;
+      const purgeProt = (cfg.isLab !== true) || (cfg.reuseExistingKeyVault === true) || (cfg.keyVaultEnablePurgeProtection === true);
       set('keyVaultEnablePurgeProtection', purgeProt);
-      const kvRet = (purgeProt || cfg.reuseExistingKeyVault === true || cfg.isLab !== true)
-        ? SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays
-        : (Number.isInteger(Number(cfg.keyVaultRetentionInDays)) ? Number(cfg.keyVaultRetentionInDays) : SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays);
+      const hasKvRet = cfg.keyVaultRetentionInDays !== undefined && cfg.keyVaultRetentionInDays !== null && cfg.keyVaultRetentionInDays !== '';
+      let kvRet = SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays;
+      if (!(purgeProt || cfg.reuseExistingKeyVault === true || cfg.isLab !== true) && hasKvRet) {
+        if (typeof cfg.keyVaultRetentionInDays === 'boolean' || !Number.isInteger(Number(cfg.keyVaultRetentionInDays))) {
+          throw new Error(`keyVaultRetentionInDays must be integer ${SAFE_LIMITS.hsmMinRetentionDays}..${SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays}.`);
+        }
+        kvRet = Number(cfg.keyVaultRetentionInDays);
+      }
       if (kvRet < SAFE_LIMITS.hsmMinRetentionDays || kvRet > SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays) {
         throw new Error(`keyVaultRetentionInDays (${kvRet}) must be between ${SAFE_LIMITS.hsmMinRetentionDays} and ${SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays}.`);
       }
@@ -990,6 +1000,7 @@
 
     const lines = [];
     const unknownKeys = [];
+    const smallCeilingWarnings = [];
     const resolvedRates = Object.create(null);
 
     let activeHourlyRaw = 0;
@@ -1014,6 +1025,17 @@
 
       if (!hit) {
         unknownKeys.push(key);
+        if (ceilingVal > 0) {
+          const minFloor = def && def.minFloorUsd !== undefined ? Number(def.minFloorUsd) : 0.01;
+          const effectiveMinFloor = key === 'managedHsm:StandardB1'
+            ? minFloor * CLEANUP_DEFAULTS.shortMonthDivisorHours
+            : minFloor;
+          if (ceilingVal < effectiveMinFloor) {
+            const wMsg = `Ceiling ${ceilingVal} for '${key}' is below minFloorUsd (${effectiveMinFloor}).`;
+            smallCeilingWarnings.push(wMsg);
+            warnings.push(wMsg);
+          }
+        }
         effMonthly = ceilingVal;
         lines.push({ key, category, billingAggregation: agg, qty, unit, unitPrice: null, monthlyUsd: null, status: 'unknown', note });
       } else {
@@ -1082,7 +1104,18 @@
     const deployFSLogixStorage = cfg.deployFSLogixStorage !== undefined
       ? Boolean(cfg.deployFSLogixStorage)
       : Boolean(mat.defaultDeployFSLogixStorage);
-    const hosts = path === 'poc' && deployFSLogixStorage ? 2 : (cfg.sessionHostCount || 1);
+    let explicitHosts = null;
+    if (cfg.sessionHostCount !== undefined && cfg.sessionHostCount !== null && cfg.sessionHostCount !== '') {
+      if (typeof cfg.sessionHostCount === 'boolean' || (typeof cfg.sessionHostCount === 'string' && cfg.sessionHostCount.trim() === '')) {
+        throw new Error(`Invalid sessionHostCount "${cfg.sessionHostCount}"; expected finite number >= 0.`);
+      }
+      const shcNum = Number(cfg.sessionHostCount);
+      if (!Number.isFinite(shcNum) || shcNum < 0) {
+        throw new Error(`Invalid sessionHostCount "${cfg.sessionHostCount}"; expected finite number >= 0.`);
+      }
+      explicitHosts = shcNum;
+    }
+    const hosts = path === 'poc' && deployFSLogixStorage ? 2 : (explicitHosts !== null ? explicitHosts : 1);
     const vmSku = cfg.virtualMachineSize || 'Standard_D4ads_v5';
     add(`vm:${vmSku}`, 'active', hosts, '1 Hour', `${hosts} session host(s)`);
 
@@ -1222,13 +1255,21 @@
     }
 
     const purgeLocks90 = cfg.isLab !== true || cfg.reuseExistingKeyVault === true || cfg.keyVaultEnablePurgeProtection === true || path === 'automated';
-    const rawHsmDays = cfg.hsmRetentionDays ?? cfg.keyVaultRetentionInDays ?? SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays;
-    const hsmRetentionDays = (!hsmActive || purgeLocks90)
-      ? SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays
-      : Math.max(
+    const hasHsmRetention = cfg.hsmRetentionDays !== undefined && cfg.hsmRetentionDays !== null && cfg.hsmRetentionDays !== '';
+    let hsmRetentionDays = SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays;
+    if (hsmActive && !purgeLocks90 && hasHsmRetention) {
+      if (typeof cfg.hsmRetentionDays === 'boolean' || (typeof cfg.hsmRetentionDays === 'string' && cfg.hsmRetentionDays.trim() === '')) {
+        throw new Error(`Invalid hsmRetentionDays "${cfg.hsmRetentionDays}".`);
+      }
+      const parsedHsmRet = Number(cfg.hsmRetentionDays);
+      if (!Number.isFinite(parsedHsmRet)) {
+        throw new Error(`Invalid hsmRetentionDays "${cfg.hsmRetentionDays}".`);
+      }
+      hsmRetentionDays = Math.max(
         SAFE_LIMITS.hsmMinRetentionDays,
-        Math.min(SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays, Number(rawHsmDays) || SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays)
+        Math.min(SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays, Math.trunc(parsedHsmRet))
       );
+    }
     const hsmDef = METER_BY_KEY['managedHsm:StandardB1'];
     const hsmFloorHourlyUsd = hsmDef && hsmDef.minFloorUsd ? Number(hsmDef.minFloorUsd) : 3.0;
     let hsmOverrunHourlyUsd = 0;
@@ -1236,9 +1277,9 @@
       warnings.push(`CustomerManagedHSM soft-delete cannot be disabled and keeps billing hourly ($${hsmFloorHourlyUsd.toFixed(2)}/hr floor) for up to ${hsmRetentionDays} days until purged. Opt down to PlatformManaged for disposable labs.`);
       add('managedHsm:StandardB1', 'standing', 1, '1 Hour', `Permanent soft-delete hourly billing ($${hsmFloorHourlyUsd.toFixed(2)}/hr floor, ${hsmRetentionDays}d retention)`);
       if (resolvedRates['managedHsm:StandardB1'] > 0) {
-        hsmOverrunHourlyUsd = resolvedRates['managedHsm:StandardB1'];
+        hsmOverrunHourlyUsd = Math.max(hsmFloorHourlyUsd, resolvedRates['managedHsm:StandardB1']);
       } else if (Number(ceilings['managedHsm:StandardB1']) > 0) {
-        hsmOverrunHourlyUsd = Number(ceilings['managedHsm:StandardB1']) / CLEANUP_DEFAULTS.shortMonthDivisorHours;
+        hsmOverrunHourlyUsd = Math.max(hsmFloorHourlyUsd, Number(ceilings['managedHsm:StandardB1']) / CLEANUP_DEFAULTS.shortMonthDivisorHours);
       } else {
         hsmOverrunHourlyUsd = hsmFloorHourlyUsd;
       }
@@ -1248,10 +1289,20 @@
     const hsmOverrunUsd = round2(hsmCount * hsmRetentionDays * 24 * hsmOverrunHourlyUsd);
     const backupSoftDeleteOverrunUsd = round2(backupMonthlyRaw > 0 ? 0.5 * backupMonthlyRaw : 0);
     const azureFilesSoftDeleteOverrunUsd = round2(deployFSLogixStorage && storageBackend === 'azureFiles' && azureFilesMonthlyRaw > 0 ? 0.5 * azureFilesMonthlyRaw : 0);
+    let explicitLaOverrun = null;
+    if (cfg.logAnalyticsOverrunUsd !== undefined && cfg.logAnalyticsOverrunUsd !== null && cfg.logAnalyticsOverrunUsd !== '') {
+      if (typeof cfg.logAnalyticsOverrunUsd === 'boolean' || (typeof cfg.logAnalyticsOverrunUsd === 'string' && cfg.logAnalyticsOverrunUsd.trim() === '')) {
+        throw new Error(`Invalid logAnalyticsOverrunUsd "${cfg.logAnalyticsOverrunUsd}"; expected finite number >= 0.`);
+      }
+      const laOverrunVal = Number(cfg.logAnalyticsOverrunUsd);
+      if (!Number.isFinite(laOverrunVal) || laOverrunVal < 0) {
+        throw new Error(`Invalid logAnalyticsOverrunUsd "${cfg.logAnalyticsOverrunUsd}"; expected finite number >= 0.`);
+      }
+      explicitLaOverrun = laOverrunVal;
+    }
     const defaultLaOverrun = Number(SAFE_LIMITS.defaultLogAnalyticsOverrunUsd ?? 5.0);
-    const hasExplicitLaOverrun = cfg.logAnalyticsOverrunUsd !== undefined && cfg.logAnalyticsOverrunUsd !== null && cfg.logAnalyticsOverrunUsd !== '';
     const logAnalyticsOverrunUsd = (monitoringEnabled && !cfg.reuseExistingLogAnalyticsWorkspace)
-      ? round2(hasExplicitLaOverrun ? Number(cfg.logAnalyticsOverrunUsd) : defaultLaOverrun)
+      ? round2(explicitLaOverrun !== null ? explicitLaOverrun : defaultLaOverrun)
       : 0;
     const survivorVmCount = (path === 'automated' && (cfg.failedSessionHostCleanupPolicy || mat.defaultFailedCleanupPolicy || 'KeepOne') === 'KeepOne') ? 1 : 0;
     const survivorHourlyUsd = resolvedRates[`vm:${vmSku}`] > 0
@@ -1263,11 +1314,21 @@
     const anfOverrunUsd = (storageBackend === 'anf' && anfFixedHorizonMode !== 'ceilMonth')
       ? round2(Math.max(0, (Math.ceil(horizonDays / SAFE_LIMITS.ceilingMonthDays) * SAFE_LIMITS.ceilingMonthDays - horizonDays) * 24) * (anfMonthlyRaw / CLEANUP_DEFAULTS.shortMonthDivisorHours))
       : 0;
-    const retryBufferUsd = o.retryBufferUsd !== undefined
-      ? round2(Number(o.retryBufferUsd))
-      : (hasHorizonHours
+    let retryBufferUsd;
+    if (o.retryBufferUsd !== undefined) {
+      if (o.retryBufferUsd === null || typeof o.retryBufferUsd === 'boolean' || (typeof o.retryBufferUsd === 'string' && o.retryBufferUsd.trim() === '')) {
+        throw new Error(`Invalid retryBufferUsd "${o.retryBufferUsd}"; expected finite number >= 0.`);
+      }
+      const rbVal = Number(o.retryBufferUsd);
+      if (!Number.isFinite(rbVal) || rbVal < 0) {
+        throw new Error(`Invalid retryBufferUsd "${o.retryBufferUsd}"; expected finite number >= 0.`);
+      }
+      retryBufferUsd = round2(rbVal);
+    } else {
+      retryBufferUsd = hasHorizonHours
         ? Math.min(CLEANUP_DEFAULTS.retryBufferUsd, Math.max(CLEANUP_DEFAULTS.minSubDayRetryBufferUsd, round2(CLEANUP_DEFAULTS.retryBufferUsd * (effectiveHours / 24))))
-        : round2(CLEANUP_DEFAULTS.retryBufferUsd));
+        : round2(CLEANUP_DEFAULTS.retryBufferUsd);
+    }
 
     const usageAssumedDailyRaw = usageMonthlyRaw / SAFE_LIMITS.ceilingMonthDays;
     const fixedHorizonUsd = round2(fixedHorizonRaw);
@@ -1335,6 +1396,7 @@
       lines,
       unknownKeys,
       unresolvedUnknowns,
+      smallCeilingWarnings,
       warnings,
       pricedMonthlyUsd: round2(pricedMonthlyRaw),
       canProceed,
@@ -1528,8 +1590,15 @@
       }
       out.logAnalyticsDailyQuotaGb = qVal;
     }
-    if (typeof cfg.logAnalyticsOverrunUsd === 'number' && cfg.logAnalyticsOverrunUsd >= 0) {
-      out.logAnalyticsOverrunUsd = cfg.logAnalyticsOverrunUsd;
+    if (cfg.logAnalyticsOverrunUsd !== undefined && cfg.logAnalyticsOverrunUsd !== null && cfg.logAnalyticsOverrunUsd !== '') {
+      if (typeof cfg.logAnalyticsOverrunUsd === 'boolean' || (typeof cfg.logAnalyticsOverrunUsd === 'string' && cfg.logAnalyticsOverrunUsd.trim() === '')) {
+        throw new Error(`Invalid logAnalyticsOverrunUsd "${cfg.logAnalyticsOverrunUsd}"; expected finite number >= 0.`);
+      }
+      const laVal = Number(cfg.logAnalyticsOverrunUsd);
+      if (!Number.isFinite(laVal) || laVal < 0) {
+        throw new Error(`Invalid logAnalyticsOverrunUsd "${cfg.logAnalyticsOverrunUsd}"; expected finite number >= 0.`);
+      }
+      out.logAnalyticsOverrunUsd = laVal;
     }
 
     if (cfg.usageAssumptions && typeof cfg.usageAssumptions === 'object' && !Array.isArray(cfg.usageAssumptions)) {
@@ -1558,12 +1627,14 @@
     }
 
     const hsmActive = out.keyManagementDisks === 'CustomerManagedHSM' || out.fslogixKeyManagementStorage === 'CustomerManagedHSM';
+    const purgeLocks90 = !isLab || reuseExistingKeyVault || keyVaultEnablePurgeProtection || path === 'automated';
     if (cfg.hsmRetentionDays !== undefined && cfg.hsmRetentionDays !== null) {
+      if (typeof cfg.hsmRetentionDays === 'boolean') throw new Error('hsmRetentionDays must be integer 7..90.');
       const hrd = Number(cfg.hsmRetentionDays);
       if (!Number.isInteger(hrd) || hrd < 7 || hrd > 90) throw new Error('hsmRetentionDays must be integer 7..90.');
-      if (hsmActive) out.hsmRetentionDays = hrd;
+      if (hsmActive) out.hsmRetentionDays = purgeLocks90 ? SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays : hrd;
     } else if (hsmActive) {
-      out.hsmRetentionDays = out.keyVaultRetentionInDays || SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays;
+      out.hsmRetentionDays = SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays;
     }
 
     if (path === 'automated' || cfg.failedSessionHostCleanupPolicy) {
