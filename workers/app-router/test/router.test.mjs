@@ -156,6 +156,8 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
   assert.equal(intRes.headers.get('content-security-policy-report-only'), null);
   const intCsp = intRes.headers.get('content-security-policy') || '';
   assert.match(intCsp, /frame-ancestors 'none'/);
+  assert.match(intCsp, /style-src 'self'/);
+  assert.doesNotMatch(intCsp, /unsafe-inline/);
   assert.match(intCsp, /connect-src 'self'/);
   assert.match(intCsp, /form-action 'none'/);
 
