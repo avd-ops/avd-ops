@@ -1184,3 +1184,37 @@ test('PR-0a.1 Gate 2 regressions: lab purge protection, HSM fallback removal, $3
     );
   }
 });
+
+test('PR-0a.3: schema allOf then.required parity, buildDeployConfig completeness, and blockedRecord oneOf', () => {
+  // Every if block in deploy-config.schema.json has required[] on its discriminator
+  for (const rule of configSchema.allOf) {
+    if (rule.if) {
+      assert.ok(Array.isArray(rule.if.required) && rule.if.required.length > 0, `if block missing required: ${JSON.stringify(rule.if)}`);
+    }
+  }
+
+  // blockedRecord.resourceId supports oneOf armResourceId | (policyOrRoleId & !armResourceId)
+  const brResId = checkpointSchema.$defs.blockedRecord.properties.resourceId;
+  assert.ok(Array.isArray(brResId.oneOf) && brResId.oneOf.length === 2);
+  assert.ok(checkpointSchema.properties.extendedDeadlineJustification);
+  assert.ok(checkpointSchema.properties.ownershipManifest);
+
+  // buildDeployConfig rejects missing existingSubnetResourceId when deployNetworking=false for standard/automated, allows poc
+  assert.throws(
+    () => D.buildDeployConfig({ ...BASE_CFG, path: 'standard', vnetMode: 'existing', virtualMachineSubnetResourceId: '' }),
+    /existingSubnetResourceId/
+  );
+  assert.throws(
+    () => D.buildDeployConfig({ ...BASE_CFG, path: 'automated', keyManagementDisks: 'CustomerManagedHSM', deployNetworking: false, virtualMachineSubnetResourceId: '' }),
+    /existingSubnetResourceId/
+  );
+  const pocNoNet = D.buildDeployConfig({ ...BASE_CFG, path: 'poc', deployNetworking: false, virtualMachineSubnetResourceId: '' });
+  assert.equal(pocNoNet.deployNetworking, false);
+  assert.equal(pocNoNet.existingSubnetResourceId, undefined);
+
+  // buildDeployConfig rejects reuseExistingLogAnalyticsWorkspace=true without existingLogAnalyticsWorkspaceResourceId
+  assert.throws(
+    () => D.buildDeployConfig({ ...BASE_CFG, reuseExistingLogAnalyticsWorkspace: true }),
+    /existingLogAnalyticsWorkspaceResourceId/
+  );
+});

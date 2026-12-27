@@ -2044,6 +2044,9 @@
             }
           },
           "then": {
+            "required": [
+              "keyManagementDisks"
+            ],
             "properties": {
               "cloud": {
                 "const": "commercial"
@@ -2071,6 +2074,9 @@
             }
           },
           "then": {
+            "required": [
+              "identitySolution"
+            ],
             "properties": {
               "identitySolution": {
                 "const": "EntraKerberos-CloudOnly"
@@ -2090,6 +2096,10 @@
             }
           },
           "then": {
+            "required": [
+              "externalAttachEligible",
+              "keyVaultEnablePurgeProtection"
+            ],
             "properties": {
               "externalAttachEligible": {
                 "const": false
@@ -2112,11 +2122,31 @@
             }
           },
           "then": {
+            "required": [
+              "keyVaultEnablePurgeProtection"
+            ],
             "properties": {
               "keyVaultEnablePurgeProtection": {
                 "const": true
               }
             }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "reuseExistingLogAnalyticsWorkspace"
+            ],
+            "properties": {
+              "reuseExistingLogAnalyticsWorkspace": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "existingLogAnalyticsWorkspaceResourceId"
+            ]
           }
         },
         {
@@ -2133,6 +2163,30 @@
           "then": {
             "required": [
               "nvaIpAddress"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "deployNetworking",
+              "path"
+            ],
+            "properties": {
+              "deployNetworking": {
+                "const": false
+              },
+              "path": {
+                "enum": [
+                  "standard",
+                  "automated"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "existingSubnetResourceId"
             ]
           }
         },
@@ -2170,7 +2224,7 @@
       "description": "Strict Draft 2020-12 checkpoint schema persisted atomically by Invoke-FederalAvdDeploy.ps1. Embeds a self-contained deployConfig definition with zero external $ref.",
       "type": "object",
       "additionalProperties": false,
-      "maxProperties": 32,
+      "maxProperties": 36,
       "required": [
         "schema",
         "labRunId",
@@ -2952,6 +3006,9 @@
                 }
               },
               "then": {
+                "required": [
+                  "keyManagementDisks"
+                ],
                 "properties": {
                   "cloud": {
                     "const": "commercial"
@@ -2979,6 +3036,9 @@
                 }
               },
               "then": {
+                "required": [
+                  "identitySolution"
+                ],
                 "properties": {
                   "identitySolution": {
                     "const": "EntraKerberos-CloudOnly"
@@ -2998,6 +3058,10 @@
                 }
               },
               "then": {
+                "required": [
+                  "externalAttachEligible",
+                  "keyVaultEnablePurgeProtection"
+                ],
                 "properties": {
                   "externalAttachEligible": {
                     "const": false
@@ -3020,11 +3084,31 @@
                 }
               },
               "then": {
+                "required": [
+                  "keyVaultEnablePurgeProtection"
+                ],
                 "properties": {
                   "keyVaultEnablePurgeProtection": {
                     "const": true
                   }
                 }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "reuseExistingLogAnalyticsWorkspace"
+                ],
+                "properties": {
+                  "reuseExistingLogAnalyticsWorkspace": {
+                    "const": true
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "existingLogAnalyticsWorkspaceResourceId"
+                ]
               }
             },
             {
@@ -3041,6 +3125,30 @@
               "then": {
                 "required": [
                   "nvaIpAddress"
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "deployNetworking",
+                  "path"
+                ],
+                "properties": {
+                  "deployNetworking": {
+                    "const": false
+                  },
+                  "path": {
+                    "enum": [
+                      "standard",
+                      "automated"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "existingSubnetResourceId"
                 ]
               }
             },
@@ -3259,12 +3367,80 @@
           ],
           "properties": {
             "resourceId": {
-              "$ref": "#/$defs/armResourceId"
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/armResourceId"
+                },
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/policyOrRoleId"
+                    },
+                    {
+                      "not": {
+                        "$ref": "#/$defs/armResourceId"
+                      }
+                    }
+                  ]
+                }
+              ]
             },
             "reason": {
               "$ref": "#/$defs/safeText"
             },
             "scheduledPurgeDateUtc": {
+              "$ref": "#/$defs/isoUtcTimestamp"
+            }
+          }
+        },
+        "ownershipManifest": {
+          "type": "object",
+          "additionalProperties": false,
+          "maxProperties": 4,
+          "required": [
+            "labRunId",
+            "approvedSubscriptions",
+            "preExistingResourceIds"
+          ],
+          "properties": {
+            "labRunId": {
+              "type": "string",
+              "maxLength": 48,
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{1,47}$"
+            },
+            "approvedSubscriptions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/guid"
+              }
+            },
+            "preExistingResourceIds": {
+              "type": "array",
+              "maxItems": 500,
+              "items": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/armResourceId"
+                  },
+                  {
+                    "allOf": [
+                      {
+                        "$ref": "#/$defs/policyOrRoleId"
+                      },
+                      {
+                        "not": {
+                          "$ref": "#/$defs/armResourceId"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "capturedAtUtc": {
               "$ref": "#/$defs/isoUtcTimestamp"
             }
           }
@@ -3575,6 +3751,12 @@
         },
         "deadlineExtensionJustification": {
           "$ref": "#/$defs/safeText"
+        },
+        "extendedDeadlineJustification": {
+          "$ref": "#/$defs/safeText"
+        },
+        "ownershipManifest": {
+          "$ref": "#/$defs/ownershipManifest"
         },
         "stages": {
           "type": "array",

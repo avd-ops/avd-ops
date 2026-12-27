@@ -83,7 +83,13 @@ Explicit opt-in allowing an unknown meter ceiling below the contract-pinned minF
 Mandatory rationale (max 240 characters) recorded in writtenCostEstimate when AllowSmallUnknownCeiling is supplied.
 
 .PARAMETER AllowExtendedDeadline
-Explicit opt-in allowing teardownDeadlineUtc beyond the 14-day unattended lab limit with recorded justification.
+Explicit opt-in allowing teardownDeadlineUtc beyond the 14-day lab maximum on Interactive or Config runs; requires ExtendedDeadlineJustification.
+
+.PARAMETER ExtendedDeadlineJustification
+Mandatory non-empty rationale (max 240 characters, control/ANSI stripped) persisted in deploy-checkpoint.json when AllowExtendedDeadline is supplied.
+
+.PARAMETER NowUtc
+Optional deterministic UTC reference timestamp (ISO-8601 Z or DateTimeOffset) used for deadline, horizon, pricing, and resume checks.
 #>
 [CmdletBinding(DefaultParameterSetName = 'Interactive')]
 param(
@@ -180,8 +186,16 @@ param(
     [Parameter(ParameterSetName = 'Resume')]
     [string]$SmallCeilingJustification,
 
+    [Parameter(ParameterSetName = 'Interactive')]
     [Parameter(ParameterSetName = 'Config')]
-    [switch]$AllowExtendedDeadline
+    [switch]$AllowExtendedDeadline,
+
+    [Parameter(ParameterSetName = 'Interactive')]
+    [Parameter(ParameterSetName = 'Config')]
+    [string]$ExtendedDeadlineJustification,
+
+    [Parameter()]
+    [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow
 )
 
 Set-StrictMode -Version Latest
@@ -227,6 +241,8 @@ try {
         AllowSmallUnknownCeiling           = $AllowSmallUnknownCeiling
         SmallCeilingJustification          = $SmallCeilingJustification
         AllowExtendedDeadline              = $AllowExtendedDeadline
+        ExtendedDeadlineJustification      = $ExtendedDeadlineJustification
+        NowUtc                             = $NowUtc
         DebugRequested                     = $debugRequested
     }
 

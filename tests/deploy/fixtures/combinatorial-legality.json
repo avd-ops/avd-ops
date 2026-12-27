@@ -825,7 +825,7 @@
     {
       "cellId": "neg-standard-existing-missing-subnet",
       "rule": "standard existing mode without subnet and without chained Step 3 output fails closed",
-      "target": "params",
+      "target": "config-and-params",
       "stage": "standard",
       "overrides": {
         "deployNetworking": false,
@@ -836,7 +836,7 @@
     {
       "cellId": "neg-automated-existing-missing-subnet",
       "rule": "automated existing mode without subnet and without chained Step 3 output fails closed",
-      "target": "params",
+      "target": "config-and-params",
       "stage": "automated",
       "overrides": {
         "path": "automated",

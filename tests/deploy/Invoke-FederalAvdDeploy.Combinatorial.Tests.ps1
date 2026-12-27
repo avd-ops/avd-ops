@@ -509,9 +509,10 @@ Describe 'Tier 1 Combinatorial Parameter-Binding Suite' {
                 'config-and-params' {
                     $res = Test-DeployJsonSchema -Data $negCfg -Schema $script:Bundle.ConfigSchema
                     if ($res.Valid) { throw "Expected schema rejection ($($neg['rule']))" }
+                    $negChained = if ($negCfg['deployNetworking'] -eq $false) { @{} } else { $chainedOutputs }
                     $threw = $false
                     try {
-                        [void](New-InertParametersFile -Stage ([string]$neg['stage']) -Config $negCfg -StagingDirectory $stagingDir -ChainedOutputs $chainedOutputs -RepoRoot $script:RepoRoot)
+                        [void](New-InertParametersFile -Stage ([string]$neg['stage']) -Config $negCfg -StagingDirectory $stagingDir -ChainedOutputs $negChained -RepoRoot $script:RepoRoot)
                     }
                     catch {
                         if ([string]::IsNullOrWhiteSpace($_.Exception.Message)) { throw 'Empty error message' }
