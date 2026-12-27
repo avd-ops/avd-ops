@@ -398,7 +398,7 @@
    "title": "0043. Microsoft Foundry is an optional host for avd-swarm's agents, not a second AVD ops agent",
    "url": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md",
@@ -1817,6 +1817,10 @@
   },
   {
    "source": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md",
    "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
