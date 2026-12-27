@@ -1,15 +1,15 @@
 # Spec: a Microsoft Foundry agent that builds, maintains, heals and protects AVD estates, compared with avd-swarm
 
-Status: Proposed, red-teamed 2026-12-17 (Fable, Needs-Fixes, 24 findings; all text fixes folded in, section 9) ([decision 0043](knowledge/decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md)). Spec only: nothing here is built, deployed or scheduled, and no sandbox run is asked for.
+Status: Accepted (P0 closed 2026-12-26; [decision 0043](knowledge/decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md) accepted), red-teamed 2026-12-17 (Fable, Needs-Fixes, 24 findings; all text fixes folded in, section 9). P1 is unparked for $0 offline adapter/check hardening in avd-swarm; no live sandbox run is requested yet.
 
 > [!NOTE]
 > Personal community research project, not for production, provided "as is" with no warranty, and not affiliated with the author's employer or Microsoft.
 
-**Bottom line.** Don't build a second agent. Almost everything a Foundry "AVD ops agent" would do is already designed in [avd-swarm](https://github.com/avd-ops/avd-swarm) (the governed write path, the gate, the observers, the layered kill switch, runbooks, the check runner, the bouncer and tripwire specs). What Microsoft Foundry adds is **hosting and platform plumbing**: a managed runtime for the same Agent Framework workflow, an Entra agent identity per agent, scheduled and event triggers (routines), agent guardrails, tracing and evaluations. Those fit avd-swarm's existing `model-host: foundry` adapter and a new `scheduler: foundry-routines` adapter, both off by default. Several Foundry controls look like ours but are weaker in ways that matter (section 4), so none of them replaces a core control. The whole thing stays parked under [decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md) until the core deploy, drift and recovery runs pass end to end.
+**Bottom line.** Don't build a second agent. Almost everything a Foundry "AVD ops agent" would do is already designed in [avd-swarm](https://github.com/avd-ops/avd-swarm) (the governed write path, the gate, the observers, the layered kill switch, runbooks, the check runner, the bouncer and tripwire specs). What Microsoft Foundry adds is **hosting and platform plumbing**: a managed runtime for the same Agent Framework workflow, an Entra agent identity per agent, scheduled and event triggers (routines), agent guardrails, tracing and evaluations. Those fit avd-swarm's existing `model-host: foundry` adapter and a new `scheduler: foundry-routines` adapter, both off by default. Several Foundry controls look like ours but are weaker in ways that matter (section 4), so none of them replaces a core control. P0 is closed (2026-12-26) and P1 is unparked under [decision 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) for `$0` offline hardening in avd-swarm; any live proof remains gated behind a written estimate and exact `go batch <id> $<total>`.
 
 Facts about Foundry below were checked on Microsoft Learn and the Azure retail prices API on 2026-12-17, then re-checked by the red team.
 
-**Two limits stated up front** (red team FR1, FR2). On the Foundry path, (1) the only `halt-agents` layer that trips by itself is the in-process flag check, until P1 proves an out-of-process stop (section 3.5), and (2) the only spend cap is the in-process gateway meter, because Foundry can't cap Claude (section 3.6). Both are acceptable only because the adapter is optional, read-only and off by default; P1 must prove an outer layer for each or say it has none. Foundry changes fast; re-check each one before any build or estimate.
+**Two limits stated up front** (red team FR1, FR2). On the Foundry path, (1) the only `halt-agents` layer that trips by itself is the in-process flag check, until P1 proves an out-of-process stop (section 3.5), and (2) the only spend cap is the in-process gateway meter, because Foundry can't cap Claude (section 3.6). Per the P0 owner decisions (section 8), an out-of-process `halt-agents` stop is a **P1 precondition** (cut `scheduler: foundry-routines` if absent), and the first P1 proof uses `gpt-4.1-mini` behind a blocking resource-level cost control unless P1 confirms Foundry's AI gateway token quota covers Claude. Foundry changes fast; re-check each one before any build or estimate.
 
 ---
 
@@ -249,27 +249,27 @@ The Foundry path costs about $7 a month more and buys hosting, routines, agent i
 
 ## 7. Phases and exit tests
 
-Nothing starts until decision 0034's unfreeze gate passes (core deploy, drift and recovery runs end to end) and the owner says so.
+[Decision 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) lifted [decision 0034](knowledge/decisions/0034-consolidate-control-planes-and-park-layers.md)'s Half A gate and unparked avd-swarm, and P0 closed on 2026-12-26. P1 is unparked for `$0` offline adapter, policy-deny, check, and watchdog hardening in avd-swarm; any live sandbox spend remains gated behind a written cost estimate and the owner's exact `go batch <id> $<total>`.
 
 | Phase | Builds | Spend | Exit |
 |---|---|---|---|
-| **P0** (this PR) | This spec and proposed decision 0043 | $0 | Owner answers section 8 |
-| **P1** Read-only diagnose | avd-swarm adapter manifests updated: `model-host: foundry` (two hosted agents, Hosts and Cost), new `scheduler: foundry-routines`; adapter check refuses creator identity, event triggers, the reminder tool, a toolbox, egress not default-deny, conversation or session reuse, content capture, the Anthropic-hosted Claude version, and any role outside section 3.4; the reaper and the Git-diff watchdog | $0 offline, then one sandbox proof (section 6) on the exact go | Hosts and Cost answers cite evidence in 80% or more of eval questions; every `halt-agents` drill row passes, including the one with the flag check removed (or the spec says plainly there is no outer layer); the outer spend wall is answered; teardown evidence shows no session, routine or registry left billing |
+| **P0** (done 2026-12-26) | Done (2026-12-26) — spec and decision 0043 accepted; Q1–Q8 resolved (section 8) | $0 | Owner answers section 8 (complete) |
+| **P1** Read-only diagnose | avd-swarm adapter manifests updated: `model-host: foundry` (two hosted agents, Hosts and Cost), new `scheduler: foundry-routines` (cut if Foundry provides no disable-only out-of-process stop, Q3); adapter check refuses creator identity, event triggers, the reminder tool, a toolbox, egress not default-deny, conversation or session reuse, content capture, the Anthropic-hosted Claude version, and any role outside section 3.4; the reaper and the Git-diff watchdog | $0 offline, then one sandbox proof (section 6) using `gpt-4.1-mini` behind a blocking resource-level cost control (unless AI gateway token quota covers Claude, Q2) on the exact go | Hosts and Cost answers cite evidence in 80% or more of eval questions; every `halt-agents` drill row passes, including the one with the flag check removed (precondition, Q3); the outer spend wall is answered; teardown evidence shows no session, routine or registry left billing |
 | **P2** Reports | Drift and cost reports on routines; findings as issues only when the outcome changes | Inside P1's caps | Two weeks of reports with zero unplanned spend |
 | **P3** Allowlisted self-heal | The section 3.3 allowlist through avd-swarm's write path (its build step 3), sandbox first, each plan opened by an operator | Per-plan estimate | Ten approved, verified changes (avd-swarm S2 exit); zero watchdog trips not explained by a drill |
 | **P4** Explain protection | Agents explain tripwire and bouncer findings on request; containment stays a plan (L2) or a person's step (L3) | Per-plan estimate | Red team of P1 to P3 as built, then the bouncer spec's own red-team fixes |
 | **P5** Non-prod, then prod | Same controls, adopter's own subscription | Adopter's estimate | Adopter's call; this project proves only the sandbox |
 
-## 8. Questions for the owner
+## 8. Owner decisions (P0 closed 2026-12-26)
 
-1. **Q1** Accept reading 2 (Foundry as an optional host for avd-swarm's agents) over a separate Foundry agent? Recommended: yes.
-2. **Q2** For a first sandbox proof: Claude with no outer spend wall (only the in-process meter and a low rate quota), or a GPT model behind a blocking cost control? Recommended: GPT for the proof, unless P1 finds Foundry's AI gateway token quota covers Claude.
-3. **Q3** Is an in-process-only automatic `halt-agents` acceptable for an optional adapter if it is stated plainly, or is an out-of-process stop a precondition? Recommended: a precondition; cut routines if they can't be disabled out of process.
-4. **Q4** One hosted agent per privileged specialist (P1: Hosts and Cost) rather than one for all? Recommended: yes.
-5. **Q5** Is Microsoft-managed storage of run records (conversations, routine history) acceptable even in the sandbox? Recommended: no; use the section 3.7 rules so none is written.
-6. **Q6** Caps in section 3.6 ($3 a day, $40 a month, 4-hour health runs): accept, or set your own?
-7. **Q7** Is the about $7 a month the Foundry path adds worth paying in your sandbox at all, given the core path does the same jobs? Recommended: no, until an adopter needs the Azure boundary; prove it once in P1 and turn it off.
-8. **Q8** Keep this parked under decision 0034? Recommended: yes; P1 needs avd-swarm's adapter code, which is parked.
+1. **Q1** Accept reading 2 (Foundry as an optional host for avd-swarm's agents) over a separate Foundry agent? **Decided:** Yes — keep Foundry as optional, off-by-default adapters under avd-swarm, not a separate AVD ops agent.
+2. **Q2** For a first sandbox proof: Claude with no outer spend wall (only the in-process meter and a low rate quota), or a GPT model behind a blocking cost control? **Decided:** Use `gpt-4.1-mini` (proven `8/10` vs `gpt-4.1-nano` `1/10` in the [avd-swarm S1a live benchmark](https://github.com/avd-ops/avd-swarm/blob/main/docs/spikes/s1a.md)) behind a blocking resource-level cost control, unless P1 confirms Foundry's AI gateway token quota covers Claude.
+3. **Q3** Is an in-process-only automatic `halt-agents` acceptable for an optional adapter if it is stated plainly, or is an out-of-process stop a precondition? **Decided:** Out-of-process `halt-agents` stop is a **precondition** for P1; cut `scheduler: foundry-routines` if Foundry provides no disable-only data action.
+4. **Q4** One hosted agent per privileged specialist (P1: Hosts and Cost) rather than one for all? **Decided:** Yes.
+5. **Q5** Is Microsoft-managed storage of run records (conversations, routine history) acceptable even in the sandbox? **Decided:** No; enforce the section 3.7 rules so none is written.
+6. **Q6** Caps in section 3.6 ($3 a day, $40 a month, 4-hour health runs, 5-minute wall clock): accept, or set your own? **Decided:** Accept the section 3.6 defaults.
+7. **Q7** Is the about $7 a month the Foundry path adds worth paying in your sandbox at all, given the core path does the same jobs? **Decided:** No; do not carry the standing cost in the sandbox—prove once in P1 and tear down.
+8. **Q8** Keep this parked under decision 0034? **Decided:** Unpark Foundry P1 now for `$0` offline adapter, policy-deny, check, and watchdog hardening in avd-swarm (aligned with [decision 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), which lifted decision 0034's Half A gate and unparked avd-swarm); keep any live P1 sandbox run gated behind a written cost estimate and exact `go batch <id> $<total>`.
 
 ## 9. Red team
 
