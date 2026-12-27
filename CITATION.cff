@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "avd-ops"
+message: "If you reference avd-ops, its standards, architecture decisions, or research materials, please cite it using this metadata."
+type: software
+authors:
+  - family-names: Prignano
+    given-names: Nick
+repository-code: "https://github.com/avd-ops/avd-ops"
+url: "https://avd-ops.dev/"
+abstract: "Open community research toolkit, architecture decisions, and documentation front door for Azure Virtual Desktop (AVD) measurement, empirical benchmarking, and governed automation."
+keywords:
+  - azure-virtual-desktop
+  - avd
+  - azure
+  - benchmarking
+  - assessment
+  - governance
+license: MIT
