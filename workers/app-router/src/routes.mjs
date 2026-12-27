@@ -63,6 +63,54 @@ export const PORTAL_ROUTES = [
 
 export const ASSET_UPSTREAM = 'https://avd-ops.dev/assets';
 
+const ROUTE_CONTROL_PREFIXES = ['/workbench', '/assess', '/status', '/deploy'];
+
+export function isRouteControlPath(pathname) {
+  const lower = pathname.toLowerCase();
+  return ROUTE_CONTROL_PREFIXES.some(
+    (prefix) => lower === prefix || lower.startsWith(`${prefix}/`)
+  );
+}
+
+export function extractRawPathname(rawUrl) {
+  if (typeof rawUrl !== 'string' || rawUrl.length === 0) return null;
+  let start = 0;
+  const schemeIdx = rawUrl.indexOf('://');
+  if (schemeIdx !== -1) {
+    const afterScheme = schemeIdx + 3;
+    const slashIdx = rawUrl.indexOf('/', afterScheme);
+    const queryIdx = rawUrl.indexOf('?', afterScheme);
+    const hashIdx = rawUrl.indexOf('#', afterScheme);
+    const stops = [queryIdx, hashIdx].filter((i) => i !== -1);
+    const firstStop = stops.length ? Math.min(...stops) : rawUrl.length;
+    if (slashIdx === -1 || slashIdx > firstStop) return '/';
+    start = slashIdx;
+  }
+  const endCandidates = [rawUrl.indexOf('?', start), rawUrl.indexOf('#', start)].filter((i) => i !== -1);
+  const end = endCandidates.length ? Math.min(...endCandidates) : rawUrl.length;
+  return rawUrl.slice(start, end) || '/';
+}
+
+export function hasUnsafeRawPath(rawUrl) {
+  const rawPath = extractRawPathname(rawUrl);
+  if (rawPath === null) return true;
+  if (/%(?![0-9a-fA-F]{2})/.test(rawPath)) return true;
+  if (/%25/i.test(rawPath)) return true;
+  if (/%00|\0/.test(rawPath)) return true;
+  if (/\\|%5c/i.test(rawPath)) return true;
+  if (/(?:^|\/)(?:\.|%2e){2}(?:$|\/)/i.test(rawPath)) return true;
+  let decoded;
+  try {
+    decoded = decodeURIComponent(rawPath);
+  } catch {
+    return true;
+  }
+  if (decoded.includes('\0') || decoded.includes('\\')) return true;
+  if (/(?:^|\/)\.\.(?:$|\/)/.test(decoded)) return true;
+  if (rawPath.includes('%') && isRouteControlPath(decoded)) return true;
+  return false;
+}
+
 /**
  * Resolve an incoming request URL on avd-ops.app to an action:
  * - { kind: 'hub' } for / and /index.html
@@ -140,6 +188,69 @@ export function resolveTarget(url) {
     return {
       kind: 'redirect',
       location: `/workbench/deploy/${search}`,
+      status: 302,
+      noStore: true,
+      deployCsp: true
+    };
+  }
+
+  if (pathname === '/workbench/assess') {
+    return {
+      kind: 'redirect',
+      location: `/workbench/assess/${search}`,
+      status: 302,
+      noStore: true,
+      deployCsp: true
+    };
+  }
+
+  if (pathname === '/workbench/status') {
+    return {
+      kind: 'redirect',
+      location: `/workbench/status/${search}`,
+      status: 302,
+      noStore: true,
+      deployCsp: true
+    };
+  }
+
+  // Temporary 302 soak with no-store until PR 4b exit criteria pass so CSP-preserving rollback stays instant.
+  if (pathname === '/assess' || pathname === '/assess/') {
+    return {
+      kind: 'redirect',
+      location: `/workbench/assess/${search}`,
+      status: 302,
+      noStore: true,
+      deployCsp: true
+    };
+  }
+
+  if (pathname.startsWith('/assess/')) {
+    const rest = pathname.slice('/assess'.length);
+    return {
+      kind: 'redirect',
+      location: `/workbench/assess${rest}${search}`,
+      status: 302,
+      noStore: true,
+      deployCsp: true
+    };
+  }
+
+  if (pathname === '/status' || pathname === '/status/') {
+    return {
+      kind: 'redirect',
+      location: `/workbench/status/${search}`,
+      status: 302,
+      noStore: true,
+      deployCsp: true
+    };
+  }
+
+  if (pathname.startsWith('/status/')) {
+    const rest = pathname.slice('/status'.length);
+    return {
+      kind: 'redirect',
+      location: `/workbench/status${rest}${search}`,
       status: 302,
       noStore: true,
       deployCsp: true

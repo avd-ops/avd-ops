@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { PORTAL_ROUTES, resolveTarget } from '../src/routes.mjs';
+import { PORTAL_ROUTES, hasUnsafeRawPath, resolveTarget } from '../src/routes.mjs';
 import { renderHubHtml } from '../src/hub.mjs';
-import { handleRequest } from '../src/index.mjs';
+import { DEPLOY_CSP, WORKBENCH_CSP, handleRequest, isZoneAPath } from '../src/index.mjs';
 import { prefersMarkdown } from '../src/agent.mjs';
 import { DISCLAIMER } from '../../../scripts/site/disclaimer.mjs';
 
@@ -17,9 +17,49 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
     kind: 'proxy',
     targetUrl: 'https://avd-ops.dev/deploy/'
   });
-  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess/app.js')), {
-    kind: 'proxy',
-    targetUrl: 'https://avd-ops.github.io/avd-current-state/portal/app.js'
+  assert.ok(PORTAL_ROUTES.some((r) => r.prefix === '/assess'));
+  assert.ok(PORTAL_ROUTES.some((r) => r.prefix === '/status'));
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess')), {
+    kind: 'redirect',
+    location: '/workbench/assess/',
+    status: 302,
+    noStore: true,
+    deployCsp: true
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess/')), {
+    kind: 'redirect',
+    location: '/workbench/assess/',
+    status: 302,
+    noStore: true,
+    deployCsp: true
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess/app.js?v=1')), {
+    kind: 'redirect',
+    location: '/workbench/assess/app.js?v=1',
+    status: 302,
+    noStore: true,
+    deployCsp: true
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status')), {
+    kind: 'redirect',
+    location: '/workbench/status/',
+    status: 302,
+    noStore: true,
+    deployCsp: true
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status/')), {
+    kind: 'redirect',
+    location: '/workbench/status/',
+    status: 302,
+    noStore: true,
+    deployCsp: true
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status/status.js')), {
+    kind: 'redirect',
+    location: '/workbench/status/status.js',
+    status: 302,
+    noStore: true,
+    deployCsp: true
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/interrogate')), { kind: 'redirect', location: '/interrogate/' });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/interrogate/interrogate-core.mjs')), {
@@ -47,6 +87,36 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/workbench/deploy/')), {
     kind: 'proxy',
     targetUrl: 'https://avd-ops.github.io/avd-swarm/deploy/'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/workbench/assess')), {
+    kind: 'redirect',
+    location: '/workbench/assess/',
+    status: 302,
+    noStore: true,
+    deployCsp: true
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/workbench/assess/')), {
+    kind: 'proxy',
+    targetUrl: 'https://avd-ops.github.io/avd-swarm/assess/'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/workbench/assess/assess-core.js')), {
+    kind: 'proxy',
+    targetUrl: 'https://avd-ops.github.io/avd-swarm/assess/assess-core.js'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/workbench/status')), {
+    kind: 'redirect',
+    location: '/workbench/status/',
+    status: 302,
+    noStore: true,
+    deployCsp: true
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/workbench/status/')), {
+    kind: 'proxy',
+    targetUrl: 'https://avd-ops.github.io/avd-swarm/status/'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/workbench/status/status.js')), {
+    kind: 'proxy',
+    targetUrl: 'https://avd-ops.github.io/avd-swarm/status/status.js'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assistant')), {
     kind: 'redirect',
@@ -145,20 +215,32 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
   assert.equal(jsRes.headers.get('referrer-policy'), 'no-referrer');
   assert.match(jsRes.headers.get('content-security-policy') || '', /frame-ancestors 'none'/);
 
-  const assessRes = await handleRequest(
-    new Request('https://avd-ops.app/assess/'),
-    async () => new Response('ok', {
-      status: 200,
-      headers: {
-        'content-type': 'text/html',
-        'content-security-policy': "default-src *",
-        'content-security-policy-report-only': "default-src *"
-      }
-    })
-  );
-  assert.equal(assessRes.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
-  assert.equal(assessRes.headers.get('content-security-policy'), null);
-  assert.equal(assessRes.headers.get('content-security-policy-report-only'), null);
+  const EXPECTED_DEPLOY_CSP =
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
+  assert.equal(DEPLOY_CSP, EXPECTED_DEPLOY_CSP);
+
+  for (const [reqUrl, expectedLocation] of [
+    ['https://avd-ops.app/assess', 'https://avd-ops.app/workbench/assess/'],
+    ['https://avd-ops.app/assess/', 'https://avd-ops.app/workbench/assess/'],
+    ['https://avd-ops.app/assess/app.js?v=1', 'https://avd-ops.app/workbench/assess/app.js?v=1'],
+    ['https://avd-ops.app/status', 'https://avd-ops.app/workbench/status/'],
+    ['https://avd-ops.app/status/', 'https://avd-ops.app/workbench/status/'],
+    ['https://avd-ops.app/status/status.js', 'https://avd-ops.app/workbench/status/status.js']
+  ]) {
+    const soakRes = await handleRequest(new Request(reqUrl));
+    assert.equal(soakRes.status, 302, reqUrl);
+    assert.equal(soakRes.headers.get('location'), expectedLocation, reqUrl);
+    assert.equal(soakRes.headers.get('cache-control'), 'no-store', reqUrl);
+    assert.equal(soakRes.headers.get('x-content-type-options'), 'nosniff', reqUrl);
+    assert.equal(soakRes.headers.get('referrer-policy'), 'no-referrer', reqUrl);
+    assert.match(soakRes.headers.get('permissions-policy') || '', /camera=\(\)/, reqUrl);
+    assert.equal(soakRes.headers.get('content-security-policy'), EXPECTED_DEPLOY_CSP, reqUrl);
+    assert.equal(soakRes.headers.get('content-security-policy-report-only'), null, reqUrl);
+  }
+
+  // CSP-preserving rollback invariant (H8): /assess* and /status* remain Zone A paths even if proxied directly.
+  assert.equal(isZoneAPath('/assess/'), true);
+  assert.equal(isZoneAPath('/status/'), true);
 
   const intRes = await handleRequest(
     new Request('https://avd-ops.app/interrogate/'),
@@ -271,18 +353,29 @@ test('/workbench/ enforces Zone B CSP Level 3 and /workbench/deploy/ enforces Zo
     assert.equal(subRes.headers.get('content-security-policy'), csp);
   }
 
-  const wbDeployRedir = await handleRequest(new Request('https://avd-ops.app/workbench/deploy'));
-  assert.equal(wbDeployRedir.status, 302);
-  assert.equal(wbDeployRedir.headers.get('location'), 'https://avd-ops.app/workbench/deploy/');
-  assert.equal(wbDeployRedir.headers.get('cache-control'), 'no-store');
-  assert.equal(wbDeployRedir.headers.get('content-security-policy-report-only'), null);
-  assert.equal(wbDeployRedir.headers.get('referrer-policy'), 'no-referrer');
-  assert.ok(wbDeployRedir.headers.get('permissions-policy'));
-  assert.match(wbDeployRedir.headers.get('content-security-policy') || '', /connect-src 'none'/);
+  for (const [bareUrl, expectedLoc] of [
+    ['https://avd-ops.app/workbench/deploy', 'https://avd-ops.app/workbench/deploy/'],
+    ['https://avd-ops.app/workbench/assess', 'https://avd-ops.app/workbench/assess/'],
+    ['https://avd-ops.app/workbench/status', 'https://avd-ops.app/workbench/status/']
+  ]) {
+    const wbRedir = await handleRequest(new Request(bareUrl));
+    assert.equal(wbRedir.status, 302, bareUrl);
+    assert.equal(wbRedir.headers.get('location'), expectedLoc, bareUrl);
+    assert.equal(wbRedir.headers.get('cache-control'), 'no-store', bareUrl);
+    assert.equal(wbRedir.headers.get('content-security-policy-report-only'), null, bareUrl);
+    assert.equal(wbRedir.headers.get('referrer-policy'), 'no-referrer', bareUrl);
+    assert.equal(wbRedir.headers.get('x-content-type-options'), 'nosniff', bareUrl);
+    assert.ok(wbRedir.headers.get('permissions-policy'), bareUrl);
+    assert.equal(wbRedir.headers.get('content-security-policy'), DEPLOY_CSP, bareUrl);
+  }
 
   for (const [reqUrl, expectedUpstream] of [
     ['https://avd-ops.app/workbench/deploy/', 'https://avd-ops.github.io/avd-swarm/deploy/'],
-    ['https://avd-ops.app/workbench/deploy/deploy-page.js', 'https://avd-ops.github.io/avd-swarm/deploy/deploy-page.js']
+    ['https://avd-ops.app/workbench/deploy/deploy-page.js', 'https://avd-ops.github.io/avd-swarm/deploy/deploy-page.js'],
+    ['https://avd-ops.app/workbench/assess/', 'https://avd-ops.github.io/avd-swarm/assess/'],
+    ['https://avd-ops.app/workbench/assess/assess-core.js', 'https://avd-ops.github.io/avd-swarm/assess/assess-core.js'],
+    ['https://avd-ops.app/workbench/status/', 'https://avd-ops.github.io/avd-swarm/status/'],
+    ['https://avd-ops.app/workbench/status/status.js', 'https://avd-ops.github.io/avd-swarm/status/status.js']
   ]) {
     const depRes = await handleRequest(
       new Request(reqUrl),
@@ -292,6 +385,7 @@ test('/workbench/ enforces Zone B CSP Level 3 and /workbench/deploy/ enforces Zo
           status: 200,
           headers: {
             'content-type': 'text/html',
+            'set-cookie': 'leak=1',
             'content-security-policy': "default-src *",
             'content-security-policy-report-only': "default-src *"
           }
@@ -299,10 +393,14 @@ test('/workbench/ enforces Zone B CSP Level 3 and /workbench/deploy/ enforces Zo
       }
     );
     assert.equal(depRes.status, 200);
+    assert.equal(depRes.headers.get('set-cookie'), null);
     assert.equal(depRes.headers.get('content-security-policy-report-only'), null);
     assert.equal(depRes.headers.get('referrer-policy'), 'no-referrer');
-    assert.ok(depRes.headers.get('permissions-policy'));
+    assert.equal(depRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(depRes.headers.get('permissions-policy') || '', /camera=\(\)/);
     const depCsp = depRes.headers.get('content-security-policy') || '';
+    assert.equal(depCsp, DEPLOY_CSP);
+    assert.match(depCsp, /form-action 'none'/);
     assert.match(depCsp, /default-src 'none'/);
     assert.match(depCsp, /connect-src 'none'/);
     assert.match(depCsp, /frame-ancestors 'none'/);
@@ -318,14 +416,74 @@ test('/workbench/ enforces Zone B CSP Level 3 and /workbench/deploy/ enforces Zo
   assert.equal(manifest.trustZone, 'A+B');
   assert.equal(manifest.canonicalOrigin, 'https://avd-ops.app');
   assert.deepEqual(manifest.soakRedirects, [
-    { from: '/assistant/*', to: '/workbench/*', status: 302, cacheControl: 'no-store' }
+    { from: '/assistant/*', to: '/workbench/*', status: 302, cacheControl: 'no-store' },
+    { from: '/assess/*', to: '/workbench/assess/*', status: 302, cacheControl: 'no-store' },
+    { from: '/status/*', to: '/workbench/status/*', status: 302, cacheControl: 'no-store' }
   ]);
+  assert.deepEqual(manifest.cspProfiles.zoneA.routes, [
+    '/deploy/*',
+    '/workbench/deploy/*',
+    '/workbench/assess/*',
+    '/workbench/status/*'
+  ]);
+  assert.equal(manifest.cspProfiles.zoneA.contentSecurityPolicy, DEPLOY_CSP);
+  assert.equal(manifest.cspProfiles.zoneB.contentSecurityPolicy, WORKBENCH_CSP);
   assert.equal(manifest.cspProfiles.zoneB.contentSecurityPolicy, csp);
-  assert.match(manifest.cspProfiles.zoneA.contentSecurityPolicy, /connect-src 'none'/);
 
   const wranglerCfg = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
   assert.equal('run_worker_first' in wranglerCfg, false);
   assert.equal('assets' in wranglerCfg, false);
+});
+
+test('H1 pre-routing raw-URL guard fails closed with HTTP 400 on percent-encoded control prefixes and traversal', async () => {
+  const blockedUrls = [
+    'https://avd-ops.app/workbench/%61ssess/index.html',
+    'https://avd-ops.app/workbench/%73tatus/index.html',
+    'https://avd-ops.app/workbench/%64eploy/index.html',
+    'https://avd-ops.app/workbench/%ZZ',
+    'https://avd-ops.app/workbench/%2561ssess/index.html',
+    'https://avd-ops.app/assess/%00',
+    'https://avd-ops.app/status/foo%5cbar',
+    'https://avd-ops.app/deploy/..%2Fsecret',
+    'https://avd-ops.app/%77orkbench/assess/'
+  ];
+  for (const rawUrl of blockedUrls) {
+    assert.equal(hasUnsafeRawPath(rawUrl), true, `hasUnsafeRawPath(${rawUrl})`);
+    let fetched = false;
+    const res = await handleRequest(
+      new Request(rawUrl),
+      async () => {
+        fetched = true;
+        return new Response('should not reach upstream');
+      }
+    );
+    assert.equal(fetched, false, `upstream must not be fetched for ${rawUrl}`);
+    assert.equal(res.status, 400, rawUrl);
+    assert.equal(res.headers.get('cache-control'), 'no-store', rawUrl);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff', rawUrl);
+    assert.equal(res.headers.get('content-security-policy'), DEPLOY_CSP, rawUrl);
+    assert.equal(res.headers.get('referrer-policy'), 'no-referrer', rawUrl);
+  }
+
+  for (const rawTraversal of [
+    'https://avd-ops.app/workbench/../assess/',
+    'https://avd-ops.app/workbench\\assess/',
+    'https://avd-ops.app/assess/..',
+    'https://avd-ops.app/deploy/%2e%2e/index.html'
+  ]) {
+    assert.equal(hasUnsafeRawPath(rawTraversal), true, `hasUnsafeRawPath(${rawTraversal})`);
+    const res = await handleRequest({ method: 'GET', url: rawTraversal, headers: new Headers() });
+    assert.equal(res.status, 400, rawTraversal);
+    assert.equal(res.headers.get('cache-control'), 'no-store', rawTraversal);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff', rawTraversal);
+    assert.equal(res.headers.get('content-security-policy'), DEPLOY_CSP, rawTraversal);
+  }
+
+  // Legitimate percent-encoded query strings remain allowed.
+  assert.equal(hasUnsafeRawPath('https://avd-ops.app/workbench/assess?note=hello%20world'), false);
+  const queryRes = await handleRequest(new Request('https://avd-ops.app/workbench/assess?note=hello%20world'));
+  assert.equal(queryRes.status, 302);
+  assert.equal(queryRes.headers.get('location'), 'https://avd-ops.app/workbench/assess/?note=hello%20world');
 });
 
 test('renderHubHtml stays clean of inline styles and private banned terms', () => {
@@ -458,15 +616,33 @@ test('all older portals remain live and PORTAL_ROUTES uses active post-fold repo
   }
   assert.equal(routeMap.get('/linecheck').repo, 'avd-ops');
 
-  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess')), { kind: 'redirect', location: '/assess/' });
-  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess/')), {
-    kind: 'proxy',
-    targetUrl: 'https://avd-ops.github.io/avd-current-state/portal/'
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess')), {
+    kind: 'redirect',
+    location: '/workbench/assess/',
+    status: 302,
+    noStore: true,
+    deployCsp: true
   });
-  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status')), { kind: 'redirect', location: '/status/' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess/')), {
+    kind: 'redirect',
+    location: '/workbench/assess/',
+    status: 302,
+    noStore: true,
+    deployCsp: true
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status')), {
+    kind: 'redirect',
+    location: '/workbench/status/',
+    status: 302,
+    noStore: true,
+    deployCsp: true
+  });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status/')), {
-    kind: 'proxy',
-    targetUrl: 'https://avd-ops.github.io/avd-current-state/status/'
+    kind: 'redirect',
+    location: '/workbench/status/',
+    status: 302,
+    noStore: true,
+    deployCsp: true
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/benchmark/')), {
     kind: 'proxy',
@@ -474,7 +650,7 @@ test('all older portals remain live and PORTAL_ROUTES uses active post-fold repo
   });
 
   for (const [reqUrl, expectedTarget] of [
-    ['https://avd-ops.app/status/', 'https://avd-ops.github.io/avd-current-state/status/'],
+    ['https://avd-ops.app/workbench/status/', 'https://avd-ops.github.io/avd-swarm/status/'],
     ['https://avd-ops.app/benchmark/', 'https://avd-ops.github.io/avd-benchmark/portal/'],
     ['https://avd-ops.app/linecheck/', 'https://avd-ops.dev/linecheck/']
   ]) {

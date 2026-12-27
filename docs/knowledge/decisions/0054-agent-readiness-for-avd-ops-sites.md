@@ -133,3 +133,4 @@ Live scan evidence, protocol specifications, and related repository decisions.
 - [WebMCP](https://webmachinelearning.github.io/webmcp/)
 - [Decision 0018: Split project site (avd-ops.dev) and public demo hub (avd-ops.app)](0018-split-project-site-and-public-demo-domains.md)
 - `workers/app-router/` — Worker source, Wrangler config, and unit tests
+- **Eligible #2 soak manifest (`2026-12-27`):** During the PR 4 `302` soak phase (`>= 48 h`, `<= 7 d`), `/.well-known/workbench-deploy-manifest.json` (`renderWorkbenchDeployManifestJson()`) lists `/workbench/assess/*` and `/workbench/status/*` under `cspProfiles.zoneA.routes` (`form-action 'none'`) and `/assess/*` + `/status/*` in `soakRedirects` (`Cache-Control: no-store`), while `sitemap.xml`, `llms.txt`, `ai-catalog.json`, and `PORTAL_ROUTES` keep `/assess/` and `/status/` until PR 4b `301` promotion ([Decision 0055](0055-avd-workbench-single-pane-of-glass.md)).

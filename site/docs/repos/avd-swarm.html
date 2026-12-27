@@ -71,6 +71,7 @@
 <li>Changes together with avd-second-brain (decision 0003 and <a href="../decisions/0012-desktop-devops-for-avd-win365-and-intune.html">decision 0012</a>).</li>
 <li>Shares <code>avd-assistant</code>&#39;s 4-stage router, modes, and <code>Guru</code> playbook summaries with <a href="avd-remediate.html">avd-remediate</a> (<a href="../decisions/0025-unify-remediate-and-swarm-assistants.html">decision 0025</a>).</li>
 <li>Houses <code>remediate/</code> (ADR 0056 Fold 3, <code>avd-swarm#228</code>) behind <code>governance/protected-paths.yml</code> (<code>remediate/**</code>), keeping read-only <code>C24</code> diagnosis strictly separated from gated <code>C9</code> execution.</li>
+<li>Under <a href="../decisions/0055-avd-workbench-single-pane-of-glass.html">decision 0055</a> (Eligible #2 Hybrid Split), <code>buddy/app/{assess,status}/</code> hosts one-way commit-pinned Zone A <code>$0</code> static sub-routes (<code>DEPLOY_CSP</code> with <code>connect-src &#39;none&#39;</code> and <code>form-action &#39;none&#39;</code>, plus 4-font <code>file://</code> offline <code>.zip</code> bundles) served from header-capable static origins (<code>avd-ops.app/workbench/{assess,status}/</code>, loopback <code>buddy/server.py</code>, or SWA Free), while Tier 2 ACA hosts Zone B (<code>/</code> + <code>/api/*</code>) only and links out to static Zone A.</li>
 </ul>
 </details>
 </section>

@@ -3,7 +3,7 @@ title: "avd-current-state"
 summary: "What is there now: read-only PowerShell that collects an AVD environment across all five control planes, validates it and writes redacted C11 facts"
 topic: repos
 status: verified
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-27
 ---
 
 # avd-current-state
@@ -35,6 +35,7 @@ Its redacted facts feed the brain, and its validator and assessment portal check
 
 - Its C11 facts feed [avd-second-brain](avd-second-brain.md); avd-swarm sees them only as cited evidence from the brain.
 - The validator checks a [avd-landing-zone](avd-landing-zone.md) deployment before and after across [avd-entra](avd-landing-zone.md), [avd-intune](avd-landing-zone.md), [avd-m365](avd-landing-zone.md), [avd-azure](avd-landing-zone.md) and [avd-power-platform](avd-landing-zone.md), and the assessment portal (`https://avd-ops.app/assess/`) and estate status dashboard (`https://avd-ops.app/status/`) render five-plane posture, as-is diagrams (exportable as SVG, Mermaid `.mmd` and Draw.io `.drawio`) and plane-grouped C24 remediation plans.
+- Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) (Eligible #2 Hybrid Split), `avd-current-state` retains upstream ownership of `site/portal/` (`/assess/`), `site/status/` (`/status/`), `site/assets/portal-theme.js`, and the `avdcs-portal-state/v1` and `avd-status-bundle/v1` schemas while `avd-ops.app/assess/` and `avd-ops.app/status/` run a `302` soak (`>= 48 h`, `<= 7 d`) to `/workbench/assess/` and `/workbench/status/` under HTTP `DEPLOY_CSP` (`form-action 'none'`). Bare `avd-ops.github.io` origins emit no HTTP CSP and no `frame-ancestors`, so canonical operator access uses header-enforcing `avd-ops.app`, loopback `buddy/server.py`, or operator-hosted Azure Static Web Apps.
 
 ## Read more in the repo
 

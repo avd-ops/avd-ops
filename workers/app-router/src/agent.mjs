@@ -304,10 +304,22 @@ export function renderWorkbenchDeployManifestJson({ deployCsp, workbenchCsp }) {
         status: 302,
         cacheControl: 'no-store',
       },
+      {
+        from: '/assess/*',
+        to: '/workbench/assess/*',
+        status: 302,
+        cacheControl: 'no-store',
+      },
+      {
+        from: '/status/*',
+        to: '/workbench/status/*',
+        status: 302,
+        cacheControl: 'no-store',
+      },
     ],
     cspProfiles: {
       zoneA: {
-        routes: ['/deploy/*', '/workbench/deploy/*'],
+        routes: ['/deploy/*', '/workbench/deploy/*', '/workbench/assess/*', '/workbench/status/*'],
         contentSecurityPolicy: deployCsp,
       },
       zoneB: {
