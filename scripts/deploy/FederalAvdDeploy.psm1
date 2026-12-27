@@ -1727,6 +1727,213 @@ function ConvertTo-CanonicalJson {
     return [System.Text.Json.JsonSerializer]::Serialize($canon, [object])
 }
 
+function Test-JcsNumberInternal {
+    param($Value)
+    if ($null -eq $Value -or $Value -is [bool] -or $Value -is [char]) { return $false }
+    return (
+        $Value -is [byte] -or $Value -is [sbyte] -or
+        $Value -is [int16] -or $Value -is [uint16] -or
+        $Value -is [int] -or $Value -is [uint32] -or
+        $Value -is [long] -or $Value -is [uint64] -or
+        $Value -is [single] -or $Value -is [double] -or $Value -is [decimal]
+    )
+}
+
+function ConvertTo-AvdJcsString {
+    param([AllowEmptyString()][string]$Value)
+    $sb = [System.Text.StringBuilder]::new()
+    [void]$sb.Append('"')
+    for ($i = 0; $i -lt $Value.Length; $i++) {
+        $ch = $Value[$i]
+        $code = [int][char]$ch
+        switch ($code) {
+            0x08 { [void]$sb.Append('\b'); break }
+            0x09 { [void]$sb.Append('\t'); break }
+            0x0A { [void]$sb.Append('\n'); break }
+            0x0C { [void]$sb.Append('\f'); break }
+            0x0D { [void]$sb.Append('\r'); break }
+            0x22 { [void]$sb.Append('\"'); break }
+            0x5C { [void]$sb.Append('\\'); break }
+            default {
+                if ([char]::IsHighSurrogate($ch)) {
+                    if (($i + 1) -lt $Value.Length -and [char]::IsLowSurrogate($Value[$i + 1])) {
+                        [void]$sb.Append($ch)
+                        [void]$sb.Append($Value[$i + 1])
+                        $i++
+                    }
+                    else {
+                        throw ("Lone UTF-16 high surrogate U+{0:X4} is invalid in RFC 8785 JCS." -f $code)
+                    }
+                }
+                elseif ([char]::IsLowSurrogate($ch)) {
+                    throw ("Lone UTF-16 low surrogate U+{0:X4} is invalid in RFC 8785 JCS." -f $code)
+                }
+                elseif ($code -lt 0x20) {
+                    [void]$sb.Append('\u' + $code.ToString('x4', [System.Globalization.CultureInfo]::InvariantCulture))
+                }
+                else {
+                    [void]$sb.Append($ch)
+                }
+            }
+        }
+    }
+    [void]$sb.Append('"')
+    return $sb.ToString()
+}
+
+function Format-AvdJcsNumber {
+    param([Parameter(Mandatory)]$Value)
+    if ($Value -is [bool]) { throw 'Boolean is not a JSON number.' }
+    $maxSafeLong = [long]9007199254740991
+    $ci = [System.Globalization.CultureInfo]::InvariantCulture
+    if ($Value -is [int] -or $Value -is [long] -or $Value -is [int16] -or $Value -is [byte] -or $Value -is [sbyte] -or $Value -is [uint16] -or $Value -is [uint32]) {
+        $lv = [long]$Value
+        if ([Math]::Abs($lv) -gt $maxSafeLong) {
+            throw "Integer $lv exceeds RFC 8785 / JS safe integer range [-(2^53-1), +(2^53-1)]."
+        }
+        return $(if ($lv -eq 0) { '0' } else { $lv.ToString($ci) })
+    }
+    if ($Value -is [uint64]) {
+        if ($Value -gt [uint64]9007199254740991) {
+            throw "Integer $Value exceeds RFC 8785 / JS safe integer range [-(2^53-1), +(2^53-1)]."
+        }
+        return $(if ($Value -eq 0) { '0' } else { $Value.ToString($ci) })
+    }
+    if ($Value -is [decimal]) {
+        if ([Math]::Truncate($Value) -eq $Value -and [Math]::Abs($Value) -gt [decimal]9007199254740991) {
+            throw "Integer $Value exceeds RFC 8785 / JS safe integer range [-(2^53-1), +(2^53-1)]."
+        }
+        $Value = [double]$Value
+    }
+    $dv = [double]$Value
+    if ([double]::IsNaN($dv) -or [double]::IsInfinity($dv)) {
+        throw "Non-finite float '$Value' is invalid in RFC 8785 JCS."
+    }
+    if ($dv -eq 0.0) { return '0' }
+    if ([Math]::Truncate($dv) -eq $dv) {
+        if ([Math]::Abs($dv) -gt [double]$maxSafeLong) {
+            throw "Integer $dv exceeds RFC 8785 / JS safe integer range [-(2^53-1), +(2^53-1)]."
+        }
+        return ([long]$dv).ToString($ci)
+    }
+    $s = $dv.ToString('R', $ci)
+    if ($s -match '^(-?)([0-9]+(?:\.[0-9]+)?)[Ee]([+-]?[0-9]+)\z') {
+        $sign = $Matches[1]
+        $mant = $Matches[2]
+        $exp = [int]$Matches[3]
+        if ($mant.Contains('.')) { $mant = $mant.TrimEnd('0').TrimEnd('.') }
+        if ($exp -ge -6 -and $exp -lt 21) {
+            $dotIdx = $mant.IndexOf('.')
+            $digits = $mant.Replace('.', '')
+            $dotPos = $(if ($dotIdx -ge 0) { $dotIdx } else { $digits.Length }) + $exp
+            if ($dotPos -le 0) {
+                return ($sign + '0.' + ('0' * (-$dotPos)) + $digits)
+            }
+            if ($dotPos -ge $digits.Length) {
+                return ($sign + $digits + ('0' * ($dotPos - $digits.Length)))
+            }
+            return ($sign + $digits.Substring(0, $dotPos) + '.' + $digits.Substring($dotPos))
+        }
+        $expSign = if ($exp -ge 0) { '+' } else { '' }
+        return ($sign + $mant + 'e' + $expSign + $exp.ToString($ci))
+    }
+    if ($s.Contains('.')) { $s = $s.TrimEnd('0').TrimEnd('.') }
+    return $s
+}
+
+function ConvertTo-AvdJcsJson {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $false, Position = 0)]
+        [AllowNull()]
+        [object]$InputObject
+    )
+    if ($null -eq $InputObject) { return 'null' }
+    if ($InputObject -is [psobject] -and $null -ne $InputObject.PSObject -and $null -ne $InputObject.PSObject.BaseObject -and $InputObject.PSObject.BaseObject -isnot [pscustomobject]) {
+        $InputObject = $InputObject.PSObject.BaseObject
+    }
+    if ($InputObject -is [bool]) { return $(if ($InputObject) { 'true' } else { 'false' }) }
+    if ($InputObject -is [string]) { return (ConvertTo-AvdJcsString $InputObject) }
+    if (Test-JcsNumberInternal $InputObject) { return (Format-AvdJcsNumber $InputObject) }
+    if ($InputObject -is [DateTimeOffset]) {
+        return (ConvertTo-AvdJcsString ($InputObject.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [System.Globalization.CultureInfo]::InvariantCulture)))
+    }
+    if ($InputObject -is [datetime]) {
+        return (ConvertTo-AvdJcsString ($InputObject.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [System.Globalization.CultureInfo]::InvariantCulture)))
+    }
+    if ($InputObject -is [System.Collections.IDictionary]) {
+        $keys = [System.Collections.Generic.List[string]]::new()
+        foreach ($k in $InputObject.Keys) { $keys.Add("$k") }
+        $keys.Sort([System.StringComparer]::Ordinal)
+        $parts = [System.Collections.Generic.List[string]]::new()
+        foreach ($k in $keys) {
+            $parts.Add((ConvertTo-AvdJcsString $k) + ':' + (ConvertTo-AvdJcsJson $InputObject[$k]))
+        }
+        return ('{' + ($parts -join ',') + '}')
+    }
+    if ($InputObject -is [System.Collections.IEnumerable]) {
+        $items = [System.Collections.Generic.List[string]]::new()
+        foreach ($item in $InputObject) {
+            $items.Add((ConvertTo-AvdJcsJson $item))
+        }
+        return ('[' + ($items -join ',') + ']')
+    }
+    if ($InputObject -is [psobject]) {
+        $props = @($InputObject.PSObject.Properties)
+        $keys = [System.Collections.Generic.List[string]]::new()
+        $byName = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
+        foreach ($p in $props) {
+            $keys.Add($p.Name)
+            $byName[$p.Name] = $p.Value
+        }
+        $keys.Sort([System.StringComparer]::Ordinal)
+        $parts = [System.Collections.Generic.List[string]]::new()
+        foreach ($k in $keys) {
+            $parts.Add((ConvertTo-AvdJcsString $k) + ':' + (ConvertTo-AvdJcsJson $byName[$k]))
+        }
+        return ('{' + ($parts -join ',') + '}')
+    }
+    throw "Unsupported type for RFC 8785 JCS serialization: $($InputObject.GetType().FullName)"
+}
+
+function Sort-AvdJcsItems {
+    [CmdletBinding()]
+    param(
+        [AllowEmptyCollection()]
+        [object[]]$Items = @()
+    )
+    $arr = @($Items)
+    if ($arr.Count -le 1) { return $arr }
+    $pairs = [System.Collections.Generic.List[object]]::new()
+    for ($i = 0; $i -lt $arr.Count; $i++) {
+        $pairs.Add([pscustomobject]@{ Key = (ConvertTo-AvdJcsJson $arr[$i]); Val = $arr[$i] })
+    }
+    $cmp = [System.StringComparer]::Ordinal
+    for ($i = 1; $i -lt $pairs.Count; $i++) {
+        $cur = $pairs[$i]
+        $j = $i - 1
+        while ($j -ge 0 -and $cmp.Compare($pairs[$j].Key, $cur.Key) -gt 0) {
+            $pairs[$j + 1] = $pairs[$j]
+            $j--
+        }
+        $pairs[$j + 1] = $cur
+    }
+    $out = [System.Collections.Generic.List[object]]::new()
+    foreach ($p in $pairs) { $out.Add($p.Val) }
+    return $out.ToArray()
+}
+
+function Get-AvdJcsSha256 {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $false, Position = 0)]
+        [AllowNull()]
+        [object]$InputObject
+    )
+    $jcs = ConvertTo-AvdJcsJson -InputObject $InputObject
+    return ('sha256:' + (Get-Sha256Hex -Text $jcs))
+}
+
 function Get-Sha256Hex {
     [CmdletBinding()]
     param(
@@ -8020,6 +8227,7 @@ function Invoke-FederalAvdCli {
         [switch]$AllowExtendedDeadline,
         [string]$ExtendedDeadlineJustification,
         [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
+        [switch]$EstimateOnly,
         [switch]$DebugRequested,
         [string]$RepoRoot
     )
@@ -8029,7 +8237,9 @@ function Invoke-FederalAvdCli {
     $bundle = Get-DeployContract -RepoRoot $RepoRoot
 
     try {
-        Test-RequiredAzCommands -ThrowOnMissing | Out-Null
+        if (-not $EstimateOnly) {
+            Test-RequiredAzCommands -ThrowOnMissing | Out-Null
+        }
 
         if ($ParameterSetName -eq 'Teardown' -or $Teardown) {
             if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
@@ -8147,7 +8357,7 @@ function Invoke-FederalAvdCli {
                 throw '-ExtendedDeadlineJustification contains disallowed characters or exceeds 240 characters.'
             }
         }
-        $maxDays = if (-not $AllowExtendedDeadline) { $maxLabDays } else { 0 }
+        $maxDays = if ($AllowExtendedDeadline -or ($EstimateOnly -and ($config['isLab'] -eq $false))) { 0 } else { $maxLabDays }
         $dlCheck = Test-IsoUtcTimestamp -Value ([string]$config['teardownDeadlineUtc']) -ReferenceUtc $startUtc -RequireFuture -MaxDaysAhead $maxDays
         if (-not $dlCheck.Valid) {
             throw "Invalid teardownDeadlineUtc: $($dlCheck.Reason)"
@@ -8173,6 +8383,39 @@ function Invoke-FederalAvdCli {
             if ($effHorizonDays -lt $requiredHorizonDays) {
                 throw "Configured horizonDays ($effHorizonDays) must be >= $requiredHorizonDays for teardownDeadlineUtc '$($config['teardownDeadlineUtc'])'."
             }
+        }
+
+        if ($EstimateOnly) {
+            if ($ParameterSetName -ne 'Config') {
+                throw '-EstimateOnly is only supported with -ConfigFile.'
+            }
+            $pricesEst = Get-DeployPrices -Config $config -LivePricing:$LivePricing -NowUtc $startUtc -RepoRoot $RepoRoot
+            Assert-DeployLivePricingPolicy -PriceData $pricesEst -Config $config -LivePricing:$LivePricing -Unattended:$Unattended
+            $estOnly = Get-DeployCostEstimate -Config $config -PriceData $pricesEst -GoBatchRef $GoBatchRef `
+                -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -RepoRoot $RepoRoot
+            if ($estOnly.UnresolvedUnknowns.Count -gt 0) {
+                throw "Unresolved unknown cost meters lack positive ceiling: $($estOnly.UnresolvedUnknowns -join ', ')."
+            }
+            if ($estOnly.SmallCeilingWarnings.Count -gt 0 -and -not $AllowSmallUnknownCeiling) {
+                throw "Unknown meter ceiling is below pinned minFloorUsd ($($estOnly.SmallCeilingWarnings -join '; ')); pass -AllowSmallUnknownCeiling and -SmallCeilingJustification."
+            }
+            if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
+                $safeEstOut = Assert-SafeLocalPath -Path $OutputPath -Purpose 'OutputPath'
+                if ((Test-IsInsideGitRepo -Path $safeEstOut) -and -not $AllowInRepo) {
+                    throw "Refusing -OutputPath inside a git working tree ('$safeEstOut') without -AllowInRepo."
+                }
+                if ((Test-IsOneDrivePath -Path $safeEstOut) -and $Unattended) {
+                    throw "Refusing OneDrive-synced -OutputPath '$safeEstOut' in -Unattended mode."
+                }
+                if (-not $AllowInRepo) {
+                    [void](New-HardenedDirectory -Path $safeEstOut)
+                    $estFile = Join-Path $safeEstOut 'written-cost-estimate.json'
+                    $estJson = [System.Text.Json.JsonSerializer]::Serialize($estOnly.WrittenCostEstimate, [object], [System.Text.Json.JsonSerializerOptions]@{ WriteIndented = $true })
+                    [void](Write-AtomicHardenedFile -Path $estFile -Content $estJson -BaseDirectory $safeEstOut)
+                }
+            }
+            Write-Host ([System.Text.Json.JsonSerializer]::Serialize($estOnly.WrittenCostEstimate, [object]))
+            return 0
         }
 
         # OutputPath validation & hardening
@@ -8375,6 +8618,9 @@ Export-ModuleMember -Function @(
     'Test-DeployJsonSchema',
     'Test-ArmResourceIdSemantic',
     'ConvertTo-CanonicalJson',
+    'ConvertTo-AvdJcsJson',
+    'Sort-AvdJcsItems',
+    'Get-AvdJcsSha256',
     'Get-Sha256Hex',
     'Get-DeployCheckpointHmac',
     'ConvertTo-PublicRedactedText',

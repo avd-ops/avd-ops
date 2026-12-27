@@ -601,9 +601,10 @@ Describe '2. Cross-Language Contract Parity, Schemas, Fixtures, AST Bans, and He
         @($cmdInfo.Parameters['AllowExtendedDeadline'].ParameterSets.Keys) | Should -Contain 'Config'
         @($cmdInfo.Parameters['ExtendedDeadlineJustification'].ParameterSets.Keys) | Should -Contain 'Interactive'
         @($cmdInfo.Parameters['ExtendedDeadlineJustification'].ParameterSets.Keys | Sort-Object) | Should -Be @('Config', 'Interactive')
+        @($cmdInfo.Parameters['EstimateOnly'].ParameterSets.Keys) | Should -Be @('Config')
 
         $helpParityScript = Join-Path $script:RepoRoot 'scripts/ops/Check-PsHelpParity.ps1'
-        $parityOut = & pwsh -NoProfile -File $helpParityScript -Root $script:RepoRoot -EntryPoints 'scripts/deploy/Invoke-FederalAvdDeploy.ps1'
+        $parityOut = & pwsh -NoProfile -File $helpParityScript -Root $script:RepoRoot -EntryPoints 'scripts/deploy/Invoke-FederalAvdDeploy.ps1,scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1'
         $LASTEXITCODE | Should -Be 0
         ($parityOut -join "`n") | Should -Match 'RESULT PASS'
     }
@@ -3443,6 +3444,35 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
         $missingCfg = Join-Path $script:RunTemp 'does-not-exist.json'
         $nullOut = & pwsh -NoProfile -NonInteractive -File $script:EntryScriptPath -ConfigFile $missingCfg -Unattended 2>&1
         $LASTEXITCODE | Should -Be 1
+    }
+
+    It 'runs -EstimateOnly offline with Test-DeployJsonSchema and Get-DeployCostEstimate without Az mutations or sign-in' {
+        $estDir = New-HardenedDirectory -Path (Join-Path $script:RunTemp 'estimate-only-run')
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cfg['teardownDeadlineUtc'] = '2026-12-30T04:00:00Z'
+        $cfg['horizonDays'] = 7
+        $cfgFile = Join-Path $estDir 'est-config.json'
+        [System.IO.File]::WriteAllText($cfgFile, ($cfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+
+        Mock -ModuleName FederalAvdDeploy Connect-AzAccount { throw 'Connect-AzAccount must not be called during -EstimateOnly' }
+        Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment { throw 'New-AzSubscriptionDeployment must not be called during -EstimateOnly' }
+
+        $outDir = New-HardenedDirectory -Path (Join-Path $estDir 'out')
+        $fixedNow = [DateTimeOffset]::Parse('2026-12-24T04:00:00Z')
+        $estExit = Invoke-FederalAvdCli -ParameterSetName 'Config' -ConfigFile $cfgFile -EstimateOnly -OutputPath $outDir -NowUtc $fixedNow -RepoRoot $script:RepoRoot
+        $estExit | Should -Be 0
+        Should -Invoke -ModuleName FederalAvdDeploy Connect-AzAccount -Times 0 -Exactly
+        Should -Invoke -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment -Times 0 -Exactly
+
+        $writtenEstPath = Join-Path $outDir 'written-cost-estimate.json'
+        Test-Path -LiteralPath $writtenEstPath | Should -BeTrue
+        $writtenEst = Read-DeployJsonSafe -Path $writtenEstPath
+        $writtenEst['schema'] | Should -Be 'written-cost-estimate/v2'
+        [decimal]$writtenEst['totalCeilingUsd'] | Should -BeGreaterThan 0
+
+        $cliHostOut = & pwsh -NoProfile -NonInteractive -File $script:EntryScriptPath -ConfigFile $cfgFile -EstimateOnly -NowUtc $fixedNow 2>&1
+        $LASTEXITCODE | Should -Be 0
+        ($cliHostOut -join "`n") | Should -Match '"estimateDigest"'
     }
 
     It 'enforces PR-0a.3 horizon vs deadline invariants, deterministic -NowUtc, and 14-day cap across Interactive and Config with persisted justification' {

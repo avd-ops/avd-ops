@@ -27,7 +27,7 @@ Running `./scripts/deploy/Invoke-FederalAvdDeploy.ps1` with no configuration arg
 Explicit PowerShell `ParameterSetName` groups prevent conflicting flags:
 
 - **`Interactive`** (default): no `-ConfigFile`, `-Resume`, or `-Teardown`; walks Steps 0–6 interactively. Allows `-AllowExtendedDeadline`, `-ExtendedDeadlineJustification`, `-NowUtc`.
-- **`Config`**: requires `-ConfigFile`; allows `-Unattended`, `-ApproveEstimate`, `-ApproveEstimateDigest`, `-ApprovalExpiresUtc`, `-ConfirmManagedHsmSoftDeleteBilling`, `-GoBatchRef`, `-AllowSmallUnknownCeiling`, `-SmallCeilingJustification`, `-AllowExtendedDeadline`, `-ExtendedDeadlineJustification`, `-NowUtc`, `-ApprovedKeyVaults`.
+- **`Config`**: requires `-ConfigFile`; allows `-EstimateOnly`, `-Unattended`, `-ApproveEstimate`, `-ApproveEstimateDigest`, `-ApprovalExpiresUtc`, `-ConfirmManagedHsmSoftDeleteBilling`, `-GoBatchRef`, `-AllowSmallUnknownCeiling`, `-SmallCeilingJustification`, `-AllowExtendedDeadline`, `-ExtendedDeadlineJustification`, `-NowUtc`, `-ApprovedKeyVaults`.
 - **`Resume`**: requires `-Resume`; forbids `-ConfigFile`; allows `-TenantId`, `-ApprovedSubscriptions`, `-Unattended`, `-ApproveEstimate`, `-ApproveEstimateDigest`, `-ApprovalExpiresUtc`, `-ConfirmManagedHsmSoftDeleteBilling`, `-GoBatchRef`, `-AllowSmallUnknownCeiling`, `-SmallCeilingJustification`, `-ApprovedKeyVaults`.
 - **`Teardown`**: requires `-Teardown`; forbids `-ConfigFile`; accepts `-Resume` (mandatory when `-Unattended` is set; when interactive `-Teardown` omits `-Resume`, scans `~/.avd-ops/runs/*/deploy-checkpoint.json` for explicit operator selection and fails closed if none exist), `-TenantId`, `-ApprovedSubscriptions`, `-Execute`, `-DiscardLastCopy`, `-Unattended`. `-Execute` and `-DiscardLastCopy` belong exclusively to `Teardown`.
 
@@ -62,10 +62,21 @@ Explicit PowerShell `ParameterSetName` groups prevent conflicting flags:
 | `-AllowExtendedDeadline` | `switch` | `$false` | `Interactive`, `Config` | Explicit CLI opt-in required on both `Interactive` and `Config` runs when `teardownDeadlineUtc` exceeds the contract-pinned lab maximum (`14` days); requires `-ExtendedDeadlineJustification` persisted in checkpoint. |
 | `-ExtendedDeadlineJustification` | `string` | *(none)* | `Interactive`, `Config` | Mandatory non-empty rationale (max 240 chars, control/ANSI stripped) persisted in `deploy-checkpoint.json` (`extendedDeadlineJustification`) whenever `-AllowExtendedDeadline` is supplied. |
 | `-NowUtc` | `DateTimeOffset` | `[DateTimeOffset]::UtcNow` | All | Optional deterministic UTC reference timestamp used for deadline, horizon, pricing, and resume checks. |
+| `-EstimateOnly` | `switch` | `$false` | `Config` | Offline mode: validates `-ConfigFile` against `deploy-config.schema.json`, runs `Get-DeployCostEstimate` with zero Azure calls or sign-in, writes optional `written-cost-estimate.json` under `-OutputPath`, and exits `0` (or `1` on unresolved unknowns). |
 
 Secrets (`virtualMachineAdminUserName`, `virtualMachineAdminPassword`, `domainJoinUserPrincipalName`, `domainJoinUserPassword`) are **never** accepted as CLI parameters (preventing exposure in process lists, shell history, and logs).
 
 The entry-point script MUST carry full comment-based help passing `scripts/ops/Check-PsHelpParity.ps1` (blank line before `<#`, non-empty `.SYNOPSIS`, complete `.PARAMETER` parity, zero orphaned `.PARAMETER` entries, zero AST parse errors).
+
+### C19 `avd-intake/v2` to `deploy-config/v1` compiler (`ConvertFrom-AvdIntakeToDeployConfig.ps1`)
+
+`scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1` provides the fail-closed PowerShell 7+ vertical-slice bridge from T6 interrogation (`avd-intake/v2`) to `deploy-config/v1` (passing `Check-PsHelpParity.ps1` and `Test-DeployJsonSchema`):
+
+- **Required deployment bindings:** `-Path`, `-TenantId`, `-TargetSubscriptionId`, `-ApprovedSubscriptions` (`TargetSubscriptionId` in `ApprovedSubscriptions`, non-empty, zero duplicates/empties/non-GUIDs), `-Location`, `-Identifier`, `-VirtualMachineNamePrefix`, `-TeardownDeadlineUtc`, `-FederalAvdRef`, and `-LabRunId`.
+- **Deterministic `-NowUtc`:** Accepts optional UTC ISO-8601 / `DateTimeOffset` `-NowUtc` (defaulting to current UTC only when omitted) to evaluate active waivers (`evaluationDate`) and compute `horizonDays >= max(1, ceil((teardownDeadlineUtc - nowUtc) / 24h))`.
+- **Fail-closed readiness & waivers:** Requires `schema == "avd-intake/v2"` and `interrogation.status == "aligned"`; fails closed on `costGuardOutcome` `unknown`/`non-positive`/`tension` unless `-AcknowledgeCostGuardTension` is passed; validates every waiver in `waivers[]` against `evaluationDate` (`approvedOn <= evaluationDate <= approvedOn + expiryDays` with `approverRole`, `expiryDays`, and `evidenceHash`), failing closed on expired, future, missing, or malformed entries.
+- **Strict identity mapping:** Maps unambiguous `entra-ds -> EntraDomainServices` and fails closed on `undecided`, `entra-only` (`EntraId | EntraKerberos-CloudOnly`), and `hybrid-ad` (`ActiveDirectoryDomainServices | EntraKerberos-Hybrid`) unless a compatible `-IdentitySolution` is supplied.
+- **Safety defaults & output confinement:** Defaults to `isLab = $true` (`-IsLab:$false` requires `-NonLabOptIn` and forces `externalAttachEligible = $false` and `keyVaultEnablePurgeProtection = $true`); maps C19 sizing, storage, and monitoring into `usageAssumptions`, `unknownCeilings`, explicit `keyVaultRetentionInDays`/`hsmRetentionDays`, and non-zero `logAnalyticsOverrunUsd`; writes atomically via `Write-AtomicHardenedFile` inside `New-HardenedDirectory` with symlink, OneDrive, and git-working-tree confinement. Verify offline with `Invoke-FederalAvdDeploy.ps1 -ConfigFile <path> -EstimateOnly`.
 
 ### Uniform untrusted-JSON parsing (`Read-DeployJsonSafe`)
 
