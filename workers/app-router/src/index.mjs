@@ -32,12 +32,18 @@ const WORKBENCH_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; 
 
 const WORKBENCH_PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()';
 
+const INTERROGATE_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
 function isDeployPath(pathname) {
   return pathname === '/deploy' || pathname.startsWith('/deploy/');
 }
 
 function isWorkbenchPath(pathname) {
   return pathname === '/workbench' || pathname.startsWith('/workbench/');
+}
+
+function isInterrogatePath(pathname) {
+  return pathname === '/interrogate' || pathname.startsWith('/interrogate/');
 }
 
 function withSecurityHeaders(headersInit, contentType, opts = {}) {
@@ -56,6 +62,10 @@ function withSecurityHeaders(headersInit, contentType, opts = {}) {
     headers.set('content-security-policy-report-only', WORKBENCH_CSP);
     headers.set('referrer-policy', 'no-referrer');
     headers.set('permissions-policy', WORKBENCH_PERMISSIONS_POLICY);
+  }
+  if (opts.interrogateCsp) {
+    headers.set('content-security-policy', INTERROGATE_CSP);
+    headers.set('referrer-policy', 'no-referrer');
   }
   if (contentType) headers.set('content-type', contentType);
   return headers;
@@ -174,7 +184,8 @@ export async function handleRequest(request, fetchImpl = fetch) {
     statusText: upstream.statusText,
     headers: withSecurityHeaders(upstream.headers, null, {
       deployCsp: isDeployPath(url.pathname),
-      workbenchCsp: isWorkbenchPath(url.pathname)
+      workbenchCsp: isWorkbenchPath(url.pathname),
+      interrogateCsp: isInterrogatePath(url.pathname)
     })
   });
 }

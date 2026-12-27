@@ -18,6 +18,13 @@ export const PORTAL_ROUTES = [
     summary: 'Inspect a Contoso sample estate across Entra, Intune, M365, Azure, and Power Platform.'
   },
   {
+    prefix: '/interrogate',
+    upstream: 'https://avd-ops.github.io/avd-current-state/interrogate',
+    title: 'Interrogate',
+    repo: 'avd-current-state',
+    summary: 'Run the zero-LLM deterministic AVD design interrogation workbench (WebCrypto SHA-256 verified rule pack).'
+  },
+  {
     prefix: '/status',
     upstream: 'https://avd-ops.github.io/avd-current-state/status',
     title: 'Status',

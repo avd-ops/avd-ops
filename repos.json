@@ -62,7 +62,8 @@
       "maturity": "pre-beta",
       "layer": "intelligence",
       "role": "On top: Desktop DevOps agents across AVD, Windows 365 and Intune",
-      "docs": "docs/knowledge/repos/avd-swarm.md"
+      "docs": "docs/knowledge/repos/avd-swarm.md",
+      "portal": "https://avd-ops.app/workbench/"
     },
     {
       "name": "avd-second-brain",

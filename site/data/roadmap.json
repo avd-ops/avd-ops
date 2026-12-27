@@ -112,7 +112,7 @@
       "stage": "Active (Thin Loop)",
       "status": "Unparked (decision 0053): governance gate, independent observer, kill switch, Desktop DevOps agents, AVD Workbench (buddy/, ADR 0055), and folded remediate/ (ADR 0056).",
       "backlog": "Implement thesis.md section 5 L0-L3 oversight rubric in gate/avd_gate/policy.py, deliver AVD Workbench Phases 1-4, and execute one live S2 write, auto-revert, and kill-switch drill on a FederalAVD lab pool.",
-      "portal": null,
+      "portal": "https://avd-ops.app/workbench/",
       "counts": {
         "now": 0,
         "next": 0,
