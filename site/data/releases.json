@@ -1,7 +1,33 @@
 {
   "schema": "avd-ops-releases/v1",
-  "fetchedAt": "2026-12-26",
+  "fetchedAt": "2026-12-27",
   "releases": [
+    {
+      "repo": "avd-swarm",
+      "repoFull": "avd-ops/avd-swarm",
+      "layer": "intelligence",
+      "maturity": "pre-beta",
+      "tagName": "v0.2.1",
+      "name": "v0.2.1",
+      "prerelease": false,
+      "publishedAt": "2026-12-27",
+      "publishedAtRaw": "2026-12-27T18:53:53Z",
+      "url": "https://github.com/avd-ops/avd-swarm/releases/tag/v0.2.1",
+      "author": "github-actions[bot]",
+      "body": "avd-ops/avd-swarm `v0.2.1`, built from `43c18a1904002d59759148719539bc9a7eded835`.\n\nPersonal project, not for production, as is; not affiliated with the author's employer or Microsoft.\n\n### Added\n\n- ADR `0055 §5` Phase 1 Workbench exit-gate verification: SHA-384 SRI `integrity` attributes across `buddy/app/index.html` script/stylesheet tags, exact Zone A/B gzipped byte-budget + zero-write-affordance + `F1`/`F4` unit checks in `scripts/tests/test_workbench_phase1.py`, automated Playwright + `axe-core` WCAG 2.2 AA / responsive overflow (`320`–`1440 px`) / Slow-4G perf script (`scripts/workbench_browser_gate.mjs`), and `.github/workflows/workbench-browser.yml`.\n- `avd-swarm-mcp` `0.2.1` release packaging readiness: aligned `pyproject.toml` (`0.2.1`, `mcp==2.3.0`, `pyyaml==6.0.4`, `contracts/cloud-environments.json` wheel `force-include` + `avd_gate.evidence` fallback), builder-stage wheel installation in `mcp_server/Dockerfile` (zero runtime `pip install`), immutable wheel + `.sha256` + `actions/attest-build-provenance` in `.github/workflows/release.yml`, release-tag support in `.github/workflows/mcp-image.yml`, and tested GitHub Release install/verify steps in `docs/mcp-server-spec.md` §8.\n\n### Fixed\n\n- Fixed WCAG 2.2 AA `axe-core` findings (`label-content-name-mismatch` on `#switch-pill`, `nested-interactive` and `target-size` on `.footer-notice summary`) and `320 px` header toolbar wrap overflow in `buddy/app/`; added `Accept-Encoding: gzip` support for static assets in `buddy/server.py`.",
+      "assets": [
+        {
+          "name": "avd_swarm_mcp-0.2.1-py3-none-any.whl",
+          "size": 300191,
+          "downloadUrl": "https://github.com/avd-ops/avd-swarm/releases/download/v0.2.1/avd_swarm_mcp-0.2.1-py3-none-any.whl"
+        },
+        {
+          "name": "avd_swarm_mcp-0.2.1-py3-none-any.whl.sha256",
+          "size": 103,
+          "downloadUrl": "https://github.com/avd-ops/avd-swarm/releases/download/v0.2.1/avd_swarm_mcp-0.2.1-py3-none-any.whl.sha256"
+        }
+      ]
+    },
     {
       "repo": "avd-assess",
       "repoFull": "avd-ops/avd-assess",

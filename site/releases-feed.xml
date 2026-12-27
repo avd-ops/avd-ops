@@ -5,7 +5,26 @@
   <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/releases.html"/>
   <id>https://avd-ops.dev/releases.html</id>
-  <updated>2026-12-26T05:48:21Z</updated>
+  <updated>2026-12-27T18:53:53Z</updated>
+  <entry>
+    <title>avd-swarm v0.2.1</title>
+    <link href="https://github.com/avd-ops/avd-swarm/releases/tag/v0.2.1"/>
+    <id>https://github.com/avd-ops/avd-swarm/releases/tag/v0.2.1</id>
+    <updated>2026-12-27T18:53:53Z</updated>
+    <summary>avd-swarm v0.2.1 (intelligence)</summary>
+    <content type="html">&lt;p&gt;avd-ops/avd-swarm &lt;code&gt;v0.2.1&lt;/code&gt;, built from &lt;code&gt;43c18a1904002d59759148719539bc9a7eded835&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
+&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;ADR &lt;code&gt;0055 §5&lt;/code&gt; Phase 1 Workbench exit-gate verification: SHA-384 SRI &lt;code&gt;integrity&lt;/code&gt; attributes across &lt;code&gt;buddy/app/index.html&lt;/code&gt; script/stylesheet tags, exact Zone A/B gzipped byte-budget + zero-write-affordance + &lt;code&gt;F1&lt;/code&gt;/&lt;code&gt;F4&lt;/code&gt; unit checks in &lt;code&gt;scripts/tests/test_workbench_phase1.py&lt;/code&gt;, automated Playwright + &lt;code&gt;axe-core&lt;/code&gt; WCAG 2.2 AA / responsive overflow (&lt;code&gt;320&lt;/code&gt;–&lt;code&gt;1440 px&lt;/code&gt;) / Slow-4G perf script (&lt;code&gt;scripts/workbench_browser_gate.mjs&lt;/code&gt;), and &lt;code&gt;.github/workflows/workbench-browser.yml&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;avd-swarm-mcp&lt;/code&gt; &lt;code&gt;0.2.1&lt;/code&gt; release packaging readiness: aligned &lt;code&gt;pyproject.toml&lt;/code&gt; (&lt;code&gt;0.2.1&lt;/code&gt;, &lt;code&gt;mcp==2.3.0&lt;/code&gt;, &lt;code&gt;pyyaml==6.0.4&lt;/code&gt;, &lt;code&gt;contracts/cloud-environments.json&lt;/code&gt; wheel &lt;code&gt;force-include&lt;/code&gt; + &lt;code&gt;avd_gate.evidence&lt;/code&gt; fallback), builder-stage wheel installation in &lt;code&gt;mcp_server/Dockerfile&lt;/code&gt; (zero runtime &lt;code&gt;pip install&lt;/code&gt;), immutable wheel + &lt;code&gt;.sha256&lt;/code&gt; + &lt;code&gt;actions/attest-build-provenance&lt;/code&gt; in &lt;code&gt;.github/workflows/release.yml&lt;/code&gt;, release-tag support in &lt;code&gt;.github/workflows/mcp-image.yml&lt;/code&gt;, and tested GitHub Release install/verify steps in &lt;code&gt;docs/mcp-server-spec.md&lt;/code&gt; §8.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Fixed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Fixed WCAG 2.2 AA &lt;code&gt;axe-core&lt;/code&gt; findings (&lt;code&gt;label-content-name-mismatch&lt;/code&gt; on &lt;code&gt;#switch-pill&lt;/code&gt;, &lt;code&gt;nested-interactive&lt;/code&gt; and &lt;code&gt;target-size&lt;/code&gt; on &lt;code&gt;.footer-notice summary&lt;/code&gt;) and &lt;code&gt;320 px&lt;/code&gt; header toolbar wrap overflow in &lt;code&gt;buddy/app/&lt;/code&gt;; added &lt;code&gt;Accept-Encoding: gzip&lt;/code&gt; support for static assets in &lt;code&gt;buddy/server.py&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
   <entry>
     <title>avd-assess v5.5.0 — avd-assess 5.5.0</title>
     <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.5.0"/>
@@ -2107,59 +2126,6 @@
 &lt;li&gt;@nickprignano made their first contribution in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/1&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/1&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/commits/v0.1.0&quot;&gt;https://github.com/avd-ops/avd-benchmark/commits/v0.1.0&lt;/a&gt;&lt;/p&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-hcl v0.1.0</title>
-    <link href="https://github.com/avd-ops/avd-hcl/releases/tag/v0.1.0"/>
-    <id>https://github.com/avd-ops/avd-hcl/releases/tag/v0.1.0</id>
-    <updated>2026-11-20T18:02:56Z</updated>
-    <summary>avd-hcl v0.1.0 (build)</summary>
-    <content type="html">&lt;p&gt;avd-ops/avd-hcl &lt;code&gt;v0.1.0&lt;/code&gt;, built from &lt;code&gt;56789d266131f5b9d9fe4b58092d91b9a0f44c8e&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
-&lt;h2&gt;What&amp;#39;s Changed&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;Add Set-AvdLabFSLogixAuth.ps1; correct spec on Security Defaults by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/1&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/1&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add Initialize-AvdLabPrerequisites.ps1 (Section 19) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/2&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/2&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add hostpool/appgroup/workspace modules and avdlab.bicepparam by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/3&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/3&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;README: describe current state, not final state by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/4&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/4&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add docs/bootstrap.md — manual subscription/tenant setup runbook by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/5&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/5&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Record the disposable-tenant decision; close two open risks by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/6&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/6&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Gitignore readiness reports; stop docs pointing them at the repo root by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/7&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/7&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Complete the build: session hosts, monitoring, autoscale, orchestrator by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/8&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/8&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Phase 0: set up the native-AVD HashiCorp kit (lab kit removed, Apache-2.0, credits) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/9&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/9&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Spec: GitHub settings as code with a read-only drift check by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/11&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/11&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Phase 1: platform modules, example root and parameter schema (offline) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/10&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/10&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;GitHub settings as code (offline) and decision 0004: no Vault, Key Vault holds the keys by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/12&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/12&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Phase 2: gated deploy pipeline and read-only readiness check (offline) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/13&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/13&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;AGENTS.md for every coding agent, plus GEMINI.md by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/14&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/14&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Phase 3: Day 2 operations, image gallery stage, and Packer golden image by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/17&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/17&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Prepare avd-hcl for public release and transfer to avd-ops by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/18&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/18&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(kb): adopt handoff issues and kb-capture automation (decisions 0013, 0014) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/19&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/19&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Fix 13 bugs found in sandbox 01-platform and 02-images/Packer runs by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/20&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/20&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(modules): add hub-network and power-platform-policy TF modules by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/21&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/21&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(01-platform): accept optional C31 networking_outputs_file by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/22&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/22&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(lab-topology): add 4-subscription ALZ lab bootstrap module and root by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/23&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/23&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(lab-topology): add subscription-baseline and t2t-lighthouse modules by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/24&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/24&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(lab-topology): add cross-tenant-access and hub-spoke-peering modules by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/25&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/25&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(readme): add 2ndbrain-style interlinked family section by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/26&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/26&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(readme): align warning notice with avd-ops.dev site by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/28&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/28&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(lab-topology): support second workload spoke and hybrid vending by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/27&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/27&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: add brownfield reuse and hybrid AD DS support by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/29&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/29&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: add estate host-pool stage, AVD Private Link, RemoteApp, entra_ds, verify and handover by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/30&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/30&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: add Azure Government (usgov) support by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/31&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/31&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: add EUCPilots Evergreen and VcRedist support to Packer image build by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/32&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/32&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix: call Update-Evergreen before Get-EvergreenApp in 01-base.ps1 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/33&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/33&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix(packer): capitalize cloud validation error_message for Packer 1.16+ by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/34&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/34&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix(packer): use Get-VcList -Release 14 for VC++ 2015-2022 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/35&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/35&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: add Azure Local (host_placement = azure-local) session host support by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/36&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/36&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;ci(release): adopt avd-ops reusable release workflow (ADR 0029) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/37&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/37&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;New Contributors&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;@nickprignano made their first contribution in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/1&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/1&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/commits/v0.1.0&quot;&gt;https://github.com/avd-ops/avd-hcl/commits/v0.1.0&lt;/a&gt;&lt;/p&gt;
 </content>
   </entry>
 </feed>
