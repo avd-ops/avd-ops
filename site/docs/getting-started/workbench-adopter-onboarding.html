@@ -95,6 +95,7 @@ python3 buddy/server.py
 <li><strong>Session and CSRF isolation:</strong> <code>/.auth/me</code> is blocked (<code>403</code>), mutations are <code>POST</code>-only with exact <code>Origin</code> and session-HMAC <code>X-AVD-CSRF</code> checks, and <code>POST /api/logout</code> clears browser cache and storage.</li>
 <li><strong>Fail-closed Posture path:</strong> When <code>AGENT_API_URL</code> is configured with <code>BUDDY_SIM_MODE=false</code>, <code>GET /api/artifacts/posture</code> routes strictly through <code>agent_api</code> and returns <code>HTTP 502</code> (<code>tier2-posture-unavailable</code>) on any transport, HTTP, or schema error instead of falling back to sample data.</li>
 <li><strong>Out-of-band approvals:</strong> No in-app approve or L1 trigger button exists; spend-bearing L2 actions require a written cost estimate, exact <code>go batch &lt;id&gt; $&lt;total&gt;</code> confirmation, and bounded teardown.</li>
+<li><strong>Live Tier 2 verification:</strong> Validated in a disposable Azure Container Apps lab (<code>templates/buddy/main.bicep</code> with a digest-pinned <code>ghcr.io/avd-ops/avd-buddy</code> image): Easy Auth (<code>tokenStore.enabled=false</code>, zero client secrets, <code>AzureADMyOrg</code>, <code>appRoleAssignmentRequired=true</code>, UAMI federated credential, zero Azure RBAC roles), unauthenticated <code>401</code>, blocked <code>/.auth/me</code> (<code>403</code>), fail-closed <code>GET /api/artifacts/posture</code> (<code>502</code> <code>tier2-posture-unavailable</code> with no sample fallback), per-route Zone A/B HTTP CSP headers, and clean teardown including <code>CanNotDelete</code> lock retry.</li>
 </ul>
 <p>Pull or deploy only digest-pinned public images from <code>ghcr.io/avd-ops/avd-buddy</code>:</p>
 <pre><code class="language-powershell">if (-not (Test-Path ~/avd-swarm/.git)) { git clone https://github.com/avd-ops/avd-swarm.git ~/avd-swarm }
@@ -139,7 +140,7 @@ Tool or portal"><strong>Deploy</strong> (<code>Azure/FederalAVD</code> stepper)<
 Tool or portal"><strong>Assess &amp; Status</strong> (<code>avd-current-state</code>)</td>
 <td data-label="Current route"><code>/assess/</code>, <code>/status/</code></td>
 <td data-label="Status">Eligible second</td>
-<td data-label="Reason">Waits for Phase 3 parity after Tier 2 live validation</td>
+<td data-label="Reason">Next in line after Tier 2 live validation; waits for Phase 3 parity</td>
 </tr>
 <tr>
 <td data-label="
