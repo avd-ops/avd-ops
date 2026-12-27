@@ -18,7 +18,7 @@ add it to the topic page it belongs to instead of starting a new file.
 | Page | What's in it | Status |
 |---|---|---|
 | [getting-started/](getting-started/README.md) | What the AVD repos do, which one to open first, and how to try them safely in a lab | verified |
-| [getting-started/ai-ready-toolkit.md](getting-started/ai-ready-toolkit.md) | Use avd-ops from a browser, Azure Cloud Shell, local MCP companion, or hosted Copilot tiers at $0 to $1/mo idle | unverified |
+| [getting-started/ai-ready-toolkit.md](getting-started/ai-ready-toolkit.md) | Use avd-ops from a browser, Azure Cloud Shell, local MCP companion, or hosted Copilot tiers at $0 to $1/mo idle | verified |
 | [getting-started/bounded-rsi-loop.md](getting-started/bounded-rsi-loop.md) | Connect avd-current-state, avd-remediate, an estate vault, and avd-swarm into a human-gated recursive self-improvement loop | plan |
 | [getting-started/brownfield-and-accelerator.md](getting-started/brownfield-and-accelerator.md) | How to inspect an existing or Azure/avdaccelerator estate read-only and adopt avd-landing-zone using existing subnets, monitoring, and profile storage | verified |
 | [getting-started/cloud-shell.md](getting-started/cloud-shell.md) | The conventions every AVD repo follows for Azure Cloud Shell: one self-contained block, pinned sources, nothing kept in the shell, one sign-in, redact before sharing, tear down with evidence | verified |

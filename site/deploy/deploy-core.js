@@ -99,6 +99,24 @@
     'vnetResourceGroupName',
     'privateDNSZonesResourceGroupName',
   ]);
+  const CAF_STANDARD_TAG_KEYS = new Set([
+    'environment', 'workload', 'owner', 'costCenter', 'dataClassification', 'criticality', 'managedBy',
+  ]);
+  const CAF_BINDING_TOP_KEYS = new Set([
+    '$schema', 'schema', 'layer', 'profileName', 'tenantId', 'approvedSubscriptions',
+    'targetSubscriptionId', 'monitoringSubscription', 'privateDnsZonesSubscription',
+    'connectivitySubscription', 'identifier', 'virtualMachineNamePrefix', 'naming',
+    'tagging', 'resourceGroups', 'platformReferences', 'subscriptionGovernance',
+  ]);
+  const CAF_PROFILE_NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
+  const CAF_SECRET_KEY_SUBSTRINGS = [
+    'virtualmachineadminusername', 'virtualmachineadminpassword',
+    'domainjoinuserprincipalname', 'domainjoinuserpassword',
+    'password', 'passwd', 'pwd', 'clientsecret', 'client_secret',
+    'sastoken', 'sas_token', 'apikey', 'api_key',
+    'sharedaccesskey', 'accountkey', 'instrumentationkey',
+    'connectionstring', 'connection_string',
+  ];
   const NAMING_REDACTION_SCALARS = [
     'workload', 'environment', 'customToken1', 'customToken2',
     'fslogixProfileStoragePrefix', 'fslogixOfficeStoragePrefix', 'imageManagementStoragePrefix',
@@ -153,13 +171,43 @@
   }
 
   function hasTraversalSegment(val) {
-    return String(val || '').split('/').some((seg) => seg === '..');
+    return String(val || '').split('/').some((seg) => seg === '.' || seg === '..');
   }
 
   function checkArmResourceId(value, name) {
     const v = core.check(value, PATTERNS.armResourceId, name || 'armResourceId');
     if (hasTraversalSegment(v)) {
-      throw new Error(`${name || 'armResourceId'} must not contain ".." path segments.`);
+      throw new Error(`${name || 'armResourceId'} must not contain "." or ".." path segments.`);
+    }
+    return v;
+  }
+
+  function checkArmProviderType(value, name, expectedProvider, expectedTypes) {
+    const v = checkArmResourceId(value, name);
+    const segs = v.split('/');
+    if (
+      segs.length < 9
+      || segs[1].toLowerCase() !== 'subscriptions'
+      || segs[3].toLowerCase() !== 'resourcegroups'
+      || segs[5].toLowerCase() !== 'providers'
+    ) {
+      throw new Error(`${name} must be a valid provider-scoped ARM resource ID.`);
+    }
+    if (segs[6].toLowerCase() !== expectedProvider.toLowerCase()) {
+      throw new Error(`${name} must use provider "${expectedProvider}" (got "${segs[6]}").`);
+    }
+    if (expectedTypes.length === 1) {
+      if (segs.length !== 9 || segs[7].toLowerCase() !== expectedTypes[0].toLowerCase()) {
+        throw new Error(`${name} must be a "${expectedProvider}/${expectedTypes[0]}" resource ID.`);
+      }
+    } else if (expectedTypes.length === 2) {
+      if (
+        segs.length !== 11
+        || segs[7].toLowerCase() !== expectedTypes[0].toLowerCase()
+        || segs[9].toLowerCase() !== expectedTypes[1].toLowerCase()
+      ) {
+        throw new Error(`${name} must be a "${expectedProvider}/${expectedTypes[0]}/${expectedTypes[1]}" resource ID.`);
+      }
     }
     return v;
   }
@@ -507,6 +555,771 @@
     if (typeof masked.virtualMachineSize === 'string' && PATTERNS.vmSize.test(masked.virtualMachineSize)) out.virtualMachineSize = masked.virtualMachineSize;
     if (Number.isInteger(masked.sessionHostCount) && masked.sessionHostCount >= 1 && masked.sessionHostCount <= 500) out.sessionHostCount = masked.sessionHostCount;
     return out;
+  }
+
+  function scanCafSecurityAndNulls(val, path) {
+    if (val === null) {
+      throw new Error(`Rejected explicit null at ${path}.`);
+    }
+    if (typeof val === 'string') {
+      if (CONTROL_RE.test(val) || SMUGGLING_CHAR_RE_TEST.test(val) || ASTRAL_TAG_TEST_RE.test(val)) {
+        throw new Error(`Rejected control or invisible Unicode character at ${path}.`);
+      }
+      return;
+    }
+    if (Array.isArray(val)) {
+      for (let i = 0; i < val.length; i++) {
+        scanCafSecurityAndNulls(val[i], `${path}[${i}]`);
+      }
+      return;
+    }
+    if (typeof val === 'object') {
+      const seen = new Set();
+      for (const k of Object.keys(val)) {
+        const lower = k.toLowerCase();
+        if (RESERVED_JSON_KEYS.has(lower)) {
+          throw new Error(`Rejected disallowed JSON key "${k}" at ${path}.`);
+        }
+        if (seen.has(lower)) {
+          throw new Error(`Rejected duplicate JSON key "${k}" at ${path}.`);
+        }
+        seen.add(lower);
+        if (CONTROL_RE.test(k) || SMUGGLING_CHAR_RE_TEST.test(k) || ASTRAL_TAG_TEST_RE.test(k)) {
+          throw new Error(`Rejected control or invisible Unicode character in key "${k}" at ${path}.`);
+        }
+        if (SECURE_STRING_KEYS.includes(k) || CAF_SECRET_KEY_SUBSTRINGS.some((sub) => lower.includes(sub))) {
+          throw new Error(`Rejected secret-like key "${k}" at ${path}.`);
+        }
+        scanCafSecurityAndNulls(val[k], `${path}.${k}`);
+      }
+    }
+  }
+  const SMUGGLING_CHAR_RE_TEST = /[\u0080-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
+
+  function validateNamingConventionObject(nc) {
+    if (!nc || typeof nc !== 'object' || Array.isArray(nc)) {
+      throw new Error('namingConvention must be an object.');
+    }
+    const cleanNc = {};
+    const allowedNcKeys = new Set([
+      'components', 'delimiter', 'workload', 'environment', 'customToken1', 'customToken2',
+      'resourceTypeCodes', 'locationAbbreviation', 'cpLocationAbbreviation', 'vmsLocationAbbreviation',
+      'fslogixProfileStoragePrefix', 'fslogixOfficeStoragePrefix', 'imageManagementStoragePrefix',
+      'keyVaultNameOverride', 'virtualMachineNameConvOverride',
+      'virtualMachineDiskNameConvOverride', 'virtualMachineNicNameConvOverride',
+    ]);
+    const ncKeys = Object.keys(nc);
+    if (ncKeys.length > 17) throw new Error('namingConvention exceeds maximum 17 properties.');
+    for (const k of ncKeys) {
+      if (!allowedNcKeys.has(k)) {
+        throw new Error(`Unsupported namingConvention property "${k}".`);
+      }
+    }
+    if (nc.components !== undefined) {
+      if (!Array.isArray(nc.components) || nc.components.length < 2 || nc.components.length > 7) {
+        throw new Error('namingConvention.components must be an array of 2..7 items.');
+      }
+      const seenComp = new Set();
+      for (const comp of nc.components) {
+        if (typeof comp !== 'string' || !ALLOWED_NAMING_COMPONENTS.has(comp) || seenComp.has(comp)) {
+          throw new Error(`Invalid or duplicate namingConvention.components item "${String(comp)}".`);
+        }
+        seenComp.add(comp);
+      }
+      cleanNc.components = nc.components.slice();
+    }
+    if (nc.delimiter !== undefined) {
+      if (!['-', '_', ''].includes(nc.delimiter)) {
+        throw new Error('namingConvention.delimiter must be "-", "_", or "".');
+      }
+      cleanNc.delimiter = nc.delimiter;
+    }
+    for (const tokKey of [
+      'workload', 'environment', 'customToken1', 'customToken2',
+      'locationAbbreviation', 'cpLocationAbbreviation', 'vmsLocationAbbreviation',
+    ]) {
+      if (nc[tokKey] !== undefined) {
+        if (typeof nc[tokKey] !== 'string' || !PATTERNS.cafToken.test(nc[tokKey])) {
+          throw new Error(`Invalid namingConvention.${tokKey} value.`);
+        }
+        cleanNc[tokKey] = nc[tokKey];
+      }
+    }
+    if (nc.resourceTypeCodes !== undefined) {
+      if (!nc.resourceTypeCodes || typeof nc.resourceTypeCodes !== 'object' || Array.isArray(nc.resourceTypeCodes)) {
+        throw new Error('namingConvention.resourceTypeCodes must be an object.');
+      }
+      const rtcEntries = Object.entries(nc.resourceTypeCodes);
+      if (rtcEntries.length > 40) throw new Error('namingConvention.resourceTypeCodes exceeds maximum 40 entries.');
+      const cleanRtc = {};
+      for (const [rk, rv] of rtcEntries) {
+        if (!ALLOWED_RESOURCE_TYPE_CODES.has(rk)) {
+          throw new Error(`Unsupported resourceTypeCodes key "${rk}".`);
+        }
+        if (typeof rv !== 'string' || !PATTERNS.resourceTypeCode.test(rv)) {
+          throw new Error(`Invalid resourceTypeCodes.${rk} value.`);
+        }
+        cleanRtc[rk] = rv;
+      }
+      cleanNc.resourceTypeCodes = cleanRtc;
+    }
+    for (const pKey of ['fslogixProfileStoragePrefix', 'fslogixOfficeStoragePrefix']) {
+      if (nc[pKey] !== undefined) {
+        if (typeof nc[pKey] !== 'string' || !PATTERNS.storagePrefix13.test(nc[pKey])) {
+          throw new Error(`Invalid namingConvention.${pKey} value.`);
+        }
+        cleanNc[pKey] = nc[pKey];
+      }
+    }
+    if (nc.imageManagementStoragePrefix !== undefined) {
+      if (typeof nc.imageManagementStoragePrefix !== 'string' || !PATTERNS.storagePrefix5.test(nc.imageManagementStoragePrefix)) {
+        throw new Error('Invalid namingConvention.imageManagementStoragePrefix value.');
+      }
+      cleanNc.imageManagementStoragePrefix = nc.imageManagementStoragePrefix;
+    }
+    if (nc.keyVaultNameOverride !== undefined) {
+      if (typeof nc.keyVaultNameOverride !== 'string' || !KV_NAME_OVERRIDE_RE.test(nc.keyVaultNameOverride)) {
+        throw new Error('Invalid namingConvention.keyVaultNameOverride value.');
+      }
+      cleanNc.keyVaultNameOverride = nc.keyVaultNameOverride;
+    }
+    if (nc.virtualMachineNameConvOverride !== undefined) {
+      if (typeof nc.virtualMachineNameConvOverride !== 'string' || !PATTERNS.vmNameConvOverride.test(nc.virtualMachineNameConvOverride)) {
+        throw new Error('Invalid namingConvention.virtualMachineNameConvOverride value.');
+      }
+      cleanNc.virtualMachineNameConvOverride = nc.virtualMachineNameConvOverride;
+    }
+    for (const dKey of ['virtualMachineDiskNameConvOverride', 'virtualMachineNicNameConvOverride']) {
+      if (nc[dKey] !== undefined) {
+        if (typeof nc[dKey] !== 'string' || !PATTERNS.vmDiskOrNicConvOverride.test(nc[dKey])) {
+          throw new Error(`Invalid namingConvention.${dKey} value.`);
+        }
+        cleanNc[dKey] = nc[dKey];
+      }
+    }
+    return cleanNc;
+  }
+
+  function validateResourceGroupOverridesObject(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error('resourceGroupOverrides must be an object.');
+    }
+    const rgo = {};
+    const entries = Object.entries(raw);
+    if (entries.length > 5) throw new Error('resourceGroupOverrides exceeds maximum 5 properties.');
+    for (const [k, v] of entries) {
+      if (!ALLOWED_RG_OVERRIDE_KEYS.has(k)) {
+        throw new Error(`Unsupported resourceGroupOverrides key "${k}".`);
+      }
+      if (typeof v !== 'string' || !STRICT_RG_NAME_RE.test(v)) {
+        throw new Error(`Invalid resourceGroupOverrides.${k} value.`);
+      }
+      rgo[k] = v;
+    }
+    return rgo;
+  }
+
+  function validateCafBindingObject(doc, expectedLayer) {
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+      throw new Error('CAF binding must be a JSON object.');
+    }
+    scanCafSecurityAndNulls(doc, '$');
+    for (const k of Object.keys(doc)) {
+      if (!CAF_BINDING_TOP_KEYS.has(k)) {
+        throw new Error(`Unsupported CAF binding property "${k}".`);
+      }
+    }
+    if (doc.$schema !== undefined && (typeof doc.$schema !== 'string' || doc.$schema.length > 256)) {
+      throw new Error('Invalid $schema in CAF binding.');
+    }
+    if (doc.schema !== 'avd-caf-binding/v1') {
+      throw new Error(`Unsupported CAF binding schema "${String(doc.schema)}"; expected "avd-caf-binding/v1".`);
+    }
+    if (doc.layer !== 'org' && doc.layer !== 'stamp') {
+      throw new Error(`Invalid CAF binding layer "${String(doc.layer)}"; expected "org" or "stamp".`);
+    }
+    if (expectedLayer && doc.layer !== expectedLayer) {
+      throw new Error(`Expected CAF binding layer "${expectedLayer}", got "${doc.layer}".`);
+    }
+    if (doc.profileName !== undefined && (typeof doc.profileName !== 'string' || !CAF_PROFILE_NAME_RE.test(doc.profileName))) {
+      throw new Error('Invalid CAF binding profileName.');
+    }
+
+    const out = { schema: 'avd-caf-binding/v1', layer: doc.layer };
+    if (doc.$schema !== undefined) out.$schema = doc.$schema;
+    if (doc.profileName !== undefined) out.profileName = doc.profileName;
+
+    if (doc.tenantId !== undefined) {
+      out.tenantId = core.check(doc.tenantId, PATTERNS.guid, 'tenantId');
+    }
+    if (doc.targetSubscriptionId !== undefined) {
+      out.targetSubscriptionId = core.check(doc.targetSubscriptionId, PATTERNS.guid, 'targetSubscriptionId');
+    }
+    if (doc.approvedSubscriptions !== undefined) {
+      if (!Array.isArray(doc.approvedSubscriptions) || doc.approvedSubscriptions.length < 1 || doc.approvedSubscriptions.length > 50) {
+        throw new Error('approvedSubscriptions must be an array of 1..50 GUIDs.');
+      }
+      const seen = new Set();
+      out.approvedSubscriptions = doc.approvedSubscriptions.map((s, idx) => {
+        const g = core.check(s, PATTERNS.guid, `approvedSubscriptions[${idx}]`);
+        const low = g.toLowerCase();
+        if (seen.has(low)) throw new Error(`Duplicate subscription in approvedSubscriptions[${idx}].`);
+        seen.add(low);
+        return g;
+      });
+    }
+
+    if (doc.layer === 'org') {
+      if (!out.tenantId) throw new Error('C37 org layer requires tenantId.');
+      if (!out.approvedSubscriptions) throw new Error('C37 org layer requires approvedSubscriptions.');
+    } else {
+      if (doc.identifier === undefined) throw new Error('C37 stamp layer requires identifier.');
+      if (doc.virtualMachineNamePrefix === undefined) throw new Error('C37 stamp layer requires virtualMachineNamePrefix.');
+      if (!out.targetSubscriptionId) throw new Error('C37 stamp layer requires targetSubscriptionId.');
+    }
+
+    if (doc.identifier !== undefined) {
+      out.identifier = core.check(doc.identifier, PATTERNS.prefix, 'identifier');
+    }
+    if (doc.virtualMachineNamePrefix !== undefined) {
+      out.virtualMachineNamePrefix = core.check(doc.virtualMachineNamePrefix, PATTERNS.prefix, 'virtualMachineNamePrefix');
+    }
+
+    for (const refKey of ['monitoringSubscription', 'privateDnsZonesSubscription', 'connectivitySubscription']) {
+      if (doc[refKey] !== undefined) {
+        const r = doc[refKey];
+        if (!r || typeof r !== 'object' || Array.isArray(r)) {
+          throw new Error(`${refKey} must be an object.`);
+        }
+        for (const rk of Object.keys(r)) {
+          if (rk !== 'subscriptionId' && rk !== 'readOnlyPlatformSubscription') {
+            throw new Error(`Unsupported ${refKey}.${rk} property.`);
+          }
+        }
+        const subId = core.check(r.subscriptionId, PATTERNS.guid, `${refKey}.subscriptionId`);
+        if (r.readOnlyPlatformSubscription !== undefined && typeof r.readOnlyPlatformSubscription !== 'boolean') {
+          throw new Error(`${refKey}.readOnlyPlatformSubscription must be boolean.`);
+        }
+        out[refKey] = {
+          subscriptionId: subId,
+          readOnlyPlatformSubscription: Boolean(r.readOnlyPlatformSubscription),
+        };
+      }
+    }
+
+    if (doc.naming !== undefined) {
+      out.naming = validateNamingConventionObject(doc.naming);
+    }
+
+    if (doc.tagging !== undefined) {
+      const t = doc.tagging;
+      if (!t || typeof t !== 'object' || Array.isArray(t)) {
+        throw new Error('tagging must be an object.');
+      }
+      const allowedT = new Set(['requiredTagKeys', 'standardTags', 'customTags', 'costAllocationStrategy', 'scalingPlanExclusionTag']);
+      for (const tk of Object.keys(t)) {
+        if (!allowedT.has(tk)) throw new Error(`Unsupported tagging.${tk} property.`);
+      }
+      const cleanT = {};
+      if (t.requiredTagKeys !== undefined) {
+        if (!Array.isArray(t.requiredTagKeys) || t.requiredTagKeys.length > 50) {
+          throw new Error('tagging.requiredTagKeys must be an array of <= 50 tag keys.');
+        }
+        const seen = new Set();
+        cleanT.requiredTagKeys = t.requiredTagKeys.map((k, idx) => {
+          if (typeof k !== 'string' || !PATTERNS.tagKeyAscii.test(k) || ASTRAL_TAG_TEST_RE.test(k)) {
+            throw new Error(`Invalid tag key at tagging.requiredTagKeys[${idx}].`);
+          }
+          const low = k.toLowerCase();
+          if (RESERVED_LAB_TAG_KEYS.has(low)) {
+            throw new Error(`Reserved lab tag key rejected at tagging.requiredTagKeys[${idx}].`);
+          }
+          if (seen.has(low)) {
+            throw new Error(`Duplicate case-insensitive tag key at tagging.requiredTagKeys[${idx}].`);
+          }
+          seen.add(low);
+          return k;
+        });
+      }
+      if (t.standardTags !== undefined) {
+        if (!t.standardTags || typeof t.standardTags !== 'object' || Array.isArray(t.standardTags)) {
+          throw new Error('tagging.standardTags must be an object.');
+        }
+        const cleanStd = {};
+        for (const [sk, sv] of Object.entries(t.standardTags)) {
+          if (!CAF_STANDARD_TAG_KEYS.has(sk)) {
+            throw new Error(`Unsupported tagging.standardTags key "${sk}".`);
+          }
+          if (typeof sv !== 'string' || !PATTERNS.tagValueSafe.test(sv) || ASTRAL_TAG_TEST_RE.test(sv)) {
+            throw new Error(`Invalid value at tagging.standardTags.${sk}.`);
+          }
+          cleanStd[sk] = sv;
+        }
+        cleanT.standardTags = cleanStd;
+      }
+      if (t.customTags !== undefined) {
+        if (!t.customTags || typeof t.customTags !== 'object' || Array.isArray(t.customTags)) {
+          throw new Error('tagging.customTags must be an object.');
+        }
+        const entries = Object.entries(t.customTags);
+        if (entries.length > 50) throw new Error('tagging.customTags exceeds maximum 50 entries.');
+        const cleanCust = {};
+        const seen = new Set();
+        for (let i = 0; i < entries.length; i++) {
+          const [ck, cv] = entries[i];
+          if (typeof ck !== 'string' || !PATTERNS.tagKeyAscii.test(ck) || ASTRAL_TAG_TEST_RE.test(ck)) {
+            throw new Error(`Invalid key at tagging.customTags[${i}].`);
+          }
+          const low = ck.toLowerCase();
+          if (RESERVED_LAB_TAG_KEYS.has(low)) {
+            throw new Error(`Reserved lab tag key rejected at tagging.customTags[${i}].`);
+          }
+          if (seen.has(low)) {
+            throw new Error(`Duplicate case-insensitive key at tagging.customTags[${i}].`);
+          }
+          seen.add(low);
+          if (typeof cv !== 'string' || !PATTERNS.tagValueSafe.test(cv) || ASTRAL_TAG_TEST_RE.test(cv)) {
+            throw new Error(`Invalid value at tagging.customTags[${i}].`);
+          }
+          cleanCust[ck] = cv;
+        }
+        cleanT.customTags = cleanCust;
+      }
+      if (t.costAllocationStrategy !== undefined) {
+        if (!['direct-tags', 'cm-resource-parent', 'both'].includes(t.costAllocationStrategy)) {
+          throw new Error(`Invalid tagging.costAllocationStrategy "${t.costAllocationStrategy}".`);
+        }
+        cleanT.costAllocationStrategy = t.costAllocationStrategy;
+      }
+      if (t.scalingPlanExclusionTag !== undefined) {
+        if (typeof t.scalingPlanExclusionTag !== 'string' || t.scalingPlanExclusionTag.length > 128 || !PATTERNS.tagKeyAscii.test(t.scalingPlanExclusionTag)) {
+          throw new Error('Invalid tagging.scalingPlanExclusionTag.');
+        }
+        cleanT.scalingPlanExclusionTag = t.scalingPlanExclusionTag;
+      }
+      out.tagging = cleanT;
+    }
+
+    if (doc.resourceGroups !== undefined) {
+      const rg = doc.resourceGroups;
+      if (!rg || typeof rg !== 'object' || Array.isArray(rg)) {
+        throw new Error('resourceGroups must be an object.');
+      }
+      for (const rk of Object.keys(rg)) {
+        if (rk !== 'strategy' && rk !== 'overrides') {
+          throw new Error(`Unsupported resourceGroups.${rk} property.`);
+        }
+      }
+      const cleanRg = {};
+      if (rg.strategy !== undefined) {
+        if (!['layered', 'consolidated', 'existing-precreated', 'undecided'].includes(rg.strategy)) {
+          throw new Error(`Invalid resourceGroups.strategy "${rg.strategy}".`);
+        }
+        cleanRg.strategy = rg.strategy;
+      }
+      if (rg.overrides !== undefined) {
+        cleanRg.overrides = validateResourceGroupOverridesObject(rg.overrides);
+      }
+      out.resourceGroups = cleanRg;
+    }
+
+    if (doc.platformReferences !== undefined) {
+      const pr = doc.platformReferences;
+      if (!pr || typeof pr !== 'object' || Array.isArray(pr)) {
+        throw new Error('platformReferences must be an object.');
+      }
+      const allowedPr = new Set([
+        'existingVnetResourceId', 'existingSubnetResourceId',
+        'existingLogAnalyticsWorkspaceResourceId', 'existingKeyVaultResourceId',
+        'managementGroupScopeNote',
+      ]);
+      const cleanPr = {};
+      const platTypeMap = {
+        existingVnetResourceId: ['Microsoft.Network', ['virtualNetworks']],
+        existingSubnetResourceId: ['Microsoft.Network', ['virtualNetworks', 'subnets']],
+        existingLogAnalyticsWorkspaceResourceId: ['Microsoft.OperationalInsights', ['workspaces']],
+        existingKeyVaultResourceId: ['Microsoft.KeyVault', ['vaults']],
+      };
+      for (const [pk, pv] of Object.entries(pr)) {
+        if (!allowedPr.has(pk)) throw new Error(`Unsupported platformReferences.${pk} property.`);
+        if (pk === 'managementGroupScopeNote') {
+          if (typeof pv !== 'string' || pv.length < 1 || pv.length > 240 || !PATTERNS.tagValueSafe.test(pv)) {
+            throw new Error('Invalid platformReferences.managementGroupScopeNote.');
+          }
+          cleanPr[pk] = pv;
+        } else {
+          const [provider, types] = platTypeMap[pk];
+          cleanPr[pk] = checkArmProviderType(pv, `platformReferences.${pk}`, provider, types);
+        }
+      }
+      out.platformReferences = cleanPr;
+    }
+
+    if (doc.subscriptionGovernance !== undefined) {
+      const sg = doc.subscriptionGovernance;
+      if (!sg || typeof sg !== 'object' || Array.isArray(sg)) {
+        throw new Error('subscriptionGovernance must be an object.');
+      }
+      const allowedSg = new Set([
+        'enablePolicyGuardrails', 'allowedLocations', 'deployActivityLog',
+        'monthlyBudgetAmount', 'budgetActionGroupId', 'autoShutdownBudgetPercent',
+      ]);
+      for (const sk of Object.keys(sg)) {
+        if (!allowedSg.has(sk)) throw new Error(`Unsupported subscriptionGovernance.${sk} property.`);
+      }
+      const cleanSg = {};
+      if (sg.enablePolicyGuardrails !== undefined) {
+        if (typeof sg.enablePolicyGuardrails !== 'boolean') throw new Error('subscriptionGovernance.enablePolicyGuardrails must be boolean.');
+        cleanSg.enablePolicyGuardrails = sg.enablePolicyGuardrails;
+      }
+      if (sg.deployActivityLog !== undefined) {
+        if (typeof sg.deployActivityLog !== 'boolean') throw new Error('subscriptionGovernance.deployActivityLog must be boolean.');
+        cleanSg.deployActivityLog = sg.deployActivityLog;
+      }
+      if (sg.allowedLocations !== undefined) {
+        if (!Array.isArray(sg.allowedLocations) || sg.allowedLocations.length > 20) {
+          throw new Error('subscriptionGovernance.allowedLocations must be an array of <= 20 regions.');
+        }
+        const seenLoc = new Set();
+        cleanSg.allowedLocations = sg.allowedLocations.map((loc, idx) => {
+          const r = core.check(loc, PATTERNS.region, `subscriptionGovernance.allowedLocations[${idx}]`);
+          if (seenLoc.has(r)) throw new Error(`Duplicate region in subscriptionGovernance.allowedLocations[${idx}].`);
+          seenLoc.add(r);
+          return r;
+        });
+      }
+      if (sg.monthlyBudgetAmount !== undefined) {
+        if (typeof sg.monthlyBudgetAmount !== 'number' || !Number.isInteger(sg.monthlyBudgetAmount) || sg.monthlyBudgetAmount < 1 || sg.monthlyBudgetAmount > 10000000) {
+          throw new Error('subscriptionGovernance.monthlyBudgetAmount must be integer 1..10000000.');
+        }
+        cleanSg.monthlyBudgetAmount = sg.monthlyBudgetAmount;
+      }
+      if (sg.budgetActionGroupId !== undefined) {
+        cleanSg.budgetActionGroupId = checkArmProviderType(
+          sg.budgetActionGroupId,
+          'subscriptionGovernance.budgetActionGroupId',
+          'Microsoft.Insights',
+          ['actionGroups']
+        );
+      }
+      if (sg.autoShutdownBudgetPercent !== undefined) {
+        if (typeof sg.autoShutdownBudgetPercent !== 'number' || !Number.isInteger(sg.autoShutdownBudgetPercent) || sg.autoShutdownBudgetPercent < 1 || sg.autoShutdownBudgetPercent > 200) {
+          throw new Error('subscriptionGovernance.autoShutdownBudgetPercent must be integer 1..200.');
+        }
+        if (!cleanSg.budgetActionGroupId) {
+          throw new Error('subscriptionGovernance.autoShutdownBudgetPercent requires budgetActionGroupId.');
+        }
+        cleanSg.autoShutdownBudgetPercent = sg.autoShutdownBudgetPercent;
+      }
+      out.subscriptionGovernance = cleanSg;
+    }
+
+    return out;
+  }
+
+  function parseCafBinding(rawText) {
+    const parsed = parseJsonSafe(rawText);
+    return validateCafBindingObject(parsed);
+  }
+
+  function mergeCafBindings(orgDoc, stampDoc, baseConfig) {
+    const base = baseConfig && typeof baseConfig === 'object' ? { ...baseConfig } : {};
+    const org = orgDoc ? validateCafBindingObject(orgDoc, 'org') : null;
+    const stamp = stampDoc ? validateCafBindingObject(stampDoc, 'stamp') : null;
+    if (!org && !stamp) return base;
+
+    // 1. Tenant & approvedSubscriptions cross-layer consistency
+    if (org && stamp && org.tenantId && stamp.tenantId && org.tenantId.toLowerCase() !== stamp.tenantId.toLowerCase()) {
+      throw new Error('C37 tenantId mismatch between org and stamp bindings.');
+    }
+    const c37Tenant = (stamp && stamp.tenantId) || (org && org.tenantId) || base.tenantId;
+    if (c37Tenant) base.tenantId = c37Tenant;
+
+    const orgSubs = org && org.approvedSubscriptions ? org.approvedSubscriptions : null;
+    const stampSubs = stamp && stamp.approvedSubscriptions ? stamp.approvedSubscriptions : null;
+    if (orgSubs && stampSubs) {
+      const orgSet = new Set(orgSubs.map((s) => s.toLowerCase()));
+      for (const s of stampSubs) {
+        if (!orgSet.has(s.toLowerCase())) {
+          throw new Error(`C37 stamp approvedSubscription "${s}" is not a subset of org approvedSubscriptions.`);
+        }
+      }
+    }
+    const c37Approved = stampSubs || orgSubs || (Array.isArray(base.approvedSubscriptions) && base.approvedSubscriptions.length > 0 ? base.approvedSubscriptions : null);
+    const seenApproved = new Set();
+    const approvedSubs = [];
+    if (c37Approved) {
+      for (const s of c37Approved) {
+        const checked = core.check(String(s).trim(), PATTERNS.guid, 'approvedSubscriptions');
+        const low = checked.toLowerCase();
+        if (!seenApproved.has(low)) {
+          seenApproved.add(low);
+          approvedSubs.push(checked);
+        }
+      }
+      base.approvedSubscriptions = approvedSubs;
+    }
+
+    const resolvedTargetSub = (stamp && stamp.targetSubscriptionId) || (org && org.targetSubscriptionId) || base.targetSubscriptionId || base.subscriptionId;
+    if (resolvedTargetSub) {
+      const checkedTarget = core.check(resolvedTargetSub, PATTERNS.guid, 'targetSubscriptionId');
+      if (seenApproved.size > 0 && !seenApproved.has(checkedTarget.toLowerCase())) {
+        throw new Error(`targetSubscriptionId "${checkedTarget}" must be included in approvedSubscriptions.`);
+      }
+      if (seenApproved.size === 0) {
+        seenApproved.add(checkedTarget.toLowerCase());
+      }
+      base.targetSubscriptionId = checkedTarget;
+      if (base.subscriptionId !== undefined) base.subscriptionId = checkedTarget;
+    }
+
+    if ((stamp && stamp.identifier) || (org && org.identifier)) {
+      base.identifier = (stamp && stamp.identifier) || org.identifier;
+    }
+    if ((stamp && stamp.virtualMachineNamePrefix) || (org && org.virtualMachineNamePrefix)) {
+      base.virtualMachineNamePrefix = (stamp && stamp.virtualMachineNamePrefix) || org.virtualMachineNamePrefix;
+    }
+
+    // 2. Cross-subscription refs & readOnlyPlatformSubscriptions (never emit connectivitySubscriptionId)
+    const roSubs = [];
+    const seenRo = new Set();
+    if (Array.isArray(base.readOnlyPlatformSubscriptions)) {
+      for (const s of base.readOnlyPlatformSubscriptions) {
+        const checked = core.check(String(s).trim(), PATTERNS.guid, 'readOnlyPlatformSubscriptions');
+        const low = checked.toLowerCase();
+        if (seenApproved.has(low)) {
+          throw new Error(`Subscription "${checked}" cannot appear in both approvedSubscriptions and readOnlyPlatformSubscriptions.`);
+        }
+        if (!seenRo.has(low)) {
+          seenRo.add(low);
+          roSubs.push(checked);
+        }
+      }
+    }
+
+    for (const refKey of ['monitoringSubscription', 'privateDnsZonesSubscription', 'connectivitySubscription']) {
+      const refObj = (stamp && stamp[refKey]) || (org && org[refKey]);
+      if (!refObj) continue;
+      const subId = core.check(refObj.subscriptionId, PATTERNS.guid, `${refKey}.subscriptionId`);
+      const low = subId.toLowerCase();
+      if (refObj.readOnlyPlatformSubscription === true) {
+        if (seenApproved.has(low)) {
+          throw new Error(`Subscription "${subId}" in ${refKey} cannot appear in both approvedSubscriptions and readOnlyPlatformSubscriptions.`);
+        }
+        if (!seenRo.has(low)) {
+          seenRo.add(low);
+          roSubs.push(subId);
+        }
+      } else {
+        if (seenApproved.size > 0 && !seenApproved.has(low)) {
+          throw new Error(`Subscription "${subId}" in ${refKey} must be in approvedSubscriptions unless marked readOnlyPlatformSubscription: true.`);
+        }
+        if (seenRo.has(low)) {
+          throw new Error(`Subscription "${subId}" in ${refKey} cannot be both read-only and read-write.`);
+        }
+      }
+      if (refKey === 'monitoringSubscription') base.monitoringSubscriptionId = subId;
+      else if (refKey === 'privateDnsZonesSubscription') base.privateDnsZonesSubscriptionId = subId;
+    }
+    if (roSubs.length > 0) base.readOnlyPlatformSubscriptions = roSubs;
+
+    // 3. Naming merge & component/token guards
+    const orgNaming = (org && org.naming) || null;
+    const stampNaming = (stamp && stamp.naming) || null;
+    if (orgNaming || stampNaming || base.namingConvention) {
+      const mergedNaming = { ...(orgNaming || {}) };
+      if (stampNaming) {
+        for (const [k, v] of Object.entries(stampNaming)) {
+          if (k === 'resourceTypeCodes') continue;
+          mergedNaming[k] = Array.isArray(v) ? v.slice() : v;
+        }
+      }
+      if (base.namingConvention && typeof base.namingConvention === 'object') {
+        for (const [k, v] of Object.entries(base.namingConvention)) {
+          if (k === 'resourceTypeCodes') continue;
+          mergedNaming[k] = Array.isArray(v) ? v.slice() : v;
+        }
+      }
+      const mergedRtc = {
+        ...((orgNaming && orgNaming.resourceTypeCodes) || {}),
+        ...((stampNaming && stampNaming.resourceTypeCodes) || {}),
+        ...((base.namingConvention && base.namingConvention.resourceTypeCodes) || {}),
+      };
+      if (Object.keys(mergedRtc).length > 0) mergedNaming.resourceTypeCodes = mergedRtc;
+
+      const effComponents = mergedNaming.components || ['resourceType', 'workload', 'purpose', 'location'];
+      if (!effComponents.includes('purpose')) {
+        throw new Error('C37 naming.components must include "purpose".');
+      }
+      for (const reqTok of ['environment', 'customToken1', 'customToken2']) {
+        if (effComponents.includes(reqTok) && !mergedNaming[reqTok]) {
+          throw new Error(`C37 naming.${reqTok} is required when "${reqTok}" is listed in naming.components.`);
+        }
+      }
+      if (mergedNaming.fslogixOfficeStoragePrefix && (base.deployFSLogixStorage === false || base.storageBackend === 'anf')) {
+        throw new Error('C37 naming.fslogixOfficeStoragePrefix is invalid when Azure Files FSLogix storage is inactive.');
+      }
+      if (mergedNaming.imageManagementStoragePrefix && base.deployImageManagement !== true) {
+        throw new Error('C37 naming.imageManagementStoragePrefix is invalid when image management storage is inactive.');
+      }
+      base.namingConvention = validateNamingConventionObject(mergedNaming);
+    }
+
+    // 4. Tagging merge (requiredTagKeys + standardTags + customTags)
+    const isLab = Boolean(base.isLab);
+    const orgTagging = (org && org.tagging) || {};
+    const stampTagging = (stamp && stamp.tagging) || {};
+    const reqMap = new Map();
+    for (const [layerName, tObj] of [['org', orgTagging], ['stamp', stampTagging]]) {
+      const seenLayer = new Set();
+      for (const rawK of (tObj.requiredTagKeys || [])) {
+        const cf = rawK.toLowerCase();
+        if (RESERVED_LAB_TAG_KEYS.has(cf)) {
+          throw new Error(`Reserved lab tag key rejected in ${layerName}.tagging.requiredTagKeys.`);
+        }
+        if (seenLayer.has(cf)) {
+          throw new Error(`Duplicate case-insensitive requiredTagKeys "${rawK}" in ${layerName}.`);
+        }
+        seenLayer.add(cf);
+        if (reqMap.has(cf) && reqMap.get(cf) !== rawK) {
+          throw new Error(`C37 requiredTagKeys casing conflict between org and stamp: "${reqMap.get(cf)}" vs "${rawK}".`);
+        }
+        reqMap.set(cf, rawK);
+      }
+    }
+    if (Array.isArray(base.requiredTagKeys)) {
+      for (const rawK of base.requiredTagKeys) {
+        const cf = String(rawK).toLowerCase();
+        if (RESERVED_LAB_TAG_KEYS.has(cf)) {
+          throw new Error('Reserved lab tag key rejected in requiredTagKeys.');
+        }
+        if (reqMap.has(cf) && reqMap.get(cf) !== rawK) {
+          throw new Error(`requiredTagKeys casing conflict: "${reqMap.get(cf)}" vs "${rawK}".`);
+        }
+        reqMap.set(cf, rawK);
+      }
+    }
+    if (reqMap.size > 0) {
+      base.requiredTagKeys = [...reqMap.values()].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+    }
+
+    const orgStd = orgTagging.standardTags || {};
+    const stampStd = stampTagging.standardTags || {};
+    const orgCust = orgTagging.customTags || {};
+    const stampCust = stampTagging.customTags || {};
+    const stdKeysCf = new Set();
+    for (const sMap of [orgStd, stampStd]) {
+      for (const k of Object.keys(sMap)) stdKeysCf.add(k.toLowerCase());
+    }
+    for (const [layerName, cMap] of [['org', orgCust], ['stamp', stampCust]]) {
+      const seenCust = new Set();
+      for (const k of Object.keys(cMap)) {
+        const cf = k.toLowerCase();
+        if (seenCust.has(cf)) {
+          throw new Error(`Duplicate case-insensitive customTags key "${k}" in ${layerName}.`);
+        }
+        seenCust.add(cf);
+        if (stdKeysCf.has(cf)) {
+          throw new Error(`C37 tagging collision: customTags key "${k}" collides with standardTags.`);
+        }
+      }
+    }
+    const mergedTagsCf = new Map();
+    for (const src of [orgStd, stampStd, orgCust, stampCust, base.tags || {}]) {
+      for (const [k, v] of Object.entries(src)) {
+        const cf = k.toLowerCase();
+        if (RESERVED_LAB_TAG_KEYS.has(cf)) {
+          throw new Error(`Reserved lab tag key "${k}" rejected in tags.`);
+        }
+        mergedTagsCf.set(cf, [k, v]);
+      }
+    }
+    if (mergedTagsCf.size > 0) {
+      const maxTags = isLab ? 45 : 50;
+      if (mergedTagsCf.size > maxTags) {
+        throw new Error(`Merged C37 tags count (${mergedTagsCf.size}) exceeds maximum ${maxTags}${isLab ? ' for isLab runs' : ''}.`);
+      }
+      const mergedTags = {};
+      for (const [, [origK, val]] of mergedTagsCf.entries()) mergedTags[origK] = val;
+      base.tags = mergedTags;
+    }
+
+    // 5. Resource groups strategy & overrides
+    const orgRg = (org && org.resourceGroups) || {};
+    const stampRg = (stamp && stamp.resourceGroups) || {};
+    const rgStrategy = (stampRg.strategy && stampRg.strategy !== 'undecided') ? stampRg.strategy : orgRg.strategy;
+    const mergedOverrides = {
+      ...(orgRg.overrides || {}),
+      ...(stampRg.overrides || {}),
+      ...(base.resourceGroupOverrides || {}),
+    };
+    if (isLab && (rgStrategy === 'existing-precreated' || Boolean(mergedOverrides.consolidatedResourceGroupName))) {
+      throw new Error('C37 forbids existing-precreated strategy or consolidatedResourceGroupName when isLab is true.');
+    }
+    if (!isLab && rgStrategy === 'existing-precreated' && Object.keys(mergedOverrides).length === 0) {
+      throw new Error('C37 resourceGroups.strategy="existing-precreated" requires resourceGroupOverrides.');
+    }
+    if (Object.keys(mergedOverrides).length > 0) {
+      base.resourceGroupOverrides = validateResourceGroupOverridesObject(mergedOverrides);
+    }
+
+    // 6. Platform references & subscriptionGovernance
+    const mergedPlat = {
+      ...((org && org.platformReferences) || {}),
+      ...((stamp && stamp.platformReferences) || {}),
+    };
+    const authorizedSubs = new Set([...seenApproved, ...seenRo]);
+    for (const armKey of ['existingVnetResourceId', 'existingSubnetResourceId', 'existingLogAnalyticsWorkspaceResourceId', 'existingKeyVaultResourceId']) {
+      if (mergedPlat[armKey]) {
+        const checkedArm = checkArmResourceId(mergedPlat[armKey], `platformReferences.${armKey}`);
+        if (authorizedSubs.size > 0) {
+          const segs = checkedArm.split('/');
+          const armSub = segs[2] ? segs[2].toLowerCase() : '';
+          if (!authorizedSubs.has(armSub)) {
+            throw new Error(`C37 platformReferences.${armKey} references unapproved subscription "${armSub}".`);
+          }
+        }
+      }
+    }
+    if (mergedPlat.existingVnetResourceId && !base.existingVnetResourceId) {
+      base.existingVnetResourceId = mergedPlat.existingVnetResourceId;
+    }
+    if (mergedPlat.existingSubnetResourceId && !base.existingSubnetResourceId && !base.virtualMachineSubnetResourceId) {
+      base.existingSubnetResourceId = mergedPlat.existingSubnetResourceId;
+      if (base.path && base.path !== 'poc' && base.deployNetworking === undefined) {
+        base.deployNetworking = false;
+      }
+    }
+    if (mergedPlat.existingLogAnalyticsWorkspaceResourceId && !base.existingLogAnalyticsWorkspaceResourceId) {
+      base.existingLogAnalyticsWorkspaceResourceId = mergedPlat.existingLogAnalyticsWorkspaceResourceId;
+    }
+
+    const mergedGov = {
+      ...((org && org.subscriptionGovernance) || {}),
+      ...((stamp && stamp.subscriptionGovernance) || {}),
+    };
+    if (mergedGov.budgetActionGroupId) {
+      const checkedAg = checkArmProviderType(
+        mergedGov.budgetActionGroupId,
+        'subscriptionGovernance.budgetActionGroupId',
+        'Microsoft.Insights',
+        ['actionGroups']
+      );
+      if (authorizedSubs.size > 0) {
+        const agSegs = checkedAg.split('/');
+        const agSub = agSegs[2] ? agSegs[2].toLowerCase() : '';
+        if (!authorizedSubs.has(agSub)) {
+          throw new Error(`C37 subscriptionGovernance.budgetActionGroupId references unapproved subscription "${agSub}".`);
+        }
+      }
+    }
+    if (Array.isArray(mergedGov.allowedLocations) && mergedGov.allowedLocations.length > 0 && base.location) {
+      if (!mergedGov.allowedLocations.includes(base.location)) {
+        throw new Error(`Location "${base.location}" is excluded by C37 subscriptionGovernance.allowedLocations.`);
+      }
+    }
+
+    return base;
   }
 
   function assertNoArmExpressionDeep(val, keyPath) {
@@ -1034,7 +1847,33 @@
     for (const [k, v] of Object.entries(rawCeilings)) {
       if (Number.isFinite(Number(v)) && Number(v) > 0) ceilings[k] = Number(v);
     }
-    const usage = cfg.usageAssumptions || {};
+    const baseUsage = cfg.usageAssumptions || {};
+    const usage = { ...baseUsage };
+
+    if (cfg.auditRetentionDays !== undefined && cfg.auditRetentionDays !== null && cfg.auditRetentionDays !== '') {
+      if (typeof cfg.auditRetentionDays === 'boolean' || (typeof cfg.auditRetentionDays === 'string' && cfg.auditRetentionDays.trim() === '')) {
+        throw new Error(`Invalid auditRetentionDays "${cfg.auditRetentionDays}"; expected integer 0..4383.`);
+      }
+      const ard = Number(cfg.auditRetentionDays);
+      if (!Number.isInteger(ard) || ard < 0 || ard > 4383) {
+        throw new Error(`Invalid auditRetentionDays "${cfg.auditRetentionDays}"; expected integer 0..4383.`);
+      }
+      if (cfg.isLab === true && ard > 31) {
+        throw new Error(`caf-audit-retention-gate: auditRetentionDays (${ard}) cannot exceed 31 days when isLab is true.`);
+      }
+      if (cfg.isLab === false && ard > 31) {
+        const ing = Number(cfg.estimatedMonthlyIngestionGb);
+        if (!Number.isFinite(ing) || ing <= 0) {
+          throw new Error('caf-audit-retention-gate: estimatedMonthlyIngestionGb > 0 is required when isLab is false and auditRetentionDays > 31.');
+        }
+        const interactiveExtraDays = Math.max(0, Math.min(ard, 730) - 31);
+        const archiveDays = Math.max(0, ard - 730);
+        const extendedGb = Number((ing * ((interactiveExtraDays + archiveDays) / 30.4375)).toFixed(4));
+        if (usage.logAnalyticsExtendedRetentionGb === undefined && extendedGb > 0) {
+          usage.logAnalyticsExtendedRetentionGb = extendedGb;
+        }
+      }
+    }
 
     const lines = [];
     const unknownKeys = [];
@@ -1624,8 +2463,15 @@
       out.fslogixKeyManagementStorage = cfg.fslogixKeyManagementStorage;
     }
 
-    if (typeof cfg.estimatedMonthlyIngestionGb === 'number' && cfg.estimatedMonthlyIngestionGb > 0) {
-      out.estimatedMonthlyIngestionGb = cfg.estimatedMonthlyIngestionGb;
+    if (cfg.estimatedMonthlyIngestionGb !== undefined && cfg.estimatedMonthlyIngestionGb !== null && cfg.estimatedMonthlyIngestionGb !== '') {
+      if (typeof cfg.estimatedMonthlyIngestionGb === 'boolean') {
+        throw new Error('estimatedMonthlyIngestionGb must be a number > 0 and <= 100000.');
+      }
+      const ingVal = Number(cfg.estimatedMonthlyIngestionGb);
+      if (!Number.isFinite(ingVal) || ingVal <= 0 || ingVal > 100000) {
+        throw new Error(`Invalid estimatedMonthlyIngestionGb "${cfg.estimatedMonthlyIngestionGb}"; expected number > 0 and <= 100000.`);
+      }
+      out.estimatedMonthlyIngestionGb = ingVal;
     }
     if (cfg.logAnalyticsDailyQuotaGb !== undefined && cfg.logAnalyticsDailyQuotaGb !== null && cfg.logAnalyticsDailyQuotaGb !== '') {
       const qVal = Number(cfg.logAnalyticsDailyQuotaGb);
@@ -1783,26 +2629,39 @@
       if (!Number.isInteger(ard) || ard < 0 || ard > 4383) {
         throw new Error(`Invalid auditRetentionDays "${cfg.auditRetentionDays}"; expected integer 0..4383.`);
       }
+      if (isLab && ard > 31) {
+        throw new Error(`caf-audit-retention-gate: auditRetentionDays (${ard}) cannot exceed 31 days when isLab is true.`);
+      }
+      if (!isLab && ard > 31) {
+        if (typeof out.estimatedMonthlyIngestionGb !== 'number' || out.estimatedMonthlyIngestionGb <= 0) {
+          throw new Error('caf-audit-retention-gate: estimatedMonthlyIngestionGb > 0 is required when isLab is false and auditRetentionDays > 31.');
+        }
+        const interactiveExtraDays = Math.max(0, Math.min(ard, 730) - 31);
+        const archiveDays = Math.max(0, ard - 730);
+        const extendedGb = Number((out.estimatedMonthlyIngestionGb * ((interactiveExtraDays + archiveDays) / 30.4375)).toFixed(4));
+        if (extendedGb > 0) {
+          out.usageAssumptions = {
+            ...(out.usageAssumptions || {}),
+            logAnalyticsExtendedRetentionGb: out.usageAssumptions && out.usageAssumptions.logAnalyticsExtendedRetentionGb !== undefined
+              ? out.usageAssumptions.logAnalyticsExtendedRetentionGb
+              : extendedGb,
+          };
+          if (!out.unknownCeilings || out.unknownCeilings['logAnalytics:ExtendedRetention'] === undefined) {
+            out.unknownCeilings = {
+              ...(out.unknownCeilings || {}),
+              'logAnalytics:ExtendedRetention': 1.0,
+            };
+          }
+        }
+      }
       out.auditRetentionDays = ard;
     }
 
     if (cfg.resourceGroupOverrides !== undefined) {
-      if (!cfg.resourceGroupOverrides || typeof cfg.resourceGroupOverrides !== 'object' || Array.isArray(cfg.resourceGroupOverrides)) {
-        throw new Error('resourceGroupOverrides must be an object.');
+      out.resourceGroupOverrides = validateResourceGroupOverridesObject(cfg.resourceGroupOverrides);
+      if (isLab && out.resourceGroupOverrides.consolidatedResourceGroupName) {
+        throw new Error('caf-rg-lab-ban: resourceGroupOverrides.consolidatedResourceGroupName is forbidden when isLab is true.');
       }
-      const rgo = {};
-      const entries = Object.entries(cfg.resourceGroupOverrides);
-      if (entries.length > 5) throw new Error('resourceGroupOverrides exceeds maximum 5 properties.');
-      for (const [k, v] of entries) {
-        if (!ALLOWED_RG_OVERRIDE_KEYS.has(k)) {
-          throw new Error(`Unsupported resourceGroupOverrides key "${k}".`);
-        }
-        if (typeof v !== 'string' || !STRICT_RG_NAME_RE.test(v)) {
-          throw new Error(`Invalid resourceGroupOverrides.${k} value.`);
-        }
-        rgo[k] = v;
-      }
-      out.resourceGroupOverrides = rgo;
     }
 
     if (cfg.requiredTagKeys !== undefined) {
@@ -1865,108 +2724,7 @@
     }
 
     if (cfg.namingConvention !== undefined) {
-      if (!cfg.namingConvention || typeof cfg.namingConvention !== 'object' || Array.isArray(cfg.namingConvention)) {
-        throw new Error('namingConvention must be an object.');
-      }
-      const nc = cfg.namingConvention;
-      const cleanNc = {};
-      const allowedNcKeys = new Set([
-        'components', 'delimiter', 'workload', 'environment', 'customToken1', 'customToken2',
-        'resourceTypeCodes', 'locationAbbreviation', 'cpLocationAbbreviation', 'vmsLocationAbbreviation',
-        'fslogixProfileStoragePrefix', 'fslogixOfficeStoragePrefix', 'imageManagementStoragePrefix',
-        'keyVaultNameOverride', 'virtualMachineNameConvOverride',
-        'virtualMachineDiskNameConvOverride', 'virtualMachineNicNameConvOverride',
-      ]);
-      const ncKeys = Object.keys(nc);
-      if (ncKeys.length > 17) throw new Error('namingConvention exceeds maximum 17 properties.');
-      for (const k of ncKeys) {
-        if (!allowedNcKeys.has(k)) {
-          throw new Error(`Unsupported namingConvention property "${k}".`);
-        }
-      }
-      if (nc.components !== undefined) {
-        if (!Array.isArray(nc.components) || nc.components.length < 2 || nc.components.length > 7) {
-          throw new Error('namingConvention.components must be an array of 2..7 items.');
-        }
-        const seenComp = new Set();
-        for (const comp of nc.components) {
-          if (typeof comp !== 'string' || !ALLOWED_NAMING_COMPONENTS.has(comp) || seenComp.has(comp)) {
-            throw new Error(`Invalid or duplicate namingConvention.components item "${String(comp)}".`);
-          }
-          seenComp.add(comp);
-        }
-        cleanNc.components = nc.components.slice();
-      }
-      if (nc.delimiter !== undefined) {
-        if (!['-', '_', ''].includes(nc.delimiter)) {
-          throw new Error('namingConvention.delimiter must be "-", "_", or "".');
-        }
-        cleanNc.delimiter = nc.delimiter;
-      }
-      for (const tokKey of [
-        'workload', 'environment', 'customToken1', 'customToken2',
-        'locationAbbreviation', 'cpLocationAbbreviation', 'vmsLocationAbbreviation',
-      ]) {
-        if (nc[tokKey] !== undefined) {
-          if (typeof nc[tokKey] !== 'string' || !PATTERNS.cafToken.test(nc[tokKey])) {
-            throw new Error(`Invalid namingConvention.${tokKey} value.`);
-          }
-          cleanNc[tokKey] = nc[tokKey];
-        }
-      }
-      if (nc.resourceTypeCodes !== undefined) {
-        if (!nc.resourceTypeCodes || typeof nc.resourceTypeCodes !== 'object' || Array.isArray(nc.resourceTypeCodes)) {
-          throw new Error('namingConvention.resourceTypeCodes must be an object.');
-        }
-        const rtcEntries = Object.entries(nc.resourceTypeCodes);
-        if (rtcEntries.length > 40) throw new Error('namingConvention.resourceTypeCodes exceeds maximum 40 entries.');
-        const cleanRtc = {};
-        for (const [rk, rv] of rtcEntries) {
-          if (!ALLOWED_RESOURCE_TYPE_CODES.has(rk)) {
-            throw new Error(`Unsupported resourceTypeCodes key "${rk}".`);
-          }
-          if (typeof rv !== 'string' || !PATTERNS.resourceTypeCode.test(rv)) {
-            throw new Error(`Invalid resourceTypeCodes.${rk} value.`);
-          }
-          cleanRtc[rk] = rv;
-        }
-        cleanNc.resourceTypeCodes = cleanRtc;
-      }
-      for (const pKey of ['fslogixProfileStoragePrefix', 'fslogixOfficeStoragePrefix']) {
-        if (nc[pKey] !== undefined) {
-          if (typeof nc[pKey] !== 'string' || !PATTERNS.storagePrefix13.test(nc[pKey])) {
-            throw new Error(`Invalid namingConvention.${pKey} value.`);
-          }
-          cleanNc[pKey] = nc[pKey];
-        }
-      }
-      if (nc.imageManagementStoragePrefix !== undefined) {
-        if (typeof nc.imageManagementStoragePrefix !== 'string' || !PATTERNS.storagePrefix5.test(nc.imageManagementStoragePrefix)) {
-          throw new Error('Invalid namingConvention.imageManagementStoragePrefix value.');
-        }
-        cleanNc.imageManagementStoragePrefix = nc.imageManagementStoragePrefix;
-      }
-      if (nc.keyVaultNameOverride !== undefined) {
-        if (typeof nc.keyVaultNameOverride !== 'string' || !KV_NAME_OVERRIDE_RE.test(nc.keyVaultNameOverride)) {
-          throw new Error('Invalid namingConvention.keyVaultNameOverride value.');
-        }
-        cleanNc.keyVaultNameOverride = nc.keyVaultNameOverride;
-      }
-      if (nc.virtualMachineNameConvOverride !== undefined) {
-        if (typeof nc.virtualMachineNameConvOverride !== 'string' || !PATTERNS.vmNameConvOverride.test(nc.virtualMachineNameConvOverride)) {
-          throw new Error('Invalid namingConvention.virtualMachineNameConvOverride value.');
-        }
-        cleanNc.virtualMachineNameConvOverride = nc.virtualMachineNameConvOverride;
-      }
-      for (const dKey of ['virtualMachineDiskNameConvOverride', 'virtualMachineNicNameConvOverride']) {
-        if (nc[dKey] !== undefined) {
-          if (typeof nc[dKey] !== 'string' || !PATTERNS.vmDiskOrNicConvOverride.test(nc[dKey])) {
-            throw new Error(`Invalid namingConvention.${dKey} value.`);
-          }
-          cleanNc[dKey] = nc[dKey];
-        }
-      }
-      out.namingConvention = cleanNc;
+      out.namingConvention = validateNamingConventionObject(cfg.namingConvention);
     }
 
     return out;
@@ -2137,6 +2895,8 @@
     normalizeOutputs,
     extractState,
     parseIntake,
+    parseCafBinding,
+    mergeCafBindings,
     activeSecureStrings,
     validateParametersJson,
     buildParametersJson,

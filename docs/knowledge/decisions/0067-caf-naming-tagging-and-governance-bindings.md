@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-27
 decision-makers: [owner]
 ---
@@ -66,7 +66,7 @@ Add **eight** optional properties to `site/deploy/deploy-config.schema.json` and
 
 ### 4. Presence-only `governance.tags-naming` evaluation and phased delivery
 
-Close `governance.tags-naming` using integer counts and compliance percentage only (`c11.governance.requiredTagKeysChecked`, `resourcesMissingRequiredTags`, `resourcesTotalForTagging`, `tagCompliancePercent`, plus `asm-required-tags-present` using case-insensitive `OrdinalIgnoreCase` direct-tag key matching, never emitting tag values or key names in public `C11`/`C21`). Sequence delivery across three phases: Phase 1 (this ADR + `avd-assess` `C37`/`C19`/dimensions/gap contracts), Phase 2 (`avd-ops` compiler, previewer, schemas, `FederalAvdDeploy.psm1`, and tests), and Phase 3 (`/deploy/` UI with `pagehide` wipe + `avd-current-state` `C11`/`C21` emission), keeping `avd-landing-zone` strictly in maintenance mode per [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) and [Decision 0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md).
+Close `governance.tags-naming` using integer counts and compliance percentage only (`c11.governance.requiredTagKeysChecked`, `resourcesMissingRequiredTags`, `resourcesTotalForTagging`, `tagCompliancePercent`, plus `asm-required-tags-present` using case-insensitive `OrdinalIgnoreCase` direct-tag key matching, never emitting tag values or key names in public `C11`/`C21`). Sequence delivery across three phases: Phase 1 (this ADR + `avd-assess` `C37`/`C19`/dimensions/gap contracts, complete), Phase 2 (`avd-ops` `compile_deploy_config.py`, `preview_caf_names.py`, schemas, `FederalAvdDeploy.psm1`, and reconciled dual-compiler parity with `ConvertFrom-AvdIntakeToDeployConfig.ps1`, complete), and Phase 3 (`/deploy/` `C37` local-only UI + `pagehide` transient-state wipe complete in `avd-ops`; `avd-current-state` Slice 1 presence-only `c11.governance.*` and `asm-required-tags-present` PR staged behind the upstream `avd-assess` schema/method PR and owner release-cut gate on `cut-release.yml`), keeping `avd-landing-zone` strictly in maintenance mode per [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) and [Decision 0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md).
 
 ## Consequences
 

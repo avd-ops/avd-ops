@@ -588,3 +588,156 @@ print(json.dumps({"rejectedEdgeFailures": rejected_failures}))
         }
     }
 }
+
+Describe 'C37 CAF Bindings, Audit Retention Gate, and StrictNaming Parity' {
+    It 'merges org + stamp C37 bindings, enforces readOnlyPlatformSubscriptions disjointness, and emits namingConvention/tags/RG overrides' {
+        $dir = New-HardenedDirectory -Path (Join-Path $script:TestTempRoot 'c37-merge')
+        $subRo = '44444444-4444-4444-4444-444444444444'
+        $orgDoc = [ordered]@{
+            schema = 'avd-caf-binding/v1'
+            layer = 'org'
+            profileName = 'contoso-org'
+            tenantId = $script:TenantId
+            approvedSubscriptions = @($script:SubId, $script:SubId2)
+            monitoringSubscription = [ordered]@{
+                subscriptionId = $subRo
+                readOnlyPlatformSubscription = $true
+            }
+            naming = [ordered]@{
+                components = @('resourceType', 'workload', 'purpose', 'environment', 'location')
+                delimiter = '-'
+                workload = 'avd'
+                environment = 'prod'
+                resourceTypeCodes = [ordered]@{
+                    hostPools = 'vdpool'
+                }
+            }
+            tagging = [ordered]@{
+                requiredTagKeys = @('environment', 'workload', 'owner', 'costCenter')
+                standardTags = [ordered]@{
+                    environment = 'prod'
+                    workload = 'avd'
+                    owner = 'platform-team'
+                    costCenter = 'cc-1000'
+                }
+                customTags = [ordered]@{
+                    orgUnit = 'vdi'
+                }
+            }
+            resourceGroups = [ordered]@{
+                strategy = 'layered'
+            }
+            subscriptionGovernance = [ordered]@{
+                allowedLocations = @('eastus2', 'centralus')
+            }
+        }
+        $stampDoc = [ordered]@{
+            schema = 'avd-caf-binding/v1'
+            layer = 'stamp'
+            profileName = 'contoso-eus2-stamp'
+            targetSubscriptionId = $script:SubId
+            identifier = 'avd01'
+            virtualMachineNamePrefix = 'avdvm'
+            naming = [ordered]@{
+                components = @('resourceType', 'workload', 'purpose', 'customToken1', 'location')
+                delimiter = '-'
+                customToken1 = 'eus2'
+                locationAbbreviation = 'eus2'
+            }
+            tagging = [ordered]@{
+                requiredTagKeys = @('environment', 'workload', 'owner', 'costCenter', 'stamp')
+                standardTags = [ordered]@{
+                    owner = 'stamp-team'
+                }
+                customTags = [ordered]@{
+                    stamp = 'eus2-01'
+                }
+            }
+            resourceGroups = [ordered]@{
+                strategy = 'layered'
+                overrides = [ordered]@{
+                    vnetResourceGroupName = 'rg-contoso-net-eus2'
+                }
+            }
+            platformReferences = [ordered]@{
+                existingVnetResourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-contoso-net-eus2/providers/Microsoft.Network/virtualNetworks/vnet-contoso-eus2"
+                existingSubnetResourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-contoso-net-eus2/providers/Microsoft.Network/virtualNetworks/vnet-contoso-eus2/subnets/snet-hosts"
+            }
+        }
+        $orgPath = Write-IntakeJsonFile -Directory $dir -FileName 'org.json' -Intake $orgDoc
+        $stampPath = Write-IntakeJsonFile -Directory $dir -FileName 'stamp.json' -Intake $stampDoc
+        $intakePath = Write-IntakeJsonFile -Directory $dir -Intake (New-ValidIntakeV2 -IdentityConstraints 'hybrid-ad' -ExistingHub 'azure-hub' -InfraPosture 'enterprise' -ComplianceProfile 'itar-cui' -IsolationClass 'regulated-itar-cui' -ProfileStorageType 'anf' -ResidencyRequired $true -ResidencyRegions @('eastus2', 'centralus'))
+
+        $cfg = & $script:ConverterScriptPath -Path $intakePath -Location 'eastus2' `
+            -TeardownDeadlineUtc '2027-01-10T04:00:00Z' -LabRunId 'prod-c37-01' `
+            -NowUtc $script:FixedNow -IdentitySolution 'EntraKerberos-Hybrid' `
+            -IsLab:$false -NonLabOptIn -OrgCafBindingPath $orgPath -CafBindingPath $stampPath `
+            -AuditRetentionDays 365 -EstimatedMonthlyIngestionGb 10.0 -RepoRoot $script:RepoRoot
+
+        $cfg['tenantId'] | Should -Be $script:TenantId
+        $cfg['targetSubscriptionId'] | Should -Be $script:SubId
+        $cfg['identifier'] | Should -Be 'avd01'
+        $cfg['virtualMachineNamePrefix'] | Should -Be 'avdvm'
+        @($cfg['readOnlyPlatformSubscriptions']) | Should -Be @($subRo)
+        $cfg['monitoringSubscriptionId'] | Should -Be $subRo
+        $cfg['tags']['owner'] | Should -Be 'stamp-team'
+        $cfg['tags']['stamp'] | Should -Be 'eus2-01'
+        @($cfg['requiredTagKeys']) | Should -Be @('costCenter', 'environment', 'owner', 'stamp', 'workload')
+        $cfg['resourceGroupOverrides']['vnetResourceGroupName'] | Should -Be 'rg-contoso-net-eus2'
+        $cfg['auditRetentionDays'] | Should -Be 365
+        $cfg['estimatedMonthlyIngestionGb'] | Should -Be 10.0
+        $cfg['usageAssumptions']['logAnalyticsExtendedRetentionGb'] | Should -Be ([math]::Round(10.0 * ((365 - 31) / 30.4375), 4))
+        $cfg['unknownCeilings']['logAnalytics:ExtendedRetention'] | Should -Be 1.0
+
+        # -StrictNaming fails closed when template projection warnings exist
+        {
+            & $script:ConverterScriptPath -Path $intakePath -Location 'eastus2' `
+                -TeardownDeadlineUtc '2027-01-10T04:00:00Z' -LabRunId 'prod-c37-strict' `
+                -NowUtc $script:FixedNow -IdentitySolution 'EntraKerberos-Hybrid' `
+                -IsLab:$false -NonLabOptIn -OrgCafBindingPath $orgPath -CafBindingPath $stampPath `
+                -AuditRetentionDays 365 -EstimatedMonthlyIngestionGb 10.0 -StrictNaming -RepoRoot $script:RepoRoot
+        } | Should -Throw '*E_STRICT_NAMING*'
+
+        # Lab auditRetentionDays > 31 fails closed
+        {
+            & $script:ConverterScriptPath -Path $intakePath -Location 'eastus2' `
+                -TeardownDeadlineUtc '2027-01-03T04:00:00Z' -LabRunId 'lab-c37-ret' `
+                -NowUtc $script:FixedNow -IdentitySolution 'EntraKerberos-Hybrid' `
+                -IsLab:$true -OrgCafBindingPath $orgPath -CafBindingPath $stampPath `
+                -AuditRetentionDays 90 -RepoRoot $script:RepoRoot
+        } | Should -Throw '*E_CAF_AUDIT_RETENTION_LAB_GATE*'
+
+        # Non-lab auditRetentionDays > 31 without EstimatedMonthlyIngestionGb fails closed
+        {
+            & $script:ConverterScriptPath -Path $intakePath -Location 'eastus2' `
+                -TeardownDeadlineUtc '2027-01-10T04:00:00Z' -LabRunId 'prod-c37-noing' `
+                -NowUtc $script:FixedNow -IdentitySolution 'EntraKerberos-Hybrid' `
+                -IsLab:$false -NonLabOptIn -OrgCafBindingPath $orgPath -CafBindingPath $stampPath `
+                -AuditRetentionDays 90 -RepoRoot $script:RepoRoot
+        } | Should -Throw '*E_CAF_AUDIT_RETENTION_INGESTION_REQUIRED*'
+
+        # Overlapping read-only subscription fails closed
+        $badOrg = [ordered]@{} + $orgDoc
+        $badOrg['monitoringSubscription'] = [ordered]@{ subscriptionId = $script:SubId2; readOnlyPlatformSubscription = $true }
+        $badOrgPath = Write-IntakeJsonFile -Directory $dir -FileName 'bad-org.json' -Intake $badOrg
+        {
+            & $script:ConverterScriptPath -Path $intakePath -Location 'eastus2' `
+                -TeardownDeadlineUtc '2027-01-10T04:00:00Z' -LabRunId 'prod-c37-ro' `
+                -NowUtc $script:FixedNow -IdentitySolution 'EntraKerberos-Hybrid' `
+                -IsLab:$false -NonLabOptIn -OrgCafBindingPath $badOrgPath -CafBindingPath $stampPath `
+                -RepoRoot $script:RepoRoot
+        } | Should -Throw '*E_SUB_DISJOINTNESS*'
+
+        # Reserved lab tag fails closed
+        $badStamp = [ordered]@{} + $stampDoc
+        $badStamp['tagging'] = [ordered]@{ customTags = [ordered]@{ 'avdops-lab-run' = 'spoof' } }
+        $badStampPath = Write-IntakeJsonFile -Directory $dir -FileName 'bad-stamp.json' -Intake $badStamp
+        {
+            & $script:ConverterScriptPath -Path $intakePath -Location 'eastus2' `
+                -TeardownDeadlineUtc '2027-01-10T04:00:00Z' -LabRunId 'prod-c37-tag' `
+                -NowUtc $script:FixedNow -IdentitySolution 'EntraKerberos-Hybrid' `
+                -IsLab:$false -NonLabOptIn -OrgCafBindingPath $orgPath -CafBindingPath $badStampPath `
+                -RepoRoot $script:RepoRoot
+        } | Should -Throw '*E_RESERVED_LAB_TAG*'
+    }
+}

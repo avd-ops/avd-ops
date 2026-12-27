@@ -552,7 +552,7 @@
    "title": "0065. Formalize cross-repo interrogation contracts, waiver semantics, and single wave-plan ownership",
    "url": "decisions/0065-cross-repo-interrogation-integration.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md",
@@ -566,7 +566,7 @@
    "title": "0067. Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37)",
    "url": "decisions/0067-caf-naming-tagging-and-governance-bindings.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/README.md",
@@ -580,7 +580,7 @@
    "title": "AI-ready AVD toolkit",
    "url": "getting-started/ai-ready-toolkit.html",
    "topic": "getting-started",
-   "status": "unverified"
+   "status": "verified"
   },
   {
    "id": "getting-started/bounded-rsi-loop.md",
@@ -2884,7 +2884,15 @@
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",
+   "target": "decisions/0065-cross-repo-interrogation-integration.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
    "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "decisions/0067-caf-naming-tagging-and-governance-bindings.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",

@@ -2,7 +2,7 @@
 title: "AI-ready AVD toolkit"
 summary: "Use avd-ops from a browser, Azure Cloud Shell, local MCP companion, or hosted Copilot tiers at $0 to $1/mo idle"
 topic: getting-started
-status: unverified
+status: verified
 last_reviewed: 2026-12-27
 ---
 
@@ -34,7 +34,7 @@ Set-Location ~/avd-current-state; git checkout -q main; git pull -q --ff-only
 Get-Help ./avd_current_state.ps1 -Examples
 ```
 
-- **Zero-LLM `T6` design interrogation (`$0`):** Use the deterministic browser workbench at `https://avd-ops.app/interrogate/` (Mode B) or run `scripts/interrogation/interrogate.py` in Cloud Shell (`--constraints`, `--philosophy`, `--answers`, `--subset-splits`, `--ordering`, `--cohort-users`, `--now`, `--out`) per [decision 0062](../decisions/0062-deterministic-design-interrogation-engine.md).
+- **Zero-LLM `T6` design interrogation (`$0`):** Use the deterministic browser workbench at `https://avd-ops.app/interrogate/` (Mode B) or run `scripts/interrogation/interrogate.py` in Cloud Shell (`--constraints`, `--philosophy`, `--answers`, `--subset-splits`, `--ordering`, `--cohort-users`, `--now`, `--out`, plus `--out-intake`, `--estate`, `--answered-on`, `--existing-hub`, and `--preferred-regions` to emit `C19 avd-intake/v2` directly) per [decision 0062](../decisions/0062-deterministic-design-interrogation-engine.md) and [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md).
 
 ```powershell
 if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
@@ -42,12 +42,13 @@ Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
 python3 ./scripts/interrogation/interrogate.py --ordering active-info-gain --cohort-users 100
 ```
 
-- **Zero-network `/deploy/` stepper (`$0`):** Paste redacted sizing and posture decisions into `https://avd-ops.app/deploy/` (`connect-src 'none'`, also at `https://avd-ops.app/workbench/deploy/`) to generate `Azure/FederalAVD` deployment blocks ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md)), or open the Tier 0 static demo at `https://avd-ops.app/workbench/`.
-- **Fail-closed `C19 v2` to `deploy-config/v1` CLI (`$0` offline):** Compile a validated `avd-intake/v2` export into `deploy-config/v1` with `scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1` (enforcing `interrogation.status == 'aligned'`, `-NowUtc` waiver bounds, and strict identity mapping) and estimate spend offline with `scripts/deploy/Invoke-FederalAvdDeploy.ps1` `-EstimateOnly` (see `docs/federalavd-cli-harness-spec.md`).
+- **Zero-network `/deploy/` stepper (`$0`):** Open `https://avd-ops.app/deploy/` (`connect-src 'none'`, also at `https://avd-ops.app/workbench/deploy/`) to import optional local-only `C37` (`avd-caf-binding/v1`) `org` and `stamp` JSON bindings in browser memory, export `deploy-config.json` (`deploy-config/v1`), generate `Azure/FederalAVD` deployment blocks ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md), [decision 0067](../decisions/0067-caf-naming-tagging-and-governance-bindings.md)), scrub sensitive/CAF tokens on `public-redacted` exports, and wipe transient state on `pagehide`, or open the Tier 0 static demo at `https://avd-ops.app/workbench/`.
+- **Fail-closed `C19 v2` to `deploy-config/v1` compilers and `$0` estimate (`$0` offline):** Compile a validated `avd-intake/v2` export (+ optional `C37` CAF bindings) into `deploy-config/v1` using either `scripts/interrogation/compile_deploy_config.py` (`--c19`, `--org-caf-binding`, `--caf-binding`, `--strict-naming`, `--strict-interrogation`, `--acknowledge-cost-guard-tension`, `--now-utc`, `--identity-solution`, `--resolve-estimate-ceilings`, `--audit-retention-days`, `--estimated-monthly-ingestion-gb`, `--out`) or the PowerShell 7+ Cloud Shell bridge `scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1` (`-Path`, `-OrgCafBindingPath`, `-CafBindingPath`, `-AuditRetentionDays`, `-EstimatedMonthlyIngestionGb`, `-StrictNaming`, `-NowUtc`, `-IdentitySolution`, `-AcknowledgeCostGuardTension`, `-IsLab`, `-NonLabOptIn`, `-OutputPath`), then verify spend offline with `scripts/deploy/Invoke-FederalAvdDeploy.ps1` `-ConfigFile` and `-EstimateOnly` (see `docs/federalavd-cli-harness-spec.md`).
 
 ```powershell
 if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
 Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
+python3 ./scripts/interrogation/compile_deploy_config.py --help
 Get-Help ./scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1 -Examples
 Get-Help ./scripts/deploy/Invoke-FederalAvdDeploy.ps1 -Parameter EstimateOnly
 ```
@@ -63,7 +64,7 @@ Keep these three servers strictly read-only and scoped on your workstation:
 | Server | Exact invocation & flags | Boundary & privacy note |
 |---|---|---|
 | **Azure MCP Server** | `npx -y @azure/mcp@4.0.0-beta.14 --mode all --read-only --namespace virtualdesktop` | Pinned exact version (never `@latest`). **Privacy notice:** Azure `Reader` still returns real tenant resource names, IDs, and metadata into the connected model's context window. |
-| **AVD Estate RAG (`C36`)** | `avd-estate-rag --root <path-to-redacted-index> serve-mcp` | Implemented in `brain/estate_rag/avd_estate_rag/cli.py`. Defaults to `--privacy-mode redacted`; optional `--vault-root` enforces OS-isolated path separation from raw vaults; subcommands `search`, `query`, `explain`, `diff`, `check`. |
+| **AVD Estate RAG (`C36`)** | `avd-estate-rag --root <path-to-redacted-index> serve-mcp` | Implemented in `brain/estate_rag/avd_estate_rag/cli.py`. Defaults to `--privacy-mode redacted` and ingests enriched `C21` assessments only (rejecting raw interrogation bundles or sessions); optional `--vault-root` enforces OS-isolated path separation from raw vaults; subcommands `search`, `query`, `explain`, `diff`, `check`. |
 | **AVD Swarm MCP (Mode A)** | `avd-swarm-mcp --egress-mode redacted` | Implemented in `avd-swarm/mcp_server/avd_swarm_mcp/__main__.py`. Optional `--vault`, `--bundle-dir`, `--switch-file`, `--repo-root`; enforces server-side `isPerson: false`, zero Azure writes, and `approvable: false` local bundles until out-of-band `approve-local` CLI re-hash. |
 
 For the progressive Tier 0 (`?sim=1`), Tier 1 (`buddy/server.py` loopback), and Tier 2 desktop-to-hosted Workbench path, follow [Adopt AVD Workbench (.app)](workbench-adopter-onboarding.md). For private vault setup and local remediation, see [Stand up and use an estate vault](estate-vault.md) and [Run remediate and avd-swarm in a lab](remediate-and-swarm.md).

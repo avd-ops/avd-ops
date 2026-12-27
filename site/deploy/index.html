@@ -78,6 +78,33 @@
         </div>
       </div>
 
+      <fieldset class="gap">
+        <legend>CAF governance &amp; bindings (<code>C37</code>, local-only)</legend>
+        <p class="form-note">Optionally import local <code>avd-caf-binding/v1</code> org and/or stamp JSON files in browser memory only. Never written to <code>localStorage</code> and scrubbed on <code>public-redacted</code> exports and <code>pagehide</code>.</p>
+        <div class="stage-grid">
+          <label class="filedrop" id="caf-org-drop" for="caf-org-file">
+            <input type="file" id="caf-org-file" accept=".json,application/json">
+            <span class="what">Org C37 binding JSON (<code>layer: "org"</code>)</span>
+            <span class="hint">Tenant, approved subscriptions, org naming and tagging (&lt;= 512 KB, depth &lt;= 12).</span>
+            <span class="file" id="caf-org-file-name"></span>
+          </label>
+          <label class="filedrop" id="caf-stamp-drop" for="caf-stamp-file">
+            <input type="file" id="caf-stamp-file" accept=".json,application/json">
+            <span class="what">Stamp C37 binding JSON (<code>layer: "stamp"</code>)</span>
+            <span class="hint">Target subscription, identifier, VM prefix, stamp naming/RG overrides.</span>
+            <span class="file" id="caf-stamp-file-name"></span>
+          </label>
+        </div>
+        <p class="caf-error" id="caf-error" role="alert"></p>
+        <div id="caf-preview" class="panel gap-sm hidden">
+          <h3>Imported CAF bindings (masked, in-memory only)</h3>
+          <div class="kv-grid" id="caf-kv"></div>
+          <div class="actions">
+            <button type="button" class="secondary" id="caf-clear">Clear CAF bindings</button>
+          </div>
+        </div>
+      </fieldset>
+
       <details class="more">
         <summary>About pinned Azure/FederalAVD version and zero-network boundary</summary>
         <p>Commands pin an exact immutable 40-character commit SHA from <code>Azure/FederalAVD</code> (<code id="pinned-sha-label">loading</code>) matching the bundled offline schema snapshot. This page makes zero HTTP requests (<code>connect-src 'none'</code>), never stores your IDs in <code>localStorage</code>, and excludes browser network probe modules (use <a href="https://avd-ops.app/linecheck/">avd-linecheck</a> separately for client network checks).</p>
@@ -294,6 +321,74 @@
             <input type="number" id="cfg-hsm-days" min="7" max="90" value="90">
           </label>
         </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>CAF governance &amp; bindings (<code>C37</code>, local-only)</legend>
+        <p class="form-note">Optional CAF naming, tagging, RG overrides, cross-subscription bindings, and retention gate. Scrubbed on <code>public-redacted</code> exports and wiped on <code>pagehide</code>.</p>
+        <div class="stage-grid">
+          <label class="field" for="cfg-caf-workload">
+            <span>CAF workload token</span>
+            <input type="text" id="cfg-caf-workload" autocomplete="off" spellcheck="false" placeholder="avd">
+            <small>1–16 lowercase alphanumeric/hyphen chars (<code>cafToken</code>).</small>
+          </label>
+          <label class="field" for="cfg-caf-env">
+            <span>CAF environment token</span>
+            <input type="text" id="cfg-caf-env" autocomplete="off" spellcheck="false" placeholder="prod">
+            <small>1–16 lowercase alphanumeric/hyphen chars (<code>cafToken</code>).</small>
+          </label>
+          <label class="field" for="cfg-caf-delimiter">
+            <span>CAF naming delimiter</span>
+            <select id="cfg-caf-delimiter">
+              <option value="__unset__" selected>(default / from binding)</option>
+              <option value="-">- (hyphen)</option>
+              <option value="_">_ (underscore)</option>
+              <option value="">(no delimiter)</option>
+            </select>
+          </label>
+          <label class="field" for="cfg-caf-req-tags">
+            <span>Required tag keys (comma-separated)</span>
+            <input type="text" id="cfg-caf-req-tags" autocomplete="off" spellcheck="false" placeholder="environment, workload, owner">
+            <small>Reserved lab keys (<code>avdops-lab-run</code>, <code>teardownDeadlineUtc</code>) are rejected.</small>
+          </label>
+        </div>
+        <div class="stage-grid">
+          <label class="field" for="cfg-caf-tags">
+            <span>Resource tags (<code>key=value</code> per line or JSON object)</span>
+            <textarea class="prose" id="cfg-caf-tags" rows="2" autocomplete="off" spellcheck="false" placeholder="owner=platform-team&#10;costCenter=cc-1000"></textarea>
+            <small>Max 45 tags in lab mode, 50 in non-lab mode.</small>
+          </label>
+          <label class="field" for="cfg-rg-overrides">
+            <span>Resource group overrides (<code>key=rgName</code> per line or JSON object)</span>
+            <textarea class="prose" id="cfg-rg-overrides" rows="2" autocomplete="off" spellcheck="false" placeholder="vnetResourceGroupName=rg-avd-net"></textarea>
+            <small>Allowed keys: <code>consolidatedResourceGroupName</code>, <code>avdControlPlaneResourceGroupNameOverride</code>, <code>globalFeedResourceGroupNameOverride</code>, <code>vnetResourceGroupName</code>, <code>privateDNSZonesResourceGroupName</code>.</small>
+          </label>
+        </div>
+        <div class="stage-grid">
+          <label class="field" for="cfg-mon-sub">
+            <span>Monitoring subscription ID</span>
+            <input type="text" id="cfg-mon-sub" autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
+          </label>
+          <label class="field" for="cfg-dns-sub">
+            <span>Private DNS Zones subscription ID</span>
+            <input type="text" id="cfg-dns-sub" autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
+          </label>
+          <label class="field" for="cfg-audit-retention">
+            <span>Audit retention days (0–4383)</span>
+            <input type="number" id="cfg-audit-retention" min="0" max="4383" autocomplete="off" placeholder="30">
+            <small>Lab mode rejects &gt; 31 days; non-lab &gt; 31 days requires monthly ingestion GB.</small>
+          </label>
+          <label class="field" for="cfg-ingestion-gb">
+            <span>Est. monthly Log Analytics ingestion (GB)</span>
+            <input type="number" id="cfg-ingestion-gb" min="0" step="0.1" autocomplete="off" placeholder="10">
+            <small>Required when non-lab audit retention exceeds 31 days.</small>
+          </label>
+        </div>
+        <label class="field gap-sm" for="cfg-ro-subs">
+          <span>Read-only platform subscriptions (comma or newline separated GUIDs)</span>
+          <textarea class="prose" id="cfg-ro-subs" rows="2" autocomplete="off" spellcheck="false" placeholder="Disjoint from approvedSubscriptions allowlist."></textarea>
+        </label>
+        <p class="caf-error" id="caf-config-error" role="alert"></p>
       </fieldset>
 
       <div class="panel" id="cost-panel">
