@@ -1828,6 +1828,31 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $lockedSsPath = New-InertParametersFile -Stage 'sharedServices' -Config $lockedCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot
         (Read-DeployJsonSafe -Path $lockedSsPath)['parameters']['keyVaultRetentionInDays']['value'] | Should -Be 90
 
+        $omittedRetCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $omittedRetCfg['isLab'] = $true
+        $omittedRetCfg['reuseExistingKeyVault'] = $false
+        $omittedRetCfg.Remove('keyVaultRetentionInDays') | Out-Null
+        (Read-DeployJsonSafe -Path (New-InertParametersFile -Stage 'sharedServices' -Config $omittedRetCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot))['parameters']['keyVaultRetentionInDays']['value'] | Should -Be 90
+
+        $reuseRetCfg = Read-DeployJsonSafe -RawText ($retCfg | ConvertTo-Json -Depth 10)
+        $reuseRetCfg['reuseExistingKeyVault'] = $true
+        $reuseRetCfg['keyVaultEnablePurgeProtection'] = $true
+        (Read-DeployJsonSafe -Path (New-InertParametersFile -Stage 'sharedServices' -Config $reuseRetCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot))['parameters']['keyVaultRetentionInDays']['value'] | Should -Be 90
+
+        $autoRetCfg = Read-DeployJsonSafe -RawText ($retCfg | ConvertTo-Json -Depth 10)
+        $autoRetCfg['path'] = 'automated'
+        $autoRetCfg['keyManagementDisks'] = 'CustomerManagedHSM'
+        $autoFutureTpl = @{ parameters = @{ keyVaultRetentionInDays = @{ type = 'int' }; hsmRetentionDays = @{ type = 'int' } } }
+        $autoDoc = Read-DeployJsonSafe -Path (New-InertParametersFile -Stage 'automated' -Config $autoRetCfg -StagingDirectory $stageDir -TemplateJson $autoFutureTpl -RepoRoot $script:RepoRoot)
+        $autoDoc['parameters']['keyVaultRetentionInDays']['value'] | Should -Be 14
+        $autoDoc['parameters']['hsmRetentionDays']['value'] | Should -Be 90
+
+        $badRetCfg = Read-DeployJsonSafe -RawText ($retCfg | ConvertTo-Json -Depth 10)
+        $badRetCfg['keyVaultRetentionInDays'] = 6
+        { New-InertParametersFile -Stage 'sharedServices' -Config $badRetCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot } | Should -Throw '*keyVaultRetentionInDays*'
+        $badRetCfg['keyVaultRetentionInDays'] = 91
+        { New-InertParametersFile -Stage 'sharedServices' -Config $badRetCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot } | Should -Throw '*keyVaultRetentionInDays*'
+
         $futureTpl = @{ parameters = @{ keyVaultRetentionInDays = @{ type = 'int' }; hsmRetentionDays = @{ type = 'int' }; dailyQuotaGb = @{ type = 'string' } } }
         $retCfg['enableMonitoring'] = $true
         $retCfg['logAnalyticsDailyQuotaGb'] = 0.25
@@ -1866,6 +1891,18 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $reuseKvEst = Get-DeployCostEstimate -Config $reuseKvHsm -PriceData $prices -RepoRoot $script:RepoRoot
         $reuseKvEst.HsmRetentionDays | Should -Be 90
         $reuseKvEst.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be 9642.86D
+
+        $purgeLockHsm = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $purgeLockHsm['path'] = 'standard'
+        $purgeLockHsm['isLab'] = $true
+        $purgeLockHsm['reuseExistingKeyVault'] = $false
+        $purgeLockHsm['keyVaultEnablePurgeProtection'] = $true
+        $purgeLockHsm['keyManagementDisks'] = 'CustomerManagedHSM'
+        $purgeLockHsm['hsmRetentionDays'] = 7
+        $purgeLockHsm['unknownCeilings']['managedHsm:StandardB1'] = 3000.0
+        $purgeLockEst = Get-DeployCostEstimate -Config $purgeLockHsm -PriceData $prices -RepoRoot $script:RepoRoot
+        $purgeLockEst.HsmRetentionDays | Should -Be 90
+        $purgeLockEst.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be 9642.86D
 
         # 3. OS disks from sessionHostCount + helperVmCount and all 10 stage-implied meters fail closed until priced/zeroed
         $diskCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
@@ -1925,7 +1962,66 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         @($nonAnfEst.Lines | ForEach-Object { $_['meterKey'] }) | Should -Not -Contain 'anf:capacityPoolTiB'
         @($nonAnfEst.Lines | ForEach-Object { $_['meterKey'] }) | Should -Not -Contain 'anf:flexibleThroughput'
 
-        # 5. logAnalyticsOverrunUsd defaults to 5.0 when monitoring enabled on new workspace, honors explicit 0 override
+        $azFilesAnfCfg = Read-DeployJsonSafe -RawText ($anf2Cfg | ConvertTo-Json -Depth 10)
+        $azFilesAnfCfg['storageBackend'] = 'azureFiles'
+        $azFilesAnfEst = Get-DeployCostEstimate -Config $azFilesAnfCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        @($azFilesAnfEst.Lines | ForEach-Object { $_['meterKey'] }) | Should -Not -Contain 'anf:capacityPoolTiB'
+        @($azFilesAnfEst.Lines | ForEach-Object { $_['meterKey'] }) | Should -Not -Contain 'anf:flexibleThroughput'
+
+        $anfDefaultCfg = Read-DeployJsonSafe -RawText ($anf2Cfg | ConvertTo-Json -Depth 10)
+        $anfDefaultCfg.Remove('usageAssumptions') | Out-Null
+        $anfDefaultEst = Get-DeployCostEstimate -Config $anfDefaultCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        ($anfDefaultEst.Lines | Where-Object { $_['meterKey'] -eq 'anf:capacityPoolTiB' })['qty'] | Should -Be 4
+
+        $anf6Cfg = Read-DeployJsonSafe -RawText ($anf2Cfg | ConvertTo-Json -Depth 10)
+        $anf6Cfg['usageAssumptions'] = @{ anfCapacityPoolTiB = 6 }
+        $anf6Est = Get-DeployCostEstimate -Config $anf6Cfg -PriceData $prices -RepoRoot $script:RepoRoot
+        ($anf6Est.Lines | Where-Object { $_['meterKey'] -eq 'anf:capacityPoolTiB' })['qty'] | Should -Be 6
+
+        # 4b. Explicit usageAssumptions=0 suppresses all 10 stage-implied meters + OS disks; disabled stages omit them too
+        $zeroStageCfg = Read-DeployJsonSafe -RawText ($allStageCfg | ConvertTo-Json -Depth 10)
+        $zeroStageCfg['usageAssumptions'] = @{
+            premiumDiskCount               = 0
+            privateEndpointCount           = 0
+            privateEndpointDataProcessedGb = 0
+            privateDnsZoneCount            = 0
+            privateDnsQueryCount           = 0
+            natGatewayDataProcessedGb      = 0
+            recoveryServicesVaultCount     = 0
+            backupVaultCount               = 0
+            networkInterAzEgressGb         = 0
+            anfFlexibleThroughputMiBps     = 0
+            dcrDropProcessingGb            = 0
+        }
+        $zeroStageEst = Get-DeployCostEstimate -Config $zeroStageCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        $zeroKeys = @($zeroStageEst.Lines | ForEach-Object { $_['meterKey'] })
+        foreach ($suppressed in @(
+            'disk:P10_LRS', 'privateEndpoint:Standard', 'privateEndpoint:DataProcessed', 'privateDnsZone:Zone',
+            'privateDns:Queries', 'natGateway:DataProcessed', 'recoveryServicesVault:Base',
+            'backupVault:Base', 'network:InterAzEgress', 'anf:flexibleThroughput', 'dcr:DropProcessing'
+        )) {
+            $zeroKeys | Should -Not -Contain $suppressed
+            $zeroStageEst.UnresolvedUnknowns | Should -Not -Contain $suppressed
+        }
+
+        $disabledStageCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $disabledStageCfg['deployNetworking'] = $false
+        $disabledStageCfg['deploySharedServices'] = $false
+        $disabledStageCfg['deployFSLogixStorage'] = $false
+        $disabledStageCfg['enableMonitoring'] = $false
+        $disabledStageCfg['keyManagementDisks'] = 'PlatformManaged'
+        $disabledStageEst = Get-DeployCostEstimate -Config $disabledStageCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        $disabledKeys = @($disabledStageEst.Lines | ForEach-Object { $_['meterKey'] })
+        foreach ($mk in @(
+            'privateEndpoint:Standard', 'privateEndpoint:DataProcessed', 'privateDnsZone:Zone',
+            'privateDns:Queries', 'natGateway:DataProcessed', 'recoveryServicesVault:Base',
+            'backupVault:Base', 'network:InterAzEgress', 'anf:flexibleThroughput', 'dcr:DropProcessing'
+        )) {
+            $disabledKeys | Should -Not -Contain $mk
+        }
+        $disabledStageEst.WrittenCostEstimate['logAnalyticsOverrunUsd'] | Should -Be 0.0D
+
+        # 5. logAnalyticsOverrunUsd defaults to 5.0 when monitoring enabled on new workspace, honors explicit 0 override, and stays 0 when workspace reused
         $laDefCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
         $laDefCfg['enableMonitoring'] = $true
         $laDefCfg['reuseExistingLogAnalyticsWorkspace'] = $false
@@ -1933,6 +2029,76 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         (Get-DeployCostEstimate -Config $laDefCfg -PriceData $prices -RepoRoot $script:RepoRoot).WrittenCostEstimate['logAnalyticsOverrunUsd'] | Should -Be 5.0D
         $laDefCfg['logAnalyticsOverrunUsd'] = 0
         (Get-DeployCostEstimate -Config $laDefCfg -PriceData $prices -RepoRoot $script:RepoRoot).WrittenCostEstimate['logAnalyticsOverrunUsd'] | Should -Be 0.0D
+        $laReusedCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $laReusedCfg['enableMonitoring'] = $true
+        $laReusedCfg['reuseExistingLogAnalyticsWorkspace'] = $true
+        $laReusedCfg.Remove('logAnalyticsOverrunUsd') | Out-Null
+        (Get-DeployCostEstimate -Config $laReusedCfg -PriceData $prices -RepoRoot $script:RepoRoot).WrittenCostEstimate['logAnalyticsOverrunUsd'] | Should -Be 0.0D
+
+        # 6. PowerShell Get-DeployCostEstimate vs JS deploy-core.js estimateCost parity on PR-0a.1 meters/overruns
+        $parityCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $parityCfg['path'] = 'standard'
+        $parityCfg['sessionHostCount'] = 2
+        $parityCfg['enableHelperVm'] = $true
+        $parityCfg['enableMonitoring'] = $true
+        $parityCfg['reuseExistingLogAnalyticsWorkspace'] = $false
+        $parityCfg.Remove('logAnalyticsOverrunUsd') | Out-Null
+        $parityCfg['deployFSLogixStorage'] = $true
+        $parityCfg['storageBackend'] = 'anf'
+        $parityCfg['keyManagementDisks'] = 'CustomerManagedHSM'
+        $parityCfg['hsmRetentionDays'] = 7
+        $parityCfg['usageAssumptions'] = @{
+            anfCapacityPoolTiB             = 2
+            privateEndpointDataProcessedGb = 0
+            privateDnsZoneCount            = 0
+            privateDnsQueryCount           = 0
+            natGatewayDataProcessedGb      = 0
+            recoveryServicesVaultCount     = 0
+            backupVaultCount               = 0
+            networkInterAzEgressGb         = 0
+            anfFlexibleThroughputMiBps     = 0
+            dcrDropProcessingGb            = 0
+        }
+        $parityCfg['unknownCeilings'] = @{
+            'logAnalytics:PerGB2018' = 15.0
+            'anf:capacityPoolTiB'    = 600.0
+            'managedHsm:StandardB1'  = 3000.0
+        }
+        $psParity = Get-DeployCostEstimate -Config $parityCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        $cfgJson = $parityCfg | ConvertTo-Json -Depth 10 -Compress
+        $jsParityScript = @'
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const D = require('./site/deploy/deploy-core.js');
+const snap = JSON.parse(readFileSync('./site/deploy/retail-prices.snapshot.json', 'utf8'));
+const cfg = JSON.parse(process.env.AVDOPS_PARITY_CFG);
+const res = D.estimateCost(cfg, snap, { now: '2026-12-24T05:00:00Z', informedConsentChecked: true });
+console.log(JSON.stringify({
+  horizonUsd: res.horizonUsd,
+  hsmRetentionDays: res.hsmRetentionDays,
+  hsmOverrunUsd: res.hsmOverrunUsd,
+  logAnalyticsOverrunUsd: res.logAnalyticsOverrunUsd,
+  maxCleanupOverrunUsd: res.maxCleanupOverrunUsd,
+  totalCeilingUsd: res.totalCeilingUsd,
+  unresolvedUnknowns: res.unresolvedUnknowns,
+  lines: res.lines.map((l) => ({ key: l.key, qty: l.qty }))
+}));
+'@
+        Push-Location $script:RepoRoot
+        $jsOut = try { $env:AVDOPS_PARITY_CFG = $cfgJson; $jsParityScript | & node --input-type=module - } finally { Remove-Item Env:AVDOPS_PARITY_CFG -ErrorAction SilentlyContinue; Pop-Location }
+        $LASTEXITCODE | Should -Be 0
+        $jsParity = $jsOut | ConvertFrom-Json
+        [decimal]$psParity.WrittenCostEstimate['horizonUsd'] | Should -Be ([math]::Round([decimal]$jsParity.horizonUsd, 2))
+        [int]$psParity.HsmRetentionDays | Should -Be ([int]$jsParity.hsmRetentionDays)
+        [decimal]$psParity.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be ([math]::Round([decimal]$jsParity.hsmOverrunUsd, 2))
+        [decimal]$psParity.WrittenCostEstimate['logAnalyticsOverrunUsd'] | Should -Be ([math]::Round([decimal]$jsParity.logAnalyticsOverrunUsd, 2))
+        [decimal]$psParity.WrittenCostEstimate['maxCleanupOverrunUsd'] | Should -Be ([math]::Round([decimal]$jsParity.maxCleanupOverrunUsd, 2))
+        [decimal]$psParity.WrittenCostEstimate['totalCeilingUsd'] | Should -Be ([math]::Round([decimal]$jsParity.totalCeilingUsd, 2))
+        @($psParity.UnresolvedUnknowns) | Should -Be @($jsParity.unresolvedUnknowns)
+        @($psParity.Lines | ForEach-Object { "$($_['meterKey']):$($_['qty'])" } | Sort-Object) | Should -Be @(
+            $jsParity.lines | ForEach-Object { "$($_.key):$($_.qty)" } | Sort-Object
+        )
     }
 }
 

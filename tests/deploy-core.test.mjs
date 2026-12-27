@@ -363,7 +363,9 @@ test('estimateCost aligns written-cost-estimate/v2, multi-horizon math, Global s
   assert.equal(autoDefaultMon.lines.some((l) => l.key === 'logAnalytics:PerGB2018'), false);
   assert.equal(autoDefaultMon.survivorHoldUsd, Number((24 * 0.206).toFixed(2)));
   assert.equal(autoDefaultMon.hsmRetentionDays, 90);
+  assert.equal(autoDefaultMon.hsmSoftDeleteFloorHourlyUsd, 3);
   assert.equal(autoDefaultMon.hsmOverrunUsd, 6480); // 90 * 24 * $3.00/hr soft-delete floor when unresolved
+  assert.ok(autoDefaultMon.warnings.some((w) => /\$3\.00\/hr floor/.test(w)));
 
   // HSM retention defaults to 90 and uses / 672 divisor; fslogixKeyManagementStorage: CustomerManagedHSM also triggers.
   const hsm90 = D.estimateCost(
@@ -437,14 +439,43 @@ test('estimateCost aligns written-cost-estimate/v2, multi-horizon math, Global s
   assert.equal(stdHsm7.hsmRetentionDays, 7);
   assert.equal(stdHsm7.hsmOverrunUsd, 750);
 
-  // isLab: false or reuseExistingKeyVault: true forces 90-day HSM retention even on standard path.
-  const nonLabHsm90 = D.estimateCost(
-    { ...BASE_CFG, path: 'standard', isLab: false, keyManagementDisks: 'CustomerManagedHSM', hsmRetentionDays: 7, enableMonitoring: false },
+  // isLab: false, reuseExistingKeyVault: true, or keyVaultEnablePurgeProtection: true forces 90-day HSM retention even on standard path.
+  for (const lockPatch of [
+    { isLab: false },
+    { reuseExistingKeyVault: true },
+    { keyVaultEnablePurgeProtection: true },
+  ]) {
+    const lockedHsm = D.estimateCost(
+      { ...BASE_CFG, path: 'standard', keyManagementDisks: 'CustomerManagedHSM', hsmRetentionDays: 7, enableMonitoring: false, ...lockPatch },
+      retailSnapshot,
+      { now: '2026-12-24T05:00:00Z', informedConsentChecked: true, unknownCeilings: { 'managedHsm:StandardB1': 3000 } }
+    );
+    assert.equal(lockedHsm.hsmRetentionDays, 90);
+    assert.equal(lockedHsm.hsmOverrunUsd, 9642.86);
+  }
+
+  // fslogixKeyManagementStorage: CustomerManagedHSM also honors 7-day retention when purge protection is disabled.
+  const fsHsm7 = D.estimateCost(
+    {
+      ...BASE_CFG,
+      path: 'standard',
+      isLab: true,
+      reuseExistingKeyVault: false,
+      keyVaultEnablePurgeProtection: false,
+      keyManagementDisks: 'PlatformManaged',
+      fslogixKeyManagementStorage: 'CustomerManagedHSM',
+      hsmRetentionDays: 7,
+      enableMonitoring: false,
+    },
     retailSnapshot,
-    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true, unknownCeilings: { 'managedHsm:StandardB1': 3000 } }
+    {
+      now: '2026-12-24T05:00:00Z',
+      informedConsentChecked: true,
+      unknownCeilings: { 'managedHsm:StandardB1': 3000 },
+    }
   );
-  assert.equal(nonLabHsm90.hsmRetentionDays, 90);
-  assert.equal(nonLabHsm90.hsmOverrunUsd, 9642.86);
+  assert.equal(fsHsm7.hsmRetentionDays, 7);
+  assert.equal(fsHsm7.hsmOverrunUsd, 750);
 
   // Reused Log Analytics workspace models estimatedMonthlyIngestionGb without 0.05 cap.
   const reusedLa = D.estimateCost(
@@ -919,4 +950,102 @@ test('PR-0a.1: buildParametersJson emits keyVaultRetentionInDays, estimateCost c
   );
   assert.equal(nonAnf.lines.some((l) => l.key === 'anf:capacityPoolTiB'), false);
   assert.equal(nonAnf.lines.some((l) => l.key === 'anf:flexibleThroughput'), false);
+
+  const azureFilesWithAnfAssumption = D.estimateCost(
+    { ...BASE_CFG, path: 'standard', deployFSLogixStorage: true, storageBackend: 'azureFiles', usageAssumptions: { anfCapacityPoolTiB: 2 }, enableMonitoring: false },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(azureFilesWithAnfAssumption.lines.some((l) => l.key === 'anf:capacityPoolTiB'), false);
+  assert.equal(azureFilesWithAnfAssumption.lines.some((l) => l.key === 'anf:flexibleThroughput'), false);
+
+  const anfDefaultFloor = D.estimateCost(
+    { ...BASE_CFG, path: 'standard', deployFSLogixStorage: true, storageBackend: 'anf', enableMonitoring: false },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(anfDefaultFloor.lines.find((l) => l.key === 'anf:capacityPoolTiB').qty, 4);
+
+  const anf6TiB = D.estimateCost(
+    { ...BASE_CFG, path: 'standard', deployFSLogixStorage: true, storageBackend: 'anf', usageAssumptions: { anfCapacityPoolTiB: 6 }, enableMonitoring: false },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(anf6TiB.lines.find((l) => l.key === 'anf:capacityPoolTiB').qty, 6);
+
+  // Explicit usageAssumptions=0 suppresses all 10 stage-implied meters and OS disks; disabled stages omit them too.
+  const zeroedAll = D.estimateCost(
+    {
+      ...BASE_CFG,
+      path: 'standard',
+      deployNetworking: true,
+      defaultRouting: 'nat',
+      deploySharedServices: true,
+      deployFSLogixStorage: true,
+      storageBackend: 'anf',
+      enableMonitoring: true,
+      usageAssumptions: {
+        premiumDiskCount: 0,
+        privateEndpointCount: 0,
+        privateEndpointDataProcessedGb: 0,
+        privateDnsZoneCount: 0,
+        privateDnsQueryCount: 0,
+        natGatewayDataProcessedGb: 0,
+        recoveryServicesVaultCount: 0,
+        backupVaultCount: 0,
+        networkInterAzEgressGb: 0,
+        anfFlexibleThroughputMiBps: 0,
+        dcrDropProcessingGb: 0,
+      },
+    },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  for (const suppressed of [
+    'disk:P10_LRS',
+    'privateEndpoint:Standard',
+    'privateEndpoint:DataProcessed',
+    'privateDnsZone:Zone',
+    'privateDns:Queries',
+    'natGateway:DataProcessed',
+    'recoveryServicesVault:Base',
+    'backupVault:Base',
+    'network:InterAzEgress',
+    'anf:flexibleThroughput',
+    'dcr:DropProcessing',
+  ]) {
+    assert.equal(zeroedAll.lines.some((l) => l.key === suppressed), false, `expected ${suppressed} suppressed`);
+    assert.equal(zeroedAll.unresolvedUnknowns.includes(suppressed), false, `expected ${suppressed} out of unresolvedUnknowns`);
+  }
+
+  const disabledStages = D.estimateCost(
+    { ...BASE_CFG, path: 'standard', deployNetworking: false, deploySharedServices: false, deployFSLogixStorage: false, enableMonitoring: false, keyManagementDisks: 'PlatformManaged' },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  for (const stageMeter of [
+    'privateEndpoint:Standard',
+    'privateEndpoint:DataProcessed',
+    'privateDnsZone:Zone',
+    'privateDns:Queries',
+    'natGateway:DataProcessed',
+    'recoveryServicesVault:Base',
+    'backupVault:Base',
+    'network:InterAzEgress',
+    'anf:flexibleThroughput',
+    'dcr:DropProcessing',
+  ]) {
+    assert.equal(disabledStages.lines.some((l) => l.key === stageMeter), false, `disabled stage emitted ${stageMeter}`);
+  }
+  assert.equal(disabledStages.logAnalyticsOverrunUsd, 0);
+
+  // Additional buildParametersJson retention defaults, reuse locks, automated non-reuse, and bounds checks.
+  const ssDefaultRet = D.buildParametersJson('sharedServices', { ...BASE_CFG, isLab: true, reuseExistingKeyVault: false });
+  assert.equal(ssDefaultRet.parameters.keyVaultRetentionInDays.value, 90);
+  const ssReuseLocked = D.buildParametersJson('sharedServices', { ...BASE_CFG, isLab: true, reuseExistingKeyVault: true, keyVaultRetentionInDays: 14 });
+  assert.equal(ssReuseLocked.parameters.keyVaultRetentionInDays.value, 90);
+  const autoLab = D.buildParametersJson('automated', { ...BASE_CFG, keyManagementDisks: 'CustomerManagedHSM', isLab: true, reuseExistingKeyVault: false, keyVaultRetentionInDays: 21 });
+  assert.equal(autoLab.parameters.keyVaultRetentionInDays.value, 21);
+  assert.throws(() => D.buildParametersJson('sharedServices', { ...BASE_CFG, isLab: true, reuseExistingKeyVault: false, keyVaultRetentionInDays: 6 }), /keyVaultRetentionInDays/);
+  assert.throws(() => D.buildParametersJson('sharedServices', { ...BASE_CFG, isLab: true, reuseExistingKeyVault: false, keyVaultRetentionInDays: 91 }), /keyVaultRetentionInDays/);
 });
