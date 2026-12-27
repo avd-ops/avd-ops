@@ -7574,7 +7574,7 @@ Get-ChildItem
 title: "Adopt AVD Workbench (.app)"
 summary: "Progressive Tier 0, Tier 1, and Tier 2 onboarding guide for running AVD Workbench under one codebase with zero UI write roles."
 topic: "getting-started"
-status: "partial"
+status: "verified"
 canonical: https://avd-ops.dev/docs/getting-started/workbench-adopter-onboarding.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-started/workbench-adopter-onboarding.md
 ---
@@ -7636,6 +7636,7 @@ Key cost and security invariants enforced by `templates/buddy/main.bicep` and do
 - **Session and CSRF isolation:** `/.auth/me` is blocked (`403`), mutations are `POST`-only with exact `Origin` and session-HMAC `X-AVD-CSRF` checks, and `POST /api/logout` clears browser cache and storage.
 - **Fail-closed Posture path:** When `AGENT_API_URL` is configured with `BUDDY_SIM_MODE=false`, `GET /api/artifacts/posture` routes strictly through `agent_api` and returns `HTTP 502` (`tier2-posture-unavailable`) on any transport, HTTP, or schema error instead of falling back to sample data.
 - **Out-of-band approvals:** No in-app approve or L1 trigger button exists; spend-bearing L2 actions require a written cost estimate, exact `go batch <id> $<total>` confirmation, and bounded teardown.
+- **Live Tier 2 verification:** Validated in a disposable Azure Container Apps lab (`templates/buddy/main.bicep` with a digest-pinned `ghcr.io/avd-ops/avd-buddy` image): Easy Auth (`tokenStore.enabled=false`, zero client secrets, `AzureADMyOrg`, `appRoleAssignmentRequired=true`, UAMI federated credential, zero Azure RBAC roles), unauthenticated `401`, blocked `/.auth/me` (`403`), fail-closed `GET /api/artifacts/posture` (`502` `tier2-posture-unavailable` with no sample fallback), per-route Zone A/B HTTP CSP headers, and clean teardown including `CanNotDelete` lock retry.
 
 Pull or deploy only digest-pinned public images from `ghcr.io/avd-ops/avd-buddy`:
 
@@ -7653,7 +7654,7 @@ Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md), 
 |---|---|---|---|
 | **Posture, Plan & Gate, Evidence** | `/workbench/` (Zone B) | In core | Native zero-write 3-pane Workbench shell |
 | **Deploy** (`Azure/FederalAVD` stepper) | `/workbench/deploy/` (Zone A) | Folded in Zone A ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md)) | Preserves `connect-src 'none'` and classic-script offline `.zip` |
-| **Assess & Status** (`avd-current-state`) | `/assess/`, `/status/` | Eligible second | Waits for Phase 3 parity after Tier 2 live validation |
+| **Assess & Status** (`avd-current-state`) | `/assess/`, `/status/` | Eligible second | Next in line after Tier 2 live validation; waits for Phase 3 parity |
 | **Interrogate** | `/interrogate/` | Separate (Gate blocked) | Blocked until [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md) moves past `proposed` and passes all 7 checks |
 | **Benchmark** (`avd-benchmark`) | `/benchmark/` | Separate (permanent) | Heavy empirical corpus explorer outside the lightweight shell budget |
 | **Linecheck** | `/linecheck/` | Separate (permanent) | Browser RTT probe requiring distinct `connect-src` reachability |
