@@ -1896,7 +1896,7 @@ function ConvertTo-AvdJcsJson {
     throw "Unsupported type for RFC 8785 JCS serialization: $($InputObject.GetType().FullName)"
 }
 
-function Sort-AvdJcsItems {
+function Resolve-AvdJcsSortedItems {
     [CmdletBinding()]
     param(
         [AllowEmptyCollection()]
@@ -8619,7 +8619,7 @@ Export-ModuleMember -Function @(
     'Test-ArmResourceIdSemantic',
     'ConvertTo-CanonicalJson',
     'ConvertTo-AvdJcsJson',
-    'Sort-AvdJcsItems',
+    'Resolve-AvdJcsSortedItems',
     'Get-AvdJcsSha256',
     'Get-Sha256Hex',
     'Get-DeployCheckpointHmac',

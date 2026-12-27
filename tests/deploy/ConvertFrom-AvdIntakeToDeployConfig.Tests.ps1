@@ -415,16 +415,16 @@ Describe 'RFC 8785 JCS Parity (PowerShell, Node.js, Python) and ADR 0065 Gate' {
 
         $dfVec = $vectors['designFingerprintVector']
         $dfObj = [ordered]@{
-            activeWaivers        = @(Sort-AvdJcsItems -Items $dfVec['activeWaivers'])
-            resolvedScopeVectors = @(Sort-AvdJcsItems -Items $dfVec['resolvedScopeVectors'])
+            activeWaivers        = @(Resolve-AvdJcsSortedItems -Items $dfVec['activeWaivers'])
+            resolvedScopeVectors = @(Resolve-AvdJcsSortedItems -Items $dfVec['resolvedScopeVectors'])
         }
         (ConvertTo-AvdJcsJson -InputObject $dfObj) | Should -BeExactly $dfVec['expectedJcs']
         (Get-AvdJcsSha256 -InputObject $dfObj) | Should -BeExactly $dfVec['expectedSha256']
 
         $asVec = $vectors['assessmentScopeDigestVector']
         $asObj = [ordered]@{
-            scopes  = @(Sort-AvdJcsItems -Items $asVec['scopes'])
-            waivers = @(Sort-AvdJcsItems -Items $asVec['waivers'])
+            scopes  = @(Resolve-AvdJcsSortedItems -Items $asVec['scopes'])
+            waivers = @(Resolve-AvdJcsSortedItems -Items $asVec['waivers'])
         }
         (ConvertTo-AvdJcsJson -InputObject $asObj) | Should -BeExactly $asVec['expectedJcs']
         (Get-AvdJcsSha256 -InputObject $asObj) | Should -BeExactly $asVec['expectedSha256']
