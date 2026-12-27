@@ -6,14 +6,42 @@
       "type": "skill-md",
       "description": "Navigate avd-ops documentation, architecture decisions, and repository guides using token-efficient Markdown indexes and companions.",
       "url": "/.well-known/agent-skills/avd-ops-docs/SKILL.md",
-      "digest": "sha256:429fa772d8dc13b7139396035f3a9df83217b126910a8f3fb58acbd648a26d44"
+      "digest": "sha256:1a57d3b59ea84772afe202556aa21571e2514f1c62593cedfb0fd33f9fb690b7"
     },
     {
       "name": "avd-ops-lab-workflow",
       "type": "skill-md",
       "description": "Follow the safe read-only-first avd-ops lab workflow across discovery, posture assessment, benchmarking, and human-approved remediation.",
       "url": "/.well-known/agent-skills/avd-ops-lab-workflow/SKILL.md",
-      "digest": "sha256:e8c69c59f7cff0657efd403a38aae8b626bd7736d22cf4893db2cd8feef296e6"
+      "digest": "sha256:1dbf0ab545e507e9635c016f4768dbc128ec8bce57e115db0102aa4d26e8f757"
+    },
+    {
+      "name": "avd-assess-estate",
+      "type": "skill-md",
+      "description": "Collect read-only C11 estate facts and evaluate C21 AVD posture assessments using avd-current-state, avd-assess, and scoped read-only Azure MCP tools.",
+      "url": "/.well-known/agent-skills/avd-assess-estate/SKILL.md",
+      "digest": "sha256:73352bd5dada1919e4c6e4b418a874b9007fc45772900ae7a626264512fc6340"
+    },
+    {
+      "name": "avd-design-interrogate",
+      "type": "skill-md",
+      "description": "Run the zero-LLM deterministic T6 design interrogation engine to elicit C19 v2 intake decisions, detect constraint conflicts, and export redacted bundles.",
+      "url": "/.well-known/agent-skills/avd-design-interrogate/SKILL.md",
+      "digest": "sha256:a76215ee172d6a8cd8254b9325c3aa9f5a611b731f9d86f2026a60adf1be4c5d"
+    },
+    {
+      "name": "avd-deploy-federalavd",
+      "type": "skill-md",
+      "description": "Prepare and verify pinned Azure/FederalAVD lab deployments using the /deploy/ paste-back stepper, PowerShell CLI harness, written cost estimates, and ordered teardown.",
+      "url": "/.well-known/agent-skills/avd-deploy-federalavd/SKILL.md",
+      "digest": "sha256:a89a82be5b8ab766d4db6b505fc0be0cb66c78248673ba9abf004ddd3e63d4af"
+    },
+    {
+      "name": "avd-query-estate-memory",
+      "type": "skill-md",
+      "description": "Query redacted C36 estate SQLite indexes via avd-estate-rag and inspect redacted operational triage via avd-swarm-mcp with fail-closed local isolation.",
+      "url": "/.well-known/agent-skills/avd-query-estate-memory/SKILL.md",
+      "digest": "sha256:3ba03216c83bce8bb4f5036384b1c6fd6c7caeb3f1dbc26986a2b565804d35c6"
     }
   ]
 }

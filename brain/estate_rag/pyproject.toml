@@ -1,0 +1,16 @@
+[build-system]
+requires = []
+build-backend = "_build_backend"
+backend-path = ["."]
+
+[project]
+name = "avd-estate-rag"
+version = "0.1.0"
+description = "AVD Estate RAG Tier 0 stdlib engine (contract C36, Decision 0030)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+avd-estate-rag = "avd_estate_rag.cli:main"
