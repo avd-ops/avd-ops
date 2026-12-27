@@ -32,7 +32,7 @@ const WORKBENCH_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; 
 
 const WORKBENCH_PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()';
 
-const INTERROGATE_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const INTERROGATE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 function isDeployPath(pathname) {
   return pathname === '/deploy' || pathname.startsWith('/deploy/');
