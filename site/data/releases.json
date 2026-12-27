@@ -3,6 +3,622 @@
   "fetchedAt": "2026-12-27",
   "releases": [
     {
+      "repo": "avd-assess",
+      "repoFull": "avd-ops/avd-assess",
+      "layer": "assess",
+      "maturity": "proven",
+      "tagName": "v5.6.0",
+      "name": "avd-assess 5.6.0",
+      "prerelease": false,
+      "publishedAt": "2026-12-27",
+      "publishedAtRaw": "2026-12-27T22:32:33Z",
+      "url": "https://github.com/avd-ops/avd-assess/releases/tag/v5.6.0",
+      "author": "github-actions[bot]",
+      "body": "avd-assess 5.6.0, built from `6dfdd6e1961bdd484f3fb4a279f1581468ff5150`. Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.\n\nCheck before use: `gh attestation verify avd-assess-5.6.0.zip -R avd-ops/avd-assess --signer-workflow avd-ops/avd-assess/.github/workflows/release.yml --source-ref refs/tags/v5.6.0 --predicate-type https://slsa.dev/provenance/v1`, then pin the SHA-256 of `datapackage.json` (docs/distribution-spec.md section 9).\n\nRequired bump over 5.5.0: **minor**.\n\n## Method\n\n- method changed: scores can move (version 11 -> 12)\n\n## Added\n\n- contracts/examples/assess/caf-binding-org.example.json added\n- contracts/examples/assess/caf-binding-stamp.example.json added\n- contracts/schemas/caf-binding.schema.json added\n- contracts/schemas/pin-drift-state.schema.json added\n- contracts/schemas/pin-drift.schema.json added\n- contracts/schemas/pin-health-allowlist.schema.json added\n- contracts/schemas/pin-transitions.schema.json added\n- evidence/bm-20261226-control-plane-autoscale-d2asv6-run2.json added\n- evidence/bm-20261226-control-plane-autoscale-d2asv6.json added\n- evidence/bm-20261226-insights-observational-d2asv6-run2.json added\n- evidence/bm-20261226-insights-observational-d2asv6.json added\n- evidence/bm-20261226-storage-fslogix-io-d2asv6-run2.json added\n- evidence/bm-20261226-storage-fslogix-io-d2asv6-stdv2smb.json added\n- evidence/bm-20261226-storage-fslogix-io-d2asv6-v2smb.json added\n- evidence/bm-20261226-storage-fslogix-io-d2asv6.json added\n- benchmarks/corpus.json: ID bm-20261226-control-plane-autoscale-d2asv6 added (/records/*/id)\n- benchmarks/corpus.json: ID bm-20261226-control-plane-autoscale-d2asv6-run2 added (/records/*/id)\n- benchmarks/corpus.json: ID bm-20261226-insights-observational-d2asv6 added (/records/*/id)\n- benchmarks/corpus.json: ID bm-20261226-insights-observational-d2asv6-run2 added (/records/*/id)\n- benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6 added (/records/*/id)\n- benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6-run2 added (/records/*/id)\n- benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6-stdv2smb added (/records/*/id)\n- benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6-v2smb added (/records/*/id)\n- benchmarks/corpus.json: ID bm-20261226-control-plane-autoscale-d2asv6#control-plane-autoscale added (/records/*/profile/id)\n- benchmarks/corpus.json: ID bm-20261226-control-plane-autoscale-d2asv6-run2#control-plane-autoscale added (/records/*/profile/id)\n- benchmarks/corpus.json: ID bm-20261226-insights-observational-d2asv6#insights-observational added (/records/*/profile/id)\n- benchmarks/corpus.json: ID bm-20261226-insights-observational-d2asv6-run2#insights-observational added (/records/*/profile/id)\n- benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6#storage-fslogix-io added (/records/*/profile/id)\n- benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6-run2#storage-fslogix-io added (/records/*/profile/id)\n- benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6-stdv2smb#storage-fslogix-io added (/records/*/profile/id)\n- benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6-v2smb#storage-fslogix-io added (/records/*/profile/id)\n- contracts/fact-register.json: ID c11.governance.requiredTagKeysChecked added (/facts/*/id)\n- contracts/fact-register.json: ID c11.governance.resourcesMissingRequiredTags added (/facts/*/id)\n- contracts/fact-register.json: ID c11.governance.resourcesTotalForTagging added (/facts/*/id)\n- contracts/fact-register.json: ID c11.governance.tagCompliancePercent added (/facts/*/id)\n- contracts/schemas/current-state-facts.schema.json#/: property 'governance' added\n- contracts/schemas/intake-v2.schema.json#/: property 'auditRetentionDays' added\n- contracts/schemas/intake-v2.schema.json#/: property 'changeControl' added\n- contracts/schemas/intake-v2.schema.json#/: property 'complianceFrameworks' added\n- contracts/schemas/intake-v2.schema.json#/: property 'platformGovernance' added\n- contracts/schemas/intake-v2.schema.json#/: property 'resourceGroupStrategy' added\n- index.json: ID azure-files-provisioned-v2-smb-tier-cliff added (/observations/*/id)\n- index.json: ID go-euc#appliance-and-lab-unlicensed added (/references/*/claims/*/id)\n- index.json: ID go-euc#benchmarkle-unavailable-404 added (/references/*/claims/*/id)\n- index.json: ID go-euc#lab-scaffolds-cc0 added (/references/*/claims/*/id)\n- index.json: ID go-euc#obux-closed-binary-exclusion added (/references/*/claims/*/id)\n- index.json: ID go-euc#site-and-database-cc-by-sa added (/references/*/claims/*/id)\n- index.json: ID go-euc added (/references/*/id)\n- method.json: ID asm-required-tags-present added (/checks/*/id)\n\n## Other\n\n- benchmarks/deployment-landscape.json: content changed (no ID, field or method change found)\n- benchmarks/deployment-landscape.md: content changed (no ID, field or method change found)\n- contracts/README.md: content changed (no ID, field or method change found)\n- docs/math-spec.md: content changed (no ID, field or method change found)\n- gaps/governance-scope.md: content changed (no ID, field or method change found)\n- ref:avd-data-locations: pin refreshed, same claims\n- map.json: content changed (no ID, field or method change found)\n- tools/verify_math.py: content changed (no ID, field or method change found)",
+      "assets": [
+        {
+          "name": "assess-bundle.schema.json",
+          "size": 3546,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/assess-bundle.schema.json"
+        },
+        {
+          "name": "assess-endpoints.schema.json",
+          "size": 8701,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/assess-endpoints.schema.json"
+        },
+        {
+          "name": "assess-index.schema.json",
+          "size": 9415,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/assess-index.schema.json"
+        },
+        {
+          "name": "assess-map.schema.json",
+          "size": 14193,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/assess-map.schema.json"
+        },
+        {
+          "name": "assess-method.schema.json",
+          "size": 10093,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/assess-method.schema.json"
+        },
+        {
+          "name": "assess-predicates.schema.json",
+          "size": 4168,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/assess-predicates.schema.json"
+        },
+        {
+          "name": "assess-routing.schema.json",
+          "size": 3705,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/assess-routing.schema.json"
+        },
+        {
+          "name": "assess-security-review.schema.json",
+          "size": 6893,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/assess-security-review.schema.json"
+        },
+        {
+          "name": "assessment-review.schema.json",
+          "size": 3856,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/assessment-review.schema.json"
+        },
+        {
+          "name": "assessment.example.json",
+          "size": 3329,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/assessment.example.json"
+        },
+        {
+          "name": "assessment.schema.json",
+          "size": 13622,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/assessment.schema.json"
+        },
+        {
+          "name": "avd-assess-5.6.0.zip",
+          "size": 744578,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/avd-assess-5.6.0.zip"
+        },
+        {
+          "name": "benchmark-result.example.json",
+          "size": 2854,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/benchmark-result.example.json"
+        },
+        {
+          "name": "benchmark-result.schema.json",
+          "size": 17382,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/benchmark-result.schema.json"
+        },
+        {
+          "name": "bm-20261222-insights-observational-d2asv6.json",
+          "size": 2979,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/bm-20261222-insights-observational-d2asv6.json"
+        },
+        {
+          "name": "bm-20261223-insights-observational-d2asv6.json",
+          "size": 2557,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/bm-20261223-insights-observational-d2asv6.json"
+        },
+        {
+          "name": "bm-20261223-storage-fslogix-io-d2asv6.json",
+          "size": 2716,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/bm-20261223-storage-fslogix-io-d2asv6.json"
+        },
+        {
+          "name": "bm-20261226-control-plane-autoscale-d2asv6-run2.json",
+          "size": 2284,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/bm-20261226-control-plane-autoscale-d2asv6-run2.json"
+        },
+        {
+          "name": "bm-20261226-control-plane-autoscale-d2asv6.json",
+          "size": 2279,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/bm-20261226-control-plane-autoscale-d2asv6.json"
+        },
+        {
+          "name": "bm-20261226-insights-observational-d2asv6-run2.json",
+          "size": 2555,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/bm-20261226-insights-observational-d2asv6-run2.json"
+        },
+        {
+          "name": "bm-20261226-insights-observational-d2asv6.json",
+          "size": 2545,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/bm-20261226-insights-observational-d2asv6.json"
+        },
+        {
+          "name": "bm-20261226-storage-fslogix-io-d2asv6-run2.json",
+          "size": 2704,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/bm-20261226-storage-fslogix-io-d2asv6-run2.json"
+        },
+        {
+          "name": "bm-20261226-storage-fslogix-io-d2asv6-stdv2smb.json",
+          "size": 2724,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/bm-20261226-storage-fslogix-io-d2asv6-stdv2smb.json"
+        },
+        {
+          "name": "bm-20261226-storage-fslogix-io-d2asv6-v2smb.json",
+          "size": 2716,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/bm-20261226-storage-fslogix-io-d2asv6-v2smb.json"
+        },
+        {
+          "name": "bm-20261226-storage-fslogix-io-d2asv6.json",
+          "size": 2702,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/bm-20261226-storage-fslogix-io-d2asv6.json"
+        },
+        {
+          "name": "c26-bindings.json",
+          "size": 3052,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/c26-bindings.json"
+        },
+        {
+          "name": "c26-bindings.schema.json",
+          "size": 1625,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/c26-bindings.schema.json"
+        },
+        {
+          "name": "caf-binding-org.example.json",
+          "size": 1547,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/caf-binding-org.example.json"
+        },
+        {
+          "name": "caf-binding-stamp.example.json",
+          "size": 1399,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/caf-binding-stamp.example.json"
+        },
+        {
+          "name": "caf-binding.schema.json",
+          "size": 9912,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/caf-binding.schema.json"
+        },
+        {
+          "name": "catalog.example.json",
+          "size": 2263,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/catalog.example.json"
+        },
+        {
+          "name": "check-catalog.schema.json",
+          "size": 12927,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/check-catalog.schema.json"
+        },
+        {
+          "name": "cloud-environments.json",
+          "size": 11094,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/cloud-environments.json"
+        },
+        {
+          "name": "cloud-environments.schema.json",
+          "size": 10646,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/cloud-environments.schema.json"
+        },
+        {
+          "name": "corpus.json",
+          "size": 49491,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/corpus.json"
+        },
+        {
+          "name": "cost.example.json",
+          "size": 1174,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/cost.example.json"
+        },
+        {
+          "name": "current-state-facts.schema.json",
+          "size": 38068,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/current-state-facts.schema.json"
+        },
+        {
+          "name": "datapackage.json",
+          "size": 70850,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/datapackage.json"
+        },
+        {
+          "name": "deployment-landscape.json",
+          "size": 39747,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/deployment-landscape.json"
+        },
+        {
+          "name": "deployment-landscape.schema.json",
+          "size": 5957,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/deployment-landscape.schema.json"
+        },
+        {
+          "name": "design-philosophy.example.json",
+          "size": 1013,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/design-philosophy.example.json"
+        },
+        {
+          "name": "design-philosophy.schema.json",
+          "size": 4945,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/design-philosophy.schema.json"
+        },
+        {
+          "name": "endpoints-usgov.json",
+          "size": 20922,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/endpoints-usgov.json"
+        },
+        {
+          "name": "endpoints.example.json",
+          "size": 4643,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/endpoints.example.json"
+        },
+        {
+          "name": "endpoints.json",
+          "size": 28449,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/endpoints.json"
+        },
+        {
+          "name": "estate-card.example.json",
+          "size": 773,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/estate-card.example.json"
+        },
+        {
+          "name": "estate-card.schema.json",
+          "size": 3052,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/estate-card.schema.json"
+        },
+        {
+          "name": "estate-index-response.example.json",
+          "size": 2154,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/estate-index-response.example.json"
+        },
+        {
+          "name": "estate-index-response.schema.json",
+          "size": 20968,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/estate-index-response.schema.json"
+        },
+        {
+          "name": "estate-index.example.json",
+          "size": 2337,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/estate-index.example.json"
+        },
+        {
+          "name": "estate-index.schema.json",
+          "size": 7742,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/estate-index.schema.json"
+        },
+        {
+          "name": "estate-views.json",
+          "size": 21767,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/estate-views.json"
+        },
+        {
+          "name": "estate-views.schema.json",
+          "size": 6873,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/estate-views.schema.json"
+        },
+        {
+          "name": "fact-register.json",
+          "size": 103912,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/fact-register.json"
+        },
+        {
+          "name": "fact-register.schema.json",
+          "size": 5424,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/fact-register.schema.json"
+        },
+        {
+          "name": "federalavd-handoff-local.example.json",
+          "size": 1853,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/federalavd-handoff-local.example.json"
+        },
+        {
+          "name": "federalavd-handoff-public.example.json",
+          "size": 1540,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/federalavd-handoff-public.example.json"
+        },
+        {
+          "name": "federalavd-handoff.schema.json",
+          "size": 7646,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/federalavd-handoff.schema.json"
+        },
+        {
+          "name": "fitness-outcome.example.json",
+          "size": 1046,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/fitness-outcome.example.json"
+        },
+        {
+          "name": "fitness-outcome.schema.json",
+          "size": 2667,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/fitness-outcome.schema.json"
+        },
+        {
+          "name": "gcp-outputs.example.json",
+          "size": 586,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/gcp-outputs.example.json"
+        },
+        {
+          "name": "gcp-outputs.schema.json",
+          "size": 2878,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/gcp-outputs.schema.json"
+        },
+        {
+          "name": "golden-vectors.json",
+          "size": 3587,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/golden-vectors.json"
+        },
+        {
+          "name": "gpu-skus.json",
+          "size": 3409,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/gpu-skus.json"
+        },
+        {
+          "name": "gpu-skus.schema.json",
+          "size": 1970,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/gpu-skus.schema.json"
+        },
+        {
+          "name": "index.example.json",
+          "size": 6090,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/index.example.json"
+        },
+        {
+          "name": "index.json",
+          "size": 576017,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/index.json"
+        },
+        {
+          "name": "intake-v2.example.json",
+          "size": 1911,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/intake-v2.example.json"
+        },
+        {
+          "name": "intake-v2.schema.json",
+          "size": 21404,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/intake-v2.schema.json"
+        },
+        {
+          "name": "intake.example.json",
+          "size": 1500,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/intake.example.json"
+        },
+        {
+          "name": "intake.schema.json",
+          "size": 19904,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/intake.schema.json"
+        },
+        {
+          "name": "interrogation-bundle-v2.schema.json",
+          "size": 5194,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/interrogation-bundle-v2.schema.json"
+        },
+        {
+          "name": "interrogation-bundle.schema.json",
+          "size": 4053,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/interrogation-bundle.schema.json"
+        },
+        {
+          "name": "interrogation-conformance-transcripts.json",
+          "size": 35823,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/interrogation-conformance-transcripts.json"
+        },
+        {
+          "name": "interrogation-jcs-vectors.json",
+          "size": 5329,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/interrogation-jcs-vectors.json"
+        },
+        {
+          "name": "interrogation-pack.json",
+          "size": 34288,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/interrogation-pack.json"
+        },
+        {
+          "name": "interrogation-pack.schema.json",
+          "size": 1530,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/interrogation-pack.schema.json"
+        },
+        {
+          "name": "interrogation-questions.schema.json",
+          "size": 4441,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/interrogation-questions.schema.json"
+        },
+        {
+          "name": "map.example.json",
+          "size": 4786,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/map.example.json"
+        },
+        {
+          "name": "map.json",
+          "size": 382376,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/map.json"
+        },
+        {
+          "name": "measured-usage.example.json",
+          "size": 1325,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/measured-usage.example.json"
+        },
+        {
+          "name": "measured-usage.schema.json",
+          "size": 5324,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/measured-usage.schema.json"
+        },
+        {
+          "name": "method.example.json",
+          "size": 4011,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/method.example.json"
+        },
+        {
+          "name": "method.json",
+          "size": 119341,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/method.json"
+        },
+        {
+          "name": "migration-scenarios.example.json",
+          "size": 2286,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/migration-scenarios.example.json"
+        },
+        {
+          "name": "migration-scenarios.schema.json",
+          "size": 7790,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/migration-scenarios.schema.json"
+        },
+        {
+          "name": "networking-outputs.example.json",
+          "size": 1520,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/networking-outputs.example.json"
+        },
+        {
+          "name": "networking-outputs.schema.json",
+          "size": 2827,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/networking-outputs.schema.json"
+        },
+        {
+          "name": "pin-drift-state.schema.json",
+          "size": 4703,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/pin-drift-state.schema.json"
+        },
+        {
+          "name": "pin-drift.schema.json",
+          "size": 9205,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/pin-drift.schema.json"
+        },
+        {
+          "name": "pin-health-allowlist.schema.json",
+          "size": 1986,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/pin-health-allowlist.schema.json"
+        },
+        {
+          "name": "pin-status.example.json",
+          "size": 496,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/pin-status.example.json"
+        },
+        {
+          "name": "pin-status.schema.json",
+          "size": 2121,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/pin-status.schema.json"
+        },
+        {
+          "name": "pin-transitions.schema.json",
+          "size": 6989,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/pin-transitions.schema.json"
+        },
+        {
+          "name": "plan.example.json",
+          "size": 1772,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/plan.example.json"
+        },
+        {
+          "name": "predicates.example.json",
+          "size": 1117,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/predicates.example.json"
+        },
+        {
+          "name": "predicates.json",
+          "size": 7340,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/predicates.json"
+        },
+        {
+          "name": "remediation-plan.schema.json",
+          "size": 5884,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/remediation-plan.schema.json"
+        },
+        {
+          "name": "review.example.json",
+          "size": 532,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/review.example.json"
+        },
+        {
+          "name": "routing.example.json",
+          "size": 2144,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/routing.example.json"
+        },
+        {
+          "name": "routing.json",
+          "size": 37155,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/routing.json"
+        },
+        {
+          "name": "run-cost.schema.json",
+          "size": 3998,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/run-cost.schema.json"
+        },
+        {
+          "name": "run-journal.schema.json",
+          "size": 3308,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/run-journal.schema.json"
+        },
+        {
+          "name": "run-record.schema.json",
+          "size": 5250,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/run-record.schema.json"
+        },
+        {
+          "name": "run-use-cases.json",
+          "size": 1319,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/run-use-cases.json"
+        },
+        {
+          "name": "run.example.json",
+          "size": 1832,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/run.example.json"
+        },
+        {
+          "name": "schema.json",
+          "size": 6050,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/schema.json"
+        },
+        {
+          "name": "security-outputs.example.json",
+          "size": 824,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/security-outputs.example.json"
+        },
+        {
+          "name": "security-outputs.schema.json",
+          "size": 3428,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/security-outputs.schema.json"
+        },
+        {
+          "name": "security-posture.example.json",
+          "size": 2279,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/security-posture.example.json"
+        },
+        {
+          "name": "security-posture.schema.json",
+          "size": 3853,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/security-posture.schema.json"
+        },
+        {
+          "name": "security-review.json",
+          "size": 87109,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/security-review.json"
+        },
+        {
+          "name": "SHA256SUMS",
+          "size": 22610,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/SHA256SUMS"
+        },
+        {
+          "name": "source-inventory.example.json",
+          "size": 659,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/source-inventory.example.json"
+        },
+        {
+          "name": "source-inventory.schema.json",
+          "size": 5409,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/source-inventory.schema.json"
+        },
+        {
+          "name": "ticket-ref.schema.json",
+          "size": 1158,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/ticket-ref.schema.json"
+        },
+        {
+          "name": "verify-report.example.json",
+          "size": 940,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/verify-report.example.json"
+        },
+        {
+          "name": "verify-report.schema.json",
+          "size": 5202,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/verify-report.schema.json"
+        },
+        {
+          "name": "wave-plan.example.json",
+          "size": 1013,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/wave-plan.example.json"
+        },
+        {
+          "name": "wave-plan.schema.json",
+          "size": 4411,
+          "downloadUrl": "https://github.com/avd-ops/avd-assess/releases/download/v5.6.0/wave-plan.schema.json"
+        }
+      ]
+    },
+    {
       "repo": "avd-swarm",
       "repoFull": "avd-ops/avd-swarm",
       "layer": "intelligence",

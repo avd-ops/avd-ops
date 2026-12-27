@@ -5,7 +5,85 @@
   <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/releases.html"/>
   <id>https://avd-ops.dev/releases.html</id>
-  <updated>2026-12-27T18:53:53Z</updated>
+  <updated>2026-12-27T22:32:33Z</updated>
+  <entry>
+    <title>avd-assess v5.6.0 — avd-assess 5.6.0</title>
+    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.6.0"/>
+    <id>https://github.com/avd-ops/avd-assess/releases/tag/v5.6.0</id>
+    <updated>2026-12-27T22:32:33Z</updated>
+    <summary>avd-assess v5.6.0 (assess)</summary>
+    <content type="html">&lt;p&gt;avd-assess 5.6.0, built from &lt;code&gt;6dfdd6e1961bdd484f3fb4a279f1581468ff5150&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
+&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-5.6.0.zip -R avd-ops/avd-assess --signer-workflow avd-ops/avd-assess/.github/workflows/release.yml --source-ref refs/tags/v5.6.0 --predicate-type https://slsa.dev/provenance/v1&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
+&lt;p&gt;Required bump over 5.5.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2&gt;Method&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;method changed: scores can move (version 11 -&amp;gt; 12)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Added&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;contracts/examples/assess/caf-binding-org.example.json added&lt;/li&gt;
+&lt;li&gt;contracts/examples/assess/caf-binding-stamp.example.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/caf-binding.schema.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/pin-drift-state.schema.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/pin-drift.schema.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/pin-health-allowlist.schema.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/pin-transitions.schema.json added&lt;/li&gt;
+&lt;li&gt;evidence/bm-20261226-control-plane-autoscale-d2asv6-run2.json added&lt;/li&gt;
+&lt;li&gt;evidence/bm-20261226-control-plane-autoscale-d2asv6.json added&lt;/li&gt;
+&lt;li&gt;evidence/bm-20261226-insights-observational-d2asv6-run2.json added&lt;/li&gt;
+&lt;li&gt;evidence/bm-20261226-insights-observational-d2asv6.json added&lt;/li&gt;
+&lt;li&gt;evidence/bm-20261226-storage-fslogix-io-d2asv6-run2.json added&lt;/li&gt;
+&lt;li&gt;evidence/bm-20261226-storage-fslogix-io-d2asv6-stdv2smb.json added&lt;/li&gt;
+&lt;li&gt;evidence/bm-20261226-storage-fslogix-io-d2asv6-v2smb.json added&lt;/li&gt;
+&lt;li&gt;evidence/bm-20261226-storage-fslogix-io-d2asv6.json added&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-control-plane-autoscale-d2asv6 added (/records/*/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-control-plane-autoscale-d2asv6-run2 added (/records/*/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-insights-observational-d2asv6 added (/records/*/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-insights-observational-d2asv6-run2 added (/records/*/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6 added (/records/*/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6-run2 added (/records/*/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6-stdv2smb added (/records/*/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6-v2smb added (/records/*/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-control-plane-autoscale-d2asv6#control-plane-autoscale added (/records/*/profile/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-control-plane-autoscale-d2asv6-run2#control-plane-autoscale added (/records/*/profile/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-insights-observational-d2asv6#insights-observational added (/records/*/profile/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-insights-observational-d2asv6-run2#insights-observational added (/records/*/profile/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6#storage-fslogix-io added (/records/*/profile/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6-run2#storage-fslogix-io added (/records/*/profile/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6-stdv2smb#storage-fslogix-io added (/records/*/profile/id)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: ID bm-20261226-storage-fslogix-io-d2asv6-v2smb#storage-fslogix-io added (/records/*/profile/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID c11.governance.requiredTagKeysChecked added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID c11.governance.resourcesMissingRequiredTags added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID c11.governance.resourcesTotalForTagging added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID c11.governance.tagCompliancePercent added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/: property &amp;#39;governance&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake-v2.schema.json#/: property &amp;#39;auditRetentionDays&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake-v2.schema.json#/: property &amp;#39;changeControl&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake-v2.schema.json#/: property &amp;#39;complianceFrameworks&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake-v2.schema.json#/: property &amp;#39;platformGovernance&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake-v2.schema.json#/: property &amp;#39;resourceGroupStrategy&amp;#39; added&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-files-provisioned-v2-smb-tier-cliff added (/observations/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID go-euc#appliance-and-lab-unlicensed added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID go-euc#benchmarkle-unavailable-404 added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID go-euc#lab-scaffolds-cc0 added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID go-euc#obux-closed-binary-exclusion added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID go-euc#site-and-database-cc-by-sa added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID go-euc added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;method.json: ID asm-required-tags-present added (/checks/*/id)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Other&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;benchmarks/deployment-landscape.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;benchmarks/deployment-landscape.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;contracts/README.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;docs/math-spec.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;gaps/governance-scope.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;ref:avd-data-locations: pin refreshed, same claims&lt;/li&gt;
+&lt;li&gt;map.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;tools/verify_math.py: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
   <entry>
     <title>avd-swarm v0.2.1</title>
     <link href="https://github.com/avd-ops/avd-swarm/releases/tag/v0.2.1"/>
@@ -2093,39 +2171,6 @@
 &lt;li&gt;@dependabot[bot] made their first contribution in &lt;a href=&quot;https://github.com/avd-ops/avd-swarm/pull/45&quot;&gt;https://github.com/avd-ops/avd-swarm/pull/45&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-swarm/commits/v0.1.0&quot;&gt;https://github.com/avd-ops/avd-swarm/commits/v0.1.0&lt;/a&gt;&lt;/p&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-benchmark v0.1.0</title>
-    <link href="https://github.com/avd-ops/avd-benchmark/releases/tag/v0.1.0"/>
-    <id>https://github.com/avd-ops/avd-benchmark/releases/tag/v0.1.0</id>
-    <updated>2026-11-20T18:02:58Z</updated>
-    <summary>avd-benchmark v0.1.0 (assess)</summary>
-    <content type="html">&lt;p&gt;avd-ops/avd-benchmark &lt;code&gt;v0.1.0&lt;/code&gt;, built from &lt;code&gt;bd1ae38a4fd6dedbadbf9f4612a2c50eb3de35c7&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
-&lt;h2&gt;What&amp;#39;s Changed&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;feat: bootstrap avd-benchmark Tier 1 harness and Explorer Portal by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/1&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/1&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(portal): use friendly Benchmark Evidence name and add dev mode toggle by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/3&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/3&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(kb): adopt handoff issues and kb-capture automation (decisions 0013, 0014) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/2&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/2&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: publish empirical C25 benchmark corpus across all six profiles by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/4&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/4&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(agents): add avd-hcl to The family list by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/5&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/5&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Document optional EUC Score Freeware side-by-side comparison by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/6&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/6&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(readme): add 2ndbrain-style interlinked family section by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/7&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/7&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(readme): align warning notice with avd-ops.dev site by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/8&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/8&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix(c25): re-pin avd-assess v3.0.0 schema, harden leak checks, and clarify EUC Score docs by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/9&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/9&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(byo): add experimental ConvertFrom-EucScore adapter and C25 extensions.generator validation by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/10&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/10&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(portal): unify switcher header and add GitHub Pages workflow by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/12&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/12&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(rpa): add FlaUI RPA worker, WinForms fixture app, driver VM, and C25 rpa-ui-responsiveness support by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/11&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/11&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(pins): bump release tag to avd-assess v4.0.0 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/13&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/13&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(portal): add workload generator filter and EUC Score (BYO) badge/attribution by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/14&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/14&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;ci(release): adopt avd-ops reusable release workflow (ADR 0029) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/15&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/15&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;New Contributors&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;@nickprignano made their first contribution in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/1&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/1&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/commits/v0.1.0&quot;&gt;https://github.com/avd-ops/avd-benchmark/commits/v0.1.0&lt;/a&gt;&lt;/p&gt;
 </content>
   </entry>
 </feed>
