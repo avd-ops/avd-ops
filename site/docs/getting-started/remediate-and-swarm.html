@@ -41,7 +41,7 @@
 <p class="bl">Run <code>avd-remediate</code> locally at <code>$0</code> for guided diagnosis and human-approved fix plans, and try <code>avd-swarm</code>&#39;s spend-guarded S1a spike in a throwaway lab subscription.</p>
 
 <details class="more"><summary>More</summary>
-<p>Both tools are <strong>unparked</strong> for thin-loop lab validation under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> (amending <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>). They remain experimental; never run them against a production tenant. For <code>avd-swarm</code>, the write path only runs from a private adopter repo (<a href="https://github.com/avd-ops/avd-swarm#readme">avd-swarm README</a>).</p>
+<p>Both tools are <strong>unparked</strong> for thin-loop lab validation under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> (amending <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>). They remain experimental; never run them against a production tenant. For <code>avd-swarm</code>, the write path only runs from a private adopter repo (<a href="https://github.com/avd-ops/avd-swarm#readme">avd-swarm README</a>). For the unified browser UI path across Tiers 0, 1, and 2, follow <a href="workbench-adopter-onboarding.html">Adopt AVD Workbench (.app)</a>.</p>
 </details>
 </section>
 <section class="screen" id="1-launch-avd-remediate-against-your-estate-vault-0">
@@ -87,8 +87,8 @@ Set-Location ~/avd-swarm; git checkout -q main; git pull -q --ff-only
 <details class="more"><summary>More</summary>
 <p>Run scheduled diagnostics via <strong>Azure Automation</strong>, <strong>Azure Container Apps Jobs</strong>, or local <code>cron</code> / Task Scheduler using your private companion repo, or optionally copy <code>templates/workflows/runbooks.yml</code> into your private repo with a read-only runner identity and kill switch (<a href="https://github.com/avd-ops/avd-swarm/blob/main/runbooks/README.md">avd-swarm runbooks</a>).</p>
 </details>
-<details class="more linked"><summary>Linked from 2 pages</summary>
-<ul class="backlinks"><li><a href="bounded-rsi-loop.html">Run a bounded RSI loop on a lab estate</a></li><li><a href="../repos/index.html">The repos</a></li></ul></details>
+<details class="more linked"><summary>Linked from 3 pages</summary>
+<ul class="backlinks"><li><a href="bounded-rsi-loop.html">Run a bounded RSI loop on a lab estate</a></li><li><a href="workbench-adopter-onboarding.html">Adopt AVD Workbench (.app)</a></li><li><a href="../repos/index.html">The repos</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="near-zero-security-validation.html" data-page="Near-zero security posture and detection validation">Back</a><span class="where">Stand up avd-remediate and avd-swarm in a lab</span><a class="sc-next" href="shell-cloud-shell-storage.html" data-page="Keep your files in Cloud Shell">Next<span class="pg">: Keep your files in Cloud Shell</span></a></div></nav>
 </article>

@@ -681,6 +681,13 @@
    "status": "unverified"
   },
   {
+   "id": "getting-started/workbench-adopter-onboarding.md",
+   "title": "Adopt AVD Workbench (.app)",
+   "url": "getting-started/workbench-adopter-onboarding.html",
+   "topic": "getting-started",
+   "status": "partial"
+  },
+  {
    "id": "repos/README.md",
    "title": "The repos",
    "url": "repos/index.html",
@@ -3018,6 +3025,10 @@
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
   {
+   "source": "getting-started/remediate-and-swarm.md",
+   "target": "getting-started/workbench-adopter-onboarding.md"
+  },
+  {
    "source": "getting-started/shell-cloud-shell-storage.md",
    "target": "getting-started/shell-options.md"
   },
@@ -3076,6 +3087,30 @@
   {
    "source": "getting-started/standards-and-learning.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "repos/avd-swarm.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "getting-started/shell-options.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "getting-started/remediate-and-swarm.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "decisions/0065-cross-repo-interrogation-integration.md"
   },
   {
    "source": "repos/README.md",

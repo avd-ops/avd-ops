@@ -12,7 +12,7 @@ Run `avd-remediate` locally at `$0` for guided diagnosis and human-approved fix 
 
 <!-- more -->
 
-Both tools are **unparked** for thin-loop lab validation under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (amending [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)). They remain experimental; never run them against a production tenant. For `avd-swarm`, the write path only runs from a private adopter repo ([avd-swarm README](https://github.com/avd-ops/avd-swarm#readme)).
+Both tools are **unparked** for thin-loop lab validation under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (amending [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)). They remain experimental; never run them against a production tenant. For `avd-swarm`, the write path only runs from a private adopter repo ([avd-swarm README](https://github.com/avd-ops/avd-swarm#readme)). For the unified browser UI path across Tiers 0, 1, and 2, follow [Adopt AVD Workbench (.app)](workbench-adopter-onboarding.md).
 
 ## 1. Launch `avd-remediate` against your estate vault ($0)
 
