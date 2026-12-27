@@ -448,3 +448,64 @@ test('deploy-app-router workflow is SHA-pinned, test-gated, and fork-safe', () =
     assert.doesNotMatch(block, /\$\{\{/);
   }
 });
+
+test('all older portals remain live and PORTAL_ROUTES uses active post-fold repos', async () => {
+  const archivedRepos = new Set(['avd-linecheck', 'avd-remediate', 'avd-second-brain']);
+  const routeMap = new Map(PORTAL_ROUTES.map((r) => [r.prefix, r]));
+  for (const prefix of ['/assess', '/status', '/benchmark', '/deploy', '/linecheck', '/interrogate', '/customizer', '/workbench']) {
+    assert.ok(routeMap.has(prefix), `missing portal route ${prefix}`);
+    assert.ok(!archivedRepos.has(routeMap.get(prefix).repo), `${prefix} points to archived repo ${routeMap.get(prefix).repo}`);
+  }
+  assert.equal(routeMap.get('/linecheck').repo, 'avd-ops');
+
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess')), { kind: 'redirect', location: '/assess/' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess/')), {
+    kind: 'proxy',
+    targetUrl: 'https://avd-ops.github.io/avd-current-state/portal/'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status')), { kind: 'redirect', location: '/status/' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status/')), {
+    kind: 'proxy',
+    targetUrl: 'https://avd-ops.github.io/avd-current-state/status/'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/benchmark/')), {
+    kind: 'proxy',
+    targetUrl: 'https://avd-ops.github.io/avd-benchmark/portal/'
+  });
+
+  for (const [reqUrl, expectedTarget] of [
+    ['https://avd-ops.app/status/', 'https://avd-ops.github.io/avd-current-state/status/'],
+    ['https://avd-ops.app/benchmark/', 'https://avd-ops.github.io/avd-benchmark/portal/'],
+    ['https://avd-ops.app/linecheck/', 'https://avd-ops.dev/linecheck/']
+  ]) {
+    const res = await handleRequest(
+      new Request(reqUrl),
+      async (targetUrl) => {
+        assert.equal(targetUrl, expectedTarget);
+        return new Response('ok', { status: 200, headers: { 'content-type': 'text/html' } });
+      }
+    );
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(res.headers.get('x-avd-ops-demo'), 'static-sample');
+  }
+});
+
+test('avd-ops.app ARD catalog (did:web:avd-ops.app) stays distinct from site/.well-known/ai-catalog.json (did:web:avd-ops.dev)', async () => {
+  const appArdRes = await handleRequest(new Request('https://avd-ops.app/.well-known/ai-catalog.json'));
+  assert.equal(appArdRes.status, 200);
+  const appArd = await appArdRes.json();
+  assert.equal(appArd.host.identifier, 'did:web:avd-ops.app');
+  assert.ok(appArd.entries.some((e) => e.identifier === 'urn:air:avd-ops.app:workbench:deploy-manifest'));
+  for (const entry of appArd.entries) {
+    assert.match(entry.identifier, /^urn:air:avd-ops\.app:/);
+    assert.match(entry.url, /^https:\/\/avd-ops\.app\//);
+  }
+
+  const devArd = JSON.parse(readFileSync(new URL('../../../site/.well-known/ai-catalog.json', import.meta.url), 'utf8'));
+  assert.equal(devArd.host.identifier, 'did:web:avd-ops.dev');
+  for (const entry of devArd.entries) {
+    assert.match(entry.identifier, /^urn:air:avd-ops\.dev:/);
+    assert.match(entry.url, /^https:\/\/avd-ops\.dev\//);
+  }
+});
