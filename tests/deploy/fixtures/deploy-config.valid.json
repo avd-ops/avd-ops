@@ -35,7 +35,12 @@
   },
   "unknownCeilings": {
     "recoveryServicesVault:Base": 25.0,
-    "backupVault:Base": 15.0
+    "backupVault:Base": 15.0,
+    "privateEndpoint:DataProcessed": 5.0,
+    "privateDnsZone:Zone": 1.0,
+    "privateDns:Queries": 1.0,
+    "natGateway:DataProcessed": 5.0,
+    "network:InterAzEgress": 5.0
   },
   "keyVaultSecretRefs": {
     "virtualMachineAdminUserName": {

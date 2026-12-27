@@ -1149,11 +1149,13 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
                     Body       = (@{ Items = @(); NextPageLink = $next } | ConvertTo-Json -Depth 5)
                 }
             }
+            $decoded = [Uri]::UnescapeDataString($url)
+            $unit = if ($decoded -match "P10 LRS") { '1/Month' } elseif ($decoded -match "Data Processed|Transfer Out|Data Emitted") { '1 GB' } elseif ($decoded -match "Private Queries") { '1M' } elseif ($decoded -match "Private Zone|Protected Instance") { '1/Month' } else { '1 Hour' }
             return [pscustomobject]@{
                 StatusCode = 200
                 Body       = (@{
                     Items = @(
-                        @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.21; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0 }
+                        @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.21; unitOfMeasure = $unit; tierMinimumUnits = 0 }
                     )
                     NextPageLink = $null
                 } | ConvertTo-Json -Depth 5)
@@ -1209,10 +1211,12 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
             if ($script:Retry429Attempts -eq 1) {
                 return [pscustomobject]@{ StatusCode = 429; RetryAfterSeconds = 0; Body = '' }
             }
+            $decoded = [Uri]::UnescapeDataString($url)
+            $unit = if ($decoded -match "P10 LRS|Private Zone|Protected Instance") { '1/Month' } elseif ($decoded -match "Private Queries") { '1M' } elseif ($decoded -match "Data Processed|Transfer Out|Data Emitted") { '1 GB' } else { '1 Hour' }
             return [pscustomobject]@{
                 StatusCode = 200
                 Body       = (@{
-                    Items        = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.22; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0 })
+                    Items        = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.22; unitOfMeasure = $unit; tierMinimumUnits = 0 })
                     NextPageLink = $null
                 } | ConvertTo-Json -Depth 5)
             }
@@ -1240,6 +1244,7 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $gradCfg['usageAssumptions'] = @{ privateEndpointDataProcessedGb = 20 }
         $requesterGrad = {
             param($url, $handler)
+            $decoded = [Uri]::UnescapeDataString($url)
             if ($url -match 'Ingress') {
                 return [pscustomobject]@{
                     StatusCode = 200
@@ -1252,10 +1257,11 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
                     } | ConvertTo-Json -Depth 5)
                 }
             }
+            $unit = if ($decoded -match "P10 LRS") { '1/Month' } elseif ($decoded -match "Data Processed|Transfer Out|Data Emitted") { '1 GB' } else { '1 Hour' }
             return [pscustomobject]@{
                 StatusCode = 200
                 Body       = (@{
-                    Items = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.21; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0 })
+                    Items = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.21; unitOfMeasure = $unit; tierMinimumUnits = 0 })
                     NextPageLink = $null
                 } | ConvertTo-Json -Depth 5)
             }
@@ -1297,10 +1303,12 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
                     } | ConvertTo-Json -Depth 5)
                 }
             }
+            $decoded = [Uri]::UnescapeDataString($url)
+            $unit = if ($decoded -match "P10 LRS|Private Zone|Protected Instance") { '1/Month' } elseif ($decoded -match "Private Queries") { '1M' } elseif ($decoded -match "Data Processed|Transfer Out|Data Emitted") { '1 GB' } else { '1 Hour' }
             return [pscustomobject]@{
                 StatusCode = 200
                 Body       = (@{
-                    Items = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.045; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0 })
+                    Items = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.045; unitOfMeasure = $unit; tierMinimumUnits = 0 })
                     NextPageLink = $null
                 } | ConvertTo-Json -Depth 5)
             }
@@ -1412,7 +1420,17 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $baseCfg['hsmRetentionDays'] = 7
         $baseCfg['enableMonitoring'] = $true
         $baseCfg['logAnalyticsOverrunUsd'] = 12.5
-        $baseCfg['usageAssumptions'] = @{}
+        $baseCfg['usageAssumptions'] = @{
+            privateEndpointDataProcessedGb = 0
+            privateDnsZoneCount            = 0
+            privateDnsQueryCount           = 0
+            natGatewayDataProcessedGb      = 0
+            recoveryServicesVaultCount     = 0
+            backupVaultCount               = 0
+            networkInterAzEgressGb         = 0
+            anfFlexibleThroughputMiBps     = 0
+            dcrDropProcessingGb            = 0
+        }
         $baseCfg['unknownCeilings'] = @{
             'logAnalytics:PerGB2018' = 15.0
             'anf:capacityPoolTiB'    = 600.0
@@ -1423,35 +1441,50 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         foreach ($hDays in @(1, 30, 31, 32, 62, 93)) {
             $cfgH = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
             $cfgH['horizonDays'] = $hDays
-            $est = Get-DeployCostEstimate -Config $cfgH -PriceData $prices -GoBatchRef 'go batch lab01 $15000.00' -RepoRoot $script:RepoRoot
+            $est = Get-DeployCostEstimate -Config $cfgH -PriceData $prices -GoBatchRef 'go batch lab01 $25000.00' -RepoRoot $script:RepoRoot
             $w = $est.WrittenCostEstimate
             $w['schema'] | Should -Be 'written-cost-estimate/v2'
-            $w['hsmOverrunUsd'] | Should -Be 750.0        # 7 * 24 * (3000 / 672)
+            $est.HsmRetentionDays | Should -Be 90
+            $w['hsmOverrunUsd'] | Should -Be 9642.86D   # automated CMK locks 90 * 24 * (3000 / 672)
             $w['logAnalyticsOverrunUsd'] | Should -Be 12.5
             $w['anfOverrunUsd'] | Should -Be 0.0          # ceilMonth prevents double-counting
-            $w['fixedHorizonUsd'] | Should -Be (600.0 * [math]::Ceiling($hDays / 31.0))
+            $w['fixedHorizonUsd'] | Should -Be ([math]::Round((600.0D * [decimal][math]::Ceiling($hDays / 31.0)) + (17.92D * [decimal][math]::Max(1.0, $hDays / 31.0)), 2))
             [math]::Round([double](($est.Lines | Where-Object { $_['meterKey'] -eq 'logAnalytics:PerGB2018' })['qty']), 4) | Should -Be 1.55
 
             # SpendGate succeeds when all unattended checks match
-            $ok = Confirm-SpendGate -EstimateResult $est -Config $cfgH -ApproveEstimate 15000 `
+            $ok = Confirm-SpendGate -EstimateResult $est -Config $cfgH -ApproveEstimate 25000 `
                 -ApproveEstimateDigest $est.EstimateDigest -ApprovalExpiresUtc '2027-01-01T00:00:00Z' `
-                -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $15000.00' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot
+                -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $25000.00' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot
             $ok | Should -BeTrue
         }
 
+        # Non-automated standard path with purge protection disabled honors explicit hsmRetentionDays=7 -> 750.0
+        $stdHsmCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $stdHsmCfg['path'] = 'standard'
+        $stdHsmCfg['isLab'] = $true
+        $stdHsmCfg['reuseExistingKeyVault'] = $false
+        $stdHsmCfg['keyVaultEnablePurgeProtection'] = $false
+        $stdHsmCfg['keyManagementDisks'] = 'CustomerManagedHSM'
+        $stdHsmCfg['hsmRetentionDays'] = 7
+        $stdHsmCfg['enableMonitoring'] = $false
+        $stdHsmCfg['unknownCeilings']['managedHsm:StandardB1'] = 3000.0
+        $stdHsmEst = Get-DeployCostEstimate -Config $stdHsmCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        $stdHsmEst.HsmRetentionDays | Should -Be 7
+        $stdHsmEst.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be 750.0
+
         # Negative SpendGate checks
         $est31 = Get-DeployCostEstimate -Config $baseCfg -PriceData $prices -RepoRoot $script:RepoRoot
-        { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 9000 -ApproveEstimateDigest ('0' * 64) -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $9000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*ApproveEstimateDigest*priceSource=*'
-        { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 9000 -ApproveEstimateDigest $est31.EstimateDigest -GoBatchRef 'go batch lab01 $9000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*ConfirmManagedHsmSoftDeleteBilling*'
-        { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 9000 -ApproveEstimateDigest $est31.EstimateDigest -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*GoBatchRef*'
-        { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 10 -ApproveEstimateDigest $est31.EstimateDigest -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $9000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*exceeds -ApproveEstimate*priceSource=*'
+        { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 25000 -ApproveEstimateDigest ('0' * 64) -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $25000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*ApproveEstimateDigest*priceSource=*'
+        { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 25000 -ApproveEstimateDigest $est31.EstimateDigest -GoBatchRef 'go batch lab01 $25000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*ConfirmManagedHsmSoftDeleteBilling*'
+        { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 25000 -ApproveEstimateDigest $est31.EstimateDigest -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*GoBatchRef*'
+        { Confirm-SpendGate -EstimateResult $est31 -Config $baseCfg -ApproveEstimate 10 -ApproveEstimateDigest $est31.EstimateDigest -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $25000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*exceeds -ApproveEstimate*priceSource=*'
 
         # Small unknown ceiling requires explicit opt-in & justification
         $smallCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
         $smallCfg['unknownCeilings']['anf:capacityPoolTiB'] = 10.0
         $smallEst = Get-DeployCostEstimate -Config $smallCfg -PriceData $prices -RepoRoot $script:RepoRoot
         $smallEst.SmallCeilingWarnings.Count | Should -BeGreaterThan 0
-        { Confirm-SpendGate -EstimateResult $smallEst -Config $smallCfg -ApproveEstimate 9000 -ApproveEstimateDigest $smallEst.EstimateDigest -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $9000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*minFloorUsd*'
+        { Confirm-SpendGate -EstimateResult $smallEst -Config $smallCfg -ApproveEstimate 25000 -ApproveEstimateDigest $smallEst.EstimateDigest -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $25000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*minFloorUsd*'
 
         # Parity assertions: poc defaults files:Premium_LRS=100 GiB, ddos/vpn/helperVm, 1 GiB/Hour ANF, unknown VM SKU, and estimateDigest invariance without/with goBatchRef
         $pocParityCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
@@ -1481,15 +1514,22 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
             StaleWarning = $false
             UsedLive     = $true
             Items        = @{
-                'vm:Standard_D4ads_v5' = @{ meterKey = 'vm:Standard_D4ads_v5'; unit = '1 Hour'; retailPrice = 0.206D; region = 'eastus2' }
-                'natGateway:Standard'  = @{ meterKey = 'natGateway:Standard'; unit = '1 Hour'; retailPrice = 0.045D; region = 'Global' }
-                'publicIp:Static'      = @{ meterKey = 'publicIp:Static'; unit = '1 Hour'; retailPrice = 0.006D; region = 'eastus2' }
-                'anf:capacityPoolTiB'  = @{ meterKey = 'anf:capacityPoolTiB'; unit = '1 GiB/Hour'; retailPrice = 0.0002D; region = 'eastus2' }
+                'vm:Standard_D4ads_v5'     = @{ meterKey = 'vm:Standard_D4ads_v5'; unit = '1 Hour'; retailPrice = 0.206D; region = 'eastus2' }
+                'natGateway:Standard'      = @{ meterKey = 'natGateway:Standard'; unit = '1 Hour'; retailPrice = 0.045D; region = 'Global' }
+                'publicIp:Static'          = @{ meterKey = 'publicIp:Static'; unit = '1 Hour'; retailPrice = 0.006D; region = 'eastus2' }
+                'disk:P10_LRS'             = @{ meterKey = 'disk:P10_LRS'; unit = '1/Month'; retailPrice = 17.92D; region = 'eastus2' }
+                'privateEndpoint:Standard' = @{ meterKey = 'privateEndpoint:Standard'; unit = '1 Hour'; retailPrice = 0.01D; region = 'Global' }
+                'anf:capacityPoolTiB'      = @{ meterKey = 'anf:capacityPoolTiB'; unit = '1 GiB/Hour'; retailPrice = 0.0002D; region = 'eastus2' }
             }
         }
         $anfGibCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
         $anfGibCfg['storageBackend'] = 'anf'
-        $anfGibCfg.Remove('usageAssumptions') | Out-Null
+        $anfGibCfg['usageAssumptions'] = @{
+            premiumDiskCount           = 0
+            privateDnsZoneCount        = 0
+            recoveryServicesVaultCount = 0
+            backupVaultCount           = 0
+        }
         $anfGibEst = Get-DeployCostEstimate -Config $anfGibCfg -PriceData $anfGibPrice -RepoRoot $script:RepoRoot
         [math]::Round([double]$anfGibEst.WrittenCostEstimate['fixedHorizonUsd'], 2) | Should -Be ([math]::Round((4 * 1024 * 0.0002 * 744), 2))
     }
@@ -1507,9 +1547,11 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
                 StaleWarning = $false
                 UsedLive     = ($Source -eq 'azure-retail-prices-live')
                 Items        = @{
-                    'vm:Standard_D4ads_v5' = @{ meterKey = 'vm:Standard_D4ads_v5'; unit = '1 Hour'; retailPrice = $VmRate; region = 'eastus2' }
-                    'natGateway:Standard'  = @{ meterKey = 'natGateway:Standard'; unit = '1 Hour'; retailPrice = 0.045D; region = 'Global' }
-                    'publicIp:Static'      = @{ meterKey = 'publicIp:Static'; unit = '1 Hour'; retailPrice = 0.006D; region = 'eastus2' }
+                    'vm:Standard_D4ads_v5'     = @{ meterKey = 'vm:Standard_D4ads_v5'; unit = '1 Hour'; retailPrice = $VmRate; region = 'eastus2' }
+                    'natGateway:Standard'      = @{ meterKey = 'natGateway:Standard'; unit = '1 Hour'; retailPrice = 0.045D; region = 'Global' }
+                    'publicIp:Static'          = @{ meterKey = 'publicIp:Static'; unit = '1 Hour'; retailPrice = 0.006D; region = 'eastus2' }
+                    'disk:P10_LRS'             = @{ meterKey = 'disk:P10_LRS'; unit = '1/Month'; retailPrice = 17.92D; region = 'eastus2' }
+                    'privateEndpoint:Standard' = @{ meterKey = 'privateEndpoint:Standard'; unit = '1 Hour'; retailPrice = 0.01D; region = 'Global' }
                 }
             }
         }
@@ -1547,9 +1589,10 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $keys = @($est.Lines | ForEach-Object { $_['meterKey'] })
         $keys | Should -Not -Contain 'natGateway:Standard'
         $keys | Should -Not -Contain 'publicIp:Static'
-        $est.WrittenCostEstimate['standingMonthlyUsd'] | Should -Be 0.0D
-        $est.WrittenCostEstimate['horizonUsd'] | Should -Be 153.26D
-        $est.WrittenCostEstimate['totalCeilingUsd'] | Should -Be 158.26D
+        $keys | Should -Contain 'disk:P10_LRS'
+        $est.WrittenCostEstimate['standingMonthlyUsd'] | Should -Be 17.92D
+        $est.WrittenCostEstimate['horizonUsd'] | Should -Be 171.18D
+        $est.WrittenCostEstimate['totalCeilingUsd'] | Should -Be 176.18D
     }
 
     It 'handles armRegionSource empty, logAnalytics $0+$2.76 conservative ceiling, and ddos 1 Hour fixedMonthly scaling' {
@@ -1603,10 +1646,12 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
                     } | ConvertTo-Json -Depth 5)
                 }
             }
+            $decoded = [Uri]::UnescapeDataString($url)
+            $unit = if ($decoded -match "P10 LRS|Private Zone|Protected Instance") { '1/Month' } elseif ($decoded -match "Private Queries") { '1M' } elseif ($decoded -match "Data Processed|Transfer Out|Data Emitted") { '1 GB' } else { '1 Hour' }
             return [pscustomobject]@{
                 StatusCode = 200
                 Body       = (@{
-                    Items = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.206; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0 })
+                    Items = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.206; unitOfMeasure = $unit; tierMinimumUnits = 0 })
                     NextPageLink = $null
                 } | ConvertTo-Json -Depth 5)
             }
@@ -1626,12 +1671,12 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $est31 = Get-DeployCostEstimate -Config $cfg -PriceData $live -RepoRoot $script:RepoRoot
         $ddosLine = $est31.Lines | Where-Object { $_['meterKey'] -eq 'ddos:NetworkProtection' }
         $ddosLine['monthlyUsd'] | Should -Be 3000.00D
-        $est31.WrittenCostEstimate['fixedHorizonUsd'] | Should -Be 3000.50D
+        $est31.WrittenCostEstimate['fixedHorizonUsd'] | Should -Be 3000.71D
 
         $cfg['horizonDays'] = 32
         $est32 = Get-DeployCostEstimate -Config $cfg -PriceData $live -RepoRoot $script:RepoRoot
-        # ceilMonth (2 * 3000.00) + prorateAfterFirstMonth (0.50 * 32 / 31 = 0.5161...)
-        $est32.WrittenCostEstimate['fixedHorizonUsd'] | Should -Be 6000.52D
+        # ceilMonth (2 * 3000.00) + prorateAfterFirstMonth ((0.50 + 0.206) * 32 / 31)
+        $est32.WrittenCostEstimate['fixedHorizonUsd'] | Should -Be 6000.73D
     }
 
     It 'supports sub-day horizonHours and configurable logAnalyticsDailyQuotaGb in schema and cost estimates' {
@@ -1756,6 +1801,397 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         }
         { Assert-DeployLivePricingPolicy -PriceData $liveData -Config $commCfg -LivePricing -Unattended } | Should -Not -Throw
         { Assert-DeployLivePricingPolicy -PriceData $fbData -Config $commCfg -Unattended } | Should -Not -Throw
+    }
+
+    It 'enforces PR-0a.1 retention emission, $3.00/hr HSM floor, OS disks, 10 stage-implied meters, ANF 1-TiB vs 4-TiB floor, and LA overrun default' {
+        $now = [DateTimeOffset]::Parse('2026-12-24T05:00:00Z')
+        $stageDir = Join-Path $TestDrive 'stage-pr0a1-retention'
+        [void](New-HardenedDirectory -Path $stageDir)
+
+        # 1. keyVaultRetentionInDays emitted on sharedServices/standard/automated (forced 90 when purge protection locked), plus optional hsmRetentionDays/dailyQuotaGb when template declares them
+        $retCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $retCfg['isLab'] = $true
+        $retCfg['reuseExistingKeyVault'] = $false
+        $retCfg['keyVaultRetentionInDays'] = 14
+        $retCfg['hsmRetentionDays'] = 14
+        $retCfg['existingSubnetResourceId'] = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-hp"
+        $ssPath = New-InertParametersFile -Stage 'sharedServices' -Config $retCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot
+        (Read-DeployJsonSafe -Path $ssPath)['parameters']['keyVaultRetentionInDays']['value'] | Should -Be 14
+        $stdPath = New-InertParametersFile -Stage 'standard' -Config $retCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot
+        (Read-DeployJsonSafe -Path $stdPath)['parameters']['keyVaultRetentionInDays']['value'] | Should -Be 14
+
+        $lockedCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $lockedCfg['isLab'] = $false
+        $lockedCfg['keyVaultEnablePurgeProtection'] = $true
+        $lockedCfg['keyVaultRetentionInDays'] = 14
+        $lockedCfg['hsmRetentionDays'] = 7
+        $lockedSsPath = New-InertParametersFile -Stage 'sharedServices' -Config $lockedCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot
+        (Read-DeployJsonSafe -Path $lockedSsPath)['parameters']['keyVaultRetentionInDays']['value'] | Should -Be 90
+
+        $omittedRetCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $omittedRetCfg['isLab'] = $true
+        $omittedRetCfg['reuseExistingKeyVault'] = $false
+        $omittedRetCfg.Remove('keyVaultRetentionInDays') | Out-Null
+        (Read-DeployJsonSafe -Path (New-InertParametersFile -Stage 'sharedServices' -Config $omittedRetCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot))['parameters']['keyVaultRetentionInDays']['value'] | Should -Be 90
+
+        $reuseRetCfg = Read-DeployJsonSafe -RawText ($retCfg | ConvertTo-Json -Depth 10)
+        $reuseRetCfg['reuseExistingKeyVault'] = $true
+        $reuseRetCfg['keyVaultEnablePurgeProtection'] = $true
+        (Read-DeployJsonSafe -Path (New-InertParametersFile -Stage 'sharedServices' -Config $reuseRetCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot))['parameters']['keyVaultRetentionInDays']['value'] | Should -Be 90
+
+        $autoRetCfg = Read-DeployJsonSafe -RawText ($retCfg | ConvertTo-Json -Depth 10)
+        $autoRetCfg['path'] = 'automated'
+        $autoRetCfg['keyManagementDisks'] = 'CustomerManagedHSM'
+        $autoFutureTpl = @{ parameters = @{ keyVaultRetentionInDays = @{ type = 'int' }; hsmRetentionDays = @{ type = 'int' } } }
+        $autoDoc = Read-DeployJsonSafe -Path (New-InertParametersFile -Stage 'automated' -Config $autoRetCfg -StagingDirectory $stageDir -TemplateJson $autoFutureTpl -RepoRoot $script:RepoRoot)
+        $autoDoc['parameters']['keyVaultRetentionInDays']['value'] | Should -Be 14
+        $autoDoc['parameters']['hsmRetentionDays']['value'] | Should -Be 90
+
+        $badRetCfg = Read-DeployJsonSafe -RawText ($retCfg | ConvertTo-Json -Depth 10)
+        $badRetCfg['keyVaultRetentionInDays'] = 6
+        { New-InertParametersFile -Stage 'sharedServices' -Config $badRetCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot } | Should -Throw '*keyVaultRetentionInDays*'
+        $badRetCfg['keyVaultRetentionInDays'] = 91
+        { New-InertParametersFile -Stage 'sharedServices' -Config $badRetCfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot } | Should -Throw '*keyVaultRetentionInDays*'
+
+        $futureTpl = @{ parameters = @{ keyVaultRetentionInDays = @{ type = 'int' }; hsmRetentionDays = @{ type = 'int' }; dailyQuotaGb = @{ type = 'string' } } }
+        $retCfg['enableMonitoring'] = $true
+        $retCfg['logAnalyticsDailyQuotaGb'] = 0.25
+        $futPath = New-InertParametersFile -Stage 'sharedServices' -Config $retCfg -StagingDirectory $stageDir -TemplateJson $futureTpl -RepoRoot $script:RepoRoot
+        $futDoc = Read-DeployJsonSafe -Path $futPath
+        $futDoc['parameters']['hsmRetentionDays']['value'] | Should -Be 14
+        $futDoc['parameters']['dailyQuotaGb']['value'] | Should -Be 0.25
+
+        # 2. HSM $3.00/hr soft-delete floor when unresolved, and 90-day lock for isLab=false / reuseExistingKeyVault=true
+        $autoUnresolved = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $autoUnresolved['path'] = 'automated'
+        $autoUnresolved['keyManagementDisks'] = 'CustomerManagedHSM'
+        $prices = Get-DeployPrices -Config $autoUnresolved -NowUtc $now -RepoRoot $script:RepoRoot
+        $autoEst = Get-DeployCostEstimate -Config $autoUnresolved -PriceData $prices -RepoRoot $script:RepoRoot
+        $autoEst.HsmRetentionDays | Should -Be 90
+        $autoEst.HsmSoftDeleteFloorHourlyUsd | Should -Be 3.0D
+        $autoEst.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be 6480.0D
+        ($autoEst.Warnings -join "`n") | Should -Match '\$3\.00/hr'
+
+        $nonLabHsm = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $nonLabHsm['path'] = 'standard'
+        $nonLabHsm['isLab'] = $false
+        $nonLabHsm['keyManagementDisks'] = 'CustomerManagedHSM'
+        $nonLabHsm['hsmRetentionDays'] = 7
+        $nonLabHsm['unknownCeilings']['managedHsm:StandardB1'] = 3000.0
+        $nonLabEst = Get-DeployCostEstimate -Config $nonLabHsm -PriceData $prices -RepoRoot $script:RepoRoot
+        $nonLabEst.HsmRetentionDays | Should -Be 90
+        $nonLabEst.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be 9642.86D
+
+        $reuseKvHsm = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $reuseKvHsm['path'] = 'standard'
+        $reuseKvHsm['reuseExistingKeyVault'] = $true
+        $reuseKvHsm['keyManagementDisks'] = 'CustomerManagedHSM'
+        $reuseKvHsm['hsmRetentionDays'] = 7
+        $reuseKvHsm['unknownCeilings']['managedHsm:StandardB1'] = 3000.0
+        $reuseKvEst = Get-DeployCostEstimate -Config $reuseKvHsm -PriceData $prices -RepoRoot $script:RepoRoot
+        $reuseKvEst.HsmRetentionDays | Should -Be 90
+        $reuseKvEst.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be 9642.86D
+
+        $purgeLockHsm = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $purgeLockHsm['path'] = 'standard'
+        $purgeLockHsm['isLab'] = $true
+        $purgeLockHsm['reuseExistingKeyVault'] = $false
+        $purgeLockHsm['keyVaultEnablePurgeProtection'] = $true
+        $purgeLockHsm['keyManagementDisks'] = 'CustomerManagedHSM'
+        $purgeLockHsm['hsmRetentionDays'] = 7
+        $purgeLockHsm['unknownCeilings']['managedHsm:StandardB1'] = 3000.0
+        $purgeLockEst = Get-DeployCostEstimate -Config $purgeLockHsm -PriceData $prices -RepoRoot $script:RepoRoot
+        $purgeLockEst.HsmRetentionDays | Should -Be 90
+        $purgeLockEst.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be 9642.86D
+
+        # 3. OS disks from sessionHostCount + helperVmCount and all 10 stage-implied meters fail closed until priced/zeroed
+        $diskCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $diskCfg['sessionHostCount'] = 3
+        $diskCfg['enableHelperVm'] = $true
+        $diskCfg['deployNetworking'] = $false
+        $diskCfg['deploySharedServices'] = $false
+        $diskCfg['deployFSLogixStorage'] = $false
+        $diskCfg['enableMonitoring'] = $false
+        $diskEst = Get-DeployCostEstimate -Config $diskCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        ($diskEst.Lines | Where-Object { $_['meterKey'] -eq 'disk:P10_LRS' })['qty'] | Should -Be 4
+
+        $stdSsdCfg = Read-DeployJsonSafe -RawText ($diskCfg | ConvertTo-Json -Depth 10)
+        $stdSsdCfg['diskSku'] = 'StandardSSD_LRS'
+        $stdSsdEst = Get-DeployCostEstimate -Config $stdSsdCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        ($stdSsdEst.Lines | Where-Object { $_['meterKey'] -eq 'disk:E10_LRS' })['qty'] | Should -Be 4
+
+        $allStageCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $allStageCfg['path'] = 'standard'
+        $allStageCfg['deployNetworking'] = $true
+        $allStageCfg['defaultRouting'] = 'nat'
+        $allStageCfg['deploySharedServices'] = $true
+        $allStageCfg['deployFSLogixStorage'] = $true
+        $allStageCfg['storageBackend'] = 'anf'
+        $allStageCfg['enableMonitoring'] = $true
+        $allStageCfg.Remove('unknownCeilings') | Out-Null
+        $allStageCfg.Remove('usageAssumptions') | Out-Null
+        $allStageEst = Get-DeployCostEstimate -Config $allStageCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        $lineKeys = @($allStageEst.Lines | ForEach-Object { $_['meterKey'] })
+        foreach ($mk in @(
+            'privateEndpoint:Standard', 'privateEndpoint:DataProcessed', 'privateDnsZone:Zone',
+            'privateDns:Queries', 'natGateway:DataProcessed', 'recoveryServicesVault:Base',
+            'backupVault:Base', 'network:InterAzEgress', 'anf:flexibleThroughput', 'dcr:DropProcessing'
+        )) {
+            $lineKeys | Should -Contain $mk
+        }
+        $allStageEst.UnresolvedUnknowns | Should -Contain 'privateEndpoint:DataProcessed'
+        $allStageEst.UnresolvedUnknowns | Should -Contain 'dcr:DropProcessing'
+
+        # 4. ANF pool sizing: max(actualTiB, effectiveMinTiB) respects 1-TiB Learn min vs 4-TiB FederalAVD floor, gated on storageBackend=anf
+        $anf2Cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $anf2Cfg['deployFSLogixStorage'] = $true
+        $anf2Cfg['storageBackend'] = 'anf'
+        $anf2Cfg['usageAssumptions'] = @{ anfCapacityPoolTiB = 2 }
+        $anf2Est = Get-DeployCostEstimate -Config $anf2Cfg -PriceData $prices -RepoRoot $script:RepoRoot
+        ($anf2Est.Lines | Where-Object { $_['meterKey'] -eq 'anf:capacityPoolTiB' })['qty'] | Should -Be 2
+        ($anf2Est.Warnings -join "`n") | Should -Match '1 TiB.*4 TiB'
+
+        $anfHalfCfg = Read-DeployJsonSafe -RawText ($anf2Cfg | ConvertTo-Json -Depth 10)
+        $anfHalfCfg['usageAssumptions'] = @{ anfCapacityPoolTiB = 0.5 }
+        $anfHalfEst = Get-DeployCostEstimate -Config $anfHalfCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        ($anfHalfEst.Lines | Where-Object { $_['meterKey'] -eq 'anf:capacityPoolTiB' })['qty'] | Should -Be 1
+
+        $nonAnfCfg = Read-DeployJsonSafe -RawText ($anf2Cfg | ConvertTo-Json -Depth 10)
+        $nonAnfCfg['deployFSLogixStorage'] = $false
+        $nonAnfEst = Get-DeployCostEstimate -Config $nonAnfCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        @($nonAnfEst.Lines | ForEach-Object { $_['meterKey'] }) | Should -Not -Contain 'anf:capacityPoolTiB'
+        @($nonAnfEst.Lines | ForEach-Object { $_['meterKey'] }) | Should -Not -Contain 'anf:flexibleThroughput'
+
+        $azFilesAnfCfg = Read-DeployJsonSafe -RawText ($anf2Cfg | ConvertTo-Json -Depth 10)
+        $azFilesAnfCfg['storageBackend'] = 'azureFiles'
+        $azFilesAnfEst = Get-DeployCostEstimate -Config $azFilesAnfCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        @($azFilesAnfEst.Lines | ForEach-Object { $_['meterKey'] }) | Should -Not -Contain 'anf:capacityPoolTiB'
+        @($azFilesAnfEst.Lines | ForEach-Object { $_['meterKey'] }) | Should -Not -Contain 'anf:flexibleThroughput'
+
+        $anfDefaultCfg = Read-DeployJsonSafe -RawText ($anf2Cfg | ConvertTo-Json -Depth 10)
+        $anfDefaultCfg.Remove('usageAssumptions') | Out-Null
+        $anfDefaultEst = Get-DeployCostEstimate -Config $anfDefaultCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        ($anfDefaultEst.Lines | Where-Object { $_['meterKey'] -eq 'anf:capacityPoolTiB' })['qty'] | Should -Be 4
+
+        $anf6Cfg = Read-DeployJsonSafe -RawText ($anf2Cfg | ConvertTo-Json -Depth 10)
+        $anf6Cfg['usageAssumptions'] = @{ anfCapacityPoolTiB = 6 }
+        $anf6Est = Get-DeployCostEstimate -Config $anf6Cfg -PriceData $prices -RepoRoot $script:RepoRoot
+        ($anf6Est.Lines | Where-Object { $_['meterKey'] -eq 'anf:capacityPoolTiB' })['qty'] | Should -Be 6
+
+        # 4b. Explicit usageAssumptions=0 suppresses all 10 stage-implied meters + OS disks; disabled stages omit them too
+        $zeroStageCfg = Read-DeployJsonSafe -RawText ($allStageCfg | ConvertTo-Json -Depth 10)
+        $zeroStageCfg['usageAssumptions'] = @{
+            premiumDiskCount               = 0
+            privateEndpointCount           = 0
+            privateEndpointDataProcessedGb = 0
+            privateDnsZoneCount            = 0
+            privateDnsQueryCount           = 0
+            natGatewayDataProcessedGb      = 0
+            recoveryServicesVaultCount     = 0
+            backupVaultCount               = 0
+            networkInterAzEgressGb         = 0
+            anfFlexibleThroughputMiBps     = 0
+            dcrDropProcessingGb            = 0
+        }
+        $zeroStageEst = Get-DeployCostEstimate -Config $zeroStageCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        $zeroKeys = @($zeroStageEst.Lines | ForEach-Object { $_['meterKey'] })
+        foreach ($suppressed in @(
+            'disk:P10_LRS', 'privateEndpoint:Standard', 'privateEndpoint:DataProcessed', 'privateDnsZone:Zone',
+            'privateDns:Queries', 'natGateway:DataProcessed', 'recoveryServicesVault:Base',
+            'backupVault:Base', 'network:InterAzEgress', 'anf:flexibleThroughput', 'dcr:DropProcessing'
+        )) {
+            $zeroKeys | Should -Not -Contain $suppressed
+            $zeroStageEst.UnresolvedUnknowns | Should -Not -Contain $suppressed
+        }
+
+        $disabledStageCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $disabledStageCfg['deployNetworking'] = $false
+        $disabledStageCfg['deploySharedServices'] = $false
+        $disabledStageCfg['deployFSLogixStorage'] = $false
+        $disabledStageCfg['enableMonitoring'] = $false
+        $disabledStageCfg['keyManagementDisks'] = 'PlatformManaged'
+        $disabledStageEst = Get-DeployCostEstimate -Config $disabledStageCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        $disabledKeys = @($disabledStageEst.Lines | ForEach-Object { $_['meterKey'] })
+        foreach ($mk in @(
+            'privateEndpoint:Standard', 'privateEndpoint:DataProcessed', 'privateDnsZone:Zone',
+            'privateDns:Queries', 'natGateway:DataProcessed', 'recoveryServicesVault:Base',
+            'backupVault:Base', 'network:InterAzEgress', 'anf:flexibleThroughput', 'dcr:DropProcessing'
+        )) {
+            $disabledKeys | Should -Not -Contain $mk
+        }
+        $disabledStageEst.WrittenCostEstimate['logAnalyticsOverrunUsd'] | Should -Be 0.0D
+
+        # 5. logAnalyticsOverrunUsd defaults to 5.0 when monitoring enabled on new workspace, honors explicit 0 override, and stays 0 when workspace reused
+        $laDefCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $laDefCfg['enableMonitoring'] = $true
+        $laDefCfg['reuseExistingLogAnalyticsWorkspace'] = $false
+        $laDefCfg.Remove('logAnalyticsOverrunUsd') | Out-Null
+        (Get-DeployCostEstimate -Config $laDefCfg -PriceData $prices -RepoRoot $script:RepoRoot).WrittenCostEstimate['logAnalyticsOverrunUsd'] | Should -Be 5.0D
+        $laDefCfg['logAnalyticsOverrunUsd'] = 0
+        (Get-DeployCostEstimate -Config $laDefCfg -PriceData $prices -RepoRoot $script:RepoRoot).WrittenCostEstimate['logAnalyticsOverrunUsd'] | Should -Be 0.0D
+        $laReusedCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $laReusedCfg['enableMonitoring'] = $true
+        $laReusedCfg['reuseExistingLogAnalyticsWorkspace'] = $true
+        $laReusedCfg.Remove('logAnalyticsOverrunUsd') | Out-Null
+        (Get-DeployCostEstimate -Config $laReusedCfg -PriceData $prices -RepoRoot $script:RepoRoot).WrittenCostEstimate['logAnalyticsOverrunUsd'] | Should -Be 0.0D
+
+        # 6. PowerShell Get-DeployCostEstimate vs JS deploy-core.js estimateCost parity on PR-0a.1 meters/overruns
+        $parityCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $parityCfg['path'] = 'standard'
+        $parityCfg['sessionHostCount'] = 2
+        $parityCfg['enableHelperVm'] = $true
+        $parityCfg['enableMonitoring'] = $true
+        $parityCfg['reuseExistingLogAnalyticsWorkspace'] = $false
+        $parityCfg.Remove('logAnalyticsOverrunUsd') | Out-Null
+        $parityCfg['deployFSLogixStorage'] = $true
+        $parityCfg['storageBackend'] = 'anf'
+        $parityCfg['keyManagementDisks'] = 'CustomerManagedHSM'
+        $parityCfg['hsmRetentionDays'] = 7
+        $parityCfg['usageAssumptions'] = @{
+            anfCapacityPoolTiB             = 2
+            privateEndpointDataProcessedGb = 0
+            privateDnsZoneCount            = 0
+            privateDnsQueryCount           = 0
+            natGatewayDataProcessedGb      = 0
+            recoveryServicesVaultCount     = 0
+            backupVaultCount               = 0
+            networkInterAzEgressGb         = 0
+            anfFlexibleThroughputMiBps     = 0
+            dcrDropProcessingGb            = 0
+        }
+        $parityCfg['unknownCeilings'] = @{
+            'logAnalytics:PerGB2018' = 15.0
+            'anf:capacityPoolTiB'    = 600.0
+            'managedHsm:StandardB1'  = 3000.0
+        }
+        $psParity = Get-DeployCostEstimate -Config $parityCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        $cfgJson = $parityCfg | ConvertTo-Json -Depth 10 -Compress
+        $jsParityScript = @'
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const D = require('./site/deploy/deploy-core.js');
+const snap = JSON.parse(readFileSync('./site/deploy/retail-prices.snapshot.json', 'utf8'));
+const cfg = JSON.parse(process.env.AVDOPS_PARITY_CFG);
+const res = D.estimateCost(cfg, snap, { now: '2026-12-24T05:00:00Z', informedConsentChecked: true });
+console.log(JSON.stringify({
+  horizonUsd: res.horizonUsd,
+  hsmRetentionDays: res.hsmRetentionDays,
+  hsmOverrunUsd: res.hsmOverrunUsd,
+  logAnalyticsOverrunUsd: res.logAnalyticsOverrunUsd,
+  maxCleanupOverrunUsd: res.maxCleanupOverrunUsd,
+  totalCeilingUsd: res.totalCeilingUsd,
+  unresolvedUnknowns: res.unresolvedUnknowns,
+  lines: res.lines.map((l) => ({ key: l.key, qty: l.qty }))
+}));
+'@
+        Push-Location $script:RepoRoot
+        $jsOut = try { $env:AVDOPS_PARITY_CFG = $cfgJson; $jsParityScript | & node --input-type=module - } finally { Remove-Item Env:AVDOPS_PARITY_CFG -ErrorAction SilentlyContinue; Pop-Location }
+        $LASTEXITCODE | Should -Be 0
+        $jsParity = $jsOut | ConvertFrom-Json
+        [decimal]$psParity.WrittenCostEstimate['horizonUsd'] | Should -Be ([math]::Round([decimal]$jsParity.horizonUsd, 2))
+        [int]$psParity.HsmRetentionDays | Should -Be ([int]$jsParity.hsmRetentionDays)
+        [decimal]$psParity.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be ([math]::Round([decimal]$jsParity.hsmOverrunUsd, 2))
+        [decimal]$psParity.WrittenCostEstimate['logAnalyticsOverrunUsd'] | Should -Be ([math]::Round([decimal]$jsParity.logAnalyticsOverrunUsd, 2))
+        [decimal]$psParity.WrittenCostEstimate['maxCleanupOverrunUsd'] | Should -Be ([math]::Round([decimal]$jsParity.maxCleanupOverrunUsd, 2))
+        [decimal]$psParity.WrittenCostEstimate['totalCeilingUsd'] | Should -Be ([math]::Round([decimal]$jsParity.totalCeilingUsd, 2))
+        @($psParity.UnresolvedUnknowns) | Should -Be @($jsParity.unresolvedUnknowns)
+        @($psParity.Lines | ForEach-Object { "$($_['meterKey']):$($_['qty'])" } | Sort-Object) | Should -Be @(
+            $jsParity.lines | ForEach-Object { "$($_.key):$($_.qty)" } | Sort-Object
+        )
+    }
+
+    It 'enforces Gate 2 regressions: lab purge protection lock, no HSM-to-KV retention fallback, 0.023 double precision, $3/hr HSM floor with small ceiling warnings, and fail-closed overrides' {
+        $baseCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $now = [DateTimeOffset]::Parse('2026-12-24T05:00:00Z')
+        $prices = Get-DeployPrices -Config $baseCfg -NowUtc $now -RepoRoot $script:RepoRoot
+
+        # 1. Lab config with keyVaultEnablePurgeProtection = $true emits $true and forces retention 90
+        $outDir = New-IsolatedTempDir -Prefix 'avdops-gate2-'
+        try {
+            $stageDir = Join-Path $outDir 'staging'
+            [void](New-HardenedDirectory -Path $stageDir)
+            $hsmTpl = @{ parameters = @{ keyVaultRetentionInDays = @{ type = 'int' }; hsmRetentionDays = @{ type = 'int' }; dailyQuotaGb = @{ type = 'number' } } }
+            foreach ($st in @('sharedServices', 'standard')) {
+                $lpCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+                $lpCfg['path'] = 'standard'
+                $lpCfg['isLab'] = $true
+                $lpCfg['reuseExistingKeyVault'] = $false
+                $lpCfg['keyVaultEnablePurgeProtection'] = $true
+                $lpCfg['keyVaultRetentionInDays'] = 14
+                $lpCfg['existingSubnetResourceId'] = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-hp"
+                $lpPath = New-InertParametersFile -Stage $st -Config $lpCfg -StagingDirectory $stageDir -TemplateJson $hsmTpl -RepoRoot $script:RepoRoot
+                $lpDoc = Read-DeployJsonSafe -Path $lpPath
+                $lpDoc['parameters']['keyVaultEnablePurgeProtection']['value'] | Should -BeTrue
+                $lpDoc['parameters']['keyVaultRetentionInDays']['value'] | Should -Be 90
+                $lpDoc['parameters']['hsmRetentionDays']['value'] | Should -Be 90
+            }
+
+            # 2. Omitted hsmRetentionDays does NOT fall back to keyVaultRetentionInDays < 90
+            $noFbCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+            $noFbCfg['path'] = 'standard'
+            $noFbCfg['isLab'] = $true
+            $noFbCfg['reuseExistingKeyVault'] = $false
+            $noFbCfg['keyVaultEnablePurgeProtection'] = $false
+            $noFbCfg['keyVaultRetentionInDays'] = 14
+            $noFbCfg['keyManagementDisks'] = 'CustomerManagedHSM'
+            $noFbCfg['enableMonitoring'] = $false
+            $noFbCfg.Remove('hsmRetentionDays') | Out-Null
+            $noFbEst = Get-DeployCostEstimate -Config $noFbCfg -PriceData $prices -RepoRoot $script:RepoRoot
+            $noFbEst.HsmRetentionDays | Should -Be 90
+            $noFbEst.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be 6480.0D
+
+            # 3. [double]0.023 logAnalyticsDailyQuotaGb passes precision check cleanly
+            $minQCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+            $minQCfg['enableMonitoring'] = $true
+            $minQCfg['reuseExistingLogAnalyticsWorkspace'] = $false
+            $minQCfg['logAnalyticsDailyQuotaGb'] = [double]0.023
+            $minQEst = Get-DeployCostEstimate -Config $minQCfg -PriceData $prices -RepoRoot $script:RepoRoot
+            ($minQEst.Lines | Where-Object { $_['meterKey'] -eq 'logAnalytics:PerGB2018' })['qty'] | Should -Be 0.713D
+            $minQPath = New-InertParametersFile -Stage 'sharedServices' -Config $minQCfg -StagingDirectory $stageDir -TemplateJson $hsmTpl -RepoRoot $script:RepoRoot
+            $minQDoc = Read-DeployJsonSafe -Path $minQPath
+            [double]$minQDoc['parameters']['dailyQuotaGb']['value'] | Should -Be 0.023
+
+            # 4. Small unknownCeilings['managedHsm:StandardB1'] = 10 enforces $3.00/hr floor AND triggers SmallCeilingWarnings
+            $smallHsmCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+            $smallHsmCfg['path'] = 'standard'
+            $smallHsmCfg['isLab'] = $true
+            $smallHsmCfg['reuseExistingKeyVault'] = $false
+            $smallHsmCfg['keyVaultEnablePurgeProtection'] = $false
+            $smallHsmCfg['keyManagementDisks'] = 'CustomerManagedHSM'
+            $smallHsmCfg['hsmRetentionDays'] = 7
+            $smallHsmCfg['enableMonitoring'] = $false
+            $smallHsmCfg['usageAssumptions'] = @{
+                privateEndpointDataProcessedGb = 0
+                privateDnsZoneCount            = 0
+                privateDnsQueryCount           = 0
+                natGatewayDataProcessedGb      = 0
+                recoveryServicesVaultCount     = 0
+                backupVaultCount               = 0
+                networkInterAzEgressGb         = 0
+            }
+            $smallHsmCfg['unknownCeilings'] = @{ 'managedHsm:StandardB1' = 10.0 }
+            $smallHsmEst = Get-DeployCostEstimate -Config $smallHsmCfg -PriceData $prices -RepoRoot $script:RepoRoot
+            $smallHsmEst.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be 504.0D
+            @($smallHsmEst.SmallCeilingWarnings | Where-Object { $_ -match 'managedHsm:StandardB1' -and $_ -match '2016' }).Count | Should -Be 1
+            { Confirm-SpendGate -EstimateResult $smallHsmEst -Config $smallHsmCfg -ApproveEstimate 25000 -ApproveEstimateDigest $smallHsmEst.EstimateDigest -ConfirmManagedHsmSoftDeleteBilling -GoBatchRef 'go batch lab01 $25000' -Unattended -NowUtc $now -RepoRoot $script:RepoRoot } | Should -Throw '*minFloorUsd*'
+
+            # 5. Negative, NaN, Infinity, boolean, and non-numeric overrides fail closed
+            foreach ($badLa in @(-1, [double]::NaN, [double]::PositiveInfinity, 'abc', $true)) {
+                $badLaCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+                $badLaCfg['logAnalyticsOverrunUsd'] = $badLa
+                { Get-DeployCostEstimate -Config $badLaCfg -PriceData $prices -RepoRoot $script:RepoRoot } | Should -Throw
+            }
+            foreach ($badShc in @(-1, [double]::NaN, [double]::PositiveInfinity, 'abc', $true)) {
+                $badShcCfg = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+                $badShcCfg['sessionHostCount'] = $badShc
+                { Get-DeployCostEstimate -Config $badShcCfg -PriceData $prices -RepoRoot $script:RepoRoot } | Should -Throw
+            }
+            { Get-DeployCostEstimate -Config $baseCfg -PriceData $prices -RetryBufferUsd -1 -RepoRoot $script:RepoRoot } | Should -Throw '*RetryBufferUsd*'
+        }
+        finally {
+            Remove-Item -LiteralPath $outDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
 }
 
@@ -2392,6 +2828,96 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
         $script:CalledAfterMissing | Should -Be 0
     }
 
+    It 'alerts and recommends -Teardown -Resume without destructive cleanup when post-creation LA quota patching fails' {
+        $laFailDir = Join-Path $script:RunTemp 'stage-la-alert'
+        [void](New-HardenedDirectory -Path $laFailDir)
+        $laCpPath = Join-Path $laFailDir 'deploy-checkpoint.json'
+        $hmacDir = Join-Path $script:RunTemp 'hmac-la-alert'
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cfg['federalAvdRef'] = $script:MockRepo.CommitSha
+        $cfg['enableMonitoring'] = $true
+        $cfg['reuseExistingLogAnalyticsWorkspace'] = $false
+        $cfg['teardownDeadlineUtc'] = [DateTimeOffset]::UtcNow.AddDays(3).ToString('yyyy-MM-ddTHH:mm:ssZ')
+
+        $ctx = New-MockAzContext
+        $checkout = Test-FederalAvdCheckout -FederalAvdPath $script:MockRepo.RepoDir -RepoRoot $script:MockRepo.RepoRoot -OfflineOnly
+        $cpBase = [ordered]@{
+            schema                 = 'deploy-checkpoint/v1'
+            labRunId               = [string]$cfg['labRunId']
+            federalAvdRef          = $checkout.HeadSha
+            path                   = 'standard'
+            cloud                  = 'commercial'
+            tenantId               = $script:TenantId
+            approvedSubscriptions  = @($script:SubId)
+            isLab                  = $true
+            teardownDeadlineUtc    = [string]$cfg['teardownDeadlineUtc']
+            resolvedConfig         = $cfg
+            resolvedConfigDigest   = (Get-Sha256Hex -Text (ConvertTo-CanonicalJson -InputObject $cfg))
+            estimateDigest         = ('a' * 64)
+            stages                 = @()
+            createdResourceGroups  = @()
+            taggedOwnedResources   = @()
+            roleAssignmentIds      = @()
+            roleDefinitionIds      = @()
+            policyAssignmentIds    = @()
+            policyDefinitionIds    = @()
+            locksCreated           = @()
+            keyVaults              = @()
+            managedHsms            = @()
+            blockedResources       = @()
+            blockedResourceGroups  = @()
+            completedTeardownSteps = @()
+            writtenCostEstimate    = (Read-DeployJsonSafe -Path $script:ValidCheckpointFixture)['writtenCostEstimate']
+        }
+
+        $secVal = [System.Security.SecureString]::new()
+        'Pass123!'.ToCharArray() | ForEach-Object { $secVal.AppendChar($_) }
+        $secVal.MakeReadOnly()
+        $laId = "/subscriptions/$($script:SubId)/resourceGroups/rg-ss/providers/Microsoft.OperationalInsights/workspaces/law-01"
+        $script:AutoDeleteCalled = $false
+
+        Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { [pscustomobject]@{ VaultName = 'kv-lab-01'; ResourceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.KeyVault/vaults/kv-lab-01"; TenantId = $script:TenantId } }
+        Mock -ModuleName FederalAvdDeploy Get-AzKeyVaultSecret { [pscustomobject]@{ SecretValue = $secVal; Version = 'v1'; Attributes = [pscustomobject]@{ Enabled = $true; NotBefore = $null; Expires = $null } } }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentWhatIfResult { [pscustomobject]@{ Status = 'Succeeded'; Changes = @() } }
+        Mock -ModuleName FederalAvdDeploy New-AzSubscriptionDeployment {
+            [pscustomobject]@{
+                Id      = "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/deployments/$Name"
+                Outputs = @{ logAnalyticsWorkspaceResourceId = @{ Value = $laId } }
+            }
+        }
+        Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation { @([pscustomobject]@{ TargetResource = "/subscriptions/$($script:SubId)/resourceGroups/rg-ss" }) }
+        Mock -ModuleName FederalAvdDeploy Update-AzTag { $null }
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 500; Content = 'QuotaPatchFailed' } }
+        Mock -ModuleName FederalAvdDeploy Remove-AzResourceGroup { $script:AutoDeleteCalled = $true }
+        Mock -ModuleName FederalAvdDeploy Remove-AzOperationalInsightsWorkspace { $script:AutoDeleteCalled = $true }
+
+        $logPath = Initialize-DeployLogger -OutputPath $laFailDir
+        $threwLa = $false
+        $warns = @()
+        try {
+            $warns = & {
+                try {
+                    [void](Invoke-FederalAvdStage -Stage 'sharedServices' -Config $cfg -CheckoutInfo $checkout -PinnedContext $ctx `
+                        -OutputPath $laFailDir -CheckpointPath $laCpPath -CheckpointData $cpBase `
+                        -UseKeyVaultLookup -ApprovedKeyVaults @('kv-lab-01') -Unattended -HmacKeyDirectory $hmacDir -RepoRoot $script:MockRepo.RepoRoot)
+                }
+                catch {
+                    $script:LaAlertThrew = $true
+                }
+            } 3>&1
+            $threwLa = [bool]$script:LaAlertThrew
+        }
+        finally {
+            $script:LaAlertThrew = $null
+            Close-DeployLogger
+        }
+
+        $threwLa | Should -BeTrue
+        $script:AutoDeleteCalled | Should -BeFalse
+        (($warns | ForEach-Object { "$_" }) -join "`n") | Should -Match '-Teardown -Resume'
+        ([System.IO.File]::ReadAllText($logPath)) | Should -Match '-Teardown -Resume'
+    }
+
     It 'executes end-to-end unattended -ConfigFile run, generates handoffs/reports, and blocks Read-Host + duplicate labRunId' {
         $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
         $cfg['federalAvdRef'] = $script:MockRepo.CommitSha
@@ -2536,34 +3062,34 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
         [System.IO.File]::WriteAllText($badCpPath, [System.Text.Json.JsonSerializer]::Serialize($badObj, [object], $jsonOpts), [System.Text.UTF8Encoding]::new($false))
         {
             Resume-FederalAvdDeploy -CheckpointPath $badCpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
-                -Unattended -ApproveEstimate 300 -ApproveEstimateDigest $est.EstimateDigest -GoBatchRef 'go batch lab-20261224-01 $300.00' `
+                -Unattended -ApproveEstimate 500 -ApproveEstimateDigest $est.EstimateDigest -GoBatchRef 'go batch lab-20261224-01 $500.00' `
                 -HmacKeyDirectory $hmacDir -PinContextFn $pinFn -RepoRoot $script:MockRepo.RepoRoot
         } | Should -Throw '*HMAC*'
 
         # Succeeded -> ExitCode 0
         Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeployment { [pscustomobject]@{ ProvisioningState = 'Succeeded' } }
         $r0 = Resume-FederalAvdDeploy -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
-            -Unattended -ApproveEstimate 300 -ApproveEstimateDigest $est.EstimateDigest -GoBatchRef 'go batch lab-20261224-01 $300.00' `
+            -Unattended -ApproveEstimate 500 -ApproveEstimateDigest $est.EstimateDigest -GoBatchRef 'go batch lab-20261224-01 $500.00' `
             -PollMaxAttempts 2 -PollIntervalSeconds 0 -HmacKeyDirectory $hmacDir -PinContextFn $pinFn -RepoRoot $script:MockRepo.RepoRoot
         $r0.ExitCode | Should -Be 0
 
         # Nonterminal Running timeout -> ExitCode 4
         Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeployment { [pscustomobject]@{ ProvisioningState = 'Running' } }
         $r4 = Resume-FederalAvdDeploy -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
-            -Unattended -ApproveEstimate 300 -ApproveEstimateDigest $est.EstimateDigest -GoBatchRef 'go batch lab-20261224-01 $300.00' `
+            -Unattended -ApproveEstimate 500 -ApproveEstimateDigest $est.EstimateDigest -GoBatchRef 'go batch lab-20261224-01 $500.00' `
             -PollMaxAttempts 2 -PollIntervalSeconds 0 -HmacKeyDirectory $hmacDir -PinContextFn $pinFn -RepoRoot $script:MockRepo.RepoRoot
         $r4.ExitCode | Should -Be 4
 
         # QueryError -> ExitCode 1
         Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeployment { throw 'Transient ARM 503' }
         $r1 = Resume-FederalAvdDeploy -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
-            -Unattended -ApproveEstimate 300 -ApproveEstimateDigest $est.EstimateDigest -GoBatchRef 'go batch lab-20261224-01 $300.00' `
+            -Unattended -ApproveEstimate 500 -ApproveEstimateDigest $est.EstimateDigest -GoBatchRef 'go batch lab-20261224-01 $500.00' `
             -PollMaxAttempts 1 -PollIntervalSeconds 0 -HmacKeyDirectory $hmacDir -PinContextFn $pinFn -RepoRoot $script:MockRepo.RepoRoot
         $r1.ExitCode | Should -Be 1
 
         # Overdue deadline -> ExitCode 3
         $r3 = Resume-FederalAvdDeploy -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
-            -Unattended -ApproveEstimate 300 -ApproveEstimateDigest $est.EstimateDigest -GoBatchRef 'go batch lab-20261224-01 $300.00' `
+            -Unattended -ApproveEstimate 500 -ApproveEstimateDigest $est.EstimateDigest -GoBatchRef 'go batch lab-20261224-01 $500.00' `
             -NowUtc ([DateTimeOffset]::UtcNow.AddDays(10)) -HmacKeyDirectory $hmacDir -PinContextFn $pinFn -RepoRoot $script:MockRepo.RepoRoot
         $r3.ExitCode | Should -Be 3
         $r3.Overdue | Should -BeTrue
@@ -2607,8 +3133,8 @@ Describe '8. Multi-Stage Execution, Recursive Op Capture, LA Cap, Resume, and Ex
 
         $rCont = Resume-FederalAvdDeploy -CheckpointPath $contCpPath -FederalAvdPath $script:MockRepo.RepoDir `
             -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) -ApprovedKeyVaults @('kv-lab-01') `
-            -Unattended -UseKeyVaultLookup -ApproveEstimate 300 -ApproveEstimateDigest $contEst.EstimateDigest `
-            -GoBatchRef 'go batch lab-20261224-01 $300.00' -HmacKeyDirectory $hmacDir -PinContextFn $pinFn -RepoRoot $script:MockRepo.RepoRoot
+            -Unattended -UseKeyVaultLookup -ApproveEstimate 500 -ApproveEstimateDigest $contEst.EstimateDigest `
+            -GoBatchRef 'go batch lab-20261224-01 $500.00' -HmacKeyDirectory $hmacDir -PinContextFn $pinFn -RepoRoot $script:MockRepo.RepoRoot
         $rCont.ExitCode | Should -Be 0
         @($rCont.CheckpointData['stages']).Count | Should -Be 2
         Test-Path -LiteralPath (Join-Path $contDir 'federalavd-handoff-local-attach.json') | Should -BeTrue

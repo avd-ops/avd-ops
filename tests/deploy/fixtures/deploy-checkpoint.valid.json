@@ -47,7 +47,12 @@
     },
     "unknownCeilings": {
       "recoveryServicesVault:Base": 25.0,
-      "backupVault:Base": 15.0
+      "backupVault:Base": 15.0,
+      "privateEndpoint:DataProcessed": 5.0,
+      "privateDnsZone:Zone": 1.0,
+      "privateDns:Queries": 1.0,
+      "natGateway:DataProcessed": 5.0,
+      "network:InterAzEgress": 5.0
     },
     "keyVaultSecretRefs": {
       "virtualMachineAdminUserName": {
@@ -60,8 +65,8 @@
       }
     }
   },
-  "resolvedConfigDigest": "4a8441de0cce82dbb7117596e1aae58871987fca2d99c3765bca0651d9a41e79",
-  "estimateDigest": "e610ecf7b24f5459200eb7d8df08d487623ae47c82f5211b4ecec95432f8c8cc",
+  "resolvedConfigDigest": "4bf92fc5cdf45b00959ce8f5d11a5b3c8008a7e86a463f06ca8dc1553a9392de",
+  "estimateDigest": "a71d9344109a93ae3f4be1caec2aa34320c6f865f5f060086a1f88071ad36c14",
   "startedAtUtc": "2026-12-24T04:00:00Z",
   "stages": [
     {
@@ -141,27 +146,32 @@
     "pricedAtUtc": "2026-12-24T04:00:00Z",
     "priceSource": "azure-retail-prices-api-and-usgov-pin",
     "activeMonthlyUsd": 153.26,
-    "standingMonthlyUsd": 53.94,
-    "usageMonthlyUsd": 0.0,
+    "standingMonthlyUsd": 120.30,
+    "usageMonthlyUsd": 16.0,
     "activeHourlyUsd": 0.206,
-    "standingDailyUsd": 1.224,
-    "usageAssumedDailyUsd": 0.0,
-    "fixedHorizonUsd": 16.0,
-    "horizonUsd": 207.21,
+    "standingDailyUsd": 1.464,
+    "usageAssumedDailyUsd": 0.5161,
+    "fixedHorizonUsd": 74.92,
+    "horizonUsd": 289.57,
     "hsmOverrunUsd": 0.0,
-    "backupSoftDeleteOverrunUsd": 0.0,
-    "azureFilesSoftDeleteOverrunUsd": 8.0,
+    "backupSoftDeleteOverrunUsd": 20.00,
+    "azureFilesSoftDeleteOverrunUsd": 8.00,
     "logAnalyticsOverrunUsd": 0.0,
     "survivorHoldUsd": 0.0,
     "anfOverrunUsd": 0.0,
     "retryBufferUsd": 5.0,
-    "maxCleanupOverrunUsd": 13.0,
-    "totalCeilingUsd": 220.21,
+    "maxCleanupOverrunUsd": 33.00,
+    "totalCeilingUsd": 322.57,
     "unknownCeilings": {
       "recoveryServicesVault:Base": 25.0,
-      "backupVault:Base": 15.0
+      "backupVault:Base": 15.0,
+      "privateEndpoint:DataProcessed": 5.0,
+      "privateDnsZone:Zone": 1.0,
+      "privateDns:Queries": 1.0,
+      "natGateway:DataProcessed": 5.0,
+      "network:InterAzEgress": 5.0
     },
-    "goBatchRef": "go batch lab-20261224-01 $300.00",
-    "estimateDigest": "e610ecf7b24f5459200eb7d8df08d487623ae47c82f5211b4ecec95432f8c8cc"
+    "estimateDigest": "a71d9344109a93ae3f4be1caec2aa34320c6f865f5f060086a1f88071ad36c14",
+    "goBatchRef": "go batch lab-20261224-01 $300.00"
   }
 }

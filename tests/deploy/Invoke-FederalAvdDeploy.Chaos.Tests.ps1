@@ -587,6 +587,7 @@ Describe 'Chaos 1: Mid-Flight Crash & Resume at Every Stage Boundary' {
         $cfg['reuseExistingLogAnalyticsWorkspace'] = $false
         $cfg['existingSubnetResourceId'] = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-hp"
         $cfg['unknownCeilings']['logAnalytics:PerGB2018'] = 15.0
+        $cfg['unknownCeilings']['dcr:DropProcessing'] = 1.0
         $cfg['teardownDeadlineUtc'] = [DateTimeOffset]::UtcNow.AddDays(3).ToString('yyyy-MM-ddTHH:mm:ssZ')
 
         $laId = "/subscriptions/$($script:SubId)/resourceGroups/rg-ss/providers/Microsoft.OperationalInsights/workspaces/law-lab-01"
@@ -843,7 +844,7 @@ Describe 'Chaos 2: Azure API Hostility, Real-Code LivePricing, Depth-33 Checkout
         $cfg['deploySharedServices'] = $false
         $cfg['deployFSLogixStorage'] = $false
         $cfg['enableMonitoring'] = $false
-        $cfg['usageAssumptions'] = @{}
+        $cfg['usageAssumptions'] = @{ premiumDiskCount = 0; natGatewayDataProcessedGb = 0 }
 
         $script:FakeTime = [DateTimeOffset]::Parse('2026-12-24T05:00:00Z')
         $clockFn = { $script:FakeTime }
@@ -910,7 +911,7 @@ Describe 'Chaos 2: Azure API Hostility, Real-Code LivePricing, Depth-33 Checkout
         $cfg['deploySharedServices'] = $false
         $cfg['deployFSLogixStorage'] = $false
         $cfg['enableMonitoring'] = $false
-        $cfg['usageAssumptions'] = @{}
+        $cfg['usageAssumptions'] = @{ premiumDiskCount = 0; natGatewayDataProcessedGb = 0 }
 
         $script:HttpClock = [DateTimeOffset]::Parse('2026-12-24T05:00:00Z')
         $clockFn = { $script:HttpClock }
@@ -1208,6 +1209,7 @@ Describe 'Chaos 3: Secret-Leak Canary Audit (Interactive, ConfigFile, KeyVault +
             if ($Prompt -match 'Short identifier') { return 'avdlab' }
             if ($Prompt -match 'VM name prefix') { return 'avdsh' }
             if ($Prompt -match 'Azure/FederalAVD') { return $script:C3Repo.RepoDir }
+            if ($Prompt -match 'monthly USD ceiling') { return '5' }
             if ($Prompt -match 'go batch') { return 'go batch inter-01 $1000.00' }
             if ($Prompt -match 'Enter virtualMachineAdminUserName') { return 'labadmin' }
             return ''

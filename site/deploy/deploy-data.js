@@ -415,14 +415,16 @@
         "defaultDailyQuotaGb": 0.05,
         "minDailyQuotaGb": 0.023,
         "maxDailyQuotaGb": 100,
+        "defaultLogAnalyticsOverrunUsd": 5,
         "defaultLogRetentionDays": 30,
+        "anfPoolSizeTiBMin": 1,
         "anfPoolSizeTiBDefault": 4,
         "hsmMinRetentionDays": 7,
         "hsmPurgeProtectedDefaultRetentionDays": 90,
         "defaultLabTtlHours": 72,
         "maxLabDeadlineDays": 14,
         "maxLivePricePages": 5,
-        "maxLivePriceRequests": 15,
+        "maxLivePriceRequests": 30,
         "livePriceBudgetSeconds": 30,
         "ceilingMonthDays": 31,
         "ceilingMonthHours": 744,
@@ -795,7 +797,7 @@
             "priceType": "Consumption"
           },
           "minFloorUsd": 3,
-          "note": "Permanent soft-delete hourly billing when CustomerManagedHSM is active"
+          "note": "Permanent soft-delete hourly billing ($3.00/hr floor) when CustomerManagedHSM is active"
         },
         {
           "meterKey": "disk:P10_LRS",
@@ -916,7 +918,7 @@
             "priceType": "Consumption"
           },
           "minFloorUsd": 100,
-          "note": "FederalAVD pins sizeTiB = 4 (ceilMonth minimum)"
+          "note": "Azure NetApp Files capacity pool (Microsoft Learn min 1 TiB; FederalAVD pinned template floor 4 TiB)"
         },
         {
           "meterKey": "anf:flexibleThroughput",
