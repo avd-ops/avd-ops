@@ -3,6 +3,42 @@
   "fetchedAt": "2026-12-27",
   "releases": [
     {
+      "repo": "avd-current-state",
+      "repoFull": "avd-ops/avd-current-state",
+      "layer": "assess",
+      "maturity": "proven",
+      "tagName": "v1.6.0",
+      "name": "v1.6.0",
+      "prerelease": false,
+      "publishedAt": "2026-12-27",
+      "publishedAtRaw": "2026-12-27T23:29:25Z",
+      "url": "https://github.com/avd-ops/avd-current-state/releases/tag/v1.6.0",
+      "author": "github-actions[bot]",
+      "body": "## What's Changed\n* chore(pins): sync avd-assess to v5.5.0 and reusable-docs-check to ec800dea by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/204\n* fix(interrogate): extract stylesheet, remove unsafe-inline CSP, update switcher by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/205\n* docs: add root llms.txt for agent-readiness parity by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/207\n* feat(portal,status): harden Assess and Status portals for Workbench Eligible #2 fold by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/206\n* feat(collector): emit entra.subscribedSkus, vmSkuMixed, and 7-surface isolationEdges by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/208\n* feat(facts): add presence-only C37 governance tags and pin avd-assess v5.6.0 by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/209\n\n\n**Full Changelog**: https://github.com/avd-ops/avd-current-state/compare/v1.5.0...v1.6.0",
+      "assets": [
+        {
+          "name": "avd-current-state-toolkit.zip",
+          "size": 1702903,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.6.0/avd-current-state-toolkit.zip"
+        },
+        {
+          "name": "avd-current-state-toolkit.zip.sha256",
+          "size": 96,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.6.0/avd-current-state-toolkit.zip.sha256"
+        },
+        {
+          "name": "avd_current_state_local.ps1",
+          "size": 77170,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.6.0/avd_current_state_local.ps1"
+        },
+        {
+          "name": "avd_current_state_local.ps1.sha256",
+          "size": 95,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.6.0/avd_current_state_local.ps1.sha256"
+        }
+      ]
+    },
+    {
       "repo": "avd-assess",
       "repoFull": "avd-ops/avd-assess",
       "layer": "assess",
