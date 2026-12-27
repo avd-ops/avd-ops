@@ -90,6 +90,9 @@ Mandatory non-empty rationale (max 240 characters, control/ANSI stripped) persis
 
 .PARAMETER NowUtc
 Optional deterministic UTC reference timestamp (ISO-8601 Z or DateTimeOffset) used for deadline, horizon, pricing, and resume checks.
+
+.PARAMETER EstimateOnly
+Validates ConfigFile against deploy-config.schema.json and runs offline Get-DeployCostEstimate without Azure mutations or Az sign-in.
 #>
 [CmdletBinding(DefaultParameterSetName = 'Interactive')]
 param(
@@ -195,7 +198,10 @@ param(
     [string]$ExtendedDeadlineJustification,
 
     [Parameter()]
-    [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow
+    [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
+
+    [Parameter(ParameterSetName = 'Config')]
+    [switch]$EstimateOnly
 )
 
 Set-StrictMode -Version Latest
@@ -243,6 +249,7 @@ try {
         AllowExtendedDeadline              = $AllowExtendedDeadline
         ExtendedDeadlineJustification      = $ExtendedDeadlineJustification
         NowUtc                             = $NowUtc
+        EstimateOnly                       = $EstimateOnly
         DebugRequested                     = $debugRequested
     }
 

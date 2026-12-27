@@ -6330,6 +6330,14 @@ python3 ./scripts/interrogation/interrogate.py --ordering active-info-gain --coh
 ```
 
 - **Zero-network `/deploy/` stepper (`$0`):** Paste redacted sizing and posture decisions into `https://avd-ops.app/deploy/` (`connect-src 'none'`, also at `https://avd-ops.app/workbench/deploy/`) to generate `Azure/FederalAVD` deployment blocks ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md)), or open the Tier 0 static demo at `https://avd-ops.app/workbench/`.
+- **Fail-closed `C19 v2` to `deploy-config/v1` CLI (`$0` offline):** Compile a validated `avd-intake/v2` export into `deploy-config/v1` with `scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1` (enforcing `interrogation.status == 'aligned'`, `-NowUtc` waiver bounds, and strict identity mapping) and estimate spend offline with `scripts/deploy/Invoke-FederalAvdDeploy.ps1` `-EstimateOnly` (see `docs/federalavd-cli-harness-spec.md`).
+
+```powershell
+if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
+Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
+Get-Help ./scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1 -Examples
+Get-Help ./scripts/deploy/Invoke-FederalAvdDeploy.ps1 -Parameter EstimateOnly
+```
 
 ## 2. Optional local desktop companion ($0, MCP stdio)
 
