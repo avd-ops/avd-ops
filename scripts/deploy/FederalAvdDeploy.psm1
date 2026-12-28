@@ -3237,6 +3237,8 @@ function Test-DeployPreflight {
         $explicitFamilyMap = @{
             'Standard_B2ats_v2' = 'basv2'
             'Standard_B2s_v2'   = 'bsv2'
+            'Standard_D2als_v6' = 'dalsv6'
+            'Standard_D2as_v6'  = 'dasv6'
         }
         $famToken = if ($explicitFamilyMap.ContainsKey($vmSize)) {
             $explicitFamilyMap[$vmSize]
@@ -10786,12 +10788,31 @@ function Invoke-BrownfieldLiveEgressProbe {
     }
     $probeRg = if (-not [string]::IsNullOrWhiteSpace($ProbeResourceGroupName)) { $ProbeResourceGroupName } else { $parsedSub.ResourceGroupName }
 
-    # Compute worst-case Standard_B2s_v2 1-hour WrittenCostEstimate (live pricing override in Commercial when not -EstimateOnly)
+    # Compute worst-case fallback SKU 1-hour WrittenCostEstimate (live pricing override in Commercial when not -EstimateOnly)
     $cloudRates = $probeContract['skuHourlyRatesUsd'][$cloud]
     $regRates = if ($cloudRates.Contains($location)) { $cloudRates[$location] } else { $cloudRates['maxRegionFallbackUsd'] }
     $fallbackRates = $cloudRates['maxRegionFallbackUsd']
-    $b2sHourly = if ($regRates.Contains('Standard_B2s_v2')) { [decimal]$regRates['Standard_B2s_v2'] } else { [decimal]$fallbackRates['Standard_B2s_v2'] }
-    $b2atsHourly = if ($regRates.Contains('Standard_B2ats_v2')) { [decimal]$regRates['Standard_B2ats_v2'] } else { [decimal]$fallbackRates['Standard_B2ats_v2'] }
+    $worstCaseSku = $null
+    $worstCaseHourly = [decimal]-1
+    foreach ($candRateSku in @($probeContract['fallbackSkus'])) {
+        $candSkuStr = [string]$candRateSku
+        $candHourly = if ($regRates.Contains($candSkuStr)) {
+            [decimal]$regRates[$candSkuStr]
+        }
+        elseif ($fallbackRates.Contains($candSkuStr)) {
+            [decimal]$fallbackRates[$candSkuStr]
+        }
+        else {
+            continue
+        }
+        if ($candHourly -gt $worstCaseHourly) {
+            $worstCaseSku = $candSkuStr
+            $worstCaseHourly = $candHourly
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace($worstCaseSku) -or $worstCaseHourly -lt 0) {
+        throw "No pinned hourly rate found in probe-contract.json for cloud '$cloud' / region '$location'."
+    }
     $priceSourceLabel = 'probe-contract-pinned'
 
     $diskSnapHit = $bundle.RetailPrices['items'] | Where-Object {
@@ -10805,7 +10826,7 @@ function Invoke-BrownfieldLiveEgressProbe {
         $probePriceCfg = [ordered]@{}
         foreach ($ck in $Config.Keys) { $probePriceCfg[$ck] = $Config[$ck] }
         $probePriceCfg['path'] = 'poc'
-        $probePriceCfg['virtualMachineSize'] = 'Standard_B2s_v2'
+        $probePriceCfg['virtualMachineSize'] = $worstCaseSku
         $probePriceCfg['sessionHostCount'] = 1
         $probePriceCfg['diskSku'] = 'StandardSSD_LRS'
         $probePriceCfg['deployFSLogixStorage'] = $false
@@ -10816,21 +10837,21 @@ function Invoke-BrownfieldLiveEgressProbe {
             $diskHourlyUsd = $diskMonthlyUsd / $diskDivisor
         }
 
-        # Query non-Windows Linux 1-Hour Consumption rate for Standard_B2s_v2 from probeMeterDefinitions
+        # Query non-Windows Linux 1-Hour Consumption rate for $worstCaseSku from probeMeterDefinitions
         $probeMeterDefs = $probeContract['probeMeterDefinitions']
-        $b2sDef = if ($probeMeterDefs -is [System.Collections.IDictionary]) {
-            if ($probeMeterDefs.Contains('Standard_B2s_v2')) { $probeMeterDefs['Standard_B2s_v2'] } else { $null }
+        $worstCaseDef = if ($probeMeterDefs -is [System.Collections.IDictionary]) {
+            if ($probeMeterDefs.Contains($worstCaseSku)) { $probeMeterDefs[$worstCaseSku] } else { $null }
         }
         else {
-            @($probeMeterDefs) | Where-Object { [string]$_['sku'] -eq 'Standard_B2s_v2' } | Select-Object -First 1
+            @($probeMeterDefs) | Where-Object { [string]$_['sku'] -eq $worstCaseSku } | Select-Object -First 1
         }
-        if ($null -ne $b2sDef) {
+        if ($null -ne $worstCaseDef) {
             $limits = $bundle.Contract['safeLimits']
             $apiVer = [string]$bundle.Contract['retailPricesApiVersion']
             $maxJsonBytes = [int]$limits['maxJsonBytes']
-            $spec = $b2sDef['armFilterSpec']
-            $exclTerms = @($b2sDef['excludeProductTerms'] | ForEach-Object { [string]$_ })
-            $minFloorB2s = [decimal]$b2sDef['minFloorUsd']
+            $spec = $worstCaseDef['armFilterSpec']
+            $exclTerms = @($worstCaseDef['excludeProductTerms'] | ForEach-Object { [string]$_ })
+            $minFloorWorst = [decimal]$worstCaseDef['minFloorUsd']
             $clauses = @(
                 "priceType eq '$(Escape-ODataLiteral ([string]$spec['priceType']))'",
                 "serviceName eq '$(Escape-ODataLiteral ([string]$spec['serviceName']))'",
@@ -10882,7 +10903,7 @@ function Invoke-BrownfieldLiveEgressProbe {
                         }
                         if ($excluded) { continue }
                         $rp = [decimal]::Parse([string]$it['retailPrice'], [System.Globalization.CultureInfo]::InvariantCulture)
-                        if ($rp -ge $minFloorB2s -and $rp -le [decimal]$limits['maxEstimateUsdSanity']) {
+                        if ($rp -ge $minFloorWorst -and $rp -le [decimal]$limits['maxEstimateUsdSanity']) {
                             $matchedRates.Add($rp)
                         }
                     }
@@ -10898,7 +10919,7 @@ function Invoke-BrownfieldLiveEgressProbe {
                     }
                 }
                 if ($matchedRates.Count -gt 0) {
-                    $b2sHourly = @($matchedRates | Sort-Object -Descending)[0]
+                    $worstCaseHourly = @($matchedRates | Sort-Object -Descending)[0]
                     $priceSourceLabel = 'azure-retail-prices-live'
                 }
             }
@@ -10912,7 +10933,7 @@ function Invoke-BrownfieldLiveEgressProbe {
         }
     }
 
-    $rawHorizon = $b2sHourly + $diskHourlyUsd
+    $rawHorizon = $worstCaseHourly + $diskHourlyUsd
     $horizonUsd = [math]::Ceiling($rawHorizon * 100d) / 100d
     $retryBuf = 0.05d
     $totalCeilingUsd = [math]::Round($horizonUsd + $retryBuf, 2)
@@ -10925,10 +10946,10 @@ function Invoke-BrownfieldLiveEgressProbe {
         horizonHours                   = 1
         pricedAtUtc                    = $pricedAtStr
         priceSource                    = $priceSourceLabel
-        activeMonthlyUsd               = [math]::Round($b2sHourly * [decimal]744, 2)
+        activeMonthlyUsd               = [math]::Round($worstCaseHourly * [decimal]744, 2)
         standingMonthlyUsd             = [math]::Round($diskMonthlyUsd, 2)
         usageMonthlyUsd                = [decimal]0
-        activeHourlyUsd                = [math]::Round($b2sHourly, 4)
+        activeHourlyUsd                = [math]::Round($worstCaseHourly, 4)
         standingDailyUsd               = [math]::Round($diskHourlyUsd * [decimal]24, 4)
         usageAssumedDailyUsd           = [decimal]0
         fixedHorizonUsd                = [decimal]0
@@ -10950,8 +10971,8 @@ function Invoke-BrownfieldLiveEgressProbe {
     $estDigest = Get-Sha256Hex -Text (ConvertTo-CanonicalJson -InputObject ([ordered]@{ resolvedConfig = $Config; writtenCostEstimate = $digestWritten }))
     $writtenEst['estimateDigest'] = $estDigest
 
-    $dailyRolloverCeiling = [math]::Round(($b2sHourly * [decimal]24) + ($diskHourlyUsd * [decimal]24), 2)
-    $ceilingDisclosure = "Conditional 1-hour VM probe ceiling (`$$($totalCeilingUsd.ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture)) USD worst-case Standard_B2s_v2, typical `$0.15-`$0.19) assumes client finally cleanup or mandatory Microsoft.DevTestLab/schedules auto-shutdown fires on time; if both fail and dailyRecurrence rolls over 24h, compute + OS disk can accrue up to ~`$$($dailyRolloverCeiling.ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture))/day until -Teardown removes probeOrphans[]."
+    $dailyRolloverCeiling = [math]::Round(($worstCaseHourly * [decimal]24) + ($diskHourlyUsd * [decimal]24), 2)
+    $ceilingDisclosure = "Conditional 1-hour VM probe ceiling (`$$($totalCeilingUsd.ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture)) USD worst-case $worstCaseSku, typical `$0.15-`$0.20) assumes client finally cleanup or mandatory Microsoft.DevTestLab/schedules auto-shutdown fires on time; if both fail and dailyRecurrence rolls over 24h, compute + OS disk can accrue up to ~`$$($dailyRolloverCeiling.ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture))/day until -Teardown removes probeOrphans[]."
 
     if ($EstimateOnly) {
         Write-Host $ceilingDisclosure
@@ -11003,6 +11024,8 @@ function Invoke-BrownfieldLiveEgressProbe {
     $probeFamilyMap = @{
         'Standard_B2ats_v2' = 'basv2'
         'Standard_B2s_v2'   = 'bsv2'
+        'Standard_D2als_v6' = 'dalsv6'
+        'Standard_D2as_v6'  = 'dasv6'
     }
     $selectedSku = $null
     foreach ($candSku in @($probeContract['fallbackSkus'])) {
@@ -11409,7 +11432,7 @@ PYEOF
                 "- **Warn Failures**: $warnFailures",
                 "- **Error Categories**: ``$catSummary``",
                 "- **Unprobed Wildcard Count**: $($unprobedWildcards.Count)",
-                "- **Conditional Ceiling**: ``$($writtenEst['totalCeilingUsd']) USD`` (1h worst-case ``Standard_B2s_v2``)",
+                "- **Conditional Ceiling**: ``$($writtenEst['totalCeilingUsd']) USD`` (1h worst-case ``$worstCaseSku``)",
                 '',
                 '> Note: Per-host FQDNs are omitted from this public-redacted summary; inspect local probe-report.json for host-level detail.'
             ) -join "`n"
