@@ -18,6 +18,8 @@ When Microsoft launched WVD (now AVD) and folded access rights and multi-session
 >
 > **IaC deep dive:** For a technical comparison across Bicep (`FederalAVD`, AVM, `avdaccelerator`), Terraform/OpenTofu, Pulumi, Crossplane/ASO, Ansible, Packer/AIB, API lag, and Azure Local / AVD Hybrid gaps, see [AVD IaC Deployment Landscape: Bicep, Terraform, and Everything Else](./2026-12-27-avd-iac-deployment-landscape.html).
 >
+> **App delivery deep dive:** For a technical comparison across golden image baking, AVD App Attach, Intune Win32 and Enterprise App Management, WinGet packagers (including WinTuner and EUCPilots), FSLogix App Masking, and third-party app layering, see [AVD App Packaging and Delivery Landscape: Images, App Attach, Intune, and Layering](./2026-12-27-avd-app-delivery-landscape.html).
+>
 > **Neutrality note:** Third-party product names and trademarks belong to their respective owners and are used here strictly for neutral identification, with no endorsement, affiliation, support, or SLA implied. If you disagree with something, think a vendor is missing, or spotted a status change, open an issue on [GitHub](https://github.com/avd-ops/avd-ops/issues), or send me a note via my [contact form](https://prignano.ai/contact) if you are not on GitHub.
 
 ## Five ways teams deploy AVD today
