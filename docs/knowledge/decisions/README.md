@@ -84,4 +84,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0070](0070-gdpr-and-eprivacy-compliance-baseline.md) | Establish GDPR and ePrivacy zero-tracking compliance baseline | Proposed |
 | [0071](0071-org-repo-lifecycle-and-supersession-enforcement.md) | Enforce repository lifecycle, maintenance scopes, and supersession guardrails | Accepted |
 | [0072](0072-enhance-avd-design-engine-front-door.md) | Enhance the AVD design engine front door across three sequenced waves | Accepted |
+| [0073](0073-unsigned-attested-release-posture-for-avd-current-state.md) | Unsigned, attested release posture for avd-current-state v2.0.0 | Accepted |
 <!-- END GENERATED: decision-index -->

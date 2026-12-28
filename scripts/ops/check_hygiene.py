@@ -50,7 +50,7 @@ ALWAYS_SKIP_DIRS = {
     ".avd-ops-tools",
 }
 
-# Construct Windows-1252 double-encoded UTF-8 sequences from code points so this script never matches itself.
+# Construct Windows-1252 and Latin-1 double-encoded UTF-8 sequences from code points so this script never matches itself.
 MOJIBAKE_MARKERS: tuple[tuple[str, str], ...] = (
     ("em-dash mojibake", "\u00e2\u20ac\u201d"),
     ("en-dash mojibake", "\u00e2\u20ac\u201c"),
@@ -60,6 +60,10 @@ MOJIBAKE_MARKERS: tuple[tuple[str, str], ...] = (
     ("ellipsis mojibake", "\u00e2\u20ac\u00a6"),
     ("middle-dot mojibake", "\u00c2\u00b7"),
     ("NBSP mojibake", "\u00c2\u00a0"),
+    ("box-drawing (U+2500-U+253F) cp1252 mojibake", "\u00e2\u201d"),
+    ("box-drawing (U+2540-U+257F) cp1252 mojibake", "\u00e2\u2022"),
+    ("box-drawing (U+2500-U+253F) latin-1 mojibake", "\u00e2\u0094"),
+    ("box-drawing (U+2540-U+257F) latin-1 mojibake", "\u00e2\u0095"),
 )
 
 UTC_TIMESTAMP_RE = re.compile(

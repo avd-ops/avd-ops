@@ -604,6 +604,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md",
+   "title": "0073. Unsigned, attested release posture for avd-current-state v2.0.0",
+   "url": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -1282,6 +1289,10 @@
    "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
+   "source": "decisions/0008-code-signing.md",
+   "target": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md"
+  },
+  {
    "source": "decisions/0009-split-landing-zone-into-five-control-planes.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
   },
@@ -1496,6 +1507,10 @@
   {
    "source": "decisions/0028-add-avd-security.md",
    "target": "decisions/0014-add-avd-networking-connectivity-control-plane.md"
+  },
+  {
+   "source": "decisions/0029-platform-release-standard.md",
+   "target": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md"
   },
   {
    "source": "decisions/0029-platform-release-standard.md",
@@ -2734,6 +2749,14 @@
    "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
   },
   {
+   "source": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md",
+   "target": "decisions/0008-code-signing.md"
+  },
+  {
+   "source": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md",
+   "target": "decisions/0029-platform-release-standard.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -3020,6 +3043,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0072-enhance-avd-design-engine-front-door.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",
