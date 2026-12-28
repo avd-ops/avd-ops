@@ -3,40 +3,52 @@
 
 <#
 .SYNOPSIS
-Deterministically compiles a validated C19 avd-intake/v2 JSON artifact into a deploy-config/v1 JSON configuration.
+Deterministically compiles a validated C19 avd-intake/v2 JSON artifact (+ optional C37 CAF bindings) into a deploy-config/v1 JSON configuration.
 
 .DESCRIPTION
 Fail-closed PowerShell 7+ compiler bridging T6 deterministic interrogation (C19 avd-intake/v2) into
 FederalAVD deploy-config/v1 validated against site/deploy/deploy-config.schema.json and deploy-contract.json.
-Enforces readiness alignment, costGuardOutcome checks, evaluationDate-bounded waiver expiry, unambiguous
-identity mapping, non-lab opt-in safety defaults, and hardened atomic output confinement.
+
+Dual-Compiler Ownership Boundary (M3 / Slice 2):
+- ConvertFrom-AvdIntakeToDeployConfig.ps1 (PowerShell 7+, T2/T1 Cloud Shell & Deployer Bridge) owns the
+  Cloud Shell adopter bridge (Check-PsHelpParity.ps1 compliant), FederalAvdDeploy.psm1 Read-DeployJsonSafe /
+  Test-DeployJsonSchema / Write-AtomicHardenedFile / New-HardenedDirectory confinement, offline retail-price
+  unknownCeilings resolution (Get-DeployPrices + Get-DeployCostEstimate), and -EstimateOnly compatibility
+  with Invoke-FederalAvdDeploy.ps1.
+- scripts/interrogation/compile_deploy_config.py (Python stdlib, T6/T2 Authoritative Design Compiler) owns
+  constraints.yaml K_3/GAC feasibility gating (exists_completion + QuickXPlain MUS), T4
+  avd-design-philosophy/v1 coherence gating, integrated offline CAF name-limit preview (preview_caf_names.py),
+  and avd-intake/v1 + avd-intake/v2 ingestion.
+- Both compilers enforce shared parity over C19 v2 readiness/cost-guard alignment, fail-closed waiver
+  evaluation, C37 (avd-caf-binding/v1) org+stamp layered merge, caf-audit-retention-gate, and RFC 8785 JCS
+  deploy-config/v1 output.
 
 .PARAMETER Path
 Path to the input C19 avd-intake/v2 JSON file.
 
 .PARAMETER TenantId
-Explicit Microsoft Entra tenant GUID.
+Explicit Microsoft Entra tenant GUID (optional when supplied by C37 bindings).
 
 .PARAMETER TargetSubscriptionId
-Target Azure subscription GUID (must appear in ApprovedSubscriptions).
+Target Azure subscription GUID (must appear in ApprovedSubscriptions; optional when supplied by C37 bindings).
 
 .PARAMETER ApprovedSubscriptions
-Non-empty array of unique, valid Azure subscription GUIDs authorized for deployment.
+Non-empty array of unique, valid Azure subscription GUIDs authorized for deployment (optional when supplied by C37 bindings).
 
 .PARAMETER Location
 Target Azure region name matching deploy-contract.json patterns.region and any C19 residency constraint.
 
 .PARAMETER Identifier
-Short resource naming prefix (2-16 chars, matching deploy-contract.json patterns.prefix).
+Short resource naming prefix (2-16 chars, matching deploy-contract.json patterns.prefix; optional when supplied by C37 bindings).
 
 .PARAMETER VirtualMachineNamePrefix
-Session host VM naming prefix (2-16 chars, <=14 for poc/standard, <=10 for automated).
+Session host VM naming prefix (2-16 chars, <=14 for poc/standard, <=10 for automated; optional when supplied by C37 bindings).
 
 .PARAMETER TeardownDeadlineUtc
 Mandatory future ISO-8601 UTC Z teardown/review timestamp relative to NowUtc.
 
 .PARAMETER FederalAvdRef
-Pinned 40-character hexadecimal Azure/FederalAVD commit SHA.
+Pinned 40-character hexadecimal Azure/FederalAVD commit SHA (defaults to deploy-contract.json pinnedSha40).
 
 .PARAMETER LabRunId
 Unique lab or deployment run identifier matching deploy-contract.json patterns.labRunId.
@@ -45,7 +57,7 @@ Unique lab or deployment run identifier matching deploy-contract.json patterns.l
 Optional hardened file path (or existing directory) outside git working trees and OneDrive sync roots to write deploy-config.json atomically.
 
 .PARAMETER AllowInRepo
-Explicit override permitting OutputPath inside a git working tree (not recommended for real runs).
+Explicit override permitting OutputPath (and C37 binding paths) inside a git working tree (not recommended for real runs).
 
 .PARAMETER NowUtc
 Optional deterministic UTC reference timestamp (ISO-8601 Z or DateTimeOffset) used for waiver evaluationDate and horizonDays calculation.
@@ -86,6 +98,21 @@ Optional existing VNet ARM resource ID validated against ApprovedSubscriptions.
 .PARAMETER ExistingSubnetResourceId
 Optional existing subnet ARM resource ID required when deployNetworking is false on standard or automated paths.
 
+.PARAMETER OrgCafBindingPath
+Optional path to a local-only C37 avd-caf-binding/v1 JSON file with layer='org'.
+
+.PARAMETER CafBindingPath
+Optional path to a local-only C37 avd-caf-binding/v1 JSON file with layer='stamp'.
+
+.PARAMETER AuditRetentionDays
+Optional audit log retention in days (0..4383), overriding C19.auditRetentionDays and enforcing caf-audit-retention-gate.
+
+.PARAMETER EstimatedMonthlyIngestionGb
+Optional positive monthly Log Analytics ingestion estimate in GB (required when IsLab is $false and AuditRetentionDays > 31).
+
+.PARAMETER StrictNaming
+Explicit switch promoting CAF naming and template-projection warnings to fail-closed errors.
+
 .PARAMETER RepoRoot
 Optional repository root path override for contract/schema resolution in tests.
 #>
@@ -94,28 +121,28 @@ param(
     [Parameter(Mandatory)]
     [string]$Path,
 
-    [Parameter(Mandatory)]
+    [Parameter()]
     [string]$TenantId,
 
-    [Parameter(Mandatory)]
+    [Parameter()]
     [string]$TargetSubscriptionId,
 
-    [Parameter(Mandatory)]
+    [Parameter()]
     [string[]]$ApprovedSubscriptions,
 
     [Parameter(Mandatory)]
     [string]$Location,
 
-    [Parameter(Mandatory)]
+    [Parameter()]
     [string]$Identifier,
 
-    [Parameter(Mandatory)]
+    [Parameter()]
     [string]$VirtualMachineNamePrefix,
 
     [Parameter(Mandatory)]
     [string]$TeardownDeadlineUtc,
 
-    [Parameter(Mandatory)]
+    [Parameter()]
     [string]$FederalAvdRef,
 
     [Parameter(Mandatory)]
@@ -168,6 +195,21 @@ param(
 
     [Parameter()]
     [string]$ExistingSubnetResourceId,
+
+    [Parameter()]
+    [string]$OrgCafBindingPath,
+
+    [Parameter()]
+    [string]$CafBindingPath,
+
+    [Parameter()]
+    [int]$AuditRetentionDays,
+
+    [Parameter()]
+    [double]$EstimatedMonthlyIngestionGb,
+
+    [Parameter()]
+    [switch]$StrictNaming,
 
     [Parameter()]
     [string]$RepoRoot
@@ -223,6 +265,265 @@ function Parse-StrictIsoDate {
     return $parsed.Date
 }
 
+$script:ReservedLabTagKeys = [System.Collections.Generic.HashSet[string]]::new(
+    [string[]]@('avdops-lab-run', 'teardowndeadlineutc', 'avdops-lab-subscription'),
+    [System.StringComparer]::OrdinalIgnoreCase
+)
+$script:SecretKeySubstrings = @(
+    'virtualmachineadminusername', 'virtualmachineadminpassword',
+    'domainjoinuserprincipalname', 'domainjoinuserpassword',
+    'password', 'passwd', 'pwd', 'clientsecret', 'client_secret',
+    'sastoken', 'sas_token', 'apikey', 'api_key', 'sharedaccesskey',
+    'accountkey', 'instrumentationkey', 'connectionstring', 'connection_string'
+)
+$script:OpaqueKeyMaps = @('tags', 'customTags', 'resourceTypeCodes')
+$script:SmugglingCharRx = [regex]::new('[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]|\uDB40[\uDC00-\uDC7F]', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+$script:TagKeyDisallowedRx = [regex]::new('[<>%&\\?/]', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+$script:TagKeyAsciiRx = [regex]::new('\A[\x20-\x24\x27-\x2e\x30-\x3b=\x40-\x5b\x5d-\x7e]{1,512}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+$script:PemRx = [regex]::new('-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase, [timespan]::FromMilliseconds(100))
+$script:AzureConnSecretRx = [regex]::new('(?:AccountKey|SharedAccessKey|SharedAccessSignature|DefaultEndpointsProtocol|InstrumentationKey)\s*=', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase, [timespan]::FromMilliseconds(100))
+$script:AuthHeaderRx = [regex]::new('\bAuthorization\s*:\s*\S+', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase, [timespan]::FromMilliseconds(100))
+$script:JwtRx = [regex]::new('\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]*)?', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+$script:SasSigRx = [regex]::new('(?:^|[?&;\s])sig(?:=|%3D)[A-Za-z0-9%+/=_-]{4,}', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase, [timespan]::FromMilliseconds(100))
+$script:ProviderTokenRx = [regex]::new('\b(?:AKIA[0-9A-Z]{16}|(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{10,}|github_pat_[A-Za-z0-9_]{10,}|glpat-[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9_-]{16,}|xoxb-[A-Za-z0-9-]{10,})\b', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+$script:HexSecretRx = [regex]::new('\b[0-9a-fA-F]{64,}\b', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+$script:Base64CandidateRx = [regex]::new('(?<![A-Za-z0-9/_.-])[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9/_.-])', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+
+function Test-LooksLikeSecretValue {
+    param([string]$Val)
+    if ($script:PemRx.IsMatch($Val)) { return $true }
+    if ($script:AzureConnSecretRx.IsMatch($Val)) { return $true }
+    if ($script:AuthHeaderRx.IsMatch($Val)) { return $true }
+    if ($script:JwtRx.IsMatch($Val)) { return $true }
+    if ($script:SasSigRx.IsMatch($Val)) { return $true }
+    if ($script:ProviderTokenRx.IsMatch($Val)) { return $true }
+    if ($script:HexSecretRx.IsMatch($Val)) { return $true }
+    foreach ($m in $script:Base64CandidateRx.Matches($Val)) {
+        $tok = $m.Value
+        if ($tok -cmatch '[A-Z]' -and $tok -cmatch '[a-z]' -and $tok -match '[0-9]') {
+            return $true
+        }
+    }
+    return $false
+}
+
+function Assert-NoExplicitNullsRecursive {
+    param(
+        $Node,
+        [string]$NodePath = '$'
+    )
+    if ($null -eq $Node) {
+        throw "E_EXPLICIT_NULL at $NodePath"
+    }
+    if ($Node -is [System.Collections.IDictionary]) {
+        $idx = 0
+        foreach ($k in $Node.Keys) {
+            $childPath = if ($script:OpaqueKeyMaps -contains [string]$k) { "$NodePath[$idx]" } else { "$NodePath.$k" }
+            if ($null -eq $Node[$k]) {
+                throw "E_EXPLICIT_NULL at $childPath"
+            }
+            Assert-NoExplicitNullsRecursive -Node $Node[$k] -NodePath $childPath
+            $idx++
+        }
+    }
+    elseif ($Node -is [System.Collections.IList]) {
+        for ($i = 0; $i -lt $Node.Count; $i++) {
+            Assert-NoExplicitNullsRecursive -Node $Node[$i] -NodePath "${NodePath}[$i]"
+        }
+    }
+}
+
+function Assert-NoSecretOrSmugglingRecursive {
+    param(
+        $Node,
+        [string]$NodePath = '$',
+        [bool]$OpaqueKeys = $false
+    )
+    if ($Node -is [System.Collections.IDictionary]) {
+        $idx = 0
+        foreach ($k in $Node.Keys) {
+            $ks = [string]$k
+            $childPath = if ($OpaqueKeys) { "$NodePath[$idx]" } else { "$NodePath.$ks" }
+            if ($script:SmugglingCharRx.IsMatch($ks)) {
+                throw "E_SMUGGLING_CHAR at $childPath"
+            }
+            $low = $ks.ToLowerInvariant()
+            foreach ($sub in $script:SecretKeySubstrings) {
+                if ($low.Contains($sub)) {
+                    throw "E_SECRET_KEY at $childPath"
+                }
+            }
+            Assert-NoSecretOrSmugglingRecursive -Node $Node[$k] -NodePath $childPath -OpaqueKeys ($script:OpaqueKeyMaps -contains $ks)
+            $idx++
+        }
+    }
+    elseif ($Node -is [System.Collections.IList]) {
+        for ($i = 0; $i -lt $Node.Count; $i++) {
+            Assert-NoSecretOrSmugglingRecursive -Node $Node[$i] -NodePath "${NodePath}[$i]" -OpaqueKeys $false
+        }
+    }
+    elseif ($Node -is [string]) {
+        if ($script:SmugglingCharRx.IsMatch($Node)) {
+            throw "E_SMUGGLING_CHAR at $NodePath"
+        }
+        $isC19Digest = (
+            ($NodePath -ceq '$.c19.interrogation.ruleSetSha256') -or
+            ($NodePath -ceq '$.c19.interrogation.designFingerprint') -or
+            ($NodePath -cmatch '\A\$\.c19\.waivers\[\d+\]\.evidenceHash\z')
+        )
+        if ($isC19Digest -and ($Node -cmatch '\Asha256:[0-9a-f]{64}\z')) {
+            return
+        }
+        if (Test-LooksLikeSecretValue -Val $Node) {
+            throw "E_SECRET_VALUE at $NodePath"
+        }
+    }
+}
+
+function Assert-TagKeyRules {
+    param(
+        [Parameter(Mandatory)][AllowEmptyString()][string]$Key,
+        [Parameter(Mandatory)][string]$TagPath
+    )
+    if ([string]::IsNullOrEmpty($Key) -or $script:SmugglingCharRx.IsMatch($Key) -or $script:TagKeyDisallowedRx.IsMatch($Key) -or -not $script:TagKeyAsciiRx.IsMatch($Key)) {
+        throw "E_TAG_KEY_INVALID at $TagPath"
+    }
+    if ($script:ReservedLabTagKeys.Contains($Key)) {
+        throw "E_RESERVED_LAB_TAG at $TagPath"
+    }
+}
+
+function Read-ConfinedC37File {
+    param(
+        [Parameter(Mandatory)][string]$BindingPath,
+        [Parameter(Mandatory)]$CafSchema,
+        [Parameter(Mandatory)][string]$ExpectedLayer,
+        [switch]$AllowRepo
+    )
+    $safePath = Assert-SafeLocalPath -Path $BindingPath -Purpose "C37 ($ExpectedLayer)"
+    if (Test-IsOneDrivePath -Path $safePath) {
+        throw "E_CONFINEMENT_ONEDRIVE at $ExpectedLayer"
+    }
+    if ((Test-IsInsideGitRepo -Path $safePath) -and -not $AllowRepo) {
+        throw "E_CONFINEMENT_GIT_TREE at $ExpectedLayer"
+    }
+    $doc = Read-DeployJsonSafe -Path $safePath
+    if ($doc -isnot [System.Collections.IDictionary]) {
+        throw "E_SCHEMA_TYPE at `$.$ExpectedLayer"
+    }
+    Assert-NoExplicitNullsRecursive -Node $doc -NodePath "`$.$ExpectedLayer"
+    Assert-NoSecretOrSmugglingRecursive -Node $doc -NodePath "`$.$ExpectedLayer"
+    [void](Test-DeployJsonSchema -Data $doc -Schema $CafSchema -ThrowOnError)
+    if (-not $doc.Contains('layer') -or ([string]$doc['layer'] -cne $ExpectedLayer)) {
+        throw "E_CAF_LAYER at `$.$ExpectedLayer.layer"
+    }
+    if ($doc.Contains('tagging') -and $doc['tagging'] -is [System.Collections.IDictionary]) {
+        $t = $doc['tagging']
+        if ($t.Contains('requiredTagKeys') -and $t['requiredTagKeys'] -is [System.Collections.IList]) {
+            for ($i = 0; $i -lt $t['requiredTagKeys'].Count; $i++) {
+                Assert-TagKeyRules -Key ([string]$t['requiredTagKeys'][$i]) -TagPath "`$.$ExpectedLayer.tagging.requiredTagKeys[$i]"
+            }
+        }
+        if ($t.Contains('customTags') -and $t['customTags'] -is [System.Collections.IDictionary]) {
+            $ci = 0
+            foreach ($ck in $t['customTags'].Keys) {
+                Assert-TagKeyRules -Key ([string]$ck) -TagPath "`$.$ExpectedLayer.tagging.customTags[$ci]"
+                $ci++
+            }
+        }
+    }
+    return $doc
+}
+
+function Get-TemplateProjectionAndNamingFindings {
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
+        [Parameter(Mandatory)][string]$RepoRootPath
+    )
+    $warnings = [System.Collections.Generic.List[string]]::new()
+    $errors = [System.Collections.Generic.List[string]]::new()
+    $pathKey = [string]$Config['path']
+    $naming = if ($Config.Contains('namingConvention') -and $Config['namingConvention'] -is [System.Collections.IDictionary]) { $Config['namingConvention'] } else { @{} }
+    $rgOverrides = if ($Config.Contains('resourceGroupOverrides') -and $Config['resourceGroupOverrides'] -is [System.Collections.IDictionary]) { $Config['resourceGroupOverrides'] } else { @{} }
+    $deployNet = [bool]$Config['deployNetworking']
+    $deployShared = [bool]$Config['deploySharedServices']
+    $deployFs = [bool]$Config['deployFSLogixStorage']
+    $vmPrefixVal = [string]$Config['virtualMachineNamePrefix']
+    $shCount = if ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) { [int]$Config['sessionHostCount'] } else { 1 }
+
+    # Dynamic NetBIOS 15-char tightening
+    $digitWidth = ([string]$shCount).Length
+    $basePrefixCap = if ($pathKey -ceq 'automated') { 10 } else { 14 }
+    $dynPrefixCap = [math]::Min($basePrefixCap, 15 - $digitWidth)
+    if ($dynPrefixCap -lt $basePrefixCap) {
+        $warnings.Add("sessionHostCount=$shCount ($digitWidth digits) tightens max virtualMachineNamePrefix from $basePrefixCap to $dynPrefixCap.")
+    }
+    if ($vmPrefixVal.Length -gt $dynPrefixCap) {
+        $errors.Add("virtualMachineNamePrefix length $($vmPrefixVal.Length) exceeds effective NetBIOS limit $dynPrefixCap.")
+    }
+
+    if ($pathKey -ceq 'poc') {
+        if ($naming.Count -gt 0) {
+            $warnings.Add('hostpoolPoc ignores namingConvention; preview uses FederalAVD defaults.')
+        }
+        if ($rgOverrides.Count -gt 0) {
+            $warnings.Add('hostpoolPoc ignores resourceGroupOverrides; preview uses FederalAVD defaults.')
+        }
+        if ($naming.Contains('resourceTypeCodes') -and $naming['resourceTypeCodes'].Count -gt 0) {
+            $warnings.Add('hostpoolPoc does not consume namingConvention.resourceTypeCodes.')
+        }
+        if ($naming.Contains('keyVaultNameOverride') -and -not [string]::IsNullOrWhiteSpace([string]$naming['keyVaultNameOverride'])) {
+            $warnings.Add('hostpoolPoc does not consume namingConvention.keyVaultNameOverride.')
+        }
+    }
+    else {
+        if ($deployNet) {
+            if ($naming.Contains('resourceTypeCodes') -and $naming['resourceTypeCodes'].Count -gt 0) {
+                $warnings.Add('networking template does not consume namingConvention.resourceTypeCodes.')
+            }
+            if ($naming.Contains('keyVaultNameOverride') -and -not [string]::IsNullOrWhiteSpace([string]$naming['keyVaultNameOverride'])) {
+                $warnings.Add('networking template does not consume namingConvention.keyVaultNameOverride.')
+            }
+        }
+        else {
+            foreach ($netRg in @('vnetResourceGroupName', 'privateDNSZonesResourceGroupName')) {
+                if ($rgOverrides.Contains($netRg) -and -not [string]::IsNullOrWhiteSpace([string]$rgOverrides[$netRg])) {
+                    $warnings.Add("deployNetworking=false: resourceGroupOverrides.$netRg is unused.")
+                }
+            }
+        }
+
+        if ($deployShared) {
+            if ($naming.Contains('resourceTypeCodes') -and $naming['resourceTypeCodes'].Count -gt 0) {
+                $warnings.Add('sharedServices template does not consume namingConvention.resourceTypeCodes.')
+            }
+        }
+        else {
+            foreach ($ssRg in @('consolidatedResourceGroupName', 'avdControlPlaneResourceGroupNameOverride', 'globalFeedResourceGroupNameOverride')) {
+                if ($rgOverrides.Contains($ssRg) -and -not [string]::IsNullOrWhiteSpace([string]$rgOverrides[$ssRg])) {
+                    $warnings.Add("deploySharedServices=false: resourceGroupOverrides.$ssRg is unused.")
+                }
+            }
+        }
+
+        if ($pathKey -ceq 'automated' -and $naming.Contains('resourceTypeCodes') -and $naming['resourceTypeCodes'].Count -gt 0) {
+            $warnings.Add('automatedHostPool template does not consume namingConvention.resourceTypeCodes.')
+        }
+
+        if ($deployFs -and $naming.Contains('fslogixProfileStoragePrefix') -and ([string]$naming['fslogixProfileStoragePrefix']).Contains('-')) {
+            $warnings.Add('fslogixProfileStoragePrefix hyphens are stripped for Azure storage account naming.')
+        }
+        if ($deployFs -and $naming.Contains('fslogixOfficeStoragePrefix') -and ([string]$naming['fslogixOfficeStoragePrefix']).Contains('-')) {
+            $warnings.Add('fslogixOfficeStoragePrefix hyphens are stripped for Azure storage account naming.')
+        }
+    }
+
+    return [pscustomobject]@{
+        Warnings = @($warnings.ToArray())
+        Errors   = @($errors.ToArray())
+    }
+}
+
 $effectiveRepoRoot = if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 }
@@ -237,7 +538,21 @@ $nowUtcRef = $NowUtc.ToUniversalTime()
 $evaluationDateStr = $nowUtcRef.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
 $evaluationDate = Parse-StrictIsoDate -DateText $evaluationDateStr -FieldName 'evaluationDate'
 
-# 1. Validate caller-supplied deployment bindings
+# 0. Optional C37 layered bindings ingestion & validation
+$cafSchemaPath = Join-Path $effectiveRepoRoot 'site/deploy/caf-binding.schema.json'
+$orgDoc = $null
+$stampDoc = $null
+if (-not [string]::IsNullOrWhiteSpace($OrgCafBindingPath) -or -not [string]::IsNullOrWhiteSpace($CafBindingPath)) {
+    $cafSchema = Read-DeployJsonSafe -Path $cafSchemaPath
+    if (-not [string]::IsNullOrWhiteSpace($OrgCafBindingPath)) {
+        $orgDoc = Read-ConfinedC37File -BindingPath $OrgCafBindingPath -CafSchema $cafSchema -ExpectedLayer 'org' -AllowRepo:$AllowInRepo
+    }
+    if (-not [string]::IsNullOrWhiteSpace($CafBindingPath)) {
+        $stampDoc = Read-ConfinedC37File -BindingPath $CafBindingPath -CafSchema $cafSchema -ExpectedLayer 'stamp' -AllowRepo:$AllowInRepo
+    }
+}
+
+# 1. Validate caller-supplied deployment bindings + C37 cross-layer resolution
 $guidRx = Get-DeployContractRegex -Name 'guid' -RepoRoot $effectiveRepoRoot
 $sha40Rx = Get-DeployContractRegex -Name 'sha40' -RepoRoot $effectiveRepoRoot
 $labRunRx = Get-DeployContractRegex -Name 'labRunId' -RepoRoot $effectiveRepoRoot
@@ -246,23 +561,60 @@ $regionRx = Get-DeployContractRegex -Name 'region' -RepoRoot $effectiveRepoRoot
 $vmSizeRx = Get-DeployContractRegex -Name 'vmSize' -RepoRoot $effectiveRepoRoot
 $ipv4Rx = Get-DeployContractRegex -Name 'ipv4' -RepoRoot $effectiveRepoRoot
 
-if (-not $guidRx.IsMatch($TenantId)) {
-    throw "Invalid TenantId '$TenantId': expected GUID."
+$orgTenant = if ($null -ne $orgDoc -and $orgDoc.Contains('tenantId')) { [string]$orgDoc['tenantId'] } else { $null }
+$stampTenant = if ($null -ne $stampDoc -and $stampDoc.Contains('tenantId')) { [string]$stampDoc['tenantId'] } else { $null }
+if (-not [string]::IsNullOrWhiteSpace($orgTenant) -and -not [string]::IsNullOrWhiteSpace($stampTenant) -and ($orgTenant -ine $stampTenant)) {
+    throw 'E_CAF_TENANT_CONFLICT at $.stamp.tenantId'
 }
-$normTenantId = $TenantId.ToLowerInvariant()
-
-if (-not $guidRx.IsMatch($TargetSubscriptionId)) {
-    throw "Invalid TargetSubscriptionId '$TargetSubscriptionId': expected GUID."
+$c37Tenant = if (-not [string]::IsNullOrWhiteSpace($stampTenant)) { $stampTenant } else { $orgTenant }
+$hasCliTenant = $PSBoundParameters.ContainsKey('TenantId') -and -not [string]::IsNullOrWhiteSpace($TenantId)
+if ($hasCliTenant -and -not [string]::IsNullOrWhiteSpace($c37Tenant) -and ($TenantId -ine $c37Tenant)) {
+    throw 'E_CLI_C37_CONFLICT at $.tenantId'
 }
-$normTargetSub = $TargetSubscriptionId.ToLowerInvariant()
+$resolvedTenantRaw = if ($hasCliTenant) { $TenantId } else { $c37Tenant }
+if ([string]::IsNullOrWhiteSpace($resolvedTenantRaw) -or -not $guidRx.IsMatch($resolvedTenantRaw)) {
+    throw "Invalid TenantId '$resolvedTenantRaw': expected GUID."
+}
+$normTenantId = $resolvedTenantRaw.ToLowerInvariant()
 
-if ($null -eq $ApprovedSubscriptions -or $ApprovedSubscriptions.Count -eq 0) {
+$orgApproved = if ($null -ne $orgDoc -and $orgDoc.Contains('approvedSubscriptions')) { @($orgDoc['approvedSubscriptions'] | ForEach-Object { [string]$_ }) } else { $null }
+$stampApproved = if ($null -ne $stampDoc -and $stampDoc.Contains('approvedSubscriptions')) { @($stampDoc['approvedSubscriptions'] | ForEach-Object { [string]$_ }) } else { $null }
+$c37Approved = $null
+if ($null -ne $orgApproved -and $null -ne $stampApproved) {
+    $orgSubSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($s in @($orgApproved)) { [void]$orgSubSet.Add($s) }
+    foreach ($s in @($stampApproved)) {
+        if (-not $orgSubSet.Contains($s)) {
+            throw 'E_CAF_SUB_ALLOWLIST at $.stamp.approvedSubscriptions'
+        }
+    }
+    $c37Approved = @($stampApproved)
+}
+elseif ($null -ne $stampApproved) {
+    $c37Approved = @($stampApproved)
+}
+elseif ($null -ne $orgApproved) {
+    $c37Approved = @($orgApproved)
+}
+
+$hasCliSubs = $PSBoundParameters.ContainsKey('ApprovedSubscriptions') -and $null -ne $ApprovedSubscriptions -and @($ApprovedSubscriptions).Count -gt 0
+if ($hasCliSubs -and $null -ne $c37Approved) {
+    $cliSubSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($s in @($ApprovedSubscriptions)) { [void]$cliSubSet.Add([string]$s) }
+    $c37SubSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($s in @($c37Approved)) { [void]$c37SubSet.Add([string]$s) }
+    if (-not $cliSubSet.SetEquals($c37SubSet)) {
+        throw 'E_CLI_C37_CONFLICT at $.approvedSubscriptions'
+    }
+}
+$resolvedApprovedList = @(if ($hasCliSubs) { @($ApprovedSubscriptions) } elseif ($null -ne $c37Approved) { @($c37Approved) } else { @() })
+if ($resolvedApprovedList.Count -eq 0) {
     throw 'ApprovedSubscriptions must contain at least one valid subscription GUID.'
 }
 $seenSubs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $normApprovedSubs = [System.Collections.Generic.List[string]]::new()
-for ($i = 0; $i -lt $ApprovedSubscriptions.Count; $i++) {
-    $subItem = $ApprovedSubscriptions[$i]
+for ($i = 0; $i -lt $resolvedApprovedList.Count; $i++) {
+    $subItem = $resolvedApprovedList[$i]
     if ([string]::IsNullOrWhiteSpace($subItem)) {
         throw "ApprovedSubscriptions[$i] cannot be empty or whitespace."
     }
@@ -275,23 +627,78 @@ for ($i = 0; $i -lt $ApprovedSubscriptions.Count; $i++) {
     }
     $normApprovedSubs.Add($subLower)
 }
+
+$c37TargetSub = if ($null -ne $stampDoc -and $stampDoc.Contains('targetSubscriptionId')) {
+    [string]$stampDoc['targetSubscriptionId']
+}
+elseif ($null -ne $orgDoc -and $orgDoc.Contains('targetSubscriptionId')) {
+    [string]$orgDoc['targetSubscriptionId']
+}
+else {
+    $null
+}
+$hasCliTargetSub = $PSBoundParameters.ContainsKey('TargetSubscriptionId') -and -not [string]::IsNullOrWhiteSpace($TargetSubscriptionId)
+if ($hasCliTargetSub -and -not [string]::IsNullOrWhiteSpace($c37TargetSub) -and ($TargetSubscriptionId -ine $c37TargetSub)) {
+    throw 'E_CLI_C37_CONFLICT at $.targetSubscriptionId'
+}
+$resolvedTargetRaw = if ($hasCliTargetSub) { $TargetSubscriptionId } else { $c37TargetSub }
+if ([string]::IsNullOrWhiteSpace($resolvedTargetRaw) -or -not $guidRx.IsMatch($resolvedTargetRaw)) {
+    throw "Invalid TargetSubscriptionId '$resolvedTargetRaw': expected GUID."
+}
+$normTargetSub = $resolvedTargetRaw.ToLowerInvariant()
 if (-not $seenSubs.Contains($normTargetSub)) {
     throw "TargetSubscriptionId '$normTargetSub' must be included in ApprovedSubscriptions."
 }
 
-if (-not $sha40Rx.IsMatch($FederalAvdRef)) {
-    throw "Invalid FederalAvdRef '$FederalAvdRef': expected 40-character hex commit SHA."
+$c37Identifier = if ($null -ne $stampDoc -and $stampDoc.Contains('identifier')) {
+    [string]$stampDoc['identifier']
 }
-$normFederalAvdRef = $FederalAvdRef.ToLowerInvariant()
+elseif ($null -ne $orgDoc -and $orgDoc.Contains('identifier')) {
+    [string]$orgDoc['identifier']
+}
+else {
+    $null
+}
+$hasCliIdentifier = $PSBoundParameters.ContainsKey('Identifier') -and -not [string]::IsNullOrWhiteSpace($Identifier)
+if ($hasCliIdentifier -and -not [string]::IsNullOrWhiteSpace($c37Identifier) -and ($Identifier -cne $c37Identifier)) {
+    throw 'E_CLI_C37_CONFLICT at $.identifier'
+}
+$resolvedIdentifier = if ($hasCliIdentifier) { $Identifier } else { $c37Identifier }
+if ([string]::IsNullOrWhiteSpace($resolvedIdentifier) -or -not $prefixRx.IsMatch($resolvedIdentifier)) {
+    throw "Invalid Identifier '$resolvedIdentifier'."
+}
+
+$c37VmPrefix = if ($null -ne $stampDoc -and $stampDoc.Contains('virtualMachineNamePrefix')) {
+    [string]$stampDoc['virtualMachineNamePrefix']
+}
+elseif ($null -ne $orgDoc -and $orgDoc.Contains('virtualMachineNamePrefix')) {
+    [string]$orgDoc['virtualMachineNamePrefix']
+}
+else {
+    $null
+}
+$hasCliVmPrefix = $PSBoundParameters.ContainsKey('VirtualMachineNamePrefix') -and -not [string]::IsNullOrWhiteSpace($VirtualMachineNamePrefix)
+if ($hasCliVmPrefix -and -not [string]::IsNullOrWhiteSpace($c37VmPrefix) -and ($VirtualMachineNamePrefix -cne $c37VmPrefix)) {
+    throw 'E_CLI_C37_CONFLICT at $.virtualMachineNamePrefix'
+}
+$resolvedVmPrefix = if ($hasCliVmPrefix) { $VirtualMachineNamePrefix } else { $c37VmPrefix }
+if ([string]::IsNullOrWhiteSpace($resolvedVmPrefix) -or -not $prefixRx.IsMatch($resolvedVmPrefix)) {
+    throw "Invalid VirtualMachineNamePrefix '$resolvedVmPrefix'."
+}
+
+$resolvedFedRef = if ($PSBoundParameters.ContainsKey('FederalAvdRef') -and -not [string]::IsNullOrWhiteSpace($FederalAvdRef)) {
+    $FederalAvdRef
+}
+else {
+    [string]$contract['pinnedSha40']
+}
+if (-not $sha40Rx.IsMatch($resolvedFedRef)) {
+    throw "Invalid FederalAvdRef '$resolvedFedRef': expected 40-character hex commit SHA."
+}
+$normFederalAvdRef = $resolvedFedRef.ToLowerInvariant()
 
 if (-not $labRunRx.IsMatch($LabRunId)) {
     throw "Invalid LabRunId '$LabRunId'."
-}
-if (-not $prefixRx.IsMatch($Identifier)) {
-    throw "Invalid Identifier '$Identifier'."
-}
-if (-not $prefixRx.IsMatch($VirtualMachineNamePrefix)) {
-    throw "Invalid VirtualMachineNamePrefix '$VirtualMachineNamePrefix'."
 }
 if (-not $regionRx.IsMatch($Location)) {
     throw "Invalid Location '$Location'."
@@ -317,6 +724,7 @@ if ($c19 -isnot [System.Collections.IDictionary]) {
     throw 'C19 intake file must be a JSON object.'
 }
 Assert-NoSecureStringKeysRecursive -Node $c19 -NodePath 'c19'
+Assert-NoSecretOrSmugglingRecursive -Node $c19 -NodePath '$.c19'
 
 if (-not $c19.Contains('schema') -or ([string]$c19['schema'] -cne 'avd-intake/v2')) {
     $actualSchema = if ($c19.Contains('schema')) { [string]$c19['schema'] } else { '<missing>' }
@@ -439,11 +847,17 @@ if ($c19.Contains('waivers') -and $null -ne $c19['waivers']) {
 }
 
 # 5. Environment, residency, and unsupported target checks
-if ($c19.Contains('hostPlacement') -and [string]$c19['hostPlacement'] -ceq 'azure-local') {
-    throw "Unsupported C19 hostPlacement 'azure-local' for FederalAVD v1 Azure IaaS templates."
+if ($c19.Contains('hostPlacement') -and $null -ne $c19['hostPlacement']) {
+    $hpVal = [string]$c19['hostPlacement']
+    if ($hpVal -ne '' -and $hpVal -cne 'azure') {
+        throw "Unsupported C19 hostPlacement '$hpVal' for FederalAVD v1 Azure IaaS templates (expected 'azure' or omitted)."
+    }
 }
-if ($c19.Contains('profileStorageType') -and [string]$c19['profileStorageType'] -ceq 'local-smb') {
-    throw "Unsupported C19 profileStorageType 'local-smb' for FederalAVD v1 (expected azure-files or anf)."
+if ($c19.Contains('profileStorageType') -and $null -ne $c19['profileStorageType']) {
+    $pstVal = [string]$c19['profileStorageType']
+    if ($pstVal -ne '' -and $pstVal -cnotin @('azure-files', 'azureFiles', 'anf')) {
+        throw "Unsupported C19 profileStorageType '$pstVal' for FederalAVD v1 (expected 'azure-files', 'azureFiles', or 'anf')."
+    }
 }
 $isolationClass = if ($c19.Contains('isolationClass') -and $null -ne $c19['isolationClass']) { [string]$c19['isolationClass'] } else { 'standard' }
 if ($isolationClass -ceq 'sovereign-enclave') {
@@ -484,6 +898,35 @@ if ([bool]$residency['required']) {
     if ($resRegions -cnotcontains $Location) {
         throw "Location '$Location' is outside required C19 residency.regions [$($resRegions -join ', ')]."
     }
+}
+
+# C37 subscriptionGovernance & caf-residency-allowed-locations
+$mergedGov = [ordered]@{}
+if ($null -ne $orgDoc -and $orgDoc.Contains('subscriptionGovernance') -and $orgDoc['subscriptionGovernance'] -is [System.Collections.IDictionary]) {
+    foreach ($gk in $orgDoc['subscriptionGovernance'].Keys) { $mergedGov[$gk] = $orgDoc['subscriptionGovernance'][$gk] }
+}
+if ($null -ne $stampDoc -and $stampDoc.Contains('subscriptionGovernance') -and $stampDoc['subscriptionGovernance'] -is [System.Collections.IDictionary]) {
+    foreach ($gk in $stampDoc['subscriptionGovernance'].Keys) { $mergedGov[$gk] = $stampDoc['subscriptionGovernance'][$gk] }
+}
+$hasAllowedLocations = $mergedGov.Contains('allowedLocations') -and $null -ne $mergedGov['allowedLocations']
+$allowedLocations = @(if ($hasAllowedLocations) { @($mergedGov['allowedLocations'] | ForEach-Object { [string]$_ }) })
+if ([bool]$residency['required']) {
+    if ($c19.Contains('platformGovernance') -and ([string]$c19['platformGovernance'] -ceq 'avd-self-contained') -and (-not $hasAllowedLocations -or $allowedLocations.Count -eq 0)) {
+        throw 'E_CAF_RESIDENCY_ALLOWED_LOCATIONS at $.subscriptionGovernance.allowedLocations'
+    }
+    if ($hasAllowedLocations -and $allowedLocations.Count -gt 0) {
+        if ($allowedLocations -cnotcontains $Location) {
+            throw 'E_CAF_RESIDENCY_LOCATION_EXCLUDED at $.subscriptionGovernance.allowedLocations'
+        }
+        foreach ($al in $allowedLocations) {
+            if ($resRegions -cnotcontains $al) {
+                throw 'E_CAF_RESIDENCY_OUTSIDE_REGION at $.subscriptionGovernance.allowedLocations'
+            }
+        }
+    }
+}
+elseif ($hasAllowedLocations -and $allowedLocations.Count -gt 0 -and ($allowedLocations -cnotcontains $Location)) {
+    throw 'E_CAF_ALLOWED_LOCATIONS_EXCLUDED at $.subscriptionGovernance.allowedLocations'
 }
 
 # 6. Strict identity mapping
@@ -553,28 +996,117 @@ if ($resolvedPath -ceq 'automated' -and $resolvedIdentity -ceq 'EntraId') {
 }
 
 $maxPrefixLen = if ($resolvedPath -ceq 'automated') { 10 } else { 14 }
-if ($VirtualMachineNamePrefix.Length -gt $maxPrefixLen) {
-    throw "VirtualMachineNamePrefix '$VirtualMachineNamePrefix' length ($($VirtualMachineNamePrefix.Length)) exceeds maximum $maxPrefixLen for path '$resolvedPath'."
+if ($resolvedVmPrefix.Length -gt $maxPrefixLen) {
+    throw "VirtualMachineNamePrefix '$resolvedVmPrefix' length ($($resolvedVmPrefix.Length)) exceeds maximum $maxPrefixLen for path '$resolvedPath'."
 }
 
 $useHsm = $useHsmByPosture -or ($resolvedPath -ceq 'automated')
 
-# Networking & ARM resource IDs
-if (-not [string]::IsNullOrWhiteSpace($ExistingVnetResourceId)) {
-    [void](Test-ArmResourceIdSemantic -ResourceId $ExistingVnetResourceId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions @($normApprovedSubs) -RepoRoot $effectiveRepoRoot)
+# C37 cross-subscription refs & read-only disjointness
+$roSubs = [System.Collections.Generic.List[string]]::new()
+$seenRo = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+$monitoringSubId = $null
+$privateDnsSubId = $null
+
+foreach ($refKey in @('monitoringSubscription', 'privateDnsZonesSubscription', 'connectivitySubscription')) {
+    $refObj = if ($null -ne $stampDoc -and $stampDoc.Contains($refKey)) {
+        $stampDoc[$refKey]
+    }
+    elseif ($null -ne $orgDoc -and $orgDoc.Contains($refKey)) {
+        $orgDoc[$refKey]
+    }
+    else {
+        $null
+    }
+    if ($null -ne $refObj) {
+        $subIdRaw = [string]$refObj['subscriptionId']
+        if (-not $guidRx.IsMatch($subIdRaw)) {
+            throw "Invalid $refKey.subscriptionId '$subIdRaw': expected GUID."
+        }
+        $subIdNorm = $subIdRaw.ToLowerInvariant()
+        $isRo = if ($refObj.Contains('readOnlyPlatformSubscription')) { [bool]$refObj['readOnlyPlatformSubscription'] } else { $false }
+        if ($isRo) {
+            if ($seenSubs.Contains($subIdNorm)) {
+                throw "E_SUB_DISJOINTNESS at $.c37.$refKey"
+            }
+            if ($seenRo.Add($subIdNorm)) {
+                $roSubs.Add($subIdNorm)
+            }
+        }
+        else {
+            if (-not $seenSubs.Contains($subIdNorm)) {
+                throw "E_UNAPPROVED_SUB at $.c37.$refKey"
+            }
+            if ($seenRo.Contains($subIdNorm)) {
+                throw "E_SUB_DISJOINTNESS at $.c37.$refKey"
+            }
+        }
+        if ($refKey -ceq 'monitoringSubscription') {
+            $monitoringSubId = $subIdNorm
+        }
+        elseif ($refKey -ceq 'privateDnsZonesSubscription') {
+            $privateDnsSubId = $subIdNorm
+        }
+    }
 }
-if (-not [string]::IsNullOrWhiteSpace($ExistingSubnetResourceId)) {
-    [void](Test-ArmResourceIdSemantic -ResourceId $ExistingSubnetResourceId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions @($normApprovedSubs) -RepoRoot $effectiveRepoRoot)
+[void](Assert-WriteVsReadOnlyDisjoint -ApprovedSubscriptions @($normApprovedSubs.ToArray()) -ReadOnlyPlatformSubscriptions @($roSubs.ToArray()))
+$authorizedArmSubs = @($normApprovedSubs.ToArray()) + @($roSubs.ToArray())
+
+# C37 platformReferences & CLI conflict checks
+$mergedPlatRefs = [ordered]@{}
+if ($null -ne $orgDoc -and $orgDoc.Contains('platformReferences') -and $orgDoc['platformReferences'] -is [System.Collections.IDictionary]) {
+    foreach ($pk in $orgDoc['platformReferences'].Keys) { $mergedPlatRefs[$pk] = [string]$orgDoc['platformReferences'][$pk] }
+}
+if ($null -ne $stampDoc -and $stampDoc.Contains('platformReferences') -and $stampDoc['platformReferences'] -is [System.Collections.IDictionary]) {
+    foreach ($pk in $stampDoc['platformReferences'].Keys) { $mergedPlatRefs[$pk] = [string]$stampDoc['platformReferences'][$pk] }
 }
 
-$deployNetworking = if ($resolvedPath -ceq 'poc' -or $existingHub -in @('azure-hub', 'vwan', 'other') -or -not [string]::IsNullOrWhiteSpace($ExistingSubnetResourceId)) {
+$c37VnetId = if ($mergedPlatRefs.Contains('existingVnetResourceId')) { [string]$mergedPlatRefs['existingVnetResourceId'] } else { $null }
+$c37SubnetId = if ($mergedPlatRefs.Contains('existingSubnetResourceId')) { [string]$mergedPlatRefs['existingSubnetResourceId'] } else { $null }
+$c37LaId = if ($mergedPlatRefs.Contains('existingLogAnalyticsWorkspaceResourceId')) { [string]$mergedPlatRefs['existingLogAnalyticsWorkspaceResourceId'] } else { $null }
+$c37KvId = if ($mergedPlatRefs.Contains('existingKeyVaultResourceId')) { [string]$mergedPlatRefs['existingKeyVaultResourceId'] } else { $null }
+$budgetAgId = if ($mergedGov.Contains('budgetActionGroupId')) { [string]$mergedGov['budgetActionGroupId'] } else { $null }
+
+if (-not [string]::IsNullOrWhiteSpace($c37VnetId)) {
+    [void](Test-ArmResourceIdSemantic -ResourceId $c37VnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+}
+if (-not [string]::IsNullOrWhiteSpace($c37SubnetId)) {
+    [void](Test-ArmResourceIdSemantic -ResourceId $c37SubnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+}
+if (-not [string]::IsNullOrWhiteSpace($c37LaId)) {
+    [void](Test-ArmResourceIdSemantic -ResourceId $c37LaId -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+}
+if (-not [string]::IsNullOrWhiteSpace($c37KvId)) {
+    [void](Test-ArmResourceIdSemantic -ResourceId $c37KvId -ExpectedProviderAndType 'Microsoft.KeyVault/vaults' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+}
+if (-not [string]::IsNullOrWhiteSpace($budgetAgId)) {
+    [void](Test-ArmResourceIdSemantic -ResourceId $budgetAgId -ExpectedProviderAndType 'Microsoft.Insights/actionGroups' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+}
+
+if (-not [string]::IsNullOrWhiteSpace($ExistingVnetResourceId)) {
+    [void](Test-ArmResourceIdSemantic -ResourceId $ExistingVnetResourceId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+    if (-not [string]::IsNullOrWhiteSpace($c37VnetId) -and ($ExistingVnetResourceId -ine $c37VnetId)) {
+        throw 'E_CLI_C37_CONFLICT at $.existingVnetResourceId'
+    }
+}
+if (-not [string]::IsNullOrWhiteSpace($ExistingSubnetResourceId)) {
+    [void](Test-ArmResourceIdSemantic -ResourceId $ExistingSubnetResourceId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+    if (-not [string]::IsNullOrWhiteSpace($c37SubnetId) -and ($ExistingSubnetResourceId -ine $c37SubnetId)) {
+        throw 'E_CLI_C37_CONFLICT at $.existingSubnetResourceId'
+    }
+}
+
+$resolvedVnetId = if (-not [string]::IsNullOrWhiteSpace($ExistingVnetResourceId)) { $ExistingVnetResourceId } else { $c37VnetId }
+$resolvedSubnetId = if (-not [string]::IsNullOrWhiteSpace($ExistingSubnetResourceId)) { $ExistingSubnetResourceId } else { $c37SubnetId }
+
+$deployNetworking = if ($resolvedPath -ceq 'poc' -or $existingHub -in @('azure-hub', 'vwan', 'other') -or -not [string]::IsNullOrWhiteSpace($resolvedSubnetId)) {
     $false
 }
 else {
     $true
 }
 
-if ($resolvedPath -in @('standard', 'automated') -and -not $deployNetworking -and [string]::IsNullOrWhiteSpace($ExistingSubnetResourceId)) {
+if ($resolvedPath -in @('standard', 'automated') -and -not $deployNetworking -and [string]::IsNullOrWhiteSpace($resolvedSubnetId)) {
     throw "Path '$resolvedPath' with deployNetworking=false (existingHub='$existingHub') requires -ExistingSubnetResourceId."
 }
 
@@ -673,6 +1205,211 @@ if ($enableMonitoring) {
     $usageAssumptions['dcrDropProcessingGb'] = 1.0
 }
 
+# C37 naming merge & validation
+$mergedNaming = $null
+if (($null -ne $orgDoc -and $orgDoc.Contains('naming')) -or ($null -ne $stampDoc -and $stampDoc.Contains('naming'))) {
+    $orgNaming = if ($null -ne $orgDoc -and $orgDoc.Contains('naming') -and $orgDoc['naming'] -is [System.Collections.IDictionary]) { $orgDoc['naming'] } else { @{} }
+    $stampNaming = if ($null -ne $stampDoc -and $stampDoc.Contains('naming') -and $stampDoc['naming'] -is [System.Collections.IDictionary]) { $stampDoc['naming'] } else { @{} }
+    $mergedNaming = [ordered]@{}
+    foreach ($nk in $orgNaming.Keys) {
+        if ($nk -ceq 'resourceTypeCodes') { continue }
+        if ($orgNaming[$nk] -is [System.Collections.IList]) {
+            $listTmp = [System.Collections.Generic.List[string]]::new()
+            foreach ($item in $orgNaming[$nk]) { $listTmp.Add([string]$item) }
+            $mergedNaming[$nk] = $listTmp.ToArray()
+        }
+        else {
+            $mergedNaming[$nk] = $orgNaming[$nk]
+        }
+    }
+    foreach ($nk in $stampNaming.Keys) {
+        if ($nk -ceq 'resourceTypeCodes') { continue }
+        if ($stampNaming[$nk] -is [System.Collections.IList]) {
+            $listTmp = [System.Collections.Generic.List[string]]::new()
+            foreach ($item in $stampNaming[$nk]) { $listTmp.Add([string]$item) }
+            $mergedNaming[$nk] = $listTmp.ToArray()
+        }
+        else {
+            $mergedNaming[$nk] = $stampNaming[$nk]
+        }
+    }
+    $mergedCodes = [ordered]@{}
+    if ($orgNaming.Contains('resourceTypeCodes') -and $orgNaming['resourceTypeCodes'] -is [System.Collections.IDictionary]) {
+        foreach ($rk in $orgNaming['resourceTypeCodes'].Keys) { $mergedCodes[$rk] = [string]$orgNaming['resourceTypeCodes'][$rk] }
+    }
+    if ($stampNaming.Contains('resourceTypeCodes') -and $stampNaming['resourceTypeCodes'] -is [System.Collections.IDictionary]) {
+        foreach ($rk in $stampNaming['resourceTypeCodes'].Keys) { $mergedCodes[$rk] = [string]$stampNaming['resourceTypeCodes'][$rk] }
+    }
+    if ($mergedCodes.Count -gt 0) {
+        $mergedNaming['resourceTypeCodes'] = $mergedCodes
+    }
+
+    $effComps = @(if ($mergedNaming.Contains('components') -and $null -ne $mergedNaming['components']) {
+        @($mergedNaming['components'] | ForEach-Object { [string]$_ })
+    }
+    else {
+        @('resourceType', 'workload', 'purpose', 'location')
+    })
+    if ($effComps -cnotcontains 'purpose') {
+        throw 'E_CAF_NAMING_PURPOSE at $.namingConvention.components'
+    }
+    foreach ($reqTok in @('environment', 'customToken1', 'customToken2')) {
+        if (($effComps -ccontains $reqTok) -and (-not $mergedNaming.Contains($reqTok) -or [string]::IsNullOrWhiteSpace([string]$mergedNaming[$reqTok]))) {
+            throw "E_CAF_UNSET_TOKEN at $.namingConvention.$reqTok"
+        }
+    }
+    if ($mergedNaming.Contains('fslogixOfficeStoragePrefix') -and -not [string]::IsNullOrWhiteSpace([string]$mergedNaming['fslogixOfficeStoragePrefix']) -and (-not $deployFSLogix -or $storageBackend -ceq 'anf')) {
+        throw 'E_CAF_INACTIVE_FEATURE at $.namingConvention.fslogixOfficeStoragePrefix'
+    }
+    if ($mergedNaming.Contains('imageManagementStoragePrefix') -and -not [string]::IsNullOrWhiteSpace([string]$mergedNaming['imageManagementStoragePrefix'])) {
+        throw 'E_CAF_INACTIVE_FEATURE at $.namingConvention.imageManagementStoragePrefix'
+    }
+}
+
+# C37 tagging merge & rules
+$orgTagging = if ($null -ne $orgDoc -and $orgDoc.Contains('tagging') -and $orgDoc['tagging'] -is [System.Collections.IDictionary]) { $orgDoc['tagging'] } else { @{} }
+$stampTagging = if ($null -ne $stampDoc -and $stampDoc.Contains('tagging') -and $stampDoc['tagging'] -is [System.Collections.IDictionary]) { $stampDoc['tagging'] } else { @{} }
+$reqMap = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($layerPair in @(@{ Name = 'org'; Obj = $orgTagging }, @{ Name = 'stamp'; Obj = $stampTagging })) {
+    $lName = $layerPair.Name
+    $tObj = $layerPair.Obj
+    $seenLayer = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    if ($tObj.Contains('requiredTagKeys') -and $tObj['requiredTagKeys'] -is [System.Collections.IList]) {
+        for ($ri = 0; $ri -lt $tObj['requiredTagKeys'].Count; $ri++) {
+            $rawK = [string]$tObj['requiredTagKeys'][$ri]
+            Assert-TagKeyRules -Key $rawK -TagPath "$.$lName.tagging.requiredTagKeys[$ri]"
+            if (-not $seenLayer.Add($rawK)) {
+                throw "E_DUPLICATE_TAG_KEY at `$.$lName.tagging.requiredTagKeys[$ri]"
+            }
+            if ($reqMap.ContainsKey($rawK) -and ($reqMap[$rawK] -cne $rawK)) {
+                throw "E_TAG_CASING_CONFLICT at `$.$lName.tagging.requiredTagKeys[$ri]"
+            }
+            $reqMap[$rawK] = $rawK
+        }
+    }
+}
+
+$orgStdTags = if ($orgTagging.Contains('standardTags') -and $orgTagging['standardTags'] -is [System.Collections.IDictionary]) { $orgTagging['standardTags'] } else { @{} }
+$stampStdTags = if ($stampTagging.Contains('standardTags') -and $stampTagging['standardTags'] -is [System.Collections.IDictionary]) { $stampTagging['standardTags'] } else { @{} }
+$orgCustTags = if ($orgTagging.Contains('customTags') -and $orgTagging['customTags'] -is [System.Collections.IDictionary]) { $orgTagging['customTags'] } else { @{} }
+$stampCustTags = if ($stampTagging.Contains('customTags') -and $stampTagging['customTags'] -is [System.Collections.IDictionary]) { $stampTagging['customTags'] } else { @{} }
+
+$stdKeysCf = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($pair in @(@{ Name = 'org'; Map = $orgStdTags }, @{ Name = 'stamp'; Map = $stampStdTags })) {
+    foreach ($k in $pair.Map.Keys) {
+        $ks = [string]$k
+        Assert-TagKeyRules -Key $ks -TagPath "$.$($pair.Name).tagging.standardTags"
+        [void]$stdKeysCf.Add($ks)
+    }
+}
+foreach ($pair in @(@{ Name = 'org'; Map = $orgCustTags }, @{ Name = 'stamp'; Map = $stampCustTags })) {
+    $seenCust = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $ci = 0
+    foreach ($k in $pair.Map.Keys) {
+        $ks = [string]$k
+        Assert-TagKeyRules -Key $ks -TagPath "$.$($pair.Name).tagging.customTags[$ci]"
+        if (-not $seenCust.Add($ks)) {
+            throw "E_DUPLICATE_TAG_KEY at `$.$($pair.Name).tagging.customTags[$ci]"
+        }
+        if ($stdKeysCf.Contains($ks)) {
+            throw "E_TAG_STD_CUSTOM_COLLISION at `$.$($pair.Name).tagging.customTags[$ci]"
+        }
+        $ci++
+    }
+}
+
+$mergedTagsCf = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($map in @($orgStdTags, $stampStdTags, $orgCustTags, $stampCustTags)) {
+    foreach ($k in $map.Keys) {
+        $ks = [string]$k
+        $mergedTagsCf[$ks] = @{ Key = $ks; Value = [string]$map[$k] }
+    }
+}
+$mergedTags = [ordered]@{}
+foreach ($entry in $mergedTagsCf.Values) {
+    $mergedTags[$entry.Key] = $entry.Value
+}
+$maxTagsCap = if ($IsLab) { 45 } else { 50 }
+if ($mergedTags.Count -gt $maxTagsCap) {
+    throw 'E_TAG_LIMIT at $.tags'
+}
+$mergedReqTags = $null
+if ($reqMap.Count -gt 0) {
+    $reqArr = [string[]]::new($reqMap.Count)
+    $reqMap.Values.CopyTo($reqArr, 0)
+    [System.Array]::Sort($reqArr, [System.Comparison[string]]{
+        param($a, $b)
+        [string]::CompareOrdinal($a.ToLowerInvariant(), $b.ToLowerInvariant())
+    })
+    $mergedReqTags = $reqArr
+}
+$hasTagging = ($mergedTags.Count -gt 0 -or $orgStdTags.Count -gt 0 -or $stampStdTags.Count -gt 0 -or $orgCustTags.Count -gt 0 -or $stampCustTags.Count -gt 0)
+
+# C37 resourceGroups strategy parity & lab bans
+$c19RgStrategy = if ($c19.Contains('resourceGroupStrategy') -and $null -ne $c19['resourceGroupStrategy']) { [string]$c19['resourceGroupStrategy'] } else { $null }
+$orgRg = if ($null -ne $orgDoc -and $orgDoc.Contains('resourceGroups') -and $orgDoc['resourceGroups'] -is [System.Collections.IDictionary]) { $orgDoc['resourceGroups'] } else { @{} }
+$stampRg = if ($null -ne $stampDoc -and $stampDoc.Contains('resourceGroups') -and $stampDoc['resourceGroups'] -is [System.Collections.IDictionary]) { $stampDoc['resourceGroups'] } else { @{} }
+$orgRgStrategy = if ($orgRg.Contains('strategy') -and $null -ne $orgRg['strategy']) { [string]$orgRg['strategy'] } else { $null }
+$stampRgStrategy = if ($stampRg.Contains('strategy') -and $null -ne $stampRg['strategy']) { [string]$stampRg['strategy'] } else { $null }
+$effC37Strategy = if (-not [string]::IsNullOrWhiteSpace($stampRgStrategy) -and $stampRgStrategy -cne 'undecided') { $stampRgStrategy } else { $orgRgStrategy }
+if (-not [string]::IsNullOrWhiteSpace($c19RgStrategy) -and $c19RgStrategy -cne 'undecided' -and -not [string]::IsNullOrWhiteSpace($effC37Strategy) -and $effC37Strategy -cne 'undecided' -and ($c19RgStrategy -cne $effC37Strategy)) {
+    throw 'E_RG_STRATEGY_CONFLICT at $.resourceGroupStrategy'
+}
+$finalRgStrategy = if (-not [string]::IsNullOrWhiteSpace($c19RgStrategy) -and $c19RgStrategy -cne 'undecided') { $c19RgStrategy } else { $effC37Strategy }
+
+$mergedRgOverrides = [ordered]@{}
+if ($orgRg.Contains('overrides') -and $orgRg['overrides'] -is [System.Collections.IDictionary]) {
+    foreach ($rk in $orgRg['overrides'].Keys) { $mergedRgOverrides[$rk] = [string]$orgRg['overrides'][$rk] }
+}
+if ($stampRg.Contains('overrides') -and $stampRg['overrides'] -is [System.Collections.IDictionary]) {
+    foreach ($rk in $stampRg['overrides'].Keys) { $mergedRgOverrides[$rk] = [string]$stampRg['overrides'][$rk] }
+}
+
+if ($IsLab -and (($finalRgStrategy -ceq 'existing-precreated') -or ($mergedRgOverrides.Contains('consolidatedResourceGroupName') -and -not [string]::IsNullOrWhiteSpace([string]$mergedRgOverrides['consolidatedResourceGroupName'])))) {
+    throw 'E_CAF_PRECREATED_RG_LAB_BAN at $.resourceGroupOverrides'
+}
+if (-not $IsLab -and ($finalRgStrategy -ceq 'existing-precreated') -and $mergedRgOverrides.Count -eq 0) {
+    throw 'E_CAF_PRECREATED_RG_REQUIRED at $.resourceGroupOverrides'
+}
+
+# caf-audit-retention-gate & metering
+$resolvedRetention = $null
+if ($PSBoundParameters.ContainsKey('AuditRetentionDays')) {
+    $resolvedRetention = $AuditRetentionDays
+}
+elseif ($c19.Contains('auditRetentionDays') -and $null -ne $c19['auditRetentionDays']) {
+    $rawRet = $c19['auditRetentionDays']
+    if ($rawRet -is [bool] -or $rawRet -is [string] -or ([decimal]$rawRet -ne [math]::Truncate([decimal]$rawRet))) {
+        throw 'E_AUDIT_RETENTION_RANGE at $.auditRetentionDays'
+    }
+    $resolvedRetention = [int]$rawRet
+}
+if ($null -ne $resolvedRetention) {
+    if ($resolvedRetention -lt 0 -or $resolvedRetention -gt 4383) {
+        throw 'E_AUDIT_RETENTION_RANGE at $.auditRetentionDays'
+    }
+    if ($IsLab -and $resolvedRetention -gt 31) {
+        throw 'E_CAF_AUDIT_RETENTION_LAB_GATE at $.auditRetentionDays'
+    }
+}
+
+$resolvedIngestionGb = $null
+if ($PSBoundParameters.ContainsKey('EstimatedMonthlyIngestionGb')) {
+    if ([double]::IsNaN($EstimatedMonthlyIngestionGb) -or [double]::IsInfinity($EstimatedMonthlyIngestionGb) -or $EstimatedMonthlyIngestionGb -le 0 -or $EstimatedMonthlyIngestionGb -gt 100000) {
+        throw 'E_ESTIMATED_INGESTION_RANGE at $.estimatedMonthlyIngestionGb'
+    }
+    $resolvedIngestionGb = [double]$EstimatedMonthlyIngestionGb
+}
+
+if (-not $IsLab -and $null -ne $resolvedRetention -and $resolvedRetention -gt 31) {
+    if ($null -eq $resolvedIngestionGb -or $resolvedIngestionGb -le 0) {
+        throw 'E_CAF_AUDIT_RETENTION_INGESTION_REQUIRED at $.estimatedMonthlyIngestionGb'
+    }
+    $interactiveExtraDays = [math]::Max(0, [math]::Min($resolvedRetention, 730) - 31)
+    $archiveDays = [math]::Max(0, $resolvedRetention - 730)
+    $usageAssumptions['logAnalyticsExtendedRetentionGb'] = [math]::Round($resolvedIngestionGb * (($interactiveExtraDays + $archiveDays) / 30.4375), 4)
+}
+
 $config = [ordered]@{
     schema                       = 'deploy-config/v1'
     federalAvdRef                = $normFederalAvdRef
@@ -683,8 +1420,8 @@ $config = [ordered]@{
     tenantId                     = $normTenantId
     approvedSubscriptions        = @($normApprovedSubs.ToArray())
     targetSubscriptionId         = $normTargetSub
-    identifier                   = $Identifier
-    virtualMachineNamePrefix     = $VirtualMachineNamePrefix
+    identifier                   = $resolvedIdentifier
+    virtualMachineNamePrefix     = $resolvedVmPrefix
     identitySolution             = $resolvedIdentity
     isLab                        = [bool]$IsLab
     teardownDeadlineUtc          = $TeardownDeadlineUtc
@@ -709,11 +1446,14 @@ if ($deployNetworking -and -not [string]::IsNullOrWhiteSpace($resolvedRouting)) 
         $config['nvaIpAddress'] = $NvaIpAddress
     }
 }
-if (-not [string]::IsNullOrWhiteSpace($ExistingVnetResourceId)) {
-    $config['existingVnetResourceId'] = $ExistingVnetResourceId
+if (-not [string]::IsNullOrWhiteSpace($resolvedVnetId)) {
+    $config['existingVnetResourceId'] = $resolvedVnetId
 }
-if (-not [string]::IsNullOrWhiteSpace($ExistingSubnetResourceId)) {
-    $config['existingSubnetResourceId'] = $ExistingSubnetResourceId
+if (-not [string]::IsNullOrWhiteSpace($resolvedSubnetId)) {
+    $config['existingSubnetResourceId'] = $resolvedSubnetId
+}
+if (-not [string]::IsNullOrWhiteSpace($c37LaId)) {
+    $config['existingLogAnalyticsWorkspaceResourceId'] = $c37LaId
 }
 if ($deployFSLogix) {
     $config['storageBackend'] = $storageBackend
@@ -729,6 +1469,33 @@ if ($enableMonitoring) {
     $config['logAnalyticsDailyQuotaGb'] = [double]$limits['defaultDailyQuotaGb']
     $config['logAnalyticsOverrunUsd'] = [double]$limits['defaultLogAnalyticsOverrunUsd']
 }
+if ($null -ne $mergedNaming) {
+    $config['namingConvention'] = $mergedNaming
+}
+if ($hasTagging) {
+    $config['tags'] = $mergedTags
+}
+if ($null -ne $mergedReqTags) {
+    $config['requiredTagKeys'] = [string[]]$mergedReqTags
+}
+if ($mergedRgOverrides.Count -gt 0) {
+    $config['resourceGroupOverrides'] = $mergedRgOverrides
+}
+if (-not [string]::IsNullOrWhiteSpace($monitoringSubId)) {
+    $config['monitoringSubscriptionId'] = $monitoringSubId
+}
+if (-not [string]::IsNullOrWhiteSpace($privateDnsSubId)) {
+    $config['privateDnsZonesSubscriptionId'] = $privateDnsSubId
+}
+if ($roSubs.Count -gt 0) {
+    $config['readOnlyPlatformSubscriptions'] = @($roSubs.ToArray())
+}
+if ($null -ne $resolvedRetention) {
+    $config['auditRetentionDays'] = $resolvedRetention
+}
+if ($null -ne $resolvedIngestionGb) {
+    $config['estimatedMonthlyIngestionGb'] = $resolvedIngestionGb
+}
 if ($usageAssumptions.Count -gt 0) {
     $config['usageAssumptions'] = $usageAssumptions
 }
@@ -740,19 +1507,20 @@ if ($estProbe.UnresolvedUnknowns.Count -gt 0) {
     $shortHours = [decimal]$contract['cleanupDefaults']['shortMonthDivisorHours']
     $ceilings = [ordered]@{}
     $preferredDefaults = @{
-        'managedHsm:StandardB1'       = 3000.0
-        'anf:capacityPoolTiB'         = 600.0
-        'anf:flexibleThroughput'      = 50.0
-        'recoveryServicesVault:Base'  = 25.0
-        'backupVault:Base'            = 15.0
-        'logAnalytics:PerGB2018'      = 15.0
-        'dcr:DropProcessing'          = 5.0
-        'privateEndpoint:DataProcessed' = 5.0
-        'privateDnsZone:Zone'         = 1.0
-        'privateDns:Queries'          = 1.0
-        'natGateway:DataProcessed'    = 5.0
-        'nva:DataProcessed'           = 5.0
-        'network:InterAzEgress'       = 5.0
+        'managedHsm:StandardB1'          = 3000.0
+        'anf:capacityPoolTiB'            = 600.0
+        'anf:flexibleThroughput'         = 50.0
+        'recoveryServicesVault:Base'     = 25.0
+        'backupVault:Base'               = 15.0
+        'logAnalytics:PerGB2018'         = 15.0
+        'dcr:DropProcessing'             = 5.0
+        'privateEndpoint:DataProcessed'  = 5.0
+        'privateDnsZone:Zone'            = 1.0
+        'privateDns:Queries'             = 1.0
+        'natGateway:DataProcessed'       = 5.0
+        'nva:DataProcessed'              = 5.0
+        'network:InterAzEgress'          = 5.0
+        'logAnalytics:ExtendedRetention' = 1.0
     }
     foreach ($mk in $estProbe.UnresolvedUnknowns) {
         $mDef = $contract['meterDefinitions'] | Where-Object { [string]$_['meterKey'] -eq $mk } | Select-Object -First 1
@@ -779,6 +1547,17 @@ if ($estVerified.UnresolvedUnknowns.Count -gt 0) {
 }
 if ($estVerified.SmallCeilingWarnings.Count -gt 0) {
     throw "Compiled deploy-config/v1 triggered small unknown ceiling warnings: $($estVerified.SmallCeilingWarnings -join '; ')."
+}
+
+$namingFindings = Get-TemplateProjectionAndNamingFindings -Config $config -RepoRootPath $effectiveRepoRoot
+if ($namingFindings.Errors.Count -gt 0) {
+    throw "E_CAF_NAME_LIMIT: $($namingFindings.Errors -join '; ')"
+}
+foreach ($nw in $namingFindings.Warnings) {
+    Write-Warning $nw
+}
+if ($StrictNaming -and $namingFindings.Warnings.Count -gt 0) {
+    throw "E_STRICT_NAMING: $($namingFindings.Warnings -join '; ')"
 }
 
 # 8. Optional hardened atomic write

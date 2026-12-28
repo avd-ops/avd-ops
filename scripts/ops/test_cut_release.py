@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
@@ -224,6 +227,59 @@ class CutReleaseTests(unittest.TestCase):
     def test_main_rejects_override_with_all_changed(self) -> None:
         rc = cut_release.main(["--target", "all-changed", "--version-override", "v1.0.0"])
         self.assertEqual(rc, 2)
+
+    def test_cut_release_workflow_uses_explicit_force_with_lease(self) -> None:
+        wf_path = OPS_DIR.parents[1] / ".github" / "workflows" / "cut-release.yml"
+        text = wf_path.read_text(encoding="utf-8")
+        self.assertIn('REMOTE_LINE=$(git ls-remote --heads "$REMOTE_URL" "refs/heads/${BRANCH}")', text)
+        self.assertIn('git push "--force-with-lease=refs/heads/${BRANCH}:${REMOTE_SHA}" "$REMOTE_URL" "HEAD:refs/heads/${BRANCH}"', text)
+        self.assertNotIn('git push --force-with-lease "', text)
+
+        if shutil.which("git") is None:
+            self.skipTest("git is not installed")
+
+        branch_ref = "refs/heads/chore/release-bom"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bare = root / "bare.git"
+            work1 = root / "work1"
+            work2 = root / "work2"
+            subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True)
+            subprocess.run(["git", "init", str(work1)], check=True, capture_output=True)
+            subprocess.run(["git", "init", str(work2)], check=True, capture_output=True)
+
+            git_id = ["-c", "user.name=Test Bot", "-c", "user.email=test@example.com"]
+            subprocess.run(["git", "-C", str(work1), *git_id, "commit", "--allow-empty", "-m", "first"], check=True, capture_output=True)
+            # 1. Missing remote branch succeeds with empty expected OID.
+            subprocess.run(
+                ["git", "-C", str(work1), "push", f"--force-with-lease={branch_ref}:", str(bare), f"HEAD:{branch_ref}"],
+                check=True,
+                capture_output=True,
+            )
+            ls_out = subprocess.run(
+                ["git", "ls-remote", "--heads", str(bare), branch_ref],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+            remote_sha = ls_out.split()[0]
+
+            # 2. Unrelated repo without tracking ref succeeds with explicit current OID.
+            subprocess.run(["git", "-C", str(work2), *git_id, "commit", "--allow-empty", "-m", "second"], check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-C", str(work2), "push", f"--force-with-lease={branch_ref}:{remote_sha}", str(bare), f"HEAD:{branch_ref}"],
+                check=True,
+                capture_output=True,
+            )
+
+            # 3. Stale OID is rejected, preserving force-with-lease safety.
+            subprocess.run(["git", "-C", str(work2), *git_id, "commit", "--allow-empty", "-m", "third"], check=True, capture_output=True)
+            stale = subprocess.run(
+                ["git", "-C", str(work2), "push", f"--force-with-lease={branch_ref}:{remote_sha}", str(bare), f"HEAD:{branch_ref}"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(stale.returncode, 0)
 
 
 if __name__ == "__main__":

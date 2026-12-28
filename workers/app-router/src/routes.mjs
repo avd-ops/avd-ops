@@ -8,21 +8,7 @@ export const PORTAL_ROUTES = [
     upstream: 'https://avd-ops.github.io/avd-swarm',
     title: 'AVD Workbench',
     repo: 'avd-swarm',
-    summary: 'Single-pane-of-glass AVD operations workbench (0-token-first posture, plan & gate, and evidence views).'
-  },
-  {
-    prefix: '/deploy',
-    upstream: 'https://avd-ops.dev/deploy',
-    title: 'Deploy',
-    repo: 'avd-ops',
-    summary: 'Zero-credential Azure/FederalAVD paste-back deployment stepper (Cloud Shell first, spend gate, and multi-RG teardown).'
-  },
-  {
-    prefix: '/assess',
-    upstream: 'https://avd-ops.github.io/avd-current-state/portal',
-    title: 'Assess',
-    repo: 'avd-current-state',
-    summary: 'Inspect a Contoso sample estate across Entra, Intune, M365, Azure, and Power Platform.'
+    summary: 'Single-pane-of-glass AVD operations workbench (Posture, Plan & Gate, Evidence, plus Zone A Deploy, Assess, and Status portals).'
   },
   {
     prefix: '/interrogate',
@@ -30,13 +16,6 @@ export const PORTAL_ROUTES = [
     title: 'Interrogate',
     repo: 'avd-current-state',
     summary: 'Run the zero-LLM deterministic AVD design interrogation workbench (WebCrypto SHA-256 verified rule pack).'
-  },
-  {
-    prefix: '/status',
-    upstream: 'https://avd-ops.github.io/avd-current-state/status',
-    title: 'Status',
-    repo: 'avd-current-state',
-    summary: 'View the redacted five-plane estate status dashboard on static sample data.'
   },
   {
     prefix: '/benchmark',
@@ -174,22 +153,21 @@ export function resolveTarget(url) {
     return { kind: 'customizer_md' };
   }
 
-  // Temporary 302 soak with no-store until live parity completes so rollback is instantaneous.
+  // Permanent 301 redirects for portals folded into AVD Workbench (PR 4b cutover).
   if (pathname === '/assistant' || pathname === '/assistant/') {
-    return { kind: 'redirect', location: `/workbench/${search}`, status: 302, noStore: true };
+    return { kind: 'redirect', location: `/workbench/${search}`, status: 301 };
   }
 
   if (pathname.startsWith('/assistant/')) {
     const rest = pathname.slice('/assistant'.length);
-    return { kind: 'redirect', location: `/workbench${rest}${search}`, status: 302, noStore: true };
+    return { kind: 'redirect', location: `/workbench${rest}${search}`, status: 301 };
   }
 
   if (pathname === '/workbench/deploy') {
     return {
       kind: 'redirect',
       location: `/workbench/deploy/${search}`,
-      status: 302,
-      noStore: true,
+      status: 301,
       deployCsp: true
     };
   }
@@ -198,8 +176,7 @@ export function resolveTarget(url) {
     return {
       kind: 'redirect',
       location: `/workbench/assess/${search}`,
-      status: 302,
-      noStore: true,
+      status: 301,
       deployCsp: true
     };
   }
@@ -208,19 +185,35 @@ export function resolveTarget(url) {
     return {
       kind: 'redirect',
       location: `/workbench/status/${search}`,
-      status: 302,
-      noStore: true,
+      status: 301,
       deployCsp: true
     };
   }
 
-  // Temporary 302 soak with no-store until PR 4b exit criteria pass so CSP-preserving rollback stays instant.
+  if (pathname === '/deploy' || pathname === '/deploy/') {
+    return {
+      kind: 'redirect',
+      location: `/workbench/deploy/${search}`,
+      status: 301,
+      deployCsp: true
+    };
+  }
+
+  if (pathname.startsWith('/deploy/')) {
+    const rest = pathname.slice('/deploy'.length);
+    return {
+      kind: 'redirect',
+      location: `/workbench/deploy${rest}${search}`,
+      status: 301,
+      deployCsp: true
+    };
+  }
+
   if (pathname === '/assess' || pathname === '/assess/') {
     return {
       kind: 'redirect',
       location: `/workbench/assess/${search}`,
-      status: 302,
-      noStore: true,
+      status: 301,
       deployCsp: true
     };
   }
@@ -230,8 +223,7 @@ export function resolveTarget(url) {
     return {
       kind: 'redirect',
       location: `/workbench/assess${rest}${search}`,
-      status: 302,
-      noStore: true,
+      status: 301,
       deployCsp: true
     };
   }
@@ -240,8 +232,7 @@ export function resolveTarget(url) {
     return {
       kind: 'redirect',
       location: `/workbench/status/${search}`,
-      status: 302,
-      noStore: true,
+      status: 301,
       deployCsp: true
     };
   }
@@ -251,8 +242,7 @@ export function resolveTarget(url) {
     return {
       kind: 'redirect',
       location: `/workbench/status${rest}${search}`,
-      status: 302,
-      noStore: true,
+      status: 301,
       deployCsp: true
     };
   }

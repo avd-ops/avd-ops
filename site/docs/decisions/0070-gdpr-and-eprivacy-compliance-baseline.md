@@ -1,13 +1,13 @@
 ---
-title: "0068. Establish GDPR and ePrivacy zero-tracking compliance baseline"
+title: "0070. Establish GDPR and ePrivacy zero-tracking compliance baseline"
 summary: ""
 topic: "decisions"
 status: "proposed"
-canonical: https://avd-ops.dev/docs/decisions/0068-gdpr-and-eprivacy-compliance-baseline.html
-source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0068-gdpr-and-eprivacy-compliance-baseline.md
+canonical: https://avd-ops.dev/docs/decisions/0070-gdpr-and-eprivacy-compliance-baseline.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0070-gdpr-and-eprivacy-compliance-baseline.md
 ---
 
-# 0068. Establish GDPR and ePrivacy zero-tracking compliance baseline
+# 0070. Establish GDPR and ePrivacy zero-tracking compliance baseline
 
 Establish a zero-tracking, no-banner GDPR and ePrivacy baseline across avd-ops.dev and avd-ops.app, disable Workers observability, and remove Google Fonts everywhere.
 

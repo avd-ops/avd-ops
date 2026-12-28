@@ -33,12 +33,17 @@ test('blog posts, cover SVGs, index UI, and Atom feed render with required metad
   assert.match(indexHtml, /data-filter-category="all"/, 'category filter pills');
   assert.match(indexHtml, /<select data-filter-repo/, 'compact repo dropdown');
 
+  const feedPosts = posts.slice(0, 20);
+  assert.equal((feed.match(/<entry>/g) || []).length, feedPosts.length, 'feed entry count matches 20-post cap');
+  for (const p of feedPosts) {
+    assert.ok(feed.includes(`https://avd-ops.dev/blog/${p.url}`), `feed includes ${p.url}`);
+  }
+
   for (const p of posts) {
     assert.ok(p.readTime >= 1, `${p.url}: positive readTime`);
     assert.ok(p.kind === 'story' || p.kind === 'digest', `${p.url}: valid kind`);
     assert.ok(p.primaryCategory, `${p.url}: primaryCategory`);
     assert.ok(existsSync(join(root, 'site/blog/covers', `${p.slug}.svg`)), `${p.url}: cover SVG exists`);
-    assert.ok(feed.includes(`https://avd-ops.dev/blog/${p.url}`), `feed includes ${p.url}`);
     const html = readFileSync(join(root, 'site/blog', p.url), 'utf8');
     assert.match(html, /class="blog-byline"/, `${p.url}: author byline`);
     assert.match(html, /class="blog-foot"/, `${p.url}: post footer`);

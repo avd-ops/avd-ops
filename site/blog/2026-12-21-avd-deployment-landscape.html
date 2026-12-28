@@ -37,7 +37,7 @@
 <!-- shell:top -->
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><div class="bar-in"><a class="brand" href="../index.html"><img class="mark" src="../assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="../index.html">Docs</a><a href="https://avd-ops.app/workbench/">Workbench</a><a href="https://avd-ops.app/deploy/">Deploy</a><a href="https://avd-ops.app/assess/">Assess</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="../blog/index.html" aria-current="true">Blog</a><a href="https://avd-ops.app/status/">Status</a></nav>
+<nav class="switcher" aria-label="avd-ops tools"><a href="../index.html">Docs</a><a href="https://avd-ops.app/workbench/">Workbench</a><a href="https://avd-ops.app/interrogate/">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="../blog/index.html" aria-current="true">Blog</a></nav>
 <details class="notice"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
 <div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
 <li>Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first.</li>
@@ -71,6 +71,7 @@
 <p>When Microsoft launched WVD (now AVD) and folded access rights and multi-session Windows into common Microsoft 365 licenses, the math shifted toward Azure. You no longer had to justify a separate broker license just to get started, and a whole ecosystem grew on top of that baseline.</p>
 <blockquote>
 <p><strong>Full 61-solution matrix:</strong> The row-by-row catalog, with source links, lifecycle statuses, and <code>avd-benchmark</code> eligibility, lives in <a href="https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md"><code>avd-ops/avd-assess</code></a> (schema <code>avd-deployment-landscape/v1</code>).</p>
+<p><strong>IaC deep dive:</strong> For a technical comparison across Bicep (<code>FederalAVD</code>, AVM, <code>avdaccelerator</code>), Terraform/OpenTofu, Pulumi, Crossplane/ASO, Ansible, Packer/AIB, API lag, and Azure Local / AVD Hybrid gaps, see <a href="./2026-12-27-avd-iac-deployment-landscape.html">AVD IaC Deployment Landscape: Bicep, Terraform, and Everything Else</a>.</p>
 <p><strong>Neutrality note:</strong> Third-party product names and trademarks belong to their respective owners and are used here strictly for neutral identification, with no endorsement, affiliation, support, or SLA implied. If you disagree with something, think a vendor is missing, or spotted a status change, open an issue on <a href="https://github.com/avd-ops/avd-ops/issues">GitHub</a>, or send me a note via my <a href="https://prignano.ai/contact">contact form</a> if you are not on GitHub.</p>
 </blockquote>
 <h2>Five ways teams deploy AVD today</h2>

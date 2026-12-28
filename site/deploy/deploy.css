@@ -173,6 +173,14 @@
 .portal :is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) ~ .field-error {
   display: block;
 }
+.portal .caf-error {
+  color: var(--bad);
+  font-size: .85rem;
+  margin: var(--space-2) 0 0;
+}
+.portal .caf-error:empty {
+  display: none;
+}
 
 /* Inline notice boxes inside stages */
 .portal .callout {

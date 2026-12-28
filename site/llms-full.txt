@@ -27,13 +27,13 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 ## Interactive demos (static Contoso sample data)
 
 - [Demo hub](https://avd-ops.app/) — zero sign-in, zero backend storage, zero Azure spend
-- [Assessment portal](https://avd-ops.app/assess/)
+- [AVD Workbench](https://avd-ops.app/workbench/)
+  - [Deploy stepper (Zone A)](https://avd-ops.app/workbench/deploy/)
+  - [Assessment portal (Zone A)](https://avd-ops.app/workbench/assess/)
+  - [Estate status dashboard (Zone A)](https://avd-ops.app/workbench/status/)
 - [Design interrogation](https://avd-ops.app/interrogate/)
 - [Benchmark explorer](https://avd-ops.app/benchmark/)
-- [Estate status dashboard](https://avd-ops.app/status/)
-- [Deploy portal](https://avd-ops.app/deploy/)
 - [Client network check](https://avd-ops.app/linecheck/)
-- [AVD Workbench](https://avd-ops.app/workbench/)
 
 ## Repositories by layer
 
@@ -41,7 +41,7 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 
 Discover any AVD estate, score against pinned standards, and measure live host performance.
 
-- [avd-current-state](https://github.com/avd-ops/avd-current-state) (proven) — Discovery collector, validator, and /assess/ portal (what is there now) | Demo: https://avd-ops.app/assess/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
+- [avd-current-state](https://github.com/avd-ops/avd-current-state) (proven) — Discovery collector, validator, and standalone /interrogate/ portal (Assess & Status folded into AVD Workbench) | Demo: https://avd-ops.app/interrogate/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
 - [avd-assess](https://github.com/avd-ops/avd-assess) (proven) — Standards, methods, and shared contracts (zero Azure calls; published as the Standards library) | [Guide](https://avd-ops.dev/family/avd-assess.html)
 - [avd-benchmark](https://github.com/avd-ops/avd-benchmark) (pre-beta) — Active Tier 1 benchmark harness and interactive explorer | Demo: https://avd-ops.app/benchmark/ | [Guide](https://avd-ops.dev/family/avd-benchmark.html)
 
@@ -2776,7 +2776,7 @@ Canonical portal URLs and the Cloudflare Worker router live in this repository.
 - [repos.json](https://github.com/avd-ops/avd-ops/blob/main/repos.json) defines the canonical portal URLs (`https://avd-ops.app/...`) consumed by `scripts/site/shell.mjs`.
 - `workers/app-router/` contains the Cloudflare Worker source, `wrangler.jsonc`, and unit tests.
 - **Amendment ([Decision 0064](0064-federalavd-paste-back-deploy-stepper.md), 2026-12-23):** `/deploy/` now proxies canonical `https://avd-ops.dev/deploy/` (the standalone zero-credential, zero-network `Azure/FederalAVD` paste-back deployment stepper in `site/deploy/`) with HTTP CSP Level 3 (`connect-src 'none'`, `frame-ancestors 'none'`, `style-src 'self'`, `script-src 'self'`) and `Referrer-Policy: no-referrer` enforced by `workers/app-router/src/index.mjs`, while linking visibly to the legacy maintenance-mode `avd-landing-zone` portal.
-- **Amendment (Eligible #2 Soak, 2026-12-27):** Following [Decision 0064](0064-federalavd-paste-back-deploy-stepper.md) and [Decision 0055](0055-avd-workbench-single-pane-of-glass.md), `/assess*` and `/status*` run a temporary `302` soak (`Cache-Control: no-store`, `>= 48 h`, `<= 7 d`) to `/workbench/assess*` and `/workbench/status*` under exact HTTP `DEPLOY_CSP` (`form-action 'none'`), `Permissions-Policy`, `Referrer-Policy: no-referrer`, and pre-routing raw-URL percent-encoding `HTTP 400` canonicalization in `workers/app-router/`, with CSP-preserving rollback if reverted. Bare `avd-ops.github.io` origins emit no HTTP CSP and no `frame-ancestors`, so canonical operator access uses header-enforcing `avd-ops.app`, loopback `buddy/server.py`, or operator SWA.
+- **Amendment (PR 4b Workbench Cutover, 2026-12-27):** Following [Decision 0064](0064-federalavd-paste-back-deploy-stepper.md) and [Decision 0055](0055-avd-workbench-single-pane-of-glass.md), `/assistant/*`, `/deploy/*`, `/assess/*`, and `/status/*` promoted from `302` soak to permanent `301` redirects into `/workbench/*`, `/workbench/deploy/*`, `/workbench/assess/*`, and `/workbench/status/*` under exact HTTP `DEPLOY_CSP` (`form-action 'none'`), `Permissions-Policy`, `Referrer-Policy: no-referrer`, and pre-routing raw-URL percent-encoding `HTTP 400` canonicalization in `workers/app-router/`, with CSP-preserving rollback (`isZoneAPath`) intact. The top switcher consolidated to 5 tabs (`Docs | Workbench | Interrogate | Benchmark | Blog`), keeping `avd-current-state`'s standalone `/interrogate/` portal surfaced while ADR 0065 remains `proposed`. Bare `avd-ops.github.io` origins emit no HTTP CSP and no `frame-ancestors`, so canonical operator access uses header-enforcing `avd-ops.app`, loopback `buddy/server.py`, or operator SWA.
 
 ## Implementation Lessons
 
@@ -5163,7 +5163,7 @@ Live scan evidence, protocol specifications, and related repository decisions.
 - [WebMCP](https://webmachinelearning.github.io/webmcp/)
 - [Decision 0018: Split project site (avd-ops.dev) and public demo hub (avd-ops.app)](0018-split-project-site-and-public-demo-domains.md)
 - `workers/app-router/` — Worker source, Wrangler config, and unit tests
-- **Eligible #2 soak manifest (`2026-12-27`):** During the PR 4 `302` soak phase (`>= 48 h`, `<= 7 d`), `/.well-known/workbench-deploy-manifest.json` (`renderWorkbenchDeployManifestJson()`) lists `/workbench/assess/*` and `/workbench/status/*` under `cspProfiles.zoneA.routes` (`form-action 'none'`) and `/assess/*` + `/status/*` in `soakRedirects` (`Cache-Control: no-store`), while `sitemap.xml`, `llms.txt`, `ai-catalog.json`, and `PORTAL_ROUTES` keep `/assess/` and `/status/` until PR 4b `301` promotion ([Decision 0055](0055-avd-workbench-single-pane-of-glass.md)).
+- **PR 4b Workbench cutover manifest (`2026-12-27`):** Following live verification and explicit owner sign-off waiving the `48 h` soak timer, `/.well-known/workbench-deploy-manifest.json` (`renderWorkbenchDeployManifestJson()`) now sets `soakRedirects: []`, records permanent `301` redirects for `/assistant/*`, `/deploy/*`, `/assess/*`, and `/status/*` under `permanentRedirects`, and lists all six Zone A route patterns under `cspProfiles.zoneA.routes` (`form-action 'none'`). `PORTAL_ROUTES`, `sitemap.xml`, `llms.txt`, `ai-catalog.json`, `hub.mjs`, `customizer.mjs`, `shell.mjs`, `repos.json`, and `webmcp.js` now consolidate to the 5 standalone/root portals (`/workbench/`, `/interrogate/`, `/benchmark/`, `/linecheck/`, `/customizer/`) ([Decision 0055](0055-avd-workbench-single-pane-of-glass.md)).
 
 ---
 
@@ -5216,7 +5216,7 @@ Why: Dropping any in-Workbench human L1 trigger preserves `avd-swarm`'s stronges
 4. **Public demo, Multi-Page Trust Zones & Supported Zone A Static Targets (`a`, `f`, `i`):**
    - **Multi-Page Trust Zones (`a`):** Separate **Zone A** (static, zero-auth, zero-token, or scoped-ping portals: `site/deploy/`, `site/linecheck/`, `/assess/`, `/status/`, `/benchmark/`, `/customizer/`, and `/interrogate/` while separate) from **Zone B** (authenticated/agent-connected `AVD Workbench` at `/workbench/` in Tier 0 `?sim=1`, Tier 1 loopback, or Tier 2 Easy Auth ACA). Enforce **per-route HTTP CSP CI checks** (`workers/app-router/test/router.test.mjs`) verifying that Zone A routes cannot loosen Zone B's strict CSP Level 3 policy (`default-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types default` + `Referrer-Policy: no-referrer`), and that Zone A routes preserve their tighter static constraints (`connect-src 'none'` on `/deploy/`).
    - **Supported Zone A static targets (`f`):** Serve Zone A static portals only on **(1) header-capable edge hosts**—`workers/app-router` / Cloudflare Response Header Transform Rules (`run_worker_first: false` or explicit `wrangler.jsonc` routing behind Cloudflare Rules) or **Azure Static Web Apps `staticwebapp.config.json` `globalHeaders`** (removing bare unproxied GitHub Pages hosting because `<meta>` ignores `frame-ancestors`)—and **(2) classic-script `file://` offline `.zip` bundles** (multi-file archives with classic `<script defer>` tags, zero ES module `file://` CORS failures, and zero build step).
-   - **Deploy manifest & redirect soak (`i`):** Every Workbench and Zone A portal deployment emits a machine-readable deploy manifest declaring **`tier: 0 | 1 | 2`**, trust zone (`A | B`), canonical origin, and HTTP header profile. Serve Tier 0 synthetic demo (`?sim=1`, `$0` Azure) at `https://avd-ops.app/workbench/`, and update [Decision 0054](0054-agent-readiness-for-avd-ops-sites.md) manifests for `/workbench/`. Any route cutover (such as `/assistant/` -> `/workbench/`) runs a **`302`/`307` temporary redirect soak** (`Cache-Control: no-store`) and passes live parity verification before promoting to `301`.
+   - **Deploy manifest & redirect cutover (`i`):** Every Workbench and Zone A portal deployment emits a machine-readable deploy manifest declaring **`tier: 0 | 1 | 2`**, trust zone (`A | B`), canonical origin, and HTTP header profile. Serve Tier 0 synthetic demo (`?sim=1`, `$0` Azure) at `https://avd-ops.app/workbench/`, and update [Decision 0054](0054-agent-readiness-for-avd-ops-sites.md) manifests for `/workbench/`. Any route cutover runs a **`302`/`307` temporary redirect soak** (`Cache-Control: no-store`) before promoting to `301`. Following live verification and explicit owner sign-off waiving the `48 h` soak timer (`2026-12-27`, PR 4b), `/assistant/*`, `/deploy/*`, `/assess/*`, and `/status/*` are promoted to permanent `301` redirects into `/workbench/*`, `PORTAL_ROUTES` consolidates to 5 routes, and the top switcher narrows to 5 tabs (`Docs | Workbench | Interrogate | Benchmark | Blog`).
 
 ### 2. Tiered L0–L3 Oversight (Zero In-Workbench Write Path)
 
@@ -5262,11 +5262,11 @@ Aligns 100% with [thesis.md §5](https://github.com/avd-ops/avd-ops/blob/main/do
 
 ### 5. Routing, Portal Transition, and Falsifiable 4-Phase Gates
 
-- **Routing & GitHub Free entitlements (`avd-ops.app`):** Serve Tier 0 demo at `https://avd-ops.app/workbench/` behind a header-capable edge (`workers/app-router` / Cloudflare Rules; run a **`302` temporary redirect soak** with `Cache-Control: no-store` for `/assistant/` -> `/workbench/` and for `/assess*` -> `/workbench/assess*` + `/status*` -> `/workbench/status*` under exact HTTP `DEPLOY_CSP` (`form-action 'none'`), `Permissions-Policy`, `Referrer-Policy: no-referrer`, and pre-routing raw-URL percent-encoding `HTTP 400` validation before promoting to `301`, updating [Decision 0018](0018-split-project-site-and-public-demo-domains.md) & [Decision 0054](0054-agent-readiness-for-avd-ops-sites.md) manifests). Keep `/deploy/` (`Azure/FederalAVD` paste-back stepper per [Decision 0064](0064-federalavd-paste-back-deploy-stepper.md), visibly linking the legacy `avd-landing-zone` portal), `/interrogate/` (Gate-blocked per [`docs/knowledge/decisions/0065-cross-repo-interrogation-integration.md`](0065-cross-repo-interrogation-integration.md)), and `/customizer/` (generate-and-download only) separate until their respective Fold Gate criteria pass; **`/benchmark/` and `/linecheck/` stay permanently standalone**. Separate GitHub Free CI minutes (`2,000`/mo private), Actions artifact storage (`500 MB`), and public vs. private GHCR registry storage with explicit retention caps.
+- **Routing & GitHub Free entitlements (`avd-ops.app`):** Serve Tier 0 demo at `https://avd-ops.app/workbench/` behind a header-capable edge (`workers/app-router` / Cloudflare Rules). After live verification on `https://avd-ops.app` (`HTTP 400` on H1 encoded-path probes, Zone A/B HTTP CSP headers, offline `.zip` `HTTP 200`, and `avd-swarm` `workbench-a11y.yml` run `#52145439003` green) and explicit owner sign-off waiving the `48 h` soak timer (`2026-12-27`, PR 4b), `/assistant/*` -> `/workbench/*`, `/deploy/*` -> `/workbench/deploy/*`, `/assess/*` -> `/workbench/assess/*`, and `/status/*` -> `/workbench/status/*` serve permanent `301` redirects (retaining HTTP `DEPLOY_CSP`, `Permissions-Policy`, `Referrer-Policy: no-referrer`, and `isZoneAPath` rollback parity on Zone A routes). The top switcher consolidates to 5 tabs (`Docs | Workbench | Interrogate | Benchmark | Blog`), surfacing `avd-current-state`'s standalone `/interrogate/` portal while ADR 0065 remains `proposed`. Keep `/customizer/` (generate-and-download only) separate; **`/benchmark/` and `/linecheck/` stay permanently standalone**. Separate GitHub Free CI minutes (`2,000`/mo private), Actions artifact storage (`500 MB`), and public vs. private GHCR registry storage with explicit retention caps.
 - **Phases, proving checks & rollback triggers:**
   - **Phase 1 (Zero-build Shell + Posture/Plan/Evidence, Tier 0 & Tier 1 `$0`):** Exit: all **`P1`-tagged `§10` cases** green (incl. Tier 1 Python 3.11+ loopback, allowlist egress/opt-in, `#fragment` token, Windows handle confinement, CSP Level 3 headers, SHA-384 SRI checks, zero root-scoped `sw.js`, `F1`/`F4`, breakpoints `390`/`1023`/`1024`/`1199`/`1200`), `<= 80 KB` gz JS / `<= 350 KB` gz total, `N = 5` smoke tests + `N >= 30` (or `100`) release perf sample with explicit percentile estimator (Cold LCP `<= 2.5 s`, echo `<= 200 ms`, `axe-core` clean), plus `302`/`307` soak on `/assistant/` -> `/workbench/`. Rollback: revert `/assistant/` -> `/workbench/` redirect during soak.
   - **Phase 2 (Hosted Tier 2 + Minimum Deploy/Pricing/Teardown/Benchmark Contracts + Live Closed Loop):** Gated on `spec.md` §9a Steps 1–3, `governance/answers.yml` + atomic `ledger.py` reservations + `model-prices.yml` `workbench_fanout`/`foundry` + Bicep `tokenSpendCapUsd` alignment, `Decision 0053` §4 (`C35` -> `C11`/`C21`/`C25`), `avd-swarm/CLAUDE.md:10` (`C21`), `docs/knowledge/repos/avd-swarm.md` L38, `Decision 0025` (if opting into auto-fan-out), **fail-closed `agent_api`/MCP Posture path (zero silent `mcp_core` fallback)**, and **minimum JSON Schemas for `deploy-blueprint/v1` + `benchmark-optimize/v1` + `plan-gate-inspector/v1`**. Exit: **`P2`-tagged `§10` cases** green, `standing-cost-ledger.json` idle total **`<= $1.00/mo`** (explicitly recording subscription ACA grant assumptions), live `FederalAVD` drill (after `go batch`) + **failed-cleanup reaper drill**, validated ACA billing classification, and zero UI roles / `tokenStore: false` / blocked `/.auth/me`. Rollback: trip `halt-all`, tear down Tier 2 lab RG (no locked immutability in `lab`).
-  - **Phase 3 (Fold Gate Execution: `deploy-blueprint/v1` + `Assess & Status` + `Second Brain Lineage`):** Exit: **`P3`-tagged `§10` cases** green (incl. deterministic benchmark statistical fixtures), 7-point Fold Gate and versioned portal parity checklist green for each candidate (`Cloud Shell` standalone blocks, classic-script Zone A offline `.zip`, `C21`/`C23` reviews, `site.test.mjs`, and per-route HTTP CSP checks in `workers/app-router`; `/benchmark/`, `/linecheck/`, and `/customizer/` stay standalone, and `/interrogate/` stays Gate-blocked until ADR 0065 is `accepted` and passes the Gate). For **Eligible #2 (`Assess & Status`)**, the `302` soak (`>= 48 hours`, `<= 7 days`) promotes to `301` (`PORTAL_ROUTES`, `agent.mjs`, `hub.mjs`, `shell.mjs`, `repos.json` cutover in PR 4b) only after **six mandatory exit criteria** pass: (1) live HTTP `302` + `Cache-Control: no-store` + `DEPLOY_CSP` (`form-action 'none'`) + `Permissions-Policy` + `Referrer-Policy: no-referrer` on `/assess*` & `/status*` and matching `200` headers on `/workbench/assess/` & `/workbench/status/`; (2) live encoded-path probes (`/workbench/%61ssess/index.html`, `/workbench/%73tatus/index.html`, `/workbench/%64eploy/index.html`, `/workbench/%ZZ`) return `HTTP 400` fail-closed; (3) zero Chromium/Edge console or CSP violations across `390px`, `1024px`, and `1200px`; (4) unzipped `avd-assess-offline.zip` & `avd-status-offline.zip` pass `file://` smoke checks including pure-JS SHA-256 fallback; (5) isolated `workbench-a11y.yml` WCAG 2.2 AA passes with `0` critical/serious violations; and (6) explicit maintainer sign-off. **CSP-preserving rollback:** reverting `routes.mjs`'s `302` redirects back to proxying `avd-ops.github.io/avd-current-state/{portal,status}/` **must keep `DEPLOY_CSP` active in `index.mjs`** (never dropping CSP to `null`).
+  - **Phase 3 (Fold Gate Execution: `deploy-blueprint/v1` + `Assess & Status` + `Second Brain Lineage`):** Exit: **`P3`-tagged `§10` cases** green (incl. deterministic benchmark statistical fixtures), 7-point Fold Gate and versioned portal parity checklist green for each candidate (`Cloud Shell` standalone blocks, classic-script Zone A offline `.zip`, `C21`/`C23` reviews, `site.test.mjs`, and per-route HTTP CSP checks in `workers/app-router`; `/benchmark/`, `/linecheck/`, and `/customizer/` stay standalone, and `/interrogate/` stays Gate-blocked until ADR 0065 is `accepted` and passes the Gate). For **Eligible #2 (`Assess & Status`)**, the `302` soak promoted to `301` in PR 4b (`2026-12-27`) across `PORTAL_ROUTES`, `agent.mjs`, `hub.mjs`, `customizer.mjs`, `shell.mjs`, `repos.json`, `webmcp.js`, and hand-maintained portal headers after live verification (`200` headers, H1 `HTTP 400` probes, `.zip` `HTTP 200`, `workbench-a11y.yml` run `#52145439003` WCAG 2.2 AA green) and explicit owner sign-off waiving the `48 h` soak timer. **CSP-preserving rollback:** reverting `routes.mjs`'s `301` redirects back to proxying `avd-ops.github.io/avd-current-state/{portal,status}/` (or `avd-ops.dev/deploy/`) **must keep `DEPLOY_CSP` active in `index.mjs`** (`isZoneAPath` remains `true` for `/deploy/`, `/assess/`, and `/status/`).
   - **Phase 4 (Outbound MCP & MCP Apps):** Exit: **`P4`-tagged `§10` cases** + RFC 8707 equivalence suite verifying schema validation, no token passthrough, `requestedBy := token.oid`, disabled DCR, sandboxed MCP Apps CSP, and hard-excluded writes & L1. Rollback: disable MCP Entra App Registration.
 
 ### Consequences
@@ -5286,7 +5286,7 @@ Companion specification, related ADRs, and prerequisite tracking.
 - Companion MCP server specification: [`avd-swarm/docs/mcp-server-spec.md`](https://github.com/avd-ops/avd-swarm/blob/main/docs/mcp-server-spec.md).
 - Related decisions: [0003](0003-the-family-ends-at-its-contracts.md), [0013](0013-azure-us-government-and-gcc-high-support.md), [0018](0018-split-project-site-and-public-demo-domains.md), [0025](0025-unify-remediate-and-swarm-assistants.md), [0026](0026-github-free-limits-and-near-zero-azure-hosting.md), [0030](0030-bounded-rsi-loop.md) (`deprecated`), [0032](0032-decouple-adopter-operations-from-github-actions.md), [0034](0034-consolidate-control-planes-and-park-layers.md), [0041](0041-platform-agnostic-dual-ended-benchmark.md), [0043](0043-foundry-is-an-optional-host-for-avd-swarm-agents.md), [0044](0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md), [0047](0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), [0049](0049-organizational-second-brain-architecture.md), [0051](0051-federalavd-alignment-chaining-and-universal-documentation.md), [0052](0052-prioritize-avd-benchmark-and-align-with-federalavd.md), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0054](0054-agent-readiness-for-avd-ops-sites.md), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0057](0057-m365-copilot-tier1-integration.md), [0064](0064-federalavd-paste-back-deploy-stepper.md) (`accepted`, Eligible first), and [`docs/knowledge/decisions/0065-cross-repo-interrogation-integration.md`](0065-cross-repo-interrogation-integration.md) (`proposed`, Gate blocked for Interrogate).
 - Oversight rubric: [thesis.md §5](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/thesis.md).
-- Status: `accepted` (`2026-12-26`, amended in Milestone 0 with Trust Zones A/B, 7-point Fold Gate + tool classification, zero-build/SRI stack, no root `sw.js` in v1, fail-closed Tier 2 Posture `agent_api`/MCP path, Zone A static targets, `avd-swarm/buddy/` path stability, ACA grant/Python caveats, and `tier: 0|1|2` manifest + `302`/`307` soak; amended `2026-12-27` with Eligible #2 Hybrid Split, Zone A `$0` static hosting + 4-font `.zip` bundles, bare `avd-ops.github.io` no-HTTP-CSP advisory, `302` (`>= 48 h`, `<= 7 d`) soak gate + 6 exit criteria, `H1` raw-URL `HTTP 400` guard, and CSP-preserving rollback).
+- Status: `accepted` (`2026-12-26`, amended in Milestone 0 with Trust Zones A/B, 7-point Fold Gate + tool classification, zero-build/SRI stack, no root `sw.js` in v1, fail-closed Tier 2 Posture `agent_api`/MCP path, Zone A static targets, `avd-swarm/buddy/` path stability, ACA grant/Python caveats, and `tier: 0|1|2` manifest + `302`/`307` soak; amended `2026-12-27` with Eligible #2 Hybrid Split, Zone A `$0` static hosting + 4-font `.zip` bundles, bare `avd-ops.github.io` no-HTTP-CSP advisory, `H1` raw-URL `HTTP 400` guard, CSP-preserving rollback, and PR 4b `301` cutover consolidating `/assistant/*`, `/deploy/*`, `/assess/*`, and `/status/*` under `/workbench/*` with a 5-tab switcher surfacing `/interrogate/`).
 
 ---
 
@@ -5970,7 +5970,7 @@ Companion technical specification, shared engine reference, and related decision
 title: "0065. Formalize cross-repo interrogation contracts, waiver semantics, and single wave-plan ownership"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0065-cross-repo-interrogation-integration.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0065-cross-repo-interrogation-integration.md
 ---
@@ -6011,7 +6011,7 @@ Why: Preserving one clean `-IntakePath` seam in `avd-current-state`, one authori
 
 ### 1. Fingerprint split, fail-closed waivers, and pseudonym boundaries
 
-- **Three distinct hashes (`^sha256:[0-9a-f]{64}$`):** Separate `ruleSetSha256` (raw `interrogation-pack.json` bytes), `designFingerprint` (JCS over visible exported projection `{"activeWaivers", "resolvedScopeVectors"}` excluding suppressed `<10` cohorts and hidden-scope waivers, never relabeled from `v1` `trackFingerprint`), and `assessmentScopeDigest` (PowerShell RFC 8785 JCS `ConvertTo-AvdJcsJson` over `{scopes, waivers}` in `C21`), verified byte-for-byte against shared `interrogation-jcs-vectors.json` across Python, Node.js, and PowerShell. Keep `avd-interrogation-bundle/v1` intact and introduce additive `avd-interrogation-bundle/v2`.
+- **Three distinct hashes (`^sha256:[0-9a-f]{64}$`):** Separate `ruleSetSha256` (raw `interrogation-pack.json` bytes), `designFingerprint` (JCS over visible exported projection `{"activeWaivers", "resolvedScopeVectors"}` excluding suppressed `<10` cohorts and hidden-scope waivers, never relabeled from `v1` `trackFingerprint`), and `assessmentScopeDigest` (PowerShell RFC 8785 JCS `ConvertTo-AvdJcsJson` over `{scopes, waivers}` in `C21`), verified byte-for-byte against shared `interrogation-jcs-vectors.json` across Python (`scripts/interrogation/interrogate.py` `jcs_dumps`, rejecting `NaN`/`Infinity`, integers or integral floats outside IEEE-754 `MAX_SAFE_INT`, and lone UTF-16 surrogates), Node.js, and PowerShell. Keep `avd-interrogation-bundle/v1` intact and introduce additive `avd-interrogation-bundle/v2`.
 - **Fail-closed waivers without unsigned `expired: bool`:** Waivers in `C19 v2`, `AvdAssess.psm1`, `interrogate.py`, `interrogate-core.mjs`, and `avdmf/core/join.py` remain inactive/informational unless valid `approvedOn`, authorized `approverRole`, `expiryDays`, and `evidenceHash` are all present and `approvedOn <= evaluationDate <= approvedOn + expiryDays` (failing closed on future approvals or date/integer overflows). `migration-factory` threads one explicit `evaluation_date` (defaulting deterministically to `intake["answeredOn"]`) across `join`, `analyze`, `design`, `waves`, and `verify`, re-joining whenever cached `estate-model.json` differs.
 - **Boundary-scoped pseudonyms and `C11` vs. greenfield `v2` reconciliation:** Keep `8`-hex (`C11`/`C19 v1`/`C21`), `4..12` alnum (`bundle`/`C19 v2`), and `16`-hex HMAC (`C36` `security.py`) isolated with zero cross-boundary mapping tables. Map `est.*` -> `estate`, `sub.*` -> `stampId`, and `hp.*` -> `cohortId` when emitting `scopeDeclarations[]`; use `C11`'s `8`-hex IDs when preloading a `C11` snapshot into Mode A/B interrogation so `C19 v2` joins cleanly to `C11`, while unmatched greenfield `[0-9a-z]{4,12}` `scopeId` entries in `AvdAssess.psm1` emit explicit warnings and fail closed without entering `C21`. Reject lossy non-`8`-hex `v1` conversions loudly without `-AllowLossyV1`.
 
@@ -6023,7 +6023,7 @@ Why: Preserving one clean `-IntakePath` seam in `avd-current-state`, one authori
 
 ### 3. `-IntakePath` parity, `avd-wave-plan/v1` ownership, and Mode B conformance
 
-- **Single `-IntakePath` seam & substitute deduplication:** Field-by-field parity confirms `C19 avd-intake/v2` carries every input `C21` needs; `avd_current_state_facts.ps1` does not add `-InterrogationBundlePath`. Map `thirdPartySubstitutes` (`siem`, `edr`, `dlp`, `identity-governance`, `alert-paging`) explicitly to `controlSubstitutes` with `est-*`/all-`sub-*` scope precedence and `HashSet[string]` control-ID deduplication to eliminate `EAR_E5` double-counting, pin `interrogation-pack.json` SHA-256 in `contracts/PINS.json`, and exclude `tools/interrogate_llm_prefill.py` from all cross-repo contracts.
+- **Single `-IntakePath` seam & substitute deduplication:** Field-by-field parity confirms `C19 avd-intake/v2` carries every input `C21` needs (`interrogate.py --out-intake` emits `avd-intake/v2`, feeding both reconciled `deploy-config/v1` compilers: `compile_deploy_config.py` and `ConvertFrom-AvdIntakeToDeployConfig.ps1`); `avd_current_state_facts.ps1` does not add `-InterrogationBundlePath`. Map `thirdPartySubstitutes` (`siem`, `edr`, `dlp`, `identity-governance`, `alert-paging`) explicitly to `controlSubstitutes` with `est-*`/all-`sub-*` scope precedence and `HashSet[string]` control-ID deduplication to eliminate `EAR_E5` double-counting, pin `interrogation-pack.json` SHA-256 in `contracts/PINS.json`, and exclude `tools/interrogate_llm_prefill.py` from all cross-repo contracts.
 - **Single `avd-wave-plan/v1` owner:** Designate `avd-ops/migration-factory` (`avdmf/core/waves.py` and `avdmf/core/analyze.py`) as solely authoritative for `avd-wave-plan/v1`, multi-pool Gate 1–3 classification, estate-wide `wave-00` scoping, and Path 1–5 profile-path selection (moving `avd-wave-plan/v1` and `avd-intake/v2` into `PINNED_SCHEMAS` in `core/contracts.py`). Scope `avd-assess/tools/compile_wave_plan.py` strictly as a non-authoritative `wave00_size` and single-pool no-waiver fixture oracle (`check_mode_b.py`), noting it differs from authoritative `waves.py`/`analyze.py` on multi-pool `hybrid-rds-vdi` conditions (`path-1` vs. `path-3`, per-pool vs. estate-wide `wave-00`, and `ad-ds` `Remediate First` vs. `Ready (EntraOnly)`).
 - **Mode B workbench & Python-to-JS conformance:** Fix `avd-current-state/site/interrogate/` (`interrogate-core.mjs`, `interrogate-ui.mjs`, `index.html`) to compile `localConstraints`, execute live GAC/SAT/FastDiag/`evaluateCostGuard`, and export `C19 avd-intake/v2`, enforced in CI by shared golden conformance transcripts (`interrogation-conformance-transcripts.json`).
 
@@ -6109,7 +6109,7 @@ Companion specifications, affected repositories, and related architecture decisi
 title: "0067. Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37)"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0067-caf-naming-tagging-and-governance-bindings.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0067-caf-naming-tagging-and-governance-bindings.md
 ---
@@ -6168,7 +6168,7 @@ Add **eight** optional properties to `site/deploy/deploy-config.schema.json` and
 
 ### 4. Presence-only `governance.tags-naming` evaluation and phased delivery
 
-Close `governance.tags-naming` using integer counts and compliance percentage only (`c11.governance.requiredTagKeysChecked`, `resourcesMissingRequiredTags`, `resourcesTotalForTagging`, `tagCompliancePercent`, plus `asm-required-tags-present` using case-insensitive `OrdinalIgnoreCase` direct-tag key matching, never emitting tag values or key names in public `C11`/`C21`). Sequence delivery across three phases: Phase 1 (this ADR + `avd-assess` `C37`/`C19`/dimensions/gap contracts), Phase 2 (`avd-ops` compiler, previewer, schemas, `FederalAvdDeploy.psm1`, and tests), and Phase 3 (`/deploy/` UI with `pagehide` wipe + `avd-current-state` `C11`/`C21` emission), keeping `avd-landing-zone` strictly in maintenance mode per [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) and [Decision 0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md).
+Close `governance.tags-naming` using integer counts and compliance percentage only (`c11.governance.requiredTagKeysChecked`, `resourcesMissingRequiredTags`, `resourcesTotalForTagging`, `tagCompliancePercent`, plus `asm-required-tags-present` using case-insensitive `OrdinalIgnoreCase` direct-tag key matching, never emitting tag values or key names in public `C11`/`C21`). Sequence delivery across three phases: Phase 1 (this ADR + `avd-assess` `C37`/`C19`/dimensions/gap contracts, complete), Phase 2 (`avd-ops` `compile_deploy_config.py`, `preview_caf_names.py`, schemas, `FederalAvdDeploy.psm1`, and reconciled dual-compiler parity with `ConvertFrom-AvdIntakeToDeployConfig.ps1`, complete), and Phase 3 (`/deploy/` `C37` local-only UI + `pagehide` transient-state wipe complete in `avd-ops`; `avd-current-state` Slice 1 presence-only `c11.governance.*` and `asm-required-tags-present` PR staged behind the upstream `avd-assess` schema/method PR and owner release-cut gate on `cut-release.yml`), keeping `avd-landing-zone` strictly in maintenance mode per [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) and [Decision 0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md).
 
 ## Consequences
 
@@ -6198,17 +6198,220 @@ Related architecture decisions covering contracts, design interrogation, the Fed
 
 ---
 
-<!-- source: https://avd-ops.dev/docs/decisions/0068-gdpr-and-eprivacy-compliance-baseline.md -->
+<!-- source: https://avd-ops.dev/docs/decisions/0068-scoped-licensing-trademarks-and-research-cc-by-sa.md -->
 ---
-title: "0068. Establish GDPR and ePrivacy zero-tracking compliance baseline"
+title: "0068. Scoped licensing, trademark policy, and CC BY-SA 4.0 for research"
+summary: ""
+topic: "decisions"
+status: "accepted"
+canonical: https://avd-ops.dev/docs/decisions/0068-scoped-licensing-trademarks-and-research-cc-by-sa.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0068-scoped-licensing-trademarks-and-research-cc-by-sa.md
+---
+
+# 0068. Scoped licensing, trademark policy, and CC BY-SA 4.0 for research
+
+Keep `avd-ops` code, workflows, site, and blog under MIT; reserve brand artwork via `TRADEMARKS.md` and `brand/LICENSE`; license off-site research prose (`docs/thesis/`, `docs/research/`) under CC BY-SA 4.0.
+
+## Context and Problem Statement
+
+Root MIT licensing covers brand artwork and research manuscripts alongside code, creating ambiguity around brand identity and commercial white-labeling of prose.
+
+`avd-ops` is the public front door ([decision 0002](0002-avd-ops-is-the-front-door.md)) for ten public repositories following [decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md). Nine sibling MIT repositories call `.github/workflows/reusable-*.yml` and vendor CSS/JS/brand assets from `site/assets/`.
+
+Because root `LICENSE` is MIT, it contains no trademark exclusion and places logo artwork and off-site thesis manuscripts under the same terms as code. Previously published MIT commits cannot be revoked, and copyright never protects underlying ideas or architecture.
+
+## Considered Options
+
+Four licensing postures were weighed after a multi-lab trade-off review.
+
+- **Option 1: Keep everything MIT.** Zero friction, but leaves logo artwork under MIT copyright, omits an explicit trademark boundary, and allows closed white-labeling of thesis prose.
+- **Option 2: Scoped licensing (keep root MIT).** Keep code, workflows, docs, and `docs/blog/` MIT (`scripts/kb/` Apache-2.0, fonts OFL-1.1); carve out brand artwork (`TRADEMARKS.md` + `brand/LICENSE`); apply `CC BY-SA 4.0` to `docs/thesis/` and `docs/research/` prose while keeping code and YAML MIT.
+- **Option 3: Switch root code to Apache-2.0.** Adds Section 6 trademark exclusion and a defensive patent clause, but creates a larger cross-repo licensing change than needed when a dedicated `TRADEMARKS.md` closes the immediate brand gap.
+- **Option 4: Copyleft (AGPL-3.0) or source-available (FSL-1.1 / BUSL-1.1) on apparatus.** Stops closed SaaS wrapping of new code going forward, but conflicts with the "open toolkit" posture, complicates nine MIT sibling repos, and deters enterprise AVD adoption without an active commercial product plan.
+
+## Decision Outcome
+
+Chosen option: "Option 2: Scoped licensing (keep root MIT)".
+
+Why:
+
+- **Irrevocable MIT history and sibling coupling:** Past MIT commits cannot be clawed back, and nine sibling MIT repos depend on `.github/workflows/reusable-*.yml` and `site/assets/`. Keeping root code, design tokens, and workflows MIT avoids compliance breakage.
+- **Brand protection without breaking vendoring:** `TRADEMARKS.md` states that MIT grants no trademark rights and sets nominative-use rules (preserving [decision 0036](0036-relax-vendor-and-greenfield-stance-for-research.md) third-party trademark neutrality). `brand/LICENSE` reserves copyright on artwork in `brand/`, `brand-v3/`, and `site/assets/brand/` going forward from `2026-12-27`, without adding an extra file inside `site/assets/brand/` that would break `tests/brand.test.mjs` or `site/assets/MANIFEST.json`.
+- **CC BY-SA 4.0 for off-site research prose:** `docs/thesis/` and `docs/research/` use `CC BY-SA 4.0` (ShareAlike, no NonCommercial clause), preventing closed vendor white-labeling while avoiding `NC` ambiguity for enterprise reading and open-access citation. Embedded code snippets, shell commands, and `docs/thesis/theses.yaml` stay MIT.
+- **Keep `docs/blog/` under MIT:** Most posts in `docs/blog/` are automated weekly/daily digests and ADR summaries. Leaving `docs/blog/` MIT keeps the entire published `avd-ops.dev` site uniformly MIT and aligned with `site/robots.txt` (`Content-Signal: ai-train=yes, search=yes, ai-input=yes`). Individual authored research essays can still carry a per-post CC notice if needed later.
+
+### Consequences
+
+- Good, because all nine sibling MIT repositories keep calling `reusable-*.yml` and vendoring `site/assets/` with zero license change.
+- Good, because the `avd-ops` name, tagline, and shield mark carry an explicit policy and future-only copyright reservation, and forks are directed to the Adopter Theme Customizer.
+- Good, because off-site research manuscripts and writing plans require attribution and share-alike for prose adaptations without restricting embedded code or YAML.
+- Good, because `docs/blog/` and the entire published site remain aligned with MIT and `site/robots.txt`.
+- Bad, because `TRADEMARKS.md` clarifies policy intent rather than creating formal trademark registration; real enforcement against passing off still relies on common-law rights or future registration.
+- Bad, because folder-level notices mean contributors must read `site/legal.html` or folder `LICENSE` files to distinguish MIT code, Apache-2.0 KB tooling, OFL-1.1 fonts, CC BY-SA 4.0 research prose, and reserved brand artwork.
+
+## More Information
+
+Revisit triggers:
+
+- **Commercial product plan:** If `brain/` or `migration-factory/` develops a concrete plan to be sold or hosted commercially, isolate *new* commercializable components in a separate repository with an intentional license rather than relicensing `avd-ops`.
+- **Passing-off incident:** A real brand-cloning or passing-off incident justifies formal trademark registration and legal counsel review, not a code relicense.
+- **Employment/IP boundary:** Confirm personal employment/IP agreement terms before registering marks or pursuing commercial licensing.
+- **External contributions:** If accepting outside PRs with an intent to relicense later, require contributor consent or a CLA (a DCO certifies inbound rights under the current license only).
+
+Related files: `LICENSE`, `TRADEMARKS.md`, `brand/LICENSE`, `docs/thesis/LICENSE`, `docs/research/LICENSE`, `scripts/kb/NOTICE`, `site/assets/fonts/LICENSE`, `site/legal.html`, `CITATION.cff`.
+
+---
+
+<!-- source: https://avd-ops.dev/docs/decisions/0069-avd-azure-local-and-hybrid-family-support.md -->
+---
+title: "0069. First-class Azure Local and AVD Hybrid support across the 5-repo core"
 summary: ""
 topic: "decisions"
 status: "proposed"
-canonical: https://avd-ops.dev/docs/decisions/0068-gdpr-and-eprivacy-compliance-baseline.html
-source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0068-gdpr-and-eprivacy-compliance-baseline.md
+canonical: https://avd-ops.dev/docs/decisions/0069-avd-azure-local-and-hybrid-family-support.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0069-avd-azure-local-and-hybrid-family-support.md
 ---
 
-# 0068. Establish GDPR and ePrivacy zero-tracking compliance baseline
+# 0069. First-class Azure Local and AVD Hybrid support across the 5-repo core
+
+Add full read, assess, benchmark, and governed-operation support for AVD on Azure Local and AVD Hybrid across the 5-repo core while staying strictly BYO-deployer under ADR 0053.
+
+## Context and Problem Statement
+
+The 5-repo core handles Azure IaaS AVD well, but Azure Local and AVD Hybrid support is incomplete across contracts, collectors, benchmarking, Workbench, and deploy routing.
+
+Verified gaps across the family (2026-12-27 baseline: `avd-assess` `4259ed7ab6adfc761f3c5213da55494ce30b3b5d`, `avd-current-state` `ead5cda4aa5e236d6c134fa60067cff43035720f`, `avd-benchmark` `af7f5412b211b515c62a7f96ad9ef0b74a4fb8b8`, `avd-swarm` `fb9b1e3965200b3d27647ded77e9d56c987783cd`) block consistent assessment, benchmarking, and safe operations when session hosts run outside Azure IaaS:
+
+- **`avd-assess` schema and register drift:** C11 (`avd-current-state-facts/v1`) allows `hostPlacement` values `azure | azure-local | mixed`, and C19 (`avd-intake/v2`) allows `azure | azure-local`. Neither includes `avd-hybrid`, so pure Azure Arc pools have `hostPlacement` omitted. `contracts/fact-register.json` defines `c11.azureLocal.*` at subscription grain (`/subscriptions/*/azureLocal/...`) while C11 schema and `avd-current-state` emit `azureLocal` at root estate grain (`/azureLocal/...`). `contracts/README.md` also states `hostPlacement` and `profileStorageType` compile into `deploy-config/v1` even though the compilers reject non-Azure targets.
+- **Unpromoted assessment checks and missing RBAC evidence:** `gaps/hybrid-scope.md` defines four draft checks not yet promoted to `method.json`. Host pool managed identity `Reader` on the Arc resource group (`proposed:c11.hostPool.arcResourceGroupReaderAssigned`) is not collected, although Microsoft Learn (`ref:avd-hybrid-deploy#hostpool-identity-reader`, verified 2026-12-27) warns that missing `Reader` will prevent session hosts from becoming available in a future release. `avd_deployment_validator.ps1` emits zero Azure Local or AVD Hybrid checks, and `AvdAnyEstate.psm1` ignores `Microsoft.HybridCompute/machines` as compute hosts.
+- **Azure-only benchmarking:** `avd-benchmark` (`AvdBenchmark.psm1`) and C25 (`avd-benchmark-result/v2`) lock `vmSku` to `^Standard_[A-Za-z0-9_]{1,40}$` and Azure managed disk enums. `ExternalAttach` only accepts `federalavd-handoff/v1` and has no adapter for BYO Azure Local or Arc-enabled hosts.
+- **Workbench, MCP, and action blind spots:** `avd-swarm` (`workbench.js`, `status.js`, and `_tool_posture_get`) drops `hostPlacement`. `catalog/actions/host.restart-agent.yml` assumes Azure VM `runCommand` with no `Microsoft.HybridCompute/machines/runCommands` branch, and there are no hard plan-gate blocks stopping unsupported lifecycle actions on non-Azure or mixed pools.
+- **Deploy-routing failures and fail-open gaps:** `avd-ops` compilers (`scripts/interrogation/compile_deploy_config.py` and `scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1`) only block `hostPlacement: "azure-local"` and `profileStorageType: "local-smb"`, and silently coerce unknown `profileStorageType` values to `azureFiles` instead of failing closed or returning a structured BYO Deployer Handoff state.
+
+How should the 5-repo core provide consistent Azure Local and AVD Hybrid support without breaking deployment agnosticism under [ADR 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) or adding new IaC maintenance burdens?
+
+## Considered Options
+
+Three options were weighed for local and hybrid support across the active 5-repo core.
+
+- **Option 1 — Full 5-repo read/assess/benchmark/operate support, strictly BYO-deployer ([ADR 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md)):** Close all contract, collector, validator, benchmark, Workbench, guardrail, and deploy-handoff gaps across `avd-assess`, `avd-current-state`, `avd-benchmark`, `avd-swarm`, and `avd-ops`, while shipping zero new Bicep or HCL deploy templates inside `avd-ops`.
+- **Option 2 — Full 5-repo support plus thin starter deploy templates:** Do Option 1 and also revive Azure Local Bicep modules and add AVD Hybrid Arc onboarding scripts inside `avd-ops` or `avd-landing-zone` while waiting on upstream deployers.
+- **Option 3 — Read-only discovery, assessment, and posture only:** Update `avd-assess`, `avd-current-state`, and read-only `avd-swarm` posture views, deferring `avd-benchmark` and `avd-swarm` guardrails/actions to a future decision.
+
+## Decision Outcome
+
+Chosen option: "Option 1" — full read, assess, benchmark, and governed-operation support across the 5-repo core while remaining strictly BYO-deployer.
+
+**Amends:** [ADR 0023](0023-azure-local-support.md) — supersedes its Bicep/HCL deployment path in favor of strictly BYO-deployer ([ADR 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md)) while retaining `hostPlacement`, `no-mixed-pools`, bring-your-own local SMB, and `standing: guarded` tags for offline-only checks. Preserves the [ADR 0059](0059-formal-validation-mathematics-and-reproducibility.md) Stage 0 freeze on C25 (`avd-benchmark-result/v2`).
+
+Why: Option 1 delivers end-to-end "see, assess, benchmark, and safely operate" parity for estates running AVD on Azure Local or AVD Hybrid while honoring [ADR 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (deployment agnosticism) and [ADR 0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md) (5-repo core). Provisioning remains with the operator's chosen deployer (`Azure/FederalAVD`, Microsoft Learn templates, or partner tooling), avoiding duplicate IaC templates in maintenance-mode or retired repos.
+
+### 1. Placement taxonomy and contract evolution (`avd-assess`)
+
+- **Distinguish additive fields from enum widenings:** Widening `hostPlacement` in C11 (`avd-current-state-facts/v1`) and C19 (`avd-intake/v2`) to `azure | azure-local | avd-hybrid | mixed` affects exhaustive consumers (such as `scripts/interrogation/compile_deploy_config.py`). To prevent fail-open behavior, both `avd-ops` compilers convert to a fail-closed allowlist **inside Wave 1** before `avd-assess` widens C19. Non-Azure-Local Arc session hosts (on-premises hypervisors, dedicated headless physical servers, and non-Azure clouds) classify as `avd-hybrid`; Azure Local VM instances (`Microsoft.AzureStackHCI/virtualMachineInstances` or `Microsoft.HybridCompute/machines` with `kind: 'HCI'`) classify as `azure-local`; pools combining two or more placement models classify as `mixed`.
+- **Fix `fact-register.json` grain drift:** Move `c11.azureLocal.*` entries from `grain: "subscription"` (`/subscriptions/*/azureLocal/...`) to `grain: "estate"` (`/azureLocal/...`) to match `current-state-facts.schema.json` and `avd_current_state_facts.ps1`. Promote facts already emitted by `avd-current-state` from `status: "specified"` to `status: "built"`.
+- **Privacy-safe C11 host pool fields (counts and booleans only):** Never emit hostnames, resource group names, IP addresses, or principal IDs. Add:
+  - `arcResourceGroupReaderAssigned` (optional boolean; **omitted** when RBAC role assignments cannot be read, paired with collector `planeCollectionState` reason metadata so the assessment engine maps omission deterministically to `unknown`).
+  - `sessionHosts.clientMultisessionOnHybrid` (optional integer count of Windows 10/11 Enterprise multi-session hosts in an `avd-hybrid` pool).
+  - `sessionHosts.windowsServerEntraOnlyOnHybrid` (optional integer count of Entra-only Windows Server hosts in an `avd-hybrid` pool lacking AD DS or hybrid join).
+- **Fix `contracts/README.md` drift:** Update the C19-to-`deploy-config/v1` mapping documentation so it accurately states that `azure-local`, `avd-hybrid`, `mixed`, and `local-smb` fail closed in compilers and route to a structured BYO Deployer Handoff rather than compiling into `Azure/FederalAVD` v1 Azure IaaS templates.
+
+### 2. Assessment checks, constraints, collector and validator parity (`avd-assess` + `avd-current-state`)
+
+Promote all four draft checks from `gaps/hybrid-scope.md` into `method.json` plus two Microsoft Learn-verified checks (six total). Evaluation precedence when multiple conditions occur in a pool is **`gap > warn > unknown > pass`**; empty pools emit `not-applicable`.
+
+| Check ID | Scope / Trigger | Pass | Gap / Warning | Unknown |
+| --- | --- | --- | --- | --- |
+| `asm-hybrid-no-mixed-pool` | Pool has any Arc or Azure Local host | Single placement model per pool | `gap` if placement is `mixed` | Placement not collected |
+| `asm-hybrid-hostpool-identity-reader` | Pool holds Arc-enabled hosts | SystemAssigned or UserAssigned host pool MI holds `Reader` (or higher) at the Arc RG, subscription, or MG scope for every Arc server RG | `gap` if MI or effective `Reader` assignment is missing | RBAC role assignments unreadable or partial read |
+| `asm-hybrid-arc-extension-healthy` | Pool holds Arc-enabled hosts | Connected Machine agent `Connected` and `CloudDeviceExtension` `Succeeded` | `gap` if extension missing or failed on any host; `warn` if disconnected (without failed/missing extension) | Arc resource group not read |
+| `asm-hybrid-no-native-autoscale` | Pool is `avd-hybrid` | No Autoscale plan, Start VM on Connect, or Session Host Configuration enabled | `warn` if Azure-managed lifecycle feature is enabled (platform ignores it) | Intake or config not read |
+| `asm-hybrid-supported-os` | Pool is `avd-hybrid` or `mixed` with Arc hosts | Only `Windows Server 2016–2025` (AD DS/hybrid-joined) or single-session `Windows 10/11 Enterprise` | `gap` if client multi-session or Entra-only Windows Server detected | OS or join metadata missing |
+| `asm-azure-local-cluster-readiness` | Pool is `azure-local` | Registered Azure Local `23H2+` (`10.0.25398+`, noting 23H2 EOS April 2026 — prefer supported releases) cluster and Custom Location present | `gap` if cluster not registered `23H2+` or Custom Location missing | HCI resources not read |
+
+- **Constraint and interrogation rules:** Alongside `avd-azure-local-disconnected`, add unwaivable `avd-hybrid` rules to `constraints.yaml` (`avd-hybrid-client-multisession`, `avd-hybrid-session-host-config`, `avd-hybrid-server-entra-only`). Add `avd-hybrid` to `interrogation-questions.yaml` (`q-host-placement`).
+- **Regional, preview, and scale caveats:** Document in readiness checks and handoff prerequisites that AVD on Azure Local in Azure Government is preview-only without Portal provisioning (HCI 23H2+, noting 23H2 reached end of support in April 2026), and note the Azure Arc limit of 800 `PrivateLinkScope` resources per resource group (pin unpinned Learn claims in `avd-assess` during Wave 1B).
+- **Collector and validator updates (`avd-current-state`, live RBAC path `standing: guarded`):** Emit `hostPlacement: "avd-hybrid"` for pure non-HCI `Microsoft.HybridCompute/machines` pools (`avd_current_state_facts.ps1`). Collect `arcResourceGroupReaderAssigned` using `Microsoft.Authorization/roleAssignments/read` — keeping raw RBAC payloads strictly in memory (never logged, dumped on error, or embedded in reports), remaining read-only, recommending a dedicated Arc session-host RG to bound `Reader` blast radius, and omitting the boolean with a `planeCollectionState` reason when unreadable. Mirror all six checks in `avd_deployment_validator.ps1` HTML and JSON reports with strict enum/count/boolean allowlisting and HTML-encoding, and classify `Microsoft.HybridCompute/machines` compute hosts in `lib/AvdAnyEstate.psm1`.
+
+### 3. Non-Azure benchmarking and BYO ExternalAttach (`avd-benchmark` + `euc-benchmark-run/v2`)
+
+- **Preserve ADR 0059 Stage 0 freeze on C25 (`avd-benchmark-result/v2`):** Do **not** expand enums in `avd-benchmark-result/v2` (`avd-assess` `v5.x`). Defer C25 non-Azure enum expansion (`hostPlacement`, `hypervisor`, non-Azure `osDiskType`, neutral capacity descriptors, and optional `physicalCores` / `azureLocalTier` `L1 | L2` — excluding disconnected `L3`, where AVD is unsupported) to coordinated **C25 `/v3` (`avd-assess` `v6.0.0`)** Stage 2.5.
+- **Wave 2 schema target (`euc-benchmark-run/v2` + `avd-target-adapter/v1`):** Implement non-Azure benchmarking in Wave 2 through `euc-benchmark-run/v2` and `avd-target-adapter/v1` with these controls:
+  - **Source quarantine (Decisions 0035/0059):** Restrict `hostPlacement`, `hypervisor` (`azure-iaas | azure-local-hci | hyper-v | vmware-vsphere | nutanix-ahv | kvm | physical | other`), non-Azure `osDiskType` (`LocalStorageSpacesDirect | LocalNVMe | LocalSSD | LocalSAN | ExternalSMB | Unknown`), and neutral capacity descriptors strictly to `source: sandbox` and `source: lab` records. Keep `source: estate` records offline-quarantined with banded sizes only.
+  - **Strict descriptor regex and placement binding:** Keep `^Standard_[A-Za-z0-9_]{1,40}$` enforced when `hostPlacement` is omitted or `azure`. Bind non-Azure performance-only capacity descriptors (explicitly **not** billing proxies for physical-core host fees) to placement with zero/leading-zero rejection: `^AzureLocal_[1-9][0-9]{0,2}vCPU_[1-9][0-9]{0,3}GiB$` for `azure-local`, and `^(Hybrid|Custom)_[1-9][0-9]{0,2}vCPU_[1-9][0-9]{0,3}GiB$` for `avd-hybrid`. Fail-closed reject `mixed` pools from benchmarking.
+- **BYO `ExternalAttach` adapter (`ConvertFrom-ByoAvdTarget`):** Emit `avd-target-adapter/v1` with `targetSource: "byo-external-attach"`, `hostPlacement`, and `executionTransport` (`arc-run-command | log-analytics-only | manual-ingest`):
+  - **Admissibility & production pinning:** Classify `log-analytics-only` and `manual-ingest` as **observational-only** (excluded from ADR 0041/0059 paired dual-ended confirmatory inference in `corpus.json`). Require provenance, clock-skew, and redaction attestation for `manual-ingest`. Default BYO production pools to `log-analytics-only` or `manual-ingest`, forbid `arc-run-command` and active probes without explicit L2 / `go batch` approval, and enforce fail-closed non-production pinning on `avd-target-adapter/v1` (preserving Decision 0041 bans on `rpa-ui-responsiveness` and invasive probes on production pools).
+  - **Decision 0052 in-batch redactor:** Mandate fail-closed redaction before artifacts leave the host or resource group, stripping SMB/UNC paths, on-premises hostnames, private IPs, and sovereign endpoints (`.core.usgovcloudapi.net`, `.core.microsoft.scloud`, `.core.eaglex.ic.gov`, `.vault.*`).
+  - **Log Analytics ingestion and query caps (`log-analytics-only`):** Verify or apply a `dailyQuotaGb` cap (`0.05 GB/day` default for lab workspaces, disclosing daily-reset blind spots), restrict benchmark queries to `Analytics` tables within the included 31-day retention window, document DCR `> 50%`-drop processing fees and that `Purge` does not reduce billing, and disclose non-Azure egress plus Arc Private Link Scope/PE meters.
+
+### 4. AVD Workbench, Companion MCP, guardrails and BYO deploy routing (`avd-swarm` + `avd-ops`)
+
+- **Placement visibility and XSS safety:** Surface `hostPlacement` badges (`Azure`, `Azure Local`, `AVD Hybrid`, `Mixed`) and Azure Local/Arc posture summaries in `avd-swarm` Workbench UI (`buddy/app/workbench.js`), Zone A `/status/` (`status.js`), and Companion MCP (`_tool_posture_get`). Enforce strict enum/count/boolean allowlisting and HTML-encoding / DOM text-node rendering across all UI, MCP, and report surfaces. Emit an idle-spend warning on `avd-hybrid` posture and handoff views stating that external hypervisor/cloud schedules own 24/7 idle-cost control.
+- **Hard plan-gate guardrails:** Enforce placement checks in `avd-swarm` (`avd_propose_change` and plan validation):
+  - On `avd-hybrid` pools, block Autoscale plans, Start VM on Connect, Azure VM start/stop/deallocate, and Session Host Configuration actions.
+  - On `azure-local` pools, block Azure IaaS VM additions and Azure Files profile migration recommendations ([ADR 0023](0023-azure-local-support.md)).
+  - On `mixed` pools, fail closed on lifecycle, scaling, VM-addition, and storage mutations until split into homogeneous pools.
+- **Arc `runCommands` execution branch (`standing: guarded`):** Add an approved `Microsoft.HybridCompute/machines/runCommands` (preview; requires Connected Machine agent `>= 1.33`) execution path for safe host-level actions (`catalog/actions/host.restart-agent.yml` and read-only host diagnostics) with mandatory controls:
+  - **Least-privilege custom RBAC:** Scope strictly to `Microsoft.HybridCompute/machines/runCommands/{read,write,delete}`. Forbid `Azure Connected Machine Resource Administrator`, `extensions/*`, and `runAsPassword` in automated runs.
+  - **L2 out-of-band approval:** Bind execution to ADR 0055 §2 L2 approval (`planHash`, `approvalBatchHash`, `halt-actions`, zero UI execute button).
+  - **Pinned static scripts & inline output:** Allow only static, integrity-verified script allowlists (no LLM-generated inline `source.script` or unpinned SAS `scriptUri`) with strict machine, RG, and parameter regex validation. Default to inline scripts with `<= 4 KB` output (no Blob URIs unless lifecycle TTL deletion and Storage/egress meters are explicitly enabled).
+  - **Execution safety & cleanup:** Require `Connected` pre-flight, fail closed if `azcmagent` blocks `microsoft.cplat.core/runcommandhandlerwindows`, enforce timeout/idempotency bounds and session-drain/concurrency caps, treat `instanceView`/blob outputs as untrusted data (redacting secrets/hostnames/IPs before returning to `avd-swarm`), delete completed `runCommands/<name>` child resources (`Remove-AzConnectedMachineRunCommand` or fixed-name reuse), and perform post-action `C11`/`C21` re-verification.
+- **Structured BYO Deployer Handoff and `/deploy/*` routing:** Note the ADR 0055 `301` redirect from `/deploy/*` to `/workbench/deploy/*` (`workers/app-router/src/routes.mjs`). In Wave 1, compilers (`scripts/interrogation/compile_deploy_config.py` and `scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1`) enforce a fail-closed allowlist (`hostPlacement` omitted or `azure`; `profileStorageType` omitted, `azure-files`, legacy `azureFiles`, or `anf`). In Wave 2, update `avd-swarm` `_tool_blueprint_draft`, `/workbench/deploy/`, and both compilers to return a structured BYO Deployer Handoff state (emitting **no** `deploy-config/v1`) with links constrained to a static allowlist of `https://learn.microsoft.com/` URLs, plus explicit non-Azure billing and teardown disclosures below.
+- **Non-Azure billing meters (explicit `unknown`/manual ceilings, never `$0`):**
+  - **Azure Local (3 layers; `L3` disconnected excluded):** Flat monthly per-physical-core host fee (`L1` hyperconverged or `L2` SAN/multi-rack; OEM-licensed deployments with external storage follow separate pricing terms per Microsoft Learn — confirm host-fee eligibility rather than assuming a waiver; disconnected `L3` is excluded because AVD requires Azure cloud brokering and is unsupported on disconnected operations), AVD-for-Azure-Local per-active-vCPU fee, and user access/guest OS charges unless AHB/SA applies.
+  - **AVD Hybrid:** Requires **both** an eligible OS user entitlement (M365/Windows Enterprise/VDA for client OS; RDS CAL with SA or RDS USL for Windows Server) and the AVD Hybrid per-user service license (`hybrid-overview#supported-operating-systems-and-licensing`). Separately, when internal already-licensed users access a subscription enrolled in external commercial per-user access pricing, note the double-billing warning (`virtual-desktop/licensing#eligible-licenses-to-use-azure-virtual-desktop`).
+  - **Opt-in Arc services:** Arc Windows Server PAYG (auto-bills per physical core/hr after 7-day trial), Windows Server 2016 ESUs (billing Jan 13, 2027), and Change Tracking/Inventory or Best Practices Assessment Log Analytics ingestion.
+- **Azure Local and Arc teardown delta & residual billing lag:** BYO handoff docs and future Mode 0 lab estimates must document: removing default `DoNotDelete` locks, deleting the Azure Local ARM resource (on `v12.2504.1001.20+`, deleting only hardware/VMs keeps billing per physical core until disconnected `> 31` days), deleting the Arc resource bridge, custom location, witness/audit storage accounts, and dedicated Key Vault (with soft-delete purge), and budgeting the 24–48 h Arc WS PAYG lag, 31-day Azure Local residual window, and the standard 60-day free trial cutoff for new Azure Local registrations in `writtenCostEstimate` max overrun.
+
+### 5. Two-wave rollout, pin sequencing, rollback triggers, and `$0` offline proving bar
+
+| Wave | Repo | Scope | `$0` Offline Proving Check | Rollback Trigger |
+| --- | --- | --- | --- | --- |
+| Wave 1A | `avd-ops` | ADR 0069, cross-link `avd-hybrid-arc.md`, H1 fail-closed compiler allowlist (`compile_deploy_config.py`, `ConvertFrom-AvdIntakeToDeployConfig.ps1`) | `py -3 scripts/kb/build.py`, `py -3 scripts/kb/validate.py`, `py -3 -m unittest discover -s scripts/kb`, `node scripts/site/build-docs.mjs`, `node --test tests/site.test.mjs`, compiler negative parity tests | Revert PR if any valid `azure`/`azure-files`/`anf` fixture fails |
+| Wave 1B | `avd-assess` | C11/C19 updates (keeping C25 `/v2` frozen per ADR 0059), `fact-register.json` grain fix, 6 `method.json` checks, `constraints.yaml`, `interrogation-questions.yaml`, `contracts/README.md`, release tag | `tests/check_contracts.py` and fixtures for `azure-local`, `avd-hybrid`, `mixed`, and `source: estate` quarantine | Hold tag/pin bump if any downstream contract test breaks |
+| Wave 2 | `avd-current-state` | Bump `avd-assess` pin, emit `avd-hybrid` placement, `arcResourceGroupReaderAssigned` (`standing: guarded`, in-memory RBAC only), 6 validator checks, `AvdAnyEstate.psm1` Arc compute | Pester tests: pure `avd-hybrid`, `azure-local`, `mixed`, empty pool, RBAC-denied/partial read, HTML encoding | Pin rollback to Wave 1B previous tag on regression |
+| Wave 2 | `avd-benchmark` | Bump `avd-assess` pin, `euc-benchmark-run/v2` + `ConvertFrom-ByoAvdTarget` (3 transports), redactor, LA caps | Pester/unit + negative tests: `mixed`, `0vCPU`/`0GiB`, prefix mismatch, observational non-comparability, prod-pool refusal, `source: estate` quarantine | Disable `arc-run-command` transport behind feature flag; fall back to `log-analytics-only` |
+| Wave 2 | `avd-swarm` | Bump `avd-assess` pin, placement badges, `mixed`/hybrid/local guardrails, guarded `HybridCompute` `runCommands` (`standing: guarded`) with L2 + custom RBAC + cleanup, BYO blueprint state | Python unit tests for `_tool_posture_get`, guardrails, L2/RBAC/allowlist/redaction checks, JS/UI XSS fixture tests | Revert `runCommands` action branch to manual runbook |
+| Wave 2 | `avd-ops` | Structured BYO Deployer Handoff in compilers + `/workbench/deploy/`, static Learn URL allowlist, extend `tests/site.test.mjs` to cover `site/deploy/` | Compiler parity tests asserting **no** `deploy-config/v1` emitted on non-Azure targets + `site/deploy/` HTML/URI safety tests | Fall back to Wave 1A fail-closed compiler throw |
+
+**Pin bump sequencing:** Release `avd-assess` (Wave 1B) and update `PINS.json` / lock files strictly before merging Wave 2 consumer PRs. All Wave 1 and Wave 2 work is proven offline at `$0` cloud spend using synthetic fixtures; live-API collector/execution paths (`Microsoft.Authorization/roleAssignments/read`, `Microsoft.HybridCompute/machines/runCommands`) stay tagged **`standing: guarded`** until verified in a separate spend-gated lab pass requiring `avd-sandbox-handoff` Mode 0, a written cost estimate, and explicit owner `go batch <id> $<total>` approval.
+
+### Consequences
+
+- **Good:** Closes the `avd-hybrid` and `mixed` blind spots end to end without breaking ADR 0059's C25 `/v2` freeze, duplicating IaC templates, or allowing fail-open Azure IaaS compiles between waves.
+- **Good:** Eliminates `fact-register.json` grain drift, quarantines non-Azure descriptors from `source: estate`, and turns silent missing-RBAC failures into deterministic checks before Microsoft enforces `Reader` availability.
+- **Good:** Hardens Arc `runCommands` and BYO benchmarking with least-privilege RBAC, L2 approval, in-batch redaction, ingestion caps, and explicit non-Azure billing/teardown disclosures.
+- **Bad:** Multi-repo pin sequencing across Wave 1A -> Wave 1B -> Wave 2 requires coordinated PR ordering and keeping `avd-benchmark` non-Azure results in `euc-benchmark-run/v2` until C25 `/v3` (`v6.0.0`).
+- **Bad:** Operators deploying greenfield Azure Local or AVD Hybrid still need external IaC tooling (`Azure/FederalAVD`, Microsoft Learn templates, or BYO scripts) until upstream deployers add native support.
+- **Neutral:** `avd-hcl` remains retired and `avd-landing-zone` Bicep remains in maintenance mode.
+
+## More Information
+
+Related decisions, family knowledge pages, and upstream Microsoft Learn references grounding this specification.
+
+- Amends [ADR 0023: Azure Local support](0023-azure-local-support.md)
+- Aligns with [ADR 0053: Recenter on measurement, benchmarking, and governed automation](0053-recenter-on-measurement-benchmarking-and-governed-automation.md)
+- Aligns with [ADR 0056: CI policy reforms and staged repo consolidation](0056-ci-policy-reforms-and-staged-repo-consolidation.md)
+- Preserves [ADR 0059: Adopt formal validation mathematics and offline internal verification](0059-formal-validation-mathematics-and-reproducibility.md)
+- [AVD Hybrid and Azure Arc](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/landing-zone/avd-hybrid-arc.md)
+- [Microsoft Learn: Azure Virtual Desktop on Azure Local](https://learn.microsoft.com/azure/virtual-desktop/azure-local-overview)
+- [Microsoft Learn: Azure Virtual Desktop Hybrid overview](https://learn.microsoft.com/azure/virtual-desktop/hybrid-overview)
+- [Microsoft Learn: Deploy Azure Virtual Desktop Hybrid](https://learn.microsoft.com/azure/virtual-desktop/deploy-azure-virtual-desktop-hybrid)
+- [Microsoft Learn: Azure Arc-enabled servers Run command](https://learn.microsoft.com/azure/azure-arc/servers/run-command)
+
+---
+
+<!-- source: https://avd-ops.dev/docs/decisions/0070-gdpr-and-eprivacy-compliance-baseline.md -->
+---
+title: "0070. Establish GDPR and ePrivacy zero-tracking compliance baseline"
+summary: ""
+topic: "decisions"
+status: "proposed"
+canonical: https://avd-ops.dev/docs/decisions/0070-gdpr-and-eprivacy-compliance-baseline.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0070-gdpr-and-eprivacy-compliance-baseline.md
+---
+
+# 0070. Establish GDPR and ePrivacy zero-tracking compliance baseline
 
 Establish a zero-tracking, no-banner GDPR and ePrivacy baseline across avd-ops.dev and avd-ops.app, disable Workers observability, and remove Google Fonts everywhere.
 
@@ -6387,10 +6590,12 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0062](0062-deterministic-design-interrogation-engine.md) | Adopt a zero-LLM deterministic design interrogation engine for assessment intake and migration waves | Accepted |
 | [0063](0063-open-source-near-zero-avd-migration-factory.md) | Open-source a near-zero AVD migration factory built on Microsoft's free starting points | Accepted |
 | [0064](0064-federalavd-paste-back-deploy-stepper.md) | Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops | Accepted |
-| [0065](0065-cross-repo-interrogation-integration.md) | Formalize cross-repo interrogation contracts, waiver semantics, and single wave-plan ownership | Proposed |
+| [0065](0065-cross-repo-interrogation-integration.md) | Formalize cross-repo interrogation contracts, waiver semantics, and single wave-plan ownership | Accepted |
 | [0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md) | Consolidate the sandbox runner and measurement fleet kit inside avd-benchmark | Accepted |
-| [0067](0067-caf-naming-tagging-and-governance-bindings.md) | Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37) | Proposed |
-| [0068](0068-gdpr-and-eprivacy-compliance-baseline.md) | Establish GDPR and ePrivacy zero-tracking compliance baseline | Proposed |
+| [0067](0067-caf-naming-tagging-and-governance-bindings.md) | Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37) | Accepted |
+| [0068](0068-scoped-licensing-trademarks-and-research-cc-by-sa.md) | Scoped licensing, trademark policy, and CC BY-SA 4.0 for research | Accepted |
+| [0069](0069-avd-azure-local-and-hybrid-family-support.md) | First-class Azure Local and AVD Hybrid support across the 5-repo core | Proposed |
+| [0070](0070-gdpr-and-eprivacy-compliance-baseline.md) | Establish GDPR and ePrivacy zero-tracking compliance baseline | Proposed |
 <!-- END GENERATED: decision-index -->
 
 ---
@@ -6400,7 +6605,7 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 title: "AI-ready AVD toolkit"
 summary: "Use avd-ops from a browser, Azure Cloud Shell, local MCP companion, or hosted Copilot tiers at $0 to $1/mo idle"
 topic: "getting-started"
-status: "unverified"
+status: "verified"
 canonical: https://avd-ops.dev/docs/getting-started/ai-ready-toolkit.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-started/ai-ready-toolkit.md
 ---
@@ -6429,7 +6634,7 @@ Set-Location ~/avd-current-state; git checkout -q main; git pull -q --ff-only
 Get-Help ./avd_current_state.ps1 -Examples
 ```
 
-- **Zero-LLM `T6` design interrogation (`$0`):** Use the deterministic browser workbench at `https://avd-ops.app/interrogate/` (Mode B) or run `scripts/interrogation/interrogate.py` in Cloud Shell (`--constraints`, `--philosophy`, `--answers`, `--subset-splits`, `--ordering`, `--cohort-users`, `--now`, `--out`) per [decision 0062](../decisions/0062-deterministic-design-interrogation-engine.md).
+- **Zero-LLM `T6` design interrogation (`$0`):** Use the deterministic browser workbench at `https://avd-ops.app/interrogate/` (Mode B) or run `scripts/interrogation/interrogate.py` in Cloud Shell (`--constraints`, `--philosophy`, `--answers`, `--subset-splits`, `--ordering`, `--cohort-users`, `--now`, `--out`, plus `--out-intake`, `--estate`, `--answered-on`, `--existing-hub`, and `--preferred-regions` to emit `C19 avd-intake/v2` directly) per [decision 0062](../decisions/0062-deterministic-design-interrogation-engine.md) and [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md).
 
 ```powershell
 if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
@@ -6437,12 +6642,13 @@ Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
 python3 ./scripts/interrogation/interrogate.py --ordering active-info-gain --cohort-users 100
 ```
 
-- **Zero-network `/deploy/` stepper (`$0`):** Paste redacted sizing and posture decisions into `https://avd-ops.app/deploy/` (`connect-src 'none'`, also at `https://avd-ops.app/workbench/deploy/`) to generate `Azure/FederalAVD` deployment blocks ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md)), or open the Tier 0 static demo at `https://avd-ops.app/workbench/`.
-- **Fail-closed `C19 v2` to `deploy-config/v1` CLI (`$0` offline):** Compile a validated `avd-intake/v2` export into `deploy-config/v1` with `scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1` (enforcing `interrogation.status == 'aligned'`, `-NowUtc` waiver bounds, and strict identity mapping) and estimate spend offline with `scripts/deploy/Invoke-FederalAvdDeploy.ps1` `-EstimateOnly` (see `docs/federalavd-cli-harness-spec.md`).
+- **Zero-network `/deploy/` stepper (`$0`):** Open `https://avd-ops.app/deploy/` (`connect-src 'none'`, also at `https://avd-ops.app/workbench/deploy/`) to import optional local-only `C37` (`avd-caf-binding/v1`) `org` and `stamp` JSON bindings in browser memory, export `deploy-config.json` (`deploy-config/v1`), generate `Azure/FederalAVD` deployment blocks ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md), [decision 0067](../decisions/0067-caf-naming-tagging-and-governance-bindings.md)), scrub sensitive/CAF tokens on `public-redacted` exports, and wipe transient state on `pagehide`, or open the Tier 0 static demo at `https://avd-ops.app/workbench/`.
+- **Fail-closed `C19 v2` to `deploy-config/v1` compilers and `$0` estimate (`$0` offline):** Compile a validated `avd-intake/v2` export (+ optional `C37` CAF bindings) into `deploy-config/v1` using either `scripts/interrogation/compile_deploy_config.py` (`--c19`, `--org-caf-binding`, `--caf-binding`, `--strict-naming`, `--strict-interrogation`, `--acknowledge-cost-guard-tension`, `--now-utc`, `--identity-solution`, `--resolve-estimate-ceilings`, `--audit-retention-days`, `--estimated-monthly-ingestion-gb`, `--out`) or the PowerShell 7+ Cloud Shell bridge `scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1` (`-Path`, `-OrgCafBindingPath`, `-CafBindingPath`, `-AuditRetentionDays`, `-EstimatedMonthlyIngestionGb`, `-StrictNaming`, `-NowUtc`, `-IdentitySolution`, `-AcknowledgeCostGuardTension`, `-IsLab`, `-NonLabOptIn`, `-OutputPath`), then verify spend offline with `scripts/deploy/Invoke-FederalAvdDeploy.ps1` `-ConfigFile` and `-EstimateOnly` (see `docs/federalavd-cli-harness-spec.md`).
 
 ```powershell
 if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
 Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
+python3 ./scripts/interrogation/compile_deploy_config.py --help
 Get-Help ./scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1 -Examples
 Get-Help ./scripts/deploy/Invoke-FederalAvdDeploy.ps1 -Parameter EstimateOnly
 ```
@@ -6456,7 +6662,7 @@ Keep these three servers strictly read-only and scoped on your workstation:
 | Server | Exact invocation & flags | Boundary & privacy note |
 |---|---|---|
 | **Azure MCP Server** | `npx -y @azure/mcp@4.0.0-beta.14 --mode all --read-only --namespace virtualdesktop` | Pinned exact version (never `@latest`). **Privacy notice:** Azure `Reader` still returns real tenant resource names, IDs, and metadata into the connected model's context window. |
-| **AVD Estate RAG (`C36`)** | `avd-estate-rag --root <path-to-redacted-index> serve-mcp` | Implemented in `brain/estate_rag/avd_estate_rag/cli.py`. Defaults to `--privacy-mode redacted`; optional `--vault-root` enforces OS-isolated path separation from raw vaults; subcommands `search`, `query`, `explain`, `diff`, `check`. |
+| **AVD Estate RAG (`C36`)** | `avd-estate-rag --root <path-to-redacted-index> serve-mcp` | Implemented in `brain/estate_rag/avd_estate_rag/cli.py`. Defaults to `--privacy-mode redacted` and ingests enriched `C21` assessments only (rejecting raw interrogation bundles or sessions); optional `--vault-root` enforces OS-isolated path separation from raw vaults; subcommands `search`, `query`, `explain`, `diff`, `check`. |
 | **AVD Swarm MCP (Mode A)** | `avd-swarm-mcp --egress-mode redacted` | Implemented in `avd-swarm/mcp_server/avd_swarm_mcp/__main__.py`. Optional `--vault`, `--bundle-dir`, `--switch-file`, `--repo-root`; enforces server-side `isPerson: false`, zero Azure writes, and `approvable: false` local bundles until out-of-band `approve-local` CLI re-hash. |
 
 For the progressive Tier 0 (`?sim=1`), Tier 1 (`buddy/server.py` loopback), and Tier 2 desktop-to-hosted Workbench path, follow [Adopt AVD Workbench (.app)](workbench-adopter-onboarding.md). For private vault setup and local remediation, see [Stand up and use an estate vault](estate-vault.md) and [Run remediate and avd-swarm in a lab](remediate-and-swarm.md).
@@ -7880,8 +8086,9 @@ Everything here is a personal research project: not for production, provided as 
 Try AVD Workbench in any browser at `$0` with zero backend state, or export verified static artifacts for Azure Static Web Apps and local `file://` use.
 
 - **Public demo (Zone B):** Open `https://avd-ops.app/workbench/` for the 3-pane shell (Posture, Plan & Gate, Evidence) backed by static sample data under strict CSP Level 3 (`connect-src 'self'`, `require-trusted-types-for 'script'`, `img-src 'self'`, no root `sw.js`).
-- **Folded Deploy stepper (Zone A):** Open `https://avd-ops.app/workbench/deploy/` (or `https://avd-ops.app/deploy/`) for the zero-network `Azure/FederalAVD` paste-back stepper under `connect-src 'none'`.
-- **Machine-readable manifest:** `https://avd-ops.app/.well-known/workbench-deploy-manifest.json` declares `tier: 0`, Trust Zones `A+B`, active `302` `/assistant/*` soak redirects (`Cache-Control: no-store`), and exact CSP profiles.
+- **Folded Deploy stepper (Zone A):** Open `https://avd-ops.app/workbench/deploy/` (permanent `301` from `/deploy/`) for the zero-network `Azure/FederalAVD` paste-back stepper under `connect-src 'none'`.
+- **Folded Assess & Status (Zone A):** Open `https://avd-ops.app/workbench/assess/` and `https://avd-ops.app/workbench/status/` (permanent `301` from `/assess/` and `/status/`).
+- **Machine-readable manifest:** `https://avd-ops.app/.well-known/workbench-deploy-manifest.json` declares `tier: 0`, Trust Zones `A+B`, `soakRedirects: []`, `permanentRedirects` (`301` for `/assistant/*`, `/deploy/*`, `/assess/*`, `/status/*`), and exact CSP profiles.
 
 Build the verified Static Web Apps bundle (`swa/` with `staticwebapp.config.json` and SHA-256 `deploy-manifest.json`) and classic-script `file://` archive (`federalavd-deploy-offline.zip`) from a checkout of [avd-swarm](../repos/avd-swarm.md):
 
@@ -7941,9 +8148,9 @@ Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md), 
 | Tool or portal | Current route | Status | Reason |
 |---|---|---|---|
 | **Posture, Plan & Gate, Evidence** | `/workbench/` (Zone B) | In core | Native zero-write 3-pane Workbench shell |
-| **Deploy** (`Azure/FederalAVD` stepper) | `/workbench/deploy/` (Zone A) | Folded in Zone A ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md)) | Preserves `connect-src 'none'` and classic-script offline `.zip` |
-| **Assess & Status** (`avd-current-state`) | `/assess/`, `/status/` | Eligible second | Next in line after Tier 2 live validation; waits for Phase 3 parity |
-| **Interrogate** | `/interrogate/` | Separate (Gate blocked) | Blocked until [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md) moves past `proposed` and passes all 7 checks |
+| **Deploy** (`Azure/FederalAVD` stepper) | `/workbench/deploy/` (Zone A, `301` from `/deploy/`) | Folded in Zone A ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md)) | Preserves `connect-src 'none'` and classic-script offline `.zip` |
+| **Assess & Status** (`avd-current-state`) | `/workbench/assess/`, `/workbench/status/` (Zone A, `301` from `/assess/`, `/status/`) | Folded in Zone A ([decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md)) | Hybrid Split: static Zone A portals + `.zip` archives; live `Posture` in Zone B |
+| **Interrogate** (`avd-current-state`) | `/interrogate/` | Separate (header tab, Gate blocked) | Surfaced in top switcher while [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md) stays `proposed` |
 | **Benchmark** (`avd-benchmark`) | `/benchmark/` | Separate (permanent) | Heavy empirical corpus explorer outside the lightweight shell budget |
 | **Linecheck** | `/linecheck/` | Separate (permanent) | Browser RTT probe requiring distinct `connect-src` reachability |
 | **Customizer** | `/customizer/` | Separate (permanent) | Generate-and-download theme exporter with no in-app apply path |
@@ -8075,7 +8282,7 @@ What is in an estate right now, read-only: the collector and the validator acros
 
 Read-only PowerShell that answers what is in an AVD environment today across Azure, Entra ID, Intune, Microsoft 365 and Power Platform, whether an estate is ready for a deployment, and whether the deployment landed correctly ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md)).
 
-> **Portal note:** This repo owns the interactive **`/assess/`** paste-back portal and the read-only **`/status/`** estate dashboard. The standards, methods, and shared contracts they score against live in [avd-assess](avd-assess.md) (published at `avd-ops.dev/standards/`).
+> **Portal note:** This repo owns the standalone **`/interrogate/`** header tab and remains upstream source for the **`/workbench/assess/`** paste-back portal and read-only **`/workbench/status/`** estate dashboard (permanent `301` from `/assess/` and `/status/`). The standards, methods, and shared contracts they score against live in [avd-assess](avd-assess.md) (published at `avd-ops.dev/standards/`).
 
 The repo is the source of truth: [avd-ops/avd-current-state](https://github.com/avd-ops/avd-current-state). This page says where it fits.
 
@@ -8095,16 +8302,17 @@ It collects evidence, checks a deployment before and after across selected contr
 Its redacted facts feed the brain, and its validator and assessment portal check the five-plane landing zone.
 
 - Its C11 facts feed [avd-second-brain](avd-second-brain.md); avd-swarm sees them only as cited evidence from the brain.
-- The validator checks a [avd-landing-zone](avd-landing-zone.md) deployment before and after across [avd-entra](avd-landing-zone.md), [avd-intune](avd-landing-zone.md), [avd-m365](avd-landing-zone.md), [avd-azure](avd-landing-zone.md) and [avd-power-platform](avd-landing-zone.md), and the assessment portal (`https://avd-ops.app/assess/`) and estate status dashboard (`https://avd-ops.app/status/`) render five-plane posture, as-is diagrams (exportable as SVG, Mermaid `.mmd` and Draw.io `.drawio`) and plane-grouped C24 remediation plans.
-- Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) (Eligible #2 Hybrid Split), `avd-current-state` retains upstream ownership of `site/portal/` (`/assess/`), `site/status/` (`/status/`), `site/assets/portal-theme.js`, and the `avdcs-portal-state/v1` and `avd-status-bundle/v1` schemas while `avd-ops.app/assess/` and `avd-ops.app/status/` run a `302` soak (`>= 48 h`, `<= 7 d`) to `/workbench/assess/` and `/workbench/status/` under HTTP `DEPLOY_CSP` (`form-action 'none'`). Bare `avd-ops.github.io` origins emit no HTTP CSP and no `frame-ancestors`, so canonical operator access uses header-enforcing `avd-ops.app`, loopback `buddy/server.py`, or operator-hosted Azure Static Web Apps.
+- The validator checks a [avd-landing-zone](avd-landing-zone.md) deployment before and after across [avd-entra](avd-landing-zone.md), [avd-intune](avd-landing-zone.md), [avd-m365](avd-landing-zone.md), [avd-azure](avd-landing-zone.md) and [avd-power-platform](avd-landing-zone.md), and the assessment portal (`https://avd-ops.app/workbench/assess/`) and estate status dashboard (`https://avd-ops.app/workbench/status/`) render five-plane posture, as-is diagrams (exportable as SVG, Mermaid `.mmd` and Draw.io `.drawio`) and plane-grouped C24 remediation plans.
+- Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) (Eligible #2 Hybrid Split, PR 4b cutover `2026-12-27`), `avd-current-state` retains upstream ownership of `site/portal/`, `site/status/`, `site/assets/portal-theme.js`, and the `avdcs-portal-state/v1` and `avd-status-bundle/v1` schemas, while `/assess*` and `/status*` permanently `301`-redirect to `/workbench/assess*` and `/workbench/status*` under HTTP `DEPLOY_CSP` (`form-action 'none'`). `avd-current-state`'s standalone `/interrogate/` portal holds the repo's header switcher tab. Bare `avd-ops.github.io` origins emit no HTTP CSP and no `frame-ancestors`, so canonical operator access uses header-enforcing `avd-ops.app`, loopback `buddy/server.py`, or operator-hosted Azure Static Web Apps.
 
 ## Read more in the repo
 
 The repo has the full detail. Start here:
 
 - [README and quick start](https://github.com/avd-ops/avd-current-state/blob/main/README.md)
-- [Estate status dashboard](https://avd-ops.app/status/)
-- [Assessment portal](https://avd-ops.app/assess/)
+- [Interrogate portal](https://avd-ops.app/interrogate/)
+- [Estate status dashboard](https://avd-ops.app/workbench/status/)
+- [Assessment portal](https://avd-ops.app/workbench/assess/)
 
 ---
 
@@ -8380,7 +8588,7 @@ It only knows what the brain cites, and checks live state again before any chang
 - Changes together with avd-second-brain (decision 0003 and [decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)).
 - Shares `avd-assistant`'s 4-stage router, modes, and `Guru` playbook summaries with [avd-remediate](avd-remediate.md) ([decision 0025](../decisions/0025-unify-remediate-and-swarm-assistants.md)).
 - Houses `remediate/` (ADR 0056 Fold 3, `avd-swarm#228`) behind `governance/protected-paths.yml` (`remediate/**`), keeping read-only `C24` diagnosis strictly separated from gated `C9` execution.
-- Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) (Eligible #2 Hybrid Split), `buddy/app/{assess,status}/` hosts one-way commit-pinned Zone A `$0` static sub-routes (`DEPLOY_CSP` with `connect-src 'none'` and `form-action 'none'`, plus 4-font `file://` offline `.zip` bundles) served from header-capable static origins (`avd-ops.app/workbench/{assess,status}/`, loopback `buddy/server.py`, or SWA Free), while Tier 2 ACA hosts Zone B (`/` + `/api/*`) only and links out to static Zone A.
+- Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) (PR 4b cutover `2026-12-27`), `buddy/app/{deploy,assess,status}/` hosts one-way commit-pinned Zone A `$0` static sub-routes (`DEPLOY_CSP` with `connect-src 'none'` and `form-action 'none'`, plus 4-font `file://` offline `.zip` bundles) served from header-capable static origins (`avd-ops.app/workbench/{deploy,assess,status}/`, loopback `buddy/server.py`, or SWA Free), with permanent `301` redirects from `/assistant/*`, `/deploy/*`, `/assess/*`, and `/status/*`, while Tier 2 ACA hosts Zone B (`/` + `/api/*`) only and links out to static Zone A.
 
 ## Read more in the repo
 
@@ -8412,7 +8620,7 @@ Discover any AVD estate, score against pinned standards, and measure live host p
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-current-state](avd-current-state.md) | Any-estate read-only discovery and validation | Proven | [avd-ops.app/assess](https://avd-ops.app/assess/) |
+| [avd-current-state](avd-current-state.md) | Any-estate read-only discovery and validation | Proven | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
 | [avd-assess](avd-assess.md) | What it should be, and why (pinned standards & contracts) | Pre-beta | — |
 | [avd-benchmark](avd-benchmark.md) | Fail-closed live Tier 1 benchmark harness (`C25`) and explorer | Pre-beta | [avd-ops.app/benchmark](https://avd-ops.app/benchmark/) |
 
@@ -8440,7 +8648,7 @@ Optional non-Azure control-plane overlays alongside `Azure/FederalAVD` or your e
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-landing-zone](avd-landing-zone.md) | Maintenance-mode Bicep lab harness, portal, and optional non-Azure `planes/` overlays | Proven | [avd-ops.app/deploy](https://avd-ops.app/deploy/) |
+| [avd-landing-zone](avd-landing-zone.md) | Maintenance-mode Bicep lab harness, portal, and optional non-Azure `planes/` overlays | Proven | [avd-ops.app/workbench/deploy](https://avd-ops.app/workbench/deploy/) |
 | [avd-hcl](avd-hcl.md) | Retired read-only HCL IaC reference (no OpenTofu port; adopt `Azure/FederalAVD` or upstream AVM) | Parked | — |
 
 The list lives in [repos.json](https://github.com/avd-ops/avd-ops/blob/main/repos.json), which the site

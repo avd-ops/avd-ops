@@ -169,7 +169,7 @@ test('site/assets/webmcp.js makes zero network calls and registers tools on both
   assert.deepEqual(mcRes.registered, ['list_demo_portals', 'get_site_discovery']);
   const portalsOut = await mcTools.get('list_demo_portals').execute();
   assert.equal(portalsOut.mode, 'static-sample');
-  assert.ok(portalsOut.portals.length >= 6);
+  assert.equal(portalsOut.portals.length, 5);
 });
 
 test('pages.yml includes hidden files so site/.well-known publishes on GitHub Pages', () => {

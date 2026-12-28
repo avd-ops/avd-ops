@@ -3,7 +3,7 @@ title: "AVD Hybrid and Azure Arc"
 summary: "Platform-agnostic architecture, OS/identity constraints, networking, storage, and Arc onboarding learnings for running AVD Hybrid session hosts on non-Azure clouds and on-premises hypervisors"
 topic: landing-zone
 status: verified
-last_reviewed: 2026-11-14
+last_reviewed: 2026-12-27
 sources:
   - https://learn.microsoft.com/azure/virtual-desktop/hybrid-overview
   - https://learn.microsoft.com/azure/virtual-desktop/deploy-azure-virtual-desktop-hybrid
@@ -36,5 +36,5 @@ Platform-agnostic reference for running Azure Virtual Desktop (AVD) Hybrid sessi
 
 ## Reusable onboarding & contract pattern
 
-- **Onboarding script**: Keep `azcmagent` installation and connection idempotent (`azcmagent show --json` check before `azcmagent connect`), parameterized by subscription, Arc resource group, tenant, location, scoped service principal, and host pool name (see [avd-gcp `scripts/arc-onboard.ps1`](https://github.com/avd-ops/avd-gcp/blob/main/scripts/arc-onboard.ps1)).
-- **Handoff contract**: Use redacted JSON output contracts (such as C32 `avd-gcp-outputs/v1` in `avd-assess`) to pass `osFamily`, `identityMode`, `egressMode`, `fslogixStorageMode`, `arcResourceGroup`, and `hostPoolName` back to `avd-azure`, `avd-landing-zone`, and `avd-current-state`.
+- **Onboarding script**: Keep `azcmagent` installation and connection idempotent (`azcmagent show --json` check before `azcmagent connect`), parameterized by subscription, Arc resource group, tenant, location, scoped service principal, and host pool name (see archived historical reference [avd-gcp `scripts/arc-onboard.ps1`](https://github.com/avd-ops/avd-gcp/blob/main/scripts/arc-onboard.ps1), retired under [ADR 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md)).
+- **Handoff contract**: Use redacted JSON output contracts (such as C32 `avd-gcp-outputs/v1` in `avd-assess`) to feed `avd-current-state` and the 5-repo core. Under [Decision 0069](../decisions/0069-avd-azure-local-and-hybrid-family-support.md), the active family remains strictly BYO-deployer ([ADR 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [ADR 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md)) while providing full read, assess, benchmark, and governed-operation support for both AVD on Azure Local and AVD Hybrid.

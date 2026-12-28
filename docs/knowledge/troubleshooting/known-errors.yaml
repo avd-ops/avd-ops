@@ -1349,3 +1349,39 @@ errors:
   applies_to: AVD multi-session hosts with Microsoft Purview Endpoint DLP and Edge for Business
   status: verified
   added: '2026-12-22'
+- id: pester-run-exit-pwsh-github-actions
+  symptom: '`Invoke-Pester` with `$cfg.Run.Exit = $true` exits `0` in a GitHub Actions `shell: pwsh` step
+    even when tests fail'
+  cause: 'Pester 5 `$cfg.Run.Exit = $true` sets `$LASTEXITCODE` without calling `exit`, and GitHub Actions
+    `shell: pwsh` wraps inline scripts so the non-zero `$LASTEXITCODE` is ignored unless the script exits
+    explicitly'
+  fix: 'Set `$cfg.Run.Exit = $false` and `$cfg.Run.PassThru = $true`, inspect the returned result object,
+    and call `exit 1` when `$null -eq $pesterResult -or $pesterResult.TotalCount -eq 0 -or $pesterResult.FailedCount -gt 0`'
+  source: operations/README.md
+  applies_to: 'Pester 5.9.0 in GitHub Actions shell: pwsh'
+  status: verified
+  added: '2026-12-27'
+- id: az-powershell-429-retry-after-zero-storm
+  symptom: '`Invoke-AzRestMethod` or `Az.Resources` cmdlets exhaust finite `429` fault rules in 1-2 ms
+    and return `200 OK` when the server responds with `Retry-After: 0`'
+  cause: '`Microsoft.Rest.RetryAfterDelegatingHandler` defaults `MaxRetries` to `int.MaxValue`, so `Retry-After: 0`
+    retries back-to-back with zero delay until the fault rule counter reaches zero'
+  fix: 'Set `AZURE_PS_HTTP_MAX_RETRIES_FOR_429` (and `AZURE_PS_HTTP_MAX_RETRIES`) in the process environment
+    before creating `Az` clients, size the fault rule `--count` above the bounded retry product, and assert
+    `remaining` is both less than `--count` and greater than `0`'
+  source: operations/README.md
+  applies_to: Az.Accounts 5.5.5, Az.Resources 9.1.0, Azure/double v0.1.1-next.169
+  status: verified
+  added: '2026-12-27'
+- id: azure-double-az-resources-2021-04-01-head-501
+  symptom: '`New-AzResourceGroup` and default `Remove-AzResourceGroup` fail with HTTP `501 NotImplemented`
+    (`route:group-check`) against `Azure/double` while `Get-AzResourceGroup` returns `200 OK`'
+  cause: '`Az.Resources` (`9.1.0` through `10.2.3`) pins `Microsoft.Azure.Management.ResourceManager`
+    `3.17.3-preview`, which sends `HEAD .../resourcegroups/<name>?api-version=2021-04-01` before `PUT`/`DELETE`,
+    whereas `Azure/double` `v0.1.1-next.169` only routes newer API versions'
+  fix: 'Use `Invoke-AzRestMethod` at `api-version=2024-11-01` for test setup and cleanup probes while keeping
+    an empirical compatibility gate that flips automatically once upstream `Azure/double#947` adds `2021-04-01`'
+  source: https://github.com/Azure/double/issues/947#issuecomment-8132129165
+  applies_to: Azure/double v0.1.1-next.169, Az.Resources 9.1.0-10.2.3
+  status: verified
+  added: '2026-12-27'

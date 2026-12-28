@@ -22,13 +22,13 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 ## Interactive demos (static Contoso sample data)
 
 - [Demo hub](https://avd-ops.app/) — zero sign-in, zero backend storage, zero Azure spend
-- [Assessment portal](https://avd-ops.app/assess/)
+- [AVD Workbench](https://avd-ops.app/workbench/)
+  - [Deploy stepper (Zone A)](https://avd-ops.app/workbench/deploy/)
+  - [Assessment portal (Zone A)](https://avd-ops.app/workbench/assess/)
+  - [Estate status dashboard (Zone A)](https://avd-ops.app/workbench/status/)
 - [Design interrogation](https://avd-ops.app/interrogate/)
 - [Benchmark explorer](https://avd-ops.app/benchmark/)
-- [Estate status dashboard](https://avd-ops.app/status/)
-- [Deploy portal](https://avd-ops.app/deploy/)
 - [Client network check](https://avd-ops.app/linecheck/)
-- [AVD Workbench](https://avd-ops.app/workbench/)
 
 ## Repositories by layer
 
@@ -36,7 +36,7 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 
 Discover any AVD estate, score against pinned standards, and measure live host performance.
 
-- [avd-current-state](https://github.com/avd-ops/avd-current-state) (proven) — Discovery collector, validator, and /assess/ portal (what is there now) | Demo: https://avd-ops.app/assess/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
+- [avd-current-state](https://github.com/avd-ops/avd-current-state) (proven) — Discovery collector, validator, and standalone /interrogate/ portal (Assess & Status folded into AVD Workbench) | Demo: https://avd-ops.app/interrogate/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
 - [avd-assess](https://github.com/avd-ops/avd-assess) (proven) — Standards, methods, and shared contracts (zero Azure calls; published as the Standards library) | [Guide](https://avd-ops.dev/family/avd-assess.html)
 - [avd-benchmark](https://github.com/avd-ops/avd-benchmark) (pre-beta) — Active Tier 1 benchmark harness and interactive explorer | Demo: https://avd-ops.app/benchmark/ | [Guide](https://avd-ops.dev/family/avd-benchmark.html)
 

@@ -44,6 +44,7 @@ from scripts.interrogation import (
     sha256_jcs,
     verify_acyclic_guards,
 )
+from scripts.interrogation.interrogate import build_intake_from_bundle
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INTERROGATION_DIR = REPO_ROOT / "scripts" / "interrogation"
@@ -250,10 +251,12 @@ class InterrogationDeterminismAndK3Tests(unittest.TestCase):
         self.assertEqual(jcs_dumps({"b": 1, "a": 2}), '{"a":2,"b":1}')
         # Astral UTF-16-BE key sort (U+1F600 -> 0xD83D 0xDE00 < U+FF00)
         self.assertEqual(jcs_dumps({"\uff00": 1, "\U0001f600": 2}), '{"\U0001f600":2,"\uff00":1}')
-        # Integer-valued floats in [2^53, 10^16) must serialize without ".0" per RFC 8785 / ES6
-        self.assertEqual(jcs_dumps(9007199254740992.0), "9007199254740992")
-        self.assertEqual(jcs_dumps(-9007199254740992.0), "-9007199254740992")
-        self.assertEqual(jcs_dumps(9999999999999998.0), "9999999999999998")
+        # IEEE-754 safe-integer boundary and lone-surrogate rejections per ADR 0065
+        self.assertEqual(jcs_dumps(9007199254740991.0), "9007199254740991")
+        self.assertEqual(jcs_dumps(-9007199254740991.0), "-9007199254740991")
+        for bad_val in (9007199254740992.0, -9007199254740992.0, 1e21, "\ud800", "\udfff"):
+            with self.subTest(bad_val=repr(bad_val)), self.assertRaises(ValueError):
+                jcs_dumps(bad_val)
 
         answers = {
             "cloud": "commercial",
@@ -786,6 +789,104 @@ class HygieneAndGuardrail6Tests(unittest.TestCase):
         with self.assertRaises(RedactionError):
             band_user_count(9)
         self.assertEqual(band_user_count(10), "10-25")
+
+    def test_build_intake_from_bundle_and_cli_out_intake(self) -> None:
+        cdata = load_constraints()
+        answers = {
+            "cloud": "commercial",
+            "isolationClass": "standard",
+            "hostPlacement": "azure",
+            "identityLane": "entra-only",
+            "legacyAuthRequired": "entra-kerberos-only",
+            "licenseSku": "m365-e3",
+            "licenseTier": "floor",
+            "infraPosture": "near-zero",
+            "availabilityClass": "best-effort",
+            "regulatedData": False,
+            "endpointPosture": "managed",
+            "appMultiSessionCompat": "compatible",
+            "poolType": "pooled",
+            "hostAgent": "none",
+            "gpuVendor": "none",
+            "profileAuth": "aadkerb",
+            "bcdrModel": "cloud-cache",
+            "mediaTier": "ssd",
+            "externalB2B": False,
+        }
+        bundle = run_interrogation(cdata, answers=answers, cohort_users=60, now_date="2026-12-27")
+        self.assertEqual(bundle["status"], "aligned")
+
+        intake = build_intake_from_bundle(
+            bundle,
+            estate="est-0a1b2c3d",
+            answered_on="2026-12-27",
+            existing_hub="none",
+            preferred_regions=["centralus"],
+            answers=answers,
+            constraints_data=cdata,
+        )
+        self.assertEqual(intake["schema"], "avd-intake/v2")
+        self.assertEqual(intake["estate"], "est-0a1b2c3d")
+        self.assertEqual(intake["answeredOn"], "2026-12-27")
+        self.assertEqual(intake["identityConstraints"], "entra-only")
+        self.assertEqual(intake["sampleBand"], "26-100")
+        self.assertFalse(intake["hasSuppressedSmallCohorts"])
+        self.assertEqual(intake["interrogation"]["status"], "aligned")
+        self.assertEqual(intake["interrogation"]["costGuardOutcome"], "positive")
+        self.assertRegex(intake["interrogation"]["ruleSetSha256"], r"^sha256:[0-9a-f]{64}$")
+        self.assertRegex(intake["interrogation"]["designFingerprint"], r"^sha256:[0-9a-f]{64}$")
+
+        # Small-cell cohort (<10) suppresses sampleBand and marks hasSuppressedSmallCohorts=True
+        small_bundle = run_interrogation(cdata, answers=answers, cohort_users=8, now_date="2026-12-27")
+        small_intake = build_intake_from_bundle(
+            small_bundle,
+            estate="est-0a1b2c3d",
+            answered_on="2026-12-27",
+            answers=answers,
+            constraints_data=cdata,
+        )
+        self.assertTrue(small_intake["hasSuppressedSmallCohorts"])
+        self.assertNotIn("sampleBand", small_intake)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ans_path = Path(tmp) / "answers.json"
+            out_bundle_path = Path(tmp) / "bundle.json"
+            out_intake_path = Path(tmp) / "intake-v2.json"
+            ans_path.write_text(json.dumps(answers), encoding="utf-8")
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(INTERROGATION_DIR / "interrogate.py"),
+                    "--answers",
+                    str(ans_path),
+                    "--cohort-users",
+                    "20",
+                    "--now",
+                    "2026-12-27",
+                    "--estate",
+                    "est-0a1b2c3d",
+                    "--answered-on",
+                    "2026-12-27",
+                    "--existing-hub",
+                    "none",
+                    "--preferred-regions",
+                    "centralus",
+                    "--out",
+                    str(out_bundle_path),
+                    "--out-intake",
+                    str(out_intake_path),
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            cli_intake = json.loads(out_intake_path.read_text(encoding="utf-8"))
+            self.assertEqual(cli_intake["schema"], "avd-intake/v2")
+            self.assertEqual(cli_intake["sampleBand"], "10-25")
+            self.assertEqual(cli_intake["preferredRegions"], ["centralus"])
+            self.assertEqual(cli_intake["interrogation"]["status"], "aligned")
+            self.assertEqual(cli_intake["interrogation"]["costGuardOutcome"], "positive")
 
     def test_zero_repos_json_banned_strings_in_interrogation_files(self) -> None:
         banned = _load_json(REPO_ROOT / "repos.json")["banned"]

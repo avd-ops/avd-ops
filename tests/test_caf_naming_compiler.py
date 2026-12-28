@@ -854,6 +854,19 @@ class CompilerC37MergeAndGuardsTests(unittest.TestCase):
         expected_ext = round(10.0 * ((365 - 31) / 30.4375), 4)
         self.assertEqual(cfg_metered["usageAssumptions"]["logAnalyticsExtendedRetentionGb"], expected_ext)
 
+        cfg_ceilings = compile_deploy_config(
+            c19_ret,
+            lab_run_id="ret-ok-ceilings",
+            deadline_utc="2027-01-10T04:00:00Z",
+            now_utc="2026-12-27T04:00:00Z",
+            is_lab=False,
+            org_caf_binding=_make_org_c37(),
+            caf_binding=_make_stamp_c37(),
+            estimated_monthly_ingestion_gb=10.0,
+            resolve_estimate_ceilings=True,
+        )
+        self.assertEqual(cfg_ceilings["unknownCeilings"]["logAnalytics:ExtendedRetention"], 1.0)
+
     def test_read_only_disjointness_reserved_lab_tags_and_naming_invariants(self) -> None:
         # 1. Disjointness: RO sub in approvedSubscriptions fails closed
         with self.assertRaises(CompileConfigError):

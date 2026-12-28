@@ -20,7 +20,7 @@
 <!-- shell:top -->
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><div class="bar-in"><a class="brand" href="../index.html"><img class="mark" src="../assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="../index.html" aria-current="true">Docs</a><a href="https://avd-ops.app/workbench/">Workbench</a><a href="https://avd-ops.app/deploy/">Deploy</a><a href="https://avd-ops.app/assess/">Assess</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="../blog/index.html">Blog</a><a href="https://avd-ops.app/status/">Status</a></nav>
+<nav class="switcher" aria-label="avd-ops tools"><a href="../index.html" aria-current="true">Docs</a><a href="https://avd-ops.app/workbench/">Workbench</a><a href="https://avd-ops.app/interrogate/">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="../blog/index.html">Blog</a></nav>
 <details class="notice"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
 <div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
 <li>Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first.</li>
@@ -46,7 +46,7 @@ if (-not (Test-Path ~/avd-current-state)) { git clone https://github.com/avd-ops
 Set-Location ~/avd-current-state; git checkout -q main; git pull -q --ff-only
 ./avd_current_state_collector.ps1</pre>
 <p>Full prerequisites and steps are in the <a href="https://github.com/avd-ops/avd-current-state#readme">README</a>.</p>
-<h2>Read more</h2><ul><li><a href="https://avd-ops.app/assess/">Open the Assessment Portal</a></li><li><a href="../docs/repos/avd-current-state.html">Repo guide</a></li><li><a href="https://github.com/avd-ops/avd-current-state">Repository on GitHub</a></li><li><a href="https://github.com/avd-ops/avd-current-state#facts-snapshot-for-the-brain-and-avd-swarm">Facts snapshot (C11)</a></li><li><a href="https://github.com/avd-ops/avd-current-state#contributing">Contributing</a></li></ul>
+<h2>Read more</h2><ul><li><a href="https://avd-ops.app/interrogate/">Open the Interrogate Portal</a></li><li><a href="https://avd-ops.app/workbench/assess/">Open the Assessment Portal (Workbench Zone A)</a></li><li><a href="../docs/repos/avd-current-state.html">Repo guide</a></li><li><a href="https://github.com/avd-ops/avd-current-state">Repository on GitHub</a></li><li><a href="https://github.com/avd-ops/avd-current-state#facts-snapshot-for-the-brain-and-avd-swarm">Facts snapshot (C11)</a></li><li><a href="https://github.com/avd-ops/avd-current-state#contributing">Contributing</a></li></ul>
 </div>
 </main>
 <!-- shell:foot -->

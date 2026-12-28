@@ -9,18 +9,18 @@
       "repo": "avd-ops/avd-current-state",
       "layer": "assess",
       "maturity": "proven",
-      "tag": "v1.5.0",
-      "publishedAt": "2026-12-24",
-      "releaseUrl": "https://github.com/avd-ops/avd-current-state/releases/tag/v1.5.0"
+      "tag": "v1.6.0",
+      "publishedAt": "2026-12-27",
+      "releaseUrl": "https://github.com/avd-ops/avd-current-state/releases/tag/v1.6.0"
     },
     {
       "name": "avd-assess",
       "repo": "avd-ops/avd-assess",
       "layer": "assess",
       "maturity": "proven",
-      "tag": "v5.5.0",
-      "publishedAt": "2026-12-26",
-      "releaseUrl": "https://github.com/avd-ops/avd-assess/releases/tag/v5.5.0"
+      "tag": "v5.6.0",
+      "publishedAt": "2026-12-27",
+      "releaseUrl": "https://github.com/avd-ops/avd-assess/releases/tag/v5.6.0"
     },
     {
       "name": "avd-benchmark",

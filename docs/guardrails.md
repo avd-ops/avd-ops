@@ -32,7 +32,10 @@ spend limit or key without the owner's explicit yes.
 Code from repos with no license is reference only. Use facts from it, cite the source, and never
 copy, adapt, fork or redistribute it. Check the license of every vendor repo or sample before using
 it. This repo is MIT ([LICENSE](../LICENSE)); its knowledge base tooling is Apache-2.0, see
-[scripts/kb/NOTICE](../scripts/kb/NOTICE) for what it adapts.
+[scripts/kb/NOTICE](../scripts/kb/NOTICE) for what it adapts. Brand and logo artwork are All
+Rights Reserved under [TRADEMARKS.md](../TRADEMARKS.md) and [brand/LICENSE](../brand/LICENSE), and
+prose in `docs/thesis/` and `docs/research/` is CC BY-SA 4.0 (embedded code snippets and YAML
+remain MIT).
 
 ## 5. Free and open first; paid services need a decision
 

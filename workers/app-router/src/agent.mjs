@@ -283,7 +283,7 @@ export function renderAiCatalogJson() {
         representativeQueries: [
           'what trust zones and CSP headers does avd-ops.app enforce',
           'where is the AVD Workbench Tier 0 deploy manifest',
-          'which temporary redirects are active for /assistant/',
+          'which permanent redirects route folded portals into /workbench/',
         ],
       },
     ],
@@ -297,29 +297,32 @@ export function renderWorkbenchDeployManifestJson({ deployCsp, workbenchCsp }) {
     tier: 0,
     trustZone: 'A+B',
     canonicalOrigin: APP_ORIGIN,
-    soakRedirects: [
+    soakRedirects: [],
+    permanentRedirects: [
       {
         from: '/assistant/*',
         to: '/workbench/*',
-        status: 302,
-        cacheControl: 'no-store',
+        status: 301,
+      },
+      {
+        from: '/deploy/*',
+        to: '/workbench/deploy/*',
+        status: 301,
       },
       {
         from: '/assess/*',
         to: '/workbench/assess/*',
-        status: 302,
-        cacheControl: 'no-store',
+        status: 301,
       },
       {
         from: '/status/*',
         to: '/workbench/status/*',
-        status: 302,
-        cacheControl: 'no-store',
+        status: 301,
       },
     ],
     cspProfiles: {
       zoneA: {
-        routes: ['/deploy/*', '/workbench/deploy/*', '/workbench/assess/*', '/workbench/status/*'],
+        routes: ['/deploy/*', '/assess/*', '/status/*', '/workbench/deploy/*', '/workbench/assess/*', '/workbench/status/*'],
         contentSecurityPolicy: deployCsp,
       },
       zoneB: {
