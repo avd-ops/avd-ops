@@ -5,7 +5,99 @@
   <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/releases.html"/>
   <id>https://avd-ops.dev/releases.html</id>
-  <updated>2026-12-27T23:29:25Z</updated>
+  <updated>2026-12-28T04:14:27Z</updated>
+  <entry>
+    <title>avd-assess v5.7.0 — avd-assess 5.7.0</title>
+    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.7.0"/>
+    <id>https://github.com/avd-ops/avd-assess/releases/tag/v5.7.0</id>
+    <updated>2026-12-28T04:14:27Z</updated>
+    <summary>avd-assess v5.7.0 (assess)</summary>
+    <content type="html">&lt;p&gt;avd-assess 5.7.0, built from &lt;code&gt;6a102314925d595a6ef613c0877e9749e856205a&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
+&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-5.7.0.zip -R avd-ops/avd-assess --signer-workflow avd-ops/avd-assess/.github/workflows/release.yml --source-ref refs/tags/v5.7.0 --predicate-type https://slsa.dev/provenance/v1&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
+&lt;p&gt;Required bump over 5.6.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2&gt;Method&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;method changed: scores can move (version 12 -&amp;gt; 13)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Added&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;contracts/fact-register.json: ID c11.azureLocal.customLocations added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID c11.hostPool.arcResourceGroupReaderAssigned added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID c11.hostPool.sessionHosts.clientMultisessionOnHybrid added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID c11.hostPool.sessionHosts.windowsServerEntraOnlyOnHybrid added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/hostPools/items: property &amp;#39;arcResourceGroupReaderAssigned&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/hostPools/items/properties/hostPlacement: enum value &amp;#39;avd-hybrid&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/hostPools/items/properties/sessionHosts: property &amp;#39;clientMultisessionOnHybrid&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/hostPools/items/properties/sessionHosts: property &amp;#39;windowsServerEntraOnlyOnHybrid&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake-v2.schema.json#/properties/hostPlacement: enum value &amp;#39;avd-hybrid&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake-v2.schema.json#/properties/hostPlacement: enum value &amp;#39;mixed&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake.schema.json#/properties/hostPlacement: enum value &amp;#39;avd-hybrid&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/intake.schema.json#/properties/hostPlacement: enum value &amp;#39;mixed&amp;#39; added&lt;/li&gt;
+&lt;li&gt;index.json: ID arc-servers-overview#privatelinkscope-800-per-rg added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-operator#session-host-lifecycle-scope added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-operator#sp-secret-prerequisites added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-rest-api#hostpool-enums added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-rest-api#hostpool-shortpath-properties added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azgovviz#tenant-governance-hierarchy added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azqr#arg-subscription-batching added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azqr#avd-scanner-registration added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azqr#vendored-aprl-and-graph-scanner added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-agentops#baseline-eval-regression added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-agentops#doctor-evidence-pack added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-local-baseline#oem-external-storage-terms added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-local-billing#60-day-free-trial added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-local-billing#l1-l2-l3-tiers added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-local-billing#residual-billing-31-days added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-local-oem-license#oem-hardware-lifetime added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-local-releases#23h2-eos-april-2026 added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-policy-avd#desktop-virtualization-definitions added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-policy-avd#monitoring-dine-definitions added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-policy-avd#sovereign-mission-definitions added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-resiliency-agent#agent-plugins-v1-pattern added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-resiliency-agent#public-cloud-scope added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID epac#policy-as-code-lifecycle added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID sre-agent-plugins#instruction-based-readonly-packs added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID sre-agent-plugins#plugin-marketplace-layout added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID windows-app-kiosk#air-gapped-gov-fallback added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID windows-app-kiosk#edition-prerequisites added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID windows-app-kiosk#windows-app-kiosk-modes added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-operator added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azgovviz added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azqr added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-agentops added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-local-baseline added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-local-billing added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-local-oem-license added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-local-releases added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-policy-avd added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-resiliency-agent added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID epac added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID sre-agent-plugins added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID windows-app-kiosk added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;ref:avd-hybrid-deploy#hostpool-identity-reader: the claim&amp;#39;s words changed&lt;/li&gt;
+&lt;li&gt;map.json: ID avd-hybrid-client-multisession added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID avd-hybrid-server-entra-only added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID avd-hybrid-session-host-config added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;method.json: ID asm-azure-local-cluster-readiness added (/checks/*/id)&lt;/li&gt;
+&lt;li&gt;method.json: ID asm-hybrid-arc-extension-healthy added (/checks/*/id)&lt;/li&gt;
+&lt;li&gt;method.json: ID asm-hybrid-hostpool-identity-reader added (/checks/*/id)&lt;/li&gt;
+&lt;li&gt;method.json: ID asm-hybrid-no-mixed-pool added (/checks/*/id)&lt;/li&gt;
+&lt;li&gt;method.json: ID asm-hybrid-no-native-autoscale added (/checks/*/id)&lt;/li&gt;
+&lt;li&gt;method.json: ID asm-hybrid-supported-os added (/checks/*/id)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Other&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;contracts/README.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;gaps/endpoints-scope.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;gaps/hybrid-scope.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;ref:avd-rest-api: pin refreshed, same claims&lt;/li&gt;
+&lt;li&gt;interrogation-pack.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;interrogation-pack.sha256: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;routing.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;tests/fixtures/interrogation/interrogation-conformance-transcripts.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
   <entry>
     <title>avd-current-state v1.6.0</title>
     <link href="https://github.com/avd-ops/avd-current-state/releases/tag/v1.6.0"/>
@@ -1890,132 +1982,6 @@
     <updated>2026-11-20T19:41:40Z</updated>
     <summary>avd-ops platform-v2026.11.0 (front-door)</summary>
     <content type="html">&lt;p&gt;Initial baseline platform release across all 19 public repositories in &lt;br&gt;epos.json\ (Patch Tuesday + 7 days cadence, ADR 0029). See \platform-release.json\ and &lt;a href=&quot;https://avd-ops.dev/releases.html&quot;&gt;https://avd-ops.dev/releases.html&lt;/a&gt; for the full Bill of Materials.&lt;/p&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-current-state v1.0.0</title>
-    <link href="https://github.com/avd-ops/avd-current-state/releases/tag/v1.0.0"/>
-    <id>https://github.com/avd-ops/avd-current-state/releases/tag/v1.0.0</id>
-    <updated>2026-11-20T19:38:13Z</updated>
-    <summary>avd-current-state v1.0.0 (assess)</summary>
-    <content type="html">&lt;h2&gt;What&amp;#39;s Changed&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;Add read-only AVD preflight and post-deployment validator by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/1&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/1&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Fixes from live subscription testing, plus the AVD power management RBAC gap by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/2&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/2&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Make a quota failure actionable: name the families that have headroom by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/3&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/3&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Document the checks added since the README was restructured by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/4&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/4&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Report network checks a preceding failure prevented, instead of omitting them by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/5&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/5&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add an organisational second brain for the AVD estate by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/6&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/6&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Move the second brain to avd-second-brain by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/7&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/7&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add a redacted facts snapshot for the brain and avd-swarm (contract C11) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/8&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/8&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Show how much of a deployment manifest a facts snapshot covers by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/9&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/9&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;README: research-only disclaimer and an invitation to contribute and fork by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/11&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/11&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Run the brain docs check on every PR; update vendored contracts by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/10&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/10&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add the avd-ops brand line to the README by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/12&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/12&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Validator: report the WDOT pin a gallery image version records by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/14&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/14&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Rebuild fidelity: spec, Resource Graph collector (phase 1) and the landing zone rebuild map (phase 2) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/15&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/15&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Validator: report image consistency across a host pool&amp;#39;s session hosts by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/17&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/17&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Spec: the assessment portal (collect, discover, analyze, review, plan) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/16&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/16&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Spec: redacted estate diagram in Mermaid with icons by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/13&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/13&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Assessment portal phase 1: Collect, Discover and Analyze by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/18&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/18&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Round trip check for the sandbox run by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/19&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/19&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Assessment portal phase 2: the Review stage by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/20&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/20&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Spec: one definition of the preflight and postflight checks by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/22&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/22&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Collector: finish on one subscription and on no host pools by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/23&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/23&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Name the assessment generically in the coverage line and README by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/24&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/24&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Validator: expand policy initiatives and resolve parameterized effects by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/25&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/25&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Facts: the security facts avd-assess&amp;#39;s method version 2 checks by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/21&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/21&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Call the docs check from avd-ops/avd-second-brain by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/26&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/26&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Assessment portal opens in the avd-ops shell (design system 2.0.1) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/29&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/29&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Assess method runner: pinned method and the pure evaluator (phase 4, slice 1) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/30&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/30&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Facts -Assess writes the C21 assessment beside the snapshot (phase 4, slice 2) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/31&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/31&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Re-pin contracts and the assess method to avd-assess a5f4df1 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/32&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/32&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Assessment portal: run the commands in Cloud Shell, Windows or macOS, in PowerShell or Bash by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/34&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/34&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Runs anywhere: tests on Windows and macOS, a Windows PowerShell 5.1 load check, compatibility rules by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/36&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/36&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Point links at the avd-ops org by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/27&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/27&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Drift spec: report-first drift and conformance checks by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/37&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/37&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Reports in the avd-ops look: one-file HTML reports and a Mermaid theme from the tokens by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/38&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/38&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Spec: current-state on hosts and devices (the local collector) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/40&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/40&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Assessment portal and reports on design system 2.4.1 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/43&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/43&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Drift spec v3: owner&amp;#39;s answers, suppression digest and approval by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/39&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/39&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Portal: name the Cloud Shell prompt each Run in choice expects by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/35&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/35&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Portal switcher: Deploy opens deploy.avd-ops.dev by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/44&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/44&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Optional avd-ops-reader: a read-only identity for unattended runs by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/46&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/46&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Assessment portal: the Plan stage (phase 3), plan.json and plan.md by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/47&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/47&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Drift check phase 1: read-only compare, attribution and report by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/48&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/48&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Pin the avd-assess files to release v1.0.0 (manifest + bundle verifier) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/49&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/49&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Assessment portal: take Run in, quoting and state lines from the shared portal engine by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/50&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/50&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Assessment portal phase 4: Report a problem, and publish your own copy by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/51&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/51&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;AGENTS.md for every coding agent, plus GEMINI.md and CLAUDE.md by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/52&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/52&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Assessment portal: vendor design system 2.7.0, text fills its box on desktop by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/53&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/53&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Assessment portal on the avd-ops wizard layout by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/54&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/54&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Assessment portal: align header bar with wizard layout and design system by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/55&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/55&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Local collector spec: owner&amp;#39;s answers on name, schedule and build order by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/42&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/42&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: expand collector, facts, validator and portal across five control planes by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/56&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/56&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore: pin avd-assess release v2.0.0 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/57&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/57&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Align Test-AvdEndpoints with pinned endpoints.json (#28) and add CLM local collector by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/58&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/58&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: collect Intune assignment filters and Windows 365 Cloud PC facts (C11) and pin avd-assess v2.1.0 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/63&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/63&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(reader): add Desktop Virtualization Reader role and Get-AvdReaderMcpConfig helper by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/64&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/64&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;AGENTS.md: switch to the hub&amp;#39;s &amp;quot;How to make a change&amp;quot; wording by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/60&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/60&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Fix the local collector bundle test on Linux and macOS by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/61&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/61&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Read-only guard: POST allowlist with reasons and a self-test; drift sample skips until the reader is set up by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/62&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/62&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;security: add SECURITY.md, docs/threat-model.md, CI secret scan, and SHA-pinned actions by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/65&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/65&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: collect FinOps C11 facts (hibernation, cost tags, budgets, Advisor) and pin avd-assess method v7 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/66&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/66&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(portal): aggregate avd-linecheck sentiment into C19 intake and surface perceived-vs-measured signal by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/68&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/68&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(assess): vendor method v8, extract DR/security C11 facts and validate tripwires by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/69&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/69&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(portal): add as-is assessment architecture diagram preview and SVG/Mermaid/Draw.io exports by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/70&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/70&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(report): add estate status dashboard generator (-StatusReport) and companion workflow by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/71&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/71&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(site): host interactive status dashboard demo at site/status/ (status.avd-ops.dev) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/72&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/72&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(status): parse C11+C21+C25 contracts and emit avd-status JSON bundle by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/74&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/74&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(portal): use friendly contract and decision names with dev mode toggle by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/75&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/75&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix(status): support C11 loadBalancer and sessionHosts.status fields in status reports by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/76&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/76&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(finops): extract commitmentRecommendations and runningHostFloor for method v9 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/77&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/77&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(kb): adopt handoff issues and kb-capture automation (decisions 0013, 0014) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/73&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/73&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(collector): add Export-AvdInsightsUsage for avd-measured-usage/v1 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/82&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/82&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(site): point avd-current-state Pages root to assess.avd-ops.dev and portal/ by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/83&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/83&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix(report): fall back to sessionHosts.available in ConvertTo-AvdcsStatusMarkdown by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/78&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/78&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs: fix threat-model links and accept unbuilt spec parameter flags by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/79&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/79&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(security): add Dependabot config and SPDX 2.3 SBOM by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/80&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/80&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: add Azure US Government / GCC High (-Cloud usgov) support, C26 contract, and pe-v1.2.0 (#67) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/81&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/81&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(docs): regenerate reference docs and README entry-point tables by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/89&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/89&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/configure-pages from 5.0.0 to 6.0.0 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/88&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/88&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/setup-python from 5.6.0 to 7.1.0 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/87&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/87&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/setup-node from 4.4.0 to 7.1.0 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/85&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/85&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/deploy-pages from 4.0.5 to 5.0.1 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/84&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/84&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/upload-pages-artifact from 3.0.1 to 5.0.0 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/86&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/86&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(collector): add lightweight daily snapshot mode (-Mode Summary / -Light) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/90&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/90&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(m365): collect and report SharePoint tenant settings by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/91&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/91&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: infer gpuRequired from GPU VM sizes in Export-AvdInsightsUsage by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/93&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/93&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(facts): collect hostPool.graphicsDiagnosticsEnabled from diagnostic settings by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/95&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/95&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(export): add Export-AvdNetworkingOutputs.ps1 for C31 NVA and gateway hubs by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/96&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/96&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(readme): add 2ndbrain-style interlinked family section by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/97&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/97&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(readme): align warning notice with avd-ops.dev site by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/98&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/98&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: pin avd-assess v3.1.0 and collect c11.intune.isolatedFilterPresent by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/99&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/99&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(facts): collect Azure Local and Arc session host facts (Phase 2) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/100&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/100&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Implement local collector Teams VDI &amp;amp; SlimCore log/registry collection by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/101&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/101&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add CLM-safe event-log collection and AppXDeploymentServer source by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/102&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/102&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(portal): unify switcher header and move links to avd-ops.app by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/104&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/104&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix(status): drop duplicate .warn banner below shell header by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/105&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/105&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/checkout from 4.4.0 to 7.0.1 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/103&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/103&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;ci: group Dependabot minor/patch updates and add auto-merge by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/106&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/106&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump dependabot/fetch-metadata from 2.5.0 to 3.1.0 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/107&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/107&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(status): point assistant link to avd-ops.app/assistant/ by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/108&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/108&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add standalone local collector release assembly and workflow prep by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/109&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/109&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;ui: align status dashboard with deploy and assess wizard layout by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/110&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/110&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Add -SelfSign option to Build-AvdLocalRelease.ps1 for lab testing by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/111&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/111&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Support AD CS / enterprise PKI code-signing certs in Build-AvdLocalRelease.ps1 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/112&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/112&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(rebuild): add dnsresolvers/firewallpolicies scope and central avdGlobal/usgov DNS mapping by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/94&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/94&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(agents): add avd-hcl to The family list by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/92&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/92&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore: pin release-local workflow actions and sync design system v3.0.0 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/113&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/113&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;test(report): update Mermaid classDefs assertion to ds-v3.0.0 tokens by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/116&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/116&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;ci(release): align release-local.yml with avd-ops release standard (ADR 0029) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/115&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/115&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;New Contributors&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;@nickprignano made their first contribution in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/1&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/1&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;@dependabot[bot] made their first contribution in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/88&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/88&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/commits/v1.0.0&quot;&gt;https://github.com/avd-ops/avd-current-state/commits/v1.0.0&lt;/a&gt;&lt;/p&gt;
 </content>
   </entry>
 </feed>

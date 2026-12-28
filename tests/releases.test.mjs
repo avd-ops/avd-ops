@@ -51,8 +51,21 @@ test('buildReleasesHtml and buildReleasesFeedXml render coverage, platform relea
   const html = buildReleasesHtml(reposDoc, releasesDoc, platformDoc);
   const feed = buildReleasesFeedXml(reposDoc, releasesDoc);
 
+  const lifecyclePath = join(root, 'lifecycle.json');
+  const archivedRepos = new Set(
+    existsSync(lifecyclePath)
+      ? (JSON.parse(readFileSync(lifecyclePath, 'utf8')).repos || [])
+          .filter((r) => r.lifecycle === 'archived')
+          .map((r) => r.name)
+      : [],
+  );
+  const expectedPlatformRepos = reposDoc.repos.filter((r) => !archivedRepos.has(r.name));
+
   assert.equal(platformDoc.schema, 'avd-ops-platform-release/v1');
-  assert.equal(platformDoc.repos.length, reposDoc.repos.length);
+  assert.deepEqual(
+    platformDoc.repos.map((r) => r.name),
+    expectedPlatformRepos.map((r) => r.name),
+  );
   assert.match(html, new RegExp(`platform-v${platformDoc.platformVersion.replace('.', '\\.')}`));
 
   for (const r of reposDoc.repos) {

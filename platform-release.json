@@ -18,9 +18,9 @@
       "repo": "avd-ops/avd-assess",
       "layer": "assess",
       "maturity": "proven",
-      "tag": "v5.6.0",
-      "publishedAt": "2026-12-27",
-      "releaseUrl": "https://github.com/avd-ops/avd-assess/releases/tag/v5.6.0"
+      "tag": "v5.7.0",
+      "publishedAt": "2026-12-28",
+      "releaseUrl": "https://github.com/avd-ops/avd-assess/releases/tag/v5.7.0"
     },
     {
       "name": "avd-benchmark",
@@ -41,15 +41,6 @@
       "releaseUrl": "https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.2.0"
     },
     {
-      "name": "avd-hcl",
-      "repo": "avd-ops/avd-hcl",
-      "layer": "build",
-      "maturity": "parked",
-      "tag": "v0.2.0",
-      "publishedAt": "2026-12-17",
-      "releaseUrl": "https://github.com/avd-ops/avd-hcl/releases/tag/v0.2.0"
-    },
-    {
       "name": "avd-swarm",
       "repo": "avd-ops/avd-swarm",
       "layer": "intelligence",
@@ -57,33 +48,6 @@
       "tag": "v0.2.1",
       "publishedAt": "2026-12-27",
       "releaseUrl": "https://github.com/avd-ops/avd-swarm/releases/tag/v0.2.1"
-    },
-    {
-      "name": "avd-second-brain",
-      "repo": "avd-ops/avd-second-brain",
-      "layer": "intelligence",
-      "maturity": "parked",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-second-brain/releases/tag/v0.1.0"
-    },
-    {
-      "name": "avd-remediate",
-      "repo": "avd-ops/avd-remediate",
-      "layer": "operate",
-      "maturity": "parked",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-remediate/releases/tag/v0.1.0"
-    },
-    {
-      "name": "avd-linecheck",
-      "repo": "avd-ops/avd-linecheck",
-      "layer": "operate",
-      "maturity": "parked",
-      "tag": "v0.1.0",
-      "publishedAt": "2026-11-20",
-      "releaseUrl": "https://github.com/avd-ops/avd-linecheck/releases/tag/v0.1.0"
     },
     {
       "name": "avd-ops",
