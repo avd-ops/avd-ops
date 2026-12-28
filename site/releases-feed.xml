@@ -5,7 +5,84 @@
   <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/releases.html"/>
   <id>https://avd-ops.dev/releases.html</id>
-  <updated>2026-12-28T04:14:27Z</updated>
+  <updated>2026-12-28T05:20:21Z</updated>
+  <entry>
+    <title>avd-assess v5.8.0 — avd-assess 5.8.0</title>
+    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.8.0"/>
+    <id>https://github.com/avd-ops/avd-assess/releases/tag/v5.8.0</id>
+    <updated>2026-12-28T05:20:21Z</updated>
+    <summary>avd-assess v5.8.0 (assess)</summary>
+    <content type="html">&lt;p&gt;avd-assess 5.8.0, built from &lt;code&gt;10ac7885e47730c12476f63d413b363d7d9200b0&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
+&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-5.8.0.zip -R avd-ops/avd-assess --signer-workflow avd-ops/avd-assess/.github/workflows/release.yml --source-ref refs/tags/v5.8.0 --predicate-type https://slsa.dev/provenance/v1&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
+&lt;p&gt;Required bump over 5.7.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2&gt;Added&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;contracts/schemas/caf-binding.schema.json#/properties/platformReferences: property &amp;#39;hubVnetResourceId&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/interrogation-questions.schema.json#/$defs/option: property &amp;#39;disables&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/interrogation-questions.schema.json#/$defs/option: property &amp;#39;postureImpact&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/interrogation-questions.schema.json#/$defs/question: property &amp;#39;changeImpact&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/interrogation-questions.schema.json#/$defs/question: property &amp;#39;guidance&amp;#39; added&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-data-locations#geographical-only-regions added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-data-locations#geographical-supported-regions added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-data-locations#regional-only-regions added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-data-locations#regional-supported-regions added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-data-locations#usgov-metadata-regions added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-hdd-os-disk-retirement#recommended-target added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-hdd-os-disk-retirement#retirement-date added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-hdd-os-disk-retirement#scope-exclusions added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID azure-hdd-os-disk-retirement added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID avd-metadata-region-commercial-geo-unsupported added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID avd-metadata-region-commercial-regional-unsupported added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID avd-metadata-region-usgov-unsupported added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID azure-hdd-os-disk-retirement added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Other&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;interrogation-pack.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;interrogation-pack.sha256: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;tests/fixtures/interrogation/interrogation-conformance-transcripts.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
+  <entry>
+    <title>avd-benchmark user-twin-2a-20261227 — User Digital Twin Offline Bundle (Phase 2a prerelease, win-x64)</title>
+    <link href="https://github.com/avd-ops/avd-benchmark/releases/tag/user-twin-2a-20261227"/>
+    <id>https://github.com/avd-ops/avd-benchmark/releases/tag/user-twin-2a-20261227</id>
+    <updated>2026-12-28T05:13:23Z</updated>
+    <summary>avd-benchmark user-twin-2a-20261227 (assess)</summary>
+    <content type="html">&lt;p&gt;Phase 2a prerelease staging the MIT-only, self-contained &lt;code&gt;.NET 11&lt;/code&gt; (&lt;code&gt;win-x64&lt;/code&gt;) User Digital Twin offline bundle built by &lt;code&gt;build-user-twin.yml&lt;/code&gt; run &lt;code&gt;52180730258&lt;/code&gt; at commit &lt;code&gt;0c0b0e796935b7f55b59ef0c3092efbf59785233&lt;/code&gt;.&lt;/p&gt;
+&lt;h3&gt;Pinned Source &amp;amp; Integrity Digests&lt;/h3&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Field&lt;/th&gt;
+&lt;th&gt;Value&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;&lt;tr&gt;
+&lt;td&gt;Pinned &lt;code&gt;cmu-sei/GHOSTS&lt;/code&gt; commit&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;5f630d870c1759727d8d20e44ecc7d0e34e9236c&lt;/code&gt; (&lt;code&gt;v9.9.2&lt;/code&gt;, MIT-only trimmed profile; zero Redemption/AutoItX DLLs)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Archive&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;avd-user-twin-offline-bundle-win-x64.zip&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Archive SHA-256&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;ac64c805788f708e8b10bfbc54b1cac44cf43d0330720842c2f1769aa9a82eac&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;manifest.sha256.json&lt;/code&gt; SHA-256&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;54da02d60a4ba3080a65b8f6dc3629486d6d43f125d70c5ede17401253e9007c&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Sigstore provenance attestation&lt;/td&gt;
+&lt;td&gt;&lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/attestations/87592852&quot;&gt;https://github.com/avd-ops/avd-benchmark/attestations/87592852&lt;/a&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;Personal project, provided as is, without warranty of any kind (MIT License). Not affiliated with the author&amp;#39;s employer or with Microsoft.&lt;/p&gt;
+</content>
+  </entry>
   <entry>
     <title>avd-assess v5.7.0 — avd-assess 5.7.0</title>
     <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.7.0"/>
@@ -1918,70 +1995,6 @@
 &lt;li&gt;contracts/examples/assess/security-outputs.example.json: content changed (no ID, field or method change found)&lt;/li&gt;
 &lt;li&gt;contracts/examples/assess/security-posture.example.json: content changed (no ID, field or method change found)&lt;/li&gt;
 &lt;/ul&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-assess v4.1.0 — avd-assess 4.1.0</title>
-    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v4.1.0"/>
-    <id>https://github.com/avd-ops/avd-assess/releases/tag/v4.1.0</id>
-    <updated>2026-12-09T17:28:26Z</updated>
-    <summary>avd-assess v4.1.0 (assess)</summary>
-    <content type="html">&lt;p&gt;avd-assess 4.1.0, built from &lt;code&gt;7fdba3933e051f4f69f78c498dc59de5b1ba44b2&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer, Liquidware or Microsoft.&lt;/p&gt;
-&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-4.1.0.zip -R avd-ops/avd-assess&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
-&lt;p&gt;Required bump over 4.0.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
-&lt;h2&gt;Method&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;method changed: scores can move (version 10 -&amp;gt; 10)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Added&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;contracts/examples/assess/fitness-outcome.example.json added&lt;/li&gt;
-&lt;li&gt;contracts/examples/assess/security-outputs.example.json added&lt;/li&gt;
-&lt;li&gt;contracts/examples/assess/security-posture.example.json added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/fitness-outcome.schema.json added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-outputs.schema.json added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/ticket-ref.schema.json added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assess-index.schema.json#/properties/observations/items: property &amp;#39;evidenceKind&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assess-index.schema.json#/properties/observations/items: property &amp;#39;replication&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/benchmark-result.schema.json#/: property &amp;#39;experiment&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/benchmark-result.schema.json#/$defs/distribution: property &amp;#39;ci95&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/benchmark-result.schema.json#/$defs/distribution: property &amp;#39;iqr&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/benchmark-result.schema.json#/$defs/distribution: property &amp;#39;mean&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/benchmark-result.schema.json#/$defs/distribution: property &amp;#39;p25&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/benchmark-result.schema.json#/$defs/distribution: property &amp;#39;p75&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/benchmark-result.schema.json#/$defs/distribution: property &amp;#39;stddev&amp;#39; added&lt;/li&gt;
-&lt;li&gt;index.json: ID timezone-redirection-in-golden-image added (/observations/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID w32time-protected-from-wdot added (/observations/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID kerberos-clock-skew#five-minute-default added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID terminal-services-policy-csp#timezone-redirection-policy added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID windows-vm-time-sync#ad-domain-hierarchy added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID windows-vm-time-sync#azure-vm-time-sources added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID windows-vm-time-sync#host-only-avd added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID kerberos-clock-skew added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID terminal-services-policy-csp added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID windows-vm-time-sync added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID images.time-sync added (/dimensions/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID protocol.timezone-redirection added (/dimensions/*/id)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Other&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;README.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;contracts/README.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;contracts/examples/assess/benchmark-result.example.json: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;contracts/examples/assess/index.example.json: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;gaps/evidence-intake.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;gaps/gold-standards.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;/ul&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-ops platform-v2026.11.0 — avd-ops platform-v2026.11.0</title>
-    <link href="https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.11.0"/>
-    <id>https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.11.0</id>
-    <updated>2026-11-20T19:41:40Z</updated>
-    <summary>avd-ops platform-v2026.11.0 (front-door)</summary>
-    <content type="html">&lt;p&gt;Initial baseline platform release across all 19 public repositories in &lt;br&gt;epos.json\ (Patch Tuesday + 7 days cadence, ADR 0029). See \platform-release.json\ and &lt;a href=&quot;https://avd-ops.dev/releases.html&quot;&gt;https://avd-ops.dev/releases.html&lt;/a&gt; for the full Bill of Materials.&lt;/p&gt;
 </content>
   </entry>
 </feed>
