@@ -128,6 +128,83 @@ const ANY_HYGIENE_RE = /uses:\s*["']?[^\s"']*reusable-hygiene\.yml[^\s"']*["']?/
 const LOCAL_KB_CAPTURE_RE = /uses:\s*["']?\.\/\.github\/workflows\/reusable-kb-capture\.yml["']?(?:\s|$|#)/m;
 const PINNED_KB_CAPTURE_RE = /uses:\s*["']?avd-ops\/avd-ops\/\.github\/workflows\/reusable-kb-capture\.yml@[0-9a-fA-F]{40}["']?(?:\s|$|#)/m;
 const ANY_KB_CAPTURE_RE = /uses:\s*["']?[^\s"']*reusable-kb-capture\.yml[^\s"']*["']?/m;
+const CHECK_LIFECYCLE_TRUE_RE = /^[ \t]*check-lifecycle:\s*true\b/m;
+
+function loadLifecycleMap() {
+  const path = join(root, 'lifecycle.json');
+  if (!existsSync(path)) return new Map();
+  const doc = JSON.parse(readFileSync(path, 'utf8'));
+  const map = new Map();
+  for (const entry of doc.repos || []) {
+    if (entry?.name) map.set(entry.name, entry);
+  }
+  return map;
+}
+
+function resolveLifecycle(repoMeta, lifecycleEntry) {
+  if (lifecycleEntry?.lifecycle) return lifecycleEntry.lifecycle;
+  return repoMeta.maturity === 'parked' ? 'archived' : 'active';
+}
+
+function hasPullRequestEditedType(yamlText) {
+  const cleanLines = yamlText
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.replace(/#.*$/, ''));
+  const clean = cleanLines.join('\n');
+
+  if (/\bon:\s*\[[^\]]*\bpull_request\b[^\]]*\]/.test(clean)) {
+    return false;
+  }
+
+  for (let i = 0; i < cleanLines.length; i += 1) {
+    const m = cleanLines[i].match(/^([ \t]*)pull_request:[ \t]*(.*)$/);
+    if (!m) continue;
+    const baseIndent = m[1].length;
+    const rest = m[2].trim();
+    if (rest && !rest.startsWith('{')) {
+      return false;
+    }
+    if (rest.startsWith('{')) {
+      const tm = rest.match(/\btypes:\s*\[([^\]]*)\]/);
+      if (!tm) return false;
+      const items = tm[1].split(',').map((s) => s.trim().replace(/^['"]|['"]$/g, ''));
+      return items.includes('edited');
+    }
+
+    const blockLines = [];
+    for (let j = i + 1; j < cleanLines.length; j += 1) {
+      const ln = cleanLines[j];
+      if (!ln.trim()) continue;
+      const ind = ln.length - ln.trimStart().length;
+      if (ind <= baseIndent) break;
+      blockLines.push(ln);
+    }
+    const block = blockLines.join('\n');
+    const inlineTypes = block.match(/^[ \t]*types:\s*\[([^\]]*)\]/m);
+    if (inlineTypes) {
+      const items = inlineTypes[1].split(',').map((s) => s.trim().replace(/^['"]|['"]$/g, ''));
+      return items.includes('edited');
+    }
+    const seqHeader = blockLines.findIndex((ln) => /^[ \t]*types:[ \t]*$/.test(ln));
+    if (seqHeader !== -1) {
+      const typesIndent = blockLines[seqHeader].length - blockLines[seqHeader].trimStart().length;
+      const items = [];
+      for (let k = seqHeader + 1; k < blockLines.length; k += 1) {
+        const ln = blockLines[k];
+        if (!ln.trim()) continue;
+        const ind = ln.length - ln.trimStart().length;
+        if (ind < typesIndent) break;
+        const sm = ln.match(/^[ \t]*-\s*['"]?([A-Za-z0-9_-]+)['"]?/);
+        if (sm) items.push(sm[1]);
+        else if (ind === typesIndent) break;
+      }
+      return items.includes('edited');
+    }
+    return false;
+  }
+  return false;
+}
 
 export function findMojibake(text) {
   const hits = [];
@@ -142,8 +219,8 @@ export function findMojibake(text) {
   return hits;
 }
 
-export function checkHygieneWorkflow(repoPath, repoMeta) {
-  if (repoMeta.maturity === 'parked') return null;
+export function checkHygieneWorkflow(repoPath, repoMeta, lifecycleEntry = null) {
+  if (resolveLifecycle(repoMeta, lifecycleEntry) === 'archived') return null;
   const wfDir = join(repoPath, '.github', 'workflows');
   if (!existsSync(wfDir)) {
     return `${repoMeta.name}: missing .github/workflows/ calling reusable-hygiene.yml (decision 0046)`;
@@ -153,12 +230,16 @@ export function checkHygieneWorkflow(repoPath, repoMeta) {
   for (const f of files) {
     let text;
     try { text = readFileSync(join(wfDir, f), 'utf8'); } catch { continue; }
-    if (repoMeta.name === 'avd-ops') {
-      if (LOCAL_HYGIENE_RE.test(text)) return null;
-    } else {
-      if (PINNED_HYGIENE_RE.test(text)) return null;
-      if (ANY_HYGIENE_RE.test(text)) sawUnpinned = true;
+    const matched = repoMeta.name === 'avd-ops'
+      ? LOCAL_HYGIENE_RE.test(text)
+      : PINNED_HYGIENE_RE.test(text);
+    if (matched) {
+      if (CHECK_LIFECYCLE_TRUE_RE.test(text) && !hasPullRequestEditedType(text)) {
+        return `${repoMeta.name}: ${f} enables check-lifecycle: true without 'edited' in pull_request.types`;
+      }
+      return null;
     }
+    if (repoMeta.name !== 'avd-ops' && ANY_HYGIENE_RE.test(text)) sawUnpinned = true;
   }
   if (sawUnpinned) {
     return `${repoMeta.name}: calls reusable-hygiene.yml without a 40-char commit SHA pin (decision 0046)`;
@@ -166,8 +247,8 @@ export function checkHygieneWorkflow(repoPath, repoMeta) {
   return `${repoMeta.name}: active repo missing SHA-pinned reusable-hygiene.yml caller (decision 0046)`;
 }
 
-export function checkKbCaptureWorkflow(repoPath, repoMeta) {
-  if (repoMeta.maturity === 'parked') return null;
+export function checkKbCaptureWorkflow(repoPath, repoMeta, lifecycleEntry = null) {
+  if (resolveLifecycle(repoMeta, lifecycleEntry) === 'archived') return null;
   const wfDir = join(repoPath, '.github', 'workflows');
   const kbWf = join(wfDir, 'kb-capture.yml');
   const kbScript = join(repoPath, 'scripts', 'kb', 'capture_check.py');
@@ -193,6 +274,53 @@ export function checkKbCaptureWorkflow(repoPath, repoMeta) {
   return `${repoMeta.name}: uses legacy kb-capture copy instead of SHA-pinned reusable-kb-capture.yml (decision 0046)`;
 }
 
+export function checkAgentInstructions(repoPath, repoMeta, lifecycleByName) {
+  const getEntry = (name) => (lifecycleByName instanceof Map ? lifecycleByName.get(name) : lifecycleByName?.[name]);
+  const lcEntry = getEntry(repoMeta.name);
+  const lifecycle = resolveLifecycle(repoMeta, lcEntry);
+  if (lifecycle === 'archived') return null;
+
+  const agentsPath = join(repoPath, 'AGENTS.md');
+  if (!existsSync(agentsPath)) {
+    return `${repoMeta.name}: missing AGENTS.md`;
+  }
+  const text = readFileSync(agentsPath, 'utf8');
+  const lines = text.split(/\r?\n/);
+
+  if (lifecycle === 'maintenance') {
+    const top30 = lines.slice(0, 30).join('\n');
+    if (!/maintenance mode/i.test(top30) || !/(lifecycle\.json|ADR\s*0053|decision\s*0053)/i.test(top30)) {
+      return `${repoMeta.name}: AGENTS.md top 30 lines must declare maintenance mode and cite lifecycle.json or ADR 0053`;
+    }
+  }
+
+  const famStart = lines.findIndex((l) => /^## The family\b/i.test(l));
+  if (famStart !== -1) {
+    let famEnd = lines.length;
+    for (let i = famStart + 1; i < lines.length; i += 1) {
+      if (/^##\s+/.test(lines[i])) {
+        famEnd = i;
+        break;
+      }
+    }
+    const famLines = lines.slice(famStart + 1, famEnd);
+    const entries = lifecycleByName instanceof Map
+      ? [...lifecycleByName.entries()]
+      : Object.entries(lifecycleByName || {});
+    for (const [name, entry] of entries) {
+      if (entry?.lifecycle !== 'archived') continue;
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const nameRe = new RegExp(`(?<![\\w-])${escaped}(?![\\w-])`, 'i');
+      for (const ln of famLines) {
+        if (nameRe.test(ln) && !/\b(?:archived|retired)\b/i.test(ln)) {
+          return `${repoMeta.name}: AGENTS.md ## The family lists archived repo '${name}' without 'archived' or 'retired' marker`;
+        }
+      }
+    }
+  }
+  return null;
+}
+
 export function checkEncodingBuffer(raw, relPath) {
   if (raw.includes(0)) return [];
   let text;
@@ -204,8 +332,9 @@ export function checkEncodingBuffer(raw, relPath) {
   return findMojibake(text).map((h) => `${relPath}:${h.line}: ${h.name}`);
 }
 
-export function runFamilyCheck(dirArg) {
+export function runFamilyCheck(dirArg, { strictAgents = false } = {}) {
   const family = JSON.parse(readFileSync(join(root, 'repos.json'), 'utf8'));
+  const lifecycleByName = loadLifecycleMap();
   const dir = dirArg || mkdtempSync(join(tmpdir(), 'avd-family-'));
   const banned = new RegExp(`(?<![\\w-])(${family.banned.map((b) => b.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|')})(?![\\w-])`, 'i');
   const canonicalSha256 = createHash('sha256').update(readFileSync(join(root, 'disclaimer.json'))).digest('hex');
@@ -213,6 +342,9 @@ export function runFamilyCheck(dirArg) {
   const problems = [];
   const warnings = [];
   for (const r of family.repos) {
+    const lcEntry = lifecycleByName.get(r.name) || null;
+    if (resolveLifecycle(r, lcEntry) === 'archived') continue;
+
     const repoPath = r.name === 'avd-ops' ? root : join(dir, r.name);
     if (!existsSync(join(repoPath, '.git'))) {
       execFileSync('git', ['clone', '-q', '--depth', '1', '--branch', r.branch, `https://github.com/${r.repo}.git`, repoPath]);
@@ -238,15 +370,20 @@ export function runFamilyCheck(dirArg) {
     problems.push(...vendorRes.problems);
     warnings.push(...vendorRes.warnings);
 
-    const hygieneProblem = checkHygieneWorkflow(repoPath, r);
+    const hygieneProblem = checkHygieneWorkflow(repoPath, r, lcEntry);
     if (hygieneProblem) problems.push(hygieneProblem);
 
-    const kbCaptureProblem = checkKbCaptureWorkflow(repoPath, r);
+    const kbCaptureProblem = checkKbCaptureWorkflow(repoPath, r, lcEntry);
     if (kbCaptureProblem) problems.push(kbCaptureProblem);
 
+    const agentProblem = checkAgentInstructions(repoPath, r, lifecycleByName);
+    if (agentProblem) {
+      if (r.name === 'avd-ops' || strictAgents) problems.push(agentProblem);
+      else warnings.push(agentProblem);
+    }
+
     const files = execFileSync('git', ['-C', repoPath, 'ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean)
-      .filter((f) => !(r.generated || []).some((g) => f.startsWith(g)))
-      .filter((f) => !(r.name === 'avd-ops' && f === 'repos.json'));   // the banned list itself
+      .filter((f) => !(r.generated || []).some((g) => f.startsWith(g)));
     for (const f of files) {
       let raw;
       try { raw = readFileSync(join(repoPath, f)); } catch { continue; }
@@ -258,7 +395,19 @@ export function runFamilyCheck(dirArg) {
 
       let text;
       try { text = utf8Strict.decode(raw); } catch { continue; }
-      text.split(/\r?\n/).forEach((line, i) => {
+      let scanText = text;
+      if (r.name === 'avd-ops' && f === 'repos.json') {
+        try {
+          const parsed = JSON.parse(text);
+          if (parsed && typeof parsed === 'object') {
+            const { banned: _omitted, ...rest } = parsed;
+            scanText = JSON.stringify(rest, null, 2);
+          }
+        } catch {
+          scanText = text;
+        }
+      }
+      scanText.split(/\r?\n/).forEach((line, i) => {
         if (banned.test(line)) problems.push(`${r.name}: ${f}:${i + 1}: names ${line.match(banned)[1]}`);
       });
     }
@@ -270,7 +419,8 @@ const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLTo
 if (isMain) {
   const at = process.argv.indexOf('--dir');
   const dirArg = at > 0 ? process.argv[at + 1] : undefined;
-  const { problems, warnings, count } = runFamilyCheck(dirArg);
+  const strictAgents = process.argv.includes('--strict-agents');
+  const { problems, warnings, count } = runFamilyCheck(dirArg, { strictAgents });
   for (const w of warnings) console.log(`::warning::${w}`);
   for (const p of problems) console.log(`::error::${p}`);
   console.log(problems.length ? `${problems.length} problem(s) in the family` : `all ${count} repos present as avd-ops`);

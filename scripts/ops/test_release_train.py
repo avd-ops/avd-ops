@@ -112,6 +112,189 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertIn("_unchanged_", report)
         self.assertIn("<!-- release-train-hash:", report)
 
+    def test_load_lifecycle_states_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lc_file = Path(tmp) / "lifecycle.json"
+            lc_file.write_text(
+                json.dumps(
+                    {
+                        "schema": "avd-ops-lifecycle/v1",
+                        "repos": [
+                            {"name": "avd-assess", "lifecycle": "active"},
+                            {"name": "avd-landing-zone", "lifecycle": "maintenance"},
+                            {"name": "avd-hcl", "lifecycle": "archived"},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                release_train.load_lifecycle_states(lc_file),
+                {"avd-assess": "active", "avd-landing-zone": "maintenance", "avd-hcl": "archived"},
+            )
+
+            lc_file.write_text(json.dumps({"schema": "bad/v0", "repos": []}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                release_train.load_lifecycle_states(lc_file)
+
+            lc_file.write_text(json.dumps({"schema": "avd-ops-lifecycle/v1", "repos": {}}), encoding="utf-8")
+            with self.assertRaises(TypeError):
+                release_train.load_lifecycle_states(lc_file)
+
+    def test_inspect_repo_and_render_report_lifecycle_modes(self):
+        def fake_get(path, token):
+            if path.endswith("/releases/latest"):
+                return {"tag_name": "v1.2.0", "published_at": "2026-12-01T00:00:00Z", "html_url": "https://example.test/r"}
+            if "/compare/" in path:
+                return {"ahead_by": 3}
+            if "/contents/CHANGELOG.md" in path:
+                return None
+            if "/contents/.github/workflows" in path:
+                return []
+            return None
+
+        entry = {"name": "avd-landing-zone", "repo": "avd-ops/avd-landing-zone", "branch": "master", "maturity": "proven"}
+        with mock.patch.object(release_train, "github_get", side_effect=fake_get):
+            active_res = release_train.inspect_repo(entry, None, lifecycle_state="active")
+            maint_res = release_train.inspect_repo(entry, None, lifecycle_state="maintenance")
+            dormant_res = release_train.inspect_repo(entry, None, lifecycle_state="dormant")
+
+        self.assertEqual(active_res["suggestedTag"], "v1.3.0")
+        self.assertEqual(maint_res["suggestedTag"], "v1.2.0")
+        self.assertEqual(dormant_res["suggestedTag"], "v1.2.0")
+
+        report = render_report(
+            [
+                {
+                    "name": "avd-assess",
+                    "maturity": "proven",
+                    "lifecycle": "active",
+                    "tag": "v4.0.0",
+                    "aheadBy": 2,
+                    "suggestedTag": "v4.1.0",
+                    "hasChangelog": True,
+                    "hasReleaseWorkflow": True,
+                },
+                {
+                    "name": "avd-landing-zone",
+                    "maturity": "proven",
+                    "lifecycle": "maintenance",
+                    "tag": None,
+                    "aheadBy": None,
+                    "suggestedTag": None,
+                    "hasChangelog": False,
+                    "hasReleaseWorkflow": False,
+                },
+                {
+                    "name": "avd-liquidware",
+                    "maturity": "pre-beta",
+                    "lifecycle": "dormant",
+                    "tag": None,
+                    "aheadBy": None,
+                    "suggestedTag": None,
+                    "hasChangelog": False,
+                    "hasReleaseWorkflow": False,
+                },
+            ],
+            "2026.12.0",
+            "2026-12-15",
+        )
+        self.assertIn("_maintenance (no routine minor)_", report)
+        self.assertIn("_dormant (no routine minor)_", report)
+        self.assertIn("**0** of 3.", report)
+
+    def test_main_lifecycle_skips_archived_and_preserves_temp_isolation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            repos_file = tmp_dir / "repos.json"
+            manifest_file = tmp_dir / "platform-release.json"
+            repos_file.write_text(
+                json.dumps(
+                    {
+                        "repos": [
+                            {"name": "avd-assess", "repo": "avd-ops/avd-assess", "layer": "assess", "maturity": "proven"},
+                            {"name": "avd-landing-zone", "repo": "avd-ops/avd-landing-zone", "layer": "build", "maturity": "proven"},
+                            {"name": "avd-hcl", "repo": "avd-ops/avd-hcl", "layer": "build", "maturity": "parked"},
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            # Missing or invalid explicit --lifecycle-file fails closed with exit 2
+            self.assertEqual(
+                release_train.main(["--repos-file", str(repos_file), "--lifecycle-file", str(tmp_dir / "missing.json"), "--force"]),
+                2,
+            )
+            bad_lc = tmp_dir / "bad.json"
+            bad_lc.write_text("{bad", encoding="utf-8")
+            self.assertEqual(
+                release_train.main(["--repos-file", str(repos_file), "--lifecycle-file", str(bad_lc), "--force"]),
+                2,
+            )
+
+            inspected: list[tuple[str, str]] = []
+
+            def fake_inspect(entry, token, lifecycle_state="active"):
+                inspected.append((entry["name"], lifecycle_state))
+                return {
+                    "name": entry["name"],
+                    "repo": entry["repo"],
+                    "layer": entry.get("layer", ""),
+                    "maturity": entry.get("maturity", ""),
+                    "lifecycle": lifecycle_state,
+                    "branch": "main",
+                    "tag": "v1.0.0",
+                    "publishedAt": "2026-12-01",
+                    "releaseUrl": "https://example.test/r",
+                    "aheadBy": 0,
+                    "suggestedTag": "v1.0.0",
+                    "hasChangelog": True,
+                    "hasReleaseWorkflow": True,
+                }
+
+            # Temp --repos-file without adjacent lifecycle.json stays isolated (processes all 3 as active)
+            with mock.patch.object(release_train, "inspect_repo", side_effect=fake_inspect):
+                rc = release_train.main(
+                    ["--repos-file", str(repos_file), "--manifest", str(manifest_file), "--force", "--dry-run"]
+                )
+            self.assertEqual(rc, 0)
+            self.assertEqual(inspected, [("avd-assess", "active"), ("avd-landing-zone", "active"), ("avd-hcl", "active")])
+
+            # With explicit --lifecycle-file: archived skipped, maintenance tagged, active normal
+            lc_file = tmp_dir / "custom-lifecycle.json"
+            lc_file.write_text(
+                json.dumps(
+                    {
+                        "schema": "avd-ops-lifecycle/v1",
+                        "repos": [
+                            {"name": "avd-assess", "lifecycle": "active"},
+                            {"name": "avd-landing-zone", "lifecycle": "maintenance"},
+                            {"name": "avd-hcl", "lifecycle": "archived"},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            inspected.clear()
+            with mock.patch.object(release_train, "inspect_repo", side_effect=fake_inspect):
+                rc_lc = release_train.main(
+                    [
+                        "--repos-file",
+                        str(repos_file),
+                        "--lifecycle-file",
+                        str(lc_file),
+                        "--manifest",
+                        str(manifest_file),
+                        "--force",
+                        "--write-manifest",
+                    ]
+                )
+            self.assertEqual(rc_lc, 0)
+            self.assertEqual(inspected, [("avd-assess", "active"), ("avd-landing-zone", "maintenance")])
+            written = json.loads(manifest_file.read_text(encoding="utf-8"))
+            self.assertEqual([r["name"] for r in written["repos"]], ["avd-assess", "avd-landing-zone"])
+
 
 if __name__ == "__main__":
     unittest.main()

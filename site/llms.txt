@@ -163,6 +163,7 @@ Base URL: https://avd-ops.dev/
 - [0068. Scoped licensing, trademark policy, and CC BY-SA 4.0 for research](https://avd-ops.dev/docs/decisions/0068-scoped-licensing-trademarks-and-research-cc-by-sa.md): accepted
 - [0069. First-class Azure Local and AVD Hybrid support across the 5-repo core](https://avd-ops.dev/docs/decisions/0069-avd-azure-local-and-hybrid-family-support.md): proposed
 - [0070. Establish GDPR and ePrivacy zero-tracking compliance baseline](https://avd-ops.dev/docs/decisions/0070-gdpr-and-eprivacy-compliance-baseline.md): proposed
+- [0071. Enforce repository lifecycle, maintenance scopes, and supersession guardrails](https://avd-ops.dev/docs/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md): accepted
 
 ## Related knowledge bases
 

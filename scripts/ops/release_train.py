@@ -108,7 +108,26 @@ def suggest_next_tag(current_tag: str | None) -> str:
     return f"{prefix}{major}.{int(minor) + 1}.0"
 
 
-def inspect_repo(entry: dict[str, Any], token: str | None) -> dict[str, Any]:
+def load_lifecycle_states(path: Path) -> dict[str, str]:
+    """Load and validate lifecycle.json, returning {name: lifecycle}."""
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or doc.get("schema") != "avd-ops-lifecycle/v1":
+        raise ValueError(f"Invalid lifecycle manifest schema in {path}")
+    repos = doc.get("repos")
+    if not isinstance(repos, list):
+        raise TypeError(f"Invalid lifecycle manifest 'repos' list in {path}")
+    return {
+        str(item["name"]): str(item.get("lifecycle") or "")
+        for item in repos
+        if isinstance(item, dict) and item.get("name")
+    }
+
+
+def inspect_repo(
+    entry: dict[str, Any],
+    token: str | None,
+    lifecycle_state: str = "active",
+) -> dict[str, Any]:
     """Inspect one repository's release state via GitHub REST API."""
     full = entry["repo"]
     branch = entry.get("branch") or "main"
@@ -132,17 +151,24 @@ def inspect_repo(entry: dict[str, Any], token: str | None) -> dict[str, Any]:
     wf_names = [w.get("name", "") for w in wfs if isinstance(w, dict)]
     has_release_wf = any("release" in n.lower() for n in wf_names)
 
+    suggest = (
+        tag
+        if lifecycle_state in ("maintenance", "dormant")
+        else (suggest_next_tag(tag) if (ahead_by is None or ahead_by > 0) else tag)
+    )
+
     return {
         "name": entry["name"],
         "repo": full,
         "layer": entry.get("layer", ""),
         "maturity": entry.get("maturity", ""),
+        "lifecycle": lifecycle_state,
         "branch": branch,
         "tag": tag,
         "publishedAt": published_at,
         "releaseUrl": release_url,
         "aheadBy": ahead_by,
-        "suggestedTag": suggest_next_tag(tag) if (ahead_by is None or ahead_by > 0) else tag,
+        "suggestedTag": suggest,
         "hasChangelog": has_changelog,
         "hasReleaseWorkflow": has_release_wf,
     }
@@ -161,12 +187,23 @@ def render_report(results: list[dict[str, Any]], platform_version: str, train_da
     for r in results:
         cur = f"`{r['tag']}`" if r["tag"] else "_none_"
         ahead = str(r["aheadBy"]) if r["aheadBy"] is not None else "unreleased"
-        nxt = f"`{r['suggestedTag']}`" if (r["aheadBy"] is None or r["aheadBy"] > 0) else "_unchanged_"
+        lc = r.get("lifecycle", "active")
+        if lc in ("maintenance", "dormant"):
+            nxt = f"_{lc} (no routine minor)_"
+            mat = f"{r['maturity']} ({lc})" if r.get("maturity") else lc
+        else:
+            nxt = f"`{r['suggestedTag']}`" if (r["aheadBy"] is None or r["aheadBy"] > 0) else "_unchanged_"
+            mat = r["maturity"]
         cl = "yes" if r["hasChangelog"] else "no"
         wf = "yes" if r["hasReleaseWorkflow"] else "no"
-        lines.append(f"| `{r['name']}` | {r['maturity']} | {cur} | {ahead} | {nxt} | {cl} | {wf} |")
+        lines.append(f"| `{r['name']}` | {mat} | {cur} | {ahead} | {nxt} | {cl} | {wf} |")
 
-    needs_action = [r for r in results if not r["hasReleaseWorkflow"] or not r["hasChangelog"] or r["tag"] is None]
+    needs_action = [
+        r
+        for r in results
+        if r.get("lifecycle", "active") not in ("maintenance", "dormant", "archived")
+        and (not r["hasReleaseWorkflow"] or not r["hasChangelog"] or r["tag"] is None)
+    ]
     lines.extend(["", f"Repositories needing baseline release setup or initial tag: **{len(needs_action)}** of {len(results)}."])
     digest = hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:12]
     lines.append(f"\n<!-- release-train-hash:{digest} -->")
@@ -176,6 +213,7 @@ def render_report(results: list[dict[str, Any]], platform_version: str, train_da
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Audit monthly Patch Tuesday + 7 days release train readiness.")
     parser.add_argument("--repos-file", default=str(ROOT / "repos.json"))
+    parser.add_argument("--lifecycle-file", default="")
     parser.add_argument("--manifest", default=str(ROOT / "platform-release.json"))
     parser.add_argument("--check-day", action="store_true", help="Exit 0 early if today is not the 3rd Tuesday")
     parser.add_argument("--force", action="store_true", help="Run even if today is not the 3rd Tuesday")
@@ -196,12 +234,40 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     repos_doc = json.loads(Path(args.repos_file).read_text(encoding="utf-8"))
+    lc_by_name: dict[str, str] = {}
+    if args.lifecycle_file:
+        lc_path = Path(args.lifecycle_file)
+        if not lc_path.is_file():
+            print(f"ERROR: lifecycle file not found: {lc_path}", file=sys.stderr)
+            return 2
+        try:
+            lc_by_name = load_lifecycle_states(lc_path)
+        except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+            print(f"ERROR: invalid lifecycle file {lc_path}: {exc}", file=sys.stderr)
+            return 2
+    else:
+        inferred_lc = Path(args.repos_file).with_name("lifecycle.json")
+        if inferred_lc.is_file():
+            try:
+                lc_by_name = load_lifecycle_states(inferred_lc)
+            except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+                print(f"ERROR: invalid lifecycle file {inferred_lc}: {exc}", file=sys.stderr)
+                return 2
+
     manifest_path = Path(args.manifest)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
     platform_version = f"{today.year}.{today.month:02d}.0"
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
 
-    results = [inspect_repo(r, token) for r in repos_doc.get("repos", [])]
+    results = []
+    for r in repos_doc.get("repos", []):
+        lc_state = lc_by_name.get(str(r.get("name")), "active")
+        if lc_state == "archived":
+            continue
+        if lc_state == "active":
+            results.append(inspect_repo(r, token))
+        else:
+            results.append(inspect_repo(r, token, lifecycle_state=lc_state))
     report = render_report(results, platform_version, today.isoformat())
     print(report)
 

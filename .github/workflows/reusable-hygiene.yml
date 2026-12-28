@@ -27,6 +27,11 @@ on:
         type: boolean
         required: false
         default: false
+      check-lifecycle:
+        description: 'Enforce org repo lifecycle, maintenance-scope, and superseded-paths gates from lifecycle.json'
+        type: boolean
+        required: false
+        default: false
       allow-persist-credentials-jobs:
         description: 'Optional comma- or newline-separated <workflow_filename>:<job_id> allowlist for actions/checkout persist-credentials'
         type: string
@@ -83,7 +88,7 @@ permissions: {}
 jobs:
   encoding-and-reports:
     name: Encoding, mojibake, agent-safety & reports
-    if: ${{ inputs.check-encoding || inputs.check-agent-safety || inputs.check-pr-text || inputs.check-workflows || inputs.report-files != '' || inputs.notice-files != '' || inputs.notice-profile != 'any' }}
+    if: ${{ inputs.check-encoding || inputs.check-agent-safety || inputs.check-pr-text || inputs.check-workflows || inputs.check-lifecycle || inputs.report-files != '' || inputs.notice-files != '' || inputs.notice-profile != 'any' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -130,6 +135,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: ${{ inputs.check-lifecycle && 0 || 1 }}
           persist-credentials: false
 
       - name: Fetch trusted avd-ops hygiene script
@@ -139,7 +145,10 @@ jobs:
           repository: 'avd-ops/avd-ops'
           ref: ${{ inputs.tools-ref }}
           path: '.avd-ops-tools'
-          sparse-checkout: 'scripts/ops/check_hygiene.py'
+          sparse-checkout: |
+            scripts/ops/check_hygiene.py
+            lifecycle.json
+          sparse-checkout-cone-mode: false
           persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -154,11 +163,16 @@ jobs:
           INPUT_CHECK_AGENT_SAFETY: ${{ inputs.check-agent-safety }}
           INPUT_CHECK_PR_TEXT: ${{ inputs.check-pr-text }}
           INPUT_CHECK_WORKFLOWS: ${{ inputs.check-workflows }}
+          INPUT_CHECK_LIFECYCLE: ${{ inputs.check-lifecycle }}
           INPUT_ALLOW_PERSIST_JOBS: ${{ inputs.allow-persist-credentials-jobs }}
           EVENT_NAME: ${{ github.event_name }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          HYGIENE_PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           HYGIENE_PR_TITLE: ${{ github.event.pull_request.title }}
           HYGIENE_PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_REF: ${{ github.ref }}
+          REPO: ${{ github.repository }}
           INPUT_SKIP_PATHS: ${{ inputs.skip-paths }}
           INPUT_REPORT_FILES: ${{ inputs.report-files }}
           INPUT_NOTICE_FILES: ${{ inputs.notice-files }}
@@ -167,8 +181,10 @@ jobs:
           set -euo pipefail
           if [ "$INPUT_USE_LOCAL_TOOLS" = "true" ]; then
             script_path="scripts/ops/check_hygiene.py"
+            lifecycle_path="lifecycle.json"
           else
             script_path=".avd-ops-tools/scripts/ops/check_hygiene.py"
+            lifecycle_path=".avd-ops-tools/lifecycle.json"
           fi
           args=(--root .)
           if [ "$INPUT_CHECK_ENCODING" = "true" ]; then
@@ -185,7 +201,7 @@ jobs:
               fi
             fi
           fi
-          if [ "$INPUT_CHECK_PR_TEXT" = "true" ] && [ "$EVENT_NAME" = "pull_request" ] && [ "$PR_AUTHOR" != "dependabot[bot]" ]; then
+          if [ "$INPUT_CHECK_PR_TEXT" = "true" ] && [ "$EVENT_NAME" = "pull_request" ] && [ "$HYGIENE_PR_AUTHOR" != "dependabot[bot]" ]; then
             if python3 "$script_path" --help 2>&1 | grep -q -- '--check-pr-text'; then
               args+=(--check-pr-text)
             fi
@@ -200,6 +216,59 @@ jobs:
               echo "::error::check_hygiene.py at selected tools-ref does not support --check-workflows"
               exit 1
             fi
+          fi
+          if [ "$INPUT_CHECK_LIFECYCLE" = "true" ]; then
+            if ! python3 "$script_path" --help 2>&1 | grep -q -- '--check-lifecycle'; then
+              echo "::error::check_hygiene.py at selected tools-ref does not support --check-lifecycle"
+              exit 1
+            fi
+            python3 - "$lifecycle_path" "$REPO" <<'PY'
+          import json, sys
+          path, repo = sys.argv[1], sys.argv[2].strip().lower()
+          try:
+              doc = json.load(open(path, encoding="utf-8"))
+          except Exception as exc:
+              print(f"::error::Unable to load lifecycle manifest {path}: {exc}")
+              sys.exit(1)
+          if not isinstance(doc, dict) or doc.get("schema") != "avd-ops-lifecycle/v1":
+              print(f"::error::Invalid lifecycle manifest schema in {path}")
+              sys.exit(1)
+          entry = next((r for r in doc.get("repos", []) if isinstance(r, dict) and str(r.get("repo", "")).lower() == repo), None)
+          if entry is None:
+              print(f"::error::Repository {repo!r} missing from {path}")
+              sys.exit(1)
+          if entry.get("lifecycle") == "archived":
+              print(f"::error::Repository {repo!r} is archived (ADR {entry.get('lifecycle_adr', '')}); failing closed")
+              sys.exit(1)
+          PY
+            if [ "$EVENT_NAME" = "pull_request" ]; then
+              changed_file="$RUNNER_TEMP/lifecycle-changed.bin"
+              authors_file="$RUNNER_TEMP/lifecycle-authors.bin"
+              if [[ "$GITHUB_REF" =~ ^refs/pull/[0-9]+/merge$ ]] && git rev-parse --verify -q 'HEAD^2^{commit}' >/dev/null; then
+                git -c core.quotePath=false diff --name-only --no-renames -z HEAD^1 HEAD -- > "$changed_file"
+                git log --format=%an%x00%ae%x00%cn%x00%ce%x1e HEAD^1..HEAD^2 -- > "$authors_file"
+              else
+                if [[ ! "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+                  echo "::error::Invalid PR_BASE_SHA '$PR_BASE_SHA' for --check-lifecycle"
+                  exit 1
+                fi
+                if ! git cat-file -e "${PR_BASE_SHA}^{commit}" 2>/dev/null; then
+                  git fetch --no-tags origin -- "$PR_BASE_SHA" || true
+                fi
+                if ! git cat-file -e "${PR_BASE_SHA}^{commit}" 2>/dev/null; then
+                  echo "::error::Base commit $PR_BASE_SHA unavailable without credentials"
+                  exit 1
+                fi
+                if git merge-base "$PR_BASE_SHA" HEAD >/dev/null 2>&1; then
+                  git -c core.quotePath=false diff --name-only --no-renames -z "${PR_BASE_SHA}...HEAD" -- > "$changed_file"
+                else
+                  git -c core.quotePath=false diff --name-only --no-renames -z "$PR_BASE_SHA" HEAD -- > "$changed_file"
+                fi
+                git log --format=%an%x00%ae%x00%cn%x00%ce%x1e "${PR_BASE_SHA}..HEAD" -- > "$authors_file"
+              fi
+              args+=(--changed-files-file "$changed_file" --commit-authors-file "$authors_file")
+            fi
+            args+=(--check-lifecycle --lifecycle-json "$lifecycle_path" --repo "$REPO")
           fi
           if [ -n "$INPUT_SKIP_PATHS" ]; then
             args+=(--skip-paths "$INPUT_SKIP_PATHS")
@@ -222,7 +291,7 @@ jobs:
 
   ps-help-parity:
     name: PowerShell Get-Help parity
-    if: ${{ inputs.check-ps-help }}
+    if: ${{ inputs.check-ps-help && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

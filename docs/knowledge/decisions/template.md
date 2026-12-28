@@ -37,6 +37,15 @@ Why: (the deciding reason).
 - Good, because ...
 - Bad, because ...
 
+## Cutover and Supersession Checklist
+
+When superseding scripts, workflows, or repositories, complete these steps before retiring the legacy path.
+
+- Update `lifecycle.json` (`lifecycle` state, `lifecycle_adr`, `superseded_adr`, `superseded_by`, and `superseded_paths` globs).
+- Add explicit `SUPERSEDED` headers and top-of-file maintenance banners to superseded scripts, templates, and `AGENTS.md` / `CLAUDE.md`.
+- Disable or switch scheduled cron workflows on maintenance repositories to `workflow_dispatch` only.
+- Verify live replacement readiness (RBAC, network reachability, and end-to-end teardown/reaper proofs) before disarming or decommissioning legacy fallback schedules.
+
 ## More Information
 
 Optional: links, review notes, when to revisit.

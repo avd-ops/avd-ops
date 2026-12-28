@@ -1,0 +1,160 @@
+{
+  "$comment": "Authoritative org-wide repository lifecycle and supersession registry (ADR 0071). Site-facing repos.json stays decoupled.",
+  "schema": "avd-ops-lifecycle/v1",
+  "repos": [
+    {
+      "name": "avd-ops",
+      "repo": "avd-ops/avd-ops",
+      "branch": "main",
+      "lifecycle": "active",
+      "lifecycle_adr": "0056",
+      "github_archived": false,
+      "in_repos_json": true,
+      "lifecycle_note": "Active five-repo core front door, KB, site, and centralized CI workflows."
+    },
+    {
+      "name": "avd-current-state",
+      "repo": "avd-ops/avd-current-state",
+      "branch": "main",
+      "lifecycle": "active",
+      "lifecycle_adr": "0056",
+      "github_archived": false,
+      "in_repos_json": true,
+      "lifecycle_note": "Active five-repo core read-only estate collector, validator, and interrogation portal."
+    },
+    {
+      "name": "avd-assess",
+      "repo": "avd-ops/avd-assess",
+      "branch": "main",
+      "lifecycle": "active",
+      "lifecycle_adr": "0056",
+      "github_archived": false,
+      "in_repos_json": true,
+      "lifecycle_note": "Active five-repo core standards library, citation graph, and shared contracts."
+    },
+    {
+      "name": "avd-benchmark",
+      "repo": "avd-ops/avd-benchmark",
+      "branch": "main",
+      "lifecycle": "active",
+      "lifecycle_adr": "0056",
+      "github_archived": false,
+      "in_repos_json": true,
+      "lifecycle_note": "Active five-repo core benchmark harness, two-tier sandbox runner, and measurement fleet kit (ADR 0066)."
+    },
+    {
+      "name": "avd-swarm",
+      "repo": "avd-ops/avd-swarm",
+      "branch": "main",
+      "lifecycle": "active",
+      "lifecycle_adr": "0056",
+      "github_archived": false,
+      "in_repos_json": true,
+      "lifecycle_note": "Active five-repo core governed automation, triage, and workbench control plane."
+    },
+    {
+      "name": "avd-landing-zone",
+      "repo": "avd-ops/avd-landing-zone",
+      "branch": "master",
+      "lifecycle": "maintenance",
+      "lifecycle_adr": "0053",
+      "github_archived": false,
+      "in_repos_json": true,
+      "lifecycle_note": "Maintenance mode: bug fixes, security fixes, and non-Azure planes/ overlays only; Azure/FederalAVD is the default deployer and avd-benchmark supersedes sandbox orchestration.",
+      "superseded_adr": "0066",
+      "superseded_by": "avd-ops/avd-benchmark (scripts/runner/ and infra/guard/)",
+      "superseded_paths": [
+        "scripts/automation/Invoke-AvdSandboxDeadline.ps1",
+        "scripts/automation/Invoke-AvdDetachedGuardStop.ps1",
+        "scripts/ops/*Sandbox*.ps1",
+        "scripts/ops/*Detached*.ps1",
+        "scripts/ops/*Spend*.ps1",
+        "scripts/ops/AvdSandboxBatch.psm1",
+        "scripts/ops/AvdSpend.psm1",
+        "scripts/ops/Initialize-AvdRunStore.ps1",
+        "scripts/ops/AvdRunRecorder.psm1",
+        "bicep/recorder/*.bicep"
+      ]
+    },
+    {
+      "name": "avd-hcl",
+      "repo": "avd-ops/avd-hcl",
+      "branch": "main",
+      "lifecycle": "archived",
+      "lifecycle_adr": "0053",
+      "github_archived": true,
+      "in_repos_json": true,
+      "lifecycle_note": "Archived read-only HCL reference; adopt Azure/FederalAVD or upstream Azure Verified Modules."
+    },
+    {
+      "name": "avd-second-brain",
+      "repo": "avd-ops/avd-second-brain",
+      "branch": "main",
+      "lifecycle": "archived",
+      "lifecycle_adr": "0056",
+      "github_archived": true,
+      "in_repos_json": true,
+      "lifecycle_note": "Archived read-only; operational KB and estate memory folded into avd-ops."
+    },
+    {
+      "name": "avd-remediate",
+      "repo": "avd-ops/avd-remediate",
+      "branch": "main",
+      "lifecycle": "archived",
+      "lifecycle_adr": "0056",
+      "github_archived": true,
+      "in_repos_json": true,
+      "lifecycle_note": "Archived read-only; troubleshooting portal, probes, and playbooks folded into avd-swarm."
+    },
+    {
+      "name": "avd-linecheck",
+      "repo": "avd-ops/avd-linecheck",
+      "branch": "main",
+      "lifecycle": "archived",
+      "lifecycle_adr": "0056",
+      "github_archived": true,
+      "in_repos_json": true,
+      "lifecycle_note": "Archived read-only; browser network check folded into avd-ops."
+    },
+    {
+      "name": "avd-aws",
+      "repo": "avd-ops/avd-aws",
+      "branch": "main",
+      "lifecycle": "archived",
+      "lifecycle_adr": "0056",
+      "github_archived": true,
+      "in_repos_json": false,
+      "lifecycle_note": "Archived read-only AWS control-plane reference."
+    },
+    {
+      "name": "avd-gcp",
+      "repo": "avd-ops/avd-gcp",
+      "branch": "main",
+      "lifecycle": "archived",
+      "lifecycle_adr": "0056",
+      "github_archived": true,
+      "in_repos_json": false,
+      "lifecycle_note": "Archived read-only GCP control-plane reference."
+    },
+    {
+      "name": "avd-servicenow",
+      "repo": "avd-ops/avd-servicenow",
+      "branch": "main",
+      "lifecycle": "archived",
+      "lifecycle_adr": "0056",
+      "github_archived": true,
+      "in_repos_json": false,
+      "lifecycle_note": "Archived read-only ServiceNow ITSM integration reference."
+    },
+    {
+      "name": "avd-liquidware",
+      "repo": "avd-ops/avd-liquidware",
+      "branch": "main",
+      "lifecycle": "dormant",
+      "lifecycle_adr": "0056",
+      "github_archived": false,
+      "in_repos_json": false,
+      "lifecycle_note": "Dormant optional partner tier; subject to maintenance-grade change discipline."
+    }
+  ]
+}
