@@ -5,7 +5,30 @@
   <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/releases.html"/>
   <id>https://avd-ops.dev/releases.html</id>
-  <updated>2026-12-28T05:20:21Z</updated>
+  <updated>2026-12-28T16:17:41Z</updated>
+  <entry>
+    <title>avd-benchmark v0.3.0</title>
+    <link href="https://github.com/avd-ops/avd-benchmark/releases/tag/v0.3.0"/>
+    <id>https://github.com/avd-ops/avd-benchmark/releases/tag/v0.3.0</id>
+    <updated>2026-12-28T16:17:41Z</updated>
+    <summary>avd-benchmark v0.3.0 (assess)</summary>
+    <content type="html">&lt;p&gt;avd-ops/avd-benchmark &lt;code&gt;v0.3.0&lt;/code&gt;, built from &lt;code&gt;00682cb17fc786657976e143e6c5db6d53882053&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
+&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;release.yml&lt;/code&gt; RPA release bundle build (&lt;code&gt;build-rpa-release&lt;/code&gt;), checkout-free verification (&lt;code&gt;verify-rpa-release&lt;/code&gt;), and provenance-attested release asset publishing (&lt;code&gt;avd-benchmark-rpa-net48.zip&lt;/code&gt;) via &lt;code&gt;avd-ops/avd-ops/.github/workflows/reusable-release.yml&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;NuGet lockfiles (&lt;code&gt;packages.lock.json&lt;/code&gt;) and &lt;code&gt;&amp;lt;RestorePackagesWithLockFile&amp;gt;true&amp;lt;/RestorePackagesWithLockFile&amp;gt;&lt;/code&gt; for &lt;code&gt;AvdBenchmark.FixtureApp&lt;/code&gt; and &lt;code&gt;AvdBenchmark.DriverCapture&lt;/code&gt;, with locked restore mode (&lt;code&gt;-p:RestoreLockedMode=true&lt;/code&gt;) enforced in &lt;code&gt;build-rpa-worker.yml&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Commercial Automated Host Pool VM Application packaging (&lt;code&gt;New-AvdAutomatedPoolVmApp.ps1&lt;/code&gt;) emitting &lt;code&gt;vmApplications.manifest.json&lt;/code&gt; aligned with &lt;code&gt;Azure/FederalAVD&lt;/code&gt; &lt;code&gt;Publish-VMApplications.ps1&lt;/code&gt;, &lt;code&gt;sessionHostVmApplications.snippet.json&lt;/code&gt; (strict SemVer), and updated &lt;code&gt;sessionHostConfiguration.json&lt;/code&gt; / &lt;code&gt;vmApplication.json&lt;/code&gt; / &lt;code&gt;vmApplication.example.json&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Live Azure runner handlers (&lt;code&gt;AvdBenchmarkAzureHandlers.psm1&lt;/code&gt;), &lt;code&gt;-UseLiveAzureHandlers&lt;/code&gt; opt-in across detached/batch orchestration, and Layer 3 anti-weaponization / keep-copy hardening.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Changed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;Enroll-AvdAutomatedHostMtls.ps1&lt;/code&gt;: split into explicit &lt;code&gt;Enroll&lt;/code&gt; (mandatory &lt;code&gt;-KeyVaultName&lt;/code&gt;) and &lt;code&gt;Purge&lt;/code&gt; (&lt;code&gt;-Purge&lt;/code&gt; switch) parameter sets, and normalized omitted &lt;code&gt;$HostId&lt;/code&gt; from &lt;code&gt;$env:COMPUTERNAME&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;Install-AvdBenchmarkGuest.ps1&lt;/code&gt;: &lt;code&gt;-Action Uninstall&lt;/code&gt; validates &lt;code&gt;sut.cng.json&lt;/code&gt; and &lt;code&gt;sut-enrollment.json&lt;/code&gt; reparse-safely, purges the CNG machine key (failing closed if malformed or persistent), and switches working directory to &lt;code&gt;$env:TEMP&lt;/code&gt; before removing &lt;code&gt;$InstallRoot&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;Standardized release workflow (&lt;code&gt;.github/workflows/release.yml&lt;/code&gt;) calling &lt;code&gt;avd-ops/avd-ops/.github/workflows/reusable-release.yml&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
   <entry>
     <title>avd-assess v5.8.0 — avd-assess 5.8.0</title>
     <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.8.0"/>
@@ -1950,50 +1973,6 @@
 &lt;ul&gt;
 &lt;li&gt;contracts/schemas/security-outputs.schema.json#/properties/nearZeroSiem/properties/coldLakeContainers/items: type None -&amp;gt; &amp;#39;string&amp;#39; (NOT-BREAKING: Previous enum permitted strings only.)&lt;/li&gt;
 &lt;li&gt;contracts/schemas/security-outputs.schema.json#/properties/nearZeroSiem/properties/coldLakeContainers/items: pattern added (NOT-BREAKING: Pattern widens the prior [&amp;#39;raw-logs&amp;#39;, &amp;#39;compacted-parquet&amp;#39;] enum to also accept Azure Monitor insights-activity-logs and insights-logs-* containers.)&lt;/li&gt;
-&lt;/ul&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-assess v4.2.0 — avd-assess 4.2.0</title>
-    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v4.2.0"/>
-    <id>https://github.com/avd-ops/avd-assess/releases/tag/v4.2.0</id>
-    <updated>2026-12-13T00:13:12Z</updated>
-    <summary>avd-assess v4.2.0 (assess)</summary>
-    <content type="html">&lt;p&gt;avd-assess 4.2.0, built from &lt;code&gt;c498eed92183eedd4ee66d33e8d23c5255a7e3f5&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer, Liquidware or Microsoft.&lt;/p&gt;
-&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-4.2.0.zip -R avd-ops/avd-assess&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
-&lt;p&gt;Required bump over 4.1.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
-&lt;h2&gt;Added&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.logAnalytics.billingAccountHeadroomStatus added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.logAnalytics.dailyQuotaGb added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.logAnalytics.defenderPortalLinked added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.logAnalytics.quotaSaturatedEvents added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.logAnalytics.sentinelDataLakeAttached added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.logAnalytics.sentinelEnabled added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.monitoring.activityLogAlerts added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.storageAccounts.hasLockedImmutability added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.storageAccounts.selfTargetingDiagnostics added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.storageAccounts.sharedKeyAccess added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.storageAccounts.trustedServicesBypass added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items: property &amp;#39;monitoring&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/logAnalytics: property &amp;#39;billingAccountHeadroomStatus&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/logAnalytics: property &amp;#39;dailyQuotaGb&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/logAnalytics: property &amp;#39;defenderPortalLinked&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/logAnalytics: property &amp;#39;quotaSaturatedEvents&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/logAnalytics: property &amp;#39;sentinelDataLakeAttached&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/logAnalytics: property &amp;#39;sentinelEnabled&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/storageAccounts/items: property &amp;#39;hasLockedImmutability&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/storageAccounts/items: property &amp;#39;selfTargetingDiagnostics&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/storageAccounts/items: property &amp;#39;sharedKeyAccess&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/storageAccounts/items: property &amp;#39;trustedServicesBypass&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-outputs.schema.json#/: property &amp;#39;nearZeroSiem&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json#/: property &amp;#39;nearZeroSiem&amp;#39; added&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Other&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;contracts/README.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;contracts/examples/assess/security-outputs.example.json: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;contracts/examples/assess/security-posture.example.json: content changed (no ID, field or method change found)&lt;/li&gt;
 &lt;/ul&gt;
 </content>
   </entry>

@@ -27,9 +27,9 @@
       "repo": "avd-ops/avd-benchmark",
       "layer": "assess",
       "maturity": "pre-beta",
-      "tag": "v0.2.0",
-      "publishedAt": "2026-12-23",
-      "releaseUrl": "https://github.com/avd-ops/avd-benchmark/releases/tag/v0.2.0"
+      "tag": "v0.3.0",
+      "publishedAt": "2026-12-28",
+      "releaseUrl": "https://github.com/avd-ops/avd-benchmark/releases/tag/v0.3.0"
     },
     {
       "name": "avd-landing-zone",
