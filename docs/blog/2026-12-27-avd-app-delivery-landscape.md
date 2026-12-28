@@ -4,6 +4,8 @@ date: "2026-12-27"
 summary: "Deep-dive technical reference across golden image baking, AVD App Attach, Intune Win32 and Enterprise App Management, WinGet packagers, FSLogix App Masking, and third-party app layering—covering multi-session traps, sovereign clouds, and where avd-ops stops."
 repos: ["avd-ops", "avd-assess", "avd-current-state", "avd-benchmark", "avd-swarm", "avd-landing-zone"]
 tags: ["architecture", "landscape", "app-delivery", "app-attach", "intune", "packaging"]
+writtenBy: "Gemini"
+author: "Nick Prignano"
 ---
 
 If you want to deliver apps on Azure Virtual Desktop (AVD) in late 2026, **there is no single silver bullet across pooled, persistent, and sovereign estates.**

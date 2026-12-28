@@ -151,7 +151,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0066. Consolidate the sandbox runner and measurement fleet kit inside avd-benchmark](docs/knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md): accepted
 - [0067. Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37)](docs/knowledge/decisions/0067-caf-naming-tagging-and-governance-bindings.md): accepted
 - [0068. Scoped licensing, trademark policy, and CC BY-SA 4.0 for research](docs/knowledge/decisions/0068-scoped-licensing-trademarks-and-research-cc-by-sa.md): accepted
-- [0069. First-class Azure Local and AVD Hybrid support across the 5-repo core](docs/knowledge/decisions/0069-avd-azure-local-and-hybrid-family-support.md): proposed
+- [0069. First-class Azure Local and AVD Hybrid support across the 5-repo core](docs/knowledge/decisions/0069-avd-azure-local-and-hybrid-family-support.md): accepted
 - [0070. Establish GDPR and ePrivacy zero-tracking compliance baseline](docs/knowledge/decisions/0070-gdpr-and-eprivacy-compliance-baseline.md): proposed
 - [0071. Enforce repository lifecycle, maintenance scopes, and supersession guardrails](docs/knowledge/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md): accepted
 - [0072. Enhance the AVD design engine front door across three sequenced waves](docs/knowledge/decisions/0072-enhance-avd-design-engine-front-door.md): accepted

@@ -180,7 +180,7 @@ test('download blob is exactly sized and named by its SHA-256', () => {
   const digest = createHash('sha256').update(bytes).digest('hex');
   assert.equal(bytes.length, 8388608);
   assert.equal(files[0], `8m-${digest}.bin`);
-  for (const packName of ['generic.json', 'avd.json', 'avd-gov.json', 'w365.json', 'teams.json', 'm365.json']) {
+  for (const packName of ['generic.json', 'avd.json', 'avd-gov.json', 'w365.json', 'w365-gov.json', 'teams.json', 'm365.json']) {
     const pack = JSON.parse(readFileSync(join(site, 'packs', packName), 'utf8'));
     assert.equal(pack.download.path, `blobs/${files[0]}`);
     assert.equal(pack.download.bytes, bytes.length);
@@ -193,6 +193,7 @@ test('pack schema defines the generic, AVD, US Gov, and workload pack contracts'
   const avd = JSON.parse(readFileSync(join(site, 'packs', 'avd.json'), 'utf8'));
   const avdGov = JSON.parse(readFileSync(join(site, 'packs', 'avd-gov.json'), 'utf8'));
   const w365 = JSON.parse(readFileSync(join(site, 'packs', 'w365.json'), 'utf8'));
+  const w365Gov = JSON.parse(readFileSync(join(site, 'packs', 'w365-gov.json'), 'utf8'));
   const teams = JSON.parse(readFileSync(join(site, 'packs', 'teams.json'), 'utf8'));
   const m365 = JSON.parse(readFileSync(join(site, 'packs', 'm365.json'), 'utf8'));
   assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
@@ -202,8 +203,13 @@ test('pack schema defines the generic, AVD, US Gov, and workload pack contracts'
   assert.equal(schema.allOf[0].then.properties.endpointIds.maxItems, 0);
   assert.equal(schema.allOf[0].then.properties.thresholds.maxItems, 0);
   assert.ok(schema.allOf[1].then.required.includes('endpointSource'));
-  for (const pack of [generic, avd, avdGov, w365, teams, m365]) {
+  for (const pack of [generic, avd, avdGov, w365, w365Gov, teams, m365]) {
     for (const field of schema.required) assert.ok(Object.hasOwn(pack, field), `${pack.id} has ${field}`);
+    for (const key of Object.keys(pack)) assert.ok(Object.hasOwn(schema.properties, key), `${pack.id} unexpected root key ${key}`);
+    if (pack.endpointSource) {
+      for (const field of schema.properties.endpointSource.required) assert.ok(Object.hasOwn(pack.endpointSource, field), `${pack.id}.endpointSource has ${field}`);
+      for (const key of Object.keys(pack.endpointSource)) assert.ok(Object.hasOwn(schema.properties.endpointSource.properties, key), `${pack.id}.endpointSource unexpected key ${key}`);
+    }
     assert.equal(pack.download.bytes, 8388608);
   }
 });

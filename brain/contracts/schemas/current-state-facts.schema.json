@@ -110,7 +110,8 @@
               "properties": {
                 "id": { "$ref": "#/$defs/hostPoolId" },
                 "region": { "type": "string", "pattern": "^([a-z0-9]{2,40}|other|unknown)$" },
-                "hostPlacement": { "enum": ["azure", "azure-local", "mixed"], "description": "Whether session hosts run on Azure VMs, Azure Local VM instances, or both (mixed)" },
+                "hostPlacement": { "enum": ["azure", "azure-local", "avd-hybrid", "mixed"], "description": "Whether session hosts run on Azure VMs (azure), Azure Local VM instances (azure-local), non-Azure-Local Arc-enabled servers (avd-hybrid), or combine placement models (mixed)" },
+                "arcResourceGroupReaderAssigned": { "type": "boolean", "description": "Whether the host pool managed identity holds Reader (or higher) on every resource group holding its Arc-enabled session hosts. Omitted when RBAC role assignments cannot be read, paired with collector planeCollectionState reason metadata so the assessment engine maps omission deterministically to unknown." },
                 "type": { "$ref": "#/$defs/word" },
                 "loadBalancer": { "$ref": "#/$defs/word" },
                 "preferredAppGroupType": { "$ref": "#/$defs/word" },
@@ -241,6 +242,8 @@
                     "arcConnected": { "$ref": "#/$defs/count", "description": "Session hosts backed by an Arc-enabled server (Microsoft.HybridCompute/machines)" },
                     "arcAgentDisconnected": { "$ref": "#/$defs/count", "description": "Arc-backed session hosts whose Connected Machine agent status is not Connected" },
                     "cloudDeviceExtensionFailed": { "$ref": "#/$defs/count", "description": "Arc-backed session hosts where Microsoft.AzureVirtualDesktop.CloudDeviceExtension is not Succeeded" },
+                    "clientMultisessionOnHybrid": { "$ref": "#/$defs/count", "description": "Count of Windows 10 or 11 Enterprise multi-session hosts in an avd-hybrid host pool (unsupported)." },
+                    "windowsServerEntraOnlyOnHybrid": { "$ref": "#/$defs/count", "description": "Count of Entra-only Windows Server hosts in an avd-hybrid host pool lacking AD DS or hybrid join (unsupported)." },
                     "gpuMaxSessionOver25": { "$ref": "#/$defs/count", "description": "NVIDIA GPU hosts in a pooled host pool whose maxSessionLimit exceeds 25 concurrent users" },
                     "managedIdentityBroadRbac": { "$ref": "#/$defs/count", "description": "Session host VMs whose managed identity holds Owner, Contributor, User Access Administrator, Role Based Access Control Administrator, any subscription- or management-group-scoped role assignment, or data-plane secret/write roles (Key Vault Secrets User/Officer/Administrator, Storage Blob Data Contributor/Owner, Virtual Machine Contributor) reachable via IMDS; excludes zero-RBAC DCR/DCE monitoring identities" },
                     "wdacOrAppLockerEnforced": { "$ref": "#/$defs/count", "description": "Session host VMs with App Control for Business (WDAC) or AppLocker enforcement verified" },
@@ -386,7 +389,18 @@
             "additionalProperties": false,
             "properties": {
               "assignments": { "$ref": "#/$defs/count" },
-              "doNotEnforce": { "$ref": "#/$defs/count" }
+              "doNotEnforce": { "$ref": "#/$defs/count" },
+              "builtInDefinitions": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 200,
+                  "pattern": "^(?![0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$)[A-Za-z0-9\\[][A-Za-z0-9 .:\\[\\]/()_,'-]{2,199}$"
+                },
+                "description": "Public Azure Policy built-in definition or initiative displayNames in scope (names only, never GUIDs or custom policy names)"
+              }
             }
           },
           "roleAssignments": {
@@ -519,6 +533,17 @@
         "customLocations": { "$ref": "#/$defs/count" },
         "vmInstances": { "$ref": "#/$defs/count" },
         "connectedMachineAgentConnected": { "$ref": "#/$defs/count" }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Presence-only CAF required-tag compliance counts from local-only C37 bindings (ADR 0067); never contains raw tag keys or values.",
+      "properties": {
+        "requiredTagKeysChecked": { "$ref": "#/$defs/count", "description": "Count of distinct required tag keys checked from local-only C37 bindings" },
+        "resourcesMissingRequiredTags": { "$ref": "#/$defs/count", "description": "Count of collected AVD resources missing at least one required direct tag" },
+        "resourcesTotalForTagging": { "$ref": "#/$defs/count", "description": "Total collected AVD resources evaluated for direct required tags" },
+        "tagCompliancePercent": { "type": "number", "minimum": 0, "maximum": 100, "description": "Percentage of evaluated resources carrying all required direct tags (100.0 when resourcesTotalForTagging is 0)" }
       }
     },
     "validations": {

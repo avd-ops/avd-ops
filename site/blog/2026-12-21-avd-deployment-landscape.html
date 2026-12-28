@@ -56,12 +56,12 @@
 <article class="blog-article">
 <p class="blog-back"><a href="index.html">&larr; All posts</a></p>
 <header class="blog-post-head">
-<div class="blog-meta"><span class="blog-cat">Architecture</span><time datetime="2026-12-21">2026-12-21</time><span>5 min read</span></div>
+<div class="blog-meta"><span class="blog-cat">Architecture</span><time datetime="2026-12-21">2026-12-21</time><span>6 min read</span></div>
 <h1>AVD Deployment Landscape: Where We Are Today</h1>
 <p class="lede">Overview of the AVD deployment ecosystem, the planned FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and the maintained 61-solution matrix in avd-assess.</p>
 <div class="blog-byline">
 <span class="blog-avatar" aria-hidden="true">NP</span>
-<div><a class="blog-author" href="https://github.com/nickprignano">Nick Prignano</a><span class="blog-role">Author &amp; maintainer, avd-ops</span></div>
+<p class="blog-byline-text">Researched &amp; written by <strong class="blog-writer">Gemini</strong>; proposed, edited &amp; reviewed by <a class="blog-author" href="https://github.com/nickprignano">Nick Prignano</a> (with help from Claude).</p>
 </div>
 </header>
 <figure class="blog-post-cover"><img src="covers/2026-12-21-avd-deployment-landscape.svg" alt="" width="1200" height="630"></figure>
@@ -70,11 +70,49 @@
 <p>For a long time, virtual desktops meant on-premises RDS and traditional VDI stacks like Citrix or VMware Horizon, with you owning the hypervisors, brokers, gateways, and storage arrays. Microsoft tried hosted apps early with <strong>Azure RemoteApp</strong> (retired in 2017), while <strong>Amazon WorkSpaces</strong> and <strong>Amazon AppStream 2.0</strong> helped make cloud desktops and app streaming mainstream before Windows Virtual Desktop (WVD) or AVD arrived.</p>
 <p>When Microsoft launched WVD (now AVD) and folded access rights and multi-session Windows into common Microsoft 365 licenses, the math shifted toward Azure. You no longer had to justify a separate broker license just to get started, and a whole ecosystem grew on top of that baseline.</p>
 <blockquote>
-<p><strong>Full 61-solution matrix:</strong> The row-by-row catalog, with source links, lifecycle statuses, and <code>avd-benchmark</code> eligibility, lives in <a href="https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md"><code>avd-ops/avd-assess</code></a> (schema <code>avd-deployment-landscape/v1</code>).</p>
-<p><strong>IaC deep dive:</strong> For a technical comparison across Bicep (<code>FederalAVD</code>, AVM, <code>avdaccelerator</code>), Terraform/OpenTofu, Pulumi, Crossplane/ASO, Ansible, Packer/AIB, API lag, and Azure Local / AVD Hybrid gaps, see <a href="./2026-12-27-avd-iac-deployment-landscape.html">AVD IaC Deployment Landscape: Bicep, Terraform, and Everything Else</a>.</p>
-<p><strong>App delivery deep dive:</strong> For a technical comparison across golden image baking, AVD App Attach, Intune Win32 and Enterprise App Management, WinGet packagers (including WinTuner and EUCPilots), FSLogix App Masking, and third-party app layering, see <a href="./2026-12-27-avd-app-delivery-landscape.html">AVD App Packaging and Delivery Landscape: Images, App Attach, Intune, and Layering</a>.</p>
 <p><strong>Neutrality note:</strong> Third-party product names and trademarks belong to their respective owners and are used here strictly for neutral identification, with no endorsement, affiliation, support, or SLA implied. If you disagree with something, think a vendor is missing, or spotted a status change, open an issue on <a href="https://github.com/avd-ops/avd-ops/issues">GitHub</a>, or send me a note via my <a href="https://prignano.ai/contact">contact form</a> if you are not on GitHub.</p>
 </blockquote>
+<h2>Landscape series reading guide</h2>
+<p>This hub introduces the five-tier model and 61-solution catalog; use the companion deep dives below for architecture, licensing, pricing, and sovereign-cloud specifics.</p>
+<table>
+<thead>
+<tr>
+<th>Focus</th>
+<th>Companion post / catalog</th>
+<th>Scope</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Tiers 1 &amp; 5 (IaC)</strong></td>
+<td><a href="./2026-12-27-avd-iac-deployment-landscape.html">AVD IaC Deployment Landscape</a></td>
+<td>Bicep (<code>FederalAVD</code>, AVM, <code>avdaccelerator</code>), Terraform/OpenTofu, Pulumi, Crossplane/ASO, Ansible, Packer/AIB, API lag, and Azure Local / Hybrid gaps</td>
+</tr>
+<tr>
+<td><strong>Tiers 2–4 (Commercial &amp; brokers)</strong></td>
+<td><a href="./2026-12-28-avd-management-planes-and-brokers-landscape.html">AVD Management Planes, Enterprise Brokers, and DaaS Landscape</a></td>
+<td>All 7 native-AVD overlays, flagship VDI/DaaS brokers, HTML5/browser platforms, multi-session licensing rules, sovereign clouds, TCO, and exit lock-in</td>
+</tr>
+<tr>
+<td><strong>App delivery</strong></td>
+<td><a href="./2026-12-27-avd-app-delivery-landscape.html">AVD App Packaging and Delivery Landscape</a></td>
+<td>Golden images, AVD App Attach, Intune Win32 and EAM, WinGet packagers, FSLogix App Masking, and third-party app layering</td>
+</tr>
+<tr>
+<td><strong>Windows 365 IaC</strong></td>
+<td><a href="./2026-12-28-windows-365-iac-landscape.html">Windows 365 IaC and Automation Landscape</a></td>
+<td>Microsoft Graph Cloud PC APIs, UTCM, Terraform providers, Microsoft365DSC, sovereign clouds, and licensing traps</td>
+</tr>
+<tr>
+<td><strong>AVD vs. Windows 365</strong></td>
+<td><a href="./2026-12-28-avd-vs-windows-365-landscape.html">AVD vs. Windows 365: Architecture, Cost, and Sovereign Cloud Matrix</a></td>
+<td>Control planes, session models, live-grounded break-even math, and Commercial vs. US Government parity</td>
+</tr>
+<tr>
+<td><strong>Full 61-solution catalog</strong></td>
+<td><a href="https://github.com/avd-ops/avd-assess/blob/e7723db22f70eb7c0674f747e777953dcdb24006/benchmarks/deployment-landscape.md"><code>avd-ops/avd-assess</code> deployment-landscape.md</a></td>
+<td>Pinned snapshot of the schema-validated catalog (<code>avd-deployment-landscape/v1</code>) with source links, lifecycle statuses, and <code>avd-benchmark</code> eligibility</td>
+</tr>
+</tbody></table>
 <h2>Five ways teams deploy AVD today</h2>
 <p>Most active options fall into five buckets:</p>
 <table>

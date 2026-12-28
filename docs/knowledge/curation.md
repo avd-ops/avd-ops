@@ -203,6 +203,7 @@ When adding generated site pages or automated digests (such as [`scripts/site/bu
 - **Keep npm-dependent builders out of `pages.yml`.** [`.github/workflows/pages.yml`](../../.github/workflows/pages.yml) deploys `site/` without running `npm ci`, so scripts that import packages like `marked` belong in PR builds and `--check` tests rather than the Pages deploy job.
 - **Escape generated YAML frontmatter with `JSON.stringify`.** Replacing quotes with `\"` alone triggers CodeQL's incomplete string escaping alert because backslashes are left unescaped; `JSON.stringify` produces a valid, escaped double-quoted YAML scalar.
 - **Use synthetic placeholders in sanitizer tests.** [`tests/site.test.mjs`](../../tests/site.test.mjs) scans all tracked and untracked text files (including `tests/*.test.mjs`) for `repos.json` banned terms, so sanitizer unit tests must never embed literal banned strings.
+- **Credit writers, reviewers, and helpers in blog front matter.** Supported flat fields are `writtenBy` (string or array), `writtenRole`, `author`, `authorUrl`, `role` (or `reviewedRole`), `assistedBy` (array), and `byline` (full override). Stories default to `Gemini` researching and writing with `Nick Prignano` proposing, editing, and reviewing; automated digests default to `avd-ops auto-blog` with `Nick Prignano` reviewing. Bylines render in the post header and Atom feed `<author>` elements only.
 
 ## Maintainer workflow skills
 

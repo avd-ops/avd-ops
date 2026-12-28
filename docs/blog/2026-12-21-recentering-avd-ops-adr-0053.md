@@ -5,6 +5,8 @@ summary: "Adopting Azure/FederalAVD as the default reference deployer lets avd-o
 category: "Architecture"
 repos: ["avd-ops", "avd-current-state", "avd-benchmark", "avd-assess", "avd-remediate", "avd-swarm", "avd-second-brain"]
 tags: ["architecture", "governance", "benchmarks", "federalavd"]
+writtenBy: "Gemini"
+author: "Nick Prignano"
 ---
 
 Earlier this year, `avd-ops` gated almost every upper-layer capability—universal discovery, remediation, estate memory, and governed agents—behind a milestone called Half A: proving out our own Bicep landing zone end to end first.

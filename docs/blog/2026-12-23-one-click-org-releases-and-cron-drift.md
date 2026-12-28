@@ -5,6 +5,8 @@ summary: "How we replaced rolling release PRs and manual tag rituals with a cent
 category: "Engineering"
 repos: ["avd-ops", "avd-assess", "avd-current-state", "avd-benchmark", "avd-landing-zone", "avd-swarm"]
 tags: ["release-engineering", "github-actions", "governance", "automation"]
+writtenBy: "Gemini"
+author: "Nick Prignano"
 ---
 
 Cutting releases across six active repositories had accumulated too much friction. Every time a bundle changed in `avd-assess`, a rolling preparation workflow pushed `chore/release-prepare` using the default `GITHUB_TOKEN`, leaving five required pull request checks sitting in `action_required` under `github-actions[bot]` waiting for a maintainer to click **Approve workflows to run**. After that came a merge, a local annotated tag push to clear the `Protect release tags (v*)` ruleset, waiting for releases to publish, updating `platform-release.json` and `Makefile`, and rebuilding `releases.html`.

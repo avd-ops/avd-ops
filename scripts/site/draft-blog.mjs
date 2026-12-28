@@ -120,6 +120,8 @@ export function formatDigestMarkdown({ date, start, end, items, banned = [] }) {
     `summary: ${JSON.stringify(summary)}`,
     `repos: [${repos.map((r) => JSON.stringify(r)).join(', ')}]`,
     `tags: [${tags.map((t) => JSON.stringify(t)).join(', ')}]`,
+    `writtenBy: ${JSON.stringify('avd-ops auto-blog')}`,
+    `author: ${JSON.stringify('Nick Prignano')}`,
     '---',
     '',
     intro,

@@ -1,0 +1,92 @@
+{
+  "id": "w365-gov",
+  "version": "2026.12",
+  "title": "Windows 365 Cloud PC (US Government)",
+  "cloud": "gov",
+  "workload": "w365",
+  "endpointSource": {
+    "repo": "avd-ops/avd-assess",
+    "path": "contracts/cloud-environments.json",
+    "commit": "26f99bd4f2337814b18725cb7a3ade025501b058",
+    "sha256": "0228685c84a8ae85c886c7f14a0698deefca3bf9c7215c246e090e5f738a269c"
+  },
+  "endpointIds": [],
+  "hosts": [
+    {
+      "id": "gov.w365.sign-in",
+      "host": "login.microsoftonline.us",
+      "purpose": "sign-in",
+      "required": true,
+      "port": 443,
+      "claim": "ref:w365-network-requirements#client-list"
+    },
+    {
+      "id": "gov.w365.intune-portal",
+      "host": "portal.manage.microsoft.us",
+      "purpose": "device-management",
+      "required": true,
+      "port": 443,
+      "claim": "ref:w365-network-requirements#intune-endpoints"
+    },
+    {
+      "id": "gov.w365.intune",
+      "host": "m.manage.microsoft.us",
+      "purpose": "intune-cloud-pc",
+      "required": false,
+      "port": 443,
+      "claim": "ref:w365-network-requirements#intune-endpoints"
+    },
+    {
+      "id": "gov.w365.rdweb",
+      "host": "rdweb.wvd.azure.us",
+      "purpose": "connection-center",
+      "required": true,
+      "port": 443,
+      "claim": "ref:avd-gov-required-fqdn#client-list"
+    },
+    {
+      "id": "gov.w365.rdbroker",
+      "host": "rdbroker.wvd.azure.us",
+      "purpose": "service",
+      "required": true,
+      "port": 443,
+      "claim": "ref:avd-gov-required-fqdn#client-list"
+    },
+    {
+      "id": "gov.w365.graph",
+      "host": "graph.microsoft.us",
+      "purpose": "service",
+      "required": false,
+      "port": 443,
+      "claim": "ref:avd-gov-required-fqdn#client-list"
+    }
+  ],
+  "notTested": [
+    "gov.wvd",
+    "gov.w365.infra",
+    "gov.relay"
+  ],
+  "regionalProbe": true,
+  "thresholds": [
+    { "below": 100, "state": "pass", "claim": "ref:avd-insights-use-cases#rtt-ideal-100-poor-200" },
+    { "below": 150, "state": "warn", "claim": "ref:avd-prerequisites#rtt-under-150" },
+    { "atMost": 200, "state": "warn", "claim": "ref:avd-connection-quality#rtt-bands" },
+    { "otherwise": "fail", "claim": "ref:avd-connection-quality#rtt-bands" }
+  ],
+  "download": {
+    "path": "blobs/8m-90797e9fe7d8748340173a91f94ba8b70c8f46c9991dda411c094260ff72afce.bin",
+    "bytes": 8388608,
+    "claim": "ref:rdp-bandwidth#monitor-real-users"
+  },
+  "primaryHostId": "gov.w365.sign-in",
+  "stun": [],
+  "shortpathNote": {
+    "claim": "ref:configure-rdp-shortpath#turn-public-cloud-only",
+    "sentence": "RDP Shortpath with TURN relay is supported only in Azure Commercial. Windows 365 Government uses direct STUN Shortpath or falls back to the TCP gateway."
+  },
+  "limits": "Reached means this browser completed DNS, a connection and TLS to the Windows 365 and Intune US Government front doors. It does not test sign-in, Cloud PC assignment, wildcard *.infra.windows365.microsoft.us or *.wvd.azure.us endpoints, or UDP Shortpath.",
+  "links": {
+    "endpoints": "https://learn.microsoft.com/windows-365/enterprise/requirements-network#tab/gov",
+    "shortpath": "https://learn.microsoft.com/windows-365/enterprise/rdp-shortpath"
+  }
+}

@@ -249,6 +249,7 @@
       externalAttachEligible: c.isLab && c.externalAttachEligible,
       unknownCeilings: state.unknownCeilings,
       ...(Array.isArray(c.sessionHostVmApplications) && c.sessionHostVmApplications.length > 0 ? { sessionHostVmApplications: c.sessionHostVmApplications } : {}),
+      ...(typeof c.deploymentVirtualMachineSize === 'string' && c.deploymentVirtualMachineSize.trim() ? { deploymentVirtualMachineSize: c.deploymentVirtualMachineSize.trim() } : {}),
       useKeyVaultLookup: Boolean(c.useKeyVaultLookup),
       keyVaultName: c.keyVaultName.trim(),
       kvAdminUserSecret: c.kvAdminUserSecret.trim(),

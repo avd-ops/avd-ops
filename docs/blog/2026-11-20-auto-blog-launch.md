@@ -4,6 +4,8 @@ date: "2026-11-20"
 summary: "Daily digests of releases, merged pull requests, accepted findings and decision records across the avd-ops repositories, drafted as pull requests for review."
 repos: ["avd-ops"]
 tags: ["announcement", "automation"]
+writtenBy: "Gemini"
+author: "Nick Prignano"
 ---
 
 We added an automated daily blog at **avd-ops.dev/blog/** to track major updates, features, fixes, and findings across the public **avd-ops** repositories.
