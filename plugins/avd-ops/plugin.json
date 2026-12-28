@@ -1,0 +1,15 @@
+{
+  "name": "avd-ops",
+  "version": "0.1.0",
+  "description": "Read-only AVD estate assessment, deterministic T6/C19 design interrogation, FederalAVD deploy config prep, and redacted C36/swarm MCP triage.",
+  "license": "MIT",
+  "skills": [
+    "../../site/.well-known/agent-skills/avd-ops-docs",
+    "../../site/.well-known/agent-skills/avd-ops-lab-workflow",
+    "../../site/.well-known/agent-skills/avd-assess-estate",
+    "../../site/.well-known/agent-skills/avd-design-interrogate",
+    "../../site/.well-known/agent-skills/avd-deploy-federalavd",
+    "../../site/.well-known/agent-skills/avd-query-estate-memory"
+  ],
+  "mcpServers": "mcp.json"
+}

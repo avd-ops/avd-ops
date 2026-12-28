@@ -1,0 +1,27 @@
+{
+  "name": "avd-ops",
+  "owner": {
+    "name": "avd-ops"
+  },
+  "metadata": {
+    "description": "Open-source Azure Virtual Desktop (AVD) read-only assessment, deterministic design interrogation, and lab workflow plugins.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "avd-ops",
+      "description": "Read-only AVD estate assessment, deterministic T6/C19 design interrogation, FederalAVD deploy config prep, and redacted C36/swarm MCP triage.",
+      "source": ".",
+      "strict": false,
+      "skills": [
+        "./site/.well-known/agent-skills/avd-ops-docs",
+        "./site/.well-known/agent-skills/avd-ops-lab-workflow",
+        "./site/.well-known/agent-skills/avd-assess-estate",
+        "./site/.well-known/agent-skills/avd-design-interrogate",
+        "./site/.well-known/agent-skills/avd-deploy-federalavd",
+        "./site/.well-known/agent-skills/avd-query-estate-memory"
+      ],
+      "mcpServers": "./plugins/avd-ops/mcp.json"
+    }
+  ]
+}
