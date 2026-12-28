@@ -239,6 +239,28 @@ test('README and LICENSE keep the community research notice', () => {
   }
 });
 
+test('scoped licensing reserves brand artwork, keeps research prose CC BY-SA 4.0, and keeps docs/blog MIT', () => {
+  const trademarks = read('TRADEMARKS.md');
+  for (const phrase of ['avd-ops', 'See, then act', 'site/assets/brand/', 'grants no trademark rights']) {
+    assert.ok(trademarks.includes(phrase), `TRADEMARKS.md missing: ${phrase}`);
+  }
+  const brandLicense = read('brand/LICENSE');
+  assert.match(brandLicense, /All rights reserved/i);
+  assert.match(brandLicense, /brand\/profile\.schema\.json.*MIT/i);
+  for (const rel of ['docs/thesis/LICENSE', 'docs/research/LICENSE']) {
+    const txt = read(rel);
+    assert.ok(txt.includes('CC BY-SA 4.0'), `${rel} missing CC BY-SA 4.0`);
+    assert.ok(txt.includes('https://creativecommons.org/licenses/by-sa/4.0/'), `${rel} missing CC license URL`);
+    assert.match(txt, /MIT License/i, `${rel} missing MIT carve-out for code/YAML`);
+  }
+  assert.match(read('docs/thesis/LICENSE'), /theses\.yaml/);
+  assert.equal(existsSync(join(root, 'docs/blog/LICENSE')), false, 'docs/blog/ stays under root MIT');
+  assert.equal(existsSync(join(root, 'site/assets/brand/LICENSE')), false, 'do not add extra files to site/assets/brand/');
+  const legal = read('site/legal.html');
+  assert.ok(legal.includes('TRADEMARKS.md'), 'site/legal.html missing TRADEMARKS.md');
+  assert.ok(legal.includes('CC BY-SA 4.0'), 'site/legal.html missing CC BY-SA 4.0');
+});
+
 test('README family table is generated from repos.json (scripts/build-family-readme.mjs --check)', () => {
   assert.ok(syncFamilyReadme(true), 'README.md family table is out of date; run: node scripts/build-family-readme.mjs');
 });

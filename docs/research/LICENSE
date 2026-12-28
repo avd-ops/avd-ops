@@ -1,0 +1,30 @@
+Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+
+Copyright (c) 2026 Nick Prignano
+
+Effective 2026-12-27 (going forward).
+
+The authored research writing plan, trackers, notes, and drafts in
+docs/research/ are licensed under the Creative Commons Attribution-ShareAlike
+4.0 International Public License (CC BY-SA 4.0):
+
+  Summary:   https://creativecommons.org/licenses/by-sa/4.0/
+  Legalcode: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Prior versions committed before 2026-12-27 under the root MIT License retain
+their original MIT terms for those prior versions.
+
+Explicitly exempted (remain under the root MIT License in ../../LICENSE):
+
+- Embedded code snippets, shell commands, scripts, and machine-readable
+  schemas or data files
+
+Attribution:
+
+When sharing or adapting prose from this directory, credit Nick Prignano, link
+to the source file/commit or https://avd-ops.dev/ (see ../../CITATION.cff),
+provide a link to the CC BY-SA 4.0 license, and indicate if changes were made.
+Distribute adapted prose under the same CC BY-SA 4.0 license.
+
+The avd-ops name, tagline, and logos are not licensed under CC BY-SA 4.0 and
+remain governed by ../../TRADEMARKS.md.

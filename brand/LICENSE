@@ -1,0 +1,26 @@
+Copyright (c) 2026 Nick Prignano. All rights reserved.
+
+Effective 2026-12-27 (going forward).
+
+This notice applies to all logo, shield mark, favicon, lockup, avatar,
+social-preview, and concept artwork files located in:
+
+- brand/
+- brand-v3/
+- site/assets/brand/
+
+Copies of these files previously published in earlier MIT-licensed commits
+retain their original MIT copyright terms for those prior versions, without
+granting any trademark or endorsement rights.
+
+Permitted nominative use and official ecosystem repository vendoring are
+governed by ../TRADEMARKS.md.
+
+Explicitly exempted from this All Rights Reserved notice (remaining under the
+root MIT License in ../LICENSE, except fonts):
+
+- brand/profile.schema.json (MIT)
+- Design-system CSS and JS files in site/assets/ such as avd-ops.css,
+  avd-ops-shell.css, avd-ops-portal.css, and theme.js (MIT)
+- Self-hosted font files in site/assets/fonts/ (SIL OFL-1.1; see
+  site/assets/fonts/LICENSE)

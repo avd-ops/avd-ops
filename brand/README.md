@@ -2,6 +2,8 @@
 
 Every avd-ops logo and brand image, and the profile that describes them. Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 
+> **Licensing:** Logo, mark, lockup, avatar, and concept artwork in `brand/`, `brand-v3/`, and `site/assets/brand/` are All Rights Reserved effective 2026-12-27 (see [`LICENSE`](LICENSE) and [`../TRADEMARKS.md`](../TRADEMARKS.md)). `profile.schema.json` and the CSS/JS design tokens remain MIT.
+
 - [`profile.json`](profile.json) is the brand profile: colors for light and dark, type, every file below with what it is for, the starters, the lines every page carries, and the rules. The `brand-profile` Claude skill reads it before making anything for avd-ops. A test keeps it equal to the design system ([`docs/design-system.md`](../docs/design-system.md)), which stays the source of truth.
 - [`profile.schema.json`](profile.schema.json) is the profile's format. Nothing in it is specific to avd-ops, so any repo can keep a profile in the same shape at `brand/profile.json`.
 
