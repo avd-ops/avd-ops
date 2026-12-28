@@ -224,7 +224,7 @@
     "unknownCeilingsMap": {
       "type": "object",
       "additionalProperties": false,
-      "maxProperties": 40,
+      "maxProperties": 44,
       "propertyNames": {
         "type": "string",
         "maxLength": 64,
@@ -412,6 +412,21 @@
           "maximum": 100000
         },
         "network:InterAzEgress": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "firewall:Basic": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "firewall:Standard": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "firewall:Premium": {
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 100000

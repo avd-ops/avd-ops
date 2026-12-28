@@ -8,6 +8,7 @@ $script:RunScopedSensitiveValues = [System.Collections.Generic.List[string]]::ne
 $script:DeployLogWriter = $null
 $script:DeployLogPath = $null
 $script:CachedContractBundle = $null
+$script:CachedProbeContract = $null
 $script:SignalState = [hashtable]::Synchronized(@{
     CancelRequested = $false
     Flushed = $false
@@ -31,6 +32,36 @@ $script:RequiredAzModuleMap = [ordered]@{
     'Az.RecoveryServices'      = @('Get-AzRecoveryServicesVault', 'Get-AzRecoveryServicesBackupContainer', 'Get-AzRecoveryServicesBackupItem', 'Disable-AzRecoveryServicesBackupProtection', 'Remove-AzRecoveryServicesVault')
     'Az.DataProtection'        = @('Get-AzDataProtectionBackupVault', 'Remove-AzDataProtectionBackupInstance', 'Remove-AzDataProtectionBackupVault')
     'Az.NetAppFiles'           = @('Get-AzNetAppFilesAccount', 'Remove-AzNetAppFilesVolume', 'Remove-AzNetAppFilesPool', 'Remove-AzNetAppFilesAccount')
+}
+
+$script:RequiredAzModuleMapByMode = [ordered]@{
+    'Base'           = $script:RequiredAzModuleMap
+    'Tier1Preflight' = [ordered]@{
+        'Az.Accounts'            = @('Disable-AzContextAutosave', 'Connect-AzAccount', 'Set-AzContext', 'Get-AzContext', 'Get-AzTenant', 'Get-AzSubscription', 'Invoke-AzRestMethod')
+        'Az.Resources'           = @('Get-AzResourceGroup', 'Get-AzResource', 'Get-AzResourceProvider', 'Get-AzRoleAssignment')
+        'Az.Compute'             = @('Get-AzVMUsage', 'Get-AzComputeResourceSku')
+        'Az.MarketplaceOrdering' = @('Get-AzMarketplaceTerms')
+        'Az.Network'             = @('Get-AzVirtualNetwork', 'Get-AzNetworkSecurityGroup', 'Get-AzRouteTable')
+        'Az.PrivateDns'          = @('Get-AzPrivateDnsVirtualNetworkLink')
+        'Az.KeyVault'            = @('Get-AzKeyVault')
+    }
+    'Tier2Probe'     = [ordered]@{
+        'Az.Accounts'            = @('Disable-AzContextAutosave', 'Connect-AzAccount', 'Set-AzContext', 'Get-AzContext', 'Get-AzTenant', 'Get-AzSubscription', 'Invoke-AzRestMethod')
+        'Az.Resources'           = @('Get-AzResourceGroup', 'Get-AzResource', 'Get-AzResourceProvider', 'Get-AzRoleAssignment', 'Update-AzTag')
+        'Az.Compute'             = @('Get-AzVMUsage', 'Get-AzComputeResourceSku', 'Get-AzVMImage', 'Get-AzVM', 'New-AzVM', 'Remove-AzVM', 'Invoke-AzVMRunCommand', 'Get-AzDisk', 'Remove-AzDisk')
+        'Az.MarketplaceOrdering' = @('Get-AzMarketplaceTerms')
+        'Az.Network'             = @('Get-AzVirtualNetwork', 'Get-AzNetworkSecurityGroup', 'Get-AzRouteTable', 'New-AzNetworkInterface', 'Remove-AzNetworkInterface')
+        'Az.PrivateDns'          = @('Get-AzPrivateDnsVirtualNetworkLink')
+        'Az.KeyVault'            = @('Get-AzKeyVault')
+    }
+    'Lifecycle'      = [ordered]@{
+        'Az.Accounts'              = @('Disable-AzContextAutosave', 'Connect-AzAccount', 'Set-AzContext', 'Get-AzContext', 'Get-AzTenant', 'Get-AzSubscription', 'Invoke-AzRestMethod')
+        'Az.Resources'             = @('Get-AzSubscriptionDeploymentOperation', 'Get-AzResourceGroupDeploymentOperation', 'Get-AzResourceGroup', 'Get-AzResource')
+        'Az.Compute'               = @('Get-AzVM', 'Stop-AzVM', 'Start-AzVM')
+        'Az.Network'               = @('Get-AzFirewall', 'Set-AzFirewall', 'Get-AzVirtualNetwork', 'Get-AzVirtualNetworkPeering', 'Get-AzPublicIpAddress', 'Get-AzFirewallPolicy')
+        'Az.DesktopVirtualization' = @('Get-AzWvdSessionHost', 'Update-AzWvdSessionHost', 'Get-AzWvdUserSession', 'Get-AzWvdScalingPlan', 'Update-AzWvdScalingPlan')
+    }
+    'Teardown'       = $script:RequiredAzModuleMap
 }
 
 $script:CoreResourceProviders = @(
@@ -476,18 +507,165 @@ function Get-DeployContractRegex {
     return $bundle.CompiledPatterns[$Name]
 }
 
+function Get-ProbeContract {
+    [CmdletBinding()]
+    param(
+        [string]$RepoRoot,
+        [switch]$ForceReload
+    )
+
+    $root = Get-RepoRootPath -RepoRoot $RepoRoot
+    $candidate = Join-Path $root 'scripts/deploy/probe-contract.json'
+    if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+        $candidate = Join-Path $PSScriptRoot 'probe-contract.json'
+    }
+    $resolvedPath = [System.IO.Path]::GetFullPath($candidate)
+    if (-not $ForceReload -and $null -ne $script:CachedProbeContract -and $script:CachedProbeContract.SourcePath -ieq $resolvedPath) {
+        return $script:CachedProbeContract.Contract
+    }
+
+    $probeContract = Read-DeployJsonSafe -Path $resolvedPath
+    $imageSchema = [ordered]@{
+        type                 = 'object'
+        additionalProperties = $false
+        maxProperties        = 4
+        required             = @('publisher', 'offer', 'sku', 'version')
+        properties           = [ordered]@{
+            publisher = [ordered]@{ type = 'string'; minLength = 1; maxLength = 64; pattern = '^[A-Za-z0-9._-]+$' }
+            offer     = [ordered]@{ type = 'string'; minLength = 1; maxLength = 64; pattern = '^[A-Za-z0-9._-]+$' }
+            sku       = [ordered]@{ type = 'string'; minLength = 1; maxLength = 64; pattern = '^[A-Za-z0-9._-]+$' }
+            version   = [ordered]@{ type = 'string'; minLength = 10; maxLength = 32; pattern = '^\d+\.\d+\.\d{8,9}$' }
+        }
+    }
+    $cloudSchema = [ordered]@{
+        type                 = 'object'
+        additionalProperties = $false
+        maxProperties        = 4
+        required             = @('probeImage', 'privateDnsZones', 'probeTargets', 'unprobedWildcards')
+        properties           = [ordered]@{
+            probeImage        = $imageSchema
+            privateDnsZones   = [ordered]@{
+                type     = 'array'
+                minItems = 1
+                maxItems = 20
+                items    = [ordered]@{ type = 'string'; minLength = 3; maxLength = 253; pattern = '^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$' }
+            }
+            probeTargets      = [ordered]@{
+                type     = 'array'
+                minItems = 1
+                maxItems = 50
+                items    = [ordered]@{
+                    type                 = 'object'
+                    additionalProperties = $false
+                    maxProperties        = 4
+                    required             = @('host', 'port', 'mode', 'severity')
+                    properties           = [ordered]@{
+                        host     = [ordered]@{ type = 'string'; minLength = 3; maxLength = 253; pattern = '^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$' }
+                        port     = [ordered]@{ type = 'integer'; enum = @(80, 443, 1688) }
+                        mode     = [ordered]@{ type = 'string'; enum = @('tls', 'tcp') }
+                        severity = [ordered]@{ type = 'string'; enum = @('required', 'warn') }
+                    }
+                }
+            }
+            unprobedWildcards = [ordered]@{
+                type     = 'array'
+                minItems = 1
+                maxItems = 20
+                items    = [ordered]@{ type = 'string'; minLength = 4; maxLength = 255; pattern = '^\*\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$' }
+            }
+        }
+    }
+    $probeSchema = [ordered]@{
+        type                 = 'object'
+        additionalProperties = $false
+        maxProperties        = 12
+        required             = @(
+            'schema', 'avdAssessRef', 'probeTtlMinutes', 'runCommandTimeoutSeconds',
+            'fallbackSkus', 'osDisk', 'probeMeterDefinitions', 'skuHourlyRatesUsd',
+            'capacityRestrictedFirewallRegions', 'clouds'
+        )
+        properties           = [ordered]@{
+            schema                                = [ordered]@{ type = 'string'; const = 'federalavd-probe-contract/v1' }
+            avdAssessRef                          = [ordered]@{ type = 'string'; minLength = 40; maxLength = 40; pattern = '^[0-9a-f]{40}$' }
+            probeTtlMinutes                       = [ordered]@{ type = 'integer'; minimum = 1; maximum = 120 }
+            runCommandTimeoutSeconds              = [ordered]@{ type = 'integer'; minimum = 30; maximum = 600 }
+            fallbackSkus                          = [ordered]@{
+                type     = 'array'
+                minItems = 1
+                maxItems = 10
+                items    = [ordered]@{ type = 'string'; minLength = 4; maxLength = 49; pattern = '^Standard_[A-Za-z0-9_]{2,40}$' }
+            }
+            osDisk                                = [ordered]@{
+                type                 = 'object'
+                additionalProperties = $false
+                maxProperties        = 5
+                required             = @('storageAccountType', 'diskSizeGB', 'deleteOption', 'meterKey', 'hourlyDivisor')
+                properties           = [ordered]@{
+                    storageAccountType = [ordered]@{ type = 'string'; enum = @('StandardSSD_LRS', 'Premium_LRS') }
+                    diskSizeGB         = [ordered]@{ type = 'integer'; minimum = 30; maximum = 128 }
+                    deleteOption       = [ordered]@{ type = 'string'; const = 'Delete' }
+                    meterKey           = [ordered]@{ type = 'string'; const = 'disk:E10_LRS' }
+                    hourlyDivisor      = [ordered]@{ type = 'integer'; minimum = 1; maximum = 744 }
+                }
+            }
+            probeMeterDefinitions                 = [ordered]@{
+                type     = 'array'
+                minItems = 1
+                maxItems = 10
+                items    = [ordered]@{ type = 'object'; maxProperties = 12 }
+            }
+            skuHourlyRatesUsd                     = [ordered]@{
+                type                 = 'object'
+                additionalProperties = $false
+                maxProperties        = 2
+                required             = @('commercial', 'usgov')
+                properties           = [ordered]@{
+                    commercial = [ordered]@{ type = 'object'; required = @('maxRegionFallbackUsd'); maxProperties = 20 }
+                    usgov      = [ordered]@{ type = 'object'; required = @('maxRegionFallbackUsd'); maxProperties = 20 }
+                }
+            }
+            capacityRestrictedFirewallRegions     = [ordered]@{
+                type     = 'array'
+                maxItems = 30
+                items    = [ordered]@{ type = 'string'; minLength = 2; maxLength = 32; pattern = '^[a-z0-9]{2,32}$' }
+            }
+            capacityRestrictedFirewallRegionsNote = [ordered]@{ type = 'string'; maxLength = 512 }
+            clouds                                = [ordered]@{
+                type                 = 'object'
+                additionalProperties = $false
+                maxProperties        = 2
+                required             = @('commercial', 'usgov')
+                properties           = [ordered]@{
+                    commercial = $cloudSchema
+                    usgov      = $cloudSchema
+                }
+            }
+        }
+    }
+    [void](Test-DeployJsonSchema -Data $probeContract -Schema $probeSchema -ThrowOnError)
+
+    $script:CachedProbeContract = [pscustomobject]@{
+        SourcePath = $resolvedPath
+        Contract   = $probeContract
+    }
+    return $probeContract
+}
+
 function Test-RequiredAzCommands {
     [CmdletBinding()]
     param(
-        [switch]$ThrowOnMissing
+        [switch]$ThrowOnMissing,
+        [ValidateSet('Base', 'Tier1Preflight', 'Tier2Probe', 'Lifecycle', 'Teardown')]
+        [string]$Mode = 'Base'
     )
 
+    $moduleMap = $script:RequiredAzModuleMapByMode[$Mode]
     $missingModules = [System.Collections.Generic.List[string]]::new()
     $missingCommands = [System.Collections.Generic.List[string]]::new()
     $moduleVersions = [ordered]@{}
 
     $availCache = @{}
-    foreach ($modName in $script:RequiredAzModuleMap.Keys) {
+    foreach ($modName in $moduleMap.Keys) {
         $avail = @(Get-Module -ListAvailable -Name $modName -ErrorAction SilentlyContinue)
         if ($avail.Count -gt 0) {
             $top = $avail | Sort-Object Version -Descending | Select-Object -First 1
@@ -506,8 +684,8 @@ function Test-RequiredAzCommands {
         }
     }
 
-    foreach ($modName in $script:RequiredAzModuleMap.Keys) {
-        $cmds = $script:RequiredAzModuleMap[$modName]
+    foreach ($modName in $moduleMap.Keys) {
+        $cmds = $moduleMap[$modName]
         $modObj = $availCache[$modName]
         $anyCmdInSession = $false
 
@@ -531,6 +709,7 @@ function Test-RequiredAzCommands {
     $ok = ($missingModules.Count -eq 0 -and $missingCommands.Count -eq 0)
     $result = [pscustomobject]@{
         Ok              = $ok
+        Mode            = $Mode
         MissingModules  = @($missingModules.ToArray())
         MissingCommands = @($missingCommands.ToArray())
         ModuleVersions  = $moduleVersions
@@ -541,7 +720,7 @@ function Test-RequiredAzCommands {
         $details = @()
         if ($missingModules.Count -gt 0) { $details += "Missing modules: $($missingModules -join ', ')" }
         if ($missingCommands.Count -gt 0) { $details += "Missing commands: $($missingCommands -join ', ')" }
-        throw "Required Az PowerShell modules/cmdlets are unavailable ($($details -join '; ')). Zero az CLI dependency is used."
+        throw "Required Az PowerShell modules/cmdlets for mode '$Mode' are unavailable ($($details -join '; ')). Zero az CLI dependency is used."
     }
 
     return $result
@@ -1300,7 +1479,13 @@ function Test-ArmResourceIdSemantic {
     }
 
     if (-not [string]::IsNullOrWhiteSpace($ExpectedProviderAndType)) {
-        $providerIdx = [array]::IndexOf($segments, 'providers')
+        $providerIdx = -1
+        for ($si = 0; $si -lt $segments.Length; $si++) {
+            if ($segments[$si] -ieq 'providers') {
+                $providerIdx = $si
+                break
+            }
+        }
         if ($providerIdx -lt 4 -or ($providerIdx + 2) -ge $segments.Length) {
             throw "ARM resource ID '$ResourceId' lacks expected resource type '$ExpectedProviderAndType'."
         }
@@ -2017,6 +2202,59 @@ function Get-DeployCheckpointHmac {
     finally {
         $hmac.Dispose()
     }
+}
+
+function Test-DeployCheckpointHmac {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary]$CheckpointData,
+        [string]$HmacKeyDirectory,
+        [switch]$ThrowOnFailure
+    )
+
+    if (-not [string]::IsNullOrWhiteSpace($HmacKeyDirectory)) {
+        [void](Assert-SafeLocalPath -Path $HmacKeyDirectory -Purpose 'HmacKeyDirectory')
+    }
+
+    $hexRx = [regex]::new('\A[0-9a-f]{64}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+    if (-not $CheckpointData.Contains('checkpointHmac') -or $null -eq $CheckpointData['checkpointHmac']) {
+        if ($ThrowOnFailure) {
+            throw 'Checkpoint HMAC verification failed: checkpointHmac is missing.'
+        }
+        return $false
+    }
+
+    $actualHex = [string]$CheckpointData['checkpointHmac']
+    if (-not $hexRx.IsMatch($actualHex)) {
+        if ($ThrowOnFailure) {
+            throw 'Checkpoint HMAC verification failed: malformed checkpointHmac digest.'
+        }
+        return $false
+    }
+
+    $forHmac = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    foreach ($k in $CheckpointData.Keys) {
+        if ($k -ne 'checkpointHmac') {
+            $forHmac[$k] = $CheckpointData[$k]
+        }
+    }
+
+    $expectedHex = Get-DeployCheckpointHmac -CanonicalPayload (ConvertTo-CanonicalJson -InputObject $forHmac) -KeyDirectory $HmacKeyDirectory -CreateKeyIfMissing:$false
+    if ([string]::IsNullOrWhiteSpace($expectedHex) -or -not $hexRx.IsMatch($expectedHex)) {
+        if ($ThrowOnFailure) {
+            throw 'Checkpoint HMAC verification failed: HMAC key is missing or invalid.'
+        }
+        return $false
+    }
+
+    $expectedBytes = [System.Convert]::FromHexString($expectedHex)
+    $actualBytes = [System.Convert]::FromHexString($actualHex)
+    $isValid = [System.Security.Cryptography.CryptographicOperations]::FixedTimeEquals($expectedBytes, $actualBytes)
+    if (-not $isValid -and $ThrowOnFailure) {
+        throw 'Checkpoint HMAC verification failed.'
+    }
+    return $isValid
 }
 
 #endregion
@@ -2996,7 +3234,16 @@ function Test-DeployPreflight {
         if ($null -ne $regional -and ($regional.CurrentValue + $neededTotalVcpus) -gt $regional.Limit) {
             $errors.Add("Insufficient Total Regional vCPUs in '$location': current=$($regional.CurrentValue), needed=$neededTotalVcpus, limit=$($regional.Limit).")
         }
-        $famToken = ($vmSize -replace '^Standard_', '' -replace '(?<=[A-Za-z])\d+(?=[A-Za-z]|_v\d+\z)', '' -replace '_', '').ToLowerInvariant()
+        $explicitFamilyMap = @{
+            'Standard_B2ats_v2' = 'basv2'
+            'Standard_B2s_v2'   = 'bsv2'
+        }
+        $famToken = if ($explicitFamilyMap.ContainsKey($vmSize)) {
+            $explicitFamilyMap[$vmSize]
+        }
+        else {
+            ($vmSize -replace '^Standard_', '' -replace '(?<=[A-Za-z])\d+(?=[A-Za-z]|_v\d+\z)', '' -replace '_', '').ToLowerInvariant()
+        }
         if (-not [string]::IsNullOrWhiteSpace($famToken)) {
             $famPattern = '(?:standard|\A)' + [regex]::Escape($famToken) + '(?:family|\z)'
             $famUsage = $usages | Where-Object {
@@ -3147,10 +3394,12 @@ function Test-DeployPreflight {
                         elseif (($Config['storageBackend'] -eq 'anf' -and ($sn.Name -match 'anf|netapp' -or ($sn.Delegations | Where-Object { $_.ServiceName -match 'Microsoft\.NetApp' }))) -and $cidrBits -gt 28) {
                             $errors.Add("Subnet '$($sn.Name)' CIDR /$cidrBits is smaller than required /28 minimum for ANF.")
                         }
-                        if ([string]::IsNullOrWhiteSpace($targetSnetId) -or $sn.Id -ieq $targetSnetId) {
+                        if ([string]::IsNullOrWhiteSpace($targetSnetId)) {
                             $totalIps = [math]::Pow(2, (32 - $cidrBits)) - 5
-                            $usedIps = if ($sn.IpConfigurations) { @($sn.IpConfigurations).Count } else { 0 }
-                            $neededIps = $hostCount + $helperCount + $keepOneHeadroom
+                            $usedIps = $(if ($sn.PSObject.Properties['IpConfigurations'] -and $sn.IpConfigurations) { @($sn.IpConfigurations).Count } else { 0 }) +
+                                       $(if ($sn.PSObject.Properties['IpAllocations'] -and $sn.IpAllocations) { @($sn.IpAllocations).Count } else { 0 })
+                            # 3x per-host multiplier reserves IP headroom for dual-NIC, in-place upgrade, and blue-green replacement session hosts in brownfield subnets
+                            $neededIps = ($hostCount * 3) + $helperCount + 1
                             if (($totalIps - $usedIps) -lt $neededIps) {
                                 $errors.Add("Insufficient IP headroom in subnet '$($sn.Name)' (/$cidrBits): available=$($totalIps - $usedIps), needed=$neededIps.")
                             }
@@ -3163,6 +3412,12 @@ function Test-DeployPreflight {
         catch {
             $warnings.Add("Unable to inspect VNet subnet CIDR/IP headroom on '$vnetRefForCheck': $($_.Exception.Message)")
         }
+    }
+
+    if ($Config.Contains('existingSubnetResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['existingSubnetResourceId'])) {
+        $bfRes = Test-BrownfieldSubnetPreflight -Config $Config -PinnedContexts $PinnedContexts -ReadOnlyContexts $ReadOnlyContexts -RepoRoot $RepoRoot
+        foreach ($bfErr in @($bfRes.Errors)) { $errors.Add([string]$bfErr) }
+        foreach ($bfWarn in @($bfRes.Warnings)) { $warnings.Add([string]$bfWarn) }
     }
 
     # 6. Disk, network (Bastion/VPN-ER/DDoS), storage, ANF (only when enabled), RSV/Backup Vault, Log Analytics, and HSM quotas
@@ -5753,6 +6008,36 @@ function Merge-CapturedResourcesIntoCheckpoint {
     }
 }
 
+function Unwrap-PsObjectForJsonInternal {
+    param($Value)
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [psobject] -and $null -ne $Value.PSObject -and $null -ne $Value.PSObject.BaseObject -and $Value.PSObject.BaseObject -isnot [pscustomobject]) {
+        $Value = $Value.PSObject.BaseObject
+    }
+    if ($Value -is [System.Collections.IDictionary]) {
+        $out = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+        foreach ($k in $Value.Keys) {
+            $out[[string]$k] = Unwrap-PsObjectForJsonInternal -Value $Value[$k]
+        }
+        return $out
+    }
+    if ($Value -is [System.Collections.IList]) {
+        $arr = [System.Collections.Generic.List[object]]::new()
+        foreach ($item in $Value) {
+            $arr.Add((Unwrap-PsObjectForJsonInternal -Value $item))
+        }
+        return ,$arr.ToArray()
+    }
+    if ($Value -is [psobject] -and $Value -is [pscustomobject]) {
+        $objDict = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+        foreach ($p in $Value.PSObject.Properties) {
+            $objDict[[string]$p.Name] = Unwrap-PsObjectForJsonInternal -Value $p.Value
+        }
+        return $objDict
+    }
+    return $Value
+}
+
 function Save-DeployCheckpoint {
     param(
         [Parameter(Mandatory)]
@@ -5764,9 +6049,18 @@ function Save-DeployCheckpoint {
         [string]$HmacKeyDirectory
     )
 
+    if (Test-IsInsideGitRepo -Path $CheckpointPath) {
+        throw "Refusing to write deploy-checkpoint.json inside a git working tree: '$CheckpointPath'."
+    }
+
     $canonCfg = ConvertTo-CanonicalJson -InputObject $CheckpointData['resolvedConfig']
     $CheckpointData['resolvedConfigDigest'] = Get-Sha256Hex -Text $canonCfg
-    $CheckpointData['estimateDigest'] = [string]$CheckpointData['writtenCostEstimate']['estimateDigest']
+    if ($CheckpointData.Contains('writtenCostEstimate') -and $CheckpointData['writtenCostEstimate'] -is [System.Collections.IDictionary] -and $CheckpointData['writtenCostEstimate'].Contains('estimateDigest')) {
+        $CheckpointData['estimateDigest'] = [string]$CheckpointData['writtenCostEstimate']['estimateDigest']
+    }
+    elseif (-not $CheckpointData.Contains('estimateDigest') -or [string]::IsNullOrWhiteSpace([string]$CheckpointData['estimateDigest'])) {
+        throw 'CheckpointData is missing estimateDigest and writtenCostEstimate.estimateDigest.'
+    }
 
     $forHmac = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     foreach ($k in $CheckpointData.Keys) {
@@ -5777,10 +6071,69 @@ function Save-DeployCheckpoint {
         $CheckpointData['checkpointHmac'] = $hmac
     }
 
-    $json = [System.Text.Json.JsonSerializer]::Serialize($CheckpointData, [object], [System.Text.Json.JsonSerializerOptions]@{ WriteIndented = $true })
+    $plainCp = Unwrap-PsObjectForJsonInternal -Value $CheckpointData
+    $json = [System.Text.Json.JsonSerializer]::Serialize($plainCp, [object], [System.Text.Json.JsonSerializerOptions]@{ WriteIndented = $true })
     [void](Write-AtomicHardenedFile -Path $CheckpointPath -Content $json -BaseDirectory $OutputPath)
     $script:SignalState.CheckpointPath = $CheckpointPath
     $script:SignalState.CheckpointData = $CheckpointData
+}
+
+function New-ProbeOnlyDeployCheckpoint {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary]$Config,
+        [Parameter(Mandatory)]
+        [string]$ProbeRunId,
+        [Parameter(Mandatory)]
+        [string[]]$ProbeOrphans,
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary]$WrittenCostEstimate,
+        [Parameter(Mandatory)]
+        [string]$CheckpointPath,
+        [Parameter(Mandatory)]
+        [string]$OutputPath,
+        [DateTimeOffset]$StartedAtUtc = [DateTimeOffset]::UtcNow,
+        [string]$HmacKeyDirectory,
+        [string]$RepoRoot
+    )
+
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $estDigest = [string]$WrittenCostEstimate['estimateDigest']
+    $cpData = [ordered]@{
+        schema                 = 'deploy-checkpoint/v1'
+        labRunId               = [string]$Config['labRunId']
+        federalAvdRef          = ([string]$Config['federalAvdRef']).ToLowerInvariant()
+        path                   = [string]$Config['path']
+        cloud                  = [string]$Config['cloud']
+        tenantId               = ([string]$Config['tenantId']).ToLowerInvariant()
+        approvedSubscriptions  = @($Config['approvedSubscriptions'] | ForEach-Object { ([string]$_).ToLowerInvariant() })
+        isLab                  = [bool]$Config['isLab']
+        teardownDeadlineUtc    = [string]$Config['teardownDeadlineUtc']
+        resolvedConfig         = $Config
+        resolvedConfigDigest   = Get-Sha256Hex -Text (ConvertTo-CanonicalJson -InputObject $Config)
+        estimateDigest         = $estDigest
+        startedAtUtc           = $StartedAtUtc.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+        stages                 = @()
+        createdResourceGroups  = @()
+        taggedOwnedResources   = @()
+        roleAssignmentIds      = @()
+        roleDefinitionIds      = @()
+        policyAssignmentIds    = @()
+        policyDefinitionIds    = @()
+        locksCreated           = @()
+        keyVaults              = @()
+        managedHsms            = @()
+        blockedResources       = @()
+        blockedResourceGroups  = @()
+        completedTeardownSteps = @()
+        writtenCostEstimate    = $WrittenCostEstimate
+        probeRunId             = $ProbeRunId
+        probeOrphans           = [string[]]@($ProbeOrphans | ForEach-Object { [string]$_ })
+    }
+    [void](Test-DeployJsonSchema -Data $cpData -Schema $bundle.CheckpointSchema -ThrowOnError)
+    Save-DeployCheckpoint -CheckpointPath $CheckpointPath -CheckpointData $cpData -OutputPath $OutputPath -HmacKeyDirectory $HmacKeyDirectory
+    return $cpData
 }
 
 function Get-SecretParametersForStage {
@@ -6458,7 +6811,7 @@ function Resume-FederalAvdDeploy {
         throw "Checkpoint federalAvdRef '$($cpData['federalAvdRef'])' differs from pinned contract SHA '$($bundle.Contract['pinnedSha40'])'; upgrades across -Resume are refused."
     }
 
-    # Verify digests & optional HMAC
+    # Verify digests & optional HMAC (using constant-time FixedTimeEquals)
     $resolvedCfg = $cpData['resolvedConfig']
     $expectedCfgDigest = Get-Sha256Hex -Text (ConvertTo-CanonicalJson -InputObject $resolvedCfg)
     if ($cpData['resolvedConfigDigest'] -cne $expectedCfgDigest) {
@@ -6466,13 +6819,15 @@ function Resume-FederalAvdDeploy {
     }
 
     if ($cpData.Contains('checkpointHmac')) {
-        $forHmac = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
-        foreach ($k in $cpData.Keys) {
-            if ($k -ne 'checkpointHmac') { $forHmac[$k] = $cpData[$k] }
-        }
-        $calcHmac = Get-DeployCheckpointHmac -CanonicalPayload (ConvertTo-CanonicalJson -InputObject $forHmac) -KeyDirectory $HmacKeyDirectory
-        if ([string]::IsNullOrWhiteSpace($calcHmac) -or $calcHmac -cne [string]$cpData['checkpointHmac']) {
-            throw 'Checkpoint HMAC verification failed.'
+        [void](Test-DeployCheckpointHmac -CheckpointData $cpData -HmacKeyDirectory $HmacKeyDirectory -ThrowOnFailure)
+    }
+
+    if ($cpData.Contains('pausedState') -and $cpData['pausedState'] -is [System.Collections.IDictionary]) {
+        $ps = $cpData['pausedState']
+        $psIsPaused = ($ps.Contains('isPaused') -and [bool]$ps['isPaused'])
+        $psPhase = if ($ps.Contains('pausePhase')) { [string]$ps['pausePhase'] } else { '' }
+        if ($psIsPaused -or (-not [string]::IsNullOrWhiteSpace($psPhase) -and $psPhase -cne 'active')) {
+            throw "Checkpoint is paused or mid-lifecycle (isPaused=$psIsPaused, pausePhase='$psPhase'). Run -ResumePaused -CheckpointFile '$cpSafePath' first before using -Resume."
         }
     }
 
@@ -6786,6 +7141,312 @@ function Resume-FederalAvdDeploy {
 
 #region Step 7 Ordered Teardown
 
+function Get-ProbeResourceTagValue {
+    param($Obj, [string]$Key)
+    if ($null -eq $Obj) { return $null }
+    $tagsObj = $null
+    if ($Obj -is [System.Collections.IDictionary] -and $Obj.Contains('Tags')) {
+        $tagsObj = $Obj['Tags']
+    }
+    elseif ($Obj.PSObject.Properties['Tags']) {
+        $tagsObj = $Obj.Tags
+    }
+    if ($null -eq $tagsObj) { return $null }
+    if ($tagsObj -is [System.Collections.Generic.IDictionary[string, string]]) {
+        [string]$tv = $null
+        if ($tagsObj.TryGetValue($Key, [ref]$tv)) { return $tv }
+        return $null
+    }
+    if ($tagsObj -is [System.Collections.IDictionary]) {
+        foreach ($tk in $tagsObj.Keys) {
+            if ([string]$tk -ceq $Key) { return [string]$tagsObj[$tk] }
+        }
+        return $null
+    }
+    if ($tagsObj.PSObject.Properties[$Key]) {
+        return [string]$tagsObj.$Key
+    }
+    return $null
+}
+
+function Remove-ProbeOrphansFromCheckpoint {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$CheckpointData,
+        [Parameter(Mandatory)][string]$CheckpointPath,
+        [Parameter(Mandatory)][string]$OutputPath,
+        [Parameter(Mandatory)][hashtable]$ContextBySub,
+        [Parameter(Mandatory)][string[]]$ApprovedSubscriptions,
+        [string]$HmacKeyDirectory,
+        [scriptblock]$SleepFn,
+        [string]$RepoRoot
+    )
+
+    $orphans = @($CheckpointData['probeOrphans'] | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
+    if ($orphans.Count -eq 0) {
+        return [pscustomobject]@{ Blocked = @(); Remaining = @() }
+    }
+
+    $probeRunId = if ($CheckpointData.Contains('probeRunId') -and -not [string]::IsNullOrWhiteSpace([string]$CheckpointData['probeRunId'])) {
+        [string]$CheckpointData['probeRunId']
+    }
+    else {
+        [string]$CheckpointData['labRunId']
+    }
+    $slug = (Get-Sha256Hex -Text $probeRunId).Substring(0, 10)
+    $expectedSchedName = "shutdown-computevm-avdops-prb-$slug"
+    $expectedVmName = "avdops-prb-$slug"
+    $expectedNicName = "avdops-prb-$slug-nic"
+    $expectedDiskName = "avdops-prb-$slug-osdisk"
+
+    $startedAt = $null
+    if ($CheckpointData.Contains('startedAtUtc') -and -not [string]::IsNullOrWhiteSpace([string]$CheckpointData['startedAtUtc'])) {
+        $ts = Test-IsoUtcTimestamp -Value ([string]$CheckpointData['startedAtUtc'])
+        if ($ts.Valid) { $startedAt = $ts.ParsedUtc }
+    }
+
+    $doSleep = {
+        param([int]$Sec)
+        if ($Sec -le 0) { return }
+        if ($null -ne $SleepFn) { & $SleepFn $Sec } else { Start-Sleep -Seconds $Sec }
+    }
+
+    $allowedProbeTypes = @(
+        'Microsoft.DevTestLab/schedules',
+        'Microsoft.Compute/virtualMachines',
+        'Microsoft.Network/networkInterfaces',
+        'Microsoft.Compute/disks'
+    )
+
+    $orderedOrphans = [System.Collections.Generic.List[object]]::new()
+    foreach ($id in $orphans) {
+        $idStr = [string]$id
+        $matchedType = $null
+        foreach ($pt in $allowedProbeTypes) {
+            try {
+                $parsed = Test-ArmResourceIdSemantic -ResourceId $idStr -ExpectedProviderAndType $pt -ApprovedSubscriptions $ApprovedSubscriptions -RepoRoot $RepoRoot
+                $matchedType = $pt
+                $orderIdx = switch ($pt) {
+                    'Microsoft.DevTestLab/schedules'      { 0 }
+                    'Microsoft.Compute/virtualMachines'   { 1 }
+                    'Microsoft.Network/networkInterfaces' { 2 }
+                    'Microsoft.Compute/disks'             { 3 }
+                }
+                $orderedOrphans.Add([pscustomobject]@{
+                    Id                = $idStr
+                    Type              = $pt
+                    Order             = $orderIdx
+                    SubscriptionId    = $parsed.SubscriptionId
+                    ResourceGroupName = $parsed.ResourceGroupName
+                    ResourceName      = $parsed.ResourceName
+                })
+                break
+            }
+            catch { }
+        }
+        if ($null -eq $matchedType) {
+            throw "Refusing probeOrphans cleanup for invalid or unauthorized resource ID '$idStr'."
+        }
+    }
+
+    $remainingSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($id in $orphans) { [void]$remainingSet.Add([string]$id) }
+    $blockedList = [System.Collections.Generic.List[object]]::new()
+
+    $persistRemaining = {
+        $CheckpointData['probeOrphans'] = @($remainingSet | ForEach-Object { [string]$_ })
+        Save-DeployCheckpoint -CheckpointPath $CheckpointPath -CheckpointData $CheckpointData -OutputPath $OutputPath -HmacKeyDirectory $HmacKeyDirectory
+    }
+
+    $vmDeletedOrAbsent = $false
+    foreach ($item in @($orderedOrphans | Sort-Object Order)) {
+        $ctx = $null
+        foreach ($k in $ContextBySub.Keys) {
+            if ($k -ieq $item.SubscriptionId) { $ctx = $ContextBySub[$k]; break }
+        }
+        if ($null -eq $ctx) {
+            throw "Missing pinned context for probe orphan subscription '$($item.SubscriptionId)'."
+        }
+
+        try {
+            switch ($item.Type) {
+                'Microsoft.DevTestLab/schedules' {
+                    if ($item.ResourceName -cne $expectedSchedName) {
+                        throw "Probe schedule name '$($item.ResourceName)' does not match expected prefix '$expectedSchedName'."
+                    }
+                    $liveSched = $null
+                    try {
+                        $liveSched = Get-AzResource -ResourceId $item.Id -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                    }
+                    catch {
+                        if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound') { throw }
+                    }
+                    if ($null -ne $liveSched) {
+                        $tagVal = Get-ProbeResourceTagValue -Obj $liveSched -Key 'avdops-probe-run'
+                        if ($tagVal -cne $probeRunId) {
+                            throw "Probe schedule '$($item.ResourceName)' tag avdops-probe-run mismatch ('$tagVal' != '$probeRunId')."
+                        }
+                        $delSched = Invoke-AzRestMethod -Method DELETE -Path "$($item.Id)?api-version=2018-09-15" -DefaultProfile $ctx -ErrorAction Stop
+                        if ($null -ne $delSched -and $delSched.StatusCode -ge 400 -and $delSched.StatusCode -ne 404) {
+                            throw "Schedule DELETE returned HTTP $($delSched.StatusCode)."
+                        }
+                    }
+                    [void]$remainingSet.Remove($item.Id)
+                    & $persistRemaining
+                }
+                'Microsoft.Compute/virtualMachines' {
+                    if ($item.ResourceName -cne $expectedVmName) {
+                        throw "Probe VM name '$($item.ResourceName)' does not match expected prefix '$expectedVmName'."
+                    }
+                    $liveVm = $null
+                    try {
+                        $liveVm = Get-AzVM -ResourceGroupName $item.ResourceGroupName -Name $item.ResourceName -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                    }
+                    catch {
+                        if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound') { throw }
+                    }
+                    if ($null -ne $liveVm) {
+                        $tagVal = Get-ProbeResourceTagValue -Obj $liveVm -Key 'avdops-probe-run'
+                        if ($tagVal -cne $probeRunId) {
+                            throw "Probe VM '$($item.ResourceName)' tag avdops-probe-run mismatch ('$tagVal' != '$probeRunId')."
+                        }
+                        Remove-AzVM -ResourceGroupName $item.ResourceGroupName -Name $item.ResourceName -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+                        for ($p = 0; $p -lt 5; $p++) {
+                            $chk = Get-AzVM -ResourceGroupName $item.ResourceGroupName -Name $item.ResourceName -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                            if ($null -eq $chk) { break }
+                            & $doSleep 2
+                        }
+                        $chkFinal = Get-AzVM -ResourceGroupName $item.ResourceGroupName -Name $item.ResourceName -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                        if ($null -ne $chkFinal) {
+                            throw "Probe VM '$($item.ResourceName)' still present after Remove-AzVM polling."
+                        }
+                    }
+                    $vmDeletedOrAbsent = $true
+                    [void]$remainingSet.Remove($item.Id)
+                    & $persistRemaining
+                }
+                'Microsoft.Network/networkInterfaces' {
+                    if ($item.ResourceName -cne $expectedNicName) {
+                        throw "Probe NIC name '$($item.ResourceName)' does not match expected prefix '$expectedNicName'."
+                    }
+                    $liveNic = $null
+                    try {
+                        $liveNic = Get-AzNetworkInterface -ResourceGroupName $item.ResourceGroupName -Name $item.ResourceName -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                    }
+                    catch {
+                        if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound') { throw }
+                    }
+                    if ($null -ne $liveNic) {
+                        $tagVal = Get-ProbeResourceTagValue -Obj $liveNic -Key 'avdops-probe-run'
+                        if ($tagVal -cne $probeRunId) {
+                            throw "Probe NIC '$($item.ResourceName)' tag avdops-probe-run mismatch ('$tagVal' != '$probeRunId')."
+                        }
+                        $nicDeleted = $false
+                        for ($try = 1; $try -le 4; $try++) {
+                            try {
+                                Remove-AzNetworkInterface -ResourceGroupName $item.ResourceGroupName -Name $item.ResourceName -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+                                $nicDeleted = $true
+                                break
+                            }
+                            catch {
+                                $msg = $_.Exception.Message
+                                if ($msg -match 'NotFound|ResourceNotFound|ResourceGroupNotFound') {
+                                    $nicDeleted = $true
+                                    break
+                                }
+                                if ($try -lt 4 -and $msg -match '409|Conflict|NicInUse|in use') {
+                                    & $doSleep 2
+                                    continue
+                                }
+                                throw
+                            }
+                        }
+                        if (-not $nicDeleted) {
+                            throw "Probe NIC '$($item.ResourceName)' could not be deleted."
+                        }
+                    }
+                    [void]$remainingSet.Remove($item.Id)
+                    & $persistRemaining
+                }
+                'Microsoft.Compute/disks' {
+                    if ($item.ResourceName -cne $expectedDiskName) {
+                        throw "Probe OS disk name '$($item.ResourceName)' does not match expected exact name '$expectedDiskName'."
+                    }
+                    $liveDisk = $null
+                    try {
+                        $liveDisk = Get-AzDisk -ResourceGroupName $item.ResourceGroupName -Name $item.ResourceName -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                    }
+                    catch {
+                        if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound') { throw }
+                    }
+                    if ($null -ne $liveDisk) {
+                        $tagVal = Get-ProbeResourceTagValue -Obj $liveDisk -Key 'avdops-probe-run'
+                        if ($null -ne $tagVal) {
+                            if ($tagVal -cne $probeRunId) {
+                                throw "Probe OS disk '$($item.ResourceName)' tag avdops-probe-run mismatch ('$tagVal' != '$probeRunId')."
+                            }
+                        }
+                        else {
+                            # Narrow untagged OS disk crash window: tag absent, exact name matches, TimeCreated within [startedAtUtc - 5m, startedAtUtc + 30m], and VM deleted
+                            if ($null -eq $startedAt) {
+                                throw "Untagged probe OS disk '$($item.ResourceName)' refused: checkpoint lacks valid startedAtUtc."
+                            }
+                            $diskCreated = $null
+                            if ($liveDisk.PSObject.Properties['TimeCreated'] -and $null -ne $liveDisk.TimeCreated) {
+                                $diskCreated = [DateTimeOffset]$liveDisk.TimeCreated
+                            }
+                            if ($null -eq $diskCreated -or $diskCreated -lt $startedAt.AddMinutes(-5) -or $diskCreated -gt $startedAt.AddMinutes(30)) {
+                                throw "Untagged probe OS disk '$($item.ResourceName)' TimeCreated outside crash-window bounds [$($startedAt.AddMinutes(-5).ToString('o')), $($startedAt.AddMinutes(30).ToString('o'))]."
+                            }
+                            $vmStillExists = $false
+                            if (-not $vmDeletedOrAbsent) {
+                                $vmCheck = Get-AzVM -ResourceGroupName $item.ResourceGroupName -Name $expectedVmName -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                                if ($null -ne $vmCheck) { $vmStillExists = $true }
+                            }
+                            if ($vmStillExists) {
+                                throw "Untagged probe OS disk '$($item.ResourceName)' refused while VM '$expectedVmName' still exists."
+                            }
+                        }
+
+                        for ($try = 1; $try -le 4; $try++) {
+                            try {
+                                Remove-AzDisk -ResourceGroupName $item.ResourceGroupName -Name $item.ResourceName -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+                                break
+                            }
+                            catch {
+                                $msg = $_.Exception.Message
+                                if ($msg -match 'NotFound|ResourceNotFound|ResourceGroupNotFound') { break }
+                                if ($try -lt 4 -and $msg -match '409|Conflict|DiskAttached|in use') {
+                                    & $doSleep 2
+                                    continue
+                                }
+                                throw
+                            }
+                        }
+                        for ($p = 0; $p -lt 4; $p++) {
+                            $chkDisk = Get-AzDisk -ResourceGroupName $item.ResourceGroupName -Name $item.ResourceName -DefaultProfile $ctx -ErrorAction SilentlyContinue
+                            if ($null -eq $chkDisk) { break }
+                            & $doSleep 2
+                        }
+                    }
+                    [void]$remainingSet.Remove($item.Id)
+                    & $persistRemaining
+                }
+            }
+        }
+        catch {
+            $safeErr = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $_.Exception.Message)
+            if ($safeErr.Length -gt 240) { $safeErr = $safeErr.Substring(0, 240) }
+            $blockedList.Add([ordered]@{ resourceId = $item.Id; reason = $safeErr })
+        }
+    }
+
+    return [pscustomobject]@{
+        Blocked   = @($blockedList.ToArray())
+        Remaining = @($remainingSet | ForEach-Object { [string]$_ })
+    }
+}
+
 function Invoke-FederalAvdTeardown {
     [CmdletBinding()]
     param(
@@ -6794,6 +7455,7 @@ function Invoke-FederalAvdTeardown {
         [string[]]$ApprovedSubscriptions = @(),
         [switch]$Execute,
         [switch]$DiscardLastCopy,
+        [switch]$RequireHmac,
         [switch]$Unattended,
         [string]$LabSubscriptionsPath,
         [string]$HmacKeyDirectory,
@@ -6827,6 +7489,16 @@ function Invoke-FederalAvdTeardown {
     $cpData = Read-DeployJsonSafe -Path $CheckpointPath
     [void](Test-DeployJsonSchema -Data $cpData -Schema $bundle.CheckpointSchema -ThrowOnError)
     $cpDir = Split-Path -Parent (Assert-SafeLocalPath -Path $CheckpointPath -Purpose 'TeardownCheckpoint')
+
+    $probeOrphans = @(if ($cpData.Contains('probeOrphans') -and $null -ne $cpData['probeOrphans']) {
+        $cpData['probeOrphans'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    })
+    $stages = @($cpData['stages'])
+    $isProbeOnlyCp = ($stages.Count -eq 0 -and $probeOrphans.Count -gt 0)
+
+    if ($RequireHmac -or $probeOrphans.Count -gt 0 -or $cpData.Contains('checkpointHmac')) {
+        [void](Test-DeployCheckpointHmac -CheckpointData $cpData -HmacKeyDirectory $HmacKeyDirectory -ThrowOnFailure)
+    }
 
     $resolvedCfg = $cpData['resolvedConfig']
     $cpTenant = [string]$cpData['tenantId']
@@ -6864,7 +7536,7 @@ function Invoke-FederalAvdTeardown {
         }
         & $addWriteSub $tSub
     }
-    foreach ($st in @($cpData['stages'])) {
+    foreach ($st in $stages) {
         if ($null -ne $st -and $st.Contains('subscriptionId')) {
             $stSub = [string]$st['subscriptionId']
             if ($roSet.Contains($stSub)) {
@@ -6878,6 +7550,22 @@ function Invoke-FederalAvdTeardown {
     }
     if ($resolvedCfg.Contains('privateDnsZonesSubscriptionId')) {
         & $addWriteSub ([string]$resolvedCfg['privateDnsZonesSubscriptionId']) -RequireInCpApproved
+    }
+    if ($resolvedCfg.Contains('existingSubnetResourceId') -and [string]$resolvedCfg['existingSubnetResourceId'] -match '\A/subscriptions/([^/]+)/') {
+        $probeSubCandidate = $Matches[1]
+        if ($probeOrphans.Count -gt 0 -and $roSet.Contains($probeSubCandidate)) {
+            throw "Probe orphan subscription '$probeSubCandidate' is in readOnlyPlatformSubscriptions; refusing probe teardown."
+        }
+        & $addWriteSub $probeSubCandidate -RequireInCpApproved
+    }
+    foreach ($poId in $probeOrphans) {
+        if ($poId -match '\A/subscriptions/([^/]+)/') {
+            $poSub = $Matches[1]
+            if ($roSet.Contains($poSub)) {
+                throw "Probe orphan subscription '$poSub' is in readOnlyPlatformSubscriptions; refusing teardown."
+            }
+            & $addWriteSub $poSub -RequireInCpApproved
+        }
     }
     if ($writeTargetList.Count -eq 0) {
         foreach ($cs in $cpSubs) { & $addWriteSub ([string]$cs) }
@@ -6901,20 +7589,24 @@ function Invoke-FederalAvdTeardown {
     $effSubs = $writeTargetSubs
 
     if (-not $Execute) {
-        $plan = @(
-            'Step 7 DRY-RUN (pass -Execute -DiscardLastCopy to mutate):',
-            '  7.1 Remove harness-created locks and verified policy assignments/definitions',
-            '  7.2 Pause Automated host-pool controllers (sessionHostManagement, sessionHostConfiguration, scalingPlan)',
-            '  7.3 Unregister/stop Recovery Services & Backup Vault protection BEFORE VM/storage deletion',
-            '  7.4 Remove app groups, host pool (-Force), session host VMs/disks/NICs (incl. KeepOne), and helper VMs',
-            '  7.5 Active delete + polling + -Location purge for Key Vaults & Managed HSMs (Invoke-AzRestMethod fallback), plus permanent -ForceDelete for lab-owned Log Analytics workspaces',
-            '  7.6 Delete ANF volumes -> pools -> account, Private DNS VNet links, cross-RG PEs/peerings/SALs',
-            '  7.7 Remove verified role assignments, check custom role definitions, delete deployment-op-verified lab RGs'
-        )
+        $plan = [System.Collections.Generic.List[string]]::new()
+        $plan.Add('Step 7 DRY-RUN (pass -Execute -DiscardLastCopy to mutate):')
+        if ($probeOrphans.Count -gt 0) {
+            $plan.Add("  7.0 Remove $($probeOrphans.Count) verified probeOrphans[] resource(s) (Schedule -> VM -> NIC -> OS disk; brownfield RG untouched)")
+        }
+        if ($stages.Count -gt 0) {
+            $plan.Add('  7.1 Remove harness-created locks and verified policy assignments/definitions')
+            $plan.Add('  7.2 Pause Automated host-pool controllers (sessionHostManagement, sessionHostConfiguration, scalingPlan)')
+            $plan.Add('  7.3 Unregister/stop Recovery Services & Backup Vault protection BEFORE VM/storage deletion')
+            $plan.Add('  7.4 Remove app groups, host pool (-Force), session host VMs/disks/NICs (incl. KeepOne), and helper VMs')
+            $plan.Add('  7.5 Active delete + polling + -Location purge for Key Vaults & Managed HSMs (Invoke-AzRestMethod fallback), plus permanent -ForceDelete for lab-owned Log Analytics workspaces')
+            $plan.Add('  7.6 Delete ANF volumes -> pools -> account, Private DNS VNet links, cross-RG PEs/peerings/SALs')
+            $plan.Add('  7.7 Remove verified role assignments, check custom role definitions, delete deployment-op-verified lab RGs')
+        }
         return [pscustomobject]@{
             ExitCode   = 0
             DryRun     = $true
-            Plan       = $plan
+            Plan       = @($plan.ToArray())
             Checkpoint = $cpData
         }
     }
@@ -6923,7 +7615,7 @@ function Invoke-FederalAvdTeardown {
     if (-not $DiscardLastCopy) {
         throw 'Teardown -Execute requires explicit -DiscardLastCopy acknowledgment.'
     }
-    if ($cpData['isLab'] -ne $true) {
+    if (-not $isProbeOnlyCp -and $cpData['isLab'] -ne $true) {
         throw 'Teardown -Execute refuses non-lab deployments (isLab != true).'
     }
 
@@ -6935,18 +7627,42 @@ function Invoke-FederalAvdTeardown {
         else {
             Initialize-DeployAzContext -LabRunId $labRunId -SubscriptionId $subId -TenantId $cpTenant -Cloud $cloud
         }
-        $labCheck = Test-IsLabSubscription -SubscriptionId $subId -PinnedContext $ctx -LabSubscriptionsPath $LabSubscriptionsPath -Unattended:$Unattended
-        if (-not $labCheck.Verified) {
-            throw "Teardown -Execute aborted: out-of-band lab marker unverified for subscription '$subId'."
+        if (-not $isProbeOnlyCp) {
+            $labCheck = Test-IsLabSubscription -SubscriptionId $subId -PinnedContext $ctx -LabSubscriptionsPath $LabSubscriptionsPath -Unattended:$Unattended
+            if (-not $labCheck.Verified) {
+                throw "Teardown -Execute aborted: out-of-band lab marker unverified for subscription '$subId'."
+            }
         }
         $ctxBySub[$subId] = $ctx
+    }
+
+    if ($isProbeOnlyCp) {
+        $probeTd = Remove-ProbeOrphansFromCheckpoint -CheckpointData $cpData -CheckpointPath $CheckpointPath -OutputPath $cpDir `
+            -ContextBySub $ctxBySub -ApprovedSubscriptions $effSubs -HmacKeyDirectory $HmacKeyDirectory -SleepFn $SleepFn -RepoRoot $RepoRoot
+        $probeExit = if ($probeTd.Blocked.Count -gt 0 -or $probeTd.Remaining.Count -gt 0) { 2 } else { 0 }
+        return [pscustomobject]@{
+            ExitCode            = $probeExit
+            DryRun              = $false
+            BlockedResources    = @($probeTd.Blocked)
+            UnexpectedResiduals = @($probeTd.Remaining)
+            Checkpoint          = $cpData
+        }
+    }
+
+    if ($probeOrphans.Count -gt 0) {
+        $preProbeTd = Remove-ProbeOrphansFromCheckpoint -CheckpointData $cpData -CheckpointPath $CheckpointPath -OutputPath $cpDir `
+            -ContextBySub $ctxBySub -ApprovedSubscriptions $effSubs -HmacKeyDirectory $HmacKeyDirectory -SleepFn $SleepFn -RepoRoot $RepoRoot
+        if ($preProbeTd.Blocked.Count -gt 0) {
+            foreach ($pb in $preProbeTd.Blocked) {
+                $cpData['blockedResources'] = @(@($cpData['blockedResources']) + $pb)
+            }
+        }
     }
 
     # Deployment-op-proven ownership (never tag-only fallback!)
     $verifiedRgs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $verifiedRes = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $verifiedRaIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    $stages = @($cpData['stages'])
     if ($stages.Count -eq 0) {
         throw 'Teardown -Execute aborted: checkpoint records zero deployment stages for ownership proof.'
     }
@@ -8258,6 +8974,7 @@ function Invoke-FederalAvdCli {
         [switch]$Teardown,
         [switch]$Execute,
         [switch]$DiscardLastCopy,
+        [switch]$RequireHmac,
         [switch]$Unattended,
         [switch]$LivePricing,
         [string]$OutputPath,
@@ -8276,6 +8993,17 @@ function Invoke-FederalAvdCli {
         [string]$ExtendedDeadlineJustification,
         [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
         [switch]$EstimateOnly,
+        [switch]$PreflightOnly,
+        [switch]$LiveEgressProbe,
+        [string]$ProbeResourceGroupName,
+        [string]$ProbeImageVersion,
+        [switch]$Pause,
+        [switch]$Force,
+        [string]$ForceRationale,
+        [switch]$KeepFirewall,
+        [switch]$IncludeFirewall,
+        [switch]$ResumePaused,
+        [string]$HmacKeyDirectory,
         [switch]$DebugRequested,
         [string]$RepoRoot
     )
@@ -8285,8 +9013,68 @@ function Invoke-FederalAvdCli {
     $bundle = Get-DeployContract -RepoRoot $RepoRoot
 
     try {
+        # Mutual-exclusion & input guards
+        if ($LiveEgressProbe -and -not $PreflightOnly) {
+            throw '-LiveEgressProbe requires -PreflightOnly.'
+        }
+        if (-not [string]::IsNullOrWhiteSpace($ProbeResourceGroupName) -and -not $LiveEgressProbe) {
+            throw '-ProbeResourceGroupName requires -LiveEgressProbe.'
+        }
+        if (-not [string]::IsNullOrWhiteSpace($ProbeImageVersion) -and -not $LiveEgressProbe) {
+            throw '-ProbeImageVersion requires -LiveEgressProbe.'
+        }
+        if ($PreflightOnly -and $EstimateOnly -and -not $LiveEgressProbe) {
+            throw '-PreflightOnly combined with -EstimateOnly requires -LiveEgressProbe.'
+        }
+        if ($KeepFirewall -and $IncludeFirewall) {
+            throw '-KeepFirewall and -IncludeFirewall are mutually exclusive.'
+        }
+        if ($Force) {
+            if ([string]::IsNullOrWhiteSpace($ForceRationale)) {
+                throw '-Force requires a non-empty -ForceRationale (10-500 Unicode runes).'
+            }
+            if ($ForceRationale -match '[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]' -or $ForceRationale -match '\uDB40[\uDC00-\uDC7F]' -or $ForceRationale.IndexOf([char]0x1B) -ge 0) {
+                throw '-ForceRationale contains disallowed control, ANSI, or bidi override characters.'
+            }
+            $scrubbedRat = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $ForceRationale)
+            $ratRunes = @($scrubbedRat.EnumerateRunes()).Count
+            if ($ratRunes -lt 10 -or $ratRunes -gt 500) {
+                throw "-ForceRationale post-scrub length ($ratRunes runes) must be between 10 and 500."
+            }
+        }
+
         if (-not $EstimateOnly) {
-            Test-RequiredAzCommands -ThrowOnMissing | Out-Null
+            $azMode = if ($ParameterSetName -eq 'Teardown' -or $Teardown) {
+                'Teardown'
+            }
+            elseif ($ParameterSetName -in @('Pause', 'ResumePaused') -or $Pause -or $ResumePaused) {
+                'Lifecycle'
+            }
+            elseif ($PreflightOnly -and $LiveEgressProbe) {
+                'Tier2Probe'
+            }
+            elseif ($PreflightOnly) {
+                'Tier1Preflight'
+            }
+            else {
+                'Base'
+            }
+            Test-RequiredAzCommands -Mode $azMode -ThrowOnMissing | Out-Null
+        }
+
+        if ($ParameterSetName -eq 'Pause' -or $Pause) {
+            $pauseOut = Invoke-FederalAvdPause -CheckpointPath $Resume -TenantId $TenantId -ApprovedSubscriptions $ApprovedSubscriptions `
+                -Force:$Force -ForceRationale $ForceRationale -KeepFirewall:$KeepFirewall -IncludeFirewall:$IncludeFirewall `
+                -LivePricing:$LivePricing -Unattended:$Unattended -OutputPath $OutputPath -AllowInRepo:$AllowInRepo `
+                -HeadlessDeviceCode:$HeadlessDeviceCode -HmacKeyDirectory $HmacKeyDirectory -NowUtc $startUtc -RepoRoot $RepoRoot
+            return [int]$pauseOut.ExitCode
+        }
+
+        if ($ParameterSetName -eq 'ResumePaused' -or $ResumePaused) {
+            $rpOut = Invoke-FederalAvdResumePaused -CheckpointPath $Resume -TenantId $TenantId -ApprovedSubscriptions $ApprovedSubscriptions `
+                -Unattended:$Unattended -OutputPath $OutputPath -AllowInRepo:$AllowInRepo `
+                -HeadlessDeviceCode:$HeadlessDeviceCode -HmacKeyDirectory $HmacKeyDirectory -NowUtc $startUtc -RepoRoot $RepoRoot
+            return [int]$rpOut.ExitCode
         }
 
         if ($ParameterSetName -eq 'Teardown' -or $Teardown) {
@@ -8297,7 +9085,8 @@ function Invoke-FederalAvdCli {
                 }
             }
             $tdRes = Invoke-FederalAvdTeardown -CheckpointPath $Resume -TenantId $TenantId -ApprovedSubscriptions $ApprovedSubscriptions `
-                -Execute:$Execute -DiscardLastCopy:$DiscardLastCopy -Unattended:$Unattended -RepoRoot $RepoRoot
+                -Execute:$Execute -DiscardLastCopy:$DiscardLastCopy -RequireHmac:$RequireHmac -Unattended:$Unattended `
+                -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot
             $tdExit = [int]$tdRes.ExitCode
             if ($tdExit -ne 0) {
                 $redactDiag = {
@@ -8340,7 +9129,8 @@ function Invoke-FederalAvdCli {
                 -OutputPath $OutputPath -AllowInRepo:$AllowInRepo -ApproveEstimate $ApproveEstimate `
                 -ApproveEstimateDigest $ApproveEstimateDigest -ApprovalExpiresUtc $ApprovalExpiresUtc `
                 -ConfirmManagedHsmSoftDeleteBilling:$ConfirmManagedHsmSoftDeleteBilling -GoBatchRef $GoBatchRef `
-                -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -NowUtc $startUtc -RepoRoot $RepoRoot
+                -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification `
+                -HmacKeyDirectory $HmacKeyDirectory -NowUtc $startUtc -RepoRoot $RepoRoot
             return [int]$resOut.ExitCode
         }
 
@@ -8437,6 +9227,12 @@ function Invoke-FederalAvdCli {
             if ($ParameterSetName -ne 'Config') {
                 throw '-EstimateOnly is only supported with -ConfigFile.'
             }
+            if ($PreflightOnly -and $LiveEgressProbe) {
+                $probeEstOut = Invoke-BrownfieldLiveEgressProbe -Config $config -EstimateOnly -OutputPath $OutputPath -AllowInRepo:$AllowInRepo `
+                    -ProbeResourceGroupName $ProbeResourceGroupName -ProbeImageVersion $ProbeImageVersion `
+                    -Unattended:$Unattended -NowUtc $startUtc -RepoRoot $RepoRoot
+                return [int]$probeEstOut.ExitCode
+            }
             $pricesEst = Get-DeployPrices -Config $config -LivePricing:$LivePricing -NowUtc $startUtc -RepoRoot $RepoRoot
             Assert-DeployLivePricingPolicy -PriceData $pricesEst -Config $config -LivePricing:$LivePricing -Unattended:$Unattended
             $estOnly = Get-DeployCostEstimate -Config $config -PriceData $pricesEst -GoBatchRef $GoBatchRef `
@@ -8463,6 +9259,62 @@ function Invoke-FederalAvdCli {
                 }
             }
             Write-Host ([System.Text.Json.JsonSerializer]::Serialize($estOnly.WrittenCostEstimate, [object]))
+            return 0
+        }
+
+        if ($PreflightOnly) {
+            $runIdPf = [string]$config['labRunId']
+            $effOutPf = if ([string]::IsNullOrWhiteSpace($OutputPath)) {
+                Join-Path ([Environment]::GetFolderPath('UserProfile')) ".avd-ops/runs/$runIdPf"
+            } else { $OutputPath }
+            $effOutPf = Assert-SafeLocalPath -Path $effOutPf -Purpose 'OutputPath'
+            if ((Test-IsInsideGitRepo -Path $effOutPf) -and -not $AllowInRepo) {
+                throw "Refusing -OutputPath inside a git working tree ('$effOutPf') without -AllowInRepo."
+            }
+            if (Test-IsOneDrivePath -Path $effOutPf) {
+                if ($Unattended) { throw "Refusing OneDrive-synced -OutputPath '$effOutPf' in -Unattended mode." }
+                $odAckPf = Read-Host "OutputPath '$effOutPf' appears OneDrive-synced. Type YES to continue"
+                if ($odAckPf -cne 'YES') { throw 'Aborted due to OneDrive-synced OutputPath.' }
+            }
+            if (-not $AllowInRepo) {
+                [void](New-HardenedDirectory -Path $effOutPf)
+                [void](Clear-StaleStagingDirs -OutputPath $effOutPf)
+                if ($Log) { [void](Initialize-DeployLogger -OutputPath $effOutPf -DebugRequested:$DebugRequested) }
+            }
+
+            $roSubsPf = if ($config.Contains('readOnlyPlatformSubscriptions') -and $null -ne $config['readOnlyPlatformSubscriptions']) {
+                @($config['readOnlyPlatformSubscriptions'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+            } else { @() }
+            [void](Assert-WriteVsReadOnlyDisjoint -ApprovedSubscriptions @($config['approvedSubscriptions']) -ReadOnlyPlatformSubscriptions $roSubsPf)
+
+            $pinnedPf = @{}
+            foreach ($s in @($config['approvedSubscriptions'])) {
+                $pinnedPf[$s] = Initialize-DeployAzContext -LabRunId $runIdPf -SubscriptionId $s -TenantId ([string]$config['tenantId']) -Cloud ([string]$config['cloud']) -HeadlessDeviceCode:$HeadlessDeviceCode
+            }
+            $roCtxPf = @{}
+            foreach ($ro in $roSubsPf) {
+                $roCtxPf[$ro] = Initialize-DeployAzContext -LabRunId $runIdPf -SubscriptionId $ro -TenantId ([string]$config['tenantId']) -Cloud ([string]$config['cloud']) -HeadlessDeviceCode:$HeadlessDeviceCode
+            }
+
+            $pfOnly = Test-DeployPreflight -Config $config -PinnedContexts $pinnedPf -ReadOnlyContexts $roCtxPf -Unattended:$Unattended -RepoRoot $RepoRoot
+            if (-not $pfOnly.Passed) {
+                throw "Step 2 preflight failed: $($pfOnly.Errors -join '; ')"
+            }
+            if ($config.Contains('existingSubnetResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$config['existingSubnetResourceId'])) {
+                $bfStrict = Test-BrownfieldSubnetPreflight -Config $config -PinnedContexts $pinnedPf -ReadOnlyContexts $roCtxPf -FailOnMissingVnet -RepoRoot $RepoRoot
+                if (-not $bfStrict.Passed) {
+                    throw "Tier 1 brownfield subnet preflight failed: $($bfStrict.Errors -join '; ')"
+                }
+            }
+            if ($LiveEgressProbe) {
+                $probeRes = Invoke-BrownfieldLiveEgressProbe -Config $config -PinnedContexts $pinnedPf -LivePricing:$LivePricing `
+                    -ProbeResourceGroupName $ProbeResourceGroupName -ProbeImageVersion $ProbeImageVersion `
+                    -OutputPath $effOutPf -AllowInRepo:$AllowInRepo -HmacKeyDirectory $HmacKeyDirectory `
+                    -ApproveEstimate $ApproveEstimate -ApproveEstimateDigest $ApproveEstimateDigest `
+                    -ApprovalExpiresUtc $ApprovalExpiresUtc -GoBatchRef $GoBatchRef `
+                    -Unattended:$Unattended -NowUtc $startUtc -RepoRoot $RepoRoot
+                return [int]$probeRes.ExitCode
+            }
             return 0
         }
 
@@ -8604,16 +9456,16 @@ function Invoke-FederalAvdCli {
             if ([bool]$mat['supportsNetworkingStep'] -and $config['deployNetworking'] -eq $true) {
                 [void](Invoke-FederalAvdStage -Stage 'networking' -Config $config -CheckoutInfo $checkoutInfo -PinnedContext $targetCtx `
                     -OutputPath $effOutputPath -CheckpointPath $cpPath -CheckpointData $cpData -ReadOnlySubscriptions $readOnlySubs -PinnedContexts $pinnedContexts `
-                    -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -RepoRoot $RepoRoot)
+                    -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot)
             }
             if ([bool]$mat['supportsSharedServicesStep'] -and $config['deploySharedServices'] -eq $true) {
                 [void](Invoke-FederalAvdStage -Stage 'sharedServices' -Config $config -CheckoutInfo $checkoutInfo -PinnedContext $targetCtx `
                     -OutputPath $effOutputPath -CheckpointPath $cpPath -CheckpointData $cpData -ReadOnlySubscriptions $readOnlySubs -PinnedContexts $pinnedContexts `
-                    -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -RepoRoot $RepoRoot)
+                    -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot)
             }
             [void](Invoke-FederalAvdStage -Stage $pathKey -Config $config -CheckoutInfo $checkoutInfo -PinnedContext $targetCtx `
                 -OutputPath $effOutputPath -CheckpointPath $cpPath -CheckpointData $cpData -ReadOnlySubscriptions $readOnlySubs -PinnedContexts $pinnedContexts `
-                -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -RepoRoot $RepoRoot)
+                -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot)
 
             [void](Export-FederalAvdHandoff -Config $config -CheckpointData $cpData -OutputPath $effOutputPath -AllowInRepo:$AllowInRepo -RepoRoot $RepoRoot)
         }
@@ -9444,6 +10296,2464 @@ function ConvertTo-ByoDeployerHandoff {
 
 #endregion
 
+#region Wave 2 (ADR 0072): A6 Two-Tier Brownfield Pre-Flight & A7 Checkpoint-Scoped Lifecycle
+
+function Test-NsgPortMatch {
+    param(
+        [int]$TargetPort,
+        $Rule
+    )
+    $portSpecs = [System.Collections.Generic.List[string]]::new()
+    if ($Rule.PSObject.Properties['DestinationPortRanges'] -and $null -ne $Rule.DestinationPortRanges) {
+        foreach ($pr in @($Rule.DestinationPortRanges)) {
+            if (-not [string]::IsNullOrWhiteSpace([string]$pr)) { $portSpecs.Add(([string]$pr).Trim()) }
+        }
+    }
+    if ($Rule.PSObject.Properties['DestinationPortRange'] -and $null -ne $Rule.DestinationPortRange) {
+        foreach ($pr in @($Rule.DestinationPortRange)) {
+            if (-not [string]::IsNullOrWhiteSpace([string]$pr)) { $portSpecs.Add(([string]$pr).Trim()) }
+        }
+    }
+    if ($portSpecs.Count -eq 0) { return @{ Matched = $false; IsExplicitPort = $false } }
+    $isWildcardOnly = $true
+    $matched = $false
+    foreach ($spec in $portSpecs) {
+        if ($spec -eq '*') {
+            $matched = $true
+            continue
+        }
+        $isWildcardOnly = $false
+        if ($spec -match '\A(\d{1,5})\z') {
+            if ([int]$Matches[1] -eq $TargetPort) { $matched = $true }
+        }
+        elseif ($spec -match '\A(\d{1,5})-(\d{1,5})\z') {
+            $lo = [int]$Matches[1]
+            $hi = [int]$Matches[2]
+            if ($TargetPort -ge $lo -and $TargetPort -le $hi) { $matched = $true }
+        }
+    }
+    return @{ Matched = $matched; IsExplicitPort = ($matched -and -not $isWildcardOnly) }
+}
+
+function Test-NsgPrefixMatch {
+    param(
+        [string[]]$CandidateValues,
+        [string]$SubnetPrefix,
+        [string[]]$AllowedServiceTags
+    )
+    $vals = [System.Collections.Generic.List[string]]::new()
+    foreach ($cv in @($CandidateValues)) {
+        if (-not [string]::IsNullOrWhiteSpace($cv)) { $vals.Add($cv.Trim()) }
+    }
+    if ($vals.Count -eq 0) { return $false }
+
+    $subnetParsed = if (-not [string]::IsNullOrWhiteSpace($SubnetPrefix)) { ConvertFrom-Ipv4CidrStrict -Cidr $SubnetPrefix } else { $null }
+    foreach ($v in $vals) {
+        if ($v -in @('*', '0.0.0.0/0')) { return $true }
+        foreach ($tag in $AllowedServiceTags) {
+            if ($v -ieq $tag) { return $true }
+        }
+        if ($null -ne $subnetParsed) {
+            $ruleCidr = ConvertFrom-Ipv4CidrStrict -Cidr $v
+            if ($null -ne $ruleCidr) {
+                $rStart = $ruleCidr.addr
+                $rEnd = $rStart + $ruleCidr.size - 1
+                $sStart = $subnetParsed.addr
+                $sEnd = $sStart + $subnetParsed.size - 1
+                if ($sStart -le $rEnd -and $rStart -le $sEnd) { return $true }
+            }
+        }
+    }
+    return $false
+}
+
+function Test-BrownfieldSubnetPreflight {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
+        [Parameter(Mandatory)][hashtable]$PinnedContexts,
+        [hashtable]$ReadOnlyContexts = @{},
+        [switch]$FailOnMissingVnet,
+        [switch]$RequireShortpath,
+        [string]$RepoRoot
+    )
+
+    $errors = [System.Collections.Generic.List[string]]::new()
+    $warnings = [System.Collections.Generic.List[string]]::new()
+    $notices = [System.Collections.Generic.List[string]]::new()
+
+    $subnetId = if ($Config.Contains('existingSubnetResourceId')) { [string]$Config['existingSubnetResourceId'] } else { '' }
+    if ([string]::IsNullOrWhiteSpace($subnetId)) {
+        $errors.Add('existingSubnetResourceId is required for brownfield subnet preflight.')
+        return [pscustomobject]@{ Passed = $false; Errors = @($errors.ToArray()); Warnings = @($warnings.ToArray()); Notices = @($notices.ToArray()) }
+    }
+
+    $approvedSubs = [string[]]@($Config['approvedSubscriptions'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    $roSubs = [string[]]@(if ($Config.Contains('readOnlyPlatformSubscriptions') -and $null -ne $Config['readOnlyPlatformSubscriptions']) {
+        $Config['readOnlyPlatformSubscriptions'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    })
+    $allowedSubs = [string[]]@($approvedSubs + $roSubs)
+
+    $parsedSub = $null
+    try {
+        $parsedSub = Test-ArmResourceIdSemantic -ResourceId $subnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $allowedSubs -RepoRoot $RepoRoot
+    }
+    catch {
+        $errors.Add($_.Exception.Message)
+        return [pscustomobject]@{ Passed = $false; Errors = @($errors.ToArray()); Warnings = @($warnings.ToArray()); Notices = @($notices.ToArray()) }
+    }
+
+    if ($roSubs | Where-Object { $_ -ieq $parsedSub.SubscriptionId }) {
+        $joinNotice = "Brownfield subnet subscription '$($parsedSub.SubscriptionId)' is in readOnlyPlatformSubscriptions; deploying session hosts requires Microsoft.Network/virtualNetworks/subnets/join/action."
+        $notices.Add($joinNotice)
+        $warnings.Add($joinNotice)
+    }
+
+    $vnetId = if ($subnetId -match '\A(/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\.Network/virtualNetworks/([^/]+))/subnets/([^/]+)\z') {
+        $Matches[1]
+    } else { '' }
+    $vnetName = if ($subnetId -match '/virtualNetworks/([^/]+)/subnets/([^/]+)\z') { $Matches[1] } else { '' }
+    $subnetName = $parsedSub.ResourceName
+
+    $vnetCtx = Get-ContextForSubscription -SubscriptionId $parsedSub.SubscriptionId -PinnedContexts $PinnedContexts -ReadOnlyContexts $ReadOnlyContexts
+    if ($null -eq $vnetCtx) {
+        $errors.Add("Missing pinned or read-only context for brownfield subnet subscription '$($parsedSub.SubscriptionId)'.")
+        return [pscustomobject]@{ Passed = $false; Errors = @($errors.ToArray()); Warnings = @($warnings.ToArray()); Notices = @($notices.ToArray()) }
+    }
+
+    $vnetObj = $null
+    try {
+        $vnetObj = Get-AzVirtualNetwork -ResourceGroupName $parsedSub.ResourceGroupName -Name $vnetName -DefaultProfile $vnetCtx -ErrorAction SilentlyContinue
+    }
+    catch {
+        $vnetObj = $null
+    }
+
+    if ($null -eq $vnetObj) {
+        $missMsg = "Brownfield VNet '$vnetName' in RG '$($parsedSub.ResourceGroupName)' could not be retrieved."
+        if ($FailOnMissingVnet) { $errors.Add($missMsg) } else { $warnings.Add($missMsg) }
+        return [pscustomobject]@{ Passed = ($errors.Count -eq 0); Errors = @($errors.ToArray()); Warnings = @($warnings.ToArray()); Notices = @($notices.ToArray()) }
+    }
+
+    $sn = @($vnetObj.Subnets) | Where-Object {
+        $null -ne $_ -and (
+            ($_.PSObject.Properties['Id'] -and [string]$_.Id -ieq $subnetId) -or
+            ($_.PSObject.Properties['Name'] -and [string]$_.Name -ieq $subnetName)
+        )
+    } | Select-Object -First 1
+
+    if ($null -eq $sn) {
+        $snMissMsg = "Brownfield subnet '$subnetName' not found in VNet '$vnetName'."
+        if ($FailOnMissingVnet) { $errors.Add($snMissMsg) } else { $warnings.Add($snMissMsg) }
+        return [pscustomobject]@{ Passed = ($errors.Count -eq 0); Errors = @($errors.ToArray()); Warnings = @($warnings.ToArray()); Notices = @($notices.ToArray()) }
+    }
+
+    # 1. Delegations check
+    $delegations = @(if ($sn.PSObject.Properties['Delegations'] -and $null -ne $sn.Delegations) {
+        $sn.Delegations | Where-Object { $null -ne $_ -and (($_.PSObject.Properties['ServiceName'] -and -not [string]::IsNullOrWhiteSpace([string]$_.ServiceName)) -or ($_ -is [string] -and -not [string]::IsNullOrWhiteSpace($_))) }
+    })
+    foreach ($del in $delegations) {
+        $svcName = if ($del.PSObject.Properties['ServiceName']) { [string]$del.ServiceName } else { [string]$del }
+        if (-not [string]::IsNullOrWhiteSpace($svcName)) {
+            $errors.Add("Brownfield subnet '$subnetName' carries incompatible delegation '$svcName'; AVD session host subnets must not be delegated.")
+        }
+    }
+
+    # 2. Unified Live IP Capacity Check
+    $snPrefix = if ($sn.PSObject.Properties['AddressPrefix'] -and -not [string]::IsNullOrWhiteSpace([string]$sn.AddressPrefix)) {
+        @($sn.AddressPrefix)[0]
+    }
+    elseif ($sn.PSObject.Properties['AddressPrefixes'] -and $null -ne $sn.AddressPrefixes) {
+        @($sn.AddressPrefixes)[0]
+    }
+    else { '' }
+
+    $pathKey = [string]$Config['path']
+    $hosts = if ($pathKey -eq 'poc' -and $Config['deployFSLogixStorage'] -ne $false) { 2 } elseif ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) { [int]$Config['sessionHostCount'] } else { 1 }
+    $helpers = if ($Config['enableHelperVm'] -eq $true) { 1 } else { 0 }
+    $usedIps = $(if ($sn.PSObject.Properties['IpConfigurations'] -and $null -ne $sn.IpConfigurations) { @($sn.IpConfigurations).Count } else { 0 }) +
+               $(if ($sn.PSObject.Properties['IpAllocations'] -and $null -ne $sn.IpAllocations) { @($sn.IpAllocations).Count } else { 0 })
+
+    if (-not [string]::IsNullOrWhiteSpace([string]$snPrefix)) {
+        try {
+            $cap = Test-BrownfieldSubnetCapacity -SubnetPrefix ([string]$snPrefix) -SessionHostCount $hosts -HelperCount $helpers -UsedIps $usedIps
+            if (-not $cap.sufficient) {
+                $errors.Add("Insufficient IP headroom in brownfield subnet '$subnetName' ($($cap.subnetPrefix)): available=$($cap.availableIps) (used=$($cap.usedIps)), required=$($cap.requiredIps).")
+            }
+        }
+        catch {
+            $warnings.Add("Unable to evaluate brownfield subnet IP capacity for '$subnetName': $($_.Exception.Message)")
+        }
+    }
+
+    # Helper to extract subscription/RG/name from cross-sub resource IDs without throwing
+    $isSubAllowed = {
+        param([string]$SubCandidate)
+        return (@($allowedSubs | Where-Object { $_ -ieq $SubCandidate }).Count -gt 0)
+    }
+
+    # 3. Attached NSG Outbound Rule Inspection
+    $nsgId = if ($sn.PSObject.Properties['NetworkSecurityGroup'] -and $null -ne $sn.NetworkSecurityGroup -and $sn.NetworkSecurityGroup.PSObject.Properties['Id']) {
+        [string]$sn.NetworkSecurityGroup.Id
+    } else { '' }
+
+    if (-not [string]::IsNullOrWhiteSpace($nsgId)) {
+        $nicNsgCaveat = 'Tier 1 inspects subnet-attached NSG only; NIC-level NSGs are not evaluated in Tier 1.'
+        $notices.Add($nicNsgCaveat)
+        $warnings.Add($nicNsgCaveat)
+        if ($nsgId -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/networkSecurityGroups/([^/]+)\z') {
+            $nsgSub = $Matches[1]; $nsgRg = $Matches[2]; $nsgName = $Matches[3]
+            if (-not (& $isSubAllowed $nsgSub)) {
+                $warnings.Add("Attached NSG '$nsgName' resides in subscription '$nsgSub' outside approvedSubscriptions/readOnlyPlatformSubscriptions; NSG inspection skipped.")
+            }
+            else {
+                $nsgCtx = Get-ContextForSubscription -SubscriptionId $nsgSub -PinnedContexts $PinnedContexts -ReadOnlyContexts $ReadOnlyContexts
+                if ($null -eq $nsgCtx) {
+                    $warnings.Add("Missing context for attached NSG subscription '$nsgSub'; NSG inspection skipped.")
+                }
+                else {
+                    try {
+                        $nsgObj = Get-AzNetworkSecurityGroup -ResourceGroupName $nsgRg -Name $nsgName -DefaultProfile $nsgCtx -ErrorAction Stop
+                        if ($null -ne $nsgObj) {
+                            $allRules = @()
+                            if ($nsgObj.PSObject.Properties['SecurityRules'] -and $null -ne $nsgObj.SecurityRules) { $allRules += @($nsgObj.SecurityRules) }
+                            if ($nsgObj.PSObject.Properties['DefaultSecurityRules'] -and $null -ne $nsgObj.DefaultSecurityRules) { $allRules += @($nsgObj.DefaultSecurityRules) }
+                            $outboundRules = @($allRules | Where-Object { $null -ne $_ -and [string]$_.Direction -ieq 'Outbound' } | Sort-Object { [int]$_.Priority })
+
+                            foreach ($targetPortInfo in @(
+                                @{ Proto = 'Tcp'; Port = 443; AlwaysError = $true; DestTags = @('WindowsVirtualDesktop', 'AzureCloud', 'Internet') },
+                                @{ Proto = 'Udp'; Port = 3390; AlwaysError = ($RequireShortpath -or ($Config['enableShortpath'] -eq $true)); DestTags = @('Internet', 'AzureCloud', 'WindowsVirtualDesktop') }
+                            )) {
+                                foreach ($rule in $outboundRules) {
+                                    $rProto = [string]$rule.Protocol
+                                    if ($rProto -ine '*' -and $rProto -ine $targetPortInfo.Proto) { continue }
+
+                                    $portMatch = Test-NsgPortMatch -TargetPort $targetPortInfo.Port -Rule $rule
+                                    if (-not $portMatch.Matched) { continue }
+
+                                    $srcList = @()
+                                    if ($rule.PSObject.Properties['SourceAddressPrefixes'] -and $null -ne $rule.SourceAddressPrefixes) { $srcList += @($rule.SourceAddressPrefixes | ForEach-Object { [string]$_ }) }
+                                    if ($rule.PSObject.Properties['SourceAddressPrefix'] -and $null -ne $rule.SourceAddressPrefix) { $srcList += @($rule.SourceAddressPrefix | ForEach-Object { [string]$_ }) }
+                                    if (-not (Test-NsgPrefixMatch -CandidateValues $srcList -SubnetPrefix ([string]$snPrefix) -AllowedServiceTags @('VirtualNetwork'))) { continue }
+
+                                    $dstList = @()
+                                    if ($rule.PSObject.Properties['DestinationAddressPrefixes'] -and $null -ne $rule.DestinationAddressPrefixes) { $dstList += @($rule.DestinationAddressPrefixes | ForEach-Object { [string]$_ }) }
+                                    if ($rule.PSObject.Properties['DestinationAddressPrefix'] -and $null -ne $rule.DestinationAddressPrefix) { $dstList += @($rule.DestinationAddressPrefix | ForEach-Object { [string]$_ }) }
+                                    if (-not (Test-NsgPrefixMatch -CandidateValues $dstList -SubnetPrefix '' -AllowedServiceTags $targetPortInfo.DestTags)) { continue }
+
+                                    # First matching rule wins
+                                    if ([string]$rule.Access -ieq 'Deny') {
+                                        $msg = "NSG '$nsgName' outbound rule '$($rule.Name)' (priority $($rule.Priority)) denies $($targetPortInfo.Proto) port $($targetPortInfo.Port)."
+                                        if ($targetPortInfo.AlwaysError -or $portMatch.IsExplicitPort) {
+                                            $errors.Add($msg)
+                                        }
+                                        else {
+                                            $warnings.Add("$msg RDP Shortpath over UDP 3390 will be unavailable.")
+                                        }
+                                    }
+                                    break
+                                }
+                            }
+                        }
+                    }
+                    catch {
+                        $warnings.Add("Unable to inspect attached NSG '$nsgName': $($_.Exception.Message)")
+                    }
+                }
+            }
+        }
+        else {
+            $warnings.Add("Unable to parse attached NSG resource ID '$nsgId'; NSG inspection skipped.")
+        }
+    }
+
+    # 4. Attached UDR / Route Table Inspection
+    $rtId = if ($sn.PSObject.Properties['RouteTable'] -and $null -ne $sn.RouteTable -and $sn.RouteTable.PSObject.Properties['Id']) {
+        [string]$sn.RouteTable.Id
+    } else { '' }
+
+    if (-not [string]::IsNullOrWhiteSpace($rtId)) {
+        if ($rtId -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/routeTables/([^/]+)\z') {
+            $rtSub = $Matches[1]; $rtRg = $Matches[2]; $rtName = $Matches[3]
+            if (-not (& $isSubAllowed $rtSub)) {
+                $warnings.Add("Attached Route Table '$rtName' resides in subscription '$rtSub' outside approvedSubscriptions/readOnlyPlatformSubscriptions; UDR inspection skipped.")
+            }
+            else {
+                $rtCtx = Get-ContextForSubscription -SubscriptionId $rtSub -PinnedContexts $PinnedContexts -ReadOnlyContexts $ReadOnlyContexts
+                if ($null -eq $rtCtx) {
+                    $warnings.Add("Missing context for attached Route Table subscription '$rtSub'; UDR inspection skipped.")
+                }
+                else {
+                    try {
+                        $rtObj = Get-AzRouteTable -ResourceGroupName $rtRg -Name $rtName -DefaultProfile $rtCtx -ErrorAction Stop
+                        if ($null -ne $rtObj -and $rtObj.PSObject.Properties['Routes'] -and $null -ne $rtObj.Routes) {
+                            foreach ($route in @($rtObj.Routes)) {
+                                if ($null -eq $route) { continue }
+                                $nhType = [string]$route.NextHopType
+                                $ap = [string]$route.AddressPrefix
+                                if ($nhType -in @('VirtualAppliance', 'VirtualNetworkGateway') -and ($ap -eq '0.0.0.0/0' -or $ap -match '\A(?:20\.|40\.|52\.|13\.|104\.)')) {
+                                    $warnings.Add("Route Table '$rtName' route '$($route.Name)' ($ap -> $nhType) forces egress through an upstream NVA/gateway; static Tier 1 cannot inspect NVA rules -- run -PreflightOnly -LiveEgressProbe to verify AVD egress.")
+                                }
+                            }
+                        }
+                    }
+                    catch {
+                        $warnings.Add("Unable to inspect attached Route Table '$rtName': $($_.Exception.Message)")
+                    }
+                }
+            }
+        }
+        else {
+            $warnings.Add("Unable to parse attached Route Table resource ID '$rtId'; UDR inspection skipped.")
+        }
+    }
+
+    # 5. VNet Custom DNS Server Check
+    if ($vnetObj.PSObject.Properties['DhcpOptions'] -and $null -ne $vnetObj.DhcpOptions -and
+        $vnetObj.DhcpOptions.PSObject.Properties['DnsServers'] -and @($vnetObj.DhcpOptions.DnsServers).Count -gt 0) {
+        $idSol = [string]$Config['identitySolution']
+        if ($idSol -eq 'EntraId') {
+            $warnings.Add("VNet '$vnetName' configures custom DNS servers while identitySolution is 'EntraId'; verify custom DNS forwarders resolve Private DNS zones and AVD endpoints.")
+        }
+        else {
+            $notices.Add("VNet '$vnetName' configures custom DNS servers (aligned with identitySolution '$idSol').")
+        }
+    }
+
+    # 6. Private DNS Zone VNet Link Check
+    $peEnabled = ($Config.Contains('enablePrivateEndpoints') -and $Config['enablePrivateEndpoints'] -eq $true) -or
+                 ($Config.Contains('privateEndpoints') -and $Config['privateEndpoints'] -eq $true) -or
+                 ($Config.Contains('privateDnsZonesSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['privateDnsZonesSubscriptionId'])) -or
+                 ($Config.Contains('deploySharedServices') -and $Config['deploySharedServices'] -eq $true) -or
+                 ($Config.Contains('deployFSLogixStorage') -and $Config['deployFSLogixStorage'] -eq $true -and [string]$Config['storagePublicNetworkAccess'] -eq 'Disabled')
+    if ($peEnabled) {
+        $dnsSub = if ($Config.Contains('privateDnsZonesSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['privateDnsZonesSubscriptionId'])) {
+            [string]$Config['privateDnsZonesSubscriptionId']
+        } else {
+            [string]$Config['targetSubscriptionId']
+        }
+        if (-not (& $isSubAllowed $dnsSub)) {
+            $warnings.Add("Private DNS subscription '$dnsSub' is outside approvedSubscriptions/readOnlyPlatformSubscriptions; Private DNS VNet link inspection skipped.")
+        }
+        else {
+            $dnsCtx = Get-ContextForSubscription -SubscriptionId $dnsSub -PinnedContexts $PinnedContexts -ReadOnlyContexts $ReadOnlyContexts
+            if ($null -eq $dnsCtx) {
+                $warnings.Add("Missing context for Private DNS subscription '$dnsSub'; Private DNS VNet link inspection skipped.")
+            }
+            else {
+                try {
+                    $probeContract = Get-ProbeContract -RepoRoot $RepoRoot
+                    $cloud = [string]$Config['cloud']
+                    $expectedZones = @($probeContract['clouds'][$cloud]['privateDnsZones'])
+                    $explicitDnsRg = if ($Config.Contains('resourceGroupOverrides') -and $Config['resourceGroupOverrides'] -is [System.Collections.IDictionary] -and $Config['resourceGroupOverrides'].Contains('privateDNSZonesResourceGroupName')) {
+                        [string]$Config['resourceGroupOverrides']['privateDNSZonesResourceGroupName']
+                    } else { '' }
+                    $zoneRgMap = @{}
+                    if ([string]::IsNullOrWhiteSpace($explicitDnsRg)) {
+                        $dnsZonesRes = @(Get-AzResource -ResourceType 'Microsoft.Network/privateDnsZones' -DefaultProfile $dnsCtx -ErrorAction SilentlyContinue)
+                        foreach ($dzr in $dnsZonesRes) {
+                            if ($null -ne $dzr -and $dzr.PSObject.Properties['Name'] -and $dzr.PSObject.Properties['ResourceGroupName']) {
+                                $zoneRgMap[[string]$dzr.Name] = [string]$dzr.ResourceGroupName
+                            }
+                        }
+                    }
+                    foreach ($zName in $expectedZones) {
+                        $zRg = if (-not [string]::IsNullOrWhiteSpace($explicitDnsRg)) { $explicitDnsRg } elseif ($zoneRgMap.ContainsKey($zName)) { $zoneRgMap[$zName] } else { $parsedSub.ResourceGroupName }
+                        $links = @()
+                        try {
+                            $links = @(Get-AzPrivateDnsVirtualNetworkLink -ResourceGroupName $zRg -ZoneName $zName -DefaultProfile $dnsCtx -ErrorAction SilentlyContinue)
+                        }
+                        catch {
+                            $links = @()
+                        }
+                        $linkedToVnet = @($links | Where-Object {
+                            $null -ne $_ -and (
+                                ($_.PSObject.Properties['VirtualNetworkId'] -and [string]$_.VirtualNetworkId -ieq $vnetId) -or
+                                ($_.PSObject.Properties['VirtualNetwork'] -and $null -ne $_.VirtualNetwork -and [string]$_.VirtualNetwork.Id -ieq $vnetId)
+                            )
+                        })
+                        if ($linkedToVnet.Count -eq 0) {
+                            $errors.Add("Private DNS zone '$zName' lacks a Virtual Network link to '$vnetId'.")
+                        }
+                    }
+                }
+                catch {
+                    $warnings.Add("Unable to inspect Private DNS zone VNet links: $($_.Exception.Message)")
+                }
+            }
+        }
+    }
+
+    return [pscustomobject]@{
+        Passed   = ($errors.Count -eq 0)
+        Errors   = @($errors.ToArray())
+        Warnings = @($warnings.ToArray())
+        Notices  = @($notices.ToArray())
+    }
+}
+
+function ConvertTo-OpenSshRsaPublicKey {
+    param([Parameter(Mandatory)][System.Security.Cryptography.RSA]$Rsa)
+    $params = $Rsa.ExportParameters($false)
+    $ms = [System.IO.MemoryStream]::new()
+    try {
+        $writeBlob = {
+            param([byte[]]$Data)
+            $len = [System.BitConverter]::GetBytes([int]$Data.Length)
+            if ([System.BitConverter]::IsLittleEndian) { [Array]::Reverse($len) }
+            $ms.Write($len, 0, 4)
+            $ms.Write($Data, 0, $Data.Length)
+        }
+        $typeBytes = [System.Text.Encoding]::ASCII.GetBytes('ssh-rsa')
+        & $writeBlob $typeBytes
+        & $writeBlob $params.Exponent
+        # Ensure positive big-endian modulus (prepend 0x00 if MSB is set)
+        $mod = $params.Modulus
+        if ($mod.Length -gt 0 -and ($mod[0] -band 0x80) -ne 0) {
+            $padded = [byte[]]::new($mod.Length + 1)
+            $padded[0] = 0
+            [Array]::Copy($mod, 0, $padded, 1, $mod.Length)
+            $mod = $padded
+        }
+        & $writeBlob $mod
+        return 'ssh-rsa ' + [Convert]::ToBase64String($ms.ToArray()) + ' avdops-probe'
+    }
+    finally {
+        $ms.Dispose()
+    }
+}
+
+function Invoke-BrownfieldLiveEgressProbe {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
+        [hashtable]$PinnedContexts = @{},
+        [switch]$EstimateOnly,
+        [switch]$LivePricing,
+        [string]$ProbeResourceGroupName,
+        [string]$ProbeImageVersion,
+        [string]$OutputPath,
+        [switch]$AllowInRepo,
+        [string]$HmacKeyDirectory,
+        [decimal]$ApproveEstimate = 0,
+        [string]$ApproveEstimateDigest,
+        [string]$ApprovalExpiresUtc,
+        [string]$GoBatchRef,
+        [switch]$Unattended,
+        [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
+        [scriptblock]$PinContextFn,
+        [scriptblock]$HttpRequester,
+        [scriptblock]$ClockFn,
+        [scriptblock]$SleepFn,
+        [string]$RepoRoot
+    )
+
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $probeContract = Get-ProbeContract -RepoRoot $RepoRoot
+    $cloud = [string]$Config['cloud']
+    $location = [string]$Config['location']
+
+    if (-not [string]::IsNullOrWhiteSpace($ProbeResourceGroupName)) {
+        $rgRx = Get-DeployContractRegex -Name 'rgName' -RepoRoot $RepoRoot
+        if (-not $rgRx.IsMatch($ProbeResourceGroupName)) {
+            throw "Invalid -ProbeResourceGroupName '$ProbeResourceGroupName'."
+        }
+    }
+    $imgVerRx = [regex]::new('\A\d+\.\d+\.\d{8,9}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+    $effectiveImageVer = if (-not [string]::IsNullOrWhiteSpace($ProbeImageVersion)) {
+        $ProbeImageVersion.Trim()
+    } else {
+        [string]$probeContract['clouds'][$cloud]['probeImage']['version']
+    }
+    if (-not $imgVerRx.IsMatch($effectiveImageVer)) {
+        throw "Invalid probe image version '$effectiveImageVer'; must match numeric concrete version ^\d+\.\d+\.\d{8,9}$ (never 'latest')."
+    }
+
+    $subnetId = if ($Config.Contains('existingSubnetResourceId')) { [string]$Config['existingSubnetResourceId'] } else { '' }
+    if ([string]::IsNullOrWhiteSpace($subnetId)) {
+        throw 'Tier 2 -LiveEgressProbe requires Config.existingSubnetResourceId.'
+    }
+    $approvedSubs = [string[]]@($Config['approvedSubscriptions'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    $roSubs = [string[]]@(if ($Config.Contains('readOnlyPlatformSubscriptions') -and $null -ne $Config['readOnlyPlatformSubscriptions']) {
+        $Config['readOnlyPlatformSubscriptions'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    })
+    [void](Assert-WriteVsReadOnlyDisjoint -ApprovedSubscriptions $approvedSubs -ReadOnlyPlatformSubscriptions $roSubs)
+
+    $parsedSub = Test-ArmResourceIdSemantic -ResourceId $subnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot
+    $probeSub = $parsedSub.SubscriptionId
+    if ($roSubs | Where-Object { $_ -ieq $probeSub }) {
+        throw "Refusing Tier 2 -LiveEgressProbe: subnet subscription '$probeSub' is in readOnlyPlatformSubscriptions."
+    }
+    $probeRg = if (-not [string]::IsNullOrWhiteSpace($ProbeResourceGroupName)) { $ProbeResourceGroupName } else { $parsedSub.ResourceGroupName }
+
+    # Compute worst-case Standard_B2s_v2 1-hour WrittenCostEstimate (live pricing override in Commercial when not -EstimateOnly)
+    $cloudRates = $probeContract['skuHourlyRatesUsd'][$cloud]
+    $regRates = if ($cloudRates.Contains($location)) { $cloudRates[$location] } else { $cloudRates['maxRegionFallbackUsd'] }
+    $fallbackRates = $cloudRates['maxRegionFallbackUsd']
+    $b2sHourly = if ($regRates.Contains('Standard_B2s_v2')) { [decimal]$regRates['Standard_B2s_v2'] } else { [decimal]$fallbackRates['Standard_B2s_v2'] }
+    $b2atsHourly = if ($regRates.Contains('Standard_B2ats_v2')) { [decimal]$regRates['Standard_B2ats_v2'] } else { [decimal]$fallbackRates['Standard_B2ats_v2'] }
+    $priceSourceLabel = 'probe-contract-pinned'
+
+    $diskSnapHit = $bundle.RetailPrices['items'] | Where-Object {
+        [string]$_['cloud'] -eq $cloud -and [string]$_['region'] -eq $location -and [string]$_['meterKey'] -eq 'disk:E10_LRS'
+    } | Select-Object -First 1
+    $diskMonthlyUsd = if ($null -ne $diskSnapHit) { [decimal]$diskSnapHit['retailPrice'] } else { [decimal]15.0 }
+    $diskDivisor = [decimal]$probeContract['osDisk']['hourlyDivisor']
+    $diskHourlyUsd = $diskMonthlyUsd / $diskDivisor
+
+    if ($LivePricing -and -not $EstimateOnly -and $cloud -eq 'commercial') {
+        $probePriceCfg = [ordered]@{}
+        foreach ($ck in $Config.Keys) { $probePriceCfg[$ck] = $Config[$ck] }
+        $probePriceCfg['path'] = 'poc'
+        $probePriceCfg['virtualMachineSize'] = 'Standard_B2s_v2'
+        $probePriceCfg['sessionHostCount'] = 1
+        $probePriceCfg['diskSku'] = 'StandardSSD_LRS'
+        $probePriceCfg['deployFSLogixStorage'] = $false
+        $probePriceCfg['enableMonitoring'] = $false
+        $liveProbePrices = Get-DeployPrices -Config $probePriceCfg -LivePricing -NowUtc $NowUtc -HttpRequester $HttpRequester -SleepFn $SleepFn -RepoRoot $RepoRoot
+        if ($liveProbePrices.UsedLive -and $liveProbePrices.Items.Contains('disk:E10_LRS')) {
+            $diskMonthlyUsd = [decimal]$liveProbePrices.Items['disk:E10_LRS']['retailPrice']
+            $diskHourlyUsd = $diskMonthlyUsd / $diskDivisor
+        }
+
+        # Query non-Windows Linux 1-Hour Consumption rate for Standard_B2s_v2 from probeMeterDefinitions
+        $probeMeterDefs = $probeContract['probeMeterDefinitions']
+        $b2sDef = if ($probeMeterDefs -is [System.Collections.IDictionary]) {
+            if ($probeMeterDefs.Contains('Standard_B2s_v2')) { $probeMeterDefs['Standard_B2s_v2'] } else { $null }
+        }
+        else {
+            @($probeMeterDefs) | Where-Object { [string]$_['sku'] -eq 'Standard_B2s_v2' } | Select-Object -First 1
+        }
+        if ($null -ne $b2sDef) {
+            $limits = $bundle.Contract['safeLimits']
+            $apiVer = [string]$bundle.Contract['retailPricesApiVersion']
+            $maxJsonBytes = [int]$limits['maxJsonBytes']
+            $spec = $b2sDef['armFilterSpec']
+            $exclTerms = @($b2sDef['excludeProductTerms'] | ForEach-Object { [string]$_ })
+            $minFloorB2s = [decimal]$b2sDef['minFloorUsd']
+            $clauses = @(
+                "priceType eq '$(Escape-ODataLiteral ([string]$spec['priceType']))'",
+                "serviceName eq '$(Escape-ODataLiteral ([string]$spec['serviceName']))'",
+                "armSkuName eq '$(Escape-ODataLiteral ([string]$spec['armSkuName']))'",
+                "armRegionName eq '$(Escape-ODataLiteral $location)'"
+            )
+            $filterExpr = $clauses -join ' and '
+            $nextUrl = "https://prices.azure.com/api/retail/prices?api-version=$apiVer&currencyCode='USD'&meterRegion='primary'&`$filter=$([Uri]::EscapeDataString($filterExpr))"
+            $ownsHandler = ($null -eq $HttpRequester)
+            $handler = $null
+            $client = $null
+            try {
+                if ($ownsHandler) {
+                    $handler = New-DeployPricesHttpHandler
+                    $client = [System.Net.Http.HttpClient]::new($handler, $true)
+                    $client.Timeout = [timespan]::FromSeconds(10)
+                }
+                $matchedRates = [System.Collections.Generic.List[decimal]]::new()
+                $page = 0
+                $maxPages = [int]$limits['maxLivePricePages']
+                while (-not [string]::IsNullOrWhiteSpace($nextUrl) -and $page -lt $maxPages) {
+                    $page++
+                    $rawBody = $null
+                    if ($null -ne $HttpRequester) {
+                        $respObj = & $HttpRequester $nextUrl $null
+                        if ([int]$respObj.StatusCode -ne 200) { throw "HTTP $($respObj.StatusCode) querying probe live pricing." }
+                        $rawBody = [string]$respObj.Body
+                    }
+                    else {
+                        $resp = $client.GetAsync($nextUrl).GetAwaiter().GetResult()
+                        try {
+                            if ([int]$resp.StatusCode -ne 200) { throw "HTTP $([int]$resp.StatusCode) querying probe live pricing." }
+                            $rawBody = $resp.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+                        }
+                        finally { $resp.Dispose() }
+                    }
+                    $payload = Read-DeployJsonSafe -RawText $rawBody -MaxBytes $maxJsonBytes -MaxDepth 12
+                    foreach ($it in @($payload['Items'])) {
+                        if ([string]$it['currencyCode'] -cne 'USD') { continue }
+                        if (-not [bool]$it['isPrimaryMeterRegion']) { continue }
+                        if ([string]$it['unitOfMeasure'] -cne '1 Hour') { continue }
+                        $prodText = "$([string]$it['productName']) $([string]$it['skuName']) $([string]$it['meterName'])"
+                        $excluded = $false
+                        foreach ($term in $exclTerms) {
+                            if (-not [string]::IsNullOrWhiteSpace($term) -and $prodText.IndexOf($term, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
+                                $excluded = $true
+                                break
+                            }
+                        }
+                        if ($excluded) { continue }
+                        $rp = [decimal]::Parse([string]$it['retailPrice'], [System.Globalization.CultureInfo]::InvariantCulture)
+                        if ($rp -ge $minFloorB2s -and $rp -le [decimal]$limits['maxEstimateUsdSanity']) {
+                            $matchedRates.Add($rp)
+                        }
+                    }
+                    $nl = $payload['NextPageLink']
+                    if ($null -eq $nl -or [string]::IsNullOrWhiteSpace([string]$nl)) {
+                        $nextUrl = $null
+                    }
+                    elseif (Test-ValidNextPageLink -NextUrl ([string]$nl) -ExpectedApiVersion $apiVer -ExpectedCurrencyCode "'USD'" -ExpectedMeterRegion "'primary'" -ExpectedFilter $filterExpr) {
+                        $nextUrl = [string]$nl
+                    }
+                    else {
+                        throw 'Rejected untrusted NextPageLink in probe live pricing response.'
+                    }
+                }
+                if ($matchedRates.Count -gt 0) {
+                    $b2sHourly = @($matchedRates | Sort-Object -Descending)[0]
+                    $priceSourceLabel = 'azure-retail-prices-live'
+                }
+            }
+            catch {
+                # Fall back cleanly to pinned probe-contract rate when live pricing is unreachable/empty
+            }
+            finally {
+                if ($null -ne $client) { $client.Dispose() }
+                if ($ownsHandler -and $null -ne $handler) { $handler.Dispose() }
+            }
+        }
+    }
+
+    $rawHorizon = $b2sHourly + $diskHourlyUsd
+    $horizonUsd = [math]::Ceiling($rawHorizon * 100d) / 100d
+    $retryBuf = 0.05d
+    $totalCeilingUsd = [math]::Round($horizonUsd + $retryBuf, 2)
+    $pricedAtStr = if ($priceSourceLabel -eq 'probe-contract-pinned') { [string]$bundle.RetailPrices['pricedAtUtc'] } else { $NowUtc.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture) }
+
+    $writtenEst = [ordered]@{
+        schema                         = 'written-cost-estimate/v2'
+        currency                       = 'USD'
+        horizonDays                    = 1
+        horizonHours                   = 1
+        pricedAtUtc                    = $pricedAtStr
+        priceSource                    = $priceSourceLabel
+        activeMonthlyUsd               = [math]::Round($b2sHourly * [decimal]744, 2)
+        standingMonthlyUsd             = [math]::Round($diskMonthlyUsd, 2)
+        usageMonthlyUsd                = [decimal]0
+        activeHourlyUsd                = [math]::Round($b2sHourly, 4)
+        standingDailyUsd               = [math]::Round($diskHourlyUsd * [decimal]24, 4)
+        usageAssumedDailyUsd           = [decimal]0
+        fixedHorizonUsd                = [decimal]0
+        horizonUsd                     = $horizonUsd
+        hsmOverrunUsd                  = [decimal]0
+        backupSoftDeleteOverrunUsd     = [decimal]0
+        azureFilesSoftDeleteOverrunUsd = [decimal]0
+        logAnalyticsOverrunUsd         = [decimal]0
+        survivorHoldUsd                = [decimal]0
+        anfOverrunUsd                  = [decimal]0
+        retryBufferUsd                 = $retryBuf
+        maxCleanupOverrunUsd           = $retryBuf
+        totalCeilingUsd                = $totalCeilingUsd
+    }
+    $digestWritten = [ordered]@{}
+    foreach ($wk in $writtenEst.Keys) {
+        if ($wk -ne 'pricedAtUtc') { $digestWritten[$wk] = $writtenEst[$wk] }
+    }
+    $estDigest = Get-Sha256Hex -Text (ConvertTo-CanonicalJson -InputObject ([ordered]@{ resolvedConfig = $Config; writtenCostEstimate = $digestWritten }))
+    $writtenEst['estimateDigest'] = $estDigest
+
+    $dailyRolloverCeiling = [math]::Round(($b2sHourly * [decimal]24) + ($diskHourlyUsd * [decimal]24), 2)
+    $ceilingDisclosure = "Conditional 1-hour VM probe ceiling (`$$($totalCeilingUsd.ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture)) USD worst-case Standard_B2s_v2, typical `$0.15-`$0.19) assumes client finally cleanup or mandatory Microsoft.DevTestLab/schedules auto-shutdown fires on time; if both fail and dailyRecurrence rolls over 24h, compute + OS disk can accrue up to ~`$$($dailyRolloverCeiling.ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture))/day until -Teardown removes probeOrphans[]."
+
+    if ($EstimateOnly) {
+        Write-Host $ceilingDisclosure
+        if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
+            $safeEstOut = Assert-SafeLocalPath -Path $OutputPath -Purpose 'OutputPath'
+            if ((Test-IsInsideGitRepo -Path $safeEstOut) -and -not $AllowInRepo) {
+                throw "Refusing -OutputPath inside a git working tree ('$safeEstOut') without -AllowInRepo."
+            }
+            if (-not $AllowInRepo) {
+                [void](New-HardenedDirectory -Path $safeEstOut)
+                $estFile = Join-Path $safeEstOut 'written-cost-estimate.json'
+                $estJson = [System.Text.Json.JsonSerializer]::Serialize($writtenEst, [object], [System.Text.Json.JsonSerializerOptions]@{ WriteIndented = $true })
+                [void](Write-AtomicHardenedFile -Path $estFile -Content $estJson -BaseDirectory $safeEstOut)
+            }
+        }
+        Write-Host ([System.Text.Json.JsonSerializer]::Serialize($writtenEst, [object]))
+        return [pscustomobject]@{
+            ExitCode            = 0
+            EstimateOnly        = $true
+            WrittenCostEstimate = $writtenEst
+            EstimateDigest      = $estDigest
+            CeilingDisclosure   = $ceilingDisclosure
+        }
+    }
+
+    # Resolve pinned context for probe subscription
+    $tenId = [string]$Config['tenantId']
+    $probeRunId = "probe-$($NowUtc.ToUniversalTime().ToString('yyyyMMddHHmmss', [System.Globalization.CultureInfo]::InvariantCulture))-" + ([System.Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(4)).ToLowerInvariant())
+    $ctx = Get-ContextForSubscription -SubscriptionId $probeSub -PinnedContexts $PinnedContexts
+    if ($null -eq $ctx) {
+        $ctx = if ($null -ne $PinContextFn) { & $PinContextFn $probeSub $tenId $cloud } else { Initialize-DeployAzContext -LabRunId $probeRunId -SubscriptionId $probeSub -TenantId $tenId -Cloud $cloud }
+    }
+    Assert-PinnedAzContext -PinnedContext $ctx -ExpectedSubscriptionId $probeSub -ExpectedTenantId $tenId -ExpectedCloud $cloud -ApprovedSubscriptions $approvedSubs
+
+    # Verify pre-existing probe RG (never create or delete brownfield RG)
+    $existingProbeRg = Get-AzResourceGroup -Name $probeRg -DefaultProfile $ctx -ErrorAction SilentlyContinue
+    if ($null -eq $existingProbeRg) {
+        throw "Probe Resource Group '$probeRg' does not exist in subscription '$probeSub'. Create or specify an existing -ProbeResourceGroupName."
+    }
+
+    # Check SKU Restrictions + vCPU quota across fallbackSkus
+    $skuList = @(Get-AzComputeResourceSku -Location $location -DefaultProfile $ctx -ErrorAction Stop)
+    $usages = @(Get-AzVMUsage -Location $location -DefaultProfile $ctx -ErrorAction Stop)
+    $regCore = $usages | Where-Object { $_.Name.Value -ieq 'cores' -or $_.Name.LocalizedValue -match 'Total Regional vCPUs' } | Select-Object -First 1
+    if ($null -ne $regCore -and ($regCore.CurrentValue + 2) -gt $regCore.Limit) {
+        throw "Insufficient Total Regional vCPUs in '$location' for Tier 2 probe (need 2, available=$($regCore.Limit - $regCore.CurrentValue))."
+    }
+
+    $probeFamilyMap = @{
+        'Standard_B2ats_v2' = 'basv2'
+        'Standard_B2s_v2'   = 'bsv2'
+    }
+    $selectedSku = $null
+    foreach ($candSku in @($probeContract['fallbackSkus'])) {
+        $skuHit = $skuList | Where-Object { $_.ResourceType -ieq 'virtualMachines' -and $_.Name -ieq $candSku } | Select-Object -First 1
+        if ($null -eq $skuHit) { continue }
+        $hasRestriction = $false
+        if ($skuHit.PSObject.Properties['Restrictions'] -and $null -ne $skuHit.Restrictions) {
+            foreach ($r in @($skuHit.Restrictions)) {
+                if ($null -eq $r) { continue }
+                [object[]]$rLocs = if ($r.PSObject.Properties['Locations'] -and $null -ne $r.Locations) { @($r.Locations) } else { @() }
+                if ($rLocs.Count -eq 0 -or @($rLocs | Where-Object { [string]$_ -ieq $location }).Count -gt 0) {
+                    $hasRestriction = $true
+                    break
+                }
+            }
+        }
+        if ($hasRestriction) { continue }
+
+        $famTok = if ($probeFamilyMap.ContainsKey($candSku)) { $probeFamilyMap[$candSku] } else { '' }
+        $famOk = $true
+        if (-not [string]::IsNullOrWhiteSpace($famTok)) {
+            $famPat = '(?:standard|\A)' + [regex]::Escape($famTok) + '(?:family|\z)'
+            $famUsage = $usages | Where-Object {
+                $_.Name.Value -ine 'cores' -and (
+                    (($_.Name.Value -replace '[^A-Za-z0-9]', '').ToLowerInvariant() -match $famPat) -or
+                    (($_.Name.LocalizedValue -replace '[^A-Za-z0-9]', '').ToLowerInvariant() -match $famPat)
+                )
+            } | Select-Object -First 1
+            if ($null -ne $famUsage -and ($famUsage.CurrentValue + 2) -gt $famUsage.Limit) { $famOk = $false }
+        }
+        if ($famOk) {
+            $selectedSku = $candSku
+            break
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace($selectedSku)) {
+        throw "No fallback probe SKU ($($probeContract['fallbackSkus'] -join ', ')) is unrestricted with >= 2 vCPUs quota in '$location'."
+    }
+
+    # Verify concrete numeric image version via Get-AzVMImage
+    $imgSpec = $probeContract['clouds'][$cloud]['probeImage']
+    $imgRes = Get-AzVMImage -Location $location -PublisherName ([string]$imgSpec['publisher']) -Offer ([string]$imgSpec['offer']) -Skus ([string]$imgSpec['sku']) -Version $effectiveImageVer -DefaultProfile $ctx -ErrorAction SilentlyContinue
+    if ($null -eq $imgRes) {
+        throw "Probe image '$($imgSpec['publisher'])/$($imgSpec['offer'])/$($imgSpec['sku'])/$effectiveImageVer' is unavailable in '$location'."
+    }
+
+    # Spend gate
+    Write-Host $ceilingDisclosure
+    $probeEstObj = [pscustomobject]@{
+        WrittenCostEstimate         = $writtenEst
+        EstimateDigest              = $estDigest
+        UnresolvedUnknowns          = @()
+        SmallCeilingWarnings        = @()
+        HsmActive                   = $false
+        HsmRetentionDays            = 0
+        HsmSoftDeleteFloorHourlyUsd = [decimal]0
+    }
+    [void](Confirm-SpendGate -EstimateResult $probeEstObj -Config $Config -ApproveEstimate $ApproveEstimate `
+        -ApproveEstimateDigest $ApproveEstimateDigest -ApprovalExpiresUtc $ApprovalExpiresUtc `
+        -GoBatchRef $GoBatchRef -Unattended:$Unattended -NowUtc $NowUtc -RepoRoot $RepoRoot)
+    if (-not [string]::IsNullOrWhiteSpace($GoBatchRef)) {
+        $writtenEst['goBatchRef'] = $GoBatchRef
+    }
+
+    # Naming + pre-existence collision check + pre-register all 4 IDs in signed checkpoint BEFORE Azure create
+    $slug = (Get-Sha256Hex -Text $probeRunId).Substring(0, 10)
+    $schedName = "shutdown-computevm-avdops-prb-$slug"
+    $vmName = "avdops-prb-$slug"
+    $nicName = "avdops-prb-$slug-nic"
+    $diskName = "avdops-prb-$slug-osdisk"
+
+    $schedId = "/subscriptions/$probeSub/resourceGroups/$probeRg/providers/Microsoft.DevTestLab/schedules/$schedName"
+    $vmId = "/subscriptions/$probeSub/resourceGroups/$probeRg/providers/Microsoft.Compute/virtualMachines/$vmName"
+    $nicId = "/subscriptions/$probeSub/resourceGroups/$probeRg/providers/Microsoft.Network/networkInterfaces/$nicName"
+    $diskId = "/subscriptions/$probeSub/resourceGroups/$probeRg/providers/Microsoft.Compute/disks/$diskName"
+
+    foreach ($candId in @($schedId, $vmId, $nicId, $diskId)) {
+        $preExist = $null
+        try {
+            $preExist = Get-AzResource -ResourceId $candId -DefaultProfile $ctx -ErrorAction SilentlyContinue
+        }
+        catch { $preExist = $null }
+        if ($null -ne $preExist) {
+            throw "Probe resource collision: '$candId' already exists."
+        }
+    }
+
+    $effOutPath = if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
+        Assert-SafeLocalPath -Path $OutputPath -Purpose 'OutputPath'
+    } else {
+        Assert-SafeLocalPath -Path (Join-Path ([Environment]::GetFolderPath('UserProfile')) ".avd-ops/runs/$probeRunId") -Purpose 'OutputPath'
+    }
+    if (Test-IsInsideGitRepo -Path $effOutPath) {
+        if (-not $AllowInRepo) {
+            throw "Refusing probe checkpoint inside git working tree '$effOutPath'."
+        }
+        $cpDir = Assert-SafeLocalPath -Path (Join-Path ([Environment]::GetFolderPath('UserProfile')) ".avd-ops/runs/$probeRunId") -Purpose 'ProbeCheckpointDir'
+    }
+    else {
+        $cpDir = $effOutPath
+    }
+    [void](New-HardenedDirectory -Path $cpDir)
+    $cpPath = Join-Path $cpDir 'deploy-checkpoint.json'
+    $cpData = New-ProbeOnlyDeployCheckpoint -Config $Config -ProbeRunId $probeRunId -ProbeOrphans @($schedId, $vmId, $nicId, $diskId) `
+        -WrittenCostEstimate $writtenEst -CheckpointPath $cpPath -OutputPath $cpDir -StartedAtUtc $NowUtc -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot
+
+    $ttlMin = [int]$probeContract['probeTtlMinutes']
+    $probeExpiresIso = $NowUtc.ToUniversalTime().AddMinutes($ttlMin).ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+    $probeTags = @{
+        'avdops-probe-run'         = $probeRunId
+        'avdops-probe-expires-utc' = $probeExpiresIso
+    }
+    if ($Config['isLab'] -eq $true) {
+        $probeTags['avdops-lab-run'] = $probeRunId
+    }
+
+    $stagingDir = Join-Path $cpDir ('.staging-probe-' + $slug)
+    [void](New-HardenedDirectory -Path $stagingDir)
+    $probeVerdict = 'FAIL'
+    $probeResults = @()
+    $probeNotes = [System.Collections.Generic.List[string]]::new()
+    $unprobedWildcards = @($probeContract['clouds'][$cloud]['unprobedWildcards'])
+
+    try {
+        # 1. NIC (no Public IP)
+        [void](New-AzNetworkInterface -Name $nicName -ResourceGroupName $probeRg -Location $location -SubnetId $subnetId -Tag $probeTags -DefaultProfile $ctx -ErrorAction Stop)
+
+        # 2. Ephemeral 2048-bit RSA SSH key in memory -> immediately disposed
+        $sshPubKey = ''
+        $rsa = [System.Security.Cryptography.RSA]::Create(2048)
+        try {
+            $sshPubKey = ConvertTo-OpenSshRsaPublicKey -Rsa $rsa
+        }
+        finally {
+            $rsa.Dispose()
+        }
+
+        # 3. VM (IdentityType None, explicit OS disk name, StandardSSD_LRS, DeleteOption = 'Delete')
+        $vmCfg = $null
+        $psVmType = 'Microsoft.Azure.Commands.Compute.Models.PSVirtualMachine' -as [type]
+        if ($null -ne $psVmType) {
+            $vmCfg = [Activator]::CreateInstance($psVmType)
+            $vmCfg.Name = $vmName
+            $vmCfg.Identity = $null
+            $vmCfg.HardwareProfile = [Microsoft.Azure.Management.Compute.Models.HardwareProfile]::new($selectedSku)
+            $sshKeyObj = [Microsoft.Azure.Management.Compute.Models.SshPublicKey]::new('/home/avdprobe/.ssh/authorized_keys', $sshPubKey)
+            $sshCfg = [Microsoft.Azure.Management.Compute.Models.SshConfiguration]::new(@($sshKeyObj))
+            $linuxCfg = [Microsoft.Azure.Management.Compute.Models.LinuxConfiguration]::new($true, $sshCfg)
+            $vmCfg.OSProfile = [Microsoft.Azure.Management.Compute.Models.OSProfile]::new($vmName, 'avdprobe', $null, $null, $linuxCfg)
+            $osDiskObj = [Microsoft.Azure.Management.Compute.Models.OSDisk]::new('FromImage')
+            $osDiskObj.Name = $diskName
+            $osDiskObj.DiskSizeGB = [int]$probeContract['osDisk']['diskSizeGB']
+            $osDiskObj.DeleteOption = 'Delete'
+            $osDiskObj.ManagedDisk = [Microsoft.Azure.Management.Compute.Models.ManagedDiskParameters]::new()
+            $osDiskObj.ManagedDisk.StorageAccountType = [string]$probeContract['osDisk']['storageAccountType']
+            $imgRefObj = [Microsoft.Azure.Management.Compute.Models.ImageReference]::new()
+            $imgRefObj.Publisher = [string]$imgSpec['publisher']
+            $imgRefObj.Offer = [string]$imgSpec['offer']
+            $imgRefObj.Sku = [string]$imgSpec['sku']
+            $imgRefObj.Version = $effectiveImageVer
+            $vmCfg.StorageProfile = [Microsoft.Azure.Management.Compute.Models.StorageProfile]::new($imgRefObj, $osDiskObj)
+            $nicRef = [Microsoft.Azure.Management.Compute.Models.NetworkInterfaceReference]::new($nicId, $true)
+            $vmCfg.NetworkProfile = [Microsoft.Azure.Management.Compute.Models.NetworkProfile]::new(@($nicRef))
+        }
+        else {
+            $vmCfg = [pscustomobject]@{
+                Name            = $vmName
+                Identity        = $null
+                HardwareProfile = [pscustomobject]@{ VmSize = $selectedSku }
+                OSProfile       = [pscustomobject]@{
+                    ComputerName       = $vmName
+                    AdminUsername      = 'avdprobe'
+                    LinuxConfiguration = [pscustomobject]@{
+                        DisablePasswordAuthentication = $true
+                        Ssh                           = [pscustomobject]@{
+                            PublicKeys = @([pscustomobject]@{ Path = '/home/avdprobe/.ssh/authorized_keys'; KeyData = $sshPubKey })
+                        }
+                    }
+                }
+                StorageProfile  = [pscustomobject]@{
+                    ImageReference = [pscustomobject]@{
+                        Publisher = [string]$imgSpec['publisher']
+                        Offer     = [string]$imgSpec['offer']
+                        Sku       = [string]$imgSpec['sku']
+                        Version   = $effectiveImageVer
+                    }
+                    OsDisk         = [pscustomobject]@{
+                        Name         = $diskName
+                        CreateOption = 'FromImage'
+                        DeleteOption = 'Delete'
+                        DiskSizeGB   = [int]$probeContract['osDisk']['diskSizeGB']
+                        ManagedDisk  = [pscustomobject]@{ StorageAccountType = [string]$probeContract['osDisk']['storageAccountType'] }
+                    }
+                }
+                NetworkProfile  = [pscustomobject]@{
+                    NetworkInterfaces = @([pscustomobject]@{ Id = $nicId; Primary = $true })
+                }
+            }
+        }
+        [void](New-AzVM -ResourceGroupName $probeRg -Location $location -VM $vmCfg -Tag $probeTags -DefaultProfile $ctx -ErrorAction Stop)
+
+        # 4. Tag OS disk explicitly
+        [void](Update-AzTag -ResourceId $diskId -Tag $probeTags -Operation Merge -DefaultProfile $ctx -ErrorAction Stop)
+
+        # 5. Mandatory post-New-AzVM Microsoft.DevTestLab/schedules auto-shutdown (fresh UTC HHmm)
+        $postVmUtc = if ($null -ne $ClockFn) { & $ClockFn } else { [DateTimeOffset]::UtcNow }
+        $schedTimeUtc = $postVmUtc.ToUniversalTime().AddMinutes($ttlMin)
+        $hhmm = $schedTimeUtc.ToString('HHmm', [System.Globalization.CultureInfo]::InvariantCulture)
+        $schedPayload = [ordered]@{
+            location   = $location
+            tags       = $probeTags
+            properties = [ordered]@{
+                status               = 'Enabled'
+                taskType             = 'ComputeVmShutdownTask'
+                dailyRecurrence      = [ordered]@{ time = $hhmm }
+                timeZoneId           = 'UTC'
+                notificationSettings = [ordered]@{ status = 'Disabled' }
+                targetResourceId     = $vmId
+            }
+        } | ConvertTo-Json -Depth 6 -Compress
+        $schedResp = Invoke-AzRestMethod -Method PUT -Path "${schedId}?api-version=2018-09-15" -Payload $schedPayload -DefaultProfile $ctx -ErrorAction Stop
+        if ($null -eq $schedResp -or $schedResp.StatusCode -lt 200 -or $schedResp.StatusCode -ge 300) {
+            $sc = if ($null -eq $schedResp) { 'null' } else { [string]$schedResp.StatusCode }
+            throw "Mandatory Microsoft.DevTestLab/schedules creation failed (HTTP $sc); failing closed to cleanup."
+        }
+
+        # 6. Validate targets & stage Python probe script via Write-AtomicHardenedFile
+        $fqdnRx = [regex]::new('\A(?=.{1,253}\z)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+        $targets = @($probeContract['clouds'][$cloud]['probeTargets'])
+        $sanitizedTargets = [System.Collections.Generic.List[object]]::new()
+        foreach ($t in $targets) {
+            $th = ([string]$t['host']).Trim().ToLowerInvariant()
+            $tp = [int]$t['port']
+            $tm = [string]$t['mode']
+            if (-not $fqdnRx.IsMatch($th)) { throw "Invalid probe target host '$th' (must be strict FQDN, never IP literal)." }
+            if ($tp -notin @(80, 443, 1688)) { throw "Disallowed probe target port '$tp'." }
+            if ($tm -notin @('tls', 'tcp')) { throw "Disallowed probe mode '$tm'." }
+            $sanitizedTargets.Add([ordered]@{ host = $th; port = $tp; mode = $tm })
+        }
+        $targetsJson = [System.Text.Json.JsonSerializer]::Serialize($sanitizedTargets.ToArray(), [object])
+        $targetsB64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($targetsJson))
+
+        $pyProbeScript = @'
+python3 - <<'PYEOF'
+import base64, json, os, re, socket, ssl
+
+FQDN_RE = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$")
+raw_b64 = os.environ.get("targetsB64", "")
+targets = json.loads(base64.b64decode(raw_b64).decode("utf-8"))
+results = []
+for item in targets:
+    host = str(item["host"]).strip().lower()
+    port = int(item["port"])
+    mode = str(item["mode"])
+    if not FQDN_RE.match(host) or port not in (80, 443, 1688):
+        raise ValueError("Invalid target specification")
+    dns_ok = False
+    tcp_ok = False
+    tls_ok = False
+    err_cls = "none"
+    try:
+        socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        dns_ok = True
+        with socket.create_connection((host, port), timeout=5) as sock:
+            tcp_ok = True
+            if mode == "tls":
+                ctx = ssl.create_default_context()
+                with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+                    tls_ok = True
+            else:
+                tls_ok = True
+    except socket.gaierror:
+        err_cls = "dns_failed"
+    except TimeoutError:
+        err_cls = "tcp_timeout"
+    except ConnectionRefusedError:
+        err_cls = "tcp_refused"
+    except ssl.SSLCertVerificationError as ex:
+        msg = str(ex).lower()
+        err_cls = "tls_hostname_mismatch" if "hostname" in msg else "tls_cert_untrusted"
+    except ssl.SSLError:
+        err_cls = "tls_handshake_failed"
+    except Exception:
+        err_cls = "other"
+    results.append({
+        "host": host,
+        "port": port,
+        "dnsOk": dns_ok,
+        "tcpOk": tcp_ok,
+        "tlsOk": tls_ok,
+        "errorClass": err_cls
+    })
+print(json.dumps(results))
+PYEOF
+'@
+        $scriptFile = Join-Path $stagingDir "egress-probe-$slug.sh"
+        [void](Write-AtomicHardenedFile -Path $scriptFile -Content $pyProbeScript -BaseDirectory $stagingDir)
+
+        $runOut = Invoke-AzVMRunCommand -ResourceGroupName $probeRg -VMName $vmName -CommandId 'RunShellScript' -ScriptPath $scriptFile -Parameter @{ targetsB64 = $targetsB64 } -DefaultProfile $ctx -ErrorAction Stop
+        $rawStdout = ''
+        if ($null -ne $runOut) {
+            if ($runOut.PSObject.Properties['Value'] -and $null -ne $runOut.Value) {
+                $msgParts = @($runOut.Value | Where-Object { $null -ne $_ -and $_.PSObject.Properties['Message'] } | ForEach-Object { [string]$_.Message })
+                $rawStdout = ($msgParts -join "`n").Trim()
+            }
+            elseif ($runOut.PSObject.Properties['Output']) {
+                $rawStdout = [string]$runOut.Output
+            }
+            elseif ($runOut -is [string]) {
+                $rawStdout = $runOut
+            }
+        }
+        if ($rawStdout -match '(?s)\[stdout\]\r?\n(.*?)(?:\r?\n\[stderr\]|\z)') {
+            $rawStdout = $Matches[1].Trim()
+        }
+        $cleanStdout = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $rawStdout)
+        $parsedProbe = Read-DeployJsonSafe -RawText $cleanStdout
+
+        $probeOutSchema = [ordered]@{
+            type     = 'array'
+            minItems = 1
+            maxItems = 50
+            items    = [ordered]@{
+                type                 = 'object'
+                additionalProperties = $false
+                maxProperties        = 6
+                required             = @('host', 'port', 'dnsOk', 'tcpOk', 'tlsOk', 'errorClass')
+                properties           = [ordered]@{
+                    host       = [ordered]@{ type = 'string'; minLength = 3; maxLength = 253; pattern = '^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$' }
+                    port       = [ordered]@{ type = 'integer'; enum = @(80, 443, 1688) }
+                    dnsOk      = [ordered]@{ type = 'boolean' }
+                    tcpOk      = [ordered]@{ type = 'boolean' }
+                    tlsOk      = [ordered]@{ type = 'boolean' }
+                    errorClass = [ordered]@{ type = 'string'; enum = @('none', 'dns_failed', 'tcp_timeout', 'tcp_refused', 'tls_cert_untrusted', 'tls_hostname_mismatch', 'tls_handshake_failed', 'other') }
+                }
+            }
+        }
+        [void](Test-DeployJsonSchema -Data $parsedProbe -Schema $probeOutSchema -ThrowOnError)
+        $probeResults = @($parsedProbe)
+
+        $reqFailures = 0
+        $warnFailures = 0
+        $severityByTarget = @{}
+        foreach ($t in $targets) { $severityByTarget["$($t['host']):$($t['port'])"] = [string]$t['severity'] }
+        foreach ($row in $probeResults) {
+            $ok = [bool]$row['dnsOk'] -and [bool]$row['tcpOk'] -and [bool]$row['tlsOk'] -and ([string]$row['errorClass'] -eq 'none')
+            if (-not $ok) {
+                $sev = $severityByTarget["$($row['host']):$($row['port'])"]
+                if ($sev -eq 'warn') { $warnFailures++ } else { $reqFailures++ }
+            }
+        }
+        $probeVerdict = if ($reqFailures -gt 0) {
+            'FAIL'
+        }
+        elseif ($unprobedWildcards.Count -gt 0) {
+            'PARTIAL'
+        }
+        elseif ($warnFailures -gt 0) {
+            'WARN'
+        }
+        else {
+            'PASS'
+        }
+        $probeNotes.Add('Linux OpenSSL trust-store parity caveat: Ubuntu OpenSSL CA bundle differs from Windows SChannel/Enterprise Root stores; TLS failures on SSL-inspecting proxies require Windows session-host validation.')
+        if ($warnFailures -gt 0) {
+            $probeNotes.Add("$warnFailures stamp-specific warn target(s) failed; inspect local probe-report.json.")
+        }
+        if ($unprobedWildcards.Count -gt 0) {
+            $probeNotes.Add("$($unprobedWildcards.Count) wildcard AVD endpoint family/families remain unprobed by concrete FQDN list (verdict: PARTIAL).")
+        }
+
+        # Write local probe-report.json + public-redacted summary-public-redacted.md (counts & categories only, zero raw azureDnsSuffixes hostnames!)
+        $reportObj = [ordered]@{
+            schema            = 'avdops-probe-report/v1'
+            probeRunId        = $probeRunId
+            cloud             = $cloud
+            location          = $location
+            selectedSku       = $selectedSku
+            verdict           = $probeVerdict
+            requiredFailures  = $reqFailures
+            warnFailures      = $warnFailures
+            unprobedWildcards = $unprobedWildcards
+            notes             = @($probeNotes.ToArray())
+            results           = $probeResults
+        }
+        if (-not $AllowInRepo -and -not [string]::IsNullOrWhiteSpace($OutputPath) -and -not (Test-IsInsideGitRepo -Path $effOutPath)) {
+            $repJson = [System.Text.Json.JsonSerializer]::Serialize($reportObj, [object], [System.Text.Json.JsonSerializerOptions]@{ WriteIndented = $true })
+            [void](Write-AtomicHardenedFile -Path (Join-Path $effOutPath 'probe-report.json') -Content $repJson -BaseDirectory $effOutPath)
+        }
+
+        if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
+            [void](New-HardenedDirectory -Path $effOutPath)
+            $passedCount = @($probeResults | Where-Object { [bool]$_['dnsOk'] -and [bool]$_['tcpOk'] -and [bool]$_['tlsOk'] -and [string]$_['errorClass'] -eq 'none' }).Count
+            $errCats = @($probeResults | Where-Object { [string]$_['errorClass'] -ne 'none' } | ForEach-Object { [string]$_['errorClass'] } | Group-Object | ForEach-Object { "$($_.Name)=$($_.Count)" })
+            $catSummary = if ($errCats.Count -gt 0) { $errCats -join ', ' } else { 'none' }
+            $pubSummary = @(
+                '# AVD Brownfield Egress Probe Summary (Public Redacted)',
+                '',
+                "- **Cloud / Region**: ``$cloud`` / ``$location``",
+                "- **Selected Probe SKU**: ``$selectedSku``",
+                "- **Verdict**: ``$probeVerdict``",
+                "- **Targets Passed**: $passedCount / $($probeResults.Count)",
+                "- **Required Failures**: $reqFailures",
+                "- **Warn Failures**: $warnFailures",
+                "- **Error Categories**: ``$catSummary``",
+                "- **Unprobed Wildcard Count**: $($unprobedWildcards.Count)",
+                "- **Conditional Ceiling**: ``$($writtenEst['totalCeilingUsd']) USD`` (1h worst-case ``Standard_B2s_v2``)",
+                '',
+                '> Note: Per-host FQDNs are omitted from this public-redacted summary; inspect local probe-report.json for host-level detail.'
+            ) -join "`n"
+            $pubBytes = ([System.Text.UTF8Encoding]::new($false, $true)).GetBytes($pubSummary)
+            [void](Assert-PublicRedactedBytes -Bytes $pubBytes -KnownValues @($probeRunId, $probeRg) -RepoRoot $RepoRoot -ContextLabel 'probe summary-public-redacted.md')
+            [void](Write-AtomicHardenedFile -Path (Join-Path $effOutPath 'summary-public-redacted.md') -Content $pubSummary -BaseDirectory $effOutPath)
+        }
+    }
+    finally {
+        if (Test-Path -LiteralPath $stagingDir) {
+            Remove-Item -LiteralPath $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        $ctxMapCleanup = @{ $probeSub = $ctx }
+        $cleanupRes = Remove-ProbeOrphansFromCheckpoint -CheckpointData $cpData -CheckpointPath $cpPath -OutputPath $cpDir `
+            -ContextBySub $ctxMapCleanup -ApprovedSubscriptions $approvedSubs -HmacKeyDirectory $HmacKeyDirectory -SleepFn $SleepFn -RepoRoot $RepoRoot
+        if ($cleanupRes.Remaining.Count -gt 0 -or $cleanupRes.Blocked.Count -gt 0) {
+            Write-Warning "Probe cleanup left $($cleanupRes.Remaining.Count) orphan(s) in '$cpPath'. Re-run: pwsh -NoProfile -File scripts/deploy/Invoke-FederalAvdDeploy.ps1 -Teardown -Execute -DiscardLastCopy -Resume `"$cpPath`""
+        }
+    }
+
+    $exitCode = if ($probeVerdict -eq 'FAIL') { 1 } else { 0 }
+    return [pscustomobject]@{
+        ExitCode            = $exitCode
+        EstimateOnly        = $false
+        ProbeRunId          = $probeRunId
+        SelectedSku         = $selectedSku
+        Verdict             = $probeVerdict
+        Results             = $probeResults
+        Notes               = @($probeNotes.ToArray())
+        CheckpointPath      = $cpPath
+        CheckpointData      = $cpData
+        WrittenCostEstimate = $writtenEst
+        EstimateDigest      = $estDigest
+    }
+}
+
+function Get-VerifiedCheckpointForLifecycle {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$CheckpointPath,
+        [string]$TenantId,
+        [string[]]$ApprovedSubscriptions = @(),
+        [switch]$Unattended,
+        [switch]$HeadlessDeviceCode,
+        [string]$HmacKeyDirectory,
+        [scriptblock]$PinContextFn,
+        [string]$RepoRoot
+    )
+
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $cpSafePath = Assert-SafeLocalPath -Path $CheckpointPath -Purpose 'LifecycleCheckpoint'
+    $cpDir = Split-Path -Parent $cpSafePath
+    $cpData = Read-DeployJsonSafe -Path $cpSafePath
+    [void](Test-DeployJsonSchema -Data $cpData -Schema $bundle.CheckpointSchema -ThrowOnError)
+
+    # Fail-closed HMAC verification (constant-time FixedTimeEquals)
+    [void](Test-DeployCheckpointHmac -CheckpointData $cpData -HmacKeyDirectory $HmacKeyDirectory -ThrowOnFailure)
+
+    $resolvedCfg = $cpData['resolvedConfig']
+    $expectedCfgDigest = Get-Sha256Hex -Text (ConvertTo-CanonicalJson -InputObject $resolvedCfg)
+    if ($cpData['resolvedConfigDigest'] -cne $expectedCfgDigest) {
+        throw "Checkpoint resolvedConfigDigest mismatch (expected $expectedCfgDigest, got $($cpData['resolvedConfigDigest']))."
+    }
+
+    $cpTenant = [string]$cpData['tenantId']
+    $cpApproved = [string[]]@($cpData['approvedSubscriptions'] | ForEach-Object { [string]$_ })
+    $roSubs = [string[]]@(if ($resolvedCfg.Contains('readOnlyPlatformSubscriptions') -and $null -ne $resolvedCfg['readOnlyPlatformSubscriptions']) {
+        $resolvedCfg['readOnlyPlatformSubscriptions'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    })
+    [void](Assert-WriteVsReadOnlyDisjoint -ApprovedSubscriptions $cpApproved -ReadOnlyPlatformSubscriptions $roSubs)
+
+    if ($Unattended) {
+        if ([string]::IsNullOrWhiteSpace($TenantId) -or $ApprovedSubscriptions.Count -eq 0) {
+            throw 'Unattended lifecycle command requires explicit -TenantId and -ApprovedSubscriptions.'
+        }
+        if ($TenantId -ine $cpTenant) {
+            throw "Checkpoint tenantId mismatch: expected '$cpTenant', got '$TenantId'."
+        }
+        foreach ($s in $cpApproved) {
+            if (-not ($ApprovedSubscriptions | Where-Object { $_ -ieq $s })) {
+                throw "Checkpoint subscription '$s' is missing from -ApprovedSubscriptions."
+            }
+        }
+    }
+
+    $cloud = [string]$cpData['cloud']
+    $labRunId = [string]$cpData['labRunId']
+    $pinnedContexts = @{}
+    foreach ($s in $cpApproved) {
+        $ctx = if ($null -ne $PinContextFn) {
+            & $PinContextFn $s $cpTenant $cloud
+        } else {
+            Initialize-DeployAzContext -LabRunId $labRunId -SubscriptionId $s -TenantId $cpTenant -Cloud $cloud -HeadlessDeviceCode:$HeadlessDeviceCode
+        }
+        Assert-PinnedAzContext -PinnedContext $ctx -ExpectedSubscriptionId $s -ExpectedTenantId $cpTenant -ExpectedCloud $cloud -ApprovedSubscriptions $cpApproved -ReadOnlySubscriptions $roSubs
+        $pinnedContexts[$s] = $ctx
+    }
+    $readOnlyContexts = @{}
+    foreach ($ro in $roSubs) {
+        $roCtx = if ($null -ne $PinContextFn) {
+            & $PinContextFn $ro $cpTenant $cloud
+        } else {
+            Initialize-DeployAzContext -LabRunId $labRunId -SubscriptionId $ro -TenantId $cpTenant -Cloud $cloud -HeadlessDeviceCode:$HeadlessDeviceCode
+        }
+        Assert-PinnedAzContext -PinnedContext $roCtx -ExpectedSubscriptionId $ro -ExpectedTenantId $cpTenant -ExpectedCloud $cloud -ApprovedSubscriptions $cpApproved -ReadOnlySubscriptions $roSubs
+        $readOnlyContexts[$ro] = $roCtx
+    }
+
+    return [pscustomobject]@{
+        CheckpointPath   = $cpSafePath
+        CheckpointDir    = $cpDir
+        CheckpointData   = $cpData
+        ResolvedConfig   = $resolvedCfg
+        ApprovedSubs     = $cpApproved
+        ReadOnlySubs     = $roSubs
+        PinnedContexts   = $pinnedContexts
+        ReadOnlyContexts = $readOnlyContexts
+    }
+}
+
+function Resolve-CheckpointLifecycleResources {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$CheckpointData,
+        [Parameter(Mandatory)][hashtable]$PinnedContexts,
+        [string]$RepoRoot
+    )
+
+    $cpSubs = [string[]]@($CheckpointData['approvedSubscriptions'] | ForEach-Object { [string]$_ })
+    $labRunId = [string]$CheckpointData['labRunId']
+    $isLab = ($CheckpointData['isLab'] -eq $true)
+    $stages = @($CheckpointData['stages'])
+
+    $ownedSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $ownedRgSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+
+    foreach ($rg in @($CheckpointData['createdResourceGroups'])) {
+        if (-not [string]::IsNullOrWhiteSpace([string]$rg)) { [void]$ownedRgSet.Add([string]$rg) }
+    }
+    foreach ($r in @($CheckpointData['taggedOwnedResources'])) {
+        if (-not [string]::IsNullOrWhiteSpace([string]$r)) { [void]$ownedSet.Add([string]$r) }
+    }
+
+    $minStartUtc = $null
+    if ($CheckpointData.Contains('startedAtUtc') -and -not [string]::IsNullOrWhiteSpace([string]$CheckpointData['startedAtUtc'])) {
+        $stTs = Test-IsoUtcTimestamp -Value ([string]$CheckpointData['startedAtUtc'])
+        if ($stTs.Valid) { $minStartUtc = $stTs.ParsedUtc }
+    }
+
+    foreach ($st in $stages) {
+        $subId = [string]$st['subscriptionId']
+        $depName = [string]$st['deploymentName']
+        $ctx = Get-ContextForSubscription -SubscriptionId $subId -PinnedContexts $PinnedContexts
+        if ($null -eq $ctx) {
+            throw "Missing pinned context for stage '$($st['stage'])' subscription '$subId'."
+        }
+        $depId = "/subscriptions/$subId/providers/Microsoft.Resources/deployments/$depName"
+        $disc = Get-RecursiveDeploymentResources -DeploymentResourceId $depId -PinnedContext $ctx -MinimumOperationTimestampUtc $minStartUtc
+        foreach ($rg in $disc.CreatedResourceGroups) { [void]$ownedRgSet.Add($rg) }
+        foreach ($r in $disc.TaggedOwnedResources) { [void]$ownedSet.Add($r) }
+    }
+
+    if ($CheckpointData.Contains('outputs') -and $CheckpointData['outputs'] -is [System.Collections.IDictionary]) {
+        $outputs = $CheckpointData['outputs']
+        foreach ($ok in @('hostPoolResourceId', 'scalingPlanResourceId', 'hostResourceGroupId', 'vnetResourceId', 'azureFirewallResourceId')) {
+            if ($outputs.Contains($ok) -and -not [string]::IsNullOrWhiteSpace([string]$outputs[$ok])) {
+                $ov = [string]$outputs[$ok]
+                if ($ok -eq 'hostResourceGroupId') { [void]$ownedRgSet.Add($ov) } else { [void]$ownedSet.Add($ov) }
+            }
+        }
+    }
+
+    # Verify live avdops-lab-run tag when isLab=true on owned resources / RGs
+    $rgTagVerified = @{}
+    $assertLabOwnership = {
+        param([string]$ResId, $Ctx)
+        if (-not $isLab) { return }
+        $resObj = Get-AzResource -ResourceId $ResId -DefaultProfile $Ctx -ErrorAction SilentlyContinue
+        if ($null -ne $resObj) {
+            $tv = Get-ProbeResourceTagValue -Obj $resObj -Key 'avdops-lab-run'
+            if ($null -ne $tv) {
+                if ($tv -cne $labRunId) {
+                    throw "Live resource '$ResId' tag avdops-lab-run '$tv' mismatches checkpoint labRunId '$labRunId'."
+                }
+                return
+            }
+        }
+        if ($ResId -match '\A(/subscriptions/[^/]+/resourceGroups/([^/]+))') {
+            $rgId = $Matches[1]; $rgName = $Matches[2]
+            if ($ownedRgSet.Contains($rgId)) {
+                if (-not $rgTagVerified.ContainsKey($rgId)) {
+                    $rgObj = Get-AzResourceGroup -Name $rgName -DefaultProfile $Ctx -ErrorAction SilentlyContinue
+                    $rgTv = Get-ProbeResourceTagValue -Obj $rgObj -Key 'avdops-lab-run'
+                    if ($null -ne $rgTv -and $rgTv -cne $labRunId) {
+                        throw "Live RG '$rgId' tag avdops-lab-run '$rgTv' mismatches checkpoint labRunId '$labRunId'."
+                    }
+                    $rgTagVerified[$rgId] = ($rgTv -ceq $labRunId)
+                }
+                if ($rgTagVerified[$rgId]) { return }
+            }
+        }
+        throw "Live resource '$ResId' lacks verified avdops-lab-run='$labRunId' tag."
+    }
+
+    $vms = [System.Collections.Generic.List[string]]::new()
+    $hostPools = [System.Collections.Generic.List[string]]::new()
+    $scalingPlans = [System.Collections.Generic.List[string]]::new()
+    $firewalls = [System.Collections.Generic.List[string]]::new()
+    $vnets = [System.Collections.Generic.List[string]]::new()
+
+    foreach ($id in $ownedSet) {
+        if ($id -match '/providers/Microsoft\.Compute/virtualMachines/[^/]+\z') {
+            [void](Test-ArmResourceIdSemantic -ResourceId $id -ExpectedProviderAndType 'Microsoft.Compute/virtualMachines' -ApprovedSubscriptions $cpSubs -RepoRoot $RepoRoot)
+            $sub = ($id -split '/')[2]
+            & $assertLabOwnership $id (Get-ContextForSubscription -SubscriptionId $sub -PinnedContexts $PinnedContexts)
+            $vms.Add($id)
+        }
+        elseif ($id -match '/providers/Microsoft\.DesktopVirtualization/hostPools/[^/]+\z') {
+            [void](Test-ArmResourceIdSemantic -ResourceId $id -ExpectedProviderAndType 'Microsoft.DesktopVirtualization/hostPools' -ApprovedSubscriptions $cpSubs -RepoRoot $RepoRoot)
+            $sub = ($id -split '/')[2]
+            & $assertLabOwnership $id (Get-ContextForSubscription -SubscriptionId $sub -PinnedContexts $PinnedContexts)
+            $hostPools.Add($id)
+        }
+        elseif ($id -match '/providers/Microsoft\.DesktopVirtualization/scalingPlans/[^/]+\z') {
+            [void](Test-ArmResourceIdSemantic -ResourceId $id -ExpectedProviderAndType 'Microsoft.DesktopVirtualization/scalingPlans' -ApprovedSubscriptions $cpSubs -RepoRoot $RepoRoot)
+            $sub = ($id -split '/')[2]
+            & $assertLabOwnership $id (Get-ContextForSubscription -SubscriptionId $sub -PinnedContexts $PinnedContexts)
+            $scalingPlans.Add($id)
+        }
+        elseif ($id -match '/providers/Microsoft\.Network/azureFirewalls/[^/]+\z') {
+            [void](Test-ArmResourceIdSemantic -ResourceId $id -ExpectedProviderAndType 'Microsoft.Network/azureFirewalls' -ApprovedSubscriptions $cpSubs -RepoRoot $RepoRoot)
+            $sub = ($id -split '/')[2]
+            & $assertLabOwnership $id (Get-ContextForSubscription -SubscriptionId $sub -PinnedContexts $PinnedContexts)
+            $firewalls.Add($id)
+        }
+        elseif ($id -match '/providers/Microsoft\.Network/virtualNetworks/[^/]+\z') {
+            $vnets.Add($id)
+        }
+    }
+
+    return [pscustomobject]@{
+        VirtualMachines = @($vms.ToArray())
+        HostPools       = @($hostPools.ToArray())
+        ScalingPlans    = @($scalingPlans.ToArray())
+        Firewalls       = @($firewalls.ToArray())
+        OwnedVnets      = @($vnets.ToArray())
+        OwnedRgs        = @($ownedRgSet | ForEach-Object { [string]$_ })
+    }
+}
+
+function Get-DeployResidualBurnReport {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
+        [Parameter(Mandatory)]$PriceData,
+        [System.Collections.IDictionary]$CheckpointData,
+        [object[]]$FirewallSnapshots = @(),
+        [string]$RepoRoot
+    )
+
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $contract = $bundle.Contract
+    $hoursPerMonth = [decimal]$contract['safeLimits']['ceilingMonthHours'] # 744
+    $daysPerMonth = [decimal]$contract['safeLimits']['ceilingMonthDays']   # 31
+    $needed = Resolve-MeterNeedsForConfig -Config $Config -Contract $contract
+    $ceilings = if ($Config.Contains('unknownCeilings') -and $Config['unknownCeilings'] -is [System.Collections.IDictionary]) { $Config['unknownCeilings'] } else { @{} }
+
+    $fwSnaps = if ($FirewallSnapshots.Count -gt 0) {
+        @($FirewallSnapshots)
+    }
+    elseif ($null -ne $CheckpointData -and $CheckpointData.Contains('pausedState') -and $CheckpointData['pausedState'] -is [System.Collections.IDictionary] -and $CheckpointData['pausedState'].Contains('firewallSnapshots')) {
+        @($CheckpointData['pausedState']['firewallSnapshots'])
+    }
+    else { @() }
+
+    $standingKeys = @(
+        'disk:P10_LRS', 'disk:E10_LRS',
+        'files:Premium_LRS', 'files:ProvisionedV2Iops', 'files:ProvisionedV2Throughput',
+        'anf:capacityPoolTiB', 'anf:flexibleThroughput',
+        'natGateway:Standard', 'privateEndpoint:Standard', 'publicIp:Static',
+        'ddos:NetworkProtection', 'recoveryServicesVault:Base', 'backupVault:Base',
+        'vpnGateway:VpnGw1', 'erGateway:Standard', 'privateDnsZone:Zone',
+        'managedHsm:StandardB1', 'bastion:Standard',
+        'logAnalytics:PerGB2018', 'logAnalytics:ExtendedRetention'
+    )
+
+    $standingItems = [ordered]@{}
+    foreach ($mk in $standingKeys) {
+        if ($needed.Contains($mk)) {
+            $qty = [decimal]$needed[$mk]
+            if ($mk -eq 'anf:flexibleThroughput') {
+                # Microsoft Learn: Flexible pools include a complimentary 128 MiB/s baseline
+                $ua = if ($Config.Contains('usageAssumptions') -and $Config['usageAssumptions'] -is [System.Collections.IDictionary]) { $Config['usageAssumptions'] } else { @{} }
+                $prov = if ($ua.Contains('anfFlexibleThroughputMiBps')) { [decimal]$ua['anfFlexibleThroughputMiBps'] } else { [decimal]0 }
+                $qty = [math]::Max([decimal]0, $prov - [decimal]128)
+            }
+            if ($qty -gt 0) { $standingItems[$mk] = $qty }
+        }
+    }
+
+    # Count BOTH Firewall Management NIC static PIP + dataplane static PIPs in publicIp:Static,
+    # and include firewall:Basic/Standard/Premium whenever not deallocated (bypassing quantitySource: null).
+    $fwPipCount = [decimal]0
+    foreach ($fs in $fwSnaps) {
+        if ($null -eq $fs) { continue }
+        $dpCount = if ($fs.Contains('publicIpResourceIds') -and $null -ne $fs['publicIpResourceIds']) { @($fs['publicIpResourceIds']).Count } else { 0 }
+        $mgmtCount = if ($fs.Contains('managementIpResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$fs['managementIpResourceId'])) { 1 } else { 0 }
+        $fwPipCount += [decimal]($dpCount + $mgmtCount)
+
+        $skipReason = if ($fs.Contains('firewallSkipReason')) { [string]$fs['firewallSkipReason'] } else { '' }
+        $wasDealloc = ($fs.Contains('wasDeallocated') -and [bool]$fs['wasDeallocated'])
+        if (-not $wasDealloc -and $skipReason -ne 'already_deallocated') {
+            $fwMk = "firewall:$($fs['skuTier'])"
+            $standingItems[$fwMk] = $(if ($standingItems.Contains($fwMk)) { [decimal]$standingItems[$fwMk] + 1 } else { [decimal]1 })
+        }
+    }
+    if ($fwPipCount -gt 0) {
+        $standingItems['publicIp:Static'] = $(if ($standingItems.Contains('publicIp:Static')) { [decimal]$standingItems['publicIp:Static'] + $fwPipCount } else { $fwPipCount })
+    }
+
+    $anfCapacityPoolWarning = $standingItems.Contains('anf:capacityPoolTiB')
+    $unknownMeters = [System.Collections.Generic.List[string]]::new()
+    $isLowerBound = $false
+    $totalMonthly = [decimal]0
+    $meterLines = [System.Collections.Generic.List[object]]::new()
+
+    $lookupPrice = {
+        param([string]$MeterKey)
+        if ($null -ne $PriceData -and $PriceData.PSObject.Properties['Items'] -and $PriceData.Items.Contains($MeterKey)) {
+            return $PriceData.Items[$MeterKey]
+        }
+        $cloud = [string]$Config['cloud']
+        $region = [string]$Config['location']
+        if ($null -ne $PriceData -and $PriceData.PSObject.Properties['RawItems'] -and $null -ne $PriceData.RawItems) {
+            $rawHit = @($PriceData.RawItems) | Where-Object { [string]$_['cloud'] -eq $cloud -and ([string]$_['region'] -eq $region -or ($cloud -eq 'commercial' -and [string]$_['region'] -eq 'Global')) -and [string]$_['meterKey'] -eq $MeterKey } | Select-Object -First 1
+            if ($null -ne $rawHit) { return $rawHit }
+        }
+        $snapHit = @($bundle.RetailPrices['items']) | Where-Object { [string]$_['cloud'] -eq $cloud -and ([string]$_['region'] -eq $region -or ($cloud -eq 'commercial' -and [string]$_['region'] -eq 'Global')) -and [string]$_['meterKey'] -eq $MeterKey } | Select-Object -First 1
+        return $snapHit
+    }
+
+    foreach ($mk in $standingItems.Keys) {
+        $qty = [decimal]$standingItems[$mk]
+        $mDef = $contract['meterDefinitions'] | Where-Object { [string]$_['meterKey'] -eq $mk } | Select-Object -First 1
+        $billQty = if ($null -ne $mDef) { [decimal]$mDef['billingUnitQuantity'] } else { [decimal]1 }
+        $pHit = & $lookupPrice $mk
+        $monthly = [decimal]0
+        $status = 'priced'
+
+        if ($null -ne $pHit -and [string]$pHit['retailPrice'] -ne 'unavailable') {
+            $rp = [decimal]$pHit['retailPrice']
+            $unitStr = [string]$pHit['unit']
+            if ($mk -eq 'anf:capacityPoolTiB' -and $unitStr -eq '1 GiB/Hour') {
+                $monthly = $qty * [decimal]1024 * $rp * $hoursPerMonth
+            }
+            elseif ($unitStr -match 'Hour') {
+                $monthly = ($qty / $billQty) * $rp * $hoursPerMonth
+            }
+            elseif ($unitStr -match 'Day') {
+                $monthly = ($qty / $billQty) * $rp * $daysPerMonth
+            }
+            else {
+                $monthly = ($qty / $billQty) * $rp
+            }
+        }
+        elseif ($ceilings.Contains($mk) -and [decimal]$ceilings[$mk] -gt 0) {
+            $monthly = [decimal]$ceilings[$mk]
+            $status = 'ceiling'
+        }
+        else {
+            $isLowerBound = $true
+            $unknownMeters.Add($mk)
+            $status = 'unavailable'
+        }
+
+        $totalMonthly += $monthly
+        $meterLines.Add([ordered]@{
+            meterKey   = $mk
+            qty        = $qty
+            monthlyUsd = [math]::Round($monthly, 2)
+            hourlyUsd  = [math]::Round($monthly / $hoursPerMonth, 4)
+            dailyUsd   = [math]::Round($monthly / $daysPerMonth, 4)
+            status     = $status
+        })
+    }
+
+    $monthlyOut = [math]::Round($totalMonthly, 2)
+    $hourlyOut = [math]::Round($totalMonthly / $hoursPerMonth, 4)
+    $dailyOut = [math]::Round($hourlyOut * [decimal]24, 4)
+    $calendar730Monthly = [math]::Round($hourlyOut * [decimal]730, 2)
+
+    $excludedVariableMeters = @(
+        'firewall:CapacityUnits', 'firewall:DataProcessed',
+        'files:OverflowSnapshot', 'files:SoftDeletedUsage',
+        'logAnalytics:BasicAuxQuery', 'monitor:AlertRule', 'dcr:DropProcessing',
+        'privateDns:Queries', 'natGateway:DataProcessed', 'privateEndpoint:DataProcessed',
+        'natGatewayFlowlogs:V1', 'network:InterAzEgress'
+    )
+
+    $summary = [ordered]@{
+        currency               = 'USD'
+        hourlyUsd              = $hourlyOut
+        dailyUsd               = $dailyOut
+        monthlyUsd             = $monthlyOut
+        isLowerBound           = $isLowerBound
+        unknownMeters          = [string[]]@($unknownMeters.ToArray() | ForEach-Object { [string]$_ })
+        excludedVariableMeters = [string[]]@($excludedVariableMeters)
+        anfCapacityPoolWarning = $anfCapacityPoolWarning
+        meterCount             = $standingItems.Count
+    }
+
+    return [pscustomobject]@{
+        Summary             = $summary
+        Lines               = @($meterLines.ToArray())
+        Calendar730Monthly  = $calendar730Monthly
+        ComparisonNote      = "Standardized 31-day/744h ceiling: `$$hourlyOut/hr = `$$dailyOut/day = `$$monthlyOut/mo (730h calendar avg: `$$calendar730Monthly/mo)."
+    }
+}
+
+function Invoke-FederalAvdPause {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$CheckpointPath,
+        [string]$TenantId,
+        [string[]]$ApprovedSubscriptions = @(),
+        [switch]$Force,
+        [string]$ForceRationale,
+        [switch]$KeepFirewall,
+        [switch]$IncludeFirewall,
+        [switch]$LivePricing,
+        [switch]$Unattended,
+        [string]$OutputPath,
+        [switch]$AllowInRepo,
+        [switch]$HeadlessDeviceCode,
+        [string]$HmacKeyDirectory,
+        [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
+        [scriptblock]$PinContextFn,
+        [scriptblock]$HttpRequester,
+        [scriptblock]$SleepFn,
+        [string]$RepoRoot
+    )
+
+    if ($KeepFirewall -and $IncludeFirewall) {
+        throw '-KeepFirewall and -IncludeFirewall are mutually exclusive.'
+    }
+    $cleanForceRationale = $null
+    if ($Force) {
+        if ([string]::IsNullOrWhiteSpace($ForceRationale)) {
+            throw '-Force requires a non-empty -ForceRationale (10-500 Unicode runes).'
+        }
+        if ($ForceRationale -match '[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]' -or $ForceRationale -match '\uDB40[\uDC00-\uDC7F]' -or $ForceRationale.IndexOf([char]0x1B) -ge 0) {
+            throw '-ForceRationale contains disallowed control, ANSI, or bidi override characters.'
+        }
+        $cleanForceRationale = Protect-DeploySecrets -InputText (Strip-ControlAndAnsi -Text $ForceRationale)
+        $rCount = @($cleanForceRationale.EnumerateRunes()).Count
+        if ($rCount -lt 10 -or $rCount -gt 500) {
+            throw "-ForceRationale post-scrub length ($rCount runes) must be between 10 and 500."
+        }
+    }
+
+    $ctxBundle = Get-VerifiedCheckpointForLifecycle -CheckpointPath $CheckpointPath -TenantId $TenantId -ApprovedSubscriptions $ApprovedSubscriptions `
+        -Unattended:$Unattended -HeadlessDeviceCode:$HeadlessDeviceCode -HmacKeyDirectory $HmacKeyDirectory -PinContextFn $PinContextFn -RepoRoot $RepoRoot
+    $cpData = $ctxBundle.CheckpointData
+    $cpPath = $ctxBundle.CheckpointPath
+    $cpDir = $ctxBundle.CheckpointDir
+    $resolvedCfg = $ctxBundle.ResolvedConfig
+    $pinnedContexts = $ctxBundle.PinnedContexts
+    $roContexts = $ctxBundle.ReadOnlyContexts
+    $isLab = ($cpData['isLab'] -eq $true)
+    $nowIso = $NowUtc.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+
+    # Helper to compute residual burn gracefully (never strands pausePhase)
+    $computeBurnSafe = {
+        param([object[]]$FwSnaps)
+        try {
+            $cachedLive = if ($cpData.Contains('cachedLivePrices')) { $cpData['cachedLivePrices'] } else { $null }
+            $prices = Get-DeployPrices -Config $resolvedCfg -LivePricing:$LivePricing -CachedLivePrices $cachedLive -NowUtc $NowUtc -HttpRequester $HttpRequester -SleepFn $SleepFn -RepoRoot $RepoRoot
+            return (Get-DeployResidualBurnReport -Config $resolvedCfg -PriceData $prices -CheckpointData $cpData -FirewallSnapshots $FwSnaps -RepoRoot $RepoRoot)
+        }
+        catch {
+            return [pscustomobject]@{
+                Summary = [ordered]@{
+                    currency               = 'USD'
+                    hourlyUsd              = [decimal]0
+                    dailyUsd               = [decimal]0
+                    monthlyUsd             = [decimal]0
+                    isLowerBound           = $true
+                    unknownMeters          = @('pricing:UNRESOLVED')
+                    excludedVariableMeters = @('firewall:CapacityUnits')
+                    anfCapacityPoolWarning = $false
+                    meterCount             = 0
+                }
+                Lines              = @()
+                Calendar730Monthly = [decimal]0
+                ComparisonNote     = 'Residual burn pricing unresolved (LOWER BOUND).'
+            }
+        }
+    }
+
+    # 1. Policy & overdue deadline gate BEFORE idempotency check!
+    $dlCheck = Test-IsoUtcTimestamp -Value ([string]$cpData['teardownDeadlineUtc']) -ReferenceUtc $NowUtc
+    if (-not $dlCheck.Valid) {
+        throw "Invalid checkpoint teardownDeadlineUtc: $($dlCheck.Reason)"
+    }
+    if (-not $isLab) {
+        if ($Unattended) {
+            return [pscustomobject]@{ ExitCode = 1; CheckpointData = $cpData; Message = 'Refusing -Pause on non-lab deployment (isLab=false) in -Unattended mode.' }
+        }
+        $ackProd = Read-Host "Non-lab deployment (isLab=false). Type 'PAUSE PRODUCTION' to pause"
+        if ($ackProd -cne 'PAUSE PRODUCTION') {
+            throw 'Non-lab -Pause declined by operator.'
+        }
+    }
+    $overdueAck = $false
+    if ($dlCheck.IsOverdue) {
+        if ($Unattended) {
+            return [pscustomobject]@{ ExitCode = 3; Overdue = $true; CheckpointData = $cpData; Message = "teardownDeadlineUtc ($($cpData['teardownDeadlineUtc'])) is overdue; run -Teardown." }
+        }
+        $preBurn = & $computeBurnSafe @()
+        Write-Warning "OVERDUE LAB (deadline $($cpData['teardownDeadlineUtc'])). Standing burn: `$$($preBurn.Summary['hourlyUsd'])/hr (`$$($preBurn.Summary['dailyUsd'])/day). Standing meters keep burning until deadline extension or Step 7 teardown."
+        $ackOverdue = Read-Host "Type 'PAUSE OVERDUE LAB' to acknowledge ongoing residual burn and proceed"
+        if ($ackOverdue -cne 'PAUSE OVERDUE LAB') {
+            throw 'Overdue lab pause declined by operator.'
+        }
+        $overdueAck = $true
+    }
+
+    # 2. Idempotency check
+    if ($cpData.Contains('pausedState') -and $cpData['pausedState'] -is [System.Collections.IDictionary]) {
+        $existingPs = $cpData['pausedState']
+        if ([bool]$existingPs['isPaused'] -and [string]$existingPs['pausePhase'] -eq 'paused') {
+            $idBurn = if ($existingPs.Contains('residualBurnSummary')) { $existingPs['residualBurnSummary'] } else { (& $computeBurnSafe @($existingPs['firewallSnapshots'])).Summary }
+            Write-Host "Deployment is already paused (hourly burn: `$$($idBurn['hourlyUsd'])/hr, monthly: `$$($idBurn['monthlyUsd'])/mo)."
+            return [pscustomobject]@{ ExitCode = 0; AlreadyPaused = $true; CheckpointData = $cpData; ResidualBurnSummary = $idBurn }
+        }
+    }
+
+    # 3. Resolve strictly checkpoint-owned resources
+    $owned = Resolve-CheckpointLifecycleResources -CheckpointData $cpData -PinnedContexts $pinnedContexts -RepoRoot $RepoRoot
+
+    # 4. Active session guard
+    $ownedHps = @($owned.HostPools | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
+    $hpId = if ($ownedHps.Count -gt 0) { [string]$ownedHps[0] } else { '' }
+    if (-not [string]::IsNullOrWhiteSpace($hpId) -and $hpId -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.DesktopVirtualization/hostPools/([^/]+)\z') {
+        $hpSub = $Matches[1]; $hpRg = $Matches[2]; $hpName = $Matches[3]
+        $hpCtx = Get-ContextForSubscription -SubscriptionId $hpSub -PinnedContexts $pinnedContexts
+        $activeSessions = @(Get-AzWvdUserSession -ResourceGroupName $hpRg -HostPoolName $hpName -DefaultProfile $hpCtx -ErrorAction SilentlyContinue | Where-Object { $null -ne $_ })
+        if ($activeSessions.Count -gt 0) {
+            if ($Unattended) {
+                return [pscustomobject]@{ ExitCode = 1; CheckpointData = $cpData; Message = "Refusing -Pause in -Unattended mode: $($activeSessions.Count) active user session(s) exist on host pool '$hpName'." }
+            }
+            if (-not $Force) {
+                throw "Active user sessions ($($activeSessions.Count)) exist on host pool '$hpName'. Pass -Force -ForceRationale '<reason>' interactively to drain and pause."
+            }
+        }
+    }
+
+    # Initialize or preserve pausedState for write-ahead
+    $ps = if ($cpData.Contains('pausedState') -and $cpData['pausedState'] -is [System.Collections.IDictionary]) {
+        $cpData['pausedState']
+    } else {
+        [ordered]@{
+            isPaused    = $false
+            pausePhase  = 'draining'
+            pausedAtUtc = $nowIso
+        }
+    }
+    if ($Force) {
+        $ps['forceUsed'] = $true
+        $ps['forceRationale'] = $cleanForceRationale
+    }
+    if ($overdueAck) {
+        $ps['overduePauseAcknowledged'] = $true
+        $ps['overduePauseAcknowledgedAtUtc'] = $nowIso
+    }
+    if (-not [string]::IsNullOrWhiteSpace($hpId)) { $ps['hostPoolResourceId'] = [string]$hpId }
+    $cpData['pausedState'] = $ps
+
+    # Pre-compute burn before mutations
+    $preBurnRes = & $computeBurnSafe @()
+    $ps['residualBurnSummary'] = $preBurnRes.Summary
+
+    $savePs = {
+        Save-DeployCheckpoint -CheckpointPath $cpPath -CheckpointData $cpData -OutputPath $cpDir -HmacKeyDirectory $HmacKeyDirectory
+    }
+
+    # 5. Stage: draining
+    $ps['pausePhase'] = 'draining'
+    if (-not [string]::IsNullOrWhiteSpace($hpId) -and $hpId -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.DesktopVirtualization/hostPools/([^/]+)\z') {
+        $hpSub = $Matches[1]; $hpRg = $Matches[2]; $hpName = $Matches[3]
+        $hpCtx = Get-ContextForSubscription -SubscriptionId $hpSub -PinnedContexts $pinnedContexts
+        $sessionHosts = @(Get-AzWvdSessionHost -ResourceGroupName $hpRg -HostPoolName $hpName -DefaultProfile $hpCtx -ErrorAction Stop | Where-Object { $null -ne $_ })
+        if (-not $ps.Contains('sessionHostAllowNewSessionSnapshot') -or @($ps['sessionHostAllowNewSessionSnapshot']).Count -eq 0) {
+            $shSnaps = [System.Collections.Generic.List[object]]::new()
+            foreach ($sh in $sessionHosts) {
+                $rawName = [string]$sh.Name
+                $shortName = if ($rawName -match '\A[^/]+/(.+)\z') { $Matches[1] } else { $rawName }
+                $priorAllow = if ($sh.PSObject.Properties['AllowNewSession'] -and $null -ne $sh.AllowNewSession) { [bool]$sh.AllowNewSession } else { $true }
+                $snapEntry = [ordered]@{
+                    hostName             = $shortName
+                    priorAllowNewSession = $priorAllow
+                }
+                if ($sh.PSObject.Properties['Id'] -and -not [string]::IsNullOrWhiteSpace([string]$sh.Id)) {
+                    $snapEntry['resourceId'] = [string]$sh.Id
+                }
+                $shSnaps.Add($snapEntry)
+            }
+            $ps['sessionHostAllowNewSessionSnapshot'] = @($shSnaps.ToArray())
+        }
+        & $savePs
+        foreach ($entry in @($ps['sessionHostAllowNewSessionSnapshot'])) {
+            if ([bool]$entry['priorAllowNewSession']) {
+                [void](Update-AzWvdSessionHost -ResourceGroupName $hpRg -HostPoolName $hpName -Name ([string]$entry['hostName']) -AllowNewSession:$false -DefaultProfile $hpCtx -ErrorAction Stop)
+            }
+        }
+    }
+    else {
+        & $savePs
+    }
+
+    # 6. Stage: scaling_suspended
+    $ps['pausePhase'] = 'scaling_suspended'
+    if (@($owned.ScalingPlans).Count -gt 0 -and -not [string]::IsNullOrWhiteSpace($hpId)) {
+        if (-not $ps.Contains('scalingPlanSnapshots') -or @($ps['scalingPlanSnapshots']).Count -eq 0) {
+            $spSnaps = [System.Collections.Generic.List[object]]::new()
+            foreach ($spId in @($owned.ScalingPlans)) {
+                if ($spId -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.DesktopVirtualization/scalingPlans/([^/]+)\z') {
+                    $spSub = $Matches[1]; $spRg = $Matches[2]; $spName = $Matches[3]
+                    $spCtx = Get-ContextForSubscription -SubscriptionId $spSub -PinnedContexts $pinnedContexts
+                    $spObj = Get-AzWvdScalingPlan -ResourceGroupName $spRg -Name $spName -DefaultProfile $spCtx -ErrorAction Stop
+                    if ($null -ne $spObj -and $spObj.PSObject.Properties['HostPoolReference']) {
+                        foreach ($hpr in @($spObj.HostPoolReference)) {
+                            if ($null -ne $hpr -and [string]$hpr.HostPoolArmPath -ieq $hpId) {
+                                $spSnaps.Add([ordered]@{
+                                    scalingPlanResourceId   = $spId
+                                    hostPoolArmPath         = [string]$hpr.HostPoolArmPath
+                                    priorScalingPlanEnabled = [bool]$hpr.ScalingPlanEnabled
+                                })
+                            }
+                        }
+                    }
+                }
+            }
+            $ps['scalingPlanSnapshots'] = @($spSnaps.ToArray())
+        }
+        & $savePs
+        foreach ($spSnap in @($ps['scalingPlanSnapshots'])) {
+            if ([bool]$spSnap['priorScalingPlanEnabled']) {
+                $spId = [string]$spSnap['scalingPlanResourceId']
+                if ($spId -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.DesktopVirtualization/scalingPlans/([^/]+)\z') {
+                    $spSub = $Matches[1]; $spRg = $Matches[2]; $spName = $Matches[3]
+                    $spCtx = Get-ContextForSubscription -SubscriptionId $spSub -PinnedContexts $pinnedContexts
+                    $spObj = Get-AzWvdScalingPlan -ResourceGroupName $spRg -Name $spName -DefaultProfile $spCtx -ErrorAction Stop
+                    $updatedRefs = @()
+                    foreach ($hpr in @($spObj.HostPoolReference)) {
+                        if ($null -eq $hpr) { continue }
+                        $isTarget = ([string]$hpr.HostPoolArmPath -ieq [string]$spSnap['hostPoolArmPath'])
+                        $updatedRefs += [pscustomobject]@{
+                            HostPoolArmPath    = [string]$hpr.HostPoolArmPath
+                            ScalingPlanEnabled = if ($isTarget) { $false } else { [bool]$hpr.ScalingPlanEnabled }
+                        }
+                    }
+                    [void](Update-AzWvdScalingPlan -ResourceGroupName $spRg -Name $spName -HostPoolReference $updatedRefs -DefaultProfile $spCtx -ErrorAction Stop)
+                }
+            }
+        }
+    }
+    else {
+        & $savePs
+    }
+
+    # 7 & 8. Compute & Firewall deallocation inside try/finally for Partial-Pause Still-Running Report
+    $doSleep = {
+        param([int]$Sec)
+        if ($Sec -le 0) { return }
+        if ($null -ne $SleepFn) { & $SleepFn $Sec } else { Start-Sleep -Seconds $Sec }
+    }
+
+    $midFlightFailed = $false
+    $pendingVms = [System.Collections.Generic.List[string]]::new()
+    foreach ($v in @($owned.VirtualMachines)) { $pendingVms.Add([string]$v) }
+    $deallocVms = [System.Collections.Generic.List[string]]::new()
+    if ($ps.Contains('deallocatedVmResourceIds') -and $null -ne $ps['deallocatedVmResourceIds']) {
+        foreach ($dv in @($ps['deallocatedVmResourceIds'])) {
+            if (-not [string]::IsNullOrWhiteSpace([string]$dv) -and -not $deallocVms.Contains([string]$dv)) {
+                $deallocVms.Add([string]$dv)
+                [void]$pendingVms.Remove([string]$dv)
+            }
+        }
+    }
+
+    $fwSnapsList = [System.Collections.Generic.List[object]]::new()
+    $priorFwSnapById = @{}
+    if ($ps.Contains('firewallSnapshots') -and $null -ne $ps['firewallSnapshots']) {
+        foreach ($oldFwSnap in @($ps['firewallSnapshots'])) {
+            if ($null -eq $oldFwSnap) { continue }
+            $oldFwId = [string]$oldFwSnap['firewallResourceId']
+            if (-not [string]::IsNullOrWhiteSpace($oldFwId) -and (([bool]$oldFwSnap['wasDeallocated']) -or ($oldFwSnap.Contains('pendingDeallocate') -and [bool]$oldFwSnap['pendingDeallocate']))) {
+                $priorFwSnapById[$oldFwId] = $oldFwSnap
+            }
+        }
+    }
+    $probeContract = Get-ProbeContract -RepoRoot $RepoRoot
+    $restrictedFwRegions = @($probeContract['capacityRestrictedFirewallRegions'])
+
+    try {
+        # Stage: compute_deallocating
+        $ps['pausePhase'] = 'compute_deallocating'
+        $ps['pendingVmResourceIds'] = @($pendingVms.ToArray())
+        $ps['deallocatedVmResourceIds'] = @($deallocVms.ToArray())
+        & $savePs
+
+        foreach ($vmId in @($pendingVms.ToArray())) {
+            if ($vmId -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Compute/virtualMachines/([^/]+)\z') {
+                $vmSub = $Matches[1]; $vmRg = $Matches[2]; $vmName = $Matches[3]
+                $vmCtx = Get-ContextForSubscription -SubscriptionId $vmSub -PinnedContexts $pinnedContexts
+                $vmStatusObj = Get-AzVM -ResourceGroupName $vmRg -Name $vmName -Status -DefaultProfile $vmCtx -ErrorAction Stop
+                $statuses = if ($vmStatusObj.PSObject.Properties['Statuses'] -and $null -ne $vmStatusObj.Statuses) { @($vmStatusObj.Statuses) } else { @() }
+                $isAlreadyDeallocated = (@($statuses | Where-Object { [string]$_.Code -ieq 'PowerState/deallocated' }).Count -gt 0)
+                if ($isAlreadyDeallocated) {
+                    [void]$pendingVms.Remove($vmId)
+                    $ps['pendingVmResourceIds'] = @($pendingVms.ToArray())
+                    & $savePs
+                    continue
+                }
+                [void](Stop-AzVM -ResourceGroupName $vmRg -Name $vmName -Force -DefaultProfile $vmCtx -ErrorAction Stop)
+                $confirmedDealloc = $false
+                for ($p = 0; $p -lt 5; $p++) {
+                    $chk = Get-AzVM -ResourceGroupName $vmRg -Name $vmName -Status -DefaultProfile $vmCtx -ErrorAction Stop
+                    $chkSt = if ($chk.PSObject.Properties['Statuses'] -and $null -ne $chk.Statuses) { @($chk.Statuses) } else { @() }
+                    if (@($chkSt | Where-Object { [string]$_.Code -ieq 'PowerState/deallocated' }).Count -gt 0) {
+                        $confirmedDealloc = $true
+                        break
+                    }
+                    & $doSleep 2
+                }
+                if (-not $confirmedDealloc) {
+                    throw "VM '$vmName' did not reach PowerState/deallocated after Stop-AzVM (guest-stopped OS still incurs compute billing)."
+                }
+                [void]$pendingVms.Remove($vmId)
+                if (-not $deallocVms.Contains($vmId)) { $deallocVms.Add($vmId) }
+                $ps['pendingVmResourceIds'] = @($pendingVms.ToArray())
+                $ps['deallocatedVmResourceIds'] = @($deallocVms.ToArray())
+                & $savePs
+            }
+        }
+
+        # Stage: firewall_deallocating
+        $ps['pausePhase'] = 'firewall_deallocating'
+        & $savePs
+
+        if (@($owned.Firewalls).Count -eq 0) {
+            Write-Host 'No run-owned Azure Firewall found; external hub NVA untouched.'
+        }
+        else {
+            $ownedVnetSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($ov in @($owned.OwnedVnets)) { [void]$ownedVnetSet.Add([string]$ov) }
+            $allowedPolicySubs = [string[]]@($ctxBundle.ApprovedSubs + $ctxBundle.ReadOnlySubs)
+
+            foreach ($fwId in @($owned.Firewalls)) {
+                if ($fwId -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/azureFirewalls/([^/]+)\z') {
+                    $fwSub = $Matches[1]; $fwRg = $Matches[2]; $fwName = $Matches[3]
+                    $fwCtx = Get-ContextForSubscription -SubscriptionId $fwSub -PinnedContexts $pinnedContexts
+                    $azfw = Get-AzFirewall -ResourceGroupName $fwRg -Name $fwName -DefaultProfile $fwCtx -ErrorAction Stop
+
+                    $skuTier = if ($azfw.PSObject.Properties['Sku'] -and $null -ne $azfw.Sku -and $azfw.Sku.PSObject.Properties['Tier'] -and -not [string]::IsNullOrWhiteSpace([string]$azfw.Sku.Tier)) {
+                        [string]$azfw.Sku.Tier
+                    } else { 'Standard' }
+                    $vHubId = if ($azfw.PSObject.Properties['VirtualHub'] -and $null -ne $azfw.VirtualHub -and $azfw.VirtualHub.PSObject.Properties['Id']) {
+                        [string]$azfw.VirtualHub.Id
+                    } else { '' }
+                    $isSecuredHub = (-not [string]::IsNullOrWhiteSpace($vHubId))
+
+                    $hasIpConfigs = ($azfw.PSObject.Properties['IpConfigurations'] -and $null -ne $azfw.IpConfigurations -and @($azfw.IpConfigurations).Count -gt 0)
+                    $hasHubIps = ($azfw.PSObject.Properties['HubIPAddresses'] -and $null -ne $azfw.HubIPAddresses -and (
+                        ($azfw.HubIPAddresses.PSObject.Properties['PublicIPs'] -and $null -ne $azfw.HubIPAddresses.PublicIPs -and (
+                            ($azfw.HubIPAddresses.PublicIPs.PSObject.Properties['Count'] -and [int]$azfw.HubIPAddresses.PublicIPs.Count -gt 0) -or
+                            ($azfw.HubIPAddresses.PublicIPs.PSObject.Properties['Addresses'] -and @($azfw.HubIPAddresses.PublicIPs.Addresses).Count -gt 0)
+                        )) -or
+                        ($azfw.HubIPAddresses.PSObject.Properties['PrivateIPAddress'] -and -not [string]::IsNullOrWhiteSpace([string]$azfw.HubIPAddresses.PrivateIPAddress))
+                    ))
+
+                    $pipIds = [System.Collections.Generic.List[string]]::new()
+                    $vnetIdForFw = ''
+                    $priorPrivIp = ''
+                    if ($hasIpConfigs) {
+                        foreach ($ipc in @($azfw.IpConfigurations)) {
+                            if ($null -eq $ipc) { continue }
+                            if ([string]::IsNullOrWhiteSpace($vnetIdForFw) -and $ipc.PSObject.Properties['Subnet'] -and $null -ne $ipc.Subnet -and [string]$ipc.Subnet.Id -match '\A(/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\.Network/virtualNetworks/[^/]+)/subnets/') {
+                                $vnetIdForFw = $Matches[1]
+                            }
+                            if ($ipc.PSObject.Properties['PublicIPAddress'] -and $null -ne $ipc.PublicIPAddress -and -not [string]::IsNullOrWhiteSpace([string]$ipc.PublicIPAddress.Id)) {
+                                $pipIds.Add([string]$ipc.PublicIPAddress.Id)
+                            }
+                            if ([string]::IsNullOrWhiteSpace($priorPrivIp) -and $ipc.PSObject.Properties['PrivateIPAddress'] -and -not [string]::IsNullOrWhiteSpace([string]$ipc.PrivateIPAddress)) {
+                                $priorPrivIp = [string]$ipc.PrivateIPAddress
+                            }
+                        }
+                    }
+                    $mgmtPipId = if ($azfw.PSObject.Properties['ManagementIpConfiguration'] -and $null -ne $azfw.ManagementIpConfiguration -and $azfw.ManagementIpConfiguration.PSObject.Properties['PublicIPAddress'] -and $null -ne $azfw.ManagementIpConfiguration.PublicIPAddress) {
+                        [string]$azfw.ManagementIpConfiguration.PublicIPAddress.Id
+                    } else { '' }
+                    if ([string]::IsNullOrWhiteSpace($priorPrivIp) -and $hasHubIps -and $azfw.HubIPAddresses.PSObject.Properties['PrivateIPAddress']) {
+                        $priorPrivIp = [string]$azfw.HubIPAddresses.PrivateIPAddress
+                    }
+
+                    $snap = [ordered]@{
+                        firewallResourceId = $fwId
+                        skuTier            = $skuTier
+                        isSecuredHub       = $isSecuredHub
+                        wasDeallocated     = $false
+                    }
+                    if (-not [string]::IsNullOrWhiteSpace($vHubId)) { $snap['virtualHubId'] = $vHubId }
+                    if (-not [string]::IsNullOrWhiteSpace($vnetIdForFw)) { $snap['vnetResourceId'] = $vnetIdForFw }
+                    if ($pipIds.Count -gt 0) { $snap['publicIpResourceIds'] = @($pipIds.ToArray()) }
+                    if (-not [string]::IsNullOrWhiteSpace($mgmtPipId)) { $snap['managementIpResourceId'] = $mgmtPipId }
+                    if (-not [string]::IsNullOrWhiteSpace($priorPrivIp)) { $snap['priorPrivateIp'] = $priorPrivIp }
+
+                    if (-not $hasIpConfigs -and -not $hasHubIps) {
+                        if ($priorFwSnapById.ContainsKey($fwId)) {
+                            $prevSnap = $priorFwSnapById[$fwId]
+                            $preserved = [ordered]@{
+                                firewallResourceId = $fwId
+                                skuTier            = [string]$prevSnap['skuTier']
+                                isSecuredHub       = [bool]$prevSnap['isSecuredHub']
+                                pendingDeallocate  = $false
+                                wasDeallocated     = $true
+                            }
+                            foreach ($optK in @('virtualHubId', 'vnetResourceId', 'managementIpResourceId', 'priorPrivateIp')) {
+                                if ($prevSnap.Contains($optK) -and -not [string]::IsNullOrWhiteSpace([string]$prevSnap[$optK])) {
+                                    $preserved[$optK] = [string]$prevSnap[$optK]
+                                }
+                            }
+                            if ($prevSnap.Contains('publicIpResourceIds') -and $null -ne $prevSnap['publicIpResourceIds']) {
+                                $preserved['publicIpResourceIds'] = [string[]]@($prevSnap['publicIpResourceIds'] | ForEach-Object { [string]$_ })
+                            }
+                            $fwSnapsList.Add($preserved)
+                            $ps['firewallSnapshots'] = @($fwSnapsList.ToArray())
+                            & $savePs
+                            continue
+                        }
+                        $snap['pendingDeallocate'] = $false
+                        $snap['wasDeallocated'] = $false
+                        $snap['firewallSkipReason'] = 'already_deallocated'
+                        $fwSnapsList.Add($snap)
+                        $ps['firewallSnapshots'] = @($fwSnapsList.ToArray())
+                        & $savePs
+                        continue
+                    }
+
+                    # KeepFirewall / non-lab IncludeFirewall gate BEFORE interactive shared-hub prompts
+                    if ($KeepFirewall) {
+                        $snap['firewallSkipReason'] = 'keep_firewall_flag'
+                        $fwSnapsList.Add($snap)
+                        $ps['firewallSnapshots'] = @($fwSnapsList.ToArray())
+                        & $savePs
+                        continue
+                    }
+                    if (-not $isLab -and -not $IncludeFirewall) {
+                        $snap['firewallSkipReason'] = 'non_lab_requires_include'
+                        $fwSnapsList.Add($snap)
+                        $ps['firewallSnapshots'] = @($fwSnapsList.ToArray())
+                        & $savePs
+                        continue
+                    }
+
+                    # Capacity-restricted region check
+                    $fwLoc = if ($azfw.PSObject.Properties['Location'] -and -not [string]::IsNullOrWhiteSpace([string]$azfw.Location)) {
+                        ([string]$azfw.Location).ToLowerInvariant()
+                    } else { ([string]$resolvedCfg['location']).ToLowerInvariant() }
+                    if ($fwLoc -eq 'southcentralus') {
+                        Write-Warning 'Azure Firewall in southcentralus carries zone-3 capacity restrictions per Microsoft Learn; re-allocation may fail if zone 3 is constrained.'
+                    }
+                    if ($restrictedFwRegions -contains $fwLoc) {
+                        if ($Unattended -or -not $Force) {
+                            $snap['firewallSkipReason'] = 'capacity_restricted_region'
+                            $fwSnapsList.Add($snap)
+                            $ps['firewallSnapshots'] = @($fwSnapsList.ToArray())
+                            & $savePs
+                            continue
+                        }
+                    }
+
+                    # External peering & Secured Hub check
+                    $hasExternalPeering = $false
+                    if (-not [string]::IsNullOrWhiteSpace($vnetIdForFw) -and $vnetIdForFw -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/virtualNetworks/([^/]+)\z') {
+                        $fvSub = $Matches[1]; $fvRg = $Matches[2]; $fvName = $Matches[3]
+                        $fvCtx = Get-ContextForSubscription -SubscriptionId $fvSub -PinnedContexts $pinnedContexts -ReadOnlyContexts $roContexts
+                        if ($null -ne $fvCtx) {
+                            $peerings = @(Get-AzVirtualNetworkPeering -ResourceGroupName $fvRg -VirtualNetworkName $fvName -DefaultProfile $fvCtx -ErrorAction SilentlyContinue)
+                            foreach ($peer in $peerings) {
+                                if ($null -ne $peer -and $peer.PSObject.Properties['RemoteVirtualNetwork'] -and $null -ne $peer.RemoteVirtualNetwork) {
+                                    $remId = [string]$peer.RemoteVirtualNetwork.Id
+                                    if (-not [string]::IsNullOrWhiteSpace($remId) -and -not $ownedVnetSet.Contains($remId)) {
+                                        $hasExternalPeering = $true
+                                        break
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if ($hasExternalPeering -or $isSecuredHub) {
+                        $skipReasonShared = if ($isSecuredHub) { 'secured_hub_external_routing' } else { 'external_peering' }
+                        $allowShared = $false
+                        if (-not $Unattended) {
+                            $sharedAck = Read-Host "Firewall '$fwName' has $skipReasonShared. Type 'PAUSE SHARED HUB FIREWALL' to deallocate"
+                            if ($sharedAck -ceq 'PAUSE SHARED HUB FIREWALL') { $allowShared = $true }
+                        }
+                        if (-not $allowShared) {
+                            $snap['firewallSkipReason'] = $skipReasonShared
+                            $fwSnapsList.Add($snap)
+                            $ps['firewallSnapshots'] = @($fwSnapsList.ToArray())
+                            & $savePs
+                            continue
+                        }
+                    }
+
+                    # DNAT private-IP check (Firewall NatRuleCollections + FirewallPolicy -> BasePolicy.Id max depth 5, cycle-checked, allowlist-checked)
+                    $rfc1918Rx = [regex]::new('\A(?:10\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)|172\.(?:1[6-9]|2\d|3[0-1])\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)|192\.168\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d))\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+                    $hasPrivateDnat = $false
+                    if ($azfw.PSObject.Properties['NatRuleCollections'] -and $null -ne $azfw.NatRuleCollections) {
+                        foreach ($nc in @($azfw.NatRuleCollections)) {
+                            if ($null -eq $nc -or -not $nc.PSObject.Properties['Rules']) { continue }
+                            foreach ($nr in @($nc.Rules)) {
+                                if ($null -eq $nr) { continue }
+                                if ($nr.PSObject.Properties['TranslatedAddress'] -and $rfc1918Rx.IsMatch([string]$nr.TranslatedAddress)) {
+                                    $hasPrivateDnat = $true
+                                }
+                                if ($nr.PSObject.Properties['TranslatedFqdn'] -and -not [string]::IsNullOrWhiteSpace([string]$nr.TranslatedFqdn)) {
+                                    Write-Warning "Firewall '$fwName' contains FQDN-translated NAT rule '$($nr.Name)' which cannot be statically proven public vs RFC1918."
+                                }
+                            }
+                        }
+                    }
+
+                    if (-not $hasPrivateDnat -and $azfw.PSObject.Properties['FirewallPolicy'] -and $null -ne $azfw.FirewallPolicy -and $azfw.FirewallPolicy.PSObject.Properties['Id'] -and -not [string]::IsNullOrWhiteSpace([string]$azfw.FirewallPolicy.Id)) {
+                        $visitedPolicies = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                        $curPolId = [string]$azfw.FirewallPolicy.Id
+                        for ($depth = 0; $depth -lt 5 -and -not [string]::IsNullOrWhiteSpace($curPolId); $depth++) {
+                            if (-not $visitedPolicies.Add($curPolId)) { break }
+                            if ($curPolId -notmatch '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/firewallPolicies/([^/]+)\z') { break }
+                            $polSub = $Matches[1]; $polRg = $Matches[2]; $polName = $Matches[3]
+                            if (-not ($allowedPolicySubs | Where-Object { $_ -ieq $polSub })) {
+                                Write-Warning "FirewallPolicy '$polName' in subscription '$polSub' is outside approvedSubscriptions/readOnlyPlatformSubscriptions; policy DNAT check skipped."
+                                break
+                            }
+                            $polCtx = Get-ContextForSubscription -SubscriptionId $polSub -PinnedContexts $pinnedContexts -ReadOnlyContexts $roContexts
+                            if ($null -eq $polCtx) { break }
+                            $polObj = Get-AzFirewallPolicy -ResourceGroupName $polRg -Name $polName -DefaultProfile $polCtx -ErrorAction SilentlyContinue
+                            if ($null -eq $polObj) { break }
+
+                            $rcgs = if ($polObj.PSObject.Properties['RuleCollectionGroups'] -and $null -ne $polObj.RuleCollectionGroups) { @($polObj.RuleCollectionGroups) } else { @() }
+                            foreach ($rcg in $rcgs) {
+                                if ($null -eq $rcg) { continue }
+                                $rcList = if ($rcg.PSObject.Properties['RuleCollections'] -and $null -ne $rcg.RuleCollections) {
+                                    @($rcg.RuleCollections)
+                                } elseif ($rcg.PSObject.Properties['Properties'] -and $null -ne $rcg.Properties -and $rcg.Properties.PSObject.Properties['RuleCollections']) {
+                                    @($rcg.Properties.RuleCollections)
+                                } else { @() }
+                                foreach ($rc in $rcList) {
+                                    if ($null -eq $rc) { continue }
+                                    $rcType = if ($rc.PSObject.Properties['RuleCollectionType']) { [string]$rc.RuleCollectionType } else { '' }
+                                    if ($rcType -and $rcType -ine 'FirewallPolicyNatRuleCollection') { continue }
+                                    if (-not $rc.PSObject.Properties['Rules'] -or $null -eq $rc.Rules) { continue }
+                                    foreach ($pr in @($rc.Rules)) {
+                                        if ($null -eq $pr) { continue }
+                                        if ($pr.PSObject.Properties['TranslatedAddress'] -and $rfc1918Rx.IsMatch([string]$pr.TranslatedAddress)) {
+                                            $hasPrivateDnat = $true
+                                        }
+                                        if ($pr.PSObject.Properties['TranslatedFqdn'] -and -not [string]::IsNullOrWhiteSpace([string]$pr.TranslatedFqdn)) {
+                                            Write-Warning "FirewallPolicy '$polName' contains FQDN-translated DNAT rule '$($pr.Name)' which cannot be statically proven public vs RFC1918."
+                                        }
+                                    }
+                                }
+                            }
+                            $curPolId = if ($polObj.PSObject.Properties['BasePolicy'] -and $null -ne $polObj.BasePolicy -and $polObj.BasePolicy.PSObject.Properties['Id']) {
+                                [string]$polObj.BasePolicy.Id
+                            } else { '' }
+                        }
+                    }
+
+                    if ($hasPrivateDnat -and ($Unattended -or -not $Force)) {
+                        $snap['firewallSkipReason'] = 'dnat_private_ip'
+                        $fwSnapsList.Add($snap)
+                        $ps['firewallSnapshots'] = @($fwSnapsList.ToArray())
+                        & $savePs
+                        continue
+                    }
+
+                    # Write-ahead topology persist & Deallocate()
+                    $snap['pendingDeallocate'] = $true
+                    $fwSnapsList.Add($snap)
+                    $ps['firewallSnapshots'] = @($fwSnapsList.ToArray())
+                    & $savePs
+
+                    $azfw.Deallocate()
+                    [void](Set-AzFirewall -AzureFirewall $azfw -DefaultProfile $fwCtx -ErrorAction Stop)
+                    $snap['pendingDeallocate'] = $false
+                    $snap['wasDeallocated'] = $true
+                    & $savePs
+                }
+            }
+        }
+    }
+    catch {
+        $midFlightFailed = $true
+        throw
+    }
+    finally {
+        if ($midFlightFailed) {
+            $bundleForRate = Get-DeployContract -RepoRoot $RepoRoot
+            $rateCloud = [string]$resolvedCfg['cloud']
+            $rateLoc = [string]$resolvedCfg['location']
+            $vmSkuCfg = if ($resolvedCfg.Contains('virtualMachineSize')) { [string]$resolvedCfg['virtualMachineSize'] } else { 'Standard_D4ads_v5' }
+            $vmSnapItem = @($bundleForRate.RetailPrices['items']) | Where-Object { [string]$_['cloud'] -eq $rateCloud -and [string]$_['region'] -eq $rateLoc -and [string]$_['meterKey'] -eq "vm:$vmSkuCfg" } | Select-Object -First 1
+            $vmHrTxt = if ($null -ne $vmSnapItem) { "`$$($vmSnapItem['retailPrice'])/hr" } else { 'rate unavailable' }
+
+            Write-Warning 'PARTIAL-PAUSE STILL-RUNNING REPORT: Mid-flight error interrupted -Pause; resources below may still be accruing hourly compute:'
+            foreach ($remVm in @($pendingVms)) {
+                Write-Warning "  - Running/unverified VM: $remVm (approx $vmHrTxt)"
+            }
+            $fwHandledIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($fwSnap in $fwSnapsList) {
+                $fId = [string]$fwSnap['firewallResourceId']
+                [void]$fwHandledIds.Add($fId)
+                if (-not [bool]$fwSnap['wasDeallocated'] -and [string]$fwSnap['firewallSkipReason'] -ne 'already_deallocated') {
+                    $fwMk = "firewall:$($fwSnap['skuTier'])"
+                    $fwRateItem = @($bundleForRate.RetailPrices['items']) | Where-Object { [string]$_['cloud'] -eq $rateCloud -and [string]$_['region'] -eq $rateLoc -and [string]$_['meterKey'] -eq $fwMk } | Select-Object -First 1
+                    $fwHrTxt = if ($null -ne $fwRateItem) { "`$$($fwRateItem['retailPrice'])/hr" } else { 'rate unavailable' }
+                    Write-Warning "  - Running/unverified Firewall ($($fwSnap['skuTier'])): $fId (approx $fwHrTxt)"
+                }
+            }
+            foreach ($uninspectedFw in @($owned.Firewalls)) {
+                if (-not $fwHandledIds.Contains([string]$uninspectedFw)) {
+                    $fwStdItem = @($bundleForRate.RetailPrices['items']) | Where-Object { [string]$_['cloud'] -eq $rateCloud -and [string]$_['region'] -eq $rateLoc -and [string]$_['meterKey'] -eq 'firewall:Standard' } | Select-Object -First 1
+                    $fwStdTxt = if ($null -ne $fwStdItem) { "approx `$$($fwStdItem['retailPrice'])/hr if Standard" } else { 'hourly meter active if allocated' }
+                    Write-Warning "  - Running/unverified Firewall: $uninspectedFw ($fwStdTxt)"
+                }
+            }
+        }
+    }
+
+    # 9. Finalize paused state + residual burn report
+    $finalBurn = & $computeBurnSafe @($fwSnapsList.ToArray())
+    $ps['residualBurnSummary'] = $finalBurn.Summary
+    $ps['pausePhase'] = 'paused'
+    $ps['isPaused'] = $true
+    & $savePs
+
+    if ($finalBurn.Summary['isLowerBound']) {
+        Write-Warning "LOWER BOUND RESIDUAL BURN: Some meters are unavailable ($($finalBurn.Summary['unknownMeters'] -join ', ')); standing burn >= `$$($finalBurn.Summary['hourlyUsd'])/hr."
+    }
+    if ($finalBurn.Summary['anfCapacityPoolWarning']) {
+        Write-Warning 'ANF CAPACITY POOL WARNING: Azure NetApp Files 1 TiB min / 4 TiB FederalAVD floor remains burning continuously while paused.'
+    }
+    Write-Host "Paused cleanly. $($finalBurn.ComparisonNote)"
+
+    return [pscustomobject]@{
+        ExitCode            = 0
+        AlreadyPaused       = $false
+        CheckpointData      = $cpData
+        ResidualBurnSummary = $finalBurn.Summary
+        ResidualBurnReport  = $finalBurn
+    }
+}
+
+function Invoke-FederalAvdResumePaused {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$CheckpointPath,
+        [string]$TenantId,
+        [string[]]$ApprovedSubscriptions = @(),
+        [switch]$Unattended,
+        [string]$OutputPath,
+        [switch]$AllowInRepo,
+        [switch]$HeadlessDeviceCode,
+        [string]$HmacKeyDirectory,
+        [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
+        [scriptblock]$PinContextFn,
+        [scriptblock]$SleepFn,
+        [string]$RepoRoot
+    )
+
+    $ctxBundle = Get-VerifiedCheckpointForLifecycle -CheckpointPath $CheckpointPath -TenantId $TenantId -ApprovedSubscriptions $ApprovedSubscriptions `
+        -Unattended:$Unattended -HeadlessDeviceCode:$HeadlessDeviceCode -HmacKeyDirectory $HmacKeyDirectory -PinContextFn $PinContextFn -RepoRoot $RepoRoot
+    $cpData = $ctxBundle.CheckpointData
+    $cpPath = $ctxBundle.CheckpointPath
+    $cpDir = $ctxBundle.CheckpointDir
+    $pinnedContexts = $ctxBundle.PinnedContexts
+    $writeSubs = $ctxBundle.ApprovedSubs
+    $roSubs = $ctxBundle.ReadOnlySubs
+
+    if (-not $cpData.Contains('pausedState') -or $cpData['pausedState'] -isnot [System.Collections.IDictionary]) {
+        throw 'Checkpoint does not contain pausedState; nothing to resume from pause.'
+    }
+    $ps = $cpData['pausedState']
+    $psIsPaused = [bool]$ps['isPaused']
+    $psPhase = [string]$ps['pausePhase']
+    if (-not $psIsPaused -and $psPhase -eq 'active') {
+        Write-Host 'Deployment is already active (isPaused=false, pausePhase=active).'
+        return [pscustomobject]@{ ExitCode = 0; AlreadyActive = $true; CheckpointData = $cpData }
+    }
+
+    $savePs = {
+        Save-DeployCheckpoint -CheckpointPath $cpPath -CheckpointData $cpData -OutputPath $cpDir -HmacKeyDirectory $HmacKeyDirectory
+    }
+
+    # Step 1: Re-allocate run-owned Azure Firewall first (resuming_firewall)
+    $ps['pausePhase'] = 'resuming_firewall'
+    & $savePs
+
+    $fwSnaps = if ($ps.Contains('firewallSnapshots') -and $null -ne $ps['firewallSnapshots']) { @($ps['firewallSnapshots']) } else { @() }
+    foreach ($snap in $fwSnaps) {
+        if ($null -eq $snap) { continue }
+        $needsAlloc = ([bool]$snap['wasDeallocated']) -or ($snap.Contains('pendingDeallocate') -and [bool]$snap['pendingDeallocate'])
+        if (-not $needsAlloc) { continue }
+
+        $fwId = [string]$snap['firewallResourceId']
+        $parsedFw = Test-ArmResourceIdSemantic -ResourceId $fwId -ExpectedProviderAndType 'Microsoft.Network/azureFirewalls' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot
+        if ($roSubs | Where-Object { $_ -ieq $parsedFw.SubscriptionId }) {
+            throw "Refusing Firewall allocation in read-only subscription '$($parsedFw.SubscriptionId)'."
+        }
+        $fwCtx = Get-ContextForSubscription -SubscriptionId $parsedFw.SubscriptionId -PinnedContexts $pinnedContexts
+        $azfw = Get-AzFirewall -ResourceGroupName $parsedFw.ResourceGroupName -Name $parsedFw.ResourceName -DefaultProfile $fwCtx -ErrorAction Stop
+
+        $hasIpConfigs = ($azfw.PSObject.Properties['IpConfigurations'] -and $null -ne $azfw.IpConfigurations -and @($azfw.IpConfigurations).Count -gt 0)
+        $hasHubIps = ($azfw.PSObject.Properties['HubIPAddresses'] -and $null -ne $azfw.HubIPAddresses -and (
+            ($azfw.HubIPAddresses.PSObject.Properties['PublicIPs'] -and $null -ne $azfw.HubIPAddresses.PublicIPs -and (
+                ($azfw.HubIPAddresses.PublicIPs.PSObject.Properties['Count'] -and [int]$azfw.HubIPAddresses.PublicIPs.Count -gt 0) -or
+                ($azfw.HubIPAddresses.PublicIPs.PSObject.Properties['Addresses'] -and @($azfw.HubIPAddresses.PublicIPs.Addresses).Count -gt 0)
+            )) -or
+            ($azfw.HubIPAddresses.PSObject.Properties['PrivateIPAddress'] -and -not [string]::IsNullOrWhiteSpace([string]$azfw.HubIPAddresses.PrivateIPAddress))
+        ))
+
+        if (-not $hasIpConfigs -and -not $hasHubIps) {
+            if ([bool]$snap['isSecuredHub']) {
+                $vhubId = [string]$snap['virtualHubId']
+                [void](Test-ArmResourceIdSemantic -ResourceId $vhubId -ExpectedProviderAndType 'Microsoft.Network/virtualHubs' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot)
+                $azfw.Allocate($vhubId)
+            }
+            else {
+                $vnetId = [string]$snap['vnetResourceId']
+                $parsedVnet = Test-ArmResourceIdSemantic -ResourceId $vnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot
+                $vnetCtx = Get-ContextForSubscription -SubscriptionId $parsedVnet.SubscriptionId -PinnedContexts $pinnedContexts
+                $vnetObj = Get-AzVirtualNetwork -ResourceGroupName $parsedVnet.ResourceGroupName -Name $parsedVnet.ResourceName -DefaultProfile $vnetCtx -ErrorAction Stop
+
+                $dpPips = [System.Collections.Generic.List[object]]::new()
+                if ($snap.Contains('publicIpResourceIds') -and $null -ne $snap['publicIpResourceIds']) {
+                    foreach ($pipId in @($snap['publicIpResourceIds'])) {
+                        $parsedPip = Test-ArmResourceIdSemantic -ResourceId ([string]$pipId) -ExpectedProviderAndType 'Microsoft.Network/publicIPAddresses' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot
+                        $pipCtx = Get-ContextForSubscription -SubscriptionId $parsedPip.SubscriptionId -PinnedContexts $pinnedContexts
+                        $dpPips.Add((Get-AzPublicIpAddress -ResourceGroupName $parsedPip.ResourceGroupName -Name $parsedPip.ResourceName -DefaultProfile $pipCtx -ErrorAction Stop))
+                    }
+                }
+                $mgmtPipObj = $null
+                if ($snap.Contains('managementIpResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$snap['managementIpResourceId'])) {
+                    $parsedMgmt = Test-ArmResourceIdSemantic -ResourceId ([string]$snap['managementIpResourceId']) -ExpectedProviderAndType 'Microsoft.Network/publicIPAddresses' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot
+                    $mgmtCtx = Get-ContextForSubscription -SubscriptionId $parsedMgmt.SubscriptionId -PinnedContexts $pinnedContexts
+                    $mgmtPipObj = Get-AzPublicIpAddress -ResourceGroupName $parsedMgmt.ResourceGroupName -Name $parsedMgmt.ResourceName -DefaultProfile $mgmtCtx -ErrorAction Stop
+                }
+
+                if ($null -ne $mgmtPipObj -and $dpPips.Count -gt 0) {
+                    $azfw.Allocate($vnetObj, @($dpPips.ToArray()), $mgmtPipObj)
+                }
+                elseif ($null -ne $mgmtPipObj) {
+                    $azfw.Allocate($vnetObj, $null, $mgmtPipObj)
+                }
+                else {
+                    $azfw.Allocate($vnetObj, @($dpPips.ToArray()))
+                }
+            }
+            $updatedFw = Set-AzFirewall -AzureFirewall $azfw -DefaultProfile $fwCtx -ErrorAction Stop
+            if ($null -eq $updatedFw) {
+                $updatedFw = Get-AzFirewall -ResourceGroupName $parsedFw.ResourceGroupName -Name $parsedFw.ResourceName -DefaultProfile $fwCtx -ErrorAction SilentlyContinue
+            }
+            $newPrivIp = ''
+            if ($null -ne $updatedFw) {
+                if ($updatedFw.PSObject.Properties['IpConfigurations'] -and @($updatedFw.IpConfigurations).Count -gt 0) {
+                    $newPrivIp = [string]@($updatedFw.IpConfigurations)[0].PrivateIPAddress
+                }
+                elseif ($updatedFw.PSObject.Properties['HubIPAddresses'] -and $null -ne $updatedFw.HubIPAddresses) {
+                    $newPrivIp = [string]$updatedFw.HubIPAddresses.PrivateIPAddress
+                }
+            }
+            $priorPrivIp = if ($snap.Contains('priorPrivateIp')) { [string]$snap['priorPrivateIp'] } else { '' }
+            if (-not [string]::IsNullOrWhiteSpace($priorPrivIp) -and -not [string]::IsNullOrWhiteSpace($newPrivIp) -and $priorPrivIp -ne $newPrivIp) {
+                Write-Warning "HIGH-SEVERITY DRIFT WARNING: Re-allocated Azure Firewall '$($parsedFw.ResourceName)' private IP changed from $priorPrivIp to $newPrivIp! Update UDR 0.0.0.0/0 VirtualAppliance next-hop IPs immediately."
+            }
+        }
+        $snap['wasDeallocated'] = $false
+        $snap['pendingDeallocate'] = $false
+        & $savePs
+    }
+
+    # Step 2: Start VMs (resuming_compute)
+    $ps['pausePhase'] = 'resuming_compute'
+    & $savePs
+
+    $vmIdsToStart = [System.Collections.Generic.List[string]]::new()
+    $vmIdSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($listKey in @('deallocatedVmResourceIds', 'pendingVmResourceIds')) {
+        if ($ps.Contains($listKey) -and $null -ne $ps[$listKey]) {
+            foreach ($vid in @($ps[$listKey])) {
+                $vs = [string]$vid
+                if (-not [string]::IsNullOrWhiteSpace($vs) -and $vmIdSet.Add($vs)) { $vmIdsToStart.Add($vs) }
+            }
+        }
+    }
+
+    $vmSuccessByName = @{}
+    $anyMutationFailed = $false
+    foreach ($vmId in $vmIdsToStart) {
+        if ($vmId -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Compute/virtualMachines/([^/]+)\z') {
+            $vmSub = $Matches[1]; $vmRg = $Matches[2]; $vmName = $Matches[3]
+            $vmCtx = Get-ContextForSubscription -SubscriptionId $vmSub -PinnedContexts $pinnedContexts
+            try {
+                $vmSt = Get-AzVM -ResourceGroupName $vmRg -Name $vmName -Status -DefaultProfile $vmCtx -ErrorAction Stop
+                $statuses = if ($vmSt.PSObject.Properties['Statuses'] -and $null -ne $vmSt.Statuses) { @($vmSt.Statuses) } else { @() }
+                $isRunning = (@($statuses | Where-Object { [string]$_.Code -ieq 'PowerState/running' }).Count -gt 0)
+                if (-not $isRunning) {
+                    [void](Start-AzVM -ResourceGroupName $vmRg -Name $vmName -DefaultProfile $vmCtx -ErrorAction Stop)
+                }
+                $vmSuccessByName[$vmName] = $true
+            }
+            catch {
+                $vmSuccessByName[$vmName] = $false
+                $anyMutationFailed = $true
+                Write-Warning "Failed starting VM '$vmName': $($_.Exception.Message)"
+            }
+        }
+    }
+
+    # Step 3: Restore AllowNewSession gated on Start-AzVM success (restoring_drain)
+    $ps['pausePhase'] = 'restoring_drain'
+    & $savePs
+
+    $hpId = if ($ps.Contains('hostPoolResourceId')) { [string]$ps['hostPoolResourceId'] } else { '' }
+    if (-not [string]::IsNullOrWhiteSpace($hpId) -and $hpId -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.DesktopVirtualization/hostPools/([^/]+)\z') {
+        $hpSub = $Matches[1]; $hpRg = $Matches[2]; $hpName = $Matches[3]
+        $hpCtx = Get-ContextForSubscription -SubscriptionId $hpSub -PinnedContexts $pinnedContexts
+        foreach ($shSnap in @($ps['sessionHostAllowNewSessionSnapshot'])) {
+            if ($null -eq $shSnap) { continue }
+            $shHost = [string]$shSnap['hostName']
+            $priorAllow = [bool]$shSnap['priorAllowNewSession']
+            $leafHost = ($shHost -split '\.')[0]
+
+            $vmOk = $true
+            foreach ($vk in $vmSuccessByName.Keys) {
+                if ($vk -ieq $shHost -or $vk -ieq $leafHost) {
+                    $vmOk = [bool]$vmSuccessByName[$vk]
+                    break
+                }
+            }
+            if ($priorAllow -and -not $vmOk) {
+                Write-Warning "Skipping AllowNewSession=$true restore for '$shHost' because Start-AzVM failed."
+                continue
+            }
+            try {
+                [void](Update-AzWvdSessionHost -ResourceGroupName $hpRg -HostPoolName $hpName -Name $shHost -AllowNewSession:$priorAllow -DefaultProfile $hpCtx -ErrorAction Stop)
+            }
+            catch {
+                $anyMutationFailed = $true
+                Write-Warning "Failed restoring AllowNewSession=$priorAllow on '$shHost': $($_.Exception.Message)"
+            }
+        }
+    }
+
+    # Step 4: Restore exact priorScalingPlanEnabled (restoring_scaling)
+    $ps['pausePhase'] = 'restoring_scaling'
+    & $savePs
+
+    foreach ($spSnap in @($ps['scalingPlanSnapshots'])) {
+        if ($null -eq $spSnap) { continue }
+        $spId = [string]$spSnap['scalingPlanResourceId']
+        $targetHpPath = [string]$spSnap['hostPoolArmPath']
+        $priorEnabled = [bool]$spSnap['priorScalingPlanEnabled']
+        if ($spId -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.DesktopVirtualization/scalingPlans/([^/]+)\z') {
+            $spSub = $Matches[1]; $spRg = $Matches[2]; $spName = $Matches[3]
+            $spCtx = Get-ContextForSubscription -SubscriptionId $spSub -PinnedContexts $pinnedContexts
+            try {
+                $spObj = Get-AzWvdScalingPlan -ResourceGroupName $spRg -Name $spName -DefaultProfile $spCtx -ErrorAction Stop
+                $updatedRefs = @()
+                foreach ($hpr in @($spObj.HostPoolReference)) {
+                    if ($null -eq $hpr) { continue }
+                    $isMatch = ([string]$hpr.HostPoolArmPath -ieq $targetHpPath)
+                    $updatedRefs += [pscustomobject]@{
+                        HostPoolArmPath    = [string]$hpr.HostPoolArmPath
+                        ScalingPlanEnabled = if ($isMatch) { $priorEnabled } else { [bool]$hpr.ScalingPlanEnabled }
+                    }
+                }
+                [void](Update-AzWvdScalingPlan -ResourceGroupName $spRg -Name $spName -HostPoolReference $updatedRefs -DefaultProfile $spCtx -ErrorAction Stop)
+            }
+            catch {
+                $anyMutationFailed = $true
+                Write-Warning "Failed restoring ScalingPlan '$spName' to priorScalingPlanEnabled=${priorEnabled}: $($_.Exception.Message)"
+            }
+        }
+    }
+
+    # Step 5: Verify host availability & finalize
+    if ($anyMutationFailed) {
+        $ps['isPaused'] = $true
+        & $savePs
+        return [pscustomobject]@{
+            ExitCode       = 1
+            CheckpointData = $cpData
+            Message        = 'One or more -ResumePaused operations failed; checkpoint remains paused for retry.'
+        }
+    }
+
+    $hostStatuses = @()
+    $anyUnavailable = $false
+    if (-not [string]::IsNullOrWhiteSpace($hpId) -and $hpId -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.DesktopVirtualization/hostPools/([^/]+)\z') {
+        $hpSub = $Matches[1]; $hpRg = $Matches[2]; $hpName = $Matches[3]
+        $hpCtx = Get-ContextForSubscription -SubscriptionId $hpSub -PinnedContexts $pinnedContexts
+        $liveHosts = @(Get-AzWvdSessionHost -ResourceGroupName $hpRg -HostPoolName $hpName -DefaultProfile $hpCtx -ErrorAction SilentlyContinue)
+        foreach ($lh in $liveHosts) {
+            if ($null -eq $lh) { continue }
+            $stVal = if ($lh.PSObject.Properties['Status']) { [string]$lh.Status } else { 'Unknown' }
+            $alVal = if ($lh.PSObject.Properties['AllowNewSession']) { [bool]$lh.AllowNewSession } else { $false }
+            if ($stVal -ieq 'Unavailable') { $anyUnavailable = $true }
+            $hostStatuses += [pscustomobject]@{ Name = [string]$lh.Name; Status = $stVal; AllowNewSession = $alVal }
+        }
+        if ($anyUnavailable) {
+            Write-Warning 'One or more session hosts still report Unavailable immediately after Start-AzVM (RDAgent boot registration delay expected).'
+        }
+    }
+
+    $ps['isPaused'] = $false
+    $ps['pausePhase'] = 'active'
+    $ps['resumedAtUtc'] = $NowUtc.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+    $ps['pendingVmResourceIds'] = @()
+    & $savePs
+
+    return [pscustomobject]@{
+        ExitCode       = 0
+        CheckpointData = $cpData
+        HostStatuses   = $hostStatuses
+        AnyUnavailable = $anyUnavailable
+    }
+}
+
+#endregion
+
 Export-ModuleMember -Function @(
     'ConvertTo-ByoDeployerHandoff',
     'Get-DeployContract',
@@ -9472,6 +12782,9 @@ Export-ModuleMember -Function @(
     'Get-AvdJcsSha256',
     'Get-Sha256Hex',
     'Get-DeployCheckpointHmac',
+    'Test-DeployCheckpointHmac',
+    'Get-ProbeContract',
+    'New-ProbeOnlyDeployCheckpoint',
     'ConvertTo-PublicRedactedText',
     'Assert-PublicRedactedBytes',
     'Test-FederalAvdCheckout',
@@ -9509,5 +12822,12 @@ Export-ModuleMember -Function @(
     'New-ExecutiveSummaryMarkdown',
     'New-DeployWorkflowYaml',
     'New-OidcBootstrapChecklist',
-    'New-DeploymentGuideMarkdown'
+    'New-DeploymentGuideMarkdown',
+    'Test-BrownfieldSubnetPreflight',
+    'Invoke-BrownfieldLiveEgressProbe',
+    'Get-VerifiedCheckpointForLifecycle',
+    'Resolve-CheckpointLifecycleResources',
+    'Get-DeployResidualBurnReport',
+    'Invoke-FederalAvdPause',
+    'Invoke-FederalAvdResumePaused'
 )

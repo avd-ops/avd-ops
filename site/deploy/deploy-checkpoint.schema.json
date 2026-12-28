@@ -256,7 +256,7 @@
     "unknownCeilingsMap": {
       "type": "object",
       "additionalProperties": false,
-      "maxProperties": 40,
+      "maxProperties": 44,
       "propertyNames": {
         "type": "string",
         "maxLength": 64,
@@ -444,6 +444,21 @@
           "maximum": 100000
         },
         "network:InterAzEgress": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "firewall:Basic": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "firewall:Standard": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "firewall:Premium": {
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 100000
@@ -1812,6 +1827,261 @@
           "maximum": 100000
         }
       }
+    },
+    "pausedState": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 20,
+      "required": [
+        "isPaused",
+        "pausePhase",
+        "pausedAtUtc"
+      ],
+      "properties": {
+        "isPaused": {
+          "type": "boolean"
+        },
+        "pausePhase": {
+          "type": "string",
+          "enum": [
+            "draining",
+            "scaling_suspended",
+            "compute_deallocating",
+            "firewall_deallocating",
+            "paused",
+            "resuming_firewall",
+            "resuming_compute",
+            "restoring_drain",
+            "restoring_scaling",
+            "active"
+          ]
+        },
+        "pausedAtUtc": {
+          "$ref": "#/$defs/isoUtcTimestamp"
+        },
+        "resumedAtUtc": {
+          "$ref": "#/$defs/isoUtcTimestamp"
+        },
+        "forceUsed": {
+          "type": "boolean"
+        },
+        "forceRationale": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500,
+          "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]+$"
+        },
+        "overduePauseAcknowledged": {
+          "type": "boolean"
+        },
+        "overduePauseAcknowledgedAtUtc": {
+          "$ref": "#/$defs/isoUtcTimestamp"
+        },
+        "hostPoolResourceId": {
+          "$ref": "#/$defs/armResourceId"
+        },
+        "sessionHostAllowNewSessionSnapshot": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "maxProperties": 4,
+            "required": [
+              "hostName",
+              "priorAllowNewSession"
+            ],
+            "properties": {
+              "hostName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9._-]{1,128}$"
+              },
+              "resourceId": {
+                "$ref": "#/$defs/armResourceId"
+              },
+              "priorAllowNewSession": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "scalingPlanSnapshots": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "maxProperties": 4,
+            "required": [
+              "scalingPlanResourceId",
+              "hostPoolArmPath",
+              "priorScalingPlanEnabled"
+            ],
+            "properties": {
+              "scalingPlanResourceId": {
+                "$ref": "#/$defs/armResourceId"
+              },
+              "hostPoolArmPath": {
+                "$ref": "#/$defs/armResourceId"
+              },
+              "priorScalingPlanEnabled": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "pendingVmResourceIds": {
+          "type": "array",
+          "maxItems": 510,
+          "items": {
+            "$ref": "#/$defs/armResourceId"
+          }
+        },
+        "deallocatedVmResourceIds": {
+          "type": "array",
+          "maxItems": 510,
+          "items": {
+            "$ref": "#/$defs/armResourceId"
+          }
+        },
+        "firewallSnapshots": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "maxProperties": 12,
+            "required": [
+              "firewallResourceId",
+              "skuTier",
+              "isSecuredHub",
+              "wasDeallocated"
+            ],
+            "properties": {
+              "firewallResourceId": {
+                "$ref": "#/$defs/armResourceId"
+              },
+              "skuTier": {
+                "type": "string",
+                "enum": [
+                  "Basic",
+                  "Standard",
+                  "Premium"
+                ]
+              },
+              "isSecuredHub": {
+                "type": "boolean"
+              },
+              "virtualHubId": {
+                "$ref": "#/$defs/armResourceId"
+              },
+              "vnetResourceId": {
+                "$ref": "#/$defs/armResourceId"
+              },
+              "publicIpResourceIds": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "$ref": "#/$defs/armResourceId"
+                }
+              },
+              "managementIpResourceId": {
+                "$ref": "#/$defs/armResourceId"
+              },
+              "priorPrivateIp": {
+                "$ref": "#/$defs/ipv4"
+              },
+              "pendingDeallocate": {
+                "type": "boolean"
+              },
+              "wasDeallocated": {
+                "type": "boolean"
+              },
+              "firewallSkipReason": {
+                "type": "string",
+                "enum": [
+                  "external_peering",
+                  "dnat_private_ip",
+                  "capacity_restricted_region",
+                  "non_lab_requires_include",
+                  "keep_firewall_flag",
+                  "secured_hub_external_routing",
+                  "already_deallocated"
+                ]
+              }
+            }
+          }
+        },
+        "residualBurnSummary": {
+          "type": "object",
+          "additionalProperties": false,
+          "maxProperties": 12,
+          "required": [
+            "currency",
+            "hourlyUsd",
+            "dailyUsd",
+            "monthlyUsd",
+            "isLowerBound",
+            "meterCount"
+          ],
+          "properties": {
+            "currency": {
+              "type": "string",
+              "enum": [
+                "USD"
+              ]
+            },
+            "hourlyUsd": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "dailyUsd": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "monthlyUsd": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "isLowerBound": {
+              "type": "boolean"
+            },
+            "unknownMeters": {
+              "type": "array",
+              "maxItems": 40,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9:._-]{1,64}$"
+              }
+            },
+            "excludedVariableMeters": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9:._-]{1,64}$"
+              }
+            },
+            "anfCapacityPoolWarning": {
+              "type": "boolean"
+            },
+            "meterCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 64
+            }
+          }
+        }
+      }
     }
   },
   "properties": {
@@ -1994,6 +2264,12 @@
     "writtenCostEstimate": {
       "$ref": "#/$defs/writtenCostEstimate"
     },
+    "probeRunId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{7,63}$"
+    },
     "probeOrphans": {
       "type": "array",
       "maxItems": 20,
@@ -2002,7 +2278,7 @@
       }
     },
     "pausedState": {
-      "type": "object"
+      "$ref": "#/$defs/pausedState"
     }
   }
 }

@@ -20,13 +20,13 @@ Optional Step 0 local intake JSON file (for example, avd-assess C19 or avd-curre
 Path to a local Azure/FederalAVD git checkout verified fail-closed against the pinned 40-character commit SHA.
 
 .PARAMETER Resume
-Path to an existing deploy-checkpoint.json file validated against site/deploy/deploy-checkpoint.schema.json.
+Path to an existing deploy-checkpoint.json file validated against site/deploy/deploy-checkpoint.schema.json. Alias: CheckpointFile.
 
 .PARAMETER TenantId
-Explicit Microsoft Entra tenant GUID required alongside ApprovedSubscriptions in unattended Resume or Teardown runs.
+Explicit Microsoft Entra tenant GUID required alongside ApprovedSubscriptions in unattended Resume, Teardown, Pause, or ResumePaused runs.
 
 .PARAMETER ApprovedSubscriptions
-Explicit array of approved Azure subscription GUIDs allowed to receive queries, deployments, or teardown actions.
+Explicit array of approved Azure subscription GUIDs allowed to receive queries, deployments, lifecycle mutations, or teardown actions.
 
 .PARAMETER ApprovedKeyVaults
 Explicit Key Vault name allowlist required when UseKeyVaultLookup is enabled in unattended runs.
@@ -39,6 +39,9 @@ Executes Step 7 teardown mutations after verifying lab markers, live deployment-
 
 .PARAMETER DiscardLastCopy
 Explicit confirmation required before Teardown with Execute deletes logs, evidence, or backup recovery points.
+
+.PARAMETER RequireHmac
+Requires valid checkpointHmac verification during Teardown even when probeOrphans is empty and checkpointHmac is absent.
 
 .PARAMETER Unattended
 Enables non-interactive execution, prohibiting Read-Host prompts and enforcing deterministic exit-code precedence.
@@ -92,7 +95,40 @@ Mandatory non-empty rationale (max 240 characters, control/ANSI stripped) persis
 Optional deterministic UTC reference timestamp (ISO-8601 Z or DateTimeOffset) used for deadline, horizon, pricing, and resume checks.
 
 .PARAMETER EstimateOnly
-Validates ConfigFile against deploy-config.schema.json and runs offline Get-DeployCostEstimate without Azure mutations or Az sign-in.
+Validates ConfigFile against deploy-config.schema.json and runs offline Get-DeployCostEstimate (or Tier 2 probe worst-case estimate when combined with -PreflightOnly -LiveEgressProbe) without Azure mutations or Az sign-in.
+
+.PARAMETER PreflightOnly
+Runs Step 2 preflight including A6 Tier 1 brownfield subnet inspection (and opt-in Tier 2 live egress probe when -LiveEgressProbe is supplied) without deploying FederalAVD stages.
+
+.PARAMETER LiveEgressProbe
+Opt-in A6 Tier 2 ephemeral Ubuntu 24.04 LTS egress probe inside the brownfield subnet; requires -PreflightOnly.
+
+.PARAMETER ProbeResourceGroupName
+Optional pre-existing Resource Group name in the brownfield subnet subscription for placing A6 Tier 2 probe resources (requires -LiveEgressProbe).
+
+.PARAMETER ProbeImageVersion
+Optional explicit numeric Ubuntu 24.04 LTS Marketplace image version (for example, 24.04.202612220) overriding probe-contract.json (requires -LiveEgressProbe).
+
+.PARAMETER Pause
+Executes A7 checkpoint-scoped lab hibernation (drain hosts, suspend scaling plans, deallocate owned VMs and eligible run-owned Azure Firewalls, and report residual burn).
+
+.PARAMETER Force
+Interactive-only override allowing -Pause when active user sessions exist or when Firewall safety guards trigger; requires -ForceRationale.
+
+.PARAMETER ForceRationale
+Mandatory non-empty rationale (10-500 Unicode runes, control/ANSI/bidi stripped) recorded in pausedState when -Force is supplied.
+
+.PARAMETER KeepFirewall
+Retains any run-owned Azure Firewall running during -Pause (mutually exclusive with -IncludeFirewall).
+
+.PARAMETER IncludeFirewall
+Opts in to deallocating run-owned Azure Firewall on non-lab deployments during -Pause (mutually exclusive with -KeepFirewall).
+
+.PARAMETER ResumePaused
+Executes A7 checkpoint-scoped wake-up from a paused or partially paused checkpoint (re-allocates Firewall, starts VMs, restores AllowNewSession and ScalingPlanEnabled).
+
+.PARAMETER HmacKeyDirectory
+Optional hardened local directory containing checkpoint-hmac.key used for signing and verifying deploy-checkpoint.json.
 #>
 [CmdletBinding(DefaultParameterSetName = 'Interactive')]
 param(
@@ -108,16 +144,23 @@ param(
     [Parameter(ParameterSetName = 'Resume')]
     [string]$FederalAvdPath,
 
+    [Alias('CheckpointFile')]
     [Parameter(Mandatory, ParameterSetName = 'Resume')]
     [Parameter(ParameterSetName = 'Teardown')]
+    [Parameter(Mandatory, ParameterSetName = 'Pause')]
+    [Parameter(Mandatory, ParameterSetName = 'ResumePaused')]
     [string]$Resume,
 
     [Parameter(ParameterSetName = 'Resume')]
     [Parameter(ParameterSetName = 'Teardown')]
+    [Parameter(ParameterSetName = 'Pause')]
+    [Parameter(ParameterSetName = 'ResumePaused')]
     [string]$TenantId,
 
     [Parameter(ParameterSetName = 'Resume')]
     [Parameter(ParameterSetName = 'Teardown')]
+    [Parameter(ParameterSetName = 'Pause')]
+    [Parameter(ParameterSetName = 'ResumePaused')]
     [string[]]$ApprovedSubscriptions = @(),
 
     [Parameter(ParameterSetName = 'Interactive')]
@@ -134,14 +177,20 @@ param(
     [Parameter(ParameterSetName = 'Teardown')]
     [switch]$DiscardLastCopy,
 
+    [Parameter(ParameterSetName = 'Teardown')]
+    [switch]$RequireHmac,
+
     [Parameter(ParameterSetName = 'Config')]
     [Parameter(ParameterSetName = 'Resume')]
     [Parameter(ParameterSetName = 'Teardown')]
+    [Parameter(ParameterSetName = 'Pause')]
+    [Parameter(ParameterSetName = 'ResumePaused')]
     [switch]$Unattended,
 
     [Parameter(ParameterSetName = 'Interactive')]
     [Parameter(ParameterSetName = 'Config')]
     [Parameter(ParameterSetName = 'Resume')]
+    [Parameter(ParameterSetName = 'Pause')]
     [switch]$LivePricing,
 
     [Parameter()]
@@ -201,7 +250,44 @@ param(
     [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
 
     [Parameter(ParameterSetName = 'Config')]
-    [switch]$EstimateOnly
+    [switch]$EstimateOnly,
+
+    [Parameter(ParameterSetName = 'Config')]
+    [switch]$PreflightOnly,
+
+    [Parameter(ParameterSetName = 'Config')]
+    [switch]$LiveEgressProbe,
+
+    [Parameter(ParameterSetName = 'Config')]
+    [string]$ProbeResourceGroupName,
+
+    [Parameter(ParameterSetName = 'Config')]
+    [string]$ProbeImageVersion,
+
+    [Parameter(Mandatory, ParameterSetName = 'Pause')]
+    [switch]$Pause,
+
+    [Parameter(ParameterSetName = 'Pause')]
+    [switch]$Force,
+
+    [Parameter(ParameterSetName = 'Pause')]
+    [string]$ForceRationale,
+
+    [Parameter(ParameterSetName = 'Pause')]
+    [switch]$KeepFirewall,
+
+    [Parameter(ParameterSetName = 'Pause')]
+    [switch]$IncludeFirewall,
+
+    [Parameter(Mandatory, ParameterSetName = 'ResumePaused')]
+    [switch]$ResumePaused,
+
+    [Parameter(ParameterSetName = 'Config')]
+    [Parameter(ParameterSetName = 'Resume')]
+    [Parameter(ParameterSetName = 'Teardown')]
+    [Parameter(ParameterSetName = 'Pause')]
+    [Parameter(ParameterSetName = 'ResumePaused')]
+    [string]$HmacKeyDirectory
 )
 
 Set-StrictMode -Version Latest
@@ -250,6 +336,18 @@ try {
         ExtendedDeadlineJustification      = $ExtendedDeadlineJustification
         NowUtc                             = $NowUtc
         EstimateOnly                       = $EstimateOnly
+        PreflightOnly                      = $PreflightOnly
+        LiveEgressProbe                    = $LiveEgressProbe
+        ProbeResourceGroupName             = $ProbeResourceGroupName
+        ProbeImageVersion                  = $ProbeImageVersion
+        Pause                              = $Pause
+        Force                              = $Force
+        ForceRationale                     = $ForceRationale
+        KeepFirewall                       = $KeepFirewall
+        IncludeFirewall                    = $IncludeFirewall
+        ResumePaused                       = $ResumePaused
+        RequireHmac                        = $RequireHmac
+        HmacKeyDirectory                   = $HmacKeyDirectory
         DebugRequested                     = $debugRequested
     }
 
