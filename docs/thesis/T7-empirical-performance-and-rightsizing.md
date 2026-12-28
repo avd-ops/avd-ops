@@ -163,9 +163,11 @@ Before moving `T7` from `proposed` to `pre-registered`:
 - **`avd-benchmark`:** Tier 1 synthetic & control-plane probes (`ExternalAttach` on
   `Azure/FederalAVD` lab pools) plus the `user-twin` MIT-only standalone offline workload track
   (Phase 1 offline schemas, persona templates, ACL delta, and watchdog tests landed at `$0`;
-  Phase 2a live single-host spike gated behind `T1`'s 3-run `Invoke-FederalAvdDeploy.ps1` gate and
-  explicit `go batch <id> $<total>` approval). Every live run is spend-gated with mandatory teardown
-  verification.
+  Phase 2a non-browser Commercial validation passed in `b20261228-0905` with redacted `C25 v2`
+  pilot record `bm-20261228-multisession-density-d2asv6` in
+  [`avd-assess#216`](https://github.com/avd-ops/avd-assess/pull/216); `usgov`/`ussec`/`usnat`
+  remain `[verify in cloud]` and Phase 2b interactive/browser handlers remain pending). Every live
+  run is spend-gated with mandatory teardown verification.
 - **`avd-current-state`:** Read-only estate utilization, sizing, and cost-ledger collection feeding
   Layer 2 comparisons.
 - **Current status:** **`proposed` (not yet locked).** Eleven live `C25 v2` pilot records from `ExternalAttach` runs on `Azure/FederalAVD` (`Standard_D2as_v6`) are merged in `avd-assess` across 6 corpus groups ([`#200`](https://github.com/avd-ops/avd-assess/pull/200), [`#202`](https://github.com/avd-ops/avd-assess/pull/202), [`#203`](https://github.com/avd-ops/avd-assess/pull/203), [`#206`](https://github.com/avd-ops/avd-assess/pull/206), plus the `profileStorageSku` corpus grouping fix and `obs:azure-files-provisioned-v2-smb-tier-cliff` in [`avd-assess#210`](https://github.com/avd-ops/avd-assess/pull/210)):
