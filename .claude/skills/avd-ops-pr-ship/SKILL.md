@@ -10,7 +10,7 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
 
 ## Procedure
 
-1. **Check branch and worktree isolation.** Run `git status -sb`. Never commit on `main`. If `main` has unrelated uncommitted edits, create an isolated worktree off `origin/main` (for example, `git worktree add ../.worktrees/<slug> -b <branch> origin/main`) and work inside it. Before pushing follow-up commits to an existing feature branch, check whether its PR is already `MERGED` — if merged, cut a fresh branch off `origin/main` instead of pushing to the old branch name (which resurrects the deleted remote branch).
+1. **Check branch and worktree isolation.** Run `git status -sb` and `git log origin/main..HEAD --oneline`. Never commit on `main`. If `main` has unrelated uncommitted edits, or if the current feature branch already carries unrelated commits (for example, from a parallel or `/btw` side thread), create an isolated worktree off `origin/main` (for example, `git worktree add ../.worktrees/<slug> -b <branch> origin/main`), copy only your changes there, remove the temp worktree after pushing, and restore the parent worktree cleanly. Before pushing follow-up commits to an existing feature branch, check whether its PR is already `MERGED` — if merged, cut a fresh branch off `origin/main` instead of pushing to the old branch name (which resurrects the deleted remote branch).
 2. **Regenerate and validate in one pass.** Run the bundled preflight helper from the repository root (`py -3` on Windows, `python3` on Linux/Cloud Shell):
 
    ```powershell
@@ -21,15 +21,15 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
 3. **Satisfy `kb-capture` (Decision 0011) before opening the PR.**
    - If code or workflow files changed, either update the relevant page under `docs/knowledge/` or include a `No KB entry: <reason>` line in the PR body (the `no-kb` label is optional; in sibling repos without a KB, include `KB: <link>`).
    - Never open a PR without one of those three.
-4. **Author and lint PR title and body safely.** On Windows PowerShell 5.1, never pass backtick-heavy text in double-quoted strings (`"..."` or `@"..."@`). Write UTF-8 temp files using a single-quoted here-string (`@' ... '@`) and lint them offline before calling `gh pr create`:
+4. **Author and lint PR title and body safely.** On Windows PowerShell 5.1, never pass backtick-heavy text in double-quoted strings (`"..."` or `@"..."@`), and avoid `Set-Content -Encoding utf8` (which writes a UTF-8 BOM). Write no-BOM UTF-8 temp files using a single-quoted here-string (`@' ... '@`) and `[System.IO.File]::WriteAllText(..., [System.Text.UTF8Encoding]::new($false))`, keeping PR titles and bodies pure ASCII (use `--` or `:` instead of em dashes or smart quotes so publish-hygiene passes on the first try), then lint them offline before calling `gh pr create`:
 
    ```powershell
    $titleFile = Join-Path $env:TEMP "avd-ops-pr-title.txt"
    $bodyFile = Join-Path $env:TEMP "avd-ops-pr-body.md"
-   @'
+   $title = @'
    <PR title>
-   '@ | Set-Content -LiteralPath $titleFile -Encoding utf8 -NoNewline
-   @'
+   '@
+   $body = @'
    ## Summary
    - <what changed and why>
 
@@ -37,7 +37,9 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
    - `<exact command and result>`
 
    No KB entry: <reason if docs/knowledge/ was not changed>
-   '@ | Set-Content -LiteralPath $bodyFile -Encoding utf8
+   '@
+   [System.IO.File]::WriteAllText($titleFile, $title.Trim(), [System.Text.UTF8Encoding]::new($false))
+   [System.IO.File]::WriteAllText($bodyFile, $body, [System.Text.UTF8Encoding]::new($false))
    py -3 .claude/skills/avd-ops-pr-ship/scripts/pr_preflight.py --skip-tests --pr-title-file $titleFile --pr-body-file $bodyFile
    ```
 
