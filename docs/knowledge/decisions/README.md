@@ -79,4 +79,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0065](0065-cross-repo-interrogation-integration.md) | Formalize cross-repo interrogation contracts, waiver semantics, and single wave-plan ownership | Proposed |
 | [0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md) | Consolidate the sandbox runner and measurement fleet kit inside avd-benchmark | Accepted |
 | [0067](0067-caf-naming-tagging-and-governance-bindings.md) | Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37) | Proposed |
+| [0068](0068-gdpr-and-eprivacy-compliance-baseline.md) | Establish GDPR and ePrivacy zero-tracking compliance baseline | Proposed |
 <!-- END GENERATED: decision-index -->

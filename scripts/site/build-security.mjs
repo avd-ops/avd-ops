@@ -165,11 +165,11 @@ if (process.argv.includes('--bundle')) {
   const builtDate = new Date().toISOString().slice(0, 10);
   const provenance = `<p class="note">Offline review bundle · built ${esc(builtDate)} · avd-assess commit <span class="mono">${esc(lock.commit.slice(0, 7))}</span> · opens from disk with no server or network requests.</p>`;
   let bundled = html
-    .replace('<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">', `<link rel="icon" href="${dataUri('brand/favicon.svg')}" type="image/svg+xml">`)
-    .replace('<link rel="stylesheet" href="assets/avd-ops.css">\n<link rel="stylesheet" href="assets/avd-ops-shell.css">\n<link rel="stylesheet" href="assets/site.css">', `<style>\n${css}\n</style>`)
-    .replace('<script src="assets/theme.js"></script>', `<script>\n${inlineScript(asset('theme.js'))}\n</script>`)
-    .replace('src="assets/brand/mark.svg"', `src="${dataUri('brand/mark.svg')}"`)
-    .replace('<p class="eyebrow kicker">Security review</p>', `<p class="eyebrow kicker">Security review</p>\n${provenance}`)
+    .replace('<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">', () => `<link rel="icon" href="${dataUri('brand/favicon.svg')}" type="image/svg+xml">`)
+    .replace('<link rel="stylesheet" href="assets/avd-ops.css">\n<link rel="stylesheet" href="assets/avd-ops-shell.css">\n<link rel="stylesheet" href="assets/site.css">', () => `<style>\n${css}\n</style>`)
+    .replace('<script src="assets/theme.js"></script>', () => `<script>\n${inlineScript(asset('theme.js'))}\n</script>`)
+    .replace('src="assets/brand/mark.svg"', () => `src="${dataUri('brand/mark.svg')}"`)
+    .replace('<p class="eyebrow kicker">Security review</p>', () => `<p class="eyebrow kicker">Security review</p>\n${provenance}`)
     .replace(/\bhref="([^"]+)"/g, (m, href) => (/^(https?:|mailto:|data:|#)/i.test(href) ? m : `href="${SITE_URL}${href}"`));
   mkdirSync(dirname(bundlePath), { recursive: true });
   writeFileSync(bundlePath, bundled);

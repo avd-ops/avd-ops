@@ -149,6 +149,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0065. Formalize cross-repo interrogation contracts, waiver semantics, and single wave-plan ownership](docs/knowledge/decisions/0065-cross-repo-interrogation-integration.md): proposed
 - [0066. Consolidate the sandbox runner and measurement fleet kit inside avd-benchmark](docs/knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md): accepted
 - [0067. Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37)](docs/knowledge/decisions/0067-caf-naming-tagging-and-governance-bindings.md): proposed
+- [0068. Establish GDPR and ePrivacy zero-tracking compliance baseline](docs/knowledge/decisions/0068-gdpr-and-eprivacy-compliance-baseline.md): proposed
 
 ## Related knowledge bases
 

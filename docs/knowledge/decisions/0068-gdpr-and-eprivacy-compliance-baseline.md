@@ -19,7 +19,7 @@ Public docs and demo portals previously left GDPR disclosures, Workers telemetry
 - `avd-ops.dev` and `avd-ops.app` publish no dedicated GDPR/ePrivacy privacy notice covering controller identity, lawful bases, recipients, international transfers, retention criteria, or data-subject rights.
 - Some client views previously triggered automatic third-party `api.github.com` fetches or persisted non-essential cache/setup keys (`avd-ops-checklist-cache`, `avd-ops-adopter-setup`) in `localStorage` on load without user action.
 - `workers/app-router/wrangler.jsonc` did not explicitly disable Cloudflare Workers observability, logs, and traces persistence, and edge responses lacked HSTS, `Permissions-Policy`, and `frame-ancestors 'none'` hardening on HTML/Markdown/proxied routes.
-- [Decision 0007](0007-starters-not-a-theme-repo.md) carved out `fonts.googleapis.com` and `fonts.gstatic.com` inside `templates/artifact.html`, creating an avoidable external font CDN leak path that contradicts the zero-external-CDN posture of `avd-ops.dev`.
+- [Decision 0007](0007-starters-not-a-theme-repo.md) carved out Google Fonts CDN hosts inside `templates/artifact.html`, creating an avoidable external font CDN leak path that contradicts the zero-external-CDN posture of `avd-ops.dev`.
 
 ## Considered Options
 
@@ -54,7 +54,7 @@ Bump the design system version headers (`avd-ops.css`, `avd-ops-shell.css`, `avd
 - **Strictly six `localStorage` keys on `avd-ops`-owned pages:** `avd-ops-theme`, `avd-ops-devmode`, `avd-ops-adopter-theme`, `avd-ops-deploy-runin`, `avd-linecheck-pack`, and `avd-ops-checklist-ticks`, each written only on explicit user click/toggle and never transmitted to `avd-ops`. Legacy keys (`avd-ops-checklist-cache`, `avd-ops-adopter-setup`) are no longer written and are removed automatically if present.
 - **Click-triggered third-party calls only:** Move `api.github.com` fetches on `metrics.html` and `checklist.html` strictly behind explicit user click handlers using `credentials: 'omit'` and `referrerPolicy: 'no-referrer'`, with in-memory-only caching/cooldowns and strict output URL/`full_name` validation.
 - **Customizer, SVG, and `/deploy/` hygiene:** Remove raw `cfg.customCss` injection in `theme.js` (regenerate from validated tokens), enforce CSS escaping and strict SVG element/attribute allowlisting in `customizer-core.js` and MIME/extension checks in `customizer.js`, add `autocomplete="off"` on `/deploy/` admin credential inputs, and complete the best-effort `pagehide` in-memory/DOM wipe (explicitly documented as best-effort, not cryptographic erasure).
-- **Zero Google Fonts everywhere (amending [Decision 0007](0007-starters-not-a-theme-repo.md)):** Remove the `FONTS` constant and all `fonts.googleapis.com` / `fonts.gstatic.com` tags from `scripts/site/build-kit.mjs`, regenerate `templates/artifact.html` to use local/system fallback stacks, assert zero external font CDN hosts in `tests/kit.test.mjs`, and update repo instructions and `docs/design-system.md`.
+- **Zero Google Fonts everywhere (amending [Decision 0007](0007-starters-not-a-theme-repo.md)):** Remove the `FONTS` constant and all external Google Fonts `<link>` tags from `scripts/site/build-kit.mjs`, regenerate `templates/artifact.html` to use local/system fallback stacks, assert zero external font CDN hosts in `tests/kit.test.mjs`, and update repo instructions and `docs/design-system.md`.
 
 ### 3. Workers observability disabled, HTTP headers, and undeployed probe guardrails
 

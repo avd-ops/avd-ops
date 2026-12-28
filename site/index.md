@@ -70,3 +70,4 @@ Optional non-Azure control-plane overlays alongside Azure/FederalAVD or your exi
 - [Cloud Shell conventions](https://avd-ops.dev/docs/getting-started/cloud-shell.md)
 - [Security review](https://avd-ops.dev/security.html)
 - [Legal notice and trademarks](https://avd-ops.dev/legal.html)
+- [Privacy notice](https://avd-ops.dev/privacy.html)
