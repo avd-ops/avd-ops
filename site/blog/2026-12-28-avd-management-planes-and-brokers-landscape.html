@@ -56,7 +56,7 @@
 <article class="blog-article">
 <p class="blog-back"><a href="index.html">&larr; All posts</a></p>
 <header class="blog-post-head">
-<div class="blog-meta"><span class="blog-cat">Architecture</span><time datetime="2026-12-28">2026-12-28</time><span>20 min read</span></div>
+<div class="blog-meta"><span class="blog-cat">Architecture</span><time datetime="2026-12-28">2026-12-28</time><span>21 min read</span></div>
 <h1>AVD Management Planes, Enterprise Brokers, and DaaS Landscape</h1>
 <p class="lede">Technical comparison of Tiers 2-4 in the AVD ecosystem: native management overlays, enterprise VDI brokers, browser-first DaaS, multi-session licensing, sovereign clouds, and TCO.</p>
 <div class="blog-byline">
@@ -72,7 +72,7 @@
 <p><strong>Neutrality note:</strong> Third-party product names, vendors, and trademarks belong to their respective owners and appear strictly for neutral technical identification, with no endorsement, affiliation, support, or SLA implied. Pricing figures reflect only live-verified Azure Retail Prices API snapshots or vendor-published Azure Marketplace rates as of December 28, 2026; unverified commercial quotes are explicitly marked quote-only. Spotted a status change, missing vendor, or licensing nuance? Open an issue on <a href="https://github.com/avd-ops/avd-ops/issues">GitHub</a>, or send a note via my <a href="https://prignano.ai/contact">contact form</a>.</p>
 </blockquote>
 <h2>Tier 2: Native-AVD management planes (all 7 overlays)</h2>
-<p>Tier 2 tools automate native <code>Microsoft.DesktopVirtualization/*</code> ARM host pools without replacing Microsoft&#39;s broker or RDP—preserving M365 rights for Azure-hosted Windows 10/11 pools.</p>
+<p>Tier 2 tools automate native <code>Microsoft.DesktopVirtualization/*</code> ARM host pools without replacing Microsoft&#39;s broker or RDP—preserving M365 rights for Azure-hosted Windows 11 pools.</p>
 <p>Because these platforms orchestrate standard AVD resources inside your subscription (or through delegated Azure/Graph permissions), end users still connect through <strong>Windows App</strong> over Microsoft&#39;s native AVD gateway. Scope Azure Managed Application/MSP RBAC and Automation Account managed identities to target AVD resource groups (avoiding subscription-wide <code>Owner</code>/<code>Contributor</code> where feasible), isolate backend PaaS with Private Endpoints, and review delegated/Application Graph permissions before tenant-wide consent. If you uninstall the overlay later, existing session hosts, host pools, and FSLogix shares remain operational—you only need to replace its autoscaling, image lifecycle, and scripted actions.</p>
 <table>
 <thead>
@@ -145,7 +145,7 @@
 <p><em>Pre-release note:</em> Liquidware FleetCTRL is listed solely to mirror its publicly announced entry in <code>avd-assess</code> (<code>benchmarks/deployment-landscape.md</code>), not as a GA comparison, compliance-verified, or benchmarked platform (pending GA documentation).</p>
 <h2>Tier 3: Enterprise VDI / DaaS and hybrid connection brokers</h2>
 <p>Tier 3 platforms introduce their own broker, provisioning engine, and often a non-RDP protocol—trading extra infrastructure and licensing cost for hybrid federation and protocol tuning.</p>
-<p>Unlike Tier 2 overlays, these products sit in the <strong>connection and session data path</strong> (or run side by side with native AVD in modes like Citrix HDX Plus). They shine when bridging existing on-premises VDI estates into Azure, serving multi-cloud or bare-metal GPU fleets, or requiring specialized display protocols such as HDX or Blast Extreme.</p>
+<p>Unlike Tier 2 overlays, these products sit in the <strong>connection and session data path</strong> (or layer over Azure Virtual Desktop workloads, such as Citrix DaaS on Azure). They shine when bridging existing on-premises VDI estates into Azure, serving multi-cloud or bare-metal GPU fleets, or requiring specialized display protocols such as HDX or Blast Extreme.</p>
 <table>
 <thead>
 <tr>
@@ -158,18 +158,18 @@
 </tr>
 </thead>
 <tbody><tr>
-<td><strong><a href="https://docs.citrix.com/">Citrix DaaS on Azure</a> &amp; HDX Plus for AVD</strong></td>
-<td>Vendor SaaS control plane (<strong>Citrix Cloud</strong> or <strong>Citrix Cloud Government</strong> <code>citrix.cloud.us</code>) + customer-hosted <strong>Cloud Connectors</strong> (<code>2+</code> Windows VMs/location). MCS/PVS provisioning; HDX Plus layers over native AVD.</td>
+<td><strong>Citrix DaaS on Azure</strong></td>
+<td>Vendor SaaS control plane (<strong>Citrix Cloud</strong> or <strong>Citrix Cloud Government</strong> <code>citrix.cloud.us</code>) + customer-hosted <strong>Cloud Connectors</strong> (<code>2+</code> Windows VMs/location). MCS/PVS provisioning over Azure VMs and AVD workloads <em>(note: &quot;HDX Plus&quot; is Citrix&#39;s separate Windows 365 integration)</em>.</td>
 <td><strong>HDX</strong> (Citrix Workspace app)</td>
-<td><strong>Microsoft-approved AVD provider</strong> (Windows 10/11 Enterprise multi-session licensed).</td>
-<td><strong>Citrix Cloud Government</strong> holds <strong>FedRAMP Moderate</strong> control-plane authorization managing <strong>Azure Gov IL4/IL5</strong> resource locations (non-CUI metadata separation).</td>
+<td><a href="https://learn.microsoft.com/azure/virtual-desktop/windows-multisession-faq"><strong>Microsoft-approved AVD provider</strong></a> (Windows 11/10 Enterprise multi-session through the AVD service).</td>
+<td><strong>Citrix Cloud Government</strong> (<code>citrix.cloud.us</code>) holds <strong>FedRAMP Moderate</strong> authorization—not a standalone DoD IL5 ATO; agencies managing <strong>Azure Gov IL4/IL5</strong> resource locations rely on vendor-documented non-CUI metadata separation and must obtain Authorizing Official (AO) acceptance.</td>
 <td><strong>Quote-only</strong> (named user or concurrent subscriptions; separate from Azure compute and M365).</td>
 </tr>
 <tr>
 <td><strong><a href="https://docs.citrix.com/us/en/citrix-virtual-apps-desktops/current-release/install-configure/install-prepare/azure.html">Citrix CVAD (self-managed)</a></strong></td>
 <td><strong>Customer-managed</strong> Delivery Controllers, StoreFront, SQL, and NetScaler Gateways on Azure VMs (no Citrix Cloud dependency). MCS provisioning.</td>
 <td><strong>HDX</strong> (Citrix Workspace app)</td>
-<td><strong>Microsoft-approved AVD provider</strong> (verify exact SKU entitlement when running disconnected/on-prem).</td>
+<td><a href="https://learn.microsoft.com/azure/virtual-desktop/windows-multisession-faq"><strong>Microsoft-approved AVD provider</strong></a> on Azure-hosted AVD; Windows Enterprise multi-session is prohibited outside the AVD service (disconnected/on-prem enclaves typically require <strong>Windows Server + RDS CALs</strong>—verify with Microsoft).</td>
 <td>Primary Citrix pattern for <strong>fully air-gapped / disconnected</strong> enclaves with zero outbound SaaS traffic.</td>
 <td><strong>Quote-only</strong> (subscription licensing + customer-owned control-plane VMs).</td>
 </tr>
@@ -177,7 +177,7 @@
 <td><strong><a href="https://www.omnissa.com/">Omnissa Horizon Cloud – next-gen</a></strong></td>
 <td>SaaS Horizon Control Plane + <strong>Horizon Edge</strong> appliances + hardened <strong>Unified Access Gateways (UAG)</strong> inside Azure. <em>(First-gen Horizon Cloud shut down Jan 31, 2026.)</em></td>
 <td><strong>Blast Extreme</strong> / RDP (Omnissa Horizon Client)</td>
-<td><strong>Microsoft-approved AVD provider</strong> (Windows 10/11 Enterprise multi-session licensed).</td>
+<td><a href="https://learn.microsoft.com/azure/virtual-desktop/windows-multisession-faq"><strong>Microsoft-approved AVD provider</strong></a> (Windows 11/10 Enterprise multi-session through the AVD service).</td>
 <td>Supports <strong>Azure GovCloud</strong> deployments with FIPS/DISA-STIG hardened UAGs; verify current <strong>Horizon Cloud</strong> vs. Workspace ONE FedRAMP ATO scope directly with Omnissa.</td>
 <td><strong>Quote-only</strong> (named or concurrent user subscription + Azure infra).</td>
 </tr>
@@ -261,7 +261,7 @@
 <td>Container streaming, <strong>Remote Browser Isolation (RBI)</strong>, DLP controls, and Linux/browser sessions; can also front-end AVD and Windows 365.</td>
 <td>Browser-native HTML5/WebRTC</td>
 <td>Self-hosted (inside customer VNet/Azure Gov) or vendor cloud; <strong>quote-only / Marketplace</strong> (community free tier available).</td>
-<td>Unmatched ephemeral browser/container isolation; not a replacement for Windows 11 multi-session management.</td>
+<td>Purpose-built for ephemeral browser/container isolation; not a replacement for Windows 11 multi-session management.</td>
 </tr>
 <tr>
 <td><strong><a href="https://guacamole.apache.org/">Apache Guacamole</a></strong></td>
@@ -314,35 +314,36 @@
 <li><strong>Dormant open source:</strong> <strong>Project Myrtille</strong> <em>(no upstream commits since Jul 2021; use Apache Guacamole instead for self-hosted HTML5 RDP)</em>.</li>
 </ul>
 <h2>Multi-session licensing and sovereign cloud compliance</h2>
-<p>Only Microsoft and two approved providers—Citrix and Omnissa—may deliver Windows 10/11 Enterprise multi-session in production outside native Azure Virtual Desktop.</p>
-<h3>The Windows 10/11 Enterprise multi-session licensing boundary</h3>
+<p>Only Microsoft and two AVD Approved Providers—Citrix and Omnissa—may provide production access to Windows Enterprise multi-session through the Azure Virtual Desktop service.</p>
+<h3>The Windows 11/10 Enterprise multi-session licensing boundary</h3>
 <p>Per Microsoft&#39;s live <a href="https://learn.microsoft.com/azure/virtual-desktop/windows-multisession-faq">Windows Enterprise multi-session FAQ</a> and <a href="https://learn.microsoft.com/azure/virtual-desktop/licensing">AVD Licensing documentation</a>, three rules govern every Tier 2–4 purchase:</p>
 <ol>
-<li><strong>Approved-provider rule:</strong> Microsoft explicitly states that production Windows 10/11 Enterprise multi-session is prohibited outside the Azure Virtual Desktop service—and that <strong>only Microsoft or the AVD Approved Providers (Citrix and Omnissa)</strong> can provide access to the AVD service.</li>
-<li><strong>Why Azure-hosted Tier 2 client-OS modes stay compliant:</strong> When Nerdio, Hydra, Atlas, Tehama, MyCloud Manager, or Flexxible manage <strong>native Azure-hosted AVD ARM host pools running Windows 10/11 client OS</strong> for eligible internal users, users still authenticate through AVD—keeping M365/Windows Enterprise user rights and AVD base-compute (Linux-rate) VM billing intact. Exceptions apply whenever a tool manages non-Azure or Server workloads: <strong>Hydra&#39;s AVD Hybrid</strong> mode on Hyper-V/vSphere (no Windows 10/11 multi-session, requires the separate AVD Hybrid service user license, and no Azure base-compute billing), <strong>MyCloud Manager RDS mode</strong>, and <strong>Windows Server</strong> host pools (require Windows Server + RDS CALs). Compliance for pre-release <strong>Liquidware FleetCTRL</strong> remains unverified until GA documentation ships.</li>
-<li><strong>Why non-approved &quot;bypass&quot; brokers and external users require a licensing review:</strong> If a Tier 3 or Tier 4 tool provisions Azure VMs <strong>outside</strong> native AVD ARM (bypassing the AVD broker and agent), do <strong>not</strong> assume Windows 10/11 Enterprise multi-session rights or AVD base-compute rates apply—confirm with Microsoft licensing whether you must deploy <strong>Windows Server + RDS CALs with Software Assurance (or RDS User SLs)</strong> or single-session Windows Enterprise/VDA. For <strong>external commercial users</strong>, AVD per-user access pricing ($5.50 / $10.00/user/mo on native AVD Windows 10/11 client OS only) carries three traps: enrolling a subscription <strong>double-charges licensed internal users</strong> unless isolated in a separate subscription, <strong>contractors/B2B collaborators performing internal work are ineligible</strong>, and Microsoft&#39;s <a href="https://learn.microsoft.com/azure/virtual-desktop/enroll-per-user-access-pricing">enrollment docs</a> explicitly <strong>exclude Citrix DaaS and Omnissa Horizon Cloud</strong>.</li>
+<li><strong>Approved-provider rule:</strong> Microsoft explicitly states that production Windows 11/10 Enterprise multi-session is prohibited outside the Azure Virtual Desktop service—and that <strong>only Microsoft or the AVD Approved Providers (Citrix and Omnissa)</strong> can provide access to the AVD service.</li>
+<li><strong>Why Azure-hosted Tier 2 client-OS modes stay compliant:</strong> When Nerdio, Hydra, Atlas, Tehama, MyCloud Manager, or Flexxible manage <strong>native Azure-hosted AVD ARM host pools running Windows 11 (and ESU-covered Windows 10) client OS</strong> for eligible internal users, users still authenticate through AVD—keeping M365/Windows Enterprise user rights and AVD base-compute (Linux-rate) VM billing intact. Exceptions apply whenever a tool manages non-Azure or Server workloads: <strong>Hydra&#39;s AVD Hybrid</strong> mode on Hyper-V/vSphere (no Windows 11/10 multi-session, requires the separate AVD Hybrid service user license, and no Azure base-compute billing), <strong>MyCloud Manager RDS mode</strong>, and <strong>Windows Server</strong> host pools (require Windows Server + RDS CALs). Compliance for pre-release <strong>Liquidware FleetCTRL</strong> remains unverified until GA documentation ships.</li>
+<li><strong>Why non-approved &quot;bypass&quot; brokers and external users require a licensing review:</strong> If a Tier 3 or Tier 4 tool provisions Azure VMs <strong>outside</strong> native AVD ARM (bypassing the AVD broker and agent), do <strong>not</strong> assume Windows 11/10 Enterprise multi-session rights or AVD base-compute rates apply—confirm with Microsoft licensing whether you must deploy <strong>Windows Server + RDS CALs with Software Assurance (or RDS User SLs)</strong> or single-session Windows Enterprise/VDA. For <strong>external commercial users</strong>, AVD per-user access pricing ($5.50 / $10.00/user/mo on native AVD Windows 11/10 client OS only) carries three traps: enrolling a subscription <strong>double-charges licensed internal users</strong> unless isolated in a separate subscription, <strong>contractors/B2B collaborators performing internal work are ineligible</strong>, and Microsoft&#39;s <a href="https://learn.microsoft.com/azure/virtual-desktop/enroll-per-user-access-pricing">enrollment docs</a> explicitly <strong>exclude Citrix DaaS and Omnissa Horizon Cloud</strong>.</li>
 </ol>
+<p><em>Windows 10 lifecycle note:</em> Windows 10 reached end of support on <strong>October 14, 2025</strong>; new production estates should deploy <strong>Windows 11 Enterprise multi-session</strong>. Supported Windows 10 version 22H2 session hosts running on native AVD receive automatic <a href="https://learn.microsoft.com/azure/virtual-desktop/understanding-extended-security-updates">Extended Security Updates (ESU)</a> coverage, whereas non-AVD deployments require separate ESU handling.</p>
 <h3>Commercial vs. US Government vs. air-gapped deployment patterns</h3>
-<p>Sovereign cloud support splits cleanly along <strong>where the control plane executes</strong>:</p>
+<p>Sovereign cloud support splits cleanly along <strong>where the control plane executes</strong> (note that <strong>GCC High</strong> is a Microsoft 365 tenant boundary, whereas Azure IaaS/AVD session hosts and management planes run in <strong>Azure Government IL4–IL5</strong>):</p>
 <table>
 <thead>
 <tr>
 <th>Deployment pattern</th>
 <th>Commercial</th>
-<th>US Gov (GCC High / DoD IL4–IL5)</th>
+<th>Azure Government (IL4–IL5)</th>
 <th>Air-gapped (DoD IL6 / Secret / Top Secret)</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><strong>Tenant-resident Tier 2 overlays</strong> <em>(Nerdio, Hydra, Atlas, etc.)</em></td>
-<td>Full Azure Marketplace support inside customer subscriptions.</td>
+<td>Deploys inside customer subscriptions via Azure Marketplace (Nerdio, Hydra, Atlas, Tehama) or vendor-direct onboarding (MyCloud Manager, Flexxible); FleetCTRL is pre-release.</td>
 <td><strong>Nerdio Manager for Enterprise</strong> deploys via Azure Gov Marketplace with Private Endpoints. Verify Gov Marketplace availability individually for Hydra, Atlas, Tehama, MyCloud Manager, and Flexxible.</td>
 <td>Availability in air-gapped Secret / Top Secret clouds is <strong>not publicly documented—verify with Microsoft and each vendor&#39;s federal team</strong>.</td>
 </tr>
 <tr>
 <td><strong>Sovereign SaaS brokers</strong> <em>(Citrix Cloud Gov, Omnissa Horizon Cloud)</em></td>
 <td>Global SaaS control planes + Azure VNet connectors/UAGs.</td>
-<td><strong>Citrix Cloud Government</strong> (<code>citrix.cloud.us</code>) holds <strong>FedRAMP Moderate</strong> control-plane auth (non-CUI metadata separation; CUI stays in customer Azure Gov IL4/IL5 resource locations). <strong>Omnissa Horizon Cloud</strong> runs on Azure GovCloud with FIPS/DISA-STIG UAGs (verify current FedRAMP ATO scope per product line).</td>
+<td><strong>Citrix Cloud Government</strong> (<code>citrix.cloud.us</code>) holds <strong>FedRAMP Moderate</strong> control-plane authorization (not a standalone DoD IL5 ATO; agencies managing Azure Gov IL4/IL5 resource locations rely on vendor-documented non-CUI metadata separation subject to agency AO acceptance). <strong>Omnissa Horizon Cloud</strong> runs on Azure GovCloud with FIPS/DISA-STIG UAGs (verify current FedRAMP ATO scope per product line).</td>
 <td>SaaS control planes <strong>cannot</strong> serve disconnected enclaves—switch to self-hosted architectures below.</td>
 </tr>
 <tr>
@@ -359,7 +360,7 @@
 </tr>
 </tbody></table>
 <blockquote>
-<p><strong>Secret and Top Secret boundary reminder:</strong> Omission of a commercial vendor or SaaS control plane from public GCC High / DoD documentation does <strong>not</strong> prove unavailability inside air-gapped Secret or Top Secret national clouds—always verify directly with Microsoft and the vendor&#39;s federal account team. For the underlying AVD vs. Windows 365 sovereign matrix, see <a href="./2026-12-28-avd-vs-windows-365-landscape.html">AVD vs. Windows 365: Architecture, Cost, and Sovereign Cloud Matrix</a>.</p>
+<p><strong>Secret and Top Secret boundary reminder:</strong> Omission of a commercial vendor or SaaS control plane from public Azure Government / DoD documentation does <strong>not</strong> prove unavailability inside air-gapped Secret or Top Secret national clouds—always verify directly with Microsoft and the vendor&#39;s federal account team. For the underlying AVD vs. Windows 365 sovereign matrix, see <a href="./2026-12-28-avd-vs-windows-365-landscape.html">AVD vs. Windows 365: Architecture, Cost, and Sovereign Cloud Matrix</a>.</p>
 </blockquote>
 <h2>TCO stack-up, hidden control-plane meters, and exit lock-in</h2>
 <p>Headline license fees rarely tell the whole story: Tier 2 overlays add modest PaaS meters, while self-hosted Tier 3 brokers and AVS add substantial always-on infrastructure floors.</p>
@@ -367,7 +368,7 @@
 <p><strong>Pricing disclaimer:</strong> All Azure infrastructure figures below are <strong>illustrative retail list prices</strong> queried live on <strong>December 28, 2026</strong> from the Azure Retail Prices API (<code>eastus</code> and <code>usgovvirginia</code>), paired with published Azure Marketplace vendor rates where available. Quote-only vendor platforms are explicitly marked. These are <strong>not</strong> EA, CSP, or AOS-G quotes and exclude taxes, Broadcom VCF licenses, and partner discounts.</p>
 </blockquote>
 <h3>The four-layer TCO stack-up</h3>
-<p>Every Tier 2–4 budget consists of four independent bills: <strong>(1)</strong> Microsoft user entitlement (M365/Windows Enterprise or Windows Server + RDS CALs), <strong>(2)</strong> Azure session-host compute, FSLogix storage, and egress, <strong>(3)</strong> the vendor&#39;s software/SaaS fee (MAU, Peak CCU, named user, flat per-tenant, or $0 OSS; note that <strong>Azure Prepayment credits cannot settle third-party Azure Marketplace charges</strong>), and <strong>(4)</strong> <strong>the hidden control-plane and gateway infrastructure inside Azure</strong>:</p>
+<p>Every Tier 2–4 budget consists of four independent bills: <strong>(1)</strong> Microsoft user entitlement (M365/Windows Enterprise or Windows Server + RDS CALs), <strong>(2)</strong> Azure session-host compute, FSLogix storage, and egress, <strong>(3)</strong> the vendor&#39;s software/SaaS fee (MAU, Peak CCU, named user, flat per-tenant, or $0 OSS; note that <strong>Azure Prepayment</strong> monetary commitment credits cannot settle third-party Marketplace offers, whereas <strong>MACC</strong>-eligible third-party offers carrying the <em>&quot;Azure benefit eligible&quot;</em> badge count 100% of pretax spend toward MACC when purchased via Azure portal for Azure-exclusive use—see <a href="https://learn.microsoft.com/marketplace/azure-consumption-commitment-benefit">Azure Consumption Commitment Benefit</a>), and <strong>(4)</strong> <strong>the hidden control-plane and gateway infrastructure inside Azure</strong>:</p>
 <table>
 <thead>
 <tr>
@@ -379,7 +380,7 @@
 </thead>
 <tbody><tr>
 <td><strong>Tier 2 tenant-resident PaaS</strong> <em>(App Service <code>S1</code> base web tier)</em></td>
-<td><code>eastus</code>: <code>$0.095</code> Lin / <code>$0.100/hr</code> Win · <code>usgovvirginia</code>: <code>$0.138</code> Lin / <code>$0.091/hr</code> Win</td>
+<td><code>eastus</code>: <code>$0.095</code> Lin / <code>$0.100/hr</code> Win · <code>usgovvirginia</code>: <code>$0.138</code> Lin / <code>$0.091/hr</code> Win <em>(verified live from Retail Prices API—Linux exceeds Windows on Gov <code>S1</code>)</em></td>
 <td><strong>$69.35 – $73.00</strong> (<code>eastus</code>) · <strong>$66.43 – $100.74</strong> (<code>usgovvirginia</code>)</td>
 <td>Azure SQL or PostgreSQL, Key Vault, Automation Account, Private Endpoints, NAT/egress, and <strong>Log Analytics</strong> (<code>$2.30/GB</code> <code>eastus</code> / <code>$2.88/GB</code> <code>usgovvirginia</code> ingestion; <code>$0.10</code> / <code>$0.13/GB/mo</code> retention past 31 days).</td>
 </tr>
@@ -402,10 +403,16 @@
 <td>Represents either AHB Windows broker VMs <strong>or</strong> <code>2 ×</code> Linux gateway VMs (e.g., NetScaler/UAG appliances—add <em>on top of</em> broker VMs).</td>
 </tr>
 <tr>
-<td><strong>Omnissa Horizon 8 on AVS — go-forward SKUs</strong> <em>(min 3-node SDDC, VCF BYOL)</em></td>
-<td><code>AV48</code> (<code>$10.93</code> <code>eastus</code> / <code>$13.995035/hr</code> <code>usgovvirginia</code>) · <code>AV64</code> (<code>$11.43</code> / <code>$16.53/hr</code>)</td>
-<td><strong><code>AV48</code>:</strong> <strong>$23,936.70</strong> / <strong>$30,649.13</strong> · <strong><code>AV64</code>:</strong> <strong>$25,031.70</strong> / <strong>$36,200.70</strong></td>
-<td><strong>Broadcom VCF BYOL licenses</strong>, Horizon subscriptions, VNet Connection Servers/UAGs, and <strong>ExpressRoute FastPath gateway</strong> floor (<code>ErGw3AZ</code>: <strong>$1,570.23/mo</strong> <code>eastus</code>, <strong>$1,962.97/mo</strong> <code>usgovvirginia</code>; <code>ErGwScale</code> 10 units: <strong>$1,533.00</strong> / <strong>$1,916.25/mo</strong>). <em>(Gen 2 <code>AV64</code> uses direct VNet attach instead of ExpressRoute.)</em></td>
+<td><strong>Omnissa Horizon 8 on AVS — Gen 1 (ExpressRoute)</strong> <em>(min 3-node <code>AV48</code> cluster, VCF BYOL)</em></td>
+<td><code>AV48</code> (<code>$10.93</code> <code>eastus</code> / <code>$13.995035/hr</code> <code>usgovvirginia</code>) <em>(Gen 1 <code>AV64</code> requires a 3-node seed cluster first)</em></td>
+<td><strong><code>AV48</code>:</strong> <strong>$23,936.70</strong> (<code>eastus</code>) · <strong>$30,649.13</strong> (<code>usgovvirginia</code>)</td>
+<td><strong>Broadcom VCF BYOL licenses</strong>, Horizon subscriptions, VNet Connection Servers/UAGs, and <strong>ExpressRoute FastPath gateway</strong> floor (<code>ErGw3AZ</code>: <strong>$1,570.23/mo</strong> <code>eastus</code>, <strong>$1,962.97/mo</strong> <code>usgovvirginia</code>; <code>ErGwScale</code> 10 units: <strong>$1,533.00</strong> / <strong>$1,916.25/mo</strong>).</td>
+</tr>
+<tr>
+<td><strong>Omnissa Horizon 8 on AVS — Gen 2 (VNet-native)</strong> <em>(standalone min 3-node <code>AV64</code>, VCF BYOL)</em></td>
+<td><code>AV64</code> (<code>$11.43/hr</code> <code>eastus</code>; documented Gen 2 GA covers Azure public regions—confirm US Gov availability per <a href="https://learn.microsoft.com/azure/azure-vmware/native-introduction">AVS Gen 2 docs</a>)</td>
+<td><strong><code>AV64</code>:</strong> <strong>$25,031.70</strong> (<code>eastus</code>) <em>(no ExpressRoute FastPath gateway floor for VNet attach)</em></td>
+<td><strong>Broadcom VCF BYOL licenses</strong>, Horizon subscriptions, VNet Connection Servers/UAGs, and Azure VNet peering/egress (vSAN ESA; no Gen 1 seed cluster required).</td>
 </tr>
 <tr>
 <td><strong>AVS retiring / legacy SKUs</strong> <em>(budget migration to <code>AV48</code>/<code>AV64</code>)</em></td>
@@ -457,7 +464,7 @@
 <ul>
 <li><strong>Stay on Tiers 1 &amp; 5 (native AVD + IaC)</strong> when you have platform-engineering capacity, standard RDP meets user needs, and you want zero third-party license fees (use <a href="https://github.com/Azure/FederalAVD"><code>Azure/FederalAVD</code></a> or AVM). See <a href="./2026-12-27-avd-iac-deployment-landscape.html">AVD IaC Deployment Landscape</a>.</li>
 <li><strong>Adopt a Tier 2 management overlay</strong> when you want native AVD + Microsoft 365 multi-session licensing + Windows App, <strong>but</strong> need turnkey GUI operations, delegated helpdesk RBAC, scripted actions, or faster image/autoscale onboarding (Nerdio for Azure Gov / full Intune+W365 suite; Hydra for peak-CCU shift economics or Hyper-V hybrid; Atlas for flat-plan scaling; monitor Liquidware FleetCTRL through its 2027 preview/GA cycle).</li>
-<li><strong>Keep or adopt a Tier 3 enterprise broker</strong> when you need non-RDP protocols (<strong>HDX / Blast Extreme</strong>), deep hybrid on-premises VDI federation, multi-cloud portability, dedicated bare-metal AVS migrations, or disconnected air-gapped self-hosted brokers (CVAD, Horizon 8, Leostream). Stick to <strong>Citrix or Omnissa</strong> if you require Windows 10/11 Enterprise multi-session outside native AVD ARM.</li>
+<li><strong>Keep or adopt a Tier 3 enterprise broker</strong> when you need non-RDP protocols (<strong>HDX / Blast Extreme</strong>), deep hybrid on-premises VDI federation, multi-cloud portability, dedicated bare-metal AVS migrations, or disconnected air-gapped self-hosted brokers (CVAD, Horizon 8, Leostream). Stick to <strong>Citrix or Omnissa</strong> if you need a third-party enterprise broker with Microsoft-approved <strong>Windows 11 Enterprise multi-session</strong> access through the AVD service.</li>
 <li><strong>Add a Tier 4 browser-first or HTML5 platform</strong> when solving a targeted problem: ephemeral browser isolation/DLP (Kasm), zero-budget dark-site HTML5 access (Apache Guacamole), ChromeOS/browser Windows app delivery (Cameyo), or turnkey higher-ed labs (Apporto).</li>
 </ul>
 <h3>Where the avd-ops project sits</h3>
