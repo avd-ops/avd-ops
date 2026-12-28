@@ -4,6 +4,8 @@ date: "2026-12-27"
 summary: "Deep-dive technical reference across Bicep, Terraform/OpenTofu, AVM, Pulumi, Crossplane, Ansible, Packer/AIB, and raw ARM/PowerShell for Azure Virtual Desktop—covering API lag, cattle host state, Azure Local, and AVD Hybrid gaps."
 repos: ["avd-ops", "avd-hcl", "avd-landing-zone", "avd-assess", "avd-current-state", "avd-benchmark"]
 tags: ["architecture", "landscape", "iac", "bicep", "terraform", "federalavd"]
+writtenBy: "Gemini"
+author: "Nick Prignano"
 ---
 
 If you want to deploy Azure Virtual Desktop (AVD) as code in late 2026, the short answer is blunt: **there is no single end-to-end "FederalAVD for Terraform" today.**

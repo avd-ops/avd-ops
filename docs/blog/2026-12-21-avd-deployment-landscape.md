@@ -6,6 +6,9 @@ repos: ["avd-ops", "avd-landing-zone", "avd-current-state", "avd-benchmark", "av
 tags: ["architecture", "ecosystem", "federalavd", "landscape"]
 image: "blog/2026-12-21-avd-deployment-landscape.png"
 imageAlt: "AVD Deployment Landscape: Where We Are Today. 61 solutions, 44 active."
+writtenBy: "Gemini"
+author: "Nick Prignano"
+assistedBy: ["Claude"]
 ---
 
 Ask five EUC engineers how they deploy Azure Virtual Desktop (AVD) and you'll get five answers. Most of them are fine.
