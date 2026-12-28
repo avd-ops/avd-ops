@@ -33,7 +33,7 @@ Chosen option: "Protocol, UX, and corpus unification".
 Why: operators get one assistant experience and consistent safety guardrails across diagnosis (`avd-remediate`) and fleet operations (`avd-swarm`), while `avd-remediate` preserves `$0` offline troubleshooting and local `--vault` privacy.
 
 - **4-stage deterministic-first routing in `avd-remediate`:** Adopt `avd-assistant`'s Stage 0 scope gate and Stage 2 "no retrieval, no synthesis" rule with an explicit **"Synthesize with AI"** button instead of auto-invoking BYO-LLM on every `/api/chat` request. Retain `redact.js` scrubbing (`buildRedactedLlmPrompt`) before any external model call.
-- **Shared brand, modes, and `F4` verdict filter:** `avd-remediate`'s drawer adopts `avd-assistant` branding and exposes `Guru` (default for Steps 1–3), `Red Team` (Step 4 plan review with no pass state), and `Chief of Staff` (local `C11`/`C21`/probe triage, explicitly badged as `Local Estate` when offline). Both enforce the protected verdict-phrase filter (`safe`, `approved`, `approve it`, `ok to approve`, `no issues`, `looks good`, `go ahead`).
+- **Shared brand, modes, and `F4` verdict filter:** `avd-remediate`'s drawer adopts `avd-assistant` branding and exposes `Guru` (default for Steps 1–3), `Red Team` (Step 4 plan review with no pass state), and `Chief of Staff` (local `C11`/`C21`/probe triage, explicitly badged as `Local Estate` when offline). Both enforce the protected verdict-phrase filter (updated to **AVD Assistant**, 3 adaptive stances, narrowed `"safe"` approval phrases, and `[verdict-withheld]` span redaction in [decision 0073](0073-adaptive-avd-assistant-and-rename.md)).
 - **Simple `Guru` corpus sharing:** `avd-swarm` pins `avd-remediate` by commit SHA in `governance/assistant-index.yml` and indexes `playbooks/catalog.json` summaries and citations only—linking to `avd-remediate` Step 4 for executable Day-2 fix blocks so `F1` (`catalog/snippets/`) remains untouched.
 - **Optional fail-closed connected adapter:** `avd-remediate/scripts/server.mjs` may optionally forward Stage 3 synthesis or Path C (`avd-swarm` plan handoff) queries to `avd-assistant`'s `POST /api/turns`, sending **only** `buildRedactedLlmPrompt()` output after a fail-closed leak check (no raw `C11`, probes, or `--vault` notes).
 - **Local BYO-LLM transparency:** When running local BYO-LLM without `avd-assistant`, badge replies as unshielded local BYO-LLM (redacted) to distinguish them from `avd-assistant`'s Prompt Shields and kill-switch-enforced path.
@@ -51,6 +51,7 @@ Links and rollout sequence.
 
 <!-- more -->
 
+- **Amended by [decision 0073](0073-adaptive-avd-assistant-and-rename.md):** Renames user-facing assistant copy to **AVD Assistant** (Chief of Staff role), collapses manual modes into 3 deterministic adaptive stances (`brief`, `challenge`, `explain`), and sets canonical `F4` span redaction (`[verdict-withheld]`).
 - `avd-swarm` assistant spec: `docs/assistant-spec.md` (`avd-ops/avd-swarm`).
 - `avd-remediate` workbench spec: `docs/spec.md` (`avd-ops/avd-remediate`).
 - Rollout order: (1) this ADR in `avd-ops`, (2) 4-stage router, modes, and `F4` filter in `avd-remediate`, (3) pinned `playbooks/catalog.json` summary indexing in `avd-swarm`, and (4) optional fail-closed `avd-assistant` adapter in `avd-remediate`.

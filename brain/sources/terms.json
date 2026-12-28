@@ -24,14 +24,15 @@
       "why": "Microsoft renamed Windows Virtual Desktop in 2021."
     },
     {
-      "use": "avd-buddy",
+      "use": "AVD Assistant",
       "avoid": [
+        "avd-buddy",
         "AVD Buddy",
         "AVD-Buddy",
         "avdbuddy"
       ],
       "caseSensitive": true,
-      "why": "Repo names are written as the repo is named."
+      "why": "User-facing assistant name is AVD Assistant (Chief of Staff role) per ADR 0073. Frozen infra paths (avd-swarm/buddy/, templates/buddy/main.bicep, ghcr.io/avd-ops/avd-buddy, .github/workflows/buddy-image.yml, governance/buddy-voice.yml, BUDDY_* env vars) stay unchanged per ADR 0055 §1.1 / ADR 0073 §1.1. Advisory only (no blocking CI gate)."
     },
     {
       "use": "American spelling",
