@@ -54,4 +54,6 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
    ```
 
    If a check fails, inspect logs once with `gh run view <RUN_ID> --log-failed`, fix locally, re-run `pr_preflight.py --fix`, commit, and push.
+
+   If concurrent merges to `main` conflict in generated outputs (`site/blog/feed.xml`, `site/blog/index.html`, `site/docs/*`, `site/sitemap.xml`, `llms.txt`), run `git merge --no-commit --no-ff origin/main`, resolve generated conflicts with `git checkout --theirs -- <generated>` (merging source files normally), re-run `pr_preflight.py --fix` to regenerate cleanly, commit, push, and verify `gh pr view <PR_NUMBER> --json mergeable,mergeStateStatus` reports `CLEAN` after `gh pr checks <PR_NUMBER> --watch --interval 10`.
 6. **Stop for owner review.** Report the PR URL, exact verification commands and results, and any owner-only follow-ups (merge, tag push, or worktree cleanup). Never merge the PR or enable auto-merge yourself.
