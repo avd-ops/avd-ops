@@ -7,6 +7,7 @@ applyTo: "site/**,scripts/site/**,templates/**,brand/**,workers/**"
 - **Never hand-edit generated or locked files:**
   - `site/docs/` is built from `docs/knowledge/` (`scripts/site/build-docs.mjs`).
   - `site/blog/` is built from `docs/blog/` (`scripts/site/build-blog.mjs`).
+  - `site/credits.html` is generated from root `credits.json` (`node scripts/site/build-credits.mjs`, run before `apply-shell.mjs`).
   - Shell chrome (header bar, switcher, side nav, notice, footer) lives in `scripts/site/shell.mjs`; run `node scripts/site/apply-shell.mjs` after changes.
   - `site/data/security-review.json` and `site/data/standards/*` are SHA-256 locked snapshots of `avd-assess`—never edit them by hand.
 - **Strict HTML/SVG/CSS safety (`tests/site.test.mjs`):**
