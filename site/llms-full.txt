@@ -6272,7 +6272,7 @@ Related files: `LICENSE`, `TRADEMARKS.md`, `brand/LICENSE`, `docs/thesis/LICENSE
 title: "0069. First-class Azure Local and AVD Hybrid support across the 5-repo core"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0069-avd-azure-local-and-hybrid-family-support.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0069-avd-azure-local-and-hybrid-family-support.md
 ---
@@ -6381,7 +6381,18 @@ Promote all four draft checks from `gaps/hybrid-scope.md` into `method.json` plu
 
 **Pin bump sequencing:** Release `avd-assess` (Wave 1B) and update `PINS.json` / lock files strictly before merging Wave 2 consumer PRs. All Wave 1 and Wave 2 work is proven offline at `$0` cloud spend using synthetic fixtures; live-API collector/execution paths (`Microsoft.Authorization/roleAssignments/read`, `Microsoft.HybridCompute/machines/runCommands`) stay tagged **`standing: guarded`** until verified in a separate spend-gated lab pass requiring `avd-sandbox-handoff` Mode 0, a written cost estimate, and explicit owner `go batch <id> $<total>` approval.
 
-**Wave 2A status (2026-12-28):** `avd-ops` ships the canonical `byo-deployer-handoff/v1` contract (`deployerContract: "none"`, exit `3` default / `0` with `--allow-byo-handoff`), `/deploy/` UI lock + static `learnLinks`, and dedicated `site/deploy/` XSS/URI tests alongside Wave 2A updates in `avd-current-state` and `avd-benchmark` (with C25 `/v2` preserved byte-identical).
+**Rollout status (2026-12-28 — Wave 1A–2C complete):**
+
+- **Wave 1A (`avd-ops/avd-ops#478`):** Merged `2026-12-28T01:17:27Z` (`dc2c2af517221e01a41482efd72d141358e9ce84`) — ADR 0069 proposal, `avd-hybrid-arc.md` cross-link, and H1 fail-closed compiler allowlist.
+- **Wave 1B (`avd-ops/avd-assess#212`):** Merged `2026-12-28T02:21:32Z` (`e6e83fcc02b5a98bf6cc39701c688d6b7daa803d`), released in `avd-assess` `v5.7.0` (`6a102314925d595a6ef613c0877e9749e856205a`, `2026-12-28T04:14:27Z`) and `v5.8.0` (`10ac7885e47730c12476f63d413b363d7d9200b0`, `2026-12-28T05:20:21Z`), preserving C25 `/v2` freeze.
+- **Wave 2A:**
+  - `avd-ops/avd-current-state#220`: Merged `2026-12-28T07:14:38Z` (`8422b882a0a0dce2622d573d1560f180ec6912cd`) — 4-way `hostPlacement`, `standing: guarded` RBAC helper, 6 validator checks, `AvdAnyEstate.psm1` Arc compute, `status.js` UI.
+  - `avd-ops/avd-benchmark#81`: Merged `2026-12-28T07:14:59Z` (`b13e157caba91f2ea2d8d0985c5bf22220724463`), released in `avd-benchmark` `v0.3.0` (`00682cb17fc786657976e143e6c5db6d53882053`, `2026-12-28T16:17:41Z`) — `euc-benchmark-run/v2` quarantine, `ConvertFrom-ByoAvdTarget`, Decision 0052 redactor, LA quota guards, C25 `/v2` byte-frozen.
+  - `avd-ops/avd-ops#492`: Merged `2026-12-28T07:15:20Z` (`b4c06b6a51063c2776915569877b462c142cc8fd`) — `byo-deployer-handoff/v1` contract (`deployerContract: "none"`, exit `3` default / `0` with `--allow-byo-handoff`), `/deploy/` UI lock + static `learnLinks`, and `site/deploy/` XSS/URI tests.
+- **Wave 2B (`avd-ops/avd-swarm#245`):** Merged `2026-12-28T08:20:22Z` (`52bd9a802eb39cfcf8ce874c40103d1648e9d72e`) — `avd-assess@v5.8.0` pin sync, `byo-blueprint/v1`, `hostPlacement` badges/warnings, canonicalized allowlist plan-gate guardrails.
+- **Wave 2C (`avd-ops/avd-swarm#247`):** Merged `2026-12-28T16:04:49Z` (`a1f35727ce791c682af22056447327f99c6be639`) — `Microsoft.HybridCompute/machines/runCommands` (`standing: guarded`) transport, `host.arc-diagnostics.yml`, RG-scoped custom RBAC Bicep template, and redact-before-truncate egress hardening.
+
+Live-API paths (`Microsoft.Authorization/roleAssignments/read`, `Microsoft.HybridCompute/machines/runCommands`) remain `standing: guarded` pending a future spend-gated lab pass (`avd-sandbox-handoff` Mode 0 + explicit owner `go batch`).
 
 ### Consequences
 
@@ -6711,7 +6722,7 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md) | Consolidate the sandbox runner and measurement fleet kit inside avd-benchmark | Accepted |
 | [0067](0067-caf-naming-tagging-and-governance-bindings.md) | Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37) | Accepted |
 | [0068](0068-scoped-licensing-trademarks-and-research-cc-by-sa.md) | Scoped licensing, trademark policy, and CC BY-SA 4.0 for research | Accepted |
-| [0069](0069-avd-azure-local-and-hybrid-family-support.md) | First-class Azure Local and AVD Hybrid support across the 5-repo core | Proposed |
+| [0069](0069-avd-azure-local-and-hybrid-family-support.md) | First-class Azure Local and AVD Hybrid support across the 5-repo core | Accepted |
 | [0070](0070-gdpr-and-eprivacy-compliance-baseline.md) | Establish GDPR and ePrivacy zero-tracking compliance baseline | Proposed |
 | [0071](0071-org-repo-lifecycle-and-supersession-enforcement.md) | Enforce repository lifecycle, maintenance scopes, and supersession guardrails | Accepted |
 | [0072](0072-enhance-avd-design-engine-front-door.md) | Enhance the AVD design engine front door across three sequenced waves | Accepted |
