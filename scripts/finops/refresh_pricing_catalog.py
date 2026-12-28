@@ -356,7 +356,7 @@ def validate_one_of_meter(
     label: str,
     *,
     max_sanity: float = DEFAULT_MAX_SANITY,
-    expected_billing_unit: str | None = None,
+    expected_unit: str | None = None,
     expected_semantics: str | None = None,
     allow_upfront_range: bool = False,
 ) -> list[str]:
@@ -377,11 +377,11 @@ def validate_one_of_meter(
         bu = obj.get("billingUnit")
         ps = obj.get("priceSemantics")
         if bu not in PRICED_BILLING_UNITS:
-            return [f"{label}: invalid billingUnit {bu!r}"]
+            return [f"{label}: invalid meter unit"]
         if ps not in PRICED_SEMANTICS:
             return [f"{label}: invalid priceSemantics {ps!r}"]
-        if expected_billing_unit and bu != expected_billing_unit:
-            return [f"{label}: expected billingUnit {expected_billing_unit!r}, got {bu!r}"]
+        if expected_unit and bu != expected_unit:
+            return [f"{label}: meter unit does not match expected {expected_unit!r}"]
         if expected_semantics and ps != expected_semantics:
             return [f"{label}: expected priceSemantics {expected_semantics!r}, got {ps!r}"]
         cap = max_sanity * HOURS_3Y if (allow_upfront_range or ps == "upfront-total") else max_sanity
@@ -880,7 +880,7 @@ def _validate_region_entry(
                                 vm[meter_field],
                                 f"{region_id}.vms.{sku}.{meter_field}",
                                 max_sanity=max_sanity,
-                                expected_billing_unit=bu,
+                                expected_unit=bu,
                                 expected_semantics=ps,
                                 allow_upfront_range=allow_upfront,
                             )
@@ -900,7 +900,7 @@ def _validate_region_entry(
                             d_val["meter"],
                             f"{region_id}.osDisksMonthly.{d_sku}.meter",
                             max_sanity=max_sanity,
-                            expected_billing_unit="perMonth",
+                            expected_unit="perMonth",
                             expected_semantics="monthly",
                         )
                     )
@@ -910,7 +910,7 @@ def _validate_region_entry(
                             d_val,
                             f"{region_id}.osDisksMonthly.{d_sku}",
                             max_sanity=max_sanity,
-                            expected_billing_unit="perMonth",
+                            expected_unit="perMonth",
                             expected_semantics="monthly",
                         )
                     )
@@ -956,7 +956,7 @@ def _validate_region_entry(
                                     sku_v,
                                     f"{region_id}.windows365Monthly.{ed}.{sku_field}",
                                     max_sanity=max_sanity,
-                                    expected_billing_unit="perMonth",
+                                    expected_unit="perMonth",
                                     expected_semantics="monthly",
                                 )
                             )
@@ -986,7 +986,7 @@ def _validate_region_entry(
                             ev,
                             f"{region_id}.externalUserAccessMonthly.{ek}",
                             max_sanity=max_sanity,
-                            expected_billing_unit="perMonth",
+                            expected_unit="perMonth",
                             expected_semantics="monthly",
                         )
                     )
