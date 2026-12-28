@@ -1505,7 +1505,9 @@ def compile_byo_deployer_handoff(
         raise CompileConfigError(f"Unsupported identityConstraints {identity_constraints!r}.")
 
     contract = _load_deploy_contract(contract_path)
-    byo_cat = contract.get("byoDeployerHandoff") or {}
+    byo_cat = contract.get("byoDeployerHandoff")
+    if not isinstance(byo_cat, dict) or not byo_cat:
+        raise CompileConfigError("deploy-contract.json missing required byoDeployerHandoff catalog.")
     reason_code, reason_text = BYO_REASON_MAP[norm_hp]
 
     handoff: dict[str, Any] = {
@@ -1527,9 +1529,7 @@ def compile_byo_deployer_handoff(
             "costGuardOutcome": cg_outcome,
         },
         "learnLinks": list(contract["learnLinks"]),
-        "billingDisclosures": json.loads(json.dumps(byo_cat["billingDisclosures"])),
-        "teardownDisclosures": json.loads(json.dumps(byo_cat["teardownDisclosures"])),
-        "arcOnboardingChecklist": json.loads(json.dumps(byo_cat["arcOnboardingChecklist"])),
+        **json.loads(json.dumps(byo_cat)),
         "redactionStatus": "public-redacted",
     }
     validate_byo_deployer_handoff(handoff, handoff_schema_path, contract_path)
