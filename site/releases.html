@@ -66,7 +66,7 @@
 </article>
 <article class="card rm-repo-card">
 <div class="rm-top"><a class="mono" href="family/avd-benchmark.html"><strong>avd-benchmark</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">assess</span></div>
-<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-benchmark/releases/tag/user-twin-2a-20261227">user-twin-2a-20261227</a> &middot; 2026-12-28</span></p>
+<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-benchmark/releases/tag/v0.3.0">v0.3.0</a> &middot; 2026-12-28</span></p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-benchmark/releases">GitHub Releases</a> &middot; <a href="https://github.com/avd-ops/avd-benchmark/blob/main/CHANGELOG.md">Changelog</a></p>
 </article>
 <article class="card rm-repo-card">
@@ -107,7 +107,7 @@
 </div>
 </section>
 <section aria-labelledby="release-notes-heading">
-<h2 id="release-notes-heading">All releases (47)</h2>
+<h2 id="release-notes-heading">All releases (48)</h2>
 <div class="rm-filters" data-release-filters>
 <div class="rm-filter-row" role="group" aria-label="Filter by layer">
 <span class="rm-filter-label">Layer</span>
@@ -144,6 +144,30 @@
 </div>
 </div>
 <div class="rm-list">
+<article class="card rm-card" id="release-avd-benchmark-v0.3.0" data-release-card data-layer="assess" data-repo="avd-benchmark" data-channel="stable">
+<div class="rm-top"><span class="chip mono">2026-12-28</span> <span class="chip mono">avd-benchmark</span> <span class="chip">assess</span> <span class="rm-stage">Stable</span></div>
+<h3><a href="https://github.com/avd-ops/avd-benchmark/releases/tag/v0.3.0">avd-benchmark v0.3.0</a></h3>
+<div class="blog-post">
+<p>avd-ops/avd-benchmark <code>v0.3.0</code>, built from <code>00682cb17fc786657976e143e6c5db6d53882053</code>.</p>
+<p>Personal project, not for production, as is; not affiliated with the author&#39;s employer or Microsoft.</p>
+<h3>Added</h3>
+<ul>
+<li><code>release.yml</code> RPA release bundle build (<code>build-rpa-release</code>), checkout-free verification (<code>verify-rpa-release</code>), and provenance-attested release asset publishing (<code>avd-benchmark-rpa-net48.zip</code>) via <code>avd-ops/avd-ops/.github/workflows/reusable-release.yml</code>.</li>
+<li>NuGet lockfiles (<code>packages.lock.json</code>) and <code>&lt;RestorePackagesWithLockFile&gt;true&lt;/RestorePackagesWithLockFile&gt;</code> for <code>AvdBenchmark.FixtureApp</code> and <code>AvdBenchmark.DriverCapture</code>, with locked restore mode (<code>-p:RestoreLockedMode=true</code>) enforced in <code>build-rpa-worker.yml</code>.</li>
+<li>Commercial Automated Host Pool VM Application packaging (<code>New-AvdAutomatedPoolVmApp.ps1</code>) emitting <code>vmApplications.manifest.json</code> aligned with <code>Azure/FederalAVD</code> <code>Publish-VMApplications.ps1</code>, <code>sessionHostVmApplications.snippet.json</code> (strict SemVer), and updated <code>sessionHostConfiguration.json</code> / <code>vmApplication.json</code> / <code>vmApplication.example.json</code>.</li>
+<li>Live Azure runner handlers (<code>AvdBenchmarkAzureHandlers.psm1</code>), <code>-UseLiveAzureHandlers</code> opt-in across detached/batch orchestration, and Layer 3 anti-weaponization / keep-copy hardening.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><code>Enroll-AvdAutomatedHostMtls.ps1</code>: split into explicit <code>Enroll</code> (mandatory <code>-KeyVaultName</code>) and <code>Purge</code> (<code>-Purge</code> switch) parameter sets, and normalized omitted <code>$HostId</code> from <code>$env:COMPUTERNAME</code>.</li>
+<li><code>Install-AvdBenchmarkGuest.ps1</code>: <code>-Action Uninstall</code> validates <code>sut.cng.json</code> and <code>sut-enrollment.json</code> reparse-safely, purges the CNG machine key (failing closed if malformed or persistent), and switches working directory to <code>$env:TEMP</code> before removing <code>$InstallRoot</code>.</li>
+<li>Standardized release workflow (<code>.github/workflows/release.yml</code>) calling <code>avd-ops/avd-ops/.github/workflows/reusable-release.yml</code>.</li>
+</ul>
+
+</div>
+<div class="rel-assets"><p class="rm-meta"><strong>Assets:</strong> <a class="mono" href="https://github.com/avd-ops/avd-benchmark/releases/download/v0.3.0/avd-benchmark-rpa-net48.zip">avd-benchmark-rpa-net48.zip</a> (307.9 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-benchmark/releases/download/v0.3.0/avd-benchmark-rpa-net48.zip.sha256">avd-benchmark-rpa-net48.zip.sha256</a> (94 B)</p></div>
+<p class="rm-meta"><a href="https://github.com/avd-ops/avd-benchmark/releases/tag/v0.3.0">View release on GitHub</a> &middot; <a href="family/avd-benchmark.html">Repo guide</a></p>
+</article>
 <article class="card rm-card" id="release-avd-assess-v5.8.0" data-release-card data-layer="assess" data-repo="avd-assess" data-channel="stable">
 <div class="rm-top"><span class="chip mono">2026-12-28</span> <span class="chip mono">avd-assess</span> <span class="chip">assess</span> <span class="rm-stage">Stable</span></div>
 <h3><a href="https://github.com/avd-ops/avd-assess/releases/tag/v5.8.0">avd-assess v5.8.0 — avd-assess 5.8.0</a></h3>
