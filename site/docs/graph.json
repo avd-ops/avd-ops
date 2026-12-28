@@ -622,7 +622,7 @@
    "title": "0075. Adopt outcome-first mission overview and swarm UX alignment for AVD Workbench and MCP",
    "url": "decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/README.md",
@@ -2281,6 +2281,10 @@
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.md"
   },
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
