@@ -185,6 +185,30 @@ test('the design system manifest lists every vendored file with its hash (script
   const m = JSON.parse(read('site/assets/MANIFEST.json'));
   assert.equal(`v${m.version}`, (read('site/assets/avd-ops.css').match(/^\/\* avd-ops design system (v\d+\.\d+\.\d+) /) || [])[1]);
   for (const f of ['avd-ops.css', 'avd-ops-shell.css', 'avd-ops-portal.css', 'theme.js', 'brand/mark.svg', 'fonts/LICENSE']) assert.match(m.files[f] || '', /^[0-9a-f]{64}$/, f);
+  assert.equal('disclaimer.json' in m.files, false, 'disclaimer.json stays outside ds-v3.1.0 MANIFEST.json (pinned via disclaimer.lock.json)');
+});
+
+test('disclaimer.json Schema v2 stays consistent and mirrored to site/assets/disclaimer.json', () => {
+  const raw = read('disclaimer.json');
+  assert.doesNotMatch(raw, /[^\x00-\x7e]/, 'disclaimer.json must be pure ASCII');
+  assert.equal(raw.includes('\r'), false, 'disclaimer.json must use LF line endings');
+  assert.equal(read('site/assets/disclaimer.json'), raw, 'site/assets/disclaimer.json must match root disclaimer.json byte-for-byte');
+  const d = JSON.parse(raw);
+  const profile = JSON.parse(read('brand/profile.json'));
+  assert.equal(d.schemaVersion, 2);
+  assert.equal(d.tagline, profile.tagline);
+  for (const [top, prof] of [
+    ['summaryLong', 'summaryLong'],
+    ['summaryShort', 'summaryShort'],
+    ['oneLine', 'oneLine'],
+    ['affiliation', 'affiliation'],
+    ['labOnly', 'scope'],
+    ['warranty', 'warranty'],
+    ['contribute', 'contribute'],
+  ]) {
+    assert.equal(d[top], d.profiles.labOnly[prof], `top-level ${top} must match profiles.labOnly.${prof}`);
+  }
+  assert.ok(d.profiles.readonly.summaryLong && d.profiles.readonly.dataHandling && d.profiles.readonly.dataHandlingUnredacted);
 });
 
 test('relative links resolve to files in site/', () => {

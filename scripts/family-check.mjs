@@ -8,6 +8,7 @@
 //
 //   node scripts/family-check.mjs              # clone each repo into a temp folder and check it
 //   node scripts/family-check.mjs --dir DIR    # check clones already in DIR/<name>
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, mkdtempSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -17,7 +18,91 @@ import { DISCLAIMER } from './site/disclaimer.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const noticePhrase = DISCLAIMER.summaryLong;
+const PROFILE_MAP = { 'lab-only': 'labOnly', readonly: 'readonly' };
 const utf8Strict = new TextDecoder('utf-8', { fatal: true });
+
+export function resolveNoticeProfile(repoMeta) {
+  const raw = repoMeta.notice_profile ?? 'lab-only';
+  if (!Object.hasOwn(PROFILE_MAP, raw)) {
+    throw new Error(`${repoMeta.name}: unknown notice_profile "${raw}"`);
+  }
+  return PROFILE_MAP[raw];
+}
+
+function findRetiredNoticePhrases(text, profileKey) {
+  const normalized = text.replace(/\s+/g, ' ').toLowerCase();
+  const banned = [
+    ...(DISCLAIMER.retiredPhrases?.any || []),
+    ...(DISCLAIMER.retiredPhrases?.[profileKey] || []),
+  ];
+  return banned.filter((phrase) => normalized.includes(phrase.toLowerCase()));
+}
+
+export function checkReadmeNotice(readmeText, repoMeta, { hasVendoredDisclaimer = false } = {}) {
+  const problems = [];
+  const warnings = [];
+  if (repoMeta.maturity === 'parked') {
+    if (!readmeText.includes(noticePhrase)) {
+      problems.push(`${repoMeta.name}: README.md: missing notice "${noticePhrase}"`);
+    }
+    return { problems, warnings };
+  }
+  const profileKey = resolveNoticeProfile(repoMeta);
+  const expectedSummary = DISCLAIMER.profiles[profileKey].summaryLong;
+  const strict = repoMeta.name === 'avd-ops' || hasVendoredDisclaimer;
+  if (strict) {
+    if (!readmeText.includes(expectedSummary)) {
+      problems.push(`${repoMeta.name}: README.md: missing notice "${expectedSummary}"`);
+    }
+    for (const phrase of findRetiredNoticePhrases(readmeText, profileKey)) {
+      problems.push(`${repoMeta.name}: README.md: contains retired or wrong-profile phrase "${phrase}"`);
+    }
+  } else {
+    if (!readmeText.includes(expectedSummary) && !readmeText.includes(noticePhrase)) {
+      problems.push(`${repoMeta.name}: README.md: missing notice "${expectedSummary}"`);
+    } else if (!readmeText.includes(expectedSummary)) {
+      warnings.push(`${repoMeta.name}: README.md: pending migration to profile "${profileKey}" notice "${expectedSummary}"`);
+    }
+    for (const phrase of findRetiredNoticePhrases(readmeText, profileKey)) {
+      warnings.push(`${repoMeta.name}: README.md: pending removal of retired or wrong-profile phrase "${phrase}"`);
+    }
+  }
+  return { problems, warnings };
+}
+
+export function checkVendoredDisclaimer(repoPath, repoMeta, canonicalSha256) {
+  const problems = [];
+  const warnings = [];
+  if (repoMeta.name === 'avd-ops') return { problems, warnings };
+  const copyPath = join(repoPath, 'site', 'assets', 'disclaimer.json');
+  if (!existsSync(copyPath)) return { problems, warnings };
+  const lockPath = join(repoPath, 'site', 'assets', 'disclaimer.lock.json');
+  if (!existsSync(lockPath)) {
+    problems.push(`${repoMeta.name}: site/assets/disclaimer.json present without site/assets/disclaimer.lock.json`);
+    return { problems, warnings };
+  }
+  let lock;
+  try {
+    lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+  } catch (err) {
+    problems.push(`${repoMeta.name}: invalid site/assets/disclaimer.lock.json (${err.message})`);
+    return { problems, warnings };
+  }
+  if (!/^[0-9a-f]{40}$/.test(lock.commit || '')) {
+    problems.push(`${repoMeta.name}: site/assets/disclaimer.lock.json commit must be a 40-char lowercase SHA`);
+  }
+  if (!/^[0-9a-f]{64}$/.test(lock.sha256 || '')) {
+    problems.push(`${repoMeta.name}: site/assets/disclaimer.lock.json sha256 must be a 64-char lowercase hex digest`);
+  }
+  const actualSha = createHash('sha256').update(readFileSync(copyPath)).digest('hex');
+  if (/^[0-9a-f]{64}$/.test(lock.sha256 || '') && actualSha !== lock.sha256) {
+    problems.push(`${repoMeta.name}: site/assets/disclaimer.json sha256 does not match disclaimer.lock.json`);
+  }
+  if (canonicalSha256 && actualSha !== canonicalSha256) {
+    warnings.push(`${repoMeta.name}: site/assets/disclaimer.json lags avd-ops main (pinned ${actualSha.slice(0, 12)}, main ${canonicalSha256.slice(0, 12)})`);
+  }
+  return { problems, warnings };
+}
 
 export const TEXT_EXTENSIONS = new Set([
   '.md', '.ps1', '.psm1', '.psd1', '.json', '.js', '.mjs',
@@ -123,8 +208,10 @@ export function runFamilyCheck(dirArg) {
   const family = JSON.parse(readFileSync(join(root, 'repos.json'), 'utf8'));
   const dir = dirArg || mkdtempSync(join(tmpdir(), 'avd-family-'));
   const banned = new RegExp(`(?<![\\w-])(${family.banned.map((b) => b.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|')})(?![\\w-])`, 'i');
+  const canonicalSha256 = createHash('sha256').update(readFileSync(join(root, 'disclaimer.json'))).digest('hex');
 
   const problems = [];
+  const warnings = [];
   for (const r of family.repos) {
     const repoPath = r.name === 'avd-ops' ? root : join(dir, r.name);
     if (!existsSync(join(repoPath, '.git'))) {
@@ -142,9 +229,14 @@ export function runFamilyCheck(dirArg) {
         problems.push(`${r.name}: README.md: missing ## How it connects interlink section`);
       }
     }
-    if (!readmeText.includes(noticePhrase)) {
-      problems.push(`${r.name}: README.md: missing notice "${noticePhrase}"`);
-    }
+    const hasVendoredDisclaimer = r.name !== 'avd-ops' && existsSync(join(repoPath, 'site', 'assets', 'disclaimer.json'));
+    const noticeRes = checkReadmeNotice(readmeText, r, { hasVendoredDisclaimer });
+    problems.push(...noticeRes.problems);
+    warnings.push(...noticeRes.warnings);
+
+    const vendorRes = checkVendoredDisclaimer(repoPath, r, canonicalSha256);
+    problems.push(...vendorRes.problems);
+    warnings.push(...vendorRes.warnings);
 
     const hygieneProblem = checkHygieneWorkflow(repoPath, r);
     if (hygieneProblem) problems.push(hygieneProblem);
@@ -171,14 +263,15 @@ export function runFamilyCheck(dirArg) {
       });
     }
   }
-  return { problems, count: family.repos.length };
+  return { problems, warnings, count: family.repos.length };
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const at = process.argv.indexOf('--dir');
   const dirArg = at > 0 ? process.argv[at + 1] : undefined;
-  const { problems, count } = runFamilyCheck(dirArg);
+  const { problems, warnings, count } = runFamilyCheck(dirArg);
+  for (const w of warnings) console.log(`::warning::${w}`);
   for (const p of problems) console.log(`::error::${p}`);
   console.log(problems.length ? `${problems.length} problem(s) in the family` : `all ${count} repos present as avd-ops`);
   process.exit(problems.length ? 1 : 0);

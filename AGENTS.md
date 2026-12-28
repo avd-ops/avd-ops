@@ -78,7 +78,7 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
   `.claude/settings.json` (Claude Code) and `.github/hooks/avd-ops.json` (GitHub Copilot) wire
   open `handoff` issues at session start and the knowledge check at session end; other agents run
   the same scripts by hand.
-- **Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.** Keep the notices that say so.
+- **No warranty, non-affiliation notices from `disclaimer.json` profiles.** Use `profiles.labOnly` for lab/deployment repos and `profiles.readonly` for read-only inspection repos (never `"not for production"` on read-only inspection tools). Keep notices synced via `sync-disclaimer.mjs` and enforced via `reusable-hygiene.yml` `notice-profile`.
 - **American English** in docs, output and comments.
 
 ## The family

@@ -20,6 +20,7 @@ from typing import Any
 ORDERED_STEPS: tuple[tuple[str, list[str]], ...] = (
     ("kb-build", ["{py}", "scripts/kb/build.py"]),
     ("brand-lockups", ["{py}", "scripts/site/brand_lockups.py"]),
+    ("sync-disclaimer", ["node", "scripts/site/sync-disclaimer.mjs"]),
     ("design-manifest", ["node", "scripts/site/design-manifest.mjs"]),
     ("build-kit", ["node", "scripts/site/build-kit.mjs"]),
     ("build-credits", ["node", "scripts/site/build-credits.mjs"]),
@@ -77,6 +78,8 @@ def plan_build_steps(
             needed.update({"build-roadmap", "build-agent-readiness"})
         if f == "repos.json":
             needed.update({"build-docs", "build-releases", "build-agent-readiness", "build-llms"})
+        if f in {"disclaimer.json", "scripts/site/disclaimer.mjs"}:
+            needed.update({"sync-disclaimer", "build-kit", "apply-shell", "build-agent-readiness", "build-llms"})
         if f.startswith("site/assets/"):
             needed.update({"design-manifest", "build-kit"})
         if f.startswith("brand/"):
@@ -197,6 +200,7 @@ def _needs_ops_checks(changed_files: list[str], run_all: bool) -> bool:
     exact = {
         ".github/copilot-instructions.md",
         ".github/workflows/copilot-setup-steps.yml",
+        "disclaimer.json",
     }
     return any(f in exact or f.startswith(prefixes) for f in changed_files)
 
@@ -210,6 +214,7 @@ def _needs_site_checks(changed_files: list[str], run_all: bool) -> bool:
         "roadmap.json",
         "credits.json",
         "platform-release.json",
+        "disclaimer.json",
         "llms.txt",
         "package.json",
         "package-lock.json",
@@ -256,7 +261,17 @@ def main(argv: list[str] | None = None) -> int:
         changed = detect_changed_files(root, base=args.base)
 
     # Always run hygiene (with PR text check when title/body provided).
-    hygiene_cmd = [py, "scripts/ops/check_hygiene.py", "--root", str(root), "--check-workflows"]
+    hygiene_cmd = [
+        py,
+        "scripts/ops/check_hygiene.py",
+        "--root",
+        str(root),
+        "--check-workflows",
+        "--notice-profile",
+        "lab-only",
+        "--notice-files",
+        "README.md,docs/script-and-report-standards.md",
+    ]
     hygiene_env: dict[str, str] = {}
     if args.pr_title_file:
         hygiene_cmd.extend(["--pr-title-file", str(Path(args.pr_title_file).resolve())])

@@ -140,10 +140,46 @@ PROMPT_INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
 )
 
-NOTICE_PHRASES = (
-    "Community research project. Use at your own risk. No warranty.",
-    "Personal project, not for production",
+VALID_NOTICE_PROFILES = ("any", "lab-only", "readonly")
+
+NOTICE_REQUIRED_BY_PROFILE: dict[str, tuple[str, ...]] = {
+    "lab-only": (
+        "Community research project. Use at your own risk. No warranty.",
+    ),
+    "readonly": (
+        "Read-only community tool. Use at your own risk. No warranty.",
+        "Read-only community tool, provided as is without warranty",
+    ),
+}
+NOTICE_REQUIRED_BY_PROFILE["any"] = (
+    NOTICE_REQUIRED_BY_PROFILE["lab-only"]
+    + NOTICE_REQUIRED_BY_PROFILE["readonly"]
+    + ("Personal " + "project, not for production",)
 )
+NOTICE_PHRASES = NOTICE_REQUIRED_BY_PROFILE["any"]
+
+# Banned/retired phrases constructed from fragments so this script never matches itself.
+_NOTICE_BANNED_COMMON: tuple[str, ...] = (
+    "deploy " + "quietly",
+    "personal " + "project. research and learning only. not for production. no warranty.",
+    "research and " + "learning only. not for production.",
+)
+NOTICE_BANNED_BY_PROFILE: dict[str, tuple[str, ...]] = {
+    "any": _NOTICE_BANNED_COMMON,
+    "lab-only": _NOTICE_BANNED_COMMON
+    + (
+        "read-only " + "community tool",
+        "personal " + "project.",
+        "personal " + "project,",
+    ),
+    "readonly": _NOTICE_BANNED_COMMON
+    + (
+        "not for " + "production",
+        "run any of it " + "in production",
+        "personal " + "project.",
+        "personal " + "project,",
+    ),
+}
 
 # PR title/body hygiene patterns constructed from escapes so this script never matches itself.
 CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -426,10 +462,31 @@ def resolve_patterns(root: Path, patterns: list[str], label: str) -> tuple[list[
     matched: list[Path] = []
     errors: list[str] = []
     seen: set[Path] = set()
+    root_resolved = root.resolve()
     for pat in patterns:
-        hits = sorted(p for p in root.glob(pat) if p.is_file())
+        pat_path = Path(pat)
+        if pat_path.is_absolute() or ".." in pat_path.parts:
+            errors.append(f"{label} pattern escapes repository root: {pat}")
+            continue
+        raw_hits = sorted(root.glob(pat))
+        hits: list[Path] = []
+        for p in raw_hits:
+            if p.is_symlink():
+                errors.append(f"{label} matched symlink outside policy: {pat}")
+                continue
+            if p.is_file():
+                try:
+                    resolved = p.resolve()
+                except OSError as exc:
+                    errors.append(f"{label} unable to resolve path for {pat}: {exc}")
+                    continue
+                if not resolved.is_relative_to(root_resolved):
+                    errors.append(f"{label} resolved path escapes repository root: {pat}")
+                    continue
+                hits.append(p)
         if not hits:
-            errors.append(f"{label} pattern matched zero files: {pat}")
+            if not any(pat in e for e in errors):
+                errors.append(f"{label} pattern matched zero files: {pat}")
             continue
         for hit in hits:
             if hit not in seen:
@@ -438,7 +495,20 @@ def resolve_patterns(root: Path, patterns: list[str], label: str) -> tuple[list[
     return matched, errors
 
 
-def check_reports(root: Path, patterns: list[str]) -> tuple[int, list[str]]:
+def _check_banned_notice_phrases(rel: str, text: str, profile: str) -> list[str]:
+    normalized = re.sub(r"\s+", " ", text).lower()
+    findings: list[str] = []
+    for phrase in NOTICE_BANNED_BY_PROFILE[profile]:
+        if phrase in normalized:
+            findings.append(
+                f"{rel}: contains retired or wrong-profile notice phrase '{phrase}' (profile={profile})"
+            )
+    return findings
+
+
+def check_reports(
+    root: Path, patterns: list[str], notice_profile: str = "any"
+) -> tuple[int, list[str]]:
     files, findings = resolve_patterns(root, patterns, "report-files")
     for file_path in files:
         rel = file_path.relative_to(root).as_posix()
@@ -455,11 +525,15 @@ def check_reports(root: Path, patterns: list[str]) -> tuple[int, list[str]]:
             findings.append(f"{rel}: missing provenance version/commit field")
         if not HOST_OR_EDITION_RE.search(text):
             findings.append(f"{rel}: missing PowerShell edition/host provenance field")
+        findings.extend(_check_banned_notice_phrases(rel, text, notice_profile))
     return len(files), findings
 
 
-def check_notices(root: Path, patterns: list[str]) -> tuple[int, list[str]]:
+def check_notices(
+    root: Path, patterns: list[str], notice_profile: str = "any"
+) -> tuple[int, list[str]]:
     files, findings = resolve_patterns(root, patterns, "notice-files")
+    required = NOTICE_REQUIRED_BY_PROFILE[notice_profile]
     for file_path in files:
         rel = file_path.relative_to(root).as_posix()
         try:
@@ -467,8 +541,9 @@ def check_notices(root: Path, patterns: list[str]) -> tuple[int, list[str]]:
         except (OSError, UnicodeDecodeError) as exc:
             findings.append(f"{rel}: unable to read UTF-8 notice file ({exc})")
             continue
-        if not any(phrase in text for phrase in NOTICE_PHRASES):
-            findings.append(f"{rel}: missing community research / personal project notice")
+        if not any(phrase in text for phrase in required):
+            findings.append(f"{rel}: missing required notice for profile '{notice_profile}'")
+        findings.extend(_check_banned_notice_phrases(rel, text, notice_profile))
     return len(files), findings
 
 
@@ -2555,6 +2630,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Comma- or newline-separated file paths or globs to check for the research notice.",
     )
     parser.add_argument(
+        "--notice-profile",
+        choices=VALID_NOTICE_PROFILES,
+        default="any",
+        help="Notice profile enforced on --notice-files and --report-files (any, lab-only, or readonly).",
+    )
+    parser.add_argument(
         "--check-pr-text",
         dest="check_pr_text",
         action="store_true",
@@ -2604,6 +2685,8 @@ def main(argv: list[str] | None = None) -> int:
     skip_paths = parse_list_arg(args.skip_paths)
     report_patterns = parse_list_arg(args.report_files)
     notice_patterns = parse_list_arg(args.notice_files)
+    if args.notice_profile != "any" and not report_patterns and not notice_patterns:
+        parser.error("--notice-profile requires --notice-files or --report-files")
 
     all_findings: list[str] = []
     summary_parts: list[str] = []
@@ -2624,12 +2707,12 @@ def main(argv: list[str] | None = None) -> int:
         summary_parts.append(f"workflows={count} files")
 
     if report_patterns:
-        count, findings = check_reports(root, report_patterns)
+        count, findings = check_reports(root, report_patterns, args.notice_profile)
         all_findings.extend(findings)
         summary_parts.append(f"reports={count} files")
 
     if notice_patterns:
-        count, findings = check_notices(root, notice_patterns)
+        count, findings = check_notices(root, notice_patterns, args.notice_profile)
         all_findings.extend(findings)
         summary_parts.append(f"notices={count} files")
 
