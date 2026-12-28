@@ -17,7 +17,7 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
    py -3 .claude/skills/avd-ops-pr-ship/scripts/pr_preflight.py --fix
    ```
 
-   It detects changed files against `origin/main`, runs only the required generators in topological order (see [build dependency map](./references/build-dependency-map.md)), executes the matching offline CI checks (`check_hygiene.py`, `privacy_check.py`, KB checks, `scripts/ops` unit tests, agent-readiness/llms checks, `node --test`, and `Check-PsHelpParity.ps1` when `.ps1` files changed), and checks the `kb-capture` rule locally.
+   Fresh git worktrees do not inherit `node_modules`: if `node_modules` is missing, run `npm ci --prefer-offline` first so `build-blog.mjs` (`marked`) succeeds. It detects changed files against `origin/main`, runs only the required generators in topological order (see [build dependency map](./references/build-dependency-map.md)), executes the matching offline CI checks (`check_hygiene.py`, `privacy_check.py`, KB checks, `scripts/ops` unit tests, agent-readiness/llms checks, `node --test`, and `Check-PsHelpParity.ps1` when `.ps1` files changed), and checks the `kb-capture` rule locally.
 3. **Satisfy `kb-capture` (Decision 0011) before opening the PR.**
    - If code or workflow files changed, either update the relevant page under `docs/knowledge/` or include a `No KB entry: <reason>` line in the PR body (the `no-kb` label is optional; in sibling repos without a KB, include `KB: <link>`).
    - Never open a PR without one of those three.
