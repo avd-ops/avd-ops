@@ -4,6 +4,8 @@ date: "2026-12-28"
 summary: "Deep-dive technical reference across Microsoft Graph Cloud PC APIs, UTCM, Terraform providers, Microsoft365DSC, PowerShell, and commercial overlays—covering the ARM-vs-Graph two-plane split, sovereign clouds, licensing traps, and where avd-ops stops."
 repos: ["avd-ops", "avd-assess", "avd-current-state", "avd-landing-zone", "avd-swarm", "avd-linecheck"]
 tags: ["architecture", "landscape", "iac", "windows-365", "intune", "graph"]
+writtenBy: "Gemini"
+author: "Nick Prignano"
 ---
 
 If you want to deploy Windows 365 as code in late 2026, the short answer is blunt: **there is no official Microsoft ARM/Bicep accelerator for Windows 365.**

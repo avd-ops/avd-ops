@@ -4,6 +4,8 @@ date: "2026-12-28"
 summary: "Technical comparison of Tiers 2-4 in the AVD ecosystem: native management overlays, enterprise VDI brokers, browser-first DaaS, multi-session licensing, sovereign clouds, and TCO."
 repos: ["avd-ops", "avd-assess", "avd-current-state", "avd-benchmark"]
 tags: ["architecture", "ecosystem", "landscape", "sovereign-cloud", "cost"]
+writtenBy: "Gemini"
+author: "Nick Prignano"
 ---
 
 Tiers 2, 3, and 4 cover the commercial and broker half of the AVD ecosystem—ranging from lean tenant-resident management overlays to full VDI stacks that replace RDP and the broker.

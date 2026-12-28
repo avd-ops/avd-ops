@@ -11,6 +11,10 @@
     <link href="https://avd-ops.dev/blog/2026-12-28-windows-365-iac-landscape.html"/>
     <id>https://avd-ops.dev/blog/2026-12-28-windows-365-iac-landscape.html</id>
     <updated>2026-12-28T00:00:00Z</updated>
+    <author>
+      <name>Researched &amp; written by Gemini; proposed, edited &amp; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Deep-dive technical reference across Microsoft Graph Cloud PC APIs, UTCM, Terraform providers, Microsoft365DSC, PowerShell, and commercial overlays—covering the ARM-vs-Graph two-plane split, sovereign clouds, licensing traps, and where avd-ops stops.</summary>
     <content type="html">&lt;p&gt;If you want to deploy Windows 365 as code in late 2026, the short answer is blunt: &lt;strong&gt;there is no official Microsoft ARM/Bicep accelerator for Windows 365.&lt;/strong&gt;&lt;/p&gt;
 &lt;p&gt;This post is the fourth companion in the December 2026 landscape series, alongside &lt;a href=&quot;./2026-12-21-avd-deployment-landscape.html&quot;&gt;AVD Deployment Landscape: Where We Are Today&lt;/a&gt;, &lt;a href=&quot;./2026-12-27-avd-iac-deployment-landscape.html&quot;&gt;AVD IaC Deployment Landscape: Bicep, Terraform, and Everything Else&lt;/a&gt;, and &lt;a href=&quot;./2026-12-27-avd-app-delivery-landscape.html&quot;&gt;AVD App Packaging and Delivery Landscape: Images, App Attach, Intune, and Layering&lt;/a&gt;. Those covered Azure Virtual Desktop&amp;#39;s ecosystem, ARM/Bicep/HCL control plane, and application delivery; this one maps &lt;strong&gt;Windows 365 IaC and automation&lt;/strong&gt;—Microsoft Graph Cloud PC APIs, Unified Tenant Configuration Management (UTCM), Terraform providers, Microsoft365DSC, Intune backup tools, PowerShell, the Migration API, and commercial overlays—verified against upstream source and Microsoft Learn in December 2026.&lt;/p&gt;
@@ -438,6 +442,10 @@
     <link href="https://avd-ops.dev/blog/2026-12-28-avd-vs-windows-365-landscape.html"/>
     <id>https://avd-ops.dev/blog/2026-12-28-avd-vs-windows-365-landscape.html</id>
     <updated>2026-12-28T00:00:00Z</updated>
+    <author>
+      <name>Researched &amp; written by Gemini; proposed, edited &amp; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Engineering comparison of Azure Virtual Desktop and Windows 365 across control planes, session models, live-grounded break-even math, and Commercial vs. US Government parity.</summary>
     <content type="html">&lt;p&gt;Azure Virtual Desktop (AVD) and Windows 365 share Windows App, RDP, and Entra ID—but they solve different engineering and cost problems.&lt;/p&gt;
 &lt;p&gt;This post is the fifth companion in the December 2026 landscape series, alongside &lt;a href=&quot;./2026-12-21-avd-deployment-landscape.html&quot;&gt;AVD Deployment Landscape: Where We Are Today&lt;/a&gt;, &lt;a href=&quot;./2026-12-27-avd-iac-deployment-landscape.html&quot;&gt;AVD IaC Deployment Landscape: Bicep, Terraform, and Everything Else&lt;/a&gt;, &lt;a href=&quot;./2026-12-27-avd-app-delivery-landscape.html&quot;&gt;AVD App Packaging and Delivery Landscape: Images, App Attach, Intune, and Layering&lt;/a&gt;, and &lt;a href=&quot;./2026-12-28-windows-365-iac-landscape.html&quot;&gt;Windows 365 IaC and Automation Landscape: Graph APIs, Terraform, DSC, and Sovereign Traps&lt;/a&gt;. Rather than repeating the IaC provider or app-delivery catalogs, this guide compares &lt;strong&gt;AVD versus Windows 365&lt;/strong&gt; head-to-head across core architecture, Commercial versus US Government parity, live-grounded break-even math, and concrete selection rules.&lt;/p&gt;
@@ -753,6 +761,10 @@
     <link href="https://avd-ops.dev/blog/2026-12-28-avd-management-planes-and-brokers-landscape.html"/>
     <id>https://avd-ops.dev/blog/2026-12-28-avd-management-planes-and-brokers-landscape.html</id>
     <updated>2026-12-28T00:00:00Z</updated>
+    <author>
+      <name>Researched &amp; written by Gemini; proposed, edited &amp; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Technical comparison of Tiers 2-4 in the AVD ecosystem: native management overlays, enterprise VDI brokers, browser-first DaaS, multi-session licensing, sovereign clouds, and TCO.</summary>
     <content type="html">&lt;p&gt;Tiers 2, 3, and 4 cover the commercial and broker half of the AVD ecosystem—ranging from lean tenant-resident management overlays to full VDI stacks that replace RDP and the broker.&lt;/p&gt;
 &lt;p&gt;This post is the sixth companion in the December 2026 landscape series, filling the gap between the &lt;a href=&quot;./2026-12-21-avd-deployment-landscape.html&quot;&gt;AVD Deployment Landscape overview&lt;/a&gt; and the deep dives on &lt;a href=&quot;./2026-12-27-avd-iac-deployment-landscape.html&quot;&gt;AVD IaC (Tiers 1 &amp;amp; 5)&lt;/a&gt;, &lt;a href=&quot;./2026-12-27-avd-app-delivery-landscape.html&quot;&gt;App Packaging and Delivery&lt;/a&gt;, &lt;a href=&quot;./2026-12-28-windows-365-iac-landscape.html&quot;&gt;Windows 365 IaC&lt;/a&gt;, and &lt;a href=&quot;./2026-12-28-avd-vs-windows-365-landscape.html&quot;&gt;AVD vs. Windows 365&lt;/a&gt;. Rather than duplicating the full 61-row catalog maintained in &lt;a href=&quot;https://github.com/avd-ops/avd-assess/blob/e7723db22f70eb7c0674f747e777953dcdb24006/benchmarks/deployment-landscape.md&quot;&gt;&lt;code&gt;avd-ops/avd-assess&lt;/code&gt;&lt;/a&gt; (pinned snapshot), this guide compares &lt;strong&gt;all 7 Tier 2 overlays&lt;/strong&gt;, &lt;strong&gt;flagship Tier 3 brokers&lt;/strong&gt;, and &lt;strong&gt;Tier 4 browser-first/HTML5 platforms&lt;/strong&gt; across architecture, Microsoft multi-session licensing, sovereign-cloud posture, TCO, and exit lock-in.&lt;/p&gt;
@@ -1162,6 +1174,10 @@
     <link href="https://avd-ops.dev/blog/2026-12-27-avd-iac-deployment-landscape.html"/>
     <id>https://avd-ops.dev/blog/2026-12-27-avd-iac-deployment-landscape.html</id>
     <updated>2026-12-27T00:00:00Z</updated>
+    <author>
+      <name>Researched &amp; written by Gemini; proposed, edited &amp; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Deep-dive technical reference across Bicep, Terraform/OpenTofu, AVM, Pulumi, Crossplane, Ansible, Packer/AIB, and raw ARM/PowerShell for Azure Virtual Desktop—covering API lag, cattle host state, Azure Local, and AVD Hybrid gaps.</summary>
     <content type="html">&lt;p&gt;If you want to deploy Azure Virtual Desktop (AVD) as code in late 2026, the short answer is blunt: &lt;strong&gt;there is no single end-to-end &amp;quot;FederalAVD for Terraform&amp;quot; today.&lt;/strong&gt;&lt;/p&gt;
 &lt;p&gt;This post is the technical companion to &lt;a href=&quot;./2026-12-21-avd-deployment-landscape.html&quot;&gt;AVD Deployment Landscape: Where We Are Today&lt;/a&gt; and &lt;a href=&quot;./2026-12-27-avd-app-delivery-landscape.html&quot;&gt;AVD App Packaging and Delivery Landscape&lt;/a&gt;. That overview mapped the 61-solution ecosystem across native tools, management planes, and DaaS vendors; this one zooms into the &lt;strong&gt;Infrastructure-as-Code (IaC) layer&lt;/strong&gt; itself—Bicep, Terraform/OpenTofu, Azure Verified Modules (AVM), Pulumi, Crossplane, Azure Service Operator (ASO), Ansible, Packer, Azure VM Image Builder, and raw ARM/PowerShell—with the API version traps, schema gaps, and lifecycle splits verified against upstream source in December 2026.&lt;/p&gt;
@@ -1539,6 +1555,10 @@
     <link href="https://avd-ops.dev/blog/2026-12-27-avd-app-delivery-landscape.html"/>
     <id>https://avd-ops.dev/blog/2026-12-27-avd-app-delivery-landscape.html</id>
     <updated>2026-12-27T00:00:00Z</updated>
+    <author>
+      <name>Researched &amp; written by Gemini; proposed, edited &amp; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Deep-dive technical reference across golden image baking, AVD App Attach, Intune Win32 and Enterprise App Management, WinGet packagers, FSLogix App Masking, and third-party app layering—covering multi-session traps, sovereign clouds, and where avd-ops stops.</summary>
     <content type="html">&lt;p&gt;If you want to deliver apps on Azure Virtual Desktop (AVD) in late 2026, &lt;strong&gt;there is no single silver bullet across pooled, persistent, and sovereign estates.&lt;/strong&gt;&lt;/p&gt;
 &lt;p&gt;This post is the companion to &lt;a href=&quot;./2026-12-21-avd-deployment-landscape.html&quot;&gt;AVD Deployment Landscape: Where We Are Today&lt;/a&gt; and &lt;a href=&quot;./2026-12-27-avd-iac-deployment-landscape.html&quot;&gt;AVD IaC Deployment Landscape: Bicep, Terraform, and Everything Else&lt;/a&gt;. Those mapped the 61-solution deployment ecosystem and the IaC control-plane layer; this one zooms into &lt;strong&gt;application packaging and delivery&lt;/strong&gt;—golden images, AVD App Attach, FSLogix Application Masking, Intune Win32, Enterprise App Management (EAM), Microsoft Store (new) / WinGet, open-source packagers (including WinTuner and EUCPilots), commercial orchestrators, and third-party app layering—verified against upstream source and Microsoft Learn in December 2026.&lt;/p&gt;
@@ -1860,6 +1880,10 @@
     <link href="https://avd-ops.dev/blog/2026-12-23-one-click-org-releases-and-cron-drift.html"/>
     <id>https://avd-ops.dev/blog/2026-12-23-one-click-org-releases-and-cron-drift.html</id>
     <updated>2026-12-23T00:00:00Z</updated>
+    <author>
+      <name>Researched &amp; written by Gemini; proposed, edited &amp; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>How we replaced rolling release PRs and manual tag rituals with a central GitHub App release dispatcher, caught a 17-hour cron delay that skipped December's monthly train, and fixed four edge cases exposed by real runs.</summary>
     <content type="html">&lt;p&gt;Cutting releases across six active repositories had accumulated too much friction. Every time a bundle changed in &lt;code&gt;avd-assess&lt;/code&gt;, a rolling preparation workflow pushed &lt;code&gt;chore/release-prepare&lt;/code&gt; using the default &lt;code&gt;GITHUB_TOKEN&lt;/code&gt;, leaving five required pull request checks sitting in &lt;code&gt;action_required&lt;/code&gt; under &lt;code&gt;github-actions[bot]&lt;/code&gt; waiting for a maintainer to click &lt;strong&gt;Approve workflows to run&lt;/strong&gt;. After that came a merge, a local annotated tag push to clear the &lt;code&gt;Protect release tags (v*)&lt;/code&gt; ruleset, waiting for releases to publish, updating &lt;code&gt;platform-release.json&lt;/code&gt; and &lt;code&gt;Makefile&lt;/code&gt;, and rebuilding &lt;code&gt;releases.html&lt;/code&gt;.&lt;/p&gt;
 &lt;p&gt;Today we replaced that ceremony with a single owner-gated &lt;code&gt;Cut Release&lt;/code&gt; dispatcher in &lt;code&gt;avd-ops&lt;/code&gt; and immediately ran it live to catch up December&amp;#39;s monthly platform train. Along the way, real runs caught a subtle scheduling bug and four concrete edge cases that no mock test would have flagged.&lt;/p&gt;
@@ -1899,6 +1923,10 @@
     <link href="https://avd-ops.dev/blog/2026-12-21-recentering-avd-ops-adr-0053.html"/>
     <id>https://avd-ops.dev/blog/2026-12-21-recentering-avd-ops-adr-0053.html</id>
     <updated>2026-12-21T00:00:00Z</updated>
+    <author>
+      <name>Researched &amp; written by Gemini; proposed, edited &amp; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Adopting Azure/FederalAVD as the default reference deployer lets avd-ops stop duplicating IaC and focus on what does not exist elsewhere: read-only discovery, empirical benchmarking, estate memory, and human-gated automation.</summary>
     <content type="html">&lt;p&gt;Earlier this year, &lt;code&gt;avd-ops&lt;/code&gt; gated almost every upper-layer capability—universal discovery, remediation, estate memory, and governed agents—behind a milestone called Half A: proving out our own Bicep landing zone end to end first.&lt;/p&gt;
 &lt;p&gt;That sequence inverted the project&amp;#39;s center of gravity.&lt;/p&gt;
@@ -1936,6 +1964,10 @@
     <link href="https://avd-ops.dev/blog/2026-12-21-avd-deployment-landscape.html"/>
     <id>https://avd-ops.dev/blog/2026-12-21-avd-deployment-landscape.html</id>
     <updated>2026-12-21T00:00:00Z</updated>
+    <author>
+      <name>Researched &amp; written by Gemini; proposed, edited &amp; reviewed by Nick Prignano (with help from Claude)</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Overview of the AVD deployment ecosystem, the planned FederalAVD v2 migration, where avd-ops fits after EUC World Amplify 2026, and the maintained 61-solution matrix in avd-assess.</summary>
     <content type="html">&lt;p&gt;Ask five EUC engineers how they deploy Azure Virtual Desktop (AVD) and you&amp;#39;ll get five answers. Most of them are fine.&lt;/p&gt;
 &lt;p&gt;For a long time, virtual desktops meant on-premises RDS and traditional VDI stacks like Citrix or VMware Horizon, with you owning the hypervisors, brokers, gateways, and storage arrays. Microsoft tried hosted apps early with &lt;strong&gt;Azure RemoteApp&lt;/strong&gt; (retired in 2017), while &lt;strong&gt;Amazon WorkSpaces&lt;/strong&gt; and &lt;strong&gt;Amazon AppStream 2.0&lt;/strong&gt; helped make cloud desktops and app streaming mainstream before Windows Virtual Desktop (WVD) or AVD arrived.&lt;/p&gt;
@@ -2102,6 +2134,10 @@
     <link href="https://avd-ops.dev/blog/2026-12-17-weekly-digest.html"/>
     <id>https://avd-ops.dev/blog/2026-12-17-weekly-digest.html</id>
     <updated>2026-12-17T00:00:00Z</updated>
+    <author>
+      <name>Generated by avd-ops auto-blog; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Weekly digest (2026-12-11 to 2026-12-17): 4 releases, 63 feature updates, 7 findings, 31 fixes across avd-assess, avd-benchmark, avd-current-state, avd-hcl, avd-landing-zone, avd-linecheck, avd-ops, avd-second-brain, avd-swarm.</summary>
     <content type="html">&lt;p&gt;Summary of public updates merged, released, or recorded across the &lt;strong&gt;avd-ops&lt;/strong&gt; repositories for &lt;strong&gt;2026-12-11 to 2026-12-17&lt;/strong&gt;.&lt;/p&gt;
 &lt;h2&gt;Releases&lt;/h2&gt;
@@ -2228,6 +2264,10 @@
     <link href="https://avd-ops.dev/blog/2026-12-11-weekly-digest.html"/>
     <id>https://avd-ops.dev/blog/2026-12-11-weekly-digest.html</id>
     <updated>2026-12-11T00:00:00Z</updated>
+    <author>
+      <name>Generated by avd-ops auto-blog; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Weekly digest (2026-12-05 to 2026-12-11): 1 release, 38 feature updates, 3 findings, 16 fixes across avd-assess, avd-benchmark, avd-current-state, avd-hcl, avd-landing-zone, avd-linecheck, avd-ops, avd-second-brain, avd-swarm.</summary>
     <content type="html">&lt;p&gt;Summary of public updates merged, released, or recorded across the &lt;strong&gt;avd-ops&lt;/strong&gt; repositories for &lt;strong&gt;2026-12-05 to 2026-12-11&lt;/strong&gt;.&lt;/p&gt;
 &lt;h2&gt;Releases&lt;/h2&gt;
@@ -2307,6 +2347,10 @@
     <link href="https://avd-ops.dev/blog/2026-12-03-weekly-digest.html"/>
     <id>https://avd-ops.dev/blog/2026-12-03-weekly-digest.html</id>
     <updated>2026-12-03T00:00:00Z</updated>
+    <author>
+      <name>Generated by avd-ops auto-blog; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Weekly digest (2026-11-27 to 2026-12-03): 10 feature updates, 2 findings across avd-assess, avd-ops, avd-remediate, avd-second-brain, avd-swarm.</summary>
     <content type="html">&lt;p&gt;Summary of public updates merged, released, or recorded across the &lt;strong&gt;avd-ops&lt;/strong&gt; repositories for &lt;strong&gt;2026-11-27 to 2026-12-03&lt;/strong&gt;.&lt;/p&gt;
 &lt;h2&gt;Features and updates&lt;/h2&gt;
@@ -2334,6 +2378,10 @@
     <link href="https://avd-ops.dev/blog/2026-11-26-weekly-digest.html"/>
     <id>https://avd-ops.dev/blog/2026-11-26-weekly-digest.html</id>
     <updated>2026-11-26T00:00:00Z</updated>
+    <author>
+      <name>Generated by avd-ops auto-blog; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Weekly digest (2026-11-20 to 2026-11-26): 18 releases, 78 feature updates, 2 findings, 17 fixes across avd-assess, avd-azure, avd-benchmark, avd-current-state, avd-entra, avd-hcl, avd-intune, avd-landing-zone, avd-learn, avd-linecheck, avd-m365, avd-migrate, avd-networking, avd-ops, avd-power-platform, avd-remediate, avd-second-brain, avd-security, avd-swarm.</summary>
     <content type="html">&lt;p&gt;Summary of public updates merged, released, or recorded across the &lt;strong&gt;avd-ops&lt;/strong&gt; repositories for &lt;strong&gt;2026-11-20 to 2026-11-26&lt;/strong&gt;.&lt;/p&gt;
 &lt;h2&gt;Releases&lt;/h2&gt;
@@ -2470,6 +2518,10 @@
     <link href="https://avd-ops.dev/blog/2026-11-20-daily-update.html"/>
     <id>https://avd-ops.dev/blog/2026-11-20-daily-update.html</id>
     <updated>2026-11-20T00:00:00Z</updated>
+    <author>
+      <name>Generated by avd-ops auto-blog; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Daily digest for 2026-11-20: 6 feature updates, 1 fix across avd-ops.</summary>
     <content type="html">&lt;p&gt;Summary of public updates merged, released, or recorded across the &lt;strong&gt;avd-ops&lt;/strong&gt; repositories on &lt;strong&gt;2026-11-20&lt;/strong&gt;.&lt;/p&gt;
 &lt;h2&gt;Features and updates&lt;/h2&gt;
@@ -2492,6 +2544,10 @@
     <link href="https://avd-ops.dev/blog/2026-11-20-auto-blog-launch.html"/>
     <id>https://avd-ops.dev/blog/2026-11-20-auto-blog-launch.html</id>
     <updated>2026-11-20T00:00:00Z</updated>
+    <author>
+      <name>Researched &amp; written by Gemini; proposed, edited &amp; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Daily digests of releases, merged pull requests, accepted findings and decision records across the avd-ops repositories, drafted as pull requests for review.</summary>
     <content type="html">&lt;p&gt;We added an automated daily blog at &lt;strong&gt;avd-ops.dev/blog/&lt;/strong&gt; to track major updates, features, fixes, and findings across the public &lt;strong&gt;avd-ops&lt;/strong&gt; repositories.&lt;/p&gt;
 &lt;h2&gt;How it works&lt;/h2&gt;
@@ -2507,6 +2563,10 @@
     <link href="https://avd-ops.dev/blog/2026-11-19-weekly-digest.html"/>
     <id>https://avd-ops.dev/blog/2026-11-19-weekly-digest.html</id>
     <updated>2026-11-19T00:00:00Z</updated>
+    <author>
+      <name>Generated by avd-ops auto-blog; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Weekly digest (2026-11-16 to 2026-11-19): 2 releases, 181 feature updates, 9 findings, 36 fixes across 18 repos.</summary>
     <content type="html">&lt;p&gt;Summary of public updates merged, released, or recorded across the &lt;strong&gt;avd-ops&lt;/strong&gt; repositories for &lt;strong&gt;2026-11-16 to 2026-11-19&lt;/strong&gt;.&lt;/p&gt;
 &lt;h2&gt;Releases&lt;/h2&gt;
@@ -2756,6 +2816,10 @@
     <link href="https://avd-ops.dev/blog/2026-11-15-weekly-digest.html"/>
     <id>https://avd-ops.dev/blog/2026-11-15-weekly-digest.html</id>
     <updated>2026-11-15T00:00:00Z</updated>
+    <author>
+      <name>Generated by avd-ops auto-blog; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Weekly digest (2026-11-09 to 2026-11-15): 1 release, 164 feature updates, 6 findings, 16 fixes across 17 repos.</summary>
     <content type="html">&lt;p&gt;Summary of public updates merged, released, or recorded across the &lt;strong&gt;avd-ops&lt;/strong&gt; repositories for &lt;strong&gt;2026-11-09 to 2026-11-15&lt;/strong&gt;.&lt;/p&gt;
 &lt;h2&gt;Releases&lt;/h2&gt;
@@ -2964,6 +3028,10 @@
     <link href="https://avd-ops.dev/blog/2026-11-08-weekly-digest.html"/>
     <id>https://avd-ops.dev/blog/2026-11-08-weekly-digest.html</id>
     <updated>2026-11-08T00:00:00Z</updated>
+    <author>
+      <name>Generated by avd-ops auto-blog; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Weekly digest (2026-11-02 to 2026-11-08): 1 release, 76 feature updates, 2 findings, 12 fixes across 10 repos.</summary>
     <content type="html">&lt;p&gt;Summary of public updates merged, released, or recorded across the &lt;strong&gt;avd-ops&lt;/strong&gt; repositories for &lt;strong&gt;2026-11-02 to 2026-11-08&lt;/strong&gt;.&lt;/p&gt;
 &lt;h2&gt;Releases&lt;/h2&gt;
@@ -3076,6 +3144,10 @@
     <link href="https://avd-ops.dev/blog/2026-11-01-weekly-digest.html"/>
     <id>https://avd-ops.dev/blog/2026-11-01-weekly-digest.html</id>
     <updated>2026-11-01T00:00:00Z</updated>
+    <author>
+      <name>Generated by avd-ops auto-blog; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Weekly digest (2026-10-26 to 2026-11-01): 1 release, 53 feature updates, 3 findings, 2 fixes across 12 repos.</summary>
     <content type="html">&lt;p&gt;Summary of public updates merged, released, or recorded across the &lt;strong&gt;avd-ops&lt;/strong&gt; repositories for &lt;strong&gt;2026-10-26 to 2026-11-01&lt;/strong&gt;.&lt;/p&gt;
 &lt;h2&gt;Releases&lt;/h2&gt;
@@ -3156,6 +3228,10 @@
     <link href="https://avd-ops.dev/blog/2026-10-25-weekly-digest.html"/>
     <id>https://avd-ops.dev/blog/2026-10-25-weekly-digest.html</id>
     <updated>2026-10-25T00:00:00Z</updated>
+    <author>
+      <name>Generated by avd-ops auto-blog; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Weekly digest (2026-10-19 to 2026-10-25): 2 releases, 328 feature updates, 8 findings, 3 fixes across 8 repos.</summary>
     <content type="html">&lt;p&gt;Summary of public updates merged, released, or recorded across the &lt;strong&gt;avd-ops&lt;/strong&gt; repositories for &lt;strong&gt;2026-10-19 to 2026-10-25&lt;/strong&gt;.&lt;/p&gt;
 &lt;h2&gt;Releases&lt;/h2&gt;
@@ -3518,6 +3594,10 @@
     <link href="https://avd-ops.dev/blog/2026-10-18-weekly-digest.html"/>
     <id>https://avd-ops.dev/blog/2026-10-18-weekly-digest.html</id>
     <updated>2026-10-18T00:00:00Z</updated>
+    <author>
+      <name>Generated by avd-ops auto-blog; reviewed by Nick Prignano</name>
+      <uri>https://github.com/nickprignano</uri>
+    </author>
     <summary>Weekly digest (2026-10-12 to 2026-10-18): 28 feature updates across 4 repos.</summary>
     <content type="html">&lt;p&gt;Summary of public updates merged, released, or recorded across the &lt;strong&gt;avd-ops&lt;/strong&gt; repositories for &lt;strong&gt;2026-10-12 to 2026-10-18&lt;/strong&gt;.&lt;/p&gt;
 &lt;h2&gt;Features and updates&lt;/h2&gt;

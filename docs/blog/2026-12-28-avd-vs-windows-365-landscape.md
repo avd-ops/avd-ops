@@ -4,6 +4,8 @@ date: "2026-12-28"
 summary: "Engineering comparison of Azure Virtual Desktop and Windows 365 across control planes, session models, live-grounded break-even math, and Commercial vs. US Government parity."
 repos: ["avd-ops", "avd-assess", "avd-current-state"]
 tags: ["architecture", "landscape", "windows-365", "sovereign-cloud", "cost"]
+writtenBy: "Gemini"
+author: "Nick Prignano"
 ---
 
 Azure Virtual Desktop (AVD) and Windows 365 share Windows App, RDP, and Entra ID—but they solve different engineering and cost problems.
