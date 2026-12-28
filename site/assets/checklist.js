@@ -1,13 +1,14 @@
-/* avd-ops checklist page (checklist.html): reads checklist.json, asks GitHub's public API what each line's pull
-   requests and settings look like, and ticks lines off by itself. The owner's own steps are checkboxes kept in
-   this browser only. Nothing is sent anywhere but api.github.com, and no sign-in is used.
+/* avd-ops checklist page (checklist.html): reads checklist.json, and when the user clicks Check now asks GitHub's
+   public API what each line's pull requests and settings look like. Check results and rate-limit state are kept
+   in browser memory only. The owner's manual ticks are checkboxes kept in this browser (avd-ops-checklist-ticks).
+   Nothing is sent anywhere but api.github.com, and no sign-in or cookies are used.
    Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. */
 import {
-  API, validate, planRequests, budget, applyResult, shouldAutoCheck, nextCheckAt, itemPrStatus, itemSettingStatus,
+  API, validate, planRequests, budget, applyResult, nextCheckAt, itemPrStatus, itemSettingStatus,
   settingsFor, progress, lineDone, prKey, currentRate, readRate,
 } from './checklist-core.js';
 
-const CACHE_KEY = 'avd-ops-checklist-cache';
+const LEGACY_CACHE_KEY = 'avd-ops-checklist-cache';
 const TICKS_KEY = 'avd-ops-checklist-ticks';
 const $ = (sel) => document.querySelector(sel);
 
@@ -15,9 +16,10 @@ const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(k
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage blocked: the page still works, it just forgets */ } };
 
 let data = null;
-let cache = load(CACHE_KEY, { prs: {}, settings: {} });
-let ticks = load(TICKS_KEY, {});
+let cache = { prs: {}, settings: {} };
+let ticks = {};
 let busy = false;
+let timerId = null;
 
 const time = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const el = (tag, attrs = {}, ...kids) => {
@@ -32,7 +34,8 @@ const pill = (state, word) => el('span', { class: `cl-pill cl-${state}`, text: w
 
 function prLink(p) {
   const c = (cache.prs || {})[prKey(p.repo, p.number)];
-  const href = c?.html_url || `https://github.com/${data.owner}/${p.repo}/pull/${p.number}`;
+  const safeUrl = typeof c?.html_url === 'string' && c.html_url.startsWith('https://github.com/') ? c.html_url : null;
+  const href = safeUrl || `https://github.com/${data.owner}/${p.repo}/pull/${p.number}`;
   return el('a', { href }, `${p.repo} #${p.number}`, c?.title ? el('span', { class: 'cl-title', text: ` ${c.title}` }) : null);
 }
 
@@ -102,7 +105,11 @@ async function check() {
   let failed = 0; let ok = 0; let limited = false;
   for (const req of plan.slice(0, send)) {
     try {
-      const res = await fetch(`${API}${req.path}`, { headers: { Accept: 'application/vnd.github+json' } });
+      const res = await fetch(`${API}${req.path}`, {
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        headers: { Accept: 'application/vnd.github+json' },
+      });
       const rate = readRate((h) => res.headers.get(h));
       if (rate) cache = { ...cache, rate };
       if ((res.status === 403 || res.status === 429) && rate && rate.remaining === 0) { limited = true; break; }
@@ -116,7 +123,6 @@ async function check() {
   }
   // Only a check that got answers counts as a check, so a refused one doesn't block the next try.
   if (ok) cache = { ...cache, checkedAt: Date.now() };
-  save(CACHE_KEY, cache);
   busy = false;
   render();
   const skipped = plan.length - send;
@@ -127,7 +133,14 @@ async function check() {
   status(notes.join(' '));
 }
 
-async function start() {
+export function stop() {
+  if (timerId !== null) { clearInterval(timerId); timerId = null; }
+}
+
+export async function start() {
+  try { localStorage.removeItem(LEGACY_CACHE_KEY); } catch (e) { /* storage blocked */ }
+  cache = { prs: {}, settings: {} };
+  ticks = load(TICKS_KEY, {});
   $('#check').addEventListener('click', check);
   $('#reset').addEventListener('click', () => { ticks = {}; save(TICKS_KEY, ticks); render(); });
   try {
@@ -136,14 +149,17 @@ async function start() {
     data = await res.json();
   } catch (e) {
     $('#checklist').textContent = `The checklist couldn't load (${e.message}). Reload the page to try again.`;
-    return;
+    return null;
   }
   const errors = validate(data);
-  if (errors.length) { $('#checklist').textContent = `checklist.json has problems: ${errors.join('; ')}.`; return; }
+  if (errors.length) { $('#checklist').textContent = `checklist.json has problems: ${errors.join('; ')}.`; return null; }
   $('#updated').textContent = data.updated;
   render();
-  if (shouldAutoCheck(cache, Date.now())) check();
-  setInterval(status, 30 * 1000);
+  stop();
+  timerId = setInterval(status, 30 * 1000);
+  return timerId;
 }
 
-start();
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && $('#checklist') && $('#check')) {
+  start();
+}

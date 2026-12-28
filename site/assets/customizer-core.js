@@ -355,15 +355,104 @@ export function evaluatePaletteContrast(resolved) {
   };
 }
 
+const SVG_MAX_BYTES = 128 * 1024;
+const SVG_ALLOWED_ELEMENTS = new Set([
+  'svg', 'g', 'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon',
+  'title', 'desc', 'defs', 'lineargradient', 'radialgradient', 'stop', 'clippath',
+]);
+const SVG_ALLOWED_ATTRS = new Set([
+  'xmlns', 'viewbox', 'width', 'height', 'preserveaspectratio', 'role', 'aria-hidden', 'aria-label', 'focusable',
+  'id', 'class', 'd', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'points', 'transform',
+  'fill', 'fill-opacity', 'fill-rule', 'clip-rule', 'stroke', 'stroke-width', 'stroke-opacity',
+  'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-miterlimit',
+  'opacity', 'stop-color', 'stop-opacity', 'offset', 'gradientunits', 'gradienttransform', 'spreadmethod',
+  'fx', 'fy',
+]);
+const SVG_DANGEROUS_TAG_RE = /<(?:script|foreignObject|use|style|animate|animateTransform|animateMotion|set|iframe|object|embed|image|feImage|link|meta)\b/i;
+const SVG_DANGEROUS_VAL_RE = /javascript:|vbscript:|data:|https?:|\/\/|expression\s*\(|@import|<|>|&#/i;
+
+function isSafeSvgAttrValue(name, value) {
+  if (name === 'xmlns') return value === 'http://www.w3.org/2000/svg';
+  if (SVG_DANGEROUS_VAL_RE.test(value)) return false;
+  // Permit only local fragment references in url(...) (e.g. fill="url(#grad1)").
+  for (const m of value.matchAll(/url\s*\(([^)]*)\)/gi)) {
+    if (!/^#[\w-]+$/.test(m[1].trim())) return false;
+  }
+  return true;
+}
+
 export function sanitizeSvg(svgText) {
   if (typeof svgText !== 'string') return '';
   const trimmed = svgText.trim();
-  if (!trimmed || !/^<svg[\s>]/i.test(trimmed) || !/<\/svg\s*>$/i.test(trimmed)) return '';
-  // Reject any SVG containing scripts, foreignObject, inline event handlers, or external/javascript URIs.
-  if (/<(?:script|foreignObject)\b/i.test(trimmed)) return '';
-  if (/[\s/]on[a-z]+\s*=/i.test(trimmed)) return '';
-  if (/(?:xlink:)?href\s*=\s*["']?\s*(?:javascript:|https?:)/i.test(trimmed)) return '';
-  return trimmed;
+  if (!trimmed || trimmed.length > SVG_MAX_BYTES) return '';
+  if (!/^<svg[\s>]/i.test(trimmed) || !/<\/svg\s*>$/i.test(trimmed)) return '';
+
+  // Reject XML declarations, DOCTYPE/ENTITY, processing instructions, and known dangerous elements upfront.
+  if (/<!(?:doctype|entity)\b|<\?|&#/i.test(trimmed)) return '';
+  if (SVG_DANGEROUS_TAG_RE.test(trimmed)) return '';
+
+  // Strip HTML comments before allowlist tokenization so comments cannot hide payloads.
+  const stripped = trimmed.replace(/<!--[\s\S]*?-->/g, '').trim();
+  if (stripped.includes('<!--') || stripped.includes('-->')) return '';
+  if (!/^<svg[\s>]/i.test(stripped) || !/<\/svg\s*>$/i.test(stripped)) return '';
+
+  const tokenRe = /<(\/?)([A-Za-z][A-Za-z0-9:-]*)([^>]*?)(\/?)>/g;
+  const stack = [];
+  let lastIndex = 0;
+  let sawRoot = false;
+  let match;
+
+  while ((match = tokenRe.exec(stripped)) !== null) {
+    const between = stripped.slice(lastIndex, match.index);
+    if (/[<>]/.test(between)) return '';
+    if (between.trim() && stack[stack.length - 1] !== 'title' && stack[stack.length - 1] !== 'desc') {
+      return '';
+    }
+    lastIndex = tokenRe.lastIndex;
+
+    const isClose = match[1] === '/';
+    const tagName = match[2].toLowerCase();
+    const rawAttrs = match[3] || '';
+    const isSelfClose = match[4] === '/';
+
+    if (!SVG_ALLOWED_ELEMENTS.has(tagName)) return '';
+
+    if (isClose) {
+      if (isSelfClose || rawAttrs.trim() !== '') return '';
+      if (stack.pop() !== tagName) return '';
+      continue;
+    }
+
+    if (!sawRoot) {
+      if (tagName !== 'svg') return '';
+      sawRoot = true;
+    } else if (stack.length === 0) {
+      // Only a single root <svg> element is permitted.
+      return '';
+    }
+
+    // Parse and strictly allowlist every attribute.
+    const seenAttrs = new Set();
+    let attrPos = 0;
+    const attrRe = /\s+([A-Za-z][A-Za-z0-9:_-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+    let attrMatch;
+    while ((attrMatch = attrRe.exec(rawAttrs)) !== null) {
+      if (attrMatch.index !== attrPos) return '';
+      attrPos = attrRe.lastIndex;
+      const attrName = attrMatch[1].toLowerCase();
+      const attrVal = attrMatch[2] !== undefined ? attrMatch[2] : attrMatch[3];
+      if (attrName.startsWith('on') || attrName.startsWith('xlink:') || !SVG_ALLOWED_ATTRS.has(attrName)) return '';
+      if (seenAttrs.has(attrName)) return '';
+      seenAttrs.add(attrName);
+      if (!isSafeSvgAttrValue(attrName, attrVal)) return '';
+    }
+    if (rawAttrs.slice(attrPos).trim() !== '') return '';
+
+    if (!isSelfClose) stack.push(tagName);
+  }
+
+  if (!sawRoot || stack.length !== 0 || stripped.slice(lastIndex).trim() !== '') return '';
+  return stripped;
 }
 
 export function svgToDataUri(svgText) {
@@ -372,18 +461,37 @@ export function svgToDataUri(svgText) {
   return `data:image/svg+xml;utf8,${encodeURIComponent(clean)}`;
 }
 
+function sanitizeCssCommentText(value, fallback) {
+  const cleaned = String(value ?? '')
+    .replace(/[\x00-\x1f\x7f]/g, '')
+    .replace(/<\/style/gi, '')
+    .replace(/\*\//g, '')
+    .replace(/[\\<>"'\r\n]/g, '')
+    .trim()
+    .slice(0, 80);
+  return cleaned || fallback;
+}
+
+function sanitizeCssValue(value) {
+  return String(value ?? '')
+    .replace(/[\x00-\x1f\x7f]/g, '')
+    .replace(/<\/style/gi, '')
+    .replace(/\*\//g, '')
+    .replace(/[\\<>\r\n]/g, '');
+}
+
 function formatDeclBlock(entries) {
   return Object.entries(entries)
-    .map(([k, v]) => `  ${k}: ${v};`)
+    .map(([k, v]) => `  ${k}: ${sanitizeCssValue(v)};`)
     .join('\n');
 }
 
 export function generateAdopterCss(config = {}) {
   const resolved = resolveThemeTokens(config);
-  const wordmark = (config.wordmark || '').trim();
-  const tagline = (config.tagline || '').trim();
-  const brandNote = (wordmark && wordmark !== 'avd-ops') || (tagline && tagline !== 'See, then act')
-    ? `\n/* Brand slot HTML (header.bar .brand): replace .word ("${wordmark || 'avd-ops'}") and .tag ("${tagline || 'See, then act'}"), and point img.mark at your 44x44 mark.svg. Keep details.notice and footer.foot intact. */\n`
+  const wordmark = sanitizeCssCommentText(config.wordmark, 'avd-ops');
+  const tagline = sanitizeCssCommentText(config.tagline, 'See, then act');
+  const brandNote = wordmark !== 'avd-ops' || tagline !== 'See, then act'
+    ? `\n/* Brand slot HTML (header.bar .brand): replace .word (${wordmark}) and .tag (${tagline}), and point img.mark at your 44x44 mark.svg. Keep details.notice and footer.foot intact. */\n`
     : '';
 
   return `/* avd-ops adopter-theme.css (v${CUSTOMIZER_VERSION}) — token-only override layer.

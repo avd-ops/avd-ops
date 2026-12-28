@@ -1241,16 +1241,31 @@
       }
     });
 
-    // Wipe sensitive form fields and in-memory outputs on pagehide so bfcache/restore never retains IDs.
+    // Wipe sensitive form fields and in-memory outputs on pagehide so bfcache/restore never retains IDs (best-effort).
     window.addEventListener('pagehide', () => {
-      ['cfg-sub', 'cfg-tenant', 'cfg-approved-subs', 'cfg-existing-vnet', 'cfg-subnet-id', 'cfg-nva-ip', 'cfg-appgroups', 'paste-preflight', 'paste-networking', 'paste-shared', 'paste-hostpool', 'paste-cleanup'].forEach((id) => {
+      [
+        'cfg-sub', 'cfg-tenant', 'cfg-approved-subs', 'cfg-existing-vnet', 'cfg-subnet-id',
+        'cfg-nva-ip', 'cfg-appgroups', 'cfg-kv-name', 'cfg-kv-admin-user', 'cfg-kv-admin-pass',
+        'paste-preflight', 'paste-networking', 'paste-shared', 'paste-hostpool', 'paste-cleanup',
+        'report-preview', 'handoff-preview',
+      ].forEach((id) => {
         const el = $(id);
-        if (el) el.value = '';
+        if (!el) return;
+        if ('value' in el) el.value = '';
+        else el.textContent = '';
       });
+      state.intake = null;
       state.outputs = D.normalizeOutputs({});
       state.config.subscriptionId = '';
       state.config.tenantId = '';
       state.config.approvedSubscriptionsText = '';
+      state.config.existingVnetResourceId = '';
+      state.config.virtualMachineSubnetResourceId = '';
+      state.config.nvaIpAddress = '';
+      state.config.appGroupSecurityGroupsText = '';
+      state.config.keyVaultName = '';
+      state.config.kvAdminUserSecret = '';
+      state.config.kvAdminPassSecret = '';
     });
 
     // Legacy portal reference sanity
