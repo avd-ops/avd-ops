@@ -10,12 +10,15 @@ avd-second-brain decision 0023, `docs/knowledge/decisions/0023-family-format-bes
 > "If ARI is the top of the line and open source, OK. Otherwise we build our own, or something else
 > that is open source instead." (Nick, 2026-10-20)
 
-1. **Check prior art first.** Before building anything new, run
-   `python3 scripts/kb/prior_art.py "<topic>"` and read what the family's knowledge bases and
-   avd-assess already know.
-2. **Adopt only the best, and only if it's open source.** Use or wrap an outside tool only when it
-   is the best at our job and its repo carries a license we can read (MIT, Apache-2.0 and the
-   like).
+1. **Check prior art and Microsoft upstream first.** Before building anything new, run
+   `python3 scripts/kb/prior_art.py "<topic>"`, read what the family's knowledge bases and
+   avd-assess already know, and inspect official Microsoft upstream repos (`Azure/*`,
+   `microsoft/*`, `Azure-Samples/*`).
+2. **Adopt and chain upstream; don't compete when it fits our grounding values.** When an active
+   Microsoft or permissive open-source upstream already solves most of the job (`>= 80%`) and
+   carries a readable permissive license (`MIT`, `Apache-2.0`, and the like), adopt or chain with
+   it via contracts ([decision 0003](knowledge/decisions/0003-the-family-ends-at-its-contracts.md))
+   and contribute fixes or missing checks upstream rather than building a competing tool.
 3. **Otherwise build our own, or pick another open-source tool.** The tool we didn't adopt becomes
    the parity checklist: ours has to do what it does.
 4. **Closed, unlicensed or license-unclear tools are prior art only.** Cite the facts, never copy
@@ -24,9 +27,12 @@ avd-second-brain decision 0023, `docs/knowledge/decisions/0023-family-format-bes
 
 ## How to tell
 
-- **Best means best at our job,** measured against what we need: redaction before anything leaves
-  the environment, contract-shaped output, runs in Cloud Shell, testable offline. Run the
-  candidates side by side on the same input where you can. Being well known isn't the test.
+- **Best means best at our job,** measured against what we need: near-zero cost
+  ([guardrail 5](guardrails.md#5-free-and-open-first-paid-services-need-a-decision), no required
+  paid service or always-billing standing infrastructure), redaction before anything leaves the
+  environment, contract-shaped output, contract-only boundaries without runtime coupling, runs in
+  Cloud Shell, and testable offline. Run the candidates side by side on the same input where you
+  can. Being well known isn't the test.
 - **Open source means the license file in the repo.** Read the file, not a package listing or a
   description. When the two disagree, settle it before anything is reused.
 - **Pin what you adopt** to a release or commit, and record it as a reference in
@@ -52,3 +58,6 @@ avd-second-brain decision 0023, `docs/knowledge/decisions/0023-family-format-bes
 | [Stratus Red Team](https://github.com/DataDog/stratus-red-team) | Cloud control-plane adversary emulation | **Gated Commercial sandbox only (Apache-2.0).** Uses Commercial Azure SDK defaults with `x-ms-client-request-id` correlation and Terraform warmup/cleanup; tenant-scoped Entra and Tenant Root techniques require a dedicated sandbox tenant. Pinned in `avd-assess` (`stratus-red-team`). |
 | [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) | Guest-OS MITRE ATT&CK telemetry tests | **Gated sandbox host only (MIT).** Validates Windows Event `4663`/`4688`/`4104` and Gap D canary-lure telemetry in isolated sandbox VMs. Pinned in `avd-assess` (`atomic-red-team`). |
 | `ROADtools`, `ScoutSuite`, `Stormspotter`, `MicroBurst`, `PowerZure`, `AADInternals`, `Nuclei`, `OWASP ZAP` | Overlapping, copyleft, unmaintained, offensive, or web-DAST tools | **Excluded / reference only.** `ROADtools` (`MIT`, `ROADrecon` overlaps Graph collectors and carries `roadtx` offensive surface), `ScoutSuite` (`GPL-2.0`), `Stormspotter` (unmaintained beta on Python 3.8/Neo4j v4), active exploitation suites, and web-DAST tools stay outside the AVD near-zero baseline. |
+| [Azure/FederalAVD](https://github.com/Azure/FederalAVD) | Reference Azure AVD deployer (Commercial, US Gov, Secret, Top Secret) | **Adopted via contracts.** MIT license. Default reference deployer under [decision 0051](knowledge/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md) and [decision 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (moving `avd-landing-zone` core Bicep to maintenance mode and retiring `avd-hcl` read-only). Chained via `federalavd-handoff/v1` and `/deploy/` ([decision 0064](knowledge/decisions/0064-federalavd-paste-back-deploy-stepper.md)) with zero competing IaC; fixes contributed upstream. |
+| [Azure Quick Review (azqr)](https://github.com/Azure/azqr) | Azure Well-Architected and APRL resource scanning | **Complementary upstream + upstream rule contributions.** MIT license. Read-only scanner aligned with Azure Proactive Resiliency Library; instead of duplicating broad Azure substrate checks, AVD-specific KQL fixes and native `vdpool` rules are contributed upstream (tracked in [upstream contributions](knowledge/microsoft/upstream-contributions.md)). |
+| [Azure Double](https://github.com/Azure/double) | Local hermetic test doubles for Azure clients | **Adopted in zero-credential CI spike (watching).** MIT license (experimental pre-release). Exercised in `.github/workflows/azure-double-spike.yml` at `$0` for real-wire `Az.*`/`az` CLI TLS, `429` throttling, and fail-closed guards without touching live runs; `Az.Resources` `2021-04-01` gap reported upstream ([`Azure/double#947`](https://github.com/Azure/double/issues/947#issuecomment-8132129165)). |
