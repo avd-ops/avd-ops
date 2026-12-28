@@ -248,6 +248,277 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
             self.assertEqual(py_sha, ps_res["sha256"], f"{label}: RFC 8785 SHA-256 mismatch")
             return py_cfg, tmp_dir
 
+    def test_parity_automated_lab_customermanaged_overrides_and_vm_apps(self) -> None:
+        auto_lab_intake = _make_intake_v2(
+            preferredRegions=["eastus2"],
+            existingHub="none",
+            identityConstraints="hybrid-ad",
+            infraPosture="enterprise",
+            licenseTier="e5",
+            profileStorageType="azure-files",
+            sampleBand="26-100",
+        )
+        vm_apps = [
+            {
+                "packageReferenceId": (
+                    f"/subscriptions/{SYNTHETIC_SUB_A}/resourceGroups/rg-gal/providers/Microsoft.Compute"
+                    "/galleries/gal1/applications/guest/versions/1.0.0"
+                ),
+                "order": 1,
+                "treatFailureAsDeploymentFailure": True,
+            }
+        ]
+        # 1. Automated lab default -> CustomerManaged, helperVm priced, LA >= 0.5, sessionHostVmApplications parity
+        cfg_default, _ = self._assert_parity(
+            "automated-lab-cm-default",
+            auto_lab_intake,
+            {
+                "tenant_id": SYNTHETIC_TENANT,
+                "target_subscription_id": SYNTHETIC_SUB_A,
+                "approved_subscriptions": [SYNTHETIC_SUB_A],
+                "lab_run_id": "lab-20261227-autocm",
+                "identifier": "avdacm",
+                "vm_prefix": "avdacm1",
+                "location_override": "eastus2",
+                "deadline_utc": SYNTHETIC_DEADLINE_UTC,
+                "is_lab": True,
+                "path_override": "automated",
+                "identity_solution": "EntraKerberos-Hybrid",
+                "session_host_vm_applications": vm_apps,
+            },
+            {
+                "TenantId": SYNTHETIC_TENANT,
+                "TargetSubscriptionId": SYNTHETIC_SUB_A,
+                "ApprovedSubscriptions": [SYNTHETIC_SUB_A],
+                "Location": "eastus2",
+                "Identifier": "avdacm",
+                "VirtualMachineNamePrefix": "avdacm1",
+                "TeardownDeadlineUtc": SYNTHETIC_DEADLINE_UTC,
+                "FederalAvdRef": self.contract["pinnedSha40"],
+                "LabRunId": "lab-20261227-autocm",
+                "NowUtc": SYNTHETIC_NOW_UTC,
+                "PathOverride": "automated",
+                "IdentitySolution": "EntraKerberos-Hybrid",
+                "IsLab": True,
+                "SessionHostVmApplications": vm_apps,
+            },
+        )
+        self.assertEqual(cfg_default["keyManagementDisks"], "CustomerManaged")
+        self.assertEqual(cfg_default["fslogixKeyManagementStorage"], "PlatformManaged")
+        self.assertNotIn("hsmRetentionDays", cfg_default)
+        self.assertGreaterEqual(cfg_default["logAnalyticsDailyQuotaGb"], 0.5)
+        self.assertEqual(cfg_default["sessionHostVmApplications"], vm_apps)
+
+        # 2. Explicit CustomerManagedHSM override on automated lab and CustomerManaged on standard lab
+        cfg_hsm_ov, _ = self._assert_parity(
+            "automated-lab-hsm-override",
+            auto_lab_intake,
+            {
+                "tenant_id": SYNTHETIC_TENANT,
+                "target_subscription_id": SYNTHETIC_SUB_A,
+                "approved_subscriptions": [SYNTHETIC_SUB_A],
+                "lab_run_id": "lab-20261227-autohsm",
+                "identifier": "avdahsm",
+                "vm_prefix": "avdahsm1",
+                "location_override": "eastus2",
+                "deadline_utc": SYNTHETIC_DEADLINE_UTC,
+                "is_lab": True,
+                "path_override": "automated",
+                "identity_solution": "EntraKerberos-Hybrid",
+                "key_management_disks": "CustomerManagedHSM",
+            },
+            {
+                "TenantId": SYNTHETIC_TENANT,
+                "TargetSubscriptionId": SYNTHETIC_SUB_A,
+                "ApprovedSubscriptions": [SYNTHETIC_SUB_A],
+                "Location": "eastus2",
+                "Identifier": "avdahsm",
+                "VirtualMachineNamePrefix": "avdahsm1",
+                "TeardownDeadlineUtc": SYNTHETIC_DEADLINE_UTC,
+                "FederalAvdRef": self.contract["pinnedSha40"],
+                "LabRunId": "lab-20261227-autohsm",
+                "NowUtc": SYNTHETIC_NOW_UTC,
+                "PathOverride": "automated",
+                "IdentitySolution": "EntraKerberos-Hybrid",
+                "IsLab": True,
+                "KeyManagementDisks": "CustomerManagedHSM",
+            },
+        )
+        self.assertEqual(cfg_hsm_ov["keyManagementDisks"], "CustomerManagedHSM")
+        self.assertEqual(cfg_hsm_ov["hsmRetentionDays"], 90)
+
+        cfg_std_cm, _ = self._assert_parity(
+            "standard-lab-cm-override",
+            auto_lab_intake,
+            {
+                "tenant_id": SYNTHETIC_TENANT,
+                "target_subscription_id": SYNTHETIC_SUB_A,
+                "approved_subscriptions": [SYNTHETIC_SUB_A],
+                "lab_run_id": "lab-20261227-stdcm",
+                "identifier": "avdscm",
+                "vm_prefix": "avdscm1",
+                "location_override": "eastus2",
+                "deadline_utc": SYNTHETIC_DEADLINE_UTC,
+                "is_lab": True,
+                "path_override": "standard",
+                "identity_solution": "EntraKerberos-Hybrid",
+                "key_management_disks": "CustomerManaged",
+            },
+            {
+                "TenantId": SYNTHETIC_TENANT,
+                "TargetSubscriptionId": SYNTHETIC_SUB_A,
+                "ApprovedSubscriptions": [SYNTHETIC_SUB_A],
+                "Location": "eastus2",
+                "Identifier": "avdscm",
+                "VirtualMachineNamePrefix": "avdscm1",
+                "TeardownDeadlineUtc": SYNTHETIC_DEADLINE_UTC,
+                "FederalAvdRef": self.contract["pinnedSha40"],
+                "LabRunId": "lab-20261227-stdcm",
+                "NowUtc": SYNTHETIC_NOW_UTC,
+                "PathOverride": "standard",
+                "IdentitySolution": "EntraKerberos-Hybrid",
+                "IsLab": True,
+                "KeyManagementDisks": "CustomerManaged",
+            },
+        )
+        self.assertEqual(cfg_std_cm["keyManagementDisks"], "CustomerManaged")
+
+        # 3. Fail-closed parity: PlatformManaged on automated, CustomerManaged on poc, and invalid sessionHostVmApplications
+        with tempfile.TemporaryDirectory(prefix="avdops-vmapp-fail-") as tmp:
+            tmp_dir = Path(tmp)
+            auto_path = tmp_dir / "auto-intake.json"
+            auto_path.write_text(json.dumps(auto_lab_intake), encoding="utf-8")
+            poc_path = tmp_dir / "poc-intake.json"
+            poc_path.write_text(json.dumps(_make_intake_v2()), encoding="utf-8")
+
+            with self.assertRaises(CompileConfigError):
+                compile_deploy_config(
+                    auto_lab_intake,
+                    tenant_id=SYNTHETIC_TENANT,
+                    target_subscription_id=SYNTHETIC_SUB_A,
+                    approved_subscriptions=[SYNTHETIC_SUB_A],
+                    lab_run_id="lab-20261227-badpm",
+                    identifier="avdbad",
+                    vm_prefix="avdbad1",
+                    location_override="eastus2",
+                    deadline_utc=SYNTHETIC_DEADLINE_UTC,
+                    is_lab=True,
+                    path_override="automated",
+                    identity_solution="EntraKerberos-Hybrid",
+                    key_management_disks="PlatformManaged",
+                    strict_interrogation=True,
+                    now_utc=SYNTHETIC_NOW_UTC,
+                )
+            _invoke_ps_converter(
+                tmp_dir,
+                auto_path,
+                {
+                    "TenantId": SYNTHETIC_TENANT,
+                    "TargetSubscriptionId": SYNTHETIC_SUB_A,
+                    "ApprovedSubscriptions": [SYNTHETIC_SUB_A],
+                    "Location": "eastus2",
+                    "Identifier": "avdbad",
+                    "VirtualMachineNamePrefix": "avdbad1",
+                    "TeardownDeadlineUtc": SYNTHETIC_DEADLINE_UTC,
+                    "FederalAvdRef": self.contract["pinnedSha40"],
+                    "LabRunId": "lab-20261227-badpm",
+                    "NowUtc": SYNTHETIC_NOW_UTC,
+                    "PathOverride": "automated",
+                    "IdentitySolution": "EntraKerberos-Hybrid",
+                    "IsLab": True,
+                    "KeyManagementDisks": "PlatformManaged",
+                },
+                expect_fail=True,
+            )
+
+            bad_latest = [
+                {
+                    "packageReferenceId": (
+                        f"/subscriptions/{SYNTHETIC_SUB_A}/resourceGroups/rg-gal/providers/Microsoft.Compute"
+                        "/galleries/gal1/applications/guest/versions/latest"
+                    ),
+                    "order": 1,
+                    "treatFailureAsDeploymentFailure": True,
+                }
+            ]
+            with self.assertRaises(CompileConfigError):
+                compile_deploy_config(
+                    auto_lab_intake,
+                    tenant_id=SYNTHETIC_TENANT,
+                    target_subscription_id=SYNTHETIC_SUB_A,
+                    approved_subscriptions=[SYNTHETIC_SUB_A],
+                    lab_run_id="lab-20261227-badlat",
+                    identifier="avdbad",
+                    vm_prefix="avdbad1",
+                    location_override="eastus2",
+                    deadline_utc=SYNTHETIC_DEADLINE_UTC,
+                    is_lab=True,
+                    path_override="automated",
+                    identity_solution="EntraKerberos-Hybrid",
+                    session_host_vm_applications=bad_latest,
+                    strict_interrogation=True,
+                    now_utc=SYNTHETIC_NOW_UTC,
+                )
+            _invoke_ps_converter(
+                tmp_dir,
+                auto_path,
+                {
+                    "TenantId": SYNTHETIC_TENANT,
+                    "TargetSubscriptionId": SYNTHETIC_SUB_A,
+                    "ApprovedSubscriptions": [SYNTHETIC_SUB_A],
+                    "Location": "eastus2",
+                    "Identifier": "avdbad",
+                    "VirtualMachineNamePrefix": "avdbad1",
+                    "TeardownDeadlineUtc": SYNTHETIC_DEADLINE_UTC,
+                    "FederalAvdRef": self.contract["pinnedSha40"],
+                    "LabRunId": "lab-20261227-badlat",
+                    "NowUtc": SYNTHETIC_NOW_UTC,
+                    "PathOverride": "automated",
+                    "IdentitySolution": "EntraKerberos-Hybrid",
+                    "IsLab": True,
+                    "SessionHostVmApplications": bad_latest,
+                },
+                expect_fail=True,
+            )
+
+            with self.assertRaises(CompileConfigError):
+                compile_deploy_config(
+                    _make_intake_v2(),
+                    tenant_id=SYNTHETIC_TENANT,
+                    target_subscription_id=SYNTHETIC_SUB_A,
+                    approved_subscriptions=[SYNTHETIC_SUB_A],
+                    lab_run_id="lab-20261227-badpoc",
+                    identifier="avdbad",
+                    vm_prefix="avdbad1",
+                    location_override="centralus",
+                    deadline_utc=SYNTHETIC_DEADLINE_UTC,
+                    is_lab=True,
+                    identity_solution="EntraKerberos-CloudOnly",
+                    key_management_disks="CustomerManaged",
+                    strict_interrogation=True,
+                    now_utc=SYNTHETIC_NOW_UTC,
+                )
+            _invoke_ps_converter(
+                tmp_dir,
+                poc_path,
+                {
+                    "TenantId": SYNTHETIC_TENANT,
+                    "TargetSubscriptionId": SYNTHETIC_SUB_A,
+                    "ApprovedSubscriptions": [SYNTHETIC_SUB_A],
+                    "Location": "centralus",
+                    "Identifier": "avdbad",
+                    "VirtualMachineNamePrefix": "avdbad1",
+                    "TeardownDeadlineUtc": SYNTHETIC_DEADLINE_UTC,
+                    "FederalAvdRef": self.contract["pinnedSha40"],
+                    "LabRunId": "lab-20261227-badpoc",
+                    "NowUtc": SYNTHETIC_NOW_UTC,
+                    "IdentitySolution": "EntraKerberos-CloudOnly",
+                    "IsLab": True,
+                    "KeyManagementDisks": "CustomerManaged",
+                },
+                expect_fail=True,
+            )
+
     def test_parity_poc_standard_itar_c37_and_automated_enterprise(self) -> None:
         # 1. PoC near-zero
         poc_intake = _make_intake_v2()

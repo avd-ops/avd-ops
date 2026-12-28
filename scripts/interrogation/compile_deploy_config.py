@@ -85,6 +85,9 @@ MAX_JSON_DEPTH = 12
 ESTATE_ID_RE = re.compile(r"^est-[0-9a-z]{4,12}\Z")
 SHA256_PREFIXED_RE = re.compile(r"^sha256:[0-9a-f]{64}\Z")
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\Z")
+VM_APP_REF_RE = re.compile(
+    r"^/[sS][uU][bB][sS][cC][rR][iI][pP][tT][iI][oO][nN][sS]/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/[rR][eE][sS][oO][uU][rR][cC][eE][gG][rR][oO][uU][pP][sS]/[A-Za-z0-9._()-]{1,90}/[pP][rR][oO][vV][iI][dD][eE][rR][sS]/[mM][iI][cC][rR][oO][sS][oO][fF][tT]\.[cC][oO][mM][pP][uU][tT][eE]/[gG][aA][lL][lL][eE][rR][iI][eE][sS]/[A-Za-z0-9._-]{1,80}/[aA][pP][pP][lL][iI][cC][aA][tT][iI][oO][nN][sS]/[A-Za-z0-9._-]{1,80}/[vV][eE][rR][sS][iI][oO][nN][sS]/(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\Z"
+)
 WAIVER_CHECK_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,60}\Z")
 WAIVER_SCOPE_ID_RE = re.compile(r"^(?:est|sub|hp)-[0-9a-z]{4,12}\Z")
 WAIVER_CTRL_CLASS_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,50}\Z")
@@ -708,6 +711,85 @@ def _map_c19_to_solver_facts(
     return facts
 
 
+def _validate_session_host_vm_applications(
+    apps: Any,
+    path: str,
+    approved_subscriptions: list[str] | None = None,
+    read_only_platform_subscriptions: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    if apps is None:
+        return []
+    if not isinstance(apps, list):
+        raise CompileConfigError("sessionHostVmApplications must be an array.")
+    if len(apps) == 0:
+        return []
+    if path != "automated":
+        raise CompileConfigError(f"sessionHostVmApplications is only supported on path 'automated' (got {path!r}).")
+    if len(apps) > 25:
+        raise CompileConfigError(f"sessionHostVmApplications count ({len(apps)}) exceeds maximum 25.")
+
+    allowed_subs = {
+        str(s).strip().lower()
+        for s in (*(approved_subscriptions or ()), *(read_only_platform_subscriptions or ()))
+        if str(s).strip()
+    }
+    seen_orders: set[int] = set()
+    seen_app_defs: set[str] = set()
+    normalized: list[dict[str, Any]] = []
+    allowed_keys = {"packageReferenceId", "order", "treatFailureAsDeploymentFailure"}
+
+    for idx, item in enumerate(apps):
+        if not isinstance(item, dict):
+            raise CompileConfigError(f"sessionHostVmApplications[{idx}] must be an object.")
+        extra = set(item.keys()) - allowed_keys
+        if extra:
+            raise CompileConfigError(f"sessionHostVmApplications[{idx}] contains unexpected properties: {sorted(extra)!r}.")
+        for req in allowed_keys:
+            if req not in item:
+                raise CompileConfigError(f"sessionHostVmApplications[{idx}] missing required property {req!r}.")
+        pkg_ref = item["packageReferenceId"]
+        if (
+            not isinstance(pkg_ref, str)
+            or len(pkg_ref) > 512
+            or SMUGGLING_CHAR_RE.search(pkg_ref)
+            or any(seg in (".", "..") for seg in pkg_ref.split("/"))
+        ):
+            raise CompileConfigError(f"sessionHostVmApplications[{idx}].packageReferenceId is invalid.")
+        m = VM_APP_REF_RE.match(pkg_ref)
+        if not m:
+            raise CompileConfigError(
+                f"sessionHostVmApplications[{idx}].packageReferenceId must be a Compute Gallery application version ARM ID with strict SemVer (rejecting /versions/latest)."
+            )
+        sub_id = m.group(1).lower()
+        if allowed_subs and sub_id not in allowed_subs:
+            raise CompileConfigError(
+                f"sessionHostVmApplications[{idx}].packageReferenceId subscription {sub_id!r} is outside approvedSubscriptions and readOnlyPlatformSubscriptions."
+            )
+        order_val = item["order"]
+        if isinstance(order_val, bool) or not isinstance(order_val, int) or order_val < 1 or order_val > 25:
+            raise CompileConfigError(f"sessionHostVmApplications[{idx}].order must be an integer 1..25.")
+        if order_val in seen_orders:
+            raise CompileConfigError(f"Duplicate order ({order_val}) in sessionHostVmApplications.")
+        seen_orders.add(order_val)
+        app_def_id = re.sub(r"/[vV][eE][rR][sS][iI][oO][nN][sS]/[^/]+\Z", "", pkg_ref).lower()
+        if app_def_id in seen_app_defs:
+            raise CompileConfigError(f"Duplicate Gallery application definition ID in sessionHostVmApplications[{idx}].")
+        seen_app_defs.add(app_def_id)
+        treat_fail = item["treatFailureAsDeploymentFailure"]
+        if not isinstance(treat_fail, bool):
+            raise CompileConfigError(
+                f"sessionHostVmApplications[{idx}].treatFailureAsDeploymentFailure must be a boolean."
+            )
+        normalized.append(
+            {
+                "packageReferenceId": pkg_ref,
+                "order": int(order_val),
+                "treatFailureAsDeploymentFailure": bool(treat_fail),
+            }
+        )
+    return normalized
+
+
 def validate_deploy_config(
     config: dict[str, Any],
     schema_path: Path = DEFAULT_DEPLOY_SCHEMA_PATH,
@@ -730,6 +812,15 @@ def validate_deploy_config(
     ro_lower = {s.lower() for s in config.get("readOnlyPlatformSubscriptions", [])}
     if approved_lower & ro_lower:
         raise CompileConfigError("E_SUB_DISJOINTNESS at $.readOnlyPlatformSubscriptions")
+    if config.get("path") == "poc" and config.get("keyManagementDisks") == "CustomerManaged":
+        raise CompileConfigError("Unsupported keyManagementDisks 'CustomerManaged' for path 'poc'.")
+    if "sessionHostVmApplications" in config:
+        _validate_session_host_vm_applications(
+            config["sessionHostVmApplications"],
+            str(config.get("path") or ""),
+            list(config.get("approvedSubscriptions") or []),
+            list(config.get("readOnlyPlatformSubscriptions") or []),
+        )
 
 
 _RFC1918_NETS = (
@@ -1144,16 +1235,32 @@ def _resolve_meter_needs_for_config(config: dict[str, Any], contract: dict[str, 
             needed["nva:DataProcessed"] = nva_gb
 
     monitoring = bool(config.get("enableMonitoring", mat["defaultEnableMonitoring"]))
+    is_lab_meter = config.get("isLab") is True
+    auto_lab_new_mon = (
+        path_key == "automated"
+        and is_lab_meter
+        and monitoring
+        and config.get("reuseExistingLogAnalyticsWorkspace") is not True
+    )
     if monitoring:
         if config.get("reuseExistingLogAnalyticsWorkspace") is True:
             ing = float(config.get("estimatedMonthlyIngestionGb") or 0)
             needed["logAnalytics:PerGB2018"] = ing if ing > 0 else 1.0
         else:
+            default_quota = (
+                max(0.5, float(contract["safeLimits"]["defaultDailyQuotaGb"]))
+                if auto_lab_new_mon
+                else float(contract["safeLimits"]["defaultDailyQuotaGb"])
+            )
             daily_quota = float(
                 config["logAnalyticsDailyQuotaGb"]
                 if config.get("logAnalyticsDailyQuotaGb") is not None
-                else contract["safeLimits"]["defaultDailyQuotaGb"]
+                else default_quota
             )
+            if auto_lab_new_mon and daily_quota < 0.5:
+                raise CompileConfigError(
+                    f"Invalid logAnalyticsDailyQuotaGb {daily_quota} for automated lab monitoring; minimum is 0.5 GB/day."
+                )
             needed["logAnalytics:PerGB2018"] = round(daily_quota * float(contract["safeLimits"]["ceilingMonthDays"]), 4)
 
     storage_backend = str(config.get("storageBackend") or "azureFiles")
@@ -1178,9 +1285,14 @@ def _resolve_meter_needs_for_config(config: dict[str, Any], contract: dict[str, 
     if config.get("virtualNetworkGatewayOnHub") is True or float(ua.get("vpnGatewayCount") or 0) > 0:
         vpn_qty = float(ua["vpnGatewayCount"]) if float(ua.get("vpnGatewayCount") or 0) > 0 else 1.0
         needed["vpnGateway:VpnGw1"] = vpn_qty
-    helper_hosts = 0.0
-    if config.get("enableHelperVm") is True or float(ua.get("helperVmCount") or 0) > 0:
-        helper_hosts = float(ua["helperVmCount"]) if float(ua.get("helperVmCount") or 0) > 0 else 1.0
+    explicit_helper_count = float(ua["helperVmCount"]) if float(ua.get("helperVmCount") or 0) > 0 else 0.0
+    if path_key == "automated":
+        helper_hosts = max(1.0, explicit_helper_count)
+    elif config.get("enableHelperVm") is True or explicit_helper_count > 0:
+        helper_hosts = explicit_helper_count if explicit_helper_count > 0 else 1.0
+    else:
+        helper_hosts = 0.0
+    if helper_hosts > 0:
         needed["helperVm:Standard_D2ads_v5"] = helper_hosts
 
     os_disk_count = float(hosts) + helper_hosts
@@ -1573,6 +1685,8 @@ def compile_deploy_config(
     existing_vnet_id: str | None = None,
     existing_subnet_id: str | None = None,
     reuse_existing_key_vault: bool = False,
+    key_management_disks: str | None = None,
+    session_host_vm_applications: list[dict[str, Any]] | None = None,
     warnings_out: list[str] | None = None,
     _allow_test_repo_fixtures: bool = False,
 ) -> dict[str, Any]:
@@ -2075,12 +2189,32 @@ def compile_deploy_config(
     storage_backend = "anf" if c19.get("profileStorageType") == "anf" else "azureFiles"
     enable_monitoring = True if (path == "standard" or infra_posture == "enterprise") else bool(mat["defaultEnableMonitoring"])
 
-    use_hsm = (
-        path == "automated"
-        or use_hsm_by_posture
+    if key_management_disks is not None:
+        if key_management_disks not in ("PlatformManaged", "CustomerManaged", "CustomerManagedHSM"):
+            raise CompileConfigError(f"Unsupported keyManagementDisks {key_management_disks!r}.")
+        if path == "automated" and key_management_disks == "PlatformManaged":
+            raise CompileConfigError(
+                "Unsupported keyManagementDisks 'PlatformManaged' for path 'automated': "
+                "pinned Azure/FederalAVD automatedHostPool.bicep omits pure PlatformManaged "
+                "(use CustomerManaged or CustomerManagedHSM)."
+            )
+        if path == "poc" and key_management_disks == "CustomerManaged":
+            raise CompileConfigError(
+                "Unsupported keyManagementDisks 'CustomerManaged' for path 'poc' "
+                "(hostpoolPoc.json has no keyManagementDisks parameter)."
+            )
+        key_mgmt_disks = key_management_disks
+    elif path == "automated":
+        key_mgmt_disks = "CustomerManaged" if (is_lab and not use_hsm_by_posture) else "CustomerManagedHSM"
+    else:
+        key_mgmt_disks = "CustomerManagedHSM" if use_hsm_by_posture else "PlatformManaged"
+
+    fslogix_key_mgmt = (
+        "CustomerManagedHSM"
+        if (use_hsm_by_posture or (path == "automated" and not is_lab))
+        else "PlatformManaged"
     )
-    key_mgmt_disks = "CustomerManagedHSM" if use_hsm else "PlatformManaged"
-    fslogix_key_mgmt = "CustomerManagedHSM" if use_hsm else "PlatformManaged"
+    hsm_active = (key_mgmt_disks == "CustomerManagedHSM") or (deploy_fslogix and fslogix_key_mgmt == "CustomerManagedHSM")
     limits = contract["safeLimits"]
     kv_retention_days = (
         int(limits["hsmPurgeProtectedDefaultRetentionDays"])
@@ -2090,11 +2224,20 @@ def compile_deploy_config(
     if parity_mode:
         hsm_retention_days = (
             int(limits["hsmMinRetentionDays"])
-            if (is_lab and not reuse_existing_key_vault and path != "automated")
+            if (is_lab and not reuse_existing_key_vault and not (path == "automated" and hsm_active))
             else int(limits["hsmPurgeProtectedDefaultRetentionDays"])
         )
     else:
-        hsm_retention_days = 7 if is_lab else 90
+        hsm_retention_days = 90 if (not is_lab or (path == "automated" and hsm_active)) else 7
+
+    norm_vm_apps: list[dict[str, Any]] = []
+    if session_host_vm_applications is not None:
+        norm_vm_apps = _validate_session_host_vm_applications(
+            session_host_vm_applications,
+            path,
+            deduped_approved,
+            ro_subs,
+        )
 
     sample_band = str(c19.get("sampleBand") or "")
     derived_hosts = {"10-25": 2, "26-100": 4, "100+": 8}.get(sample_band, 1)
@@ -2254,13 +2397,19 @@ def compile_deploy_config(
     if deploy_fslogix:
         config["storageBackend"] = storage_backend
         config["fslogixKeyManagementStorage"] = fslogix_key_mgmt
-    if use_hsm:
+    if hsm_active:
         config["hsmRetentionDays"] = hsm_retention_days
     if path == "automated":
         config["failedSessionHostCleanupPolicy"] = "KeepOne"
     if parity_mode and enable_monitoring:
-        config["logAnalyticsDailyQuotaGb"] = float(limits["defaultDailyQuotaGb"])
+        config["logAnalyticsDailyQuotaGb"] = (
+            max(0.5, float(limits["defaultDailyQuotaGb"]))
+            if (path == "automated" and is_lab)
+            else float(limits["defaultDailyQuotaGb"])
+        )
         config["logAnalyticsOverrunUsd"] = float(limits["defaultLogAnalyticsOverrunUsd"])
+    if norm_vm_apps:
+        config["sessionHostVmApplications"] = norm_vm_apps
     if merged_naming is not None:
         config["namingConvention"] = merged_naming
     if merged_tags is not None:
@@ -2427,6 +2576,17 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--existing-vnet-id", default=None, help="Existing VNet ARM resource ID")
     parser.add_argument("--existing-subnet-id", default=None, help="Existing Subnet ARM resource ID")
     parser.add_argument("--reuse-existing-key-vault", action="store_true", help="Reuse existing Key Vault")
+    parser.add_argument(
+        "--key-management-disks",
+        default=None,
+        choices=("PlatformManaged", "CustomerManaged", "CustomerManagedHSM"),
+        help="Optional OS disk key management override",
+    )
+    parser.add_argument(
+        "--session-host-vm-applications",
+        default=None,
+        help="Optional JSON array of Gallery VM application assignments for automated host pools",
+    )
     parser.add_argument("--out", default=None, help="Optional deploy-config output file path (never written on BYO handoff)")
     parser.add_argument(
         "--handoff-out",
@@ -2463,6 +2623,13 @@ def main(argv: list[str] | None = None) -> int:
             if args.approved_subscriptions is not None
             else None
         )
+        parsed_vm_apps: list[dict[str, Any]] | None = None
+        if args.session_host_vm_applications is not None:
+            try:
+                parsed_vm_apps = json.loads(args.session_host_vm_applications, object_pairs_hook=_json_pairs_hook)
+            except json.JSONDecodeError as exc:
+                raise CompileConfigError(f"Invalid JSON for --session-host-vm-applications: {exc}") from exc
+            _check_parsed_depth(parsed_vm_apps)
         warnings_list: list[str] = []
         kind, artifact = compile_deploy_or_handoff(
             c19_doc,
@@ -2495,6 +2662,8 @@ def main(argv: list[str] | None = None) -> int:
             existing_vnet_id=args.existing_vnet_id,
             existing_subnet_id=args.existing_subnet_id,
             reuse_existing_key_vault=args.reuse_existing_key_vault,
+            key_management_disks=args.key_management_disks,
+            session_host_vm_applications=parsed_vm_apps,
             warnings_out=warnings_list,
         )
     except CompileConfigError as exc:

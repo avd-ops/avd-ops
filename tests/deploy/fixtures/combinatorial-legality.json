@@ -53,7 +53,7 @@
     "isLab == false + keyVaultEnablePurgeProtection == false -> illegal",
     "isLab == false + externalAttachEligible == true -> illegal",
     "reuseExistingKeyVault == true + keyVaultEnablePurgeProtection == false -> illegal",
-    "keyManagementDisks == 'CustomerManaged' -> illegal (deploy-config/v1 allows only PlatformManaged or CustomerManagedHSM)",
+    "poc + keyManagementDisks == 'CustomerManaged' -> illegal (hostpoolPoc.json has no keyManagementDisks parameter); standard/automated allow CustomerManaged",
     "automated + keyManagementDisks == 'PlatformManaged' -> illegal (pinned automatedHostPool.bicep omits pure PlatformManaged)",
     "standard/automated + networkingMode == 'existing' + missing existingSubnetResourceId (no chained Step 3 output) -> illegal",
     "automated + virtualMachineNamePrefix length > 10 -> illegal; poc/standard + virtualMachineNamePrefix length > 14 -> illegal",
@@ -815,10 +815,11 @@
     },
     {
       "cellId": "neg-disk-customermanaged",
-      "rule": "keyManagementDisks=CustomerManaged is illegal in deploy-config/v1",
-      "target": "config-and-params",
-      "stage": "standard",
+      "rule": "poc forbids keyManagementDisks=CustomerManaged (hostpoolPoc.json has no keyManagementDisks parameter)",
+      "target": "params",
+      "stage": "poc",
       "overrides": {
+        "path": "poc",
         "keyManagementDisks": "CustomerManaged"
       }
     },

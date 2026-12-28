@@ -128,6 +128,12 @@ Optional positive monthly Log Analytics ingestion estimate in GB (required when 
 .PARAMETER StrictNaming
 Explicit switch promoting CAF naming and template-projection warnings to fail-closed errors.
 
+.PARAMETER KeyManagementDisks
+Optional explicit OS disk key management override (PlatformManaged, CustomerManaged, or CustomerManagedHSM).
+
+.PARAMETER SessionHostVmApplications
+Optional array of Gallery VM application assignments for automated host pools.
+
 .PARAMETER RepoRoot
 Optional repository root path override for contract/schema resolution in tests.
 #>
@@ -231,6 +237,13 @@ param(
 
     [Parameter()]
     [switch]$StrictNaming,
+
+    [Parameter()]
+    [ValidateSet('PlatformManaged', 'CustomerManaged', 'CustomerManagedHSM')]
+    [string]$KeyManagementDisks,
+
+    [Parameter()]
+    [object[]]$SessionHostVmApplications,
 
     [Parameter()]
     [string]$RepoRoot
@@ -1117,7 +1130,7 @@ if ($resolvedVmPrefix.Length -gt $maxPrefixLen) {
     throw "VirtualMachineNamePrefix '$resolvedVmPrefix' length ($($resolvedVmPrefix.Length)) exceeds maximum $maxPrefixLen for path '$resolvedPath'."
 }
 
-$useHsm = $useHsmByPosture -or ($resolvedPath -ceq 'automated')
+$useHsmByPosture = ($complianceProfile -ceq 'itar-cui') -or ($isolationClass -in @('regulated-itar-cui', 'cleanroom'))
 
 # C37 cross-subscription refs & read-only disjointness
 $roSubs = [System.Collections.Generic.List[string]]::new()
@@ -1247,13 +1260,6 @@ $kvRetentionDays = if ($keyVaultEnablePurgeProtection) {
 else {
     [int]$limits['hsmMinRetentionDays']
 }
-$keyManagementDisks = if ($useHsm) { 'CustomerManagedHSM' } else { 'PlatformManaged' }
-$hsmRetentionDays = if ($IsLab -and -not $ReuseExistingKeyVault -and $resolvedPath -cne 'automated') {
-    [int]$limits['hsmMinRetentionDays']
-}
-else {
-    [int]$limits['hsmPurgeProtectedDefaultRetentionDays']
-}
 
 # Sizing, Storage, Monitoring
 $sampleBand = if ($c19.Contains('sampleBand') -and $null -ne $c19['sampleBand']) { [string]$c19['sampleBand'] } else { '' }
@@ -1303,6 +1309,43 @@ $deployFSLogix = switch ($profileSolution) {
 $storageBackend = if ($c19.Contains('profileStorageType') -and [string]$c19['profileStorageType'] -ceq 'anf') { 'anf' } else { 'azureFiles' }
 $deploySharedServices = ($resolvedPath -cne 'poc')
 $enableMonitoring = if ($resolvedPath -ceq 'standard' -or $infraPosture -ceq 'enterprise') { $true } else { [bool]$mat['defaultEnableMonitoring'] }
+
+$hasExplicitDiskKm = $PSBoundParameters.ContainsKey('KeyManagementDisks') -and -not [string]::IsNullOrWhiteSpace($KeyManagementDisks)
+$keyManagementDisks = if ($hasExplicitDiskKm) {
+    if ($resolvedPath -ceq 'automated' -and $KeyManagementDisks -ceq 'PlatformManaged') {
+        throw "Unsupported keyManagementDisks 'PlatformManaged' for path 'automated': pinned Azure/FederalAVD automatedHostPool.bicep omits pure PlatformManaged (use CustomerManaged or CustomerManagedHSM)."
+    }
+    if ($resolvedPath -ceq 'poc' -and $KeyManagementDisks -ceq 'CustomerManaged') {
+        throw "Unsupported keyManagementDisks 'CustomerManaged' for path 'poc' (hostpoolPoc.json has no keyManagementDisks parameter)."
+    }
+    $KeyManagementDisks
+}
+elseif ($resolvedPath -ceq 'automated') {
+    if ($IsLab -and -not $useHsmByPosture) { 'CustomerManaged' } else { 'CustomerManagedHSM' }
+}
+else {
+    if ($useHsmByPosture) { 'CustomerManagedHSM' } else { 'PlatformManaged' }
+}
+
+$fslogixKeyMgmt = if ($useHsmByPosture -or ($resolvedPath -ceq 'automated' -and -not $IsLab)) {
+    'CustomerManagedHSM'
+}
+else {
+    'PlatformManaged'
+}
+
+$hsmActive = ($keyManagementDisks -ceq 'CustomerManagedHSM') -or ($deployFSLogix -and $fslogixKeyMgmt -ceq 'CustomerManagedHSM')
+$hsmRetentionDays = if ($IsLab -and -not $ReuseExistingKeyVault -and -not ($resolvedPath -ceq 'automated' -and $hsmActive)) {
+    [int]$limits['hsmMinRetentionDays']
+}
+else {
+    [int]$limits['hsmPurgeProtectedDefaultRetentionDays']
+}
+
+$normVmApps = @()
+if ($PSBoundParameters.ContainsKey('SessionHostVmApplications')) {
+    $normVmApps = @(Test-SessionHostVmApplications -SessionHostVmApplications $SessionHostVmApplications -Path $resolvedPath -ApprovedSubscriptions @($normApprovedSubs.ToArray()) -ReadOnlyPlatformSubscriptions @($roSubs.ToArray()))
+}
 
 $usageAssumptions = [ordered]@{}
 if ($deployFSLogix) {
@@ -1578,17 +1621,25 @@ if (-not [string]::IsNullOrWhiteSpace($c37LaId)) {
 }
 if ($deployFSLogix) {
     $config['storageBackend'] = $storageBackend
-    $config['fslogixKeyManagementStorage'] = if ($useHsm) { 'CustomerManagedHSM' } else { 'PlatformManaged' }
+    $config['fslogixKeyManagementStorage'] = $fslogixKeyMgmt
 }
-if ($useHsm) {
+if ($hsmActive) {
     $config['hsmRetentionDays'] = $hsmRetentionDays
 }
 if ($resolvedPath -ceq 'automated') {
     $config['failedSessionHostCleanupPolicy'] = 'KeepOne'
 }
 if ($enableMonitoring) {
-    $config['logAnalyticsDailyQuotaGb'] = [double]$limits['defaultDailyQuotaGb']
+    $config['logAnalyticsDailyQuotaGb'] = if ($resolvedPath -ceq 'automated' -and $IsLab) {
+        [double][math]::Max([decimal]0.5, [decimal]$limits['defaultDailyQuotaGb'])
+    }
+    else {
+        [double]$limits['defaultDailyQuotaGb']
+    }
     $config['logAnalyticsOverrunUsd'] = [double]$limits['defaultLogAnalyticsOverrunUsd']
+}
+if ($normVmApps.Count -gt 0) {
+    $config['sessionHostVmApplications'] = $normVmApps
 }
 if ($null -ne $mergedNaming) {
     $config['namingConvention'] = $mergedNaming

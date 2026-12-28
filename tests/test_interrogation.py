@@ -145,7 +145,7 @@ def _assert_matches_deploy_schema(testcase: unittest.TestCase, config: dict[str,
     if config.get("path") == "automated":
         testcase.assertEqual(config.get("cloud"), "commercial")
         testcase.assertNotEqual(config.get("identitySolution"), "EntraId")
-        testcase.assertEqual(config.get("keyManagementDisks"), "CustomerManagedHSM")
+        testcase.assertIn(config.get("keyManagementDisks"), ("CustomerManaged", "CustomerManagedHSM"))
     if config.get("path") == "poc":
         testcase.assertEqual(config.get("identitySolution"), "EntraKerberos-CloudOnly")
     if config.get("isLab") is False:
@@ -606,6 +606,72 @@ class C19ToDeployConfigCompilerTests(unittest.TestCase):
         self.assertEqual(auto_cfg["hsmRetentionDays"], 90)
         self.assertIs(auto_cfg["keyVaultEnablePurgeProtection"], True)
         self.assertIs(auto_cfg["externalAttachEligible"], False)
+
+        # Automated lab (is_lab=True, non-ITAR) defaults to CustomerManaged ($0 HSM overrun)
+        auto_lab_cfg = self._compile(
+            auto_c19,
+            philosophy=FIXTURES_DIR / "t4-automated-enterprise-profile.json",
+            vm_prefix="avdauto123",
+            is_lab=True,
+        )
+        _assert_matches_deploy_schema(self, auto_lab_cfg)
+        self.assertEqual(auto_lab_cfg["path"], "automated")
+        self.assertEqual(auto_lab_cfg["keyManagementDisks"], "CustomerManaged")
+        self.assertEqual(auto_lab_cfg["fslogixKeyManagementStorage"], "PlatformManaged")
+        self.assertNotIn("hsmRetentionDays", auto_lab_cfg)
+
+        # Automated + sessionHostVmApplications + standard CustomerManaged override
+        vm_apps = [
+            {
+                "packageReferenceId": (
+                    f"/subscriptions/{SYNTHETIC_SUB}/resourceGroups/rg-gal/providers/Microsoft.Compute"
+                    "/galleries/gal1/applications/app1/versions/1.2.3"
+                ),
+                "order": 1,
+                "treatFailureAsDeploymentFailure": True,
+            }
+        ]
+        auto_vmapp_cfg = self._compile(
+            auto_c19,
+            philosophy=FIXTURES_DIR / "t4-automated-enterprise-profile.json",
+            vm_prefix="avdauto123",
+            is_lab=True,
+            session_host_vm_applications=vm_apps,
+        )
+        _assert_matches_deploy_schema(self, auto_vmapp_cfg)
+        self.assertEqual(auto_vmapp_cfg["sessionHostVmApplications"], vm_apps)
+
+        std_cm_cfg = self._compile(
+            poc_c19,
+            path_override="standard",
+            key_management_disks="CustomerManaged",
+            is_lab=True,
+        )
+        _assert_matches_deploy_schema(self, std_cm_cfg)
+        self.assertEqual(std_cm_cfg["keyManagementDisks"], "CustomerManaged")
+
+        # Reject PlatformManaged on automated, CustomerManaged on poc, and invalid sessionHostVmApplications
+        with self.assertRaises(CompileConfigError):
+            self._compile(auto_c19, path_override="automated", key_management_disks="PlatformManaged")
+        with self.assertRaises(CompileConfigError):
+            self._compile(poc_c19, key_management_disks="CustomerManaged")
+        with self.assertRaises(CompileConfigError):
+            self._compile(poc_c19, session_host_vm_applications=vm_apps)
+        with self.assertRaises(CompileConfigError):
+            self._compile(
+                auto_c19,
+                path_override="automated",
+                session_host_vm_applications=[
+                    {
+                        "packageReferenceId": (
+                            f"/subscriptions/{SYNTHETIC_SUB}/resourceGroups/rg-gal/providers/Microsoft.Compute"
+                            "/galleries/gal1/applications/app1/versions/latest"
+                        ),
+                        "order": 1,
+                        "treatFailureAsDeploymentFailure": True,
+                    }
+                ],
+            )
 
     def test_compiler_cli_end_to_end(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

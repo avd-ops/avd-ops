@@ -1726,9 +1726,10 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
             dcrDropProcessingGb            = 0
         }
         $baseCfg['unknownCeilings'] = @{
-            'logAnalytics:PerGB2018' = 15.0
-            'anf:capacityPoolTiB'    = 600.0
-            'managedHsm:StandardB1'  = 3000.0
+            'logAnalytics:PerGB2018'      = 15.0
+            'anf:capacityPoolTiB'         = 600.0
+            'helperVm:Standard_D2ads_v5'  = 100.0
+            'managedHsm:StandardB1'       = 3000.0
         }
 
         $prices = Get-DeployPrices -Config $baseCfg -NowUtc $now -RepoRoot $script:RepoRoot
@@ -1742,8 +1743,9 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
             $w['hsmOverrunUsd'] | Should -Be 9642.86D   # automated CMK locks 90 * 24 * (3000 / 672)
             $w['logAnalyticsOverrunUsd'] | Should -Be 12.5
             $w['anfOverrunUsd'] | Should -Be 0.0          # ceilMonth prevents double-counting
-            $w['fixedHorizonUsd'] | Should -Be ([math]::Round((600.0D * [decimal][math]::Ceiling($hDays / 31.0)) + (17.92D * [decimal][math]::Max(1.0, $hDays / 31.0)), 2))
-            [math]::Round([double](($est.Lines | Where-Object { $_['meterKey'] -eq 'logAnalytics:PerGB2018' })['qty']), 4) | Should -Be 1.55
+            $w['fixedHorizonUsd'] | Should -Be ([math]::Round((600.0D * [decimal][math]::Ceiling($hDays / 31.0)) + (35.84D * [decimal][math]::Max(1.0, $hDays / 31.0)), 2))
+            ($est.Lines | Where-Object { $_['meterKey'] -eq 'helperVm:Standard_D2ads_v5' })['qty'] | Should -Be 1
+            [math]::Round([double](($est.Lines | Where-Object { $_['meterKey'] -eq 'logAnalytics:PerGB2018' })['qty']), 4) | Should -Be 15.5
 
             # SpendGate succeeds when all unattended checks match
             $ok = Confirm-SpendGate -EstimateResult $est -Config $cfgH -ApproveEstimate 25000 `
@@ -2486,6 +2488,112 @@ console.log(JSON.stringify({
         finally {
             Remove-Item -LiteralPath $outDir -Recurse -Force -ErrorAction SilentlyContinue
         }
+    }
+
+    It 'enforces PR #1 Option 2: automated CustomerManaged $0 HSM overrun, sessionHostVmApplications guards, parameter forwarding, and helperVm/LA >= 0.5 parity' {
+        $baseCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $now = [DateTimeOffset]::Parse('2026-12-24T05:00:00Z')
+        $prices = Get-DeployPrices -Config $baseCfg -NowUtc $now -RepoRoot $script:RepoRoot
+        $roSub = '44444444-4444-4444-4444-444444444444'
+        $vmApp1 = [ordered]@{
+            packageReferenceId             = "/subscriptions/$($script:SubId)/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal1/applications/app1/versions/1.0.0"
+            order                          = 1
+            treatFailureAsDeploymentFailure = $true
+        }
+        $vmAppRo = [ordered]@{
+            packageReferenceId             = "/subscriptions/$roSub/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal2/applications/app2/versions/2.1.0"
+            order                          = 2
+            treatFailureAsDeploymentFailure = $false
+        }
+
+        # 1. Automated + CustomerManaged yields $0 HSM overrun, no managedHsm:StandardB1 unknown, unconditional helperVm, and dailyQuotaGb >= 0.5
+        $autoCm = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+        $autoCm['schema'] = 'deploy-config/v2'
+        $autoCm['path'] = 'automated'
+        $autoCm['isLab'] = $true
+        $autoCm['keyManagementDisks'] = 'CustomerManaged'
+        $autoCm['fslogixKeyManagementStorage'] = 'PlatformManaged'
+        $autoCm['enableMonitoring'] = $true
+        $autoCm['reuseExistingLogAnalyticsWorkspace'] = $false
+        $autoCm['readOnlyPlatformSubscriptions'] = @($roSub)
+        $autoCm['sessionHostVmApplications'] = @($vmApp1, $vmAppRo)
+        $autoCm['unknownCeilings'] = @{
+            'logAnalytics:PerGB2018'      = 15.0
+            'helperVm:Standard_D2ads_v5'  = 100.0
+            'privateEndpoint:DataProcessed' = 0.0
+            'natGateway:DataProcessed'    = 0.0
+            'network:InterAzEgress'       = 0.0
+            'dcr:DropProcessing'          = 0.0
+        }
+
+        $cmEst = Get-DeployCostEstimate -Config $autoCm -PriceData $prices -RepoRoot $script:RepoRoot
+        $cmEst.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be 0.0D
+        $cmEst.UnresolvedUnknowns | Should -Not -Contain 'managedHsm:StandardB1'
+        ($cmEst.Lines | Where-Object { $_['meterKey'] -eq 'helperVm:Standard_D2ads_v5' })['qty'] | Should -Be 1
+        ($cmEst.Lines | Where-Object { $_['meterKey'] -eq 'disk:P10_LRS' })['qty'] | Should -Be 2
+        ($cmEst.Lines | Where-Object { $_['meterKey'] -eq 'logAnalytics:PerGB2018' })['qty'] | Should -Be 15.5D
+        ($cmEst.Warnings -join "`n") | Should -Match 'pre-PATCH'
+
+        # Automated lab monitoring rejects dailyQuotaGb < 0.5
+        $lowLa = Read-DeployJsonSafe -RawText ($autoCm | ConvertTo-Json -Depth 10)
+        $lowLa['logAnalyticsDailyQuotaGb'] = 0.05
+        { Get-DeployCostEstimate -Config $lowLa -PriceData $prices -RepoRoot $script:RepoRoot } | Should -Throw '*0.5*'
+
+        # CustomerManagedHSM on automated remains HSM-gated with 90-day retention
+        $autoHsm = Read-DeployJsonSafe -RawText ($autoCm | ConvertTo-Json -Depth 10)
+        $autoHsm['keyManagementDisks'] = 'CustomerManagedHSM'
+        $autoHsm['hsmRetentionDays'] = 7
+        $autoHsm['enableMonitoring'] = $false
+        $hsmEst = Get-DeployCostEstimate -Config $autoHsm -PriceData $prices -RepoRoot $script:RepoRoot
+        $hsmEst.HsmRetentionDays | Should -Be 90
+        $hsmEst.UnresolvedUnknowns | Should -Contain 'managedHsm:StandardB1'
+
+        # 2. New-InertParametersFile forwards sessionHostVmApplications, enableMonitoring, and deployFSLogixStorage when declared
+        $stageDir = Join-Path $TestDrive 'pr1-inert-forward'
+        [void](New-HardenedDirectory -Path $stageDir)
+        $autoTpl = @{
+            parameters = @{
+                keyVaultRetentionInDays    = @{ type = 'int' }
+                dailyQuotaGb               = @{ type = 'string' }
+                enableMonitoring           = @{ type = 'bool' }
+                deployFSLogixStorage       = @{ type = 'bool' }
+                sessionHostVmApplications  = @{ type = 'array' }
+            }
+        }
+        $autoCm['existingSubnetResourceId'] = "/subscriptions/$($script:SubId)/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-hp"
+        $autoParamPath = New-InertParametersFile -Stage 'automated' -Config $autoCm -StagingDirectory $stageDir -TemplateJson $autoTpl -RepoRoot $script:RepoRoot
+        $autoParamDoc = Read-DeployJsonSafe -Path $autoParamPath
+        $autoParamDoc['parameters']['keyManagementDisks']['value'] | Should -Be 'CustomerManaged'
+        $autoParamDoc['parameters']['enableMonitoring']['value'] | Should -BeTrue
+        $autoParamDoc['parameters']['deployFSLogixStorage']['value'] | Should -BeTrue
+        $autoParamDoc['parameters']['sessionHostVmApplications']['value'].Count | Should -Be 2
+        [double]$autoParamDoc['parameters']['dailyQuotaGb']['value'] | Should -Be 0.5
+
+        $stdCm = Read-DeployJsonSafe -RawText ($baseCfg | ConvertTo-Json -Depth 10)
+        $stdCm['path'] = 'standard'
+        $stdCm['keyManagementDisks'] = 'CustomerManaged'
+        $stdCm['enableMonitoring'] = $false
+        $stdCm['deployFSLogixStorage'] = $false
+        $stdCm['existingSubnetResourceId'] = $autoCm['existingSubnetResourceId']
+        $stdParamPath = New-InertParametersFile -Stage 'standard' -Config $stdCm -StagingDirectory $stageDir -TemplateJson $autoTpl -RepoRoot $script:RepoRoot
+        $stdParamDoc = Read-DeployJsonSafe -Path $stdParamPath
+        $stdParamDoc['parameters']['keyManagementDisks']['value'] | Should -Be 'CustomerManaged'
+        $stdParamDoc['parameters']['enableMonitoring']['value'] | Should -BeFalse
+        $stdParamDoc['parameters']['deployFSLogixStorage']['value'] | Should -BeFalse
+        $stdParamDoc['parameters'].Contains('sessionHostVmApplications') | Should -BeFalse
+
+        # 3. sessionHostVmApplications semantic & schema validation guards
+        { Test-SessionHostVmApplications -SessionHostVmApplications @($vmApp1) -Path 'standard' -ApprovedSubscriptions @($script:SubId) } | Should -Throw '*automated*'
+        { New-InertParametersFile -Stage 'poc' -Config @{ path = 'poc'; keyManagementDisks = 'CustomerManaged'; identifier = 'avd'; virtualMachineNamePrefix = 'avdsh'; approvedSubscriptions = @($script:SubId); targetSubscriptionId = $script:SubId; labRunId = 'lab-1'; teardownDeadlineUtc = '2027-01-15T00:00:00Z'; isLab = $true } -StagingDirectory $stageDir -RepoRoot $script:RepoRoot } | Should -Throw '*CustomerManaged*poc*'
+        { Test-SessionHostVmApplications -SessionHostVmApplications @(@{ packageReferenceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal1/applications/app1/versions/latest"; order = 1; treatFailureAsDeploymentFailure = $true }) -Path 'automated' -ApprovedSubscriptions @($script:SubId) } | Should -Throw '*SemVer*'
+        { Test-SessionHostVmApplications -SessionHostVmApplications @(@{ packageReferenceId = "/subscriptions/99999999-9999-9999-9999-999999999999/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal1/applications/app1/versions/1.0.0"; order = 1; treatFailureAsDeploymentFailure = $true }) -Path 'automated' -ApprovedSubscriptions @($script:SubId) -ReadOnlyPlatformSubscriptions @($roSub) } | Should -Throw '*approvedSubscriptions*'
+        { Test-SessionHostVmApplications -SessionHostVmApplications @($vmApp1, @{ packageReferenceId = $vmAppRo['packageReferenceId']; order = 1; treatFailureAsDeploymentFailure = $false }) -Path 'automated' -ApprovedSubscriptions @($script:SubId) -ReadOnlyPlatformSubscriptions @($roSub) } | Should -Throw '*Duplicate order*'
+        { Test-SessionHostVmApplications -SessionHostVmApplications @($vmApp1, @{ packageReferenceId = "/subscriptions/$($script:SubId)/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal1/applications/app1/versions/2.0.0"; order = 2; treatFailureAsDeploymentFailure = $false }) -Path 'automated' -ApprovedSubscriptions @($script:SubId) } | Should -Throw '*Duplicate Gallery application definition ID*'
+
+        # 4. Callouts recommend CustomerManaged on automated
+        $retailSnap = Read-DeployJsonSafe -Path (Join-Path $script:RepoRoot 'site/deploy/retail-prices.snapshot.json')
+        $callouts = Get-ExpensiveComponentCallouts -Config $autoHsm -RetailSnapshot $retailSnap
+        @($callouts | Where-Object { $_['recommendedAlternative'] -eq 'keyManagementDisks: "CustomerManaged"' }).Count | Should -Be 1
     }
 }
 
@@ -4641,6 +4749,65 @@ Describe '9. Step 7 Ordered Teardown & Residual Verification' {
         }
         finally {
             Remove-Item -LiteralPath $expDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'records non-404 Remove-AzPolicyAssignment failures in BlockedResources while ignoring 404/NotFound' {
+        $paDir = Join-Path $script:TdTemp 'policy-assign-blocked'
+        [void](New-HardenedDirectory -Path $paDir)
+        try {
+            $cpPath = Join-Path $paDir 'deploy-checkpoint.json'
+            $rgId = "/subscriptions/$($script:SubId)/resourceGroups/rg-avdlab-pa"
+            $pa404 = "$rgId/providers/Microsoft.Authorization/policyAssignments/pa-gone"
+            $pa500 = "$rgId/providers/Microsoft.Authorization/policyAssignments/pa-locked"
+
+            $cp = Read-DeployJsonSafe -Path $script:ValidCheckpointFixture
+            $cp['createdResourceGroups'] = @($rgId)
+            $cp['taggedOwnedResources'] = @()
+            $cp['policyAssignmentIds'] = @($pa404, $pa500)
+            $cp['policyDefinitionIds'] = @()
+            $cp['roleAssignmentIds'] = @()
+            $cp['roleDefinitionIds'] = @()
+            $cp['locksCreated'] = @()
+            $cp['keyVaults'] = @()
+            $cp['managedHsms'] = @()
+            $cp['outputs']['hostPoolResourceId'] = ''
+            $cp['outputs']['logAnalyticsWorkspaceResourceId'] = ''
+            [System.IO.File]::WriteAllText($cpPath, ($cp | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
+
+            $ctx = New-MockAzContext
+            $pinFn = { param($s, $t, $c) return $ctx }
+
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscription { [pscustomobject]@{ Id = $script:SubId; Tags = @{ 'avdops-lab-subscription' = 'true' } } }
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation { @([pscustomobject]@{ TargetResource = $rgId; Timestamp = [DateTimeOffset]::Parse('2026-12-24T04:01:00Z') }) }
+            Mock -ModuleName FederalAvdDeploy Get-AzResource { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceLock { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzRecoveryServicesVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzDataProtectionBackupVault { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzVM { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetworkInterface { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzDisk { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNetAppFilesAccount { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzRoleAssignment { @() }
+            Mock -ModuleName FederalAvdDeploy Remove-AzResourceGroup { $null }
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceGroup { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzPublicIpAddress { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzNatGateway { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzOperationalInsightsWorkspace { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzKeyVault { @() }
+            Mock -ModuleName FederalAvdDeploy Remove-AzPolicyAssignment {
+                if ($Id -like '*pa-gone') { throw 'PolicyAssignmentNotFound: 404 NotFound' }
+                throw 'AuthorizationFailed: 403 Forbidden deleting policy assignment'
+            }
+
+            $res = Invoke-FederalAvdTeardown -CheckpointPath $cpPath -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubId) `
+                -Execute -DiscardLastCopy -Unattended -PinContextFn $pinFn -RepoRoot $script:RepoRoot
+            $res.ExitCode | Should -Be 2
+            @($res.BlockedResources | Where-Object { $_['resourceId'] -eq $pa500 }).Count | Should -Be 1
+            @($res.BlockedResources | Where-Object { $_['resourceId'] -eq $pa404 }).Count | Should -Be 0
+        }
+        finally {
+            Remove-Item -LiteralPath $paDir -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
 }
