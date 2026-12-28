@@ -1190,13 +1190,19 @@ def compile_deploy_config(
         now_dt = _parse_utc_timestamp(now_utc, "now_utc") if now_utc is not None else datetime.now(UTC)
         _validate_c19_waivers(c19.get("waivers"), now_dt.date())
 
-    if c19.get("hostPlacement") == "azure-local":
+    host_placement = c19.get("hostPlacement")
+    if host_placement is not None and host_placement != "" and host_placement != "azure":
         raise CompileConfigError(
-            "hostPlacement='azure-local' is unsupported by FederalAVD v1 Azure IaaS templates."
+            f"hostPlacement={host_placement!r} is unsupported by FederalAVD v1 Azure IaaS templates (expected 'azure' or omitted)."
         )
-    if c19.get("profileStorageType") == "local-smb":
+    profile_storage_type = c19.get("profileStorageType")
+    if (
+        profile_storage_type is not None
+        and profile_storage_type != ""
+        and profile_storage_type not in ("azure-files", "azureFiles", "anf")
+    ):
         raise CompileConfigError(
-            "profileStorageType='local-smb' is unsupported by FederalAVD v1 (use azureFiles or anf)."
+            f"profileStorageType={profile_storage_type!r} is unsupported by FederalAVD v1 (expected 'azure-files', 'azureFiles', or 'anf')."
         )
 
     org_doc: dict[str, Any] | None = None

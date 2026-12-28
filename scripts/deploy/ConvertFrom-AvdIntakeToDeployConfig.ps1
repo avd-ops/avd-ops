@@ -847,11 +847,17 @@ if ($c19.Contains('waivers') -and $null -ne $c19['waivers']) {
 }
 
 # 5. Environment, residency, and unsupported target checks
-if ($c19.Contains('hostPlacement') -and [string]$c19['hostPlacement'] -ceq 'azure-local') {
-    throw "Unsupported C19 hostPlacement 'azure-local' for FederalAVD v1 Azure IaaS templates."
+if ($c19.Contains('hostPlacement') -and $null -ne $c19['hostPlacement']) {
+    $hpVal = [string]$c19['hostPlacement']
+    if ($hpVal -ne '' -and $hpVal -cne 'azure') {
+        throw "Unsupported C19 hostPlacement '$hpVal' for FederalAVD v1 Azure IaaS templates (expected 'azure' or omitted)."
+    }
 }
-if ($c19.Contains('profileStorageType') -and [string]$c19['profileStorageType'] -ceq 'local-smb') {
-    throw "Unsupported C19 profileStorageType 'local-smb' for FederalAVD v1 (expected azure-files or anf)."
+if ($c19.Contains('profileStorageType') -and $null -ne $c19['profileStorageType']) {
+    $pstVal = [string]$c19['profileStorageType']
+    if ($pstVal -ne '' -and $pstVal -cnotin @('azure-files', 'azureFiles', 'anf')) {
+        throw "Unsupported C19 profileStorageType '$pstVal' for FederalAVD v1 (expected 'azure-files', 'azureFiles', or 'anf')."
+    }
 }
 $isolationClass = if ($c19.Contains('isolationClass') -and $null -ne $c19['isolationClass']) { [string]$c19['isolationClass'] } else { 'standard' }
 if ($isolationClass -ceq 'sovereign-enclave') {
