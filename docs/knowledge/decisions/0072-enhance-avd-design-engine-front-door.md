@@ -30,5 +30,5 @@ We weighed phasing, contract versioning, pricing sources, subnet derivation, dep
 Ship Wave 1 across `avd-assess`, `avd-current-state`, and `avd-ops` while preserving zero-LLM determinism ([0062](0062-deterministic-design-interrogation-engine.md)) and zero-network portals ([0064](0064-federalavd-paste-back-deploy-stepper.md)).
 
 - **Wave 1 (shipped):** `A1-A5`, `B1-B2`, `C1-C2`, and `D1` across `avd-assess` PR #214, `avd-current-state` PR #215, and this `avd-ops` PR.
-- **Wave 2 (queued):** `A6` two-tier brownfield subnet pre-flight and `A7` checkpoint-scoped `-Pause` / `-Resume` in `Az.*` PowerShell (zero `az` CLI).
+- **Wave 2 — implemented (offline mock-verified; live Azure validation pending):** `A6` two-tier brownfield subnet pre-flight and `A7` checkpoint-scoped `-Pause` / `-ResumePaused` in `Az.*` PowerShell (zero `az` CLI).
 - **Wave 3 (queued):** `E1` subordinated zero-credential stdio MCP server (`avd-design-mcp`) wrapping shared stdlib validation and bundle-emitter helpers.

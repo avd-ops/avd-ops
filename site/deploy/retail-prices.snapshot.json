@@ -79,6 +79,27 @@
     },
     {
       "cloud": "commercial",
+      "region": "eastus2",
+      "meterKey": "firewall:Basic",
+      "unit": "1 Hour",
+      "retailPrice": 0.395
+    },
+    {
+      "cloud": "commercial",
+      "region": "eastus2",
+      "meterKey": "firewall:Standard",
+      "unit": "1 Hour",
+      "retailPrice": 1.25
+    },
+    {
+      "cloud": "commercial",
+      "region": "eastus2",
+      "meterKey": "firewall:Premium",
+      "unit": "1 Hour",
+      "retailPrice": 1.75
+    },
+    {
+      "cloud": "commercial",
       "region": "centralus",
       "meterKey": "vm:Standard_D2as_v6",
       "unit": "1 Hour",
@@ -117,6 +138,27 @@
       "meterKey": "publicIp:Static",
       "unit": "1 Hour",
       "retailPrice": 0.005
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "firewall:Basic",
+      "unit": "1 Hour",
+      "retailPrice": 0.395
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "firewall:Standard",
+      "unit": "1 Hour",
+      "retailPrice": 1.25
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "firewall:Premium",
+      "unit": "1 Hour",
+      "retailPrice": 1.75
     },
     {
       "cloud": "commercial",
@@ -191,6 +233,27 @@
       "meterKey": "publicIp:Static",
       "unit": "1 Hour",
       "retailPrice": 0.006
+    },
+    {
+      "cloud": "usgov",
+      "region": "usgovvirginia",
+      "meterKey": "firewall:Basic",
+      "unit": "1 Hour",
+      "retailPrice": 0.494
+    },
+    {
+      "cloud": "usgov",
+      "region": "usgovvirginia",
+      "meterKey": "firewall:Standard",
+      "unit": "1 Hour",
+      "retailPrice": 1.5625
+    },
+    {
+      "cloud": "usgov",
+      "region": "usgovvirginia",
+      "meterKey": "firewall:Premium",
+      "unit": "1 Hour",
+      "retailPrice": 2.187
     }
   ]
 }
