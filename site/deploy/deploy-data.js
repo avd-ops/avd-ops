@@ -574,8 +574,8 @@
         "defaultLabTtlHours": 72,
         "maxLabDeadlineDays": 14,
         "maxLivePricePages": 5,
-        "maxLivePriceRequests": 30,
-        "livePriceBudgetSeconds": 30,
+        "maxLivePriceRequests": 60,
+        "livePriceBudgetSeconds": 60,
         "ceilingMonthDays": 31,
         "ceilingMonthHours": 744,
         "regexTimeoutMs": 100
@@ -1451,17 +1451,86 @@
           },
           "minFloorUsd": 0.01,
           "note": "Inter-AZ and VNet peering egress transfer"
+        },
+        {
+          "meterKey": "firewall:Basic",
+          "category": "standing",
+          "billingAggregation": "standingDaily",
+          "fixedHorizonMode": null,
+          "unit": "1 Hour",
+          "allowedUnits": [
+            "1 Hour"
+          ],
+          "billingUnitQuantity": 1,
+          "quantitySource": null,
+          "quantityPeriod": "hour",
+          "tierMode": "flat",
+          "armFilterSpec": {
+            "serviceName": "Azure Firewall",
+            "skuName": "Basic",
+            "meterName": "Basic Deployment",
+            "armRegionSource": "configRegion",
+            "priceType": "Consumption"
+          },
+          "minFloorUsd": 0.3,
+          "note": "Optional hub Azure Firewall Basic hourly meter (hub-owned; not deployed directly by FederalAVD templates)"
+        },
+        {
+          "meterKey": "firewall:Standard",
+          "category": "standing",
+          "billingAggregation": "standingDaily",
+          "fixedHorizonMode": null,
+          "unit": "1 Hour",
+          "allowedUnits": [
+            "1 Hour"
+          ],
+          "billingUnitQuantity": 1,
+          "quantitySource": null,
+          "quantityPeriod": "hour",
+          "tierMode": "flat",
+          "armFilterSpec": {
+            "serviceName": "Azure Firewall",
+            "skuName": "Standard",
+            "meterName": "Standard Deployment",
+            "armRegionSource": "configRegion",
+            "priceType": "Consumption"
+          },
+          "minFloorUsd": 0.3,
+          "note": "Optional hub Azure Firewall Standard hourly meter (hub-owned; not deployed directly by FederalAVD templates)"
+        },
+        {
+          "meterKey": "firewall:Premium",
+          "category": "standing",
+          "billingAggregation": "standingDaily",
+          "fixedHorizonMode": null,
+          "unit": "1 Hour",
+          "allowedUnits": [
+            "1 Hour"
+          ],
+          "billingUnitQuantity": 1,
+          "quantitySource": null,
+          "quantityPeriod": "hour",
+          "tierMode": "flat",
+          "armFilterSpec": {
+            "serviceName": "Azure Firewall",
+            "skuName": "Premium",
+            "meterName": "Premium Deployment",
+            "armRegionSource": "configRegion",
+            "priceType": "Consumption"
+          },
+          "minFloorUsd": 0.3,
+          "note": "Optional hub Azure Firewall Premium hourly meter (hub-owned; not deployed directly by FederalAVD templates)"
         }
       ]
     },
     "configSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "https://avd-ops.dev/schemas/deploy-config/v1.json",
-      "title": "deploy-config/v1: FederalAVD CLI and stepper deployment configuration",
+      "$id": "https://avd-ops.dev/schemas/deploy-config/v2.json",
+      "title": "deploy-config/v2: FederalAVD CLI and stepper deployment configuration",
       "description": "Strict Draft 2020-12 configuration contract shared by /deploy/ browser export and Invoke-FederalAvdDeploy.ps1. Prohibits all secureString secrets and unsupported keywords.",
       "type": "object",
       "additionalProperties": false,
-      "maxProperties": 64,
+      "maxProperties": 80,
       "required": [
         "schema",
         "federalAvdRef",
@@ -2065,12 +2134,17 @@
               "$ref": "#/$defs/rgName"
             }
           }
+        },
+        "rfc1918Cidr": {
+          "type": "string",
+          "maxLength": 18,
+          "pattern": "^(?:10\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)|172\\.(?:1[6-9]|2\\d|3[0-1])\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)|192\\.168\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d))/(?:[8-9]|1\\d|2\\d|3[0-2])$"
         }
       },
       "properties": {
         "schema": {
           "type": "string",
-          "const": "deploy-config/v1"
+          "const": "deploy-config/v2"
         },
         "federalAvdRef": {
           "type": "string",
@@ -2396,6 +2470,42 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 4383
+        },
+        "vnetAddressPrefix": {
+          "$ref": "#/$defs/rfc1918Cidr"
+        },
+        "existingSubnetPrefix": {
+          "$ref": "#/$defs/rfc1918Cidr"
+        },
+        "deploymentMethod": {
+          "type": "string",
+          "enum": [
+            "interactive",
+            "github-actions-oidc"
+          ]
+        },
+        "hubVnetResourceId": {
+          "$ref": "#/$defs/armResourceId"
+        },
+        "expectedMonthlyActiveHoursPerHost": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 744
+        },
+        "diskSku": {
+          "type": "string",
+          "enum": [
+            "Premium_LRS",
+            "StandardSSD_LRS",
+            "Standard_LRS"
+          ]
+        },
+        "subscriptionTopology": {
+          "type": "string",
+          "enum": [
+            "single-sub",
+            "alz-three-sub"
+          ]
         }
       },
       "allOf": [
@@ -2638,7 +2748,7 @@
       "description": "Strict Draft 2020-12 checkpoint schema persisted atomically by Invoke-FederalAvdDeploy.ps1. Embeds a self-contained deployConfig definition with zero external $ref.",
       "type": "object",
       "additionalProperties": false,
-      "maxProperties": 36,
+      "maxProperties": 42,
       "required": [
         "schema",
         "labRunId",
@@ -3278,7 +3388,7 @@
         "deployConfig": {
           "type": "object",
           "additionalProperties": false,
-          "maxProperties": 64,
+          "maxProperties": 80,
           "required": [
             "schema",
             "federalAvdRef",
@@ -3298,10 +3408,12 @@
           "properties": {
             "schema": {
               "type": "string",
-              "const": "deploy-config/v1"
+              "const": "deploy-config/v2"
             },
             "federalAvdRef": {
-              "$ref": "#/$defs/sha40"
+              "type": "string",
+              "maxLength": 40,
+              "pattern": "^[0-9a-fA-F]{40}$"
             },
             "labRunId": {
               "type": "string",
@@ -3622,6 +3734,42 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 4383
+            },
+            "vnetAddressPrefix": {
+              "$ref": "#/$defs/rfc1918Cidr"
+            },
+            "existingSubnetPrefix": {
+              "$ref": "#/$defs/rfc1918Cidr"
+            },
+            "deploymentMethod": {
+              "type": "string",
+              "enum": [
+                "interactive",
+                "github-actions-oidc"
+              ]
+            },
+            "hubVnetResourceId": {
+              "$ref": "#/$defs/armResourceId"
+            },
+            "expectedMonthlyActiveHoursPerHost": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 744
+            },
+            "diskSku": {
+              "type": "string",
+              "enum": [
+                "Premium_LRS",
+                "StandardSSD_LRS",
+                "Standard_LRS"
+              ]
+            },
+            "subscriptionTopology": {
+              "type": "string",
+              "enum": [
+                "single-sub",
+                "alz-three-sub"
+              ]
             }
           },
           "allOf": [
@@ -4126,7 +4274,7 @@
         "cachedPriceItem": {
           "type": "object",
           "additionalProperties": false,
-          "maxProperties": 5,
+          "maxProperties": 6,
           "required": [
             "cloud",
             "region",
@@ -4161,6 +4309,9 @@
               "type": "number",
               "minimum": 0,
               "maximum": 100000
+            },
+            "commitmentRates": {
+              "$ref": "#/$defs/commitmentRates"
             }
           }
         },
@@ -4211,7 +4362,7 @@
         "writtenCostEstimate": {
           "type": "object",
           "additionalProperties": false,
-          "maxProperties": 28,
+          "maxProperties": 34,
           "required": [
             "schema",
             "currency",
@@ -4362,6 +4513,46 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1000000
+            },
+            "expectedMonthlyActiveHoursPerHost": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 744
+            },
+            "commitmentComparison": {
+              "type": "object"
+            }
+          }
+        },
+        "rfc1918Cidr": {
+          "type": "string",
+          "maxLength": 18,
+          "pattern": "^(?:10\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)|172\\.(?:1[6-9]|2\\d|3[0-1])\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)|192\\.168\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d))/(?:[8-9]|1\\d|2\\d|3[0-2])$"
+        },
+        "commitmentRates": {
+          "type": "object",
+          "additionalProperties": false,
+          "maxProperties": 4,
+          "properties": {
+            "sp1yHourly": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "sp3yHourly": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "ri1yHourly": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "ri3yHourly": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000
             }
           }
         }
@@ -4545,6 +4736,16 @@
         },
         "writtenCostEstimate": {
           "$ref": "#/$defs/writtenCostEstimate"
+        },
+        "probeOrphans": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/armResourceId"
+          }
+        },
+        "pausedState": {
+          "type": "object"
         }
       }
     },
@@ -4577,7 +4778,16 @@
             "privateDnsZoneResourceIds",
             "subnetResourceIds",
             "vnetResourceId"
-          ]
+          ],
+          "networkingShape": {
+            "vnetAddressPrefixesType": "array",
+            "subnetsType": "array",
+            "subnetPurposes": [
+              "hosts",
+              "privateEndpoints",
+              "functionApp"
+            ]
+          }
         },
         "sharedServices": {
           "path": "deployments/sharedServices/sharedServices.json",
@@ -4807,21 +5017,37 @@
           "region": "eastus2",
           "meterKey": "vm:Standard_D4ads_v5",
           "unit": "1 Hour",
-          "retailPrice": 0.206
+          "retailPrice": 0.206,
+          "commitmentRates": {
+            "sp1yHourly": 0.141316,
+            "sp3yHourly": 0.094286,
+            "ri1yHourly": 0.121575,
+            "ri3yHourly": 0.078272
+          }
         },
         {
           "cloud": "commercial",
           "region": "eastus2",
           "meterKey": "vm:Standard_D2ads_v5",
           "unit": "1 Hour",
-          "retailPrice": 0.103
+          "retailPrice": 0.103,
+          "commitmentRates": {
+            "sp1yHourly": 0.070658,
+            "sp3yHourly": 0.047143,
+            "ri1yHourly": 0.060731,
+            "ri3yHourly": 0.039155
+          }
         },
         {
           "cloud": "commercial",
           "region": "eastus2",
           "meterKey": "vm:Standard_B2s",
           "unit": "1 Hour",
-          "retailPrice": 0.0416
+          "retailPrice": 0.0416,
+          "commitmentRates": {
+            "sp1yHourly": 0.028704,
+            "sp3yHourly": 0.019552
+          }
         },
         {
           "cloud": "commercial",
@@ -4856,7 +5082,13 @@
           "region": "centralus",
           "meterKey": "vm:Standard_D2as_v6",
           "unit": "1 Hour",
-          "retailPrice": 0.195
+          "retailPrice": 0.103,
+          "commitmentRates": {
+            "sp1yHourly": 0.062624,
+            "sp3yHourly": 0.041715,
+            "ri1yHourly": 0.053539,
+            "ri3yHourly": 0.034513
+          }
         },
         {
           "cloud": "commercial",
@@ -4905,7 +5137,11 @@
           "region": "usgovvirginia",
           "meterKey": "vm:Standard_D4ads_v5",
           "unit": "1 Hour",
-          "retailPrice": 0.262
+          "retailPrice": 0.262,
+          "commitmentRates": {
+            "ri1yHourly": 0.154566,
+            "ri3yHourly": 0.099543
+          }
         },
         {
           "cloud": "usgov",

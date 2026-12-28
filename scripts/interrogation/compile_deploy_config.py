@@ -26,6 +26,7 @@ Dual-Compiler Ownership Boundary (M3 / Slice 2):
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import math
 import os
@@ -683,11 +684,16 @@ def _map_c19_to_solver_facts(
 def validate_deploy_config(
     config: dict[str, Any],
     schema_path: Path = DEFAULT_DEPLOY_SCHEMA_PATH,
+    allow_v1: bool = True,
 ) -> None:
     """Validate emitted config against site/deploy/deploy-config.schema.json (stdlib Draft 2020-12 subset)."""
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     if not isinstance(config, dict):
         raise CompileConfigError("Compiled deploy-config must be a JSON object.")
+
+    if allow_v1 and config.get("schema") == "deploy-config/v1":
+        schema = json.loads(json.dumps(schema))
+        schema.get("properties", {})["schema"] = {"type": "string", "enum": ["deploy-config/v1", "deploy-config/v2"]}
 
     _scan_security_and_smuggling(config, "$")
     _validate_schema_node(config, schema, schema.get("$defs", {}), "$")
@@ -697,6 +703,199 @@ def validate_deploy_config(
     ro_lower = {s.lower() for s in config.get("readOnlyPlatformSubscriptions", [])}
     if approved_lower & ro_lower:
         raise CompileConfigError("E_SUB_DISJOINTNESS at $.readOnlyPlatformSubscriptions")
+
+
+_RFC1918_NETS = (
+    ipaddress.IPv4Network("10.0.0.0/8"),
+    ipaddress.IPv4Network("172.16.0.0/12"),
+    ipaddress.IPv4Network("192.168.0.0/16"),
+)
+
+
+def is_valid_rfc1918_cidr(cidr: str) -> bool:
+    """Strict RFC1918 IPv4 CIDR validator (strict=True, zero host bits; never ipaddress.is_private)."""
+    if not isinstance(cidr, str):
+        return False
+    raw = cidr.strip()
+    if not raw or "/" not in raw:
+        return False
+    try:
+        net = ipaddress.IPv4Network(raw, strict=True)
+    except ValueError:
+        return False
+    return any(net.subnet_of(base) for base in _RFC1918_NETS)
+
+
+def _ceil_pow2(n: int) -> int:
+    target = max(1, math.ceil(n))
+    val = 1
+    while val < target:
+        val *= 2
+    return val
+
+
+def _prefix_for_block(block_size: int) -> int:
+    return 32 - round(math.log2(block_size))
+
+
+def derive_greenfield_subnets(config: dict[str, Any]) -> dict[str, Any]:
+    """Deterministic single-CIDR greenfield subnet carving matching site/deploy/deploy-core.js byte-for-byte."""
+    vnet_prefix = str(config.get("vnetAddressPrefix") or "").strip()
+    if not is_valid_rfc1918_cidr(vnet_prefix):
+        raise CompileConfigError(
+            f"Invalid RFC1918 vnetAddressPrefix {vnet_prefix!r} (must be strict 10/8, 172.16/12, or 192.168/16 with zero host bits)."
+        )
+    vnet = ipaddress.IPv4Network(vnet_prefix, strict=True)
+    vnet_start = int(vnet.network_address)
+    vnet_end = int(vnet.broadcast_address)
+
+    hosts_count = max(1, int(config.get("sessionHostCount") or 2))
+    ua = config.get("usageAssumptions") if isinstance(config.get("usageAssumptions"), dict) else {}
+    pe_count = int(ua.get("privateEndpointCount") or 0)
+    bastion_count = int(ua.get("bastionCount") or 0)
+    path = str(config.get("path") or "standard")
+    routing = str(config.get("defaultRouting") or "nat")
+    raw_sb = str(config.get("storageBackend") or "azureFiles")
+    storage_backend = "azureFiles" if raw_sb == "azurefiles" else raw_sb
+    fw_sku = config.get("firewallSku") or ("Standard" if routing == "nva" else None)
+    forced_tunneling = bool(config.get("forcedTunneling"))
+
+    hosts_block = max(64, _ceil_pow2(hosts_count * 3 + 5))
+    pe_prefix = 26 if pe_count > 20 else 27
+
+    specs: list[dict[str, Any]] = [
+        {
+            "order": 0,
+            "name": "snet-avd-hosts",
+            "purpose": "hosts",
+            "prefix": _prefix_for_block(hosts_block),
+            "managedBy": "federalavd",
+            "note": f"peak + 2x surge + 5 reserved (min /26, {hosts_block - 5} usable IPs)",
+        },
+        {
+            "order": 1,
+            "name": "snet-private-endpoints",
+            "purpose": "privateEndpoints",
+            "prefix": pe_prefix,
+            "managedBy": "federalavd",
+            "note": "Private Endpoints (>20 PEs)" if pe_count > 20 else "Private Endpoints (<=20 PEs)",
+        },
+    ]
+    if path == "automated":
+        specs.append(
+            {
+                "order": 2,
+                "name": "snet-function-app",
+                "purpose": "functionApp",
+                "prefix": 28,
+                "managedBy": "federalavd",
+                "note": "Automated host pool lifecycle Function App delegation",
+            }
+        )
+    if routing == "nva" or fw_sku:
+        specs.append(
+            {
+                "order": 3,
+                "name": "AzureFirewallSubnet",
+                "purpose": "AzureFirewallSubnet",
+                "prefix": 26,
+                "managedBy": "out-of-band",
+                "note": "Out-of-band hub reservation; NOT emitted into networking.parameters.json",
+            }
+        )
+    if fw_sku == "Basic" or (forced_tunneling and fw_sku in ("Standard", "Premium")):
+        specs.append(
+            {
+                "order": 4,
+                "name": "AzureFirewallManagementSubnet",
+                "purpose": "AzureFirewallManagementSubnet",
+                "prefix": 26,
+                "managedBy": "out-of-band",
+                "note": "Required for Azure Firewall Basic SKU or forced-tunneled Standard/Premium (out-of-band)",
+            }
+        )
+    if bastion_count > 0:
+        specs.append(
+            {
+                "order": 5,
+                "name": "AzureBastionSubnet",
+                "purpose": "AzureBastionSubnet",
+                "prefix": 26,
+                "managedBy": "out-of-band",
+                "note": "Out-of-band Azure Bastion reservation; NOT emitted into networking.parameters.json",
+            }
+        )
+    if storage_backend == "anf":
+        specs.append(
+            {
+                "order": 6,
+                "name": "snet-anf-delegated",
+                "purpose": "anf-delegated",
+                "prefix": 28,
+                "managedBy": "out-of-band",
+                "note": "ANF minimum /28; plan /26-/27 for multi-volume estates (Learn: delegate-subnet)",
+            }
+        )
+
+    specs.sort(key=lambda s: (s["prefix"], s["order"]))
+    cursor = vnet_start
+    total_blocks = 0
+    all_subnets: list[dict[str, Any]] = []
+    for spec in specs:
+        block_size = 1 << (32 - spec["prefix"])
+        total_blocks += block_size
+        aligned = ((cursor + block_size - 1) // block_size) * block_size
+        if aligned + block_size - 1 > vnet_end:
+            min_prefix = max(8, _prefix_for_block(_ceil_pow2(total_blocks)))
+            raise CompileConfigError(
+                f"vnetAddressPrefix {vnet_prefix} cannot fit all required and reserved subnets without overlap; minimum recommended prefix is /{min_prefix}."
+            )
+        all_subnets.append(
+            {
+                "name": spec["name"],
+                "addressPrefix": f"{ipaddress.IPv4Address(aligned)}/{spec['prefix']}",
+                "purpose": spec["purpose"],
+                "prefix": spec["prefix"],
+                "usableIps": block_size - 5,
+                "managedBy": spec["managedBy"],
+                "note": spec["note"],
+            }
+        )
+        cursor = aligned + block_size
+
+    return {
+        "vnetAddressPrefix": vnet_prefix,
+        "managedSubnets": [s for s in all_subnets if s["managedBy"] == "federalavd"],
+        "reservedOutOfBandSubnets": [s for s in all_subnets if s["managedBy"] == "out-of-band"],
+        "allSubnets": all_subnets,
+    }
+
+
+def check_brownfield_capacity(
+    subnet_prefix: str,
+    session_host_count: int,
+    helper_count: int = 0,
+    used_ips: int = 0,
+) -> dict[str, Any]:
+    """Unified brownfield subnet IP capacity check matching deploy-core.js and FederalAvdDeploy.psm1."""
+    if not is_valid_rfc1918_cidr(subnet_prefix):
+        raise CompileConfigError(f"Invalid RFC1918 existingSubnetPrefix {subnet_prefix!r}.")
+    net = ipaddress.IPv4Network(subnet_prefix.strip(), strict=True)
+    hosts = max(1, int(session_host_count))
+    helpers = max(0, int(helper_count))
+    used = max(0, int(used_ips))
+    available = net.num_addresses - 5 - used
+    required = (hosts * 3) + helpers + 1
+    return {
+        "subnetPrefix": subnet_prefix.strip(),
+        "prefix": net.prefixlen,
+        "totalIps": net.num_addresses,
+        "usedIps": used,
+        "availableIps": available,
+        "requiredIps": required,
+        "sufficient": available >= required,
+        "note": "Offline check assumes usedIps=0; Wave 2 Tier 1 queries live usedIps from ARM.",
+    }
 
 
 def _merge_c37_tagging(
@@ -1602,6 +1801,7 @@ def compile_deploy_config(
 
     c37_vnet_id = merged_plat_refs.get("existingVnetResourceId")
     c37_subnet_id = merged_plat_refs.get("existingSubnetResourceId")
+    c37_hub_vnet_id = merged_plat_refs.get("hubVnetResourceId")
     c37_la_id = merged_plat_refs.get("existingLogAnalyticsWorkspaceResourceId")
     c37_kv_id = merged_plat_refs.get("existingKeyVaultResourceId")
     budget_ag_id = merged_gov.get("budgetActionGroupId")
@@ -1615,6 +1815,11 @@ def compile_deploy_config(
         _validate_arm_id_and_sub(
             c37_subnet_id, patterns["armResourceId"], "$.platformReferences.existingSubnetResourceId",
             "Microsoft.Network", ("virtualNetworks", "subnets"), authorized_arm_subs,
+        )
+    if c37_hub_vnet_id is not None:
+        _validate_arm_id_and_sub(
+            c37_hub_vnet_id, patterns["armResourceId"], "$.platformReferences.hubVnetResourceId",
+            "Microsoft.Network", ("virtualNetworks",), authorized_arm_subs,
         )
     if c37_la_id is not None:
         _validate_arm_id_and_sub(
@@ -1805,7 +2010,7 @@ def compile_deploy_config(
         )
 
     config: dict[str, Any] = {
-        "schema": "deploy-config/v1",
+        "schema": "deploy-config/v2",
         "federalAvdRef": contract["pinnedSha40"],
         "labRunId": lab_run_id,
         "path": path,
@@ -1852,6 +2057,8 @@ def compile_deploy_config(
         config["existingVnetResourceId"] = resolved_vnet_id
     if resolved_subnet_id is not None:
         config["existingSubnetResourceId"] = resolved_subnet_id
+    if c37_hub_vnet_id is not None:
+        config["hubVnetResourceId"] = c37_hub_vnet_id
     if c37_la_id is not None:
         config["existingLogAnalyticsWorkspaceResourceId"] = c37_la_id
     if deploy_fslogix:

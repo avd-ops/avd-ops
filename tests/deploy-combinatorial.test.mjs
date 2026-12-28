@@ -521,6 +521,7 @@ test('Phase 2 recursive schema validation enforces isLab 45-tag cap, tagKeyAscii
 
   assertDeployConfigSchemaValid({
     ...base,
+    schema: 'deploy-config/v2',
     tags: makeTags(45),
     requiredTagKeys: ['owner', 'costCenter'],
     namingConvention: {
@@ -543,6 +544,7 @@ test('Phase 2 recursive schema validation enforces isLab 45-tag cap, tagKeyAscii
   assert.throws(() => assertDeployConfigSchemaValid({ ...base, isLab: true, tags: makeTags(46) }), /maxProperties/);
   assertDeployConfigSchemaValid({
     ...base,
+    schema: 'deploy-config/v2',
     isLab: false,
     externalAttachEligible: false,
     keyVaultEnablePurgeProtection: true,

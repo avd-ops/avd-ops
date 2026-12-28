@@ -1678,12 +1678,37 @@ function Test-DeployJsonSchema {
     )
 
     $root = if ($null -ne $RootSchema) { $RootSchema } else { $Schema }
-    Assert-SupportedJsonSchemaInternal -Schema $Schema -Path '#'
+    $effectiveSchema = $Schema
+    if ($Data -is [System.Collections.IDictionary] -and $Schema.Contains('$id') -and ([string]$Schema['$id'] -match 'deploy-config/v2\.json$') -and $Data.Contains('schema') -and ([string]$Data['schema'] -eq 'deploy-config/v1')) {
+        $effectiveSchema = [ordered]@{}
+        foreach ($k in $Schema.Keys) { $effectiveSchema[$k] = $Schema[$k] }
+        $propsCopy = [ordered]@{}
+        foreach ($pk in $Schema['properties'].Keys) { $propsCopy[$pk] = $Schema['properties'][$pk] }
+        $propsCopy['schema'] = [ordered]@{ type = 'string'; enum = @('deploy-config/v1', 'deploy-config/v2') }
+        $effectiveSchema['properties'] = $propsCopy
+        if ($root -eq $Schema) { $root = $effectiveSchema }
+    }
+    elseif ($Data -is [System.Collections.IDictionary] -and $Schema.Contains('$id') -and ([string]$Schema['$id'] -match 'deploy-checkpoint/v1\.json$') -and $Data.Contains('resolvedConfig') -and $Data['resolvedConfig'] -is [System.Collections.IDictionary] -and ([string]$Data['resolvedConfig']['schema'] -eq 'deploy-config/v1')) {
+        $effectiveSchema = [ordered]@{}
+        foreach ($k in $Schema.Keys) { $effectiveSchema[$k] = $Schema[$k] }
+        $defsCopy = [ordered]@{}
+        foreach ($dk in $Schema['$defs'].Keys) { $defsCopy[$dk] = $Schema['$defs'][$dk] }
+        $dcCopy = [ordered]@{}
+        foreach ($ck in $defsCopy['deployConfig'].Keys) { $dcCopy[$ck] = $defsCopy['deployConfig'][$ck] }
+        $dcProps = [ordered]@{}
+        foreach ($pk in $dcCopy['properties'].Keys) { $dcProps[$pk] = $dcCopy['properties'][$pk] }
+        $dcProps['schema'] = [ordered]@{ type = 'string'; enum = @('deploy-config/v1', 'deploy-config/v2') }
+        $dcCopy['properties'] = $dcProps
+        $defsCopy['deployConfig'] = $dcCopy
+        $effectiveSchema['$defs'] = $defsCopy
+        if ($root -eq $Schema) { $root = $effectiveSchema }
+    }
+    Assert-SupportedJsonSchemaInternal -Schema $effectiveSchema -Path '#'
     if ($null -ne $RootSchema) {
         Assert-SupportedJsonSchemaInternal -Schema $RootSchema -Path '#'
     }
     $errors = [System.Collections.Generic.List[string]]::new()
-    $valid = Test-SchemaNodeInternal -Value $Data -Schema $Schema -RootSchema $root -InstancePath '$' -Depth 0 -Errors $errors
+    $valid = Test-SchemaNodeInternal -Value $Data -Schema $effectiveSchema -RootSchema $root -InstancePath '$' -Depth 0 -Errors $errors
     $result = [pscustomobject]@{
         Valid  = ($valid -and $errors.Count -eq 0)
         Errors = @($errors.ToArray())
@@ -3965,6 +3990,9 @@ function Get-DeployPrices {
                 retailPrice = $rp
                 region      = [string]$hit['region']
             }
+            if ($hit -is [System.Collections.IDictionary] -and $hit.Contains('commitmentRates') -and $hit['commitmentRates'] -is [System.Collections.IDictionary]) {
+                $resolved[$dmk]['commitmentRates'] = $hit['commitmentRates']
+            }
         }
         return [pscustomobject]@{
             PriceSource    = $SourceName
@@ -4979,6 +5007,18 @@ function New-InertParametersFile {
                     throw "Invalid nvaIpAddress '$nvaIp'."
                 }
                 & $setParam 'nvaIpAddress' $nvaIp
+            }
+            if ($Config.Contains('vnetAddressPrefix') -and -not [string]::IsNullOrWhiteSpace([string]$Config['vnetAddressPrefix'])) {
+                $subnetPlan = Get-GreenfieldSubnetPlan -Config $Config
+                & $setParam 'vnetAddressPrefixes' @([string]$subnetPlan.vnetAddressPrefix)
+                $managedParamSubnets = @(foreach ($s in $subnetPlan.managedSubnets) {
+                    [ordered]@{
+                        name          = [string]$s.name
+                        addressPrefix = [string]$s.addressPrefix
+                        purpose       = [string]$s.purpose
+                    }
+                })
+                & $setParam 'subnets' $managedParamSubnets
             }
             if ($strippedNc.Count -gt 0) {
                 & $setParam 'namingConvention' $strippedNc
@@ -8322,7 +8362,7 @@ function Invoke-FederalAvdCli {
             $deadline = if ([string]::IsNullOrWhiteSpace($deadlineIn)) { $defaultDeadline } else { $deadlineIn.Trim() }
 
             $config = [ordered]@{
-                schema                  = 'deploy-config/v1'
+                schema                  = 'deploy-config/v2'
                 federalAvdRef           = [string]$bundle.Contract['pinnedSha40']
                 labRunId                = $labRunId
                 path                    = $pathIn
@@ -8596,6 +8636,681 @@ function Invoke-FederalAvdCli {
 
 #endregion
 
+#region Wave 1 (ADR 0072): A4 CIDR/Capacity, A5/B1 5-Model Pricing & Exports, C1 OIDC Fork, D1 Deployment Guide
+
+function ConvertFrom-Ipv4CidrStrict {
+    [CmdletBinding()]
+    param([string]$Cidr)
+    if ([string]::IsNullOrWhiteSpace($Cidr)) { return $null }
+    $raw = $Cidr.Trim()
+    if ($raw -notmatch '^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})/(\d{1,2})$') { return $null }
+    $octs = @([int]$Matches[1], [int]$Matches[2], [int]$Matches[3], [int]$Matches[4])
+    $prefix = [int]$Matches[5]
+    if ($prefix -lt 0 -or $prefix -gt 32) { return $null }
+    foreach ($o in $octs) { if ($o -lt 0 -or $o -gt 255) { return $null } }
+    [uint64]$addr = ([uint64]$octs[0] -shl 24) -bor ([uint64]$octs[1] -shl 16) -bor ([uint64]$octs[2] -shl 8) -bor [uint64]$octs[3]
+    [uint64]$size = [uint64][math]::Pow(2, 32 - $prefix)
+    [uint64]$mask = if ($prefix -eq 0) { 0 } else { ([uint64]0xFFFFFFFFL -shl (32 - $prefix)) -band [uint64]0xFFFFFFFFL }
+    if (($addr -band $mask) -ne $addr) { return $null }
+    return [ordered]@{
+        addr   = $addr
+        prefix = $prefix
+        size   = $size
+    }
+}
+
+function ConvertTo-Ipv4String {
+    param([uint64]$Addr)
+    $u = $Addr -band [uint64]0xFFFFFFFFL
+    return "{0}.{1}.{2}.{3}" -f (($u -shr 24) -band 255), (($u -shr 16) -band 255), (($u -shr 8) -band 255), ($u -band 255)
+}
+
+function Test-Rfc1918Cidr {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyString()][string]$Cidr)
+    $p = ConvertFrom-Ipv4CidrStrict -Cidr $Cidr
+    if ($null -eq $p) { return $false }
+    $in10 = ($p.prefix -ge 8) -and ((($p.addr -shr 24) -band 255) -eq 10)
+    $in172 = ($p.prefix -ge 12) -and (($p.addr -shr 20) -eq 0xAC1)
+    $in192 = ($p.prefix -ge 16) -and (($p.addr -shr 16) -eq 0xC0A8)
+    return ($in10 -or $in172 -or $in192)
+}
+
+function Get-CeilPow2 {
+    param([double]$Value)
+    $target = [math]::Max(1, [math]::Ceiling($Value))
+    [uint64]$v = 1
+    while ($v -lt $target) { $v = $v * 2 }
+    return $v
+}
+
+function Get-GreenfieldSubnetPlan {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][System.Collections.IDictionary]$Config)
+
+    $vnetPrefix = if ($Config.Contains('vnetAddressPrefix')) { ([string]$Config['vnetAddressPrefix']).Trim() } else { '' }
+    if (-not (Test-Rfc1918Cidr -Cidr $vnetPrefix)) {
+        throw "Invalid RFC1918 vnetAddressPrefix '$vnetPrefix' (must be strict 10/8, 172.16/12, or 192.168/16 with zero host bits)."
+    }
+    $vnet = ConvertFrom-Ipv4CidrStrict -Cidr $vnetPrefix
+    [uint64]$vnetStart = $vnet.addr
+    [uint64]$vnetEnd = $vnetStart + $vnet.size - 1
+
+    $hostsCount = [math]::Max(1, $(if ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) { [int]$Config['sessionHostCount'] } else { 2 }))
+    $ua = if ($Config.Contains('usageAssumptions') -and $Config['usageAssumptions'] -is [System.Collections.IDictionary]) { $Config['usageAssumptions'] } else { @{} }
+    $peCount = if ($ua.Contains('privateEndpointCount')) { [int]$ua['privateEndpointCount'] } else { 0 }
+    $bastionCount = if ($ua.Contains('bastionCount')) { [int]$ua['bastionCount'] } else { 0 }
+    $pathVal = if ($Config.Contains('path') -and -not [string]::IsNullOrWhiteSpace([string]$Config['path'])) { [string]$Config['path'] } else { 'standard' }
+    $routing = if ($Config.Contains('defaultRouting') -and -not [string]::IsNullOrWhiteSpace([string]$Config['defaultRouting'])) { [string]$Config['defaultRouting'] } else { 'nat' }
+    $rawSb = if ($Config.Contains('storageBackend') -and -not [string]::IsNullOrWhiteSpace([string]$Config['storageBackend'])) { [string]$Config['storageBackend'] } else { 'azureFiles' }
+    $storageBackend = if ($rawSb -eq 'azurefiles') { 'azureFiles' } else { $rawSb }
+    $fwSku = if ($Config.Contains('firewallSku') -and -not [string]::IsNullOrWhiteSpace([string]$Config['firewallSku'])) { [string]$Config['firewallSku'] } elseif ($routing -eq 'nva') { 'Standard' } else { $null }
+    $forcedTunneling = ($Config.Contains('forcedTunneling') -and $Config['forcedTunneling'] -eq $true)
+
+    [uint64]$hostsBlock = [math]::Max([uint64]64, (Get-CeilPow2 -Value ($hostsCount * 3 + 5)))
+    $hostsPrefix = 32 - [int][math]::Round([math]::Log($hostsBlock, 2))
+    $pePrefix = if ($peCount -gt 20) { 26 } else { 27 }
+
+    $specs = [System.Collections.Generic.List[object]]::new()
+    $specs.Add([ordered]@{ order = 0; name = 'snet-avd-hosts'; purpose = 'hosts'; prefix = $hostsPrefix; managedBy = 'federalavd'; note = "peak + 2x surge + 5 reserved (min /26, $($hostsBlock - 5) usable IPs)" })
+    $specs.Add([ordered]@{ order = 1; name = 'snet-private-endpoints'; purpose = 'privateEndpoints'; prefix = $pePrefix; managedBy = 'federalavd'; note = $(if ($peCount -gt 20) { 'Private Endpoints (>20 PEs)' } else { 'Private Endpoints (<=20 PEs)' }) })
+    if ($pathVal -eq 'automated') {
+        $specs.Add([ordered]@{ order = 2; name = 'snet-function-app'; purpose = 'functionApp'; prefix = 28; managedBy = 'federalavd'; note = 'Automated host pool lifecycle Function App delegation' })
+    }
+    if ($routing -eq 'nva' -or -not [string]::IsNullOrWhiteSpace($fwSku)) {
+        $specs.Add([ordered]@{ order = 3; name = 'AzureFirewallSubnet'; purpose = 'AzureFirewallSubnet'; prefix = 26; managedBy = 'out-of-band'; note = 'Out-of-band hub reservation; NOT emitted into networking.parameters.json' })
+    }
+    if ($fwSku -eq 'Basic' -or ($forcedTunneling -and $fwSku -in @('Standard', 'Premium'))) {
+        $specs.Add([ordered]@{ order = 4; name = 'AzureFirewallManagementSubnet'; purpose = 'AzureFirewallManagementSubnet'; prefix = 26; managedBy = 'out-of-band'; note = 'Required for Azure Firewall Basic SKU or forced-tunneled Standard/Premium (out-of-band)' })
+    }
+    if ($bastionCount -gt 0) {
+        $specs.Add([ordered]@{ order = 5; name = 'AzureBastionSubnet'; purpose = 'AzureBastionSubnet'; prefix = 26; managedBy = 'out-of-band'; note = 'Out-of-band Azure Bastion reservation; NOT emitted into networking.parameters.json' })
+    }
+    if ($storageBackend -eq 'anf') {
+        $specs.Add([ordered]@{ order = 6; name = 'snet-anf-delegated'; purpose = 'anf-delegated'; prefix = 28; managedBy = 'out-of-band'; note = 'ANF minimum /28; plan /26-/27 for multi-volume estates (Learn: delegate-subnet)' })
+    }
+
+    $sortedSpecs = $specs | Sort-Object @{ Expression = { $_.prefix } }, @{ Expression = { $_.order } }
+    [uint64]$cursor = $vnetStart
+    [uint64]$totalBlocks = 0
+    $allSubnets = [System.Collections.Generic.List[object]]::new()
+    foreach ($spec in $sortedSpecs) {
+        [uint64]$blockSize = [uint64][math]::Pow(2, 32 - [int]$spec.prefix)
+        $totalBlocks += $blockSize
+        [uint64]$aligned = [uint64]([math]::Ceiling([double]$cursor / [double]$blockSize) * [double]$blockSize)
+        if (($aligned + $blockSize - 1) -gt $vnetEnd) {
+            $minBlock = Get-CeilPow2 -Value $totalBlocks
+            $minPrefix = [math]::Max(8, (32 - [int][math]::Round([math]::Log($minBlock, 2))))
+            throw "vnetAddressPrefix $vnetPrefix cannot fit all required and reserved subnets without overlap; minimum recommended prefix is /$minPrefix."
+        }
+        $allSubnets.Add([ordered]@{
+            name          = $spec.name
+            addressPrefix = "$(ConvertTo-Ipv4String -Addr $aligned)/$($spec.prefix)"
+            purpose       = $spec.purpose
+            prefix        = [int]$spec.prefix
+            usableIps     = [int]($blockSize - 5)
+            managedBy     = $spec.managedBy
+            note          = $spec.note
+        })
+        $cursor = $aligned + $blockSize
+    }
+
+    return [ordered]@{
+        vnetAddressPrefix        = $vnetPrefix
+        managedSubnets           = @($allSubnets | Where-Object { $_.managedBy -eq 'federalavd' })
+        reservedOutOfBandSubnets = @($allSubnets | Where-Object { $_.managedBy -eq 'out-of-band' })
+        allSubnets               = @($allSubnets)
+    }
+}
+
+function Test-BrownfieldSubnetCapacity {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$SubnetPrefix,
+        [Parameter(Mandatory)][int]$SessionHostCount,
+        [int]$HelperCount = 0,
+        [int]$UsedIps = 0
+    )
+    if (-not (Test-Rfc1918Cidr -Cidr $SubnetPrefix)) {
+        throw "Invalid RFC1918 existingSubnetPrefix '$SubnetPrefix'."
+    }
+    $p = ConvertFrom-Ipv4CidrStrict -Cidr $SubnetPrefix
+    $hosts = [math]::Max(1, $SessionHostCount)
+    $helpers = [math]::Max(0, $HelperCount)
+    $used = [math]::Max(0, $UsedIps)
+    $available = [int]$p.size - 5 - $used
+    $required = ($hosts * 3) + $helpers + 1
+    return [ordered]@{
+        subnetPrefix = $SubnetPrefix.Trim()
+        prefix       = [int]$p.prefix
+        totalIps     = [int]$p.size
+        usedIps      = $used
+        availableIps = $available
+        requiredIps  = $required
+        sufficient   = ($available -ge $required)
+        note         = 'Offline check assumes usedIps=0; Wave 2 Tier 1 queries live usedIps from ARM.'
+    }
+}
+
+function ConvertTo-SafeCsvCell {
+    [CmdletBinding()]
+    param([AllowNull()][string]$Value)
+    $raw = if ($null -eq $Value) { '' } else { $Value }
+    $flattened = $raw -replace "\r\n|\r|\n", ' '
+    $trimmedLeading = $flattened -replace '^[ \t\f\v]+', ''
+    $triggerChars = @('=', '+', '-', '@', "`t", "`r", '|')
+    $isDangerous = ($trimmedLeading.Length -gt 0 -and $triggerChars -contains ([string]$trimmedLeading[0])) -or $flattened.StartsWith("`t") -or $flattened.StartsWith("`r")
+    $safe = if ($isDangerous) { "'$flattened" } else { $flattened }
+    if ($safe.Contains(',') -or $safe.Contains('"') -or $safe.Contains("'")) {
+        return '"' + $safe.Replace('"', '""') + '"'
+    }
+    return $safe
+}
+
+function Get-CostComparison5Model {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
+        [Parameter(Mandatory)][System.Collections.IDictionary]$RetailSnapshot
+    )
+    $hosts = [math]::Max(1, $(if ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) { [int]$Config['sessionHostCount'] } else { 2 }))
+    $expHrs = if ($Config.Contains('expectedMonthlyActiveHoursPerHost') -and $null -ne $Config['expectedMonthlyActiveHoursPerHost']) { [double]$Config['expectedMonthlyActiveHoursPerHost'] } else { 730.0 }
+    if ($expHrs -le 0 -or $expHrs -gt 744) {
+        throw "expectedMonthlyActiveHoursPerHost ($expHrs) must be in (0, 744]."
+    }
+    $cloud = if ($Config.Contains('cloud') -and $Config['cloud']) { [string]$Config['cloud'] } else { 'commercial' }
+    $region = if ($Config.Contains('location') -and $Config['location']) { ([string]$Config['location']).ToLowerInvariant() } elseif ($cloud -eq 'usgov') { 'usgovvirginia' } else { 'eastus2' }
+    $vmSize = if ($Config.Contains('virtualMachineSize') -and $Config['virtualMachineSize']) { [string]$Config['virtualMachineSize'] } else { 'Standard_D4ads_v5' }
+    $mk = "vm:$vmSize"
+    $items = @($RetailSnapshot['items'])
+    $vmItem = $items | Where-Object { $_['cloud'] -eq $cloud -and ([string]$_['region']).ToLowerInvariant() -eq $region -and $_['meterKey'] -eq $mk } | Select-Object -First 1
+    if ($null -eq $vmItem) {
+        $vmItem = $items | Where-Object { $_['cloud'] -eq $cloud -and $_['meterKey'] -eq $mk } | Select-Object -First 1
+    }
+    $paygHourly = if ($null -ne $vmItem -and $null -ne $vmItem['retailPrice']) { [double]$vmItem['retailPrice'] } else { $null }
+    $cr = if ($null -ne $vmItem -and $vmItem -is [System.Collections.IDictionary] -and $vmItem.Contains('commitmentRates') -and $vmItem['commitmentRates'] -is [System.Collections.IDictionary]) { $vmItem['commitmentRates'] } else { @{} }
+
+    $mkModel = {
+        param([string]$Id, [string]$Label, $Hourly)
+        if ($null -eq $Hourly -or [double]$Hourly -le 0) {
+            return [ordered]@{
+                id                      = $Id
+                label                   = $Label
+                hourlyPerHostUsd        = 'unavailable'
+                monthly730Usd           = 'unavailable'
+                monthlyExpectedHoursUsd = 'unavailable'
+                annualUsd               = 'unavailable'
+                ceiling744Usd           = 'unavailable'
+                breakEvenUtilizationPct = 'unavailable'
+            }
+        }
+        $h = [double]$Hourly
+        $isCommit = ($Id -ne 'payg')
+        $m730 = [math]::Round($h * 730.0 * $hosts, 2)
+        $mExp = if ($isCommit) { $m730 } else { [math]::Round($h * $expHrs * $hosts, 2) }
+        $bePct = if ($isCommit -and $null -ne $paygHourly -and $paygHourly -gt 0) { [math]::Round(($h / $paygHourly) * 100.0, 1) } elseif (-not $isCommit) { 100.0 } else { 'unavailable' }
+        return [ordered]@{
+            id                      = $Id
+            label                   = $Label
+            hourlyPerHostUsd        = [math]::Round($h, 6)
+            monthly730Usd           = $m730
+            monthlyExpectedHoursUsd = $mExp
+            annualUsd               = [math]::Round($m730 * 12.0, 2)
+            ceiling744Usd           = [math]::Round($h * 744.0 * $hosts, 2)
+            breakEvenUtilizationPct = $bePct
+        }
+    }
+
+    $models = @(
+        (& $mkModel 'payg' 'PAYG (on-demand)' $paygHourly),
+        (& $mkModel 'sp1y' '1-Year Savings Plan' $(if ($cr.Contains('sp1yHourly')) { $cr['sp1yHourly'] } else { $null })),
+        (& $mkModel 'sp3y' '3-Year Savings Plan' $(if ($cr.Contains('sp3yHourly')) { $cr['sp3yHourly'] } else { $null })),
+        (& $mkModel 'ri1y' '1-Year Reserved Instance' $(if ($cr.Contains('ri1yHourly')) { $cr['ri1yHourly'] } else { $null })),
+        (& $mkModel 'ri3y' '3-Year Reserved Instance' $(if ($cr.Contains('ri3yHourly')) { $cr['ri3yHourly'] } else { $null }))
+    )
+
+    return [ordered]@{
+        schema                            = 'cost-comparison/v1'
+        currency                          = 'USD'
+        computeBasis                      = 'non-windows-ahub'
+        windowsLicenseNote                = 'Windows / M365 license eligibility is separate; Azure Retail Prices API attaches Savings Plans and Reservations only to non-Windows compute meters.'
+        sessionHostCount                  = $hosts
+        virtualMachineSize                = $vmSize
+        cloud                             = $cloud
+        region                            = $region
+        ceilingHoursPerMonth              = 744
+        annualizedHoursPerMonth           = 730
+        expectedMonthlyActiveHoursPerHost = $expHrs
+        models                            = $models
+    }
+}
+
+function Get-ExpensiveComponentCallouts {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
+        [Parameter(Mandatory)][System.Collections.IDictionary]$RetailSnapshot
+    )
+    $cloud = if ($Config.Contains('cloud') -and $Config['cloud']) { [string]$Config['cloud'] } else { 'commercial' }
+    $items = @($RetailSnapshot['items'])
+    $ua = if ($Config.Contains('usageAssumptions') -and $Config['usageAssumptions'] -is [System.Collections.IDictionary]) { $Config['usageAssumptions'] } else { @{} }
+    $findPrice = {
+        param([string]$MeterKey)
+        $m = $items | Where-Object { $_['cloud'] -eq $cloud -and $_['meterKey'] -eq $MeterKey } | Select-Object -First 1
+        if ($null -ne $m -and $null -ne $m['retailPrice']) { return [double]$m['retailPrice'] }
+        return $null
+    }
+    $callouts = [System.Collections.Generic.List[object]]::new()
+    if ($Config['defaultRouting'] -eq 'nva') {
+        $natHr = & $findPrice 'natGateway:Standard'; if ($null -eq $natHr) { $natHr = if ($cloud -eq 'usgov') { 0.054 } else { 0.045 } }
+        $pipHr = & $findPrice 'publicIp:Static'; if ($null -eq $pipHr) { $pipHr = 0.006 }
+        $dataGb = if ($ua.Contains('natGatewayDataProcessedGb')) { [double]$ua['natGatewayDataProcessedGb'] } else { 0.0 }
+        $addedNat = [math]::Round(($natHr + $pipHr) * 730.0 + ($dataGb * 0.045), 2)
+        $fwHr = & $findPrice 'firewall:Standard'
+        $netDelta = if ($null -ne $fwHr) { [math]::Round(($fwHr * 730.0) - $addedNat, 2) } else { 'unavailable' }
+        $callouts.Add([ordered]@{
+            component                     = 'Hub Azure Firewall / NVA routing'
+            currentSetting                = 'defaultRouting: "nva"'
+            recommendedAlternative        = 'defaultRouting: "nat"'
+            addedReplacementMonthlyUsd    = $addedNat
+            estimatedNetMonthlySavingsUsd = $netDelta
+            note                          = "Net delta accounts for added natGateway:Standard (`$$natHr/hr) + publicIp:Static (`$$pipHr/hr) + natGateway:DataProcessed ($dataGb GB), not `$0 egress."
+        })
+    }
+    if ($Config['storageBackend'] -eq 'anf') {
+        $callouts.Add([ordered]@{
+            component                     = 'Azure NetApp Files 4 TiB pool'
+            currentSetting                = 'storageBackend: "anf"'
+            recommendedAlternative        = 'storageBackend: "azureFiles"'
+            addedReplacementMonthlyUsd    = 'varies-by-provisioned-gb'
+            estimatedNetMonthlySavingsUsd = 'unavailable'
+            note                          = 'ANF minimum 4 TiB pool is omitted from snapshot so Step 2 surfaces its unknown mandatory ceiling fail-closed.'
+        })
+    }
+    if ($Config['deployDDoSNetworkProtection'] -eq $true) {
+        $callouts.Add([ordered]@{
+            component                     = 'DDoS Network Protection'
+            currentSetting                = 'deployDDoSNetworkProtection: true'
+            recommendedAlternative        = 'deployDDoSNetworkProtection: false'
+            addedReplacementMonthlyUsd    = 0
+            estimatedNetMonthlySavingsUsd = 'unavailable'
+            note                          = 'DDoS Network Protection carries a high fixed monthly floor (~$2,000+/mo; omitted from snapshot fail-closed).'
+        })
+    }
+    if ($Config['keyManagementDisks'] -eq 'CustomerManagedHSM') {
+        $noteText = if ($Config['path'] -eq 'automated') {
+            'Note: path "automated" forbids keyManagementDisks: "PlatformManaged" in pinned Azure/FederalAVD automatedHostPool.bicep.'
+        } else {
+            'Switch to PlatformManaged on standard/poc paths to avoid Managed HSM hourly and soft-delete retention billing.'
+        }
+        $callouts.Add([ordered]@{
+            component                     = 'Azure Key Vault Managed HSM'
+            currentSetting                = 'keyManagementDisks: "CustomerManagedHSM"'
+            recommendedAlternative        = 'keyManagementDisks: "PlatformManaged"'
+            addedReplacementMonthlyUsd    = 0
+            estimatedNetMonthlySavingsUsd = 'unavailable'
+            note                          = $noteText
+        })
+    }
+    $bCnt = if ($ua.Contains('bastionCount')) { [double]$ua['bastionCount'] } else { 0.0 }
+    if ($bCnt -gt 0) {
+        $callouts.Add([ordered]@{
+            component                     = 'Azure Bastion Standard/Premium'
+            currentSetting                = "usageAssumptions.bastionCount: $bCnt"
+            recommendedAlternative        = 'usageAssumptions.bastionCount: 0'
+            addedReplacementMonthlyUsd    = 0
+            estimatedNetMonthlySavingsUsd = 'unavailable'
+            note                          = 'Disable hub Bastion via usageAssumptions.bastionCount: 0 or external hub policy (never enableHelperVm, which controls helperVm:Standard_D2ads_v5).'
+        })
+    }
+    return @($callouts)
+}
+
+function New-PricingCalculatorCsv {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
+        [Parameter(Mandatory)][System.Collections.IDictionary]$RetailSnapshot
+    )
+    $cmp = Get-CostComparison5Model -Config $Config -RetailSnapshot $RetailSnapshot
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $lines.Add('Category,Item,Cloud,Region,Basis,HoursPerMonth,Units,MonthlyUsd,Notes')
+    foreach ($m in $cmp.models) {
+        $cells = @(
+            'Compute-5Model',
+            [string]$m.label,
+            [string]$cmp.cloud,
+            [string]$cmp.region,
+            [string]$cmp.computeBasis,
+            [string]$cmp.annualizedHoursPerMonth,
+            [string]$cmp.sessionHostCount,
+            [string]$m.monthly730Usd,
+            "ExpectedHrs=$($cmp.expectedMonthlyActiveHoursPerHost); Ceiling744=$($m.ceiling744Usd); BreakEvenPct=$($m.breakEvenUtilizationPct)"
+        )
+        $lines.Add((($cells | ForEach-Object { ConvertTo-SafeCsvCell -Value $_ }) -join ','))
+    }
+    if ($Config.Contains('diskSku') -and -not [string]::IsNullOrWhiteSpace([string]$Config['diskSku'])) {
+        $ds = [string]$Config['diskSku']
+        $note = if ($ds -eq 'Standard_LRS') { 'Retires 2028-09-08; auto-converts to Standard SSD (higher recurring spend)' } else { 'Current supported OS disk tier' }
+        $cells = @('OSDisk', $ds, [string]$cmp.cloud, [string]$cmp.region, 'managed-disk', '730', [string]$cmp.sessionHostCount, 'lookup', $note)
+        $lines.Add((($cells | ForEach-Object { ConvertTo-SafeCsvCell -Value $_ }) -join ','))
+    }
+    return ($lines -join "`n") + "`n"
+}
+
+function New-CostComparisonJson {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
+        [Parameter(Mandatory)][System.Collections.IDictionary]$RetailSnapshot
+    )
+    $cmp = Get-CostComparison5Model -Config $Config -RetailSnapshot $RetailSnapshot
+    $cmp['expensiveComponentCallouts'] = @(Get-ExpensiveComponentCallouts -Config $Config -RetailSnapshot $RetailSnapshot)
+    return (ConvertTo-AvdJcsJson -Value $cmp) + "`n"
+}
+
+function New-ExecutiveSummaryMarkdown {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
+        [Parameter(Mandatory)][System.Collections.IDictionary]$RetailSnapshot
+    )
+    $cmp = Get-CostComparison5Model -Config $Config -RetailSnapshot $RetailSnapshot
+    $callouts = @(Get-ExpensiveComponentCallouts -Config $Config -RetailSnapshot $RetailSnapshot)
+    $clean = { param([string]$s) (($s -replace '[\x00-\x1f\x7f]', ' ').Trim()) }
+    $pathVal = & $clean ([string]($(if ($Config.Contains('path')) { $Config['path'] } else { 'standard' })))
+    $topoVal = & $clean ([string]($(if ($Config.Contains('subscriptionTopology')) { $Config['subscriptionTopology'] } else { 'single-sub' })))
+    $diskVal = & $clean ([string]($(if ($Config.Contains('diskSku')) { $Config['diskSku'] } else { 'Premium_LRS' })))
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $lines.Add('# Executive Summary - AVD Deployment Estimate')
+    $lines.Add('')
+    $lines.Add('> Generated locally by avd-ops `/deploy/`. Zero credentials; personal/community research output, verify rates before purchase.')
+    $lines.Add('')
+    $lines.Add('## Architecture Summary')
+    $lines.Add('')
+    $lines.Add("- **Path:** ``$pathVal``")
+    $lines.Add("- **Cloud / Region:** ``$($cmp.cloud)`` / ``$($cmp.region)``")
+    $lines.Add("- **Topology:** ``$topoVal``")
+    $lines.Add("- **Session Hosts:** $($cmp.sessionHostCount) x ``$($cmp.virtualMachineSize)``")
+    $lines.Add('- **Compute Basis:** `non-windows-ahub` (Windows / M365 license eligibility is separate)')
+    $lines.Add("- **OS Disk SKU:** ``$diskVal``")
+    $lines.Add('')
+    $lines.Add('## 5-Model Compute Comparison (Non-Windows / AHUB)')
+    $lines.Add('')
+    $lines.Add('- **Spend-ceiling gate (24x7 worst case):** `744` hrs/mo')
+    $lines.Add('- **Annualized comparison basis:** `730` hrs/mo (`8760 / 12`)')
+    $lines.Add("- **Expected active hours/host/month:** ``$($cmp.expectedMonthlyActiveHoursPerHost)`` hrs/mo")
+    $lines.Add('')
+    $lines.Add('| Model | Hourly / Host (USD) | Monthly @ 730 hrs | Monthly @ Expected Hrs | Annual (USD) | Ceiling @ 744 hrs | Break-even Util % |')
+    $lines.Add('|---|---:|---:|---:|---:|---:|---:|')
+    foreach ($m in $cmp.models) {
+        $lines.Add("| $($m.label) | $($m.hourlyPerHostUsd) | $($m.monthly730Usd) | $($m.monthlyExpectedHoursUsd) | $($m.annualUsd) | $($m.ceiling744Usd) | $($m.breakEvenUtilizationPct) |")
+    }
+    if ($callouts.Count -gt 0) {
+        $lines.Add('')
+        $lines.Add('## Expensive-Component Callouts')
+        $lines.Add('')
+        foreach ($c in $callouts) {
+            $lines.Add("- **$($c.component):** ``$($c.currentSetting)`` -> ``$($c.recommendedAlternative)`` (net delta: ``$($c.estimatedNetMonthlySavingsUsd)``). $($c.note)")
+        }
+    }
+    $lines.Add('')
+    $lines.Add('## Key Risks')
+    $lines.Add('')
+    $lines.Add('- Stand-alone Azure Retail Prices exclude Windows/M365 license entitlement and EA/MCA discounts.')
+    $lines.Add('- Committed SP/RI terms assume steady utilization above break-even %; verify pooled schedules before committing.')
+    if ($diskVal -eq 'Standard_LRS') {
+        $lines.Add('- Standard HDD OS disks (`Standard_LRS`) retire September 8, 2028 and auto-convert to Standard SSD, increasing recurring monthly OS disk spend.')
+    }
+    return ($lines -join "`n") + "`n"
+}
+
+function New-DeployWorkflowYaml {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][System.Collections.IDictionary]$Config)
+    $refSha = if ($Config.Contains('federalAvdRef') -and $Config['federalAvdRef']) { [string]$Config['federalAvdRef'] } else { '83fd7b29e25311a0761f48c06b45209946de55cf' }
+    if ($refSha -notmatch '^[0-9a-fA-F]{40}$') { throw "federalAvdRef must be a 40-character SHA; got '$refSha'." }
+    $refSha = $refSha.ToLowerInvariant()
+    $yaml = @'
+# Generated by avd-ops Wave 1 (ADR 0072). PRIVATE REPOSITORY ONLY.
+# Never commit deploy-config.json, C37 bindings, networking.parameters.json, or DEPLOYMENT-GUIDE.md to a public repo.
+name: Deploy FederalAVD (Two-Job OIDC)
+
+on:
+  workflow_dispatch:
+    inputs:
+      go_batch_ref:
+        description: "Exact owner spend approval (e.g. go batch lab-01 $120.00)"
+        required: true
+        type: string
+      teardown_deadline_utc:
+        description: "UTC teardown deadline ISO-8601 timestamp"
+        required: true
+        type: string
+      confirm_hsm_soft_delete_billing:
+        description: "Acknowledge Managed HSM soft-delete retention billing when active"
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: federalavd-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan (Read-Only SP + What-If)
+    runs-on: ubuntu-latest
+    environment: avd-plan
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout deployment repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout pinned Azure/FederalAVD
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Azure/FederalAVD
+          ref: __REF_SHA__
+          path: vendor/FederalAVD
+          persist-credentials: false
+
+      - name: Verify Azure/FederalAVD origin and cleanliness (ADR 0064 S3)
+        shell: bash
+        env:
+          EXPECTED_SHA: __REF_SHA__
+        run: |
+          set -euo pipefail
+          cd vendor/FederalAVD
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          test "$ACTUAL_SHA" = "$EXPECTED_SHA"
+          test -z "$(git status --porcelain)"
+
+      - name: Azure OIDC login (avd-plan read-only SP)
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ secrets.AVD_PLAN_CLIENT_ID }}
+          tenant-id: ${{ secrets.AVD_TENANT_ID }}
+          subscription-id: ${{ secrets.AVD_TARGET_SUBSCRIPTION_ID }}
+          enable-AzPSSession: true
+
+      - name: Run offline estimate + what-if and hash inert parameters
+        shell: pwsh
+        env:
+          TEARDOWN_DEADLINE_UTC: ${{ inputs.teardown_deadline_utc }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./scripts/deploy/Invoke-FederalAvdDeploy.ps1 -ConfigPath ./deploy-config.json -EstimateOnly -OutputPath ./plan-out
+          Get-FileHash -Algorithm SHA256 ./plan-out/*.json | Format-Table -AutoSize | Out-String | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload SHA-256-verified plan artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: federalavd-plan-artifact
+          path: plan-out/
+          retention-days: 7
+
+  deploy:
+    name: Deploy (Environment Approval Gate)
+    needs: plan
+    runs-on: ubuntu-latest
+    environment: avd-deploy-approval
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout deployment repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download plan artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: federalavd-plan-artifact
+          path: plan-out/
+
+      - name: Azure OIDC login (avd-deploy-approval SP)
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ secrets.AVD_DEPLOY_CLIENT_ID }}
+          tenant-id: ${{ secrets.AVD_TENANT_ID }}
+          subscription-id: ${{ secrets.AVD_TARGET_SUBSCRIPTION_ID }}
+          enable-AzPSSession: true
+
+      - name: Execute unattended deploy harness with spend gate parity
+        shell: pwsh
+        env:
+          GO_BATCH_REF: ${{ inputs.go_batch_ref }}
+          TEARDOWN_DEADLINE_UTC: ${{ inputs.teardown_deadline_utc }}
+          CONFIRM_HSM: ${{ inputs.confirm_hsm_soft_delete_billing }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $est = Get-Content -Raw ./plan-out/written-cost-estimate.json | ConvertFrom-Json
+          $splat = @{
+            ConfigPath            = './deploy-config.json'
+            Unattended            = $true
+            ApproveEstimate       = [double]$est.totalCeilingUsd
+            ApproveEstimateDigest = [string]$est.estimateDigest
+            GoBatchRef            = $env:GO_BATCH_REF
+            OutputPath            = './deploy-out'
+          }
+          if ($env:CONFIRM_HSM -eq 'true') { $splat.ConfirmManagedHsmSoftDeleteBilling = $true }
+          ./scripts/deploy/Invoke-FederalAvdDeploy.ps1 @splat
+'@
+    return $yaml.Replace('__REF_SHA__', $refSha) + "`n"
+}
+
+function New-OidcBootstrapChecklist {
+    [CmdletBinding()]
+    param()
+    return @'
+# OIDC Bootstrap Checklist (GitHub Actions Two-Job Deploy)
+
+> **PRIVATE REPOSITORY MANDATE:** Store this workflow and any `deploy-config.json`, C37 binding, `networking.parameters.json`, or `DEPLOYMENT-GUIDE.md` strictly in a **private repository** with `.gitignore` and secret/push protection enabled. **NEVER** commit those files to a public repository.
+
+## 1. Create two separate Entra ID app registrations (no shared SP)
+
+- **Plan identity (`avd-plan`):**
+  - Federated credential subject: `repo:<org>/<repo>:environment:avd-plan`
+  - RBAC: `Reader` + `Microsoft.Resources/deployments/whatIf/action` only.
+- **Deploy identity (`avd-deploy-approval`):**
+  - Federated credential subject: `repo:<org>/<repo>:environment:avd-deploy-approval`
+  - RBAC: Least-privilege deployment scope with **Azure RBAC ABAC conditions** constraining `Microsoft.Authorization/roleAssignments/write` to approved role definition IDs and scopes.
+
+## 2. Key Vault RBAC & secret hygiene (ADR 0064 S4)
+
+- Keep committed `.parameters.json` files strictly inert (**zero `reference.keyVault` entries**).
+- Grant `Key Vault Secrets User` to the deploy identity for runtime retrieval (never print or write secrets to disk).
+
+## 3. GitHub Environment protections
+
+- Configure `avd-plan` and `avd-deploy-approval` restricted strictly to the **default branch**.
+- Note: Required reviewers on private repositories depend on GitHub plan tier; verify your org plan supports Environment required reviewers before relying on UI approvals.
+- Configure repository secrets without committing IDs: `AVD_TENANT_ID`, `AVD_TARGET_SUBSCRIPTION_ID`, `AVD_PLAN_CLIENT_ID`, `AVD_DEPLOY_CLIENT_ID`.
+'@ + "`n"
+}
+
+function New-DeploymentGuideMarkdown {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
+        [System.Collections.IDictionary]$RetailSnapshot
+    )
+    $topo = if ($Config.Contains('subscriptionTopology') -and $Config['subscriptionTopology']) { [string]$Config['subscriptionTopology'] } else { 'single-sub' }
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $lines.Add('# AVD Deployment Guide')
+    $lines.Add('')
+    $lines.Add('> **PRIVATE REPOSITORY MANDATE:** Never commit `deploy-config.json`, C37 bindings, `networking.parameters.json`, or this `DEPLOYMENT-GUIDE.md` to a public repository. Keep local copies inside a private repo with `.gitignore` and push protection enabled.')
+    $lines.Add('')
+    $lines.Add('## 1. Subscription Topology & Least-Privilege RBAC (C2)')
+    $lines.Add('')
+    $lines.Add("- **Selected topology:** ``$topo``")
+    $lines.Add('- **Landing-Zone subscription:** Deployment write scope with Azure RBAC **ABAC conditions** constraining `Microsoft.Authorization/roleAssignments/write`.')
+    $lines.Add('- **Connectivity / Management subscriptions (ALZ 3-sub):** `Reader` plus a **zone-scoped custom role** granting only `Microsoft.Network/privateDnsZones/virtualNetworkLinks/read` and `/write` (and `Microsoft.Network/virtualNetworks/subnets/join/action` only where required) -- **never** broad `Private DNS Zone Contributor`.')
+    $lines.Add('')
+    $lines.Add('## 2. Inspectable CIDR Allocation Table (A4)')
+    $lines.Add('')
+    if ($Config.Contains('vnetAddressPrefix') -and (Test-Rfc1918Cidr -Cidr ([string]$Config['vnetAddressPrefix']))) {
+        $plan = Get-GreenfieldSubnetPlan -Config $Config
+        $lines.Add("VNet: ``$($plan.vnetAddressPrefix)`` (``FederalAVD`` ``networking.bicep`` accepts **only** ``hosts``, ``privateEndpoints``, and ``functionApp`` purposes).")
+        $lines.Add('')
+        $lines.Add('| Subnet | CIDR | Purpose | Managed By | Notes |')
+        $lines.Add('|---|---|---|---|---|')
+        foreach ($s in $plan.allSubnets) {
+            $lines.Add("| ``$($s.name)`` | ``$($s.addressPrefix)`` | ``$($s.purpose)`` | ``$($s.managedBy)`` | $($s.note) |")
+        }
+    }
+    elseif ($Config.Contains('existingSubnetPrefix') -and (Test-Rfc1918Cidr -Cidr ([string]$Config['existingSubnetPrefix']))) {
+        $shc = if ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) { [int]$Config['sessionHostCount'] } else { 2 }
+        $hc = if ($Config['enableHelperVm'] -eq $true) { 1 } else { 0 }
+        $cap = Test-BrownfieldSubnetCapacity -SubnetPrefix ([string]$Config['existingSubnetPrefix']) -SessionHostCount $shc -HelperCount $hc -UsedIps 0
+        $lines.Add("- **Brownfield subnet:** ``$($cap.subnetPrefix)`` -- available IPs (offline ``usedIps=0``): ``$($cap.availableIps)``, required: ``$($cap.requiredIps)``, sufficient: ``$($cap.sufficient)``.")
+        $lines.Add("- $($cap.note)")
+    }
+    else {
+        $lines.Add('No `vnetAddressPrefix` or `existingSubnetPrefix` specified in `deploy-config`.')
+    }
+    if ($null -ne $RetailSnapshot) {
+        $callouts = @(Get-ExpensiveComponentCallouts -Config $Config -RetailSnapshot $RetailSnapshot)
+        if ($callouts.Count -gt 0) {
+            $lines.Add('')
+            $lines.Add('## 3. Expensive-Component Callouts (A5)')
+            $lines.Add('')
+            foreach ($c in $callouts) {
+                $lines.Add("- **$($c.component):** ``$($c.currentSetting)`` -> ``$($c.recommendedAlternative)`` ($($c.note))")
+            }
+        }
+    }
+    $lines.Add('')
+    $lines.Add('## 4. PoC -> Pilot -> Production Delta Table')
+    $lines.Add('')
+    $lines.Add('| Control / Setting | PoC | Pilot | Production | Config Key / Value |')
+    $lines.Add('|---|---|---|---|---|')
+    $lines.Add('| Subscription blast-radius isolation | Single sub | Single or ALZ 3-sub | ALZ 3-sub split | `subscriptionTopology: "alz-three-sub"` |')
+    $lines.Add('| Egress inspection | NAT Gateway | NAT or hub Firewall | Hub Firewall / NVA | `defaultRouting: "nva"` |')
+    $lines.Add('| Disk encryption key mgmt | PlatformManaged | PlatformManaged / HSM | CustomerManagedHSM | `keyManagementDisks: "CustomerManagedHSM"` |')
+    $lines.Add('| OS disk tier | StandardSSD_LRS | StandardSSD_LRS | Premium_LRS (avoid Standard_LRS) | `diskSku: "Premium_LRS"` |')
+    $lines.Add('| Key Vault purge protection | False (lab only) | True | True | `keyVaultEnablePurgeProtection: true` |')
+    $lines.Add('| DDoS Network Protection | Off | Optional | Evaluate by risk | `deployDDoSNetworkProtection: true` |')
+    $lines.Add('| Bastion host access | Off | Hub policy | Hub policy | `usageAssumptions.bastionCount: 0` |')
+    $lines.Add('| Monitoring / Log Analytics | Optional | Enabled | Enabled + retention | `enableMonitoring: true` |')
+    $lines.Add('')
+    $lines.Add('## 5. Teardown & Lifecycle Reminder')
+    $lines.Add('')
+    $lines.Add('- Always run **Step 7 teardown** (`Invoke-FederalAvdDeploy.ps1 -Teardown`) before `teardownDeadlineUtc` so no meter stays running.')
+    $lines.Add('- Wave 2 adds checkpoint-scoped `-Pause` / `-Resume` lifecycle controls for temporary lab hibernation.')
+    return ($lines -join "`n") + "`n"
+}
+
+#endregion
+
 Export-ModuleMember -Function @(
     'Get-DeployContract',
     'Get-DeployContractRegex',
@@ -8648,5 +9363,17 @@ Export-ModuleMember -Function @(
     'Write-DeploySummaryReport',
     'Register-DeployCancellationHandlers',
     'Unregister-DeployCancellationHandlers',
-    'Invoke-FederalAvdCli'
+    'Invoke-FederalAvdCli',
+    'Test-Rfc1918Cidr',
+    'Get-GreenfieldSubnetPlan',
+    'Test-BrownfieldSubnetCapacity',
+    'ConvertTo-SafeCsvCell',
+    'Get-CostComparison5Model',
+    'Get-ExpensiveComponentCallouts',
+    'New-PricingCalculatorCsv',
+    'New-CostComparisonJson',
+    'New-ExecutiveSummaryMarkdown',
+    'New-DeployWorkflowYaml',
+    'New-OidcBootstrapChecklist',
+    'New-DeploymentGuideMarkdown'
 )

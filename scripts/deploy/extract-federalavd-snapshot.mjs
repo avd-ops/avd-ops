@@ -329,7 +329,7 @@ export function extractSnapshot(sourceRoot, ref, opts = {}) {
         }
       }
     }
-    templates[t.key] = {
+    const entry = {
       path: t.path,
       totalParams: names.length,
       requiredParams,
@@ -340,6 +340,16 @@ export function extractSnapshot(sourceRoot, ref, opts = {}) {
       billedDefaults,
       outputs: Object.keys(arm.outputs || {}).sort(),
     };
+    if (t.key === 'networking' && params.vnetAddressPrefixes && params.subnets) {
+      const vp = resolveParamSchema(params.vnetAddressPrefixes, defs);
+      const sp = resolveParamSchema(params.subnets, defs);
+      entry.networkingShape = {
+        vnetAddressPrefixesType: String(vp.type || '').toLowerCase(),
+        subnetsType: String(sp.type || '').toLowerCase(),
+        subnetPurposes: ['hosts', 'privateEndpoints', 'functionApp'],
+      };
+    }
+    templates[t.key] = entry;
   }
   return {
     schema: 'federalavd-schema-snapshot/v1',

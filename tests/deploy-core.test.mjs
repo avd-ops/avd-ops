@@ -566,7 +566,7 @@ test('buildDeployConfig maps UI config to strict deploy-config/v1 schema and rej
     unknownCeilings: { 'logAnalytics:PerGB2018': 20 },
   });
 
-  assert.equal(cliCfg.schema, 'deploy-config/v1');
+  assert.equal(cliCfg.schema, 'deploy-config/v2');
   assert.equal(cliCfg.targetSubscriptionId, SUB);
   assert.equal(cliCfg.existingSubnetResourceId, SNET);
   assert.equal(cliCfg.deployNetworking, false);
@@ -840,7 +840,7 @@ test('supports Standard_D2as_v6 in centralus snapshot and maps poc appGroupSecur
   const vmLine = est.lines.find((l) => l.key === 'vm:Standard_D2as_v6');
   assert.ok(vmLine, 'expected vm:Standard_D2as_v6 line in estimateCost output');
   assert.equal(vmLine.status, 'priced');
-  assert.equal(vmLine.unitPrice, 0.195);
+  assert.equal(vmLine.unitPrice, 0.103);
   assert.equal(est.canProceed, true);
 });
 
@@ -1491,7 +1491,7 @@ test('Slice 1A C37: parseCafBinding and mergeCafBindings enforce org/stamp schem
   assert.deepEqual(merged.resourceGroupOverrides, { vnetResourceGroupName: 'rg-contoso-net-eus2' });
 
   const built = D.buildDeployConfig(merged);
-  assert.equal(built.schema, 'deploy-config/v1');
+  assert.equal(built.schema, 'deploy-config/v2');
   assert.equal(built.connectivitySubscriptionId, undefined);
   assert.deepEqual(built.readOnlyPlatformSubscriptions, [RO_SUB, CONN_SUB]);
 
@@ -1729,4 +1729,87 @@ test('Gate 2 regressions: single-dot traversal, ARM provider/type semantics, bud
     resourceGroupOverrides: { consolidatedResourceGroupName: 'rg-prod-consolidated' },
   });
   assert.equal(nonLabConsolidated.resourceGroupOverrides.consolidatedResourceGroupName, 'rg-prod-consolidated');
+});
+
+test('Wave 1 (ADR 0072): A4 CIDR/capacity, A5/B1 5-model pricing & CSV neutralization, C1 workflow hardening, and D1 guide', () => {
+  assert.equal(D.isValidRfc1918Cidr('10.20.0.0/22'), true);
+  assert.equal(D.isValidRfc1918Cidr('100.64.0.0/10'), false);
+  assert.equal(D.isValidRfc1918Cidr('10.0.0.1/24'), false);
+
+  const netCfg = {
+    ...BASE_CFG,
+    path: 'automated',
+    vnetAddressPrefix: '10.50.0.0/22',
+    sessionHostCount: 4,
+    defaultRouting: 'nva',
+    nvaIpAddress: '10.50.0.4',
+    storageBackend: 'anf',
+    firewallSku: 'Basic',
+    usageAssumptions: { privateEndpointCount: 5, bastionCount: 1, natGatewayDataProcessedGb: 10 },
+    diskSku: 'Standard_LRS',
+    subscriptionTopology: 'alz-three-sub',
+  };
+  const netParams = D.buildParametersJson('networking', netCfg);
+  assert.deepEqual(netParams.parameters.vnetAddressPrefixes.value, ['10.50.0.0/22']);
+  const purposes = netParams.parameters.subnets.value.map((s) => s.purpose);
+  assert.deepEqual(new Set(purposes), new Set(['hosts', 'privateEndpoints', 'functionApp']));
+
+  const cmpGov = D.buildCostComparison({ ...BASE_CFG, cloud: 'usgov', location: 'usgovvirginia', virtualMachineSize: 'Standard_D4ads_v5', sessionHostCount: 2, expectedMonthlyActiveHoursPerHost: 220 }, retailSnapshot);
+  assert.equal(cmpGov.computeBasis, 'non-windows-ahub');
+  assert.equal(cmpGov.ceilingHoursPerMonth, 744);
+  assert.equal(cmpGov.annualizedHoursPerMonth, 730);
+  assert.equal(cmpGov.models.find((m) => m.id === 'sp1y').monthly730Usd, 'unavailable');
+  assert.ok(cmpGov.models.find((m) => m.id === 'ri1y').monthly730Usd > 0);
+  assert.ok(cmpGov.models.find((m) => m.id === 'payg').ceiling744Usd > cmpGov.models.find((m) => m.id === 'payg').monthly730Usd);
+
+  const callouts = D.buildExpensiveComponentCallouts({ ...netCfg, deployDDoSNetworkProtection: true, keyManagementDisks: 'CustomerManagedHSM' }, retailSnapshot);
+  assert.ok(callouts.some((c) => c.recommendedAlternative === 'defaultRouting: "nat"' && c.addedReplacementMonthlyUsd > 0));
+  assert.ok(callouts.some((c) => c.recommendedAlternative === 'storageBackend: "azureFiles"'));
+  assert.ok(callouts.some((c) => c.recommendedAlternative === 'deployDDoSNetworkProtection: false'));
+  assert.ok(callouts.some((c) => c.recommendedAlternative === 'keyManagementDisks: "PlatformManaged"' && c.note.includes('forbids')));
+  assert.ok(callouts.some((c) => c.recommendedAlternative === 'usageAssumptions.bastionCount: 0'));
+
+  assert.equal(D.neutralizeCsvCell('=SUM(A1:A2)'), `"'=SUM(A1:A2)"`);
+  assert.equal(D.neutralizeCsvCell('  +1+2'), `"'  +1+2"`);
+  assert.equal(D.neutralizeCsvCell('\t-1'), `"'\t-1"`);
+  assert.equal(D.neutralizeCsvCell('|cmd'), `"'|cmd"`);
+  assert.equal(D.neutralizeCsvCell('line1\n=cmd'), 'line1 =cmd');
+
+  const execMd = D.buildExecutiveSummaryMarkdown(netCfg, retailSnapshot, null);
+  assert.ok(execMd.includes('non-windows-ahub'));
+  assert.ok(execMd.includes('September 8, 2028'));
+  const cmpJson = D.buildCostComparisonJson(netCfg, retailSnapshot);
+  assert.doesNotThrow(() => JSON.parse(cmpJson));
+  const csv = D.buildPricingCalculatorCsv(netCfg, cmpGov);
+  assert.ok(csv.startsWith('Category,Item,Cloud,Region,Basis,HoursPerMonth,Units,MonthlyUsd,Notes\n'));
+
+  const wf = D.buildDeployWorkflowYaml(netCfg);
+  assert.ok(wf.includes('workflow_dispatch:'));
+  assert.ok(wf.includes('permissions: {}'));
+  assert.ok(wf.includes('environment: avd-plan'));
+  assert.ok(wf.includes('environment: avd-deploy-approval'));
+  assert.ok(wf.includes('persist-credentials: false'));
+  assert.equal(/reference\.keyVault/.test(wf), false);
+  assert.equal(/pull_request:/.test(wf), false);
+  const wfLines = wf.split('\n');
+  let inRun = false;
+  let runIndent = 0;
+  for (const line of wfLines) {
+    if (/^\s+run:\s*\|/.test(line)) {
+      inRun = true;
+      runIndent = line.search(/\S/);
+      continue;
+    }
+    if (inRun) {
+      if (line.trim() === '') continue;
+      if (line.search(/\S/) <= runIndent) { inRun = false; continue; }
+      assert.equal(line.includes('${{'), false, `Unexpected expression interpolation inside run block: ${line}`);
+    }
+  }
+
+  const guide = D.buildDeploymentGuideMarkdown(netCfg, retailSnapshot);
+  assert.ok(guide.includes('PRIVATE REPOSITORY MANDATE'));
+  assert.ok(guide.includes('AzureFirewallManagementSubnet'));
+  assert.ok(guide.includes('PoC -> Pilot -> Production'));
+  assert.ok(guide.includes('virtualNetworkLinks'));
 });

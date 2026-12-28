@@ -30,10 +30,10 @@ test('hash-locked federalavd-handoff.schema.json and caf-binding.schema.json mat
   assert.equal(cafLock.source, 'https://github.com/avd-ops/avd-assess');
   assert.equal(cafLock.path, 'contracts/schemas/caf-binding.schema.json');
   const cafRaw = readFileSync(join(root, 'site/deploy/caf-binding.schema.json'));
-  assert.equal(cafRaw.length, 9912);
+  assert.equal(cafRaw.length, 9978);
   const cafSha = createHash('sha256').update(cafRaw).digest('hex');
   assert.equal(cafSha, cafLock.sha256);
-  assert.equal(cafSha, '488133619c74ac03772a390c805609a5daab517fc3863508ad51fd45168eec61');
+  assert.equal(cafSha, '48aadc077d67c252de5669e146c316e386a1501fe7a05bcb71f5b0e41a66adbc');
 });
 
 test('committed federalavd-naming-snapshot.json captures pinned FederalAVD naming rules without entering deploy-data.js', () => {
@@ -138,6 +138,11 @@ test('committed federalavd-schema-snapshot.json carries expected v1 template inv
   assert.equal(snap.templates.networking.billedDefaults.deployDDoSNetworkProtection, false);
   assert.equal(snap.templates.networking.billedDefaults.virtualNetworkGatewayOnHub, false);
   assert.deepEqual(snap.templates.networking.allowedValues.defaultRouting, ['default', 'nva', 'nat']);
+  assert.deepEqual(snap.templates.networking.networkingShape, {
+    vnetAddressPrefixesType: 'array',
+    subnetsType: 'array',
+    subnetPurposes: ['hosts', 'privateEndpoints', 'functionApp'],
+  });
   assert.equal(snap.templates.sharedServices.billedDefaults.keyVaultRetentionInDays, 90);
   assert.equal(snap.templates.hostpool.billedDefaults.keyVaultRetentionInDays, 90);
   assert.equal(snap.templates.automatedHostPool.billedDefaults.keyManagementDisks, 'CustomerManagedHSM');
