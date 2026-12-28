@@ -643,6 +643,84 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
         self.assertIn("'cloud', 'usgov'", msg)
         self.assertIn("'profileAuth', 'aadkerb'", msg)
 
+    def test_non_azure_host_placement_and_storage_fail_closed_in_both_compilers(self) -> None:
+        base_ps_params = {
+            "TenantId": SYNTHETIC_TENANT,
+            "TargetSubscriptionId": SYNTHETIC_SUB_A,
+            "ApprovedSubscriptions": [SYNTHETIC_SUB_A],
+            "Location": "centralus",
+            "Identifier": "hpchk",
+            "VirtualMachineNamePrefix": "hpchk",
+            "TeardownDeadlineUtc": SYNTHETIC_DEADLINE_UTC,
+            "FederalAvdRef": self.contract["pinnedSha40"],
+            "LabRunId": "lab-20261227-hpchk",
+            "NowUtc": SYNTHETIC_NOW_UTC,
+            "IdentitySolution": "EntraKerberos-CloudOnly",
+            "IsLab": True,
+        }
+        invalid_cases = [
+            ("hostPlacement", "azure-local", "hostPlacement"),
+            ("hostPlacement", "avd-hybrid", "hostPlacement"),
+            ("hostPlacement", "mixed", "hostPlacement"),
+            ("profileStorageType", "local-smb", "profileStorageType"),
+            ("profileStorageType", "custom-smb", "profileStorageType"),
+        ]
+        with tempfile.TemporaryDirectory(prefix="avdops-h1-allowlist-") as tmp:
+            tmp_dir = Path(tmp)
+            for idx, (field, bad_value, token) in enumerate(invalid_cases):
+                intake = _make_intake_v2(
+                    hostPlacement="azure",
+                    profileStorageType="azure-files",
+                )
+                intake[field] = bad_value
+                with self.assertRaises(CompileConfigError) as py_ctx:
+                    compile_deploy_config(
+                        intake,
+                        tenant_id=SYNTHETIC_TENANT,
+                        target_subscription_id=SYNTHETIC_SUB_A,
+                        approved_subscriptions=[SYNTHETIC_SUB_A],
+                        location_override="centralus",
+                        identifier="hpchk",
+                        vm_prefix="hpchk",
+                        deadline_utc=SYNTHETIC_DEADLINE_UTC,
+                        lab_run_id="lab-20261227-hpchk",
+                        is_lab=True,
+                        strict_interrogation=False,
+                        now_utc=SYNTHETIC_NOW_UTC,
+                        _allow_test_repo_fixtures=True,
+                    )
+                self.assertIn(token, str(py_ctx.exception))
+
+                case_dir = tmp_dir / f"case-{idx}"
+                case_dir.mkdir()
+                intake_path = case_dir / "intake.json"
+                intake_path.write_text(json.dumps(intake), encoding="utf-8")
+                ps_res = _invoke_ps_converter(case_dir, intake_path, base_ps_params, expect_fail=True)
+                self.assertIn(token, ps_res["stderr"])
+
+            for valid_hp, valid_pst in [(None, "azure-files"), ("azure", "azure-files"), ("azure", "anf")]:
+                intake = _make_intake_v2(profileStorageType=valid_pst)
+                if valid_hp is None:
+                    intake.pop("hostPlacement", None)
+                else:
+                    intake["hostPlacement"] = valid_hp
+                py_cfg = compile_deploy_config(
+                    intake,
+                    tenant_id=SYNTHETIC_TENANT,
+                    target_subscription_id=SYNTHETIC_SUB_A,
+                    approved_subscriptions=[SYNTHETIC_SUB_A],
+                    location_override="centralus",
+                    identifier="hpchk",
+                    vm_prefix="hpchk",
+                    deadline_utc=SYNTHETIC_DEADLINE_UTC,
+                    lab_run_id="lab-20261227-hpchk",
+                    is_lab=True,
+                    strict_interrogation=False,
+                    now_utc=SYNTHETIC_NOW_UTC,
+                    _allow_test_repo_fixtures=True,
+                )
+                validate_deploy_config(py_cfg)
+
 
 if __name__ == "__main__":
     unittest.main()
