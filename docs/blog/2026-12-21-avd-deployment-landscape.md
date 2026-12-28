@@ -14,17 +14,20 @@ For a long time, virtual desktops meant on-premises RDS and traditional VDI stac
 
 When Microsoft launched WVD (now AVD) and folded access rights and multi-session Windows into common Microsoft 365 licenses, the math shifted toward Azure. You no longer had to justify a separate broker license just to get started, and a whole ecosystem grew on top of that baseline.
 
-> **Full 61-solution matrix:** The row-by-row catalog, with source links, lifecycle statuses, and `avd-benchmark` eligibility, lives in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/blob/main/benchmarks/deployment-landscape.md) (schema `avd-deployment-landscape/v1`).
->
-> **IaC deep dive:** For a technical comparison across Bicep (`FederalAVD`, AVM, `avdaccelerator`), Terraform/OpenTofu, Pulumi, Crossplane/ASO, Ansible, Packer/AIB, API lag, and Azure Local / AVD Hybrid gaps, see [AVD IaC Deployment Landscape: Bicep, Terraform, and Everything Else](./2026-12-27-avd-iac-deployment-landscape.html).
->
-> **App delivery deep dive:** For a technical comparison across golden image baking, AVD App Attach, Intune Win32 and Enterprise App Management, WinGet packagers (including WinTuner and EUCPilots), FSLogix App Masking, and third-party app layering, see [AVD App Packaging and Delivery Landscape: Images, App Attach, Intune, and Layering](./2026-12-27-avd-app-delivery-landscape.html).
->
-> **Windows 365 IaC deep dive:** For a technical comparison across Microsoft Graph Cloud PC APIs, UTCM, Terraform providers, Microsoft365DSC, sovereign clouds, and licensing traps, see [Windows 365 IaC and Automation Landscape: Graph APIs, Terraform, DSC, and Sovereign Traps](./2026-12-28-windows-365-iac-landscape.html).
->
-> **AVD vs. Windows 365 deep dive:** For a side-by-side comparison across control planes, session models, live-grounded cost break-even math, and Commercial vs. US Government parity, see [AVD vs. Windows 365: Architecture, Cost, and Sovereign Cloud Matrix](./2026-12-28-avd-vs-windows-365-landscape.html).
->
 > **Neutrality note:** Third-party product names and trademarks belong to their respective owners and are used here strictly for neutral identification, with no endorsement, affiliation, support, or SLA implied. If you disagree with something, think a vendor is missing, or spotted a status change, open an issue on [GitHub](https://github.com/avd-ops/avd-ops/issues), or send me a note via my [contact form](https://prignano.ai/contact) if you are not on GitHub.
+
+## Landscape series reading guide
+
+This hub introduces the five-tier model and 61-solution catalog; use the companion deep dives below for architecture, licensing, pricing, and sovereign-cloud specifics.
+
+| Focus | Companion post / catalog | Scope |
+| --- | --- | --- |
+| **Tiers 1 & 5 (IaC)** | [AVD IaC Deployment Landscape](./2026-12-27-avd-iac-deployment-landscape.html) | Bicep (`FederalAVD`, AVM, `avdaccelerator`), Terraform/OpenTofu, Pulumi, Crossplane/ASO, Ansible, Packer/AIB, API lag, and Azure Local / Hybrid gaps |
+| **Tiers 2–4 (Commercial & brokers)** | [AVD Management Planes, Enterprise Brokers, and DaaS Landscape](./2026-12-28-avd-management-planes-and-brokers-landscape.html) | All 7 native-AVD overlays, flagship VDI/DaaS brokers, HTML5/browser platforms, multi-session licensing rules, sovereign clouds, TCO, and exit lock-in |
+| **App delivery** | [AVD App Packaging and Delivery Landscape](./2026-12-27-avd-app-delivery-landscape.html) | Golden images, AVD App Attach, Intune Win32 and EAM, WinGet packagers, FSLogix App Masking, and third-party app layering |
+| **Windows 365 IaC** | [Windows 365 IaC and Automation Landscape](./2026-12-28-windows-365-iac-landscape.html) | Microsoft Graph Cloud PC APIs, UTCM, Terraform providers, Microsoft365DSC, sovereign clouds, and licensing traps |
+| **AVD vs. Windows 365** | [AVD vs. Windows 365: Architecture, Cost, and Sovereign Cloud Matrix](./2026-12-28-avd-vs-windows-365-landscape.html) | Control planes, session models, live-grounded break-even math, and Commercial vs. US Government parity |
+| **Full 61-solution catalog** | [`avd-ops/avd-assess` deployment-landscape.md](https://github.com/avd-ops/avd-assess/blob/e7723db22f70eb7c0674f747e777953dcdb24006/benchmarks/deployment-landscape.md) | Pinned snapshot of the schema-validated catalog (`avd-deployment-landscape/v1`) with source links, lifecycle statuses, and `avd-benchmark` eligibility |
 
 ## Five ways teams deploy AVD today
 
