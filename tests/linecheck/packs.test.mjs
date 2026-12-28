@@ -35,6 +35,7 @@ test('pack origins exactly cover named endpoint and regional probes', () => {
   const avd = readJson('site/linecheck/packs/avd.json');
   const avdGov = readJson('site/linecheck/packs/avd-gov.json');
   const w365 = readJson('site/linecheck/packs/w365.json');
+  const w365Gov = readJson('site/linecheck/packs/w365-gov.json');
   const teams = readJson('site/linecheck/packs/teams.json');
   const m365 = readJson('site/linecheck/packs/m365.json');
   const endpointMap = readJson('site/linecheck/packs/endpoints.json');
@@ -44,7 +45,7 @@ test('pack origins exactly cover named endpoint and regional probes', () => {
 
   assert.ok(csp, 'the page has a CSP before its scripts');
   const connect = csp[1].match(/connect-src ([^;]+)/)?.[1].split(/\s+/) ?? [];
-  const expected = connectOrigins([generic, avd, avdGov, w365, teams, m365], endpointMap, regionMap);
+  const expected = connectOrigins([generic, avd, avdGov, w365, w365Gov, teams, m365], endpointMap, regionMap);
 
   assert.deepEqual(connect, ["'self'", ...expected]);
   assert.match(csp[1], /^default-src 'none';/);
@@ -52,15 +53,18 @@ test('pack origins exactly cover named endpoint and regional probes', () => {
 });
 
 test('Azure US Government and workload packs (Windows 365, Teams VDI, Microsoft 365 Core) validate and cite sources', () => {
+  const schema = readJson('site/linecheck/packs/schema.json');
   const endpointMap = readJson('site/linecheck/packs/endpoints.json');
   const regionMap = readJson('site/linecheck/packs/regions.json');
   const avdGov = readJson('site/linecheck/packs/avd-gov.json');
   const w365 = readJson('site/linecheck/packs/w365.json');
+  const w365Gov = readJson('site/linecheck/packs/w365-gov.json');
   const teams = readJson('site/linecheck/packs/teams.json');
   const m365 = readJson('site/linecheck/packs/m365.json');
 
   assert.doesNotThrow(() => validatePack(avdGov, endpointMap, regionMap.govRegions));
   assert.doesNotThrow(() => validatePack(w365, endpointMap, regionMap.regions));
+  assert.doesNotThrow(() => validatePack(w365Gov, endpointMap, regionMap.govRegions));
   assert.doesNotThrow(() => validatePack(teams, endpointMap, regionMap.regions));
   assert.doesNotThrow(() => validatePack(m365, endpointMap, regionMap.regions));
 
@@ -80,6 +84,36 @@ test('Azure US Government and workload packs (Windows 365, Teams VDI, Microsoft 
   for (const host of [...govTargets, ...govRegionalHosts]) {
     assert.doesNotMatch(host, /\.(com|windows\.net)$/i, `avd-gov must probe zero .com or .windows.net hosts (${host})`);
     assert.match(host, /\.(azure\.us|usgovcloudapi\.net|microsoft\.us|microsoftonline\.us)$/i, `avd-gov host must be US Government (${host})`);
+  }
+
+  for (const key of Object.keys(w365Gov)) {
+    assert.ok(Object.hasOwn(schema.properties, key), `w365-gov root key '${key}' must exist in schema.json`);
+  }
+  for (const key of Object.keys(w365Gov.endpointSource)) {
+    assert.ok(Object.hasOwn(schema.properties.endpointSource.properties, key), `w365-gov endpointSource key '${key}' must exist in schema.json`);
+  }
+  assert.equal(w365Gov.cloud, 'gov');
+  assert.equal(w365Gov.workload, 'w365');
+  assert.equal(w365Gov.endpointSource.repo, 'avd-ops/avd-assess');
+  assert.equal(w365Gov.endpointSource.path, 'contracts/cloud-environments.json');
+  assert.equal(w365Gov.endpointSource.commit, '26f99bd4f2337814b18725cb7a3ade025501b058');
+  assert.equal(w365Gov.endpointSource.sha256, '0228685c84a8ae85c886c7f14a0698deefca3bf9c7215c246e090e5f738a269c');
+  assert.equal(w365Gov.shortpathNote.claim, 'ref:configure-rdp-shortpath#turn-public-cloud-only');
+  assert.ok(w365Gov.hosts.some((h) => h.host === 'login.microsoftonline.us' && h.required));
+  assert.ok(w365Gov.hosts.some((h) => h.host === 'portal.manage.microsoft.us' && h.required));
+  assert.ok(w365Gov.hosts.some((h) => h.host === 'rdweb.wvd.azure.us' && h.required));
+  assert.ok(w365Gov.hosts.some((h) => h.host === 'rdbroker.wvd.azure.us' && h.required));
+  assert.ok(w365Gov.hosts.some((h) => h.host === 'm.manage.microsoft.us'));
+  assert.ok(w365Gov.hosts.some((h) => h.host === 'graph.microsoft.us'));
+  assert.ok(w365Gov.notTested.includes('gov.wvd'));
+  assert.ok(w365Gov.notTested.includes('gov.w365.infra'));
+  assert.ok(w365Gov.notTested.includes('gov.relay'));
+  assert.deepEqual(w365Gov.stun, []);
+
+  const w365GovTargets = probeTargets(w365Gov, endpointMap).map((t) => t.host);
+  for (const host of [...w365GovTargets, ...govRegionalHosts]) {
+    assert.doesNotMatch(host, /\.(com|windows\.net)$/i, `w365-gov must probe zero .com or .windows.net hosts (${host})`);
+    assert.match(host, /\.(azure\.us|usgovcloudapi\.net|microsoft\.us|microsoftonline\.us)$/i, `w365-gov host must be US Government (${host})`);
   }
 
   assert.ok(w365.hosts.some((h) => h.host === 'windows.cloud.microsoft' && h.required));
@@ -105,6 +139,18 @@ test('helpdesk link builder formats cloud, pack, workloads, region, and lite que
   assert.equal(
     buildHelpdeskUrl({ baseUrl: 'https://linecheck.avd-ops.dev/?old=1#hash', cloud: 'gov', pack: 'avd', region: 'usgovvirginia', lite: true }),
     'https://linecheck.avd-ops.dev/?cloud=gov&pack=avd-gov&region=usgovvirginia&lite=1'
+  );
+  assert.equal(
+    buildHelpdeskUrl({ baseUrl: 'https://linecheck.avd-ops.dev/', cloud: 'gov', workloads: ['w365'], region: 'usgovvirginia', lite: true }),
+    'https://linecheck.avd-ops.dev/?cloud=gov&pack=w365-gov&region=usgovvirginia&lite=1'
+  );
+  assert.equal(
+    buildHelpdeskUrl({ baseUrl: 'https://linecheck.avd-ops.dev/', cloud: 'gov', pack: 'w365', region: 'usgovvirginia', lite: false }),
+    'https://linecheck.avd-ops.dev/?cloud=gov&pack=w365-gov&region=usgovvirginia'
+  );
+  assert.equal(
+    buildHelpdeskUrl({ baseUrl: 'https://linecheck.avd-ops.dev/', cloud: 'gov', pack: 'w365-gov', region: 'usgovarizona', lite: false }),
+    'https://linecheck.avd-ops.dev/?cloud=gov&pack=w365-gov&region=usgovarizona'
   );
   assert.equal(
     buildHelpdeskUrl({ baseUrl: 'https://linecheck.avd-ops.dev/', cloud: 'commercial', workloads: ['w365', 'teams'], region: 'eastus', lite: false }),

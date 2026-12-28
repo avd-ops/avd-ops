@@ -1,7 +1,7 @@
 {
   "$comment": "The one list of credits on avd-ops.dev/credits.html, built by scripts/site/build-credits.mjs. Link upstream and say what we use it for in our own words; never restate the source. A license is what the repo's LICENSE file says, read on the date in 'checked'. Name a person only if they are a public contributor to these repos or have said yes. Neutral third-party names are allowed per decision 0036 (no endorsements or private repo names). Public sources only.",
   "org": "avd-ops",
-  "checked": "2026-12-27",
+  "checked": "2026-12-28",
   "adopted": [
     {
       "name": "Azure Verified Modules",
@@ -406,6 +406,48 @@
       "url": "https://github.com/verboompj/SovArchitect",
       "license": "MIT",
       "why": "Prior art for subordinated agent wrappers over deterministic state machines (queued for ADR 0072 Wave 3)"
+    },
+    {
+      "name": "Microsoft MCP",
+      "url": "https://github.com/microsoft/mcp",
+      "license": "MIT",
+      "why": "Official Microsoft MCP server patterns for Entra ID and Azure RBAC tool integration reviewed during avd-swarm-mcp Phase 0 validation; zero code bundled (ADRs 0055, 0068)"
+    },
+    {
+      "name": "Microsoft MCP Azure Security Guide",
+      "url": "https://github.com/microsoft/mcp-azure-security-guide",
+      "license": "MIT",
+      "why": "Security baseline for hosting MCP servers on Azure Container Apps with Entra ID, RFC 9728 Protected Resource Metadata, and per-tool OAuth scopes (MCP-01 through MCP-12)"
+    },
+    {
+      "name": "Microsoft MCP Gateway",
+      "url": "https://github.com/microsoft/mcp-gateway",
+      "license": "MIT",
+      "why": "Reference architecture for MCP HTTP gateway framing, session routing, and header checks; avd-swarm-mcp keeps a tighter 128 KB body cap and stdlib HTTP runtime"
+    },
+    {
+      "name": "Microsoft RAMPART",
+      "url": "https://github.com/microsoft/RAMPART",
+      "license": "MIT",
+      "why": "Prior art for runtime agent policy enforcement, tool allowlisting, and fail-closed guardrail design across autonomous workflows"
+    },
+    {
+      "name": "Microsoft Agent Governance Toolkit",
+      "url": "https://github.com/microsoft/agent-governance-toolkit",
+      "license": "MIT",
+      "why": "Governance and auditability reference for human-in-the-loop checkpoints, caller attribution, and bounded agent execution"
+    },
+    {
+      "name": "Microsoft Azure Skills",
+      "url": "https://github.com/microsoft/azure-skills",
+      "license": "MIT",
+      "why": "Reusable agent skill and prompt conventions for Azure operations reviewed during the Workbench and MCP upstream validation audit"
+    },
+    {
+      "name": "MCP Apps (ext-apps)",
+      "url": "https://github.com/modelcontextprotocol/ext-apps",
+      "license": "MIT-to-Apache-2.0 / CC-BY-4.0",
+      "why": "Official MCP Apps 2026-01-26 wire specification (text/html;profile=mcp-app, _meta.ui.csp, _meta.ui.resourceUri); avd-swarm-mcp implements zero-JS static ui:// cards without dynamic postMessage hydration"
     }
   ],
   "references": {

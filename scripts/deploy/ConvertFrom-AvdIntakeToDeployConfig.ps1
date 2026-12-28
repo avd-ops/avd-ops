@@ -95,6 +95,9 @@ Indicates whether the deployment targets a disposable lab subscription (defaults
 .PARAMETER VirtualMachineSize
 Optional Azure VM SKU override matching deploy-contract.json patterns.vmSize.
 
+.PARAMETER DeploymentVirtualMachineSize
+Optional Azure VM SKU override for the FederalAVD deployment helper VM (mapped to deploymentVirtualMachineSize on automated pools and deploymentVmSize on standard pools; rejected on poc).
+
 .PARAMETER SessionHostCount
 Optional explicit session host count (1..500); otherwise derived deterministically from C19 sampleBand.
 
@@ -244,6 +247,9 @@ param(
 
     [Parameter()]
     [object[]]$SessionHostVmApplications,
+
+    [Parameter()]
+    [string]$DeploymentVirtualMachineSize,
 
     [Parameter()]
     [string]$RepoRoot
@@ -1640,6 +1646,16 @@ if ($enableMonitoring) {
 }
 if ($normVmApps.Count -gt 0) {
     $config['sessionHostVmApplications'] = $normVmApps
+}
+if (-not [string]::IsNullOrWhiteSpace($DeploymentVirtualMachineSize)) {
+    $depVmTrim = $DeploymentVirtualMachineSize.Trim()
+    if ($depVmTrim -cnotmatch '\AStandard_[A-Za-z0-9_]{2,40}\z') {
+        throw "Invalid DeploymentVirtualMachineSize '$depVmTrim'."
+    }
+    if ($resolvedPath -ceq 'poc') {
+        throw "DeploymentVirtualMachineSize is not supported for path 'poc'."
+    }
+    $config['deploymentVirtualMachineSize'] = $depVmTrim
 }
 if ($null -ne $mergedNaming) {
     $config['namingConvention'] = $mergedNaming

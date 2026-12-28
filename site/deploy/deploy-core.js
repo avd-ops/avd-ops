@@ -1589,6 +1589,9 @@
       if (Array.isArray(cfg.sessionHostVmApplications) && cfg.sessionHostVmApplications.length > 0) {
         throw new Error('sessionHostVmApplications is only supported on path "automated" (got "poc").');
       }
+      if (typeof cfg.deploymentVirtualMachineSize === 'string' && cfg.deploymentVirtualMachineSize.trim() !== '') {
+        throw new Error('deploymentVirtualMachineSize is not supported for path "poc".');
+      }
       set('identifier', core.check(cfg.identifier, PATTERNS.prefix, 'identifier'));
       const vmPrefix = core.check(cfg.virtualMachineNamePrefix, PATTERNS.prefix, 'virtualMachineNamePrefix');
       if (vmPrefix.length > 14) {
@@ -1666,6 +1669,13 @@
         throw new Error(`keyVaultRetentionInDays (${kvRet}) must be between ${SAFE_LIMITS.hsmMinRetentionDays} and ${SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays}.`);
       }
       set('keyVaultRetentionInDays', kvRet);
+      if (cfg.virtualMachineSize !== undefined && cfg.virtualMachineSize !== null && String(cfg.virtualMachineSize).trim() !== '') {
+        set('virtualMachineSize', core.check(String(cfg.virtualMachineSize).trim(), PATTERNS.vmSize, 'virtualMachineSize'));
+      }
+      if (cfg.deploymentVirtualMachineSize !== undefined && cfg.deploymentVirtualMachineSize !== null && String(cfg.deploymentVirtualMachineSize).trim() !== '') {
+        const depVmSku = core.check(String(cfg.deploymentVirtualMachineSize).trim(), PATTERNS.vmSize, 'deploymentVirtualMachineSize');
+        set(stage === 'automated' ? 'deploymentVirtualMachineSize' : 'deploymentVmSize', depVmSku);
+      }
       set('tags', tagsValue);
     }
 
@@ -2223,7 +2233,10 @@
       ? Math.max(1, explicitHelperCount)
       : ((cfg.enableHelperVm === true || explicitHelperCount > 0) ? (explicitHelperCount || 1) : 0);
     if (helperHosts > 0) {
-      add('helperVm:Standard_D2ads_v5', 'standing', helperHosts, '1 Hour', path === 'automated' ? 'Deployment helper VM (unconditional in automatedHostPool.bicep)' : 'Deployment helper VM');
+      const helperSku = (typeof cfg.deploymentVirtualMachineSize === 'string' && cfg.deploymentVirtualMachineSize.trim())
+        ? core.check(cfg.deploymentVirtualMachineSize.trim(), PATTERNS.vmSize, 'deploymentVirtualMachineSize')
+        : 'Standard_D2ads_v5';
+      add(`helperVm:${helperSku}`, 'standing', helperHosts, '1 Hour', path === 'automated' ? 'Deployment helper VM (unconditional in automatedHostPool.bicep)' : 'Deployment helper VM');
     }
 
     // OS disks for session hosts + helper VMs
@@ -2806,6 +2819,14 @@
       if (normVmApps.length > 0) {
         out.sessionHostVmApplications = normVmApps;
       }
+    }
+
+    if (typeof cfg.deploymentVirtualMachineSize === 'string' && cfg.deploymentVirtualMachineSize.trim() !== '') {
+      const depVmSku = core.check(cfg.deploymentVirtualMachineSize.trim(), PATTERNS.vmSize, 'deploymentVirtualMachineSize');
+      if (path === 'poc') {
+        throw new Error('deploymentVirtualMachineSize is not supported for path "poc".');
+      }
+      out.deploymentVirtualMachineSize = depVmSku;
     }
 
     if (cfg.monitoringSubscriptionId !== undefined && cfg.monitoringSubscriptionId !== null && cfg.monitoringSubscriptionId !== '') {

@@ -50,7 +50,7 @@ $script:RequiredAzModuleMapByMode = [ordered]@{
         'Az.Resources'           = @('Get-AzResourceGroup', 'Get-AzResource', 'Get-AzResourceProvider', 'Get-AzRoleAssignment', 'Update-AzTag')
         'Az.Compute'             = @('Get-AzVMUsage', 'Get-AzComputeResourceSku', 'Get-AzVMImage', 'Get-AzVM', 'New-AzVM', 'Remove-AzVM', 'Invoke-AzVMRunCommand', 'Get-AzDisk', 'Remove-AzDisk')
         'Az.MarketplaceOrdering' = @('Get-AzMarketplaceTerms')
-        'Az.Network'             = @('Get-AzVirtualNetwork', 'Get-AzNetworkSecurityGroup', 'Get-AzRouteTable', 'New-AzNetworkInterface', 'Remove-AzNetworkInterface')
+        'Az.Network'             = @('Get-AzVirtualNetwork', 'Get-AzNetworkSecurityGroup', 'Get-AzRouteTable', 'Get-AzNetworkInterface', 'New-AzNetworkInterface', 'Remove-AzNetworkInterface')
         'Az.PrivateDns'          = @('Get-AzPrivateDnsVirtualNetworkLink')
         'Az.KeyVault'            = @('Get-AzKeyVault')
     }
@@ -3230,9 +3230,11 @@ function Test-DeployPreflight {
     }
     $hostCount = if ($pathKey -eq 'poc' -and $Config['deployFSLogixStorage'] -ne $false) { 2 } elseif ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) { [int]$Config['sessionHostCount'] } else { 1 }
     $helperCount = if ($pathKey -eq 'automated' -or $Config['enableHelperVm'] -eq $true) { 1 } else { 0 }
+    $helperSkuPre = if ($Config.Contains('deploymentVirtualMachineSize') -and -not [string]::IsNullOrWhiteSpace([string]$Config['deploymentVirtualMachineSize'])) { [string]$Config['deploymentVirtualMachineSize'] } else { 'Standard_D2ads_v5' }
+    $vcpusPerHelper = if ($helperCount -gt 0) { Get-VcpuCountForVmSku -VmSize $helperSkuPre } else { 0 }
     $keepOneHeadroom = if ($pathKey -eq 'automated' -and ($Config['failedSessionHostCleanupPolicy'] -ne 'DeleteAll')) { 1 } else { 0 }
     $vcpusPerHost = Get-VcpuCountForVmSku -VmSize $vmSize
-    $neededTotalVcpus = ($hostCount + $keepOneHeadroom) * $vcpusPerHost + ($helperCount * 2)
+    $neededTotalVcpus = ($hostCount + $keepOneHeadroom) * $vcpusPerHost + ($helperCount * $vcpusPerHelper)
 
     # 3. Compute VM quotas (Total Regional vCPUs AND per-family vCPU quota)
     try {
@@ -4076,7 +4078,16 @@ function Resolve-MeterNeedsForConfig {
         [decimal]0
     }
     if ($helperHosts -gt 0) {
-        $needed['helperVm:Standard_D2ads_v5'] = $helperHosts
+        $helperSku = if ($Config.Contains('deploymentVirtualMachineSize') -and -not [string]::IsNullOrWhiteSpace([string]$Config['deploymentVirtualMachineSize'])) {
+            [string]$Config['deploymentVirtualMachineSize']
+        }
+        else {
+            'Standard_D2ads_v5'
+        }
+        if ($helperSku -cnotmatch '\AStandard_[A-Za-z0-9_]{2,40}\z') {
+            throw "Invalid deploymentVirtualMachineSize '$helperSku'."
+        }
+        $needed["helperVm:$helperSku"] = $helperHosts
     }
 
     # OS disks for session hosts + helper VMs
@@ -4253,7 +4264,7 @@ function Get-DeployPrices {
         $neededDyn = Resolve-MeterNeedsForConfig -Config $Config -Contract $contract
         foreach ($dmk in $neededDyn.Keys) {
             if ($resolved.Contains($dmk)) { continue }
-            if ($dmk -notmatch '\Avm:Standard_[A-Za-z0-9_]{2,40}\z') { continue }
+            if ($dmk -notmatch '\A(?:vm|helperVm):Standard_[A-Za-z0-9_]{2,40}\z') { continue }
             $exactKey = "$cloud|$region|$dmk"
             if (-not $lookupMap.ContainsKey($exactKey)) { continue }
             $hit = $lookupMap[$exactKey]
@@ -5568,6 +5579,9 @@ function New-InertParametersFile {
             if (-not $vmSizeRx.IsMatch($vmSku)) {
                 throw "Invalid virtualMachineSize '$vmSku'."
             }
+            if ($Config.Contains('deploymentVirtualMachineSize') -and -not [string]::IsNullOrWhiteSpace([string]$Config['deploymentVirtualMachineSize'])) {
+                throw "deploymentVirtualMachineSize is not supported for path 'poc'."
+            }
             & $setParam 'virtualMachineSize' $vmSku
             $deployFs = if ($Config.Contains('deployFSLogixStorage')) { [bool]$Config['deployFSLogixStorage'] } else { $true }
             & $setParam 'deployFSLogixStorage' $deployFs
@@ -5782,6 +5796,27 @@ function New-InertParametersFile {
                 }
                 if ($Stage -eq 'automated' -and $TemplateJson['parameters'].Contains('sessionHostVmApplications') -and $normVmApps.Count -gt 0) {
                     & $setParam 'sessionHostVmApplications' $normVmApps
+                }
+                if ($Config.Contains('virtualMachineSize') -and -not [string]::IsNullOrWhiteSpace([string]$Config['virtualMachineSize'])) {
+                    $stageVmSku = [string]$Config['virtualMachineSize']
+                    if (-not $vmSizeRx.IsMatch($stageVmSku)) {
+                        throw "Invalid virtualMachineSize '$stageVmSku'."
+                    }
+                    if ($TemplateJson['parameters'].Contains('virtualMachineSize')) {
+                        & $setParam 'virtualMachineSize' $stageVmSku
+                    }
+                }
+                if ($Config.Contains('deploymentVirtualMachineSize') -and -not [string]::IsNullOrWhiteSpace([string]$Config['deploymentVirtualMachineSize'])) {
+                    $depVmSku = [string]$Config['deploymentVirtualMachineSize']
+                    if (-not $vmSizeRx.IsMatch($depVmSku)) {
+                        throw "Invalid deploymentVirtualMachineSize '$depVmSku'."
+                    }
+                    if ($Stage -eq 'automated' -and $TemplateJson['parameters'].Contains('deploymentVirtualMachineSize')) {
+                        & $setParam 'deploymentVirtualMachineSize' $depVmSku
+                    }
+                    elseif ($Stage -eq 'standard' -and $TemplateJson['parameters'].Contains('deploymentVmSize')) {
+                        & $setParam 'deploymentVmSize' $depVmSku
+                    }
                 }
             }
             & $setParam 'tags' $tagsVal
@@ -11353,12 +11388,26 @@ function Invoke-BrownfieldLiveEgressProbe {
             $vmCfg = [Activator]::CreateInstance($psVmType)
             $vmCfg.Name = $vmName
             $vmCfg.Identity = $null
-            $vmCfg.HardwareProfile = [Microsoft.Azure.Management.Compute.Models.HardwareProfile]::new($selectedSku)
-            $sshKeyObj = [Microsoft.Azure.Management.Compute.Models.SshPublicKey]::new('/home/avdprobe/.ssh/authorized_keys', $sshPubKey)
-            $sshCfg = [Microsoft.Azure.Management.Compute.Models.SshConfiguration]::new(@($sshKeyObj))
-            $linuxCfg = [Microsoft.Azure.Management.Compute.Models.LinuxConfiguration]::new($true, $sshCfg)
-            $vmCfg.OSProfile = [Microsoft.Azure.Management.Compute.Models.OSProfile]::new($vmName, 'avdprobe', $null, $null, $linuxCfg)
-            $osDiskObj = [Microsoft.Azure.Management.Compute.Models.OSDisk]::new('FromImage')
+            $hwProf = [Microsoft.Azure.Management.Compute.Models.HardwareProfile]::new()
+            $hwProf.VmSize = $selectedSku
+            $vmCfg.HardwareProfile = $hwProf
+            $sshKeyObj = [Microsoft.Azure.Management.Compute.Models.SshPublicKey]::new()
+            $sshKeyObj.Path = '/home/avdprobe/.ssh/authorized_keys'
+            $sshKeyObj.KeyData = $sshPubKey
+            $sshKeyList = [System.Collections.Generic.List[Microsoft.Azure.Management.Compute.Models.SshPublicKey]]::new()
+            $sshKeyList.Add($sshKeyObj)
+            $sshCfg = [Microsoft.Azure.Management.Compute.Models.SshConfiguration]::new()
+            $sshCfg.PublicKeys = $sshKeyList
+            $linuxCfg = [Microsoft.Azure.Management.Compute.Models.LinuxConfiguration]::new()
+            $linuxCfg.DisablePasswordAuthentication = $true
+            $linuxCfg.Ssh = $sshCfg
+            $osProf = [Microsoft.Azure.Management.Compute.Models.OSProfile]::new()
+            $osProf.ComputerName = $vmName
+            $osProf.AdminUsername = 'avdprobe'
+            $osProf.LinuxConfiguration = $linuxCfg
+            $vmCfg.OSProfile = $osProf
+            $osDiskObj = [Microsoft.Azure.Management.Compute.Models.OSDisk]::new()
+            $osDiskObj.CreateOption = 'FromImage'
             $osDiskObj.Name = $diskName
             $osDiskObj.DiskSizeGB = [int]$probeContract['osDisk']['diskSizeGB']
             $osDiskObj.DeleteOption = 'Delete'
@@ -11369,9 +11418,18 @@ function Invoke-BrownfieldLiveEgressProbe {
             $imgRefObj.Offer = [string]$imgSpec['offer']
             $imgRefObj.Sku = [string]$imgSpec['sku']
             $imgRefObj.Version = $effectiveImageVer
-            $vmCfg.StorageProfile = [Microsoft.Azure.Management.Compute.Models.StorageProfile]::new($imgRefObj, $osDiskObj)
-            $nicRef = [Microsoft.Azure.Management.Compute.Models.NetworkInterfaceReference]::new($nicId, $true)
-            $vmCfg.NetworkProfile = [Microsoft.Azure.Management.Compute.Models.NetworkProfile]::new(@($nicRef))
+            $storageProf = [Microsoft.Azure.Management.Compute.Models.StorageProfile]::new()
+            $storageProf.ImageReference = $imgRefObj
+            $storageProf.OsDisk = $osDiskObj
+            $vmCfg.StorageProfile = $storageProf
+            $nicRef = [Microsoft.Azure.Management.Compute.Models.NetworkInterfaceReference]::new()
+            $nicRef.Id = $nicId
+            $nicRef.Primary = $true
+            $nicList = [System.Collections.Generic.List[Microsoft.Azure.Management.Compute.Models.NetworkInterfaceReference]]::new()
+            $nicList.Add($nicRef)
+            $netProf = [Microsoft.Azure.Management.Compute.Models.NetworkProfile]::new()
+            $netProf.NetworkInterfaces = $nicList
+            $vmCfg.NetworkProfile = $netProf
         }
         else {
             $vmCfg = [pscustomobject]@{
@@ -12269,13 +12327,23 @@ function Invoke-FederalAvdPause {
                     $spSub = $Matches[1]; $spRg = $Matches[2]; $spName = $Matches[3]
                     $spCtx = Get-ContextForSubscription -SubscriptionId $spSub -PinnedContexts $pinnedContexts
                     $spObj = Get-AzWvdScalingPlan -ResourceGroupName $spRg -Name $spName -DefaultProfile $spCtx -ErrorAction Stop
+                    $hprType = 'Microsoft.Azure.PowerShell.Cmdlets.DesktopVirtualization.Models.ScalingHostPoolReference' -as [type]
                     $updatedRefs = @()
                     foreach ($hpr in @($spObj.HostPoolReference)) {
                         if ($null -eq $hpr) { continue }
                         $isTarget = ([string]$hpr.HostPoolArmPath -ieq [string]$spSnap['hostPoolArmPath'])
-                        $updatedRefs += [pscustomobject]@{
-                            HostPoolArmPath    = [string]$hpr.HostPoolArmPath
-                            ScalingPlanEnabled = if ($isTarget) { $false } else { [bool]$hpr.ScalingPlanEnabled }
+                        $nextEnabled = if ($isTarget) { $false } else { [bool]$hpr.ScalingPlanEnabled }
+                        if ($null -ne $hprType) {
+                            $refObj = [Activator]::CreateInstance($hprType)
+                            $refObj.HostPoolArmPath = [string]$hpr.HostPoolArmPath
+                            $refObj.ScalingPlanEnabled = $nextEnabled
+                            $updatedRefs += $refObj
+                        }
+                        else {
+                            $updatedRefs += [pscustomobject]@{
+                                HostPoolArmPath    = [string]$hpr.HostPoolArmPath
+                                ScalingPlanEnabled = $nextEnabled
+                            }
                         }
                     }
                     [void](Update-AzWvdScalingPlan -ResourceGroupName $spRg -Name $spName -HostPoolReference $updatedRefs -DefaultProfile $spCtx -ErrorAction Stop)
@@ -12897,13 +12965,23 @@ function Invoke-FederalAvdResumePaused {
             $spCtx = Get-ContextForSubscription -SubscriptionId $spSub -PinnedContexts $pinnedContexts
             try {
                 $spObj = Get-AzWvdScalingPlan -ResourceGroupName $spRg -Name $spName -DefaultProfile $spCtx -ErrorAction Stop
+                $hprType = 'Microsoft.Azure.PowerShell.Cmdlets.DesktopVirtualization.Models.ScalingHostPoolReference' -as [type]
                 $updatedRefs = @()
                 foreach ($hpr in @($spObj.HostPoolReference)) {
                     if ($null -eq $hpr) { continue }
                     $isMatch = ([string]$hpr.HostPoolArmPath -ieq $targetHpPath)
-                    $updatedRefs += [pscustomobject]@{
-                        HostPoolArmPath    = [string]$hpr.HostPoolArmPath
-                        ScalingPlanEnabled = if ($isMatch) { $priorEnabled } else { [bool]$hpr.ScalingPlanEnabled }
+                    $nextEnabled = if ($isMatch) { $priorEnabled } else { [bool]$hpr.ScalingPlanEnabled }
+                    if ($null -ne $hprType) {
+                        $refObj = [Activator]::CreateInstance($hprType)
+                        $refObj.HostPoolArmPath = [string]$hpr.HostPoolArmPath
+                        $refObj.ScalingPlanEnabled = $nextEnabled
+                        $updatedRefs += $refObj
+                    }
+                    else {
+                        $updatedRefs += [pscustomobject]@{
+                            HostPoolArmPath    = [string]$hpr.HostPoolArmPath
+                            ScalingPlanEnabled = $nextEnabled
+                        }
                     }
                 }
                 [void](Update-AzWvdScalingPlan -ResourceGroupName $spRg -Name $spName -HostPoolReference $updatedRefs -DefaultProfile $spCtx -ErrorAction Stop)

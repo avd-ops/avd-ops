@@ -288,6 +288,11 @@
           "exclusiveMinimum": 0,
           "maximum": 100000
         },
+        "helperVm:Standard_D2ds_v5": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
         "helperVm:Standard_B2s": {
           "type": "number",
           "exclusiveMinimum": 0,
@@ -799,6 +804,11 @@
           "maxLength": 49,
           "pattern": "^Standard_[A-Za-z0-9_]{2,40}$"
         },
+        "deploymentVirtualMachineSize": {
+          "type": "string",
+          "maxLength": 49,
+          "pattern": "^Standard_[A-Za-z0-9_]{2,40}$"
+        },
         "deployNetworking": {
           "type": "boolean"
         },
@@ -1184,6 +1194,11 @@
               "identitySolution": {
                 "const": "EntraKerberos-CloudOnly"
               }
+            },
+            "not": {
+              "required": [
+                "deploymentVirtualMachineSize"
+              ]
             }
           }
         },

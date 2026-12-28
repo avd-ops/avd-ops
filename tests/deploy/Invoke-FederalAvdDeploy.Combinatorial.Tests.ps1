@@ -609,4 +609,80 @@ Describe 'Tier 1 Combinatorial Parameter-Binding Suite' {
         $paramsDoc['parameters']['sessionHostVmApplications']['value'].Count | Should -Be 1
         Assert-ParamValueAgainstTemplateSpec -Stage 'automated' -ParamName 'sessionHostVmApplications' -Value $paramsDoc['parameters']['sessionHostVmApplications']['value'] -Spec $tplSnap['parameters']['sessionHostVmApplications']
     }
+
+    It 'maps deploymentVirtualMachineSize and virtualMachineSize cleanly on automated and standard, prices helperVm:Standard_D2ds_v5, and rejects poc/invalid SKUs' {
+        $pinnedSha = [string]$script:Bundle.Contract['pinnedSha40']
+        $autoCfg = New-ComboConfigForCell -Cell @{
+            path             = 'automated'
+            cloud            = 'commercial'
+            identitySolution = 'EntraKerberos-CloudOnly'
+            networkingMode   = 'nat'
+            sharedServices   = $true
+            storageBackend   = 'azureFiles'
+            keyManagement    = 'CustomerManaged'
+            reuseExisting    = 'all-off'
+        } -Sha40 $pinnedSha
+        $autoCfg['schema'] = 'deploy-config/v2'
+        $autoCfg['location'] = 'centralus'
+        $autoCfg['virtualMachineSize'] = 'Standard_D2as_v6'
+        $autoCfg['deploymentVirtualMachineSize'] = 'Standard_D2ds_v5'
+        (Test-DeployJsonSchema -Data $autoCfg -Schema $script:Bundle.ConfigSchema).Valid | Should -BeTrue
+
+        $prices = Get-DeployPrices -Config $autoCfg -NowUtc ([DateTimeOffset]::Parse('2026-12-28T17:00:00Z')) -RepoRoot $script:RepoRoot
+        $est = Get-DeployCostEstimate -Config $autoCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        $d2dsLine = $est.Lines | Where-Object { $_['meterKey'] -eq 'helperVm:Standard_D2ds_v5' }
+        $d2dsLine['qty'] | Should -Be 1
+        $d2dsLine['unitPrice'] | Should -Be 0.22D
+
+        $stagingDir = Join-Path $script:ComboTempRoot 'dep-vm-size-stage'
+        [void](New-HardenedDirectory -Path $stagingDir)
+        $autoTpl = @{ parameters = $script:FullSnapshot['templates']['automatedHostPool']['parameters'] }
+        $autoParamFile = New-InertParametersFile -Stage 'automated' -Config $autoCfg -StagingDirectory $stagingDir -TemplateJson $autoTpl -ChainedOutputs @{ subnetResourceIds = @($script:SubnetId) } -RepoRoot $script:RepoRoot
+        $autoParams = Read-DeployJsonSafe -Path $autoParamFile
+        Remove-Item -LiteralPath $autoParamFile -Force -ErrorAction SilentlyContinue
+        $autoParams['parameters']['deploymentVirtualMachineSize']['value'] | Should -Be 'Standard_D2ds_v5'
+        $autoParams['parameters']['virtualMachineSize']['value'] | Should -Be 'Standard_D2as_v6'
+
+        $stdCfg = New-ComboConfigForCell -Cell @{
+            path             = 'standard'
+            cloud            = 'commercial'
+            identitySolution = 'EntraKerberos-CloudOnly'
+            networkingMode   = 'nat'
+            sharedServices   = $true
+            storageBackend   = 'azureFiles'
+            keyManagement    = 'PlatformManaged'
+            reuseExisting    = 'all-off'
+        } -Sha40 $pinnedSha
+        $stdCfg['schema'] = 'deploy-config/v2'
+        $stdCfg['enableHelperVm'] = $true
+        $stdCfg['virtualMachineSize'] = 'Standard_D2as_v6'
+        $stdCfg['deploymentVirtualMachineSize'] = 'Standard_B2s'
+        $stdTpl = @{ parameters = $script:FullSnapshot['templates']['hostpool']['parameters'] }
+        $stdParamFile = New-InertParametersFile -Stage 'standard' -Config $stdCfg -StagingDirectory $stagingDir -TemplateJson $stdTpl -ChainedOutputs @{ subnetResourceIds = @($script:SubnetId) } -RepoRoot $script:RepoRoot
+        $stdParams = Read-DeployJsonSafe -Path $stdParamFile
+        Remove-Item -LiteralPath $stdParamFile -Force -ErrorAction SilentlyContinue
+        $stdParams['parameters']['deploymentVmSize']['value'] | Should -Be 'Standard_B2s'
+        $stdParams['parameters']['virtualMachineSize']['value'] | Should -Be 'Standard_D2as_v6'
+        $stdParams['parameters'].Contains('deploymentVirtualMachineSize') | Should -BeFalse
+
+        $pocCfg = New-ComboConfigForCell -Cell @{
+            path             = 'poc'
+            cloud            = 'commercial'
+            identitySolution = 'EntraKerberos-CloudOnly'
+            networkingMode   = 'none'
+            sharedServices   = $false
+            storageBackend   = 'azureFiles'
+            keyManagement    = 'PlatformManaged'
+            reuseExisting    = 'all-off'
+        } -Sha40 $pinnedSha
+        $pocCfg['schema'] = 'deploy-config/v2'
+        $pocCfg['deploymentVirtualMachineSize'] = 'Standard_D2ds_v5'
+        (Test-DeployJsonSchema -Data $pocCfg -Schema $script:Bundle.ConfigSchema).Valid | Should -BeFalse
+        { New-InertParametersFile -Stage 'poc' -Config $pocCfg -StagingDirectory $stagingDir -RepoRoot $script:RepoRoot } | Should -Throw '*not supported for path ''poc''*'
+
+        $badSkuCfg = [ordered]@{}
+        foreach ($k in $autoCfg.Keys) { $badSkuCfg[$k] = $autoCfg[$k] }
+        $badSkuCfg['deploymentVirtualMachineSize'] = 'bad sku!'
+        { New-InertParametersFile -Stage 'automated' -Config $badSkuCfg -StagingDirectory $stagingDir -TemplateJson $autoTpl -ChainedOutputs @{ subnetResourceIds = @($script:SubnetId) } -RepoRoot $script:RepoRoot } | Should -Throw '*Invalid deploymentVirtualMachineSize*'
+    }
 }

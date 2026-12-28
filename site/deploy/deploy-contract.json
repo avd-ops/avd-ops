@@ -680,6 +680,28 @@
       "note": "Deployment helper VM hourly compute (Standard_D2ads_v5)"
     },
     {
+      "meterKey": "helperVm:Standard_D2ds_v5",
+      "category": "standing",
+      "billingAggregation": "standingDaily",
+      "fixedHorizonMode": null,
+      "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
+      "quantitySource": "helperVmCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Virtual Machines",
+        "armSkuNameTemplate": "Standard_D2ds_v5",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.03,
+      "note": "Deployment helper VM hourly compute (Standard_D2ds_v5)"
+    },
+    {
       "meterKey": "helperVm:Standard_B2s",
       "category": "standing",
       "billingAggregation": "standingDaily",

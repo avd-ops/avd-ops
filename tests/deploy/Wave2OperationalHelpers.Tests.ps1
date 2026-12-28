@@ -1999,4 +1999,90 @@ Describe '4. Wave 2 AST Security Guards & Help Parity' {
         $LASTEXITCODE | Should -Be 0
         ($parityOut -join "`n") | Should -Match 'RESULT PASS'
     }
+
+    It 'uses parameterless ::new() on all Microsoft.Azure.Management.Compute.Models.* types in Invoke-BrownfieldLiveEgressProbe and includes Get-AzNetworkInterface in Tier2Probe map' {
+        $tokens = $null
+        $errors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($script:ModulePath, [ref]$tokens, [ref]$errors)
+        @($errors).Count | Should -Be 0
+
+        $fn = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Invoke-BrownfieldLiveEgressProbe' }, $true) | Select-Object -First 1
+        $fn | Should -Not -BeNullOrEmpty
+
+        $ctorCalls = $fn.Body.FindAll({ param($n) $n -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -and $n.Static -and $n.Member.Value -eq 'new' }, $true)
+        foreach ($cc in $ctorCalls) {
+            if ($cc.Expression.Extent.Text -match '^\[Microsoft\.Azure\.Management\.Compute\.Models\.') {
+                @($cc.Arguments | Where-Object { $null -ne $_ }).Count | Should -Be 0 -Because "Compute SDK constructor '$($cc.Extent.Text)' must use parameterless ::new() for Az.Compute compatibility"
+            }
+        }
+
+        $modMapText = [System.IO.File]::ReadAllText($script:ModulePath)
+        $modMapText | Should -Match "'Tier2Probe'\s*=\s*\[ordered\]@\{[\s\S]*?'Az\.Network'\s*=\s*@\(.*?'Get-AzNetworkInterface'.*?\)"
+    }
+
+    It 'builds PSVirtualMachine and ScalingHostPoolReference cleanly against real Az.Compute and Az.DesktopVirtualization SDK assemblies when installed' {
+        $hasCompute = $null -ne (Get-Module -ListAvailable -Name 'Az.Compute' | Select-Object -First 1)
+        $hasDesktopVirt = $null -ne (Get-Module -ListAvailable -Name 'Az.DesktopVirtualization' | Select-Object -First 1)
+        if (-not $hasCompute -or -not $hasDesktopVirt) {
+            Set-ItResult -Skipped -Because 'Az.Compute and/or Az.DesktopVirtualization modules are not installed in this environment.'
+            return
+        }
+
+        $tokens = $null
+        $errors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($script:ModulePath, [ref]$tokens, [ref]$errors)
+        @($errors).Count | Should -Be 0
+        $fn = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Invoke-BrownfieldLiveEgressProbe' }, $true) | Select-Object -First 1
+        $ifNode = $fn.Body.FindAll({
+            param($n)
+            $n -is [System.Management.Automation.Language.IfStatementAst] -and
+            $n.Clauses[0].Item1.Extent.Text -match '\$null\s+-ne\s+\$psVmType'
+        }, $true) | Select-Object -First 1
+        $ifNode | Should -Not -BeNullOrEmpty
+
+        $vmBlockText = $ifNode.Extent.Text
+        $tmpScript = [System.IO.Path]::GetTempFileName() + '.ps1'
+        $childCode = @"
+`$ErrorActionPreference = 'Stop'
+Import-Module Az.Compute, Az.DesktopVirtualization -ErrorAction Stop
+`$vmCfg = `$null
+`$psVmType = 'Microsoft.Azure.Commands.Compute.Models.PSVirtualMachine' -as [type]
+if (`$null -eq `$psVmType) { throw 'PSVirtualMachine type missing after Import-Module Az.Compute.' }
+`$vmName = 'avdops-prb-0123456789'
+`$selectedSku = 'Standard_D2als_v6'
+`$sshPubKey = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ=='
+`$diskName = 'avdops-prb-0123456789-osdisk'
+`$probeContract = @{ osDisk = @{ diskSizeGB = 30; storageAccountType = 'StandardSSD_LRS' } }
+`$imgSpec = @{ publisher = 'Canonical'; offer = 'ubuntu-24_04-lts'; sku = 'server' }
+`$effectiveImageVer = '24.04.202612220'
+`$nicId = '/subscriptions/$($script:SubId)/resourceGroups/rg/providers/Microsoft.Network/networkInterfaces/avdops-prb-0123456789-nic'
+$vmBlockText
+if (`$vmCfg.HardwareProfile.VmSize -ne `$selectedSku) { throw 'VmSize mismatch' }
+if (`$vmCfg.OSProfile.ComputerName -ne `$vmName) { throw 'ComputerName mismatch' }
+if (`$vmCfg.OSProfile.AdminUsername -ne 'avdprobe') { throw 'AdminUsername mismatch' }
+if (`$vmCfg.OSProfile.LinuxConfiguration.Ssh.PublicKeys[0].KeyData -ne `$sshPubKey) { throw 'SSH KeyData mismatch' }
+if (`$vmCfg.StorageProfile.ImageReference.Version -ne `$effectiveImageVer) { throw 'ImageReference.Version mismatch' }
+if (`$vmCfg.StorageProfile.OsDisk.DeleteOption -ne 'Delete') { throw 'OsDisk.DeleteOption mismatch' }
+if (`$vmCfg.NetworkProfile.NetworkInterfaces[0].Id -ne `$nicId) { throw 'NetworkInterfaces[0].Id mismatch' }
+
+`$hprType = 'Microsoft.Azure.PowerShell.Cmdlets.DesktopVirtualization.Models.ScalingHostPoolReference' -as [type]
+if (`$null -eq `$hprType) { throw 'ScalingHostPoolReference type missing after Import-Module Az.DesktopVirtualization.' }
+`$refObj = [Activator]::CreateInstance(`$hprType)
+`$refObj.HostPoolArmPath = '/subscriptions/$($script:SubId)/resourceGroups/rg/providers/Microsoft.DesktopVirtualization/hostPools/hp'
+`$refObj.ScalingPlanEnabled = `$false
+if (-not (`$refObj -is [Microsoft.Azure.PowerShell.Cmdlets.DesktopVirtualization.Models.IScalingHostPoolReference])) {
+    throw 'ScalingHostPoolReference does not implement IScalingHostPoolReference.'
+}
+Write-Output 'REAL_SDK_OK'
+"@
+        try {
+            [System.IO.File]::WriteAllText($tmpScript, $childCode, [System.Text.UTF8Encoding]::new($false))
+            $out = & pwsh -NoProfile -File $tmpScript 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($out -join "`n")
+            ($out -join "`n") | Should -Match 'REAL_SDK_OK'
+        }
+        finally {
+            Remove-Item -LiteralPath $tmpScript -Force -ErrorAction SilentlyContinue
+        }
+    }
 }

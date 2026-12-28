@@ -9,9 +9,9 @@
       "repo": "avd-ops/avd-current-state",
       "layer": "assess",
       "maturity": "proven",
-      "tag": "v1.6.0",
-      "publishedAt": "2026-12-27",
-      "releaseUrl": "https://github.com/avd-ops/avd-current-state/releases/tag/v1.6.0"
+      "tag": "v1.7.0",
+      "publishedAt": "2026-12-28",
+      "releaseUrl": "https://github.com/avd-ops/avd-current-state/releases/tag/v1.7.0"
     },
     {
       "name": "avd-assess",
@@ -45,9 +45,9 @@
       "repo": "avd-ops/avd-swarm",
       "layer": "intelligence",
       "maturity": "pre-beta",
-      "tag": "v0.2.1",
-      "publishedAt": "2026-12-27",
-      "releaseUrl": "https://github.com/avd-ops/avd-swarm/releases/tag/v0.2.1"
+      "tag": "v0.3.0",
+      "publishedAt": "2026-12-28",
+      "releaseUrl": "https://github.com/avd-ops/avd-swarm/releases/tag/v0.3.0"
     },
     {
       "name": "avd-ops",

@@ -234,9 +234,11 @@
       url.searchParams.set('workloads', cleanWorkloads.join(','));
     } else if (cleanWorkloads.length === 1) {
       const single = cleanWorkloads[0];
-      url.searchParams.set('pack', single === 'avd' && cloud === 'gov' ? 'avd-gov' : single);
-    } else if (pack && ['generic', 'avd', 'avd-gov', 'w365', 'teams', 'm365'].includes(pack)) {
-      url.searchParams.set('pack', pack === 'avd' && cloud === 'gov' ? 'avd-gov' : pack);
+      const mapped = cloud === 'gov' && (single === 'avd' || single === 'w365') ? `${single}-gov` : single;
+      url.searchParams.set('pack', mapped);
+    } else if (pack && ['generic', 'avd', 'avd-gov', 'w365', 'w365-gov', 'teams', 'm365'].includes(pack)) {
+      const mapped = cloud === 'gov' && (pack === 'avd' || pack === 'w365') ? `${pack}-gov` : pack;
+      url.searchParams.set('pack', mapped);
     }
     if (typeof region === 'string' && /^[a-z0-9]+$/.test(region)) {
       url.searchParams.set('region', region);
