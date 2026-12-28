@@ -1,6 +1,6 @@
 # Script, Encoding, Help, and Report Standards
 
-> Community research project. Use at your own risk. No warranty. Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
+> Community research project. Use at your own risk. No warranty. Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.
 
 Single source of truth for PowerShell entry-point scripts, tracked text file encoding, generated human-readable reports, and reusable hygiene CI across active `avd-ops` repositories ([Decision 0046](knowledge/decisions/0046-centralized-script-and-report-guardrails.md)).
 
@@ -141,7 +141,8 @@ jobs:
 | `ps-entry-points` | string | `''` | Comma- or newline-separated relative paths or globs. Empty auto-discovers top-level `*.ps1` (excluding `*.Tests.ps1`). |
 | `ps-exclude` | string | `''` | Comma- or newline-separated filenames or relative paths to exclude from PowerShell help parity checks. |
 | `report-files` | string | `''` | Optional comma- or newline-separated report paths or globs checked for `Report Complete`, UTC timestamp, and provenance fields. |
-| `notice-files` | string | `''` | Optional comma- or newline-separated paths or globs checked for the community research notice. |
+| `notice-files` | string | `''` | Optional comma- or newline-separated paths or globs checked for the profile notice and retired/wrong-profile phrase bans. |
+| `notice-profile` | string | `'any'` | Notice profile enforced on `notice-files` and `report-files`: `'any'` (legacy default), `'lab-only'`, or `'readonly'`. Fails closed if non-`'any'` without targets or when `tools-ref` lacks `--notice-profile`. |
 | `skip-paths` | string | `''` | Optional comma- or newline-separated relative path prefixes to skip in encoding/mojibake scans. |
 | `tools-ref` | string | `'main'` | Optional `avd-ops/avd-ops` ref used to sparse-checkout `scripts/ops/` checkers. Guarded fail-closed to a 40-char lowercase commit SHA or `'main'` (matching the `uses:` SHA is recommended). |
 | `use-local-tools` | boolean | `false` | Set `true` only inside non-fork `avd-ops/avd-ops` workflows; guarded fail-closed to reject non-`avd-ops` repositories and fork PRs. |

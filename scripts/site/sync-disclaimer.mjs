@@ -4,8 +4,8 @@
 //
 //   node scripts/site/sync-disclaimer.mjs           # update all targets
 //   node scripts/site/sync-disclaimer.mjs --check   # fail if any target is out of date (CI)
-import { readFileSync, writeFileSync, realpathSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import {
   DISCLAIMER,
@@ -130,6 +130,7 @@ function syncLinecheckSteps(raw) {
 }
 
 const TARGETS = [
+  ['site/assets/disclaimer.json', () => readFileSync(join(root, 'disclaimer.json'), 'utf8')],
   ['brand/profile.json', syncProfile],
   ['README.md', syncReadme],
   ['site/legal.html', syncLegal],
@@ -142,11 +143,14 @@ export function syncAllDisclaimers(checkOnly = false) {
   const stale = [];
   for (const [rel, fn] of TARGETS) {
     const abs = join(root, rel);
-    const before = readFileSync(abs, 'utf8');
-    const after = fn(before);
-    if (after !== before) {
+    const before = existsSync(abs) ? readFileSync(abs, 'utf8') : null;
+    const after = fn(before ?? '');
+    if (before === null || after !== before) {
       stale.push(rel);
-      if (!checkOnly) writeFileSync(abs, after, 'utf8');
+      if (!checkOnly) {
+        mkdirSync(dirname(abs), { recursive: true });
+        writeFileSync(abs, after, 'utf8');
+      }
     }
   }
   return stale;

@@ -14,7 +14,8 @@
       "layer": "assess",
       "role": "Discovery collector, validator, and standalone /interrogate/ portal (Assess & Status folded into AVD Workbench)",
       "docs": "docs/knowledge/repos/avd-current-state.md",
-      "portal": "https://avd-ops.app/interrogate/"
+      "portal": "https://avd-ops.app/interrogate/",
+      "notice_profile": "readonly"
     },
     {
       "name": "avd-assess",

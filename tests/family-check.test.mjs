@@ -2,10 +2,19 @@
 // Run: node --test "tests/*.test.mjs"
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkEncodingBuffer, checkHygieneWorkflow, checkKbCaptureWorkflow, findMojibake } from '../scripts/family-check.mjs';
+import {
+  checkEncodingBuffer,
+  checkHygieneWorkflow,
+  checkKbCaptureWorkflow,
+  checkReadmeNotice,
+  checkVendoredDisclaimer,
+  findMojibake,
+  resolveNoticeProfile,
+} from '../scripts/family-check.mjs';
 
 test('checkEncodingBuffer passes clean UTF-8 and rejects invalid UTF-8 and mojibake', () => {
   assert.deepEqual(checkEncodingBuffer(Buffer.from('Clean \u2014 middle dot \u00b7 ok.\n', 'utf8'), 'README.md'), []);
@@ -106,6 +115,84 @@ test('checkKbCaptureWorkflow enforces SHA-pinned callers where kb-capture is ena
       'jobs:\n  kb-capture:\n    uses: ./.github/workflows/reusable-kb-capture.yml\n',
     );
     assert.equal(checkKbCaptureWorkflow(dir, { name: 'avd-ops', maturity: 'pre-beta' }), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('resolveNoticeProfile maps kebab-case profiles and fails closed on unknown values', () => {
+  assert.equal(resolveNoticeProfile({ name: 'avd-demo' }), 'labOnly');
+  assert.equal(resolveNoticeProfile({ name: 'avd-demo', notice_profile: 'lab-only' }), 'labOnly');
+  assert.equal(resolveNoticeProfile({ name: 'avd-current-state', notice_profile: 'readonly' }), 'readonly');
+  assert.throws(() => resolveNoticeProfile({ name: 'avd-demo', notice_profile: 'bogus' }), /unknown notice_profile/);
+});
+
+test('checkReadmeNotice enforces profiles strictly on migrated repos and exempts parked repos', () => {
+  // Parked repo exempt from retired phrase bans
+  const parked = checkReadmeNotice(
+    'Community research project. Use at your own risk. No warranty.\nDeploy quietly.\n',
+    { name: 'avd-hcl', maturity: 'parked' },
+  );
+  assert.deepEqual(parked, { problems: [], warnings: [] });
+
+  // Strict avd-ops fails on wrong-profile and retired phrases (including wrapped whitespace)
+  const strictFail = checkReadmeNotice(
+    'Read-only community tool. Use at your own risk. No warranty.\nDeploy\nquietly.\n',
+    { name: 'avd-ops', maturity: 'pre-beta', notice_profile: 'lab-only' },
+  );
+  assert.ok(strictFail.problems.some((p) => p.includes('missing notice')));
+  assert.ok(strictFail.problems.some((p) => p.includes('Deploy quietly')));
+  assert.ok(strictFail.problems.some((p) => p.includes('Read-only community tool')));
+
+  // Unmigrated active sibling warns without failing when legacy notice is present
+  const rolloutWarn = checkReadmeNotice(
+    'Community research project. Use at your own risk. No warranty.\nDeploy quietly.\n',
+    { name: 'avd-current-state', maturity: 'proven', notice_profile: 'readonly' },
+    { hasVendoredDisclaimer: false },
+  );
+  assert.deepEqual(rolloutWarn.problems, []);
+  assert.ok(rolloutWarn.warnings.some((w) => w.includes('pending migration')));
+  assert.ok(rolloutWarn.warnings.some((w) => w.includes('Deploy quietly')));
+
+  // Migrated active sibling fails strictly on wrong-profile notice
+  const strictReadonly = checkReadmeNotice(
+    'Community research project. Use at your own risk. No warranty. Not for production.\n',
+    { name: 'avd-current-state', maturity: 'proven', notice_profile: 'readonly' },
+    { hasVendoredDisclaimer: true },
+  );
+  assert.ok(strictReadonly.problems.some((p) => p.includes('missing notice')));
+  assert.ok(strictReadonly.problems.some((p) => p.includes('Not for production')));
+});
+
+test('checkVendoredDisclaimer validates lockfile sha256 and only warns on pin lag', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'avd-family-disclaimer-'));
+  try {
+    const assetsDir = join(dir, 'site', 'assets');
+    mkdirSync(assetsDir, { recursive: true });
+    const body = '{"schemaVersion":2}\n';
+    const sha = createHash('sha256').update(body).digest('hex');
+    writeFileSync(join(assetsDir, 'disclaimer.json'), body);
+
+    // Missing lockfile fails
+    const missingLock = checkVendoredDisclaimer(dir, { name: 'avd-current-state' }, sha);
+    assert.ok(missingLock.problems.some((p) => p.includes('without site/assets/disclaimer.lock.json')));
+
+    // Valid lock matching canonical sha passes cleanly
+    writeFileSync(
+      join(assetsDir, 'disclaimer.lock.json'),
+      JSON.stringify({ commit: '0123456789abcdef0123456789abcdef01234567', sha256: sha }),
+    );
+    assert.deepEqual(checkVendoredDisclaimer(dir, { name: 'avd-current-state' }, sha), { problems: [], warnings: [] });
+
+    // Pin lag vs avd-ops main warns only
+    const lag = checkVendoredDisclaimer(dir, { name: 'avd-current-state' }, 'f'.repeat(64));
+    assert.deepEqual(lag.problems, []);
+    assert.ok(lag.warnings.some((w) => w.includes('lags avd-ops main')));
+
+    // Tampered copy fails
+    writeFileSync(join(assetsDir, 'disclaimer.json'), '{"schemaVersion":9}\n');
+    const tampered = checkVendoredDisclaimer(dir, { name: 'avd-current-state' }, sha);
+    assert.ok(tampered.problems.some((p) => p.includes('does not match disclaimer.lock.json')));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

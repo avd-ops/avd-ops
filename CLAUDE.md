@@ -9,7 +9,7 @@ avd-ops: the front door for the AVD repos (decision 0002). It holds the website,
 npm ci
 node scripts/site/build-docs.mjs     # after any change in docs/knowledge/
 node scripts/site/build-credits.mjs  # after any change in credits.json (before apply-shell)
-node scripts/site/design-manifest.mjs && node scripts/site/build-kit.mjs  # after any change in site/assets/ (manifest, templates/)
+node scripts/site/sync-disclaimer.mjs && node scripts/site/design-manifest.mjs && node scripts/site/build-kit.mjs  # after any change in disclaimer.json or site/assets/ (mirror, manifest, templates/)
 python3 scripts/site/brand_lockups.py  # after changing the mark or the fonts (pip install fonttools brotli); then keep brand/profile.json equal (tests/brand.test.mjs)
 python3 scripts/kb/build.py && python3 scripts/kb/validate.py && python3 -m unittest discover -s scripts/kb
 node --test "tests/*.test.mjs"
@@ -33,5 +33,5 @@ Shared agent skills live in `.claude/skills/` and are shared directly across Cla
 - The AVD repos never name the projects listed in `repos.json` `banned`; the tests check this repo and `family.yml` checks the others weekly.
 - Neutral, factual naming of third-party VDI/AVD vendors and products (e.g., Citrix, Nerdio, Omnissa, Login VSI / Login Enterprise, Parallels, Goliath, and released Liquidware tools) is permitted across `avd-ops.dev`, `docs/knowledge/`, `docs/research/`, and `docs/thesis/` ([Decision 0036](docs/knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md), amending [Decision 0035](docs/knowledge/decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)), with no implied endorsement, SLA, or affiliation, and zero bundled proprietary binaries or unlicensed code. Private repo names in `repos.json` (`banned`) stay forbidden everywhere, and `docs/thesis/` stays off `site/`.
 - No tenant, subscription or object IDs, domains other than avd-ops.dev, avd-ops.app, github.com and prignano.ai (the owner's credit line in the shell footer, Nick 2026-10-21), external font CDNs (zero Google Fonts everywhere, including `templates/artifact.html`, amending decision 0007 per decision 0070), emails, secrets, or employer or customer names. Narrow carve-out in `site/privacy.html` only: the dedicated role mailbox `privacy@avd-ops.dev` and official Cloudflare (`www.cloudflare.com/privacypolicy/`) and GitHub (`docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement`) privacy-policy links.
-- Personal project, not for production, as is, not affiliated with the author's employer or Microsoft. The README warning and LICENSE stay.
+- Notices come from `disclaimer.json` profiles (`labOnly` for lab/deployment repos; `readonly` for read-only inspection repos). The README warning and LICENSE stay.
 - American English.

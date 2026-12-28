@@ -57,6 +57,11 @@ on:
         type: string
         required: false
         default: ''
+      notice-profile:
+        description: 'Notice profile enforced on notice-files and report-files: any (default), lab-only, or readonly'
+        type: string
+        required: false
+        default: 'any'
       skip-paths:
         description: 'Optional comma- or newline-separated repo-relative path prefixes skipped by encoding scans'
         type: string
@@ -78,7 +83,7 @@ permissions: {}
 jobs:
   encoding-and-reports:
     name: Encoding, mojibake, agent-safety & reports
-    if: ${{ inputs.check-encoding || inputs.check-agent-safety || inputs.check-pr-text || inputs.check-workflows || inputs.report-files != '' || inputs.notice-files != '' }}
+    if: ${{ inputs.check-encoding || inputs.check-agent-safety || inputs.check-pr-text || inputs.check-workflows || inputs.report-files != '' || inputs.notice-files != '' || inputs.notice-profile != 'any' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -88,11 +93,25 @@ jobs:
         env:
           INPUT_USE_LOCAL_TOOLS: ${{ inputs.use-local-tools }}
           INPUT_TOOLS_REF: ${{ inputs.tools-ref }}
+          INPUT_NOTICE_PROFILE: ${{ inputs.notice-profile }}
+          INPUT_NOTICE_FILES: ${{ inputs.notice-files }}
+          INPUT_REPORT_FILES: ${{ inputs.report-files }}
           EVENT_NAME: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           set -euo pipefail
+          case "$INPUT_NOTICE_PROFILE" in
+            any|lab-only|readonly) ;;
+            *)
+              echo "::error::notice-profile must be one of: any, lab-only, readonly"
+              exit 1
+              ;;
+          esac
+          if [ "$INPUT_NOTICE_PROFILE" != "any" ] && [ -z "$INPUT_NOTICE_FILES" ] && [ -z "$INPUT_REPORT_FILES" ]; then
+            echo "::error::notice-profile='$INPUT_NOTICE_PROFILE' requires notice-files or report-files"
+            exit 1
+          fi
           if [ "$INPUT_USE_LOCAL_TOOLS" = "true" ]; then
             if [ "$REPO" != "avd-ops/avd-ops" ]; then
               echo "::error::use-local-tools=true is only permitted inside avd-ops/avd-ops"
@@ -143,6 +162,7 @@ jobs:
           INPUT_SKIP_PATHS: ${{ inputs.skip-paths }}
           INPUT_REPORT_FILES: ${{ inputs.report-files }}
           INPUT_NOTICE_FILES: ${{ inputs.notice-files }}
+          INPUT_NOTICE_PROFILE: ${{ inputs.notice-profile }}
         run: |
           set -euo pipefail
           if [ "$INPUT_USE_LOCAL_TOOLS" = "true" ]; then
@@ -190,6 +210,14 @@ jobs:
           if [ -n "$INPUT_NOTICE_FILES" ]; then
             args+=(--notice-files "$INPUT_NOTICE_FILES")
           fi
+          if [ "$INPUT_NOTICE_PROFILE" != "any" ]; then
+            if python3 "$script_path" --help 2>&1 | grep -q -- '--notice-profile'; then
+              args+=(--notice-profile "$INPUT_NOTICE_PROFILE")
+            else
+              echo "::error::check_hygiene.py at selected tools-ref does not support --notice-profile"
+              exit 1
+            fi
+          fi
           python3 "$script_path" "${args[@]}"
 
   ps-help-parity:
@@ -204,11 +232,25 @@ jobs:
         env:
           INPUT_USE_LOCAL_TOOLS: ${{ inputs.use-local-tools }}
           INPUT_TOOLS_REF: ${{ inputs.tools-ref }}
+          INPUT_NOTICE_PROFILE: ${{ inputs.notice-profile }}
+          INPUT_NOTICE_FILES: ${{ inputs.notice-files }}
+          INPUT_REPORT_FILES: ${{ inputs.report-files }}
           EVENT_NAME: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           set -euo pipefail
+          case "$INPUT_NOTICE_PROFILE" in
+            any|lab-only|readonly) ;;
+            *)
+              echo "::error::notice-profile must be one of: any, lab-only, readonly"
+              exit 1
+              ;;
+          esac
+          if [ "$INPUT_NOTICE_PROFILE" != "any" ] && [ -z "$INPUT_NOTICE_FILES" ] && [ -z "$INPUT_REPORT_FILES" ]; then
+            echo "::error::notice-profile='$INPUT_NOTICE_PROFILE' requires notice-files or report-files"
+            exit 1
+          fi
           if [ "$INPUT_USE_LOCAL_TOOLS" = "true" ]; then
             if [ "$REPO" != "avd-ops/avd-ops" ]; then
               echo "::error::use-local-tools=true is only permitted inside avd-ops/avd-ops"

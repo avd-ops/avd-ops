@@ -91,6 +91,141 @@ class TestCheckHygiene(unittest.TestCase):
             _, bad_findings = check_hygiene.check_notices(root, ["bad.md"])
             self.assertEqual(len(bad_findings), 1)
 
+    def test_notice_profiles_required_and_banned_phrases(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            report_meta = (
+                "Generated 2026-12-27T00:00:00Z version 1.0 PowerShell Core 7.4.6\n"
+                "Report Complete\n"
+            )
+            (root / "lab.md").write_text(
+                "Community research project. Use at your own risk. No warranty.\n",
+                encoding="utf-8",
+            )
+            (root / "ro.md").write_text(
+                "Read-only community tool. Use at your own risk. No warranty.\n",
+                encoding="utf-8",
+            )
+            (root / "lab_wrapped_bad.md").write_text(
+                "Community research project. Use at your own risk. No warranty.\nDeploy\n  quietly\n",
+                encoding="utf-8",
+            )
+            (root / "ro_wrong_profile.md").write_text(
+                "Read-only community tool. Use at your own risk. No warranty.\nNot\nfor   production.\n",
+                encoding="utf-8",
+            )
+            (root / "report_bad.html").write_text(
+                f"{report_meta}<span class='tag'>Deploy quietly</span>\n",
+                encoding="utf-8",
+            )
+            (root / "report_ro_bad.html").write_text(
+                f"{report_meta}<p>Not for production</p>\n",
+                encoding="utf-8",
+            )
+            (root / "report_ok.html").write_text(report_meta, encoding="utf-8")
+
+            self.assertEqual(check_hygiene.check_notices(root, ["lab.md"], "lab-only")[1], [])
+            self.assertEqual(check_hygiene.check_notices(root, ["ro.md"], "readonly")[1], [])
+            self.assertEqual(check_hygiene.check_reports(root, ["report_ok.html"], "readonly")[1], [])
+
+            lab_bad = check_hygiene.check_notices(root, ["lab_wrapped_bad.md"], "lab-only")[1]
+            self.assertTrue(any("deploy quietly" in f for f in lab_bad))
+
+            ro_bad = check_hygiene.check_notices(root, ["ro_wrong_profile.md"], "readonly")[1]
+            self.assertTrue(any("not for production" in f for f in ro_bad))
+
+            lab_with_ro = check_hygiene.check_notices(root, ["ro.md"], "lab-only")[1]
+            self.assertTrue(any("missing required notice" in f for f in lab_with_ro))
+            self.assertTrue(any("read-only community tool" in f for f in lab_with_ro))
+
+            rep_bad = check_hygiene.check_reports(root, ["report_bad.html"], "any")[1]
+            self.assertTrue(any("deploy quietly" in f for f in rep_bad))
+
+            rep_ro_bad = check_hygiene.check_reports(root, ["report_ro_bad.html"], "readonly")[1]
+            self.assertTrue(any("not for production" in f for f in rep_ro_bad))
+
+    def test_notice_profile_requires_targets_and_rejects_invalid(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(SystemExit) as ctx_missing:
+                check_hygiene.main(
+                    [
+                        "--root",
+                        tmp,
+                        "--no-check-encoding",
+                        "--no-check-agent-safety",
+                        "--notice-profile",
+                        "readonly",
+                    ]
+                )
+            self.assertEqual(ctx_missing.exception.code, 2)
+
+            with self.assertRaises(SystemExit) as ctx_invalid:
+                check_hygiene.main(
+                    [
+                        "--root",
+                        tmp,
+                        "--no-check-encoding",
+                        "--no-check-agent-safety",
+                        "--notice-profile",
+                        "unknown",
+                    ]
+                )
+            self.assertEqual(ctx_invalid.exception.code, 2)
+
+    def test_resolve_patterns_rejects_path_traversal_and_symlinks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            outside = Path(tmp) / "outside.md"
+            outside.write_text("secret\n", encoding="utf-8")
+            (root / "sub").mkdir()
+
+            files, errs = check_hygiene.resolve_patterns(root, ["../outside.md"], "notice-files")
+            self.assertEqual(files, [])
+            self.assertTrue(any("escapes repository root" in e for e in errs))
+
+            files2, errs2 = check_hygiene.resolve_patterns(
+                root, ["sub/../../outside.md"], "report-files"
+            )
+            self.assertEqual(files2, [])
+            self.assertTrue(any("escapes repository root" in e for e in errs2))
+
+            link = root / "link.md"
+            try:
+                os.symlink(outside, link)
+            except OSError:
+                with mock.patch.object(Path, "is_symlink", return_value=True):
+                    (root / "fake.md").write_text("ok\n", encoding="utf-8")
+                    f_sym, e_sym = check_hygiene.resolve_patterns(root, ["fake.md"], "notice-files")
+                self.assertEqual(f_sym, [])
+                self.assertTrue(any("symlink" in e for e in e_sym))
+            else:
+                f_sym, e_sym = check_hygiene.resolve_patterns(root, ["link.md"], "notice-files")
+                self.assertEqual(f_sym, [])
+                self.assertTrue(any("symlink" in e for e in e_sym))
+
+    def test_notice_constants_match_disclaimer_json(self) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        data = json.loads((repo_root / "disclaimer.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            check_hygiene.NOTICE_REQUIRED_BY_PROFILE["lab-only"],
+            (data["profiles"]["labOnly"]["summaryLong"],),
+        )
+        self.assertIn(
+            data["profiles"]["readonly"]["summaryLong"],
+            check_hygiene.NOTICE_REQUIRED_BY_PROFILE["readonly"],
+        )
+        expected_common = tuple(p.lower() for p in data["retiredPhrases"]["any"])
+        self.assertEqual(check_hygiene.NOTICE_BANNED_BY_PROFILE["any"], expected_common)
+        self.assertEqual(
+            check_hygiene.NOTICE_BANNED_BY_PROFILE["lab-only"],
+            expected_common + tuple(p.lower() for p in data["retiredPhrases"]["labOnly"]),
+        )
+        self.assertEqual(
+            check_hygiene.NOTICE_BANNED_BY_PROFILE["readonly"],
+            expected_common + tuple(p.lower() for p in data["retiredPhrases"]["readonly"]),
+        )
+
     def test_agent_safety_clean_and_bom_pass(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
