@@ -7,7 +7,16 @@ Deterministically compiles a validated C19 avd-intake/v2 JSON artifact (+ option
 
 .DESCRIPTION
 Fail-closed PowerShell 7+ compiler bridging T6 deterministic interrogation (C19 avd-intake/v2) into
-FederalAVD deploy-config/v1 validated against site/deploy/deploy-config.schema.json and deploy-contract.json.
+FederalAVD deploy-config/v2 (for hostPlacement='azure' or omitted) or Option 1 byo-deployer-handoff/v1
+(for hostPlacement='azure-local', 'avd-hybrid', or 'mixed'), validated against site/deploy schemas and
+deploy-contract.json.
+
+Exit Codes & Stale-File Caller Contract (BYO Handoff):
+- Exit 0: Azure deploy-config/v2 emitted, or BYO handoff emitted with -AllowByoHandoff.
+- Exit 1: Validation, confinement, L3 disconnected, azure+local-smb, or OutputPath/HandoffOutputPath collision error.
+- Exit 3: Default when byo-deployer-handoff/v1 is emitted without -AllowByoHandoff.
+  On exit 3, -OutputPath is NEVER written and any pre-existing file at -OutputPath is left untouched;
+  callers MUST ignore or remove stale -OutputPath files when exit code 3 is returned.
 
 Dual-Compiler Ownership Boundary (M3 / Slice 2):
 - ConvertFrom-AvdIntakeToDeployConfig.ps1 (PowerShell 7+, T2/T1 Cloud Shell & Deployer Bridge) owns the
@@ -54,7 +63,13 @@ Pinned 40-character hexadecimal Azure/FederalAVD commit SHA (defaults to deploy-
 Unique lab or deployment run identifier matching deploy-contract.json patterns.labRunId.
 
 .PARAMETER OutputPath
-Optional hardened file path (or existing directory) outside git working trees and OneDrive sync roots to write deploy-config.json atomically.
+Optional hardened file path (or existing directory) outside git working trees and OneDrive sync roots to write deploy-config.json atomically (never written when BYO handoff is emitted).
+
+.PARAMETER HandoffOutputPath
+Optional hardened file path (or existing directory) outside git working trees and OneDrive sync roots to write byo-deployer-handoff/v1 JSON atomically when hostPlacement is non-Azure.
+
+.PARAMETER AllowByoHandoff
+Explicit switch returning exit code 0 instead of 3 when a byo-deployer-handoff/v1 artifact is emitted.
 
 .PARAMETER AllowInRepo
 Explicit override permitting OutputPath (and C37 binding paths) inside a git working tree (not recommended for real runs).
@@ -130,7 +145,7 @@ param(
     [Parameter()]
     [string[]]$ApprovedSubscriptions,
 
-    [Parameter(Mandatory)]
+    [Parameter()]
     [string]$Location,
 
     [Parameter()]
@@ -139,17 +154,23 @@ param(
     [Parameter()]
     [string]$VirtualMachineNamePrefix,
 
-    [Parameter(Mandatory)]
+    [Parameter()]
     [string]$TeardownDeadlineUtc,
 
     [Parameter()]
     [string]$FederalAvdRef,
 
-    [Parameter(Mandatory)]
+    [Parameter()]
     [string]$LabRunId,
 
     [Parameter()]
     [string]$OutputPath,
+
+    [Parameter()]
+    [string]$HandoffOutputPath,
+
+    [Parameter()]
+    [switch]$AllowByoHandoff,
 
     [Parameter()]
     [switch]$AllowInRepo,
@@ -524,369 +545,465 @@ function Get-TemplateProjectionAndNamingFindings {
     }
 }
 
-$effectiveRepoRoot = if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
-    [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-}
-else {
-    [System.IO.Path]::GetFullPath($RepoRoot)
-}
+$isCliMode = [string]::IsNullOrEmpty($MyInvocation.Line)
 
-$bundle = Get-DeployContract -RepoRoot $effectiveRepoRoot
-$contract = $bundle.Contract
-$limits = $contract['safeLimits']
-$nowUtcRef = $NowUtc.ToUniversalTime()
-$evaluationDateStr = $nowUtcRef.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
-$evaluationDate = Parse-StrictIsoDate -DateText $evaluationDateStr -FieldName 'evaluationDate'
-
-# 0. Optional C37 layered bindings ingestion & validation
-$cafSchemaPath = Join-Path $effectiveRepoRoot 'site/deploy/caf-binding.schema.json'
-$orgDoc = $null
-$stampDoc = $null
-if (-not [string]::IsNullOrWhiteSpace($OrgCafBindingPath) -or -not [string]::IsNullOrWhiteSpace($CafBindingPath)) {
-    $cafSchema = Read-DeployJsonSafe -Path $cafSchemaPath
-    if (-not [string]::IsNullOrWhiteSpace($OrgCafBindingPath)) {
-        $orgDoc = Read-ConfinedC37File -BindingPath $OrgCafBindingPath -CafSchema $cafSchema -ExpectedLayer 'org' -AllowRepo:$AllowInRepo
+try {
+    $effectiveRepoRoot = if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
+        [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
     }
-    if (-not [string]::IsNullOrWhiteSpace($CafBindingPath)) {
-        $stampDoc = Read-ConfinedC37File -BindingPath $CafBindingPath -CafSchema $cafSchema -ExpectedLayer 'stamp' -AllowRepo:$AllowInRepo
+    else {
+        [System.IO.Path]::GetFullPath($RepoRoot)
     }
-}
 
-# 1. Validate caller-supplied deployment bindings + C37 cross-layer resolution
-$guidRx = Get-DeployContractRegex -Name 'guid' -RepoRoot $effectiveRepoRoot
-$sha40Rx = Get-DeployContractRegex -Name 'sha40' -RepoRoot $effectiveRepoRoot
-$labRunRx = Get-DeployContractRegex -Name 'labRunId' -RepoRoot $effectiveRepoRoot
-$prefixRx = Get-DeployContractRegex -Name 'prefix' -RepoRoot $effectiveRepoRoot
-$regionRx = Get-DeployContractRegex -Name 'region' -RepoRoot $effectiveRepoRoot
-$vmSizeRx = Get-DeployContractRegex -Name 'vmSize' -RepoRoot $effectiveRepoRoot
-$ipv4Rx = Get-DeployContractRegex -Name 'ipv4' -RepoRoot $effectiveRepoRoot
+    $bundle = Get-DeployContract -RepoRoot $effectiveRepoRoot
+    $contract = $bundle.Contract
+    $limits = $contract['safeLimits']
+    $nowUtcRef = $NowUtc.ToUniversalTime()
+    $evaluationDateStr = $nowUtcRef.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
+    $evaluationDate = Parse-StrictIsoDate -DateText $evaluationDateStr -FieldName 'evaluationDate'
 
-$orgTenant = if ($null -ne $orgDoc -and $orgDoc.Contains('tenantId')) { [string]$orgDoc['tenantId'] } else { $null }
-$stampTenant = if ($null -ne $stampDoc -and $stampDoc.Contains('tenantId')) { [string]$stampDoc['tenantId'] } else { $null }
-if (-not [string]::IsNullOrWhiteSpace($orgTenant) -and -not [string]::IsNullOrWhiteSpace($stampTenant) -and ($orgTenant -ine $stampTenant)) {
-    throw 'E_CAF_TENANT_CONFLICT at $.stamp.tenantId'
-}
-$c37Tenant = if (-not [string]::IsNullOrWhiteSpace($stampTenant)) { $stampTenant } else { $orgTenant }
-$hasCliTenant = $PSBoundParameters.ContainsKey('TenantId') -and -not [string]::IsNullOrWhiteSpace($TenantId)
-if ($hasCliTenant -and -not [string]::IsNullOrWhiteSpace($c37Tenant) -and ($TenantId -ine $c37Tenant)) {
-    throw 'E_CLI_C37_CONFLICT at $.tenantId'
-}
-$resolvedTenantRaw = if ($hasCliTenant) { $TenantId } else { $c37Tenant }
-if ([string]::IsNullOrWhiteSpace($resolvedTenantRaw) -or -not $guidRx.IsMatch($resolvedTenantRaw)) {
-    throw "Invalid TenantId '$resolvedTenantRaw': expected GUID."
-}
-$normTenantId = $resolvedTenantRaw.ToLowerInvariant()
-
-$orgApproved = if ($null -ne $orgDoc -and $orgDoc.Contains('approvedSubscriptions')) { @($orgDoc['approvedSubscriptions'] | ForEach-Object { [string]$_ }) } else { $null }
-$stampApproved = if ($null -ne $stampDoc -and $stampDoc.Contains('approvedSubscriptions')) { @($stampDoc['approvedSubscriptions'] | ForEach-Object { [string]$_ }) } else { $null }
-$c37Approved = $null
-if ($null -ne $orgApproved -and $null -ne $stampApproved) {
-    $orgSubSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($s in @($orgApproved)) { [void]$orgSubSet.Add($s) }
-    foreach ($s in @($stampApproved)) {
-        if (-not $orgSubSet.Contains($s)) {
-            throw 'E_CAF_SUB_ALLOWLIST at $.stamp.approvedSubscriptions'
+    # Path collision check (-OutputPath vs -HandoffOutputPath) before any work or write
+    if (-not [string]::IsNullOrWhiteSpace($OutputPath) -and -not [string]::IsNullOrWhiteSpace($HandoffOutputPath)) {
+        $safeCmpOut = Assert-SafeLocalPath -Path $OutputPath -Purpose 'OutputPath'
+        $safeCmpHandoff = Assert-SafeLocalPath -Path $HandoffOutputPath -Purpose 'HandoffOutputPath'
+        $cmpMode = if ($IsWindows) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+        if ([string]::Equals($safeCmpOut, $safeCmpHandoff, $cmpMode)) {
+            throw 'OutputPath and HandoffOutputPath must not resolve to the same path.'
         }
     }
-    $c37Approved = @($stampApproved)
-}
-elseif ($null -ne $stampApproved) {
-    $c37Approved = @($stampApproved)
-}
-elseif ($null -ne $orgApproved) {
-    $c37Approved = @($orgApproved)
-}
 
-$hasCliSubs = $PSBoundParameters.ContainsKey('ApprovedSubscriptions') -and $null -ne $ApprovedSubscriptions -and @($ApprovedSubscriptions).Count -gt 0
-if ($hasCliSubs -and $null -ne $c37Approved) {
-    $cliSubSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($s in @($ApprovedSubscriptions)) { [void]$cliSubSet.Add([string]$s) }
-    $c37SubSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($s in @($c37Approved)) { [void]$c37SubSet.Add([string]$s) }
-    if (-not $cliSubSet.SetEquals($c37SubSet)) {
-        throw 'E_CLI_C37_CONFLICT at $.approvedSubscriptions'
+    # 1. Parse and fail-closed validate C19 avd-intake/v2 input (BEFORE BYO handoff branch)
+    $c19 = Read-DeployJsonSafe -Path $Path
+    if ($c19 -isnot [System.Collections.IDictionary]) {
+        throw 'C19 intake file must be a JSON object.'
     }
-}
-$resolvedApprovedList = @(if ($hasCliSubs) { @($ApprovedSubscriptions) } elseif ($null -ne $c37Approved) { @($c37Approved) } else { @() })
-if ($resolvedApprovedList.Count -eq 0) {
-    throw 'ApprovedSubscriptions must contain at least one valid subscription GUID.'
-}
-$seenSubs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-$normApprovedSubs = [System.Collections.Generic.List[string]]::new()
-for ($i = 0; $i -lt $resolvedApprovedList.Count; $i++) {
-    $subItem = $resolvedApprovedList[$i]
-    if ([string]::IsNullOrWhiteSpace($subItem)) {
-        throw "ApprovedSubscriptions[$i] cannot be empty or whitespace."
+    Assert-NoSecureStringKeysRecursive -Node $c19 -NodePath 'c19'
+    Assert-NoSecretOrSmugglingRecursive -Node $c19 -NodePath '$.c19'
+
+    if (-not $c19.Contains('schema') -or ([string]$c19['schema'] -cne 'avd-intake/v2')) {
+        $actualSchema = if ($c19.Contains('schema')) { [string]$c19['schema'] } else { '<missing>' }
+        throw "Unsupported C19 intake schema '$actualSchema'; expected 'avd-intake/v2'."
     }
-    if (-not $guidRx.IsMatch($subItem)) {
-        throw "ApprovedSubscriptions[$i] ('$subItem') is not a valid GUID."
-    }
-    $subLower = $subItem.ToLowerInvariant()
-    if (-not $seenSubs.Add($subLower)) {
-        throw "Duplicate subscription GUID '$subLower' in ApprovedSubscriptions is not allowed."
-    }
-    $normApprovedSubs.Add($subLower)
-}
 
-$c37TargetSub = if ($null -ne $stampDoc -and $stampDoc.Contains('targetSubscriptionId')) {
-    [string]$stampDoc['targetSubscriptionId']
-}
-elseif ($null -ne $orgDoc -and $orgDoc.Contains('targetSubscriptionId')) {
-    [string]$orgDoc['targetSubscriptionId']
-}
-else {
-    $null
-}
-$hasCliTargetSub = $PSBoundParameters.ContainsKey('TargetSubscriptionId') -and -not [string]::IsNullOrWhiteSpace($TargetSubscriptionId)
-if ($hasCliTargetSub -and -not [string]::IsNullOrWhiteSpace($c37TargetSub) -and ($TargetSubscriptionId -ine $c37TargetSub)) {
-    throw 'E_CLI_C37_CONFLICT at $.targetSubscriptionId'
-}
-$resolvedTargetRaw = if ($hasCliTargetSub) { $TargetSubscriptionId } else { $c37TargetSub }
-if ([string]::IsNullOrWhiteSpace($resolvedTargetRaw) -or -not $guidRx.IsMatch($resolvedTargetRaw)) {
-    throw "Invalid TargetSubscriptionId '$resolvedTargetRaw': expected GUID."
-}
-$normTargetSub = $resolvedTargetRaw.ToLowerInvariant()
-if (-not $seenSubs.Contains($normTargetSub)) {
-    throw "TargetSubscriptionId '$normTargetSub' must be included in ApprovedSubscriptions."
-}
-
-$c37Identifier = if ($null -ne $stampDoc -and $stampDoc.Contains('identifier')) {
-    [string]$stampDoc['identifier']
-}
-elseif ($null -ne $orgDoc -and $orgDoc.Contains('identifier')) {
-    [string]$orgDoc['identifier']
-}
-else {
-    $null
-}
-$hasCliIdentifier = $PSBoundParameters.ContainsKey('Identifier') -and -not [string]::IsNullOrWhiteSpace($Identifier)
-if ($hasCliIdentifier -and -not [string]::IsNullOrWhiteSpace($c37Identifier) -and ($Identifier -cne $c37Identifier)) {
-    throw 'E_CLI_C37_CONFLICT at $.identifier'
-}
-$resolvedIdentifier = if ($hasCliIdentifier) { $Identifier } else { $c37Identifier }
-if ([string]::IsNullOrWhiteSpace($resolvedIdentifier) -or -not $prefixRx.IsMatch($resolvedIdentifier)) {
-    throw "Invalid Identifier '$resolvedIdentifier'."
-}
-
-$c37VmPrefix = if ($null -ne $stampDoc -and $stampDoc.Contains('virtualMachineNamePrefix')) {
-    [string]$stampDoc['virtualMachineNamePrefix']
-}
-elseif ($null -ne $orgDoc -and $orgDoc.Contains('virtualMachineNamePrefix')) {
-    [string]$orgDoc['virtualMachineNamePrefix']
-}
-else {
-    $null
-}
-$hasCliVmPrefix = $PSBoundParameters.ContainsKey('VirtualMachineNamePrefix') -and -not [string]::IsNullOrWhiteSpace($VirtualMachineNamePrefix)
-if ($hasCliVmPrefix -and -not [string]::IsNullOrWhiteSpace($c37VmPrefix) -and ($VirtualMachineNamePrefix -cne $c37VmPrefix)) {
-    throw 'E_CLI_C37_CONFLICT at $.virtualMachineNamePrefix'
-}
-$resolvedVmPrefix = if ($hasCliVmPrefix) { $VirtualMachineNamePrefix } else { $c37VmPrefix }
-if ([string]::IsNullOrWhiteSpace($resolvedVmPrefix) -or -not $prefixRx.IsMatch($resolvedVmPrefix)) {
-    throw "Invalid VirtualMachineNamePrefix '$resolvedVmPrefix'."
-}
-
-$resolvedFedRef = if ($PSBoundParameters.ContainsKey('FederalAvdRef') -and -not [string]::IsNullOrWhiteSpace($FederalAvdRef)) {
-    $FederalAvdRef
-}
-else {
-    [string]$contract['pinnedSha40']
-}
-if (-not $sha40Rx.IsMatch($resolvedFedRef)) {
-    throw "Invalid FederalAvdRef '$resolvedFedRef': expected 40-character hex commit SHA."
-}
-$normFederalAvdRef = $resolvedFedRef.ToLowerInvariant()
-
-if (-not $labRunRx.IsMatch($LabRunId)) {
-    throw "Invalid LabRunId '$LabRunId'."
-}
-if (-not $regionRx.IsMatch($Location)) {
-    throw "Invalid Location '$Location'."
-}
-
-$dlCheck = Test-IsoUtcTimestamp -Value $TeardownDeadlineUtc -ReferenceUtc $nowUtcRef -RequireFuture
-if (-not $dlCheck.Valid) {
-    throw "Invalid TeardownDeadlineUtc: $($dlCheck.Reason)"
-}
-$deadlineUtc = $dlCheck.ParsedUtc
-$horizonDays = [int][math]::Max(1, [math]::Ceiling(($deadlineUtc - $nowUtcRef).TotalDays))
-if ($horizonDays -gt 365) {
-    throw "Computed horizonDays ($horizonDays) exceeds deploy-config/v1 maximum (365 days)."
-}
-
-if (-not $IsLab -and -not $NonLabOptIn) {
-    throw 'Non-lab configuration (-IsLab:$false) requires explicit -NonLabOptIn.'
-}
-
-# 2. Parse and fail-closed validate C19 avd-intake/v2 input
-$c19 = Read-DeployJsonSafe -Path $Path
-if ($c19 -isnot [System.Collections.IDictionary]) {
-    throw 'C19 intake file must be a JSON object.'
-}
-Assert-NoSecureStringKeysRecursive -Node $c19 -NodePath 'c19'
-Assert-NoSecretOrSmugglingRecursive -Node $c19 -NodePath '$.c19'
-
-if (-not $c19.Contains('schema') -or ([string]$c19['schema'] -cne 'avd-intake/v2')) {
-    $actualSchema = if ($c19.Contains('schema')) { [string]$c19['schema'] } else { '<missing>' }
-    throw "Unsupported C19 intake schema '$actualSchema'; expected 'avd-intake/v2'."
-}
-
-foreach ($reqKey in @('estate', 'answeredOn', 'residency', 'preferredRegions', 'existingHub', 'identityConstraints', 'workingHours')) {
-    if (-not $c19.Contains($reqKey) -or $null -eq $c19[$reqKey]) {
-        throw "C19 avd-intake/v2 missing required field '$reqKey'."
-    }
-}
-
-$estateRx = [regex]::new('\Aest-[0-9a-z]{4,12}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
-if (-not $estateRx.IsMatch([string]$c19['estate'])) {
-    throw "Invalid C19 estate pseudonym '$($c19['estate'])'."
-}
-[void](Parse-StrictIsoDate -DateText ([string]$c19['answeredOn']) -FieldName 'c19.answeredOn')
-
-# 3. Fail-closed readiness and costGuardOutcome gate
-if (-not $c19.Contains('interrogation') -or $c19['interrogation'] -isnot [System.Collections.IDictionary]) {
-    throw 'C19 avd-intake/v2 missing required interrogation metadata block.'
-}
-$interrogation = $c19['interrogation']
-$shaPrefixedRx = [regex]::new('\Asha256:[0-9a-f]{64}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
-foreach ($fpKey in @('ruleSetSha256', 'designFingerprint')) {
-    if (-not $interrogation.Contains($fpKey) -or -not $shaPrefixedRx.IsMatch([string]$interrogation[$fpKey])) {
-        throw "C19 interrogation.$fpKey is missing or malformed."
-    }
-}
-
-$intStatus = if ($interrogation.Contains('status')) { [string]$interrogation['status'] } else { '' }
-if ($intStatus -cne 'aligned') {
-    throw "Refusing to compile C19 intake with interrogation.status='$intStatus' (requires 'aligned')."
-}
-
-$costGuardOutcome = if ($interrogation.Contains('costGuardOutcome')) { [string]$interrogation['costGuardOutcome'] } else { '' }
-if ($costGuardOutcome -ceq 'positive') {
-    # Clean cost guard pass
-}
-elseif ($costGuardOutcome -in @('unknown', 'non-positive', 'tension')) {
-    if (-not $AcknowledgeCostGuardTension) {
-        throw "Refusing to compile C19 intake with interrogation.costGuardOutcome='$costGuardOutcome' without -AcknowledgeCostGuardTension."
-    }
-}
-else {
-    throw "Refusing to compile C19 intake with invalid interrogation.costGuardOutcome='$costGuardOutcome'."
-}
-
-# 4. Fail-closed waiver validation against evaluationDate
-if ($c19.Contains('waivers') -and $null -ne $c19['waivers']) {
-    if ($c19['waivers'] -is [string] -or $c19['waivers'] -is [System.Collections.IDictionary] -or $c19['waivers'] -isnot [System.Collections.IList]) {
-        throw 'C19 waivers must be a JSON array.'
-    }
-    $checkIdRx = [regex]::new('\A[a-z0-9][a-z0-9-]{2,60}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
-    $scopeIdRx = [regex]::new('\A(?:est|sub|hp)-[0-9a-z]{4,12}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
-    $ctrlClassRx = [regex]::new('\A[a-z0-9][a-z0-9-]{2,50}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
-    $validRoles = @('security-architect', 'cloud-platform-lead', 'compliance-officer', 'risk-owner')
-    $validReasons = @('regulatory-boundary', 'third-party-equivalent', 'product-unsupported', 'accepted-risk', 'transitional')
-    $validExpiryDays = @(30, 90, 180, 365)
-    $allowedWaiverKeys = @('checkId', 'scopeId', 'reasonCode', 'compensatingControlClass', 'approverRole', 'expiryDays', 'approvedOn', 'evidenceHash')
-
-    for ($wi = 0; $wi -lt $c19['waivers'].Count; $wi++) {
-        $w = $c19['waivers'][$wi]
-        if ($w -isnot [System.Collections.IDictionary]) {
-            throw "C19 waivers[$wi] must be a JSON object."
+    foreach ($reqKey in @('estate', 'answeredOn', 'residency', 'preferredRegions', 'existingHub', 'identityConstraints', 'workingHours')) {
+        if (-not $c19.Contains($reqKey) -or $null -eq $c19[$reqKey]) {
+            throw "C19 avd-intake/v2 missing required field '$reqKey'."
         }
-        foreach ($wk in $w.Keys) {
-            if ($allowedWaiverKeys -notcontains [string]$wk) {
-                throw "C19 waivers[$wi] contains disallowed property '$wk'."
+    }
+
+    $estateRx = [regex]::new('\Aest-[0-9a-z]{4,12}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+    if (-not $estateRx.IsMatch([string]$c19['estate'])) {
+        throw "Invalid C19 estate pseudonym '$($c19['estate'])'."
+    }
+    [void](Parse-StrictIsoDate -DateText ([string]$c19['answeredOn']) -FieldName 'c19.answeredOn')
+
+    # 2. Fail-closed readiness and costGuardOutcome gate
+    if (-not $c19.Contains('interrogation') -or $c19['interrogation'] -isnot [System.Collections.IDictionary]) {
+        throw 'C19 avd-intake/v2 missing required interrogation metadata block.'
+    }
+    $interrogation = $c19['interrogation']
+    $shaPrefixedRx = [regex]::new('\Asha256:[0-9a-f]{64}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+    foreach ($fpKey in @('ruleSetSha256', 'designFingerprint')) {
+        if (-not $interrogation.Contains($fpKey) -or -not $shaPrefixedRx.IsMatch([string]$interrogation[$fpKey])) {
+            throw "C19 interrogation.$fpKey is missing or malformed."
+        }
+    }
+
+    $intStatus = if ($interrogation.Contains('status')) { [string]$interrogation['status'] } else { '' }
+    if ($intStatus -cne 'aligned') {
+        throw "Refusing to compile C19 intake with interrogation.status='$intStatus' (requires 'aligned')."
+    }
+
+    $costGuardOutcome = if ($interrogation.Contains('costGuardOutcome')) { [string]$interrogation['costGuardOutcome'] } else { '' }
+    if ($costGuardOutcome -ceq 'positive') {
+        # Clean cost guard pass
+    }
+    elseif ($costGuardOutcome -in @('unknown', 'non-positive', 'tension')) {
+        if (-not $AcknowledgeCostGuardTension) {
+            throw "Refusing to compile C19 intake with interrogation.costGuardOutcome='$costGuardOutcome' without -AcknowledgeCostGuardTension."
+        }
+    }
+    else {
+        throw "Refusing to compile C19 intake with invalid interrogation.costGuardOutcome='$costGuardOutcome'."
+    }
+
+    # 3. Fail-closed waiver validation against evaluationDate
+    if ($c19.Contains('waivers') -and $null -ne $c19['waivers']) {
+        if ($c19['waivers'] -is [string] -or $c19['waivers'] -is [System.Collections.IDictionary] -or $c19['waivers'] -isnot [System.Collections.IList]) {
+            throw 'C19 waivers must be a JSON array.'
+        }
+        $checkIdRx = [regex]::new('\A[a-z0-9][a-z0-9-]{2,60}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+        $scopeIdRx = [regex]::new('\A(?:est|sub|hp)-[0-9a-z]{4,12}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+        $ctrlClassRx = [regex]::new('\A[a-z0-9][a-z0-9-]{2,50}\z', [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [timespan]::FromMilliseconds(100))
+        $validRoles = @('security-architect', 'cloud-platform-lead', 'compliance-officer', 'risk-owner')
+        $validReasons = @('regulatory-boundary', 'third-party-equivalent', 'product-unsupported', 'accepted-risk', 'transitional')
+        $validExpiryDays = @(30, 90, 180, 365)
+        $allowedWaiverKeys = @('checkId', 'scopeId', 'reasonCode', 'compensatingControlClass', 'approverRole', 'expiryDays', 'approvedOn', 'evidenceHash')
+
+        for ($wi = 0; $wi -lt $c19['waivers'].Count; $wi++) {
+            $w = $c19['waivers'][$wi]
+            if ($w -isnot [System.Collections.IDictionary]) {
+                throw "C19 waivers[$wi] must be a JSON object."
+            }
+            foreach ($wk in $w.Keys) {
+                if ($allowedWaiverKeys -notcontains [string]$wk) {
+                    throw "C19 waivers[$wi] contains disallowed property '$wk'."
+                }
+            }
+            if (-not $w.Contains('checkId') -or -not $checkIdRx.IsMatch([string]$w['checkId'])) {
+                throw "C19 waivers[$wi] has missing or invalid checkId."
+            }
+            if (-not $w.Contains('scopeId') -or -not $scopeIdRx.IsMatch([string]$w['scopeId'])) {
+                throw "C19 waivers[$wi] has missing or invalid scopeId."
+            }
+            if (-not $w.Contains('reasonCode') -or ($validReasons -cnotcontains [string]$w['reasonCode'])) {
+                throw "C19 waivers[$wi] has missing or invalid reasonCode."
+            }
+            if ($w.Contains('compensatingControlClass') -and $null -ne $w['compensatingControlClass']) {
+                if (-not $ctrlClassRx.IsMatch([string]$w['compensatingControlClass'])) {
+                    throw "C19 waivers[$wi] has invalid compensatingControlClass."
+                }
+            }
+            if (-not $w.Contains('approverRole') -or ($validRoles -cnotcontains [string]$w['approverRole'])) {
+                throw "C19 waivers[$wi] failed closed: missing or invalid approverRole."
+            }
+            if (-not $w.Contains('evidenceHash') -or -not $shaPrefixedRx.IsMatch([string]$w['evidenceHash'])) {
+                throw "C19 waivers[$wi] failed closed: missing or malformed evidenceHash."
+            }
+            if (-not $w.Contains('expiryDays') -or $null -eq $w['expiryDays']) {
+                throw "C19 waivers[$wi] failed closed: missing expiryDays."
+            }
+            $rawExp = $w['expiryDays']
+            if ($rawExp -is [bool] -or $rawExp -is [string] -or ([decimal]$rawExp -ne [math]::Truncate([decimal]$rawExp))) {
+                throw "C19 waivers[$wi] failed closed: expiryDays must be an integer."
+            }
+            $expDaysInt = [int]$rawExp
+            if ($validExpiryDays -notcontains $expDaysInt) {
+                throw "C19 waivers[$wi] failed closed: expiryDays '$expDaysInt' must be one of 30, 90, 180, 365."
+            }
+            if (-not $w.Contains('approvedOn') -or $w['approvedOn'] -isnot [string]) {
+                throw "C19 waivers[$wi] failed closed: missing or malformed approvedOn."
+            }
+            $approvedDate = Parse-StrictIsoDate -DateText ([string]$w['approvedOn']) -FieldName "waivers[$wi].approvedOn"
+            if ($approvedDate -gt $evaluationDate) {
+                throw "C19 waivers[$wi] failed closed: approvedOn '$($w['approvedOn'])' is in the future relative to evaluationDate '$evaluationDateStr'."
+            }
+            try {
+                $expiryDate = $approvedDate.AddDays($expDaysInt)
+            }
+            catch {
+                throw "C19 waivers[$wi] failed closed: waiver expiry date overflow."
+            }
+            if ($expiryDate -lt $evaluationDate) {
+                throw "C19 waivers[$wi] failed closed: expired on '$($expiryDate.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture))' before evaluationDate '$evaluationDateStr'."
             }
         }
-        if (-not $w.Contains('checkId') -or -not $checkIdRx.IsMatch([string]$w['checkId'])) {
-            throw "C19 waivers[$wi] has missing or invalid checkId."
+    }
+
+    # 4. Pre-branch connectivity (L3 disconnected), hostPlacement, profileStorageType, and cloud checks
+    $normConnectivity = 'connected'
+    if ($c19.Contains('connectivity') -and $null -ne $c19['connectivity']) {
+        $connRaw = [string]$c19['connectivity']
+        if ($connRaw -ceq 'disconnected') {
+            throw "Unsupported C19 connectivity 'disconnected' (L3 disconnected Azure Local is unsupported-environment)."
         }
-        if (-not $w.Contains('scopeId') -or -not $scopeIdRx.IsMatch([string]$w['scopeId'])) {
-            throw "C19 waivers[$wi] has missing or invalid scopeId."
+        elseif ($connRaw -ne '') {
+            if ($connRaw -cnotin @('connected', 'intermittent')) {
+                throw "Unsupported C19 connectivity '$connRaw' (expected 'connected' or 'intermittent')."
+            }
+            $normConnectivity = $connRaw
         }
-        if (-not $w.Contains('reasonCode') -or ($validReasons -cnotcontains [string]$w['reasonCode'])) {
-            throw "C19 waivers[$wi] has missing or invalid reasonCode."
+    }
+
+    $normHostPlacement = 'azure'
+    if ($c19.Contains('hostPlacement') -and $null -ne $c19['hostPlacement']) {
+        $hpRaw = [string]$c19['hostPlacement']
+        if ($hpRaw -ne '') {
+            if ($hpRaw -cnotin @('azure', 'azure-local', 'avd-hybrid', 'mixed')) {
+                throw "Invalid C19 hostPlacement '$hpRaw' (expected 'azure', 'azure-local', 'avd-hybrid', 'mixed', or omitted)."
+            }
+            $normHostPlacement = $hpRaw
         }
-        if ($w.Contains('compensatingControlClass') -and $null -ne $w['compensatingControlClass']) {
-            if (-not $ctrlClassRx.IsMatch([string]$w['compensatingControlClass'])) {
-                throw "C19 waivers[$wi] has invalid compensatingControlClass."
+    }
+
+    $normProfileStorageType = 'azure-files'
+    if ($c19.Contains('profileStorageType') -and $null -ne $c19['profileStorageType']) {
+        $pstRaw = [string]$c19['profileStorageType']
+        if ($pstRaw -ceq 'azureFiles') {
+            $normProfileStorageType = 'azure-files'
+        }
+        elseif ($pstRaw -ne '') {
+            if ($pstRaw -cnotin @('azure-files', 'anf', 'local-smb')) {
+                throw "Unsupported C19 profileStorageType '$pstRaw' (expected 'azure-files', 'azureFiles', 'anf', or 'local-smb' on BYO)."
+            }
+            $normProfileStorageType = $pstRaw
+        }
+    }
+
+    if ($normHostPlacement -ceq 'azure' -and $normProfileStorageType -ceq 'local-smb') {
+        throw "Unsupported C19 profileStorageType 'local-smb' with hostPlacement='azure' (expected 'azure-files', 'azureFiles', or 'anf')."
+    }
+
+    $isolationClass = if ($c19.Contains('isolationClass') -and $null -ne $c19['isolationClass']) { [string]$c19['isolationClass'] } else { 'standard' }
+    if ($isolationClass -ceq 'sovereign-enclave') {
+        throw "Unsupported C19 isolationClass 'sovereign-enclave'."
+    }
+
+    $cloud = if ($c19.Contains('cloud') -and -not [string]::IsNullOrWhiteSpace([string]$c19['cloud'])) {
+        [string]$c19['cloud']
+    }
+    elseif ($isolationClass -ceq 'sovereign-usgov') {
+        'usgov'
+    }
+    else {
+        'commercial'
+    }
+    if ($cloud -cnotin @('commercial', 'usgov')) {
+        throw "Unsupported C19 cloud '$cloud'."
+    }
+    if ($cloud -ceq 'commercial' -and $isolationClass -ceq 'sovereign-usgov') {
+        throw "Contradiction: C19 cloud='commercial' cannot combine with isolationClass='sovereign-usgov'."
+    }
+
+    # 5. BYO-Deployer Handoff branch (Option 1: never writes -OutputPath; exits 3 by default or 0 with -AllowByoHandoff)
+    if ($normHostPlacement -in @('azure-local', 'avd-hybrid', 'mixed')) {
+        $handoff = ConvertTo-ByoDeployerHandoff -C19 $c19 -HostPlacement $normHostPlacement -ProfileStorageType $normProfileStorageType -Cloud $cloud -Connectivity $normConnectivity -RepoRoot $effectiveRepoRoot
+        $jsonHandoff = [System.Text.Json.JsonSerializer]::Serialize(
+            $handoff,
+            [object],
+            [System.Text.Json.JsonSerializerOptions]@{ WriteIndented = $true }
+        )
+        if (-not [string]::IsNullOrWhiteSpace($HandoffOutputPath)) {
+            $safeHandoffOut = Assert-SafeLocalPath -Path $HandoffOutputPath -Purpose 'HandoffOutputPath'
+            if ((Test-IsInsideGitRepo -Path $safeHandoffOut) -and -not $AllowInRepo) {
+                throw "Refusing -HandoffOutputPath inside a git working tree ('$safeHandoffOut') without -AllowInRepo."
+            }
+            if (Test-IsOneDrivePath -Path $safeHandoffOut) {
+                throw "Refusing OneDrive-synced -HandoffOutputPath '$safeHandoffOut'."
+            }
+            $targetHandoffFile = if (Test-Path -LiteralPath $safeHandoffOut -PathType Container) {
+                Join-Path $safeHandoffOut 'byo-deployer-handoff.json'
+            }
+            else {
+                $safeHandoffOut
+            }
+            $parentHandoffDir = [System.IO.Path]::GetDirectoryName($targetHandoffFile)
+            [void](Write-AtomicHardenedFile -Path $targetHandoffFile -Content ($jsonHandoff + "`n") -BaseDirectory $parentHandoffDir)
+        }
+        [Console]::Error.WriteLine('NOTICE: Emitted byo-deployer-handoff/v1 (Option 1 BYO-Deployer Only); -OutputPath was not written (callers must ignore or remove any pre-existing -OutputPath file).')
+        if ($isCliMode) {
+            if ([string]::IsNullOrWhiteSpace($HandoffOutputPath)) {
+                [Console]::Out.WriteLine($jsonHandoff)
             }
         }
-        if (-not $w.Contains('approverRole') -or ($validRoles -cnotcontains [string]$w['approverRole'])) {
-            throw "C19 waivers[$wi] failed closed: missing or invalid approverRole."
+        else {
+            $handoff
         }
-        if (-not $w.Contains('evidenceHash') -or -not $shaPrefixedRx.IsMatch([string]$w['evidenceHash'])) {
-            throw "C19 waivers[$wi] failed closed: missing or malformed evidenceHash."
+        if ($AllowByoHandoff) {
+            exit 0
         }
-        if (-not $w.Contains('expiryDays') -or $null -eq $w['expiryDays']) {
-            throw "C19 waivers[$wi] failed closed: missing expiryDays."
+        exit 3
+    }
+
+    # 6. Azure IaaS deploy-config/v2 path: require Location, TeardownDeadlineUtc, LabRunId and resolve C37 bindings
+    if ([string]::IsNullOrWhiteSpace($Location)) {
+        throw 'Location is required for deploy-config/v2.'
+    }
+    if ([string]::IsNullOrWhiteSpace($TeardownDeadlineUtc)) {
+        throw 'TeardownDeadlineUtc is required for deploy-config/v2.'
+    }
+    if ([string]::IsNullOrWhiteSpace($LabRunId)) {
+        throw 'LabRunId is required for deploy-config/v2.'
+    }
+
+    # Optional C37 layered bindings ingestion & validation
+    $cafSchemaPath = Join-Path $effectiveRepoRoot 'site/deploy/caf-binding.schema.json'
+    $orgDoc = $null
+    $stampDoc = $null
+    if (-not [string]::IsNullOrWhiteSpace($OrgCafBindingPath) -or -not [string]::IsNullOrWhiteSpace($CafBindingPath)) {
+        $cafSchema = Read-DeployJsonSafe -Path $cafSchemaPath
+        if (-not [string]::IsNullOrWhiteSpace($OrgCafBindingPath)) {
+            $orgDoc = Read-ConfinedC37File -BindingPath $OrgCafBindingPath -CafSchema $cafSchema -ExpectedLayer 'org' -AllowRepo:$AllowInRepo
         }
-        $rawExp = $w['expiryDays']
-        if ($rawExp -is [bool] -or $rawExp -is [string] -or ([decimal]$rawExp -ne [math]::Truncate([decimal]$rawExp))) {
-            throw "C19 waivers[$wi] failed closed: expiryDays must be an integer."
-        }
-        $expDaysInt = [int]$rawExp
-        if ($validExpiryDays -notcontains $expDaysInt) {
-            throw "C19 waivers[$wi] failed closed: expiryDays '$expDaysInt' must be one of 30, 90, 180, 365."
-        }
-        if (-not $w.Contains('approvedOn') -or $w['approvedOn'] -isnot [string]) {
-            throw "C19 waivers[$wi] failed closed: missing or malformed approvedOn."
-        }
-        $approvedDate = Parse-StrictIsoDate -DateText ([string]$w['approvedOn']) -FieldName "waivers[$wi].approvedOn"
-        if ($approvedDate -gt $evaluationDate) {
-            throw "C19 waivers[$wi] failed closed: approvedOn '$($w['approvedOn'])' is in the future relative to evaluationDate '$evaluationDateStr'."
-        }
-        try {
-            $expiryDate = $approvedDate.AddDays($expDaysInt)
-        }
-        catch {
-            throw "C19 waivers[$wi] failed closed: waiver expiry date overflow."
-        }
-        if ($expiryDate -lt $evaluationDate) {
-            throw "C19 waivers[$wi] failed closed: expired on '$($expiryDate.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture))' before evaluationDate '$evaluationDateStr'."
+        if (-not [string]::IsNullOrWhiteSpace($CafBindingPath)) {
+            $stampDoc = Read-ConfinedC37File -BindingPath $CafBindingPath -CafSchema $cafSchema -ExpectedLayer 'stamp' -AllowRepo:$AllowInRepo
         }
     }
-}
 
-# 5. Environment, residency, and unsupported target checks
-if ($c19.Contains('hostPlacement') -and $null -ne $c19['hostPlacement']) {
-    $hpVal = [string]$c19['hostPlacement']
-    if ($hpVal -ne '' -and $hpVal -cne 'azure') {
-        throw "Unsupported C19 hostPlacement '$hpVal' for FederalAVD v1 Azure IaaS templates (expected 'azure' or omitted)."
+    # Validate caller-supplied deployment bindings + C37 cross-layer resolution
+    $guidRx = Get-DeployContractRegex -Name 'guid' -RepoRoot $effectiveRepoRoot
+    $sha40Rx = Get-DeployContractRegex -Name 'sha40' -RepoRoot $effectiveRepoRoot
+    $labRunRx = Get-DeployContractRegex -Name 'labRunId' -RepoRoot $effectiveRepoRoot
+    $prefixRx = Get-DeployContractRegex -Name 'prefix' -RepoRoot $effectiveRepoRoot
+    $regionRx = Get-DeployContractRegex -Name 'region' -RepoRoot $effectiveRepoRoot
+    $vmSizeRx = Get-DeployContractRegex -Name 'vmSize' -RepoRoot $effectiveRepoRoot
+    $ipv4Rx = Get-DeployContractRegex -Name 'ipv4' -RepoRoot $effectiveRepoRoot
+
+    $orgTenant = if ($null -ne $orgDoc -and $orgDoc.Contains('tenantId')) { [string]$orgDoc['tenantId'] } else { $null }
+    $stampTenant = if ($null -ne $stampDoc -and $stampDoc.Contains('tenantId')) { [string]$stampDoc['tenantId'] } else { $null }
+    if (-not [string]::IsNullOrWhiteSpace($orgTenant) -and -not [string]::IsNullOrWhiteSpace($stampTenant) -and ($orgTenant -ine $stampTenant)) {
+        throw 'E_CAF_TENANT_CONFLICT at $.stamp.tenantId'
     }
-}
-if ($c19.Contains('profileStorageType') -and $null -ne $c19['profileStorageType']) {
-    $pstVal = [string]$c19['profileStorageType']
-    if ($pstVal -ne '' -and $pstVal -cnotin @('azure-files', 'azureFiles', 'anf')) {
-        throw "Unsupported C19 profileStorageType '$pstVal' for FederalAVD v1 (expected 'azure-files', 'azureFiles', or 'anf')."
+    $c37Tenant = if (-not [string]::IsNullOrWhiteSpace($stampTenant)) { $stampTenant } else { $orgTenant }
+    $hasCliTenant = $PSBoundParameters.ContainsKey('TenantId') -and -not [string]::IsNullOrWhiteSpace($TenantId)
+    if ($hasCliTenant -and -not [string]::IsNullOrWhiteSpace($c37Tenant) -and ($TenantId -ine $c37Tenant)) {
+        throw 'E_CLI_C37_CONFLICT at $.tenantId'
     }
-}
-$isolationClass = if ($c19.Contains('isolationClass') -and $null -ne $c19['isolationClass']) { [string]$c19['isolationClass'] } else { 'standard' }
-if ($isolationClass -ceq 'sovereign-enclave') {
-    throw "Unsupported C19 isolationClass 'sovereign-enclave'."
-}
+    $resolvedTenantRaw = if ($hasCliTenant) { $TenantId } else { $c37Tenant }
+    if ([string]::IsNullOrWhiteSpace($resolvedTenantRaw) -or -not $guidRx.IsMatch($resolvedTenantRaw)) {
+        throw "Invalid TenantId '$resolvedTenantRaw': expected GUID."
+    }
+    $normTenantId = $resolvedTenantRaw.ToLowerInvariant()
 
-$cloud = if ($c19.Contains('cloud') -and -not [string]::IsNullOrWhiteSpace([string]$c19['cloud'])) {
-    [string]$c19['cloud']
-}
-elseif ($isolationClass -ceq 'sovereign-usgov') {
-    'usgov'
-}
-else {
-    'commercial'
-}
-if ($cloud -cnotin @('commercial', 'usgov')) {
-    throw "Unsupported C19 cloud '$cloud'."
-}
-if ($cloud -ceq 'commercial' -and $isolationClass -ceq 'sovereign-usgov') {
-    throw "Contradiction: C19 cloud='commercial' cannot combine with isolationClass='sovereign-usgov'."
-}
-if ($cloud -ceq 'usgov' -and $Location -notmatch '\Ausgov') {
-    throw "Cloud/location contradiction: cloud='usgov' requires usgov* region, got '$Location'."
-}
-if ($cloud -ceq 'commercial' -and $Location -match '\Ausgov') {
-    throw "Cloud/location contradiction: cloud='commercial' cannot target usgov region '$Location'."
-}
+    $orgApproved = if ($null -ne $orgDoc -and $orgDoc.Contains('approvedSubscriptions')) { @($orgDoc['approvedSubscriptions'] | ForEach-Object { [string]$_ }) } else { $null }
+    $stampApproved = if ($null -ne $stampDoc -and $stampDoc.Contains('approvedSubscriptions')) { @($stampDoc['approvedSubscriptions'] | ForEach-Object { [string]$_ }) } else { $null }
+    $c37Approved = $null
+    if ($null -ne $orgApproved -and $null -ne $stampApproved) {
+        $orgSubSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($s in @($orgApproved)) { [void]$orgSubSet.Add($s) }
+        foreach ($s in @($stampApproved)) {
+            if (-not $orgSubSet.Contains($s)) {
+                throw 'E_CAF_SUB_ALLOWLIST at $.stamp.approvedSubscriptions'
+            }
+        }
+        $c37Approved = @($stampApproved)
+    }
+    elseif ($null -ne $stampApproved) {
+        $c37Approved = @($stampApproved)
+    }
+    elseif ($null -ne $orgApproved) {
+        $c37Approved = @($orgApproved)
+    }
 
-$residency = $c19['residency']
+    $hasCliSubs = $PSBoundParameters.ContainsKey('ApprovedSubscriptions') -and $null -ne $ApprovedSubscriptions -and @($ApprovedSubscriptions).Count -gt 0
+    if ($hasCliSubs -and $null -ne $c37Approved) {
+        $cliSubSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($s in @($ApprovedSubscriptions)) { [void]$cliSubSet.Add([string]$s) }
+        $c37SubSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($s in @($c37Approved)) { [void]$c37SubSet.Add([string]$s) }
+        if (-not $cliSubSet.SetEquals($c37SubSet)) {
+            throw 'E_CLI_C37_CONFLICT at $.approvedSubscriptions'
+        }
+    }
+    $resolvedApprovedList = @(if ($hasCliSubs) { @($ApprovedSubscriptions) } elseif ($null -ne $c37Approved) { @($c37Approved) } else { @() })
+    if ($resolvedApprovedList.Count -eq 0) {
+        throw 'ApprovedSubscriptions must contain at least one valid subscription GUID.'
+    }
+    $seenSubs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $normApprovedSubs = [System.Collections.Generic.List[string]]::new()
+    for ($i = 0; $i -lt $resolvedApprovedList.Count; $i++) {
+        $subItem = $resolvedApprovedList[$i]
+        if ([string]::IsNullOrWhiteSpace($subItem)) {
+            throw "ApprovedSubscriptions[$i] cannot be empty or whitespace."
+        }
+        if (-not $guidRx.IsMatch($subItem)) {
+            throw "ApprovedSubscriptions[$i] ('$subItem') is not a valid GUID."
+        }
+        $subLower = $subItem.ToLowerInvariant()
+        if (-not $seenSubs.Add($subLower)) {
+            throw "Duplicate subscription GUID '$subLower' in ApprovedSubscriptions is not allowed."
+        }
+        $normApprovedSubs.Add($subLower)
+    }
+
+    $c37TargetSub = if ($null -ne $stampDoc -and $stampDoc.Contains('targetSubscriptionId')) {
+        [string]$stampDoc['targetSubscriptionId']
+    }
+    elseif ($null -ne $orgDoc -and $orgDoc.Contains('targetSubscriptionId')) {
+        [string]$orgDoc['targetSubscriptionId']
+    }
+    else {
+        $null
+    }
+    $hasCliTargetSub = $PSBoundParameters.ContainsKey('TargetSubscriptionId') -and -not [string]::IsNullOrWhiteSpace($TargetSubscriptionId)
+    if ($hasCliTargetSub -and -not [string]::IsNullOrWhiteSpace($c37TargetSub) -and ($TargetSubscriptionId -ine $c37TargetSub)) {
+        throw 'E_CLI_C37_CONFLICT at $.targetSubscriptionId'
+    }
+    $resolvedTargetRaw = if ($hasCliTargetSub) { $TargetSubscriptionId } else { $c37TargetSub }
+    if ([string]::IsNullOrWhiteSpace($resolvedTargetRaw) -or -not $guidRx.IsMatch($resolvedTargetRaw)) {
+        throw "Invalid TargetSubscriptionId '$resolvedTargetRaw': expected GUID."
+    }
+    $normTargetSub = $resolvedTargetRaw.ToLowerInvariant()
+    if (-not $seenSubs.Contains($normTargetSub)) {
+        throw "TargetSubscriptionId '$normTargetSub' must be included in ApprovedSubscriptions."
+    }
+
+    $c37Identifier = if ($null -ne $stampDoc -and $stampDoc.Contains('identifier')) {
+        [string]$stampDoc['identifier']
+    }
+    elseif ($null -ne $orgDoc -and $orgDoc.Contains('identifier')) {
+        [string]$orgDoc['identifier']
+    }
+    else {
+        $null
+    }
+    $hasCliIdentifier = $PSBoundParameters.ContainsKey('Identifier') -and -not [string]::IsNullOrWhiteSpace($Identifier)
+    if ($hasCliIdentifier -and -not [string]::IsNullOrWhiteSpace($c37Identifier) -and ($Identifier -cne $c37Identifier)) {
+        throw 'E_CLI_C37_CONFLICT at $.identifier'
+    }
+    $resolvedIdentifier = if ($hasCliIdentifier) { $Identifier } else { $c37Identifier }
+    if ([string]::IsNullOrWhiteSpace($resolvedIdentifier) -or -not $prefixRx.IsMatch($resolvedIdentifier)) {
+        throw "Invalid Identifier '$resolvedIdentifier'."
+    }
+
+    $c37VmPrefix = if ($null -ne $stampDoc -and $stampDoc.Contains('virtualMachineNamePrefix')) {
+        [string]$stampDoc['virtualMachineNamePrefix']
+    }
+    elseif ($null -ne $orgDoc -and $orgDoc.Contains('virtualMachineNamePrefix')) {
+        [string]$orgDoc['virtualMachineNamePrefix']
+    }
+    else {
+        $null
+    }
+    $hasCliVmPrefix = $PSBoundParameters.ContainsKey('VirtualMachineNamePrefix') -and -not [string]::IsNullOrWhiteSpace($VirtualMachineNamePrefix)
+    if ($hasCliVmPrefix -and -not [string]::IsNullOrWhiteSpace($c37VmPrefix) -and ($VirtualMachineNamePrefix -cne $c37VmPrefix)) {
+        throw 'E_CLI_C37_CONFLICT at $.virtualMachineNamePrefix'
+    }
+    $resolvedVmPrefix = if ($hasCliVmPrefix) { $VirtualMachineNamePrefix } else { $c37VmPrefix }
+    if ([string]::IsNullOrWhiteSpace($resolvedVmPrefix) -or -not $prefixRx.IsMatch($resolvedVmPrefix)) {
+        throw "Invalid VirtualMachineNamePrefix '$resolvedVmPrefix'."
+    }
+
+    $resolvedFedRef = if ($PSBoundParameters.ContainsKey('FederalAvdRef') -and -not [string]::IsNullOrWhiteSpace($FederalAvdRef)) {
+        $FederalAvdRef
+    }
+    else {
+        [string]$contract['pinnedSha40']
+    }
+    if (-not $sha40Rx.IsMatch($resolvedFedRef)) {
+        throw "Invalid FederalAvdRef '$resolvedFedRef': expected 40-character hex commit SHA."
+    }
+    $normFederalAvdRef = $resolvedFedRef.ToLowerInvariant()
+
+    if (-not $labRunRx.IsMatch($LabRunId)) {
+        throw "Invalid LabRunId '$LabRunId'."
+    }
+    if (-not $regionRx.IsMatch($Location)) {
+        throw "Invalid Location '$Location'."
+    }
+
+    $dlCheck = Test-IsoUtcTimestamp -Value $TeardownDeadlineUtc -ReferenceUtc $nowUtcRef -RequireFuture
+    if (-not $dlCheck.Valid) {
+        throw "Invalid TeardownDeadlineUtc: $($dlCheck.Reason)"
+    }
+    $deadlineUtc = $dlCheck.ParsedUtc
+    $horizonDays = [int][math]::Max(1, [math]::Ceiling(($deadlineUtc - $nowUtcRef).TotalDays))
+    if ($horizonDays -gt 365) {
+        throw "Computed horizonDays ($horizonDays) exceeds deploy-config/v1 maximum (365 days)."
+    }
+
+    if (-not $IsLab -and -not $NonLabOptIn) {
+        throw 'Non-lab configuration (-IsLab:$false) requires explicit -NonLabOptIn.'
+    }
+
+    if ($cloud -ceq 'usgov' -and $Location -notmatch '\Ausgov') {
+        throw "Cloud/location contradiction: cloud='usgov' requires usgov* region, got '$Location'."
+    }
+    if ($cloud -ceq 'commercial' -and $Location -match '\Ausgov') {
+        throw "Cloud/location contradiction: cloud='commercial' cannot target usgov region '$Location'."
+    }
+
+    $residency = $c19['residency']
 if ($residency -isnot [System.Collections.IDictionary] -or -not $residency.Contains('required') -or $residency['required'] -isnot [bool]) {
     throw 'C19 residency.required must be a boolean.'
 }
@@ -1557,35 +1674,54 @@ $namingFindings = Get-TemplateProjectionAndNamingFindings -Config $config -RepoR
 if ($namingFindings.Errors.Count -gt 0) {
     throw "E_CAF_NAME_LIMIT: $($namingFindings.Errors -join '; ')"
 }
-foreach ($nw in $namingFindings.Warnings) {
-    Write-Warning $nw
-}
-if ($StrictNaming -and $namingFindings.Warnings.Count -gt 0) {
-    throw "E_STRICT_NAMING: $($namingFindings.Warnings -join '; ')"
-}
+    foreach ($nw in $namingFindings.Warnings) {
+        if ($isCliMode) {
+            [Console]::Error.WriteLine("WARNING: $nw")
+        }
+        else {
+            Write-Warning $nw
+        }
+    }
+    if ($StrictNaming -and $namingFindings.Warnings.Count -gt 0) {
+        throw "E_STRICT_NAMING: $($namingFindings.Warnings -join '; ')"
+    }
 
-# 8. Optional hardened atomic write
-if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
-    $safeOut = Assert-SafeLocalPath -Path $OutputPath -Purpose 'OutputPath'
-    if ((Test-IsInsideGitRepo -Path $safeOut) -and -not $AllowInRepo) {
-        throw "Refusing -OutputPath inside a git working tree ('$safeOut') without -AllowInRepo."
-    }
-    if (Test-IsOneDrivePath -Path $safeOut) {
-        throw "Refusing OneDrive-synced -OutputPath '$safeOut'."
-    }
-    $targetFile = if (Test-Path -LiteralPath $safeOut -PathType Container) {
-        Join-Path $safeOut 'deploy-config.json'
-    }
-    else {
-        $safeOut
-    }
-    $parentDir = [System.IO.Path]::GetDirectoryName($targetFile)
+    # 8. Optional hardened atomic write
     $jsonOut = [System.Text.Json.JsonSerializer]::Serialize(
         $config,
         [object],
         [System.Text.Json.JsonSerializerOptions]@{ WriteIndented = $true }
     )
-    [void](Write-AtomicHardenedFile -Path $targetFile -Content ($jsonOut + "`n") -BaseDirectory $parentDir)
-}
+    if (-not [string]::IsNullOrWhiteSpace($OutputPath)) {
+        $safeOut = Assert-SafeLocalPath -Path $OutputPath -Purpose 'OutputPath'
+        if ((Test-IsInsideGitRepo -Path $safeOut) -and -not $AllowInRepo) {
+            throw "Refusing -OutputPath inside a git working tree ('$safeOut') without -AllowInRepo."
+        }
+        if (Test-IsOneDrivePath -Path $safeOut) {
+            throw "Refusing OneDrive-synced -OutputPath '$safeOut'."
+        }
+        $targetFile = if (Test-Path -LiteralPath $safeOut -PathType Container) {
+            Join-Path $safeOut 'deploy-config.json'
+        }
+        else {
+            $safeOut
+        }
+        $parentDir = [System.IO.Path]::GetDirectoryName($targetFile)
+        [void](Write-AtomicHardenedFile -Path $targetFile -Content ($jsonOut + "`n") -BaseDirectory $parentDir)
+    }
 
-return $config
+    if ($isCliMode) {
+        if ([string]::IsNullOrWhiteSpace($OutputPath)) {
+            [Console]::Out.WriteLine($jsonOut)
+        }
+        exit 0
+    }
+    return $config
+}
+catch {
+    if ($isCliMode) {
+        [Console]::Error.WriteLine("ERROR: $($_.Exception.Message)")
+        exit 1
+    }
+    throw
+}

@@ -25,6 +25,7 @@ const DEPLOY_FILES = [
   'retail-prices.snapshot.json',
   'federalavd-handoff.schema.json',
   'federalavd-handoff.lock.json',
+  'byo-deployer-handoff.schema.json',
   'caf-binding.schema.json',
   'caf-binding.lock.json',
   'federalavd-naming-snapshot.json',

@@ -69,6 +69,9 @@
       cafOrgBinding: null,
       cafStampBinding: null,
       config: {
+        hostPlacement: 'azure',
+        connectivity: 'connected',
+        profileStorageType: '',
         path: 'standard',
         cloud: 'commercial',
         identitySolution: 'EntraKerberos-CloudOnly',
@@ -208,6 +211,9 @@
     const approved = getApprovedSubscriptions();
     const storageBackend = c.storageBackend === 'azurefiles' ? 'azureFiles' : c.storageBackend;
     const base = {
+      hostPlacement: c.hostPlacement || 'azure',
+      connectivity: c.connectivity || 'connected',
+      ...(c.profileStorageType ? { profileStorageType: c.profileStorageType } : {}),
       path: c.path,
       cloud: c.cloud,
       identitySolution: c.identitySolution,
@@ -323,7 +329,12 @@
     return true;
   }
 
+  function isByoPlacement() {
+    return ['azure-local', 'avd-hybrid', 'mixed'].includes(state.config.hostPlacement);
+  }
+
   function canUnlockDeploy() {
+    if (isByoPlacement()) return false;
     try {
       return getEstimate().canProceed && isPreflightReady();
     } catch (err) {
@@ -341,7 +352,87 @@
     banner.classList.toggle('hidden', isLocal);
   }
 
+  function renderByoHandoff() {
+    const panel = $('byo-handoff-panel');
+    if (!panel) return;
+    const byo = isByoPlacement();
+    panel.classList.toggle('hidden', !byo);
+    if (!byo) return;
+
+    const l3Err = $('byo-l3-error');
+    const preview = $('byo-handoff-preview');
+    const dlBtn = $('dl-byo-handoff');
+    const pill = $('byo-placement-pill');
+    const reasonEl = $('byo-reason-text');
+    const billingUl = $('byo-billing-list');
+    const teardownUl = $('byo-teardown-list');
+    const arcUl = $('byo-arc-checklist');
+    const linksUl = $('byo-learn-links');
+
+    try {
+      const handoff = D.buildByoDeployerHandoff({
+        hostPlacement: state.config.hostPlacement,
+        cloud: state.config.cloud,
+        connectivity: state.config.connectivity,
+        profileStorageType: state.config.profileStorageType || (state.config.storageBackend === 'azurefiles' ? 'azure-files' : (state.config.storageBackend === 'azureFiles' ? 'azure-files' : state.config.storageBackend)),
+      }, state.intake);
+      if (l3Err) {
+        l3Err.textContent = '';
+        l3Err.classList.add('hidden');
+      }
+      if (dlBtn) dlBtn.disabled = false;
+      if (pill) pill.textContent = `${handoff.hostPlacement} (${handoff.deployerContract})`;
+      if (reasonEl) reasonEl.textContent = handoff.reason;
+      if (preview) preview.textContent = JSON.stringify(handoff, null, 2);
+
+      if (billingUl) {
+        clearEl(billingUl);
+        for (const b of handoff.billingDisclosures) {
+          billingUl.appendChild(makeEl('li', null, `[${b.area} | pricingStatus=${b.pricingStatus}] ${b.note}`));
+        }
+      }
+      if (teardownUl) {
+        clearEl(teardownUl);
+        for (const t of handoff.teardownDisclosures) {
+          teardownUl.appendChild(makeEl('li', null, `${t.item}: ${t.detail}`));
+        }
+      }
+      if (arcUl) {
+        clearEl(arcUl);
+        for (const s of handoff.arcOnboardingChecklist) {
+          arcUl.appendChild(makeEl('li', null, `[${s.plane}] ${s.step}`));
+        }
+      }
+      if (linksUl) {
+        clearEl(linksUl);
+        const allowed = new Set(Array.isArray(D.LEARN_LINKS) ? D.LEARN_LINKS : []);
+        for (const url of handoff.learnLinks) {
+          if (!allowed.has(url) || !String(url).startsWith('https://learn.microsoft.com/')) continue;
+          const li = makeEl('li');
+          const a = document.createElement('a');
+          a.setAttribute('href', url);
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener noreferrer');
+          a.textContent = url;
+          li.appendChild(a);
+          linksUl.appendChild(li);
+        }
+      }
+    } catch (err) {
+      if (l3Err) {
+        clearEl(l3Err);
+        l3Err.appendChild(makeEl('p', null, err.message));
+        l3Err.classList.remove('hidden');
+      }
+      if (dlBtn) dlBtn.disabled = true;
+      if (preview) preview.textContent = `Blocked: ${err.message}`;
+    }
+  }
+
   function syncMatrixControls() {
+    if ($('cfg-host-placement')) $('cfg-host-placement').value = state.config.hostPlacement || 'azure';
+    if ($('dl-cli-config')) $('dl-cli-config').disabled = isByoPlacement();
+    renderByoHandoff();
     const path = state.config.path;
     const mat = D.PATH_MATRIX[path];
     const cloudSel = $('cfg-cloud');
@@ -858,6 +949,7 @@
 
   function syncFormFromState() {
     const c = state.config;
+    if ($('cfg-host-placement')) $('cfg-host-placement').value = c.hostPlacement || 'azure';
     const radio = document.querySelector(`input[name="deploy-path"][value="${c.path}"]`);
     if (radio) radio.checked = true;
     $('cfg-cloud').value = c.cloud;
@@ -1208,6 +1300,11 @@
         const text = await file.text();
         const hints = D.parseIntake(text);
         state.intake = hints;
+        if (hints.hostPlacement) state.config.hostPlacement = hints.hostPlacement;
+        else state.config.hostPlacement = 'azure';
+        if (hints.connectivity) state.config.connectivity = hints.connectivity;
+        else state.config.connectivity = 'connected';
+        if (hints.profileStorageType) state.config.profileStorageType = hints.profileStorageType;
         if (hints.cloud) state.config.cloud = hints.cloud;
         if (hints.path) state.config.path = hints.path;
         if (hints.identitySolution) state.config.identitySolution = hints.identitySolution;
@@ -1396,6 +1493,7 @@
         renderAll();
       });
     };
+    bindField('cfg-host-placement', 'hostPlacement');
     bindField('cfg-cloud', 'cloud');
     bindField('cfg-identity', 'identitySolution');
     bindField('cfg-vnet-mode', 'vnetMode');
@@ -1469,6 +1567,22 @@
           $('cli-config-status').textContent = 'Exported deploy-config.json (deploy-config/v2).';
         } catch (err) {
           $('cli-config-status').textContent = `Export blocked: ${err.message}`;
+        }
+      });
+    }
+    if ($('dl-byo-handoff')) {
+      $('dl-byo-handoff').addEventListener('click', () => {
+        try {
+          const handoff = D.buildByoDeployerHandoff({
+            hostPlacement: state.config.hostPlacement,
+            cloud: state.config.cloud,
+            connectivity: state.config.connectivity,
+            profileStorageType: state.config.profileStorageType || (state.config.storageBackend === 'azurefiles' ? 'azure-files' : (state.config.storageBackend === 'azureFiles' ? 'azure-files' : state.config.storageBackend)),
+          }, state.intake);
+          downloadJson('byo-deployer-handoff.json', handoff);
+          if ($('byo-handoff-status')) $('byo-handoff-status').textContent = 'Exported byo-deployer-handoff.json (byo-deployer-handoff/v1).';
+        } catch (err) {
+          if ($('byo-handoff-status')) $('byo-handoff-status').textContent = `Export blocked: ${err.message}`;
         }
       });
     }
@@ -1599,6 +1713,7 @@
         else el.textContent = '';
       });
       if ($('cfg-caf-delimiter')) $('cfg-caf-delimiter').value = '__unset__';
+      if ($('cfg-host-placement')) $('cfg-host-placement').value = 'azure';
       ['intake-file', 'state-load-file', 'caf-org-file', 'caf-stamp-file'].forEach((id) => {
         const el = $(id);
         if (el) el.value = '';
@@ -1606,16 +1721,17 @@
       [
         'intake-file-name', 'intake-error', 'caf-org-file-name', 'caf-stamp-file-name',
         'caf-error', 'caf-config-error', 'state-status', 'handoff-status', 'handoff-preview',
+        'byo-handoff-status', 'byo-handoff-preview', 'byo-l3-error',
         'cli-config-status', 'report-status', 'report-warnings',
       ].forEach((id) => {
         const el = $(id);
         if (el) el.textContent = '';
       });
-      ['intake-kv', 'caf-kv', 'teardown-inventory', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
+      ['intake-kv', 'caf-kv', 'teardown-inventory', 'byo-billing-list', 'byo-teardown-list', 'byo-arc-checklist', 'byo-learn-links', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
         const el = $(id);
         if (el) clearEl(el);
       });
-      ['intake-preview', 'caf-preview', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
+      ['intake-preview', 'caf-preview', 'byo-handoff-panel', 'byo-l3-error', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
         const el = $(id);
         if (el) el.classList.add('hidden');
       });
@@ -1630,6 +1746,9 @@
       state.outputs = D.normalizeOutputs({});
       state.stageStates = { predeploy: null, networking: null, sharedServices: null, deploy: null, cleanup: null };
       state.unknownCeilings = {};
+      state.config.hostPlacement = 'azure';
+      state.config.connectivity = 'connected';
+      state.config.profileStorageType = '';
       state.config.subscriptionId = '';
       state.config.tenantId = '';
       state.config.approvedSubscriptionsText = '';

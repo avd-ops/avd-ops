@@ -55,8 +55,29 @@ from scripts.interrogation.preview_caf_names import (
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_DEPLOY_CONTRACT_PATH = REPO_ROOT / "site" / "deploy" / "deploy-contract.json"
 DEFAULT_DEPLOY_SCHEMA_PATH = REPO_ROOT / "site" / "deploy" / "deploy-config.schema.json"
+DEFAULT_BYO_HANDOFF_SCHEMA_PATH = REPO_ROOT / "site" / "deploy" / "byo-deployer-handoff.schema.json"
 DEFAULT_CAF_BINDING_SCHEMA_PATH = REPO_ROOT / "site" / "deploy" / "caf-binding.schema.json"
 DEFAULT_RETAIL_PRICES_PATH = REPO_ROOT / "site" / "deploy" / "retail-prices.snapshot.json"
+
+BYO_HOST_PLACEMENTS = frozenset({"azure-local", "avd-hybrid", "mixed"})
+VALID_HOST_PLACEMENTS = frozenset({"azure", "azure-local", "avd-hybrid", "mixed"})
+VALID_CONNECTIVITIES = frozenset({"connected", "intermittent"})
+VALID_BYO_STORAGE_TYPES = frozenset({"azure-files", "anf", "local-smb"})
+VALID_BYO_IDENTITY_CONSTRAINTS = frozenset({"entra-only", "hybrid-ad", "entra-ds", "undecided"})
+BYO_REASON_MAP: dict[str, tuple[str, str]] = {
+    "azure-local": (
+        "azure-local-byo-required",
+        "Option 1 BYO-Deployer handoff: Azure/FederalAVD v1 templates target Azure IaaS only; deploy Azure Local (L1/L2) via external BYO tooling (L3 disconnected excluded).",
+    ),
+    "avd-hybrid": (
+        "avd-hybrid-byo-required",
+        "Option 1 BYO-Deployer handoff: Azure/FederalAVD v1 templates target Azure IaaS only; onboard AVD Hybrid hosts via external BYO tooling and Azure Arc.",
+    ),
+    "mixed": (
+        "mixed-placement-byo-required",
+        "Option 1 BYO-Deployer handoff: mixed hostPlacement pools require splitting into homogeneous pools and external BYO deployment.",
+    ),
+}
 
 MAX_JSON_BYTES = 524288
 MAX_JSON_DEPTH = 12
@@ -368,7 +389,13 @@ def _scan_security_and_smuggling(
         if SMUGGLING_CHAR_RE.search(obj):
             raise CompileConfigError(f"E_SMUGGLING_CHAR at {path}")
         is_c19_digest = (
-            path in ("$.c19.interrogation.ruleSetSha256", "$.c19.interrogation.designFingerprint")
+            path
+            in (
+                "$.c19.interrogation.ruleSetSha256",
+                "$.c19.interrogation.designFingerprint",
+                "$.interrogation.ruleSetSha256",
+                "$.interrogation.designFingerprint",
+            )
             or bool(re.match(r"^\$\.c19\.waivers\[\d+\]\.evidenceHash\Z", path))
         )
         if is_c19_digest and SHA256_PREFIXED_RE.match(obj):
@@ -1280,52 +1307,17 @@ def _compute_unknown_ceilings(
     return ceilings
 
 
-def compile_deploy_config(
+def _validate_c19_pre_branch(
     c19: dict[str, Any],
     *,
-    tenant_id: str | None = None,
-    target_subscription_id: str | None = None,
-    approved_subscriptions: list[str] | None = None,
-    lab_run_id: str,
-    identifier: str | None = None,
-    vm_prefix: str | None = None,
-    deadline_utc: str,
-    is_lab: bool = True,
-    philosophy: dict[str, Any] | str | Path | None = None,
-    constraints_path: str | Path | None = None,
-    contract_path: Path = DEFAULT_DEPLOY_CONTRACT_PATH,
-    schema_path: Path = DEFAULT_DEPLOY_SCHEMA_PATH,
-    caf_binding_schema_path: Path = DEFAULT_CAF_BINDING_SCHEMA_PATH,
-    naming_snapshot_path: Path = DEFAULT_NAMING_SNAPSHOT_PATH,
-    retail_prices_path: Path = DEFAULT_RETAIL_PRICES_PATH,
-    org_caf_binding: dict[str, Any] | str | Path | None = None,
-    caf_binding: dict[str, Any] | str | Path | None = None,
-    strict_naming: bool = False,
-    strict_interrogation: bool = False,
-    acknowledge_cost_guard_tension: bool = False,
-    now_utc: datetime | str | None = None,
-    identity_solution: str | None = None,
-    resolve_estimate_ceilings: bool = False,
-    estimated_monthly_ingestion_gb: float | None = None,
-    audit_retention_days: int | None = None,
-    path_override: str | None = None,
-    location_override: str | None = None,
-    vm_size: str | None = None,
-    session_host_count: int | None = None,
-    default_routing: str | None = None,
-    nva_ip_address: str | None = None,
-    existing_vnet_id: str | None = None,
-    existing_subnet_id: str | None = None,
-    reuse_existing_key_vault: bool = False,
-    warnings_out: list[str] | None = None,
-    _allow_test_repo_fixtures: bool = False,
-) -> dict[str, Any]:
-    """Deterministically compile C19 (+ optional T4 profile + optional C37 bindings) into deploy-config/v1."""
+    strict_interrogation: bool,
+    acknowledge_cost_guard_tension: bool,
+    now_utc: datetime | str | None,
+) -> tuple[datetime | None, str, str]:
+    """Run strict C19/waiver/L3/placement/storage pre-branch validation before BYO handoff or Azure compile."""
     if not isinstance(c19, dict):
         raise CompileConfigError("C19 intake document must be a JSON object.")
     _scan_security_and_smuggling(c19, "$.c19")
-
-    parity_mode = bool(strict_interrogation or resolve_estimate_ceilings or now_utc is not None)
 
     if strict_interrogation:
         if c19.get("schema") != "avd-intake/v2":
@@ -1389,20 +1381,218 @@ def compile_deploy_config(
         now_dt = _parse_utc_timestamp(now_utc, "now_utc") if now_utc is not None else datetime.now(UTC)
         _validate_c19_waivers(c19.get("waivers"), now_dt.date())
 
-    host_placement = c19.get("hostPlacement")
-    if host_placement is not None and host_placement != "" and host_placement != "azure":
+    raw_connectivity = c19.get("connectivity")
+    if raw_connectivity == "disconnected":
         raise CompileConfigError(
-            f"hostPlacement={host_placement!r} is unsupported by FederalAVD v1 Azure IaaS templates (expected 'azure' or omitted)."
+            "connectivity='disconnected' (L3 disconnected Azure Local) is unsupported-environment for AVD."
         )
-    profile_storage_type = c19.get("profileStorageType")
-    if (
-        profile_storage_type is not None
-        and profile_storage_type != ""
-        and profile_storage_type not in ("azure-files", "azureFiles", "anf")
-    ):
+    if raw_connectivity not in (None, "") and raw_connectivity not in VALID_CONNECTIVITIES:
         raise CompileConfigError(
-            f"profileStorageType={profile_storage_type!r} is unsupported by FederalAVD v1 (expected 'azure-files', 'azureFiles', or 'anf')."
+            f"Invalid connectivity={raw_connectivity!r}; expected 'connected' or 'intermittent'."
         )
+
+    raw_hp = c19.get("hostPlacement")
+    if raw_hp is None or raw_hp == "":
+        norm_hp = "azure"
+    elif raw_hp in VALID_HOST_PLACEMENTS:
+        norm_hp = str(raw_hp)
+    else:
+        raise CompileConfigError(
+            f"hostPlacement={raw_hp!r} is invalid (expected 'azure', 'azure-local', 'avd-hybrid', 'mixed', or omitted)."
+        )
+
+    raw_pst = c19.get("profileStorageType")
+    if raw_pst is None or raw_pst in ("", "azureFiles"):
+        norm_pst = "azure-files"
+    elif raw_pst in VALID_BYO_STORAGE_TYPES:
+        norm_pst = str(raw_pst)
+    else:
+        raise CompileConfigError(
+            f"profileStorageType={raw_pst!r} is unsupported (expected 'azure-files', 'azureFiles', 'anf', or 'local-smb' on BYO)."
+        )
+
+    if norm_hp == "azure" and norm_pst == "local-smb":
+        raise CompileConfigError(
+            "profileStorageType='local-smb' is unsupported with hostPlacement='azure' (expected 'azure-files', 'azureFiles', or 'anf')."
+        )
+
+    return now_dt, norm_hp, norm_pst
+
+
+def validate_byo_deployer_handoff(
+    handoff: dict[str, Any],
+    schema_path: Path = DEFAULT_BYO_HANDOFF_SCHEMA_PATH,
+    contract_path: Path = DEFAULT_DEPLOY_CONTRACT_PATH,
+) -> None:
+    """Validate emitted byo-deployer-handoff/v1 document against schema and contract allowlists."""
+    if not isinstance(handoff, dict):
+        raise CompileConfigError("BYO handoff artifact must be a JSON object.")
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    contract = _load_deploy_contract(contract_path)
+    _scan_security_and_smuggling(handoff, "$")
+    _validate_schema_node(handoff, schema, schema.get("$defs", {}), "$")
+    allowed_links = set(contract.get("learnLinks") or [])
+    for url in handoff.get("learnLinks") or []:
+        if url not in allowed_links:
+            raise CompileConfigError(f"E_BYO_UNALLOWED_LEARN_LINK: {url!r}")
+
+
+def compile_byo_deployer_handoff(
+    c19: dict[str, Any],
+    *,
+    contract_path: Path = DEFAULT_DEPLOY_CONTRACT_PATH,
+    handoff_schema_path: Path = DEFAULT_BYO_HANDOFF_SCHEMA_PATH,
+    strict_interrogation: bool = False,
+    acknowledge_cost_guard_tension: bool = False,
+    now_utc: datetime | str | None = None,
+) -> dict[str, Any]:
+    """Deterministically compile non-Azure C19 intake into a validated byo-deployer-handoff/v1 JSON artifact."""
+    _, norm_hp, norm_pst = _validate_c19_pre_branch(
+        c19,
+        strict_interrogation=strict_interrogation,
+        acknowledge_cost_guard_tension=acknowledge_cost_guard_tension,
+        now_utc=now_utc,
+    )
+    if norm_hp not in BYO_HOST_PLACEMENTS:
+        raise CompileConfigError(
+            f"compile_byo_deployer_handoff requires non-Azure hostPlacement, got {norm_hp!r}."
+        )
+
+    if c19.get("schema") != "avd-intake/v2":
+        raise CompileConfigError(
+            f"BYO handoff requires C19 avd-intake/v2 schema, got {c19.get('schema')!r}."
+        )
+    estate = c19.get("estate")
+    if not isinstance(estate, str) or not ESTATE_ID_RE.match(estate):
+        raise CompileConfigError(f"Invalid C19 estate pseudonym {estate!r}.")
+    answered_on = c19.get("answeredOn")
+    _parse_strict_iso_date(answered_on, "c19.answeredOn")
+
+    interrogation_meta = c19.get("interrogation")
+    if not isinstance(interrogation_meta, dict):
+        raise CompileConfigError("C19 avd-intake/v2 missing required interrogation metadata block.")
+    for fp_key in ("ruleSetSha256", "designFingerprint"):
+        fp_val = interrogation_meta.get(fp_key)
+        if not isinstance(fp_val, str) or not SHA256_PREFIXED_RE.match(fp_val):
+            raise CompileConfigError(f"C19 interrogation.{fp_key} is missing or malformed.")
+    int_status = str(interrogation_meta.get("status") or "")
+    if int_status != "aligned":
+        raise CompileConfigError(
+            f"Refusing BYO handoff with interrogation.status={int_status!r} (requires 'aligned')."
+        )
+    cg_outcome = str(interrogation_meta.get("costGuardOutcome") or "")
+    if cg_outcome not in ("positive", "unknown", "non-positive", "tension"):
+        raise CompileConfigError(f"Invalid interrogation.costGuardOutcome={cg_outcome!r}.")
+    if cg_outcome != "positive" and not acknowledge_cost_guard_tension:
+        raise CompileConfigError(
+            f"Refusing BYO handoff with interrogation.costGuardOutcome={cg_outcome!r} without acknowledge_cost_guard_tension."
+        )
+
+    isolation_class = c19.get("isolationClass")
+    if isolation_class == "sovereign-enclave":
+        raise CompileConfigError("isolationClass='sovereign-enclave' is unsupported.")
+    if c19.get("cloud") == "commercial" and isolation_class == "sovereign-usgov":
+        raise CompileConfigError("Cloud/isolation contradiction: cloud='commercial' with isolationClass='sovereign-usgov'.")
+    cloud = c19.get("cloud") or ("usgov" if isolation_class == "sovereign-usgov" else "commercial")
+    if cloud not in ("commercial", "usgov"):
+        raise CompileConfigError(f"Unsupported cloud {cloud!r}; expected 'commercial' or 'usgov'.")
+
+    raw_connectivity = c19.get("connectivity")
+    connectivity = "connected" if raw_connectivity in (None, "") else str(raw_connectivity)
+
+    identity_constraints = c19.get("identityConstraints")
+    if identity_constraints not in VALID_BYO_IDENTITY_CONSTRAINTS:
+        raise CompileConfigError(f"Unsupported identityConstraints {identity_constraints!r}.")
+
+    contract = _load_deploy_contract(contract_path)
+    byo_cat = contract.get("byoDeployerHandoff")
+    if not isinstance(byo_cat, dict) or not byo_cat:
+        raise CompileConfigError("deploy-contract.json missing required byoDeployerHandoff catalog.")
+    reason_code, reason_text = BYO_REASON_MAP[norm_hp]
+
+    handoff: dict[str, Any] = {
+        "schema": "byo-deployer-handoff/v1",
+        "deployerContract": "none",
+        "estate": estate,
+        "answeredOn": answered_on,
+        "hostPlacement": norm_hp,
+        "cloud": cloud,
+        "connectivity": connectivity,
+        "identityConstraints": identity_constraints,
+        "profileStorageType": norm_pst,
+        "reasonCode": reason_code,
+        "reason": reason_text,
+        "interrogation": {
+            "ruleSetSha256": interrogation_meta["ruleSetSha256"],
+            "designFingerprint": interrogation_meta["designFingerprint"],
+            "status": "aligned",
+            "costGuardOutcome": cg_outcome,
+        },
+        "learnLinks": list(contract["learnLinks"]),
+        **json.loads(json.dumps(byo_cat)),
+        "redactionStatus": "public-redacted",
+    }
+    validate_byo_deployer_handoff(handoff, handoff_schema_path, contract_path)
+    return handoff
+
+
+def compile_deploy_config(
+    c19: dict[str, Any],
+    *,
+    tenant_id: str | None = None,
+    target_subscription_id: str | None = None,
+    approved_subscriptions: list[str] | None = None,
+    lab_run_id: str | None = None,
+    identifier: str | None = None,
+    vm_prefix: str | None = None,
+    deadline_utc: str | None = None,
+    is_lab: bool = True,
+    philosophy: dict[str, Any] | str | Path | None = None,
+    constraints_path: str | Path | None = None,
+    contract_path: Path = DEFAULT_DEPLOY_CONTRACT_PATH,
+    schema_path: Path = DEFAULT_DEPLOY_SCHEMA_PATH,
+    caf_binding_schema_path: Path = DEFAULT_CAF_BINDING_SCHEMA_PATH,
+    naming_snapshot_path: Path = DEFAULT_NAMING_SNAPSHOT_PATH,
+    retail_prices_path: Path = DEFAULT_RETAIL_PRICES_PATH,
+    org_caf_binding: dict[str, Any] | str | Path | None = None,
+    caf_binding: dict[str, Any] | str | Path | None = None,
+    strict_naming: bool = False,
+    strict_interrogation: bool = False,
+    acknowledge_cost_guard_tension: bool = False,
+    now_utc: datetime | str | None = None,
+    identity_solution: str | None = None,
+    resolve_estimate_ceilings: bool = False,
+    estimated_monthly_ingestion_gb: float | None = None,
+    audit_retention_days: int | None = None,
+    path_override: str | None = None,
+    location_override: str | None = None,
+    vm_size: str | None = None,
+    session_host_count: int | None = None,
+    default_routing: str | None = None,
+    nva_ip_address: str | None = None,
+    existing_vnet_id: str | None = None,
+    existing_subnet_id: str | None = None,
+    reuse_existing_key_vault: bool = False,
+    warnings_out: list[str] | None = None,
+    _allow_test_repo_fixtures: bool = False,
+) -> dict[str, Any]:
+    """Deterministically compile C19 (+ optional T4 profile + optional C37 bindings) into deploy-config/v2."""
+    now_dt, norm_hp, _ = _validate_c19_pre_branch(
+        c19,
+        strict_interrogation=strict_interrogation,
+        acknowledge_cost_guard_tension=acknowledge_cost_guard_tension,
+        now_utc=now_utc,
+    )
+    parity_mode = bool(strict_interrogation or resolve_estimate_ceilings or now_utc is not None)
+
+    if norm_hp in BYO_HOST_PLACEMENTS:
+        raise CompileConfigError(
+            f"hostPlacement={norm_hp!r} is unsupported by FederalAVD v1 Azure IaaS templates (expected 'azure' or omitted; use BYO handoff)."
+        )
+    if not lab_run_id:
+        raise CompileConfigError("lab_run_id (--lab-run-id) is required for deploy-config/v2.")
+    if not deadline_utc:
+        raise CompileConfigError("deadline_utc (--deadline-utc) is required for deploy-config/v2.")
 
     org_doc: dict[str, Any] | None = None
     stamp_doc: dict[str, Any] | None = None
@@ -2129,9 +2319,38 @@ def compile_deploy_config(
     return config
 
 
+def compile_deploy_or_handoff(
+    c19: dict[str, Any],
+    **kwargs: Any,
+) -> tuple[str, dict[str, Any]]:
+    """Compile C19 into either ('deploy-config', deploy-config/v2) or ('byo-handoff', byo-deployer-handoff/v1)."""
+    _, norm_hp, _ = _validate_c19_pre_branch(
+        c19,
+        strict_interrogation=bool(kwargs.get("strict_interrogation", False)),
+        acknowledge_cost_guard_tension=bool(kwargs.get("acknowledge_cost_guard_tension", False)),
+        now_utc=kwargs.get("now_utc"),
+    )
+    if norm_hp in BYO_HOST_PLACEMENTS:
+        handoff = compile_byo_deployer_handoff(
+            c19,
+            contract_path=kwargs.get("contract_path", DEFAULT_DEPLOY_CONTRACT_PATH),
+            handoff_schema_path=kwargs.get("handoff_schema_path", DEFAULT_BYO_HANDOFF_SCHEMA_PATH),
+            strict_interrogation=bool(kwargs.get("strict_interrogation", False)),
+            acknowledge_cost_guard_tension=bool(kwargs.get("acknowledge_cost_guard_tension", False)),
+            now_utc=kwargs.get("now_utc"),
+        )
+        return "byo-handoff", handoff
+    config = compile_deploy_config(c19, **kwargs)
+    return "deploy-config", config
+
+
 def _build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Deterministic fail-closed C19 (+ T4 profile + C37 CAF bindings) -> deploy-config/v1 compiler."
+        description=(
+            "Deterministic fail-closed C19 (+ T4 profile + C37 CAF bindings) -> deploy-config/v2 or "
+            "byo-deployer-handoff/v1 compiler. On exit 3 (BYO handoff), --out is never written and any "
+            "pre-existing --out file is left untouched; callers must ignore or clean stale --out files."
+        )
     )
     parser.add_argument("--c19", required=True, help="Path to C19 avd-intake/v1 or v2 JSON file")
     parser.add_argument("--philosophy", default=None, help="Optional T4 avd-design-philosophy/v1 JSON/YAML file")
@@ -2184,14 +2403,18 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Comma-separated approved subscription GUIDs (optional when supplied by C37)",
     )
-    parser.add_argument("--lab-run-id", required=True, help="Lab/deployment run ID")
+    parser.add_argument("--lab-run-id", default=None, help="Lab/deployment run ID (required for Azure deploy-config/v2)")
     parser.add_argument("--identifier", default=None, help="Resource naming prefix (2..16 chars; optional when supplied by C37)")
     parser.add_argument(
         "--vm-prefix",
         default=None,
         help="VM name prefix (<=14 poc/standard, <=10 automated; optional when supplied by C37)",
     )
-    parser.add_argument("--deadline-utc", required=True, help="Teardown/review ISO UTC timestamp (YYYY-MM-DDTHH:MM:SSZ)")
+    parser.add_argument(
+        "--deadline-utc",
+        default=None,
+        help="Teardown/review ISO UTC timestamp (YYYY-MM-DDTHH:MM:SSZ; required for Azure deploy-config/v2)",
+    )
     lab_group = parser.add_mutually_exclusive_group()
     lab_group.add_argument("--is-lab", dest="is_lab", action="store_true", default=True, help="Lab mode (default)")
     lab_group.add_argument("--production", dest="is_lab", action="store_false", help="Non-lab mode")
@@ -2204,13 +2427,35 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--existing-vnet-id", default=None, help="Existing VNet ARM resource ID")
     parser.add_argument("--existing-subnet-id", default=None, help="Existing Subnet ARM resource ID")
     parser.add_argument("--reuse-existing-key-vault", action="store_true", help="Reuse existing Key Vault")
-    parser.add_argument("--out", default=None, help="Optional output file path")
+    parser.add_argument("--out", default=None, help="Optional deploy-config output file path (never written on BYO handoff)")
+    parser.add_argument(
+        "--handoff-out",
+        default=None,
+        help="Optional byo-deployer-handoff/v1 output file path (used when hostPlacement is non-Azure)",
+    )
+    parser.add_argument(
+        "--allow-byo-handoff",
+        action="store_true",
+        help="Exit 0 instead of 3 when emitting a byo-deployer-handoff/v1 artifact",
+    )
     return parser
+
+
+def _paths_collide(path_a: str | None, path_b: str | None) -> bool:
+    if not path_a or not path_b:
+        return False
+    res_a = os.path.normcase(str(Path(path_a).resolve()))
+    res_b = os.path.normcase(str(Path(path_b).resolve()))
+    return res_a == res_b
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = _build_arg_parser()
     args = parser.parse_args(argv)
+    if _paths_collide(args.out, args.handoff_out):
+        sys.stderr.write("ERROR: --out and --handoff-out must not resolve to the same path.\n")
+        return 1
+
     try:
         c19_doc = _read_confined_json(args.c19, reject_git_tree=False)
         approved = (
@@ -2219,7 +2464,7 @@ def main(argv: list[str] | None = None) -> int:
             else None
         )
         warnings_list: list[str] = []
-        config = compile_deploy_config(
+        kind, artifact = compile_deploy_or_handoff(
             c19_doc,
             tenant_id=args.tenant_id,
             target_subscription_id=args.subscription_id,
@@ -2259,7 +2504,18 @@ def main(argv: list[str] | None = None) -> int:
     for w in warnings_list:
         sys.stderr.write(f"WARNING: {w}\n")
 
-    rendered = json.dumps(config, indent=2, sort_keys=True) + "\n"
+    rendered = json.dumps(artifact, indent=2, sort_keys=True) + "\n"
+    if kind == "byo-handoff":
+        sys.stderr.write(
+            "NOTICE: Emitted byo-deployer-handoff/v1 (Option 1 BYO-Deployer Only); --out was not written "
+            "(callers must ignore or remove any pre-existing --out file).\n"
+        )
+        if args.handoff_out:
+            Path(args.handoff_out).write_text(rendered, encoding="utf-8", newline="\n")
+        else:
+            sys.stdout.write(rendered)
+        return 0 if args.allow_byo_handoff else 3
+
     if args.out:
         Path(args.out).write_text(rendered, encoding="utf-8", newline="\n")
     else:

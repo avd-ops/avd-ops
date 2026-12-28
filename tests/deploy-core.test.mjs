@@ -1813,3 +1813,63 @@ test('Wave 1 (ADR 0072): A4 CIDR/capacity, A5/B1 5-model pricing & CSV neutraliz
   assert.ok(guide.includes('PoC -> Pilot -> Production'));
   assert.ok(guide.includes('virtualNetworkLinks'));
 });
+
+test('Wave 2A: Option 1 BYO-Deployer Handoff, L3/local-smb fail-closed guards, and intake normalization', () => {
+  assert.equal(Array.isArray(D.LEARN_LINKS), true);
+  assert.deepEqual(D.LEARN_LINKS, contract.learnLinks);
+  for (const url of D.LEARN_LINKS) {
+    assert.ok(url.startsWith('https://learn.microsoft.com/'), `unallowed learnLink: ${url}`);
+  }
+
+  const parsed = D.parseIntake(JSON.stringify({
+    schema: 'avd-intake/v2',
+    estate: 'est-0a1b2c3d',
+    answeredOn: '2026-12-27',
+    cloud: 'commercial',
+    hostPlacement: 'avd-hybrid',
+    connectivity: 'intermittent',
+    identityConstraints: 'hybrid-ad',
+    profileStorageType: 'azureFiles',
+    interrogation: {
+      ruleSetSha256: `sha256:${'1'.repeat(64)}`,
+      designFingerprint: `sha256:${'2'.repeat(64)}`,
+      status: 'aligned',
+      costGuardOutcome: 'positive',
+    },
+  }));
+  assert.equal(parsed.hostPlacement, 'avd-hybrid');
+  assert.equal(parsed.connectivity, 'intermittent');
+  assert.equal(parsed.profileStorageType, 'azure-files');
+
+  for (const hp of ['azure-local', 'avd-hybrid', 'mixed']) {
+    const handoff = D.buildByoDeployerHandoff({
+      hostPlacement: hp,
+      cloud: 'commercial',
+      connectivity: 'connected',
+      profileStorageType: hp === 'azure-local' ? 'local-smb' : 'azureFiles',
+    }, parsed);
+    assert.equal(handoff.schema, 'byo-deployer-handoff/v1');
+    assert.equal(handoff.deployerContract, 'none');
+    assert.equal(handoff.hostPlacement, hp);
+    assert.equal(handoff.profileStorageType, hp === 'azure-local' ? 'local-smb' : 'azure-files');
+    assert.deepEqual(handoff.learnLinks, contract.learnLinks);
+    assert.equal(handoff.billingDisclosures.length, 5);
+    for (const b of handoff.billingDisclosures) {
+      assert.ok(['unknown', 'manual-ceiling'].includes(b.pricingStatus));
+      assert.notEqual(b.manualCeilingUsd, 0);
+    }
+    assert.equal(handoff.teardownDisclosures.length, 10);
+    assert.ok(handoff.arcOnboardingChecklist.length >= 4);
+    assert.equal(handoff.redactionStatus, 'public-redacted');
+  }
+
+  assert.throws(() => D.buildByoDeployerHandoff({ hostPlacement: 'azure' }), /non-Azure/);
+  assert.throws(() => D.buildByoDeployerHandoff({ hostPlacement: 'azure-local', connectivity: 'disconnected' }), /disconnected/);
+  assert.throws(() => D.buildByoDeployerHandoff({ hostPlacement: 'azure-local', profileStorageType: 'custom-smb' }), /profileStorageType/);
+
+  assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, hostPlacement: 'azure-local' }), /byo-deployer-handoff\/v1/);
+  assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, hostPlacement: 'avd-hybrid' }), /byo-deployer-handoff\/v1/);
+  assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, hostPlacement: 'mixed' }), /byo-deployer-handoff\/v1/);
+  assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, connectivity: 'disconnected' }), /disconnected/);
+  assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, hostPlacement: 'azure', profileStorageType: 'local-smb' }), /local-smb/);
+});

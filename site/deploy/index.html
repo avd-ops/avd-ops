@@ -138,6 +138,17 @@
       </fieldset>
 
       <div class="stage-grid">
+        <label class="field" for="cfg-host-placement">
+          <span>Host placement</span>
+          <select id="cfg-host-placement">
+            <option value="azure" selected>Azure IaaS (FederalAVD v1)</option>
+            <option value="azure-local">Azure Local (BYO-Deployer L1/L2)</option>
+            <option value="avd-hybrid">AVD Hybrid via Azure Arc (BYO-Deployer)</option>
+            <option value="mixed">Mixed placement (split required, BYO-Deployer)</option>
+          </select>
+          <small id="host-placement-help">Non-Azure placements emit Option 1 <code>byo-deployer-handoff/v1</code> (<code>deployerContract: "none"</code>) and lock out FederalAVD Bicep steps.</small>
+        </label>
+
         <label class="field" for="cfg-cloud">
           <span>Cloud environment</span>
           <select id="cfg-cloud">
@@ -209,6 +220,28 @@
 
       <div class="callout hidden" id="poc-note" role="note">
         <p><strong>PoC fast-path:</strong> Networking (Step 3) and Shared Services (Step 4) are built into <code>hostpoolPoc.json</code> and will be skipped automatically. Default <code>deployFSLogixStorage: true</code> provisions 2 session hosts and a NAT Gateway.</p>
+      </div>
+
+      <div class="panel hidden" id="byo-handoff-panel">
+        <div class="actions">
+          <h3>Option 1 BYO-Deployer handoff (<code id="byo-deployer-contract">deployerContract: "none"</code>)</h3>
+          <span class="pill warn-pill" id="byo-placement-pill">byo-deployer-handoff/v1</span>
+        </div>
+        <p class="form-note" id="byo-reason-text">FederalAVD v1 templates target Azure IaaS only. Steps 3–5 and deploy-config/v2 are locked for non-Azure placements.</p>
+        <div class="callout danger hidden" id="byo-l3-error" role="alert"></div>
+        <h4>Non-Azure billing disclosures (unknown / manual ceiling; never $0)</h4>
+        <ul class="reply-list" id="byo-billing-list"></ul>
+        <h4>Azure Local &amp; Arc teardown disclosures (10 residual-billing checks)</h4>
+        <ul class="reply-list" id="byo-teardown-list"></ul>
+        <h4>Arc onboarding checklist</h4>
+        <ul class="reply-list" id="byo-arc-checklist"></ul>
+        <h4>Official Microsoft Learn references</h4>
+        <ul class="reply-list" id="byo-learn-links"></ul>
+        <div class="actions">
+          <button type="button" id="dl-byo-handoff">Download byo-deployer-handoff.json</button>
+          <span class="muted" id="byo-handoff-status" role="status"></span>
+        </div>
+        <pre class="handoff-pre" id="byo-handoff-preview" tabindex="0"></pre>
       </div>
     </section>
 
