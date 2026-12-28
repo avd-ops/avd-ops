@@ -22,6 +22,8 @@ py -3 .claude/skills/avd-ops-org-cadence/scripts/cadence_snapshot.py --workspace
 py -3 .claude/skills/avd-ops-org-cadence/scripts/cadence_snapshot.py --workspace .. --online
 ```
 
+- Before proposing edits or asking the owner about any repo in a plan/backlog, verify its state in `lifecycle.json`, `repos.json`, and live `isArchived` — skip archived repos automatically.
+
 ### 2. Batched PR checks and failure triage (`triage`)
 
 Never poll `gh pr checks` one PR per turn. Use the single-command multi-PR batch snippets in [cadence schedule](./references/cadence-schedule.md). When a check fails, pull only failed logs once with `gh run view <RUN_ID> --log-failed`.
@@ -46,3 +48,4 @@ Never poll `gh pr checks` one PR per turn. Use the single-command multi-PR batch
 
 - Merge **only** pull requests explicitly named by the owner (for example, `merge 331`). Never enable auto-merge yourself.
 - After merges land, fast-forward clean local checkouts across `repos.json` in one loop (see [cadence schedule](./references/cadence-schedule.md)); skip any repo with local uncommitted edits and report it clearly.
+- After squash-merging feature PRs, confirm `git -C <worktree> status -s` is empty before running `git worktree remove` (pass `--force` only if a gitignored test artifact like `testResults.xml` blocks removal), run `git worktree prune`, and delete the local merged branches.
