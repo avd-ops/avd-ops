@@ -8,6 +8,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computeRepoScore, computeBadges, summarizeMetrics } from '../scripts/site/fetch-metrics.mjs';
 import { buildMetricsHtml } from '../scripts/site/build-metrics.mjs';
+import {
+  GITHUB_REPOS_URL,
+  isValidFullName,
+  mergeLiveRepos,
+  createMetricsController,
+} from '../site/assets/metrics-core.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -59,4 +65,109 @@ test('buildMetricsHtml renders scoreboard, podium, layers, and all repos', () =>
   for (const r of reposDoc.repos) {
     assert.ok(html.includes(r.name), `metrics.html includes ${r.name}`);
   }
+  assert.match(html, /<script type="module" src="assets\/metrics\.js"><\/script>/);
+  assert.match(html, /id="metrics-refresh"/);
+  assert.match(html, /id="metrics-status" aria-live="polite"/);
+  assert.match(html, /api\.github\.com/);
+});
+
+test('metrics-core loadSnapshot makes zero external fetch calls and uses cache no-cache', async () => {
+  const calls = [];
+  const fetchImpl = async (url, opts) => {
+    calls.push({ url, opts });
+    return {
+      ok: true,
+      status: 200,
+      headers: new Map(),
+      json: async () => ({ fetchedAt: '2026-12-27', totals: { repos: 1 }, layers: [], repos: [] }),
+    };
+  };
+  let rendered = false;
+  const ctrl = createMetricsController({ fetchImpl, onRender: () => { rendered = true; } });
+  const res = await ctrl.loadSnapshot();
+  assert.equal(res.ok, true);
+  assert.equal(rendered, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'data/metrics.json');
+  assert.equal(calls[0].opts.cache, 'no-cache');
+  assert.ok(!calls.some((c) => String(c.url).includes('api.github.com')), 'zero api.github.com calls on load');
+});
+
+test('metrics-core refreshLive omits credentials and referrer, toggles busy, and honors 403/429 cooldown', async () => {
+  const calls = [];
+  const busyEvents = [];
+  const statuses = [];
+  let clock = 1_700_000_000_000;
+  const resetSec = Math.floor(clock / 1000) + 600;
+
+  const fetchImpl = async (url, opts) => {
+    calls.push({ url, opts });
+    if (url === 'data/metrics.json') {
+      return { ok: true, status: 200, headers: new Map(), json: async () => ({ fetchedAt: '2026-12-27', totals: {}, layers: [], repos: [] }) };
+    }
+    return {
+      ok: false,
+      status: 429,
+      headers: new Map([['x-ratelimit-remaining', '0'], ['x-ratelimit-reset', String(resetSec)]]),
+      json: async () => ({}),
+    };
+  };
+
+  const ctrl = createMetricsController({
+    fetchImpl,
+    now: () => clock,
+    onBusy: (b) => busyEvents.push(b),
+    onStatus: (m) => statuses.push(m),
+  });
+  await ctrl.loadSnapshot();
+  const r1 = await ctrl.refreshLive();
+  assert.equal(r1.ok, false);
+  assert.equal(r1.reason, 'rate-limited');
+  assert.equal(calls[1].url, GITHUB_REPOS_URL);
+  assert.equal(calls[1].opts.credentials, 'omit');
+  assert.equal(calls[1].opts.referrerPolicy, 'no-referrer');
+  assert.deepEqual(busyEvents, [true, false]);
+  assert.match(statuses.at(-1), /429/);
+
+  // Immediate retry during cooldown must not issue another network request.
+  const r2 = await ctrl.refreshLive();
+  assert.equal(r2.ok, false);
+  assert.equal(r2.reason, 'cooldown');
+  assert.equal(calls.length, 2);
+
+  // After 403 with no reset header, fallback cooldown blocks immediate retry too.
+  let c403 = 0;
+  const ctrl403 = createMetricsController({
+    fetchImpl: async (url) => {
+      c403 += 1;
+      if (url === 'data/metrics.json') return { ok: true, status: 200, headers: new Map(), json: async () => ({ totals: {}, layers: [], repos: [] }) };
+      return { ok: false, status: 403, headers: new Map(), json: async () => ({}) };
+    },
+    now: () => clock,
+    onStatus: (m) => statuses.push(m),
+  });
+  const r403 = await ctrl403.refreshLive();
+  assert.equal(r403.reason, 'rate-limited');
+  assert.match(statuses.at(-1), /403/);
+  const r403Retry = await ctrl403.refreshLive();
+  assert.equal(r403Retry.reason, 'cooldown');
+  assert.equal(c403, 2);
+});
+
+test('metrics-core validates full_name strictly and rejects malformed entries in mergeLiveRepos', () => {
+  assert.equal(isValidFullName('avd-ops/avd-ops'), true);
+  assert.equal(isValidFullName('org_1/repo-2.0'), true);
+  for (const bad of ['', 'no-slash', 'a/b/c', 'javascript:alert(1)/x', 'org/<script>', 'https://evil.example/a/b', 'org/repo name', null]) {
+    assert.equal(isValidFullName(bad), false, `expected invalid: ${String(bad)}`);
+  }
+
+  const merged = mergeLiveRepos(
+    { totals: {}, layers: [], repos: [] },
+    [
+      { name: 'valid-repo', full_name: 'avd-ops/valid-repo', archived: false, fork: false, private: false, open_issues_count: 1, pushed_at: '2026-12-27T00:00:00Z' },
+      { name: 'bad-repo', full_name: 'avd-ops/bad" onclick="x', archived: false, fork: false, private: false, open_issues_count: 0, pushed_at: '2026-12-27T00:00:00Z' },
+    ],
+    Date.parse('2026-12-27T12:00:00Z'),
+  );
+  assert.deepEqual(merged.repos.map((r) => r.repo), ['avd-ops/valid-repo']);
 });
