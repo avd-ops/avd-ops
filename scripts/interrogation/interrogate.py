@@ -37,8 +37,15 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from scripts.interrogation.yaml_subset import load_file as load_yaml_file
+from scripts.sizing_cost_engine.pricing import (
+    extract_interrogation_rate_snapshot,
+    verify_and_load_catalog,
+)
 
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_CONSTRAINTS_PATH = Path(__file__).resolve().parent / "constraints.yaml"
+DEFAULT_PRICING_CATALOG_PATH = REPO_ROOT / "data" / "pricing" / "retail-catalog.snapshot.json"
+DEFAULT_PRICING_LOCK_PATH = REPO_ROOT / "data" / "pricing" / "retail-catalog.lock.json"
 EPISTEMIC_STATES = frozenset({"unknown", "undecided"})
 VALID_SAMPLE_BANDS = frozenset({"10-25", "26-100", "100+"})
 MAX_SAFE_INT = (1 << 53) - 1
@@ -1315,6 +1322,23 @@ def lint_redaction(obj: Any, path: str = "$") -> None:
 # End-to-End Deterministic Interrogation Runner
 # ---------------------------------------------------------------------------
 
+def _load_default_rate_snapshot(
+    *,
+    catalog_path: str | Path | None = None,
+    lock_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Load interrogation rate snapshot from the lockfile-verified canonical pricing catalog.
+
+    Verifies pre-parse raw-LF SHA-256 against retail-catalog.lock.json (ADR 0074)
+    and extracts the full snapshot via scripts.sizing_cost_engine.pricing.
+    Freshness/missing-rate checks remain fail-closed inside evaluate_cost_guard().
+    """
+    c_path = Path(catalog_path) if catalog_path is not None else DEFAULT_PRICING_CATALOG_PATH
+    l_path = Path(lock_path) if lock_path is not None else DEFAULT_PRICING_LOCK_PATH
+    catalog = verify_and_load_catalog(c_path, l_path, strict_stale=False)
+    return extract_interrogation_rate_snapshot(catalog)
+
+
 def run_interrogation(
     constraints_data: dict[str, Any],
     answers: dict[str, Any] | None = None,
@@ -1334,7 +1358,11 @@ def run_interrogation(
     domains = constraints_data["domains"]
     questions = constraints_data["questions"]
     var_scopes = constraints_data.get("variableScopes", {})
-    rate_snapshot = constraints_data.get("retailRateSnapshot", {})
+    rate_snapshot = (
+        constraints_data["retailRateSnapshot"]
+        if "retailRateSnapshot" in constraints_data
+        else _load_default_rate_snapshot()
+    )
     agg_rules = constraints_data.get("aggregateRules", [])
 
     b_bg: dict[str, Any] = dict(observed_c11 or {})
@@ -2032,7 +2060,11 @@ def run_h61_sweep(constraints_data: dict[str, Any]) -> dict[str, Any]:
 
 def run_h64_sweep(constraints_data: dict[str, Any]) -> dict[str, Any]:
     """Run deterministic H6.4 cost-guard sweep (Sweep 4A + Sweep 4B)."""
-    snap = constraints_data["retailRateSnapshot"]
+    snap = (
+        constraints_data["retailRateSnapshot"]
+        if "retailRateSnapshot" in constraints_data
+        else _load_default_rate_snapshot()
+    )
     sizes = (20, 50, 100, 250, 500, 1000)
     fractions = (0.02, 0.05, 0.10, 0.15, 0.25, 0.40, 0.50)
     sweep_4a: list[dict[str, Any]] = []

@@ -611,6 +611,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "title": "0074. Unify workload assessment, rightsizing, full-stack cost modeling, and target placement across the 5-repo core",
+   "url": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md",
    "title": "0074. Unsigned, attested release posture for avd-current-state v2.0.0",
    "url": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.html",
@@ -2819,6 +2826,70 @@
    "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
   },
   {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0059-formal-validation-mathematics-and-reproducibility.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0012-desktop-devops-for-avd-win365-and-intune.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0058-dual-track-avd-design-and-research-framework.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0062-deterministic-design-interrogation-engine.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0063-open-source-near-zero-avd-migration-factory.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0065-cross-repo-interrogation-integration.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0069-avd-azure-local-and-hybrid-family-support.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0072-enhance-avd-design-engine-front-door.md"
+  },
+  {
    "source": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md",
    "target": "decisions/0008-code-signing.md"
   },
@@ -3153,6 +3224,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0073-adaptive-avd-assistant-and-rename.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md"
   },
   {
    "source": "decisions/README.md",

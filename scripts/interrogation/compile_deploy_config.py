@@ -51,6 +51,7 @@ from scripts.interrogation.preview_caf_names import (
     DEFAULT_NAMING_SNAPSHOT_PATH,
     preview_caf_names,
 )
+from scripts.sizing_cost_engine.pricing import PricingError, verify_and_load_catalog
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_DEPLOY_CONTRACT_PATH = REPO_ROOT / "site" / "deploy" / "deploy-contract.json"
@@ -58,6 +59,8 @@ DEFAULT_DEPLOY_SCHEMA_PATH = REPO_ROOT / "site" / "deploy" / "deploy-config.sche
 DEFAULT_BYO_HANDOFF_SCHEMA_PATH = REPO_ROOT / "site" / "deploy" / "byo-deployer-handoff.schema.json"
 DEFAULT_CAF_BINDING_SCHEMA_PATH = REPO_ROOT / "site" / "deploy" / "caf-binding.schema.json"
 DEFAULT_RETAIL_PRICES_PATH = REPO_ROOT / "site" / "deploy" / "retail-prices.snapshot.json"
+DEFAULT_PRICING_CATALOG_PATH = REPO_ROOT / "data" / "pricing" / "retail-catalog.snapshot.json"
+DEFAULT_PRICING_LOCK_PATH = REPO_ROOT / "data" / "pricing" / "retail-catalog.lock.json"
 
 BYO_HOST_PLACEMENTS = frozenset({"azure-local", "avd-hybrid", "mixed"})
 VALID_HOST_PLACEMENTS = frozenset({"azure", "azure-local", "avd-hybrid", "mixed"})
@@ -1385,18 +1388,61 @@ def _resolve_meter_needs_for_config(config: dict[str, Any], contract: dict[str, 
     return needed
 
 
+def _load_price_items(
+    prices_path: Path = DEFAULT_RETAIL_PRICES_PATH,
+    *,
+    catalog_path: Path = DEFAULT_PRICING_CATALOG_PATH,
+    lock_path: Path = DEFAULT_PRICING_LOCK_PATH,
+) -> list[dict[str, Any]]:
+    """Load deploy price items via lockfile-verified canonical catalog when using default path.
+
+    Explicitly passed federalavd-retail-prices/v1 paths (e.g. site/deploy/retail-prices.snapshot.json)
+    remain fully supported without requiring a catalog lockfile.
+    """
+    use_catalog = (
+        Path(prices_path) == DEFAULT_RETAIL_PRICES_PATH
+        and catalog_path.is_file()
+        and lock_path.is_file()
+    ) or (Path(prices_path) == catalog_path and lock_path.is_file())
+    if use_catalog:
+        try:
+            catalog = verify_and_load_catalog(catalog_path, lock_path, strict_stale=False)
+        except PricingError as exc:
+            raise CompileConfigError(f"E_CATALOG_INTEGRITY: {exc}") from exc
+        items = catalog.get("deploySnapshotItems")
+        if not isinstance(items, list):
+            raise CompileConfigError("E_CATALOG_INTEGRITY: catalog missing deploySnapshotItems list.")
+        return items
+
+    snapshot = json.loads(Path(prices_path).read_text(encoding="utf-8"))
+    if snapshot.get("schema") == "avd-pricing-catalog/v1":
+        if not lock_path.is_file():
+            raise CompileConfigError(
+                f"E_CATALOG_INTEGRITY: missing lockfile {lock_path} for avd-pricing-catalog/v1."
+            )
+        try:
+            catalog = verify_and_load_catalog(prices_path, lock_path, strict_stale=False)
+        except PricingError as exc:
+            raise CompileConfigError(f"E_CATALOG_INTEGRITY: {exc}") from exc
+        items = catalog.get("deploySnapshotItems")
+        if not isinstance(items, list):
+            raise CompileConfigError("E_CATALOG_INTEGRITY: catalog missing deploySnapshotItems list.")
+        return items
+    return list(snapshot.get("items", []))
+
+
 def _compute_unknown_ceilings(
     config: dict[str, Any],
     contract: dict[str, Any],
     prices_path: Path = DEFAULT_RETAIL_PRICES_PATH,
 ) -> dict[str, float]:
     """Compute deterministic unknownCeilings matching ConvertFrom-AvdIntakeToDeployConfig.ps1."""
-    snapshot = json.loads(prices_path.read_text(encoding="utf-8"))
+    items = _load_price_items(prices_path)
     cloud = str(config["cloud"])
     region = str(config["location"])
     lookup = {
         f"{it['cloud']}|{it['region']}|{it['meterKey']}": it
-        for it in snapshot.get("items", [])
+        for it in items
     }
     needed = _resolve_meter_needs_for_config(config, contract)
     meter_by_key = {str(m["meterKey"]): m for m in contract.get("meterDefinitions", [])}
@@ -2543,6 +2589,11 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help="Explicit deploy-config/v1 identitySolution override",
     )
     parser.add_argument(
+        "--prices",
+        default=None,
+        help="Optional explicit retail prices JSON path (defaults to lock-verified data/pricing/retail-catalog.snapshot.json)",
+    )
+    parser.add_argument(
         "--resolve-estimate-ceilings",
         action="store_true",
         help="Emit offline cost defaults and unknownCeilings for Invoke-FederalAvdDeploy.ps1 -EstimateOnly",
@@ -2650,6 +2701,9 @@ def main(argv: list[str] | None = None) -> int:
                 raise CompileConfigError(f"Invalid JSON for --session-host-vm-applications: {exc}") from exc
             _check_parsed_depth(parsed_vm_apps)
         warnings_list: list[str] = []
+        compile_extra: dict[str, Any] = {}
+        if args.prices:
+            compile_extra["retail_prices_path"] = Path(args.prices)
         kind, artifact = compile_deploy_or_handoff(
             c19_doc,
             tenant_id=args.tenant_id,
@@ -2685,6 +2739,7 @@ def main(argv: list[str] | None = None) -> int:
             key_management_disks=args.key_management_disks,
             session_host_vm_applications=parsed_vm_apps,
             warnings_out=warnings_list,
+            **compile_extra,
         )
     except CompileConfigError as exc:
         sys.stderr.write(f"ERROR: {exc}\n")

@@ -10,7 +10,15 @@ import pathlib
 import re
 from typing import Any
 
-from avdmf.core.analyze import analyze_estate
+from avdmf.core.analyze import (
+    WIN365_HANDOFF_EDITION_MAP,
+    analyze_estate,
+    load_verified_pricing_catalog,
+    lookup_win365_monthly_rate,
+    map_placement_to_target,
+    normalize_win365_edition,
+    resolve_engine_root,
+)
 from avdmf.core.contracts import (
     load_baselines,
     load_dependencies,
@@ -25,6 +33,25 @@ from avdmf.core.join import (
     join_estate_model,
     resolve_evaluation_date,
 )
+from avdmf.core.redact_guard import assert_clean_payload
+
+resolve_engine_root()
+from scripts.sizing_cost_engine.handoffs import (
+    build_byo_deployer_handoff,
+    build_deploy_config_seed,
+    build_retain_local_handoff,
+    build_win365_handoff,
+)
+from scripts.sizing_cost_engine.pricing import (
+    get_region_data,
+    resolve_meter,
+)
+from scripts.sizing_cost_engine.sizing import (
+    PROFILE_PACKING_FACTOR,
+    size_profile_storage,
+    size_vm_sku,
+)
+from scripts.sizing_cost_engine.ux_gate import evaluate_ux_gate
 
 _SCALE_STANDARDS = load_scale_and_sharding_standards()
 _POOL_CEILINGS = _SCALE_STANDARDS["hostPoolCeilings"]
@@ -128,6 +155,47 @@ def select_region(
     return chosen, evidence, alternatives
 
 
+def _extract_mem_p99(measured_group: dict[str, Any] | None) -> tuple[float | None, str | None]:
+    """Return ``(mem_gib, percentile_used)`` preferring ``p99`` per Wave 1 spec §6.1."""
+    if not measured_group or not measured_group.get("memoryPerUserGiB"):
+        return None, None
+    mem_block = measured_group["memoryPerUserGiB"]
+    if mem_block.get("p99") is not None:
+        return float(mem_block["p99"]), "p99"
+    if mem_block.get("p95") is not None:
+        return float(mem_block["p95"]), "p95"
+    return None, None
+
+
+def _map_bound_by_to_c14(engine_bound_by: str) -> str:
+    """Map sizing engine boundBy labels to the C14 v1.1 enum (cpu | memory | guidance)."""
+    if engine_bound_by in ("cpu", "memory", "guidance"):
+        return engine_bound_by
+    if engine_bound_by in ("gpu", "grid-entitlement"):
+        return "guidance"
+    return "guidance"
+
+
+def _lookup_region_files_v1_rate(
+    catalog: dict[str, Any],
+    region: str,
+    cloud_env: str = "commercial",
+    gcc_topology: str = "gcc-fedramp",
+) -> float | None:
+    """Resolve Azure Files Premium v1 LRS monthly GiB rate strictly from verified catalog."""
+    rdata = get_region_data(catalog, cloud_env, region, gcc_topology=gcc_topology)
+    if not isinstance(rdata, dict):
+        return None
+    ps = rdata.get("profileStorage")
+    if not isinstance(ps, dict):
+        return None
+    v1 = ps.get("filesPremiumV1Lrs")
+    if not isinstance(v1, dict) or "gibMonthUsd" not in v1:
+        return None
+    val, _st = resolve_meter(v1["gibMonthUsd"])
+    return val
+
+
 def size_pool_vm_and_sessions(
     source_pool: dict[str, Any],
     measured_group: dict[str, Any] | None,
@@ -136,8 +204,13 @@ def size_pool_vm_and_sessions(
     baselines: dict[str, Any],
     telemetry_tier: str,
     pool_override: dict[str, Any] | None = None,
+    *,
+    catalog: dict[str, Any] | None = None,
+    region: str | None = None,
+    cloud_env: str = "commercial",
+    repo_root: pathlib.Path | None = None,
 ) -> dict[str, Any]:
-    """Compute VM SKU, maxSessions, boundBy (cpu | memory | guidance), and evidence."""
+    """Compute VM SKU, maxSessions, boundBy (cpu | memory | guidance), and evidence via sizing_cost_engine."""
     pool_override = pool_override or {}
     target_pattern = analyzed_pool["targetPattern"]
     workload_class = analyzed_pool["workloadClass"]
@@ -146,21 +219,36 @@ def size_pool_vm_and_sessions(
 
     is_win365 = placement_platform == "windows-365" or target_pattern in ("CloudPcEnterprise", "CloudPcFrontline")
     win365_mode: str | None = None
+    win365_edition: str | None = None
     win365_sku: str | None = None
     if is_win365:
-        win365_mode = "Frontline" if target_pattern == "CloudPcFrontline" else "Enterprise"
-        win365_sku = str(
-            finops_comp.get(
-                "win365Sku",
-                "Win365_Frontline_2vCPU_8GB_128GB"
-                if win365_mode == "Frontline"
+        raw_ed = str(
+            pool_override.get("win365Edition")
+            or ("flexDedicated" if target_pattern == "CloudPcFrontline" else "enterprise")
+        )
+        win365_edition = normalize_win365_edition(raw_ed)
+        # Preserve legacy C14 v1.1 schema enum (Enterprise | Frontline) while keying engine lookups on flexDedicated.
+        win365_mode = (
+            "Frontline" if win365_edition in ("flexDedicated", "flexShared") else "Enterprise"
+        )
+        default_sku_display = (
+            "Win365_FlexDedicated_2vCPU_8GB_128GB"
+            if win365_edition == "flexDedicated"
+            else (
+                "Win365_FlexShared_2vCPU_8GB_128GB"
+                if win365_edition == "flexShared"
                 else (
-                    "Win365_Enterprise_4vCPU_16GB_128GB"
-                    if workload_class in ("heavy", "power")
-                    else "Win365_Enterprise_2vCPU_8GB_128GB"
-                ),
+                    "Win365_Reserve_2vCPU_8GB_128GB"
+                    if win365_edition == "reserve"
+                    else (
+                        "Win365_Enterprise_4vCPU_16GB_128GB"
+                        if workload_class in ("heavy", "power")
+                        else "Win365_Enterprise_2vCPU_8GB_128GB"
+                    )
+                )
             )
         )
+        win365_sku = str(finops_comp.get("win365Sku", default_sku_display))
 
     pool_type = "Personal" if (target_pattern == "Personal" or is_win365) else "Pooled"
     app_group = "RemoteApp" if target_pattern == "PooledRemoteApp" else "Desktop"
@@ -178,10 +266,10 @@ def size_pool_vm_and_sessions(
         if measured_group and measured_group.get("cpuPerUserCores") and telemetry_tier != "tier-1-config"
         else None
     )
-    mem_p95 = (
-        float(measured_group["memoryPerUserGiB"]["p95"])
-        if measured_group and measured_group.get("memoryPerUserGiB") and telemetry_tier != "tier-1-config"
-        else None
+    mem_cap_input, mem_pct_used = (
+        _extract_mem_p99(measured_group)
+        if telemetry_tier != "tier-1-config"
+        else (None, None)
     )
 
     # Step 1: Select VM SKU
@@ -191,7 +279,7 @@ def size_pool_vm_and_sessions(
         vm_size = "Standard_NV16as_v4"
     elif pool_type == "Personal":
         if (
-            (cpu_p95 is not None and (cpu_p95 > 3.2 or (mem_p95 is not None and mem_p95 > 14.5)))
+            (cpu_p95 is not None and (cpu_p95 > 3.2 or (mem_cap_input is not None and mem_cap_input > 14.5)))
             or (telemetry_tier == "tier-1-config" and workload_class in ("heavy", "power"))
         ):
             vm_size = "Standard_D8s_v5"
@@ -199,7 +287,7 @@ def size_pool_vm_and_sessions(
             vm_size = "Standard_D4s_v5"
     else:
         # Pooled desktop or RemoteApp
-        mem_per_core_ratio = (mem_p95 / cpu_p95) if (cpu_p95 and mem_p95 and cpu_p95 > 0) else 0.0
+        mem_per_core_ratio = (mem_cap_input / cpu_p95) if (cpu_p95 and mem_cap_input and cpu_p95 > 0) else 0.0
         if mem_per_core_ratio > 4.5 or source_pool.get("vmSize") == "Standard_E8as_v5":
             vm_size = "Standard_E8as_v5"
         else:
@@ -213,32 +301,44 @@ def size_pool_vm_and_sessions(
     memory_gib = int(sku_info["memoryGiB"])
     series = str(sku_info["series"])
 
-    # Step 2: Compute maxSessions and binding constraint (boundBy)
+    # Step 2: Compute maxSessions and binding constraint via scripts/sizing_cost_engine/sizing.py
     users_per_vcpu_prior = int(max_users_per_vcpu_map.get(workload_class, 4))
     guidance_cap = max(1, vcpu * users_per_vcpu_prior)
+    engine_bound_by = "guidance"
 
     if pool_type == "Personal":
         max_sessions = 1
-        if cpu_p95 is not None and mem_p95 is not None:
+        if cpu_p95 is not None and mem_cap_input is not None:
+            usable_ram = max(1.0, float(memory_gib) - 3.0)
             cpu_frac = cpu_p95 / (vcpu * target_util)
-            mem_frac = mem_p95 / (memory_gib * target_util)
-            bound_by = "cpu" if cpu_frac >= mem_frac else "memory"
+            mem_frac = mem_cap_input / (usable_ram * target_util)
+            engine_bound_by = "cpu" if cpu_frac >= mem_frac else "memory"
+            bound_by = engine_bound_by
         else:
             bound_by = "guidance"
     else:
-        if cpu_p95 is not None and mem_p95 is not None:
-            cpu_cap = max(1, int((vcpu * target_util) // cpu_p95))
+        if cpu_p95 is not None and mem_cap_input is not None:
             min_mem_floor = float(min_mem_map.get("dSeries" if series == "D" else "default", 1.0))
-            eff_mem_per_user = max(mem_p95, min_mem_floor)
-            mem_cap = max(1, int((memory_gib * target_util) // eff_mem_per_user))
-
-            max_sessions = max(1, min(cpu_cap, mem_cap, guidance_cap))
-            if cpu_cap <= mem_cap and cpu_cap <= guidance_cap:
-                bound_by = "cpu"
-            elif mem_cap <= cpu_cap and mem_cap <= guidance_cap:
-                bound_by = "memory"
+            eff_mem_per_user = max(mem_cap_input, min_mem_floor)
+            eng_sz = size_vm_sku(
+                vm_size,
+                {"vcpu": vcpu, "memoryGiB": memory_gib, "gpuCount": 1 if sku_info.get("gpu") else 0},
+                user_count=max(1, int(source_pool.get("assignedUserCount", 10))),
+                peak_concurrent_users=max(1, int(source_pool.get("assignedUserCount", 10))),
+                cpu_p95_per_user=max(0.01, cpu_p95),
+                mem_p99_per_user=eff_mem_per_user,
+                u_target=target_util,
+                is_multisession=True,
+                guidance_max_users_per_vcpu=float(users_per_vcpu_prior),
+            )
+            if eng_sz.get("valid"):
+                max_sessions = max(1, int(eng_sz["maxSessions"]))
+                engine_bound_by = str(eng_sz["boundBy"])
+                bound_by = _map_bound_by_to_c14(engine_bound_by)
             else:
-                bound_by = "guidance"
+                max_sessions = 1
+                engine_bound_by = "memory" if mem_cap_input >= cpu_p95 else "cpu"
+                bound_by = engine_bound_by
         else:
             max_sessions = guidance_cap
             bound_by = "guidance"
@@ -248,12 +348,19 @@ def size_pool_vm_and_sessions(
 
     monthly_rate = sku_info["monthlyRetailUsd"]
     if is_win365:
-        if win365_mode == "Frontline":
-            monthly_rate = 42.0
-        elif win365_sku and "4vCPU" in win365_sku:
-            monthly_rate = 66.0
-        else:
-            monthly_rate = 41.0
+        verified_catalog = catalog or load_verified_pricing_catalog(repo_root=repo_root)
+        lookup_region = region or str(source_pool.get("location") or "eastus2")
+        if lookup_region == "on-premises":
+            lookup_region = "eastus2"
+        w365_rate, _w365_status, _w365_region = lookup_win365_monthly_rate(
+            verified_catalog,
+            edition=win365_edition or "enterprise",
+            sku_key=win365_sku or "2vcpu_8gb_128gb",
+            cloud_env=cloud_env,
+            region=lookup_region,
+        )
+        # Fail closed to None when unpriced (never invent hardcoded $42/$66/$41 rates).
+        monthly_rate = w365_rate
 
     return {
         "poolType": pool_type,
@@ -264,9 +371,12 @@ def size_pool_vm_and_sessions(
         "memoryGiB": memory_gib,
         "maxSessions": max_sessions,
         "boundBy": bound_by,
+        "engineBoundBy": engine_bound_by,
+        "memoryPercentileUsed": mem_pct_used,
         "monthlyRetailUsdPerHost": monthly_rate,
         "placementPlatform": placement_platform,
         "win365Mode": win365_mode,
+        "win365Edition": win365_edition,
         "win365Sku": win365_sku,
     }
 
@@ -361,15 +471,25 @@ def _split_pool_into_shards(
             ),
         )
 
-        # Profile quota GiB with 20% headroom, bounded by [100, AZURE_FILES_PACK_CAPACITY_GIB]
-        raw_quota_gib = math.ceil(shard_users * profile_p95_gib * 1.20)
+        # Profile capacity (1.25x ONCE, Wave 1 spec §6.1) and true peak storm IOPS via sizing.py.
+        storage_sz = size_profile_storage(
+            user_count=shard_users,
+            peak_concurrent_users=shard_peak,
+            profile_p95_gib=profile_p95_gib,
+            steady_iops_p95=steady_iops_p95,
+            storm_iops_p95=storm_iops_p95,
+            share_cap_gib=AZURE_FILES_PACK_CAPACITY_GIB,
+        )
+        raw_quota_gib = int(storage_sz["requiredGiB"])
         quota_gib = max(100, min(AZURE_FILES_PACK_CAPACITY_GIB, raw_quota_gib))
 
-        # Peak IOPS = 85% steady-state + 15% logon-storm concurrent sessions
-        raw_peak_iops = math.ceil(
-            shard_peak * 0.85 * steady_iops_p95 + shard_peak * 0.15 * storm_iops_p95
+        # Bind tier ceiling & storage-storm-clip gate to TRUE peak storm IOPS (not blended average).
+        raw_peak_storm_iops = int(storage_sz["peakStormIops"])
+        peak_iops = max(10, min(AZURE_FILES_PACK_PEAK_IOPS, raw_peak_storm_iops))
+        storage_ux_gate = evaluate_ux_gate(
+            peak_storm_iops=raw_peak_storm_iops,
+            target_storage_max_iops=AZURE_FILES_MAX_PEAK_IOPS,
         )
-        peak_iops = max(10, min(AZURE_FILES_PACK_PEAK_IOPS, raw_peak_iops))
 
         shards.append(
             {
@@ -380,7 +500,9 @@ def _split_pool_into_shards(
                 "migrationStrategy": analyzed_pool["migrationStrategy"],
                 "adToEntraStatus": analyzed_pool["adToEntraStatus"],
                 "placementPlatform": sizing.get("placementPlatform", "lz-cloudnative"),
+                "targetPattern": analyzed_pool.get("targetPattern", "PooledDesktop"),
                 "win365Mode": sizing.get("win365Mode"),
+                "win365Edition": sizing.get("win365Edition"),
                 "win365Sku": sizing.get("win365Sku"),
                 "region": region,
                 "regionEvidence": region_evidence,
@@ -396,8 +518,14 @@ def _split_pool_into_shards(
                 "maxSessions": sizing["maxSessions"],
                 "hosts": shard_hosts,
                 "boundBy": sizing["boundBy"],
+                "engineBoundBy": sizing.get("engineBoundBy", sizing["boundBy"]),
+                "memoryPercentileUsed": sizing.get("memoryPercentileUsed"),
                 "profileQuotaGiB": quota_gib,
+                "profilePackingFactor": PROFILE_PACKING_FACTOR,
                 "estimatedPeakIops": peak_iops,
+                "rawPeakStormIops": raw_peak_storm_iops,
+                "monthlyAvgIops": float(storage_sz["monthlyAvgIops"]),
+                "storageUxGate": storage_ux_gate,
                 "monthlyRetailUsdPerHost": sizing["monthlyRetailUsdPerHost"],
                 "apps": analyzed_pool["apps"],
                 "confidence": analyzed_pool["confidence"],
@@ -793,6 +921,8 @@ def design_target_state(
 
     pools_by_id = {sp["id"]: sp for sp in model.get("sourcePools", [])}
     groups_by_pool = {mg["sourcePoolId"]: mg for mg in model.get("measuredGroups", [])}
+    pricing_catalog = load_verified_pricing_catalog(repo_root=repo_root)
+    cloud_env = str(intake.get("cloudEnvironment", "commercial"))
 
     # Stage 4a: Size and split each source pool into target pool shards
     all_shards: list[dict[str, Any]] = []
@@ -821,6 +951,10 @@ def design_target_state(
             baselines,
             telemetry_tier,
             pool_override=pool_override,
+            catalog=pricing_catalog,
+            region=region,
+            cloud_env=cloud_env,
+            repo_root=repo_root,
         )
 
         shards = _split_pool_into_shards(
@@ -896,11 +1030,15 @@ def design_target_state(
         shares, next_share_num = _pack_profile_shares_for_stamp(raw_pools, next_share_num)
         st["profileShares"] = shares
 
+        files_rate = _lookup_region_files_v1_rate(pricing_catalog, st["region"], cloud_env=cloud_env)
         for sh in shares:
-            total_monthly_usd = round(
-                total_monthly_usd + float(sh["quotaGiB"]) * PREMIUM_FILES_USD_PER_GIB_MONTH,
-                2,
-            )
+            if files_rate is None:
+                unmatched_cost_lines += 1
+            else:
+                total_monthly_usd = round(
+                    total_monthly_usd + float(sh["quotaGiB"]) * files_rate,
+                    2,
+                )
 
         if st["renderer"] == "azure-local-hci":
             existing_nodes = int(overrides.get("hciExistingNodes", 0))
@@ -1095,9 +1233,92 @@ def design_target_state(
         repo_root=repo_root,
     )
 
+    # Emit additive zero-GUID handoff bundles via scripts/sizing_cost_engine/handoffs.py
+    handoffs_list: list[dict[str, Any]] = []
+    for st in stamps:
+        for hp in st["hostPools"]:
+            sh_obj = shards_by_id[hp["id"]]
+            sp_obj = pools_by_id[sh_obj["sourcePoolIds"][0]]
+            pool_override = overrides.get("pools", {}).get(sp_obj["id"], {})
+            placement_target = map_placement_to_target(
+                sp_obj,
+                st["renderer"],
+                str(sh_obj.get("targetPattern", "PooledDesktop")),
+                win365_edition=sh_obj.get("win365Edition"),
+                pool_override=pool_override,
+            )
+            if placement_target == "retain-physical-pc":
+                bundle = build_retain_local_handoff(hp["id"], reason="retain-physical-pc")
+            elif placement_target in ("azure-local", "avd-hybrid"):
+                bundle = build_byo_deployer_handoff(
+                    hp["id"],
+                    placement_target,
+                    {
+                        "status": (
+                            "priced"
+                            if sh_obj["monthlyRetailUsdPerHost"] is not None
+                            else "partial-quote-required"
+                        )
+                    },
+                    cloud_env,
+                )
+            elif st["renderer"] == "windows-365":
+                ed_key = normalize_win365_edition(sh_obj.get("win365Edition") or "enterprise")
+                handoff_ed = WIN365_HANDOFF_EDITION_MAP.get(ed_key, "enterprise")
+                bundle = build_win365_handoff(
+                    handoff_ed,
+                    str(sh_obj.get("win365Sku") or "2vcpu_8gb_128gb"),
+                    user_count=int(sh_obj["users"]),
+                    peak_concurrent_users=int(sh_obj["peakConcurrent"]),
+                    physical_pc_fleet=int(sh_obj["users"]),
+                    expected_concurrent_failure_pct=0.10 if handoff_ed == "reserve" else 0.0,
+                    cloud_env=cloud_env,
+                    region=st["region"],
+                    network_mode=str(pool_override.get("win365NetworkMode", "mhn")),
+                )
+            else:
+                bundle = build_deploy_config_seed(
+                    hp["id"],
+                    {
+                        "target": placement_target,
+                        "sizing": {
+                            "sku": sh_obj["vmSize"],
+                            "hosts": int(sh_obj["hosts"]),
+                            "maxSessions": int(sh_obj["maxSessions"]),
+                        },
+                        "osDisk": {"diskType": "managed", "sku": "P10_LRS"},
+                    },
+                    st["region"],
+                    cloud_env,
+                )
+            assert_clean_payload(bundle, context=f"handoff:{hp['id']}")
+            handoffs_list.append(
+                {
+                    "targetPoolId": hp["id"],
+                    "stampId": st["id"],
+                    "placementTarget": placement_target,
+                    "handoff": bundle,
+                }
+            )
+
+    handoffs_doc: dict[str, Any] = {
+        "schema": "avdmf-handoffs/v1",
+        "estate": estate_id,
+        "engagement": engagement_id,
+        "evaluationDate": effective_eval_date,
+        "catalogSha256": pricing_catalog.get("_catalogSha256"),
+        "packingFactorApplied": PROFILE_PACKING_FACTOR,
+        "entries": handoffs_list,
+    }
+    assert_clean_payload(handoffs_doc, context="avdmf-handoffs/v1")
+    (engagement_dir / "handoffs.json").write_text(
+        json.dumps(handoffs_doc, indent=2) + "\n", encoding="utf-8"
+    )
+
     return {
         "manifest": manifest_v11,
         "approval": approval_v11,
         "targetStateV1": root_v1_doc,
         "singlePoolStampManifestsV1": single_pool_v1_manifests,
+        "handoffs": handoffs_doc,
     }

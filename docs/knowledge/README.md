@@ -68,6 +68,7 @@ add it to the topic page it belongs to instead of starting a new file.
 | [images/](images/README.md) | Golden images for session hosts: Azure Image Builder, the Windows Desktop Optimization Tool, the gallery and promotion | partial |
 | [assessment/](assessment/README.md) | How the AVD repos assess an estate and size host pools: the app catalog, workload tiers, sizing calibration and measured evidence | plan |
 | [sources/design-engine-front-door-prior-art.md](sources/design-engine-front-door-prior-art.md) | Verified MIT and Apache-2.0 prior-art repositories informing ADR 0072, plus excluded unlicensed repositories | verified |
+| [sources/workload-assessment-cost-modeling-prior-art.md](sources/workload-assessment-cost-modeling-prior-art.md) | Phase 0 prior-art audit of permissive repositories and live Microsoft Learn rules informing ADR 0074 and the unified sizing, cost, and placement engine | verified |
 | [operations/](operations/README.md) | Day-2 operations: detections, playbooks, episodes, and the handoff to avd-swarm for anything that changes an estate | partial |
 | [operations/cross-tenant-subscription-creation-and-transfer.md](operations/cross-tenant-subscription-creation-and-transfer.md) | Configure MCA billing and Entra tenant subscription policy exemptions to create and transfer subscriptions across tenants | verified |
 | [agents/](agents/README.md) | How the AVD repos separate Dev-loop AI, Operator AI harnesses, and Staff AI in AVD across avd-ops/brain, avd-swarm, and M365 Copilot | partial |

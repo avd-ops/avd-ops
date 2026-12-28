@@ -10,20 +10,31 @@ import math
 import pathlib
 from typing import Any
 
-from avdmf.core.analyze import analyze_estate
+from avdmf.core.analyze import analyze_estate, resolve_engine_root
 from avdmf.core.contracts import (
     load_baselines,
     load_scale_and_sharding_standards,
     validate_contract,
 )
 from avdmf.core.delivery import classify_verify_hold_cause  # noqa: F401
-from avdmf.core.design import VM_SKU_CATALOG, design_target_state
+from avdmf.core.design import VM_SKU_CATALOG, _extract_mem_p99, design_target_state
 from avdmf.core.join import (
     cached_evaluation_date_matches,
     join_estate_model,
     resolve_evaluation_date,
 )
+from avdmf.core.redact_guard import assert_clean_payload
 from avdmf.core.waves import solve_migration_waves
+
+resolve_engine_root()
+from scripts.sizing_cost_engine.canonical import (
+    apply_k_anonymity_and_complementary_suppression,
+)
+from scripts.sizing_cost_engine.sizing import (
+    FILES_V1_MAX_SHARE_IOPS,
+    size_vm_sku,
+)
+from scripts.sizing_cost_engine.ux_gate import evaluate_ux_gate
 
 
 def generate_post_cutover_usage(
@@ -128,14 +139,18 @@ def _export_c12_forensic_facts(
             for sp_id in hp["sourcePoolIds"]:
                 target_pools_by_source.setdefault(sp_id, []).append(hp)
 
+    visible_groups, _any_suppressed = apply_k_anonymity_and_complementary_suppression(
+        list(measured_usage.get("groups", [])),
+        k=10,
+    )
     c12_groups: list[dict[str, Any]] = []
-    for idx, grp in enumerate(measured_usage.get("groups", []), start=1):
+    for idx, grp in enumerate(visible_groups, start=1):
         sp_id = grp["sourcePoolId"]
         ap = analyzed_by_source.get(sp_id, {})
         tps = target_pools_by_source.get(sp_id, [])
         first_tp = tps[0] if tps else {}
 
-        users = max(10, int(grp["userCount"]))
+        users = int(grp["userCount"])
         peak_conc = max(1, int(grp["peakConcurrency"]))
         is_avd = sp_id.startswith("hp-")
         kind = "hostPool" if is_avd else "persona"
@@ -309,6 +324,7 @@ def verify_migration_parity(
             f"VERIFY requires baseline measured-usage.json in {engagement_dir} (Tier 2 or Tier 3)."
         )
     before_usage = json.loads(before_path.read_text(encoding="utf-8"))
+    assert_clean_payload(before_usage, context="before-measured-usage")
     validate_contract(before_usage, "avd-measured-usage/v1", repo_root=repo_root)
 
     if post_usage_path is None:
@@ -318,6 +334,7 @@ def verify_migration_parity(
         post_usage_path = default_post
 
     after_usage = json.loads(post_usage_path.read_text(encoding="utf-8"))
+    assert_clean_payload(after_usage, context="post-measured-usage")
     validate_contract(after_usage, "avd-measured-usage/v1", repo_root=repo_root)
     if after_usage["estate"] != manifest["estate"]:
         raise ValueError(
@@ -351,6 +368,7 @@ def verify_migration_parity(
 
     c4_host_pools: list[dict[str, Any]] = []
     verify_pools: list[dict[str, Any]] = []
+    ux_gates: dict[str, dict[str, Any]] = {}
     recalibrations_by_persona: dict[str, dict[str, Any]] = {}
 
     any_regression = False
@@ -371,6 +389,9 @@ def verify_migration_parity(
             a_grp = after_by_source.get(sp_id, b_grp)
             if not b_grp or not a_grp:
                 continue
+            # Fail closed on cohorts below the k >= 10 privacy floor.
+            if int(a_grp.get("userCount", 0)) < 10 or int(b_grp.get("userCount", 0)) < 10:
+                continue
 
             vm_size = hp["vmSize"]
             sku = VM_SKU_CATALOG.get(vm_size, {"vcpu": 8, "memoryGiB": 32})
@@ -389,6 +410,9 @@ def verify_migration_parity(
 
             after_cpu_cores = float(a_grp["cpuPerUserCores"]["p95"]) if a_grp.get("cpuPerUserCores") else 0.5
             after_mem_gib = float(a_grp["memoryPerUserGiB"]["p95"]) if a_grp.get("memoryPerUserGiB") else 2.5
+            after_mem_p99_gib, _mem_pct_kind = _extract_mem_p99(a_grp)
+            if after_mem_p99_gib is None:
+                after_mem_p99_gib = after_mem_gib
 
             # Host utilization at design session density vs actual peak sessions per host
             p95_cpu_pct = round(
@@ -407,6 +431,26 @@ def verify_migration_parity(
 
             before_logon_p95 = float(b_grp["logonDurationSeconds"]["p95"])
             after_logon_p95 = float(a_grp["logonDurationSeconds"]["p95"])
+
+            # True peak storm IOPS gate binding via scripts/sizing_cost_engine/ux_gate.py
+            storm_iops_p95 = (
+                float(a_grp["logonStormIopsPerUser"]["p95"])
+                if a_grp.get("logonStormIopsPerUser")
+                else 65.0
+            )
+            raw_peak_storm_iops = shard_peak * storm_iops_p95
+            ux_gate = evaluate_ux_gate(
+                logon_duration_p95_seconds=after_logon_p95,
+                projected_sessions_per_host=peak_sessions_per_host,
+                mem_p99_gib_per_user=after_mem_p99_gib,
+                host_memory_gib=float(mem_gib),
+                cpu_p95_cores_per_user=after_cpu_cores,
+                host_vcpu=float(vcpu),
+                peak_storm_iops=raw_peak_storm_iops,
+                target_storage_max_iops=float(FILES_V1_MAX_SHARE_IOPS),
+                measurement_gate_passed=bool(after_usage["measurementGate"].get("passed", True)),
+            )
+            ux_gates[tp_id] = ux_gate
 
             rtt_map = a_grp.get("rttMsByRegion") or {}
             if rtt_map.get(st_region):
@@ -457,20 +501,42 @@ def verify_migration_parity(
                 pool_verdict = "hold-regression"
                 any_regression = True
             elif util_drift_ratio > drift_threshold and hp["type"] == "Pooled":
-                pool_verdict = "recalibrate"
-                reasons.append(
-                    f"Measured per-user utilization drifted {round(util_drift_ratio * 100.0, 1)}% (>15% threshold); recalibrating subsequent stamps"
-                )
+                if ux_gate["uxGateBlocked"]:
+                    pool_verdict = "hold-regression"
+                    any_regression = True
+                    reasons.append(
+                        f"UX safety gate deferred recalibration ({', '.join(ux_gate['uxBlockReasons'])})"
+                    )
+                else:
+                    pool_verdict = "recalibrate"
+                    reasons.append(
+                        f"Measured per-user utilization drifted {round(util_drift_ratio * 100.0, 1)}% (>15% threshold); recalibrating subsequent stamps"
+                    )
             else:
                 pool_verdict = "pass"
                 reasons.append("Experience targets held and utilization stayed within 15% of baseline")
 
-            # Compute recalibrated sessions per host when utilization drifted > 15%
-            if util_drift_ratio > drift_threshold and hp["type"] == "Pooled":
-                cpu_cap = max(1, int((vcpu * target_util) // max(0.05, after_cpu_cores)))
-                mem_cap = max(1, int((mem_gib * target_util) // max(0.5, after_mem_gib)))
-                recal_sessions = max(1, min(cpu_cap, mem_cap))
-                recal_bound = "cpu" if cpu_cap <= mem_cap else "memory"
+            # Compute recalibrated sessions per host using sizing.py (p99 memory + OS overhead) when UX gate allows.
+            if util_drift_ratio > drift_threshold and hp["type"] == "Pooled" and not ux_gate["uxGateBlocked"]:
+                eng_sz = size_vm_sku(
+                    vm_size,
+                    {"vcpu": vcpu, "memoryGiB": mem_gib},
+                    user_count=int(a_grp["userCount"]),
+                    peak_concurrent_users=shard_peak,
+                    cpu_p95_per_user=max(0.05, after_cpu_cores),
+                    mem_p99_per_user=max(0.5, after_mem_p99_gib),
+                    u_target=target_util,
+                    is_multisession=True,
+                )
+                if eng_sz.get("valid"):
+                    recal_sessions = max(1, int(eng_sz["maxSessions"]))
+                    raw_bound = str(eng_sz["boundBy"])
+                    recal_bound = raw_bound if raw_bound in ("cpu", "memory", "guidance") else "guidance"
+                else:
+                    cpu_cap = max(1, int((vcpu * target_util) // max(0.05, after_cpu_cores)))
+                    mem_cap = max(1, int((mem_gib * target_util) // max(0.5, after_mem_p99_gib)))
+                    recal_sessions = max(1, min(cpu_cap, mem_cap))
+                    recal_bound = "cpu" if cpu_cap <= mem_cap else "memory"
 
                 rec_entry = recalibrations_by_persona.get(persona_id)
                 if rec_entry is None:
@@ -639,4 +705,5 @@ def verify_migration_parity(
         "sizingEvidence": sizing_evidence,
         "forensicFacts": c12_doc,
         "wavePlan": wave_plan,
+        "uxGates": ux_gates,
     }

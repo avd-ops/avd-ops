@@ -22,11 +22,14 @@ SAS_OR_KEY_RE = re.compile(r"(?:\bsig=[A-Za-z0-9%+/=]{16,}|\bAccountKey=[A-Za-z0
 JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")
 AZURE_RESOURCE_ID_RE = re.compile(r"/subscriptions/[^/\s]+/resourceGroups/", re.IGNORECASE)
 
-# Banned third-party product/HCL terms per CLAUDE.md and family wording rules.
+# IaC lane-banned terms per CLAUDE.md. Neutral interoperability/source vendor
+# names (nerdio, citrix, horizon, login vsi, goliath) are permitted per ADR 0036.
 BANNED_TERMS_RE = re.compile(
-    r"\b(?:nerdio|terraform|packer|citrix|horizon|login\s*vsi|goliath)\b",
+    r"\b(?:terraform|packer)\b",
     re.IGNORECASE,
 )
+
+BLOCKED_OVERRIDE_SCHEMA = "avd-pricing-overrides/v1"
 
 ALLOWED_EMAILS = {
     "nickprignano@users.noreply.github.com",
@@ -94,10 +97,37 @@ def scan_text(text: str, *, allow_doc_placeholders: bool = False) -> list[str]:
     return findings
 
 
+def _scan_export_policy_violations(obj: Any, path: str = "$") -> list[str]:
+    """Recursively reject ``exportable: false`` and ``avd-pricing-overrides/v1`` payloads."""
+    findings: list[str] = []
+    if isinstance(obj, dict):
+        if obj.get("exportable") is False:
+            findings.append(f"{path}: exportable=false payload refused")
+        if obj.get("schema") == BLOCKED_OVERRIDE_SCHEMA:
+            findings.append(f"{path}: schema '{BLOCKED_OVERRIDE_SCHEMA}' refused")
+        for key, value in obj.items():
+            findings.extend(_scan_export_policy_violations(value, f"{path}.{key}"))
+    elif isinstance(obj, (list, tuple)):
+        for idx, item in enumerate(obj):
+            findings.extend(_scan_export_policy_violations(item, f"{path}[{idx}]"))
+    return findings
+
+
 def assert_clean_payload(payload: Any, context: str = "payload") -> None:
-    """Serialize ``payload`` and raise :class:`RedactionViolationError` if any leak or banned term exists."""
-    serialized = payload if isinstance(payload, str) else json.dumps(payload, sort_keys=True)
-    findings = scan_text(serialized, allow_doc_placeholders=False)
+    """Serialize ``payload`` and raise :class:`RedactionViolationError` if any leak, override, or banned term exists."""
+    findings: list[str] = []
+    if isinstance(payload, str):
+        serialized = payload
+        try:
+            parsed = json.loads(payload)
+        except json.JSONDecodeError:
+            parsed = None
+        if parsed is not None:
+            findings.extend(_scan_export_policy_violations(parsed))
+    else:
+        findings.extend(_scan_export_policy_violations(payload))
+        serialized = json.dumps(payload, sort_keys=True)
+    findings.extend(scan_text(serialized, allow_doc_placeholders=False))
     if findings:
         raise RedactionViolationError(
             f"Redaction guard refused {context} ({len(findings)} finding(s)): {'; '.join(findings[:5])}"
@@ -107,7 +137,15 @@ def assert_clean_payload(payload: Any, context: str = "payload") -> None:
 def assert_clean_file(path: pathlib.Path, *, allow_doc_placeholders: bool = False) -> None:
     """Scan a file on disk and raise :class:`RedactionViolationError` if any violation is found."""
     text = path.read_text(encoding="utf-8")
-    findings = scan_text(text, allow_doc_placeholders=allow_doc_placeholders)
+    findings: list[str] = []
+    if path.suffix.lower() == ".json":
+        try:
+            parsed = json.loads(text)
+        except json.JSONDecodeError:
+            parsed = None
+        if parsed is not None:
+            findings.extend(_scan_export_policy_violations(parsed))
+    findings.extend(scan_text(text, allow_doc_placeholders=allow_doc_placeholders))
     if findings:
         raise RedactionViolationError(
             f"Redaction guard refused {path} ({len(findings)} finding(s)): {'; '.join(findings[:5])}"

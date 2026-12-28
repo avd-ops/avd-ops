@@ -25,8 +25,23 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SNAPSHOT = Path(__file__).resolve().parent / "t7_pricing_snapshot_centralus.json"
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.sizing_cost_engine.pricing import resolve_meter, verify_and_load_catalog
+
+DEFAULT_SNAPSHOT = REPO_ROOT / "data" / "pricing" / "retail-catalog.snapshot.json"
+DEFAULT_LOCK = REPO_ROOT / "data" / "pricing" / "retail-catalog.lock.json"
 DEFAULT_OUTPUT_MD = REPO_ROOT / "docs" / "thesis" / "T7-crossover-sweep.md"
+DEFAULT_REGION_KEY = "commercial:centralus"
+T7_SWEEP1_SKUS = (
+    "Standard_D2as_v6",
+    "Standard_D4as_v6",
+    "Standard_D8as_v6",
+    "Standard_D8as_v5",
+    "Standard_D8ads_v6",
+)
+T7_FOR_MODES = ("none", "nz_clean", "ent_std_q4_e5")
 
 DEFAULT_USERS_GRID = (10, 25, 50, 100, 250, 500, 2500)
 DEFAULT_ACTIVE_HOURS_GRID = (100, 176, 220, 350, 500, 730)
@@ -39,12 +54,220 @@ DEFAULT_TARGET_IOPS_PER_GIB = 3.0
 DEFAULT_TARGET_THROUGHPUT_PER_GIB = 0.1
 
 
-def load_snapshot(path: Path) -> tuple[dict[str, Any], str]:
-    """Load JSON pricing snapshot and compute SHA-256 over canonical LF bytes."""
-    raw = path.read_text(encoding="utf-8")
+def _require_meter(meter_obj: Any, label: str) -> float:
+    val, status = resolve_meter(meter_obj)
+    if val is None:
+        raise ValueError(f"Required meter {label!r} is unavailable (status={status!r})")
+    return val
+
+
+def _optional_meter(meter_obj: Any) -> float | None:
+    if meter_obj is None:
+        return None
+    val, _status = resolve_meter(meter_obj)
+    return val
+
+
+def adapt_catalog_snapshot(
+    catalog: dict[str, Any],
+    *,
+    region_key: str = DEFAULT_REGION_KEY,
+    snapshot_path_label: str = "data/pricing/retail-catalog.snapshot.json",
+) -> dict[str, Any]:
+    """Adapt avd-pricing-catalog/v1 into the T7 simulator snapshot structure."""
+    if catalog.get("schema") != "avd-pricing-catalog/v1":
+        raise ValueError(f"Unexpected catalog schema: {catalog.get('schema')!r}")
+    regions = catalog.get("regions", {})
+    region_data = regions.get(region_key)
+    if not isinstance(region_data, dict):
+        raise TypeError(f"Region {region_key!r} not found in pricing catalog")
+
+    hours_mo = float(catalog["hoursPerMonthAnnualized"])
+    priced_at = str(catalog.get("pricedAtUtc") or "")
+    snapshot_date = priced_at[:10] if len(priced_at) >= 10 else "unknown"
+    region_name = region_key.split(":", 1)[1] if ":" in region_key else region_key
+
+    raw_vms = region_data["vms"]
+    adapted_vms: dict[str, Any] = {}
+    for sku in T7_SWEEP1_SKUS:
+        info = raw_vms[sku]
+        entry: dict[str, Any] = {
+            "vcpu": int(info["vcpu"]),
+            "memoryGiB": int(info["memoryGiB"]),
+            "ephemeralOsDisk": bool(info.get("ephemeralOsEligible", False)),
+            "ahbHourly": _require_meter(info["ahbHourly"], f"{sku}.ahbHourly"),
+            "windowsPaygHourly": _require_meter(info["windowsPaygHourly"], f"{sku}.windowsPaygHourly"),
+            "sp1YrHourly": _require_meter(info["sp1yHourly"], f"{sku}.sp1yHourly"),
+            "sp3YrHourly": _require_meter(info["sp3yHourly"], f"{sku}.sp3yHourly"),
+        }
+        ri1 = _optional_meter(info.get("ri1yTotal"))
+        if ri1 is not None:
+            entry["ri1YrTotal"] = ri1
+        ri3 = _optional_meter(info.get("ri3yTotal"))
+        if ri3 is not None:
+            entry["ri3YrTotal"] = ri3
+        adapted_vms[sku] = entry
+
+    raw_disks = region_data["osDisksMonthly"]
+    adapted_disks = {
+        sku: _require_meter(raw_disks[sku], f"osDisksMonthly.{sku}")
+        for sku in ("P6_LRS", "P10_LRS", "P15_LRS")
+    }
+
+    raw_ps = region_data["profileStorage"]
+    v1_raw = raw_ps["filesPremiumV1Lrs"]
+    v2_ssd_raw = raw_ps["filesProvisionedV2SsdLrs"]
+    v2_hdd_raw = raw_ps["filesProvisionedV2HddLrs"]
+    adapted_ps = {
+        "premium_v1_lrs": {
+            "label": "Provisioned v1 Premium LRS",
+            "gibMonthUsd": _require_meter(v1_raw["gibMonthUsd"], "filesPremiumV1Lrs.gibMonthUsd"),
+            "minGiB": v1_raw["minGiB"],
+        },
+        "provisioned_v2_ssd_lrs": {
+            "label": "Provisioned v2 SSD LRS",
+            "gibHourUsd": _require_meter(v2_ssd_raw["gibHourUsd"], "filesProvisionedV2SsdLrs.gibHourUsd"),
+            "iopsHourUsd": _require_meter(v2_ssd_raw["iopsHourUsd"], "filesProvisionedV2SsdLrs.iopsHourUsd"),
+            "throughputMibpsHourUsd": _require_meter(
+                v2_ssd_raw["throughputMibpsHourUsd"], "filesProvisionedV2SsdLrs.throughputMibpsHourUsd"
+            ),
+            "minGiB": v2_ssd_raw["minGiB"],
+            "freeIopsBase": v2_ssd_raw["freeIopsBase"],
+            "freeIopsPerGiB": v2_ssd_raw["freeIopsPerGiB"],
+            "freeThroughputBaseMibps": v2_ssd_raw["freeThroughputBaseMibps"],
+            "freeThroughputPerGiBMibps": v2_ssd_raw["freeThroughputPerGiBMibps"],
+        },
+        "provisioned_v2_hdd_lrs": {
+            "label": "Provisioned v2 HDD LRS",
+            "gibHourUsd": _require_meter(v2_hdd_raw["gibHourUsd"], "filesProvisionedV2HddLrs.gibHourUsd"),
+            "iopsHourUsd": _require_meter(v2_hdd_raw["iopsHourUsd"], "filesProvisionedV2HddLrs.iopsHourUsd"),
+            "throughputMibpsHourUsd": _require_meter(
+                v2_hdd_raw["throughputMibpsHourUsd"], "filesProvisionedV2HddLrs.throughputMibpsHourUsd"
+            ),
+            "minGiB": v2_hdd_raw["minGiB"],
+            "freeIopsBase": v2_hdd_raw["freeIopsBase"],
+            "freeIopsPerGiB": v2_hdd_raw["freeIopsPerGiB"],
+            "freeThroughputBaseMibps": v2_hdd_raw["freeThroughputBaseMibps"],
+            "freeThroughputPerGiBMibps": v2_hdd_raw["freeThroughputPerGiBMibps"],
+        },
+    }
+
+    raw_w365 = region_data["windows365Monthly"]
+    ent_raw = raw_w365["enterprise"]
+    flex_raw = raw_w365["flexDedicated"]
+    adapted_w365 = {
+        "enterprise": {
+            "2vcpu_8gb_128gb": _require_meter(ent_raw["2vcpu_8gb_128gb"], "w365.enterprise.2vcpu"),
+            "4vcpu_16gb_128gb": _require_meter(ent_raw["4vcpu_16gb_128gb"], "w365.enterprise.4vcpu"),
+            "8vcpu_32gb_256gb": _require_meter(ent_raw["8vcpu_32gb_256gb"], "w365.enterprise.8vcpu"),
+        },
+        "frontline": {
+            "2vcpu_8gb_128gb": _require_meter(flex_raw["2vcpu_8gb_128gb"], "w365.flexDedicated.2vcpu"),
+            "4vcpu_16gb_128gb": _require_meter(flex_raw["4vcpu_16gb_128gb"], "w365.flexDedicated.4vcpu"),
+            "8vcpu_32gb_128gb": _require_meter(flex_raw["8vcpu_32gb_128gb"], "w365.flexDedicated.8vcpu"),
+            "maxUsersPerLicense": int(flex_raw["maxUsersPerLicense"]),
+        },
+    }
+
+    # Build Layer C FOR presets strictly from forPresetQuantities + networkAndStanding meters
+    # (no P10 OS disk double-counting because Sweep 2 already prices P10 inside active compute).
+    ns = region_data["networkAndStanding"]
+    la_rate = _require_meter(ns["logAnalyticsIngestionPerGb"], "logAnalyticsIngestionPerGb")
+    sen_rate = _require_meter(ns["sentinelIngestionPerGb"], "sentinelIngestionPerGb")
+    pe_hr = _require_meter(ns["privateEndpointHourly"], "privateEndpointHourly")
+    dns_mo = _require_meter(ns["privateDnsZoneMonthly"], "privateDnsZoneMonthly")
+    nat_hr = _require_meter(ns["natGatewayHourly"], "natGatewayHourly")
+    bas_std_hr = _require_meter(ns["bastionStandardHourly"], "bastionStandardHourly")
+    fw_rates = {
+        "Basic": _require_meter(ns["firewallBasicHourly"], "firewallBasicHourly"),
+        "Standard": _require_meter(ns["firewallStandardHourly"], "firewallStandardHourly"),
+        "Premium": _require_meter(ns["firewallPremiumHourly"], "firewallPremiumHourly"),
+    }
+
+    raw_presets = catalog["forPresetQuantities"]
+    adapted_presets: dict[str, Any] = {}
+    for mode in T7_FOR_MODES:
+        p = raw_presets[mode]
+        fw_sku = p.get("firewallSku")
+        fw_cost = float(p.get("firewallCount", 0)) * (fw_rates[fw_sku] if fw_sku else 0.0) * hours_mo
+        bas_cost = float(p.get("bastionCount", 0)) * (bas_std_hr if p.get("bastionSku") == "Standard" else 0.0) * hours_mo
+        pe_cost = float(p.get("privateEndpointCount", 0)) * pe_hr * hours_mo
+        dns_cost = float(p.get("privateDnsZoneCount", 0)) * dns_mo
+        nat_cost = float(p.get("natGatewayCount", 0)) * nat_hr * hours_mo
+        fixed_mo = fw_cost + bas_cost + pe_cost + dns_cost + nat_cost + float(p.get("fixedMiscMonthlyUsd", 0.0))
+        def_mo_per_host = float(p.get("defenderHourlyPerHost", 0.0)) * hours_mo
+        adapted_presets[mode] = {
+            "fixedMonthly": round(fixed_mo, 6),
+            "defenderMonthlyPerHost": round(def_mo_per_host, 6),
+            "laSentinelGbPerHost": float(p.get("laSentinelGbPerHost", 0.0)),
+            "laFreeGrantGbPerNewWorkspace": float(p.get("laFreeGrantGbPerNewWorkspace", 0.0)),
+            "laSentinelRatePerGb": round(la_rate + sen_rate, 6),
+            "description": str(p.get("description", "")),
+        }
+
+    sources = catalog.get("priceSources", {})
+    seeded_from = ", ".join(sources.get("seededFrom", []))
+    return {
+        "schema": "avd-pricing-catalog/v1",
+        "snapshotPathLabel": snapshot_path_label,
+        "region": region_name,
+        "currency": str(catalog.get("currencyCode", "USD")),
+        "snapshotDate": snapshot_date,
+        "hoursPerMonth": int(catalog["hoursPerMonthAnnualized"]),
+        "provenance": {
+            "azureMeters": (
+                f"Canonical lockfile-verified catalog ({region_key}, {snapshot_date}); "
+                f"sources: {seeded_from}."
+            ),
+            "windows365": (
+                f"Canonical catalog regions.{region_key}.windows365Monthly "
+                f"(flexDedicated mapped for legacy frontline; fixture {sources.get('windows365FixtureDate', snapshot_date)}; "
+                "M365/Windows 11 entitlement prerequisite excluded)."
+            ),
+            "forStandingPresets": (
+                "Derived directly from catalog forPresetQuantities + regions.commercial:centralus.networkAndStanding "
+                "meters (exact T4 Layer C standing math: FW Std $912.50 + 5 PE $36.50 + 3 DNS $1.50 + Bastion Std $211.70 "
+                "= $1,162.20 fixed, Defender P2 MDATP $10.001/host, and LA+Sentinel $7.98/GB above 5 GB free grant; "
+                "no P10 OS disk double-counting)."
+            ),
+            "provisionedV2Baseline": (
+                "Standard included baseline priors (SSD: 3,000 IOPS + 1 IOPS/GiB and 100 MiB/s + 0.04 MiB/s/GiB; "
+                "HDD: 500 IOPS + 0.2 IOPS/GiB and 60 MiB/s + 0.02 MiB/s/GiB) applied before charging incremental "
+                "Provisioned v2 IOPS and throughput meters."
+            ),
+        },
+        "vms": adapted_vms,
+        "osDisksMonthly": adapted_disks,
+        "profileStorage": adapted_ps,
+        "windows365Monthly": adapted_w365,
+        "forStandingPresetsMonthly": adapted_presets,
+    }
+
+
+def load_snapshot(
+    path: Path,
+    lock_path: Path | None = None,
+    *,
+    region_key: str = DEFAULT_REGION_KEY,
+) -> tuple[dict[str, Any], str]:
+    """Load canonical avd-pricing-catalog/v1 (pre-parse lockfile verified) or legacy T7 snapshot."""
+    resolved = Path(path).resolve()
+    use_lock = lock_path is not None or resolved == DEFAULT_SNAPSHOT.resolve() or resolved.name == "retail-catalog.snapshot.json"
+    if use_lock:
+        eff_lock = Path(lock_path) if lock_path is not None else DEFAULT_LOCK
+        catalog = verify_and_load_catalog(resolved, eff_lock, strict_stale=False)
+        raw_sha = str(catalog["_catalogSha256"]).removeprefix("sha256:")
+        try:
+            label = resolved.relative_to(REPO_ROOT.resolve()).as_posix()
+        except ValueError:
+            label = resolved.name
+        return adapt_catalog_snapshot(catalog, region_key=region_key, snapshot_path_label=label), raw_sha
+
+    raw = resolved.read_text(encoding="utf-8")
     data = json.loads(raw)
     if data.get("schema") != "avd-t7-pricing-snapshot/v1":
         raise ValueError(f"Unexpected snapshot schema: {data.get('schema')!r}")
+    data.setdefault("snapshotPathLabel", resolved.name)
     canonical = json.dumps(data, sort_keys=True, separators=(",", ":")).encode("utf-8")
     digest = hashlib.sha256(canonical).hexdigest()
     return data, digest
@@ -93,6 +316,20 @@ def _premium_v1_monthly(snapshot: dict[str, Any], required_gib: float) -> float:
     return billed_gib * float(tier["gibMonthUsd"])
 
 
+def _standing_for_cost(preset: dict[str, Any], host_count: int) -> float:
+    fixed_for = float(preset["fixedMonthly"])
+    if "perHostMonthly" in preset:
+        return fixed_for + (host_count * float(preset["perHostMonthly"]))
+    defender = host_count * float(preset.get("defenderMonthlyPerHost", 0.0))
+    la_gb = max(
+        0.0,
+        host_count * float(preset.get("laSentinelGbPerHost", 0.0))
+        - float(preset.get("laFreeGrantGbPerNewWorkspace", 0.0)),
+    )
+    la_cost = la_gb * float(preset.get("laSentinelRatePerGb", 0.0))
+    return fixed_for + defender + la_cost
+
+
 def compute_delivery_crossovers(
     snapshot: dict[str, Any],
     snapshot_sha: str,
@@ -113,15 +350,13 @@ def compute_delivery_crossovers(
 
     rows: list[dict[str, Any]] = []
     for for_mode, preset in for_presets.items():
-        fixed_for = float(preset["fixedMonthly"])
-        per_host_for = float(preset["perHostMonthly"])
         for n_users in users_grid:
             profile_gib = n_users * DEFAULT_PROFILE_GIB_PER_USER * DEFAULT_PROFILE_PACKING_FACTOR
             profile_mo = _premium_v1_monthly(snapshot, profile_gib)
             for active_hours in active_hours_grid:
                 user_hours = float(n_users * active_hours)
                 pers_active = n_users * (float(personal_sku["ahbHourly"]) * active_hours + p10_mo)
-                pers_total = pers_active + fixed_for + (n_users * per_host_for)
+                pers_total = pers_active + _standing_for_cost(preset, n_users)
                 w365_e2_total = n_users * w365_ent_2
                 w365_e4_total = n_users * w365_ent_4
                 w365_fl2_licenses = math.ceil(n_users / fl_ratio)
@@ -134,7 +369,7 @@ def compute_delivery_crossovers(
                         hosts * (float(pooled_sku["ahbHourly"]) * active_hours + p10_mo)
                         + profile_mo
                     )
-                    pooled_total = pooled_active + fixed_for + (hosts * per_host_for)
+                    pooled_total = pooled_active + _standing_for_cost(preset, hosts)
 
                     options_always_eligible = {
                         "pooled_avd": pooled_total,
@@ -318,7 +553,7 @@ def render_markdown(
         "- **Program:** Program 05 (`T7`) - companion `$0` offline calibration record for [T7-empirical-performance-and-rightsizing.md](T7-empirical-performance-and-rightsizing.md)",
         f"- **Date:** `{snapshot['snapshotDate']}`",
         f"- **Region:** `{snapshot['region']}` (`{snapshot['currency']}`)",
-        f"- **Pricing snapshot:** `scripts/finops/t7_pricing_snapshot_centralus.json` (`sha256: {snapshot_sha}`)",
+        f"- **Pricing snapshot:** `{snapshot.get('snapshotPathLabel', 'data/pricing/retail-catalog.snapshot.json')}` (`sha256: {snapshot_sha}`)",
         "- **Generator:** `scripts/finops/t7_crossover_sim.py` (pure stdlib; deterministic `--check` parity)",
         "- **Spend:** `$0.00` (offline model over live retail pricing snapshot)",
         "",
@@ -460,8 +695,9 @@ def render_markdown(
 
 def run(args: argparse.Namespace) -> int:
     snapshot_path = Path(args.snapshot)
+    lock_path = Path(args.lock) if args.lock else None
     output_md = Path(args.output_md)
-    snapshot, snapshot_sha = load_snapshot(snapshot_path)
+    snapshot, snapshot_sha = load_snapshot(snapshot_path, lock_path=lock_path)
 
     sweep1 = compute_commitment_breakevens(snapshot)
     sweep2 = compute_delivery_crossovers(snapshot, snapshot_sha)
@@ -508,9 +744,11 @@ def run(args: argparse.Namespace) -> int:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="T7 offline parametric crossover simulator (H7.4)")
-    parser.add_argument("--snapshot", default=str(DEFAULT_SNAPSHOT), help="Path to pricing snapshot JSON")
+    parser.add_argument("--snapshot", default=str(DEFAULT_SNAPSHOT), help="Path to pricing catalog or legacy snapshot JSON")
+    parser.add_argument("--lock", default="", help="Optional path to avd-pricing-catalog-lock/v1 lockfile")
     parser.add_argument("--output-md", default=str(DEFAULT_OUTPUT_MD), help="Path to generated Markdown report")
     parser.add_argument("--output-json", default="", help="Optional path to emit full JSON grid")
+    parser.add_argument("--write", action="store_true", help="Explicitly write output Markdown (default when --check is omitted)")
     parser.add_argument("--check", action="store_true", help="Fail if output Markdown differs from generated output")
     return parser.parse_args(argv)
 

@@ -963,22 +963,3 @@ aggregateRules:
     op: lte
     limit: 300
     claims: ["ref:t6#azure-files-limits"]
-
-retailRateSnapshot:
-  snapshotId: centralus-2026-12-22
-  snapshotDate: "2026-12-22"
-  region: centralus
-  currency: USD
-  d8adsV5HourlyUsd: 0.466
-  d4adsV5ProxyHourlyUsd: 0.233
-  p10OsDiskMonthlyUsd: 19.71
-  premiumFilesV1PerGibMonthlyUsd: 0.181
-  activeHoursPerMonth: 220
-  pooledSessionsPerHost: 32
-  pooledMinHosts: 2
-  pooledHeadroomRatio: 0.10
-  profileBaseGibPerUser: 30.0
-  profilePackingFactor: 1.25
-  filesV1MinGib: 100.0
-  freshnessDays: 30
-  missingOrStaleRatePolicy: return-unknown

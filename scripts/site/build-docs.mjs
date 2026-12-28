@@ -246,21 +246,33 @@ function build() {
   files.set('graph.html', shell({
     url: 'graph.html', title: 'Graph', summary: 'Every docs page and the links between them',
     content: `<h1>Graph</h1>
-<p class="lede">Every published page in the vault (${graph.nodes.length} pages, ${graph.links.length} cross-references), drawn from the same relative Markdown links Obsidian reads. Hover a node to trace its neighbors, or select it to open the page.</p>
+<p class="lede">Every published page in the vault (${graph.nodes.length} pages, ${graph.links.length} cross-references), drawn from the same relative Markdown links Obsidian reads. Drag to pan, scroll to zoom, hover a node to trace its links, or click to open its page.</p>
 <h2 id="map">Map</h2>
-<div class="graph-legend" aria-label="Node topic legend">
-  <span class="gl-item gl-start"><i></i>Getting started</span>
-  <span class="gl-item gl-repos"><i></i>Repositories</span>
-  <span class="gl-item gl-concepts"><i></i>First principles</span>
-  <span class="gl-item gl-decisions"><i></i>Decisions</span>
-  <span class="gl-item gl-roadmap"><i></i>Roadmap</span>
+<div class="graph-legend" role="group" aria-label="Filter graph by topic">
+  <button type="button" class="gl-item gl-start is-on" data-topic="start" aria-pressed="true"><i></i>Getting started</button>
+  <button type="button" class="gl-item gl-repos is-on" data-topic="repos" aria-pressed="true"><i></i>Repositories</button>
+  <button type="button" class="gl-item gl-concepts is-on" data-topic="concepts" aria-pressed="true"><i></i>First principles</button>
+  <button type="button" class="gl-item gl-decisions is-on" data-topic="decisions" aria-pressed="true"><i></i>Decisions</button>
+  <button type="button" class="gl-item gl-roadmap is-on" data-topic="roadmap" aria-pressed="true"><i></i>Roadmap</button>
 </div>
-<div class="graph" data-src="graph.json"><svg role="img" aria-label="Graph of the docs pages and their links"></svg></div>
+<div class="graph-controls">
+  <input type="search" class="graph-search" placeholder="Jump to page (e.g. 0074, workbench)..." aria-label="Jump to page in graph" list="graph-pages-list">
+  <datalist id="graph-pages-list"></datalist>
+  <div class="graph-actions" role="group" aria-label="Graph view controls">
+    <button type="button" class="graph-btn" data-action="zoom-in" aria-label="Zoom in">+</button>
+    <button type="button" class="graph-btn" data-action="zoom-out" aria-label="Zoom out">&minus;</button>
+    <button type="button" class="graph-btn" data-action="fit">Fit</button>
+    <button type="button" class="graph-btn" data-action="reset">Reset</button>
+  </div>
+</div>
+<div class="graph" data-src="graph.json" role="region" aria-label="Interactive graph of docs pages and their links"></div>
+<p class="graph-status" aria-live="polite">Scroll to zoom &middot; Drag to pan &middot; Hover a node to trace links &middot; Click to open</p>
 <h2 id="most-linked">Most linked</h2>
 <p>The pages most others link to. Check these first when something changes.</p>
 <ol>${hubs.map((h) => `<li><a href="${h.url}">${esc(h.title)}</a> (linked from ${h.linkedFrom})</li>`).join('')}</ol>
 <h2 id="pages">Pages</h2>
 <ul class="backlinks">${pages.map((p) => `<li><a href="${p.url}">${esc(p.title)}</a></li>`).join('')}</ul>
+<script src="../assets/force-graph.js" defer></script>
 <script src="../assets/graph.js" defer></script>`,
   }));
   return files;

@@ -137,6 +137,9 @@ Optional explicit OS disk key management override (PlatformManaged, CustomerMana
 .PARAMETER SessionHostVmApplications
 Optional array of Gallery VM application assignments for automated host pools.
 
+.PARAMETER PricesPath
+Optional explicit retail prices JSON path override (skips canonical data/pricing/retail-catalog.lock.json verification when pointing to an explicit federalavd-retail-prices/v1 file such as site/deploy/retail-prices.snapshot.json).
+
 .PARAMETER RepoRoot
 Optional repository root path override for contract/schema resolution in tests.
 #>
@@ -250,6 +253,9 @@ param(
 
     [Parameter()]
     [string]$DeploymentVirtualMachineSize,
+
+    [Parameter()]
+    [string]$PricesPath,
 
     [Parameter()]
     [string]$RepoRoot
@@ -1688,7 +1694,61 @@ if ($usageAssumptions.Count -gt 0) {
     $config['usageAssumptions'] = $usageAssumptions
 }
 
+function Assert-PricingCatalogLockValid {
+    param(
+        [Parameter(Mandatory)][string]$RepoRootPath,
+        [string]$ExplicitPricesPath
+    )
+    $catalogPath = Join-Path $RepoRootPath 'data/pricing/retail-catalog.snapshot.json'
+    $lockPath = Join-Path $RepoRootPath 'data/pricing/retail-catalog.lock.json'
+    if (-not [string]::IsNullOrWhiteSpace($ExplicitPricesPath)) {
+        $resolvedExplicit = [System.IO.Path]::GetFullPath($ExplicitPricesPath)
+        $resolvedCatalog = [System.IO.Path]::GetFullPath($catalogPath)
+        $cmp = if ($IsWindows) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+        if (-not [string]::Equals($resolvedExplicit, $resolvedCatalog, $cmp)) {
+            return
+        }
+    }
+    $hasCatalog = Test-Path -LiteralPath $catalogPath -PathType Leaf
+    $hasLock = Test-Path -LiteralPath $lockPath -PathType Leaf
+    if (-not $hasCatalog -and -not $hasLock) {
+        return
+    }
+    if (-not $hasCatalog -or -not $hasLock) {
+        throw 'E_CATALOG_INTEGRITY: data/pricing/retail-catalog.snapshot.json and retail-catalog.lock.json must both be present.'
+    }
+    $lock = Read-DeployJsonSafe -Path $lockPath
+    if ($lock -isnot [System.Collections.IDictionary] -or ([string]$lock['schema'] -cne 'avd-pricing-catalog-lock/v1')) {
+        throw 'E_CATALOG_INTEGRITY: invalid lockfile schema (expected avd-pricing-catalog-lock/v1).'
+    }
+    $expectedSha = [string]$lock['rawLfSha256']
+    if ($expectedSha -cnotmatch '\Asha256:[0-9a-f]{64}\z') {
+        throw 'E_CATALOG_INTEGRITY: lockfile missing valid rawLfSha256.'
+    }
+    $rawExpectedBytes = $lock['bytes']
+    if ($null -eq $rawExpectedBytes -or $rawExpectedBytes -is [bool] -or $rawExpectedBytes -is [string] -or ([decimal]$rawExpectedBytes -ne [math]::Truncate([decimal]$rawExpectedBytes)) -or [int64]$rawExpectedBytes -le 0) {
+        throw 'E_CATALOG_INTEGRITY: lockfile missing valid positive integer bytes.'
+    }
+    $expectedBytes = [int64]$rawExpectedBytes
+    $rawBytes = [System.IO.File]::ReadAllBytes($catalogPath)
+    if ([System.Array]::IndexOf($rawBytes, [byte]0x0D) -ge 0) {
+        throw 'E_CATALOG_INTEGRITY: catalog contains CR bytes; LF-only UTF-8 required.'
+    }
+    if ($rawBytes.LongLength -ne $expectedBytes) {
+        throw "E_CATALOG_INTEGRITY: catalog byte length mismatch (actual=$($rawBytes.LongLength) lock=$expectedBytes)."
+    }
+    $actualHashBytes = [System.Security.Cryptography.SHA256]::HashData($rawBytes)
+    $actualSha = 'sha256:' + ([System.Convert]::ToHexString($actualHashBytes)).ToLowerInvariant()
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+    $actualShaBytes = $utf8.GetBytes($actualSha)
+    $expectedShaBytes = $utf8.GetBytes($expectedSha)
+    if (-not [System.Security.Cryptography.CryptographicOperations]::FixedTimeEquals($actualShaBytes, $expectedShaBytes)) {
+        throw "E_CATALOG_INTEGRITY: catalog rawLfSha256 mismatch (actual=$actualSha lock=$expectedSha)."
+    }
+}
+
 # Populate deterministic unknownCeilings >= minFloorUsd for every unresolved offline meter
+Assert-PricingCatalogLockValid -RepoRootPath $effectiveRepoRoot -ExplicitPricesPath $PricesPath
 $prices = Get-DeployPrices -Config $config -NowUtc $nowUtcRef -RepoRoot $effectiveRepoRoot
 $estProbe = Get-DeployCostEstimate -Config $config -PriceData $prices -RepoRoot $effectiveRepoRoot
 if ($estProbe.UnresolvedUnknowns.Count -gt 0) {
