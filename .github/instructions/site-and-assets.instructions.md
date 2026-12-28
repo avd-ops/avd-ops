@@ -13,7 +13,7 @@ applyTo: "site/**,scripts/site/**,templates/**,brand/**,workers/**"
   - No inline `<style>`, `style=""`, inline `<script>`, `on*=` event handlers, `<foreignObject>`, or `javascript:` / `data:text/html` URIs.
   - Script tags may only load local `assets/*.js`.
   - Keep all colors in the light and dark token blocks of `site/assets/avd-ops.css` (zero stray hex values in `site.css`, `avd-ops-shell.css`, or `avd-ops-portal.css`).
-  - Keep third-party font CDNs (including `fonts.googleapis.com` and `fonts.gstatic.com`) out of all published pages and starters, including `templates/artifact.html` (Decision 0068). Narrow carve-out in `site/privacy.html` only: `privacy@avd-ops.dev` and official Cloudflare/GitHub privacy-policy links.
+  - Keep third-party font CDNs (including `fonts.googleapis.com` and `fonts.gstatic.com`) out of all published pages and starters, including `templates/artifact.html` (Decision 0070). Narrow carve-out in `site/privacy.html` only: `privacy@avd-ops.dev` and official Cloudflare/GitHub privacy-policy links.
 - **Standalone Cloud Shell command blocks:** Every `<pre>` command block on published site pages must stand alone in Cloud Shell (`git clone https://github.com/(avd-ops|nickprignano)/...`, `Set-Location ~/...; git checkout -q ...; git pull -q --ff-only`, no `...` placeholders, no bash `\` line continuations).
 - **Keep `pages.yml` npm-free:** `.github/workflows/pages.yml` deploys `site/` without `npm ci`. Scripts importing npm packages (such as `marked`) run in PR builds and `--check` tests, not in `pages.yml`.
 - **Keep notices and trademarks:** Preserve the research-only notice, credit line, and third-party trademark neutrality (`Decision 0036`). Never add official partner, certified partner, or SLA guarantee wording.

@@ -4,7 +4,7 @@ date: 2026-12-27
 decision-makers: [owner]
 ---
 
-# 0068. Establish GDPR and ePrivacy zero-tracking compliance baseline
+# 0070. Establish GDPR and ePrivacy zero-tracking compliance baseline
 
 Establish a zero-tracking, no-banner GDPR and ePrivacy baseline across avd-ops.dev and avd-ops.app, disable Workers observability, and remove Google Fonts everywhere.
 

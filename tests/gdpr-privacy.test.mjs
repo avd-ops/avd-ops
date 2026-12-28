@@ -1,4 +1,4 @@
-// GDPR and ePrivacy zero-tracking compliance regression suite (ADR 0068).
+// GDPR and ePrivacy zero-tracking compliance regression suite (ADR 0070).
 // Verifies zero external font CDNs, zero third-party analytics/beacons, zero prohibited storage/beacon APIs,
 // privacy notice completeness and site/worker links, Workers zero-observability config, theme.js setup-key removal,
 // click-gated runtime startup for metrics/checklist, and linecheck-probe security headers.

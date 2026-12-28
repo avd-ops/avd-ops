@@ -686,7 +686,7 @@ test('avd-ops.app ARD catalog (did:web:avd-ops.app) stays distinct from site/.we
   }
 });
 
-test('ADR 0068 privacy/legal redirects, footer links, observability opt-out, and HTTP header hardening', async () => {
+test('ADR 0070 privacy/legal redirects, footer links, observability opt-out, and HTTP header hardening', async () => {
   const expectedHsts = 'max-age=31536000; includeSubDomains';
   const expectedPermissions = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()';
   const expectedMinimalCsp = "default-src 'none'; frame-ancestors 'none'";

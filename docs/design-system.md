@@ -152,7 +152,7 @@ Two starters in [`templates/`](../templates/), written by `scripts/site/build-ki
 | Starter | For | What it holds |
 |---|---|---|
 | [`page.html`](../templates/page.html) | a new page in any repo (avd-linecheck, a sibling's first page) | the bar (mark, word and tagline, the notice, theme button), one column (`.layout.solo`), the footer with the credit line. It links the pinned copy in `assets/` next to it and has no inline script or style, so it runs under a strict CSP. Take the copy first ([Take a pinned copy](#take-a-pinned-copy)), then put the starter beside `assets/`. |
-| [`artifact.html`](../templates/artifact.html) | a Claude artifact (a proposal, a review, a dashboard) | one file: `avd-ops.css` and `avd-ops-shell.css` inlined without their font faces, `theme.js` inlined, the mark as a data URI, and local system font stacks with zero external font CDN requests (amending decision 0007 per decision 0068). The shell sits on a `div.shell`, because the artifact host writes `<body>`. |
+| [`artifact.html`](../templates/artifact.html) | a Claude artifact (a proposal, a review, a dashboard) | one file: `avd-ops.css` and `avd-ops-shell.css` inlined without their font faces, `theme.js` inlined, the mark as a data URI, and local system font stacks with zero external font CDN requests (amending decision 0007 per decision 0070). The shell sits on a `div.shell`, because the artifact host writes `<body>`. |
 
 From Azure Cloud Shell, in a clone of the repo that adds the page (after taking the pinned copy; it never overwrites a page that is there):
 

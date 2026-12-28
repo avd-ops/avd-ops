@@ -1,4 +1,4 @@
-/* Pure and dependency-injected client logic for site/metrics.html (GDPR/ePrivacy ADR 0068).
+/* Pure and dependency-injected client logic for site/metrics.html (GDPR/ePrivacy ADR 0070).
    Initial page load reads ONLY same-origin data/metrics.json. api.github.com is fetched ONLY when the user
    clicks Refresh, with credentials omitted and referrer disabled, and rate-limit state kept in memory only.
    Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. */
