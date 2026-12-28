@@ -56,7 +56,7 @@
 <div class="rm-repo-grid">
 <article class="card rm-repo-card">
 <div class="rm-top"><a class="mono" href="family/avd-current-state.html"><strong>avd-current-state</strong></a> <span class="mark-badge m-proven">Proven</span> <span class="chip">assess</span></div>
-<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-current-state/releases/tag/v1.6.0">v1.6.0</a> &middot; 2026-12-27</span></p>
+<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-current-state/releases/tag/v1.7.0">v1.7.0</a> &middot; 2026-12-28</span></p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-current-state/releases">GitHub Releases</a> &middot; <a href="https://github.com/avd-ops/avd-current-state/blob/main/CHANGELOG.md">Changelog</a></p>
 </article>
 <article class="card rm-repo-card">
@@ -81,7 +81,7 @@
 </article>
 <article class="card rm-repo-card">
 <div class="rm-top"><a class="mono" href="family/avd-swarm.html"><strong>avd-swarm</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">intelligence</span></div>
-<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-swarm/releases/tag/v0.2.1">v0.2.1</a> &middot; 2026-12-27</span></p>
+<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-swarm/releases/tag/v0.3.0">v0.3.0</a> &middot; 2026-12-28</span></p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-swarm/releases">GitHub Releases</a> &middot; <a href="https://github.com/avd-ops/avd-swarm/blob/main/CHANGELOG.md">Changelog</a></p>
 </article>
 <article class="card rm-repo-card">
@@ -107,7 +107,7 @@
 </div>
 </section>
 <section aria-labelledby="release-notes-heading">
-<h2 id="release-notes-heading">All releases (48)</h2>
+<h2 id="release-notes-heading">All releases (50)</h2>
 <div class="rm-filters" data-release-filters>
 <div class="rm-filter-row" role="group" aria-label="Filter by layer">
 <span class="rm-filter-label">Layer</span>
@@ -144,6 +144,54 @@
 </div>
 </div>
 <div class="rm-list">
+<article class="card rm-card" id="release-avd-current-state-v1.7.0" data-release-card data-layer="assess" data-repo="avd-current-state" data-channel="stable">
+<div class="rm-top"><span class="chip mono">2026-12-28</span> <span class="chip mono">avd-current-state</span> <span class="chip">assess</span> <span class="rm-stage">Stable</span></div>
+<h3><a href="https://github.com/avd-ops/avd-current-state/releases/tag/v1.7.0">avd-current-state v1.7.0</a></h3>
+<div class="blog-post">
+<h2>What&#39;s Changed</h2>
+<ul>
+<li>feat: offline AVD As-Built documentation engine (PR 1) by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/210">https://github.com/avd-ops/avd-current-state/pull/210</a></li>
+<li>feat(portal,status): surface ADR 0061 design scopes and ADR 0067 governance UI by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/212">https://github.com/avd-ops/avd-current-state/pull/212</a></li>
+<li>chore: package Export-AvdAsBuiltReport, fix PS 5.1 single-subnet StrictMode, and sync v1 docs by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/213">https://github.com/avd-ops/avd-current-state/pull/213</a></li>
+<li>feat(notices): adopt vendored disclaimer.json readonly profile and hygiene enforcement by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/214">https://github.com/avd-ops/avd-current-state/pull/214</a></li>
+<li>feat(interrogate,pins): Wave 1 pack v1.1.0 re-pin and guidance/changeImpact/disables UI by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/215">https://github.com/avd-ops/avd-current-state/pull/215</a></li>
+<li>chore(pins): sync avd-assess v5.8.0 pin to merged commit 10ac7885 by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/216">https://github.com/avd-ops/avd-current-state/pull/216</a></li>
+<li>feat(diagrams,docx): Phase 2 offline multi-view architecture diagrams and DrawingML SVG embedding by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/217">https://github.com/avd-ops/avd-current-state/pull/217</a></li>
+<li>fix(diagrams): top-layer pill edge labels, wider channels, peering GW transit, and MG chain order by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/218">https://github.com/avd-ops/avd-current-state/pull/218</a></li>
+<li>docs(agents): document Invoke-ScriptAnalyzer single-string -Path constraint by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/219">https://github.com/avd-ops/avd-current-state/pull/219</a></li>
+<li>ci(test): retry lz-parameters fetches and warn on advisory master HTTP errors by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/221">https://github.com/avd-ops/avd-current-state/pull/221</a></li>
+<li>feat(hybrid,azure-local): Wave 2A hybrid facts, guarded RBAC collector, validator, and status UI by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/220">https://github.com/avd-ops/avd-current-state/pull/220</a></li>
+<li>feat(policy): add built-in AVD Azure Policy name capture and coverage checks by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/222">https://github.com/avd-ops/avd-current-state/pull/222</a></li>
+<li>chore(release): prepare CHANGELOG.md for v1.7.0 by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/223">https://github.com/avd-ops/avd-current-state/pull/223</a></li>
+</ul>
+<p><strong>Full Changelog</strong>: <a href="https://github.com/avd-ops/avd-current-state/compare/v1.6.0...v1.7.0">https://github.com/avd-ops/avd-current-state/compare/v1.6.0...v1.7.0</a></p>
+
+</div>
+<div class="rel-assets"><p class="rm-meta"><strong>Assets:</strong> <a class="mono" href="https://github.com/avd-ops/avd-current-state/releases/download/v1.7.0/avd-current-state-toolkit.zip">avd-current-state-toolkit.zip</a> (2.1 MB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-current-state/releases/download/v1.7.0/avd-current-state-toolkit.zip.sha256">avd-current-state-toolkit.zip.sha256</a> (96 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-current-state/releases/download/v1.7.0/avd_current_state_local.ps1">avd_current_state_local.ps1</a> (75.4 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-current-state/releases/download/v1.7.0/avd_current_state_local.ps1.sha256">avd_current_state_local.ps1.sha256</a> (95 B)</p></div>
+<p class="rm-meta"><a href="https://github.com/avd-ops/avd-current-state/releases/tag/v1.7.0">View release on GitHub</a> &middot; <a href="family/avd-current-state.html">Repo guide</a></p>
+</article>
+<article class="card rm-card" id="release-avd-swarm-v0.3.0" data-release-card data-layer="intelligence" data-repo="avd-swarm" data-channel="stable">
+<div class="rm-top"><span class="chip mono">2026-12-28</span> <span class="chip mono">avd-swarm</span> <span class="chip">intelligence</span> <span class="rm-stage">Stable</span></div>
+<h3><a href="https://github.com/avd-ops/avd-swarm/releases/tag/v0.3.0">avd-swarm v0.3.0</a></h3>
+<div class="blog-post">
+<p>avd-ops/avd-swarm <code>v0.3.0</code>, built from <code>3a01ae89be7a0af77e0d4d76bcaf6e759aeda300</code>.</p>
+<p>Personal project, not for production, as is; not affiliated with the author&#39;s employer or Microsoft.</p>
+<h3>Added</h3>
+<ul>
+<li>Wave 2B Azure Local and AVD Hybrid BYO handoff (<code>#245</code>, ADR <code>0069</code>): <code>avd-assess@v5.8.0</code> pin sync (<code>contracts/PINS.json</code>), <code>byo-blueprint/v1</code> and <code>byo-deployer-handoff.schema.json</code> schemas, <code>hostPlacement</code> badges and warnings across Workbench Deploy/Assess/Status UI (<code>buddy/app/</code>), and canonicalized allowlist plan-gate guardrails (<code>gate/avd_gate/apply.py</code>, <code>mcp_server/avd_swarm_mcp/</code>).</li>
+<li>Wave 2C Arc <code>runCommands</code> diagnostics and RG-scoped RBAC (<code>#247</code>, ADR <code>0069</code>): <code>Microsoft.HybridCompute/machines/runCommands</code> (<code>standing: guarded</code>) transport (<code>gate/avd_gate/arc.py</code>), <code>catalog/actions/host.arc-diagnostics.yml</code> and <code>Get-AvdArcDiagnostics.ps1</code>, RG-scoped custom RBAC Bicep template (<code>templates/rbac/avd-arc-runcommand-rbac.bicep</code>), and redact-before-truncate egress hardening (<code>mcp_server/avd_swarm_mcp/egress.py</code>).</li>
+<li>Offline AgentOps evaluation and evidence-pack gates (<code>#246</code>): <code>scripts/agentops_eval.py</code> (<code>eval run</code>, <code>promote-traces</code>, <code>doctor --evidence-pack</code>), <code>evals/baselines/latest.json</code>, and <code>.github/workflows/guard.yml</code> regression gate integration.</li>
+<li>Foundry adapter runtime, egress, and RBAC bootstrap guards (<code>#242</code>): adopted <code>agent-landing-zone</code> runtime, egress, and RBAC bootstrap guards across <code>adapters/foundry/</code> with <code>scripts/check_adapters.py</code> coverage.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Untracked non-ignored file scanning in <code>scripts/check-no-ids.sh</code> (<code>#243</code>) and unified Workbench header pill sizing / tablet wrap layout in <code>buddy/app/app.css</code> (<code>#244</code>).</li>
+</ul>
+
+</div>
+<div class="rel-assets"><p class="rm-meta"><strong>Assets:</strong> <a class="mono" href="https://github.com/avd-ops/avd-swarm/releases/download/v0.3.0/avd_swarm_mcp-0.3.0-py3-none-any.whl">avd_swarm_mcp-0.3.0-py3-none-any.whl</a> (322.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-swarm/releases/download/v0.3.0/avd_swarm_mcp-0.3.0-py3-none-any.whl.sha256">avd_swarm_mcp-0.3.0-py3-none-any.whl.sha256</a> (103 B)</p></div>
+<p class="rm-meta"><a href="https://github.com/avd-ops/avd-swarm/releases/tag/v0.3.0">View release on GitHub</a> &middot; <a href="family/avd-swarm.html">Repo guide</a></p>
+</article>
 <article class="card rm-card" id="release-avd-benchmark-v0.3.0" data-release-card data-layer="assess" data-repo="avd-benchmark" data-channel="stable">
 <div class="rm-top"><span class="chip mono">2026-12-28</span> <span class="chip mono">avd-benchmark</span> <span class="chip">assess</span> <span class="rm-stage">Stable</span></div>
 <h3><a href="https://github.com/avd-ops/avd-benchmark/releases/tag/v0.3.0">avd-benchmark v0.3.0</a></h3>

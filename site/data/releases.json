@@ -3,6 +3,68 @@
   "fetchedAt": "2026-12-28",
   "releases": [
     {
+      "repo": "avd-current-state",
+      "repoFull": "avd-ops/avd-current-state",
+      "layer": "assess",
+      "maturity": "proven",
+      "tagName": "v1.7.0",
+      "name": "v1.7.0",
+      "prerelease": false,
+      "publishedAt": "2026-12-28",
+      "publishedAtRaw": "2026-12-28T17:58:57Z",
+      "url": "https://github.com/avd-ops/avd-current-state/releases/tag/v1.7.0",
+      "author": "github-actions[bot]",
+      "body": "## What's Changed\n* feat: offline AVD As-Built documentation engine (PR 1) by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/210\n* feat(portal,status): surface ADR 0061 design scopes and ADR 0067 governance UI by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/212\n* chore: package Export-AvdAsBuiltReport, fix PS 5.1 single-subnet StrictMode, and sync v1 docs by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/213\n* feat(notices): adopt vendored disclaimer.json readonly profile and hygiene enforcement by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/214\n* feat(interrogate,pins): Wave 1 pack v1.1.0 re-pin and guidance/changeImpact/disables UI by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/215\n* chore(pins): sync avd-assess v5.8.0 pin to merged commit 10ac7885 by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/216\n* feat(diagrams,docx): Phase 2 offline multi-view architecture diagrams and DrawingML SVG embedding by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/217\n* fix(diagrams): top-layer pill edge labels, wider channels, peering GW transit, and MG chain order by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/218\n* docs(agents): document Invoke-ScriptAnalyzer single-string -Path constraint by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/219\n* ci(test): retry lz-parameters fetches and warn on advisory master HTTP errors by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/221\n* feat(hybrid,azure-local): Wave 2A hybrid facts, guarded RBAC collector, validator, and status UI by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/220\n* feat(policy): add built-in AVD Azure Policy name capture and coverage checks by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/222\n* chore(release): prepare CHANGELOG.md for v1.7.0 by @nickprignano in https://github.com/avd-ops/avd-current-state/pull/223\n\n\n**Full Changelog**: https://github.com/avd-ops/avd-current-state/compare/v1.6.0...v1.7.0",
+      "assets": [
+        {
+          "name": "avd-current-state-toolkit.zip",
+          "size": 2200204,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.7.0/avd-current-state-toolkit.zip"
+        },
+        {
+          "name": "avd-current-state-toolkit.zip.sha256",
+          "size": 96,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.7.0/avd-current-state-toolkit.zip.sha256"
+        },
+        {
+          "name": "avd_current_state_local.ps1",
+          "size": 77170,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.7.0/avd_current_state_local.ps1"
+        },
+        {
+          "name": "avd_current_state_local.ps1.sha256",
+          "size": 95,
+          "downloadUrl": "https://github.com/avd-ops/avd-current-state/releases/download/v1.7.0/avd_current_state_local.ps1.sha256"
+        }
+      ]
+    },
+    {
+      "repo": "avd-swarm",
+      "repoFull": "avd-ops/avd-swarm",
+      "layer": "intelligence",
+      "maturity": "pre-beta",
+      "tagName": "v0.3.0",
+      "name": "v0.3.0",
+      "prerelease": false,
+      "publishedAt": "2026-12-28",
+      "publishedAtRaw": "2026-12-28T17:52:17Z",
+      "url": "https://github.com/avd-ops/avd-swarm/releases/tag/v0.3.0",
+      "author": "github-actions[bot]",
+      "body": "avd-ops/avd-swarm `v0.3.0`, built from `3a01ae89be7a0af77e0d4d76bcaf6e759aeda300`.\n\nPersonal project, not for production, as is; not affiliated with the author's employer or Microsoft.\n\n### Added\n\n- Wave 2B Azure Local and AVD Hybrid BYO handoff (`#245`, ADR `0069`): `avd-assess@v5.8.0` pin sync (`contracts/PINS.json`), `byo-blueprint/v1` and `byo-deployer-handoff.schema.json` schemas, `hostPlacement` badges and warnings across Workbench Deploy/Assess/Status UI (`buddy/app/`), and canonicalized allowlist plan-gate guardrails (`gate/avd_gate/apply.py`, `mcp_server/avd_swarm_mcp/`).\n- Wave 2C Arc `runCommands` diagnostics and RG-scoped RBAC (`#247`, ADR `0069`): `Microsoft.HybridCompute/machines/runCommands` (`standing: guarded`) transport (`gate/avd_gate/arc.py`), `catalog/actions/host.arc-diagnostics.yml` and `Get-AvdArcDiagnostics.ps1`, RG-scoped custom RBAC Bicep template (`templates/rbac/avd-arc-runcommand-rbac.bicep`), and redact-before-truncate egress hardening (`mcp_server/avd_swarm_mcp/egress.py`).\n- Offline AgentOps evaluation and evidence-pack gates (`#246`): `scripts/agentops_eval.py` (`eval run`, `promote-traces`, `doctor --evidence-pack`), `evals/baselines/latest.json`, and `.github/workflows/guard.yml` regression gate integration.\n- Foundry adapter runtime, egress, and RBAC bootstrap guards (`#242`): adopted `agent-landing-zone` runtime, egress, and RBAC bootstrap guards across `adapters/foundry/` with `scripts/check_adapters.py` coverage.\n\n### Fixed\n\n- Untracked non-ignored file scanning in `scripts/check-no-ids.sh` (`#243`) and unified Workbench header pill sizing / tablet wrap layout in `buddy/app/app.css` (`#244`).",
+      "assets": [
+        {
+          "name": "avd_swarm_mcp-0.3.0-py3-none-any.whl",
+          "size": 330035,
+          "downloadUrl": "https://github.com/avd-ops/avd-swarm/releases/download/v0.3.0/avd_swarm_mcp-0.3.0-py3-none-any.whl"
+        },
+        {
+          "name": "avd_swarm_mcp-0.3.0-py3-none-any.whl.sha256",
+          "size": 103,
+          "downloadUrl": "https://github.com/avd-ops/avd-swarm/releases/download/v0.3.0/avd_swarm_mcp-0.3.0-py3-none-any.whl.sha256"
+        }
+      ]
+    },
+    {
       "repo": "avd-benchmark",
       "repoFull": "avd-ops/avd-benchmark",
       "layer": "assess",

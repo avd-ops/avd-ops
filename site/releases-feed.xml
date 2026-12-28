@@ -5,7 +5,53 @@
   <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/releases.html"/>
   <id>https://avd-ops.dev/releases.html</id>
-  <updated>2026-12-28T16:17:41Z</updated>
+  <updated>2026-12-28T17:58:57Z</updated>
+  <entry>
+    <title>avd-current-state v1.7.0</title>
+    <link href="https://github.com/avd-ops/avd-current-state/releases/tag/v1.7.0"/>
+    <id>https://github.com/avd-ops/avd-current-state/releases/tag/v1.7.0</id>
+    <updated>2026-12-28T17:58:57Z</updated>
+    <summary>avd-current-state v1.7.0 (assess)</summary>
+    <content type="html">&lt;h2&gt;What&amp;#39;s Changed&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;feat: offline AVD As-Built documentation engine (PR 1) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/210&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/210&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;feat(portal,status): surface ADR 0061 design scopes and ADR 0067 governance UI by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/212&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/212&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;chore: package Export-AvdAsBuiltReport, fix PS 5.1 single-subnet StrictMode, and sync v1 docs by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/213&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/213&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;feat(notices): adopt vendored disclaimer.json readonly profile and hygiene enforcement by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/214&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/214&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;feat(interrogate,pins): Wave 1 pack v1.1.0 re-pin and guidance/changeImpact/disables UI by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/215&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/215&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;chore(pins): sync avd-assess v5.8.0 pin to merged commit 10ac7885 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/216&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/216&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;feat(diagrams,docx): Phase 2 offline multi-view architecture diagrams and DrawingML SVG embedding by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/217&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/217&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;fix(diagrams): top-layer pill edge labels, wider channels, peering GW transit, and MG chain order by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/218&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/218&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;docs(agents): document Invoke-ScriptAnalyzer single-string -Path constraint by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/219&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/219&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;ci(test): retry lz-parameters fetches and warn on advisory master HTTP errors by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/221&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/221&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;feat(hybrid,azure-local): Wave 2A hybrid facts, guarded RBAC collector, validator, and status UI by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/220&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/220&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;feat(policy): add built-in AVD Azure Policy name capture and coverage checks by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/222&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/222&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;chore(release): prepare CHANGELOG.md for v1.7.0 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/223&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/223&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/compare/v1.6.0...v1.7.0&quot;&gt;https://github.com/avd-ops/avd-current-state/compare/v1.6.0...v1.7.0&lt;/a&gt;&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>avd-swarm v0.3.0</title>
+    <link href="https://github.com/avd-ops/avd-swarm/releases/tag/v0.3.0"/>
+    <id>https://github.com/avd-ops/avd-swarm/releases/tag/v0.3.0</id>
+    <updated>2026-12-28T17:52:17Z</updated>
+    <summary>avd-swarm v0.3.0 (intelligence)</summary>
+    <content type="html">&lt;p&gt;avd-ops/avd-swarm &lt;code&gt;v0.3.0&lt;/code&gt;, built from &lt;code&gt;3a01ae89be7a0af77e0d4d76bcaf6e759aeda300&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
+&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Wave 2B Azure Local and AVD Hybrid BYO handoff (&lt;code&gt;#245&lt;/code&gt;, ADR &lt;code&gt;0069&lt;/code&gt;): &lt;code&gt;avd-assess@v5.8.0&lt;/code&gt; pin sync (&lt;code&gt;contracts/PINS.json&lt;/code&gt;), &lt;code&gt;byo-blueprint/v1&lt;/code&gt; and &lt;code&gt;byo-deployer-handoff.schema.json&lt;/code&gt; schemas, &lt;code&gt;hostPlacement&lt;/code&gt; badges and warnings across Workbench Deploy/Assess/Status UI (&lt;code&gt;buddy/app/&lt;/code&gt;), and canonicalized allowlist plan-gate guardrails (&lt;code&gt;gate/avd_gate/apply.py&lt;/code&gt;, &lt;code&gt;mcp_server/avd_swarm_mcp/&lt;/code&gt;).&lt;/li&gt;
+&lt;li&gt;Wave 2C Arc &lt;code&gt;runCommands&lt;/code&gt; diagnostics and RG-scoped RBAC (&lt;code&gt;#247&lt;/code&gt;, ADR &lt;code&gt;0069&lt;/code&gt;): &lt;code&gt;Microsoft.HybridCompute/machines/runCommands&lt;/code&gt; (&lt;code&gt;standing: guarded&lt;/code&gt;) transport (&lt;code&gt;gate/avd_gate/arc.py&lt;/code&gt;), &lt;code&gt;catalog/actions/host.arc-diagnostics.yml&lt;/code&gt; and &lt;code&gt;Get-AvdArcDiagnostics.ps1&lt;/code&gt;, RG-scoped custom RBAC Bicep template (&lt;code&gt;templates/rbac/avd-arc-runcommand-rbac.bicep&lt;/code&gt;), and redact-before-truncate egress hardening (&lt;code&gt;mcp_server/avd_swarm_mcp/egress.py&lt;/code&gt;).&lt;/li&gt;
+&lt;li&gt;Offline AgentOps evaluation and evidence-pack gates (&lt;code&gt;#246&lt;/code&gt;): &lt;code&gt;scripts/agentops_eval.py&lt;/code&gt; (&lt;code&gt;eval run&lt;/code&gt;, &lt;code&gt;promote-traces&lt;/code&gt;, &lt;code&gt;doctor --evidence-pack&lt;/code&gt;), &lt;code&gt;evals/baselines/latest.json&lt;/code&gt;, and &lt;code&gt;.github/workflows/guard.yml&lt;/code&gt; regression gate integration.&lt;/li&gt;
+&lt;li&gt;Foundry adapter runtime, egress, and RBAC bootstrap guards (&lt;code&gt;#242&lt;/code&gt;): adopted &lt;code&gt;agent-landing-zone&lt;/code&gt; runtime, egress, and RBAC bootstrap guards across &lt;code&gt;adapters/foundry/&lt;/code&gt; with &lt;code&gt;scripts/check_adapters.py&lt;/code&gt; coverage.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Fixed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Untracked non-ignored file scanning in &lt;code&gt;scripts/check-no-ids.sh&lt;/code&gt; (&lt;code&gt;#243&lt;/code&gt;) and unified Workbench header pill sizing / tablet wrap layout in &lt;code&gt;buddy/app/app.css&lt;/code&gt; (&lt;code&gt;#244&lt;/code&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
   <entry>
     <title>avd-benchmark v0.3.0</title>
     <link href="https://github.com/avd-ops/avd-benchmark/releases/tag/v0.3.0"/>
@@ -1895,85 +1941,6 @@
 &lt;li&gt;feat: add C21 parity diff check and H1.5 planted-drift harness by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/146&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/146&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/compare/v1.0.0...v1.1.0&quot;&gt;https://github.com/avd-ops/avd-current-state/compare/v1.0.0...v1.1.0&lt;/a&gt;&lt;/p&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-hcl v0.2.0</title>
-    <link href="https://github.com/avd-ops/avd-hcl/releases/tag/v0.2.0"/>
-    <id>https://github.com/avd-ops/avd-hcl/releases/tag/v0.2.0</id>
-    <updated>2026-12-17T15:34:19Z</updated>
-    <summary>avd-hcl v0.2.0 (build)</summary>
-    <content type="html">&lt;p&gt;avd-ops/avd-hcl &lt;code&gt;v0.2.0&lt;/code&gt;, built from &lt;code&gt;68bc106325cb99f7a05a915905b2c1aeb131737e&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
-&lt;h2&gt;What&amp;#39;s Changed&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;fix(azure-local): raise vm_instance create timeout to 60m and disable scaling plan by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/38&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/38&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;docs(kb): capture MCA 24h subscription vending rate limit by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/39&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/39&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix(azure-local): wait for Arc IMDS (localhost:40342) before AADLoginForWindows by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/40&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/40&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix(session-hosts): skip VM login role assignments when host_count is 0 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/41&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/41&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix(verify): query sessionHosts and scalingPlans via az rest by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/42&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/42&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(near-zero-siem): add Terraform Phase A parity module by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/43&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/43&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix(near-zero-siem): align Terraform module with Bicep and remediate red-team findings by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/44&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/44&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;ci(security): adopt avd-ops CVE, CodeQL SAST, and SBOM verification gates by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/45&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/45&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump hashicorp/setup-terraform from 3 to 4 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/47&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/47&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump azure/login from 2 to 3 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/48&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/48&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/upload-artifact from 4 to 7 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/49&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/49&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/download-artifact from 4 to 8 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/50&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/50&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/checkout from 4 to 7 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/46&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/46&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump the terraform-minor-patch group across 5 directories with 2 updates by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/51&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/51&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(alert-paging): add v1 serverless AVD/ALZ alert paging module by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/54&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/54&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(alert-paging): add deterministic Python zip bundle packager by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/55&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/55&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/setup-python from 5 to 7 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/52&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/52&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump avd-ops/avd-ops/.github/workflows/reusable-security.yml from bd876608b4d79072e5b1210adf2aee354b567d12 to dd7b5ecc050eb477c1ff33148b5c9a806011d71e by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/53&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/53&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;New Contributors&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;@dependabot[bot] made their first contribution in &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/pull/47&quot;&gt;https://github.com/avd-ops/avd-hcl/pull/47&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-hcl/compare/v0.1.0...v0.2.0&quot;&gt;https://github.com/avd-ops/avd-hcl/compare/v0.1.0...v0.2.0&lt;/a&gt;&lt;/p&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-assess v4.3.0 — avd-assess 4.3.0</title>
-    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v4.3.0"/>
-    <id>https://github.com/avd-ops/avd-assess/releases/tag/v4.3.0</id>
-    <updated>2026-12-13T01:45:45Z</updated>
-    <summary>avd-assess v4.3.0 (assess)</summary>
-    <content type="html">&lt;p&gt;avd-assess 4.3.0, built from &lt;code&gt;a076c09a52a86c366a2c09dcbf5484bb08ae5c1f&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer, Liquidware or Microsoft.&lt;/p&gt;
-&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-4.3.0.zip -R avd-ops/avd-assess&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
-&lt;p&gt;Required bump over 4.2.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
-&lt;h2&gt;Added&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.logAnalytics.quotaQueryStatus added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.logAnalytics.uncappedWorkspaces added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.storageAccounts.isColdLake added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/logAnalytics: property &amp;#39;quotaQueryStatus&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/logAnalytics: property &amp;#39;uncappedWorkspaces&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/storageAccounts/items: property &amp;#39;isColdLake&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-outputs.schema.json#/properties/nearZeroSiem/properties/coldLakeContainers/items: enum lifted&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-outputs.schema.json#/properties/nearZeroSiem/properties/coldLakeContainers/items: type None -&amp;gt; &amp;#39;string&amp;#39;&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-outputs.schema.json#/properties/nearZeroSiem/properties/coldLakeContainers/items: pattern added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-outputs.schema.json#/properties/nearZeroSiem/properties/defenderPortalLinked: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;null&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-outputs.schema.json#/properties/nearZeroSiem/properties/sentinelDataLakeAttached: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;null&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json#/properties/nearZeroSiem: property &amp;#39;quotaQueryStatus&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json#/properties/nearZeroSiem: property &amp;#39;uncappedWorkspaces&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json#/properties/nearZeroSiem/properties/dailyQuotaGb: type widened [&amp;#39;number&amp;#39;] -&amp;gt; [&amp;#39;null&amp;#39;, &amp;#39;number&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json#/properties/nearZeroSiem/properties/defenderPortalLinked: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;null&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json#/properties/nearZeroSiem/properties/lakeSelfLoggingDetected: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;null&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json#/properties/nearZeroSiem/properties/quotaSaturatedDetected: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;null&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json#/properties/nearZeroSiem/properties/sentinelDataLakeAttached: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;null&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json#/properties/nearZeroSiem/properties/sentinelEnabled: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;null&amp;#39;]&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Other&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;contracts/examples/assess/security-outputs.example.json: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;contracts/examples/assess/security-posture.example.json: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Accepted as not breaking&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;contracts/schemas/security-outputs.schema.json#/properties/nearZeroSiem/properties/coldLakeContainers/items: type None -&amp;gt; &amp;#39;string&amp;#39; (NOT-BREAKING: Previous enum permitted strings only.)&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-outputs.schema.json#/properties/nearZeroSiem/properties/coldLakeContainers/items: pattern added (NOT-BREAKING: Pattern widens the prior [&amp;#39;raw-logs&amp;#39;, &amp;#39;compacted-parquet&amp;#39;] enum to also accept Azure Monitor insights-activity-logs and insights-logs-* containers.)&lt;/li&gt;
-&lt;/ul&gt;
 </content>
   </entry>
 </feed>
