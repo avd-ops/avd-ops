@@ -52,6 +52,9 @@ scripts/site/build-docs.mjs  # docs/knowledge/ -> site/docs/, with backlinks and
 scripts/site/build-credits.mjs  # credits.json -> site/credits.html (what we build on, help both ways)
 scripts/family-check.mjs   # every repo carries the avd-ops line and names no banned project
 scripts/kb/                # knowledge base tooling from the 2ndbrain template (Apache-2.0, see its NOTICE)
+TRADEMARKS.md              # avd-ops name, tagline, and logo policy (brand/LICENSE is All Rights Reserved)
+docs/thesis/               # off-site thesis manuscripts (CC BY-SA 4.0 prose; theses.yaml and code snippets MIT)
+docs/research/             # off-site research writing plan (CC BY-SA 4.0 prose; code snippets MIT)
 tests/site.test.mjs        # notice on every page, links resolve, avd-ops name, Cloud Shell blocks, design system, docs, banned names
 .github/workflows/         # ci (tests), pages (publishes site/), family (weekly), kb-* (knowledge base)
 ```
@@ -84,6 +87,20 @@ Which repo answers which question, and why the foundation never depends on the l
 ## Contributing
 
 Fork it, open an issue or a pull request. Run `npm ci`, `node --test "tests/*.test.mjs"` and the knowledge base checks in [AGENTS.md](AGENTS.md) before pushing (CI runs the same). Keep the notice on every page, keep vendor references neutral with no implied endorsement, and put no tenant data, secrets or customer names anywhere. Contributions are accepted under the [MIT License](LICENSE).
+
+## Licensing and trademarks
+
+Code, shared workflows, design tokens, and the published site (including `docs/knowledge/` and `docs/blog/`) stay under MIT. Scoped exceptions take effect going forward from `2026-12-27` (prior MIT commits keep their original MIT terms for those versions):
+
+| Scope | License | Notice |
+|---|---|---|
+| Code, site, `docs/knowledge/`, `docs/blog/`, `.github/workflows/reusable-*.yml`, CSS/JS design tokens, `brand/profile.schema.json` | MIT | [`LICENSE`](LICENSE) |
+| Knowledge base tooling (`scripts/kb/`) | Apache-2.0 | [`scripts/kb/NOTICE`](scripts/kb/NOTICE) |
+| Self-hosted fonts (`site/assets/fonts/`) | SIL OFL-1.1 | [`site/assets/fonts/LICENSE`](site/assets/fonts/LICENSE) |
+| Off-site research prose (`docs/thesis/`, `docs/research/`); embedded code snippets and `theses.yaml` remain MIT | CC BY-SA 4.0 | [`docs/thesis/LICENSE`](docs/thesis/LICENSE), [`docs/research/LICENSE`](docs/research/LICENSE) |
+| Brand name, tagline, and logo artwork (`brand/`, `brand-v3/`, `site/assets/brand/`) | All Rights Reserved | [`brand/LICENSE`](brand/LICENSE), [`TRADEMARKS.md`](TRADEMARKS.md) |
+
+`docs/blog/` stays under MIT so the published `avd-ops.dev` site and `site/robots.txt` share one license (a standalone research essay posted there later may carry its own CC notice).
 
 ## License and disclaimer
 

@@ -569,6 +569,13 @@
    "status": "proposed"
   },
   {
+   "id": "decisions/0068-scoped-licensing-trademarks-and-research-cc-by-sa.md",
+   "title": "0068. Scoped licensing, trademark policy, and CC BY-SA 4.0 for research",
+   "url": "decisions/0068-scoped-licensing-trademarks-and-research-cc-by-sa.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -2591,6 +2598,18 @@
    "target": "decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md"
   },
   {
+   "source": "decisions/0068-scoped-licensing-trademarks-and-research-cc-by-sa.md",
+   "target": "decisions/0002-avd-ops-is-the-front-door.md"
+  },
+  {
+   "source": "decisions/0068-scoped-licensing-trademarks-and-research-cc-by-sa.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0068-scoped-licensing-trademarks-and-research-cc-by-sa.md",
+   "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -2857,6 +2876,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0067-caf-naming-tagging-and-governance-bindings.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0068-scoped-licensing-trademarks-and-research-cc-by-sa.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",

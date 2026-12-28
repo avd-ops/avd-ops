@@ -3,6 +3,8 @@
 > Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 > Every thesis states claims the project intends to test; a
 > listed hypothesis is not a proven result unless its empirical record says so.
+>
+> **License:** Authored prose, tables, and figures in `docs/thesis/` are licensed under **CC BY-SA 4.0** effective 2026-12-27 ([`LICENSE`](LICENSE)); `theses.yaml`, embedded code snippets, and shell commands remain MIT ([`../../LICENSE`](../../LICENSE)). Brand marks remain governed by [`../../TRADEMARKS.md`](../../TRADEMARKS.md).
 
 `docs/thesis/` holds multiple independently pre-registered research programs so new theses can be
 defined, registered, and validated without modifying earlier locked pre-registrations. Each

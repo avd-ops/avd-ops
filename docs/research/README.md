@@ -9,6 +9,8 @@
 > Personal project, not for production, as is, not affiliated with the author's employer or Microsoft.
 > A post written under this plan states what the project has tested and
 > what it has not; it never claims more than the evidence in thesis section 8 supports.
+>
+> **License:** Authored prose in `docs/research/` is licensed under **CC BY-SA 4.0** effective 2026-12-27 ([`LICENSE`](LICENSE)); embedded code snippets, shell commands, and machine-readable data remain MIT ([`../../LICENSE`](../../LICENSE)). Brand marks remain governed by [`../../TRADEMARKS.md`](../../TRADEMARKS.md).
 
 ## 1. Purpose
 
