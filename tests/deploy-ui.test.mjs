@@ -33,7 +33,7 @@ test('deploy-data.js matches contracts, schemas, and snapshots (build-deploy-dat
   assert.equal(rawDeployData.includes('"resourceTypes"'), false);
   const data = require(deployDataPath);
   assert.equal(data.contract.schema, 'avdops-deploy-contract/v1');
-  assert.equal(data.configSchema.$id, 'https://avd-ops.dev/schemas/deploy-config/v1.json');
+  assert.equal(data.configSchema.$id, 'https://avd-ops.dev/schemas/deploy-config/v2.json');
   assert.equal(data.checkpointSchema.$id, 'https://avd-ops.dev/schemas/deploy-checkpoint/v1.json');
   assert.equal(data.snapshot.schema, 'federalavd-schema-snapshot/v1');
   assert.equal(data.retailPrices.schema, 'federalavd-retail-prices/v1');
@@ -501,7 +501,7 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
 
   await elements.get('dl-cli-config').dispatchEvent({ type: 'click' });
   const exported = JSON.parse(lastDownloaded);
-  assert.equal(exported.schema, 'deploy-config/v1');
+  assert.equal(exported.schema, 'deploy-config/v2');
   assert.equal(exported.namingConvention.workload, 'secretwork');
   assert.equal(exported.monitoringSubscriptionId, RO_SUB);
   assert.equal(exported.auditRetentionDays, 90);

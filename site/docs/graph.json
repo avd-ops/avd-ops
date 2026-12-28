@@ -597,6 +597,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0072-enhance-avd-design-engine-front-door.md",
+   "title": "0072. Enhance the AVD design engine front door across three sequenced waves",
+   "url": "decisions/0072-enhance-avd-design-engine-front-door.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -2707,6 +2714,22 @@
    "target": "concepts/sandbox-batches.md"
   },
   {
+   "source": "decisions/0072-enhance-avd-design-engine-front-door.md",
+   "target": "decisions/0065-cross-repo-interrogation-integration.md"
+  },
+  {
+   "source": "decisions/0072-enhance-avd-design-engine-front-door.md",
+   "target": "decisions/0067-caf-naming-tagging-and-governance-bindings.md"
+  },
+  {
+   "source": "decisions/0072-enhance-avd-design-engine-front-door.md",
+   "target": "decisions/0062-deterministic-design-interrogation-engine.md"
+  },
+  {
+   "source": "decisions/0072-enhance-avd-design-engine-front-door.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -2991,6 +3014,10 @@
    "target": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md"
   },
   {
+   "source": "decisions/README.md",
+   "target": "decisions/0072-enhance-avd-design-engine-front-door.md"
+  },
+  {
    "source": "getting-started/ai-ready-toolkit.md",
    "target": "getting-started/workbench-adopter-onboarding.md"
   },
@@ -3025,6 +3052,10 @@
   {
    "source": "getting-started/ai-ready-toolkit.md",
    "target": "decisions/0067-caf-naming-tagging-and-governance-bindings.md"
+  },
+  {
+   "source": "getting-started/ai-ready-toolkit.md",
+   "target": "decisions/0072-enhance-avd-design-engine-front-door.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",

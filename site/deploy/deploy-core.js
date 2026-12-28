@@ -929,7 +929,7 @@
         throw new Error('platformReferences must be an object.');
       }
       const allowedPr = new Set([
-        'existingVnetResourceId', 'existingSubnetResourceId',
+        'existingVnetResourceId', 'existingSubnetResourceId', 'hubVnetResourceId',
         'existingLogAnalyticsWorkspaceResourceId', 'existingKeyVaultResourceId',
         'managementGroupScopeNote',
       ]);
@@ -937,6 +937,7 @@
       const platTypeMap = {
         existingVnetResourceId: ['Microsoft.Network', ['virtualNetworks']],
         existingSubnetResourceId: ['Microsoft.Network', ['virtualNetworks', 'subnets']],
+        hubVnetResourceId: ['Microsoft.Network', ['virtualNetworks']],
         existingLogAnalyticsWorkspaceResourceId: ['Microsoft.OperationalInsights', ['workspaces']],
         existingKeyVaultResourceId: ['Microsoft.KeyVault', ['vaults']],
       };
@@ -1269,7 +1270,7 @@
       ...((stamp && stamp.platformReferences) || {}),
     };
     const authorizedSubs = new Set([...seenApproved, ...seenRo]);
-    for (const armKey of ['existingVnetResourceId', 'existingSubnetResourceId', 'existingLogAnalyticsWorkspaceResourceId', 'existingKeyVaultResourceId']) {
+    for (const armKey of ['existingVnetResourceId', 'existingSubnetResourceId', 'hubVnetResourceId', 'existingLogAnalyticsWorkspaceResourceId', 'existingKeyVaultResourceId']) {
       if (mergedPlat[armKey]) {
         const checkedArm = checkArmResourceId(mergedPlat[armKey], `platformReferences.${armKey}`);
         if (authorizedSubs.size > 0) {
@@ -1283,6 +1284,9 @@
     }
     if (mergedPlat.existingVnetResourceId && !base.existingVnetResourceId) {
       base.existingVnetResourceId = mergedPlat.existingVnetResourceId;
+    }
+    if (mergedPlat.hubVnetResourceId && !base.hubVnetResourceId) {
+      base.hubVnetResourceId = mergedPlat.hubVnetResourceId;
     }
     if (mergedPlat.existingSubnetResourceId && !base.existingSubnetResourceId && !base.virtualMachineSubnetResourceId) {
       base.existingSubnetResourceId = mergedPlat.existingSubnetResourceId;
@@ -1425,6 +1429,15 @@
       set('defaultRouting', routing);
       if (routing === 'nva') {
         set('nvaIpAddress', core.check(cfg.nvaIpAddress, PATTERNS.ipv4, 'nvaIpAddress'));
+      }
+      if (cfg.vnetAddressPrefix) {
+        const plan = deriveGreenfieldSubnets(cfg);
+        set('vnetAddressPrefixes', [plan.vnetAddressPrefix]);
+        set('subnets', plan.managedSubnets.map((s) => ({
+          name: s.name,
+          addressPrefix: s.addressPrefix,
+          purpose: s.purpose,
+        })));
       }
       set('tags', tagsValue);
     } else if (stage === 'sharedServices') {
@@ -2366,7 +2379,7 @@
     }
 
     const out = {
-      schema: 'deploy-config/v1',
+      schema: 'deploy-config/v2',
       federalAvdRef: checkStrictSha40(cfg.federalAvdRef || PINNED_SHA),
       labRunId: core.check(cfg.labRunId, PATTERNS.labRunId, 'labRunId'),
       path,
@@ -2619,6 +2632,40 @@
 
     if (cfg.privateDnsZonesSubscriptionId !== undefined && cfg.privateDnsZonesSubscriptionId !== null && cfg.privateDnsZonesSubscriptionId !== '') {
       out.privateDnsZonesSubscriptionId = core.check(String(cfg.privateDnsZonesSubscriptionId).trim(), PATTERNS.guid, 'privateDnsZonesSubscriptionId');
+    }
+    if (cfg.vnetAddressPrefix !== undefined && cfg.vnetAddressPrefix !== null && String(cfg.vnetAddressPrefix).trim() !== '') {
+      const vp = String(cfg.vnetAddressPrefix).trim();
+      if (!isValidRfc1918Cidr(vp)) throw new Error(`vnetAddressPrefix "${vp}" must be a strict RFC1918 IPv4 CIDR with zero host bits.`);
+      out.vnetAddressPrefix = vp;
+    }
+    if (cfg.existingSubnetPrefix !== undefined && cfg.existingSubnetPrefix !== null && String(cfg.existingSubnetPrefix).trim() !== '') {
+      const sp = String(cfg.existingSubnetPrefix).trim();
+      if (!isValidRfc1918Cidr(sp)) throw new Error(`existingSubnetPrefix "${sp}" must be a strict RFC1918 IPv4 CIDR with zero host bits.`);
+      out.existingSubnetPrefix = sp;
+    }
+    if (cfg.deploymentMethod !== undefined && cfg.deploymentMethod !== null && String(cfg.deploymentMethod).trim() !== '') {
+      const dm = String(cfg.deploymentMethod).trim();
+      if (!['interactive', 'github-actions-oidc'].includes(dm)) throw new Error(`Unsupported deploymentMethod "${dm}".`);
+      out.deploymentMethod = dm;
+    }
+    if (typeof cfg.hubVnetResourceId === 'string' && cfg.hubVnetResourceId.trim()) {
+      out.hubVnetResourceId = checkArmResourceId(cfg.hubVnetResourceId.trim(), 'hubVnetResourceId');
+    }
+    if (cfg.expectedMonthlyActiveHoursPerHost !== undefined && cfg.expectedMonthlyActiveHoursPerHost !== null && cfg.expectedMonthlyActiveHoursPerHost !== '') {
+      if (typeof cfg.expectedMonthlyActiveHoursPerHost === 'boolean') throw new Error('expectedMonthlyActiveHoursPerHost must be a number in (0, 744].');
+      const hrs = Number(cfg.expectedMonthlyActiveHoursPerHost);
+      if (!Number.isFinite(hrs) || hrs <= 0 || hrs > 744) throw new Error(`expectedMonthlyActiveHoursPerHost (${cfg.expectedMonthlyActiveHoursPerHost}) must be in (0, 744].`);
+      out.expectedMonthlyActiveHoursPerHost = hrs;
+    }
+    if (cfg.diskSku !== undefined && cfg.diskSku !== null && String(cfg.diskSku).trim() !== '') {
+      const ds = String(cfg.diskSku).trim();
+      if (!['Premium_LRS', 'StandardSSD_LRS', 'Standard_LRS'].includes(ds)) throw new Error(`Unsupported diskSku "${ds}".`);
+      out.diskSku = ds;
+    }
+    if (cfg.subscriptionTopology !== undefined && cfg.subscriptionTopology !== null && String(cfg.subscriptionTopology).trim() !== '') {
+      const st = String(cfg.subscriptionTopology).trim();
+      if (!['single-sub', 'alz-three-sub'].includes(st)) throw new Error(`Unsupported subscriptionTopology "${st}".`);
+      out.subscriptionTopology = st;
     }
 
     if (cfg.auditRetentionDays !== undefined && cfg.auditRetentionDays !== null && cfg.auditRetentionDays !== '') {
@@ -2875,6 +2922,654 @@
     return base;
   }
 
+  // ---------------------------------------------------------------------------
+  // Wave 1 (ADR 0072): A4 CIDR/capacity, A5/B1 5-model pricing & exports,
+  // C1 GitHub Actions OIDC fork, and D1 DEPLOYMENT-GUIDE.md generators.
+  // ---------------------------------------------------------------------------
+  const ANNUALIZED_MONTH_HOURS = 730;
+  const CEILING_MONTH_HOURS = SAFE_LIMITS.ceilingMonthHours || 744;
+  const CIDR_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/;
+  const RFC8785_UNSAFE = /[\u0000-\u001f\u007f]/g;
+
+  function parseStrictIpv4Cidr(cidr) {
+    if (typeof cidr !== 'string') return null;
+    const m = CIDR_RE.exec(cidr.trim());
+    if (!m) return null;
+    const octs = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
+    const prefix = Number(m[5]);
+    if (prefix < 0 || prefix > 32) return null;
+    for (let i = 0; i < 4; i++) {
+      if (!Number.isInteger(octs[i]) || octs[i] < 0 || octs[i] > 255) return null;
+    }
+    const addr = (((octs[0] << 24) | (octs[1] << 16) | (octs[2] << 8) | octs[3]) >>> 0);
+    const mask = prefix === 0 ? 0 : ((0xFFFFFFFF << (32 - prefix)) >>> 0);
+    if ((addr & mask) !== addr) return null;
+    return { addr, prefix, mask, size: Math.pow(2, 32 - prefix) };
+  }
+
+  function intToIpv4(num) {
+    const u = num >>> 0;
+    return `${(u >>> 24) & 255}.${(u >>> 16) & 255}.${(u >>> 8) & 255}.${u & 255}`;
+  }
+
+  function isValidRfc1918Cidr(cidr) {
+    const p = parseStrictIpv4Cidr(cidr);
+    if (!p) return false;
+    const in10 = p.prefix >= 8 && (p.addr >>> 24) === 10;
+    const in172 = p.prefix >= 12 && (p.addr >>> 20) === 0xAC1;
+    const in192 = p.prefix >= 16 && (p.addr >>> 16) === 0xC0A8;
+    return in10 || in172 || in192;
+  }
+
+  function ceilPow2(n) {
+    const target = Math.max(1, Math.ceil(n));
+    let v = 1;
+    while (v < target) v *= 2;
+    return v;
+  }
+
+  function prefixForBlock(blockSize) {
+    return 32 - Math.round(Math.log2(blockSize));
+  }
+
+  function deriveGreenfieldSubnets(config) {
+    const cfg = config || {};
+    const vnetPrefix = String(cfg.vnetAddressPrefix || '').trim();
+    if (!isValidRfc1918Cidr(vnetPrefix)) {
+      throw new Error(`Invalid RFC1918 vnetAddressPrefix "${vnetPrefix}" (must be strict 10/8, 172.16/12, or 192.168/16 with zero host bits).`);
+    }
+    const vnet = parseStrictIpv4Cidr(vnetPrefix);
+    const vnetStart = vnet.addr;
+    const vnetEnd = vnetStart + vnet.size - 1;
+
+    const hostsCount = Math.max(1, Number(cfg.sessionHostCount || 2));
+    const ua = cfg.usageAssumptions || {};
+    const peCount = Number(ua.privateEndpointCount || 0);
+    const bastionCount = Number(ua.bastionCount || 0);
+    const path = cfg.path || 'standard';
+    const routing = cfg.defaultRouting || 'nat';
+    const storageBackend = cfg.storageBackend === 'azurefiles' ? 'azureFiles' : (cfg.storageBackend || 'azureFiles');
+    const fwSku = cfg.firewallSku || (routing === 'nva' ? 'Standard' : null);
+    const forcedTunneling = Boolean(cfg.forcedTunneling);
+
+    const hostsBlock = Math.max(64, ceilPow2(hostsCount * 3 + 5));
+    const pePrefix = peCount > 20 ? 26 : 27;
+
+    const specs = [
+      { order: 0, name: 'snet-avd-hosts', purpose: 'hosts', prefix: prefixForBlock(hostsBlock), managedBy: 'federalavd', note: `peak + 2x surge + 5 reserved (min /26, ${hostsBlock - 5} usable IPs)` },
+      { order: 1, name: 'snet-private-endpoints', purpose: 'privateEndpoints', prefix: pePrefix, managedBy: 'federalavd', note: peCount > 20 ? 'Private Endpoints (>20 PEs)' : 'Private Endpoints (<=20 PEs)' },
+    ];
+    if (path === 'automated') {
+      specs.push({ order: 2, name: 'snet-function-app', purpose: 'functionApp', prefix: 28, managedBy: 'federalavd', note: 'Automated host pool lifecycle Function App delegation' });
+    }
+    if (routing === 'nva' || fwSku) {
+      specs.push({ order: 3, name: 'AzureFirewallSubnet', purpose: 'AzureFirewallSubnet', prefix: 26, managedBy: 'out-of-band', note: 'Out-of-band hub reservation; NOT emitted into networking.parameters.json' });
+    }
+    if (fwSku === 'Basic' || (forcedTunneling && (fwSku === 'Standard' || fwSku === 'Premium'))) {
+      specs.push({ order: 4, name: 'AzureFirewallManagementSubnet', purpose: 'AzureFirewallManagementSubnet', prefix: 26, managedBy: 'out-of-band', note: 'Required for Azure Firewall Basic SKU or forced-tunneled Standard/Premium (out-of-band)' });
+    }
+    if (bastionCount > 0) {
+      specs.push({ order: 5, name: 'AzureBastionSubnet', purpose: 'AzureBastionSubnet', prefix: 26, managedBy: 'out-of-band', note: 'Out-of-band Azure Bastion reservation; NOT emitted into networking.parameters.json' });
+    }
+    if (storageBackend === 'anf') {
+      specs.push({ order: 6, name: 'snet-anf-delegated', purpose: 'anf-delegated', prefix: 28, managedBy: 'out-of-band', note: 'ANF minimum /28; plan /26-/27 for multi-volume estates (Learn: delegate-subnet)' });
+    }
+
+    specs.sort((a, b) => (a.prefix - b.prefix) || (a.order - b.order));
+    let cursor = vnetStart;
+    let totalBlocks = 0;
+    const allSubnets = [];
+    for (const spec of specs) {
+      const blockSize = Math.pow(2, 32 - spec.prefix);
+      totalBlocks += blockSize;
+      const aligned = Math.ceil(cursor / blockSize) * blockSize;
+      if (aligned + blockSize - 1 > vnetEnd) {
+        const minBlock = ceilPow2(totalBlocks);
+        const minPrefix = Math.max(8, prefixForBlock(minBlock));
+        throw new Error(`vnetAddressPrefix ${vnetPrefix} cannot fit all required and reserved subnets without overlap; minimum recommended prefix is /${minPrefix}.`);
+      }
+      allSubnets.push({
+        name: spec.name,
+        addressPrefix: `${intToIpv4(aligned)}/${spec.prefix}`,
+        purpose: spec.purpose,
+        prefix: spec.prefix,
+        usableIps: blockSize - 5,
+        managedBy: spec.managedBy,
+        note: spec.note,
+      });
+      cursor = aligned + blockSize;
+    }
+
+    return {
+      vnetAddressPrefix: vnetPrefix,
+      managedSubnets: allSubnets.filter((s) => s.managedBy === 'federalavd'),
+      reservedOutOfBandSubnets: allSubnets.filter((s) => s.managedBy === 'out-of-band'),
+      allSubnets,
+    };
+  }
+
+  function checkBrownfieldCapacity(subnetPrefix, sessionHostCount, helperCount, usedIps) {
+    const p = parseStrictIpv4Cidr(subnetPrefix);
+    if (!p || !isValidRfc1918Cidr(subnetPrefix)) {
+      throw new Error(`Invalid RFC1918 existingSubnetPrefix "${subnetPrefix}".`);
+    }
+    const hosts = Math.max(1, Number(sessionHostCount || 1));
+    const helpers = Math.max(0, Number(helperCount || 0));
+    const used = Math.max(0, Number(usedIps || 0));
+    const availableIps = p.size - 5 - used;
+    const requiredIps = (hosts * 3) + helpers + 1;
+    return {
+      subnetPrefix: String(subnetPrefix).trim(),
+      prefix: p.prefix,
+      totalIps: p.size,
+      usedIps: used,
+      availableIps,
+      requiredIps,
+      sufficient: availableIps >= requiredIps,
+      note: 'Offline check assumes usedIps=0; Wave 2 Tier 1 queries live usedIps from ARM.',
+    };
+  }
+
+  function stripControls(val, maxLen) {
+    const s = String(val === undefined || val === null ? '' : val).replace(RFC8785_UNSAFE, ' ').trim();
+    return maxLen ? s.slice(0, maxLen) : s;
+  }
+
+  function jcsStringify(value) {
+    if (value === null || typeof value !== 'object') return JSON.stringify(value);
+    if (Array.isArray(value)) return `[${value.map((x) => jcsStringify(x)).join(',')}]`;
+    const keys = Object.keys(value).filter((k) => value[k] !== undefined).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${jcsStringify(value[k])}`).join(',')}}`;
+  }
+
+  function lookupVmSnapshotItem(config, retailSnapshot) {
+    const snap = retailSnapshot || {};
+    const items = Array.isArray(snap.items) ? snap.items : [];
+    const cloud = config.cloud || 'commercial';
+    const region = String(config.location || (cloud === 'usgov' ? 'usgovvirginia' : 'eastus2')).toLowerCase();
+    const vmSize = config.virtualMachineSize || 'Standard_D4ads_v5';
+    const meterKey = `vm:${vmSize}`;
+    return items.find((i) => i.cloud === cloud && String(i.region).toLowerCase() === region && i.meterKey === meterKey)
+      || items.find((i) => i.cloud === cloud && i.meterKey === meterKey)
+      || null;
+  }
+
+  function buildCostComparison(config, retailSnapshot) {
+    const cfg = config || {};
+    const hosts = Math.max(1, Number(cfg.sessionHostCount || 2));
+    const expectedHrs = (cfg.expectedMonthlyActiveHoursPerHost !== undefined && cfg.expectedMonthlyActiveHoursPerHost !== null)
+      ? Number(cfg.expectedMonthlyActiveHoursPerHost)
+      : ANNUALIZED_MONTH_HOURS;
+    if (!Number.isFinite(expectedHrs) || expectedHrs <= 0 || expectedHrs > CEILING_MONTH_HOURS) {
+      throw new Error(`expectedMonthlyActiveHoursPerHost (${expectedHrs}) must be in (0, ${CEILING_MONTH_HOURS}].`);
+    }
+    const vmItem = lookupVmSnapshotItem(cfg, retailSnapshot);
+    const paygHourly = (vmItem && Number.isFinite(Number(vmItem.retailPrice)) && Number(vmItem.retailPrice) > 0)
+      ? Number(vmItem.retailPrice)
+      : null;
+    const cr = (vmItem && vmItem.commitmentRates && typeof vmItem.commitmentRates === 'object') ? vmItem.commitmentRates : {};
+    const round2 = (x) => Math.round(x * 100) / 100;
+    const roundPct = (x) => Math.round(x * 10) / 10;
+
+    function buildModel(id, label, hourly) {
+      if (hourly === null || hourly === undefined || !Number.isFinite(Number(hourly)) || Number(hourly) <= 0) {
+        return {
+          id,
+          label,
+          hourlyPerHostUsd: 'unavailable',
+          monthly730Usd: 'unavailable',
+          monthlyExpectedHoursUsd: 'unavailable',
+          annualUsd: 'unavailable',
+          ceiling744Usd: 'unavailable',
+          breakEvenUtilizationPct: 'unavailable',
+        };
+      }
+      const h = Number(hourly);
+      const isCommitment = id !== 'payg';
+      const monthly730 = round2(h * ANNUALIZED_MONTH_HOURS * hosts);
+      const monthlyExp = isCommitment ? monthly730 : round2(h * expectedHrs * hosts);
+      const bePct = (paygHourly && isCommitment) ? roundPct((h / paygHourly) * 100) : (id === 'payg' ? 100 : 'unavailable');
+      return {
+        id,
+        label,
+        hourlyPerHostUsd: Math.round(h * 1000000) / 1000000,
+        monthly730Usd: monthly730,
+        monthlyExpectedHoursUsd: monthlyExp,
+        annualUsd: round2(monthly730 * 12),
+        ceiling744Usd: round2(h * CEILING_MONTH_HOURS * hosts),
+        breakEvenUtilizationPct: bePct,
+      };
+    }
+
+    const models = [
+      buildModel('payg', 'PAYG (on-demand)', paygHourly),
+      buildModel('sp1y', '1-Year Savings Plan', cr.sp1yHourly),
+      buildModel('sp3y', '3-Year Savings Plan', cr.sp3yHourly),
+      buildModel('ri1y', '1-Year Reserved Instance', cr.ri1yHourly),
+      buildModel('ri3y', '3-Year Reserved Instance', cr.ri3yHourly),
+    ];
+
+    return {
+      schema: 'cost-comparison/v1',
+      currency: 'USD',
+      computeBasis: 'non-windows-ahub',
+      windowsLicenseNote: 'Windows / M365 license eligibility is separate; Azure Retail Prices API attaches Savings Plans and Reservations only to non-Windows compute meters.',
+      sessionHostCount: hosts,
+      virtualMachineSize: cfg.virtualMachineSize || 'Standard_D4ads_v5',
+      cloud: cfg.cloud || 'commercial',
+      region: cfg.location || (cfg.cloud === 'usgov' ? 'usgovvirginia' : 'eastus2'),
+      ceilingHoursPerMonth: CEILING_MONTH_HOURS,
+      annualizedHoursPerMonth: ANNUALIZED_MONTH_HOURS,
+      expectedMonthlyActiveHoursPerHost: expectedHrs,
+      models,
+    };
+  }
+
+  function buildExpensiveComponentCallouts(config, retailSnapshot) {
+    const cfg = config || {};
+    const cloud = cfg.cloud || 'commercial';
+    const items = (retailSnapshot && Array.isArray(retailSnapshot.items)) ? retailSnapshot.items : [];
+    const findPrice = (mk) => {
+      const m = items.find((i) => i.cloud === cloud && i.meterKey === mk);
+      return m && Number.isFinite(Number(m.retailPrice)) ? Number(m.retailPrice) : null;
+    };
+    const round2 = (x) => Math.round(x * 100) / 100;
+    const callouts = [];
+    const ua = cfg.usageAssumptions || {};
+
+    if (cfg.defaultRouting === 'nva') {
+      const natHr = findPrice('natGateway:Standard') ?? (cloud === 'usgov' ? 0.054 : 0.045);
+      const pipHr = findPrice('publicIp:Static') ?? 0.006;
+      const dataGb = Number(ua.natGatewayDataProcessedGb || 0);
+      const natDataRate = 0.045;
+      const addedNatMonthly = round2((natHr + pipHr) * ANNUALIZED_MONTH_HOURS + dataGb * natDataRate);
+      const fwHr = findPrice('firewall:Standard');
+      const netDelta = fwHr !== null ? round2(fwHr * ANNUALIZED_MONTH_HOURS - addedNatMonthly) : 'unavailable';
+      callouts.push({
+        component: 'Hub Azure Firewall / NVA routing',
+        currentSetting: 'defaultRouting: "nva"',
+        recommendedAlternative: 'defaultRouting: "nat"',
+        addedReplacementMonthlyUsd: addedNatMonthly,
+        estimatedNetMonthlySavingsUsd: netDelta,
+        note: `Net delta accounts for added natGateway:Standard ($${natHr}/hr) + publicIp:Static ($${pipHr}/hr) + natGateway:DataProcessed (${dataGb} GB), not $0 egress.`,
+      });
+    }
+    if (cfg.storageBackend === 'anf') {
+      callouts.push({
+        component: 'Azure NetApp Files 4 TiB pool',
+        currentSetting: 'storageBackend: "anf"',
+        recommendedAlternative: 'storageBackend: "azureFiles"',
+        addedReplacementMonthlyUsd: 'varies-by-provisioned-gb',
+        estimatedNetMonthlySavingsUsd: 'unavailable',
+        note: 'ANF minimum 4 TiB pool is omitted from snapshot so Step 2 surfaces its unknown mandatory ceiling fail-closed.',
+      });
+    }
+    if (cfg.deployDDoSNetworkProtection === true) {
+      callouts.push({
+        component: 'DDoS Network Protection',
+        currentSetting: 'deployDDoSNetworkProtection: true',
+        recommendedAlternative: 'deployDDoSNetworkProtection: false',
+        addedReplacementMonthlyUsd: 0,
+        estimatedNetMonthlySavingsUsd: 'unavailable',
+        note: 'DDoS Network Protection carries a high fixed monthly floor (~$2,000+/mo; omitted from snapshot fail-closed).',
+      });
+    }
+    if (cfg.keyManagementDisks === 'CustomerManagedHSM') {
+      callouts.push({
+        component: 'Azure Key Vault Managed HSM',
+        currentSetting: 'keyManagementDisks: "CustomerManagedHSM"',
+        recommendedAlternative: 'keyManagementDisks: "PlatformManaged"',
+        addedReplacementMonthlyUsd: 0,
+        estimatedNetMonthlySavingsUsd: 'unavailable',
+        note: cfg.path === 'automated'
+          ? 'Note: path "automated" forbids keyManagementDisks: "PlatformManaged" in pinned Azure/FederalAVD automatedHostPool.bicep.'
+          : 'Switch to PlatformManaged on standard/poc paths to avoid Managed HSM hourly and soft-delete retention billing.',
+      });
+    }
+    if (Number(ua.bastionCount || 0) > 0) {
+      callouts.push({
+        component: 'Azure Bastion Standard/Premium',
+        currentSetting: `usageAssumptions.bastionCount: ${Number(ua.bastionCount)}`,
+        recommendedAlternative: 'usageAssumptions.bastionCount: 0',
+        addedReplacementMonthlyUsd: 0,
+        estimatedNetMonthlySavingsUsd: 'unavailable',
+        note: 'Disable hub Bastion via usageAssumptions.bastionCount: 0 or external hub policy (never enableHelperVm, which controls helperVm:Standard_D2ads_v5).',
+      });
+    }
+    return callouts;
+  }
+
+  function neutralizeCsvCell(raw) {
+    const flattened = String(raw === undefined || raw === null ? '' : raw).replace(/\r\n|\r|\n/g, ' ');
+    const trimmedLeading = flattened.replace(/^[ \t\f\v]+/, '');
+    const dangerous = trimmedLeading.length > 0 && ['=', '+', '-', '@', '\t', '\r', '|'].includes(trimmedLeading[0]);
+    const safe = (dangerous || flattened.startsWith('\t') || flattened.startsWith('\r'))
+      ? `'${flattened}`
+      : flattened;
+    if (safe.includes(',') || safe.includes('"') || safe.includes("'")) {
+      return `"${safe.replace(/"/g, '""')}"`;
+    }
+    return safe;
+  }
+
+  function buildPricingCalculatorCsv(config, costComparison) {
+    const cmp = costComparison || buildCostComparison(config, { items: [] });
+    const rows = [
+      ['Category', 'Item', 'Cloud', 'Region', 'Basis', 'HoursPerMonth', 'Units', 'MonthlyUsd', 'Notes'],
+    ];
+    for (const m of cmp.models) {
+      rows.push([
+        'Compute-5Model',
+        m.label,
+        cmp.cloud,
+        cmp.region,
+        cmp.computeBasis,
+        String(cmp.annualizedHoursPerMonth),
+        String(cmp.sessionHostCount),
+        String(m.monthly730Usd),
+        `ExpectedHrs=${cmp.expectedMonthlyActiveHoursPerHost}; Ceiling744=${m.ceiling744Usd}; BreakEvenPct=${m.breakEvenUtilizationPct}`,
+      ]);
+    }
+    if (config && config.diskSku) {
+      rows.push(['OSDisk', config.diskSku, cmp.cloud, cmp.region, 'managed-disk', '730', String(cmp.sessionHostCount), 'lookup', config.diskSku === 'Standard_LRS' ? 'Retires 2028-09-08; auto-converts to Standard SSD (higher recurring spend)' : 'Current supported OS disk tier']);
+    }
+    return rows.map((r) => r.map((c) => neutralizeCsvCell(c)).join(',')).join('\n') + '\n';
+  }
+
+  function buildCostComparisonJson(config, retailSnapshot) {
+    const cmp = buildCostComparison(config, retailSnapshot);
+    const callouts = buildExpensiveComponentCallouts(config, retailSnapshot);
+    return `${jcsStringify({ ...cmp, expensiveComponentCallouts: callouts })}\n`;
+  }
+
+  function buildExecutiveSummaryMarkdown(config, retailSnapshot, estimate) {
+    const cfg = config || {};
+    const cmp = buildCostComparison(cfg, retailSnapshot);
+    const callouts = buildExpensiveComponentCallouts(cfg, retailSnapshot);
+    const lines = [
+      '# Executive Summary - AVD Deployment Estimate',
+      '',
+      '> Generated locally by avd-ops `/deploy/`. Zero credentials; personal/community research output, verify rates before purchase.',
+      '',
+      '## Architecture Summary',
+      '',
+      `- **Path:** \`${stripControls(cfg.path || 'standard', 32)}\``,
+      `- **Cloud / Region:** \`${stripControls(cmp.cloud, 16)}\` / \`${stripControls(cmp.region, 32)}\``,
+      `- **Topology:** \`${stripControls(cfg.subscriptionTopology || 'single-sub', 32)}\``,
+      `- **Session Hosts:** ${cmp.sessionHostCount} x \`${stripControls(cmp.virtualMachineSize, 40)}\``,
+      `- **Compute Basis:** \`non-windows-ahub\` (Windows / M365 license eligibility is separate)`,
+      `- **OS Disk SKU:** \`${stripControls(cfg.diskSku || 'Premium_LRS', 32)}\``,
+      '',
+      '## 5-Model Compute Comparison (Non-Windows / AHUB)',
+      '',
+      `- **Spend-ceiling gate (24x7 worst case):** \`744\` hrs/mo`,
+      `- **Annualized comparison basis:** \`730\` hrs/mo (\`8760 / 12\`)`,
+      `- **Expected active hours/host/month:** \`${cmp.expectedMonthlyActiveHoursPerHost}\` hrs/mo`,
+      '',
+      '| Model | Hourly / Host (USD) | Monthly @ 730 hrs | Monthly @ Expected Hrs | Annual (USD) | Ceiling @ 744 hrs | Break-even Util % |',
+      '|---|---:|---:|---:|---:|---:|---:|',
+    ];
+    for (const m of cmp.models) {
+      lines.push(`| ${stripControls(m.label, 48)} | ${m.hourlyPerHostUsd} | ${m.monthly730Usd} | ${m.monthlyExpectedHoursUsd} | ${m.annualUsd} | ${m.ceiling744Usd} | ${m.breakEvenUtilizationPct} |`);
+    }
+    if (estimate && Array.isArray(estimate.unresolvedUnknowns) && estimate.unresolvedUnknowns.length > 0) {
+      lines.push('', '## Unknown Mandatory Ceilings (Fail-Closed)', '');
+      for (const u of estimate.unresolvedUnknowns) {
+        lines.push(`- \`${stripControls(u, 64)}\``);
+      }
+    }
+    if (callouts.length > 0) {
+      lines.push('', '## Expensive-Component Callouts', '');
+      for (const c of callouts) {
+        lines.push(`- **${stripControls(c.component, 80)}:** \`${stripControls(c.currentSetting, 64)}\` -> \`${stripControls(c.recommendedAlternative, 64)}\` (net delta: \`${c.estimatedNetMonthlySavingsUsd}\`). ${stripControls(c.note, 220)}`);
+      }
+    }
+    lines.push(
+      '',
+      '## Key Risks',
+      '',
+      '- Stand-alone Azure Retail Prices exclude Windows/M365 license entitlement and EA/MCA discounts.',
+      '- Committed SP/RI terms assume steady utilization above break-even %; verify pooled schedules before committing.',
+    );
+    if (cfg.diskSku === 'Standard_LRS') {
+      lines.push('- Standard HDD OS disks (`Standard_LRS`) retire September 8, 2028 and auto-convert to Standard SSD, increasing recurring monthly OS disk spend.');
+    }
+    return `${lines.join('\n')}\n`;
+  }
+
+  function buildDeployWorkflowYaml(config) {
+    const cfg = config || {};
+    const refSha = checkStrictSha40(cfg.federalAvdRef || PINNED_SHA);
+    return `# Generated by avd-ops Wave 1 (ADR 0072). PRIVATE REPOSITORY ONLY.
+# Never commit deploy-config.json, C37 bindings, networking.parameters.json, or DEPLOYMENT-GUIDE.md to a public repo.
+name: Deploy FederalAVD (Two-Job OIDC)
+
+on:
+  workflow_dispatch:
+    inputs:
+      go_batch_ref:
+        description: "Exact owner spend approval (e.g. go batch lab-01 $120.00)"
+        required: true
+        type: string
+      teardown_deadline_utc:
+        description: "UTC teardown deadline ISO-8601 timestamp"
+        required: true
+        type: string
+      confirm_hsm_soft_delete_billing:
+        description: "Acknowledge Managed HSM soft-delete retention billing when active"
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: federalavd-deploy-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan (Read-Only SP + What-If)
+    runs-on: ubuntu-latest
+    environment: avd-plan
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout deployment repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout pinned Azure/FederalAVD
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Azure/FederalAVD
+          ref: ${refSha}
+          path: vendor/FederalAVD
+          persist-credentials: false
+
+      - name: Verify Azure/FederalAVD origin and cleanliness (ADR 0064 S3)
+        shell: bash
+        env:
+          EXPECTED_SHA: ${refSha}
+        run: |
+          set -euo pipefail
+          cd vendor/FederalAVD
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          test "$ACTUAL_SHA" = "$EXPECTED_SHA"
+          test -z "$(git status --porcelain)"
+
+      - name: Azure OIDC login (avd-plan read-only SP)
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: \${{ secrets.AVD_PLAN_CLIENT_ID }}
+          tenant-id: \${{ secrets.AVD_TENANT_ID }}
+          subscription-id: \${{ secrets.AVD_TARGET_SUBSCRIPTION_ID }}
+          enable-AzPSSession: true
+
+      - name: Run offline estimate + what-if and hash inert parameters
+        shell: pwsh
+        env:
+          TEARDOWN_DEADLINE_UTC: \${{ inputs.teardown_deadline_utc }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./scripts/deploy/Invoke-FederalAvdDeploy.ps1 -ConfigPath ./deploy-config.json -EstimateOnly -OutputPath ./plan-out
+          Get-FileHash -Algorithm SHA256 ./plan-out/*.json | Format-Table -AutoSize | Out-String | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload SHA-256-verified plan artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: federalavd-plan-artifact
+          path: plan-out/
+          retention-days: 7
+
+  deploy:
+    name: Deploy (Environment Approval Gate)
+    needs: plan
+    runs-on: ubuntu-latest
+    environment: avd-deploy-approval
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout deployment repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download plan artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: federalavd-plan-artifact
+          path: plan-out/
+
+      - name: Azure OIDC login (avd-deploy-approval SP)
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: \${{ secrets.AVD_DEPLOY_CLIENT_ID }}
+          tenant-id: \${{ secrets.AVD_TENANT_ID }}
+          subscription-id: \${{ secrets.AVD_TARGET_SUBSCRIPTION_ID }}
+          enable-AzPSSession: true
+
+      - name: Execute unattended deploy harness with spend gate parity
+        shell: pwsh
+        env:
+          GO_BATCH_REF: \${{ inputs.go_batch_ref }}
+          TEARDOWN_DEADLINE_UTC: \${{ inputs.teardown_deadline_utc }}
+          CONFIRM_HSM: \${{ inputs.confirm_hsm_soft_delete_billing }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $est = Get-Content -Raw ./plan-out/written-cost-estimate.json | ConvertFrom-Json
+          $splat = @{
+            ConfigPath            = './deploy-config.json'
+            Unattended            = $true
+            ApproveEstimate       = [double]$est.totalCeilingUsd
+            ApproveEstimateDigest = [string]$est.estimateDigest
+            GoBatchRef            = $env:GO_BATCH_REF
+            OutputPath            = './deploy-out'
+          }
+          if ($env:CONFIRM_HSM -eq 'true') { $splat.ConfirmManagedHsmSoftDeleteBilling = $true }
+          ./scripts/deploy/Invoke-FederalAvdDeploy.ps1 @splat
+`;
+  }
+
+  function buildOidcBootstrapChecklist() {
+    return `# OIDC Bootstrap Checklist (GitHub Actions Two-Job Deploy)
+
+> **PRIVATE REPOSITORY MANDATE:** Store this workflow and any \`deploy-config.json\`, C37 binding, \`networking.parameters.json\`, or \`DEPLOYMENT-GUIDE.md\` strictly in a **private repository** with \`.gitignore\` and secret/push protection enabled. **NEVER** commit those files to a public repository.
+
+## 1. Create two separate Entra ID app registrations (no shared SP)
+
+- **Plan identity (\`avd-plan\`):**
+  - Federated credential subject: \`repo:<org>/<repo>:environment:avd-plan\`
+  - RBAC: \`Reader\` + \`Microsoft.Resources/deployments/whatIf/action\` only.
+- **Deploy identity (\`avd-deploy-approval\`):**
+  - Federated credential subject: \`repo:<org>/<repo>:environment:avd-deploy-approval\`
+  - RBAC: Least-privilege deployment scope with **Azure RBAC ABAC conditions** constraining \`Microsoft.Authorization/roleAssignments/write\` to approved role definition IDs and scopes.
+
+## 2. Key Vault RBAC & secret hygiene (ADR 0064 S4)
+
+- Keep committed \`.parameters.json\` files strictly inert (**zero \`reference.keyVault\` entries**).
+- Grant \`Key Vault Secrets User\` to the deploy identity for runtime retrieval (never print or write secrets to disk).
+
+## 3. GitHub Environment protections
+
+- Configure \`avd-plan\` and \`avd-deploy-approval\` restricted strictly to the **default branch**.
+- Note: Required reviewers on private repositories depend on GitHub plan tier; verify your org plan supports Environment required reviewers before relying on UI approvals.
+- Configure repository secrets without committing IDs: \`AVD_TENANT_ID\`, \`AVD_TARGET_SUBSCRIPTION_ID\`, \`AVD_PLAN_CLIENT_ID\`, \`AVD_DEPLOY_CLIENT_ID\`.
+`;
+  }
+
+  function buildDeploymentGuideMarkdown(config, retailSnapshot) {
+    const cfg = config || {};
+    const topo = cfg.subscriptionTopology || 'single-sub';
+    const lines = [
+      '# AVD Deployment Guide',
+      '',
+      '> **PRIVATE REPOSITORY MANDATE:** Never commit `deploy-config.json`, C37 bindings, `networking.parameters.json`, or this `DEPLOYMENT-GUIDE.md` to a public repository. Keep local copies inside a private repo with `.gitignore` and push protection enabled.',
+      '',
+      '## 1. Subscription Topology & Least-Privilege RBAC (C2)',
+      '',
+      `- **Selected topology:** \`${stripControls(topo, 32)}\``,
+      '- **Landing-Zone subscription:** Deployment write scope with Azure RBAC **ABAC conditions** constraining `Microsoft.Authorization/roleAssignments/write`.',
+      '- **Connectivity / Management subscriptions (ALZ 3-sub):** `Reader` plus a **zone-scoped custom role** granting only `Microsoft.Network/privateDnsZones/virtualNetworkLinks/read` and `/write` (and `Microsoft.Network/virtualNetworks/subnets/join/action` only where required) — **never** broad `Private DNS Zone Contributor`.',
+      '',
+      '## 2. Inspectable CIDR Allocation Table (A4)',
+      '',
+    ];
+    if (cfg.vnetAddressPrefix && isValidRfc1918Cidr(cfg.vnetAddressPrefix)) {
+      const plan = deriveGreenfieldSubnets(cfg);
+      lines.push(
+        `VNet: \`${plan.vnetAddressPrefix}\` (\`FederalAVD\` \`networking.bicep\` accepts **only** \`hosts\`, \`privateEndpoints\`, and \`functionApp\` purposes).`,
+        '',
+        '| Subnet | CIDR | Purpose | Managed By | Notes |',
+        '|---|---|---|---|---|',
+      );
+      for (const s of plan.allSubnets) {
+        lines.push(`| \`${s.name}\` | \`${s.addressPrefix}\` | \`${s.purpose}\` | \`${s.managedBy}\` | ${s.note} |`);
+      }
+    } else if (cfg.existingSubnetPrefix && isValidRfc1918Cidr(cfg.existingSubnetPrefix)) {
+      const cap = checkBrownfieldCapacity(cfg.existingSubnetPrefix, cfg.sessionHostCount || 2, cfg.enableHelperVm ? 1 : 0, 0);
+      lines.push(
+        `- **Brownfield subnet:** \`${cap.subnetPrefix}\` — available IPs (offline \`usedIps=0\`): \`${cap.availableIps}\`, required: \`${cap.requiredIps}\`, sufficient: \`${cap.sufficient}\`.`,
+        `- ${cap.note}`,
+      );
+    } else {
+      lines.push('No `vnetAddressPrefix` or `existingSubnetPrefix` specified in `deploy-config`.');
+    }
+
+    const callouts = buildExpensiveComponentCallouts(cfg, retailSnapshot);
+    if (callouts.length > 0) {
+      lines.push('', '## 3. Expensive-Component Callouts (A5)', '');
+      for (const c of callouts) {
+        lines.push(`- **${stripControls(c.component, 80)}:** \`${stripControls(c.currentSetting, 64)}\` -> \`${stripControls(c.recommendedAlternative, 64)}\` (${stripControls(c.note, 220)})`);
+      }
+    }
+
+    lines.push(
+      '',
+      '## 4. PoC -> Pilot -> Production Delta Table',
+      '',
+      '| Control / Setting | PoC | Pilot | Production | Config Key / Value |',
+      '|---|---|---|---|---|',
+      '| Subscription blast-radius isolation | Single sub | Single or ALZ 3-sub | ALZ 3-sub split | `subscriptionTopology: "alz-three-sub"` |',
+      '| Egress inspection | NAT Gateway | NAT or hub Firewall | Hub Firewall / NVA | `defaultRouting: "nva"` |',
+      '| Disk encryption key mgmt | PlatformManaged | PlatformManaged / HSM | CustomerManagedHSM | `keyManagementDisks: "CustomerManagedHSM"` |',
+      '| OS disk tier | StandardSSD_LRS | StandardSSD_LRS | Premium_LRS (avoid Standard_LRS) | `diskSku: "Premium_LRS"` |',
+      '| Key Vault purge protection | False (lab only) | True | True | `keyVaultEnablePurgeProtection: true` |',
+      '| DDoS Network Protection | Off | Optional | Evaluate by risk | `deployDDoSNetworkProtection: true` |',
+      '| Bastion host access | Off | Hub policy | Hub policy | `usageAssumptions.bastionCount: 0` |',
+      '| Monitoring / Log Analytics | Optional | Enabled | Enabled + retention | `enableMonitoring: true` |',
+      '',
+      '## 5. Teardown & Lifecycle Reminder',
+      '',
+      '- Always run **Step 7 teardown** (`Invoke-FederalAvdDeploy.ps1 -Teardown`) before `teardownDeadlineUtc` so no meter stays running.',
+      '- Wave 2 adds checkpoint-scoped `-Pause` / `-Resume` lifecycle controls for temporary lab hibernation.',
+    );
+    return `${lines.join('\n')}\n`;
+  }
+
   return {
     CONTRACT,
     FEDERALAVD_REPO_URL,
@@ -2909,5 +3604,17 @@
     redactForPublicReport,
     buildIssueUrl,
     buildHandoffExport,
+    isValidRfc1918Cidr,
+    deriveGreenfieldSubnets,
+    checkBrownfieldCapacity,
+    buildCostComparison,
+    buildExpensiveComponentCallouts,
+    neutralizeCsvCell,
+    buildPricingCalculatorCsv,
+    buildCostComparisonJson,
+    buildExecutiveSummaryMarkdown,
+    buildDeployWorkflowYaml,
+    buildOidcBootstrapChecklist,
+    buildDeploymentGuideMarkdown,
   };
 });

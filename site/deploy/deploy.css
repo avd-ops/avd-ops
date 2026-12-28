@@ -471,3 +471,26 @@ dialog.sheet::backdrop {
     transition: none !important;
   }
 }
+
+/* Wave 1 (ADR 0072): Zero-dependency print-to-PDF layout for stakeholder summaries */
+@media print {
+  .portal header.bar,
+  .portal .host-banner,
+  .portal .wz-rail,
+  .portal .wz-nav,
+  .portal .actions,
+  .portal .term,
+  .portal dialog {
+    display: none !important;
+  }
+  .portal .wz-stage {
+    display: block !important;
+    border: 0;
+    padding: 0;
+  }
+  .portal .panel,
+  .portal .callout,
+  .portal table {
+    break-inside: avoid;
+  }
+}

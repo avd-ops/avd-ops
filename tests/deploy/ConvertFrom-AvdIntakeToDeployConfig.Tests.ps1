@@ -250,7 +250,7 @@ Describe 'Fail-Closed Readiness, Cost Guard, Waivers, Identity, Subscriptions, a
             $pCg = Write-IntakeJsonFile -Directory $dir -FileName "cg-$badCg.json" -Intake $cgDoc
             { & $script:ConverterScriptPath @baseArgs -Path $pCg } | Should -Throw '*AcknowledgeCostGuardTension*'
             $okCg = & $script:ConverterScriptPath @baseArgs -Path $pCg -AcknowledgeCostGuardTension
-            $okCg['schema'] | Should -Be 'deploy-config/v1'
+            $okCg['schema'] | Should -Be 'deploy-config/v2'
         }
     }
 
@@ -281,8 +281,8 @@ Describe 'Fail-Closed Readiness, Cost Guard, Waivers, Identity, Subscriptions, a
         $pActive = Write-IntakeJsonFile -Directory $dir -FileName 'waiver-active.json' -Intake (New-ValidIntakeV2 -Waivers @($activeWaiver))
 
         # Active on 2026-12-27 and exact expiry boundary 2026-12-31
-        (& $script:ConverterScriptPath @baseArgs -Path $pActive -NowUtc ([DateTimeOffset]::Parse('2026-12-27T12:00:00Z')))['schema'] | Should -Be 'deploy-config/v1'
-        (& $script:ConverterScriptPath @baseArgs -Path $pActive -NowUtc ([DateTimeOffset]::Parse('2026-12-31T23:59:59Z')))['schema'] | Should -Be 'deploy-config/v1'
+        (& $script:ConverterScriptPath @baseArgs -Path $pActive -NowUtc ([DateTimeOffset]::Parse('2026-12-27T12:00:00Z')))['schema'] | Should -Be 'deploy-config/v2'
+        (& $script:ConverterScriptPath @baseArgs -Path $pActive -NowUtc ([DateTimeOffset]::Parse('2026-12-31T23:59:59Z')))['schema'] | Should -Be 'deploy-config/v2'
 
         # Expired on 2027-01-01
         { & $script:ConverterScriptPath @baseArgs -Path $pActive -NowUtc ([DateTimeOffset]::Parse('2027-01-01T00:00:00Z')) } | Should -Throw '*expired*'

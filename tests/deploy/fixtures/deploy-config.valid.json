@@ -1,5 +1,5 @@
 {
-  "schema": "deploy-config/v1",
+  "schema": "deploy-config/v2",
   "federalAvdRef": "83fd7b29e25311a0761f48c06b45209946de55cf",
   "labRunId": "lab-20261224-01",
   "path": "standard",

@@ -6,8 +6,13 @@
   "pathMatrix": {
     "poc": {
       "template": "deployments/hostpoolPoc/hostpoolPoc.json",
-      "clouds": ["commercial", "usgov"],
-      "identitySolutions": ["EntraKerberos-CloudOnly"],
+      "clouds": [
+        "commercial",
+        "usgov"
+      ],
+      "identitySolutions": [
+        "EntraKerberos-CloudOnly"
+      ],
       "tagParamShape": "scoped-resourceGroups",
       "supportsNetworkingStep": false,
       "supportsSharedServicesStep": false,
@@ -18,7 +23,10 @@
     },
     "standard": {
       "template": "deployments/hostpools/hostpool.json",
-      "clouds": ["commercial", "usgov"],
+      "clouds": [
+        "commercial",
+        "usgov"
+      ],
       "identitySolutions": [
         "ActiveDirectoryDomainServices",
         "EntraDomainServices",
@@ -36,7 +44,9 @@
     },
     "automated": {
       "template": "deployments/automatedHostPools/automatedHostPool.json",
-      "clouds": ["commercial"],
+      "clouds": [
+        "commercial"
+      ],
       "identitySolutions": [
         "ActiveDirectoryDomainServices",
         "EntraDomainServices",
@@ -552,8 +562,8 @@
     "defaultLabTtlHours": 72,
     "maxLabDeadlineDays": 14,
     "maxLivePricePages": 5,
-    "maxLivePriceRequests": 30,
-    "livePriceBudgetSeconds": 30,
+    "maxLivePriceRequests": 60,
+    "livePriceBudgetSeconds": 60,
     "ceilingMonthDays": 31,
     "ceilingMonthHours": 744,
     "regexTimeoutMs": 100
@@ -565,7 +575,9 @@
       "billingAggregation": "activeHourly",
       "fixedHorizonMode": null,
       "unit": "1 Hour",
-      "allowedUnits": ["1 Hour"],
+      "allowedUnits": [
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "sessionHostCount",
       "quantityPeriod": "hour",
@@ -585,7 +597,9 @@
       "billingAggregation": "activeHourly",
       "fixedHorizonMode": null,
       "unit": "1 Hour",
-      "allowedUnits": ["1 Hour"],
+      "allowedUnits": [
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "sessionHostCount",
       "quantityPeriod": "hour",
@@ -605,7 +619,9 @@
       "billingAggregation": "activeHourly",
       "fixedHorizonMode": null,
       "unit": "1 Hour",
-      "allowedUnits": ["1 Hour"],
+      "allowedUnits": [
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "sessionHostCount",
       "quantityPeriod": "hour",
@@ -625,7 +641,9 @@
       "billingAggregation": "activeHourly",
       "fixedHorizonMode": null,
       "unit": "1 Hour",
-      "allowedUnits": ["1 Hour"],
+      "allowedUnits": [
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "sessionHostCount",
       "quantityPeriod": "hour",
@@ -645,7 +663,9 @@
       "billingAggregation": "standingDaily",
       "fixedHorizonMode": null,
       "unit": "1 Hour",
-      "allowedUnits": ["1 Hour"],
+      "allowedUnits": [
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "helperVmCount",
       "quantityPeriod": "hour",
@@ -665,7 +685,9 @@
       "billingAggregation": "standingDaily",
       "fixedHorizonMode": null,
       "unit": "1 Hour",
-      "allowedUnits": ["1 Hour"],
+      "allowedUnits": [
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "helperVmCount",
       "quantityPeriod": "hour",
@@ -685,7 +707,9 @@
       "billingAggregation": "standingDaily",
       "fixedHorizonMode": null,
       "unit": "1 Hour",
-      "allowedUnits": ["1 Hour"],
+      "allowedUnits": [
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "natGatewayCount",
       "quantityPeriod": "hour",
@@ -706,7 +730,9 @@
       "billingAggregation": "standingDaily",
       "fixedHorizonMode": null,
       "unit": "1 Hour",
-      "allowedUnits": ["1 Hour"],
+      "allowedUnits": [
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "publicIpCount",
       "quantityPeriod": "hour",
@@ -728,7 +754,9 @@
       "billingAggregation": "standingDaily",
       "fixedHorizonMode": null,
       "unit": "1 Hour",
-      "allowedUnits": ["1 Hour"],
+      "allowedUnits": [
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "privateEndpointCount",
       "quantityPeriod": "hour",
@@ -750,7 +778,10 @@
       "billingAggregation": "fixedMonthly",
       "fixedHorizonMode": "prorateAfterFirstMonth",
       "unit": "1/Month",
-      "allowedUnits": ["1/Month", "1"],
+      "allowedUnits": [
+        "1/Month",
+        "1"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "privateDnsZoneCount",
       "quantityPeriod": "month",
@@ -772,7 +803,9 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1 GB",
-      "allowedUnits": ["1 GB"],
+      "allowedUnits": [
+        "1 GB"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "natGatewayFlowlogsGb",
       "quantityPeriod": "month",
@@ -793,7 +826,9 @@
       "billingAggregation": "standingDaily",
       "fixedHorizonMode": null,
       "unit": "1 Hour",
-      "allowedUnits": ["1 Hour"],
+      "allowedUnits": [
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "bastionCount",
       "quantityPeriod": "hour",
@@ -814,7 +849,9 @@
       "billingAggregation": "standingDaily",
       "fixedHorizonMode": null,
       "unit": "1 Hour",
-      "allowedUnits": ["1 Hour"],
+      "allowedUnits": [
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "vpnGatewayCount",
       "quantityPeriod": "hour",
@@ -835,7 +872,9 @@
       "billingAggregation": "standingDaily",
       "fixedHorizonMode": null,
       "unit": "1 Hour",
-      "allowedUnits": ["1 Hour"],
+      "allowedUnits": [
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "erGatewayCount",
       "quantityPeriod": "hour",
@@ -856,7 +895,10 @@
       "billingAggregation": "fixedMonthly",
       "fixedHorizonMode": "ceilMonth",
       "unit": "1/Month",
-      "allowedUnits": ["1/Month", "1 Hour"],
+      "allowedUnits": [
+        "1/Month",
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "ddosCount",
       "quantityPeriod": "month",
@@ -877,7 +919,9 @@
       "billingAggregation": "standingDaily",
       "fixedHorizonMode": null,
       "unit": "1 Hour",
-      "allowedUnits": ["1 Hour"],
+      "allowedUnits": [
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "managedHsmCount",
       "quantityPeriod": "hour",
@@ -899,7 +943,9 @@
       "billingAggregation": "fixedMonthly",
       "fixedHorizonMode": "prorateAfterFirstMonth",
       "unit": "1/Month",
-      "allowedUnits": ["1/Month"],
+      "allowedUnits": [
+        "1/Month"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "premiumDiskCount",
       "quantityPeriod": "month",
@@ -921,7 +967,9 @@
       "billingAggregation": "fixedMonthly",
       "fixedHorizonMode": "prorateAfterFirstMonth",
       "unit": "1/Month",
-      "allowedUnits": ["1/Month"],
+      "allowedUnits": [
+        "1/Month"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "standardSsdDiskCount",
       "quantityPeriod": "month",
@@ -943,7 +991,9 @@
       "billingAggregation": "fixedMonthly",
       "fixedHorizonMode": "prorateAfterFirstMonth",
       "unit": "1/Month",
-      "allowedUnits": ["1/Month"],
+      "allowedUnits": [
+        "1/Month"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "recoveryServicesVaultCount",
       "quantityPeriod": "month",
@@ -965,7 +1015,9 @@
       "billingAggregation": "fixedMonthly",
       "fixedHorizonMode": "prorateAfterFirstMonth",
       "unit": "1/Month",
-      "allowedUnits": ["1/Month"],
+      "allowedUnits": [
+        "1/Month"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "backupVaultCount",
       "quantityPeriod": "month",
@@ -987,7 +1039,11 @@
       "billingAggregation": "fixedMonthly",
       "fixedHorizonMode": "ceilMonth",
       "unit": "1 GiB/Hour",
-      "allowedUnits": ["1 GiB/Hour", "1 TiB/Month", "1/Month"],
+      "allowedUnits": [
+        "1 GiB/Hour",
+        "1 TiB/Month",
+        "1/Month"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "anfCapacityPoolTiB",
       "quantityPeriod": "month",
@@ -1008,7 +1064,10 @@
       "billingAggregation": "standingDaily",
       "fixedHorizonMode": null,
       "unit": "1/Hour",
-      "allowedUnits": ["1/Hour", "1 Hour"],
+      "allowedUnits": [
+        "1/Hour",
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "anfFlexibleThroughputMiBps",
       "quantityPeriod": "hour",
@@ -1029,7 +1088,10 @@
       "billingAggregation": "fixedMonthly",
       "fixedHorizonMode": "prorateAfterFirstMonth",
       "unit": "1 GiB/Month",
-      "allowedUnits": ["1 GiB/Month", "1 GB/Month"],
+      "allowedUnits": [
+        "1 GiB/Month",
+        "1 GB/Month"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "filesProvisionedGiB",
       "quantityPeriod": "month",
@@ -1051,7 +1113,9 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1 GB",
-      "allowedUnits": ["1 GB"],
+      "allowedUnits": [
+        "1 GB"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "logAnalyticsMonthlyGb",
       "quantityPeriod": "month",
@@ -1072,7 +1136,9 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1 GB",
-      "allowedUnits": ["1 GB"],
+      "allowedUnits": [
+        "1 GB"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "nvaDataProcessedGb",
       "quantityPeriod": "month",
@@ -1093,7 +1159,9 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1 GB",
-      "allowedUnits": ["1 GB"],
+      "allowedUnits": [
+        "1 GB"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "natGatewayDataProcessedGb",
       "quantityPeriod": "month",
@@ -1114,7 +1182,9 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1 GB",
-      "allowedUnits": ["1 GB"],
+      "allowedUnits": [
+        "1 GB"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "privateEndpointDataProcessedGb",
       "quantityPeriod": "month",
@@ -1136,7 +1206,9 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1M",
-      "allowedUnits": ["1M"],
+      "allowedUnits": [
+        "1M"
+      ],
       "billingUnitQuantity": 1000000,
       "quantitySource": "privateDnsQueryCount",
       "quantityPeriod": "month",
@@ -1158,7 +1230,10 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1/Hour",
-      "allowedUnits": ["1/Hour", "1 Hour"],
+      "allowedUnits": [
+        "1/Hour",
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "filesProvisionedV2Iops",
       "quantityPeriod": "hour",
@@ -1180,7 +1255,10 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1/Hour",
-      "allowedUnits": ["1/Hour", "1 Hour"],
+      "allowedUnits": [
+        "1/Hour",
+        "1 Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "filesProvisionedV2ThroughputMiBps",
       "quantityPeriod": "hour",
@@ -1202,7 +1280,10 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1 GiB/Month",
-      "allowedUnits": ["1 GiB/Month", "1 GB/Month"],
+      "allowedUnits": [
+        "1 GiB/Month",
+        "1 GB/Month"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "filesOverflowSnapshotGb",
       "quantityPeriod": "month",
@@ -1224,7 +1305,9 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1 GiB/Hour",
-      "allowedUnits": ["1 GiB/Hour"],
+      "allowedUnits": [
+        "1 GiB/Hour"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "filesSoftDeletedUsageGb",
       "quantityPeriod": "hour",
@@ -1246,7 +1329,9 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1 GB",
-      "allowedUnits": ["1 GB"],
+      "allowedUnits": [
+        "1 GB"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "dcrDropProcessingGb",
       "quantityPeriod": "month",
@@ -1267,7 +1352,10 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1 GB/Month",
-      "allowedUnits": ["1 GB/Month", "1 GB"],
+      "allowedUnits": [
+        "1 GB/Month",
+        "1 GB"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "logAnalyticsExtendedRetentionGb",
       "quantityPeriod": "month",
@@ -1288,7 +1376,9 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1 GB",
-      "allowedUnits": ["1 GB"],
+      "allowedUnits": [
+        "1 GB"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "logAnalyticsBasicAuxQueryGb",
       "quantityPeriod": "month",
@@ -1309,7 +1399,9 @@
       "billingAggregation": "fixedMonthly",
       "fixedHorizonMode": "prorateAfterFirstMonth",
       "unit": "1/Month",
-      "allowedUnits": ["1/Month"],
+      "allowedUnits": [
+        "1/Month"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "monitorAlertRuleCount",
       "quantityPeriod": "month",
@@ -1330,7 +1422,9 @@
       "billingAggregation": "usageQuantity",
       "fixedHorizonMode": null,
       "unit": "1 GB",
-      "allowedUnits": ["1 GB"],
+      "allowedUnits": [
+        "1 GB"
+      ],
       "billingUnitQuantity": 1,
       "quantitySource": "networkInterAzEgressGb",
       "quantityPeriod": "month",
@@ -1345,6 +1439,75 @@
       },
       "minFloorUsd": 0.01,
       "note": "Inter-AZ and VNet peering egress transfer"
+    },
+    {
+      "meterKey": "firewall:Basic",
+      "category": "standing",
+      "billingAggregation": "standingDaily",
+      "fixedHorizonMode": null,
+      "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
+      "quantitySource": null,
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Azure Firewall",
+        "skuName": "Basic",
+        "meterName": "Basic Deployment",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.3,
+      "note": "Optional hub Azure Firewall Basic hourly meter (hub-owned; not deployed directly by FederalAVD templates)"
+    },
+    {
+      "meterKey": "firewall:Standard",
+      "category": "standing",
+      "billingAggregation": "standingDaily",
+      "fixedHorizonMode": null,
+      "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
+      "quantitySource": null,
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Azure Firewall",
+        "skuName": "Standard",
+        "meterName": "Standard Deployment",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.3,
+      "note": "Optional hub Azure Firewall Standard hourly meter (hub-owned; not deployed directly by FederalAVD templates)"
+    },
+    {
+      "meterKey": "firewall:Premium",
+      "category": "standing",
+      "billingAggregation": "standingDaily",
+      "fixedHorizonMode": null,
+      "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
+      "quantitySource": null,
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Azure Firewall",
+        "skuName": "Premium",
+        "meterName": "Premium Deployment",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.3,
+      "note": "Optional hub Azure Firewall Premium hourly meter (hub-owned; not deployed directly by FederalAVD templates)"
     }
   ]
 }

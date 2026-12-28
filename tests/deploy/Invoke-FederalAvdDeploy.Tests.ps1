@@ -1572,7 +1572,7 @@ Describe '6. Step 2 Preflight, Live Pricing, Written Cost Estimate v2, and Spend
         $v6Cfg['deployFSLogixStorage'] = $false
         $v6Cfg['enableMonitoring'] = $true
         $snapV6 = Get-DeployPrices -Config $v6Cfg -NowUtc $now -RepoRoot $script:RepoRoot
-        $snapV6.Items['vm:Standard_D2as_v6']['retailPrice'] | Should -Be 0.195D
+        $snapV6.Items['vm:Standard_D2as_v6']['retailPrice'] | Should -Be 0.103D
 
         # Dynamic live pricing resolves unlisted v6 SKU and disambiguates Spot/Low Priority/Linux/Windows
         $dynCfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture

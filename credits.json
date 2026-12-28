@@ -376,6 +376,36 @@
       "url": "https://github.com/Azure/enterprise-azure-policy-as-code",
       "license": "MIT",
       "why": "Git-based lifecycle tooling for Azure Policy definitions, initiatives, and assignments. Referenced as a governance integration pointer alongside avd-assess policy mappings"
+    },
+    {
+      "name": "aks-architectures",
+      "url": "https://github.com/gavquam/aks-architectures",
+      "license": "MIT",
+      "why": "Prior art for operator UX patterns (minimum/Microsoft/recommended guidance triad, disables[] disclosures, one-way door badges, single-CIDR subnet derivation, expensive-component callouts, brownfield pre-flight, and pause/resume lifecycle), re-authored cleanly for AVD under ADR 0072"
+    },
+    {
+      "name": "AVD-Solution-Sizer",
+      "url": "https://github.com/zhshah/AVD-Solution-Sizer",
+      "license": "MIT",
+      "why": "Prior art for stakeholder executive summaries, 5-model PAYG/SP/RI comparisons, Pricing Calculator input exports, and AVD metadata-region and Standard HDD OS disk retirement advisories under ADR 0072"
+    },
+    {
+      "name": "azure-launchpad",
+      "url": "https://github.com/travishankins/azure-launchpad",
+      "license": "Apache-2.0",
+      "why": "Prior art for interactive vs. GitHub Actions OIDC deployment-method forks and single-subscription vs. ALZ three-subscription topology framing under ADR 0072"
+    },
+    {
+      "name": "azure-landing-zone-scaffolder",
+      "url": "https://github.com/kimvaddi/azure-landing-zone-scaffolder",
+      "license": "MIT",
+      "why": "Prior art for generated DEPLOYMENT-GUIDE.md bundles with PoC to Pilot to Production delta tables under ADR 0072"
+    },
+    {
+      "name": "SovArchitect",
+      "url": "https://github.com/verboompj/SovArchitect",
+      "license": "MIT",
+      "why": "Prior art for subordinated agent wrappers over deterministic state machines (queued for ADR 0072 Wave 3)"
     }
   ],
   "references": {

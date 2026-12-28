@@ -822,6 +822,16 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function downloadText(filename, text, mime) {
+    const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = makeEl('a', { href: url, download: filename });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function updateNavButtons() {
     $('nav-back').disabled = state.step <= 0;
     const isLast = state.step >= STEPS.length - 1;
@@ -1450,18 +1460,63 @@
     $('parse-hostpool').addEventListener('click', () => handlePaste('paste-hostpool', 'reply-hostpool', 'deploy'));
     $('parse-cleanup').addEventListener('click', () => handlePaste('paste-cleanup', 'reply-cleanup', 'cleanup'));
 
-    // CLI config export (deploy-config/v1)
+    // CLI config export (deploy-config/v2)
     if ($('dl-cli-config')) {
       $('dl-cli-config').addEventListener('click', () => {
         try {
           const cliCfg = D.buildDeployConfig(buildCoreConfig());
           downloadJson('deploy-config.json', cliCfg);
-          $('cli-config-status').textContent = 'Exported deploy-config.json (deploy-config/v1).';
+          $('cli-config-status').textContent = 'Exported deploy-config.json (deploy-config/v2).';
         } catch (err) {
           $('cli-config-status').textContent = `Export blocked: ${err.message}`;
         }
       });
     }
+
+    // Wave 1 (ADR 0072) stakeholder & deployment artifact downloads
+    const syncWave1MethodButtons = () => {
+      const dm = $('cfg-deploy-method') ? $('cfg-deploy-method').value : 'interactive';
+      const showOidc = dm === 'github-actions-oidc';
+      if ($('dl-oidc-workflow')) $('dl-oidc-workflow').classList.toggle('hidden', !showOidc);
+      if ($('dl-oidc-checklist')) $('dl-oidc-checklist').classList.toggle('hidden', !showOidc);
+    };
+    if ($('cfg-deploy-method')) {
+      $('cfg-deploy-method').addEventListener('change', syncWave1MethodButtons);
+      syncWave1MethodButtons();
+    }
+    const buildWave1Cfg = () => {
+      const cfg = buildCoreConfig();
+      const vnetCidr = $('cfg-vnet-cidr') ? $('cfg-vnet-cidr').value.trim() : '';
+      const snetCidr = $('cfg-existing-subnet-cidr') ? $('cfg-existing-subnet-cidr').value.trim() : '';
+      const hubId = $('cfg-hub-vnet-id') ? $('cfg-hub-vnet-id').value.trim() : '';
+      const expHrs = $('cfg-expected-hrs') ? $('cfg-expected-hrs').value.trim() : '';
+      if (vnetCidr) cfg.vnetAddressPrefix = vnetCidr;
+      if (snetCidr) cfg.existingSubnetPrefix = snetCidr;
+      if (hubId) cfg.hubVnetResourceId = hubId;
+      if (expHrs) cfg.expectedMonthlyActiveHoursPerHost = Number(expHrs);
+      if ($('cfg-disk-sku') && $('cfg-disk-sku').value) cfg.diskSku = $('cfg-disk-sku').value;
+      if ($('cfg-sub-topology') && $('cfg-sub-topology').value) cfg.subscriptionTopology = $('cfg-sub-topology').value;
+      if ($('cfg-deploy-method') && $('cfg-deploy-method').value) cfg.deploymentMethod = $('cfg-deploy-method').value;
+      return cfg;
+    };
+    const wireWave1Dl = (id, fn) => {
+      const btn = $(id);
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        try {
+          fn(buildWave1Cfg());
+          if ($('wave1-export-status')) $('wave1-export-status').textContent = `Downloaded ${btn.textContent.trim()}.`;
+        } catch (err) {
+          if ($('wave1-export-status')) $('wave1-export-status').textContent = `Export blocked: ${err.message}`;
+        }
+      });
+    };
+    wireWave1Dl('dl-exec-summary', (cfg) => downloadText('EXECUTIVE-SUMMARY.md', D.buildExecutiveSummaryMarkdown(cfg, DATA.retailPrices, null), 'text/markdown;charset=utf-8'));
+    wireWave1Dl('dl-cost-comparison', (cfg) => downloadText('cost-comparison.json', D.buildCostComparisonJson(cfg, DATA.retailPrices), 'application/json;charset=utf-8'));
+    wireWave1Dl('dl-pricing-csv', (cfg) => downloadText('azure-pricing-calculator-inputs.csv', D.buildPricingCalculatorCsv(cfg, D.buildCostComparison(cfg, DATA.retailPrices)), 'text/csv;charset=utf-8'));
+    wireWave1Dl('dl-deployment-guide', (cfg) => downloadText('DEPLOYMENT-GUIDE.md', D.buildDeploymentGuideMarkdown(cfg, DATA.retailPrices), 'text/markdown;charset=utf-8'));
+    wireWave1Dl('dl-oidc-workflow', (cfg) => downloadText('deploy-federalavd.yml', D.buildDeployWorkflowYaml(cfg), 'text/yaml;charset=utf-8'));
+    wireWave1Dl('dl-oidc-checklist', () => downloadText('OIDC-BOOTSTRAP-CHECKLIST.md', D.buildOidcBootstrapChecklist(), 'text/markdown;charset=utf-8'));
 
     // Parameter & handoff downloads
     $('dl-params-networking').addEventListener('click', () => {

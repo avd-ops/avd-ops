@@ -757,6 +757,59 @@ pwsh -NoProfile -File $scriptPath -ConfigFile $cfgPath</pre>
       </div>
 
       <div class="panel">
+        <h3>Wave 1 stakeholder &amp; deployment exports (local only)</h3>
+        <div class="stage-grid gap-sm">
+          <label class="field" for="cfg-vnet-cidr">
+            <span>VNet CIDR (greenfield RFC1918)</span>
+            <input type="text" id="cfg-vnet-cidr" autocomplete="off" spellcheck="false" placeholder="e.g. 10.20.0.0/22">
+          </label>
+          <label class="field" for="cfg-existing-subnet-cidr">
+            <span>Existing subnet CIDR (brownfield)</span>
+            <input type="text" id="cfg-existing-subnet-cidr" autocomplete="off" spellcheck="false" placeholder="e.g. 10.20.1.0/26">
+          </label>
+          <label class="field" for="cfg-hub-vnet-id">
+            <span>Hub VNet resource ID (optional)</span>
+            <input type="text" id="cfg-hub-vnet-id" autocomplete="off" spellcheck="false" placeholder="/subscriptions/.../virtualNetworks/hub">
+          </label>
+          <label class="field" for="cfg-expected-hrs">
+            <span>Expected monthly active hrs/host</span>
+            <input type="number" id="cfg-expected-hrs" min="1" max="744" step="1" placeholder="220">
+          </label>
+          <label class="field" for="cfg-disk-sku">
+            <span>OS disk SKU</span>
+            <select id="cfg-disk-sku">
+              <option value="Premium_LRS">Premium_LRS (P10)</option>
+              <option value="StandardSSD_LRS">StandardSSD_LRS (E10)</option>
+              <option value="Standard_LRS">Standard_LRS (HDD, retires Sep 8, 2028)</option>
+            </select>
+          </label>
+          <label class="field" for="cfg-sub-topology">
+            <span>Subscription topology</span>
+            <select id="cfg-sub-topology">
+              <option value="single-sub">Single subscription</option>
+              <option value="alz-three-sub">ALZ 3-sub split</option>
+            </select>
+          </label>
+          <label class="field" for="cfg-deploy-method">
+            <span>Deployment method</span>
+            <select id="cfg-deploy-method">
+              <option value="interactive">Interactive (local pwsh / Cloud Shell)</option>
+              <option value="github-actions-oidc">GitHub Actions OIDC (two-job, private repo)</option>
+            </select>
+          </label>
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary" id="dl-exec-summary">EXECUTIVE-SUMMARY.md</button>
+          <button type="button" class="secondary" id="dl-cost-comparison">cost-comparison.json</button>
+          <button type="button" class="secondary" id="dl-pricing-csv">azure-pricing-calculator-inputs.csv</button>
+          <button type="button" class="secondary" id="dl-deployment-guide">DEPLOYMENT-GUIDE.md</button>
+          <button type="button" class="secondary hidden" id="dl-oidc-workflow">deploy-federalavd.yml</button>
+          <button type="button" class="secondary hidden" id="dl-oidc-checklist">OIDC-BOOTSTRAP-CHECKLIST.md</button>
+          <span class="muted" id="wave1-export-status" role="status"></span>
+        </div>
+      </div>
+
+      <div class="panel">
         <h3>Export <code>federalavd-handoff/v1</code></h3>
         <div class="stage-grid gap-sm">
           <label class="field" for="cfg-export-mode">

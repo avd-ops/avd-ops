@@ -1063,6 +1063,7 @@ if ($null -ne $stampDoc -and $stampDoc.Contains('platformReferences') -and $stam
 
 $c37VnetId = if ($mergedPlatRefs.Contains('existingVnetResourceId')) { [string]$mergedPlatRefs['existingVnetResourceId'] } else { $null }
 $c37SubnetId = if ($mergedPlatRefs.Contains('existingSubnetResourceId')) { [string]$mergedPlatRefs['existingSubnetResourceId'] } else { $null }
+$c37HubVnetId = if ($mergedPlatRefs.Contains('hubVnetResourceId')) { [string]$mergedPlatRefs['hubVnetResourceId'] } else { $null }
 $c37LaId = if ($mergedPlatRefs.Contains('existingLogAnalyticsWorkspaceResourceId')) { [string]$mergedPlatRefs['existingLogAnalyticsWorkspaceResourceId'] } else { $null }
 $c37KvId = if ($mergedPlatRefs.Contains('existingKeyVaultResourceId')) { [string]$mergedPlatRefs['existingKeyVaultResourceId'] } else { $null }
 $budgetAgId = if ($mergedGov.Contains('budgetActionGroupId')) { [string]$mergedGov['budgetActionGroupId'] } else { $null }
@@ -1411,7 +1412,7 @@ if (-not $IsLab -and $null -ne $resolvedRetention -and $resolvedRetention -gt 31
 }
 
 $config = [ordered]@{
-    schema                       = 'deploy-config/v1'
+    schema                       = 'deploy-config/v2'
     federalAvdRef                = $normFederalAvdRef
     labRunId                     = $LabRunId
     path                         = $resolvedPath
@@ -1451,6 +1452,9 @@ if (-not [string]::IsNullOrWhiteSpace($resolvedVnetId)) {
 }
 if (-not [string]::IsNullOrWhiteSpace($resolvedSubnetId)) {
     $config['existingSubnetResourceId'] = $resolvedSubnetId
+}
+if (-not [string]::IsNullOrWhiteSpace($c37HubVnetId)) {
+    $config['hubVnetResourceId'] = $c37HubVnetId
 }
 if (-not [string]::IsNullOrWhiteSpace($c37LaId)) {
     $config['existingLogAnalyticsWorkspaceResourceId'] = $c37LaId
