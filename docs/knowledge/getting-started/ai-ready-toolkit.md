@@ -3,7 +3,7 @@ title: "AI-ready AVD toolkit"
 summary: "Use avd-ops from a browser, Azure Cloud Shell, local MCP companion, or hosted Copilot tiers at $0 to $1/mo idle"
 topic: getting-started
 status: verified
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 ---
 
 # AI-ready AVD toolkit
@@ -66,6 +66,8 @@ Keep these three servers strictly read-only and scoped on your workstation:
 | **Azure MCP Server** | `npx -y @azure/mcp@4.0.0-beta.14 --mode all --read-only --namespace virtualdesktop` | Pinned exact version (never `@latest`). **Privacy notice:** Azure `Reader` still returns real tenant resource names, IDs, and metadata into the connected model's context window. |
 | **AVD Estate RAG (`C36`)** | `avd-estate-rag --root <path-to-redacted-index> serve-mcp` | Implemented in `brain/estate_rag/avd_estate_rag/cli.py`. Defaults to `--privacy-mode redacted` and ingests enriched `C21` assessments only (rejecting raw interrogation bundles or sessions); optional `--vault-root` enforces OS-isolated path separation from raw vaults; subcommands `search`, `query`, `explain`, `diff`, `check`. |
 | **AVD Swarm MCP (Mode A)** | `avd-swarm-mcp --egress-mode redacted` | Implemented in `avd-swarm/mcp_server/avd_swarm_mcp/__main__.py`. Optional `--vault`, `--bundle-dir`, `--switch-file`, `--repo-root`; enforces server-side `isPerson: false`, zero Azure writes, and `approvable: false` local bundles until out-of-band `approve-local` CLI re-hash. |
+
+**Agent Plugins 1.0 bundle on `WS2`:** Install or load the read-only companion as a single Agent Plugins 1.0 package via `.github/plugin/marketplace.json` (`"source": "."`, `"strict": false`, downward `./site/.well-known/agent-skills/*` paths with zero `..` traversal) or `plugins/avd-ops/plugin.json` (referencing `plugins/avd-ops/mcp.json` and the 6 canonical `WS2` skill directories in `site/.well-known/agent-skills/` with zero duplicate `SKILL.md` sources). The bundled `plugins/avd-ops/mcp.json` exposes the exact read-only 3-server stdio triad above (`azure-mcp`, `avd-estate-rag`, and `avd-swarm-mcp --egress-mode redacted` with server-side `isPerson: false` and zero autonomous Azure writes).
 
 For the progressive Tier 0 (`?sim=1`), Tier 1 (`buddy/server.py` loopback), and Tier 2 desktop-to-hosted Workbench path, follow [Adopt AVD Workbench (.app)](workbench-adopter-onboarding.md). For private vault setup and local remediation, see [Stand up and use an estate vault](estate-vault.md) and [Run remediate and avd-swarm in a lab](remediate-and-swarm.md).
 

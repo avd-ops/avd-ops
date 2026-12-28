@@ -2198,6 +2198,10 @@
    "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
   },
   {
+   "source": "decisions/0054-agent-readiness-for-avd-ops-sites.md",
+   "target": "getting-started/ai-ready-toolkit.md"
+  },
+  {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
    "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
   },
