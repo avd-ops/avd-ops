@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -153,6 +153,8 @@ test('buildOfflineArchive creates a self-contained multi-file archive including 
     assert.ok(existsSync(join(outDir, 'deploy-contract.json')));
     assert.ok(existsSync(join(outDir, 'deploy-config.schema.json')));
     assert.ok(existsSync(join(outDir, 'deploy-checkpoint.schema.json')));
+    assert.ok(existsSync(join(outDir, 'federalavd-handoff.schema.json')));
+    assert.ok(existsSync(join(outDir, 'byo-deployer-handoff.schema.json')));
     assert.ok(existsSync(join(outDir, 'caf-binding.schema.json')));
     assert.ok(existsSync(join(outDir, 'caf-binding.lock.json')));
     assert.ok(existsSync(join(outDir, 'federalavd-naming-snapshot.json')));
@@ -218,6 +220,10 @@ test('deploy-page.js scrubs sensitive fields on pagehide, wires CLI export, and 
   ]) {
     assert.ok(pageJs.includes(`'${id}'`), `deploy-page.js missing pagehide wipe for ${id}`);
   }
+
+  assert.ok(pageJs.includes('cfg-host-placement'), 'deploy-page.js missing cfg-host-placement wiring/wipe');
+  assert.ok(pageJs.includes("document.createElement('a')"), 'deploy-page.js must create learnLinks via createElement("a")');
+  assert.ok(pageJs.includes("'noopener noreferrer'"), 'deploy-page.js must set rel="noopener noreferrer" on learnLinks');
 
   for (const wfPath of ['.github/workflows/reusable-issue-guard.yml', '.github/workflows/issue-guard.yml']) {
     const wf = read(wfPath);
@@ -530,4 +536,64 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
   for (const fn of (winListeners.get('pageshow') || [])) fn({ type: 'pageshow', persisted: true });
   assert.equal(elements.get('cfg-sub').value, '');
   assert.equal(elements.get('cfg-caf-workload').value, '');
+  assert.equal(elements.get('cfg-host-placement').value, 'azure');
+
+  // Wave 2A BYO-Deployer UI flow: non-Azure hostPlacement locks deploy-config export, renders static learnLinks, and scrubs on pagehide
+  elements.get('cfg-host-placement').value = 'azure-local';
+  await elements.get('cfg-host-placement').dispatchEvent({ type: 'change', target: elements.get('cfg-host-placement') });
+  assert.equal(elements.get('byo-handoff-panel').classList.contains('hidden'), false);
+  assert.equal(elements.get('dl-cli-config').disabled, true);
+  assert.equal(elements.get('byo-billing-list').children.length, 5);
+  assert.equal(elements.get('byo-teardown-list').children.length, 10);
+  const linkChildren = elements.get('byo-learn-links').children;
+  assert.ok(linkChildren.length >= 1);
+  for (const li of linkChildren) {
+    const a = li.children[0];
+    assert.equal(a.tagName, 'A');
+    assert.equal(a.getAttribute('rel'), 'noopener noreferrer');
+    assert.ok(a.getAttribute('href').startsWith('https://learn.microsoft.com/'));
+  }
+  await elements.get('dl-byo-handoff').dispatchEvent({ type: 'click' });
+  const byoExported = JSON.parse(lastDownloaded);
+  assert.equal(byoExported.schema, 'byo-deployer-handoff/v1');
+  assert.equal(byoExported.deployerContract, 'none');
+  assert.equal(byoExported.hostPlacement, 'azure-local');
+  for (const fn of (winListeners.get('pagehide') || [])) fn({ type: 'pagehide' });
+  assert.equal(elements.get('cfg-host-placement').value, 'azure');
+  assert.equal(elements.get('byo-handoff-panel').classList.contains('hidden'), true);
+});
+
+test('dedicated site/deploy/ HTML, URI, and JS XSS sink scan covers all site/deploy files (ADR 0069)', () => {
+  const deployDir = join(root, 'site', 'deploy');
+  const files = readdirSync(deployDir).filter((f) => f.endsWith('.html') || f.endsWith('.js'));
+  assert.ok(files.includes('index.html'));
+  assert.ok(files.includes('deploy-core.js'));
+  assert.ok(files.includes('deploy-page.js'));
+  const bannedJsSinks = [
+    /\.innerHTML\b/,
+    /\.outerHTML\b/,
+    /\.insertAdjacentHTML\b/,
+    /document\.write\b/,
+    /\beval\s*\(/,
+    /\bnew\s+Function\b/,
+    /javascript:/i,
+    /data:text\/html/i,
+  ];
+  for (const f of files) {
+    const raw = read(`site/deploy/${f}`);
+    if (f.endsWith('.html')) {
+      assert.doesNotMatch(raw, /<style\b/i, `${f}: inline <style>`);
+      assert.doesNotMatch(raw, /\sstyle\s*=/i, `${f}: inline style=`);
+      assert.doesNotMatch(raw, /\son[a-z]+\s*=/i, `${f}: inline event handler`);
+      assert.doesNotMatch(raw, /javascript:|data:text\/html/i, `${f}: unsafe URI scheme`);
+      for (const [tag] of raw.matchAll(/<a\b[^>]*target="_blank"[^>]*>/gi)) {
+        assert.match(tag, /\brel="[^"]*\bnoopener\b[^"]*\bnoreferrer\b[^"]*"/i, `${f}: missing noopener noreferrer on ${tag}`);
+      }
+    } else {
+      const code = stripJsComments(raw);
+      for (const re of bannedJsSinks) {
+        assert.equal(re.test(code), false, `${f}: matched banned XSS/URI sink ${re}`);
+      }
+    }
+  }
 });

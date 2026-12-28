@@ -1509,5 +1509,126 @@
       "minFloorUsd": 0.3,
       "note": "Optional hub Azure Firewall Premium hourly meter (hub-owned; not deployed directly by FederalAVD templates)"
     }
-  ]
+  ],
+  "learnLinks": [
+    "https://learn.microsoft.com/azure/virtual-desktop/azure-local-overview",
+    "https://learn.microsoft.com/azure/virtual-desktop/hybrid-overview",
+    "https://learn.microsoft.com/azure/virtual-desktop/deploy-azure-virtual-desktop-hybrid",
+    "https://learn.microsoft.com/azure/virtual-desktop/licensing",
+    "https://learn.microsoft.com/azure/azure-local/concepts/billing",
+    "https://learn.microsoft.com/azure/azure-local/manage/disconnected-operations-overview",
+    "https://learn.microsoft.com/azure/azure-arc/servers/overview"
+  ],
+  "byoDeployerHandoff": {
+    "billingDisclosures": [
+      {
+        "id": "azure-local-l1-l2-billing",
+        "area": "Azure Local L1/L2",
+        "pricingStatus": "unknown",
+        "note": "L1/L2 per-physical-core + AVD per-active-vCPU billing; 30d/60d trial cutoffs; verify OEM/SAN eligibility (L3 excluded)."
+      },
+      {
+        "id": "avd-hybrid-dual-entitlement",
+        "area": "AVD Hybrid",
+        "pricingStatus": "unknown",
+        "note": "Requires eligible OS entitlement + per-user AVD Hybrid license; external 24/7 compute risks double-billing."
+      },
+      {
+        "id": "arc-ws-payg-update-mgr",
+        "area": "Arc WS PAYG",
+        "pricingStatus": "unknown",
+        "note": "Arc WS PAYG bills per physical core/hr after 7d trial; Azure Update Manager carries no per-server license fee on Arc."
+      },
+      {
+        "id": "ws2016-esu-backbilling",
+        "area": "WS 2016 ESU",
+        "pricingStatus": "unknown",
+        "note": "WS 2016 ESU bills from Jan 12/13 2027 with retroactive back-billing and 5-calendar-day lag."
+      },
+      {
+        "id": "gov-preview-and-23h2-eos",
+        "area": "USGov & 23H2 EOS",
+        "pricingStatus": "unknown",
+        "note": "Azure Gov AVD on Azure Local is preview-only without Portal provisioning; N-6 / 23H2 reached EOS April 2026."
+      }
+    ],
+    "teardownDisclosures": [
+      {
+        "id": "donotdelete-locks",
+        "item": "DoNotDelete locks",
+        "detail": "Remove DoNotDelete locks before deleting Azure Local or Arc resource groups."
+      },
+      {
+        "id": "azure-local-31d-residual",
+        "item": "31-day residual ARM billing",
+        "detail": "v12.2504.1001.20+ Azure Local ARM resource bills per core until deleted or disconnected >31 days."
+      },
+      {
+        "id": "arc-resource-bridge",
+        "item": "Arc resource bridge",
+        "detail": "Delete the Arc resource bridge appliance and ARM resource during cluster teardown."
+      },
+      {
+        "id": "custom-location",
+        "item": "Custom location",
+        "detail": "Remove the custom location tied to the Arc resource bridge before RG cleanup."
+      },
+      {
+        "id": "two-storage-accounts",
+        "item": "2 storage accounts",
+        "detail": "Delete both cluster witness and infrastructure/audit storage accounts explicitly."
+      },
+      {
+        "id": "storage-paths-local-smb",
+        "item": "Storage paths",
+        "detail": "Clean up local CSVs, storage paths, and external SMB shares outside Azure ARM teardown."
+      },
+      {
+        "id": "machine-azure-arc",
+        "item": "Machine - Azure Arc",
+        "detail": "Deregister and delete projected Microsoft.HybridCompute/machines resources."
+      },
+      {
+        "id": "dedicated-key-vault-purge",
+        "item": "Dedicated Key Vault purge",
+        "detail": "Use dedicated-only Key Vaults; soft-delete and purge protection block cleanup until purged."
+      },
+      {
+        "id": "ws-payg-disenroll-lag",
+        "item": "WS PAYG disenroll lag",
+        "detail": "Disenrolling Arc Windows Server PAYG carries a 24-48h billing adjustment lag."
+      },
+      {
+        "id": "esu-5d-billing-lag",
+        "item": "ESU 5-day lag",
+        "detail": "Windows Server ESU deactivation reflects up to a 5-calendar-day billing lag."
+      }
+    ],
+    "arcOnboardingChecklist": [
+      {
+        "id": "azcmagent-connect",
+        "plane": "host",
+        "step": "Install AzureConnectedMachineAgent (azcmagent) and connect host to dedicated Arc RG.",
+        "required": true
+      },
+      {
+        "id": "cloud-device-extension",
+        "plane": "host",
+        "step": "Install CloudDeviceExtension with the AVD host pool registration token.",
+        "required": true
+      },
+      {
+        "id": "hostpool-mi-reader",
+        "plane": "azure-rbac",
+        "step": "Grant host pool Managed Identity Reader on every Arc session-host RG.",
+        "required": true
+      },
+      {
+        "id": "outbound-endpoints",
+        "plane": "network",
+        "step": "Allow outbound TCP 443 to AVD/Arc endpoints and optional UDP 3478 (block 3389).",
+        "required": true
+      }
+    ]
+  }
 }

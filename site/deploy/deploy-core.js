@@ -40,6 +40,30 @@
   const STAGE_TEMPLATES = CONTRACT.stageTemplates;
   const AZURE_DNS_SUFFIXES = CONTRACT.azureDnsSuffixes;
   const METER_DEFINITIONS = CONTRACT.meterDefinitions;
+  const LEARN_LINKS = Object.freeze(Array.isArray(CONTRACT.learnLinks) ? CONTRACT.learnLinks.slice() : []);
+  const BYO_DEPLOYER_HANDOFF = CONTRACT.byoDeployerHandoff || {
+    billingDisclosures: [],
+    teardownDisclosures: [],
+    arcOnboardingChecklist: [],
+  };
+  const BYO_HOST_PLACEMENTS = new Set(['azure-local', 'avd-hybrid', 'mixed']);
+  const BYO_REASON_MAP = {
+    'azure-local': {
+      code: 'azure-local-byo-required',
+      text: 'Option 1 BYO-Deployer handoff: Azure/FederalAVD v1 templates target Azure IaaS only; deploy Azure Local (L1/L2) via external BYO tooling (L3 disconnected excluded).',
+    },
+    'avd-hybrid': {
+      code: 'avd-hybrid-byo-required',
+      text: 'Option 1 BYO-Deployer handoff: Azure/FederalAVD v1 templates target Azure IaaS only; onboard AVD Hybrid hosts via external BYO tooling and Azure Arc.',
+    },
+    mixed: {
+      code: 'mixed-placement-byo-required',
+      text: 'Option 1 BYO-Deployer handoff: mixed hostPlacement pools require splitting into homogeneous pools and external BYO deployment.',
+    },
+  };
+  const ESTATE_ID_RE = /^est-[0-9a-z]{4,12}$/;
+  const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const SHA256_PREFIXED_RE = /^sha256:[0-9a-f]{64}$/;
 
   const METER_BY_KEY = Object.create(null);
   for (const def of METER_DEFINITIONS) {
@@ -554,6 +578,29 @@
     }
     if (typeof masked.virtualMachineSize === 'string' && PATTERNS.vmSize.test(masked.virtualMachineSize)) out.virtualMachineSize = masked.virtualMachineSize;
     if (Number.isInteger(masked.sessionHostCount) && masked.sessionHostCount >= 1 && masked.sessionHostCount <= 500) out.sessionHostCount = masked.sessionHostCount;
+    if (['azure', 'azure-local', 'avd-hybrid', 'mixed'].includes(masked.hostPlacement)) out.hostPlacement = masked.hostPlacement;
+    if (['connected', 'intermittent', 'disconnected'].includes(masked.connectivity)) out.connectivity = masked.connectivity;
+    if (masked.profileStorageType === 'azureFiles') out.profileStorageType = 'azure-files';
+    else if (['azure-files', 'anf', 'local-smb'].includes(masked.profileStorageType)) out.profileStorageType = masked.profileStorageType;
+    if (typeof masked.estate === 'string' && ESTATE_ID_RE.test(masked.estate)) out.estate = masked.estate;
+    if (typeof masked.answeredOn === 'string' && ISO_DATE_RE.test(masked.answeredOn)) out.answeredOn = masked.answeredOn;
+    if (['entra-only', 'hybrid-ad', 'entra-ds', 'undecided'].includes(masked.identityConstraints)) out.identityConstraints = masked.identityConstraints;
+    if (parsed.interrogation && typeof parsed.interrogation === 'object' && !Array.isArray(parsed.interrogation)) {
+      const itg = parsed.interrogation;
+      if (
+        typeof itg.ruleSetSha256 === 'string' && SHA256_PREFIXED_RE.test(itg.ruleSetSha256)
+        && typeof itg.designFingerprint === 'string' && SHA256_PREFIXED_RE.test(itg.designFingerprint)
+        && typeof itg.status === 'string'
+        && ['positive', 'unknown', 'non-positive', 'tension'].includes(itg.costGuardOutcome)
+      ) {
+        out.interrogation = {
+          ruleSetSha256: itg.ruleSetSha256,
+          designFingerprint: itg.designFingerprint,
+          status: itg.status,
+          costGuardOutcome: itg.costGuardOutcome,
+        };
+      }
+    }
     return out;
   }
 
@@ -2302,6 +2349,15 @@
         throw new Error(`secureString parameter "${secKey}" must not be included in deploy-config/v1.`);
       }
     }
+    if (cfg.connectivity === 'disconnected') {
+      throw new Error('connectivity="disconnected" (L3 disconnected Azure Local) is unsupported for AVD.');
+    }
+    if (cfg.hostPlacement && cfg.hostPlacement !== 'azure') {
+      throw new Error(`hostPlacement="${cfg.hostPlacement}" routes to byo-deployer-handoff/v1 (deployerContract: "none"), not deploy-config/v2.`);
+    }
+    if (cfg.profileStorageType === 'local-smb' || cfg.storageBackend === 'local-smb') {
+      throw new Error('local-smb profile storage is unsupported with hostPlacement="azure".');
+    }
 
     const path = cfg.path || 'standard';
     const mat = PATH_MATRIX[path];
@@ -2920,6 +2976,121 @@
       base.outputs = redactJsonValues(norm, effContext);
     }
     return base;
+  }
+
+  function buildByoDeployerHandoff(config, intake) {
+    const cfg = config || {};
+    const itk = intake || {};
+    const rawHp = cfg.hostPlacement || itk.hostPlacement || '';
+    if (!BYO_HOST_PLACEMENTS.has(rawHp)) {
+      throw new Error(`buildByoDeployerHandoff requires non-Azure hostPlacement (azure-local, avd-hybrid, or mixed), got "${rawHp}".`);
+    }
+
+    const rawConn = cfg.connectivity !== undefined && cfg.connectivity !== ''
+      ? cfg.connectivity
+      : (itk.connectivity !== undefined && itk.connectivity !== '' ? itk.connectivity : 'connected');
+    if (rawConn === 'disconnected') {
+      throw new Error('connectivity="disconnected" (L3 disconnected Azure Local) is unsupported-environment for AVD.');
+    }
+    if (rawConn !== 'connected' && rawConn !== 'intermittent') {
+      throw new Error(`Invalid connectivity "${rawConn}"; expected "connected" or "intermittent".`);
+    }
+
+    const rawPst = cfg.profileStorageType || cfg.storageBackend || itk.profileStorageType || 'azure-files';
+    const profileStorageType = rawPst === 'azureFiles' || rawPst === 'azurefiles' ? 'azure-files' : rawPst;
+    if (!['azure-files', 'anf', 'local-smb'].includes(profileStorageType)) {
+      throw new Error(`Unsupported profileStorageType "${rawPst}"; expected "azure-files", "anf", or "local-smb".`);
+    }
+
+    const cloud = cfg.cloud || itk.cloud || 'commercial';
+    if (cloud !== 'commercial' && cloud !== 'usgov') {
+      throw new Error(`Unsupported cloud "${cloud}"; expected "commercial" or "usgov".`);
+    }
+
+    const identityConstraints = cfg.identityConstraints || itk.identityConstraints || 'undecided';
+    if (!['entra-only', 'hybrid-ad', 'entra-ds', 'undecided'].includes(identityConstraints)) {
+      throw new Error(`Unsupported identityConstraints "${identityConstraints}".`);
+    }
+
+    const estate = cfg.estate || itk.estate || 'est-00000000';
+    if (typeof estate !== 'string' || !ESTATE_ID_RE.test(estate)) {
+      throw new Error(`Invalid estate pseudonym "${estate}".`);
+    }
+
+    const answeredOn = cfg.answeredOn || itk.answeredOn || new Date().toISOString().slice(0, 10);
+    if (typeof answeredOn !== 'string' || !ISO_DATE_RE.test(answeredOn)) {
+      throw new Error(`Invalid answeredOn date "${answeredOn}".`);
+    }
+
+    const rawItg = cfg.interrogation || itk.interrogation;
+    let interrogation;
+    if (rawItg) {
+      if (rawItg.status !== 'aligned') {
+        throw new Error(`Refusing BYO handoff with interrogation.status="${String(rawItg.status)}" (requires "aligned").`);
+      }
+      if (typeof rawItg.ruleSetSha256 !== 'string' || !SHA256_PREFIXED_RE.test(rawItg.ruleSetSha256)) {
+        throw new Error('Invalid interrogation.ruleSetSha256.');
+      }
+      if (typeof rawItg.designFingerprint !== 'string' || !SHA256_PREFIXED_RE.test(rawItg.designFingerprint)) {
+        throw new Error('Invalid interrogation.designFingerprint.');
+      }
+      if (!['positive', 'unknown', 'non-positive', 'tension'].includes(rawItg.costGuardOutcome)) {
+        throw new Error(`Invalid interrogation.costGuardOutcome "${String(rawItg.costGuardOutcome)}".`);
+      }
+      interrogation = {
+        ruleSetSha256: rawItg.ruleSetSha256,
+        designFingerprint: rawItg.designFingerprint,
+        status: 'aligned',
+        costGuardOutcome: rawItg.costGuardOutcome,
+      };
+    } else {
+      interrogation = {
+        ruleSetSha256: `sha256:${'0'.repeat(64)}`,
+        designFingerprint: `sha256:${'0'.repeat(64)}`,
+        status: 'aligned',
+        costGuardOutcome: 'unknown',
+      };
+    }
+
+    for (const u of LEARN_LINKS) {
+      if (typeof u !== 'string' || !u.startsWith('https://learn.microsoft.com/')) {
+        throw new Error(`Unallowed learnLinks URL "${String(u)}".`);
+      }
+    }
+
+    const rInfo = BYO_REASON_MAP[rawHp];
+    if (RAW_GUID_RE.test(rInfo.text)) {
+      throw new Error('BYO handoff reason must not contain raw GUIDs.');
+    }
+
+    const billingDisclosures = (BYO_DEPLOYER_HANDOFF.billingDisclosures || []).map((b) => {
+      if (b.manualCeilingUsd === 0) {
+        throw new Error(`BYO billingDisclosure "${b.id}" forbids literal 0.`);
+      }
+      return { ...b };
+    });
+    const teardownDisclosures = (BYO_DEPLOYER_HANDOFF.teardownDisclosures || []).map((t) => ({ ...t }));
+    const arcOnboardingChecklist = (BYO_DEPLOYER_HANDOFF.arcOnboardingChecklist || []).map((c) => ({ ...c }));
+
+    return {
+      schema: 'byo-deployer-handoff/v1',
+      deployerContract: 'none',
+      estate,
+      answeredOn,
+      hostPlacement: rawHp,
+      cloud,
+      connectivity: rawConn,
+      identityConstraints,
+      profileStorageType,
+      reasonCode: rInfo.code,
+      reason: rInfo.text,
+      interrogation,
+      learnLinks: LEARN_LINKS.slice(),
+      billingDisclosures,
+      teardownDisclosures,
+      arcOnboardingChecklist,
+      redactionStatus: 'public-redacted',
+    };
   }
 
   // ---------------------------------------------------------------------------
@@ -3582,6 +3753,7 @@ jobs:
     PATTERNS,
     PATH_MATRIX,
     STAGE_TEMPLATES,
+    LEARN_LINKS,
     checkArmResourceId,
     checkStrictSha40,
     checkLocalParamFile,
@@ -3604,6 +3776,7 @@ jobs:
     redactForPublicReport,
     buildIssueUrl,
     buildHandoffExport,
+    buildByoDeployerHandoff,
     isValidRfc1918Cidr,
     deriveGreenfieldSubnets,
     checkBrownfieldCapacity,

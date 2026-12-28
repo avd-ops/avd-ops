@@ -417,6 +417,7 @@ function Get-DeployContract {
     $configSchemaPath = Join-Path $deployDir 'deploy-config.schema.json'
     $checkpointSchemaPath = Join-Path $deployDir 'deploy-checkpoint.schema.json'
     $handoffSchemaPath = Join-Path $deployDir 'federalavd-handoff.schema.json'
+    $byoHandoffSchemaPath = Join-Path $deployDir 'byo-deployer-handoff.schema.json'
     $snapshotPath = Join-Path $deployDir 'federalavd-schema-snapshot.json'
     $pricesPath = Join-Path $deployDir 'retail-prices.snapshot.json'
 
@@ -424,6 +425,12 @@ function Get-DeployContract {
     $configSchema = Read-DeployJsonSafe -Path $configSchemaPath
     $checkpointSchema = Read-DeployJsonSafe -Path $checkpointSchemaPath
     $handoffSchema = Read-DeployJsonSafe -Path $handoffSchemaPath
+    $byoHandoffSchema = if (Test-Path -LiteralPath $byoHandoffSchemaPath -PathType Leaf) {
+        Read-DeployJsonSafe -Path $byoHandoffSchemaPath
+    }
+    else {
+        $null
+    }
     $snapshot = Read-DeployJsonSafe -Path $snapshotPath
     $retailPrices = Read-DeployJsonSafe -Path $pricesPath
 
@@ -446,6 +453,7 @@ function Get-DeployContract {
         ConfigSchema     = $configSchema
         CheckpointSchema = $checkpointSchema
         HandoffSchema    = $handoffSchema
+        ByoHandoffSchema = $byoHandoffSchema
         Snapshot         = $snapshot
         RetailPrices     = $retailPrices
     }
@@ -9309,9 +9317,135 @@ function New-DeploymentGuideMarkdown {
     return ($lines -join "`n") + "`n"
 }
 
+function ConvertTo-ByoDeployerHandoff {
+    <#
+    .SYNOPSIS
+    Builds and schema-validates a canonical Option 1 byo-deployer-handoff/v1 payload from a validated C19 avd-intake/v2 dictionary.
+
+    .PARAMETER C19
+    Validated C19 avd-intake/v2 dictionary.
+
+    .PARAMETER HostPlacement
+    Normalized non-Azure host placement (azure-local, avd-hybrid, or mixed).
+
+    .PARAMETER ProfileStorageType
+    Normalized profile storage type (azure-files, anf, or local-smb).
+
+    .PARAMETER Cloud
+    Resolved target cloud (commercial or usgov).
+
+    .PARAMETER Connectivity
+    Resolved connectivity posture (connected or intermittent; L3 disconnected rejected).
+
+    .PARAMETER RepoRoot
+    Optional repository root path override for contract/schema resolution.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$C19,
+        [Parameter(Mandatory)][ValidateSet('azure-local', 'avd-hybrid', 'mixed')][string]$HostPlacement,
+        [Parameter(Mandatory)][ValidateSet('azure-files', 'anf', 'local-smb')][string]$ProfileStorageType,
+        [Parameter(Mandatory)][ValidateSet('commercial', 'usgov')][string]$Cloud,
+        [Parameter(Mandatory)][ValidateSet('connected', 'intermittent')][string]$Connectivity,
+        [string]$RepoRoot
+    )
+
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    if ($null -eq $bundle.ByoHandoffSchema) {
+        throw "Missing required schema 'site/deploy/byo-deployer-handoff.schema.json' under '$($bundle.RepoRoot)'."
+    }
+    $contract = $bundle.Contract
+    $byoCat = $contract['byoDeployerHandoff']
+
+    $reasonMap = @{
+        'azure-local' = @{
+            Code = 'azure-local-byo-required'
+            Text = 'Option 1 BYO-Deployer handoff: Azure/FederalAVD v1 templates target Azure IaaS only; deploy Azure Local (L1/L2) via external BYO tooling (L3 disconnected excluded).'
+        }
+        'avd-hybrid'  = @{
+            Code = 'avd-hybrid-byo-required'
+            Text = 'Option 1 BYO-Deployer handoff: Azure/FederalAVD v1 templates target Azure IaaS only; onboard AVD Hybrid hosts via external BYO tooling and Azure Arc.'
+        }
+        'mixed'       = @{
+            Code = 'mixed-placement-byo-required'
+            Text = 'Option 1 BYO-Deployer handoff: mixed hostPlacement pools require splitting into homogeneous pools and external BYO deployment.'
+        }
+    }
+    $rInfo = $reasonMap[$HostPlacement]
+    $interrogation = $C19['interrogation']
+
+    $idConstraints = [string]$C19['identityConstraints']
+    if ($idConstraints -cnotin @('entra-only', 'hybrid-ad', 'entra-ds', 'undecided')) {
+        throw "Unsupported identityConstraints '$idConstraints' for BYO handoff."
+    }
+
+    $learnLinks = @($contract['learnLinks'] | ForEach-Object { [string]$_ })
+    $billingList = [System.Collections.Generic.List[object]]::new()
+    foreach ($b in @($byoCat['billingDisclosures'])) {
+        $entry = [ordered]@{
+            id            = [string]$b['id']
+            area          = [string]$b['area']
+            pricingStatus = [string]$b['pricingStatus']
+            note          = [string]$b['note']
+        }
+        if ($b.Contains('manualCeilingUsd') -and $null -ne $b['manualCeilingUsd']) {
+            $entry['manualCeilingUsd'] = [double]$b['manualCeilingUsd']
+        }
+        $billingList.Add($entry)
+    }
+
+    $teardownList = [System.Collections.Generic.List[object]]::new()
+    foreach ($t in @($byoCat['teardownDisclosures'])) {
+        $teardownList.Add([ordered]@{
+            id     = [string]$t['id']
+            item   = [string]$t['item']
+            detail = [string]$t['detail']
+        })
+    }
+
+    $checklist = [System.Collections.Generic.List[object]]::new()
+    foreach ($c in @($byoCat['arcOnboardingChecklist'])) {
+        $checklist.Add([ordered]@{
+            id       = [string]$c['id']
+            plane    = [string]$c['plane']
+            step     = [string]$c['step']
+            required = [bool]$c['required']
+        })
+    }
+
+    $handoff = [ordered]@{
+        schema                 = 'byo-deployer-handoff/v1'
+        deployerContract       = 'none'
+        estate                 = [string]$C19['estate']
+        answeredOn             = [string]$C19['answeredOn']
+        hostPlacement          = $HostPlacement
+        cloud                  = $Cloud
+        connectivity           = $Connectivity
+        identityConstraints    = $idConstraints
+        profileStorageType     = $ProfileStorageType
+        reasonCode             = [string]$rInfo.Code
+        reason                 = [string]$rInfo.Text
+        interrogation          = [ordered]@{
+            ruleSetSha256     = [string]$interrogation['ruleSetSha256']
+            designFingerprint = [string]$interrogation['designFingerprint']
+            status            = 'aligned'
+            costGuardOutcome  = [string]$interrogation['costGuardOutcome']
+        }
+        learnLinks             = $learnLinks
+        billingDisclosures     = @($billingList.ToArray())
+        teardownDisclosures    = @($teardownList.ToArray())
+        arcOnboardingChecklist = @($checklist.ToArray())
+        redactionStatus        = 'public-redacted'
+    }
+
+    [void](Test-DeployJsonSchema -Data $handoff -Schema $bundle.ByoHandoffSchema -ThrowOnError)
+    return $handoff
+}
+
 #endregion
 
 Export-ModuleMember -Function @(
+    'ConvertTo-ByoDeployerHandoff',
     'Get-DeployContract',
     'Get-DeployContractRegex',
     'Test-RequiredAzCommands',

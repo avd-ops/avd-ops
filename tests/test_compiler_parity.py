@@ -23,6 +23,11 @@ from scripts.interrogation import (
     sha256_jcs,
     validate_deploy_config,
 )
+from scripts.interrogation.compile_deploy_config import (
+    compile_byo_deployer_handoff,
+    compile_deploy_or_handoff,
+    validate_byo_deployer_handoff,
+)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INTERROGATION_DIR = REPO_ROOT / "scripts" / "interrogation"
@@ -658,23 +663,40 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
             "IdentitySolution": "EntraKerberos-CloudOnly",
             "IsLab": True,
         }
-        invalid_cases = [
-            ("hostPlacement", "azure-local", "hostPlacement"),
-            ("hostPlacement", "avd-hybrid", "hostPlacement"),
-            ("hostPlacement", "mixed", "hostPlacement"),
-            ("profileStorageType", "local-smb", "profileStorageType"),
-            ("profileStorageType", "custom-smb", "profileStorageType"),
+        # Python library compile_deploy_config() demands deploy-config/v2 and fails closed on non-Azure hostPlacement.
+        for non_az_hp in ("azure-local", "avd-hybrid", "mixed"):
+            intake = _make_intake_v2(hostPlacement=non_az_hp, profileStorageType="azure-files")
+            with self.assertRaises(CompileConfigError) as py_ctx:
+                compile_deploy_config(
+                    intake,
+                    tenant_id=SYNTHETIC_TENANT,
+                    target_subscription_id=SYNTHETIC_SUB_A,
+                    approved_subscriptions=[SYNTHETIC_SUB_A],
+                    location_override="centralus",
+                    identifier="hpchk",
+                    vm_prefix="hpchk",
+                    deadline_utc=SYNTHETIC_DEADLINE_UTC,
+                    lab_run_id="lab-20261227-hpchk",
+                    is_lab=True,
+                    strict_interrogation=False,
+                    now_utc=SYNTHETIC_NOW_UTC,
+                    _allow_test_repo_fixtures=True,
+                )
+            self.assertIn("hostPlacement", str(py_ctx.exception))
+
+        # Both Python and PowerShell fail closed (exit 1) on azure + local-smb, unknown literals, and L3 disconnected.
+        fail_closed_cases = [
+            ({"hostPlacement": "azure", "profileStorageType": "local-smb"}, "local-smb"),
+            ({"hostPlacement": "azure", "profileStorageType": "custom-smb"}, "profileStorageType"),
+            ({"hostPlacement": "azure-local", "connectivity": "disconnected"}, "disconnected"),
+            ({"hostPlacement": "unknown-plane"}, "hostPlacement"),
         ]
         with tempfile.TemporaryDirectory(prefix="avdops-h1-allowlist-") as tmp:
             tmp_dir = Path(tmp)
-            for idx, (field, bad_value, token) in enumerate(invalid_cases):
-                intake = _make_intake_v2(
-                    hostPlacement="azure",
-                    profileStorageType="azure-files",
-                )
-                intake[field] = bad_value
+            for idx, (overrides, token) in enumerate(fail_closed_cases):
+                intake = _make_intake_v2(**overrides)
                 with self.assertRaises(CompileConfigError) as py_ctx:
-                    compile_deploy_config(
+                    compile_deploy_or_handoff(
                         intake,
                         tenant_id=SYNTHETIC_TENANT,
                         target_subscription_id=SYNTHETIC_SUB_A,
@@ -685,7 +707,7 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
                         deadline_utc=SYNTHETIC_DEADLINE_UTC,
                         lab_run_id="lab-20261227-hpchk",
                         is_lab=True,
-                        strict_interrogation=False,
+                        strict_interrogation=True,
                         now_utc=SYNTHETIC_NOW_UTC,
                         _allow_test_repo_fixtures=True,
                     )
@@ -698,7 +720,7 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
                 ps_res = _invoke_ps_converter(case_dir, intake_path, base_ps_params, expect_fail=True)
                 self.assertIn(token, ps_res["stderr"])
 
-            for valid_hp, valid_pst in [(None, "azure-files"), ("azure", "azure-files"), ("azure", "anf")]:
+            for valid_hp, valid_pst in [(None, "azure-files"), ("azure", "azure-files"), ("azure", "azureFiles"), ("azure", "anf")]:
                 intake = _make_intake_v2(profileStorageType=valid_pst)
                 if valid_hp is None:
                     intake.pop("hostPlacement", None)
@@ -720,6 +742,252 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
                     _allow_test_repo_fixtures=True,
                 )
                 validate_deploy_config(py_cfg)
+
+    def test_byo_deployer_handoff_cli_parity_exit_codes_and_streams(self) -> None:
+        py_script = INTERROGATION_DIR / "compile_deploy_config.py"
+        with tempfile.TemporaryDirectory(prefix="avdops-byo-parity-") as tmp:
+            tmp_dir = Path(tmp)
+            cases = [
+                ("azure-local", "local-smb", "local-smb", "commercial", "connected"),
+                ("avd-hybrid", "azureFiles", "azure-files", "commercial", "intermittent"),
+                ("mixed", "anf", "anf", "usgov", "connected"),
+            ]
+            for idx, (hp, raw_pst, norm_pst, cloud, conn) in enumerate(cases):
+                case_dir = tmp_dir / f"byo-{idx}"
+                case_dir.mkdir()
+                intake = _make_intake_v2(
+                    hostPlacement=hp,
+                    profileStorageType=raw_pst,
+                    cloud=cloud,
+                    connectivity=conn,
+                    preferredRegions=["usgovvirginia"] if cloud == "usgov" else ["centralus"],
+                )
+                intake_path = case_dir / "intake.json"
+                intake_path.write_text(json.dumps(intake, indent=2), encoding="utf-8")
+
+                # Pre-create sentinel --out files to prove exit 3 leaves pre-existing --out untouched.
+                py_stale_out = case_dir / "py-stale-deploy.json"
+                ps_stale_out = case_dir / "ps-stale-deploy.json"
+                stale_sentinel = '{"stale":"must-not-be-overwritten"}\n'
+                py_stale_out.write_text(stale_sentinel, encoding="utf-8")
+                ps_stale_out.write_text(stale_sentinel, encoding="utf-8")
+
+                py_handoff_out = case_dir / "py-handoff.json"
+                ps_handoff_out = case_dir / "ps-handoff.json"
+
+                py_proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(py_script),
+                        "--c19",
+                        str(intake_path),
+                        "--strict-interrogation",
+                        "--now-utc",
+                        SYNTHETIC_NOW_UTC,
+                        "--out",
+                        str(py_stale_out),
+                        "--handoff-out",
+                        str(py_handoff_out),
+                    ],
+                    cwd=REPO_ROOT,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(py_proc.returncode, 3, f"{hp}: Python exit {py_proc.returncode}\n{py_proc.stderr}")
+                self.assertEqual(py_proc.stdout.strip(), "", "stdout must be empty when --handoff-out is provided")
+                self.assertIn("byo-deployer-handoff/v1", py_proc.stderr)
+                self.assertEqual(py_stale_out.read_text(encoding="utf-8"), stale_sentinel)
+
+                ps_proc = subprocess.run(
+                    [
+                        "pwsh",
+                        "-NoProfile",
+                        "-NonInteractive",
+                        "-File",
+                        str(PS_CONVERTER),
+                        "-Path",
+                        str(intake_path),
+                        "-NowUtc",
+                        SYNTHETIC_NOW_UTC,
+                        "-OutputPath",
+                        str(ps_stale_out),
+                        "-HandoffOutputPath",
+                        str(ps_handoff_out),
+                        "-RepoRoot",
+                        str(REPO_ROOT),
+                    ],
+                    cwd=REPO_ROOT,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(ps_proc.returncode, 3, f"{hp}: PS exit {ps_proc.returncode}\n{ps_proc.stderr}")
+                self.assertEqual(ps_proc.stdout.strip(), "", "PS stdout must be empty when -HandoffOutputPath is set")
+                self.assertIn("byo-deployer-handoff/v1", ps_proc.stderr)
+                self.assertEqual(ps_stale_out.read_text(encoding="utf-8"), stale_sentinel)
+
+                py_doc = json.loads(py_handoff_out.read_text(encoding="utf-8"))
+                ps_doc = json.loads(ps_handoff_out.read_text(encoding="utf-8"))
+                validate_byo_deployer_handoff(py_doc)
+                self.assertEqual(py_doc["deployerContract"], "none")
+                self.assertEqual(py_doc["hostPlacement"], hp)
+                self.assertEqual(py_doc["profileStorageType"], norm_pst)
+                self.assertEqual(py_doc["connectivity"], conn)
+                self.assertEqual(len(py_doc["billingDisclosures"]), 5)
+                self.assertEqual(len(py_doc["teardownDisclosures"]), 10)
+                self.assertEqual(py_doc, ps_doc, f"{hp}: Python/PS handoff dict mismatch")
+                self.assertEqual(jcs_dumps(py_doc), jcs_dumps(ps_doc), f"{hp}: JCS mismatch")
+                self.assertEqual(sha256_jcs(py_doc), sha256_jcs(ps_doc), f"{hp}: SHA-256 mismatch")
+
+                # Verify JS buildByoDeployerHandoff produces identical JCS/SHA-256
+                js_json = subprocess.check_output(
+                    [
+                        "node",
+                        "-e",
+                        (
+                            "const D = require('./site/deploy/deploy-core.js'); "
+                            "const fs = require('node:fs'); "
+                            f"const intake = D.parseIntake(fs.readFileSync({json.dumps(str(intake_path))}, 'utf8')); "
+                            f"const h = D.buildByoDeployerHandoff({{ cloud: {json.dumps(cloud)} }}, intake); "
+                            "console.log(JSON.stringify(h));"
+                        ),
+                    ],
+                    cwd=REPO_ROOT,
+                    text=True,
+                )
+                js_doc = json.loads(js_json)
+                self.assertEqual(py_doc, js_doc, f"{hp}: Python/JS handoff dict mismatch")
+                self.assertEqual(sha256_jcs(py_doc), sha256_jcs(js_doc))
+
+            # Verify stdout-only emission + --allow-byo-handoff / -AllowByoHandoff exit 0
+            sample_intake = tmp_dir / "byo-0" / "intake.json"
+            py_stdout_proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(py_script),
+                    "--c19",
+                    str(sample_intake),
+                    "--strict-interrogation",
+                    "--now-utc",
+                    SYNTHETIC_NOW_UTC,
+                    "--allow-byo-handoff",
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(py_stdout_proc.returncode, 0)
+            self.assertEqual(json.loads(py_stdout_proc.stdout)["schema"], "byo-deployer-handoff/v1")
+            self.assertIn("byo-deployer-handoff/v1", py_stdout_proc.stderr)
+
+            ps_stdout_proc = subprocess.run(
+                [
+                    "pwsh",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-File",
+                    str(PS_CONVERTER),
+                    "-Path",
+                    str(sample_intake),
+                    "-NowUtc",
+                    SYNTHETIC_NOW_UTC,
+                    "-AllowByoHandoff",
+                    "-RepoRoot",
+                    str(REPO_ROOT),
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(ps_stdout_proc.returncode, 0)
+            self.assertEqual(json.loads(ps_stdout_proc.stdout)["schema"], "byo-deployer-handoff/v1")
+            self.assertIn("byo-deployer-handoff/v1", ps_stdout_proc.stderr)
+
+            # Verify --out == --handoff-out collision fails closed with exit 1 in both CLIs
+            collide_path = tmp_dir / "collide.json"
+            py_collide = subprocess.run(
+                [
+                    sys.executable,
+                    str(py_script),
+                    "--c19",
+                    str(sample_intake),
+                    "--strict-interrogation",
+                    "--now-utc",
+                    SYNTHETIC_NOW_UTC,
+                    "--out",
+                    str(collide_path),
+                    "--handoff-out",
+                    str(collide_path),
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(py_collide.returncode, 1)
+            self.assertFalse(collide_path.exists())
+
+            ps_collide = subprocess.run(
+                [
+                    "pwsh",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-File",
+                    str(PS_CONVERTER),
+                    "-Path",
+                    str(sample_intake),
+                    "-NowUtc",
+                    SYNTHETIC_NOW_UTC,
+                    "-OutputPath",
+                    str(collide_path),
+                    "-HandoffOutputPath",
+                    str(collide_path),
+                    "-RepoRoot",
+                    str(REPO_ROOT),
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(ps_collide.returncode, 1)
+            self.assertFalse(collide_path.exists())
+
+            # Verify pre-branch waiver validation still fails closed BEFORE BYO handoff branch
+            expired_waiver_intake = _make_intake_v2(
+                hostPlacement="azure-local",
+                waivers=[
+                    {
+                        "checkId": "asm-files-private-endpoint",
+                        "scopeId": "sub-1a2b3c4d",
+                        "reasonCode": "third-party-equivalent",
+                        "approverRole": "security-architect",
+                        "expiryDays": 30,
+                        "approvedOn": "2026-10-01",
+                        "evidenceHash": VALID_WAIVER_HASH,
+                    }
+                ],
+            )
+            with self.assertRaises(CompileConfigError) as w_ctx:
+                compile_byo_deployer_handoff(
+                    expired_waiver_intake,
+                    strict_interrogation=True,
+                    now_utc=SYNTHETIC_NOW_UTC,
+                )
+            self.assertIn("expired", str(w_ctx.exception))
+
+            # Verify Python argparse syntax error still exits 2
+            py_syntax_err = subprocess.run(
+                [sys.executable, str(py_script), "--unknown-flag"],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(py_syntax_err.returncode, 2)
 
 
 if __name__ == "__main__":

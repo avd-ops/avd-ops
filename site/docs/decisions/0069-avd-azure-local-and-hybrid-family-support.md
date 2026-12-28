@@ -111,6 +111,8 @@ Promote all four draft checks from `gaps/hybrid-scope.md` into `method.json` plu
 
 **Pin bump sequencing:** Release `avd-assess` (Wave 1B) and update `PINS.json` / lock files strictly before merging Wave 2 consumer PRs. All Wave 1 and Wave 2 work is proven offline at `$0` cloud spend using synthetic fixtures; live-API collector/execution paths (`Microsoft.Authorization/roleAssignments/read`, `Microsoft.HybridCompute/machines/runCommands`) stay tagged **`standing: guarded`** until verified in a separate spend-gated lab pass requiring `avd-sandbox-handoff` Mode 0, a written cost estimate, and explicit owner `go batch <id> $<total>` approval.
 
+**Wave 2A status (2026-12-28):** `avd-ops` ships the canonical `byo-deployer-handoff/v1` contract (`deployerContract: "none"`, exit `3` default / `0` with `--allow-byo-handoff`), `/deploy/` UI lock + static `learnLinks`, and dedicated `site/deploy/` XSS/URI tests alongside Wave 2A updates in `avd-current-state` and `avd-benchmark` (with C25 `/v2` preserved byte-identical).
+
 ### Consequences
 
 - **Good:** Closes the `avd-hybrid` and `mixed` blind spots end to end without breaking ADR 0059's C25 `/v2` freeze, duplicating IaC templates, or allowing fail-open Azure IaaS compiles between waves.

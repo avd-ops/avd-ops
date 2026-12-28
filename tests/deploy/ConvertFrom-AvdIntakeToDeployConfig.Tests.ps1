@@ -741,3 +741,142 @@ Describe 'C37 CAF Bindings, Audit Retention Gate, and StrictNaming Parity' {
         } | Should -Throw '*E_RESERVED_LAB_TAG*'
     }
 }
+
+Describe 'Wave 2A Option 1 BYO-Deployer Handoff (-HandoffOutputPath, -AllowByoHandoff, Exit Codes 3/0/1)' {
+    It 'emits schema-valid byo-deployer-handoff/v1 with exit 3 default, exit 0 with -AllowByoHandoff, untouched -OutputPath, and stderr-only notices' {
+        $dir = New-HardenedDirectory -Path (Join-Path $script:TestTempRoot 'byo-handoff')
+        $byoSchema = (Get-DeployContract -RepoRoot $script:RepoRoot).ByoHandoffSchema
+
+        foreach ($hp in @('azure-local', 'avd-hybrid', 'mixed')) {
+            $intake = New-ValidIntakeV2 -ProfileStorageType 'azureFiles'
+            $intake['hostPlacement'] = $hp
+            $intake['connectivity'] = 'connected'
+            $intakePath = Write-IntakeJsonFile -Directory $dir -FileName "byo-$hp.json" -Intake $intake
+            $staleOut = Join-Path $dir "stale-$hp.json"
+            $staleSentinel = '{"stale":true}' + "`n"
+            [void](Write-AtomicHardenedFile -Path $staleOut -Content $staleSentinel -BaseDirectory $dir)
+            $handoffOut = Join-Path $dir "handoff-$hp.json"
+
+            $psi = [System.Diagnostics.ProcessStartInfo]::new('pwsh')
+            $psi.ArgumentList.Add('-NoProfile')
+            $psi.ArgumentList.Add('-NonInteractive')
+            $psi.ArgumentList.Add('-File')
+            $psi.ArgumentList.Add($script:ConverterScriptPath)
+            $psi.ArgumentList.Add('-Path')
+            $psi.ArgumentList.Add($intakePath)
+            $psi.ArgumentList.Add('-NowUtc')
+            $psi.ArgumentList.Add('2026-12-27T04:00:00Z')
+            $psi.ArgumentList.Add('-OutputPath')
+            $psi.ArgumentList.Add($staleOut)
+            $psi.ArgumentList.Add('-HandoffOutputPath')
+            $psi.ArgumentList.Add($handoffOut)
+            $psi.ArgumentList.Add('-RepoRoot')
+            $psi.ArgumentList.Add($script:RepoRoot)
+            $psi.RedirectStandardOutput = $true
+            $psi.RedirectStandardError = $true
+            $psi.UseShellExecute = $false
+            $proc = [System.Diagnostics.Process]::Start($psi)
+            $stdout = $proc.StandardOutput.ReadToEnd()
+            $stderr = $proc.StandardError.ReadToEnd()
+            $proc.WaitForExit()
+
+            $proc.ExitCode | Should -Be 3 -Because "BYO handoff for $hp must default to exit 3 (stderr: $stderr)"
+            $stdout.Trim() | Should -Be ''
+            $stderr | Should -Match 'byo-deployer-handoff/v1'
+            [System.IO.File]::ReadAllText($staleOut) | Should -BeExactly $staleSentinel
+
+            $doc = Read-DeployJsonSafe -Path $handoffOut
+            (Test-DeployJsonSchema -Data $doc -Schema $byoSchema -ThrowOnError).Valid | Should -BeTrue
+            $doc['deployerContract'] | Should -Be 'none'
+            $doc['hostPlacement'] | Should -Be $hp
+            $doc['profileStorageType'] | Should -Be 'azure-files'
+            $doc['billingDisclosures'].Count | Should -Be 5
+            $doc['teardownDisclosures'].Count | Should -Be 10
+        }
+
+        # -AllowByoHandoff returns exit 0 and emits pure JSON on stdout when -HandoffOutputPath is omitted
+        $hybridPath = Join-Path $dir 'byo-avd-hybrid.json'
+        $psi0 = [System.Diagnostics.ProcessStartInfo]::new('pwsh')
+        foreach ($arg in @('-NoProfile', '-NonInteractive', '-File', $script:ConverterScriptPath, '-Path', $hybridPath, '-NowUtc', '2026-12-27T04:00:00Z', '-AllowByoHandoff', '-RepoRoot', $script:RepoRoot)) {
+            $psi0.ArgumentList.Add($arg)
+        }
+        $psi0.RedirectStandardOutput = $true
+        $psi0.RedirectStandardError = $true
+        $psi0.UseShellExecute = $false
+        $proc0 = [System.Diagnostics.Process]::Start($psi0)
+        $stdout0 = $proc0.StandardOutput.ReadToEnd()
+        $stderr0 = $proc0.StandardError.ReadToEnd()
+        $proc0.WaitForExit()
+        $proc0.ExitCode | Should -Be 0
+        $stderr0 | Should -Match 'byo-deployer-handoff/v1'
+        $parsed0 = Read-DeployJsonSafe -RawText $stdout0
+        (Test-DeployJsonSchema -Data $parsed0 -Schema $byoSchema -ThrowOnError).Valid | Should -BeTrue
+    }
+
+    It 'fails closed exit 1 on L3 disconnected, azure + local-smb, expired waiver pre-branch, and -OutputPath == -HandoffOutputPath' {
+        $dir = New-HardenedDirectory -Path (Join-Path $script:TestTempRoot 'byo-fail')
+
+        # 1. L3 disconnected
+        $l3 = New-ValidIntakeV2
+        $l3['hostPlacement'] = 'azure-local'
+        $l3['connectivity'] = 'disconnected'
+        $l3Path = Write-IntakeJsonFile -Directory $dir -FileName 'l3.json' -Intake $l3
+
+        # 2. azure + local-smb
+        $azSmb = New-ValidIntakeV2 -ProfileStorageType 'local-smb'
+        $azSmb['hostPlacement'] = 'azure'
+        $azSmbPath = Write-IntakeJsonFile -Directory $dir -FileName 'az-smb.json' -Intake $azSmb
+
+        # 3. Expired waiver before BYO branch
+        $expByo = New-ValidIntakeV2 -Waivers @(
+            [ordered]@{
+                checkId      = 'asm-files-private-endpoint'
+                scopeId      = 'sub-1a2b3c4d'
+                reasonCode   = 'third-party-equivalent'
+                approverRole = 'security-architect'
+                expiryDays   = 30
+                approvedOn   = '2026-10-01'
+                evidenceHash = $script:ValidHash
+            }
+        )
+        $expByo['hostPlacement'] = 'azure-local'
+        $expPath = Write-IntakeJsonFile -Directory $dir -FileName 'exp-byo.json' -Intake $expByo
+
+        foreach ($pair in @(@($l3Path, 'disconnected'), @($azSmbPath, 'local-smb'), @($expPath, 'expired'))) {
+            $psiErr = [System.Diagnostics.ProcessStartInfo]::new('pwsh')
+            foreach ($arg in @('-NoProfile', '-NonInteractive', '-File', $script:ConverterScriptPath, '-Path', $pair[0], '-NowUtc', '2026-12-27T04:00:00Z', '-RepoRoot', $script:RepoRoot)) {
+                $psiErr.ArgumentList.Add($arg)
+            }
+            $psiErr.RedirectStandardOutput = $true
+            $psiErr.RedirectStandardError = $true
+            $psiErr.UseShellExecute = $false
+            $procErr = [System.Diagnostics.Process]::Start($psiErr)
+            $outErr = $procErr.StandardOutput.ReadToEnd()
+            $errText = $procErr.StandardError.ReadToEnd()
+            $procErr.WaitForExit()
+            $procErr.ExitCode | Should -Be 1
+            $outErr.Trim() | Should -Be ''
+            $errText | Should -Match $pair[1]
+        }
+
+        # 4. -OutputPath == -HandoffOutputPath collision
+        $validByo = New-ValidIntakeV2
+        $validByo['hostPlacement'] = 'azure-local'
+        $validByoPath = Write-IntakeJsonFile -Directory $dir -FileName 'valid-byo.json' -Intake $validByo
+        $collideFile = Join-Path $dir 'collide.json'
+        $psiCol = [System.Diagnostics.ProcessStartInfo]::new('pwsh')
+        foreach ($arg in @('-NoProfile', '-NonInteractive', '-File', $script:ConverterScriptPath, '-Path', $validByoPath, '-NowUtc', '2026-12-27T04:00:00Z', '-OutputPath', $collideFile, '-HandoffOutputPath', $collideFile, '-RepoRoot', $script:RepoRoot)) {
+            $psiCol.ArgumentList.Add($arg)
+        }
+        $psiCol.RedirectStandardOutput = $true
+        $psiCol.RedirectStandardError = $true
+        $psiCol.UseShellExecute = $false
+        $procCol = [System.Diagnostics.Process]::Start($psiCol)
+        $null = $procCol.StandardOutput.ReadToEnd()
+        $errCol = $procCol.StandardError.ReadToEnd()
+        $procCol.WaitForExit()
+        $procCol.ExitCode | Should -Be 1
+        $errCol | Should -Match 'same path'
+        Test-Path -LiteralPath $collideFile | Should -BeFalse
+    }
+}
