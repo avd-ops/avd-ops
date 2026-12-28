@@ -1,7 +1,7 @@
 {
   "$comment": "The one list of credits on avd-ops.dev/credits.html, built by scripts/site/build-credits.mjs. Link upstream and say what we use it for in our own words; never restate the source. A license is what the repo's LICENSE file says, read on the date in 'checked'. Name a person only if they are a public contributor to these repos or have said yes. Neutral third-party names are allowed per decision 0036 (no endorsements or private repo names). Public sources only.",
   "org": "avd-ops",
-  "checked": "2026-12-18",
+  "checked": "2026-12-27",
   "adopted": [
     {
       "name": "Azure Verified Modules",
@@ -162,6 +162,24 @@
       "in": [
         "avd-landing-zone"
       ]
+    },
+    {
+      "name": "Azure Policy built-in definitions",
+      "url": "https://github.com/Azure/azure-policy",
+      "license": "MIT",
+      "job": "Pinned source for 40 Desktop Virtualization, Monitoring, and Azure Government Mission built-in policy definitions and initiatives cited by definition name",
+      "in": [
+        "avd-assess"
+      ]
+    },
+    {
+      "name": "Windows App Kiosk Solutions",
+      "url": "https://github.com/Azure/WindowsAppKiosk",
+      "license": "MIT",
+      "job": "Microsoft kiosk configuration reference for Windows App endpoints and the air-gapped government cloud Remote Desktop Client fallback",
+      "in": [
+        "avd-assess"
+      ]
     }
   ],
   "tooling": [
@@ -316,6 +334,48 @@
       "url": "https://github.com/NVIDIA/NOCA",
       "license": "Apache-2.0",
       "why": "Experimental computer-use agent and standalone HTTPS target controllers (v0.0.1, pinned at commit c0b61d3). Tracked as parked self-hosted BYO external CUA executor prior art (decisions 0022 and 0045), a reference for four Windows UIA/SendInput hardening patterns in avd-benchmark Phase 2, and a separate future CUA-on-AVD workload research track. Zero code is bundled or adopted into core Cloud Shell tooling"
+    },
+    {
+      "name": "Azure Quick Review (azqr)",
+      "url": "https://github.com/Azure/azqr",
+      "license": "MIT",
+      "why": "Active CLI scanner running Azure Resource Graph recommendations alongside vendored APRL queries. Tracked as prior art and an interoperability target alongside ARI and WARA; zero code is bundled"
+    },
+    {
+      "name": "AgentOps Accelerator",
+      "url": "https://github.com/Azure/agentops",
+      "license": "MIT",
+      "why": "Microsoft Foundry agent evaluation and release-readiness toolkit. Referenced as prior art for baseline regression diffs and doctor evidence packs; zero code is bundled"
+    },
+    {
+      "name": "Azure SRE Agent Plugins",
+      "url": "https://github.com/Azure/sre-agent-plugins",
+      "license": "MIT",
+      "why": "Plugin marketplace and instruction-based read-only operational packs for Azure SRE Agent. Referenced as prior art for plugin packaging alongside Agent Plugins 1.0"
+    },
+    {
+      "name": "Azure Resiliency Agent",
+      "url": "https://github.com/Azure/azure-resiliency-agent",
+      "license": "MIT",
+      "why": "Agent Plugins 1.0 reference pairing GitHub Copilot workflows with Azure MCP tools for resiliency assessment. Tracked as a packaging and ecosystem benchmark"
+    },
+    {
+      "name": "AVD Operator",
+      "url": "https://github.com/Azure/avd-operator",
+      "license": "MIT",
+      "why": "Function App, App Configuration, and Key Vault automation for AVD session-host lifecycle management. Cited as prior art only due to its heavier runtime prerequisites and stored service principal secret"
+    },
+    {
+      "name": "Azure Governance Visualizer (AzGovViz)",
+      "url": "https://github.com/Azure/Azure-Governance-Visualizer",
+      "license": "MIT",
+      "why": "PowerShell tenant governance visualizer mapping Management Groups, Azure Policy, and RBAC hierarchies. Referenced as an integration pointer so avd-current-state does not reinvent tenant-wide governance mapping"
+    },
+    {
+      "name": "Enterprise Azure Policy as Code (EPAC)",
+      "url": "https://github.com/Azure/enterprise-azure-policy-as-code",
+      "license": "MIT",
+      "why": "Git-based lifecycle tooling for Azure Policy definitions, initiatives, and assignments. Referenced as a governance integration pointer alongside avd-assess policy mappings"
     }
   ],
   "references": {
