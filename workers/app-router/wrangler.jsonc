@@ -4,10 +4,9 @@
   "main": "src/index.mjs",
   "compatibility_date": "2026-11-15",
   "observability": {
-    "enabled": true,
-    "traces": {
-      "enabled": true
-    }
+    "enabled": false,
+    "logs": { "enabled": false, "persist": false },
+    "traces": { "enabled": false, "persist": false }
   },
   "routes": [
     {

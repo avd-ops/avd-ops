@@ -21,7 +21,7 @@ export function renderHubHtml() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>avd-ops public demo</title>
-<meta name="description" content="Public interactive demo hub for avd-ops using static Contoso sample data. Zero auth, zero backend, zero Azure spend.">
+<meta name="description" content="Public interactive demo hub for avd-ops using static Contoso sample data. Zero auth, no user data is stored by the app, zero Azure spend.">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="describedby" href="/llms.txt" type="text/plain">
 <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/ai-catalog+json">
@@ -43,7 +43,7 @@ ${renderNoticeHtml('https://avd-ops.dev/', { extraBullets: [DISCLAIMER.demoNote]
 <section class="hero" aria-labelledby="h-demo">
 <div class="hero-copy">
 <h1 id="h-demo">avd-ops public demo</h1>
-<p class="lede">Explore the browser portals on static Contoso sample data. Nothing authenticates to Azure, nothing is stored, and no cloud resources are created.</p>
+<p class="lede">Explore the browser portals on static Contoso sample data. Nothing authenticates to Azure, no user data is stored by the app, and no cloud resources are created.</p>
 <div class="actions"><a class="cta" href="/workbench/">Open AVD Workbench demo</a><a class="cta ghost" href="/deploy/">Open Deploy demo</a><a class="cta ghost" href="/assess/">Open Assess demo</a><a class="cta ghost" href="https://avd-ops.dev/">Read the docs on avd-ops.dev</a></div>
 </div>
 </section>
@@ -55,7 +55,7 @@ ${cards}
 </section>
 </main>
 </div>
-<footer class="foot"><div class="in"><p>Project documentation and architecture live at <a href="https://avd-ops.dev/">avd-ops.dev</a>.</p>
+<footer class="foot"><div class="in"><p>Project documentation and architecture live at <a href="https://avd-ops.dev/">avd-ops.dev</a>. <a href="https://avd-ops.dev/legal.html">Legal</a> &middot; <a href="https://avd-ops.dev/privacy.html">Privacy</a></p>
 <p>Every repo is open source, under MIT unless a folder says otherwise. Azure, Azure Virtual Desktop, Microsoft Entra, Intune and FSLogix are trademarks of Microsoft. Third-party product names and trademarks belong to their respective owners and appear for neutral technical identification only.</p>
 <p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div></footer>
 <script type="module" src="/assets/webmcp.js"></script>
