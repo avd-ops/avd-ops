@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "upstream.schema.json",
+  "title": "Upstream asks for Microsoft and community tools",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["feature_gaps", "api_asks", "docs_packaging"],
+  "properties": {
+    "feature_gaps": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/entry"}
+    },
+    "api_asks": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/entry"}
+    },
+    "docs_packaging": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/entry"}
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "evidence", "why", "fix", "status"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+        "title": {"type": "string", "minLength": 5},
+        "evidence": {"type": "string", "pattern": "^https://"},
+        "why": {"type": "string", "minLength": 5},
+        "fix": {"type": "string", "minLength": 5},
+        "status": {"enum": ["candidate", "drafted", "raised", "fixed", "declined", "closed"]},
+        "link": {"type": "string", "pattern": "^https://"},
+        "note": {"type": "string", "minLength": 3}
+      }
+    }
+  }
+}

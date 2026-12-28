@@ -9,7 +9,23 @@ feature_gaps:
     why: "Deploying to a region without availability zones fails with LocationNotSupportAvailabilityZones unless the caller overrides a nested default it can't see from the parent module"
     fix: "Default the public IPs' zones to the NAT Gateway's own zones, or to none"
     status: candidate
-    note: "Check the current module version in Azure/bicep-registry-modules before raising"
+    note: "Verified 2026-12-27 on Azure/bicep-registry-modules avm/res/network/nat-gateway v2.1: main.bicep passes availabilityZone != -1 ? [availabilityZone] : null to public-ip-address:0.12.0 whose default is [1, 2, 3], where Bicep treats null as using the default rather than []"
+  - id: azure-double-resource-groups-2021-04-01-head
+    title: "Azure Double: serve ResourceGroups HEAD api-version=2021-04-01 for Azure PowerShell Az.Resources"
+    evidence: "https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/operations/README.md"
+    why: "New-AzResourceGroup and default Remove-AzResourceGroup in Az.Resources 9.1.0 send pre-flight HEAD with api-version=2021-04-01 and stop on HTTP 501 before reaching PUT or DELETE"
+    fix: "Track 2021-04-01 ResourceGroups coverage in a follow-up after Azure/double#951 (2022-09-01 and 2025-04-01)"
+    status: raised
+    link: "https://github.com/Azure/double/issues/947#issuecomment-8132129165"
+    note: "Target: Azure/double; reported 2026-12-27"
+  - id: azqr-avd-hostpool-kql-rules
+    title: "Azure Quick Review (azqr): fix AVD agentUpdate KQL rule 979ff8be and add native vdpool-001..003 rules"
+    evidence: "https://github.com/avd-ops/avd-assess/blob/main/references/azqr.yaml"
+    why: "APRL hostPools rule 979ff8be flags validation pools and Cloud PC resources and lacks coverage for publicNetworkAccess and DepthFirst pooled maxSessionLimit"
+    fix: "Land a 2-PR sequence fixing 979ff8be and adding native vdpool-001..003 ARG rules per maintainer placement guidance"
+    status: raised
+    link: "https://github.com/Azure/azqr/issues/1157"
+    note: "Target: Azure/azqr; proposed 2026-12-27"
 api_asks:
   - id: graph-sp-unlisted-delegated-scopes
     title: "Microsoft Graph's service principal doesn't list every delegated permission it issues"
@@ -17,6 +33,7 @@ api_asks:
     why: "Tooling that looks scopes up in oauth2PermissionScopes reports a real delegated permission as missing"
     fix: "List every issued delegated scope, or document which ones are left out"
     status: candidate
+    note: "Checked 2026-12-27 against Microsoft Graph permissions docs; still undocumented"
 docs_packaging:
   - id: azure-files-entra-kerberos-channel-encryption
     title: "Azure Files: say that Entra Kerberos sessions are denied when AES-256-GCM is the only SMB channel encryption"
@@ -24,11 +41,32 @@ docs_packaging:
     why: "Hardening the share to AES-256-GCM only breaks FSLogix for cloud-only users with a plain access denied, and the cause took a long bisect to find"
     fix: "A note in the Entra Kerberos and SMB security settings pages"
     status: candidate
-    note: "Check the current docs before raising"
+    note: "Checked 2026-12-27 against files-smb-protocol; still no Entra Kerberos AES-256-GCM-only caveat"
   - id: avd-fslogix-cloud-only-prerequisites
     title: "AVD prerequisites: FSLogix on Entra joined hosts no longer needs hybrid users"
     evidence: "https://github.com/avd-ops/avd-assess/blob/main/observations/fslogix-cloud-only-users-work.yaml"
     why: "The prerequisites and Entra joined session host pages say FSLogix needs hybrid accounts, while the Azure Files Entra Kerberos and FSLogix profile container pages support cloud-only users, and the landing zone runs that way; readers of the older pages plan AD DS they don't need"
     fix: "Say on both AVD pages that cloud-only and external identities work in the Azure public cloud, and link the Entra Kerberos page"
     status: candidate
-    note: "Pages checked 2026-10-21 (avd-assess references avd-prerequisites, avd-entra-joined-hosts); check again before raising"
+    note: "Checked 2026-12-27 after May 2026 GA; virtual-desktop/prerequisites#fslogix-profile-container and azure-ad-joined-session-hosts#user-profiles still state hybrid accounts are required"
+  - id: trv2-settings-catalog-required-children
+    title: "Intune Settings Catalog API: document all 7 required child instances for Tenant Restrictions v2 and Edge v83diff DnsOverHttpsMode ID"
+    evidence: "https://github.com/avd-ops/avd-assess/blob/main/observations/trv2-settings-catalog-required-children.yaml"
+    why: "Omitting any of the 4 optional child instances under configuretenantrestrictions_1 fails with HTTP 400 BadRequest (minDeviceOccurrence: 1), and Edge DnsOverHttpsMode uses microsoft_edgev83diff~policy~... rather than microsoft_edge~policy~..."
+    fix: "Document the required 7-child payload shape (including empty strings/arrays for optional fields) and exact Edge v83diff setting ID in Intune Graph configurationPolicies guidance"
+    status: candidate
+    note: "Observed 2026-12-23 via Microsoft Graph /beta/deviceManagement/configurationPolicies"
+  - id: aca-easy-auth-return401-options-preflight
+    title: "Azure Container Apps Easy Auth: document that Return401 blocks CORS OPTIONS preflights unless ingress.corsPolicy is set"
+    evidence: "https://github.com/avd-ops/avd-assess/blob/main/observations/aca-easy-auth-return401-options-preflight.yaml"
+    why: "Browser clients calling Easy Auth Return401 endpoints fail on unauthenticated CORS preflight OPTIONS requests with HTTP 401 and no Access-Control-Allow-Origin header unless ACA ingress.corsPolicy handles preflight before Return401"
+    fix: "Add a CORS preflight note and exact-origin ingress.corsPolicy example to the Container Apps built-in authentication docs"
+    status: candidate
+    note: "Observed 2026-12-23 on authConfigs@2024-03-01 with Return401 and tokenStore disabled"
+  - id: avd-screen-capture-settings-catalog-graph-ids
+    title: "Intune Settings Catalog API: document Graph setting IDs for AVD screen capture protection and directional clipboard"
+    evidence: "https://github.com/avd-ops/avd-assess/blob/main/observations/avd-screen-capture-not-in-builtin-settings-catalog.yaml"
+    why: "Learn docs confirm both settings appear in the Intune Settings Catalog portal picker under Administrative templates (Azure Virtual Desktop and Device and Resource Redirection), but a Graph /beta/deviceManagement/configurationSettings lookup scoped to admx_terminalserver_* only surfaced ts_client_clipboard"
+    fix: "Document the exact Graph configurationSettings IDs (for example AVD-specific ADMX setting IDs) alongside the portal picker paths on screen-capture-protection and clipboard-transfer-direction-data-types"
+    status: candidate
+    note: "Reconciled 2026-12-27 against Learn docs; re-check Graph /beta/deviceManagement/configurationSettings for AVD-specific ADMX prefixes before raising"

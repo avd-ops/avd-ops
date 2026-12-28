@@ -4,7 +4,7 @@
 Generated:
   - the index table in docs/knowledge/README.md (from page front matter)
   - the list in docs/knowledge/decisions/README.md (from decision records)
-  - the tables in troubleshooting/README.md, anthropic/upstream-contributions.md and experts.md (from YAML)
+  - the tables in troubleshooting/README.md, upstream-contributions.md and experts.md (from YAML)
   - the "Related knowledge bases" table in docs/knowledge/README.md (from family.yaml)
   - a folder's table of its own pages, in any README.md with a folder-index block (from front matter)
   - llms.txt at the repo root (from all of the above)
@@ -265,7 +265,7 @@ def targets() -> dict[Path, str]:
             "experts-balance": render_expert_balance,
             **{f"experts-{s}": (lambda s=s: render_experts(s)) for s in ("tracked", "watch", "declined", "nominated")},
         },
-        KB_DIR / "anthropic" / "upstream-contributions.md": {
+        kblib.UPSTREAM.parent / "upstream-contributions.md": {
             s: (lambda s=s: render_upstream(s)) for s in ("feature_gaps", "api_asks", "docs_packaging")
         },
     }
