@@ -1,5 +1,5 @@
 // The starters in templates/ (docs/design-system.md, "Start a new page"): built from the release, the page one
-// safe under a strict CSP, the artifact one self-contained apart from Google Fonts, and both carrying the notice.
+// safe under a strict CSP, the artifact one fully self-contained with zero external requests, and both carrying the notice.
 // Run: node --test "tests/*.test.mjs"
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,14 +42,15 @@ test('the page starter needs no inline script or style and loads only the vendor
   for (const f of ['avd-ops.css', 'avd-ops-shell.css', 'theme.js', 'brand/favicon.svg', 'brand/mark.svg']) assert.ok(h.includes(`assets/${f}`), f);
 });
 
-test('the artifact starter is one file: tokens, shell and theme.js inlined, fonts only from Google Fonts', () => {
+test('the artifact starter is one file: tokens, shell and theme.js inlined, zero external font CDNs', () => {
   const h = read('templates/artifact.html');
   assert.doesNotMatch(h, /<!doctype|<(html|head|body)[\s>]/i, 'the artifact host adds the document skeleton');
   assert.match(h.slice(0, 8192), /<title>[^<]+<\/title>/, 'title in the first 8KB');
   assert.match(h, /<meta name="claude:viewport-fit-sides" content="cover">/);
   assert.doesNotMatch(h, /@font-face|url\("fonts\//, 'no self-hosted font paths');
+  assert.doesNotMatch(h, /fonts\.(googleapis|gstatic)\.com/, 'no external font CDN hosts');
   for (const [, url] of h.matchAll(/(?:src|<link[^>]*href)="([^"]+)"/g)) {
-    assert.match(url, /^(data:image\/svg\+xml;base64,|https:\/\/fonts\.(googleapis|gstatic)\.com(\/|$))/, `loads ${url}`);
+    assert.match(url, /^data:image\/svg\+xml;base64,/, `loads ${url}`);
   }
   // Every color token is defined on bare :root and again in both dark blocks, the shape the artifact host expects.
   assert.match(h, /\n:root\{[\s\S]*?--bg:/);
