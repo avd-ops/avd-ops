@@ -529,7 +529,7 @@ Describe '2. A6 Tier 2 Egress Probe EstimateOnly, Guards, Probe Execution & Clea
         }
     }
 
-    It 'runs -PreflightOnly -LiveEgressProbe -EstimateOnly offline with Standard_B2s_v2 ceiling and rejects -PreflightOnly -EstimateOnly without -LiveEgressProbe' {
+    It 'runs -PreflightOnly -LiveEgressProbe -EstimateOnly offline with dynamic worst-case Dv6 ceiling and rejects -PreflightOnly -EstimateOnly without -LiveEgressProbe' {
         $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
         $cfg['teardownDeadlineUtc'] = '2027-01-05T00:00:00Z'
         $cfg['existingSubnetResourceId'] = $script:SubnetId
@@ -553,7 +553,7 @@ Describe '2. A6 Tier 2 Egress Probe EstimateOnly, Guards, Probe Execution & Clea
         $estDoc = Read-DeployJsonSafe -Path $estFile
         $estDoc['schema'] | Should -Be 'written-cost-estimate/v2'
         $estDoc['horizonHours'] | Should -Be 1
-        [decimal]$estDoc['totalCeilingUsd'] | Should -Be 0.15D
+        [decimal]$estDoc['totalCeilingUsd'] | Should -Be 0.16D
         $estDoc['estimateDigest'] | Should -Match '^[0-9a-f]{64}$'
 
         # -PreflightOnly -EstimateOnly without -LiveEgressProbe fails closed
@@ -882,14 +882,14 @@ Describe '2. A6 Tier 2 Egress Probe EstimateOnly, Guards, Probe Execution & Clea
             param($url, $handler)
             $script:SeenProbeUrls.Add($url)
             $decoded = [Uri]::UnescapeDataString($url)
-            if ($decoded -match "armSkuName eq 'Standard_B2s_v2'") {
+            if ($decoded -match "armSkuName eq 'Standard_D2as_v6'") {
                 return [pscustomobject]@{
                     StatusCode = 200
                     Body       = (@{
                         Items        = @(
-                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.9999; unitOfMeasure = '1 Hour'; productName = 'Virtual Machines Bsv2 Series Windows'; skuName = 'B2s v2'; meterName = 'B2s v2' },
-                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.8888; unitOfMeasure = '1 Hour'; productName = 'Virtual Machines Bsv2 Series'; skuName = 'B2s v2 Spot'; meterName = 'B2s v2 Spot' },
-                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.2500; unitOfMeasure = '1 Hour'; productName = 'Virtual Machines Bsv2 Series'; skuName = 'B2s v2'; meterName = 'B2s v2' }
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.9999; unitOfMeasure = '1 Hour'; productName = 'Virtual Machines Dasv6 Series Windows'; skuName = 'D2as v6'; meterName = 'D2as v6' },
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.8888; unitOfMeasure = '1 Hour'; productName = 'Virtual Machines Dasv6 Series'; skuName = 'D2as v6 Spot'; meterName = 'D2as v6 Spot' },
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.2500; unitOfMeasure = '1 Hour'; productName = 'Virtual Machines Dasv6 Series'; skuName = 'D2as v6'; meterName = 'D2as v6' }
                         )
                         NextPageLink = $null
                     } | ConvertTo-Json -Depth 5)
@@ -920,7 +920,7 @@ Describe '2. A6 Tier 2 Egress Probe EstimateOnly, Guards, Probe Execution & Clea
         # First query live digest by failing fast? Even cleaner: verify live pricing via -PinnedContexts with Read-Host returning 'go batch lp01 $1.00'
         Mock -ModuleName FederalAvdDeploy Get-AzResourceGroup { [pscustomobject]@{ ResourceGroupName = 'rg-bf-net' } }
         Mock -ModuleName FederalAvdDeploy Get-AzComputeResourceSku {
-            @([pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_B2s_v2'; Restrictions = @() })
+            @([pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2as_v6'; Restrictions = @() })
         }
         Mock -ModuleName FederalAvdDeploy Get-AzVMUsage {
             @([pscustomobject]@{ Name = [pscustomobject]@{ Value = 'cores'; LocalizedValue = 'Total Regional vCPUs' }; CurrentValue = 0; Limit = 20 })
@@ -966,11 +966,95 @@ Describe '2. A6 Tier 2 Egress Probe EstimateOnly, Guards, Probe Execution & Clea
         $lpRes.WrittenCostEstimate['standingMonthlyUsd'] | Should -Be 12.00D
         $lpRes.WrittenCostEstimate['retryBufferUsd'] | Should -Be 0.05D
         $lpRes.WrittenCostEstimate['totalCeilingUsd'] | Should -Be 0.32D
-        @($script:SeenProbeUrls | Where-Object { [Uri]::UnescapeDataString($_) -match "armSkuName eq 'Standard_B2s_v2'" }).Count | Should -BeGreaterOrEqual 1
+        @($script:SeenProbeUrls | Where-Object { [Uri]::UnescapeDataString($_) -match "armSkuName eq 'Standard_D2as_v6'" }).Count | Should -BeGreaterOrEqual 1
 
         $rawCpText = [System.IO.File]::ReadAllText((Join-Path $outDir 'deploy-checkpoint.json'))
         $rawCpText | Should -Not -Match '0\.050000000000000'
         $rawCpText | Should -Match '"retryBufferUsd": 0\.05'
+    }
+
+    It 'falls back to Standard_D2als_v6 and then Standard_D2as_v6 in centralus when Bv2 families have limit=0' {
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cfg['location'] = 'centralus'
+        $cfg['existingSubnetResourceId'] = $script:SubnetId
+        $ctx = New-MockAzContext
+        $pinned = @{ $script:SubId = $ctx }
+        $now = [DateTimeOffset]::Parse('2026-12-28T04:00:00Z')
+        $hmacDir = Join-Path $script:ProbeTemp 'hmac-dv6-fb'
+        $outDir1 = Join-Path $script:ProbeTemp 'probe-dv6-fb1'
+        $outDir2 = Join-Path $script:ProbeTemp 'probe-dv6-fb2'
+
+        $estOnly = Invoke-BrownfieldLiveEgressProbe -Config $cfg -EstimateOnly -NowUtc $now -RepoRoot $script:RepoRoot
+        Mock -ModuleName FederalAvdDeploy Get-AzResourceGroup { [pscustomobject]@{ ResourceGroupName = 'rg-bf-net' } }
+        Mock -ModuleName FederalAvdDeploy Get-AzComputeResourceSku {
+            @(
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_B2ats_v2'; Restrictions = @() },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_B2s_v2'; Restrictions = @() },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2als_v6'; Restrictions = @() },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2as_v6'; Restrictions = @() }
+            )
+        }
+        Mock -ModuleName FederalAvdDeploy Get-AzVMImage { [pscustomobject]@{ Version = '24.04.202612220' } }
+        Mock -ModuleName FederalAvdDeploy Get-AzResource { $null }
+
+        $script:Dv6Tag = $null
+        $script:Dv6VmGone = $false
+        $script:Dv6NicGone = $false
+        $script:Dv6DiskGone = $false
+        Mock -ModuleName FederalAvdDeploy New-AzNetworkInterface { $script:Dv6Tag = $Tag; [pscustomobject]@{ Name = $Name } }
+        Mock -ModuleName FederalAvdDeploy New-AzVM { [pscustomobject]@{ Name = $VM.Name } }
+        Mock -ModuleName FederalAvdDeploy Update-AzTag { $null }
+        Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{}' } }
+        Mock -ModuleName FederalAvdDeploy Invoke-AzVMRunCommand {
+            $targets = ([System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([string]$Parameter['targetsB64']))) | ConvertFrom-Json
+            $rows = foreach ($t in $targets) {
+                [ordered]@{ host = [string]$t.host; port = [int]$t.port; dnsOk = $true; tcpOk = $true; tlsOk = $true; errorClass = 'none' }
+            }
+            [pscustomobject]@{ Value = @([pscustomobject]@{ Message = ($rows | ConvertTo-Json -Compress) }) }
+        }
+        Mock -ModuleName FederalAvdDeploy Get-AzVM { if ($script:Dv6VmGone) { $null } else { [pscustomobject]@{ Name = $Name; Tags = $script:Dv6Tag } } }
+        Mock -ModuleName FederalAvdDeploy Remove-AzVM { $script:Dv6VmGone = $true }
+        Mock -ModuleName FederalAvdDeploy Get-AzNetworkInterface { if ($script:Dv6NicGone) { $null } else { [pscustomobject]@{ Name = $Name; Tags = $script:Dv6Tag } } }
+        Mock -ModuleName FederalAvdDeploy Remove-AzNetworkInterface { $script:Dv6NicGone = $true }
+        Mock -ModuleName FederalAvdDeploy Get-AzDisk { if ($script:Dv6DiskGone) { $null } else { [pscustomobject]@{ Name = $Name; Tags = $script:Dv6Tag } } }
+        Mock -ModuleName FederalAvdDeploy Remove-AzDisk { $script:Dv6DiskGone = $true }
+
+        # Case 1: Bv2 families limit=0, Dalsv6 & Dasv6 limit=10 -> selects Standard_D2als_v6
+        Mock -ModuleName FederalAvdDeploy Get-AzVMUsage {
+            @(
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'cores'; LocalizedValue = 'Total Regional vCPUs' }; CurrentValue = 0; Limit = 20 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardBasv2Family'; LocalizedValue = 'Standard BASv2 Family vCPUs' }; CurrentValue = 0; Limit = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardBsv2Family'; LocalizedValue = 'Standard BSv2 Family vCPUs' }; CurrentValue = 0; Limit = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDalsv6Family'; LocalizedValue = 'Standard Dalsv6 Family vCPUs' }; CurrentValue = 0; Limit = 10 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDasv6Family'; LocalizedValue = 'Standard Dasv6 Family vCPUs' }; CurrentValue = 0; Limit = 10 }
+            )
+        }
+        $res1 = Invoke-BrownfieldLiveEgressProbe -Config $cfg -PinnedContexts $pinned `
+            -OutputPath $outDir1 -HmacKeyDirectory $hmacDir `
+            -ApproveEstimate 1 -ApproveEstimateDigest $estOnly.EstimateDigest -GoBatchRef 'go batch d01 $1.00' `
+            -Unattended -NowUtc $now -SleepFn { param($s) } -RepoRoot $script:RepoRoot
+        $res1.ExitCode | Should -Be 0
+        $res1.SelectedSku | Should -Be 'Standard_D2als_v6'
+
+        # Case 2: Bv2 and Dalsv6 families limit=0, Dasv6 limit=10 -> selects Standard_D2as_v6
+        $script:Dv6VmGone = $false
+        $script:Dv6NicGone = $false
+        $script:Dv6DiskGone = $false
+        Mock -ModuleName FederalAvdDeploy Get-AzVMUsage {
+            @(
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'cores'; LocalizedValue = 'Total Regional vCPUs' }; CurrentValue = 0; Limit = 20 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardBasv2Family'; LocalizedValue = 'Standard BASv2 Family vCPUs' }; CurrentValue = 0; Limit = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardBsv2Family'; LocalizedValue = 'Standard BSv2 Family vCPUs' }; CurrentValue = 0; Limit = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDalsv6Family'; LocalizedValue = 'Standard Dalsv6 Family vCPUs' }; CurrentValue = 0; Limit = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDasv6Family'; LocalizedValue = 'Standard Dasv6 Family vCPUs' }; CurrentValue = 0; Limit = 10 }
+            )
+        }
+        $res2 = Invoke-BrownfieldLiveEgressProbe -Config $cfg -PinnedContexts $pinned `
+            -OutputPath $outDir2 -HmacKeyDirectory $hmacDir `
+            -ApproveEstimate 1 -ApproveEstimateDigest $estOnly.EstimateDigest -GoBatchRef 'go batch d02 $1.00' `
+            -Unattended -NowUtc $now -SleepFn { param($s) } -RepoRoot $script:RepoRoot
+        $res2.ExitCode | Should -Be 0
+        $res2.SelectedSku | Should -Be 'Standard_D2as_v6'
     }
 
     It 'cleans up untagged OS disk within crash window and gates Invoke-FederalAvdTeardown probeOrphans with HMAC, 4 proofs, and isLab=false exemption' {

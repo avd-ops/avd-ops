@@ -5,7 +5,9 @@
   "runCommandTimeoutSeconds": 180,
   "fallbackSkus": [
     "Standard_B2ats_v2",
-    "Standard_B2s_v2"
+    "Standard_B2s_v2",
+    "Standard_D2als_v6",
+    "Standard_D2as_v6"
   ],
   "osDisk": {
     "storageAccountType": "StandardSSD_LRS",
@@ -60,34 +62,92 @@
       },
       "minFloorUsd": 0.04,
       "note": "Ephemeral brownfield egress probe Linux fallback VM hourly compute (Standard_B2s_v2)"
+    },
+    {
+      "sku": "Standard_D2als_v6",
+      "meterKey": "vm:Standard_D2als_v6",
+      "unit": "1 Hour",
+      "nonWindowsLinuxOnly": true,
+      "excludeProductTerms": [
+        "Windows",
+        "Spot",
+        "Low Priority",
+        "Cloud Services",
+        "DevTest",
+        "Specialized"
+      ],
+      "armFilterSpec": {
+        "serviceName": "Virtual Machines",
+        "armSkuName": "Standard_D2als_v6",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption",
+        "unitOfMeasure": "1 Hour"
+      },
+      "minFloorUsd": 0.04,
+      "note": "Ephemeral brownfield egress probe Linux fallback VM hourly compute (Standard_D2als_v6)"
+    },
+    {
+      "sku": "Standard_D2as_v6",
+      "meterKey": "vm:Standard_D2as_v6",
+      "unit": "1 Hour",
+      "nonWindowsLinuxOnly": true,
+      "excludeProductTerms": [
+        "Windows",
+        "Spot",
+        "Low Priority",
+        "Cloud Services",
+        "DevTest",
+        "Specialized"
+      ],
+      "armFilterSpec": {
+        "serviceName": "Virtual Machines",
+        "armSkuName": "Standard_D2as_v6",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption",
+        "unitOfMeasure": "1 Hour"
+      },
+      "minFloorUsd": 0.04,
+      "note": "Ephemeral brownfield egress probe Linux fallback VM hourly compute (Standard_D2as_v6)"
     }
   ],
   "skuHourlyRatesUsd": {
     "commercial": {
       "eastus2": {
         "Standard_B2ats_v2": 0.0094,
-        "Standard_B2s_v2": 0.0832
+        "Standard_B2s_v2": 0.0832,
+        "Standard_D2als_v6": 0.0804,
+        "Standard_D2as_v6": 0.0908
       },
       "centralus": {
         "Standard_B2ats_v2": 0.0106,
-        "Standard_B2s_v2": 0.094
+        "Standard_B2s_v2": 0.094,
+        "Standard_D2als_v6": 0.0908,
+        "Standard_D2as_v6": 0.103
       },
       "westus2": {
-        "Standard_B2s_v2": 0.0832
+        "Standard_B2s_v2": 0.0832,
+        "Standard_D2als_v6": 0.0804,
+        "Standard_D2as_v6": 0.0908
       },
       "maxRegionFallbackUsd": {
         "Standard_B2ats_v2": 0.012,
-        "Standard_B2s_v2": 0.105
+        "Standard_B2s_v2": 0.105,
+        "Standard_D2als_v6": 0.105,
+        "Standard_D2as_v6": 0.115
       }
     },
     "usgov": {
       "usgovvirginia": {
         "Standard_B2ats_v2": 0.011,
-        "Standard_B2s_v2": 0.0976
+        "Standard_B2s_v2": 0.0976,
+        "Standard_D2als_v6": 0.102,
+        "Standard_D2as_v6": 0.115
       },
       "maxRegionFallbackUsd": {
         "Standard_B2ats_v2": 0.013,
-        "Standard_B2s_v2": 0.115
+        "Standard_B2s_v2": 0.115,
+        "Standard_D2als_v6": 0.118,
+        "Standard_D2as_v6": 0.13
       }
     }
   },
