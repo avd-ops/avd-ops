@@ -9,8 +9,10 @@ BeforeAll {
 
     $script:TenantId = '11111111-1111-4111-8111-111111111111'
     $script:SubId = '22222222-2222-4222-8222-222222222222'
+    $script:UnmarkedSubId = '22222222-2222-4222-8222-222222222223'
     $script:ClientAppId = '33333333-3333-4333-8333-333333333333'
     $script:ClientSpId = '44444444-4444-4444-8444-444444444444'
+    $script:SpikeSecret = $null
     $script:Stage1RemoveRgCompat = $false
     $script:Stage1GetRgByTagCompat = $false
     $script:CreatedStubs = [System.Collections.Generic.List[string]]::new()
@@ -37,17 +39,18 @@ BeforeAll {
         }
 
         $clean = $Text
-        if (-not [string]::IsNullOrEmpty($env:AVDOPS_SPIKE_SECRET)) {
-            $clean = $clean.Replace($env:AVDOPS_SPIKE_SECRET, '[REDACTED]')
+        if (-not [string]::IsNullOrEmpty($script:SpikeSecret)) {
+            $clean = $clean.Replace($script:SpikeSecret, '[REDACTED]')
         }
 
-        # Strip ANSI CSI/OSC/single-char escapes, C0/C1 control chars (preserving LF/TAB), and zero-width/bidi chars.
+        # Strip ANSI CSI/OSC/single-char escapes, C0/C1 control chars (preserving LF/TAB), and zero-width/bidi chars
+        # (aligned with scripts/ops/check_hygiene.py BIDI_CONTROLS + INVISIBLE_CHARS + U+FEFF).
         $clean = [regex]::Replace($clean, '\x1b\[[0-9;?]*[ -/]*[@-~]', '')
         $clean = [regex]::Replace($clean, '\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)', '')
         $clean = [regex]::Replace($clean, '\x1b[@-Z\\-_]', '')
         $clean = $clean.Replace("`r`n", "`n").Replace("`r", "`n")
         $clean = [regex]::Replace($clean, '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]', '')
-        $clean = [regex]::Replace($clean, '[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]', '')
+        $clean = [regex]::Replace($clean, '[\u00AD\u034F\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\uFFF9-\uFFFB]', '')
         $clean = [regex]::Replace($clean, '(?m)^([ \t]*)::', '$1[::] ')
         return $clean
     }
@@ -322,10 +325,17 @@ BeforeAll {
     $env:AZURE_CONFIG_DIR = $script:AzureConfigDir
 
     $script:AzureDoubleBin = Resolve-AzureDoubleBin
-    if ([string]::IsNullOrWhiteSpace($env:AVDOPS_SPIKE_SECRET)) {
-        throw 'AVDOPS_SPIKE_SECRET must be set when AVDOPS_AZURE_DOUBLE_SPIKE=1.'
+    if (-not [string]::IsNullOrWhiteSpace($env:AZURE_DOUBLE_SECRET_FILE) -and (Test-Path -LiteralPath $env:AZURE_DOUBLE_SECRET_FILE -PathType Leaf)) {
+        $script:SpikeSecret = (Get-Content -LiteralPath $env:AZURE_DOUBLE_SECRET_FILE -Raw -Encoding utf8).Trim()
     }
-    $secSecret = [System.Net.NetworkCredential]::new('', $env:AVDOPS_SPIKE_SECRET).SecurePassword
+    elseif (-not [string]::IsNullOrWhiteSpace($env:AVDOPS_SPIKE_SECRET)) {
+        # Local manual fallback only; CI always passes AZURE_DOUBLE_SECRET_FILE (0600 file under RUNNER_TEMP).
+        $script:SpikeSecret = $env:AVDOPS_SPIKE_SECRET.Trim()
+    }
+    if ([string]::IsNullOrWhiteSpace($script:SpikeSecret)) {
+        throw 'AZURE_DOUBLE_SECRET_FILE (or local AVDOPS_SPIKE_SECRET) must be set when AVDOPS_AZURE_DOUBLE_SPIKE=1.'
+    }
+    $secSecret = [System.Net.NetworkCredential]::new('', $script:SpikeSecret).SecurePassword
     $cred = [pscredential]::new($script:ClientAppId, $secSecret)
 
     # Stub ONLY absent unemulated Step 7 cmdlets so surgical Pester Mocks can bind even if an Az.* submodule is absent.
@@ -439,6 +449,27 @@ AfterAll {
         Write-SpikeDiagnostic -Message "Remove-AzEnvironment cleanup note: $($_.Exception.Message)"
     }
 
+    function script:Get-AzureDoubleRmRequest {
+        [CmdletBinding()]
+        param()
+
+        $reqList = Invoke-AzureDoubleCli -Arguments @('request', 'list', '--host', 'resourceManager', '--output', 'json', '--limit', '1000')
+        $reqParsed = $reqList.Output | ConvertFrom-Json
+        if ($reqParsed -is [System.Collections.IList]) {
+            return @($reqParsed)
+        }
+        elseif ($null -ne $reqParsed -and $reqParsed.PSObject.Properties['requests']) {
+            return @($reqParsed.requests)
+        }
+        elseif ($null -ne $reqParsed -and $reqParsed.PSObject.Properties['items']) {
+            return @($reqParsed.items)
+        }
+        elseif ($null -ne $reqParsed -and $reqParsed.PSObject.Properties['value']) {
+            return @($reqParsed.value)
+        }
+        return @($reqParsed)
+    }
+
     foreach ($stubName in @($script:CreatedStubs)) {
         Remove-Item -Path "Function:\global:$stubName" -Force -ErrorAction SilentlyContinue
     }
@@ -481,9 +512,10 @@ Describe 'Stage 1: Zero-Mock Compatibility, Empirical Gate, and 429 Baseline' -S
             & $azCmd.Source cloud set --name AzureDouble | Out-Null
             $LASTEXITCODE | Should -Be 0
 
+            # --password on argv is strictly for ephemeral loopback credentials on an isolated CI runner.
             & $azCmd.Source login --service-principal `
                 --username $script:ClientAppId `
-                --password $env:AVDOPS_SPIKE_SECRET `
+                --password $script:SpikeSecret `
                 --tenant $script:TenantId `
                 --output none
             $LASTEXITCODE | Should -Be 0
@@ -698,6 +730,196 @@ Describe 'Stage 1: Zero-Mock Compatibility, Empirical Gate, and 429 Baseline' -S
         }
         finally {
             Clear-SpikeFaultIfPresent -Name $faultName
+        }
+    }
+}
+
+Describe 'Stage 1b: Context Pinning, Lab Marker, and RG Tag-Ownership Guards' -Skip:($env:AVDOPS_AZURE_DOUBLE_SPIKE -ne '1') {
+    It 'fails closed in unmodified Assert-PinnedAzContext on AzureDouble cloud for commercial and usgov' {
+        {
+            Assert-PinnedAzContext `
+                -PinnedContext $script:AzContext `
+                -ExpectedSubscriptionId $script:SubId `
+                -ExpectedTenantId $script:TenantId `
+                -ExpectedCloud 'commercial' `
+                -ApprovedSubscriptions @($script:SubId)
+        } | Should -Throw "*Azure context cloud mismatch: expected 'AzureCloud', got 'AzureDouble'*"
+
+        {
+            Assert-PinnedAzContext `
+                -PinnedContext $script:AzContext `
+                -ExpectedSubscriptionId $script:SubId `
+                -ExpectedTenantId $script:TenantId `
+                -ExpectedCloud 'usgov' `
+                -ApprovedSubscriptions @($script:SubId)
+        } | Should -Throw "*Azure context cloud mismatch: expected 'AzureUSGovernment', got 'AzureDouble'*"
+    }
+
+    It 'verifies Test-IsLabSubscription wire behavior for tagged, untagged, and local-allowlist subscriptions' {
+        $markerRoot = New-HardenedDirectory -Path (Join-Path $script:SpikeTempRoot 'stage1b-lab-marker')
+        $missingAllowlist = Join-Path $markerRoot 'missing-lab-subscriptions.json'
+        $allowlistPath = Join-Path $markerRoot 'lab-subscriptions.json'
+        try {
+            # On Azure/double v0.1.1-next.169, GET /subscriptions/{id} omits tags (200) and tags/default returns 501.
+            $taggedInteractive = Test-IsLabSubscription `
+                -SubscriptionId $script:SubId `
+                -PinnedContext $script:AzContext `
+                -LabSubscriptionsPath $missingAllowlist
+            $taggedInteractive.Verified | Should -BeFalse
+            $taggedInteractive.Source | Should -Be 'none'
+
+            {
+                Test-IsLabSubscription `
+                    -SubscriptionId $script:SubId `
+                    -PinnedContext $script:AzContext `
+                    -LabSubscriptionsPath $missingAllowlist `
+                    -Unattended
+            } | Should -Throw '*Out-of-band isLab marker not found*'
+
+            # Cross-subscription GET from the ...2222 context returns 200 here because Azure/double does not emulate RBAC.
+            $unmarkedInteractive = Test-IsLabSubscription `
+                -SubscriptionId $script:UnmarkedSubId `
+                -PinnedContext $script:AzContext `
+                -LabSubscriptionsPath $missingAllowlist
+            $unmarkedInteractive.Verified | Should -BeFalse
+            $unmarkedInteractive.Source | Should -Be 'none'
+
+            {
+                Test-IsLabSubscription `
+                    -SubscriptionId $script:UnmarkedSubId `
+                    -PinnedContext $script:AzContext `
+                    -LabSubscriptionsPath $missingAllowlist `
+                    -Unattended
+            } | Should -Throw '*Out-of-band isLab marker not found*'
+
+            $rmEntries = @(Get-AzureDoubleRmRequest)
+            $sub2222 = @($rmEntries | Where-Object {
+                $null -ne $_ -and [string]$_.method -ieq 'GET' -and ([string]$_.path -split '\?')[0] -ieq "/subscriptions/$($script:SubId)" -and [int]$_.status -eq 200
+            })
+            $sub2222.Count | Should -BeGreaterThan 0
+
+            $tagsDefault501 = @($rmEntries | Where-Object {
+                $null -ne $_ -and [string]$_.method -ieq 'GET' -and ([string]$_.path -split '\?')[0] -ieq "/subscriptions/$($script:SubId)/providers/Microsoft.Resources/tags/default" -and [int]$_.status -eq 501
+            })
+            $tagsDefault501.Count | Should -BeGreaterThan 0
+
+            $sub2223 = @($rmEntries | Where-Object {
+                $null -ne $_ -and [string]$_.method -ieq 'GET' -and ([string]$_.path -split '\?')[0] -ieq "/subscriptions/$($script:UnmarkedSubId)" -and [int]$_.status -eq 200
+            })
+            $sub2223.Count | Should -BeGreaterThan 0
+
+            $allowJson = [System.Text.Json.JsonSerializer]::Serialize([ordered]@{ subscriptions = @($script:UnmarkedSubId) }, [object])
+            [void](Write-AtomicHardenedFile -Path $allowlistPath -Content $allowJson -BaseDirectory $markerRoot)
+            $allowRes = Test-IsLabSubscription `
+                -SubscriptionId $script:UnmarkedSubId `
+                -PinnedContext $script:AzContext `
+                -LabSubscriptionsPath $allowlistPath `
+                -Unattended
+            $allowRes.Verified | Should -BeTrue
+            $allowRes.Source | Should -Be 'local-allowlist'
+        }
+        finally {
+            if (Test-Path -LiteralPath $markerRoot) {
+                Remove-Item -LiteralPath $markerRoot -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
+
+    It 'enforces live 2024-11-01 RG avdops-lab-run tag ownership in Resolve-CheckpointLifecycleResources' {
+        $rgOk = 'rg-avdops-spike-lc-ok'
+        $rgBad = 'rg-avdops-spike-lc-bad'
+        $rgMissing = 'rg-avdops-spike-lc-404'
+        $rgOkPath = "/subscriptions/$($script:SubId)/resourcegroups/${rgOk}?api-version=2024-11-01"
+        $rgBadPath = "/subscriptions/$($script:SubId)/resourcegroups/${rgBad}?api-version=2024-11-01"
+
+        $putOk = Invoke-AzRestMethod -Method PUT -Path $rgOkPath -Payload ([ordered]@{
+            location = 'westus'
+            tags     = [ordered]@{ 'avdops-lab-run' = 'spike-lc-01' }
+        } | ConvertTo-Json -Depth 4) -DefaultProfile $script:AzContext -ErrorAction Stop
+        $putOk.StatusCode | Should -BeIn @(200, 201)
+
+        $putBad = Invoke-AzRestMethod -Method PUT -Path $rgBadPath -Payload ([ordered]@{
+            location = 'westus'
+            tags     = [ordered]@{ 'avdops-lab-run' = 'other-run' }
+        } | ConvertTo-Json -Depth 4) -DefaultProfile $script:AzContext -ErrorAction Stop
+        $putBad.StatusCode | Should -BeIn @(200, 201)
+
+        $artOk = Initialize-SpikeCheckpointArtifact -LabRunId 'spike-lc-01' -ResourceGroupName $rgOk -DeploymentName 'avdlab-spike-lc-ok'
+        $artBad = Initialize-SpikeCheckpointArtifact -LabRunId 'spike-lc-01' -ResourceGroupName $rgBad -DeploymentName 'avdlab-spike-lc-bad'
+        $artMissing = Initialize-SpikeCheckpointArtifact -LabRunId 'spike-lc-01' -ResourceGroupName $rgMissing -DeploymentName 'avdlab-spike-lc-404'
+        $pinnedContexts = @{ $script:SubId = $script:AzContext }
+
+        try {
+            $script:LcOkRgId = $artOk.RgResourceId
+            $script:LcBadRgId = $artBad.RgResourceId
+            $script:LcMissingRgId = $artMissing.RgResourceId
+            $script:LcOkVmId = "$($artOk.RgResourceId)/providers/Microsoft.Compute/virtualMachines/vm-spike-01"
+            $script:LcBadVmId = "$($artBad.RgResourceId)/providers/Microsoft.Compute/virtualMachines/vm-spike-01"
+            $script:LcMissingVmId = "$($artMissing.RgResourceId)/providers/Microsoft.Compute/virtualMachines/vm-spike-01"
+            $script:LcStartedAt = [DateTimeOffset]::Parse($artOk.StartedAtUtc)
+            $script:LcMode = 'ok'
+
+            Mock -ModuleName FederalAvdDeploy Get-AzSubscriptionDeploymentOperation {
+                switch ($script:LcMode) {
+                    'ok' {
+                        @(
+                            [pscustomobject]@{ TargetResource = $script:LcOkRgId; Timestamp = $script:LcStartedAt },
+                            [pscustomobject]@{ TargetResource = $script:LcOkVmId; Timestamp = $script:LcStartedAt }
+                        )
+                    }
+                    'bad' {
+                        @(
+                            [pscustomobject]@{ TargetResource = $script:LcBadRgId; Timestamp = $script:LcStartedAt },
+                            [pscustomobject]@{ TargetResource = $script:LcBadVmId; Timestamp = $script:LcStartedAt }
+                        )
+                    }
+                    'missing' {
+                        @(
+                            [pscustomobject]@{ TargetResource = $script:LcMissingRgId; Timestamp = $script:LcStartedAt },
+                            [pscustomobject]@{ TargetResource = $script:LcMissingVmId; Timestamp = $script:LcStartedAt }
+                        )
+                    }
+                }
+            }
+            Mock -ModuleName FederalAvdDeploy Get-AzResourceGroupDeploymentOperation { @() }
+            Mock -ModuleName FederalAvdDeploy Get-AzResource { $null }
+
+            $cpOk = Read-DeployJsonSafe -Path $artOk.CheckpointPath
+            $resOk = Resolve-CheckpointLifecycleResources -CheckpointData $cpOk -PinnedContexts $pinnedContexts -RepoRoot $script:RepoRoot
+            $resOk.VirtualMachines | Should -Contain $script:LcOkVmId
+
+            $rmEntries = @(Get-AzureDoubleRmRequest)
+            $rgOkGet = @($rmEntries | Where-Object {
+                $null -ne $_ -and [string]$_.method -ieq 'GET' -and ([string]$_.path -split '\?')[0] -ieq "/subscriptions/$($script:SubId)/resourcegroups/$rgOk" -and [int]$_.status -eq 200
+            })
+            $rgOkGet.Count | Should -BeGreaterThan 0
+
+            $script:LcMode = 'bad'
+            $cpBad = Read-DeployJsonSafe -Path $artBad.CheckpointPath
+            {
+                Resolve-CheckpointLifecycleResources -CheckpointData $cpBad -PinnedContexts $pinnedContexts -RepoRoot $script:RepoRoot
+            } | Should -Throw '*mismatches checkpoint labRunId*'
+
+            $script:LcMode = 'missing'
+            $cpMissing = Read-DeployJsonSafe -Path $artMissing.CheckpointPath
+            {
+                Resolve-CheckpointLifecycleResources -CheckpointData $cpMissing -PinnedContexts $pinnedContexts -RepoRoot $script:RepoRoot
+            } | Should -Throw '*lacks verified avdops-lab-run*'
+        }
+        finally {
+            foreach ($rgToClean in @($rgOk, $rgBad)) {
+                try {
+                    Invoke-SpikeDeleteRgAndWait -ResourceGroupName $rgToClean -PinnedContext $script:AzContext
+                }
+                catch {
+                    Write-SpikeDiagnostic -Message "Stage 1b cleanup note for '$rgToClean': $($_.Exception.Message)"
+                }
+            }
+            foreach ($dirToClean in @($artOk.ArtifactRoot, $artBad.ArtifactRoot, $artMissing.ArtifactRoot)) {
+                if (Test-Path -LiteralPath $dirToClean) {
+                    Remove-Item -LiteralPath $dirToClean -Recurse -Force -ErrorAction SilentlyContinue
+                }
+            }
         }
     }
 }
