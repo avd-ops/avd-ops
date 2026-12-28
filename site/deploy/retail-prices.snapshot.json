@@ -10,7 +10,7 @@
     "Global",
     "usgovvirginia"
   ],
-  "notes": "Live-queried Azure Retail Prices API values (azure-mcp pricing_get, 2026-12-23 and 2026-12-24) plus pinned US Gov standing-meter reference rates from avd-landing-zone contracts/usgov-retail-prices.snapshot.json. Omitted meters (Managed HSM, ANF, DDoS, Bastion, Log Analytics) intentionally remain absent so Step 2 surfaces unknown mandatory ceilings fail-closed.",
+  "notes": "Live-queried Azure Retail Prices API values (azure-mcp pricing_get, 2026-12-23, 2026-12-24, and 2026-12-28) plus pinned US Gov standing-meter reference rates from avd-landing-zone contracts/usgov-retail-prices.snapshot.json. helperVm:Standard_D2ds_v5 (centralus) records the Windows Consumption ceiling ($0.22/hr) matching live pricing preference in FederalAvdDeploy.psm1; vm:* entries record non-Windows/AHUB rates. Omitted meters (Managed HSM, ANF, DDoS, Bastion, Log Analytics) intentionally remain absent so Step 2 surfaces unknown mandatory ceilings fail-closed.",
   "items": [
     {
       "cloud": "commercial",
@@ -110,6 +110,13 @@
         "ri1yHourly": 0.053539,
         "ri3yHourly": 0.034513
       }
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "helperVm:Standard_D2ds_v5",
+      "unit": "1 Hour",
+      "retailPrice": 0.22
     },
     {
       "cloud": "commercial",
