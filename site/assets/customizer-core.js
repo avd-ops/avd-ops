@@ -391,8 +391,16 @@ export function sanitizeSvg(svgText) {
   if (/<!(?:doctype|entity)\b|<\?|&#/i.test(trimmed)) return '';
   if (SVG_DANGEROUS_TAG_RE.test(trimmed)) return '';
 
-  // Strip HTML comments before allowlist tokenization so comments cannot hide payloads.
-  const stripped = trimmed.replace(/<!--[\s\S]*?-->/g, '').trim();
+  // Strip HTML comments iteratively before allowlist tokenization so comments cannot hide payloads.
+  let stripped = trimmed;
+  while (true) {
+    const start = stripped.indexOf('<!--');
+    if (start === -1) break;
+    const end = stripped.indexOf('-->', start + 4);
+    if (end === -1) return '';
+    stripped = stripped.slice(0, start) + stripped.slice(end + 3);
+  }
+  stripped = stripped.trim();
   if (stripped.includes('<!--') || stripped.includes('-->')) return '';
   if (!/^<svg[\s>]/i.test(stripped) || !/<\/svg\s*>$/i.test(stripped)) return '';
 

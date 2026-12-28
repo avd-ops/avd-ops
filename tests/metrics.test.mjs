@@ -90,7 +90,14 @@ test('metrics-core loadSnapshot makes zero external fetch calls and uses cache n
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, 'data/metrics.json');
   assert.equal(calls[0].opts.cache, 'no-cache');
-  assert.ok(!calls.some((c) => String(c.url).includes('api.github.com')), 'zero api.github.com calls on load');
+  const isGitHubApiUrl = (rawUrl) => {
+    try {
+      return new URL(String(rawUrl), 'https://avd-ops.dev').hostname === 'api.github.com';
+    } catch {
+      return false;
+    }
+  };
+  assert.ok(!calls.some((c) => isGitHubApiUrl(c.url)), 'zero api.github.com calls on load');
 });
 
 test('metrics-core refreshLive omits credentials and referrer, toggles busy, and honors 403/429 cooldown', async () => {

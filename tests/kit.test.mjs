@@ -16,7 +16,7 @@ assert.ok(version, 'version line in avd-ops.css');
 
 test('the starters are up to date with the release (scripts/site/build-kit.mjs)', () => {
   execFileSync(process.execPath, [join(root, 'scripts/site/build-kit.mjs'), '--check'], { stdio: 'pipe' });
-  for (const f of ['templates/page.html', 'templates/artifact.html']) assert.match(read(f), new RegExp(`design system v${version.replace(/\./g, '\\.')} `), f);
+  for (const f of ['templates/page.html', 'templates/artifact.html']) assert.ok(read(f).includes(`design system v${version} `), f);
 });
 
 test('both starters show the whole notice before the first section and end with the credit line', () => {
@@ -37,7 +37,10 @@ test('both starters show the whole notice before the first section and end with 
 test('the page starter needs no inline script or style and loads only the vendored copy', () => {
   const h = read('templates/page.html');
   assert.match(h, /<body class="shell">/);
-  assert.doesNotMatch(h, /<style|style="|<script>|\son\w+="/, 'inline style or script');
+  const lower = h.toLowerCase();
+  assert.equal(lower.includes('<script>'), false, 'inline script');
+  assert.equal(lower.includes('<style'), false, 'inline style tag');
+  assert.doesNotMatch(h, /\s(?:style|on[a-z]+)=/i, 'inline style or event handler attribute');
   for (const [, url] of h.matchAll(/(?:src|<link[^>]*href)="([^"]+)"/g)) assert.match(url, /^assets\//, `loads ${url}`);
   for (const f of ['avd-ops.css', 'avd-ops-shell.css', 'theme.js', 'brand/favicon.svg', 'brand/mark.svg']) assert.ok(h.includes(`assets/${f}`), f);
 });

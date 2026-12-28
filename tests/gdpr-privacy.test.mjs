@@ -202,6 +202,13 @@ test('metrics-core.js, metrics.js, and checklist.js startup perform zero api.git
   });
 
   // 1. metrics-core.js controller startup
+  const isGitHubApiUrl = (rawUrl) => {
+    try {
+      return new URL(String(rawUrl), 'https://avd-ops.dev').hostname === 'api.github.com';
+    } catch {
+      return false;
+    }
+  };
   {
     const coreFetches = [];
     globalThis.localStorage = makeMockStorage();
@@ -218,7 +225,7 @@ test('metrics-core.js, metrics.js, and checklist.js startup perform zero api.git
     });
     const res = await ctrl.loadSnapshot();
     assert.equal(res.ok, true);
-    assert.equal(coreFetches.filter((c) => c.url.includes('api.github.com')).length, 0);
+    assert.equal(coreFetches.filter((c) => isGitHubApiUrl(c.url)).length, 0);
     assert.equal(storageSets.length, 0, 'metrics-core loadSnapshot must not write localStorage');
   }
 
@@ -272,7 +279,7 @@ test('metrics-core.js, metrics.js, and checklist.js startup perform zero api.git
 
     assert.equal(metricsFetches.length, 1, 'metrics.js startup fetches only snapshot');
     assert.equal(metricsFetches[0].url, 'data/metrics.json');
-    assert.equal(metricsFetches.filter((c) => c.url.includes('api.github.com')).length, 0);
+    assert.equal(metricsFetches.filter((c) => isGitHubApiUrl(c.url)).length, 0);
     assert.equal(storageSets.length, 0, 'metrics.js startup must not write localStorage');
   } finally {
     globalThis.document = origDoc;
@@ -332,7 +339,7 @@ test('metrics-core.js, metrics.js, and checklist.js startup perform zero api.git
 
     assert.equal(checklistFetches.length, 1, 'checklist.js startup fetches only checklist.json');
     assert.equal(checklistFetches[0].url, 'checklist.json');
-    assert.equal(checklistFetches.filter((c) => c.url.includes('api.github.com')).length, 0);
+    assert.equal(checklistFetches.filter((c) => isGitHubApiUrl(c.url)).length, 0);
     assert.equal(storageSets.length, 0, 'checklist.js startup must not write localStorage');
   } finally {
     if (checklistMod?.stop) checklistMod.stop();
