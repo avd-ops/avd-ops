@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import os
 import shutil
 import subprocess
 import sys
@@ -276,10 +278,142 @@ class CutReleaseTests(unittest.TestCase):
             subprocess.run(["git", "-C", str(work2), *git_id, "commit", "--allow-empty", "-m", "third"], check=True, capture_output=True)
             stale = subprocess.run(
                 ["git", "-C", str(work2), "push", f"--force-with-lease={branch_ref}:{remote_sha}", str(bare), f"HEAD:{branch_ref}"],
+                check=False,
                 capture_output=True,
                 text=True,
             )
             self.assertNotEqual(stale.returncode, 0)
+
+    def test_select_repos_lifecycle_filtering(self) -> None:
+        repos_doc = {
+            "repos": [
+                {"name": "avd-ops", "repo": "avd-ops/avd-ops", "maturity": "pre-beta"},
+                {"name": "avd-assess", "repo": "avd-ops/avd-assess", "maturity": "proven"},
+                {"name": "avd-landing-zone", "repo": "avd-ops/avd-landing-zone", "maturity": "proven"},
+                {"name": "avd-liquidware", "repo": "avd-ops/avd-liquidware", "maturity": "pre-beta"},
+                {"name": "avd-second-brain", "repo": "avd-ops/avd-second-brain", "maturity": "pre-beta"},
+                {"name": "avd-hcl", "repo": "avd-ops/avd-hcl", "maturity": "parked"},
+            ]
+        }
+        lifecycle_doc = {
+            "schema": "avd-ops-lifecycle/v1",
+            "repos": [
+                {"name": "avd-ops", "repo": "avd-ops/avd-ops", "lifecycle": "active"},
+                {"name": "avd-assess", "repo": "avd-ops/avd-assess", "lifecycle": "active"},
+                {"name": "avd-landing-zone", "repo": "avd-ops/avd-landing-zone", "lifecycle": "maintenance"},
+                {"name": "avd-liquidware", "repo": "avd-ops/avd-liquidware", "lifecycle": "dormant"},
+                {"name": "avd-second-brain", "repo": "avd-ops/avd-second-brain", "lifecycle": "archived"},
+                {"name": "avd-hcl", "repo": "avd-ops/avd-hcl", "lifecycle": "archived"},
+            ],
+        }
+
+        # Backwards compatible when lifecycle_doc is None
+        legacy_all = [r["name"] for r in cut_release.select_repos(repos_doc, "all-changed")]
+        self.assertEqual(legacy_all, ["avd-assess", "avd-landing-zone", "avd-liquidware", "avd-second-brain"])
+
+        # With lifecycle_doc: archived rejected, maintenance/dormant skipped in all-changed
+        lc_all = [r["name"] for r in cut_release.select_repos(repos_doc, "all-changed", lifecycle_doc=lifecycle_doc)]
+        self.assertEqual(lc_all, ["avd-assess"])
+
+        # Explicit target works for maintenance and dormant, fails for archived
+        self.assertEqual(
+            [r["name"] for r in cut_release.select_repos(repos_doc, "avd-landing-zone", lifecycle_doc=lifecycle_doc)],
+            ["avd-landing-zone"],
+        )
+        self.assertEqual(
+            [r["name"] for r in cut_release.select_repos(repos_doc, "avd-liquidware", lifecycle_doc=lifecycle_doc)],
+            ["avd-liquidware"],
+        )
+        for archived_name in ("avd-second-brain", "avd-hcl"):
+            with self.subTest(archived_name=archived_name), self.assertRaises(ValueError):
+                cut_release.select_repos(repos_doc, archived_name, lifecycle_doc=lifecycle_doc)
+
+    def test_main_lifecycle_file_and_temp_repos_isolation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            repos_file = tmp_dir / "repos.json"
+            repos_file.write_text(
+                json.dumps(
+                    {
+                        "repos": [
+                            {"name": "avd-assess", "repo": "avd-ops/avd-assess", "branch": "main", "maturity": "proven"},
+                            {"name": "avd-landing-zone", "repo": "avd-ops/avd-landing-zone", "branch": "master", "maturity": "proven"},
+                            {"name": "avd-second-brain", "repo": "avd-ops/avd-second-brain", "branch": "main", "maturity": "pre-beta"},
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            with mock.patch.dict(os.environ, {"GH_TOKEN": "tok"}):
+                # Missing explicit --lifecycle-file fails closed with exit 2
+                self.assertEqual(
+                    cut_release.main(["--repos-file", str(repos_file), "--lifecycle-file", str(tmp_dir / "missing.json")]),
+                    2,
+                )
+
+                # Invalid explicit --lifecycle-file fails closed with exit 2
+                bad_lc = tmp_dir / "bad-lc.json"
+                bad_lc.write_text(json.dumps({"schema": "wrong/v0", "repos": []}), encoding="utf-8")
+                self.assertEqual(
+                    cut_release.main(["--repos-file", str(repos_file), "--lifecycle-file", str(bad_lc)]),
+                    2,
+                )
+
+                # Temp --repos-file without adjacent lifecycle.json stays isolated (processes avd-landing-zone)
+                seen_paths: list[str] = []
+
+                def fake_gh(path: str, token: str, method: str = "GET", payload=None):
+                    seen_paths.append(path)
+                    if "/releases?" in path:
+                        return [{"tag_name": "v1.0.0", "draft": False, "prerelease": False}]
+                    if "/branches/" in path:
+                        return {"commit": {"sha": "a" * 40}}
+                    if "/compare/" in path:
+                        return {"ahead_by": 0, "commits": []}
+                    return {}
+
+                with mock.patch.object(cut_release, "github_request", side_effect=fake_gh):
+                    rc = cut_release.main(["--repos-file", str(repos_file), "--target", "all-changed"])
+                self.assertEqual(rc, 0)
+                self.assertTrue(any("avd-landing-zone" in p for p in seen_paths))
+                self.assertTrue(any("avd-second-brain" in p for p in seen_paths))
+
+                # Adjacent lifecycle.json filters out maintenance & archived in all-changed, allows explicit --target on maintenance
+                adj_lc = tmp_dir / "lifecycle.json"
+                adj_lc.write_text(
+                    json.dumps(
+                        {
+                            "schema": "avd-ops-lifecycle/v1",
+                            "repos": [
+                                {"name": "avd-assess", "repo": "avd-ops/avd-assess", "lifecycle": "active"},
+                                {"name": "avd-landing-zone", "repo": "avd-ops/avd-landing-zone", "lifecycle": "maintenance"},
+                                {"name": "avd-second-brain", "repo": "avd-ops/avd-second-brain", "lifecycle": "archived"},
+                            ],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                seen_paths.clear()
+                with mock.patch.object(cut_release, "github_request", side_effect=fake_gh):
+                    rc_lc = cut_release.main(["--repos-file", str(repos_file), "--target", "all-changed"])
+                self.assertEqual(rc_lc, 0)
+                self.assertTrue(any("avd-assess" in p for p in seen_paths))
+                self.assertFalse(any("avd-landing-zone" in p for p in seen_paths))
+                self.assertFalse(any("avd-second-brain" in p for p in seen_paths))
+
+                # Explicit --target on maintenance repo succeeds
+                seen_paths.clear()
+                with mock.patch.object(cut_release, "github_request", side_effect=fake_gh):
+                    rc_explicit = cut_release.main(["--repos-file", str(repos_file), "--target", "avd-landing-zone"])
+                self.assertEqual(rc_explicit, 0)
+                self.assertTrue(any("avd-landing-zone" in p for p in seen_paths))
+
+                # Explicit --target on archived repo rejected (exit 2)
+                self.assertEqual(
+                    cut_release.main(["--repos-file", str(repos_file), "--target", "avd-second-brain"]),
+                    2,
+                )
 
 
 if __name__ == "__main__":

@@ -72,6 +72,7 @@ WORKFLOW_OWNED_PATHS: dict[str, list[str]] = {
         ".github/workflows/reusable-hygiene.yml",
         "scripts/ops/check_hygiene.py",
         "scripts/ops/Check-PsHelpParity.ps1",
+        "lifecycle.json",
     ],
     "reusable-kb-capture.yml": [
         ".github/workflows/reusable-kb-capture.yml",
@@ -267,6 +268,15 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     repos_path = Path(args.repos_file)
     repos_doc = json.loads(repos_path.read_text(encoding="utf-8"))
+    lifecycle_path = repos_path.with_name("lifecycle.json")
+    lifecycle_by_name: dict[str, str] = {}
+    if lifecycle_path.is_file():
+        lc_doc = json.loads(lifecycle_path.read_text(encoding="utf-8"))
+        lifecycle_by_name = {
+            str(item.get("name")): str(item.get("lifecycle", ""))
+            for item in lc_doc.get("repos", [])
+            if isinstance(item, dict) and item.get("name")
+        }
     workspace = Path(args.workspace).resolve()
     avd_ops_dir = repos_path.resolve().parent
     target_sha = _resolve_target_sha(avd_ops_dir, args.target_sha or None)
@@ -277,7 +287,8 @@ def main(argv: list[str] | None = None) -> int:
     for entry in repos_doc.get("repos", []):
         name = entry["name"]
         repo_names.append(name)
-        if name == "avd-ops" or entry.get("maturity") == "parked":
+        lc_state = lifecycle_by_name.get(name)
+        if name == "avd-ops" or entry.get("maturity") == "parked" or lc_state == "archived":
             continue
         repo_dir = workspace / name
         if repo_dir.is_dir():

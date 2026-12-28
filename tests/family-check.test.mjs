@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  checkAgentInstructions,
   checkEncodingBuffer,
   checkHygieneWorkflow,
   checkKbCaptureWorkflow,
@@ -193,6 +194,132 @@ test('checkVendoredDisclaimer validates lockfile sha256 and only warns on pin la
     writeFileSync(join(assetsDir, 'disclaimer.json'), '{"schemaVersion":9}\n');
     const tampered = checkVendoredDisclaimer(dir, { name: 'avd-current-state' }, sha);
     assert.ok(tampered.problems.some((p) => p.includes('does not match disclaimer.lock.json')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('checkHygieneWorkflow and checkKbCaptureWorkflow honor lifecycle archived and check-lifecycle edited trigger', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'avd-family-lc-test-'));
+  try {
+    const sha = '0123456789abcdef0123456789abcdef01234567';
+    const archivedLc = { name: 'avd-second-brain', lifecycle: 'archived' };
+
+    // Lifecycle archived exempts even when maturity is non-parked and legacy kb-capture exists
+    const kbDir = join(dir, 'scripts', 'kb');
+    mkdirSync(kbDir, { recursive: true });
+    writeFileSync(join(kbDir, 'capture_check.py'), '# legacy\n');
+    assert.equal(checkHygieneWorkflow(dir, { name: 'avd-second-brain', maturity: 'pre-beta' }, archivedLc), null);
+    assert.equal(checkKbCaptureWorkflow(dir, { name: 'avd-second-brain', maturity: 'pre-beta' }, archivedLc), null);
+
+    const wfDir = join(dir, '.github', 'workflows');
+    mkdirSync(wfDir, { recursive: true });
+    const activeLc = { name: 'avd-demo', lifecycle: 'active' };
+
+    // check-lifecycle: true without pull_request.types (array form or block form) fails
+    for (const badOn of [
+      'on: [push, pull_request]\n',
+      'on:\n  pull_request:\n    branches: [main]\n',
+      'on:\n  pull_request:\n    types: [opened, synchronize]\n',
+      'on:\n  pull_request:\n    types:\n      - opened\n      - synchronize\n',
+    ]) {
+      writeFileSync(
+        join(wfDir, 'hygiene.yml'),
+        `${badOn}jobs:\n  hygiene:\n    uses: avd-ops/avd-ops/.github/workflows/reusable-hygiene.yml@${sha} # main\n    with:\n      check-lifecycle: true\n`,
+      );
+      assert.match(
+        checkHygieneWorkflow(dir, { name: 'avd-demo', maturity: 'pre-beta' }, activeLc),
+        /without 'edited' in pull_request\.types/,
+      );
+    }
+
+    // check-lifecycle: true with 'edited' (inline or sequence) passes
+    for (const goodOn of [
+      'on:\n  pull_request:\n    types: [opened, synchronize, edited]\n',
+      'on:\n  pull_request:\n    types:\n      - opened\n      - edited\n',
+      'on:\n  pull_request: { types: [opened, edited] }\n',
+    ]) {
+      writeFileSync(
+        join(wfDir, 'hygiene.yml'),
+        `${goodOn}jobs:\n  hygiene:\n    uses: avd-ops/avd-ops/.github/workflows/reusable-hygiene.yml@${sha} # main\n    with:\n      check-lifecycle: true\n`,
+      );
+      assert.equal(checkHygieneWorkflow(dir, { name: 'avd-demo', maturity: 'pre-beta' }, activeLc), null);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('checkAgentInstructions validates archived skips, maintenance top-30 banner, and ## The family markers', () => {
+  const lifecycleByName = new Map([
+    ['avd-ops', { name: 'avd-ops', lifecycle: 'active' }],
+    ['avd-landing-zone', { name: 'avd-landing-zone', lifecycle: 'maintenance' }],
+    ['avd-hcl', { name: 'avd-hcl', lifecycle: 'archived' }],
+    ['avd-second-brain', { name: 'avd-second-brain', lifecycle: 'archived' }],
+  ]);
+
+  const dir = mkdtempSync(join(tmpdir(), 'avd-family-agents-test-'));
+  try {
+    // Archived repo skips even without AGENTS.md
+    assert.equal(checkAgentInstructions(dir, { name: 'avd-hcl', maturity: 'parked' }, lifecycleByName), null);
+
+    // Active repo missing AGENTS.md fails
+    assert.match(
+      checkAgentInstructions(dir, { name: 'avd-ops', maturity: 'pre-beta' }, lifecycleByName),
+      /missing AGENTS\.md/,
+    );
+
+    // Maintenance repo missing banner in top 30 lines fails (even if present on line 35)
+    const pad34 = `${'\n'.repeat(33)}`;
+    writeFileSync(
+      join(dir, 'AGENTS.md'),
+      `# Instructions\n${pad34}This repo is in maintenance mode per lifecycle.json.\n`,
+    );
+    assert.match(
+      checkAgentInstructions(dir, { name: 'avd-landing-zone', maturity: 'proven' }, lifecycleByName),
+      /top 30 lines must declare maintenance mode/,
+    );
+
+    // Maintenance repo with banner in top 30 lines (maintenance mode + ADR 0053) passes
+    writeFileSync(
+      join(dir, 'AGENTS.md'),
+      '# Instructions\n\n> MAINTENANCE MODE (ADR 0053): bug fixes and planes/ only.\n',
+    );
+    assert.equal(
+      checkAgentInstructions(dir, { name: 'avd-landing-zone', maturity: 'proven' }, lifecycleByName),
+      null,
+    );
+
+    // ## The family listing archived repo without 'archived' or 'retired' marker fails
+    writeFileSync(
+      join(dir, 'AGENTS.md'),
+      '# Instructions\n\n## The family\n\n- **avd-second-brain** is the KB.\n',
+    );
+    assert.match(
+      checkAgentInstructions(dir, { name: 'avd-ops', maturity: 'pre-beta' }, lifecycleByName),
+      /lists archived repo 'avd-second-brain' without 'archived' or 'retired' marker/,
+    );
+
+    // Marking archived/retired passes, and mentioning outside ## The family passes
+    writeFileSync(
+      join(dir, 'AGENTS.md'),
+      [
+        '# Instructions',
+        '',
+        '## The family',
+        '',
+        '- **avd-hcl** (retired) and **avd-second-brain** (archived).',
+        '',
+        '## History',
+        '',
+        '- Previously synced with avd-hcl.',
+        '',
+      ].join('\n'),
+    );
+    assert.equal(
+      checkAgentInstructions(dir, { name: 'avd-ops', maturity: 'pre-beta' }, lifecycleByName),
+      null,
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

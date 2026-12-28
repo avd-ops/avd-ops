@@ -23,7 +23,7 @@ The legacy scripts ship with avd-landing-zone and run from Cloud Shell alone: th
 [decision 0020](https://github.com/avd-ops/avd-landing-zone/blob/master/build/decisions/0020-sandbox-runs-in-the-package.md).
 For benchmark and `Azure/FederalAVD` lab runs, those legacy scripts are superseded by
 [avd-benchmark](../repos/avd-benchmark.md)'s two-tier Sandbox Runner and Fleet Kit
-([decision 0066](../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md)).
+([decision 0066](../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md)), enforced via the org lifecycle registry ([decision 0071](../decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md)).
 
 ## The shape
 

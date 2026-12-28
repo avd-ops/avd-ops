@@ -397,10 +397,75 @@ test('avd-ops names no project outside the family it shouldn\'t (repos.json bann
   const re = new RegExp(`(?<![\\w-])(${banned.join('|')})(?![\\w-])`, 'i');
   const files = execFileSync('git', ['-C', root, 'ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter(Boolean);
   for (const f of files) {
-    if (f === 'repos.json' || !existsSync(join(root, f)) || statSync(join(root, f)).isDirectory()) continue;
+    if (!existsSync(join(root, f)) || statSync(join(root, f)).isDirectory()) continue;
     const text = readFileSync(join(root, f), 'utf8');
     if (text.includes('\u0000')) continue;
+    if (f === 'repos.json') {
+      const { banned: _omitted, ...rest } = JSON.parse(text);
+      assert.doesNotMatch(JSON.stringify(rest, null, 2), re, f);
+      continue;
+    }
     assert.doesNotMatch(text, re, f);
+  }
+  assert.doesNotMatch(read('lifecycle.json'), re, 'lifecycle.json');
+});
+
+test('lifecycle.json cross-validates against repos.json, ADRs, and ADR 0071 bottom lines', () => {
+  const reposDoc = JSON.parse(read('repos.json'));
+  const lcDoc = JSON.parse(read('lifecycle.json'));
+  assert.equal(lcDoc.schema, 'avd-ops-lifecycle/v1');
+  assert.ok(Array.isArray(lcDoc.repos) && lcDoc.repos.length >= 14);
+
+  const lcByName = new Map(lcDoc.repos.map((e) => [e.name, e]));
+  assert.equal(lcByName.size, lcDoc.repos.length, 'lifecycle.json repo names are unique');
+
+  const reposByName = new Map(reposDoc.repos.map((r) => [r.name, r]));
+  for (const r of reposDoc.repos) {
+    const lc = lcByName.get(r.name);
+    assert.ok(lc, `${r.name} in repos.json must exist in lifecycle.json`);
+    assert.equal(lc.repo, r.repo, `${r.name}: repo slug matches`);
+    assert.equal(lc.branch, r.branch, `${r.name}: branch matches`);
+    assert.equal(lc.in_repos_json, true, `${r.name}: in_repos_json must be true`);
+    if (lc.lifecycle === 'archived') {
+      assert.equal(r.maturity, 'parked', `${r.name}: archived repo must have maturity === 'parked'`);
+    }
+  }
+
+  const decisionsDir = join(root, 'docs/knowledge/decisions');
+  const decisionFiles = readdirSync(decisionsDir).filter((f) => f.endsWith('.md'));
+
+  for (const lc of lcDoc.repos) {
+    assert.match(lc.lifecycle, /^(active|maintenance|dormant|archived)$/, `${lc.name}: valid lifecycle`);
+    assert.equal(lc.github_archived, lc.lifecycle === 'archived', `${lc.name}: github_archived matches lifecycle`);
+    if (lc.in_repos_json) {
+      assert.ok(reposByName.has(lc.name), `${lc.name}: in_repos_json=true must exist in repos.json`);
+    } else {
+      assert.ok(!reposByName.has(lc.name), `${lc.name}: in_repos_json=false must not exist in repos.json`);
+    }
+
+    for (const adrField of ['lifecycle_adr', 'superseded_adr']) {
+      const adr = lc[adrField];
+      if (!adr) continue;
+      const match = decisionFiles.find((f) => f.startsWith(`${adr}-`));
+      assert.ok(match, `${lc.name}: ${adrField} ${adr} file exists under docs/knowledge/decisions/`);
+      const md = read(`docs/knowledge/decisions/${match}`);
+      const fm = (md.match(/^---\r?\n([\s\S]*?)\r?\n---/) || [])[1] || '';
+      assert.match(fm, /^status:\s*accepted\b/m, `${match}: status must be accepted`);
+    }
+  }
+
+  assert.doesNotMatch(read('lifecycle.json'), /avd-benchmark\/bicep\/runner\//, 'no nonexistent avd-benchmark/bicep/runner/ ref');
+  const adr0071Md = 'docs/knowledge/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md';
+  assert.ok(existsSync(join(root, adr0071Md)), 'ADR 0071 markdown exists');
+  assert.doesNotMatch(read(adr0071Md), /avd-benchmark\/bicep\/runner\//, 'ADR 0071 has no nonexistent avd-benchmark/bicep/runner/ ref');
+
+  const adr0071Html = 'site/docs/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.html';
+  assert.ok(pages.includes(adr0071Html), 'ADR 0071 site page exists');
+  const blMatches = [...read(adr0071Html).matchAll(/<p class="bl">([\s\S]*?)<\/p>/g)];
+  assert.ok(blMatches.length >= 1, 'ADR 0071 has bottom line paragraphs');
+  for (const [, bl] of blMatches) {
+    const text = plain(bl).replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+    assert.ok(text.length <= 200, `ADR 0071 bottom line exceeds 200 chars (${text.length})`);
   }
 });
 

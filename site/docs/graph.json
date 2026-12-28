@@ -590,6 +590,13 @@
    "status": "proposed"
   },
   {
+   "id": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md",
+   "title": "0071. Enforce repository lifecycle, maintenance scopes, and supersession guardrails",
+   "url": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -1206,6 +1213,10 @@
   {
    "source": "concepts/sandbox-batches.md",
    "target": "decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md"
+  },
+  {
+   "source": "concepts/sandbox-batches.md",
+   "target": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md"
   },
   {
    "source": "concepts/sandbox-batches.md",
@@ -2668,6 +2679,34 @@
    "target": "decisions/0067-caf-naming-tagging-and-governance-bindings.md"
   },
   {
+   "source": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md",
+   "target": "decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md"
+  },
+  {
+   "source": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md",
+   "target": "decisions/0046-centralized-script-and-report-guardrails.md"
+  },
+  {
+   "source": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md",
+   "target": "repos/avd-landing-zone.md"
+  },
+  {
+   "source": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md",
+   "target": "repos/avd-benchmark.md"
+  },
+  {
+   "source": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md",
+   "target": "concepts/sandbox-batches.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -2946,6 +2985,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",
@@ -3586,6 +3629,10 @@
   {
    "source": "repos/avd-landing-zone.md",
    "target": "decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md"
+  },
+  {
+   "source": "repos/avd-landing-zone.md",
+   "target": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md"
   },
   {
    "source": "repos/avd-landing-zone.md",

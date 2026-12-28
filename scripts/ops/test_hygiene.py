@@ -742,5 +742,784 @@ class TestWorkflowHygiene(unittest.TestCase):
         )
 
 
+class TestLifecycleHygiene(unittest.TestCase):
+    @staticmethod
+    def _sample_manifest() -> dict:
+        return {
+            "schema": "avd-ops-lifecycle/v1",
+            "repos": [
+                {
+                    "name": "avd-ops",
+                    "repo": "avd-ops/avd-ops",
+                    "branch": "main",
+                    "lifecycle": "active",
+                    "lifecycle_adr": "0056",
+                },
+                {
+                    "name": "avd-landing-zone",
+                    "repo": "avd-ops/avd-landing-zone",
+                    "branch": "master",
+                    "lifecycle": "maintenance",
+                    "lifecycle_adr": "0053",
+                    "superseded_adr": "0066",
+                    "superseded_by": "avd-ops/avd-benchmark (scripts/runner/ and infra/guard/)",
+                    "superseded_paths": [
+                        "scripts/automation/Invoke-AvdSandboxDeadline.ps1",
+                        "scripts/ops/*Sandbox*.ps1",
+                        "bicep/recorder/*.bicep",
+                    ],
+                },
+                {
+                    "name": "avd-liquidware",
+                    "repo": "avd-ops/avd-liquidware",
+                    "branch": "main",
+                    "lifecycle": "dormant",
+                    "lifecycle_adr": "0056",
+                },
+                {
+                    "name": "avd-hcl",
+                    "repo": "avd-ops/avd-hcl",
+                    "branch": "main",
+                    "lifecycle": "archived",
+                    "lifecycle_adr": "0053",
+                },
+            ],
+        }
+
+    def _write_manifest(self, root: Path, payload: object | None = None) -> Path:
+        lc_path = root / "lifecycle.json"
+        data = self._sample_manifest() if payload is None else payload
+        if isinstance(data, str):
+            lc_path.write_text(data, encoding="utf-8")
+        else:
+            lc_path.write_text(json.dumps(data), encoding="utf-8")
+        return lc_path
+
+    def _next_seq(self) -> int:
+        seq = getattr(self, "_file_seq", 0) + 1
+        self._file_seq = seq
+        return seq
+
+    def _write_changed_files(self, root: Path, paths: list[str], nul_delimited: bool = True) -> Path:
+        cf_path = root / f"changed-{self._next_seq()}.bin"
+        if nul_delimited:
+            cf_path.write_bytes(b"".join(p.encode("utf-8") + b"\x00" for p in paths))
+        else:
+            cf_path.write_text("\n".join(paths) + ("\n" if paths else ""), encoding="utf-8")
+        return cf_path
+
+    def _write_commit_authors(self, root: Path, records: list[tuple[str, str, str, str]]) -> Path:
+        ca_path = root / f"authors-{self._next_seq()}.bin"
+        chunks = [f"{an}\x00{ae}\x00{cn}\x00{ce}\x1e".encode() for an, ae, cn, ce in records]
+        ca_path.write_bytes(b"".join(chunks))
+        return ca_path
+
+    def test_compile_glob_exact_and_negative_nested_cases(self) -> None:
+        req_rx = check_hygiene.compile_glob("requirements*.txt")
+        self.assertIsNotNone(req_rx.match("requirements.txt"))
+        self.assertIsNotNone(req_rx.match("requirements-dev.txt"))
+        self.assertIsNone(req_rx.match("scripts/requirements-extra.txt"))
+        self.assertIsNone(req_rx.match("sub/requirements.txt"))
+
+        sandbox_rx = check_hygiene.compile_glob("scripts/ops/*Sandbox*.ps1")
+        self.assertIsNotNone(sandbox_rx.match("scripts/ops/New-AvdSandboxBatch.ps1"))
+        self.assertIsNone(sandbox_rx.match("scripts/ops/sub/FooSandbox.ps1"))
+
+        pkg_rx = check_hygiene.compile_glob("**/package.json")
+        self.assertIsNotNone(pkg_rx.match("package.json"))
+        self.assertIsNotNone(pkg_rx.match("web/package.json"))
+        self.assertIsNotNone(pkg_rx.match("a/b/c/package.json"))
+        self.assertIsNone(pkg_rx.match("notpackage.json"))
+        self.assertIsNone(pkg_rx.match("package.json.bak"))
+
+        planes_rx = check_hygiene.compile_glob("planes/**")
+        self.assertIsNotNone(planes_rx.match("planes/security/Invoke-L1.ps1"))
+        self.assertIsNone(planes_rx.match("other/planes/Invoke-L1.ps1"))
+
+        q_rx = check_hygiene.compile_glob("a?b.txt")
+        self.assertIsNotNone(q_rx.match("axb.txt"))
+        self.assertIsNone(q_rx.match("a/b.txt"))
+        self.assertIsNone(q_rx.match("ab.txt"))
+
+        for bad_glob in ("", "/etc/passwd", "./scripts/a.ps1", "../secret.txt", "a/../b.txt", "a\\b.txt"):
+            with self.subTest(bad_glob=bad_glob), self.assertRaises(ValueError):
+                check_hygiene.compile_glob(bad_glob)
+
+        self.assertEqual(check_hygiene._normalize_changed_path("././scripts\\a.ps1"), "scripts/a.ps1")
+        for bad_path in (
+            "",
+            "/abs/path.txt",
+            "../escape.txt",
+            "a/../b.txt",
+            " scripts/ops/AvdSpend.psm1",
+            "scripts/ops/AvdSpend.psm1 ",
+            "scripts//ops/AvdSpend.psm1",
+            "scripts/./ops/AvdSpend.psm1",
+        ):
+            with self.subTest(bad_path=bad_path), self.assertRaises(ValueError):
+                check_hygiene._normalize_changed_path(bad_path)
+
+    def test_lifecycle_manifest_repo_and_changed_files_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Missing lifecycle.json fails closed
+            rc = check_hygiene.main(
+                [
+                    "--root",
+                    str(root),
+                    "--no-check-encoding",
+                    "--no-check-agent-safety",
+                    "--check-lifecycle",
+                    "--repo",
+                    "avd-ops/avd-ops",
+                ]
+            )
+            self.assertEqual(rc, 1)
+
+            # Invalid JSON, wrong schema, empty repos, bad state, bad glob all fail closed
+            for bad_payload in (
+                "{not-json",
+                {"schema": "wrong/v0", "repos": []},
+                {"schema": "avd-ops-lifecycle/v1", "repos": []},
+                {
+                    "schema": "avd-ops-lifecycle/v1",
+                    "repos": [{"name": "x", "repo": "avd-ops/x", "lifecycle": "retired"}],
+                },
+                {
+                    "schema": "avd-ops-lifecycle/v1",
+                    "repos": [
+                        {
+                            "name": "x",
+                            "repo": "avd-ops/x",
+                            "lifecycle": "active",
+                            "superseded_paths": ["../bad.ps1"],
+                        }
+                    ],
+                },
+            ):
+                with self.subTest(bad_payload=bad_payload):
+                    self._write_manifest(root, bad_payload)
+                    self.assertEqual(
+                        check_hygiene.main(
+                            [
+                                "--root",
+                                str(root),
+                                "--no-check-encoding",
+                                "--no-check-agent-safety",
+                                "--check-lifecycle",
+                                "--repo",
+                                "avd-ops/x",
+                            ]
+                        ),
+                        1,
+                    )
+
+            self._write_manifest(root)
+            # Empty --repo / missing GITHUB_REPOSITORY fails closed
+            with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": ""}, clear=False):
+                self.assertEqual(
+                    check_hygiene.main(
+                        [
+                            "--root",
+                            str(root),
+                            "--no-check-encoding",
+                            "--no-check-agent-safety",
+                            "--check-lifecycle",
+                        ]
+                    ),
+                    1,
+                )
+
+            # Unknown --repo fails closed
+            self.assertEqual(
+                check_hygiene.main(
+                    [
+                        "--root",
+                        str(root),
+                        "--no-check-encoding",
+                        "--no-check-agent-safety",
+                        "--check-lifecycle",
+                        "--repo",
+                        "avd-ops/unknown-repo",
+                    ]
+                ),
+                1,
+            )
+
+            # pull_request missing --changed-files-file fails closed
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "GITHUB_EVENT_NAME": "pull_request",
+                    "HYGIENE_PR_TITLE": "feat: add command",
+                    "HYGIENE_PR_BODY": "Body",
+                },
+            ):
+                self.assertEqual(
+                    check_hygiene.main(
+                        [
+                            "--root",
+                            str(root),
+                            "--no-check-encoding",
+                            "--no-check-agent-safety",
+                            "--check-lifecycle",
+                            "--repo",
+                            "avd-ops/avd-ops",
+                        ]
+                    ),
+                    1,
+                )
+
+            # Existing 0-byte --changed-files-file on active repo passes
+            empty_cf = self._write_changed_files(root, [])
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "GITHUB_EVENT_NAME": "pull_request",
+                    "HYGIENE_PR_TITLE": "feat: add command",
+                    "HYGIENE_PR_BODY": "Body",
+                },
+            ):
+                self.assertEqual(
+                    check_hygiene.main(
+                        [
+                            "--root",
+                            str(root),
+                            "--no-check-encoding",
+                            "--no-check-agent-safety",
+                            "--check-lifecycle",
+                            "--repo",
+                            "avd-ops/avd-ops",
+                            "--changed-files-file",
+                            str(empty_cf),
+                        ]
+                    ),
+                    0,
+                )
+
+            # Malformed changed-file paths (leading/trailing whitespace, //, embedded .) fail closed
+            lc_path = root / "lifecycle.json"
+            for bad_changed in (
+                " scripts/ops/AvdSpend.psm1",
+                "scripts/ops/AvdSpend.psm1 ",
+                "scripts//ops/AvdSpend.psm1",
+                "scripts/./ops/AvdSpend.psm1",
+            ):
+                with self.subTest(bad_changed=bad_changed):
+                    bad_cf = self._write_changed_files(root, [bad_changed])
+                    _, bad_findings = check_hygiene.check_lifecycle(
+                        lifecycle_path=lc_path,
+                        repo="avd-ops/avd-landing-zone",
+                        event_name="pull_request",
+                        pr_title="fix: touch script",
+                        pr_body="",
+                        pr_author="contrib",
+                        gh_actor="contrib",
+                        changed_files_file=str(bad_cf),
+                        commit_authors_file="",
+                        has_explicit_pr_inputs=True,
+                        check_workflows=False,
+                    )
+                    self.assertTrue(
+                        any("unable to parse --changed-files-file" in f for f in bad_findings),
+                        f"Expected parse failure for {bad_changed!r}, got {bad_findings!r}",
+                    )
+
+    def test_non_pr_event_behavior(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_manifest(root)
+            with mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": "push"}):
+                for repo in ("avd-ops/avd-ops", "avd-ops/avd-landing-zone", "avd-ops/avd-liquidware"):
+                    with self.subTest(repo=repo):
+                        self.assertEqual(
+                            check_hygiene.main(
+                                [
+                                    "--root",
+                                    str(root),
+                                    "--no-check-encoding",
+                                    "--no-check-agent-safety",
+                                    "--check-lifecycle",
+                                    "--repo",
+                                    repo,
+                                ]
+                            ),
+                            0,
+                        )
+                # Rule A: archived still fails closed on non-PR events
+                self.assertEqual(
+                    check_hygiene.main(
+                        [
+                            "--root",
+                            str(root),
+                            "--no-check-encoding",
+                            "--no-check-agent-safety",
+                            "--check-lifecycle",
+                            "--repo",
+                            "avd-ops/avd-hcl",
+                        ]
+                    ),
+                    1,
+                )
+
+    def test_rule_a_archived_fails_closed_on_pr(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_manifest(root)
+            cf = self._write_changed_files(root, ["README.md"])
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "GITHUB_EVENT_NAME": "pull_request",
+                    "HYGIENE_PR_TITLE": "docs: fix typo",
+                    "HYGIENE_PR_BODY": "Maintenance-Scope: docs\n",
+                },
+            ):
+                self.assertEqual(
+                    check_hygiene.main(
+                        [
+                            "--root",
+                            str(root),
+                            "--no-check-encoding",
+                            "--no-check-agent-safety",
+                            "--check-lifecycle",
+                            "--repo",
+                            "avd-ops/avd-hcl",
+                            "--changed-files-file",
+                            str(cf),
+                        ]
+                    ),
+                    1,
+                )
+
+    def test_rule_b_superseded_paths_and_override_sanitization(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lc_path = self._write_manifest(root)
+            cf_sup = self._write_changed_files(root, ["scripts/ops/New-AvdSandboxBatch.ps1"])
+            cf_nested = self._write_changed_files(root, ["scripts/ops/sub/FooSandbox.ps1"])
+
+            # Nested subpath does not match scripts/ops/*Sandbox*.ps1
+            state, findings = check_hygiene.check_lifecycle(
+                lifecycle_path=lc_path,
+                repo="avd-ops/avd-landing-zone",
+                event_name="pull_request",
+                pr_title="fix: adjust helper",
+                pr_body="",
+                pr_author="contrib",
+                gh_actor="contrib",
+                changed_files_file=str(cf_nested),
+                commit_authors_file="",
+                has_explicit_pr_inputs=True,
+                check_workflows=False,
+            )
+            self.assertEqual(state, "maintenance")
+            self.assertEqual(findings, [])
+
+            # Superseded path blocked without override
+            _, findings = check_hygiene.check_lifecycle(
+                lifecycle_path=lc_path,
+                repo="avd-ops/avd-landing-zone",
+                event_name="pull_request",
+                pr_title="fix: emergency patch",
+                pr_body="Updated script.",
+                pr_author="contrib",
+                gh_actor="contrib",
+                changed_files_file=str(cf_sup),
+                commit_authors_file="",
+                has_explicit_pr_inputs=True,
+                check_workflows=False,
+            )
+            self.assertTrue(any("superseded path(s) modified" in f for f in findings))
+
+            # Valid override passes
+            _, findings = check_hygiene.check_lifecycle(
+                lifecycle_path=lc_path,
+                repo="avd-ops/avd-landing-zone",
+                event_name="pull_request",
+                pr_title="fix: emergency patch",
+                pr_body="Superseded-Path-Override: Emergency rollback for security fix\n",
+                pr_author="contrib",
+                gh_actor="contrib",
+                changed_files_file=str(cf_sup),
+                commit_authors_file="",
+                has_explicit_pr_inputs=True,
+                check_workflows=False,
+            )
+            self.assertEqual(findings, [])
+
+            # Short (<10 non-whitespace chars), fenced, HTML-commented, and blockquote spoofs fail
+            open_comment = "<!" + "-- "
+            close_comment = " --" + ">"
+            spoof_bodies = [
+                "Superseded-Path-Override: too short\n",
+                "Superseded-Path-Override: a b c d e f g h i\n",
+                "```\nSuperseded-Path-Override: Valid length inside backtick fence\n```\n",
+                "~~~\nSuperseded-Path-Override: Valid length inside tilde fence\n~~~\n",
+                f"{open_comment}Superseded-Path-Override: Valid length inside HTML comment{close_comment}\n",
+                "> Superseded-Path-Override: Valid length inside blockquote\n",
+                f"```\n{open_comment}\n```\n> Superseded-Path-Override: Quoted after fenced comment\n",
+            ]
+            for body in spoof_bodies:
+                with self.subTest(body=body):
+                    _, f_spoof = check_hygiene.check_lifecycle(
+                        lifecycle_path=lc_path,
+                        repo="avd-ops/avd-landing-zone",
+                        event_name="pull_request",
+                        pr_title="fix: emergency patch",
+                        pr_body=body,
+                        pr_author="contrib",
+                        gh_actor="contrib",
+                        changed_files_file=str(cf_sup),
+                        commit_authors_file="",
+                        has_explicit_pr_inputs=True,
+                        check_workflows=False,
+                    )
+                    self.assertTrue(f_spoof, f"Expected failure for body: {body!r}")
+
+            # Fenced HTML comment open tag must NOT swallow valid header after closing fence
+            _, f_valid_after_fence = check_hygiene.check_lifecycle(
+                lifecycle_path=lc_path,
+                repo="avd-ops/avd-landing-zone",
+                event_name="pull_request",
+                pr_title="fix: emergency patch",
+                pr_body=f"```md\n{open_comment}\n```\nSuperseded-Path-Override: Valid reason after fenced comment\n",
+                pr_author="contrib",
+                gh_actor="contrib",
+                changed_files_file=str(cf_sup),
+                commit_authors_file="",
+                has_explicit_pr_inputs=True,
+                check_workflows=False,
+            )
+            self.assertEqual(f_valid_after_fence, [])
+
+            # Unicode bidi/invisible/tag smuggling rejected in title/body even with override
+            for hidden_label, hidden_char in (
+                ("bidi", "\u202e"),
+                ("zwsp", "\u200b"),
+                ("tag", "\U000e0041"),
+                ("vs", "\ufe0f"),
+            ):
+                with self.subTest(hidden_label=hidden_label):
+                    _, f_hidden = check_hygiene.check_lifecycle(
+                        lifecycle_path=lc_path,
+                        repo="avd-ops/avd-landing-zone",
+                        event_name="pull_request",
+                        pr_title=f"fix: patch{hidden_char}",
+                        pr_body="Superseded-Path-Override: Valid reason with hidden char\n",
+                        pr_author="contrib",
+                        gh_actor="contrib",
+                        changed_files_file=str(cf_sup),
+                        commit_authors_file="",
+                        has_explicit_pr_inputs=True,
+                        check_workflows=False,
+                    )
+                    self.assertTrue(f_hidden)
+
+    def test_rule_c_maintenance_and_dormant_title_and_scope_allowlists(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lc_path = self._write_manifest(root)
+            cf_docs = self._write_changed_files(root, ["docs/guide.md"])
+
+            # All feature/minor/breaking titles blocked without Maintenance-Scope on maintenance & dormant
+            for repo in ("avd-ops/avd-landing-zone", "avd-ops/avd-liquidware"):
+                for title in (
+                    "feat: new overlay",
+                    "feat(planes): new overlay",
+                    "obs: record run",
+                    "evidence(lab): attach run",
+                    "ref: link doc",
+                    "refs(doc): link doc",
+                    "fix!: breaking change",
+                    "chore!: breaking change",
+                ):
+                    with self.subTest(repo=repo, title=title):
+                        _, findings = check_hygiene.check_lifecycle(
+                            lifecycle_path=lc_path,
+                            repo=repo,
+                            event_name="pull_request",
+                            pr_title=title,
+                            pr_body="Summary only.\n",
+                            pr_author="contrib",
+                            gh_actor="contrib",
+                            changed_files_file=str(cf_docs),
+                            commit_authors_file="",
+                            has_explicit_pr_inputs=True,
+                            check_workflows=False,
+                        )
+                        self.assertTrue(any("Maintenance-Scope" in f for f in findings))
+
+            # Unknown or conflicting Maintenance-Scope rejected
+            for bad_body in (
+                "Maintenance-Scope: refactor\n",
+                "Maintenance-Scope: docs\nMaintenance-Scope: bugfix\n",
+                "```\nMaintenance-Scope: docs\n```\n",
+                "> Maintenance-Scope: docs\n",
+            ):
+                with self.subTest(bad_body=bad_body):
+                    _, findings = check_hygiene.check_lifecycle(
+                        lifecycle_path=lc_path,
+                        repo="avd-ops/avd-landing-zone",
+                        event_name="pull_request",
+                        pr_title="feat: update docs",
+                        pr_body=bad_body,
+                        pr_author="contrib",
+                        gh_actor="contrib",
+                        changed_files_file=str(cf_docs),
+                        commit_authors_file="",
+                        has_explicit_pr_inputs=True,
+                        check_workflows=False,
+                    )
+                    self.assertTrue(findings)
+
+            # Each Maintenance-Scope allowlist pass and fail
+            scope_cases = [
+                (
+                    "planes-overlay",
+                    [
+                        "planes/security/Invoke-Containment.ps1",
+                        "docs/planes.md",
+                        "tests/planes/Containment.Tests.ps1",
+                        "build/tests/offline/Planes.Tests.ps1",
+                        "build/tests/ContainmentPlane.Tests.ps1",
+                        "build/tests/Template.Tests.ps1",
+                    ],
+                    ["bicep/main.bicep"],
+                ),
+                (
+                    "docs",
+                    [
+                        "docs/architecture.md",
+                        "build/lessons/0001.md",
+                        "build/decisions/0001.md",
+                        "build/specs/spec.md",
+                        "README.md",
+                    ],
+                    ["scripts/ops/Helper.ps1"],
+                ),
+                (
+                    "ci-hygiene",
+                    [
+                        ".github/workflows/hygiene.yml",
+                        ".claude/settings.json",
+                        ".githooks/pre-commit",
+                        "PSScriptAnalyzerSettings.psd1",
+                        "build/analyzer/Portable.psd1",
+                        ".markdownlint.json",
+                        "sbom.spdx.json",
+                    ],
+                    ["planes/security/Invoke-Containment.ps1"],
+                ),
+                ("bugfix", ["scripts/ops/Helper.ps1"], []),
+                ("security", ["scripts/ops/Helper.ps1"], []),
+            ]
+            for scope, allowed_paths, disallowed_paths in scope_cases:
+                with self.subTest(scope=scope, case="allowed"):
+                    cf_ok = self._write_changed_files(root, allowed_paths)
+                    _, f_ok = check_hygiene.check_lifecycle(
+                        lifecycle_path=lc_path,
+                        repo="avd-ops/avd-landing-zone",
+                        event_name="pull_request",
+                        pr_title=f"feat: scoped {scope}",
+                        pr_body=f"Maintenance-Scope: {scope}\n",
+                        pr_author="contrib",
+                        gh_actor="contrib",
+                        changed_files_file=str(cf_ok),
+                        commit_authors_file="",
+                        has_explicit_pr_inputs=True,
+                        check_workflows=False,
+                    )
+                    self.assertEqual(f_ok, [])
+                if disallowed_paths:
+                    with self.subTest(scope=scope, case="disallowed"):
+                        cf_bad = self._write_changed_files(root, disallowed_paths)
+                        _, f_bad = check_hygiene.check_lifecycle(
+                            lifecycle_path=lc_path,
+                            repo="avd-ops/avd-landing-zone",
+                            event_name="pull_request",
+                            pr_title="fix: scoped check",
+                            pr_body=f"Maintenance-Scope: {scope}\n",
+                            pr_author="contrib",
+                            gh_actor="contrib",
+                            changed_files_file=str(cf_bad),
+                            commit_authors_file="",
+                            has_explicit_pr_inputs=True,
+                            check_workflows=False,
+                        )
+                        self.assertTrue(any("does not allow changed path" in f for f in f_bad))
+
+    def test_rule_c_dependabot_dual_identity_commits_workflows_and_superseded(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lc_path = self._write_manifest(root)
+            bot_name = "dependabot[bot]"
+            bot_email = "49699333+dependabot[bot]@users.noreply.github.com"
+
+            ca_ok = self._write_commit_authors(
+                root,
+                [(bot_name, bot_email, "GitHub", "noreply@github.com")],
+            )
+            ca_mixed = self._write_commit_authors(
+                root,
+                [
+                    (bot_name, bot_email, bot_name, bot_email),
+                    ("human", "human@example.com", "human", "human@example.com"),
+                ],
+            )
+            ca_empty = self._write_commit_authors(root, [])
+
+            # Verified dependabot[bot] on manifest/lockfile passes
+            cf_lock = self._write_changed_files(
+                root,
+                ["package.json", "sub/package-lock.json", "requirements.txt", "uv.lock"],
+            )
+            _, f_ok = check_hygiene.check_lifecycle(
+                lifecycle_path=lc_path,
+                repo="avd-ops/avd-landing-zone",
+                event_name="pull_request",
+                pr_title="chore(deps): bump dependencies",
+                pr_body="Automated bump\n",
+                pr_author=bot_name,
+                gh_actor=bot_name,
+                changed_files_file=str(cf_lock),
+                commit_authors_file=str(ca_ok),
+                has_explicit_pr_inputs=True,
+                check_workflows=False,
+            )
+            self.assertEqual(f_ok, [])
+
+            # Verified dependabot[bot] still blocked on feat: title
+            _, f_feat = check_hygiene.check_lifecycle(
+                lifecycle_path=lc_path,
+                repo="avd-ops/avd-landing-zone",
+                event_name="pull_request",
+                pr_title="feat(deps): bump dependencies",
+                pr_body="Automated bump\n",
+                pr_author=bot_name,
+                gh_actor=bot_name,
+                changed_files_file=str(cf_lock),
+                commit_authors_file=str(ca_ok),
+                has_explicit_pr_inputs=True,
+                check_workflows=False,
+            )
+            self.assertTrue(any("cannot introduce features" in f for f in f_feat))
+
+            # .github/workflows/*.yml blocked unless check_workflows=True
+            cf_wf = self._write_changed_files(root, [".github/workflows/ci.yml"])
+            _, f_wf_blocked = check_hygiene.check_lifecycle(
+                lifecycle_path=lc_path,
+                repo="avd-ops/avd-landing-zone",
+                event_name="pull_request",
+                pr_title="chore(deps): bump actions/checkout",
+                pr_body="Automated bump\n",
+                pr_author=bot_name,
+                gh_actor=bot_name,
+                changed_files_file=str(cf_wf),
+                commit_authors_file=str(ca_ok),
+                has_explicit_pr_inputs=True,
+                check_workflows=False,
+            )
+            self.assertTrue(any("disallowed path(s)" in f for f in f_wf_blocked))
+
+            _, f_wf_ok = check_hygiene.check_lifecycle(
+                lifecycle_path=lc_path,
+                repo="avd-ops/avd-landing-zone",
+                event_name="pull_request",
+                pr_title="chore(deps): bump actions/checkout",
+                pr_body="Automated bump\n",
+                pr_author=bot_name,
+                gh_actor=bot_name,
+                changed_files_file=str(cf_wf),
+                commit_authors_file=str(ca_ok),
+                has_explicit_pr_inputs=True,
+                check_workflows=True,
+            )
+            self.assertEqual(f_wf_ok, [])
+
+            # superseded_paths NOT exempted for verified dependabot[bot]
+            cf_sup = self._write_changed_files(root, ["bicep/recorder/main.bicep"])
+            _, f_sup = check_hygiene.check_lifecycle(
+                lifecycle_path=lc_path,
+                repo="avd-ops/avd-landing-zone",
+                event_name="pull_request",
+                pr_title="chore(deps): bump bicep module",
+                pr_body="Automated bump\n",
+                pr_author=bot_name,
+                gh_actor=bot_name,
+                changed_files_file=str(cf_sup),
+                commit_authors_file=str(ca_ok),
+                has_explicit_pr_inputs=True,
+                check_workflows=False,
+            )
+            self.assertTrue(any("superseded path(s) modified" in f for f in f_sup))
+
+            # Dual identity + commit-authors verification checks
+            self.assertFalse(check_hygiene.is_verified_dependabot(bot_name, "someone", [(bot_name, bot_email, bot_name, bot_email)]))
+            self.assertFalse(check_hygiene.is_verified_dependabot("someone", bot_name, [(bot_name, bot_email, bot_name, bot_email)]))
+            self.assertFalse(check_hygiene.is_verified_dependabot(bot_name, bot_name, None))
+            self.assertFalse(check_hygiene.is_verified_dependabot(bot_name, bot_name, []))
+            self.assertFalse(
+                check_hygiene.is_verified_dependabot(
+                    bot_name,
+                    bot_name,
+                    check_hygiene.read_commit_authors_file(ca_mixed),
+                )
+            )
+            self.assertFalse(
+                check_hygiene.is_verified_dependabot(
+                    bot_name,
+                    bot_name,
+                    check_hygiene.read_commit_authors_file(ca_empty),
+                )
+            )
+
+            # CLI: dependabot --check-pr-text skip guard must NOT skip --check-lifecycle
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "GITHUB_EVENT_NAME": "pull_request",
+                    "HYGIENE_PR_AUTHOR": bot_name,
+                    "GITHUB_ACTOR": bot_name,
+                    "HYGIENE_PR_TITLE": "chore(deps): bump",
+                    "HYGIENE_PR_BODY": "Automated bump\n",
+                },
+            ):
+                rc_sup = check_hygiene.main(
+                    [
+                        "--root",
+                        str(root),
+                        "--no-check-encoding",
+                        "--no-check-agent-safety",
+                        "--check-pr-text",
+                        "--check-lifecycle",
+                        "--repo",
+                        "avd-ops/avd-landing-zone",
+                        "--changed-files-file",
+                        str(cf_sup),
+                        "--commit-authors-file",
+                        str(ca_ok),
+                    ]
+                )
+                self.assertEqual(rc_sup, 1)
+                rc_lock = check_hygiene.main(
+                    [
+                        "--root",
+                        str(root),
+                        "--no-check-encoding",
+                        "--no-check-agent-safety",
+                        "--check-pr-text",
+                        "--check-lifecycle",
+                        "--repo",
+                        "avd-ops/avd-landing-zone",
+                        "--changed-files-file",
+                        str(cf_lock),
+                        "--commit-authors-file",
+                        str(ca_ok),
+                    ]
+                )
+                self.assertEqual(rc_lock, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

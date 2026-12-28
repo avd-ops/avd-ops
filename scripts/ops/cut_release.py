@@ -257,21 +257,47 @@ def wait_for_published_release(
     return False
 
 
-def select_repos(repos_doc: dict[str, Any], target: str) -> list[dict[str, Any]]:
+def load_lifecycle_doc(path: Path) -> dict[str, Any]:
+    """Load and validate lifecycle.json."""
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or doc.get("schema") != "avd-ops-lifecycle/v1":
+        raise ValueError(f"Invalid lifecycle manifest schema in {path}")
+    if not isinstance(doc.get("repos"), list):
+        raise TypeError(f"Invalid lifecycle manifest 'repos' list in {path}")
+    return doc
+
+
+def select_repos(
+    repos_doc: dict[str, Any],
+    target: str,
+    lifecycle_doc: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
     """Return active non-parked public repos matching target (excluding avd-ops itself)."""
     if target == "platform-only":
         return []
-    eligible = [
+    lc_by_name: dict[str, str] = {}
+    if lifecycle_doc is not None:
+        for item in lifecycle_doc.get("repos") or []:
+            if isinstance(item, dict) and item.get("name"):
+                lc_by_name[str(item["name"])] = str(item.get("lifecycle") or "")
+
+    non_archived = [
         r
         for r in repos_doc.get("repos") or []
-        if r.get("maturity") != "parked" and r.get("name") != "avd-ops"
+        if r.get("maturity") != "parked"
+        and r.get("name") != "avd-ops"
+        and lc_by_name.get(str(r.get("name"))) != "archived"
     ]
     if target == "all-changed":
-        return eligible
-    matched = [r for r in eligible if r.get("name") == target]
+        return [
+            r
+            for r in non_archived
+            if lc_by_name.get(str(r.get("name"))) not in ("maintenance", "dormant")
+        ]
+    matched = [r for r in non_archived if r.get("name") == target]
     if not matched:
-        valid = ", ".join(str(r.get("name")) for r in eligible)
-        raise ValueError(f"Unknown or parked target repo '{target}'. Valid targets: {valid}")
+        valid = ", ".join(str(r.get("name")) for r in non_archived)
+        raise ValueError(f"Unknown or parked/archived target repo '{target}'. Valid targets: {valid}")
     return matched
 
 
@@ -319,6 +345,7 @@ def _latest_published_tag(repo: str, token: str) -> str | None:
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--repos-file", default="repos.json")
+    ap.add_argument("--lifecycle-file", default="")
     ap.add_argument("--target", default="all-changed")
     ap.add_argument("--bump", choices=("auto", "patch", "minor", "major"), default="auto")
     ap.add_argument("--version-override", default="")
@@ -369,7 +396,31 @@ def main(argv: list[str] | None = None) -> int:
         wait_sec = 360 if args.apply else 0
 
     repos_doc = json.loads(Path(args.repos_file).read_text(encoding="utf-8"))
-    selected = select_repos(repos_doc, args.target)
+    lifecycle_doc: dict[str, Any] | None = None
+    if args.lifecycle_file:
+        lc_path = Path(args.lifecycle_file)
+        if not lc_path.is_file():
+            print(f"ERROR: lifecycle file not found: {lc_path}", file=sys.stderr)
+            return 2
+        try:
+            lifecycle_doc = load_lifecycle_doc(lc_path)
+        except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+            print(f"ERROR: invalid lifecycle file {lc_path}: {exc}", file=sys.stderr)
+            return 2
+    else:
+        inferred_lc = Path(args.repos_file).with_name("lifecycle.json")
+        if inferred_lc.is_file():
+            try:
+                lifecycle_doc = load_lifecycle_doc(inferred_lc)
+            except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+                print(f"ERROR: invalid lifecycle file {inferred_lc}: {exc}", file=sys.stderr)
+                return 2
+
+    try:
+        selected = select_repos(repos_doc, args.target, lifecycle_doc=lifecycle_doc)
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
 
     mode = "apply" if args.apply else "dry-run"
     lines = [

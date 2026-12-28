@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import json
 import os
 import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 TEXT_EXTENSIONS = {
     ".md",
@@ -2670,7 +2672,474 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         help="Comma- or newline-separated <workflow_filename>:<job_id> allowlist for actions/checkout persist-credentials.",
     )
+    parser.add_argument(
+        "--check-lifecycle",
+        dest="check_lifecycle",
+        action="store_true",
+        default=False,
+        help="Enforce org repo lifecycle, maintenance-scope, and superseded-paths gates from lifecycle.json.",
+    )
+    parser.add_argument(
+        "--no-check-lifecycle",
+        dest="check_lifecycle",
+        action="store_false",
+        help="Skip org repo lifecycle checks (default).",
+    )
+    parser.add_argument(
+        "--lifecycle-json",
+        default="",
+        help="Path to lifecycle.json (defaults to <root>/lifecycle.json when --check-lifecycle is set).",
+    )
+    parser.add_argument(
+        "--repo",
+        default="",
+        help="Target owner/repo slug (defaults to GITHUB_REPOSITORY env var).",
+    )
+    parser.add_argument(
+        "--changed-files-file",
+        default="",
+        help="Path to NUL- or newline-delimited list of changed repo-relative paths in the PR.",
+    )
+    parser.add_argument(
+        "--commit-authors-file",
+        default="",
+        help="Optional path to record-separated commit author/committer identities in the PR range.",
+    )
     return parser
+
+
+LIFECYCLE_SCHEMA = "avd-ops-lifecycle/v1"
+LIFECYCLE_STATES = frozenset({"active", "maintenance", "dormant", "archived"})
+MAINTENANCE_SCOPES = frozenset({"planes-overlay", "docs", "ci-hygiene", "bugfix", "security"})
+LIFECYCLE_FEAT_TITLE_RE = re.compile(
+    r"^(?:feat|obs|evidence|refs?)(?:\([^)]+\))?!?:(?:\s|$)", re.IGNORECASE
+)
+LIFECYCLE_BREAKING_TITLE_RE = re.compile(r"^[a-z]+(?:\([^)]+\))?!:(?:\s|$)", re.IGNORECASE)
+DEPENDABOT_AUTHOR = "dependabot[bot]"
+DEPENDABOT_EMAIL = "49699333+dependabot[bot]@users.noreply.github.com"
+DEPENDABOT_COMMITTERS = frozenset(
+    {
+        (DEPENDABOT_AUTHOR, DEPENDABOT_EMAIL),
+        ("GitHub", "noreply@github.com"),
+    }
+)
+MAINTENANCE_SCOPE_PATTERNS: dict[str, tuple[str, ...]] = {
+    "planes-overlay": (
+        "planes/**",
+        "docs/**",
+        "tests/planes/**",
+        "build/tests/offline/**",
+        "build/tests/*Plane*.ps1",
+        "build/tests/Template.Tests.ps1",
+    ),
+    "docs": (
+        "docs/**",
+        "build/lessons/**",
+        "build/decisions/**",
+        "build/specs/**",
+        "*.md",
+    ),
+    "ci-hygiene": (
+        ".github/**",
+        ".claude/**",
+        ".githooks/**",
+        "PSScriptAnalyzerSettings.psd1",
+        "build/analyzer/**",
+        ".markdownlint*",
+        "sbom.spdx.json",
+    ),
+    "bugfix": (),
+    "security": (),
+}
+DEPENDABOT_ALLOWED_MANIFEST_PATTERNS: tuple[str, ...] = (
+    "package.json",
+    "package-lock.json",
+    "**/package.json",
+    "**/package-lock.json",
+    "requirements.txt",
+    "requirements-*.txt",
+    "**/requirements.txt",
+    "**/requirements-*.txt",
+    "pyproject.toml",
+    "uv.lock",
+    "**/pyproject.toml",
+    "**/uv.lock",
+    ".terraform.lock.hcl",
+    "**/.terraform.lock.hcl",
+)
+DEPENDABOT_WORKFLOW_PATTERNS: tuple[str, ...] = (
+    ".github/workflows/*.yml",
+    ".github/workflows/*.yaml",
+)
+_FENCE_OPEN_RE = re.compile(r"^[ ]{0,3}(`{3,}|~{3,})(.*)$")
+_FENCE_CLOSE_RE = re.compile(r"^[ ]{0,3}(`{3,}|~{3,})[ \t]*$")
+_HTML_COMMENT_STRIP_RE = re.compile(r"<!" + r"--[\s\S]*?--" + r">")
+_BLOCKQUOTE_LINE_RE = re.compile(r"^[ \t]*>")
+_SUPERSEDED_OVERRIDE_RE = re.compile(r"^[ \t]*Superseded-Path-Override:[ \t]*(.*)$", re.IGNORECASE)
+_MAINTENANCE_SCOPE_RE = re.compile(r"^[ \t]*Maintenance-Scope:[ \t]*(.*)$", re.IGNORECASE)
+
+
+def compile_glob(pattern: str) -> re.Pattern[str]:
+    """Compile a normalized POSIX glob into a full-string anchored regex (no fnmatch across /)."""
+    if not isinstance(pattern, str) or not pattern:
+        raise ValueError("glob pattern must be a non-empty string")
+    if "\\" in pattern:
+        raise ValueError(f"glob pattern must use '/' separators, not '\\': {pattern!r}")
+    if pattern.startswith(("/", "./")):
+        raise ValueError(f"glob pattern must be repo-relative without leading '/' or './': {pattern!r}")
+    if ".." in pattern.split("/"):
+        raise ValueError(f"glob pattern cannot contain '..' components: {pattern!r}")
+
+    out: list[str] = ["^"]
+    i = 0
+    n = len(pattern)
+    while i < n:
+        if pattern[i : i + 3] == "**/":
+            out.append("(?:.*/)?")
+            i += 3
+        elif pattern[i : i + 2] == "**":
+            out.append(".*")
+            i += 2
+        elif pattern[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        elif pattern[i] == "?":
+            out.append("[^/]")
+            i += 1
+        else:
+            out.append(re.escape(pattern[i]))
+            i += 1
+    out.append("$")
+    return re.compile("".join(out))
+
+
+def _normalize_changed_path(raw: str) -> str:
+    if raw != raw.strip():
+        raise ValueError(f"invalid changed path: {raw!r}")
+    p = raw.replace("\\", "/")
+    while p.startswith("./"):
+        p = p[2:]
+    parts = p.split("/")
+    if not p or p.startswith("/") or "" in parts or "." in parts or ".." in parts:
+        raise ValueError(f"invalid changed path: {raw!r}")
+    return p
+
+
+def _scan_hidden_chars(label: str, text: str) -> list[str]:
+    findings: list[str] = []
+    if not text:
+        return findings
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    for line_no, line in enumerate(normalized.split("\n"), 1):
+        for col_idx, ch in enumerate(line):
+            if ch in BIDI_CONTROLS:
+                findings.append(f"{label}:{line_no}: bidi control {BIDI_CONTROLS[ch]}")
+            elif ch in INVISIBLE_CHARS:
+                findings.append(f"{label}:{line_no}: invisible character {INVISIBLE_CHARS[ch]}")
+            elif ch == "\ufeff" and not (line_no == 1 and col_idx == 0):
+                findings.append(f"{label}:{line_no}: mid-file byte order mark (U+FEFF)")
+            elif 0xE0000 <= ord(ch) <= 0xE007F:
+                findings.append(
+                    f"{label}:{line_no}: Unicode Tag smuggling character (U+{ord(ch):04X})"
+                )
+            elif 0xFE00 <= ord(ch) <= 0xFE0F or 0xE0100 <= ord(ch) <= 0xE01EF:
+                findings.append(
+                    f"{label}:{line_no}: variation selector smuggling character (U+{ord(ch):04X})"
+                )
+    return findings
+
+
+def strip_pr_body_for_headers(body: str) -> str:
+    """Statefully strip fenced code blocks first, then HTML comments, then > blockquote lines."""
+    normalized = body.replace("\r\n", "\n").replace("\r", "\n")
+    kept_lines: list[str] = []
+    in_fence: tuple[str, int] | None = None
+    for line in normalized.split("\n"):
+        if in_fence is None:
+            m = _FENCE_OPEN_RE.match(line)
+            if m is not None:
+                fence_seq, rest = m.group(1), m.group(2)
+                fence_char = fence_seq[0]
+                if not (fence_char == "`" and "`" in rest):
+                    in_fence = (fence_char, len(fence_seq))
+                    continue
+            kept_lines.append(line)
+        else:
+            m_close = _FENCE_CLOSE_RE.match(line)
+            if (
+                m_close is not None
+                and m_close.group(1)[0] == in_fence[0]
+                and len(m_close.group(1)) >= in_fence[1]
+            ):
+                in_fence = None
+            continue
+
+    without_fences = "\n".join(kept_lines)
+    without_comments = _HTML_COMMENT_STRIP_RE.sub("\n", without_fences)
+    final_lines = [
+        line for line in without_comments.split("\n") if not _BLOCKQUOTE_LINE_RE.match(line)
+    ]
+    return "\n".join(final_lines)
+
+
+def parse_lifecycle_headers(body: str) -> tuple[str | None, str | None, list[str]]:
+    """Parse Superseded-Path-Override and Maintenance-Scope headers from sanitized PR body."""
+    cleaned = strip_pr_body_for_headers(body)
+    superseded_override: str | None = None
+    maintenance_scope: str | None = None
+    errors: list[str] = []
+
+    for line in cleaned.split("\n"):
+        m_over = _SUPERSEDED_OVERRIDE_RE.match(line)
+        if m_over is not None:
+            val = m_over.group(1).strip()
+            if len(re.sub(r"\s+", "", val)) < 10:
+                errors.append(
+                    "Superseded-Path-Override reason must be at least 10 non-whitespace characters"
+                )
+            elif superseded_override is None:
+                superseded_override = val
+            elif superseded_override != val:
+                errors.append("conflicting duplicate Superseded-Path-Override headers in PR body")
+            continue
+
+        m_scope = _MAINTENANCE_SCOPE_RE.match(line)
+        if m_scope is not None:
+            val = m_scope.group(1).strip().lower()
+            if val not in MAINTENANCE_SCOPES:
+                valid = ", ".join(sorted(MAINTENANCE_SCOPES))
+                errors.append(f"invalid Maintenance-Scope {val!r}; expected one of: {valid}")
+            elif maintenance_scope is not None and maintenance_scope != val:
+                errors.append("conflicting duplicate Maintenance-Scope headers in PR body")
+            else:
+                maintenance_scope = val
+
+    return superseded_override, maintenance_scope, errors
+
+
+def load_lifecycle_manifest(path: Path) -> dict[str, Any]:
+    """Load and fail-closed validate lifecycle.json."""
+    raw = path.read_text(encoding="utf-8")
+    doc = json.loads(raw)
+    if not isinstance(doc, dict) or doc.get("schema") != LIFECYCLE_SCHEMA:
+        raise ValueError(f"{path}: expected schema {LIFECYCLE_SCHEMA!r}")
+    repos = doc.get("repos")
+    if not isinstance(repos, list) or not repos:
+        raise ValueError(f"{path}: 'repos' must be a non-empty list")
+
+    entries: list[dict[str, Any]] = []
+    for entry in repos:
+        if not isinstance(entry, dict):
+            raise TypeError(f"{path}: each repo entry must be an object")
+        name = entry.get("name")
+        repo = entry.get("repo")
+        state = entry.get("lifecycle")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"{path}: entry missing non-empty 'name'")
+        if not isinstance(repo, str) or not repo.strip():
+            raise ValueError(f"{path}: entry {name!r} missing non-empty 'repo'")
+        if state not in LIFECYCLE_STATES:
+            raise ValueError(f"{path}: entry {name!r} has invalid lifecycle {state!r}")
+
+        sup_paths = entry.get("superseded_paths") or []
+        if not isinstance(sup_paths, list) or not all(isinstance(p, str) for p in sup_paths):
+            raise ValueError(f"{path}: entry {name!r} superseded_paths must be a list of strings")
+        compiled_sup = [compile_glob(p) for p in sup_paths]
+        copied = dict(entry)
+        copied["_compiled_superseded"] = compiled_sup
+        entries.append(copied)
+
+    return {"schema": doc["schema"], "repos": entries}
+
+
+def resolve_lifecycle_entry(manifest: dict[str, Any], repo: str) -> dict[str, Any] | None:
+    needle = repo.strip().lower()
+    if not needle:
+        return None
+    for entry in manifest.get("repos", []):
+        if str(entry.get("repo", "")).strip().lower() == needle:
+            return entry
+    if "/" not in needle:
+        for entry in manifest.get("repos", []):
+            if str(entry.get("name", "")).strip().lower() == needle:
+                return entry
+    return None
+
+
+def read_changed_files_file(path: Path) -> list[str]:
+    raw = path.read_bytes()
+    if not raw:
+        return []
+    if b"\x00" in raw:
+        parts = [
+            chunk.decode("utf-8", errors="surrogateescape")
+            for chunk in raw.split(b"\x00")
+            if chunk
+        ]
+    else:
+        parts = [line.rstrip("\r") for line in raw.decode("utf-8").split("\n") if line.strip()]
+    return [_normalize_changed_path(p) for p in parts if p]
+
+
+def read_commit_authors_file(path: Path) -> list[tuple[str, str, str, str]]:
+    raw = path.read_bytes()
+    if not raw:
+        return []
+    text = raw.decode("utf-8", errors="replace")
+    records: list[tuple[str, str, str, str]] = []
+    for chunk in text.split("\x1e"):
+        rec = chunk.lstrip("\r\n")
+        if not rec:
+            continue
+        fields = rec.split("\x00")
+        if len(fields) != 4:
+            raise ValueError(f"malformed commit-authors record in {path}")
+        records.append((fields[0], fields[1], fields[2], fields[3]))
+    return records
+
+
+def is_verified_dependabot(
+    pr_author: str,
+    gh_actor: str,
+    commit_authors: list[tuple[str, str, str, str]] | None,
+) -> bool:
+    if pr_author != DEPENDABOT_AUTHOR or gh_actor != DEPENDABOT_AUTHOR:
+        return False
+    if not commit_authors:
+        return False
+    return all(
+        an == DEPENDABOT_AUTHOR
+        and ae == DEPENDABOT_EMAIL
+        and (cn, ce) in DEPENDABOT_COMMITTERS
+        for an, ae, cn, ce in commit_authors
+    )
+
+
+def check_lifecycle(
+    *,
+    lifecycle_path: Path,
+    repo: str,
+    event_name: str,
+    pr_title: str,
+    pr_body: str,
+    pr_author: str,
+    gh_actor: str,
+    changed_files_file: str,
+    commit_authors_file: str,
+    has_explicit_pr_inputs: bool,
+    check_workflows: bool,
+) -> tuple[str, list[str]]:
+    """Enforce Rules A (archived), B (superseded_paths), and C (maintenance/dormant)."""
+    if not lifecycle_path.is_file():
+        return "error", [f"lifecycle manifest not found: {lifecycle_path}"]
+    try:
+        manifest = load_lifecycle_manifest(lifecycle_path)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError, TypeError) as exc:
+        return "error", [f"invalid lifecycle manifest {lifecycle_path}: {exc}"]
+
+    if not repo.strip():
+        return "error", ["--repo or GITHUB_REPOSITORY is required for --check-lifecycle"]
+    entry = resolve_lifecycle_entry(manifest, repo)
+    if entry is None:
+        return "error", [f"repository {repo!r} missing from {lifecycle_path}"]
+
+    state = str(entry["lifecycle"])
+    repo_slug = str(entry["repo"])
+    adr = str(entry.get("lifecycle_adr") or "")
+
+    # Rule A: archived repositories fail closed on all events (PR and non-PR).
+    if state == "archived":
+        return "archived", [f"PR targets archived repository '{repo_slug}' (ADR {adr})"]
+
+    # Non-PR events skip PR-only title/body/diff checks unless explicit PR inputs were supplied.
+    if event_name and event_name != "pull_request" and not has_explicit_pr_inputs:
+        return "skipped(non-pr)", []
+
+    if event_name == "pull_request" and not changed_files_file.strip():
+        return state, ["--changed-files-file is required for --check-lifecycle on pull_request events"]
+
+    changed_files: list[str] = []
+    if changed_files_file.strip():
+        cf_path = Path(changed_files_file)
+        if not cf_path.is_file():
+            return state, [f"--changed-files-file not found: {cf_path}"]
+        try:
+            changed_files = read_changed_files_file(cf_path)
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            return state, [f"unable to parse --changed-files-file {cf_path}: {exc}"]
+
+    commit_authors: list[tuple[str, str, str, str]] | None = None
+    if commit_authors_file.strip():
+        ca_path = Path(commit_authors_file)
+        if not ca_path.is_file():
+            return state, [f"--commit-authors-file not found: {ca_path}"]
+        try:
+            commit_authors = read_commit_authors_file(ca_path)
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            return state, [f"unable to parse --commit-authors-file {ca_path}: {exc}"]
+
+    findings: list[str] = []
+    findings.extend(_scan_hidden_chars("pr-title", pr_title))
+    findings.extend(_scan_hidden_chars("pr-body", pr_body))
+
+    superseded_override, maintenance_scope, header_errors = parse_lifecycle_headers(pr_body)
+    findings.extend(header_errors)
+
+    # Rule B: superseded_paths require a valid Superseded-Path-Override (no bot exemption).
+    compiled_superseded: list[re.Pattern[str]] = entry.get("_compiled_superseded") or []
+    superseded_hits = [
+        p for p in changed_files if any(rx.match(p) for rx in compiled_superseded)
+    ]
+    if superseded_hits and superseded_override is None:
+        sup_target = str(entry.get("superseded_by") or f"ADR {entry.get('superseded_adr', '')}")
+        findings.append(
+            f"superseded path(s) modified without valid `Superseded-Path-Override: <reason>` "
+            f"(>=10 non-whitespace chars); superseded by {sup_target}: {', '.join(superseded_hits)}"
+        )
+
+    # Rule C: maintenance and dormant repositories enforce Maintenance-Scope and Dependabot bounds.
+    if state in ("maintenance", "dormant"):
+        if is_verified_dependabot(pr_author, gh_actor, commit_authors):
+            title_s = pr_title.strip()
+            if LIFECYCLE_FEAT_TITLE_RE.match(title_s) or LIFECYCLE_BREAKING_TITLE_RE.match(title_s):
+                findings.append(
+                    f"dependabot[bot] PR title cannot introduce features or breaking changes on {state} repository '{repo_slug}'"
+                )
+            allowed_pats = list(DEPENDABOT_ALLOWED_MANIFEST_PATTERNS)
+            if check_workflows:
+                allowed_pats.extend(DEPENDABOT_WORKFLOW_PATTERNS)
+            compiled_bot = [compile_glob(pat) for pat in allowed_pats]
+            disallowed_bot = [
+                p for p in changed_files if not any(rx.match(p) for rx in compiled_bot)
+            ]
+            if disallowed_bot:
+                findings.append(
+                    f"dependabot[bot] changed disallowed path(s) on {state} repository '{repo_slug}' "
+                    f"(check_workflows={check_workflows}): {', '.join(disallowed_bot)}"
+                )
+        else:
+            title_s = pr_title.strip()
+            is_feat_or_breaking = bool(
+                LIFECYCLE_FEAT_TITLE_RE.match(title_s)
+                or LIFECYCLE_BREAKING_TITLE_RE.match(title_s)
+            )
+            if is_feat_or_breaking and maintenance_scope is None:
+                findings.append(
+                    f"{state} repository '{repo_slug}' rejects feature or breaking PR title without a valid `Maintenance-Scope:` header"
+                )
+            if maintenance_scope is not None:
+                scope_pats = MAINTENANCE_SCOPE_PATTERNS[maintenance_scope]
+                if scope_pats:
+                    compiled_scope = [compile_glob(pat) for pat in scope_pats]
+                    disallowed = [
+                        p for p in changed_files if not any(rx.match(p) for rx in compiled_scope)
+                    ]
+                    if disallowed:
+                        findings.append(
+                            f"Maintenance-Scope '{maintenance_scope}' does not allow changed path(s): {', '.join(disallowed)}"
+                        )
+
+    return state, findings
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -2733,6 +3202,41 @@ def main(argv: list[str] | None = None) -> int:
                 all_findings.append(body_err)
             all_findings.extend(check_pr_text(title, body))
             summary_parts.append("pr_text=checked")
+
+    if args.check_lifecycle:
+        lifecycle_json_raw = args.lifecycle_json.strip() or str(root / "lifecycle.json")
+        repo_arg = args.repo.strip() or os.environ.get("GITHUB_REPOSITORY", "").strip()
+        event_name = os.environ.get("GITHUB_EVENT_NAME", "").strip()
+        pr_author = os.environ.get("HYGIENE_PR_AUTHOR", "").strip()
+        gh_actor = os.environ.get("GITHUB_ACTOR", "").strip()
+        has_explicit_pr_inputs = bool(
+            args.pr_title_file or args.pr_body_file or args.changed_files_file
+        )
+        lc_title, lc_title_err = _read_pr_field(
+            args.pr_title_file, "HYGIENE_PR_TITLE", "pr-title"
+        )
+        lc_body, lc_body_err = _read_pr_field(
+            args.pr_body_file, "HYGIENE_PR_BODY", "pr-body"
+        )
+        if lc_title_err:
+            all_findings.append(lc_title_err)
+        if lc_body_err:
+            all_findings.append(lc_body_err)
+        lc_state, lc_findings = check_lifecycle(
+            lifecycle_path=Path(lifecycle_json_raw),
+            repo=repo_arg,
+            event_name=event_name,
+            pr_title=lc_title,
+            pr_body=lc_body,
+            pr_author=pr_author,
+            gh_actor=gh_actor,
+            changed_files_file=args.changed_files_file,
+            commit_authors_file=args.commit_authors_file,
+            has_explicit_pr_inputs=has_explicit_pr_inputs,
+            check_workflows=args.check_workflows,
+        )
+        all_findings.extend(lc_findings)
+        summary_parts.append(f"lifecycle={lc_state}")
 
     if all_findings:
         for item in all_findings:
