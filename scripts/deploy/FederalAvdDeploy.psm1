@@ -7349,11 +7349,19 @@ function Get-ProbeResourceTagValue {
     param($Obj, [string]$Key)
     if ($null -eq $Obj) { return $null }
     $tagsObj = $null
-    if ($Obj -is [System.Collections.IDictionary] -and $Obj.Contains('Tags')) {
-        $tagsObj = $Obj['Tags']
+    if ($Obj -is [System.Collections.IDictionary]) {
+        if ($Obj.Contains('Tags')) {
+            $tagsObj = $Obj['Tags']
+        }
+        elseif ($Obj.Contains('Tag')) {
+            $tagsObj = $Obj['Tag']
+        }
     }
     elseif ($Obj.PSObject.Properties['Tags']) {
         $tagsObj = $Obj.Tags
+    }
+    elseif ($Obj.PSObject.Properties['Tag']) {
+        $tagsObj = $Obj.Tag
     }
     if ($null -eq $tagsObj) { return $null }
     if ($tagsObj -is [System.Collections.Generic.IDictionary[string, string]]) {
@@ -7546,7 +7554,7 @@ function Remove-ProbeOrphansFromCheckpoint {
                             throw "Probe NIC '$($item.ResourceName)' tag avdops-probe-run mismatch ('$tagVal' != '$probeRunId')."
                         }
                         $nicDeleted = $false
-                        for ($try = 1; $try -le 4; $try++) {
+                        for ($try = 1; $try -le 6; $try++) {
                             try {
                                 Remove-AzNetworkInterface -ResourceGroupName $item.ResourceGroupName -Name $item.ResourceName -Force -DefaultProfile $ctx -ErrorAction Stop | Out-Null
                                 $nicDeleted = $true
@@ -7558,7 +7566,7 @@ function Remove-ProbeOrphansFromCheckpoint {
                                     $nicDeleted = $true
                                     break
                                 }
-                                if ($try -lt 4 -and $msg -match '409|Conflict|NicInUse|in use') {
+                                if ($try -lt 6 -and $msg -match '409|Conflict|NicInUse|InUse|in use|another operation') {
                                     & $doSleep 2
                                     continue
                                 }
@@ -11430,6 +11438,11 @@ function Invoke-BrownfieldLiveEgressProbe {
             $netProf = [Microsoft.Azure.Management.Compute.Models.NetworkProfile]::new()
             $netProf.NetworkInterfaces = $nicList
             $vmCfg.NetworkProfile = $netProf
+            $bootDiag = [Microsoft.Azure.Management.Compute.Models.BootDiagnostics]::new()
+            $bootDiag.Enabled = $false
+            $diagProf = [Microsoft.Azure.Management.Compute.Models.DiagnosticsProfile]::new()
+            $diagProf.BootDiagnostics = $bootDiag
+            $vmCfg.DiagnosticsProfile = $diagProf
         }
         else {
             $vmCfg = [pscustomobject]@{
@@ -11463,6 +11476,9 @@ function Invoke-BrownfieldLiveEgressProbe {
                 }
                 NetworkProfile  = [pscustomobject]@{
                     NetworkInterfaces = @([pscustomobject]@{ Id = $nicId; Primary = $true })
+                }
+                DiagnosticsProfile = [pscustomobject]@{
+                    BootDiagnostics = [pscustomobject]@{ Enabled = $false }
                 }
             }
         }
@@ -11690,7 +11706,10 @@ PYEOF
         $cleanupRes = Remove-ProbeOrphansFromCheckpoint -CheckpointData $cpData -CheckpointPath $cpPath -OutputPath $cpDir `
             -ContextBySub $ctxMapCleanup -ApprovedSubscriptions $approvedSubs -HmacKeyDirectory $HmacKeyDirectory -SleepFn $SleepFn -RepoRoot $RepoRoot
         if ($cleanupRes.Remaining.Count -gt 0 -or $cleanupRes.Blocked.Count -gt 0) {
-            Write-Warning "Probe cleanup left $($cleanupRes.Remaining.Count) orphan(s) in '$cpPath'. Re-run: pwsh -NoProfile -File scripts/deploy/Invoke-FederalAvdDeploy.ps1 -Teardown -Execute -DiscardLastCopy -Resume `"$cpPath`""
+            $blockedDetail = if ($cleanupRes.Blocked.Count -gt 0) {
+                ' Blocked: ' + (($cleanupRes.Blocked | ForEach-Object { [string]$_['reason'] }) -join '; ')
+            } else { '' }
+            Write-Warning "Probe cleanup left $($cleanupRes.Remaining.Count) orphan(s) in '$cpPath'.$blockedDetail Re-run: pwsh -NoProfile -File scripts/deploy/Invoke-FederalAvdDeploy.ps1 -Teardown -Execute -DiscardLastCopy -Resume `"$cpPath`""
         }
     }
 

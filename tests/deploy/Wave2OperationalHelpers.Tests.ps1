@@ -686,7 +686,8 @@ Describe '2. A6 Tier 2 Egress Probe EstimateOnly, Guards, Probe Execution & Clea
             $script:CreatedProbeTag = $Tag
             [pscustomobject]@{ Name = $Name }
         }
-        Mock -ModuleName FederalAvdDeploy New-AzVM { [pscustomobject]@{ Name = $VM.Name } }
+        $script:CapturedProbeVm = $null
+        Mock -ModuleName FederalAvdDeploy New-AzVM { $script:CapturedProbeVm = $VM; [pscustomobject]@{ Name = $VM.Name } }
         Mock -ModuleName FederalAvdDeploy Update-AzTag { $null }
         Mock -ModuleName FederalAvdDeploy Invoke-AzRestMethod {
             if ($Method -eq 'PUT' -and $Path -match 'Microsoft\.DevTestLab/schedules') {
@@ -728,7 +729,7 @@ Describe '2. A6 Tier 2 Egress Probe EstimateOnly, Guards, Probe Execution & Clea
         }
         Mock -ModuleName FederalAvdDeploy Get-AzNetworkInterface {
             if ($script:NicDeleted) { return $null }
-            [pscustomobject]@{ Name = $Name; Tags = $script:CreatedProbeTag }
+            [pscustomobject]@{ Name = $Name; Tag = $script:CreatedProbeTag }
         }
         Mock -ModuleName FederalAvdDeploy Remove-AzNetworkInterface {
             $script:NicDeleteAttempts++
@@ -755,6 +756,8 @@ Describe '2. A6 Tier 2 Egress Probe EstimateOnly, Guards, Probe Execution & Clea
         $res.ExitCode | Should -Be 0
         $res.SelectedSku | Should -Be 'Standard_B2s_v2'
         $res.Verdict | Should -Be 'PARTIAL'
+        $script:CapturedProbeVm | Should -Not -BeNullOrEmpty
+        $script:CapturedProbeVm.DiagnosticsProfile.BootDiagnostics.Enabled | Should -BeFalse
         ($res.Notes -join "`n") | Should -Match '1 stamp-specific warn target\(s\) failed'
 
         # Verify pre-registered checkpoint had all 4 orphans & schema validity BEFORE Azure create
@@ -2064,6 +2067,7 @@ if (`$vmCfg.OSProfile.LinuxConfiguration.Ssh.PublicKeys[0].KeyData -ne `$sshPubK
 if (`$vmCfg.StorageProfile.ImageReference.Version -ne `$effectiveImageVer) { throw 'ImageReference.Version mismatch' }
 if (`$vmCfg.StorageProfile.OsDisk.DeleteOption -ne 'Delete') { throw 'OsDisk.DeleteOption mismatch' }
 if (`$vmCfg.NetworkProfile.NetworkInterfaces[0].Id -ne `$nicId) { throw 'NetworkInterfaces[0].Id mismatch' }
+if (`$vmCfg.DiagnosticsProfile.BootDiagnostics.Enabled -ne `$false) { throw 'BootDiagnostics.Enabled must be false' }
 
 `$hprType = 'Microsoft.Azure.PowerShell.Cmdlets.DesktopVirtualization.Models.ScalingHostPoolReference' -as [type]
 if (`$null -eq `$hprType) { throw 'ScalingHostPoolReference type missing after Import-Module Az.DesktopVirtualization.' }
@@ -2072,6 +2076,18 @@ if (`$null -eq `$hprType) { throw 'ScalingHostPoolReference type missing after I
 `$refObj.ScalingPlanEnabled = `$false
 if (-not (`$refObj -is [Microsoft.Azure.PowerShell.Cmdlets.DesktopVirtualization.Models.IScalingHostPoolReference])) {
     throw 'ScalingHostPoolReference does not implement IScalingHostPoolReference.'
+}
+
+if (`$null -ne (Get-Module -ListAvailable -Name 'Az.Network' | Select-Object -First 1)) {
+    Import-Module Az.Network -ErrorAction Stop
+    Import-Module '$($script:ModulePath)' -Force -ErrorAction Stop
+    `$realNic = [Microsoft.Azure.Commands.Network.Models.PSNetworkInterface]::new()
+    `$realNic.Tag = @{ 'avdops-probe-run' = 'probe-run-sdk-test' }
+    `$mod = Get-Module -Name 'FederalAvdDeploy'
+    `$nicTagVal = & `$mod { param(`$n) Get-ProbeResourceTagValue -Obj `$n -Key 'avdops-probe-run' } `$realNic
+    if (`$nicTagVal -cne 'probe-run-sdk-test') {
+        throw "Get-ProbeResourceTagValue failed on real PSNetworkInterface.Tag: got '`$nicTagVal'"
+    }
 }
 Write-Output 'REAL_SDK_OK'
 "@
