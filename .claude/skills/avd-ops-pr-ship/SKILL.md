@@ -10,7 +10,7 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
 
 ## Procedure
 
-1. **Check branch and worktree isolation.** Run `git status -sb`. Never commit on `main`. If `main` has unrelated uncommitted edits, create an isolated worktree off `origin/main` (for example, `git worktree add ../.worktrees/<slug> -b <branch> origin/main`) and work inside it.
+1. **Check branch and worktree isolation.** Run `git status -sb`. Never commit on `main`. If `main` has unrelated uncommitted edits, create an isolated worktree off `origin/main` (for example, `git worktree add ../.worktrees/<slug> -b <branch> origin/main`) and work inside it. Before pushing follow-up commits to an existing feature branch, check whether its PR is already `MERGED` — if merged, cut a fresh branch off `origin/main` instead of pushing to the old branch name (which resurrects the deleted remote branch).
 2. **Regenerate and validate in one pass.** Run the bundled preflight helper from the repository root (`py -3` on Windows, `python3` on Linux/Cloud Shell):
 
    ```powershell
