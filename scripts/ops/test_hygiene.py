@@ -43,6 +43,38 @@ class TestCheckHygiene(unittest.TestCase):
             self.assertIn("notes.md:1: em-dash mojibake", findings)
             self.assertIn("notes.md:2: middle-dot mojibake", findings)
 
+    def test_box_drawing_mojibake_detected_and_clean_utf8_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            clean_tree = "\u251c\u2500\u2500 a\n\u2514\u2500\u2500 b\n\u2554\u2550\u2557\n"
+            (root / "clean.md").write_text(clean_tree, encoding="utf-8")
+
+            bad_cp1252_low = "\u251c\u2500\u2500".encode("utf-8").decode("cp1252")
+            bad_cp1252_high = "\u2554\u2551".encode("utf-8").decode("cp1252")
+            bad_latin1_low = "\u2514\u2500".encode("utf-8").decode("latin-1")
+            bad_latin1_high = "\u2550\u255d".encode("utf-8").decode("latin-1")
+            bad_cp1252_unassigned = "\u2510".encode("utf-8").decode("cp1252", errors="replace")
+            (root / "bad.md").write_text(
+                "\n".join(
+                    [
+                        bad_cp1252_low,
+                        bad_cp1252_high,
+                        bad_latin1_low,
+                        bad_latin1_high,
+                        bad_cp1252_unassigned,
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _, findings = check_hygiene.check_encoding(root, [])
+            self.assertIn("bad.md:1: box-drawing (U+2500-U+253F) cp1252 mojibake", findings)
+            self.assertIn("bad.md:2: box-drawing (U+2540-U+257F) cp1252 mojibake", findings)
+            self.assertIn("bad.md:3: box-drawing (U+2500-U+253F) latin-1 mojibake", findings)
+            self.assertIn("bad.md:4: box-drawing (U+2540-U+257F) latin-1 mojibake", findings)
+            self.assertIn("bad.md:5: box-drawing (U+2500-U+253F) cp1252 mojibake", findings)
+            self.assertFalse(any(f.startswith("clean.md:") for f in findings))
+
     def test_skip_paths_excludes_directory(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -172,8 +172,8 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         raise PricingFetchError(f"Refusing HTTP redirect ({code}) to {newurl!r}")
 
 
-def _reject_json_constant(token: str) -> Any:
-    raise CatalogIntegrityError(f"Non-finite JSON constant disallowed: {token!r}")
+def _reject_json_constant(bad_const: str) -> Any:
+    raise CatalogIntegrityError(f"Non-finite JSON constant disallowed: {bad_const!r}")
 
 
 def parse_json_strict(raw_bytes: bytes, label: str = "JSON") -> Any:
@@ -752,11 +752,11 @@ def validate_catalog_structure(
             )
 
     if now_utc is not None and priced_at_dt is not None and isinstance(warn_days, int) and not isinstance(warn_days, bool):
-        age_days = (now_utc - priced_at_dt).total_seconds() / 86400.0
-        if age_days < 0.0:
-            errors.append(f"Clock skew detected: pricedAtUtc is in the future (age_days={age_days:.2f})")
-        elif age_days > float(warn_days):
-            errors.append(f"Stale pricing catalog: age_days={age_days:.2f} > snapshotWarnDays={warn_days}")
+        elapsed_days = (now_utc - priced_at_dt).total_seconds() / 86400.0
+        if elapsed_days < 0.0:
+            errors.append(f"Clock skew detected: pricedAtUtc is in the future (elapsed_days={elapsed_days:.2f})")
+        elif elapsed_days > float(warn_days):
+            errors.append(f"Stale pricing catalog: elapsed_days={elapsed_days:.2f} > snapshotWarnDays={warn_days}")
 
     price_sources = catalog.get("priceSources")
     if not isinstance(price_sources, dict):
@@ -773,19 +773,19 @@ def validate_catalog_structure(
     if not isinstance(regions, dict) or not regions:
         errors.append("regions must be a non-empty object")
     else:
-        for reg_key, reg_data in regions.items():
-            if not isinstance(reg_key, str) or ":" not in reg_key:
-                errors.append(f"Invalid region key {reg_key!r}: expected '<cloud>:<region>'")
+        for region_id, reg_data in regions.items():
+            if not isinstance(region_id, str) or ":" not in region_id:
+                errors.append(f"Invalid region key {region_id!r}: expected '<cloud>:<region>'")
                 continue
-            cloud, region_name = reg_key.split(":", 1)
+            cloud, region_slug = region_id.split(":", 1)
             if cloud not in ("commercial", "usgov"):
-                errors.append(f"{reg_key}: invalid cloud key {cloud!r}")
-            if not ALLOW_REGION_RE.fullmatch(region_name):
-                errors.append(f"{reg_key}: invalid region name {region_name!r}")
+                errors.append(f"{region_id}: invalid cloud key {cloud!r}")
+            if not ALLOW_REGION_RE.fullmatch(region_slug):
+                errors.append(f"{region_id}: invalid region name {region_slug!r}")
             if not isinstance(reg_data, dict):
-                errors.append(f"{reg_key}: region entry must be an object")
+                errors.append(f"{region_id}: region entry must be an object")
                 continue
-            errors.extend(_validate_region_entry(reg_key, cloud, region_name, reg_data, max_sanity))
+            errors.extend(_validate_region_entry(region_id, cloud, region_slug, reg_data, max_sanity))
 
     presets = catalog.get("forPresetQuantities")
     if not isinstance(presets, dict):
@@ -840,9 +840,9 @@ def validate_catalog_structure(
 
 
 def _validate_region_entry(
-    reg_key: str,
+    region_id: str,
     cloud: str,
-    region_name: str,
+    region_slug: str,
     reg_data: dict[str, Any],
     max_sanity: float,
 ) -> list[str]:
@@ -851,20 +851,20 @@ def _validate_region_entry(
     vms = reg_data.get("vms")
     if vms is not None:
         if not isinstance(vms, dict):
-            errors.append(f"{reg_key}.vms must be an object")
+            errors.append(f"{region_id}.vms must be an object")
         else:
             for sku, vm in vms.items():
                 if not isinstance(vm, dict):
-                    errors.append(f"{reg_key}.vms.{sku}: must be an object")
+                    errors.append(f"{region_id}.vms.{sku}: must be an object")
                     continue
                 if cloud == "usgov":
                     if vm.get("ephemeralOsEligible") is not False:
-                        errors.append(f"{reg_key}.vms.{sku}: ephemeralOsEligible must be False in US Gov")
-                    for sp_key in ("sp1yHourly", "sp3yHourly"):
-                        sp_val = vm.get(sp_key)
+                        errors.append(f"{region_id}.vms.{sku}: ephemeralOsEligible must be False in US Gov")
+                    for commitment_field in ("sp1yHourly", "sp3yHourly"):
+                        sp_val = vm.get(commitment_field)
                         if not is_unpriced_wrapper(sp_val) or sp_val.get("status") != "unavailable":
                             errors.append(
-                                f"{reg_key}.vms.{sku}.{sp_key}: US Gov must be {{'status': 'unavailable', ...}}"
+                                f"{region_id}.vms.{sku}.{commitment_field}: US Gov must be {{'status': 'unavailable', ...}}"
                             )
                 for meter_field, bu, ps, allow_upfront in (
                     ("ahbHourly", "perHour", "hourly", False),
@@ -878,7 +878,7 @@ def _validate_region_entry(
                         errors.extend(
                             validate_one_of_meter(
                                 vm[meter_field],
-                                f"{reg_key}.vms.{sku}.{meter_field}",
+                                f"{region_id}.vms.{sku}.{meter_field}",
                                 max_sanity=max_sanity,
                                 expected_billing_unit=bu,
                                 expected_semantics=ps,
@@ -886,19 +886,19 @@ def _validate_region_entry(
                             )
                         )
                 if not isinstance(vm.get("ephemeralOsEligible"), bool):
-                    errors.append(f"{reg_key}.vms.{sku}.ephemeralOsEligible must be a boolean")
+                    errors.append(f"{region_id}.vms.{sku}.ephemeralOsEligible must be a boolean")
 
     disks = reg_data.get("osDisksMonthly")
     if disks is not None:
         if not isinstance(disks, dict):
-            errors.append(f"{reg_key}.osDisksMonthly must be an object")
+            errors.append(f"{region_id}.osDisksMonthly must be an object")
         else:
             for d_sku, d_val in disks.items():
                 if d_sku == "S10_LRS" and isinstance(d_val, dict) and "meter" in d_val:
                     errors.extend(
                         validate_one_of_meter(
                             d_val["meter"],
-                            f"{reg_key}.osDisksMonthly.{d_sku}.meter",
+                            f"{region_id}.osDisksMonthly.{d_sku}.meter",
                             max_sanity=max_sanity,
                             expected_billing_unit="perMonth",
                             expected_semantics="monthly",
@@ -908,7 +908,7 @@ def _validate_region_entry(
                     errors.extend(
                         validate_one_of_meter(
                             d_val,
-                            f"{reg_key}.osDisksMonthly.{d_sku}",
+                            f"{region_id}.osDisksMonthly.{d_sku}",
                             max_sanity=max_sanity,
                             expected_billing_unit="perMonth",
                             expected_semantics="monthly",
@@ -918,43 +918,43 @@ def _validate_region_entry(
     net = reg_data.get("networkAndStanding")
     if net is not None:
         if not isinstance(net, dict):
-            errors.append(f"{reg_key}.networkAndStanding must be an object")
+            errors.append(f"{region_id}.networkAndStanding must be an object")
         else:
             for mk, mv in net.items():
                 errors.extend(
-                    validate_one_of_meter(mv, f"{reg_key}.networkAndStanding.{mk}", max_sanity=max_sanity)
+                    validate_one_of_meter(mv, f"{region_id}.networkAndStanding.{mk}", max_sanity=max_sanity)
                 )
 
     w365 = reg_data.get("windows365Monthly")
     if w365 is not None:
         if cloud == "usgov":
             if is_unpriced_wrapper(w365):
-                errors.extend(validate_one_of_meter(w365, f"{reg_key}.windows365Monthly", max_sanity=max_sanity))
+                errors.extend(validate_one_of_meter(w365, f"{region_id}.windows365Monthly", max_sanity=max_sanity))
                 if w365.get("status") != "quote-required":
-                    errors.append(f"{reg_key}.windows365Monthly: US Gov must have status 'quote-required'")
+                    errors.append(f"{region_id}.windows365Monthly: US Gov must have status 'quote-required'")
             elif isinstance(w365, dict):
                 for ed, ed_val in w365.items():
                     if not is_unpriced_wrapper(ed_val) or ed_val.get("status") != "quote-required":
                         errors.append(
-                            f"{reg_key}.windows365Monthly.{ed}: US Gov must be {{'status': 'quote-required', ...}}"
+                            f"{region_id}.windows365Monthly.{ed}: US Gov must be {{'status': 'quote-required', ...}}"
                         )
             else:
-                errors.append(f"{reg_key}.windows365Monthly: US Gov must be quote-required wrapper")
+                errors.append(f"{region_id}.windows365Monthly: US Gov must be quote-required wrapper")
         elif isinstance(w365, dict):
             if is_unpriced_wrapper(w365):
-                errors.extend(validate_one_of_meter(w365, f"{reg_key}.windows365Monthly", max_sanity=max_sanity))
+                errors.extend(validate_one_of_meter(w365, f"{region_id}.windows365Monthly", max_sanity=max_sanity))
             else:
                 for ed, ed_val in w365.items():
                     if is_unpriced_wrapper(ed_val):
-                        errors.extend(validate_one_of_meter(ed_val, f"{reg_key}.windows365Monthly.{ed}", max_sanity=max_sanity))
+                        errors.extend(validate_one_of_meter(ed_val, f"{region_id}.windows365Monthly.{ed}", max_sanity=max_sanity))
                     elif isinstance(ed_val, dict):
-                        for sku_k, sku_v in ed_val.items():
-                            if sku_k in ("maxUsersPerLicense", "notes", "burstDayQuota", "burstOverageNote", "ancNote", "mhnEgressNote"):
+                        for sku_field, sku_v in ed_val.items():
+                            if sku_field in ("maxUsersPerLicense", "notes", "burstDayQuota", "burstOverageNote", "ancNote", "mhnEgressNote"):
                                 continue
                             errors.extend(
                                 validate_one_of_meter(
                                     sku_v,
-                                    f"{reg_key}.windows365Monthly.{ed}.{sku_k}",
+                                    f"{region_id}.windows365Monthly.{ed}.{sku_field}",
                                     max_sanity=max_sanity,
                                     expected_billing_unit="perMonth",
                                     expected_semantics="monthly",
@@ -965,26 +965,26 @@ def _validate_region_entry(
     if ext is not None:
         if cloud == "usgov":
             if is_unpriced_wrapper(ext):
-                errors.extend(validate_one_of_meter(ext, f"{reg_key}.externalUserAccessMonthly", max_sanity=max_sanity))
+                errors.extend(validate_one_of_meter(ext, f"{region_id}.externalUserAccessMonthly", max_sanity=max_sanity))
                 if ext.get("status") != "unavailable":
-                    errors.append(f"{reg_key}.externalUserAccessMonthly: US Gov must have status 'unavailable'")
+                    errors.append(f"{region_id}.externalUserAccessMonthly: US Gov must have status 'unavailable'")
             elif isinstance(ext, dict):
                 for ek, ev in ext.items():
                     if not is_unpriced_wrapper(ev) or ev.get("status") != "unavailable":
                         errors.append(
-                            f"{reg_key}.externalUserAccessMonthly.{ek}: US Gov must be {{'status': 'unavailable', ...}}"
+                            f"{region_id}.externalUserAccessMonthly.{ek}: US Gov must be {{'status': 'unavailable', ...}}"
                         )
             else:
-                errors.append(f"{reg_key}.externalUserAccessMonthly: US Gov must be unavailable wrapper")
+                errors.append(f"{region_id}.externalUserAccessMonthly: US Gov must be unavailable wrapper")
         elif isinstance(ext, dict):
             if is_unpriced_wrapper(ext):
-                errors.extend(validate_one_of_meter(ext, f"{reg_key}.externalUserAccessMonthly", max_sanity=max_sanity))
+                errors.extend(validate_one_of_meter(ext, f"{region_id}.externalUserAccessMonthly", max_sanity=max_sanity))
             else:
                 for ek, ev in ext.items():
                     errors.extend(
                         validate_one_of_meter(
                             ev,
-                            f"{reg_key}.externalUserAccessMonthly.{ek}",
+                            f"{region_id}.externalUserAccessMonthly.{ek}",
                             max_sanity=max_sanity,
                             expected_billing_unit="perMonth",
                             expected_semantics="monthly",
@@ -994,16 +994,16 @@ def _validate_region_entry(
     hybrid = reg_data.get("hybridAndLocal")
     if hybrid is not None:
         if not isinstance(hybrid, dict):
-            errors.append(f"{reg_key}.hybridAndLocal must be an object")
+            errors.append(f"{region_id}.hybridAndLocal must be an object")
         else:
             for hk, hv in hybrid.items():
                 if hk == "notes":
                     continue
                 if not is_unpriced_wrapper(hv) or hv.get("status") != "quote-required":
                     errors.append(
-                        f"{reg_key}.hybridAndLocal.{hk}: must be fail-closed {{'status': 'quote-required', ...}}"
+                        f"{region_id}.hybridAndLocal.{hk}: must be fail-closed {{'status': 'quote-required', ...}}"
                     )
-                errors.extend(validate_one_of_meter(hv, f"{reg_key}.hybridAndLocal.{hk}", max_sanity=max_sanity))
+                errors.extend(validate_one_of_meter(hv, f"{region_id}.hybridAndLocal.{hk}", max_sanity=max_sanity))
 
     prof = reg_data.get("profileStorage")
     if prof is not None and isinstance(prof, dict):
@@ -1013,17 +1013,17 @@ def _validate_region_entry(
                 if tier_k in anf:
                     tier_v = anf[tier_k]
                     if is_unpriced_wrapper(tier_v) or ("value" in tier_v and isinstance(tier_v, dict)):
-                        errors.extend(validate_one_of_meter(tier_v, f"{reg_key}.profileStorage.anf.{tier_k}", max_sanity=max_sanity))
-        for pkey, pval in prof.items():
-            if pkey == "anf":
+                        errors.extend(validate_one_of_meter(tier_v, f"{region_id}.profileStorage.anf.{tier_k}", max_sanity=max_sanity))
+        for storage_family, pval in prof.items():
+            if storage_family == "anf":
                 continue
             if isinstance(pval, dict):
-                for mkey, mval in pval.items():
-                    if mkey in ("gibMonthUsd", "gibHourUsd", "iopsHourUsd", "throughputMibpsHourUsd"):
+                for meter_field, mval in pval.items():
+                    if meter_field in ("gibMonthUsd", "gibHourUsd", "iopsHourUsd", "throughputMibpsHourUsd"):
                         if isinstance(mval, dict):
-                            errors.extend(validate_one_of_meter(mval, f"{reg_key}.profileStorage.{pkey}.{mkey}", max_sanity=max_sanity))
+                            errors.extend(validate_one_of_meter(mval, f"{region_id}.profileStorage.{storage_family}.{meter_field}", max_sanity=max_sanity))
                         else:
-                            errors.extend(_validate_nonneg_number(mval, f"{reg_key}.profileStorage.{pkey}.{mkey}", max_sanity))
+                            errors.extend(_validate_nonneg_number(mval, f"{region_id}.profileStorage.{storage_family}.{meter_field}", max_sanity))
 
     return errors
 
@@ -1086,10 +1086,10 @@ def refresh_catalog(
     budget = _RequestBudget()
 
     regions = out.get("regions") or {}
-    for reg_key, reg_data in regions.items():
-        if not isinstance(reg_data, dict) or ":" not in reg_key:
+    for region_id, reg_data in regions.items():
+        if not isinstance(reg_data, dict) or ":" not in region_id:
             continue
-        cloud, region_name = reg_key.split(":", 1)
+        cloud, region_slug = region_id.split(":", 1)
         vms = reg_data.get("vms")
         if not isinstance(vms, dict):
             continue
@@ -1098,7 +1098,7 @@ def refresh_catalog(
                 continue
             meter_key = f"vm:{sku}"
             if fixture_data is not None:
-                fkey = f"{cloud}/{region_name}/{meter_key}"
+                fkey = f"{cloud}/{region_slug}/{meter_key}"
                 if fkey not in fixture_data:
                     continue
                 entry = fixture_data[fkey] or {}
@@ -1107,12 +1107,12 @@ def refresh_catalog(
             else:
                 cons_items = fetch_paginated_prices(
                     api_version,
-                    build_vm_odata_filter(region_name, sku, "Consumption"),
+                    build_vm_odata_filter(region_slug, sku, "Consumption"),
                     budget=budget,
                 )
                 res_items = fetch_paginated_prices(
                     api_version,
-                    build_vm_odata_filter(region_name, sku, "Reservation"),
+                    build_vm_odata_filter(region_slug, sku, "Reservation"),
                     budget=budget,
                 )
 

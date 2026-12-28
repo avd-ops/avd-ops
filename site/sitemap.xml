@@ -355,6 +355,12 @@
     <loc>https://avd-ops.dev/docs/decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/docs/decisions/0074-unsigned-attested-release-posture-for-avd-current-state.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/docs/decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/docs/decisions/</loc>
   </url>
   <url>
