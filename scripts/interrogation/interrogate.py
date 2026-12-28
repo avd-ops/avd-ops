@@ -27,7 +27,8 @@ import json
 import math
 import re
 import sys
-from datetime import date
+from collections.abc import Mapping, Sequence
+from datetime import UTC, date, datetime
 from itertools import product
 from pathlib import Path
 from typing import Any
@@ -41,6 +42,46 @@ DEFAULT_CONSTRAINTS_PATH = Path(__file__).resolve().parent / "constraints.yaml"
 EPISTEMIC_STATES = frozenset({"unknown", "undecided"})
 VALID_SAMPLE_BANDS = frozenset({"10-25", "26-100", "100+"})
 MAX_SAFE_INT = (1 << 53) - 1
+_SHA256_PREFIXED_RE = re.compile(r"^sha256:[0-9a-f]{64}\Z")
+_ISO_DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
+_STRICT_V1_ESTATE_RE = re.compile(r"^est-[0-9a-f]{8}\Z")
+_STRICT_V1_SCOPE_RE = re.compile(r"^(est|sub|hp)-[0-9a-f]{8}\Z")
+_V2_ESTATE_RE = re.compile(r"^est-[0-9a-z]{4,12}\Z")
+_V2_SCOPE_RE = re.compile(r"^(est|sub|hp)-[0-9a-z]{4,12}\Z")
+_VALID_C19_SCOPE_FIELDS = (
+    "isolationClass",
+    "availabilityClass",
+    "legacyAuthRequired",
+    "infraPosture",
+    "licenseTier",
+    "licenseSku",
+    "thirdPartySubstitutes",
+    "useCases",
+    "sampleBand",
+)
+_VALID_C19_TOP_FIELDS = _VALID_C19_SCOPE_FIELDS + (
+    "complianceProfile",
+    "hostPlacement",
+    "profileSolution",
+    "profileStorageType",
+    "platformGovernance",
+    "resourceGroupStrategy",
+    "auditRetentionDays",
+)
+_VALID_C19_IDENTITY_LANES = frozenset({"entra-only", "hybrid-ad", "entra-ds", "undecided"})
+_VALID_C19_EXISTING_HUBS = frozenset({"none", "azure-hub", "vwan", "other"})
+_VALID_C19_HOST_AGENTS = frozenset(
+    {
+        "defender-antivirus",
+        "defender-endpoint",
+        "third-party-antivirus",
+        "third-party-edr",
+        "sse-ztna-client",
+        "vpn-client",
+        "web-proxy",
+        "dlp-agent",
+    }
+)
 
 _GUID_RE = re.compile(
     r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b"
@@ -1102,16 +1143,28 @@ def load_philosophy_profile(
 # ---------------------------------------------------------------------------
 
 def _jcs_number(val: float) -> str:
+    if isinstance(val, bool):
+        raise TypeError("bool is not a JSON number")
+    if isinstance(val, int):
+        if abs(val) > MAX_SAFE_INT:
+            raise ValueError(f"Integer {val} exceeds IEEE-754 safe integer bound (2^53 - 1).")
+        return "0" if val == 0 else str(val)
     if isinstance(val, float):
         if math.isnan(val) or math.isinf(val):
             raise ValueError("Non-finite float is not valid in RFC 8785 JCS.")
         if val == 0.0:
             return "0"
+        if val.is_integer():
+            if abs(val) > MAX_SAFE_INT:
+                raise ValueError(f"Integer {val} exceeds IEEE-754 safe integer bound (2^53 - 1).")
+            return str(int(val))
         # Use shortest round-trip repr and normalize to ES6 Number.toString() (RFC 8785)
         s = repr(val)
         if "e" in s or "E" in s:
             mantissa, exp_str = s.lower().split("e")
             exp = int(exp_str)
+            if "." in mantissa:
+                mantissa = mantissa.rstrip("0").rstrip(".")
             if -6 <= exp < 21:
                 sign = "-" if mantissa.startswith("-") else ""
                 unsigned = mantissa.lstrip("-")
@@ -1126,12 +1179,39 @@ def _jcs_number(val: float) -> str:
                     return f"{sign}{digits}{'0' * (new_dot - len(digits))}"
                 return f"{sign}{digits[:new_dot]}.{digits[new_dot:]}"
             return f"{mantissa}e{'+' if exp >= 0 else ''}{exp}"
-        if s.endswith(".0"):
-            return s[:-2]
+        if "." in s:
+            s = s.rstrip("0").rstrip(".")
         return s
-    if abs(val) > MAX_SAFE_INT:
-        raise ValueError(f"Integer {val} exceeds IEEE-754 safe integer bound (2^53 - 1).")
-    return str(val)
+    raise TypeError(f"Unsupported type for JCS number serialization: {type(val).__name__}")
+
+
+def _jcs_escape_string(s: str) -> str:
+    """RFC 8785 section 3.2.2 string escaping with zero Unicode normalization and lone-surrogate rejection."""
+    out = ['"']
+    for ch in s:
+        code = ord(ch)
+        if code == 0x08:
+            out.append(r"\b")
+        elif code == 0x09:
+            out.append(r"\t")
+        elif code == 0x0A:
+            out.append(r"\n")
+        elif code == 0x0C:
+            out.append(r"\f")
+        elif code == 0x0D:
+            out.append(r"\r")
+        elif code == 0x22:
+            out.append(r"\"")
+        elif code == 0x5C:
+            out.append(r"\\")
+        elif code < 0x20:
+            out.append(f"\\u{code:04x}")
+        elif 0xD800 <= code <= 0xDFFF:
+            raise ValueError(f"lone UTF-16 surrogate U+{code:04X} invalid in RFC 8785 JCS")
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
 
 
 def jcs_dumps(obj: Any) -> str:
@@ -1143,12 +1223,12 @@ def jcs_dumps(obj: Any) -> str:
     if isinstance(obj, (int, float)):
         return _jcs_number(obj)
     if isinstance(obj, str):
-        return json.dumps(obj, ensure_ascii=False)
+        return _jcs_escape_string(obj)
     if isinstance(obj, (list, tuple)):
         return "[" + ",".join(jcs_dumps(item) for item in obj) + "]"
     if isinstance(obj, dict):
         items = sorted(obj.items(), key=lambda kv: str(kv[0]).encode("utf-16-be"))
-        return "{" + ",".join(f"{json.dumps(str(k), ensure_ascii=False)}:{jcs_dumps(v)}" for k, v in items) + "}"
+        return "{" + ",".join(f"{_jcs_escape_string(str(k))}:{jcs_dumps(v)}" for k, v in items) + "}"
     raise TypeError(f"Unsupported type for JCS serialization: {type(obj).__name__}")
 
 
@@ -1501,6 +1581,309 @@ def run_interrogation(
     return result
 
 
+def _ensure_sha256_prefixed(digest: str) -> str:
+    cleaned = str(digest).strip().lower()
+    if cleaned.startswith("sha256:"):
+        return cleaned
+    return f"sha256:{cleaned}"
+
+
+def _derive_cost_guard_outcome(bundle: Mapping[str, Any]) -> str:
+    explicit = bundle.get("costGuardOutcome")
+    if isinstance(explicit, str) and explicit in ("positive", "non-positive", "unknown"):
+        return explicit
+
+    guards = bundle.get("costGuards") or []
+    if guards:
+        if any(isinstance(g, Mapping) and g.get("status") == "unknown" for g in guards):
+            return "unknown"
+        for g in guards:
+            if not isinstance(g, Mapping):
+                continue
+            if g.get("fixedFloorPenaltyDisclosed") or float(g.get("totalPenaltyMo") or 0) > 0:
+                return "non-positive"
+            if g.get("splitKind") == "pooled-to-personal" and float(g.get("savingsVsAllPersonalMo") or 0) <= 0:
+                return "non-positive"
+        return "positive"
+
+    status = str(bundle.get("status") or "")
+    if status in ("blocked", "incomplete", "unsupported-environment"):
+        return "unknown"
+    joint_pass = bool((bundle.get("jointEstateCheck") or {}).get("jointPass", True))
+    unacked_tensions = any(
+        isinstance(t, Mapping) and not bool(t.get("acknowledged", False))
+        for t in (bundle.get("activeTensions") or [])
+    )
+    if status == "aligned" and joint_pass and not unacked_tensions:
+        return "positive"
+    return "non-positive"
+
+
+def build_intake_from_bundle(
+    bundle: Mapping[str, Any],
+    *,
+    estate: str = "est-00000001",
+    answered_on: str | None = None,
+    version: str = "v2",
+    allow_lossy_v1: bool = False,
+    residency_required: bool = False,
+    residency_regions: Sequence[str] = (),
+    preferred_regions: Sequence[str] = (),
+    existing_hub: str = "none",
+    working_hours: Mapping[str, Any] | None = None,
+    use_cases: Sequence[str] = (),
+    identity_constraints: str = "undecided",
+    cloud: str = "",
+    waivers: Sequence[Mapping[str, Any]] = (),
+    control_substitutes: Sequence[Mapping[str, Any]] = (),
+    answers: Mapping[str, Any] | None = None,
+    constraints_data: Mapping[str, Any] | None = None,
+    philosophy_priors: Mapping[str, Any] | None = None,
+    cost_guard_outcome: str | None = None,
+    rule_set_sha256: str | None = None,
+) -> dict[str, Any]:
+    """Convert a redacted T6 interrogation bundle (v1 or v2) into C19 avd-intake/v2 (default) or avd-intake/v1."""
+    lint_redaction(bundle)
+    if version not in ("v1", "v2"):
+        raise ValueError(f"unsupported intake version {version!r}")
+
+    bundle_schema = str(bundle.get("schema") or "")
+    if bundle_schema not in ("avd-interrogation-bundle/v1", "avd-interrogation-bundle/v2"):
+        raise ValueError(f"unsupported bundle schema {bundle_schema!r}")
+
+    if not _V2_ESTATE_RE.fullmatch(estate):
+        raise ValueError(f"invalid estate pseudonym {estate!r}; expected est-[0-9a-z]{{4,12}}")
+
+    eff_answered_on = answered_on or datetime.now(UTC).date().isoformat()
+    if not _ISO_DATE_RE.fullmatch(eff_answered_on):
+        raise ValueError(f"invalid answered_on date {eff_answered_on!r}; expected YYYY-MM-DD")
+    date.fromisoformat(eff_answered_on)
+
+    if existing_hub not in _VALID_C19_EXISTING_HUBS:
+        raise ValueError(f"invalid existing_hub {existing_hub!r}; expected one of {sorted(_VALID_C19_EXISTING_HUBS)}")
+
+    cohorts_list = list(bundle.get("cohorts") or [])
+    if "hasSuppressedSmallCohorts" in bundle:
+        has_suppressed = bool(bundle.get("hasSuppressedSmallCohorts"))
+    elif "suppressedSmallCohortCount" in bundle:
+        has_suppressed = int(bundle.get("suppressedSmallCohortCount") or 0) > 0
+    else:
+        has_suppressed = any(
+            isinstance(ch, Mapping) and (bool(ch.get("smallCellIsolated")) or bool(ch.get("suppressedBelowCellThreshold")))
+            for ch in cohorts_list
+        )
+
+    if bundle_schema == "avd-interrogation-bundle/v2":
+        for d in bundle.get("decisions") or []:
+            if isinstance(d, Mapping) and d.get("source") == "llm-proposed" and d.get("confirmed") is not True:
+                raise ValueError("bundle contains unconfirmed llm-proposed decision")
+
+    if version == "v1":
+        if has_suppressed:
+            raise ValueError("Refusing lossy avd-intake/v1 conversion when hasSuppressedSmallCohorts is true")
+        if not _STRICT_V1_ESTATE_RE.fullmatch(estate):
+            raise ValueError(
+                f"Refusing lossy v1 conversion: estate {estate!r} is incompatible with avd-intake/v1 8-hex estateId"
+            )
+        for col_name in ("cohorts", "decisions", "conflicts", "blockers"):
+            for item in bundle.get(col_name) or []:
+                if not isinstance(item, Mapping):
+                    continue
+                cid = str(item.get("cohortId") or "")
+                if cid and not _STRICT_V1_SCOPE_RE.fullmatch(cid):
+                    raise ValueError(
+                        f"Refusing lossy v1 conversion: cohortId {cid!r} is incompatible with avd-intake/v1 8-hex scopeId"
+                    )
+        if not allow_lossy_v1 and (bundle_schema == "avd-interrogation-bundle/v2" or use_cases or control_substitutes):
+            raise ValueError("Refusing lossy v2 -> v1 conversion without allow_lossy_v1=True")
+
+    stamp_by_cohort: dict[str, str] = {}
+    distinct_stamps: list[str] = []
+    for ch in cohorts_list:
+        if isinstance(ch, Mapping) and ch.get("cohortId") and ch.get("stampId"):
+            cid_s = str(ch["cohortId"])
+            sid_s = str(ch["stampId"])
+            stamp_by_cohort[cid_s] = sid_s
+            if sid_s not in distinct_stamps:
+                distinct_stamps.append(sid_s)
+
+    scope_decls: dict[str, dict[str, Any]] = {}
+    top: dict[str, Any] = {}
+    host_agents: list[str] = []
+    valid_scope_set = set(_VALID_C19_SCOPE_FIELDS)
+    valid_top_set = set(_VALID_C19_TOP_FIELDS)
+    scope_re = _STRICT_V1_SCOPE_RE if version == "v1" else _V2_SCOPE_RE
+
+    # 1. Extract decisions[] (avd-assess bundle compatibility)
+    for d in bundle.get("decisions") or []:
+        if not isinstance(d, Mapping):
+            continue
+        val = d.get("value")
+        if _is_missing_or_epistemic(val):
+            continue
+        field_str = str(d.get("field") or "")
+        parts = field_str.split(".")
+        prefix = parts[0] if len(parts) > 1 else "hp"
+        leaf = parts[-1]
+        cid = str(d.get("cohortId") or "")
+        if leaf == "identityLane" and val in _VALID_C19_IDENTITY_LANES:
+            identity_constraints = str(val)
+            continue
+        if leaf == "cloud" and val in ("commercial", "usgov"):
+            cloud = str(val)
+            continue
+        if leaf == "hostAgent" and val in _VALID_C19_HOST_AGENTS and str(val) not in host_agents:
+            host_agents.append(str(val))
+            continue
+        if leaf in valid_scope_set:
+            if prefix == "est":
+                target_scope_id = estate
+                if not (target_scope_id.startswith("est-") and scope_re.fullmatch(target_scope_id)):
+                    continue
+            elif prefix == "sub":
+                if cid in stamp_by_cohort:
+                    target_scope_id = stamp_by_cohort[cid]
+                elif cid.startswith("sub-") and scope_re.fullmatch(cid):
+                    target_scope_id = cid
+                elif len(distinct_stamps) == 1:
+                    target_scope_id = distinct_stamps[0]
+                else:
+                    continue
+                if not (target_scope_id.startswith("sub-") and scope_re.fullmatch(target_scope_id)):
+                    continue
+            elif prefix == "hp":
+                target_scope_id = cid
+                if not (target_scope_id.startswith("hp-") and scope_re.fullmatch(target_scope_id)):
+                    continue
+            else:
+                continue
+            scope_decls.setdefault(target_scope_id, {"scopeId": target_scope_id})[leaf] = val
+            top.setdefault(leaf, val)
+
+    # 2. Extract T6 philosophy priors and stakeholder answers (avd-ops run_interrogation compatibility)
+    merged_inputs: dict[str, Any] = {}
+    if isinstance(philosophy_priors, Mapping):
+        merged_inputs.update(philosophy_priors)
+    if isinstance(answers, Mapping):
+        merged_inputs.update(answers)
+
+    for k, val in merged_inputs.items():
+        if _is_missing_or_epistemic(val):
+            continue
+        if k == "identityLane" and identity_constraints == "undecided" and val in _VALID_C19_IDENTITY_LANES:
+            identity_constraints = str(val)
+        elif k == "cloud" and not cloud and val in ("commercial", "usgov"):
+            cloud = str(val)
+        elif k == "hostAgent" and val in _VALID_C19_HOST_AGENTS and str(val) not in host_agents:
+            host_agents.append(str(val))
+        elif k in valid_top_set:
+            if k == "profileStorageType" and val == "azureFiles":
+                top.setdefault(k, "azure-files")
+            else:
+                top.setdefault(k, val)
+
+    if "profileSolution" not in top and merged_inputs.get("profileAuth") in ("aadkerb", "ad-ds-smb"):
+        top["profileSolution"] = "fslogix"
+    if "profileStorageType" not in top and top.get("profileSolution") == "fslogix":
+        if merged_inputs.get("bcdrModel") == "anf-crr":
+            top["profileStorageType"] = "anf"
+        else:
+            top["profileStorageType"] = "azure-files"
+    if "complianceProfile" not in top and top.get("isolationClass") == "regulated-itar-cui":
+        top["complianceProfile"] = "itar-cui"
+
+    wh = dict(working_hours) if working_hours else {
+        "start": "08:00",
+        "end": "17:00",
+        "days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        "timeZone": "UTC",
+    }
+    intake: dict[str, Any] = {
+        "schema": "avd-intake/v2" if version == "v2" else "avd-intake/v1",
+        "estate": estate,
+        "answeredOn": eff_answered_on,
+        "residency": {
+            "required": bool(residency_required),
+            "regions": list(residency_regions) if residency_required else [],
+        },
+        "preferredRegions": list(preferred_regions),
+        "existingHub": existing_hub,
+        "identityConstraints": identity_constraints,
+        "workingHours": wh,
+    }
+    if cloud in ("commercial", "usgov"):
+        intake["cloud"] = cloud
+    for k in _VALID_C19_TOP_FIELDS:
+        if k in top:
+            intake[k] = top[k]
+    if host_agents:
+        intake["hostAgents"] = host_agents
+    if scope_decls:
+        intake["scopeDeclarations"] = list(scope_decls.values())
+    if waivers:
+        if has_suppressed:
+            vis_cohorts = {str(ch.get("cohortId") or "") for ch in cohorts_list if isinstance(ch, Mapping)}
+            vis_stamps = {str(ch.get("stampId") or "") for ch in cohorts_list if isinstance(ch, Mapping)}
+            if not vis_cohorts:
+                filtered_waivers: list[dict[str, Any]] = []
+            else:
+                filtered_waivers = [
+                    dict(w)
+                    for w in waivers
+                    if (
+                        str(w.get("scopeId") or "").startswith("est-")
+                        or (str(w.get("scopeId") or "").startswith("sub-") and str(w.get("scopeId")) in vis_stamps)
+                        or (str(w.get("scopeId") or "").startswith("hp-") and str(w.get("scopeId")) in vis_cohorts)
+                    )
+                ]
+            if filtered_waivers:
+                intake["waivers"] = filtered_waivers
+        else:
+            intake["waivers"] = [dict(w) for w in waivers]
+
+    if version == "v2":
+        if use_cases:
+            intake["useCases"] = list(dict.fromkeys(use_cases))
+        exported_bands = [
+            str(ch["sampleBand"])
+            for ch in cohorts_list
+            if isinstance(ch, Mapping) and ch.get("sampleBand") in VALID_SAMPLE_BANDS
+        ]
+        if exported_bands and not (has_suppressed and len(cohorts_list) <= 1):
+            intake["sampleBand"] = exported_bands[0]
+        intake["hasSuppressedSmallCohorts"] = has_suppressed
+        if control_substitutes:
+            intake["controlSubstitutes"] = [dict(cs) for cs in control_substitutes]
+
+        design_fp_raw = bundle.get("designFingerprint")
+        if isinstance(design_fp_raw, str) and design_fp_raw:
+            design_fp = _ensure_sha256_prefixed(design_fp_raw)
+            if not _SHA256_PREFIXED_RE.fullmatch(design_fp):
+                raise ValueError(f"invalid designFingerprint {design_fp_raw!r}")
+            raw_ruleset = rule_set_sha256 or bundle.get("ruleSetSha256")
+            if raw_ruleset:
+                ruleset_sha = _ensure_sha256_prefixed(str(raw_ruleset))
+            elif constraints_data is not None:
+                ruleset_sha = _ensure_sha256_prefixed(sha256_jcs(dict(constraints_data)))
+            else:
+                ruleset_sha = _ensure_sha256_prefixed(
+                    hashlib.sha256(DEFAULT_CONSTRAINTS_PATH.read_bytes()).hexdigest()
+                )
+            if not _SHA256_PREFIXED_RE.fullmatch(ruleset_sha):
+                raise ValueError(f"invalid ruleSetSha256 {ruleset_sha!r}")
+
+            eff_cg = cost_guard_outcome or _derive_cost_guard_outcome(bundle)
+            intake["interrogation"] = {
+                "ruleSetSha256": ruleset_sha,
+                "designFingerprint": design_fp,
+                "status": str(bundle["status"]),
+                "costGuardOutcome": eff_cg,
+            }
+
+    lint_redaction(intake)
+    return intake
+
+
 # ---------------------------------------------------------------------------
 # Offline H6.1 & H6.4 Deterministic Sweeps
 # ---------------------------------------------------------------------------
@@ -1694,6 +2077,20 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cohort-users", type=int, default=100, help="Root cohort user count (default: 100)")
     parser.add_argument("--now", default=None, help="Current ISO date (YYYY-MM-DD) for retail snapshot freshness")
     parser.add_argument("--out", default=None, help="Optional path to write canonical JSON output")
+    parser.add_argument("--out-intake", default=None, help="Optional path to write C19 avd-intake/v2 JSON output")
+    parser.add_argument("--estate", default="est-00000001", help="Estate pseudonym (est-...) for --out-intake")
+    parser.add_argument("--answered-on", default=None, help="ISO date (YYYY-MM-DD) for --out-intake")
+    parser.add_argument(
+        "--existing-hub",
+        default="none",
+        choices=("none", "azure-hub", "vwan", "other"),
+        help="Existing network hub posture for --out-intake",
+    )
+    parser.add_argument(
+        "--preferred-regions",
+        default=None,
+        help="Comma-separated preferred Azure regions for --out-intake",
+    )
     parser.add_argument("--h61-sweep", action="store_true", help="Run H6.1 4-mode pruning sweep")
     parser.add_argument("--h64-sweep", action="store_true", help="Run H6.4 cost-guard sweep")
     return parser
@@ -1704,12 +2101,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     cdata = load_constraints(args.constraints)
 
+    answers_obj: dict[str, Any] | None = None
     if args.h61_sweep:
         output = run_h61_sweep(cdata)
     elif args.h64_sweep:
         output = run_h64_sweep(cdata)
     else:
-        answers_obj: dict[str, Any] | None = None
         if args.answers:
             answers_obj = json.loads(Path(args.answers).read_text(encoding="utf-8"))
         splits_obj: list[dict[str, Any]] | None = None
@@ -1725,9 +2122,37 @@ def main(argv: list[str] | None = None) -> int:
             now_date=args.now,
         )
 
+    if args.out_intake:
+        if args.h61_sweep or args.h64_sweep:
+            raise SystemExit("--out-intake cannot be combined with --h61-sweep or --h64-sweep.")
+        philosophy_priors: dict[str, Any] | None = None
+        if args.philosophy:
+            philosophy_priors = load_philosophy_profile(args.philosophy, cdata).get("mappedPriors")
+        pref_regions = (
+            [r.strip() for r in args.preferred_regions.split(",") if r.strip()]
+            if args.preferred_regions
+            else []
+        )
+        intake_obj = build_intake_from_bundle(
+            output,
+            estate=args.estate,
+            answered_on=args.answered_on or args.now,
+            existing_hub=args.existing_hub,
+            preferred_regions=pref_regions,
+            answers=answers_obj,
+            constraints_data=cdata,
+            philosophy_priors=philosophy_priors,
+        )
+        intake_rendered = json.dumps(intake_obj, indent=2, sort_keys=True) + "\n"
+        intake_path = Path(args.out_intake)
+        intake_path.parent.mkdir(parents=True, exist_ok=True)
+        intake_path.write_text(intake_rendered, encoding="utf-8", newline="\n")
+
     rendered = json.dumps(output, indent=2, sort_keys=True) + "\n"
     if args.out:
-        Path(args.out).write_text(rendered, encoding="utf-8", newline="\n")
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(rendered, encoding="utf-8", newline="\n")
     else:
         sys.stdout.write(rendered)
     return 0

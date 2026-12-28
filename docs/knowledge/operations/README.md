@@ -3,7 +3,7 @@ title: "Operating an estate"
 summary: "Day-2 operations: detections, playbooks, episodes, and the handoff to avd-swarm for anything that changes an estate"
 topic: operations
 status: partial
-last_reviewed: 2026-12-26
+last_reviewed: 2026-12-27
 ---
 
 # Operating an estate
@@ -198,4 +198,14 @@ Three consecutive fresh `Invoke-FederalAvdDeploy.ps1` deploy -> `avd-current-sta
   3. Handle resource-scoped RBAC role assignments, `PSResource.Tags`, inline OS disk `ManagedBy` resolution, and `$Matches` preservation across Step 7 teardown calls (`#426`).
   4. Discard `Remove-Az*` pipeline output inside `Invoke-FederalAvdTeardown` so `Invoke-FederalAvdCli` returns a scalar `[int]` exit code (`#428`), and emit redacted `Write-Warning` diagnostics on non-zero teardown exit (`#430`), wrapping conditional array assignments in `@(if (...) { ... })` so `Set-StrictMode` never unrolls single-element arrays.
   5. Never tag external test-helper resource groups (such as an ephemeral secret Key Vault RG) with `avdops-lab-run=<labRunId>`, because Step 7's cross-subscription residual scan flags any remaining RG carrying that tag.
+
+### Azure/double $0 control-plane spike (2026-12-27)
+
+Manual `workflow_dispatch` validation (`.github/workflows/azure-double-spike.yml`, `tests/azure-double/FederalAvdDeploy.AzureDouble.Tests.ps1`) exercised unmodified `FederalAvdDeploy.psm1` Step 7 against `Azure/double` `v0.1.1-next.169` on `ubuntu-26.04` (`Az 15.6.1`, `Az.Accounts 5.5.5`, `Az.Resources 9.1.0`, `Az.KeyVault 6.4.3`, `Pester 5.9.0`) with zero edits to `FederalAvdDeploy.psm1`:
+
+- **Option A hybrid topology:** Unmodified `az` CLI (`AZURE_CORE_INSTANCE_DISCOVERY=false`, `--skip-endpoint-discovery`, isolated `AZURE_CONFIG_DIR`) and `Az` PowerShell (`Add-AzEnvironment`, process-scoped `Disable-AzContextAutosave`) sign in and hit local loopback listeners (`127.0.0.1:7400-7404`, verified via `/proc/net/tcp` and `/proc/net/tcp6` rather than `ss -tlnp` column parsing) at `$0` Azure spend, reusing preinstalled `/usr/share/az_*` modules with zero PSGallery downloads.
+- **`Az.Resources` `2021-04-01` vs. `2024-11-01` split (reported upstream in [`Azure/double#947`](https://github.com/Azure/double/issues/947#issuecomment-8132129165)):** `Get-AzResourceGroup -Name` and `-Tag` call `api-version=2024-11-01` (`200 OK`), while `New-AzResourceGroup` and default `Remove-AzResourceGroup` (when `ForceDeletionType` is unset) send `HEAD .../resourcegroups/<rg>?api-version=2021-04-01` (`501 NotImplemented` on `route:group-check`; pinned via `Microsoft.Azure.Management.ResourceManager` `3.17.3-preview` through `Az 17.1.0` / `Az.Resources 10.2.3`). Setup/teardown probes use `Invoke-AzRestMethod` at `2024-11-01` plus `azure-double time set` while retaining an empirical compatibility gate that flips automatically once upstream adds `2021-04-01`.
+- **Fail-closed teardown verification:** Zero-mock Stage 2a fails closed on `501` deployment-operations history (`unable to verify live deployment operation history`); Stage 2b confirms that an unexcused Step 7.7 RG delete failure surfaces as `ExitCode 1` (recorded in both `BlockedResources` and `UnexpectedResiduals` rather than silently waived); Stage 3 confirms `429` throttling on the residual `Get-AzResourceGroup -Tag` scan fails closed with `ExitCode 1` and `residual-query-failed:Get-AzResourceGroup:<subId>`.
+- **`Az.Accounts` `429` retry-storm and Pester exit-code caveats:** `Microsoft.Rest.RetryAfterDelegatingHandler` defaults `MaxRetries` to `int.MaxValue`, so `--retry-after 0` exhausts finite fault rules in 1–2 ms unless `AZURE_PS_HTTP_MAX_RETRIES_FOR_429` (and `AZURE_PS_HTTP_MAX_RETRIES`) are bounded in the process environment; in GitHub Actions `shell: pwsh`, Pester 5 `$cfg.Run.Exit = $true` sets `$LASTEXITCODE` without calling `exit`, requiring `$cfg.Run.PassThru = $true` with an explicit `exit 1` check on `FailedCount -gt 0` or `TotalCount -eq 0`.
+- **Key Vault and region boundaries:** ARM `2026-05-15` vault create/delete succeeds in `westus` (default `Azure/double` region), while data-plane `Set-AzKeyVaultSecret` fails as an expected URI/named-addressing gap under `--key-vault-origin https://localhost:7404`.
 

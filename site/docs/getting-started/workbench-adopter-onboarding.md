@@ -20,8 +20,9 @@ Everything here is a personal research project: not for production, provided as 
 Try AVD Workbench in any browser at `$0` with zero backend state, or export verified static artifacts for Azure Static Web Apps and local `file://` use.
 
 - **Public demo (Zone B):** Open `https://avd-ops.app/workbench/` for the 3-pane shell (Posture, Plan & Gate, Evidence) backed by static sample data under strict CSP Level 3 (`connect-src 'self'`, `require-trusted-types-for 'script'`, `img-src 'self'`, no root `sw.js`).
-- **Folded Deploy stepper (Zone A):** Open `https://avd-ops.app/workbench/deploy/` (or `https://avd-ops.app/deploy/`) for the zero-network `Azure/FederalAVD` paste-back stepper under `connect-src 'none'`.
-- **Machine-readable manifest:** `https://avd-ops.app/.well-known/workbench-deploy-manifest.json` declares `tier: 0`, Trust Zones `A+B`, active `302` `/assistant/*` soak redirects (`Cache-Control: no-store`), and exact CSP profiles.
+- **Folded Deploy stepper (Zone A):** Open `https://avd-ops.app/workbench/deploy/` (permanent `301` from `/deploy/`) for the zero-network `Azure/FederalAVD` paste-back stepper under `connect-src 'none'`.
+- **Folded Assess & Status (Zone A):** Open `https://avd-ops.app/workbench/assess/` and `https://avd-ops.app/workbench/status/` (permanent `301` from `/assess/` and `/status/`).
+- **Machine-readable manifest:** `https://avd-ops.app/.well-known/workbench-deploy-manifest.json` declares `tier: 0`, Trust Zones `A+B`, `soakRedirects: []`, `permanentRedirects` (`301` for `/assistant/*`, `/deploy/*`, `/assess/*`, `/status/*`), and exact CSP profiles.
 
 Build the verified Static Web Apps bundle (`swa/` with `staticwebapp.config.json` and SHA-256 `deploy-manifest.json`) and classic-script `file://` archive (`federalavd-deploy-offline.zip`) from a checkout of [avd-swarm](../repos/avd-swarm.md):
 
@@ -81,9 +82,9 @@ Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md), 
 | Tool or portal | Current route | Status | Reason |
 |---|---|---|---|
 | **Posture, Plan & Gate, Evidence** | `/workbench/` (Zone B) | In core | Native zero-write 3-pane Workbench shell |
-| **Deploy** (`Azure/FederalAVD` stepper) | `/workbench/deploy/` (Zone A) | Folded in Zone A ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md)) | Preserves `connect-src 'none'` and classic-script offline `.zip` |
-| **Assess & Status** (`avd-current-state`) | `/assess/`, `/status/` | Eligible second | Next in line after Tier 2 live validation; waits for Phase 3 parity |
-| **Interrogate** | `/interrogate/` | Separate (Gate blocked) | Blocked until [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md) moves past `proposed` and passes all 7 checks |
+| **Deploy** (`Azure/FederalAVD` stepper) | `/workbench/deploy/` (Zone A, `301` from `/deploy/`) | Folded in Zone A ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md)) | Preserves `connect-src 'none'` and classic-script offline `.zip` |
+| **Assess & Status** (`avd-current-state`) | `/workbench/assess/`, `/workbench/status/` (Zone A, `301` from `/assess/`, `/status/`) | Folded in Zone A ([decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md)) | Hybrid Split: static Zone A portals + `.zip` archives; live `Posture` in Zone B |
+| **Interrogate** (`avd-current-state`) | `/interrogate/` | Separate (header tab, Gate blocked) | Surfaced in top switcher while [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md) stays `proposed` |
 | **Benchmark** (`avd-benchmark`) | `/benchmark/` | Separate (permanent) | Heavy empirical corpus explorer outside the lightweight shell budget |
 | **Linecheck** | `/linecheck/` | Separate (permanent) | Browser RTT probe requiring distinct `connect-src` reachability |
 | **Customizer** | `/customizer/` | Separate (permanent) | Generate-and-download theme exporter with no in-app apply path |

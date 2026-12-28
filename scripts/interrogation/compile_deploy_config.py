@@ -3,9 +3,24 @@
 Personal project, not for production, as is, not affiliated with the author's
 employer or Microsoft.
 
-Fail-closed compiler targeting `site/deploy/deploy-config.schema.json` and
-`site/deploy/deploy-contract.json` (`FederalAVD` pinned ref and `deploy-core.js`
-parameter parity).
+Dual-Compiler Ownership Boundary (M3 / Slice 2):
+  - `compile_deploy_config.py` (Python stdlib, T6/T2 Authoritative Design Compiler)
+    owns `constraints.yaml` K_3/GAC feasibility checks (`exists_completion` +
+    QuickXPlain MUS), T4 `avd-design-philosophy/v1` coherence gating, `C37`
+    (`avd-caf-binding/v1`) `org` + `stamp` layered merge and
+    `subscriptionGovernance` checks, integrated offline CAF name-limit preview
+    (`preview_caf_names.py` + `--strict-naming`), template projection warnings,
+    and `avd-intake/v1` + `avd-intake/v2` ingestion.
+  - `scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1` (PowerShell 7+, T2/T1
+    Cloud Shell & Deployer Bridge) owns the Cloud Shell adopter bridge
+    (`Check-PsHelpParity.ps1` compliant), `FederalAvdDeploy.psm1`
+    `Read-DeployJsonSafe` / `Test-DeployJsonSchema` / `Write-AtomicHardenedFile`
+    / `New-HardenedDirectory` confinement, offline retail-price `unknownCeilings`
+    resolution (`Get-DeployPrices` + `Get-DeployCostEstimate`), and `-EstimateOnly`
+    compatibility with `Invoke-FederalAvdDeploy.ps1`.
+  - Both compilers enforce shared parity over C19 v2 readiness/cost-guard
+    alignment, fail-closed waiver evaluation, C37 layered bindings,
+    `caf-audit-retention-gate`, and RFC 8785 JCS `deploy-config/v1` output.
 """
 
 from __future__ import annotations
@@ -16,6 +31,7 @@ import math
 import os
 import re
 import sys
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -39,9 +55,59 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_DEPLOY_CONTRACT_PATH = REPO_ROOT / "site" / "deploy" / "deploy-contract.json"
 DEFAULT_DEPLOY_SCHEMA_PATH = REPO_ROOT / "site" / "deploy" / "deploy-config.schema.json"
 DEFAULT_CAF_BINDING_SCHEMA_PATH = REPO_ROOT / "site" / "deploy" / "caf-binding.schema.json"
+DEFAULT_RETAIL_PRICES_PATH = REPO_ROOT / "site" / "deploy" / "retail-prices.snapshot.json"
 
 MAX_JSON_BYTES = 524288
 MAX_JSON_DEPTH = 12
+
+ESTATE_ID_RE = re.compile(r"^est-[0-9a-z]{4,12}\Z")
+SHA256_PREFIXED_RE = re.compile(r"^sha256:[0-9a-f]{64}\Z")
+ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\Z")
+WAIVER_CHECK_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,60}\Z")
+WAIVER_SCOPE_ID_RE = re.compile(r"^(?:est|sub|hp)-[0-9a-z]{4,12}\Z")
+WAIVER_CTRL_CLASS_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,50}\Z")
+VALID_WAIVER_ROLES = frozenset({"security-architect", "cloud-platform-lead", "compliance-officer", "risk-owner"})
+VALID_WAIVER_REASONS = frozenset(
+    {"regulatory-boundary", "third-party-equivalent", "product-unsupported", "accepted-risk", "transitional"}
+)
+VALID_WAIVER_EXPIRY_DAYS = frozenset({30, 90, 180, 365})
+ALLOWED_WAIVER_KEYS = frozenset(
+    {
+        "checkId",
+        "scopeId",
+        "reasonCode",
+        "compensatingControlClass",
+        "approverRole",
+        "expiryDays",
+        "approvedOn",
+        "evidenceHash",
+    }
+)
+VALID_IDENTITY_SOLUTIONS = frozenset(
+    {
+        "ActiveDirectoryDomainServices",
+        "EntraDomainServices",
+        "EntraKerberos-Hybrid",
+        "EntraKerberos-CloudOnly",
+        "EntraId",
+    }
+)
+PREFERRED_CEILING_DEFAULTS: dict[str, float] = {
+    "managedHsm:StandardB1": 3000.0,
+    "anf:capacityPoolTiB": 600.0,
+    "anf:flexibleThroughput": 50.0,
+    "recoveryServicesVault:Base": 25.0,
+    "backupVault:Base": 15.0,
+    "logAnalytics:PerGB2018": 15.0,
+    "dcr:DropProcessing": 5.0,
+    "privateEndpoint:DataProcessed": 5.0,
+    "privateDnsZone:Zone": 1.0,
+    "privateDns:Queries": 1.0,
+    "natGateway:DataProcessed": 5.0,
+    "nva:DataProcessed": 5.0,
+    "network:InterAzEgress": 5.0,
+    "logAnalytics:ExtendedRetention": 1.0,
+}
 
 SECURE_STRING_KEYS = frozenset(
     {
@@ -300,6 +366,12 @@ def _scan_security_and_smuggling(
     elif isinstance(obj, str):
         if SMUGGLING_CHAR_RE.search(obj):
             raise CompileConfigError(f"E_SMUGGLING_CHAR at {path}")
+        is_c19_digest = (
+            path in ("$.c19.interrogation.ruleSetSha256", "$.c19.interrogation.designFingerprint")
+            or bool(re.match(r"^\$\.c19\.waivers\[\d+\]\.evidenceHash\Z", path))
+        )
+        if is_c19_digest and SHA256_PREFIXED_RE.match(obj):
+            return
         if _looks_like_secret_value(obj):
             raise CompileConfigError(f"E_SECRET_VALUE at {path}")
 
@@ -598,6 +670,13 @@ def _map_c19_to_solver_facts(
     if ident_c in ("entra-only", "hybrid-ad", "entra-ds"):
         facts["identityLane"] = ident_c
 
+    if (
+        "profileAuth" not in facts
+        and c19.get("profileSolution") == "fslogix"
+        and ident_c == "entra-only"
+    ):
+        facts["profileAuth"] = "aadkerb"
+
     return facts
 
 
@@ -729,6 +808,279 @@ def _collect_template_projection_warnings(
     return warnings
 
 
+def _parse_strict_iso_date(date_text: Any, field_name: str) -> date:
+    if not isinstance(date_text, str) or not ISO_DATE_RE.match(date_text):
+        raise CompileConfigError(f"Invalid {field_name} {date_text!r}: expected YYYY-MM-DD.")
+    try:
+        return date.fromisoformat(date_text)
+    except ValueError as exc:
+        raise CompileConfigError(f"Invalid {field_name} {date_text!r}: not a valid calendar date.") from exc
+
+
+def _parse_utc_timestamp(ts_val: datetime | str, field_name: str) -> datetime:
+    if isinstance(ts_val, datetime):
+        if ts_val.tzinfo is None:
+            raise CompileConfigError(f"Invalid {field_name}: naive datetime without UTC timezone.")
+        return ts_val.astimezone(UTC)
+    if not isinstance(ts_val, str) or not ts_val.strip():
+        raise CompileConfigError(f"Invalid {field_name}: expected ISO-8601 UTC timestamp.")
+    raw = ts_val.strip()
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(raw)
+    except ValueError as exc:
+        raise CompileConfigError(f"Invalid {field_name} {ts_val!r}: malformed ISO-8601 timestamp.") from exc
+    if parsed.tzinfo is None:
+        raise CompileConfigError(f"Invalid {field_name} {ts_val!r}: timezone offset required.")
+    return parsed.astimezone(UTC)
+
+
+def _validate_c19_waivers(waivers: Any, evaluation_date: date) -> None:
+    if waivers is None:
+        return
+    if not isinstance(waivers, list):
+        raise CompileConfigError("C19 waivers must be a JSON array.")
+    eval_str = evaluation_date.isoformat()
+    for idx, w in enumerate(waivers):
+        if not isinstance(w, dict):
+            raise CompileConfigError(f"C19 waivers[{idx}] must be a JSON object.")
+        for wk in w:
+            if wk not in ALLOWED_WAIVER_KEYS:
+                raise CompileConfigError(f"C19 waivers[{idx}] contains disallowed property {wk!r}.")
+        check_id = w.get("checkId")
+        if not isinstance(check_id, str) or not WAIVER_CHECK_ID_RE.match(check_id):
+            raise CompileConfigError(f"C19 waivers[{idx}] has missing or invalid checkId.")
+        scope_id = w.get("scopeId")
+        if not isinstance(scope_id, str) or not WAIVER_SCOPE_ID_RE.match(scope_id):
+            raise CompileConfigError(f"C19 waivers[{idx}] has missing or invalid scopeId.")
+        reason_code = w.get("reasonCode")
+        if reason_code not in VALID_WAIVER_REASONS:
+            raise CompileConfigError(f"C19 waivers[{idx}] has missing or invalid reasonCode.")
+        comp_cls = w.get("compensatingControlClass")
+        if comp_cls is not None and (not isinstance(comp_cls, str) or not WAIVER_CTRL_CLASS_RE.match(comp_cls)):
+            raise CompileConfigError(f"C19 waivers[{idx}] has invalid compensatingControlClass.")
+        approver_role = w.get("approverRole")
+        if approver_role not in VALID_WAIVER_ROLES:
+            raise CompileConfigError(f"C19 waivers[{idx}] failed closed: missing or invalid approverRole.")
+        ev_hash = w.get("evidenceHash")
+        if not isinstance(ev_hash, str) or not SHA256_PREFIXED_RE.match(ev_hash):
+            raise CompileConfigError(f"C19 waivers[{idx}] failed closed: missing or malformed evidenceHash.")
+        exp_days = w.get("expiryDays")
+        if isinstance(exp_days, bool) or not isinstance(exp_days, int) or exp_days not in VALID_WAIVER_EXPIRY_DAYS:
+            raise CompileConfigError(f"C19 waivers[{idx}] failed closed: expiryDays must be one of 30, 90, 180, 365.")
+        approved_on = w.get("approvedOn")
+        approved_dt = _parse_strict_iso_date(approved_on, f"waivers[{idx}].approvedOn")
+        if approved_dt > evaluation_date:
+            raise CompileConfigError(
+                f"C19 waivers[{idx}] failed closed: approvedOn {approved_on!r} is in the future relative to evaluationDate {eval_str!r}."
+            )
+        try:
+            expiry_dt = approved_dt + timedelta(days=exp_days)
+        except OverflowError as exc:
+            raise CompileConfigError(f"C19 waivers[{idx}] failed closed: waiver expiry date overflow.") from exc
+        if expiry_dt < evaluation_date:
+            raise CompileConfigError(
+                f"C19 waivers[{idx}] failed closed: expired on {expiry_dt.isoformat()!r} before evaluationDate {eval_str!r}."
+            )
+
+
+def _resolve_meter_needs_for_config(config: dict[str, Any], contract: dict[str, Any]) -> dict[str, float]:
+    """Mirror FederalAvdDeploy.psm1 Resolve-MeterNeedsForConfig for offline unknownCeilings parity."""
+    path_key = str(config["path"])
+    mat = contract["pathMatrix"][path_key]
+    needed: dict[str, float] = {}
+
+    deploy_fs = bool(config.get("deployFSLogixStorage", mat["defaultDeployFSLogixStorage"]))
+    hosts = 2 if (path_key == "poc" and deploy_fs) else int(config.get("sessionHostCount") or 1)
+    vm_sku = str(config.get("virtualMachineSize") or "Standard_D4ads_v5")
+    needed[f"vm:{vm_sku}"] = float(hosts)
+
+    deploy_net = bool(config.get("deployNetworking", mat["supportsNetworkingStep"]))
+    deploy_ss = bool(config.get("deploySharedServices", mat["supportsSharedServicesStep"]))
+    default_routing = str(config.get("defaultRouting") or ("nat" if deploy_net else "default"))
+    ua = config.get("usageAssumptions") if isinstance(config.get("usageAssumptions"), dict) else {}
+
+    nat_active = (
+        path_key == "poc"
+        or (deploy_net and default_routing == "nat")
+        or float(ua.get("natGatewayCount") or 0) > 0
+    )
+    if nat_active:
+        ng_qty = float(ua["natGatewayCount"]) if float(ua.get("natGatewayCount") or 0) > 0 else 1.0
+        pip_qty = float(ua["publicIpCount"]) if float(ua.get("publicIpCount") or 0) > 0 else 1.0
+        needed["natGateway:Standard"] = ng_qty
+        needed["publicIp:Static"] = pip_qty
+
+    if deploy_net and default_routing == "nva":
+        nva_gb = float(ua.get("nvaDataProcessedGb") or 0)
+        if nva_gb > 0:
+            needed["nva:DataProcessed"] = nva_gb
+
+    monitoring = bool(config.get("enableMonitoring", mat["defaultEnableMonitoring"]))
+    if monitoring:
+        if config.get("reuseExistingLogAnalyticsWorkspace") is True:
+            ing = float(config.get("estimatedMonthlyIngestionGb") or 0)
+            needed["logAnalytics:PerGB2018"] = ing if ing > 0 else 1.0
+        else:
+            daily_quota = float(
+                config["logAnalyticsDailyQuotaGb"]
+                if config.get("logAnalyticsDailyQuotaGb") is not None
+                else contract["safeLimits"]["defaultDailyQuotaGb"]
+            )
+            needed["logAnalytics:PerGB2018"] = round(daily_quota * float(contract["safeLimits"]["ceilingMonthDays"]), 4)
+
+    storage_backend = str(config.get("storageBackend") or "azureFiles")
+    if deploy_fs:
+        if storage_backend == "anf":
+            anf_min = float(contract["safeLimits"]["anfPoolSizeTiBMin"])
+            anf_def = float(contract["safeLimits"]["anfPoolSizeTiBDefault"])
+            has_explicit_anf = float(ua.get("anfCapacityPoolTiB") or 0) > 0
+            actual_anf = float(ua["anfCapacityPoolTiB"]) if has_explicit_anf else anf_def
+            eff_min = anf_min if has_explicit_anf else anf_def
+            needed["anf:capacityPoolTiB"] = max(actual_anf, eff_min)
+            anf_flex = float(ua["anfFlexibleThroughputMiBps"]) if "anfFlexibleThroughputMiBps" in ua else 1.0
+            if anf_flex > 0:
+                needed["anf:flexibleThroughput"] = anf_flex
+        else:
+            files_gib = float(ua["filesProvisionedGiB"]) if "filesProvisionedGiB" in ua else 100.0
+            if files_gib > 0:
+                needed["files:Premium_LRS"] = files_gib
+
+    if config.get("deployDDoSNetworkProtection") is True:
+        needed["ddos:NetworkProtection"] = 1.0
+    if config.get("virtualNetworkGatewayOnHub") is True or float(ua.get("vpnGatewayCount") or 0) > 0:
+        vpn_qty = float(ua["vpnGatewayCount"]) if float(ua.get("vpnGatewayCount") or 0) > 0 else 1.0
+        needed["vpnGateway:VpnGw1"] = vpn_qty
+    helper_hosts = 0.0
+    if config.get("enableHelperVm") is True or float(ua.get("helperVmCount") or 0) > 0:
+        helper_hosts = float(ua["helperVmCount"]) if float(ua.get("helperVmCount") or 0) > 0 else 1.0
+        needed["helperVm:Standard_D2ads_v5"] = helper_hosts
+
+    os_disk_count = float(hosts) + helper_hosts
+    if config.get("diskSku") == "StandardSSD_LRS":
+        e10_qty = float(ua["standardSsdDiskCount"]) if "standardSsdDiskCount" in ua else os_disk_count
+        if e10_qty > 0:
+            needed["disk:E10_LRS"] = e10_qty
+        if float(ua.get("premiumDiskCount") or 0) > 0:
+            needed["disk:P10_LRS"] = float(ua["premiumDiskCount"])
+    else:
+        p10_qty = float(ua["premiumDiskCount"]) if "premiumDiskCount" in ua else os_disk_count
+        if p10_qty > 0:
+            needed["disk:P10_LRS"] = p10_qty
+        if float(ua.get("standardSsdDiskCount") or 0) > 0:
+            needed["disk:E10_LRS"] = float(ua["standardSsdDiskCount"])
+
+    disk_km = str(config.get("keyManagementDisks") or mat["defaultKeyManagementDisks"])
+    fs_km = str(config.get("fslogixKeyManagementStorage") or "PlatformManaged")
+    if disk_km == "CustomerManagedHSM" or fs_km == "CustomerManagedHSM":
+        needed["managedHsm:StandardB1"] = 1.0
+
+    def add_stage_implied(meter_key: str, q_src: str, active: bool, default_qty: float, strict_gate: bool = False) -> None:
+        if active:
+            qty_val = float(ua[q_src]) if q_src in ua else default_qty
+            if qty_val > 0:
+                needed[meter_key] = qty_val
+        elif not strict_gate and q_src in ua and float(ua[q_src]) > 0:
+            needed[meter_key] = float(ua[q_src])
+
+    pe_active = deploy_ss or deploy_fs or disk_km == "CustomerManagedHSM" or fs_km == "CustomerManagedHSM"
+    add_stage_implied("privateEndpoint:Standard", "privateEndpointCount", pe_active, 1.0)
+    add_stage_implied("privateEndpoint:DataProcessed", "privateEndpointDataProcessedGb", pe_active, 1.0)
+    add_stage_implied("privateDnsZone:Zone", "privateDnsZoneCount", deploy_net, 1.0)
+    add_stage_implied("privateDns:Queries", "privateDnsQueryCount", deploy_net, 1000000.0)
+    add_stage_implied("natGateway:DataProcessed", "natGatewayDataProcessedGb", nat_active, 1.0)
+
+    backup_vm = (
+        config.get("recoveryServices") is True
+        or config.get("enableFSLogixBackup") is True
+        or config.get("deployFSLogixBackupVault") is True
+    )
+    rsv_active = (path_key in ("standard", "automated") and deploy_fs) or backup_vm
+    add_stage_implied("recoveryServicesVault:Base", "recoveryServicesVaultCount", rsv_active, 1.0)
+
+    bv_active = deploy_ss and deploy_fs
+    add_stage_implied("backupVault:Base", "backupVaultCount", bv_active, 1.0)
+
+    egress_active = deploy_net or hosts > 1 or deploy_fs
+    add_stage_implied("network:InterAzEgress", "networkInterAzEgressGb", egress_active, 1.0)
+
+    add_stage_implied("dcr:DropProcessing", "dcrDropProcessingGb", monitoring, 1.0, strict_gate=True)
+
+    feature_gated_sources = {
+        "sessionHostCount",
+        "filesProvisionedGiB",
+        "anfCapacityPoolTiB",
+        "anfFlexibleThroughputMiBps",
+        "natGatewayCount",
+        "publicIpCount",
+        "helperVmCount",
+        "vpnGatewayCount",
+        "recoveryServicesVaultCount",
+        "backupVaultCount",
+        "managedHsmCount",
+        "ddosCount",
+        "logAnalyticsMonthlyGb",
+        "premiumDiskCount",
+        "standardSsdDiskCount",
+        "privateEndpointCount",
+        "privateEndpointDataProcessedGb",
+        "privateDnsZoneCount",
+        "privateDnsQueryCount",
+        "natGatewayDataProcessedGb",
+        "networkInterAzEgressGb",
+        "dcrDropProcessingGb",
+    }
+    for m_def in contract["meterDefinitions"]:
+        q_src = str(m_def["quantitySource"])
+        m_key = str(m_def["meterKey"])
+        if q_src in feature_gated_sources:
+            continue
+        if q_src == "nvaDataProcessedGb" and default_routing != "nva":
+            continue
+        if q_src in ua and float(ua[q_src]) > 0 and m_key not in needed:
+            needed[m_key] = float(ua[q_src])
+
+    return needed
+
+
+def _compute_unknown_ceilings(
+    config: dict[str, Any],
+    contract: dict[str, Any],
+    prices_path: Path = DEFAULT_RETAIL_PRICES_PATH,
+) -> dict[str, float]:
+    """Compute deterministic unknownCeilings matching ConvertFrom-AvdIntakeToDeployConfig.ps1."""
+    snapshot = json.loads(prices_path.read_text(encoding="utf-8"))
+    cloud = str(config["cloud"])
+    region = str(config["location"])
+    lookup = {
+        f"{it['cloud']}|{it['region']}|{it['meterKey']}": it
+        for it in snapshot.get("items", [])
+    }
+    needed = _resolve_meter_needs_for_config(config, contract)
+    meter_by_key = {str(m["meterKey"]): m for m in contract.get("meterDefinitions", [])}
+    short_hours = float(contract["cleanupDefaults"]["shortMonthDivisorHours"])
+
+    ceilings: dict[str, float] = {}
+    for mk in needed:
+        exact_key = f"{cloud}|{region}|{mk}"
+        global_key = f"{cloud}|Global|{mk}"
+        hit = lookup.get(exact_key)
+        if hit is None and cloud == "commercial":
+            hit = lookup.get(global_key)
+        if hit is not None:
+            continue
+        if mk in PREFERRED_CEILING_DEFAULTS:
+            ceilings[mk] = float(PREFERRED_CEILING_DEFAULTS[mk])
+        elif mk in meter_by_key:
+            floor = float(meter_by_key[mk]["minFloorUsd"])
+            eff_floor = floor * short_hours if mk == "managedHsm:StandardB1" else floor
+            ceilings[mk] = round(max(eff_floor * 1.5, 1.0), 2)
+        else:
+            ceilings[mk] = 200.0
+    return ceilings
+
+
 def compile_deploy_config(
     c19: dict[str, Any],
     *,
@@ -746,9 +1098,15 @@ def compile_deploy_config(
     schema_path: Path = DEFAULT_DEPLOY_SCHEMA_PATH,
     caf_binding_schema_path: Path = DEFAULT_CAF_BINDING_SCHEMA_PATH,
     naming_snapshot_path: Path = DEFAULT_NAMING_SNAPSHOT_PATH,
+    retail_prices_path: Path = DEFAULT_RETAIL_PRICES_PATH,
     org_caf_binding: dict[str, Any] | str | Path | None = None,
     caf_binding: dict[str, Any] | str | Path | None = None,
     strict_naming: bool = False,
+    strict_interrogation: bool = False,
+    acknowledge_cost_guard_tension: bool = False,
+    now_utc: datetime | str | None = None,
+    identity_solution: str | None = None,
+    resolve_estimate_ceilings: bool = False,
     estimated_monthly_ingestion_gb: float | None = None,
     audit_retention_days: int | None = None,
     path_override: str | None = None,
@@ -768,19 +1126,69 @@ def compile_deploy_config(
         raise CompileConfigError("C19 intake document must be a JSON object.")
     _scan_security_and_smuggling(c19, "$.c19")
 
-    if c19.get("schema") not in ("avd-intake/v1", "avd-intake/v2"):
+    parity_mode = bool(strict_interrogation or resolve_estimate_ceilings or now_utc is not None)
+
+    if strict_interrogation:
+        if c19.get("schema") != "avd-intake/v2":
+            raise CompileConfigError(
+                f"Unsupported C19 intake schema {c19.get('schema')!r}; expected 'avd-intake/v2'."
+            )
+        for req_key in (
+            "estate",
+            "answeredOn",
+            "residency",
+            "preferredRegions",
+            "existingHub",
+            "identityConstraints",
+            "workingHours",
+        ):
+            if req_key not in c19 or c19[req_key] is None:
+                raise CompileConfigError(f"C19 avd-intake/v2 missing required field {req_key!r}.")
+        if not isinstance(c19["estate"], str) or not ESTATE_ID_RE.match(c19["estate"]):
+            raise CompileConfigError(f"Invalid C19 estate pseudonym {c19['estate']!r}.")
+        _parse_strict_iso_date(c19["answeredOn"], "c19.answeredOn")
+    elif c19.get("schema") not in ("avd-intake/v1", "avd-intake/v2"):
         raise CompileConfigError(
             f"Unsupported C19 schema {c19.get('schema')!r}; expected 'avd-intake/v1' or 'avd-intake/v2'."
         )
 
     interrogation_meta = c19.get("interrogation")
-    if isinstance(interrogation_meta, dict) and interrogation_meta.get("status") in (
+    if strict_interrogation:
+        if not isinstance(interrogation_meta, dict):
+            raise CompileConfigError("C19 avd-intake/v2 missing required interrogation metadata block.")
+        for fp_key in ("ruleSetSha256", "designFingerprint"):
+            fp_val = interrogation_meta.get(fp_key)
+            if not isinstance(fp_val, str) or not SHA256_PREFIXED_RE.match(fp_val):
+                raise CompileConfigError(f"C19 interrogation.{fp_key} is missing or malformed.")
+        int_status = str(interrogation_meta.get("status") or "")
+        if int_status != "aligned":
+            raise CompileConfigError(
+                f"Refusing to compile C19 intake with interrogation.status={int_status!r} (requires 'aligned')."
+            )
+        cg_outcome = str(interrogation_meta.get("costGuardOutcome") or "")
+        if cg_outcome == "positive":
+            pass
+        elif cg_outcome in ("unknown", "non-positive", "tension"):
+            if not acknowledge_cost_guard_tension:
+                raise CompileConfigError(
+                    f"Refusing to compile C19 intake with interrogation.costGuardOutcome={cg_outcome!r} without acknowledge_cost_guard_tension."
+                )
+        else:
+            raise CompileConfigError(
+                f"Refusing to compile C19 intake with invalid interrogation.costGuardOutcome={cg_outcome!r}."
+            )
+    elif isinstance(interrogation_meta, dict) and interrogation_meta.get("status") in (
         "blocked",
         "unsupported-environment",
     ):
         raise CompileConfigError(
             f"Refusing to compile blocked/unsupported C19 interrogation status: {interrogation_meta.get('status')!r}."
         )
+
+    now_dt: datetime | None = None
+    if now_utc is not None or strict_interrogation:
+        now_dt = _parse_utc_timestamp(now_utc, "now_utc") if now_utc is not None else datetime.now(UTC)
+        _validate_c19_waivers(c19.get("waivers"), now_dt.date())
 
     if c19.get("hostPlacement") == "azure-local":
         raise CompileConfigError(
@@ -973,43 +1381,86 @@ def compile_deploy_config(
     existing_hub = c19.get("existingHub", "none")
     infra_posture = c19.get("infraPosture") or t4_mapped.get("infraPosture")
     host_lifecycle = (t4_result or {}).get("stances", {}).get("hostLifecycle")
+    compliance_profile = c19.get("complianceProfile") or "standard"
+    use_hsm_by_posture = (
+        compliance_profile == "itar-cui"
+        or isolation_class in ("regulated-itar-cui", "cleanroom")
+    )
 
-    if path_override is not None:
-        if path_override not in ("poc", "standard", "automated"):
-            raise CompileConfigError(f"Invalid path override {path_override!r}.")
-        path = path_override
-    elif is_lab and existing_hub == "none" and infra_posture in (None, "near-zero") and identity_constraints == "entra-only":
-        path = "poc"
-    elif cloud == "commercial" and identity_constraints != "undecided" and infra_posture == "enterprise" and host_lifecycle == "ephemeral-cattle":
-        path = "automated"
-    else:
-        path = "standard"
+    if identity_solution is not None and identity_solution not in VALID_IDENTITY_SOLUTIONS:
+        raise CompileConfigError(f"Invalid identitySolution {identity_solution!r}.")
 
-    if identity_constraints in ("hybrid-ad", "entra-ds") and path == "poc":
-        if path_override == "poc":
+    if identity_constraints == "entra-ds":
+        if identity_solution is not None and identity_solution != "EntraDomainServices":
             raise CompileConfigError(
-                f"Explicit path='poc' requires EntraKerberos-CloudOnly, incompatible with identityConstraints={identity_constraints!r}."
+                f"Incompatible identitySolution {identity_solution!r} for identityConstraints='entra-ds' (requires EntraDomainServices)."
             )
-        path = "standard"
-
-    profile_solution = c19.get("profileSolution", "fslogix")
-    legacy_auth = c19.get("legacyAuthRequired", t4_mapped.get("legacyAuthRequired", "none"))
-
-    if identity_constraints == "entra-only":
-        if profile_solution == "fslogix" or legacy_auth == "entra-kerberos-only" or path == "poc":
-            identity_solution = "EntraKerberos-CloudOnly"
+        resolved_identity = "EntraDomainServices"
+    elif identity_constraints == "entra-only":
+        if identity_solution is not None:
+            if identity_solution not in ("EntraId", "EntraKerberos-CloudOnly"):
+                raise CompileConfigError(
+                    f"Incompatible identitySolution {identity_solution!r} for identityConstraints='entra-only'."
+                )
+            resolved_identity = identity_solution
+        elif strict_interrogation:
+            raise CompileConfigError(
+                "Ambiguous identityConstraints='entra-only' requires explicit identitySolution ('EntraId' or 'EntraKerberos-CloudOnly')."
+            )
         else:
-            identity_solution = "EntraId"
+            profile_solution_tmp = c19.get("profileSolution", "fslogix")
+            legacy_auth_tmp = c19.get("legacyAuthRequired", t4_mapped.get("legacyAuthRequired", "none"))
+            if cloud == "usgov" and profile_solution_tmp == "fslogix":
+                raise CompileConfigError(
+                    "Refusing implicit EntraKerberos-CloudOnly fallback for cloud='usgov' with identityConstraints='entra-only' and profileSolution='fslogix' (usgov-aadkerb-ineligible); specify an eligible identity/profile configuration explicitly."
+                )
+            if (
+                profile_solution_tmp == "fslogix"
+                or legacy_auth_tmp == "entra-kerberos-only"
+                or path_override == "poc"
+                or (
+                    path_override is None
+                    and is_lab
+                    and existing_hub == "none"
+                    and infra_posture in (None, "near-zero")
+                    and not use_hsm_by_posture
+                )
+            ):
+                resolved_identity = "EntraKerberos-CloudOnly"
+            else:
+                resolved_identity = "EntraId"
     elif identity_constraints == "hybrid-ad":
-        if profile_solution == "fslogix" and legacy_auth != "ad-ds-ntlm-ldap":
-            identity_solution = "EntraKerberos-Hybrid"
+        if identity_solution is not None:
+            if identity_solution not in ("ActiveDirectoryDomainServices", "EntraKerberos-Hybrid"):
+                raise CompileConfigError(
+                    f"Incompatible identitySolution {identity_solution!r} for identityConstraints='hybrid-ad'."
+                )
+            resolved_identity = identity_solution
+        elif strict_interrogation:
+            raise CompileConfigError(
+                "Ambiguous identityConstraints='hybrid-ad' requires explicit identitySolution ('ActiveDirectoryDomainServices' or 'EntraKerberos-Hybrid')."
+            )
         else:
-            identity_solution = "ActiveDirectoryDomainServices"
-    elif identity_constraints == "entra-ds":
-        identity_solution = "EntraDomainServices"
+            profile_solution_tmp = c19.get("profileSolution", "fslogix")
+            legacy_auth_tmp = c19.get("legacyAuthRequired", t4_mapped.get("legacyAuthRequired", "none"))
+            if profile_solution_tmp == "fslogix" and legacy_auth_tmp != "ad-ds-ntlm-ldap":
+                resolved_identity = "EntraKerberos-Hybrid"
+            else:
+                resolved_identity = "ActiveDirectoryDomainServices"
     elif identity_constraints == "undecided":
-        if path == "poc":
-            identity_solution = "EntraKerberos-CloudOnly"
+        if identity_solution is not None:
+            resolved_identity = identity_solution
+        elif not strict_interrogation and (
+            path_override == "poc"
+            or (
+                path_override is None
+                and is_lab
+                and existing_hub == "none"
+                and infra_posture in (None, "near-zero")
+                and not use_hsm_by_posture
+            )
+        ):
+            resolved_identity = "EntraKerberos-CloudOnly"
         else:
             raise CompileConfigError(
                 "undecided identityConstraints cannot compile to deploy-config/v1 without explicit identitySolution."
@@ -1017,15 +1468,49 @@ def compile_deploy_config(
     else:
         raise CompileConfigError(f"Unsupported identityConstraints {identity_constraints!r}.")
 
+    if path_override is not None:
+        if path_override not in ("poc", "standard", "automated"):
+            raise CompileConfigError(f"Invalid path override {path_override!r}.")
+        path = path_override
+    elif (
+        is_lab
+        and existing_hub == "none"
+        and infra_posture in (None, "near-zero")
+        and resolved_identity == "EntraKerberos-CloudOnly"
+        and not use_hsm_by_posture
+    ):
+        path = "poc"
+    elif (
+        cloud == "commercial"
+        and identity_constraints != "undecided"
+        and infra_posture == "enterprise"
+        and host_lifecycle == "ephemeral-cattle"
+    ):
+        path = "automated"
+    else:
+        path = "standard"
+
+    if path == "poc" and resolved_identity != "EntraKerberos-CloudOnly":
+        if path_override == "poc":
+            raise CompileConfigError(
+                f"Explicit path='poc' requires EntraKerberos-CloudOnly, incompatible with identitySolution={resolved_identity!r}."
+            )
+        path = "standard"
+
+    profile_solution = c19.get("profileSolution", "fslogix")
+
     if path == "automated":
         if cloud != "commercial":
             raise CompileConfigError("path='automated' is supported only on cloud='commercial'.")
-        if identity_solution == "EntraId":
+        if resolved_identity == "EntraId":
             raise CompileConfigError("path='automated' forbids identitySolution='EntraId'.")
 
     # Validate caller deployment bindings against deploy-contract patterns
     _check_pattern(resolved_tenant_id, patterns["guid"], "tenantId")
     _check_pattern(resolved_target_sub, patterns["guid"], "targetSubscriptionId")
+    if parity_mode:
+        resolved_tenant_id = resolved_tenant_id.lower()
+        resolved_target_sub = resolved_target_sub.lower()
     deduped_approved: list[str] = []
     seen_subs: set[str] = set()
     for idx, sub in enumerate(resolved_approved_raw):
@@ -1033,7 +1518,7 @@ def compile_deploy_config(
         lowered = sub.lower()
         if lowered not in seen_subs:
             seen_subs.add(lowered)
-            deduped_approved.append(sub)
+            deduped_approved.append(lowered if parity_mode else sub)
     if resolved_target_sub.lower() not in seen_subs:
         raise CompileConfigError("targetSubscriptionId must be listed in approvedSubscriptions.")
 
@@ -1049,22 +1534,23 @@ def compile_deploy_config(
             sub_id = str(ref_obj["subscriptionId"])
             _check_pattern(sub_id, patterns["guid"], f"{ref_key}.subscriptionId")
             sub_low = sub_id.lower()
+            norm_sub = sub_low if parity_mode else sub_id
             is_ro = bool(ref_obj.get("readOnlyPlatformSubscription", False))
             if is_ro:
                 if sub_low in seen_subs:
                     raise CompileConfigError(f"E_SUB_DISJOINTNESS at $.c37.{ref_key}")
                 if sub_low not in seen_ro:
                     seen_ro.add(sub_low)
-                    ro_subs.append(sub_id)
+                    ro_subs.append(norm_sub)
             else:
                 if sub_low not in seen_subs:
                     raise CompileConfigError(f"E_UNAPPROVED_SUB at $.c37.{ref_key}")
                 if sub_low in seen_ro:
                     raise CompileConfigError(f"E_SUB_DISJOINTNESS at $.c37.{ref_key}")
             if ref_key == "monitoringSubscription":
-                monitoring_sub_id = sub_id
+                monitoring_sub_id = norm_sub
             elif ref_key == "privateDnsZonesSubscription":
-                private_dns_sub_id = sub_id
+                private_dns_sub_id = norm_sub
 
     if seen_subs & seen_ro:
         raise CompileConfigError("E_SUB_DISJOINTNESS at $.readOnlyPlatformSubscriptions")
@@ -1079,8 +1565,26 @@ def compile_deploy_config(
             f"virtualMachineNamePrefix length ({len(resolved_vm_prefix)}) exceeds maximum {max_vm_prefix_len} for path={path!r}."
         )
     _check_pattern(deadline_utc, patterns["isoUtcTimestamp"], "teardownDeadlineUtc")
+    if now_dt is not None:
+        deadline_dt = _parse_utc_timestamp(deadline_utc, "teardownDeadlineUtc")
+        if deadline_dt <= now_dt:
+            raise CompileConfigError(
+                f"Invalid teardownDeadlineUtc {deadline_utc!r}: must be strictly in the future relative to now_utc."
+            )
+        horizon_days = max(1, math.ceil((deadline_dt - now_dt).total_seconds() / 86400.0))
+        if horizon_days > 365:
+            raise CompileConfigError(
+                f"Computed horizonDays ({horizon_days}) exceeds deploy-config/v1 maximum (365 days)."
+            )
+    else:
+        horizon_days = 1 if is_lab else 31
 
-    resolved_vm_size = vm_size or ("Standard_D2as_v6" if path == "poc" else "Standard_D4ads_v5")
+    if vm_size:
+        resolved_vm_size = vm_size
+    elif parity_mode:
+        resolved_vm_size = "Standard_D2as_v6" if (path == "poc" and location == "centralus") else "Standard_D4ads_v5"
+    else:
+        resolved_vm_size = "Standard_D2as_v6" if path == "poc" else "Standard_D4ads_v5"
     _check_pattern(resolved_vm_size, patterns["vmSize"], "virtualMachineSize")
 
     # Platform references from C37 + CLI conflict checks
@@ -1172,11 +1676,28 @@ def compile_deploy_config(
 
     use_hsm = (
         path == "automated"
-        or c19.get("complianceProfile") == "itar-cui"
-        or isolation_class in ("regulated-itar-cui", "cleanroom")
+        or use_hsm_by_posture
     )
     key_mgmt_disks = "CustomerManagedHSM" if use_hsm else "PlatformManaged"
     fslogix_key_mgmt = "CustomerManagedHSM" if use_hsm else "PlatformManaged"
+    limits = contract["safeLimits"]
+    kv_retention_days = (
+        int(limits["hsmPurgeProtectedDefaultRetentionDays"])
+        if kv_purge_protection
+        else int(limits["hsmMinRetentionDays"])
+    )
+    if parity_mode:
+        hsm_retention_days = (
+            int(limits["hsmMinRetentionDays"])
+            if (is_lab and not reuse_existing_key_vault and path != "automated")
+            else int(limits["hsmPurgeProtectedDefaultRetentionDays"])
+        )
+    else:
+        hsm_retention_days = 7 if is_lab else 90
+
+    sample_band = str(c19.get("sampleBand") or "")
+    derived_hosts = {"10-25": 2, "26-100": 4, "100+": 8}.get(sample_band, 1)
+    derived_files_gib = {"10-25": 250.0, "26-100": 500.0, "100+": 1000.0}.get(sample_band, 100.0)
 
     # C37 naming merge & validation
     merged_naming: dict[str, Any] | None = None
@@ -1289,10 +1810,10 @@ def compile_deploy_config(
         "targetSubscriptionId": resolved_target_sub,
         "identifier": resolved_identifier,
         "virtualMachineNamePrefix": resolved_vm_prefix,
-        "identitySolution": identity_solution,
+        "identitySolution": resolved_identity,
         "isLab": is_lab,
         "teardownDeadlineUtc": deadline_utc,
-        "horizonDays": 1 if is_lab else 31,
+        "horizonDays": horizon_days,
         "virtualMachineSize": resolved_vm_size,
         "deployNetworking": deploy_networking,
         "deploySharedServices": deploy_shared_services,
@@ -1304,9 +1825,19 @@ def compile_deploy_config(
     }
 
     if session_host_count is not None:
+        if isinstance(session_host_count, bool) or session_host_count < 1 or session_host_count > 500:
+            raise CompileConfigError(f"sessionHostCount ({session_host_count}) must be between 1 and 500.")
         config["sessionHostCount"] = int(session_host_count)
-    if not is_lab:
+    elif parity_mode:
+        config["sessionHostCount"] = derived_hosts
+
+    if parity_mode:
+        config["keyVaultRetentionInDays"] = kv_retention_days
+        config["enableVmAutoShutdown"] = True
+        config["externalAttachEligible"] = bool(is_lab)
+    elif not is_lab:
         config["externalAttachEligible"] = False
+
     if deploy_networking and resolved_routing is not None:
         config["defaultRouting"] = resolved_routing
         if resolved_routing == "nva" and nva_ip_address:
@@ -1321,9 +1852,12 @@ def compile_deploy_config(
         config["storageBackend"] = storage_backend
         config["fslogixKeyManagementStorage"] = fslogix_key_mgmt
     if use_hsm:
-        config["hsmRetentionDays"] = 7 if is_lab else 90
+        config["hsmRetentionDays"] = hsm_retention_days
     if path == "automated":
         config["failedSessionHostCleanupPolicy"] = "KeepOne"
+    if parity_mode and enable_monitoring:
+        config["logAnalyticsDailyQuotaGb"] = float(limits["defaultDailyQuotaGb"])
+        config["logAnalyticsOverrunUsd"] = float(limits["defaultLogAnalyticsOverrunUsd"])
     if merged_naming is not None:
         config["namingConvention"] = merged_naming
     if merged_tags is not None:
@@ -1342,10 +1876,29 @@ def compile_deploy_config(
         config["auditRetentionDays"] = resolved_retention
     if resolved_ingestion_gb is not None:
         config["estimatedMonthlyIngestionGb"] = resolved_ingestion_gb
+
+    usage_assumptions: dict[str, float] = {}
+    if parity_mode:
+        if deploy_fslogix:
+            if storage_backend == "anf":
+                usage_assumptions["anfCapacityPoolTiB"] = float(limits["anfPoolSizeTiBDefault"])
+            else:
+                usage_assumptions["filesProvisionedGiB"] = float(derived_files_gib)
+        if deploy_networking and resolved_routing == "nat":
+            usage_assumptions["natGatewayDataProcessedGb"] = 1.0
+        elif deploy_networking and resolved_routing == "nva":
+            usage_assumptions["nvaDataProcessedGb"] = 1.0
+        if enable_monitoring:
+            usage_assumptions["dcrDropProcessingGb"] = 1.0
     if extended_retention_gb_months is not None:
-        config["usageAssumptions"] = {
-            "logAnalyticsExtendedRetentionGb": extended_retention_gb_months,
-        }
+        usage_assumptions["logAnalyticsExtendedRetentionGb"] = extended_retention_gb_months
+    if usage_assumptions:
+        config["usageAssumptions"] = usage_assumptions
+
+    if parity_mode:
+        unknown_ceilings = _compute_unknown_ceilings(config, contract, retail_prices_path)
+        if unknown_ceilings:
+            config["unknownCeilings"] = unknown_ceilings
 
     validate_deploy_config(config, schema_path)
 
@@ -1373,6 +1926,32 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--org-caf-binding", default=None, help="Optional C37 layer='org' JSON file")
     parser.add_argument("--caf-binding", default=None, help="Optional C37 layer='stamp' JSON file")
     parser.add_argument("--strict-naming", action="store_true", help="Promote template/naming warnings to errors")
+    parser.add_argument(
+        "--strict-interrogation",
+        action="store_true",
+        help="Enforce strict avd-intake/v2 aligned status, costGuardOutcome, waivers, and identitySolution parity",
+    )
+    parser.add_argument(
+        "--acknowledge-cost-guard-tension",
+        action="store_true",
+        help="Acknowledge non-positive or unknown interrogation.costGuardOutcome",
+    )
+    parser.add_argument(
+        "--now-utc",
+        default=None,
+        help="Deterministic UTC reference timestamp (ISO-8601 Z) for waiver expiry and horizonDays",
+    )
+    parser.add_argument(
+        "--identity-solution",
+        default=None,
+        choices=tuple(sorted(VALID_IDENTITY_SOLUTIONS)),
+        help="Explicit deploy-config/v1 identitySolution override",
+    )
+    parser.add_argument(
+        "--resolve-estimate-ceilings",
+        action="store_true",
+        help="Emit offline cost defaults and unknownCeilings for Invoke-FederalAvdDeploy.ps1 -EstimateOnly",
+    )
     parser.add_argument(
         "--estimated-monthly-ingestion-gb",
         type=float,
@@ -1442,6 +2021,11 @@ def main(argv: list[str] | None = None) -> int:
             org_caf_binding=args.org_caf_binding,
             caf_binding=args.caf_binding,
             strict_naming=args.strict_naming,
+            strict_interrogation=args.strict_interrogation,
+            acknowledge_cost_guard_tension=args.acknowledge_cost_guard_tension,
+            now_utc=args.now_utc,
+            identity_solution=args.identity_solution,
+            resolve_estimate_ceilings=args.resolve_estimate_ceilings,
             estimated_monthly_ingestion_gb=args.estimated_monthly_ingestion_gb,
             audit_retention_days=args.audit_retention_days,
             path_override=args.path,

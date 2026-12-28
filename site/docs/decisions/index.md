@@ -82,8 +82,8 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0062](0062-deterministic-design-interrogation-engine.md) | Adopt a zero-LLM deterministic design interrogation engine for assessment intake and migration waves | Accepted |
 | [0063](0063-open-source-near-zero-avd-migration-factory.md) | Open-source a near-zero AVD migration factory built on Microsoft's free starting points | Accepted |
 | [0064](0064-federalavd-paste-back-deploy-stepper.md) | Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops | Accepted |
-| [0065](0065-cross-repo-interrogation-integration.md) | Formalize cross-repo interrogation contracts, waiver semantics, and single wave-plan ownership | Proposed |
+| [0065](0065-cross-repo-interrogation-integration.md) | Formalize cross-repo interrogation contracts, waiver semantics, and single wave-plan ownership | Accepted |
 | [0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md) | Consolidate the sandbox runner and measurement fleet kit inside avd-benchmark | Accepted |
-| [0067](0067-caf-naming-tagging-and-governance-bindings.md) | Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37) | Proposed |
+| [0067](0067-caf-naming-tagging-and-governance-bindings.md) | Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37) | Accepted |
 | [0068](0068-scoped-licensing-trademarks-and-research-cc-by-sa.md) | Scoped licensing, trademark policy, and CC BY-SA 4.0 for research | Accepted |
 <!-- END GENERATED: decision-index -->

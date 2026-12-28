@@ -12,7 +12,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 
 - [Knowledge base](docs/knowledge/README.md): What this knowledge base is, how it's organised, and how to add to it safely (status: verified)
 - [Get started](docs/knowledge/getting-started/README.md): What the AVD repos do, which one to open first, and how to try them safely in a lab (status: verified)
-- [AI-ready AVD toolkit](docs/knowledge/getting-started/ai-ready-toolkit.md): Use avd-ops from a browser, Azure Cloud Shell, local MCP companion, or hosted Copilot tiers at $0 to $1/mo idle (status: unverified)
+- [AI-ready AVD toolkit](docs/knowledge/getting-started/ai-ready-toolkit.md): Use avd-ops from a browser, Azure Cloud Shell, local MCP companion, or hosted Copilot tiers at $0 to $1/mo idle (status: verified)
 - [Run a bounded RSI loop on a lab estate](docs/knowledge/getting-started/bounded-rsi-loop.md): Connect avd-current-state, avd-remediate, an estate vault, and avd-swarm into a human-gated recursive self-improvement loop (status: plan)
 - [Brownfield and AVD Accelerator](docs/knowledge/getting-started/brownfield-and-accelerator.md): How to inspect an existing or Azure/avdaccelerator estate read-only and adopt avd-landing-zone using existing subnets, monitoring, and profile storage (status: verified)
 - [Working from Cloud Shell](docs/knowledge/getting-started/cloud-shell.md): The conventions every AVD repo follows for Azure Cloud Shell: one self-contained block, pinned sources, nothing kept in the shell, one sign-in, redact before sharing, tear down with evidence (status: verified)
@@ -146,9 +146,9 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0062. Adopt a zero-LLM deterministic design interrogation engine for assessment intake and migration waves](docs/knowledge/decisions/0062-deterministic-design-interrogation-engine.md): accepted
 - [0063. Open-source a near-zero AVD migration factory built on Microsoft's free starting points](docs/knowledge/decisions/0063-open-source-near-zero-avd-migration-factory.md): accepted
 - [0064. Ship a zero-credential FederalAVD paste-back deployment stepper in avd-ops](docs/knowledge/decisions/0064-federalavd-paste-back-deploy-stepper.md): accepted
-- [0065. Formalize cross-repo interrogation contracts, waiver semantics, and single wave-plan ownership](docs/knowledge/decisions/0065-cross-repo-interrogation-integration.md): proposed
+- [0065. Formalize cross-repo interrogation contracts, waiver semantics, and single wave-plan ownership](docs/knowledge/decisions/0065-cross-repo-interrogation-integration.md): accepted
 - [0066. Consolidate the sandbox runner and measurement fleet kit inside avd-benchmark](docs/knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md): accepted
-- [0067. Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37)](docs/knowledge/decisions/0067-caf-naming-tagging-and-governance-bindings.md): proposed
+- [0067. Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37)](docs/knowledge/decisions/0067-caf-naming-tagging-and-governance-bindings.md): accepted
 - [0068. Scoped licensing, trademark policy, and CC BY-SA 4.0 for research](docs/knowledge/decisions/0068-scoped-licensing-trademarks-and-research-cc-by-sa.md): accepted
 
 ## Related knowledge bases

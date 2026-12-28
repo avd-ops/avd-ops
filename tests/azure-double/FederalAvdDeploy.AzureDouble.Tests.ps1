@@ -18,9 +18,11 @@ BeforeAll {
     $script:AzureConfigDir = $null
 
     $script:PrevEnv = @{
-        AZURE_CONFIG_DIR              = $env:AZURE_CONFIG_DIR
-        AZURE_CORE_COLLECT_TELEMETRY  = $env:AZURE_CORE_COLLECT_TELEMETRY
-        AZURE_CORE_INSTANCE_DISCOVERY = $env:AZURE_CORE_INSTANCE_DISCOVERY
+        AZURE_CONFIG_DIR                   = $env:AZURE_CONFIG_DIR
+        AZURE_CORE_COLLECT_TELEMETRY       = $env:AZURE_CORE_COLLECT_TELEMETRY
+        AZURE_CORE_INSTANCE_DISCOVERY      = $env:AZURE_CORE_INSTANCE_DISCOVERY
+        AZURE_PS_HTTP_MAX_RETRIES_FOR_429  = $env:AZURE_PS_HTTP_MAX_RETRIES_FOR_429
+        AZURE_PS_HTTP_MAX_RETRIES          = $env:AZURE_PS_HTTP_MAX_RETRIES
     }
 
     function script:ConvertTo-SanitizedDiagnostic {
@@ -300,6 +302,12 @@ BeforeAll {
 
     $env:AZURE_CORE_COLLECT_TELEMETRY = 'false'
     $env:AZURE_CORE_INSTANCE_DISCOVERY = 'false'
+    if ([string]::IsNullOrWhiteSpace($env:AZURE_PS_HTTP_MAX_RETRIES_FOR_429)) {
+        $env:AZURE_PS_HTTP_MAX_RETRIES_FOR_429 = '2'
+    }
+    if ([string]::IsNullOrWhiteSpace($env:AZURE_PS_HTTP_MAX_RETRIES)) {
+        $env:AZURE_PS_HTTP_MAX_RETRIES = '1'
+    }
     if (Get-Command -Name 'Disable-AzContextAutosave' -ErrorAction SilentlyContinue) {
         [void](Disable-AzContextAutosave -Scope Process -ErrorAction Stop)
     }
@@ -669,7 +677,7 @@ Describe 'Stage 1: Zero-Mock Compatibility, Empirical Gate, and 429 Baseline' -S
                 '--path', "/subscriptions/$($script:SubId)/resourcegroups",
                 '--status', '429',
                 '--body', $faultBody,
-                '--count', '10',
+                '--count', '20',
                 '--retry-after', '0'
             ))
 
@@ -685,7 +693,8 @@ Describe 'Stage 1: Zero-Mock Compatibility, Empirical Gate, and 429 Baseline' -S
 
             $show = Invoke-AzureDoubleCli -Arguments @('fault', 'show', '--name', $faultName, '--output', 'json')
             $showObj = $show.Output | ConvertFrom-Json -AsHashtable
-            [int]$showObj['remaining'] | Should -BeLessThan 10
+            [int]$showObj['remaining'] | Should -BeLessThan 20
+            [int]$showObj['remaining'] | Should -BeGreaterThan 0
         }
         finally {
             Clear-SpikeFaultIfPresent -Name $faultName
@@ -811,7 +820,8 @@ Describe 'Stage 2b: Surgical Mocks + Live Resource Group Deletion (Step 7.7)' -S
             }
             else {
                 if ($script:Stage1GetRgByTagCompat) {
-                    $res.ExitCode | Should -Be 2
+                    $res.ExitCode | Should -Be 1
+                    $res.UnexpectedResiduals | Should -Contain $art.RgResourceId
                 }
                 else {
                     $res.ExitCode | Should -Be 1
@@ -897,7 +907,7 @@ Describe 'Stage 3: Surgical Mocks + Step 7 Residual-Scan 429 Fault Handling' -Sk
                 '--path', "/subscriptions/$($script:SubId)/resourcegroups",
                 '--status', '429',
                 '--body', $faultBody,
-                '--count', '15',
+                '--count', '20',
                 '--retry-after', '0'
             ))
 
@@ -919,7 +929,8 @@ Describe 'Stage 3: Surgical Mocks + Step 7 Residual-Scan 429 Fault Handling' -Sk
 
             $show = Invoke-AzureDoubleCli -Arguments @('fault', 'show', '--name', $faultName, '--output', 'json')
             $showObj = $show.Output | ConvertFrom-Json -AsHashtable
-            [int]$showObj['remaining'] | Should -BeLessThan 15
+            [int]$showObj['remaining'] | Should -BeLessThan 20
+            [int]$showObj['remaining'] | Should -BeGreaterThan 0
         }
         finally {
             Clear-SpikeFaultIfPresent -Name $faultName
