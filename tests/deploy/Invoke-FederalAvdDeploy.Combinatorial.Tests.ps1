@@ -81,10 +81,10 @@ BeforeAll {
         }
         elseif ($km -eq 'CustomerManaged') {
             $fsKeyMgmt = 'CustomerManaged'
-            $diskMgmt = if ($pathVal -eq 'automated') { 'CustomerManagedHSM' } else { 'PlatformManaged' }
+            $diskMgmt = if ($pathVal -eq 'poc') { 'PlatformManaged' } else { 'CustomerManaged' }
         }
         elseif ($pathVal -eq 'automated') {
-            $diskMgmt = 'CustomerManagedHSM'
+            $diskMgmt = 'CustomerManaged'
         }
 
         $cfg = [ordered]@{
@@ -559,5 +559,54 @@ Describe 'Tier 1 Combinatorial Parameter-Binding Suite' {
 
         $failures = Invoke-CombinatorialMatrix -LegalCells $allLegal -NegativeCells $allNegative -LegalEvaluator $legalEval -NegativeEvaluator $negEval
         $failures.Count | Should -Be 0 -Because ("Combinatorial failures:`n" + ($failures -join "`n"))
+    }
+
+    It 'reconciles automated helperVm meters, dailyQuotaGb >= 0.5, CustomerManaged $0 HSM overrun, and sessionHostVmApplications binding' {
+        $pinnedSha = [string]$script:Bundle.Contract['pinnedSha40']
+        $autoCfg = New-ComboConfigForCell -Cell @{
+            path             = 'automated'
+            cloud            = 'commercial'
+            identitySolution = 'EntraKerberos-CloudOnly'
+            networkingMode   = 'nat'
+            sharedServices   = $true
+            storageBackend   = 'azureFiles'
+            keyManagement    = 'CustomerManaged'
+            reuseExisting    = 'all-off'
+        } -Sha40 $pinnedSha
+        $autoCfg['schema'] = 'deploy-config/v2'
+        $autoCfg['sessionHostVmApplications'] = @(
+            [ordered]@{
+                packageReferenceId             = "/subscriptions/$($script:SubId)/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal1/applications/app1/versions/1.0.0"
+                order                          = 1
+                treatFailureAsDeploymentFailure = $true
+            }
+        )
+        (Test-DeployJsonSchema -Data $autoCfg -Schema $script:Bundle.ConfigSchema).Valid | Should -BeTrue
+
+        $prices = Get-DeployPrices -Config $autoCfg -NowUtc ([DateTimeOffset]::Parse('2026-12-24T05:00:00Z')) -RepoRoot $script:RepoRoot
+        $est = Get-DeployCostEstimate -Config $autoCfg -PriceData $prices -RepoRoot $script:RepoRoot
+        ($est.Lines | Where-Object { $_['meterKey'] -eq 'helperVm:Standard_D2ads_v5' })['qty'] | Should -Be 1
+        ($est.Lines | Where-Object { $_['meterKey'] -eq 'disk:P10_LRS' })['qty'] | Should -Be 2
+        ($est.Lines | Where-Object { $_['meterKey'] -eq 'logAnalytics:PerGB2018' })['qty'] | Should -Be 15.5D
+        $est.WrittenCostEstimate['hsmOverrunUsd'] | Should -Be 0.0D
+
+        # Brownfield subnet capacity on automated includes +1 helper IP alongside session hosts (($hosts * 3) + $helpers + 1 = 5)
+        $capNoHelper = Test-BrownfieldSubnetCapacity -SubnetPrefix '10.10.0.0/29' -SessionHostCount 1 -HelperCount 0 -UsedIps 0
+        $cap = Test-BrownfieldSubnetCapacity -SubnetPrefix '10.10.0.0/29' -SessionHostCount 1 -HelperCount 1 -UsedIps 0
+        $cap.requiredIps | Should -Be ($capNoHelper.requiredIps + 1)
+        $cap.requiredIps | Should -Be 5
+
+        $stagingDir = Join-Path $script:ComboTempRoot 'auto-vmapp-stage'
+        [void](New-HardenedDirectory -Path $stagingDir)
+        $tplSnap = $script:FullSnapshot['templates']['automatedHostPool']
+        $tplObj = @{ parameters = $tplSnap['parameters'] }
+        $paramFile = New-InertParametersFile -Stage 'automated' -Config $autoCfg -StagingDirectory $stagingDir -TemplateJson $tplObj -ChainedOutputs @{ subnetResourceIds = @($script:SubnetId) } -RepoRoot $script:RepoRoot
+        $paramsDoc = Read-DeployJsonSafe -Path $paramFile
+        Remove-Item -LiteralPath $paramFile -Force -ErrorAction SilentlyContinue
+        $paramsDoc['parameters']['keyManagementDisks']['value'] | Should -Be 'CustomerManaged'
+        $paramsDoc['parameters']['enableMonitoring']['value'] | Should -BeTrue
+        $paramsDoc['parameters']['deployFSLogixStorage']['value'] | Should -BeTrue
+        $paramsDoc['parameters']['sessionHostVmApplications']['value'].Count | Should -Be 1
+        Assert-ParamValueAgainstTemplateSpec -Stage 'automated' -ParamName 'sessionHostVmApplications' -Value $paramsDoc['parameters']['sessionHostVmApplications']['value'] -Spec $tplSnap['parameters']['sessionHostVmApplications']
     }
 }

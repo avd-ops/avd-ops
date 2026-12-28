@@ -248,6 +248,7 @@
       federalAvdRef: (DATA.snapshot && DATA.snapshot.ref) || D.PINNED_SHA,
       externalAttachEligible: c.isLab && c.externalAttachEligible,
       unknownCeilings: state.unknownCeilings,
+      ...(Array.isArray(c.sessionHostVmApplications) && c.sessionHostVmApplications.length > 0 ? { sessionHostVmApplications: c.sessionHostVmApplications } : {}),
       useKeyVaultLookup: Boolean(c.useKeyVaultLookup),
       keyVaultName: c.keyVaultName.trim(),
       kvAdminUserSecret: c.kvAdminUserSecret.trim(),
@@ -476,11 +477,19 @@
     }
     $('cfg-storage').value = state.config.storageBackend;
     if (path === 'automated') {
-      state.config.keyManagementDisks = 'CustomerManagedHSM';
+      if (!['CustomerManaged', 'CustomerManagedHSM'].includes(state.config.keyManagementDisks)) {
+        state.config.keyManagementDisks = 'CustomerManagedHSM';
+      }
+    } else if (path === 'poc' && state.config.keyManagementDisks === 'CustomerManaged') {
+      state.config.keyManagementDisks = 'PlatformManaged';
     }
     const pmDiskOpt = diskSel.querySelector('option[value="PlatformManaged"]');
     if (pmDiskOpt) {
       pmDiskOpt.disabled = (path === 'automated');
+    }
+    const cmDiskOpt = diskSel.querySelector('option[value="CustomerManaged"]');
+    if (cmDiskOpt) {
+      cmDiskOpt.disabled = (path === 'poc');
     }
     const showHsm = state.config.keyManagementDisks === 'CustomerManagedHSM';
     diskSel.value = state.config.keyManagementDisks;

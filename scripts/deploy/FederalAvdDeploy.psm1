@@ -3022,6 +3022,13 @@ function Test-DeployPreflight {
 
     [void](Assert-WriteVsReadOnlyDisjoint -ApprovedSubscriptions $approved -ReadOnlyPlatformSubscriptions $readOnlySubs)
 
+    if ($pathKey -eq 'poc' -and $Config.Contains('keyManagementDisks') -and [string]$Config['keyManagementDisks'] -eq 'CustomerManaged') {
+        throw "Unsupported keyManagementDisks 'CustomerManaged' for path 'poc' (hostpoolPoc.json has no keyManagementDisks parameter)."
+    }
+    if ($Config.Contains('sessionHostVmApplications')) {
+        [void](Test-SessionHostVmApplications -SessionHostVmApplications $Config['sessionHostVmApplications'] -Path $pathKey -ApprovedSubscriptions $approved -ReadOnlyPlatformSubscriptions $readOnlySubs)
+    }
+
     if (-not ($approved | Where-Object { $_ -ieq $targetSub })) {
         throw "targetSubscriptionId '$targetSub' is not in approvedSubscriptions."
     }
@@ -3222,7 +3229,7 @@ function Test-DeployPreflight {
         }
     }
     $hostCount = if ($pathKey -eq 'poc' -and $Config['deployFSLogixStorage'] -ne $false) { 2 } elseif ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) { [int]$Config['sessionHostCount'] } else { 1 }
-    $helperCount = if ($Config['enableHelperVm'] -eq $true) { 1 } else { 0 }
+    $helperCount = if ($pathKey -eq 'automated' -or $Config['enableHelperVm'] -eq $true) { 1 } else { 0 }
     $keepOneHeadroom = if ($pathKey -eq 'automated' -and ($Config['failedSessionHostCleanupPolicy'] -ne 'DeleteAll')) { 1 } else { 0 }
     $vcpusPerHost = Get-VcpuCountForVmSku -VmSize $vmSize
     $neededTotalVcpus = ($hostCount + $keepOneHeadroom) * $vcpusPerHost + ($helperCount * 2)
@@ -3988,6 +3995,8 @@ function Resolve-MeterNeedsForConfig {
     }
 
     $monitoring = if ($Config.Contains('enableMonitoring')) { [bool]$Config['enableMonitoring'] } else { [bool]$mat['defaultEnableMonitoring'] }
+    $isLabMeter = ($Config['isLab'] -eq $true)
+    $autoLabNewMonitoring = ($pathKey -eq 'automated' -and $isLabMeter -and $monitoring -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true)
     if ($monitoring) {
         if ($Config['reuseExistingLogAnalyticsWorkspace'] -eq $true) {
             $ing = if ($Config.Contains('estimatedMonthlyIngestionGb') -and [decimal]$Config['estimatedMonthlyIngestionGb'] -gt 0) { [decimal]$Config['estimatedMonthlyIngestionGb'] } else { [decimal]1 }
@@ -3996,7 +4005,12 @@ function Resolve-MeterNeedsForConfig {
         else {
             $minQuota = [decimal]$Contract['safeLimits']['minDailyQuotaGb']
             $maxQuota = [decimal]$Contract['safeLimits']['maxDailyQuotaGb']
-            $defaultQuota = [decimal]$Contract['safeLimits']['defaultDailyQuotaGb']
+            $defaultQuota = if ($autoLabNewMonitoring) {
+                [math]::Max([decimal]0.5, [decimal]$Contract['safeLimits']['defaultDailyQuotaGb'])
+            }
+            else {
+                [decimal]$Contract['safeLimits']['defaultDailyQuotaGb']
+            }
             $dailyQuotaGb = if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
                 $rawQuota = $Config['logAnalyticsDailyQuotaGb']
                 if ($rawQuota -is [bool] -or ($rawQuota -is [string] -and [string]::IsNullOrWhiteSpace($rawQuota))) {
@@ -4013,6 +4027,9 @@ function Resolve-MeterNeedsForConfig {
             }
             if ($dailyQuotaGb -lt $minQuota -or $dailyQuotaGb -gt $maxQuota) {
                 throw "logAnalyticsDailyQuotaGb ($dailyQuotaGb) must be between $minQuota and $maxQuota."
+            }
+            if ($autoLabNewMonitoring -and $dailyQuotaGb -lt [decimal]0.5) {
+                throw "Invalid logAnalyticsDailyQuotaGb ($dailyQuotaGb) for automated lab monitoring; minimum is 0.5 GB/day (brief uncapped pre-PATCH ingestion window applies before Set-DeployLogAnalyticsWorkspaceCap runs)."
             }
             $needed['logAnalytics:PerGB2018'] = [math]::Round($dailyQuotaGb * [decimal]$Contract['safeLimits']['ceilingMonthDays'], 4)
         }
@@ -4048,9 +4065,17 @@ function Resolve-MeterNeedsForConfig {
     if ($Config['virtualNetworkGatewayOnHub'] -eq $true -or ($ua.Contains('vpnGatewayCount') -and [decimal]$ua['vpnGatewayCount'] -gt 0)) {
         $needed['vpnGateway:VpnGw1'] = if ($ua.Contains('vpnGatewayCount') -and [decimal]$ua['vpnGatewayCount'] -gt 0) { [decimal]$ua['vpnGatewayCount'] } else { [decimal]1 }
     }
-    $helperHosts = [decimal]0
-    if ($Config['enableHelperVm'] -eq $true -or ($ua.Contains('helperVmCount') -and [decimal]$ua['helperVmCount'] -gt 0)) {
-        $helperHosts = if ($ua.Contains('helperVmCount') -and [decimal]$ua['helperVmCount'] -gt 0) { [decimal]$ua['helperVmCount'] } else { [decimal]1 }
+    $explicitHelperCount = if ($ua.Contains('helperVmCount') -and [decimal]$ua['helperVmCount'] -gt 0) { [decimal]$ua['helperVmCount'] } else { [decimal]0 }
+    $helperHosts = if ($pathKey -eq 'automated') {
+        [math]::Max([decimal]1, $explicitHelperCount)
+    }
+    elseif ($Config['enableHelperVm'] -eq $true -or $explicitHelperCount -gt 0) {
+        if ($explicitHelperCount -gt 0) { $explicitHelperCount } else { [decimal]1 }
+    }
+    else {
+        [decimal]0
+    }
+    if ($helperHosts -gt 0) {
         $needed['helperVm:Standard_D2ads_v5'] = $helperHosts
     }
 
@@ -4794,7 +4819,8 @@ function Get-DeployCostEstimate {
     $diskKeyMgmt = if ($Config.Contains('keyManagementDisks')) { [string]$Config['keyManagementDisks'] } else { [string]$mat['defaultKeyManagementDisks'] }
     $fsKeyMgmt = if ($Config.Contains('fslogixKeyManagementStorage')) { [string]$Config['fslogixKeyManagementStorage'] } else { 'PlatformManaged' }
     $hsmActive = ($diskKeyMgmt -eq 'CustomerManagedHSM' -or $fsKeyMgmt -eq 'CustomerManagedHSM')
-    $purgeLocks90 = ($Config['isLab'] -ne $true -or $Config['reuseExistingKeyVault'] -eq $true -or $Config['keyVaultEnablePurgeProtection'] -eq $true -or $pathKey -eq 'automated')
+    # Automated path without HSM activates 0d HSM retention; note keyVaults.bicep:134 still forces KV purge protection when deployDiskEncryptionSet: true or fslogixKeyManagementStorage contains CustomerManaged.
+    $purgeLocks90 = ($Config['isLab'] -ne $true -or $Config['reuseExistingKeyVault'] -eq $true -or $Config['keyVaultEnablePurgeProtection'] -eq $true -or ($pathKey -eq 'automated' -and $hsmActive))
     $hsmDefaultRetention = [int]$limits['hsmPurgeProtectedDefaultRetentionDays']
     $hsmMinRetention = [int]$limits['hsmMinRetentionDays']
     $hsmRetentionDays = if (-not $hsmActive -or $purgeLocks90) {
@@ -4854,6 +4880,9 @@ function Get-DeployCostEstimate {
         $explicitLaOverrun = [math]::Round([decimal]$rawLaOverrun, 2)
     }
     $monitoring = if ($Config.Contains('enableMonitoring')) { [bool]$Config['enableMonitoring'] } else { [bool]$mat['defaultEnableMonitoring'] }
+    if ($pathKey -eq 'automated' -and $Config['isLab'] -eq $true -and $monitoring -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
+        $warnings.Add('Automated lab monitoring deploys Log Analytics uncapped until Set-DeployLogAnalyticsWorkspaceCap PATCHes dailyQuotaGb >= 0.5; a brief uncapped pre-PATCH ingestion window applies.')
+    }
     $defaultLaOverrun = [decimal]$limits['defaultLogAnalyticsOverrunUsd']
     $logAnalyticsOverrunUsd = if ($monitoring -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
         if ($null -ne $explicitLaOverrun) {
@@ -5089,6 +5118,102 @@ function Confirm-SpendGate {
 #endregion
 
 #region Inert Parameters File, Deployment Execution, Recursive Op Capture, and Resume
+
+function Test-SessionHostVmApplications {
+    [CmdletBinding()]
+    param(
+        [AllowNull()]
+        $SessionHostVmApplications,
+        [Parameter(Mandatory)]
+        [string]$Path,
+        [string[]]$ApprovedSubscriptions = @(),
+        [string[]]$ReadOnlyPlatformSubscriptions = @()
+    )
+
+    if ($null -eq $SessionHostVmApplications) { return @() }
+    if ($SessionHostVmApplications -is [string] -or $SessionHostVmApplications -is [System.Collections.IDictionary] -or $SessionHostVmApplications -isnot [System.Collections.IEnumerable]) {
+        throw 'sessionHostVmApplications must be an array.'
+    }
+    $items = @($SessionHostVmApplications)
+    if ($items.Count -eq 0) { return @() }
+    if ($Path -cne 'automated') {
+        throw "sessionHostVmApplications is only supported on path 'automated' (got '$Path')."
+    }
+    if ($items.Count -gt 25) {
+        throw "sessionHostVmApplications count ($($items.Count)) exceeds maximum 25."
+    }
+
+    $allowedSubs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($s in @($ApprovedSubscriptions)) {
+        if (-not [string]::IsNullOrWhiteSpace($s)) { [void]$allowedSubs.Add($s.Trim()) }
+    }
+    foreach ($s in @($ReadOnlyPlatformSubscriptions)) {
+        if (-not [string]::IsNullOrWhiteSpace($s)) { [void]$allowedSubs.Add($s.Trim()) }
+    }
+
+    $vmAppRx = [regex]::new(
+        '\A/[sS][uU][bB][sS][cC][rR][iI][pP][tT][iI][oO][nN][sS]/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/[rR][eE][sS][oO][uU][rR][cC][eE][gG][rR][oO][uU][pP][sS]/[A-Za-z0-9._()-]{1,90}/[pP][rR][oO][vV][iI][dD][eE][rR][sS]/[mM][iI][cC][rR][oO][sS][oO][fF][tT]\.[cC][oO][mM][pP][uU][tT][eE]/[gG][aA][lL][lL][eE][rR][iI][eE][sS]/[A-Za-z0-9._-]{1,80}/[aA][pP][pP][lL][iI][cC][aA][tT][iI][oO][nN][sS]/[A-Za-z0-9._-]{1,80}/[vV][eE][rR][sS][iI][oO][nN][sS]/(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\z',
+        [System.Text.RegularExpressions.RegexOptions]::CultureInvariant,
+        [timespan]::FromMilliseconds(100)
+    )
+    $seenOrders = [System.Collections.Generic.HashSet[int]]::new()
+    $seenAppDefs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $normalized = [System.Collections.Generic.List[object]]::new()
+
+    for ($i = 0; $i -lt $items.Count; $i++) {
+        $entry = $items[$i]
+        if ($entry -isnot [System.Collections.IDictionary]) {
+            throw "sessionHostVmApplications[$i] must be an object."
+        }
+        foreach ($ek in $entry.Keys) {
+            if ([string]$ek -notin @('packageReferenceId', 'order', 'treatFailureAsDeploymentFailure')) {
+                throw "sessionHostVmApplications[$i] contains unexpected property '$ek'."
+            }
+        }
+        foreach ($reqKey in @('packageReferenceId', 'order', 'treatFailureAsDeploymentFailure')) {
+            if (-not $entry.Contains($reqKey)) {
+                throw "sessionHostVmApplications[$i] is missing required property '$reqKey'."
+            }
+        }
+        $pkgRef = $entry['packageReferenceId']
+        if ($pkgRef -isnot [string] -or $pkgRef.Length -gt 512 -or [regex]::IsMatch($pkgRef, '[\x00-\x1f\x7f]') -or @($pkgRef.Split('/') | Where-Object { $_ -eq '.' -or $_ -eq '..' }).Count -gt 0) {
+            throw "sessionHostVmApplications[$i].packageReferenceId is invalid."
+        }
+        $m = $vmAppRx.Match($pkgRef)
+        if (-not $m.Success) {
+            throw "sessionHostVmApplications[$i].packageReferenceId must be a Compute Gallery application version ARM ID with strict SemVer (rejecting /versions/latest)."
+        }
+        $subId = $m.Groups[1].Value
+        if ($allowedSubs.Count -gt 0 -and -not $allowedSubs.Contains($subId)) {
+            throw "sessionHostVmApplications[$i].packageReferenceId subscription '$subId' is outside approvedSubscriptions and readOnlyPlatformSubscriptions."
+        }
+        $rawOrder = $entry['order']
+        if ($rawOrder -is [bool] -or $rawOrder -is [string] -or ($rawOrder -isnot [int] -and $rawOrder -isnot [long] -and ($rawOrder -is [double] -or $rawOrder -is [decimal]) -and [decimal]$rawOrder -ne [math]::Truncate([decimal]$rawOrder))) {
+            throw "sessionHostVmApplications[$i].order must be an integer 1..25."
+        }
+        $orderInt = [int]$rawOrder
+        if ($orderInt -lt 1 -or $orderInt -gt 25) {
+            throw "sessionHostVmApplications[$i].order ($orderInt) must be between 1 and 25."
+        }
+        if (-not $seenOrders.Add($orderInt)) {
+            throw "Duplicate order ($orderInt) in sessionHostVmApplications."
+        }
+        $appDefId = $pkgRef -replace '(?i)/versions/[^/]+\z', ''
+        if (-not $seenAppDefs.Add($appDefId)) {
+            throw "Duplicate Gallery application definition ID in sessionHostVmApplications[$i]."
+        }
+        $treatFail = $entry['treatFailureAsDeploymentFailure']
+        if ($treatFail -isnot [bool]) {
+            throw "sessionHostVmApplications[$i].treatFailureAsDeploymentFailure must be a boolean."
+        }
+        $normalized.Add([ordered]@{
+            packageReferenceId             = $pkgRef
+            order                          = $orderInt
+            treatFailureAsDeploymentFailure = [bool]$treatFail
+        })
+    }
+    return $normalized.ToArray()
+}
 
 function Assert-NoArmExpressionRecursive {
     param($Value, [string]$KeyPath)
@@ -5394,6 +5519,12 @@ function New-InertParametersFile {
             & $setParam 'tags' $tagsVal
         }
         'poc' {
+            if ($Config.Contains('keyManagementDisks') -and [string]$Config['keyManagementDisks'] -eq 'CustomerManaged') {
+                throw "Unsupported keyManagementDisks 'CustomerManaged' for path 'poc' (hostpoolPoc.json has no keyManagementDisks parameter)."
+            }
+            if ($Config.Contains('sessionHostVmApplications')) {
+                [void](Test-SessionHostVmApplications -SessionHostVmApplications $Config['sessionHostVmApplications'] -Path 'poc' -ApprovedSubscriptions $approvedSubs -ReadOnlyPlatformSubscriptions $roSubs)
+            }
             $mat = $contract['pathMatrix']['poc']
             $cloudVal = if ($Config.Contains('cloud') -and -not [string]::IsNullOrWhiteSpace([string]$Config['cloud'])) { [string]$Config['cloud'] } else { 'commercial' }
             if (-not (@($mat['clouds']) -contains $cloudVal)) {
@@ -5517,11 +5648,15 @@ function New-InertParametersFile {
             [void](Test-ArmResourceIdSemantic -ResourceId $subnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $allowedSubnetSubs -RepoRoot $RepoRoot)
             & $setParam 'virtualMachineSubnetResourceId' $subnetId
             $diskMgmt = if ($Config.Contains('keyManagementDisks') -and -not [string]::IsNullOrWhiteSpace([string]$Config['keyManagementDisks'])) { [string]$Config['keyManagementDisks'] } else { [string]$mat['defaultKeyManagementDisks'] }
-            if ($diskMgmt -notin @('PlatformManaged', 'CustomerManagedHSM')) {
+            if ($diskMgmt -notin @('PlatformManaged', 'CustomerManaged', 'CustomerManagedHSM')) {
                 throw "Unsupported keyManagementDisks '$diskMgmt'."
             }
             if ($Stage -eq 'automated' -and $diskMgmt -eq 'PlatformManaged') {
-                throw "Unsupported keyManagementDisks 'PlatformManaged' for path 'automated': pinned Azure/FederalAVD automatedHostPool.bicep omits pure PlatformManaged (use CustomerManagedHSM)."
+                throw "Unsupported keyManagementDisks 'PlatformManaged' for path 'automated': pinned Azure/FederalAVD automatedHostPool.bicep omits pure PlatformManaged (use CustomerManaged or CustomerManagedHSM)."
+            }
+            $normVmApps = @()
+            if ($Config.Contains('sessionHostVmApplications')) {
+                $normVmApps = @(Test-SessionHostVmApplications -SessionHostVmApplications $Config['sessionHostVmApplications'] -Path $Stage -ApprovedSubscriptions $approvedSubs -ReadOnlyPlatformSubscriptions $roSubs)
             }
             & $setParam 'keyManagementDisks' $diskMgmt
             if ($Stage -eq 'automated') {
@@ -5590,8 +5725,9 @@ function New-InertParametersFile {
             }
             & $setParam 'keyVaultRetentionInDays' $kvRet
             if ($null -ne $TemplateJson -and $TemplateJson.Contains('parameters') -and $TemplateJson['parameters'] -is [System.Collections.IDictionary]) {
+                $hsmActiveStage = ($diskMgmt -eq 'CustomerManagedHSM' -or $Config['fslogixKeyManagementStorage'] -eq 'CustomerManagedHSM')
                 if ($TemplateJson['parameters'].Contains('hsmRetentionDays')) {
-                    $hsmRet = if ($purgeProt -or $Stage -eq 'automated' -or $Config['reuseExistingKeyVault'] -eq $true -or $Config['isLab'] -ne $true) {
+                    $hsmRet = if ($purgeProt -or ($Stage -eq 'automated' -and $hsmActiveStage) -or $Config['reuseExistingKeyVault'] -eq $true -or $Config['isLab'] -ne $true) {
                         $kvMaxRet
                     }
                     elseif ($Config.Contains('hsmRetentionDays') -and $null -ne $Config['hsmRetentionDays']) {
@@ -5608,6 +5744,7 @@ function New-InertParametersFile {
                 if ($TemplateJson['parameters'].Contains('dailyQuotaGb')) {
                     $monStage = if ($Config.Contains('enableMonitoring')) { [bool]$Config['enableMonitoring'] } else { [bool]$mat['defaultEnableMonitoring'] }
                     $hasExplicitQuota = ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb'])
+                    $isAutoLabMon = ($Stage -eq 'automated' -and $isLabCfg -and $monStage -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true)
                     if ($monStage -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true -and ($isLabCfg -or $hasExplicitQuota)) {
                         $laQuotaDec = if ($hasExplicitQuota) {
                             $rawLaQ = $Config['logAnalyticsDailyQuotaGb']
@@ -5620,14 +5757,31 @@ function New-InertParametersFile {
                             }
                             [math]::Round([decimal]$rawLaQ, 6)
                         }
+                        elseif ($isAutoLabMon) {
+                            [math]::Max([decimal]0.5, [decimal]$contract['safeLimits']['defaultDailyQuotaGb'])
+                        }
                         else {
                             [decimal]$contract['safeLimits']['defaultDailyQuotaGb']
                         }
                         if ($laQuotaDec -lt [decimal]$contract['safeLimits']['minDailyQuotaGb'] -or $laQuotaDec -gt [decimal]$contract['safeLimits']['maxDailyQuotaGb']) {
                             throw "logAnalyticsDailyQuotaGb ($laQuotaDec) must be between $($contract['safeLimits']['minDailyQuotaGb']) and $($contract['safeLimits']['maxDailyQuotaGb'])."
                         }
+                        if ($isAutoLabMon -and $laQuotaDec -lt [decimal]0.5) {
+                            throw "Invalid logAnalyticsDailyQuotaGb ($laQuotaDec) for automated lab monitoring; minimum is 0.5 GB/day."
+                        }
                         & $setParam 'dailyQuotaGb' ([double]$laQuotaDec)
                     }
+                }
+                if ($TemplateJson['parameters'].Contains('enableMonitoring')) {
+                    $enMonStage = if ($Config.Contains('enableMonitoring')) { [bool]$Config['enableMonitoring'] } else { [bool]$mat['defaultEnableMonitoring'] }
+                    & $setParam 'enableMonitoring' $enMonStage
+                }
+                if ($TemplateJson['parameters'].Contains('deployFSLogixStorage')) {
+                    $deployFsStage = if ($Config.Contains('deployFSLogixStorage')) { [bool]$Config['deployFSLogixStorage'] } else { [bool]$mat['defaultDeployFSLogixStorage'] }
+                    & $setParam 'deployFSLogixStorage' $deployFsStage
+                }
+                if ($Stage -eq 'automated' -and $TemplateJson['parameters'].Contains('sessionHostVmApplications') -and $normVmApps.Count -gt 0) {
+                    & $setParam 'sessionHostVmApplications' $normVmApps
                 }
             }
             & $setParam 'tags' $tagsVal
@@ -6689,6 +6843,12 @@ function Invoke-FederalAvdStage {
                         if ($laDailyQuotaGb -lt $minLaQuota -or $laDailyQuotaGb -gt $maxLaQuota) {
                             throw "logAnalyticsDailyQuotaGb ($laDailyQuotaGb) must be between $minLaQuota and $maxLaQuota."
                         }
+                        if ($Stage -eq 'automated' -and $isLabStage -and $laDailyQuotaGb -lt [decimal]0.5) {
+                            throw "Invalid logAnalyticsDailyQuotaGb ($laDailyQuotaGb) for automated lab monitoring; minimum is 0.5 GB/day."
+                        }
+                    }
+                    elseif ($Stage -eq 'automated' -and $isLabStage) {
+                        $laDailyQuotaGb = [math]::Max([decimal]0.5, [decimal]$stageLimits['defaultDailyQuotaGb'])
                     }
                     elseif ($isLabStage) {
                         $laDailyQuotaGb = [decimal]$stageLimits['defaultDailyQuotaGb']
@@ -6709,7 +6869,8 @@ function Invoke-FederalAvdStage {
                         if ($null -ne $mappedLaCtx) { $laCtx = $mappedLaCtx }
                     }
                     $parsedLa = Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laId -ApprovedSubscriptions @($Config['approvedSubscriptions']) -PinnedContext $laCtx -RepoRoot $RepoRoot -DailyQuotaGb $laDailyQuotaGb -RetentionInDays $laRetentionDays
-                    Write-DeployLog -Stage $Stage -Message "Verified Log Analytics dailyQuotaGb=$laDailyQuotaGb and retentionInDays=$laRetentionDays on $($parsedLa.ResourceName) (UTC reset and soft-cap overrun caveats apply)."
+                    $capWindowNote = if ($Stage -eq 'automated' -and $isLabStage) { 'UTC reset, soft-cap overrun, and brief uncapped pre-PATCH ingestion window caveats apply' } else { 'UTC reset and soft-cap overrun caveats apply' }
+                    Write-DeployLog -Stage $Stage -Message "Verified Log Analytics dailyQuotaGb=$laDailyQuotaGb and retentionInDays=$laRetentionDays on $($parsedLa.ResourceName) ($capWindowNote)."
                 }
                 catch {
                     $laErr = $_
@@ -7015,6 +7176,12 @@ function Resume-FederalAvdDeploy {
                                 if ($laDailyQuotaGb -lt $minLaQuota -or $laDailyQuotaGb -gt $maxLaQuota) {
                                     throw "logAnalyticsDailyQuotaGb ($laDailyQuotaGb) must be between $minLaQuota and $maxLaQuota."
                                 }
+                                if ([string]$resolvedCfg['path'] -eq 'automated' -and $isLabResume -and $laDailyQuotaGb -lt [decimal]0.5) {
+                                    throw "Invalid logAnalyticsDailyQuotaGb ($laDailyQuotaGb) for automated lab monitoring; minimum is 0.5 GB/day."
+                                }
+                            }
+                            elseif ([string]$resolvedCfg['path'] -eq 'automated' -and $isLabResume) {
+                                $laDailyQuotaGb = [math]::Max([decimal]0.5, [decimal]$resumeLimits['defaultDailyQuotaGb'])
                             }
                             elseif ($isLabResume) {
                                 $laDailyQuotaGb = [decimal]$resumeLimits['defaultDailyQuotaGb']
@@ -7821,7 +7988,14 @@ function Invoke-FederalAvdTeardown {
     }
     foreach ($paId in @($cpData['policyAssignmentIds'])) {
         $ctx = & $getCtxForId $paId
-        Remove-AzPolicyAssignment -Id $paId -DefaultProfile $ctx -ErrorAction SilentlyContinue | Out-Null
+        try {
+            Remove-AzPolicyAssignment -Id $paId -DefaultProfile $ctx -ErrorAction Stop | Out-Null
+        }
+        catch {
+            if ($_.Exception.Message -notmatch 'NotFound|ResourceNotFound|ResourceGroupNotFound|PolicyAssignmentNotFound|could not be found|404') {
+                & $addBlocked $paId "Policy assignment delete failed: $($_.Exception.Message)" ''
+            }
+        }
     }
     foreach ($pdId in @($cpData['policyDefinitionIds'])) {
         $ctx = & $getCtxForId $pdId
@@ -9141,6 +9315,14 @@ function Invoke-FederalAvdCli {
         if ($ParameterSetName -eq 'Config') {
             $config = Read-DeployJsonSafe -Path $ConfigFile
             [void](Test-DeployJsonSchema -Data $config -Schema $bundle.ConfigSchema -ThrowOnError)
+            $cliPath = [string]$config['path']
+            if ($cliPath -eq 'poc' -and $config.Contains('keyManagementDisks') -and [string]$config['keyManagementDisks'] -eq 'CustomerManaged') {
+                throw "Unsupported keyManagementDisks 'CustomerManaged' for path 'poc' (hostpoolPoc.json has no keyManagementDisks parameter)."
+            }
+            if ($config.Contains('sessionHostVmApplications')) {
+                $cliRo = if ($config.Contains('readOnlyPlatformSubscriptions') -and $null -ne $config['readOnlyPlatformSubscriptions']) { @($config['readOnlyPlatformSubscriptions'] | ForEach-Object { [string]$_ }) } else { @() }
+                [void](Test-SessionHostVmApplications -SessionHostVmApplications $config['sessionHostVmApplications'] -Path $cliPath -ApprovedSubscriptions @($config['approvedSubscriptions'] | ForEach-Object { [string]$_ }) -ReadOnlyPlatformSubscriptions $cliRo)
+            }
         }
         else {
             # Interactive Steps 0-6 guided prompts
@@ -9800,15 +9982,16 @@ function Get-ExpensiveComponentCallouts {
         })
     }
     if ($Config['keyManagementDisks'] -eq 'CustomerManagedHSM') {
-        $noteText = if ($Config['path'] -eq 'automated') {
-            'Note: path "automated" forbids keyManagementDisks: "PlatformManaged" in pinned Azure/FederalAVD automatedHostPool.bicep.'
+        $isAutoCallout = ([string]$Config['path'] -eq 'automated')
+        $noteText = if ($isAutoCallout) {
+            'Switch to CustomerManaged (Key Vault key, $0 Managed HSM overrun; note keyVaults.bicep:134 forces Key Vault purge protection when deployDiskEncryptionSet is true or fslogixKeyManagementStorage contains CustomerManaged). Path "automated" forbids pure PlatformManaged in pinned Azure/FederalAVD automatedHostPool.bicep.'
         } else {
             'Switch to PlatformManaged on standard/poc paths to avoid Managed HSM hourly and soft-delete retention billing.'
         }
         $callouts.Add([ordered]@{
             component                     = 'Azure Key Vault Managed HSM'
             currentSetting                = 'keyManagementDisks: "CustomerManagedHSM"'
-            recommendedAlternative        = 'keyManagementDisks: "PlatformManaged"'
+            recommendedAlternative        = if ($isAutoCallout) { 'keyManagementDisks: "CustomerManaged"' } else { 'keyManagementDisks: "PlatformManaged"' }
             addedReplacementMonthlyUsd    = 0
             estimatedNetMonthlySavingsUsd = 'unavailable'
             note                          = $noteText
@@ -10131,7 +10314,7 @@ function New-DeploymentGuideMarkdown {
     }
     elseif ($Config.Contains('existingSubnetPrefix') -and (Test-Rfc1918Cidr -Cidr ([string]$Config['existingSubnetPrefix']))) {
         $shc = if ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) { [int]$Config['sessionHostCount'] } else { 2 }
-        $hc = if ($Config['enableHelperVm'] -eq $true) { 1 } else { 0 }
+        $hc = if ($Config['path'] -eq 'automated' -or $Config['enableHelperVm'] -eq $true) { 1 } else { 0 }
         $cap = Test-BrownfieldSubnetCapacity -SubnetPrefix ([string]$Config['existingSubnetPrefix']) -SessionHostCount $shc -HelperCount $hc -UsedIps 0
         $lines.Add("- **Brownfield subnet:** ``$($cap.subnetPrefix)`` -- available IPs (offline ``usedIps=0``): ``$($cap.availableIps)``, required: ``$($cap.requiredIps)``, sufficient: ``$($cap.sufficient)``.")
         $lines.Add("- $($cap.note)")
@@ -10157,7 +10340,7 @@ function New-DeploymentGuideMarkdown {
     $lines.Add('|---|---|---|---|---|')
     $lines.Add('| Subscription blast-radius isolation | Single sub | Single or ALZ 3-sub | ALZ 3-sub split | `subscriptionTopology: "alz-three-sub"` |')
     $lines.Add('| Egress inspection | NAT Gateway | NAT or hub Firewall | Hub Firewall / NVA | `defaultRouting: "nva"` |')
-    $lines.Add('| Disk encryption key mgmt | PlatformManaged | PlatformManaged / HSM | CustomerManagedHSM | `keyManagementDisks: "CustomerManagedHSM"` |')
+    $lines.Add('| Disk encryption key mgmt | PlatformManaged | PlatformManaged / CustomerManaged / HSM | CustomerManaged / CustomerManagedHSM | `keyManagementDisks: "CustomerManaged"` (Automated lab) / `"CustomerManagedHSM"` (prod) |')
     $lines.Add('| OS disk tier | StandardSSD_LRS | StandardSSD_LRS | Premium_LRS (avoid Standard_LRS) | `diskSku: "Premium_LRS"` |')
     $lines.Add('| Key Vault purge protection | False (lab only) | True | True | `keyVaultEnablePurgeProtection: true` |')
     $lines.Add('| DDoS Network Protection | Off | Optional | Evaluate by risk | `deployDDoSNetworkProtection: true` |')
@@ -10472,7 +10655,7 @@ function Test-BrownfieldSubnetPreflight {
 
     $pathKey = [string]$Config['path']
     $hosts = if ($pathKey -eq 'poc' -and $Config['deployFSLogixStorage'] -ne $false) { 2 } elseif ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) { [int]$Config['sessionHostCount'] } else { 1 }
-    $helpers = if ($Config['enableHelperVm'] -eq $true) { 1 } else { 0 }
+    $helpers = if ($pathKey -eq 'automated' -or $Config['enableHelperVm'] -eq $true) { 1 } else { 0 }
     $usedIps = $(if ($sn.PSObject.Properties['IpConfigurations'] -and $null -ne $sn.IpConfigurations) { @($sn.IpConfigurations).Count } else { 0 }) +
                $(if ($sn.PSObject.Properties['IpAllocations'] -and $null -ne $sn.IpAllocations) { @($sn.IpAllocations).Count } else { 0 })
 
@@ -12822,6 +13005,7 @@ Export-ModuleMember -Function @(
     'Assert-DeployLivePricingPolicy',
     'Get-DeployCostEstimate',
     'Confirm-SpendGate',
+    'Test-SessionHostVmApplications',
     'New-InertParametersFile',
     'Get-RecursiveDeploymentResources',
     'Merge-CapturedResourcesIntoCheckpoint',

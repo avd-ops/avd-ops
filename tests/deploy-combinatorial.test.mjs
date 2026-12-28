@@ -61,9 +61,9 @@ function buildRawConfigForCell(cell) {
     fslogixKeyManagementStorage = 'CustomerManagedHSM';
   } else if (cell.keyManagement === 'CustomerManaged') {
     fslogixKeyManagementStorage = 'CustomerManaged';
-    keyManagementDisks = path === 'automated' ? 'CustomerManagedHSM' : 'PlatformManaged';
+    keyManagementDisks = path === 'poc' ? 'PlatformManaged' : 'CustomerManaged';
   } else if (path === 'automated') {
-    keyManagementDisks = 'CustomerManagedHSM';
+    keyManagementDisks = 'CustomerManaged';
   }
 
   const raw = {
@@ -155,14 +155,16 @@ function validateSchemaNode(val, rawSchema, rootSchema, path, errors) {
       errors.push(`${path}: expected array`);
       return;
     }
-    if (typeof s.minItems === 'number' && val.length < s.minItems) errors.push(`${path}: len < minItems`);
-    if (typeof s.maxItems === 'number' && val.length > s.maxItems) errors.push(`${path}: len > maxItems`);
-    if (s.uniqueItems === true) {
-      const seen = new Set(val.map((item) => JSON.stringify(item)));
-      if (seen.size !== val.length) errors.push(`${path}: duplicate item violates uniqueItems`);
-    }
-    if (s.items) {
-      val.forEach((item, idx) => validateSchemaNode(item, s.items, rootSchema, `${path}[${idx}]`, errors));
+    if (Array.isArray(val)) {
+      if (typeof s.minItems === 'number' && val.length < s.minItems) errors.push(`${path}: len < minItems`);
+      if (typeof s.maxItems === 'number' && val.length > s.maxItems) errors.push(`${path}: len > maxItems`);
+      if (s.uniqueItems === true) {
+        const seen = new Set(val.map((item) => JSON.stringify(item)));
+        if (seen.size !== val.length) errors.push(`${path}: duplicate item violates uniqueItems`);
+      }
+      if (s.items) {
+        val.forEach((item, idx) => validateSchemaNode(item, s.items, rootSchema, `${path}[${idx}]`, errors));
+      }
     }
   } else if (s.type === 'object') {
     if (!val || typeof val !== 'object' || Array.isArray(val)) {
@@ -179,6 +181,17 @@ function validateSchemaNode(val, rawSchema, rootSchema, path, errors) {
     }
     if (typeof s.pattern === 'string' && !new RegExp(s.pattern).test(val)) {
       errors.push(`${path}: does not match pattern ${s.pattern}`);
+    }
+  }
+  if (Array.isArray(val)) {
+    if (typeof s.minItems === 'number' && val.length < s.minItems) errors.push(`${path}: len < minItems`);
+    if (typeof s.maxItems === 'number' && val.length > s.maxItems) errors.push(`${path}: len > maxItems`);
+    if (s.uniqueItems === true) {
+      const seen = new Set(val.map((item) => JSON.stringify(item)));
+      if (seen.size !== val.length) errors.push(`${path}: duplicate item violates uniqueItems`);
+    }
+    if (s.items) {
+      val.forEach((item, idx) => validateSchemaNode(item, s.items, rootSchema, `${path}[${idx}]`, errors));
     }
   }
   if (val && typeof val === 'object' && !Array.isArray(val)) {
@@ -569,6 +582,61 @@ test('Phase 2 recursive schema validation enforces isLab 45-tag cap, tagKeyAscii
     () => assertDeployConfigSchemaValid({ ...base, namingConvention: { components: ['resourceType'] } }),
     /minItems/
   );
+
+  // deploy-config/v2 schema rules for CustomerManaged and sessionHostVmApplications
+  const vmAppValid = {
+    packageReferenceId: `/subscriptions/${SUB}/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal1/applications/app1/versions/1.2.3`,
+    order: 1,
+    treatFailureAsDeploymentFailure: true,
+  };
+  assertDeployConfigSchemaValid({
+    ...base,
+    schema: 'deploy-config/v2',
+    path: 'automated',
+    cloud: 'commercial',
+    identitySolution: 'EntraKerberos-CloudOnly',
+    keyManagementDisks: 'CustomerManaged',
+    sessionHostVmApplications: [vmAppValid],
+  });
+  assert.throws(
+    () => assertDeployConfigSchemaValid({
+      ...base,
+      schema: 'deploy-config/v2',
+      path: 'standard',
+      sessionHostVmApplications: [vmAppValid],
+    }),
+    /maxItems/
+  );
+  assert.throws(
+    () => assertDeployConfigSchemaValid({
+      ...base,
+      schema: 'deploy-config/v2',
+      path: 'automated',
+      cloud: 'commercial',
+      keyManagementDisks: 'CustomerManaged',
+      sessionHostVmApplications: [{ ...vmAppValid, packageReferenceId: `/subscriptions/${SUB}/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal1/applications/app1/versions/latest` }],
+    }),
+    /pattern/
+  );
+
+  const autoCellEst = D.estimateCost(
+    D.buildDeployConfig(buildRawConfigForCell({
+      path: 'automated',
+      cloud: 'commercial',
+      identitySolution: 'EntraKerberos-CloudOnly',
+      networkingMode: 'nat',
+      sharedServices: true,
+      storageBackend: 'azureFiles',
+      keyManagement: 'CustomerManaged',
+      reuseExisting: 'all-off',
+    })),
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(autoCellEst.lines.find((l) => l.key === 'helperVm:Standard_D2ads_v5').qty, 1);
+  assert.equal(autoCellEst.lines.find((l) => l.key === 'disk:P10_LRS').qty, 2);
+  assert.equal(autoCellEst.lines.find((l) => l.key === 'logAnalytics:PerGB2018').qty, 15.5);
+  assert.equal(autoCellEst.hsmOverrunUsd, 0);
 
   const elseSchema = {
     type: 'object',

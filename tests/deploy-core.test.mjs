@@ -342,7 +342,8 @@ test('estimateCost aligns written-cost-estimate/v2, multi-horizon math, Global s
   assert.equal(auto.schema, 'written-cost-estimate/v2');
   assert.equal(auto.estimateDigest, null);
   assert.equal(auto.staleWarning, true);
-  assert.equal(auto.dailyQuotaGb, 0.05);
+  assert.equal(auto.dailyQuotaGb, 0.5);
+  assert.ok(auto.warnings.some((w) => /pre-PATCH/i.test(w)));
   assert.equal(auto.anfPoolSizeTiBDefault, 4);
   assert.equal(auto.canProceed, false);
   assert.ok(auto.unknownKeys.includes('managedHsm:StandardB1'));
@@ -425,7 +426,7 @@ test('estimateCost aligns written-cost-estimate/v2, multi-horizon math, Global s
       {
         now: '2026-12-24T05:00:00Z',
         informedConsentChecked: true,
-        unknownCeilings: { 'logAnalytics:PerGB2018': 15, 'anf:capacityPoolTiB': 600, 'managedHsm:StandardB1': 3000 },
+        unknownCeilings: { 'logAnalytics:PerGB2018': 15, 'anf:capacityPoolTiB': 600, 'helperVm:Standard_D2ads_v5': 100, 'managedHsm:StandardB1': 3000 },
       }
     );
     assert.equal(res.staleWarning, false);
@@ -433,10 +434,11 @@ test('estimateCost aligns written-cost-estimate/v2, multi-horizon math, Global s
     assert.equal(res.hsmRetentionDays, 90);
     assert.equal(res.hsmOverrunUsd, 9642.86); // 90 * 24 * (3000 / 672)
     assert.equal(res.logAnalyticsOverrunUsd, 12.5);
-    assert.equal(res.fixedHorizonUsd, Number((600 * Math.ceil(hDays / 31) + 17.92 * Math.max(1, hDays / 31)).toFixed(2)));
+    assert.equal(res.fixedHorizonUsd, Number((600 * Math.ceil(hDays / 31) + 35.84 * Math.max(1, hDays / 31)).toFixed(2)));
     assert.equal(res.anfOverrunUsd, 0, 'ceilMonth avoids double-counting');
+    assert.equal(res.lines.find((l) => l.key === 'helperVm:Standard_D2ads_v5').qty, 1);
     const laLine = res.lines.find((l) => l.key === 'logAnalytics:PerGB2018');
-    assert.equal(laLine.qty, 1.55);
+    assert.equal(laLine.qty, 15.5);
   }
 
   // Standard path with purge protection disabled (isLab: true, reuseExistingKeyVault: false) honors explicit hsmRetentionDays: 7 -> 750.0.
@@ -785,7 +787,8 @@ test('buildParametersJson enforces per-path prefix maxLength, DeleteAll->KeepNon
   const autoDel = D.buildParametersJson('automated', { ...autoBase, failedSessionHostCleanupPolicy: 'DeleteAll' });
   assert.equal(autoDel.parameters.failedSessionHostCleanupPolicy.value, 'KeepNone');
   assert.throws(() => D.buildParametersJson('automated', { ...autoBase, failedSessionHostCleanupPolicy: 'InvalidPolicy' }), /failedSessionHostCleanupPolicy/);
-  assert.throws(() => D.buildParametersJson('standard', { ...BASE_CFG, keyManagementDisks: 'CustomerManaged' }), /keyManagementDisks/);
+  assert.equal(D.buildParametersJson('standard', { ...BASE_CFG, keyManagementDisks: 'CustomerManaged' }).parameters.keyManagementDisks.value, 'CustomerManaged');
+  assert.throws(() => D.buildParametersJson('poc', { ...BASE_CFG, keyManagementDisks: 'CustomerManaged' }), /keyManagementDisks/);
   assert.throws(() => D.buildParametersJson('automated', { ...BASE_CFG, path: 'automated', keyManagementDisks: 'PlatformManaged' }), /PlatformManaged.*automated/);
   assert.throws(() => D.buildParametersJson('poc', { ...BASE_CFG, identitySolution: 'EntraId' }), /identitySolution/);
   assert.throws(() => D.buildParametersJson('poc', { ...BASE_CFG, cloud: 'other' }), /Cloud/);
@@ -1766,7 +1769,7 @@ test('Wave 1 (ADR 0072): A4 CIDR/capacity, A5/B1 5-model pricing & CSV neutraliz
   assert.ok(callouts.some((c) => c.recommendedAlternative === 'defaultRouting: "nat"' && c.addedReplacementMonthlyUsd > 0));
   assert.ok(callouts.some((c) => c.recommendedAlternative === 'storageBackend: "azureFiles"'));
   assert.ok(callouts.some((c) => c.recommendedAlternative === 'deployDDoSNetworkProtection: false'));
-  assert.ok(callouts.some((c) => c.recommendedAlternative === 'keyManagementDisks: "PlatformManaged"' && c.note.includes('forbids')));
+  assert.ok(callouts.some((c) => c.recommendedAlternative === 'keyManagementDisks: "CustomerManaged"' && c.note.includes('forbids')));
   assert.ok(callouts.some((c) => c.recommendedAlternative === 'usageAssumptions.bastionCount: 0'));
 
   assert.equal(D.neutralizeCsvCell('=SUM(A1:A2)'), `"'=SUM(A1:A2)"`);
@@ -1872,4 +1875,110 @@ test('Wave 2A: Option 1 BYO-Deployer Handoff, L3/local-smb fail-closed guards, a
   assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, hostPlacement: 'mixed' }), /byo-deployer-handoff\/v1/);
   assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, connectivity: 'disconnected' }), /disconnected/);
   assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, hostPlacement: 'azure', profileStorageType: 'local-smb' }), /local-smb/);
+});
+
+test('PR #1 Option 2: CustomerManaged on automated/standard, sessionHostVmApplications guards, helperVm/LA >= 0.5 parity, and parameter forwarding', () => {
+  const RO_SUB = '44444444-4444-4444-4444-444444444444';
+  const vmApp1 = {
+    packageReferenceId: `/subscriptions/${SUB}/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal1/applications/app1/versions/1.0.0`,
+    order: 1,
+    treatFailureAsDeploymentFailure: true,
+  };
+  const vmAppRo = {
+    packageReferenceId: `/subscriptions/${RO_SUB}/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal2/applications/app2/versions/2.1.0`,
+    order: 2,
+    treatFailureAsDeploymentFailure: false,
+  };
+
+  // 1. standard allows CustomerManaged; poc rejects CustomerManaged; automated rejects PlatformManaged
+  const stdCmParams = D.buildParametersJson('standard', {
+    ...BASE_CFG,
+    path: 'standard',
+    keyManagementDisks: 'CustomerManaged',
+    enableMonitoring: false,
+    deployFSLogixStorage: false,
+  });
+  assert.equal(stdCmParams.parameters.keyManagementDisks.value, 'CustomerManaged');
+  assert.equal(stdCmParams.parameters.enableMonitoring.value, false);
+  assert.equal(stdCmParams.parameters.deployFSLogixStorage.value, false);
+  assert.throws(() => D.buildParametersJson('poc', { ...BASE_CFG, path: 'poc', keyManagementDisks: 'CustomerManaged' }), /CustomerManaged.*poc/);
+  assert.throws(() => D.buildParametersJson('automated', { ...BASE_CFG, path: 'automated', keyManagementDisks: 'PlatformManaged' }), /PlatformManaged.*automated/);
+
+  // 2. automated + CustomerManaged yields $0 HSM overrun, no managedHsm:StandardB1 unknown, unconditional helperVm, and dailyQuotaGb >= 0.5 when monitoring enabled
+  const autoCmCfg = D.buildDeployConfig({
+    ...BASE_CFG,
+    path: 'automated',
+    keyManagementDisks: 'CustomerManaged',
+    enableMonitoring: true,
+    deployFSLogixStorage: true,
+    readOnlyPlatformSubscriptions: [RO_SUB],
+    sessionHostVmApplications: [vmApp1, vmAppRo],
+  });
+  assert.equal(autoCmCfg.keyManagementDisks, 'CustomerManaged');
+  assert.equal(autoCmCfg.logAnalyticsDailyQuotaGb, 0.5);
+  assert.equal(autoCmCfg.sessionHostVmApplications.length, 2);
+
+  const autoCmEst = D.estimateCost(autoCmCfg, retailSnapshot, {
+    now: '2026-12-24T05:00:00Z',
+    informedConsentChecked: true,
+    unknownCeilings: {
+      'logAnalytics:PerGB2018': 15,
+      'helperVm:Standard_D2ads_v5': 100,
+      'privateEndpoint:DataProcessed': 0,
+      'natGateway:DataProcessed': 0,
+      'network:InterAzEgress': 0,
+      'dcr:DropProcessing': 0,
+    },
+  });
+  assert.equal(autoCmEst.hsmOverrunUsd, 0);
+  assert.equal(autoCmEst.unknownKeys.includes('managedHsm:StandardB1'), false);
+  assert.equal(autoCmEst.lines.find((l) => l.key === 'helperVm:Standard_D2ads_v5').qty, 1);
+  assert.equal(autoCmEst.lines.find((l) => l.key === 'disk:P10_LRS').qty, 2);
+  assert.equal(autoCmEst.lines.find((l) => l.key === 'logAnalytics:PerGB2018').qty, 15.5);
+  assert.ok(autoCmEst.warnings.some((w) => /pre-PATCH/i.test(w)));
+
+  // CustomerManagedHSM on automated remains HSM-gated with 90-day retention
+  const autoHsmEst = D.estimateCost(
+    { ...BASE_CFG, path: 'automated', keyManagementDisks: 'CustomerManagedHSM', hsmRetentionDays: 7, enableMonitoring: false },
+    retailSnapshot,
+    { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }
+  );
+  assert.equal(autoHsmEst.hsmRetentionDays, 90);
+  assert.ok(autoHsmEst.unknownKeys.includes('managedHsm:StandardB1'));
+
+  // Automated lab monitoring rejects logAnalyticsDailyQuotaGb < 0.5
+  assert.throws(
+    () => D.estimateCost({ ...BASE_CFG, path: 'automated', isLab: true, keyManagementDisks: 'CustomerManaged', enableMonitoring: true, logAnalyticsDailyQuotaGb: 0.05 }, retailSnapshot, { now: '2026-12-24T05:00:00Z', informedConsentChecked: true }),
+    /0\.5/
+  );
+
+  // automated buildParametersJson emits enableMonitoring, deployFSLogixStorage, and sessionHostVmApplications
+  const autoParams = D.buildParametersJson('automated', autoCmCfg);
+  assert.equal(autoParams.parameters.keyManagementDisks.value, 'CustomerManaged');
+  assert.equal(autoParams.parameters.enableMonitoring.value, true);
+  assert.equal(autoParams.parameters.deployFSLogixStorage.value, true);
+  assert.deepEqual(autoParams.parameters.sessionHostVmApplications.value, [vmApp1, vmAppRo]);
+
+  // 3. sessionHostVmApplications validation guards
+  assert.throws(
+    () => D.buildDeployConfig({ ...BASE_CFG, path: 'standard', sessionHostVmApplications: [vmApp1] }),
+    /only supported on path "automated"/
+  );
+  assert.throws(
+    () => D.buildParametersJson('poc', { ...BASE_CFG, path: 'poc', sessionHostVmApplications: [vmApp1] }),
+    /only supported on path "automated"/
+  );
+  for (const badApps of [
+    [{ ...vmApp1, packageReferenceId: `/subscriptions/${SUB}/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal1/applications/app1/versions/latest` }],
+    [{ ...vmApp1, packageReferenceId: `/subscriptions/${SUB}/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal1/applications/app1/versions/1.0` }],
+    [{ ...vmApp1, packageReferenceId: `/subscriptions/${SUB_BAD}/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal1/applications/app1/versions/1.0.0` }],
+    [vmApp1, { ...vmAppRo, order: 1 }],
+    [{ ...vmApp1, order: 26 }],
+    [vmApp1, { ...vmApp1, order: 2, packageReferenceId: `/subscriptions/${SUB}/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal1/applications/app1/versions/2.0.0` }],
+  ]) {
+    assert.throws(
+      () => D.buildDeployConfig({ ...BASE_CFG, path: 'automated', keyManagementDisks: 'CustomerManaged', readOnlyPlatformSubscriptions: [RO_SUB], sessionHostVmApplications: badApps }),
+      /sessionHostVmApplications|Duplicate/
+    );
+  }
 });

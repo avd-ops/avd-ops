@@ -880,3 +880,84 @@ Describe 'Wave 2A Option 1 BYO-Deployer Handoff (-HandoffOutputPath, -AllowByoHa
         Test-Path -LiteralPath $collideFile | Should -BeFalse
     }
 }
+
+Describe 'PR #1 Option 2: Automated Lab CustomerManaged Default, Overrides, and sessionHostVmApplications' {
+    It 'defaults automated lab to CustomerManaged ($0 HSM overrun, LA >= 0.5), honors overrides, and validates sessionHostVmApplications' {
+        $dir = New-HardenedDirectory -Path (Join-Path $script:TestTempRoot 'pr1-auto-cm')
+        $intake = New-ValidIntakeV2 -IdentityConstraints 'hybrid-ad' -InfraPosture 'enterprise' -ProfileStorageType 'azure-files' -SampleBand '26-100'
+        $intakePath = Write-IntakeJsonFile -Directory $dir -FileName 'auto-lab-intake.json' -Intake $intake
+
+        $vmApps = @(
+            [ordered]@{
+                packageReferenceId             = "/subscriptions/$($script:SubId)/resourceGroups/rg-gal/providers/Microsoft.Compute/galleries/gal1/applications/guest/versions/1.0.0"
+                order                          = 1
+                treatFailureAsDeploymentFailure = $true
+            }
+        )
+
+        # 1. Automated lab default -> CustomerManaged, PlatformManaged FSLogix, no hsmRetentionDays, LA >= 0.5, sessionHostVmApplications
+        $cfgAutoLab = & $script:ConverterScriptPath -Path $intakePath -TenantId $script:TenantId `
+            -TargetSubscriptionId $script:SubId -ApprovedSubscriptions @($script:SubId) `
+            -Location 'eastus2' -Identifier 'avdacm' -VirtualMachineNamePrefix 'avdacm1' `
+            -TeardownDeadlineUtc '2027-01-03T04:00:00Z' -FederalAvdRef $script:PinnedSha40 `
+            -LabRunId 'lab-20261227-acm' -NowUtc $script:FixedNow -PathOverride 'automated' `
+            -IdentitySolution 'EntraKerberos-Hybrid' -IsLab:$true -SessionHostVmApplications $vmApps `
+            -RepoRoot $script:RepoRoot
+        $cfgAutoLab['path'] | Should -Be 'automated'
+        $cfgAutoLab['keyManagementDisks'] | Should -Be 'CustomerManaged'
+        $cfgAutoLab['fslogixKeyManagementStorage'] | Should -Be 'PlatformManaged'
+        $cfgAutoLab.Contains('hsmRetentionDays') | Should -BeFalse
+        [decimal]$cfgAutoLab['logAnalyticsDailyQuotaGb'] | Should -BeGreaterOrEqual 0.5D
+        $cfgAutoLab['sessionHostVmApplications'].Count | Should -Be 1
+
+        # 2. Explicit overrides: CustomerManagedHSM on automated lab & CustomerManaged on standard lab
+        $cfgAutoHsm = & $script:ConverterScriptPath -Path $intakePath -TenantId $script:TenantId `
+            -TargetSubscriptionId $script:SubId -ApprovedSubscriptions @($script:SubId) `
+            -Location 'eastus2' -Identifier 'avdahsm' -VirtualMachineNamePrefix 'avdahsm1' `
+            -TeardownDeadlineUtc '2027-01-03T04:00:00Z' -FederalAvdRef $script:PinnedSha40 `
+            -LabRunId 'lab-20261227-ahsm' -NowUtc $script:FixedNow -PathOverride 'automated' `
+            -IdentitySolution 'EntraKerberos-Hybrid' -IsLab:$true -KeyManagementDisks 'CustomerManagedHSM' `
+            -RepoRoot $script:RepoRoot
+        $cfgAutoHsm['keyManagementDisks'] | Should -Be 'CustomerManagedHSM'
+        $cfgAutoHsm['hsmRetentionDays'] | Should -Be 90
+
+        $cfgStdCm = & $script:ConverterScriptPath -Path $intakePath -TenantId $script:TenantId `
+            -TargetSubscriptionId $script:SubId -ApprovedSubscriptions @($script:SubId) `
+            -Location 'eastus2' -Identifier 'avdscm' -VirtualMachineNamePrefix 'avdscm1' `
+            -TeardownDeadlineUtc '2027-01-03T04:00:00Z' -FederalAvdRef $script:PinnedSha40 `
+            -LabRunId 'lab-20261227-scm' -NowUtc $script:FixedNow -PathOverride 'standard' `
+            -IdentitySolution 'EntraKerberos-Hybrid' -IsLab:$true -KeyManagementDisks 'CustomerManaged' `
+            -RepoRoot $script:RepoRoot
+        $cfgStdCm['keyManagementDisks'] | Should -Be 'CustomerManaged'
+
+        # 3. Automated non-lab defaults to CustomerManagedHSM
+        $cfgAutoProd = & $script:ConverterScriptPath -Path $intakePath -TenantId $script:TenantId `
+            -TargetSubscriptionId $script:SubId -ApprovedSubscriptions @($script:SubId) `
+            -Location 'eastus2' -Identifier 'avdapd' -VirtualMachineNamePrefix 'avdapd1' `
+            -TeardownDeadlineUtc '2027-01-03T04:00:00Z' -FederalAvdRef $script:PinnedSha40 `
+            -LabRunId 'prod-20261227-apd' -NowUtc $script:FixedNow -PathOverride 'automated' `
+            -IdentitySolution 'EntraKerberos-Hybrid' -IsLab:$false -NonLabOptIn -RepoRoot $script:RepoRoot
+        $cfgAutoProd['keyManagementDisks'] | Should -Be 'CustomerManagedHSM'
+
+        # 4. Reject PlatformManaged on automated, CustomerManaged on poc, and invalid sessionHostVmApplications
+        {
+            & $script:ConverterScriptPath -Path $intakePath -TenantId $script:TenantId `
+                -TargetSubscriptionId $script:SubId -ApprovedSubscriptions @($script:SubId) `
+                -Location 'eastus2' -Identifier 'avdpm' -VirtualMachineNamePrefix 'avdpm1' `
+                -TeardownDeadlineUtc '2027-01-03T04:00:00Z' -FederalAvdRef $script:PinnedSha40 `
+                -LabRunId 'lab-20261227-pm' -NowUtc $script:FixedNow -PathOverride 'automated' `
+                -IdentitySolution 'EntraKerberos-Hybrid' -IsLab:$true -KeyManagementDisks 'PlatformManaged' `
+                -RepoRoot $script:RepoRoot
+        } | Should -Throw '*PlatformManaged*automated*'
+
+        $pocIntakePath = Write-IntakeJsonFile -Directory $dir -FileName 'poc-intake.json' -Intake (New-ValidIntakeV2 -IdentityConstraints 'entra-only' -InfraPosture 'near-zero' -SampleBand '10-25')
+        {
+            & $script:ConverterScriptPath -Path $pocIntakePath -TenantId $script:TenantId `
+                -TargetSubscriptionId $script:SubId -ApprovedSubscriptions @($script:SubId) `
+                -Location 'eastus2' -Identifier 'avdpcm' -VirtualMachineNamePrefix 'avdpcm1' `
+                -TeardownDeadlineUtc '2027-01-03T04:00:00Z' -FederalAvdRef $script:PinnedSha40 `
+                -LabRunId 'lab-20261227-pcm' -NowUtc $script:FixedNow -IdentitySolution 'EntraKerberos-CloudOnly' `
+                -KeyManagementDisks 'CustomerManaged' -RepoRoot $script:RepoRoot
+        } | Should -Throw '*CustomerManaged*poc*'
+    }
+}

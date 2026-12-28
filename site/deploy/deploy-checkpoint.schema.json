@@ -657,6 +657,31 @@
         }
       }
     },
+    "vmApplicationAssignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 3,
+      "required": [
+        "packageReferenceId",
+        "order",
+        "treatFailureAsDeploymentFailure"
+      ],
+      "properties": {
+        "packageReferenceId": {
+          "type": "string",
+          "maxLength": 512,
+          "pattern": "^/[sS][uU][bB][sS][cC][rR][iI][pP][tT][iI][oO][nN][sS]/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[rR][eE][sS][oO][uU][rR][cC][eE][gG][rR][oO][uU][pP][sS]/[A-Za-z0-9._()-]{1,90}/[pP][rR][oO][vV][iI][dD][eE][rR][sS]/[mM][iI][cC][rR][oO][sS][oO][fF][tT]\\.[cC][oO][mM][pP][uU][tT][eE]/[gG][aA][lL][lL][eE][rR][iI][eE][sS]/[A-Za-z0-9._-]{1,80}/[aA][pP][pP][lL][iI][cC][aA][tT][iI][oO][nN][sS]/[A-Za-z0-9._-]{1,80}/[vV][eE][rR][sS][iI][oO][nN][sS]/(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)$"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25
+        },
+        "treatFailureAsDeploymentFailure": {
+          "type": "boolean"
+        }
+      }
+    },
     "deployConfig": {
       "type": "object",
       "additionalProperties": false,
@@ -890,8 +915,17 @@
           "type": "string",
           "enum": [
             "PlatformManaged",
+            "CustomerManaged",
             "CustomerManagedHSM"
           ]
+        },
+        "sessionHostVmApplications": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 25,
+          "items": {
+            "$ref": "#/$defs/vmApplicationAssignment"
+          }
         },
         "hsmRetentionDays": {
           "type": "integer",
@@ -1098,7 +1132,35 @@
                 }
               },
               "keyManagementDisks": {
-                "const": "CustomerManagedHSM"
+                "enum": [
+                  "CustomerManaged",
+                  "CustomerManagedHSM"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "path",
+              "sessionHostVmApplications"
+            ],
+            "properties": {
+              "path": {
+                "not": {
+                  "const": "automated"
+                }
+              },
+              "sessionHostVmApplications": {
+                "minItems": 1
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "sessionHostVmApplications": {
+                "maxItems": 0
               }
             }
           }

@@ -64,6 +64,7 @@
   const ESTATE_ID_RE = /^est-[0-9a-z]{4,12}$/;
   const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const SHA256_PREFIXED_RE = /^sha256:[0-9a-f]{64}$/;
+  const VM_APP_REF_RE = /^\/subscriptions\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/resourcegroups\/[A-Za-z0-9._()-]{1,90}\/providers\/microsoft\.compute\/galleries\/[A-Za-z0-9._-]{1,80}\/applications\/[A-Za-z0-9._-]{1,80}\/versions\/(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/i;
 
   const METER_BY_KEY = Object.create(null);
   for (const def of METER_DEFINITIONS) {
@@ -1448,6 +1449,76 @@
     return true;
   }
 
+  function validateSessionHostVmApplications(apps, path, approvedSubscriptions, readOnlyPlatformSubscriptions) {
+    if (apps === undefined || apps === null) return [];
+    if (!Array.isArray(apps)) {
+      throw new Error('sessionHostVmApplications must be an array.');
+    }
+    if (apps.length === 0) return [];
+    if (path !== 'automated') {
+      throw new Error(`sessionHostVmApplications is only supported on path "automated" (got "${path}").`);
+    }
+    if (apps.length > 25) {
+      throw new Error(`sessionHostVmApplications count (${apps.length}) exceeds maximum 25.`);
+    }
+    const allowedSubs = new Set();
+    for (const s of approvedSubscriptions || []) {
+      if (typeof s === 'string' && s.trim()) allowedSubs.add(s.trim().toLowerCase());
+    }
+    for (const s of readOnlyPlatformSubscriptions || []) {
+      if (typeof s === 'string' && s.trim()) allowedSubs.add(s.trim().toLowerCase());
+    }
+    const seenOrders = new Set();
+    const seenAppDefs = new Set();
+    const normalized = [];
+    for (let i = 0; i < apps.length; i++) {
+      const item = apps[i];
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        throw new Error(`sessionHostVmApplications[${i}] must be an object.`);
+      }
+      const keys = Object.keys(item);
+      for (const k of keys) {
+        if (!['packageReferenceId', 'order', 'treatFailureAsDeploymentFailure'].includes(k)) {
+          throw new Error(`sessionHostVmApplications[${i}] contains unexpected property "${k}".`);
+        }
+      }
+      const pkgRef = item.packageReferenceId;
+      if (typeof pkgRef !== 'string' || pkgRef.length > 512 || CONTROL_RE.test(pkgRef) || hasTraversalSegment(pkgRef)) {
+        throw new Error(`sessionHostVmApplications[${i}].packageReferenceId is invalid.`);
+      }
+      const m = VM_APP_REF_RE.exec(pkgRef);
+      if (!m) {
+        throw new Error(`sessionHostVmApplications[${i}].packageReferenceId must be a Compute Gallery application version ARM ID with strict SemVer (rejecting /versions/latest).`);
+      }
+      const subId = m[1].toLowerCase();
+      if (allowedSubs.size > 0 && !allowedSubs.has(subId)) {
+        throw new Error(`sessionHostVmApplications[${i}].packageReferenceId subscription "${subId}" is outside approvedSubscriptions and readOnlyPlatformSubscriptions.`);
+      }
+      const orderVal = item.order;
+      if (typeof orderVal !== 'number' || !Number.isInteger(orderVal) || orderVal < 1 || orderVal > 25) {
+        throw new Error(`sessionHostVmApplications[${i}].order must be an integer 1..25.`);
+      }
+      if (seenOrders.has(orderVal)) {
+        throw new Error(`Duplicate order (${orderVal}) in sessionHostVmApplications.`);
+      }
+      seenOrders.add(orderVal);
+      const appDefId = pkgRef.replace(/\/versions\/[^/]+$/i, '').toLowerCase();
+      if (seenAppDefs.has(appDefId)) {
+        throw new Error(`Duplicate Gallery application definition ID in sessionHostVmApplications[${i}].`);
+      }
+      seenAppDefs.add(appDefId);
+      if (typeof item.treatFailureAsDeploymentFailure !== 'boolean') {
+        throw new Error(`sessionHostVmApplications[${i}].treatFailureAsDeploymentFailure must be a boolean.`);
+      }
+      normalized.push({
+        packageReferenceId: pkgRef,
+        order: orderVal,
+        treatFailureAsDeploymentFailure: item.treatFailureAsDeploymentFailure,
+      });
+    }
+    return normalized;
+  }
+
   function buildParametersJson(stage, config, opts) {
     const cfg = config || {};
     const o = opts || {};
@@ -1512,6 +1583,12 @@
       if (cfg.identitySolution !== undefined && !mat.identitySolutions.includes(cfg.identitySolution)) {
         throw new Error(`identitySolution "${cfg.identitySolution}" is not supported for path "poc".`);
       }
+      if (cfg.keyManagementDisks === 'CustomerManaged') {
+        throw new Error('Unsupported keyManagementDisks "CustomerManaged" for path "poc" (hostpoolPoc.json has no keyManagementDisks parameter).');
+      }
+      if (Array.isArray(cfg.sessionHostVmApplications) && cfg.sessionHostVmApplications.length > 0) {
+        throw new Error('sessionHostVmApplications is only supported on path "automated" (got "poc").');
+      }
       set('identifier', core.check(cfg.identifier, PATTERNS.prefix, 'identifier'));
       const vmPrefix = core.check(cfg.virtualMachineNamePrefix, PATTERNS.prefix, 'virtualMachineNamePrefix');
       if (vmPrefix.length > 14) {
@@ -1543,12 +1620,20 @@
       const rawSubnet = cfg.existingSubnetResourceId || cfg.virtualMachineSubnetResourceId;
       set('virtualMachineSubnetResourceId', checkArmResourceId(rawSubnet, 'virtualMachineSubnetResourceId'));
       const diskMgmt = cfg.keyManagementDisks || mat.defaultKeyManagementDisks;
-      if (!['PlatformManaged', 'CustomerManagedHSM'].includes(diskMgmt)) {
+      if (!['PlatformManaged', 'CustomerManaged', 'CustomerManagedHSM'].includes(diskMgmt)) {
         throw new Error(`Unsupported keyManagementDisks "${diskMgmt}".`);
       }
       if (stage === 'automated' && diskMgmt === 'PlatformManaged') {
-        throw new Error('Unsupported keyManagementDisks "PlatformManaged" for path "automated": pinned Azure/FederalAVD automatedHostPool.bicep omits pure PlatformManaged (use CustomerManagedHSM).');
+        throw new Error('Unsupported keyManagementDisks "PlatformManaged" for path "automated": pinned Azure/FederalAVD automatedHostPool.bicep omits pure PlatformManaged (use CustomerManaged or CustomerManagedHSM).');
       }
+      const vmApps = cfg.sessionHostVmApplications !== undefined
+        ? validateSessionHostVmApplications(
+          cfg.sessionHostVmApplications,
+          stage,
+          cfg.approvedSubscriptions || (cfg.targetSubscriptionId || cfg.subscriptionId ? [cfg.targetSubscriptionId || cfg.subscriptionId] : []),
+          cfg.readOnlyPlatformSubscriptions
+        )
+        : [];
       if (stage === 'automated') {
         set('location', core.check(cfg.location, PATTERNS.region, 'location'));
         set('keyManagementDisks', diskMgmt);
@@ -1557,8 +1642,15 @@
           throw new Error(`Unsupported failedSessionHostCleanupPolicy "${rawCleanup}".`);
         }
         set('failedSessionHostCleanupPolicy', rawCleanup === 'DeleteAll' ? 'KeepNone' : rawCleanup);
+        set('enableMonitoring', Boolean(cfg.enableMonitoring));
+        set('deployFSLogixStorage', cfg.deployFSLogixStorage !== false);
+        if (vmApps.length > 0) {
+          set('sessionHostVmApplications', vmApps);
+        }
       } else {
         set('keyManagementDisks', diskMgmt);
+        set('enableMonitoring', cfg.enableMonitoring !== undefined ? Boolean(cfg.enableMonitoring) : Boolean(mat.defaultEnableMonitoring));
+        set('deployFSLogixStorage', cfg.deployFSLogixStorage !== undefined ? Boolean(cfg.deployFSLogixStorage) : Boolean(mat.defaultDeployFSLogixStorage));
       }
       const purgeProt = (cfg.isLab !== true) || (cfg.reuseExistingKeyVault === true) || (cfg.keyVaultEnablePurgeProtection === true);
       set('keyVaultEnablePurgeProtection', purgeProt);
@@ -2062,29 +2154,41 @@
       add('publicIp:Static', 'standing', Number(usage.publicIpCount) > 0 ? Number(usage.publicIpCount) : 1, '1 Hour', 'Static Public IP');
     }
 
-    let dailyQuotaGb = SAFE_LIMITS.defaultDailyQuotaGb;
+    const monitoringEnabled = cfg.enableMonitoring !== undefined
+      ? Boolean(cfg.enableMonitoring)
+      : Boolean(mat.defaultEnableMonitoring);
+    const warnings = [];
+    const autoLabNewMonitoring = (path === 'automated' && cfg.isLab === true && monitoringEnabled && cfg.reuseExistingLogAnalyticsWorkspace !== true);
+
+    let dailyQuotaGb = autoLabNewMonitoring
+      ? Math.max(0.5, SAFE_LIMITS.defaultDailyQuotaGb)
+      : SAFE_LIMITS.defaultDailyQuotaGb;
     if (cfg.logAnalyticsDailyQuotaGb !== undefined && cfg.logAnalyticsDailyQuotaGb !== null && cfg.logAnalyticsDailyQuotaGb !== '') {
       const qVal = Number(cfg.logAnalyticsDailyQuotaGb);
       if (!Number.isFinite(qVal) || qVal < SAFE_LIMITS.minDailyQuotaGb || qVal > SAFE_LIMITS.maxDailyQuotaGb) {
         throw new Error(`Invalid logAnalyticsDailyQuotaGb "${cfg.logAnalyticsDailyQuotaGb}"; expected number ${SAFE_LIMITS.minDailyQuotaGb}..${SAFE_LIMITS.maxDailyQuotaGb}.`);
       }
+      if (autoLabNewMonitoring && qVal < 0.5) {
+        throw new Error(`Invalid logAnalyticsDailyQuotaGb "${qVal}" for automated lab monitoring; minimum is 0.5 GB/day (brief uncapped pre-PATCH ingestion window applies before Set-DeployLogAnalyticsWorkspaceCap runs).`);
+      }
       dailyQuotaGb = qVal;
     }
 
-    const monitoringEnabled = cfg.enableMonitoring !== undefined
-      ? Boolean(cfg.enableMonitoring)
-      : Boolean(mat.defaultEnableMonitoring);
     if (monitoringEnabled) {
       if (cfg.reuseExistingLogAnalyticsWorkspace === true) {
         const reusedGb = Number(cfg.estimatedMonthlyIngestionGb) > 0 ? Number(cfg.estimatedMonthlyIngestionGb) : 1;
         add('logAnalytics:PerGB2018', 'usage', reusedGb, '1 GB', 'Reused Log Analytics workspace incremental ingestion (daily cap/retention unchanged)');
       } else {
         const quotaGbMonth = Number((dailyQuotaGb * SAFE_LIMITS.ceilingMonthDays).toFixed(4));
-        add('logAnalytics:PerGB2018', 'usage', quotaGbMonth, '1 GB', `Lab dailyQuotaGb: ${dailyQuotaGb} (${quotaGbMonth} GB/month; above Azure 0.023 GB/day min)`);
+        const laNote = autoLabNewMonitoring
+          ? `Automated lab dailyQuotaGb: ${dailyQuotaGb} (${quotaGbMonth} GB/month; >= 0.5 GB/day with brief uncapped pre-PATCH ingestion window)`
+          : `Lab dailyQuotaGb: ${dailyQuotaGb} (${quotaGbMonth} GB/month; above Azure 0.023 GB/day min)`;
+        add('logAnalytics:PerGB2018', 'usage', quotaGbMonth, '1 GB', laNote);
+        if (autoLabNewMonitoring) {
+          warnings.push('Automated lab monitoring deploys Log Analytics uncapped until Set-DeployLogAnalyticsWorkspaceCap PATCHes dailyQuotaGb >= 0.5; a brief uncapped pre-PATCH ingestion window applies.');
+        }
       }
     }
-
-    const warnings = [];
     const storageBackend = cfg.storageBackend === 'azurefiles' ? 'azureFiles' : (cfg.storageBackend || 'azureFiles');
     const anfMinTiB = Number(SAFE_LIMITS.anfPoolSizeTiBMin ?? 1);
     const anfDefaultTiB = Number(SAFE_LIMITS.anfPoolSizeTiBDefault ?? 4);
@@ -2114,11 +2218,12 @@
     if (cfg.virtualNetworkGatewayOnHub === true || Number(usage.vpnGatewayCount) > 0) {
       add('vpnGateway:VpnGw1', 'standing', Number(usage.vpnGatewayCount) > 0 ? Number(usage.vpnGatewayCount) : 1, '1 Hour', 'Hub VPN Gateway');
     }
-    const helperHosts = (cfg.enableHelperVm === true || Number(usage.helperVmCount) > 0)
-      ? (Number(usage.helperVmCount) > 0 ? Number(usage.helperVmCount) : 1)
-      : 0;
+    const explicitHelperCount = Number(usage.helperVmCount) > 0 ? Number(usage.helperVmCount) : 0;
+    const helperHosts = path === 'automated'
+      ? Math.max(1, explicitHelperCount)
+      : ((cfg.enableHelperVm === true || explicitHelperCount > 0) ? (explicitHelperCount || 1) : 0);
     if (helperHosts > 0) {
-      add('helperVm:Standard_D2ads_v5', 'standing', helperHosts, '1 Hour', 'Deployment helper VM');
+      add('helperVm:Standard_D2ads_v5', 'standing', helperHosts, '1 Hour', path === 'automated' ? 'Deployment helper VM (unconditional in automatedHostPool.bicep)' : 'Deployment helper VM');
     }
 
     // OS disks for session hosts + helper VMs
@@ -2191,7 +2296,8 @@
       }
     }
 
-    const purgeLocks90 = cfg.isLab !== true || cfg.reuseExistingKeyVault === true || cfg.keyVaultEnablePurgeProtection === true || path === 'automated';
+    // Automated path without HSM activates 0d HSM retention; note keyVaults.bicep:134 still forces KV purge protection when deployDiskEncryptionSet: true or fslogixKeyManagementStorage contains CustomerManaged.
+    const purgeLocks90 = cfg.isLab !== true || cfg.reuseExistingKeyVault === true || cfg.keyVaultEnablePurgeProtection === true || (path === 'automated' && hsmActive);
     const hasHsmRetention = cfg.hsmRetentionDays !== undefined && cfg.hsmRetentionDays !== null && cfg.hsmRetentionDays !== '';
     let hsmRetentionDays = SAFE_LIMITS.hsmPurgeProtectedDefaultRetentionDays;
     if (hsmActive && !purgeLocks90 && hasHsmRetention) {
@@ -2547,7 +2653,12 @@
       if (!Number.isFinite(qVal) || qVal < SAFE_LIMITS.minDailyQuotaGb || qVal > SAFE_LIMITS.maxDailyQuotaGb) {
         throw new Error(`Invalid logAnalyticsDailyQuotaGb "${cfg.logAnalyticsDailyQuotaGb}"; expected number ${SAFE_LIMITS.minDailyQuotaGb}..${SAFE_LIMITS.maxDailyQuotaGb}.`);
       }
+      if (path === 'automated' && isLab && enableMonitoring && !out.reuseExistingLogAnalyticsWorkspace && qVal < 0.5) {
+        throw new Error(`Invalid logAnalyticsDailyQuotaGb "${qVal}" for automated lab monitoring; minimum is 0.5 GB/day.`);
+      }
       out.logAnalyticsDailyQuotaGb = qVal;
+    } else if (path === 'automated' && isLab && enableMonitoring && !out.reuseExistingLogAnalyticsWorkspace) {
+      out.logAnalyticsDailyQuotaGb = Math.max(0.5, SAFE_LIMITS.defaultDailyQuotaGb);
     }
     if (cfg.logAnalyticsOverrunUsd !== undefined && cfg.logAnalyticsOverrunUsd !== null && cfg.logAnalyticsOverrunUsd !== '') {
       if (typeof cfg.logAnalyticsOverrunUsd === 'boolean' || (typeof cfg.logAnalyticsOverrunUsd === 'string' && cfg.logAnalyticsOverrunUsd.trim() === '')) {
@@ -2576,17 +2687,20 @@
 
     const diskKeys = cfg.keyManagementDisks || mat.defaultKeyManagementDisks;
     if (diskKeys) {
-      if (!['PlatformManaged', 'CustomerManagedHSM'].includes(diskKeys)) {
+      if (!['PlatformManaged', 'CustomerManaged', 'CustomerManagedHSM'].includes(diskKeys)) {
         throw new Error(`Unsupported keyManagementDisks "${diskKeys}".`);
       }
       if (path === 'automated' && diskKeys === 'PlatformManaged') {
-        throw new Error('Unsupported keyManagementDisks "PlatformManaged" for path "automated": pinned Azure/FederalAVD automatedHostPool.bicep omits pure PlatformManaged (use CustomerManagedHSM).');
+        throw new Error('Unsupported keyManagementDisks "PlatformManaged" for path "automated": pinned Azure/FederalAVD automatedHostPool.bicep omits pure PlatformManaged (use CustomerManaged or CustomerManagedHSM).');
+      }
+      if (path === 'poc' && diskKeys === 'CustomerManaged') {
+        throw new Error('Unsupported keyManagementDisks "CustomerManaged" for path "poc" (hostpoolPoc.json has no keyManagementDisks parameter).');
       }
       out.keyManagementDisks = diskKeys;
     }
 
     const hsmActive = out.keyManagementDisks === 'CustomerManagedHSM' || out.fslogixKeyManagementStorage === 'CustomerManagedHSM';
-    const purgeLocks90 = !isLab || reuseExistingKeyVault || keyVaultEnablePurgeProtection || path === 'automated';
+    const purgeLocks90 = !isLab || reuseExistingKeyVault || keyVaultEnablePurgeProtection || (path === 'automated' && hsmActive);
     if (cfg.hsmRetentionDays !== undefined && cfg.hsmRetentionDays !== null) {
       if (typeof cfg.hsmRetentionDays === 'boolean') throw new Error('hsmRetentionDays must be integer 7..90.');
       const hrd = Number(cfg.hsmRetentionDays);
@@ -2680,6 +2794,18 @@
         throw new Error('readOnlyPlatformSubscriptions exceeds maximum 20 entries.');
       }
       out.readOnlyPlatformSubscriptions = roSubs;
+    }
+
+    if (cfg.sessionHostVmApplications !== undefined) {
+      const normVmApps = validateSessionHostVmApplications(
+        cfg.sessionHostVmApplications,
+        path,
+        approvedSubscriptions,
+        out.readOnlyPlatformSubscriptions
+      );
+      if (normVmApps.length > 0) {
+        out.sessionHostVmApplications = normVmApps;
+      }
     }
 
     if (cfg.monitoringSubscriptionId !== undefined && cfg.monitoringSubscriptionId !== null && cfg.monitoringSubscriptionId !== '') {
@@ -3386,14 +3512,15 @@
       });
     }
     if (cfg.keyManagementDisks === 'CustomerManagedHSM') {
+      const isAutomated = cfg.path === 'automated';
       callouts.push({
         component: 'Azure Key Vault Managed HSM',
         currentSetting: 'keyManagementDisks: "CustomerManagedHSM"',
-        recommendedAlternative: 'keyManagementDisks: "PlatformManaged"',
+        recommendedAlternative: isAutomated ? 'keyManagementDisks: "CustomerManaged"' : 'keyManagementDisks: "PlatformManaged"',
         addedReplacementMonthlyUsd: 0,
         estimatedNetMonthlySavingsUsd: 'unavailable',
-        note: cfg.path === 'automated'
-          ? 'Note: path "automated" forbids keyManagementDisks: "PlatformManaged" in pinned Azure/FederalAVD automatedHostPool.bicep.'
+        note: isAutomated
+          ? 'Switch to CustomerManaged (Key Vault key, $0 Managed HSM overrun; note keyVaults.bicep:134 forces Key Vault purge protection when deployDiskEncryptionSet is true or fslogixKeyManagementStorage contains CustomerManaged). Path "automated" forbids pure PlatformManaged in pinned Azure/FederalAVD automatedHostPool.bicep.'
           : 'Switch to PlatformManaged on standard/poc paths to avoid Managed HSM hourly and soft-delete retention billing.',
       });
     }
@@ -3701,7 +3828,8 @@ jobs:
         lines.push(`| \`${s.name}\` | \`${s.addressPrefix}\` | \`${s.purpose}\` | \`${s.managedBy}\` | ${s.note} |`);
       }
     } else if (cfg.existingSubnetPrefix && isValidRfc1918Cidr(cfg.existingSubnetPrefix)) {
-      const cap = checkBrownfieldCapacity(cfg.existingSubnetPrefix, cfg.sessionHostCount || 2, cfg.enableHelperVm ? 1 : 0, 0);
+      const helperCount = (cfg.path === 'automated' || cfg.enableHelperVm) ? 1 : 0;
+      const cap = checkBrownfieldCapacity(cfg.existingSubnetPrefix, cfg.sessionHostCount || 2, helperCount, 0);
       lines.push(
         `- **Brownfield subnet:** \`${cap.subnetPrefix}\` — available IPs (offline \`usedIps=0\`): \`${cap.availableIps}\`, required: \`${cap.requiredIps}\`, sufficient: \`${cap.sufficient}\`.`,
         `- ${cap.note}`,
@@ -3726,7 +3854,7 @@ jobs:
       '|---|---|---|---|---|',
       '| Subscription blast-radius isolation | Single sub | Single or ALZ 3-sub | ALZ 3-sub split | `subscriptionTopology: "alz-three-sub"` |',
       '| Egress inspection | NAT Gateway | NAT or hub Firewall | Hub Firewall / NVA | `defaultRouting: "nva"` |',
-      '| Disk encryption key mgmt | PlatformManaged | PlatformManaged / HSM | CustomerManagedHSM | `keyManagementDisks: "CustomerManagedHSM"` |',
+      '| Disk encryption key mgmt | PlatformManaged | PlatformManaged / CustomerManaged / HSM | CustomerManaged / CustomerManagedHSM | `keyManagementDisks: "CustomerManaged"` (Automated lab) / `"CustomerManagedHSM"` (prod) |',
       '| OS disk tier | StandardSSD_LRS | StandardSSD_LRS | Premium_LRS (avoid Standard_LRS) | `diskSku: "Premium_LRS"` |',
       '| Key Vault purge protection | False (lab only) | True | True | `keyVaultEnablePurgeProtection: true` |',
       '| DDoS Network Protection | Off | Optional | Evaluate by risk | `deployDDoSNetworkProtection: true` |',

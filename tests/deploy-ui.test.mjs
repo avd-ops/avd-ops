@@ -66,6 +66,8 @@ test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, CLI br
   assert.match(html, /<select id="cfg-storage">[\s\S]*?<option value="azureFiles" selected>/);
   assert.doesNotMatch(html, /<option value="azurefiles"/);
   assert.match(html, /<select id="cfg-routing">[\s\S]*?<option value="nat" selected>[\s\S]*?<option value="nva">[\s\S]*?<option value="default">/);
+  assert.match(html, /<select id="cfg-disk-keys">[\s\S]*?<option value="PlatformManaged">[\s\S]*?<option value="CustomerManaged">[\s\S]*?<option value="CustomerManagedHSM">/);
+  assert.match(html, /id="hsm-warning"[\s\S]*?CustomerManaged[\s\S]*?keyVaults\.bicep:134/);
   assert.match(html, /<input[^>]*id="cfg-nva-ip"[^>]*autocomplete="off"/i);
 
   // No inline styles, inline scripts, event handlers, probe.js, or site/assets/theme.js
@@ -299,10 +301,7 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
           await fn(ev);
         }
       },
-      querySelector: (sel) => {
-        if (sel === 'option[value="PlatformManaged"]') return makeMockEl('option');
-        return null;
-      },
+      querySelector: (sel) => diskOptions[sel] || null,
       querySelectorAll: () => [],
       matches: () => false,
       click: () => {},
@@ -310,6 +309,10 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
       focus: () => {},
     };
     return el;
+  };
+  const diskOptions = {
+    'option[value="PlatformManaged"]': makeMockEl('option'),
+    'option[value="CustomerManaged"]': makeMockEl('option'),
   };
 
   for (const [, fullTag, tagName, attrs] of html.matchAll(/(<([a-z0-9-]+)\b([^>]*\bid="([^"]+)"[^>]*)>)/gi)) {
@@ -326,11 +329,12 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
     }
     elements.set(id, el);
   }
+  const makeRadio = (value) => Object.assign(makeMockEl('input'), { value });
   const radioMap = {
-    'input[name="deploy-path"][value="standard"]': makeMockEl('input'),
-    'input[name="deploy-path"][value="poc"]': makeMockEl('input'),
-    'input[name="deploy-path"][value="automated"]': makeMockEl('input'),
-    'input[name="runin"][value="cloudshell-pwsh"]': makeMockEl('input'),
+    'input[name="deploy-path"][value="standard"]': makeRadio('standard'),
+    'input[name="deploy-path"][value="poc"]': makeRadio('poc'),
+    'input[name="deploy-path"][value="automated"]': makeRadio('automated'),
+    'input[name="runin"][value="cloudshell-pwsh"]': makeRadio('cloudshell-pwsh'),
   };
 
   let lastDownloaded = null;
@@ -357,7 +361,13 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
       getElementById: (id) => elements.get(id) || null,
       createElement: (tag) => makeMockEl(tag),
       querySelector: (sel) => radioMap[sel] || null,
-      querySelectorAll: () => [],
+      querySelectorAll: (sel) => (sel === 'input[name="deploy-path"]'
+        ? [
+            radioMap['input[name="deploy-path"][value="standard"]'],
+            radioMap['input[name="deploy-path"][value="poc"]'],
+            radioMap['input[name="deploy-path"][value="automated"]'],
+          ]
+        : []),
       addEventListener: (evt, fn) => {
         if (!docListeners.has(evt)) docListeners.set(evt, []);
         docListeners.get(evt).push(fn);
@@ -561,6 +571,28 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
   for (const fn of (winListeners.get('pagehide') || [])) fn({ type: 'pagehide' });
   assert.equal(elements.get('cfg-host-placement').value, 'azure');
   assert.equal(elements.get('byo-handoff-panel').classList.contains('hidden'), true);
+
+  // Option 2 PR #1: deploy-page.js enables CustomerManaged on automated, preserves selection until path switches to poc, and disables PlatformManaged on automated
+  elements.get('cfg-host-placement').value = 'azure';
+  await elements.get('cfg-host-placement').dispatchEvent({ type: 'change', target: elements.get('cfg-host-placement') });
+  radioMap['input[name="deploy-path"][value="automated"]'].checked = true;
+  radioMap['input[name="deploy-path"][value="standard"]'].checked = false;
+  await radioMap['input[name="deploy-path"][value="automated"]'].dispatchEvent({ type: 'change', target: radioMap['input[name="deploy-path"][value="automated"]'] });
+  assert.equal(elements.get('cfg-disk-keys').value, 'CustomerManagedHSM');
+  assert.equal(diskOptions['option[value="PlatformManaged"]'].disabled, true);
+  assert.equal(diskOptions['option[value="CustomerManaged"]'].disabled, false);
+  assert.equal(elements.get('hsm-warning').classList.contains('hidden'), false);
+
+  elements.get('cfg-disk-keys').value = 'CustomerManaged';
+  await elements.get('cfg-disk-keys').dispatchEvent({ type: 'change', target: elements.get('cfg-disk-keys') });
+  assert.equal(elements.get('cfg-disk-keys').value, 'CustomerManaged');
+  assert.equal(elements.get('hsm-warning').classList.contains('hidden'), true);
+
+  radioMap['input[name="deploy-path"][value="poc"]'].checked = true;
+  radioMap['input[name="deploy-path"][value="automated"]'].checked = false;
+  await radioMap['input[name="deploy-path"][value="poc"]'].dispatchEvent({ type: 'change', target: radioMap['input[name="deploy-path"][value="poc"]'] });
+  assert.equal(elements.get('cfg-disk-keys').value, 'PlatformManaged');
+  assert.equal(diskOptions['option[value="CustomerManaged"]'].disabled, true);
 });
 
 test('dedicated site/deploy/ HTML, URI, and JS XSS sink scan covers all site/deploy files (ADR 0069)', () => {
