@@ -90,4 +90,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0070](0070-gdpr-and-eprivacy-compliance-baseline.md) | Establish GDPR and ePrivacy zero-tracking compliance baseline | Proposed |
 | [0071](0071-org-repo-lifecycle-and-supersession-enforcement.md) | Enforce repository lifecycle, maintenance scopes, and supersession guardrails | Accepted |
 | [0072](0072-enhance-avd-design-engine-front-door.md) | Enhance the AVD design engine front door across three sequenced waves | Accepted |
+| [0073](0073-adaptive-avd-assistant-and-rename.md) | Rename avd-buddy to AVD Assistant and collapse modes into adaptive stances | Accepted |
 <!-- END GENERATED: decision-index -->
