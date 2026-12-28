@@ -102,7 +102,7 @@ export function renderHubMarkdown() {
   ).join('\n');
   return `---
 title: "avd-ops public demo"
-description: "Public interactive demo hub for avd-ops using static Contoso sample data. Zero auth, zero backend, zero Azure spend."
+description: "Public interactive demo hub for avd-ops using static Contoso sample data. Zero auth, no user data is stored by the app, zero Azure spend."
 canonical: ${APP_ORIGIN}/
 ---
 
@@ -110,7 +110,7 @@ canonical: ${APP_ORIGIN}/
 
 ${renderMarkdownNotice([DISCLAIMER.demoNote])}
 
-Explore the browser portals on static Contoso sample data. Nothing authenticates to Azure, nothing is stored, and no cloud resources are created.
+Explore the browser portals on static Contoso sample data. Nothing authenticates to Azure, no user data is stored by the app, and no cloud resources are created.
 
 ## Interactive portals
 
@@ -163,7 +163,7 @@ export function renderLlmsTxt() {
   ).join('\n');
   return `# avd-ops public demo
 
-> Unified public interactive demo hub for avd-ops on static Contoso sample data. Zero auth, zero backend state, zero Azure spend.
+> Unified public interactive demo hub for avd-ops on static Contoso sample data. Zero auth, no user data is stored by the app, zero Azure spend.
 
 Base URL: ${APP_ORIGIN}/
 
@@ -196,7 +196,7 @@ Use this skill when exploring or automating browser interactions on \`https://av
 ## Guarantees
 
 - Every portal runs on static Contoso sample data in the browser.
-- Zero sign-in, zero backend storage, zero Azure spend, and read-only HTTP (\`GET\` / \`HEAD\`).
+- Zero sign-in, no user data is stored by the app, zero Azure spend, and read-only HTTP (\`GET\` / \`HEAD\`).
 - ${DISCLAIMER.summaryLong} ${DISCLAIMER.oneLine}
 
 ## Available portals

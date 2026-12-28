@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PORTAL_ROUTES, hasUnsafeRawPath, resolveTarget } from '../src/routes.mjs';
 import { renderHubHtml } from '../src/hub.mjs';
-import { DEPLOY_CSP, WORKBENCH_CSP, handleRequest, isZoneAPath } from '../src/index.mjs';
+import { DEPLOY_CSP, HUB_CUSTOMIZER_CSP, WORKBENCH_CSP, enforceFrameAncestorsNone, handleRequest, isZoneAPath } from '../src/index.mjs';
 import { prefersMarkdown } from '../src/agent.mjs';
 import { DISCLAIMER } from '../../../scripts/site/disclaimer.mjs';
 
@@ -232,7 +232,7 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
     const redirRes = await handleRequest(new Request(reqUrl));
     assert.equal(redirRes.status, 301, reqUrl);
     assert.equal(redirRes.headers.get('location'), expectedLocation, reqUrl);
-    assert.equal(redirRes.headers.get('cache-control'), null, reqUrl);
+    assert.equal(redirRes.headers.get('cache-control'), 'public, max-age=86400', reqUrl);
     assert.equal(redirRes.headers.get('x-content-type-options'), 'nosniff', reqUrl);
     assert.equal(redirRes.headers.get('referrer-policy'), 'no-referrer', reqUrl);
     assert.match(redirRes.headers.get('permissions-policy') || '', /camera=\(\)/, reqUrl);
@@ -264,17 +264,17 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
   const assistantNoSlashRes = await handleRequest(new Request('https://avd-ops.app/assistant'));
   assert.equal(assistantNoSlashRes.status, 301);
   assert.equal(assistantNoSlashRes.headers.get('location'), 'https://avd-ops.app/workbench/');
-  assert.equal(assistantNoSlashRes.headers.get('cache-control'), null);
+  assert.equal(assistantNoSlashRes.headers.get('cache-control'), 'public, max-age=86400');
 
   const assistantRes = await handleRequest(new Request('https://avd-ops.app/assistant/'));
   assert.equal(assistantRes.status, 301);
   assert.equal(assistantRes.headers.get('location'), 'https://avd-ops.app/workbench/');
-  assert.equal(assistantRes.headers.get('cache-control'), null);
+  assert.equal(assistantRes.headers.get('cache-control'), 'public, max-age=86400');
 
   const assistantSubRes = await handleRequest(new Request('https://avd-ops.app/assistant/app.js?v=1'));
   assert.equal(assistantSubRes.status, 301);
   assert.equal(assistantSubRes.headers.get('location'), 'https://avd-ops.app/workbench/app.js?v=1');
-  assert.equal(assistantSubRes.headers.get('cache-control'), null);
+  assert.equal(assistantSubRes.headers.get('cache-control'), 'public, max-age=86400');
 
   const migrateNoSlashRes = await handleRequest(new Request('https://avd-ops.app/migrate'));
   assert.equal(migrateNoSlashRes.status, 301);
@@ -364,7 +364,7 @@ test('/workbench/ enforces Zone B CSP Level 3 and /workbench/deploy/ enforces Zo
     const wbRedir = await handleRequest(new Request(bareUrl));
     assert.equal(wbRedir.status, 301, bareUrl);
     assert.equal(wbRedir.headers.get('location'), expectedLoc, bareUrl);
-    assert.equal(wbRedir.headers.get('cache-control'), null, bareUrl);
+    assert.equal(wbRedir.headers.get('cache-control'), 'public, max-age=86400', bareUrl);
     assert.equal(wbRedir.headers.get('content-security-policy-report-only'), null, bareUrl);
     assert.equal(wbRedir.headers.get('referrer-policy'), 'no-referrer', bareUrl);
     assert.equal(wbRedir.headers.get('x-content-type-options'), 'nosniff', bareUrl);
@@ -697,5 +697,141 @@ test('avd-ops.app ARD catalog (did:web:avd-ops.app) stays distinct from site/.we
   for (const entry of devArd.entries) {
     assert.match(entry.identifier, /^urn:air:avd-ops\.dev:/);
     assert.match(entry.url, /^https:\/\/avd-ops\.dev\//);
+  }
+});
+
+test('ADR 0070 privacy/legal redirects, footer links, observability opt-out, and HTTP header hardening', async () => {
+  const expectedHsts = 'max-age=31536000; includeSubDomains';
+  const expectedPermissions = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()';
+  const expectedMinimalCsp = "default-src 'none'; frame-ancestors 'none'";
+  const expectedHubCustomizerCsp =
+    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
+
+  assert.equal(HUB_CUSTOMIZER_CSP, expectedHubCustomizerCsp);
+  assert.doesNotMatch(expectedPermissions, /display-capture/);
+
+  // Strict JSON.parse validation of wrangler.jsonc observability flags (no JSONC comments allowed).
+  const wranglerCfg = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
+  assert.deepEqual(wranglerCfg.observability, {
+    enabled: false,
+    logs: { enabled: false, persist: false },
+    traces: { enabled: false, persist: false }
+  });
+
+  // /privacy{,/,.html} and /legal{,/,.html} 301 redirects with security headers and 1-day cache.
+  const redirectCases = [
+    ['/privacy', 'https://avd-ops.dev/privacy.html'],
+    ['/privacy/', 'https://avd-ops.dev/privacy.html'],
+    ['/privacy.html', 'https://avd-ops.dev/privacy.html'],
+    ['/legal', 'https://avd-ops.dev/legal.html'],
+    ['/legal/', 'https://avd-ops.dev/legal.html'],
+    ['/legal.html', 'https://avd-ops.dev/legal.html']
+  ];
+  for (const [path, expectedLocation] of redirectCases) {
+    assert.deepEqual(resolveTarget(new URL(`https://avd-ops.app${path}`)), {
+      kind: 'redirect',
+      location: expectedLocation,
+      status: 301
+    });
+    const res = await handleRequest(new Request(`https://avd-ops.app${path}`));
+    assert.equal(res.status, 301, path);
+    assert.equal(res.headers.get('location'), expectedLocation, path);
+    assert.equal(res.headers.get('cache-control'), 'public, max-age=86400', path);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff', path);
+    assert.equal(res.headers.get('referrer-policy'), 'strict-origin-when-cross-origin', path);
+    assert.equal(res.headers.get('strict-transport-security'), expectedHsts, path);
+    assert.equal(res.headers.get('permissions-policy'), expectedPermissions, path);
+    assert.doesNotMatch(res.headers.get('permissions-policy') || '', /display-capture/, path);
+  }
+
+  // Existing 301 /migrate redirect also carries security headers and public cache.
+  const migrateRes = await handleRequest(new Request('https://avd-ops.app/migrate'));
+  assert.equal(migrateRes.status, 301);
+  assert.equal(migrateRes.headers.get('cache-control'), 'public, max-age=86400');
+  assert.equal(migrateRes.headers.get('strict-transport-security'), expectedHsts);
+  assert.equal(migrateRes.headers.get('permissions-policy'), expectedPermissions);
+
+  // / and /customizer/ HTML responses enforce HUB_CUSTOMIZER_CSP, HSTS, Permissions-Policy, and Privacy+Legal links.
+  for (const path of ['/', '/customizer/']) {
+    const res = await handleRequest(new Request(`https://avd-ops.app${path}`, { headers: { accept: 'text/html' } }));
+    assert.equal(res.status, 200, path);
+    assert.equal(res.headers.get('content-security-policy'), expectedHubCustomizerCsp, path);
+    assert.equal(res.headers.get('strict-transport-security'), expectedHsts, path);
+    assert.equal(res.headers.get('permissions-policy'), expectedPermissions, path);
+    assert.doesNotMatch(res.headers.get('permissions-policy') || '', /display-capture/, path);
+    const html = await res.text();
+    assert.ok(html.includes('href="https://avd-ops.dev/privacy.html">Privacy</a>'), `${path} missing Privacy footer link`);
+    assert.ok(html.includes('href="https://avd-ops.dev/legal.html">Legal</a>'), `${path} missing Legal footer link`);
+  }
+
+  // Markdown (.md / Accept: text/markdown), 404, and 405 responses enforce minimal CSP, HSTS, and Permissions-Policy.
+  const minimalCspRequests = [
+    new Request('https://avd-ops.app/', { headers: { accept: 'text/markdown' } }),
+    new Request('https://avd-ops.app/customizer/', { headers: { accept: 'text/markdown' } }),
+    new Request('https://avd-ops.app/index.md'),
+    new Request('https://avd-ops.app/customizer/index.md'),
+    new Request('https://avd-ops.app/.well-known/agent-skills/avd-ops-demo-hub/SKILL.md'),
+    new Request('https://avd-ops.app/does-not-exist'),
+    new Request('https://avd-ops.app/', { method: 'POST' })
+  ];
+  for (const req of minimalCspRequests) {
+    const res = await handleRequest(req);
+    assert.equal(res.headers.get('content-security-policy'), expectedMinimalCsp, `${req.method} ${req.url}`);
+    assert.equal(res.headers.get('strict-transport-security'), expectedHsts, `${req.method} ${req.url}`);
+    assert.equal(res.headers.get('permissions-policy'), expectedPermissions, `${req.method} ${req.url}`);
+  }
+
+  // Helper unit checks for preserve-and-replace frame-ancestors 'none'.
+  assert.equal(enforceFrameAncestorsNone(null), "frame-ancestors 'none'");
+  assert.equal(enforceFrameAncestorsNone('   '), "frame-ancestors 'none'");
+  assert.equal(
+    enforceFrameAncestorsNone("default-src 'self'"),
+    "default-src 'self'; frame-ancestors 'none'"
+  );
+  assert.equal(
+    enforceFrameAncestorsNone("default-src 'self'; "),
+    "default-src 'self'; frame-ancestors 'none'"
+  );
+  assert.equal(
+    enforceFrameAncestorsNone("default-src 'self'; frame-ancestors https://example.com; img-src 'self'"),
+    "default-src 'self'; frame-ancestors 'none'; img-src 'self'"
+  );
+  assert.equal(
+    enforceFrameAncestorsNone("default-src 'self'; FRAME-ANCESTORS *; frame-ancestors https://other.example;"),
+    "default-src 'self'; frame-ancestors 'none'"
+  );
+
+  // Proxied /linecheck/*, /benchmark/*, and /assets/* preserve upstream CSP and enforce frame-ancestors 'none'.
+  const proxiedCases = [
+    [
+      'https://avd-ops.app/linecheck/',
+      null,
+      "frame-ancestors 'none'"
+    ],
+    [
+      'https://avd-ops.app/benchmark/',
+      "default-src 'self'; script-src 'self';",
+      "default-src 'self'; script-src 'self'; frame-ancestors 'none'"
+    ],
+    [
+      'https://avd-ops.app/assets/avd-ops.css',
+      "default-src 'self'; frame-ancestors https://example.com; style-src 'self';",
+      "default-src 'self'; frame-ancestors 'none'; style-src 'self'"
+    ]
+  ];
+  for (const [reqUrl, upstreamCsp, expectedCsp] of proxiedCases) {
+    const res = await handleRequest(
+      new Request(reqUrl),
+      async () => {
+        const headers = new Headers({ 'content-type': 'text/html' });
+        if (upstreamCsp !== null) headers.set('content-security-policy', upstreamCsp);
+        return new Response('ok', { status: 200, headers });
+      }
+    );
+    assert.equal(res.status, 200, reqUrl);
+    assert.equal(res.headers.get('content-security-policy'), expectedCsp, reqUrl);
+    assert.equal(res.headers.get('strict-transport-security'), expectedHsts, reqUrl);
+    assert.equal(res.headers.get('permissions-policy'), expectedPermissions, reqUrl);
+    assert.doesNotMatch(res.headers.get('permissions-policy') || '', /display-capture/, reqUrl);
   }
 });

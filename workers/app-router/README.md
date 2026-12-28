@@ -1,6 +1,6 @@
 # avd-ops.app Worker (`app-router`)
 
-Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso sample data (zero auth, zero backend, zero Azure spend), while `https://avd-ops.dev/` remains the project site and documentation.
+Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso sample data (zero auth, no user data is stored by the app, zero Azure spend; Cloudflare and GitHub still handle standard infrastructure transport metadata during delivery), while `https://avd-ops.dev/` remains the project site and documentation.
 
 ## Routes
 
@@ -26,6 +26,8 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 | `/deploy/*` | Permanent `301` redirect to `/workbench/deploy/*` (Zone A `DEPLOY_CSP` preserved) |
 | `/assess/*` | Permanent `301` redirect to `/workbench/assess/*` (Zone A `DEPLOY_CSP` preserved) |
 | `/status/*` | Permanent `301` redirect to `/workbench/status/*` (Zone A `DEPLOY_CSP` preserved) |
+| `/privacy`, `/privacy/`, `/privacy.html` | Permanent `301` redirect to `https://avd-ops.dev/privacy.html` |
+| `/legal`, `/legal/`, `/legal.html` | Permanent `301` redirect to `https://avd-ops.dev/legal.html` |
 | `/migrate/*` | Redirects to Decision `0034` (`https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html`) |
 
 Requests with unsafe raw paths (percent-encoded route-control prefixes `/workbench`, `/assess`, `/status`, `/deploy`, double-encoding `%25`, `%00`, backslashes, `..`, or malformed `%ZZ`) fail closed before routing with `HTTP 400`, `Cache-Control: no-store`, and Zone A `DEPLOY_CSP`.

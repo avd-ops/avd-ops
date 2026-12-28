@@ -100,7 +100,7 @@ ${renderNoticeHtml('https://avd-ops.dev/', { extraBullets: [DISCLAIMER.demoNote]
 </div>
 </main>
 </div>
-<footer class="foot"><div class="in"><p>Project documentation and the Brand v3 reference live at <a href="https://avd-ops.dev/">avd-ops.dev</a>.</p>
+<footer class="foot"><div class="in"><p>Project documentation and the Brand v3 reference live at <a href="https://avd-ops.dev/">avd-ops.dev</a>. <a href="https://avd-ops.dev/legal.html">Legal</a> &middot; <a href="https://avd-ops.dev/privacy.html">Privacy</a></p>
 <p>Every repo is open source, under MIT unless a folder says otherwise. Azure, Azure Virtual Desktop, Microsoft Entra, Intune and FSLogix are trademarks of Microsoft. Third-party product names and trademarks belong to their respective owners and appear for neutral technical identification only.</p>
 <p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div></footer>
 <script type="module" src="/assets/customizer.js"></script>

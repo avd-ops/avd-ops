@@ -1,7 +1,7 @@
 // Writes the two starters in templates/ (docs/design-system.md, "Start a new page"): page.html, a page for a
 // sibling repo that links a vendored copy of the design system and needs no inline script or style, and
 // artifact.html, one self-contained file for a Claude artifact, with the tokens, the shell and theme.js inlined
-// and the fonts from Google Fonts (the only font host an artifact may load). Both are built from the same
+// and system fallback font stacks (zero external font CDN requests). Both are built from the same
 // stylesheets and shell pieces as avd-ops.dev, so they never drift from a release.
 // Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
@@ -16,8 +16,6 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const asset = (f) => readFileSync(join(root, 'site/assets', f), 'utf8');
 const BASE = asset('avd-ops.css');
 const SITE = 'https://avd-ops.dev/';
-export const FONTS = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@600&family=Schibsted+Grotesk:wght@600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap';
-
 export const VERSION = (BASE.match(/^\/\* avd-ops design system v(\d+\.\d+\.\d+) /) || [])[1];
 
 // The bar without the switcher and the menu: a single page has no side list. A page that wants the switcher
@@ -39,7 +37,7 @@ const SAMPLE = `<!-- page:start (replace from here to page:end with the page's o
 <p><a class="cta" href="#start">Primary action</a><a class="cta ghost" href="${SITE}">avd-ops.dev</a></p>
 <h2 id="start">A section</h2>
 <div class="card"><p class="eyebrow">Card</p><p>A surface with a border, for one thing that stands apart. Status pills: <span class="status s-built">built</span> <span class="status s-design">design</span> <span class="status s-slice">slice</span></p></div>
-<div class="tbl"><table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody><tr><td>Round trip to the nearest region</td><td>42 ms</td></tr><tr><td>Fonts</td><td>served with the page</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody><tr><td>Round trip to the nearest region</td><td>42 ms</td></tr><tr><td>Fonts</td><td>local or system fonts (zero external CDNs)</td></tr></tbody></table></div>
 <pre><code>git clone https://github.com/avd-ops/avd-ops.git</code></pre>
 <!-- page:end -->`;
 
@@ -74,7 +72,7 @@ ${foot('Part of the avd-ops family. Something wrong? Open an issue or a pull req
 `;
 }
 
-// avd-ops.css without its @font-face rules (an artifact loads the same families from Google Fonts), then the shell.
+// avd-ops.css without its @font-face rules (an artifact uses local system font stacks with zero external font CDNs), then the shell.
 const css = () => `${BASE.replace(/^\/\*[\s\S]*?\*\/\n+/, '').replace(/^@font-face\{.*\}\n/gm, '').trim()}\n${asset('avd-ops-shell.css').replace(/^\/\*[\s\S]*?\*\/\n+/, '').trim()}`;
 const js = () => asset('theme.js').replace(/^\/\*[\s\S]*?\*\/\n/, '').trim();
 const dataUri = (f) => `data:image/svg+xml;base64,${Buffer.from(asset(f)).toString('base64')}`;
@@ -85,9 +83,6 @@ export function artifact() {
 <title>Page title</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="icon" href="${dataUri('brand/favicon.svg')}" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="${FONTS}">
 <style>
 /* avd-ops design system v${VERSION}: avd-ops.css and avd-ops-shell.css, inlined. Page styles go after this block, built on the tokens. */
 ${css()}

@@ -18,6 +18,41 @@ const DEFAULT_PORTALS = [
   { prefix: '/customizer/', title: 'Customizer', repo: 'avd-ops', summary: 'Customize color palettes, typography pairings, and brand marks, then export adopter-theme.css.' },
 ];
 
+const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+const LABEL_RE = /^[\w .,&+:()/-]*$/;
+const MAX_LABEL_LEN = 80;
+const PRESET_IDS = new Set(PALETTE_PRESETS.map((p) => p.id));
+const FONT_IDS = new Set(FONT_PRESETS.map((f) => f.id));
+
+function validateCustomizerInput(input) {
+  if (input === undefined || input === null) return {};
+  if (typeof input !== 'object' || Array.isArray(input)) throw new Error('Input must be an object.');
+  const out = {};
+  if (input.presetId !== undefined) {
+    if (typeof input.presetId !== 'string' || !PRESET_IDS.has(input.presetId)) throw new Error('Invalid presetId.');
+    out.presetId = input.presetId;
+  }
+  if (input.fontId !== undefined) {
+    if (typeof input.fontId !== 'string' || !FONT_IDS.has(input.fontId)) throw new Error('Invalid fontId.');
+    out.fontId = input.fontId;
+  }
+  for (const key of ['lightAccent', 'darkAccent', 'brand', 'shell']) {
+    if (input[key] === undefined) continue;
+    if (typeof input[key] !== 'string' || input[key].length > 7 || !HEX_RE.test(input[key])) {
+      throw new Error(`Invalid hex color for ${key}.`);
+    }
+    out[key] = input[key];
+  }
+  for (const key of ['wordmark', 'tagline']) {
+    if (input[key] === undefined) continue;
+    if (typeof input[key] !== 'string' || input[key].length > MAX_LABEL_LEN || !LABEL_RE.test(input[key])) {
+      throw new Error(`Invalid characters or length for ${key}.`);
+    }
+    out[key] = input[key];
+  }
+  return out;
+}
+
 function buildTools({ portals = DEFAULT_PORTALS, includeCustomizer = false } = {}) {
   const tools = [
     {
@@ -117,14 +152,14 @@ function buildTools({ portals = DEFAULT_PORTALS, includeCustomizer = false } = {
         inputSchema: {
           type: 'object',
           properties: {
-            presetId: { type: 'string', description: 'Palette preset id (e.g., teal, cobalt, slate, forest, amber).' },
-            fontId: { type: 'string', description: 'Font pairing id (e.g., grotesk-inter, grotesk-plex, system-sans).' },
-            lightAccent: { type: 'string', description: 'Optional custom light-mode --accent hex color.' },
-            darkAccent: { type: 'string', description: 'Optional custom dark-mode --accent hex color.' },
-            brand: { type: 'string', description: 'Optional custom --brand hex color.' },
-            shell: { type: 'string', description: 'Optional custom --shell hex color.' },
-            wordmark: { type: 'string', description: 'Optional brand wordmark label.' },
-            tagline: { type: 'string', description: 'Optional brand tagline label.' },
+            presetId: { type: 'string', enum: PALETTE_PRESETS.map((p) => p.id), description: 'Palette preset id (e.g., teal, cobalt, slate, forest, amber).' },
+            fontId: { type: 'string', enum: FONT_PRESETS.map((f) => f.id), description: 'Font pairing id (e.g., grotesk-inter, grotesk-plex, system-sans).' },
+            lightAccent: { type: 'string', maxLength: 7, pattern: '^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$', description: 'Optional custom light-mode --accent hex color.' },
+            darkAccent: { type: 'string', maxLength: 7, pattern: '^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$', description: 'Optional custom dark-mode --accent hex color.' },
+            brand: { type: 'string', maxLength: 7, pattern: '^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$', description: 'Optional custom --brand hex color.' },
+            shell: { type: 'string', maxLength: 7, pattern: '^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$', description: 'Optional custom --shell hex color.' },
+            wordmark: { type: 'string', maxLength: MAX_LABEL_LEN, pattern: '^[\\w .,&+:()/-]*$', description: 'Optional brand wordmark label.' },
+            tagline: { type: 'string', maxLength: MAX_LABEL_LEN, pattern: '^[\\w .,&+:()/-]*$', description: 'Optional brand tagline label.' },
           },
           additionalProperties: false,
         },
@@ -138,7 +173,7 @@ function buildTools({ portals = DEFAULT_PORTALS, includeCustomizer = false } = {
         },
         annotations: { readOnlyHint: true, openWorldHint: false },
         execute: async (input = {}) => {
-          const safeInput = input && typeof input === 'object' ? input : {};
+          const safeInput = validateCustomizerInput(input);
           const config = {
             presetId: safeInput.presetId || PALETTE_PRESETS[0].id,
             fontId: safeInput.fontId || FONT_PRESETS[0].id,

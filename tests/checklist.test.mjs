@@ -117,3 +117,106 @@ test('progress counts manual ticks and leaves out sections that do not count', (
   assert.ok(validate({ ...d, sections: [{ id: 's', title: 'S', items: [{ id: 'l', kind: 'manual', text: 'x', link: 'https://example.com/' }] }] }).length, 'links stay on github.com');
   for (const repos of [undefined, []]) assert.ok(validate({ ...d, sections: [{ id: 's', title: 'S', items: [{ id: 'v', kind: 'pvr', text: 'x', repos }] }] }).length, 'a setting line needs repos');
 });
+
+test('checklist startup makes zero external fetches and zero localStorage writes', async () => {
+  const fetchCalls = [];
+  const storageSet = [];
+  const storageRemoved = [];
+  const listeners = new Map();
+
+  const makeEl = (tag) => {
+    const attrs = new Map();
+    const children = [];
+    return {
+      tagName: tag,
+      attrs,
+      children,
+      disabled: false,
+      checked: false,
+      textContent: '',
+      className: '',
+      max: 0,
+      value: 0,
+      setAttribute: (k, v) => attrs.set(k, v),
+      getAttribute: (k) => attrs.get(k),
+      append: (...kids) => children.push(...kids),
+      replaceChildren: () => { children.length = 0; },
+      addEventListener: (evt, fn) => listeners.set(`${tag}:${evt}`, fn),
+    };
+  };
+
+  const elements = new Map([
+    ['#check', makeEl('check')],
+    ['#reset', makeEl('reset')],
+    ['#checklist', makeEl('checklist')],
+    ['#updated', makeEl('updated')],
+    ['#progress', makeEl('progress')],
+    ['#meter', makeEl('meter')],
+    ['#checked', makeEl('checked')],
+  ]);
+
+  const origDoc = globalThis.document;
+  const origStorage = globalThis.localStorage;
+  const origFetch = globalThis.fetch;
+
+  globalThis.document = {
+    querySelector: (sel) => elements.get(sel) || null,
+    createElement: (tag) => makeEl(tag),
+  };
+  globalThis.localStorage = {
+    getItem: () => null,
+    setItem: (k, v) => storageSet.push([k, v]),
+    removeItem: (k) => storageRemoved.push(k),
+  };
+  globalThis.fetch = async (url, opts) => {
+    fetchCalls.push({ url, opts });
+    if (url === 'checklist.json') {
+      return { ok: true, status: 200, headers: new Map(), json: async () => data };
+    }
+    return {
+      ok: true,
+      status: 200,
+      headers: new Map([['x-ratelimit-remaining', '50'], ['x-ratelimit-reset', String(Math.floor(Date.now() / 1000) + 3600)]]),
+      json: async () => ({ state: 'open', mergeable_state: 'clean', title: 'Test PR', html_url: 'https://evil.example/pr/1' }),
+    };
+  };
+
+  let mod;
+  try {
+    mod = await import(`../site/assets/checklist.js?t=${Date.now()}`);
+    const timer = await mod.start();
+    if (timer !== null) clearInterval(timer);
+
+    assert.equal(fetchCalls.length, 1);
+    assert.equal(fetchCalls[0].url, 'checklist.json');
+    assert.ok(storageRemoved.includes('avd-ops-checklist-cache'), 'purges legacy cache key');
+    assert.equal(storageSet.length, 0, 'zero localStorage.setItem calls on load');
+
+    // Click-triggered check must omit credentials/referrer and keep cache in memory only.
+    const onCheck = listeners.get('check:click');
+    assert.equal(typeof onCheck, 'function');
+    await onCheck();
+    const ghCalls = fetchCalls.filter((c) => String(c.url).startsWith('https://api.github.com/'));
+    assert.ok(ghCalls.length > 0, 'click triggers api.github.com requests');
+    for (const c of ghCalls) {
+      assert.equal(c.opts.credentials, 'omit');
+      assert.equal(c.opts.referrerPolicy, 'no-referrer');
+    }
+    assert.equal(storageSet.length, 0, 'check results stay strictly in memory');
+
+    // Invalid html_url from API must never appear in rendered links.
+    const htmlDump = JSON.stringify(elements.get('#checklist'), (k, v) => (k === 'attrs' ? Object.fromEntries(v) : v));
+    assert.ok(!htmlDump.includes('evil.example'), 'non-github.com html_url must be rejected');
+
+    // HTML disclosure mentions click-triggered checks and ticks key.
+    const html = read('site/checklist.html');
+    assert.match(html, /Check now/);
+    assert.match(html, /avd-ops-checklist-ticks/);
+    assert.doesNotMatch(html, /checks again by itself/i);
+  } finally {
+    if (mod?.stop) mod.stop();
+    globalThis.document = origDoc;
+    globalThis.localStorage = origStorage;
+    globalThis.fetch = origFetch;
+  }
+});

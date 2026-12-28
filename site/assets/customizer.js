@@ -10,8 +10,14 @@ import {
   evaluatePaletteContrast,
   generateAdopterCss,
   generateDropInSnippet,
+  sanitizeSvg,
   svgToDataUri,
 } from './customizer-core.js';
+
+const MAX_SVG_BYTES = 128 * 1024;
+const MAX_RASTER_BYTES = 2 * 1024 * 1024;
+const ALLOWED_RASTER_TYPES = new Set(['image/png', 'image/webp', 'image/jpeg']);
+const RASTER_EXT_RE = /\.(png|webp|jpe?g)$/i;
 
 const root = document.getElementById('customizer-panel');
 if (root) {
@@ -133,7 +139,12 @@ if (root) {
       else window.AvdOpsTheme.set({
         presetId: state.presetId,
         fontId: state.fontId,
-        customCss: state.customColors ? css : undefined,
+        ...(state.customColors ? {
+          lightAccent: state.lightAccent,
+          darkAccent: state.darkAccent,
+          brand: state.brand,
+          shell: state.shell,
+        } : {}),
       });
       syncing = false;
     }
@@ -214,18 +225,37 @@ if (root) {
     fileInputEl.addEventListener('change', () => {
       const file = fileInputEl.files && fileInputEl.files[0];
       if (!file) return;
+      const name = String(file.name || '');
+      const type = String(file.type || '').toLowerCase();
+      const isSvg = (type === 'image/svg+xml' && (!name || /\.svg$/i.test(name))) || (type === '' && /\.svg$/i.test(name));
+      const isRaster = ALLOWED_RASTER_TYPES.has(type) && RASTER_EXT_RE.test(name);
+      if (!isSvg && !isRaster) {
+        fileInputEl.value = '';
+        state.markDataUri = null;
+        updateBrandPreview();
+        return;
+      }
+      if (file.size > (isSvg ? MAX_SVG_BYTES : MAX_RASTER_BYTES)) {
+        fileInputEl.value = '';
+        state.markDataUri = null;
+        updateBrandPreview();
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
         if (typeof reader.result !== 'string') return;
-        if (file.type === 'image/svg+xml' || file.name.endsWith('.svg')) {
-          if (svgInputEl) svgInputEl.value = reader.result;
-          state.markDataUri = svgToDataUri(reader.result);
-        } else {
+        if (isSvg) {
+          const clean = sanitizeSvg(reader.result);
+          if (svgInputEl) svgInputEl.value = clean;
+          state.markDataUri = clean ? svgToDataUri(clean) : null;
+        } else if (/^data:image\/(png|webp|jpeg);base64,/i.test(reader.result)) {
           state.markDataUri = reader.result;
+        } else {
+          state.markDataUri = null;
         }
         updateBrandPreview();
       };
-      if (file.type === 'image/svg+xml' || file.name.endsWith('.svg')) {
+      if (isSvg) {
         reader.readAsText(file);
       } else {
         reader.readAsDataURL(file);

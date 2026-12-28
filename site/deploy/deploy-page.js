@@ -1527,7 +1527,7 @@
       }
     });
 
-    // Wipe ALL sensitive/CAF form fields, file inputs, status previews, and in-memory state on pagehide.
+    // Wipe ALL sensitive/CAF form fields, file inputs, status previews, and in-memory state on pagehide (best-effort for bfcache/restore).
     const wipeTransientState = () => {
       [
         'cfg-sub', 'cfg-tenant', 'cfg-approved-subs', 'cfg-existing-vnet', 'cfg-subnet-id',
@@ -1539,7 +1539,9 @@
         'report-desc', 'report-terms', 'report-preview',
       ].forEach((id) => {
         const el = $(id);
-        if (el) el.value = '';
+        if (!el) return;
+        if ('value' in el) el.value = '';
+        else el.textContent = '';
       });
       if ($('cfg-caf-delimiter')) $('cfg-caf-delimiter').value = '__unset__';
       ['intake-file', 'state-load-file', 'caf-org-file', 'caf-stamp-file'].forEach((id) => {

@@ -328,6 +328,9 @@
     <loc>https://avd-ops.dev/docs/decisions/0069-avd-azure-local-and-hybrid-family-support.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/docs/decisions/0070-gdpr-and-eprivacy-compliance-baseline.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/docs/decisions/</loc>
   </url>
   <url>
@@ -455,6 +458,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/metrics.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/privacy.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/releases.html</loc>

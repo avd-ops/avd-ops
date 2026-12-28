@@ -583,6 +583,13 @@
    "status": "proposed"
   },
   {
+   "id": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md",
+   "title": "0070. Establish GDPR and ePrivacy zero-tracking compliance baseline",
+   "url": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.html",
+   "topic": "decisions",
+   "status": "proposed"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -2633,6 +2640,34 @@
    "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
   },
   {
+   "source": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md",
+   "target": "decisions/0007-starters-not-a-theme-repo.md"
+  },
+  {
+   "source": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md",
+   "target": "decisions/0004-submissions-are-github-issue-forms.md"
+  },
+  {
+   "source": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md",
+   "target": "decisions/0005-one-app-shell-for-every-page.md"
+  },
+  {
+   "source": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md",
+   "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
+  },
+  {
+   "source": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md",
+   "target": "decisions/0054-agent-readiness-for-avd-ops-sites.md"
+  },
+  {
+   "source": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
+   "source": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md",
+   "target": "decisions/0067-caf-naming-tagging-and-governance-bindings.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -2907,6 +2942,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0069-avd-azure-local-and-hybrid-family-support.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",

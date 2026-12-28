@@ -109,6 +109,11 @@ ${allLayers.map((l) => `<button class="chip rm-chip-btn" type="button" data-filt
   const bodyHtml = `<p class="eyebrow">Activity &amp; leaderboard</p>
 <h1>Platform activity and repo leaderboard.</h1>
 <p class="lede" data-metrics-lede>Live 30-day engineering velocity, release cadence, and CI health across all ${esc(totals.repos ?? repos.length)} public repositories in <code>repos.json</code> (snapshot as of ${esc(metricsDoc.fetchedAt || 'unknown')}).</p>
+<div class="actions" data-metrics-live>
+<button class="cta ghost" type="button" id="metrics-refresh">Refresh live GitHub stats</button>
+<span class="rm-meta" id="metrics-status" aria-live="polite">Showing the committed snapshot from <code>data/metrics.json</code>.</span>
+</div>
+<p class="rm-meta">Clicking <strong>Refresh live GitHub stats</strong> sends a direct browser request to <code>api.github.com</code> (public repos, no sign-in, no cookies). Rate-limit state is kept in memory only.</p>
 <section aria-labelledby="metrics-kpi-heading">
 <h2 id="metrics-kpi-heading">Platform scoreboard</h2>
 ${kpisHtml}
@@ -142,7 +147,7 @@ ${cardsHtml}
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Metrics &amp; leaderboard | avd-ops</title>
 <meta name="description" content="Gamified 30-day activity leaderboard, CI health, and layer standings across the avd-ops repositories.">
-<script src="assets/metrics.js" defer></script>
+<script type="module" src="assets/metrics.js"></script>
 <!-- shell:head -->
 <!-- /shell:head -->
 </head>

@@ -151,6 +151,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0067. Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37)](docs/knowledge/decisions/0067-caf-naming-tagging-and-governance-bindings.md): accepted
 - [0068. Scoped licensing, trademark policy, and CC BY-SA 4.0 for research](docs/knowledge/decisions/0068-scoped-licensing-trademarks-and-research-cc-by-sa.md): accepted
 - [0069. First-class Azure Local and AVD Hybrid support across the 5-repo core](docs/knowledge/decisions/0069-avd-azure-local-and-hybrid-family-support.md): proposed
+- [0070. Establish GDPR and ePrivacy zero-tracking compliance baseline](docs/knowledge/decisions/0070-gdpr-and-eprivacy-compliance-baseline.md): proposed
 
 ## Related knowledge bases
 

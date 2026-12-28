@@ -144,6 +144,7 @@ ${layerSections}
 - [Cloud Shell conventions](${ORIGIN}/docs/getting-started/cloud-shell.md)
 - [Security review](${ORIGIN}/security.html)
 - [Legal notice and trademarks](${ORIGIN}/legal.html)
+- [Privacy notice](${ORIGIN}/privacy.html)
 `;
 }
 
