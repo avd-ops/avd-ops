@@ -62,6 +62,13 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
   reads, only with the owner's go; otherwise open an issue or PR there. The lane rules in CLAUDE.md
   say what does not belong here (most AVD repos take no Terraform, Packer or other HCL).
   Liquidware and ServiceNow are the named partners (`avd-liquidware`, `avd-servicenow`); other vendors (such as Citrix, Nerdio, Omnissa, Login VSI, and Parallels) may be named neutrally as interoperability targets or prior art without implying endorsement or affiliation (`avd-ops` decision 0036).
+- **Adopt Microsoft and permissive open-source upstream first; don't compete ([build or adopt](docs/build-or-adopt.md), [decision 0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)).**
+  Before designing or building a new tool, deployer, or check, inspect official Microsoft upstream
+  repos (`Azure/*`, `microsoft/*`, `Azure-Samples/*`) and active permissive open-source projects
+  (`MIT`, `Apache-2.0`). When an active upstream already covers most of the job (`>= 80%`) and
+  complies with our grounding values (near-zero cost, permissive license, redaction before data
+  leaves, contract-only boundaries, Cloud Shell / offline testability), adopt or chain with it via
+  contracts and contribute gaps upstream instead of building a competing implementation.
 - **Real runs are the source of truth.** When a run shows something the tests missed, fix it, add
   a guard (a test or a check), and record the lesson.
 - **Centralize first (`avd-ops` decision 0046).** Before adding a repo-local guard test, encoding
