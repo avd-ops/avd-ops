@@ -740,3 +740,66 @@ class UpstreamTests(unittest.TestCase):
         }
         self.assertTrue(list(validator.iter_errors(bad)))
 
+
+class PriorArtTests(unittest.TestCase):
+    def _repo(self, name, license_obj):
+        return {
+            "full_name": name,
+            "html_url": f"https://github.com/{name}",
+            "stargazers_count": 42,
+            "pushed_at": "2026-12-28T00:00:00Z",
+            "description": "Sample repo",
+            "license": license_obj,
+        }
+
+    def test_license_labels(self):
+        import prior_art
+
+        self.assertEqual(prior_art._license_label(self._repo("o/a", {"spdx_id": "MIT"})), "MIT")
+        self.assertEqual(prior_art._license_label(self._repo("o/b", {"spdx_id": "NOASSERTION"})), "NOASSERTION")
+        self.assertEqual(prior_art._license_label(self._repo("o/c", None)), "NO-LICENSE")
+        self.assertEqual(prior_art._license_label(self._repo("o/d", {})), "NO-LICENSE")
+
+    def test_repos_includes_spdx_license(self):
+        import prior_art
+
+        items = [
+            self._repo("Azure/example-mit", {"spdx_id": "MIT"}),
+            self._repo("example/no-lic", None),
+        ]
+        with mock.patch.object(prior_art, "github", return_value={"items": items}):
+            rows = prior_art.repos("virtual desktop", 5)
+        self.assertIn("license `MIT`", rows[0])
+        self.assertIn("license `NO-LICENSE`", rows[1])
+
+    def test_org_repos_queries_and_deduplicates(self):
+        import prior_art
+
+        calls = []
+
+        def fake_github(path, params):
+            calls.append((path, params["q"]))
+            if "org:Azure" in params["q"]:
+                return {"items": [self._repo("Azure/one", {"spdx_id": "Apache-2.0"})]}
+            return {
+                "items": [
+                    self._repo("Azure/one", {"spdx_id": "Apache-2.0"}),
+                    self._repo("microsoft/two", {"spdx_id": "MIT"}),
+                ]
+            }
+
+        with mock.patch.object(prior_art, "github", side_effect=fake_github):
+            rows = prior_art.org_repos("mcp", ["Azure", "microsoft"], 5)
+        self.assertEqual(
+            calls,
+            [
+                ("/search/repositories", "org:Azure mcp"),
+                ("/search/repositories", "org:microsoft mcp"),
+            ],
+        )
+        self.assertEqual(len(rows), 2)
+        self.assertIn("Azure/one", rows[0])
+        self.assertIn("license `Apache-2.0`", rows[0])
+        self.assertIn("microsoft/two", rows[1])
+        self.assertIn("license `MIT`", rows[1])
+

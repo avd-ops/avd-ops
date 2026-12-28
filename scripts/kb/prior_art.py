@@ -44,13 +44,38 @@ def section(title: str, fn) -> list[str]:
     return [f"### {title}", *(rows or ["_Nothing found._"]), ""]
 
 
+def _license_label(repo: dict) -> str:
+    lic = repo.get("license")
+    if not isinstance(lic, dict):
+        return "NO-LICENSE"
+    spdx = (lic.get("spdx_id") or "").strip()
+    return spdx or "NO-LICENSE"
+
+
+def _format_repo(r: dict) -> str:
+    desc = f" · {r['description']}" if r.get("description") else ""
+    return (
+        f"- [{r['full_name']}]({r['html_url']}) · {r['stargazers_count']}★ · "
+        f"license `{_license_label(r)}` · updated {r['pushed_at'][:10]}{desc}"
+    )
+
+
+def org_repos(query: str, orgs: list[str], limit: int) -> list[str]:
+    seen: set[str] = set()
+    rows: list[str] = []
+    for org in orgs:
+        data = github("/search/repositories", {"q": f"org:{org} {query}", "sort": "stars", "per_page": limit})
+        for r in data.get("items", []):
+            name = r["full_name"]
+            if name not in seen:
+                seen.add(name)
+                rows.append(_format_repo(r))
+    return rows
+
+
 def repos(query: str, limit: int) -> list[str]:
     data = github("/search/repositories", {"q": query, "sort": "stars", "per_page": limit})
-    return [
-        f"- [{r['full_name']}]({r['html_url']}) · {r['stargazers_count']}★ · "
-        f"updated {r['pushed_at'][:10]}" + (f" · {r['description']}" if r.get("description") else "")
-        for r in data.get("items", [])
-    ]
+    return [_format_repo(r) for r in data.get("items", [])]
 
 
 def code(query: str, limit: int) -> list[str]:
@@ -85,12 +110,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("query", help='what you are about to build, e.g. "prompt caching"')
     parser.add_argument("--limit", type=int, default=10)
+    parser.add_argument(
+        "--orgs",
+        default="",
+        help="comma-separated GitHub orgs to query first, e.g. Azure,microsoft,Azure-Samples",
+    )
     args = parser.parse_args()
+    orgs = [o.strip() for o in args.orgs.split(",") if o.strip()]
 
     out = [f"## Prior art: {args.query}", ""]
     out += ["### Already in our knowledge base", *(search_kb(args.query.split()) or ["_Nothing yet._"]), ""]
     for p in kblib.siblings():
         out += section(f"Sibling KB: {p['name']}", lambda p=p: sibling(p, args.query, args.limit))
+    if orgs:
+        out += section("Official vendor repositories", lambda: org_repos(args.query, orgs, args.limit))
     out += section("GitHub repositories", lambda: repos(args.query, args.limit))
     out += section("Code", lambda: code(args.query, args.limit))
     out += section("Issues and pull requests", lambda: issues(args.query, args.limit))
