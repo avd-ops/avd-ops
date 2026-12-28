@@ -17,6 +17,17 @@ The problem in one sentence.
 
 What problem or question forced a choice, in two or three sentences, ending in the question.
 
+## Prior Art and Upstream Validation
+
+Checked official vendor repositories, live protocol/spec versions, and OSS licenses on YYYY-MM-DD before drafting options.
+
+| Source / Repo | License | Checked / Spec | Verdict | Impact on Design |
+| :--- | :--- | :--- | :--- | :--- |
+| `org/repo` | MIT / Apache-2.0 / Excluded | YYYY-MM-DD | Adopt / Interop / Borrow Pattern / Watch / Exclude | One-line impact |
+
+- **Why build:** One sentence naming the specific gap no active permissive upstream covers.
+- **Re-check trigger:** Condition that invalidates this verdict (upstream GA, spec revision, or >30d + scope pivot).
+
 ## Considered Options
 
 How many options were weighed, in one line.
