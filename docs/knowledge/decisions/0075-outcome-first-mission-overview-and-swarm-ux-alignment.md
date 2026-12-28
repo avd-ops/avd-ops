@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: "2026-12-28"
 decision-makers:
   - owner
@@ -52,9 +52,9 @@ Adopt `mission-overview/v1` for a read-only `Mission` tab, Attention strip, `Pla
 
 <!-- more -->
 
-**Pending Amendment to [Decision 0055](0055-avd-workbench-single-pane-of-glass.md) §4:** Upon acceptance (`status: accepted`), this decision amends [Decision 0055](0055-avd-workbench-single-pane-of-glass.md) §4 by expanding the closed shared Artifact schema set from 6 to **7** (adding `mission-overview/v1`) and the closed `ui://avd-workbench/*` MCP App set from 6 to **7** (adding `ui://avd-workbench/mission`), while keeping the frozen 11-tool MCP allowlist unchanged.
+**Amends [Decision 0055](0055-avd-workbench-single-pane-of-glass.md) §4:** This accepted decision amends [Decision 0055](0055-avd-workbench-single-pane-of-glass.md) §4 by expanding the closed shared Artifact schema set from 6 to **7** (adding `mission-overview/v1`) and the closed `ui://avd-workbench/*` MCP App set from 6 to **7** (adding `ui://avd-workbench/mission`), while keeping the frozen 11-tool MCP allowlist unchanged.
 
-**7-Point Fold Gate Status ([Decision 0055](0055-avd-workbench-single-pane-of-glass.md) §4):** `Mission` is a core Zone B Workbench view (not an external portal fold) and satisfies all seven criteria: (1) **Accepted ADR gate:** no implementation ships until this ADR moves from `proposed` to `accepted`; (2) **Trust-Zone CSP fit:** CSP Level 3 Trusted Types with zero inline `<style>`, `style=""`, `<script>`, `eval`, or external `connect-src`; (3) **Zero-write compliance:** strictly read-only L0 UI with zero in-app approve buttons; (4) **Pinned contracts:** closed, versioned `mission-overview/v1` schema wrapped in `envelope.v1.schema.json`; (5) **Payload budget:** fits inside `<= 80 KB` gz JS / `<= 350 KB` gz total; (6) **Automated checks:** passes parity, CSP, `axe-core`, and fail-closed schema checks in §6; (7) **Operator-loop pull:** tightens the primary AVD closed loop (*assess -> design/deploy -> triage -> optimize -> evidence*).
+**7-Point Fold Gate Status ([Decision 0055](0055-avd-workbench-single-pane-of-glass.md) §4):** `Mission` is a core Zone B Workbench view (not an external portal fold) and satisfies all seven criteria: (1) **Accepted ADR gate:** accepted on 2026-12-28 (PR #521 merged; status flipped to `accepted`); (2) **Trust-Zone CSP fit:** CSP Level 3 Trusted Types with zero inline `<style>`, `style=""`, `<script>`, `eval`, or external `connect-src`; (3) **Zero-write compliance:** strictly read-only L0 UI with zero in-app approve buttons; (4) **Pinned contracts:** closed, versioned `mission-overview/v1` schema wrapped in `envelope.v1.schema.json`; (5) **Payload budget:** fits inside `<= 80 KB` gz JS / `<= 350 KB` gz total; (6) **Automated checks:** passes parity, CSP, `axe-core`, and fail-closed schema checks in §6; (7) **Operator-loop pull:** tightens the primary AVD closed loop (*assess -> design/deploy -> triage -> optimize -> evidence*).
 
 ### 1. Unified Shared Artifact Contract (`mission-overview/v1`)
 
@@ -155,11 +155,11 @@ Aligning on `mission-overview/v1` delivers calm, outcome-first multi-agent visib
 
 ## More Information
 
-Related decisions, pending amendments, and sibling repository references.
+Related decisions, amendments, and sibling repository references.
 
 <!-- more -->
 
-- **Pending amendment:** Upon acceptance (`status: accepted`), amends [Decision 0055](0055-avd-workbench-single-pane-of-glass.md) §4 (expanding shared Artifact schemas and `ui://avd-workbench/*` MCP Apps from 6 to 7).
+- **Amends:** Amends [Decision 0055](0055-avd-workbench-single-pane-of-glass.md) §4 (expanding shared Artifact schemas and `ui://avd-workbench/*` MCP Apps from 6 to 7).
 - Related decisions: [0012](0012-desktop-devops-for-avd-win365-and-intune.md), [0025](0025-unify-remediate-and-swarm-assistants.md), [0047](0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0055](0055-avd-workbench-single-pane-of-glass.md), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0068](0068-scoped-licensing-trademarks-and-research-cc-by-sa.md), and [0073](0073-adaptive-avd-assistant-and-rename.md).
 - Sibling repository page: [`avd-swarm`](../repos/avd-swarm.md).
 - Companion `avd-swarm` specifications: [`docs/workbench-spec.md`](https://github.com/avd-ops/avd-swarm/blob/main/docs/workbench-spec.md), [`docs/mcp-server-spec.md`](https://github.com/avd-ops/avd-swarm/blob/main/docs/mcp-server-spec.md), and [`docs/spec.md`](https://github.com/avd-ops/avd-swarm/blob/main/docs/spec.md).
