@@ -257,6 +257,22 @@ export function resolveTarget(url) {
     };
   }
 
+  if (pathname === '/privacy' || pathname === '/privacy/' || pathname === '/privacy.html') {
+    return {
+      kind: 'redirect',
+      location: 'https://avd-ops.dev/privacy.html',
+      status: 301
+    };
+  }
+
+  if (pathname === '/legal' || pathname === '/legal/' || pathname === '/legal.html') {
+    return {
+      kind: 'redirect',
+      location: 'https://avd-ops.dev/legal.html',
+      status: 301
+    };
+  }
+
   if (pathname === '/migrate' || pathname.startsWith('/migrate/')) {
     return {
       kind: 'redirect',

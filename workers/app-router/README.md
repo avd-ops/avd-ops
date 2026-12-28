@@ -1,6 +1,6 @@
 # avd-ops.app Worker (`app-router`)
 
-Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso sample data (zero auth, zero backend, zero Azure spend), while `https://avd-ops.dev/` remains the project site and documentation.
+Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso sample data (zero auth, no user data is stored by the app, zero Azure spend; Cloudflare and GitHub still handle standard infrastructure transport metadata during delivery), while `https://avd-ops.dev/` remains the project site and documentation.
 
 ## Routes
 
@@ -20,6 +20,8 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 | `/deploy/*` | `https://avd-ops.dev/deploy/*` |
 | `/assess/*` | `https://avd-ops.github.io/avd-current-state/portal/*` |
 | `/interrogate/*` | `https://avd-ops.github.io/avd-current-state/interrogate/*` |
+| `/privacy`, `/privacy/`, `/privacy.html` | Permanent `301` redirect to `https://avd-ops.dev/privacy.html` |
+| `/legal`, `/legal/`, `/legal.html` | Permanent `301` redirect to `https://avd-ops.dev/legal.html` |
 | `/migrate/*` | Redirects to Decision `0034` (`https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html`) |
 | `/status/*` | `https://avd-ops.github.io/avd-current-state/status/*` |
 | `/benchmark/*` | `https://avd-ops.github.io/avd-benchmark/portal/*` |
