@@ -3,7 +3,7 @@ title: "avd-linecheck"
 summary: "End-user browser network check: measures reachability, regional latency, jitter, setup overhead and download sufficiency from the user's device with zero sign-in"
 topic: repos
 status: verified
-last_reviewed: 2026-12-23
+last_reviewed: 2026-12-28
 ---
 
 # avd-linecheck
@@ -22,7 +22,7 @@ It measures what a browser can honestly test from the user's network and names w
 
 <!-- more -->
 
-- Ships workload packs for Azure Virtual Desktop in Commercial (`avd`) and US Government (`avd-gov`), Windows 365 (`w365`), Microsoft Teams VDI (`teams`), Microsoft 365 Core (`m365`), and a generic check (`generic`).
+- Ships workload packs for Azure Virtual Desktop in Commercial (`avd`) and US Government (`avd-gov`), Windows 365 in Commercial (`w365`) and US Government (`w365-gov`), Microsoft Teams VDI (`teams`), Microsoft 365 Core (`m365`), and a generic check (`generic`).
 - Ranks Azure regions by browser HTTPS round-trip time, judges the target region against cited round-trip bands, and flags proxy, tunnel, TLS-inspection setup overhead and inside-the-session vantage caveats.
 - Exports a scrubbed helpdesk JSON result (with optional before-and-after comparison and pre-filled helpdesk link builder) and an assessment intake record (`avd-assess-user-network/v1`), plus text-first guided steps for client logs and Shortpath verification.
 

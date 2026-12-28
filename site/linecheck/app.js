@@ -23,7 +23,7 @@
   const IDS = STEPS.map((s) => s.id);
   const NAMES = { check: 'Check', results: 'Results', context: 'Context', share: 'Share' };
   const PACK_KEY = 'avd-linecheck-pack';
-  const PACK_IDS = ['generic', 'avd', 'avd-gov', 'w365', 'teams', 'm365'];
+  const PACK_IDS = ['generic', 'avd', 'avd-gov', 'w365', 'w365-gov', 'teams', 'm365'];
   const WORKLOAD_IDS = ['avd', 'w365', 'teams', 'm365'];
   const REPO_URL = 'https://github.com/avd-ops/avd-linecheck';
 
@@ -183,7 +183,7 @@
     if (PACK_IDS.includes(savedPack)) {
       $('default-pack').value = savedPack;
       packSelect.value = savedPack;
-      if (savedPack === 'avd-gov' && cloudSelect) cloudSelect.value = 'gov';
+      if ((savedPack === 'avd-gov' || savedPack === 'w365-gov') && cloudSelect) cloudSelect.value = 'gov';
     }
   } catch { /* storage blocked */ }
 
@@ -195,7 +195,7 @@
     } catch { /* storage blocked */ }
     if (PACK_IDS.includes(val)) {
       packSelect.value = val;
-      if (val === 'avd-gov' && cloudSelect) cloudSelect.value = 'gov';
+      if ((val === 'avd-gov' || val === 'w365-gov') && cloudSelect) cloudSelect.value = 'gov';
       syncWorkloadsFromPack();
       selectionChanged();
     }
@@ -328,7 +328,7 @@
 
   function currentCloud() {
     if (cloudSelect && cloudSelect.value === 'gov') return 'gov';
-    if (packSelect.value === 'avd-gov') return 'gov';
+    if (packSelect.value === 'avd-gov' || packSelect.value === 'w365-gov') return 'gov';
     return 'commercial';
   }
 
@@ -338,7 +338,7 @@
 
   function syncWorkloadsFromPack() {
     const p = packSelect.value;
-    const targetWorkload = p === 'avd-gov' ? 'avd' : WORKLOAD_IDS.includes(p) ? p : '';
+    const targetWorkload = p === 'avd-gov' ? 'avd' : p === 'w365-gov' ? 'w365' : WORKLOAD_IDS.includes(p) ? p : '';
     document.querySelectorAll('input[name="workload-id"]').forEach((input) => {
       input.checked = Boolean(targetWorkload && input.value === targetWorkload);
     });
@@ -348,9 +348,10 @@
     const wl = selectedWorkloads();
     const cloud = currentCloud();
     if (wl.length === 1) {
-      packSelect.value = wl[0] === 'avd' && cloud === 'gov' ? 'avd-gov' : wl[0];
+      packSelect.value = cloud === 'gov' && (wl[0] === 'avd' || wl[0] === 'w365') ? `${wl[0]}-gov` : wl[0];
     } else if (wl.length > 1) {
       if (wl.includes('avd')) packSelect.value = cloud === 'gov' ? 'avd-gov' : 'avd';
+      else if (wl.includes('w365')) packSelect.value = cloud === 'gov' ? 'w365-gov' : 'w365';
       else packSelect.value = wl[0];
     }
   }
@@ -359,17 +360,18 @@
     renderSteps();
     initCaptureControls();
     initContextControls();
-    const [generic, avd, avdGov, w365, teams, m365, endpointMap, regionMap] = await Promise.all([
+    const [generic, avd, avdGov, w365, w365Gov, teams, m365, endpointMap, regionMap] = await Promise.all([
       json('packs/generic.json'),
       json('packs/avd.json'),
       json('packs/avd-gov.json'),
       json('packs/w365.json'),
+      json('packs/w365-gov.json'),
       json('packs/teams.json'),
       json('packs/m365.json'),
       json('packs/endpoints.json'),
       json('packs/regions.json')
     ]);
-    const packs = { generic, avd, 'avd-gov': avdGov, w365, teams, m365 };
+    const packs = { generic, avd, 'avd-gov': avdGov, w365, 'w365-gov': w365Gov, teams, m365 };
     for (const pack of Object.values(packs)) {
       const regList = pack.cloud === 'gov' ? regionMap.govRegions : regionMap.regions;
       engine.validatePack(pack, endpointMap, regList);
@@ -388,9 +390,15 @@
       .filter((s) => WORKLOAD_IDS.includes(s));
     const requestedRegion = url.searchParams.get('region');
 
-    if (requestedCloud === 'gov' || requestedPack === 'avd-gov' || /^usgov/.test(requestedRegion || '')) {
+    if (requestedCloud === 'gov' || requestedPack === 'avd-gov' || requestedPack === 'w365-gov' || /^usgov/.test(requestedRegion || '')) {
       if (cloudSelect) cloudSelect.value = 'gov';
-      packSelect.value = 'avd-gov';
+      if (requestedPack === 'w365-gov' || requestedPack === 'w365') {
+        packSelect.value = 'w365-gov';
+      } else if (requestedPack === 'avd-gov' || requestedPack === 'avd' || !requestedPack || !PACK_IDS.includes(requestedPack)) {
+        packSelect.value = 'avd-gov';
+      } else {
+        packSelect.value = requestedPack;
+      }
     } else if (requestedPack && PACK_IDS.includes(requestedPack)) {
       packSelect.value = requestedPack;
     } else if (url.searchParams.has('region')) {
@@ -420,14 +428,19 @@
     }
     if (cloudSelect) {
       cloudSelect.addEventListener('change', () => {
-        if (cloudSelect.value === 'gov' && packSelect.value === 'avd') packSelect.value = 'avd-gov';
-        else if (cloudSelect.value === 'commercial' && packSelect.value === 'avd-gov') packSelect.value = 'avd';
+        if (cloudSelect.value === 'gov') {
+          if (packSelect.value === 'avd') packSelect.value = 'avd-gov';
+          else if (packSelect.value === 'w365') packSelect.value = 'w365-gov';
+        } else if (cloudSelect.value === 'commercial') {
+          if (packSelect.value === 'avd-gov') packSelect.value = 'avd';
+          else if (packSelect.value === 'w365-gov') packSelect.value = 'w365';
+        }
         selectionChanged();
       });
     }
     packSelect.addEventListener('change', () => {
-      if (packSelect.value === 'avd-gov' && cloudSelect) cloudSelect.value = 'gov';
-      else if (packSelect.value === 'avd' && cloudSelect && cloudSelect.value === 'gov') cloudSelect.value = 'commercial';
+      if ((packSelect.value === 'avd-gov' || packSelect.value === 'w365-gov') && cloudSelect) cloudSelect.value = 'gov';
+      else if ((packSelect.value === 'avd' || packSelect.value === 'w365') && cloudSelect && cloudSelect.value === 'gov') cloudSelect.value = 'commercial';
       syncWorkloadsFromPack();
       selectionChanged();
     });
@@ -496,7 +509,7 @@
     const cloud = currentCloud();
     if (!wl.length) return [currentPack()];
     return wl.map((id) => {
-      if (id === 'avd' && cloud === 'gov') return packData.packs['avd-gov'];
+      if (cloud === 'gov' && (id === 'avd' || id === 'w365')) return packData.packs[`${id}-gov`];
       return packData.packs[id];
     }).filter(Boolean);
   }
@@ -571,8 +584,8 @@
       regionSelect.append(new Option(`${region.name} (${region.geo})`, region.id));
     }
     if (regionIds.includes(priorRegion)) regionSelect.value = priorRegion;
-    $('region-label').firstChild.textContent = (pack.id === 'avd' || pack.id === 'avd-gov' || pack.id === 'w365') ? 'Host pool region ' : 'Region to compare ';
-    const hasAvd = wlPacks.some((p) => p.id === 'avd' || p.id === 'avd-gov' || p.id === 'w365');
+    $('region-label').firstChild.textContent = (pack.id === 'avd' || pack.id === 'avd-gov' || pack.id === 'w365' || pack.id === 'w365-gov') ? 'Host pool region ' : 'Region to compare ';
+    const hasAvd = wlPacks.some((p) => p.id === 'avd' || p.id === 'avd-gov' || p.id === 'w365' || p.id === 'w365-gov');
     const hasTeams = wlPacks.some((p) => p.id === 'teams');
     $('avd-links').hidden = !hasAvd;
     if (hasAvd && pack.links && pack.links.endpoints) {
@@ -1038,9 +1051,9 @@
       picker.value = region.id;
       picker.checked = region.id === run.region;
       picker.disabled = result.status !== 'reached' || (
-        run.pack.id === 'avd' && !packData.regionMap.avdTargetRegionIds.includes(region.id)
+        (run.pack.id === 'avd' || run.pack.id === 'w365') && !packData.regionMap.avdTargetRegionIds.includes(region.id)
       ) || (
-        run.pack.id === 'avd-gov' && !(packData.regionMap.avdGovTargetRegionIds || []).includes(region.id)
+        (run.pack.id === 'avd-gov' || run.pack.id === 'w365-gov') && !(packData.regionMap.avdGovTargetRegionIds || []).includes(region.id)
       );
       picker.setAttribute('aria-label', `Use ${region.name} as the target region`);
       picker.addEventListener('change', () => { if (picker.checked) selectTargetRegion(region.id); });
@@ -1088,7 +1101,7 @@
     if (region) return `${region.name} regional timing`;
     return ({
       'site.origin': 'This page',
-      'target-region': (currentPack().id === 'avd' || currentPack().id === 'avd-gov' || currentPack().id === 'w365') ? 'Selected host pool region, measured from this browser' : 'Selected region, measured from this browser',
+      'target-region': (currentPack().id === 'avd' || currentPack().id === 'avd-gov' || currentPack().id === 'w365' || currentPack().id === 'w365-gov') ? 'Selected host pool region, measured from this browser' : 'Selected region, measured from this browser',
       'jitter.primary': 'Jitter to the primary host',
       'slow-samples': 'Slow samples',
       'stalls.primary': 'Timed-out jitter samples',
@@ -1102,6 +1115,7 @@
       'session-host': 'Session host connectivity',
       'wildcard-endpoints': 'Wildcard service endpoints the browser cannot probe',
       'gov.wvd': '*.wvd.azure.us (US Government feed, broker, and gateway wildcard)',
+      'gov.w365.infra': '*.infra.windows365.microsoft.us (Windows 365 Government gateway wildcard)',
       'gov.service': '*.service.windows.cloud.microsoft (US Government service wildcard)',
       'gov.relay': 'UDP 3478 STUN Shortpath (TURN relay is Commercial-only)',
       'teams.media-udp': 'UDP 3478-3481 media relays for Teams VDI SlimCore and WebRTC',
@@ -1496,7 +1510,7 @@
     const cloud = $('hd-cloud').value;
     const packId = $('hd-pack').value;
     const prior = $('hd-region').value;
-    const regions = cloud === 'gov' || packId === 'avd-gov'
+    const regions = cloud === 'gov' || packId === 'avd-gov' || packId === 'w365-gov'
       ? (packData.regionMap.govRegions || [])
       : (packId === 'avd' || packId === 'w365')
         ? packData.regionMap.regions.filter((r) => packData.regionMap.avdTargetRegionIds.includes(r.id))
@@ -1538,16 +1552,21 @@
     if ($('hd-cloud')) {
       $('hd-cloud').value = currentCloud();
       $('hd-cloud').addEventListener('change', () => {
-        if ($('hd-cloud').value === 'gov' && $('hd-pack').value === 'avd') $('hd-pack').value = 'avd-gov';
-        else if ($('hd-cloud').value === 'commercial' && $('hd-pack').value === 'avd-gov') $('hd-pack').value = 'avd';
+        if ($('hd-cloud').value === 'gov') {
+          if ($('hd-pack').value === 'avd') $('hd-pack').value = 'avd-gov';
+          else if ($('hd-pack').value === 'w365') $('hd-pack').value = 'w365-gov';
+        } else if ($('hd-cloud').value === 'commercial') {
+          if ($('hd-pack').value === 'avd-gov') $('hd-pack').value = 'avd';
+          else if ($('hd-pack').value === 'w365-gov') $('hd-pack').value = 'w365';
+        }
         updateHelpdeskLinks();
       });
     }
     if ($('hd-pack')) {
       $('hd-pack').value = packSelect.value;
       $('hd-pack').addEventListener('change', () => {
-        if ($('hd-pack').value === 'avd-gov' && $('hd-cloud')) $('hd-cloud').value = 'gov';
-        else if ($('hd-pack').value === 'avd' && $('hd-cloud') && $('hd-cloud').value === 'gov') $('hd-cloud').value = 'commercial';
+        if (($('hd-pack').value === 'avd-gov' || $('hd-pack').value === 'w365-gov') && $('hd-cloud')) $('hd-cloud').value = 'gov';
+        else if (($('hd-pack').value === 'avd' || $('hd-pack').value === 'w365') && $('hd-cloud') && $('hd-cloud').value === 'gov') $('hd-cloud').value = 'commercial';
         updateHelpdeskLinks();
       });
     }
