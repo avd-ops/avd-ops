@@ -1,20 +1,39 @@
 name: Azure Double Spike
 
-# Manual-only consumer spike validating FederalAvdDeploy.psm1 Step 7 against Azure/double on ubuntu-latest.
+# Path-filtered advisory CI check validating unmodified FederalAvdDeploy.psm1 against Azure/double on ubuntu-latest.
+# Zero coupling to live runs or spend gates. Untrusted artifact boundary: no future workflow_run consumer may read or
+# trust azure-double-spike-diagnostics (use actions/download-artifact only for manual human inspection).
 on:
+  pull_request:
+    paths:
+      - 'scripts/deploy/FederalAvdDeploy.psm1'
+      - 'scripts/deploy/probe-contract.json'
+      - 'site/deploy/*.json'
+      - 'tests/deploy/fixtures/deploy-checkpoint.valid.json'
+      - 'tests/azure-double/**'
+      - '.github/workflows/azure-double-spike.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/deploy/FederalAvdDeploy.psm1'
+      - 'scripts/deploy/probe-contract.json'
+      - 'site/deploy/*.json'
+      - 'tests/deploy/fixtures/deploy-checkpoint.valid.json'
+      - 'tests/azure-double/**'
+      - '.github/workflows/azure-double-spike.yml'
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: azure-double-spike
-  cancel-in-progress: true
+  group: azure-double-spike-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   spike:
     name: Azure/double consumer spike
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 12
     permissions:
       contents: read
     steps:
@@ -29,6 +48,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          Write-Host "Runner image: ImageOS=$($env:ImageOS) ImageVersion=$($env:ImageVersion)"
 
           $azShareDirs = @(
             Get-ChildItem -Path '/usr/share' -Directory -Filter 'az_*' -ErrorAction SilentlyContinue |
@@ -63,10 +83,13 @@ jobs:
             Select-Object -First 1
           if (-not $pesterInstalled) {
             Ensure-PsGalleryTrusted
-            Install-Module -Name Pester -RequiredVersion '5.7.1' -Repository PSGallery -Scope CurrentUser -Force -SkipPublisherCheck
-          } else {
-            Write-Host "Using preinstalled Pester $($pesterInstalled.Version)"
+            Install-Module -Name Pester -RequiredVersion '5.7.1' -Repository PSGallery -Scope CurrentUser -Force
+            $pesterInstalled = Get-Module -ListAvailable -Name Pester |
+              Where-Object { $_.Version -eq [version]'5.7.1' } |
+              Sort-Object Version -Descending |
+              Select-Object -First 1
           }
+          Write-Host "Resolved Pester $($pesterInstalled.Version) at $($pesterInstalled.ModuleBase)"
 
           $psaInstalled = Get-Module -ListAvailable -Name PSScriptAnalyzer |
             Where-Object { $_.Version -ge [version]'1.24.0' } |
@@ -74,10 +97,13 @@ jobs:
             Select-Object -First 1
           if (-not $psaInstalled) {
             Ensure-PsGalleryTrusted
-            Install-Module -Name PSScriptAnalyzer -RequiredVersion '1.24.0' -Repository PSGallery -Scope CurrentUser -Force -SkipPublisherCheck
-          } else {
-            Write-Host "Using preinstalled PSScriptAnalyzer $($psaInstalled.Version)"
+            Install-Module -Name PSScriptAnalyzer -RequiredVersion '1.24.0' -Repository PSGallery -Scope CurrentUser -Force
+            $psaInstalled = Get-Module -ListAvailable -Name PSScriptAnalyzer |
+              Where-Object { $_.Version -eq [version]'1.24.0' } |
+              Sort-Object Version -Descending |
+              Select-Object -First 1
           }
+          Write-Host "Resolved PSScriptAnalyzer $($psaInstalled.Version) at $($psaInstalled.ModuleBase)"
 
           $azPinned = @(
             @{ Name = 'Az.Accounts'; Version = '5.5.5' },
@@ -85,13 +111,18 @@ jobs:
             @{ Name = 'Az.KeyVault'; Version = '6.6.2' }
           )
           foreach ($mod in $azPinned) {
-            $present = Get-Module -ListAvailable -Name $mod.Name | Select-Object -First 1
+            $present = Get-Module -ListAvailable -Name $mod.Name |
+              Sort-Object Version -Descending |
+              Select-Object -First 1
             if (-not $present) {
               Ensure-PsGalleryTrusted
-              Install-Module -Name $mod.Name -RequiredVersion $mod.Version -Repository PSGallery -Scope CurrentUser -Force -SkipPublisherCheck
-            } else {
-              Write-Host "Using preinstalled $($mod.Name) $($present.Version)"
+              Install-Module -Name $mod.Name -RequiredVersion $mod.Version -Repository PSGallery -Scope CurrentUser -Force
+              $present = Get-Module -ListAvailable -Name $mod.Name |
+                Where-Object { $_.Version -eq [version]$mod.Version } |
+                Sort-Object Version -Descending |
+                Select-Object -First 1
             }
+            Write-Host "Resolved $($mod.Name) $($present.Version) at $($present.ModuleBase)"
           }
 
       - name: Download and verify Azure/double binary
@@ -105,9 +136,9 @@ jobs:
           AZURE_DOUBLE_SHA256="d1bdddf817798289ce035ccebd5084802dd2bd572e074af3ebe1054d80753545"
           BASE_URL="https://github.com/Azure/double/releases/download/${AZURE_DOUBLE_TAG}"
 
-          curl --fail --show-error --location --proto '=https' --tlsv1.2 --max-time 60 --retry 3 --retry-all-errors \
+          curl --fail --show-error --location --proto '=https' --tlsv1.2 --max-time 10 --retry 2 --retry-all-errors \
             -o "$RUNNER_TEMP/SHA256SUMS" "${BASE_URL}/SHA256SUMS"
-          curl --fail --show-error --location --proto '=https' --tlsv1.2 --max-time 60 --retry 3 --retry-all-errors \
+          curl --fail --show-error --location --proto '=https' --tlsv1.2 --max-time 25 --retry 2 --retry-all-errors \
             -o "$RUNNER_TEMP/${AZURE_DOUBLE_ASSET}" "${BASE_URL}/${AZURE_DOUBLE_ASSET}"
 
           if [ "$(grep -Fc "  ${AZURE_DOUBLE_ASSET}" "$RUNNER_TEMP/SHA256SUMS")" -ne 1 ]; then
@@ -140,7 +171,6 @@ jobs:
           "$RUNNER_TEMP/azure-double-bin/bin/azure-double" --version
 
       - name: Materialize ephemeral tenant seed and check directory
-        id: seed
         timeout-minutes: 1
         shell: bash
         run: |
@@ -153,8 +183,10 @@ jobs:
           import os
           from pathlib import Path
 
+          runner_temp = Path(os.environ["RUNNER_TEMP"])
           template_path = Path("tests/azure-double/tenant.seed.json")
-          out_path = Path(os.environ["RUNNER_TEMP"]) / "tenant.seed.json"
+          out_path = runner_temp / "tenant.seed.json"
+          secret_path = runner_temp / "spike.secret"
           secret = os.environ["SPIKE_SECRET"]
 
           raw = template_path.read_text(encoding="utf-8")
@@ -166,9 +198,13 @@ jobs:
           with os.fdopen(fd, "w", encoding="utf-8") as fh:
               fh.write(rendered)
           os.chmod(out_path, 0o600)
+
+          sfd = os.open(secret_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+          with os.fdopen(sfd, "w", encoding="utf-8") as sfh:
+              sfh.write(secret)
+          os.chmod(secret_path, 0o600)
           PY
 
-          echo "spike_secret=$SPIKE_SECRET" >> "$GITHUB_OUTPUT"
           "$RUNNER_TEMP/azure-double-bin/bin/azure-double" directory check "$RUNNER_TEMP/tenant.seed.json"
 
       - name: Start Azure/double daemon and verify loopback listeners
@@ -335,7 +371,7 @@ jobs:
         shell: pwsh
         env:
           AVDOPS_AZURE_DOUBLE_SPIKE: '1'
-          AVDOPS_SPIKE_SECRET: ${{ steps.seed.outputs.spike_secret }}
+          AZURE_DOUBLE_SECRET_FILE: ${{ runner.temp }}/spike.secret
           AZURE_CORE_INSTANCE_DISCOVERY: 'false'
           AZURE_CORE_COLLECT_TELEMETRY: 'false'
           AZURE_PS_HTTP_MAX_RETRIES_FOR_429: '2'
@@ -400,9 +436,11 @@ jobs:
           cleanup_sensitive() {
             rm -f \
               "$RUNNER_TEMP/tenant.seed.json" \
+              "$RUNNER_TEMP/spike.secret" \
               "$RUNNER_TEMP/azure-double.log" \
               "$RUNNER_TEMP/azure-double-requests.json" \
               "$RUNNER_TEMP/azure-double-requests.jsonl" \
+              "$RUNNER_TEMP/pester-azure-double.xml" \
               "$RUNNER_TEMP/azure-double-root.pem" \
               "$RUNNER_TEMP/azure-double-ca-bundle.pem" \
               "$RUNNER_TEMP/azure-double.pid"
@@ -413,7 +451,9 @@ jobs:
           PID_FILE="$RUNNER_TEMP/azure-double.pid"
           RAW_JSON="$RUNNER_TEMP/azure-double-requests.json"
           RAW_JSONL="$RUNNER_TEMP/azure-double-requests.jsonl"
+          RAW_XML="$RUNNER_TEMP/pester-azure-double.xml"
           REDACTED_JSON="$RUNNER_TEMP/azure-double-requests.redacted.json"
+          REDACTED_XML="$RUNNER_TEMP/pester-azure-double.redacted.xml"
 
           if [ -f "$PID_FILE" ]; then
             daemon_pid="$(cat "$PID_FILE" || true)"
@@ -454,27 +494,66 @@ jobs:
           import json
           import os
           import re
+          import sys
           from pathlib import Path
           from urllib.parse import parse_qsl, urlencode
 
           runner_temp = Path(os.environ["RUNNER_TEMP"])
+          secret_path = runner_temp / "spike.secret"
           raw_json_path = runner_temp / "azure-double-requests.json"
           raw_jsonl_path = runner_temp / "azure-double-requests.jsonl"
+          raw_xml_path = runner_temp / "pester-azure-double.xml"
           redacted_path = runner_temp / "azure-double-requests.redacted.json"
+          redacted_xml_path = runner_temp / "pester-azure-double.redacted.xml"
 
           MAX_BYTES = 5 * 1024 * 1024
+          MAX_JSONL_ENTRIES = 1000
+          MAX_RAW_JSONL_BYTES = 16 * 1024 * 1024
           ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
           CTRL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
-          BIDI_ZW_RE = re.compile(r"[\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
+          # Align with scripts/ops/check_hygiene.py BIDI_CONTROLS + INVISIBLE_CHARS + U+FEFF
+          BIDI_ZW_RE = re.compile(
+              r"[\u00ad\u034f\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufff9-\ufffb]"
+          )
+          AUTH_HEADER_RE = re.compile(
+              r"(?i)\b(bearer|sharedkey|sharedkeylite)\s+[A-Za-z0-9._~+/=-]+"
+          )
+          JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
+          ACCOUNT_KEY_RE = re.compile(r"(?i)(AccountKey=)[^;\s\"'<>]+")
+          JSON_SECRET_RE = re.compile(
+              r'(?i)"(access_token|refresh_token|id_token|client_secret|password|secretText|client_assertion|assertion)"\s*:\s*"[^"]*"'
+          )
           SENSITIVE_QUERY_KEYS = {
               "sig", "signature", "token", "access_token", "refresh_token",
               "id_token", "client_secret", "secret", "password", "code", "key",
+              "authorization", "api-key", "apikey", "x-api-key",
+              "assertion", "client_assertion", "sv", "se", "sp", "sr",
           }
+
+          spike_secret = ""
+          if secret_path.is_file():
+              spike_secret = secret_path.read_text(encoding="utf-8", errors="ignore").strip()
+
+          def fail_closed(msg: str) -> None:
+              for p in (redacted_path, redacted_xml_path):
+                  try:
+                      if p.exists():
+                          p.unlink()
+                  except OSError:
+                      pass
+              print(f"::error::{msg}", file=sys.stderr)
+              raise SystemExit(1)
 
           def clean_str(val):
               if val is None:
                   return None
               s = str(val)
+              if spike_secret:
+                  s = s.replace(spike_secret, "[REDACTED]")
+              s = AUTH_HEADER_RE.sub(lambda m: f"{m.group(1)} [REDACTED]", s)
+              s = JWT_RE.sub("[REDACTED_JWT]", s)
+              s = ACCOUNT_KEY_RE.sub(lambda m: f"{m.group(1)}[REDACTED]", s)
+              s = JSON_SECRET_RE.sub(lambda m: f'"{m.group(1)}":"[REDACTED]"', s)
               s = ANSI_RE.sub("", s)
               s = CTRL_RE.sub("", s)
               s = BIDI_ZW_RE.sub("", s)
@@ -549,16 +628,23 @@ jobs:
               entries = []
 
           if not entries and raw_jsonl_path.is_file():
-              for line in raw_jsonl_path.read_text(encoding="utf-8", errors="replace").splitlines():
-                  line = line.strip()
-                  if not line:
-                      continue
-                  try:
-                      obj = json.loads(line)
-                      if isinstance(obj, dict):
-                          entries.append(obj)
-                  except Exception:
-                      continue
+              bytes_read = 0
+              with raw_jsonl_path.open("r", encoding="utf-8", errors="replace") as fh:
+                  for line in fh:
+                      bytes_read += len(line.encode("utf-8", errors="ignore"))
+                      if bytes_read > MAX_RAW_JSONL_BYTES:
+                          fail_closed(f"azure-double-requests.jsonl exceeded {MAX_RAW_JSONL_BYTES} byte limit; refusing diagnostic upload.")
+                      line = line.strip()
+                      if not line:
+                          continue
+                      if len(entries) >= MAX_JSONL_ENTRIES:
+                          fail_closed(f"azure-double-requests.jsonl exceeded {MAX_JSONL_ENTRIES} entry limit; refusing diagnostic upload.")
+                      try:
+                          obj = json.loads(line)
+                          if isinstance(obj, dict):
+                              entries.append(obj)
+                      except Exception:
+                          continue
 
           sanitized = []
           for item in entries:
@@ -583,42 +669,39 @@ jobs:
               }
               sanitized.append({k: v for k, v in record.items() if v is not None})
 
-          payload = {"count": len(sanitized), "truncated": False, "requests": sanitized}
+          payload = {"count": len(sanitized), "requests": sanitized}
           encoded = json.dumps(payload, indent=2).encode("utf-8")
           if len(encoded) > MAX_BYTES:
-              lo, hi = 0, len(sanitized)
-              best_encoded = json.dumps(
-                  {"count": 0, "truncated": True, "requests": []},
-                  indent=2,
-              ).encode("utf-8")
-              while lo <= hi:
-                  mid = (lo + hi) // 2
-                  candidate = json.dumps(
-                      {"count": mid, "truncated": True, "requests": sanitized[:mid]},
-                      indent=2,
-                  ).encode("utf-8")
-                  if len(candidate) <= MAX_BYTES:
-                      best_encoded = candidate
-                      lo = mid + 1
-                  else:
-                      hi = mid - 1
-              encoded = best_encoded
-
+              fail_closed(f"Redacted request log exceeded {MAX_BYTES} bytes ({len(encoded)}); refusing diagnostic upload.")
           redacted_path.write_bytes(encoded)
+
+          if raw_xml_path.is_file():
+              raw_xml_size = raw_xml_path.stat().st_size
+              if raw_xml_size > MAX_BYTES * 2:
+                  fail_closed(f"Raw Pester XML exceeded {MAX_BYTES * 2} bytes ({raw_xml_size}); refusing diagnostic upload.")
+              xml_text = raw_xml_path.read_text(encoding="utf-8", errors="replace")
+              xml_clean = clean_str(xml_text) or ""
+              xml_bytes = xml_clean.encode("utf-8")
+              if len(xml_bytes) > MAX_BYTES:
+                  fail_closed(f"Redacted Pester XML exceeded {MAX_BYTES} bytes ({len(xml_bytes)}); refusing diagnostic upload.")
+              redacted_xml_path.write_bytes(xml_bytes)
           PY
 
           rm -f \
+            "$RUNNER_TEMP/spike.secret" \
+            "$RUNNER_TEMP/pester-azure-double.xml" \
             "$RUNNER_TEMP/azure-double-requests.json" \
             "$RUNNER_TEMP/azure-double-requests.jsonl"
 
+      # Untrusted artifact: never consume azure-double-spike-diagnostics from a workflow_run workflow.
       - name: Upload redacted spike diagnostics
-        if: always()
+        if: failure()
         timeout-minutes: 2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: azure-double-spike-diagnostics
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
           path: |
-            ${{ runner.temp }}/pester-azure-double.xml
+            ${{ runner.temp }}/pester-azure-double.redacted.xml
             ${{ runner.temp }}/azure-double-requests.redacted.json

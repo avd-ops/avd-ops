@@ -70,6 +70,11 @@
       "tags": {
         "avdops-lab-subscription": "true"
       }
+    },
+    {
+      "subscriptionId": "22222222-2222-4222-8222-222222222223",
+      "displayName": "Contoso Unmarked Subscription",
+      "state": "Enabled"
     }
   ]
 }

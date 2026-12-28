@@ -53,6 +53,8 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
    gh pr checks <PR_NUMBER> --watch --interval 10
    ```
 
+   PRs touching `scripts/deploy/FederalAvdDeploy.psm1`, `scripts/deploy/probe-contract.json`, `site/deploy/*.json`, `tests/deploy/fixtures/deploy-checkpoint.valid.json`, `tests/azure-double/**`, or `.github/workflows/azure-double-spike.yml` automatically run the advisory `Azure Double Spike` wire check alongside `deploy-pester`.
+
    If a check fails, inspect logs once with `gh run view <RUN_ID> --log-failed`, fix locally, re-run `pr_preflight.py --fix`, commit, and push.
 
    If concurrent merges to `main` conflict in generated outputs (`site/blog/feed.xml`, `site/blog/index.html`, `site/docs/*`, `site/sitemap.xml`, `llms.txt`), run `git merge --no-commit --no-ff origin/main`, resolve generated conflicts with `git checkout --theirs -- <generated>` (merging source files normally), re-run `pr_preflight.py --fix` to regenerate cleanly, commit, push, and verify `gh pr view <PR_NUMBER> --json mergeable,mergeStateStatus` reports `CLEAN` after `gh pr checks <PR_NUMBER> --watch --interval 10`.
