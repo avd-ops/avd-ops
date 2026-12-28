@@ -6,16 +6,19 @@ Quick reference for `.claude/skills/avd-ops-pr-ship/scripts/pr_preflight.py`. Wh
 
 | Changed source path | Ordered rebuild commands |
 |---|---|
-| `docs/knowledge/**` | `scripts/kb/build.py` -> `scripts/site/build-docs.mjs` -> `scripts/site/build-agent-readiness.mjs` -> `scripts/site/build-llms.mjs` |
-| `docs/blog/**` | `scripts/site/build-blog.mjs` -> `scripts/site/build-agent-readiness.mjs` |
-| `credits.json` | `scripts/site/build-credits.mjs` -> `scripts/site/apply-shell.mjs` |
+| `docs/knowledge/**`, `scripts/kb/build.py` | `scripts/kb/build.py` -> `scripts/site/build-docs.mjs` -> `scripts/site/build-agent-readiness.mjs` -> `scripts/site/build-llms.mjs` |
+| `scripts/site/build-docs.mjs` | `scripts/site/build-docs.mjs` -> `scripts/site/build-agent-readiness.mjs` -> `scripts/site/build-llms.mjs` |
+| `docs/blog/**`, `scripts/site/build-blog.mjs` | `scripts/site/build-blog.mjs` -> `scripts/site/build-agent-readiness.mjs` |
+| `credits.json`, `scripts/site/build-credits.mjs` | `scripts/site/build-credits.mjs` -> `scripts/site/apply-shell.mjs` |
 | `scripts/site/shell.mjs` | `scripts/site/apply-shell.mjs` -> `scripts/site/build-docs.mjs` -> `scripts/site/build-blog.mjs` -> `scripts/site/build-releases.mjs` -> `scripts/site/build-roadmap.mjs` -> `scripts/site/build-agent-readiness.mjs` -> `scripts/site/build-llms.mjs` |
-| `platform-release.json`, `site/data/releases.json` | `scripts/site/build-releases.mjs` -> `scripts/site/build-agent-readiness.mjs` |
-| `roadmap.json` | `scripts/site/build-roadmap.mjs` -> `scripts/site/build-agent-readiness.mjs` |
+| `platform-release.json`, `site/data/releases.json`, `scripts/site/build-releases.mjs` | `scripts/site/build-releases.mjs` -> `scripts/site/build-agent-readiness.mjs` |
+| `roadmap.json`, `scripts/site/build-roadmap.mjs` | `scripts/site/build-roadmap.mjs` -> `scripts/site/build-agent-readiness.mjs` |
 | `repos.json` | `scripts/site/build-docs.mjs` -> `scripts/site/build-releases.mjs` -> `scripts/site/build-agent-readiness.mjs` -> `scripts/site/build-llms.mjs` |
-| `site/assets/**` | `scripts/site/design-manifest.mjs` -> `scripts/site/build-kit.mjs` |
-| `brand/**` | `scripts/site/brand_lockups.py` |
-| `llms.txt` | `scripts/site/build-llms.mjs` |
+| `site/assets/**`, `scripts/site/design-manifest.mjs` | `scripts/site/design-manifest.mjs` -> `scripts/site/build-kit.mjs` |
+| `scripts/site/build-kit.mjs` | `scripts/site/build-kit.mjs` |
+| `scripts/site/build-agent-readiness.mjs` | `scripts/site/build-agent-readiness.mjs` |
+| `brand/**`, `scripts/site/brand_lockups.py` | `scripts/site/brand_lockups.py` |
+| `llms.txt`, `scripts/site/build-llms.mjs` | `scripts/site/build-llms.mjs` |
 | `workers/app-router/**` | `node --test workers/app-router/test/router.test.mjs` (test only) |
 
 Note: `build-blog.mjs` and `build-releases.mjs` import `marked` from `node_modules/`. Run `npm ci` once per checkout or worktree.
@@ -36,4 +39,5 @@ Note: `build-blog.mjs` and `build-releases.mjs` import `marked` from `node_modul
 - Use `py -3` instead of `python3` if `python3` is not mapped to Python 3.
 - Chain commands with `;` and check `$LASTEXITCODE` (never `&&` or `||`).
 - Use single-quoted here-strings (`@' ... '@`) or `--body-file` for `gh pr create` and `gh pr edit` so backticks are never eaten as PowerShell escape sequences.
+- Assign subexpressions before Git `..` ranges (`$base = (git merge-base HEAD origin/main).Trim(); git diff --name-only "$base..origin/main"`) because PowerShell 5.1 tokenizes `(...)..ref` separately.
 - For `tests/site.test.mjs` safety: never embed `repos.json` `banned` strings anywhere in tracked or untracked text files, including unit-test fixtures.

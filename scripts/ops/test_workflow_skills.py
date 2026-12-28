@@ -108,6 +108,17 @@ class PrPreflightTests(unittest.TestCase):
             (["site/assets/avd-ops.css"], ["design-manifest", "build-kit"]),
             (["brand/profile.json"], ["brand-lockups"]),
             (["./docs/blog/post.md"], ["build-blog", "build-agent-readiness"]),
+            (["scripts/site/build-blog.mjs"], ["build-blog", "build-agent-readiness"]),
+            (["scripts/site/build-docs.mjs"], ["build-docs", "build-agent-readiness", "build-llms"]),
+            (["scripts/site/build-releases.mjs"], ["build-releases", "build-agent-readiness"]),
+            (["scripts/site/build-roadmap.mjs"], ["build-roadmap", "build-agent-readiness"]),
+            (["scripts/site/build-credits.mjs"], ["build-credits", "apply-shell"]),
+            (["scripts/site/design-manifest.mjs"], ["design-manifest", "build-kit"]),
+            (["scripts/site/build-kit.mjs"], ["build-kit"]),
+            (["scripts/site/build-agent-readiness.mjs"], ["build-agent-readiness"]),
+            (["scripts/site/build-llms.mjs"], ["build-llms"]),
+            (["scripts/site/brand_lockups.py"], ["brand-lockups"]),
+            (["scripts/kb/build.py"], ["kb-build", "build-docs", "build-agent-readiness", "build-llms"]),
         ]
         for changed, expected in cases:
             got = [name for name, _ in PR_PREFLIGHT.plan_build_steps(changed)]
