@@ -580,7 +580,7 @@
    "title": "0069. First-class Azure Local and AVD Hybrid support across the 5-repo core",
    "url": "decisions/0069-avd-azure-local-and-hybrid-family-support.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md",
