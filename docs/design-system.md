@@ -226,3 +226,4 @@ Forks and adopters of `avd-ops` and its vendored portals (`avd-landing-zone`, `a
 - **Zero external requests:** Font pairings use only the self-hosted `.woff2` files in `assets/fonts/` or system UI/mono/serif stacks; never load Google Fonts or external CDNs in pages or portals.
 - **WCAG AA guardrails:** Every built-in preset passes WCAG AA (4.5:1+ for `--accent` on `--bg` and `--surface`, `--on-accent` on `--accent`, and `--shell-fg` on `--shell`) in both Light and Dark themes, and custom color inputs report live contrast warnings.
 - **Required notices:** Keep `details.notice`, the MIT license notice, and `footer.foot` attribution intact. Forks and independent deployments must replace the `avd-ops` brand slot and logo with their own identity per [`TRADEMARKS.md`](../TRADEMARKS.md).
+
