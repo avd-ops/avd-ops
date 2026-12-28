@@ -349,6 +349,12 @@
     <loc>https://avd-ops.dev/docs/decisions/0072-enhance-avd-design-engine-front-door.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/docs/decisions/0073-adaptive-avd-assistant-and-rename.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/docs/decisions/0074-unsigned-attested-release-posture-for-avd-current-state.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/docs/decisions/</loc>
   </url>
   <url>

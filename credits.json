@@ -435,19 +435,55 @@
       "name": "Microsoft Agent Governance Toolkit",
       "url": "https://github.com/microsoft/agent-governance-toolkit",
       "license": "MIT",
-      "why": "Governance and auditability reference for human-in-the-loop checkpoints, caller attribution, and bounded agent execution"
+      "why": "Governance and auditability reference for human-in-the-loop checkpoints, caller attribution, and bounded agent execution; also prior art for deterministic policy gating and posture separation outside model prompts (ADR 0073, checked 2026-12-28)"
     },
     {
       "name": "Microsoft Azure Skills",
       "url": "https://github.com/microsoft/azure-skills",
       "license": "MIT",
-      "why": "Reusable agent skill and prompt conventions for Azure operations reviewed during the Workbench and MCP upstream validation audit"
+      "why": "Reusable agent skill and prompt conventions for Azure operations reviewed during the Workbench and MCP upstream validation audit; also prior art for single front-door assistant routing implicitly to domain skills without a manual persona picker (ADR 0073, checked 2026-12-28)"
     },
     {
       "name": "MCP Apps (ext-apps)",
       "url": "https://github.com/modelcontextprotocol/ext-apps",
       "license": "MIT-to-Apache-2.0 / CC-BY-4.0",
-      "why": "Official MCP Apps 2026-01-26 wire specification (text/html;profile=mcp-app, _meta.ui.csp, _meta.ui.resourceUri); avd-swarm-mcp implements zero-JS static ui:// cards without dynamic postMessage hydration"
+      "why": "Official MCP Apps 2026-01-26 wire specification (text/html;profile=mcp-app, _meta.ui.csp, _meta.ui.resourceUri); avd-swarm-mcp implements zero-JS static ui:// cards without dynamic postMessage hydration; interop reference alongside AVD Workbench (ADR 0073, checked 2026-12-28)"
+    },
+    {
+      "name": "Microsoft Agent Framework",
+      "url": "https://github.com/microsoft/agent-framework",
+      "license": "MIT",
+      "why": "Prior art for implicit HandoffBuilder multi-agent routing behind one assistant front door (ADR 0073, checked 2026-12-28)"
+    },
+    {
+      "name": "OpenAI Agents Python SDK",
+      "url": "https://github.com/openai/openai-agents-python",
+      "license": "MIT",
+      "why": "Prior art for structured agent handoffs and tool-less synthesis boundaries (ADR 0073, checked 2026-12-28)"
+    },
+    {
+      "name": "AG-UI Protocol",
+      "url": "https://github.com/ag-ui-protocol/ag-ui",
+      "license": "MIT",
+      "why": "Prior art for retroactive stance/state badges and contextual override chips in agentic UIs (ADR 0073, checked 2026-12-28)"
+    },
+    {
+      "name": "CopilotKit",
+      "url": "https://github.com/CopilotKit/CopilotKit",
+      "license": "MIT",
+      "why": "Prior art for implicit-by-default contextual chips and one-click override UX patterns (ADR 0073, checked 2026-12-28)"
+    },
+    {
+      "name": "HolmesGPT",
+      "url": "https://github.com/HolmesGPT/holmesgpt",
+      "license": "Apache-2.0",
+      "why": "Prior art for read-only diagnostic investigation flows inside an operations assistant (ADR 0073, checked 2026-12-28)"
+    },
+    {
+      "name": "Magentic-UI",
+      "url": "https://github.com/microsoft/magentic-ui",
+      "license": "MIT",
+      "why": "Prior art for human-in-the-loop oversight and action gating patterns (ADR 0073, checked 2026-12-28)"
     }
   ],
   "references": {

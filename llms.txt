@@ -155,7 +155,8 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0070. Establish GDPR and ePrivacy zero-tracking compliance baseline](docs/knowledge/decisions/0070-gdpr-and-eprivacy-compliance-baseline.md): proposed
 - [0071. Enforce repository lifecycle, maintenance scopes, and supersession guardrails](docs/knowledge/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md): accepted
 - [0072. Enhance the AVD design engine front door across three sequenced waves](docs/knowledge/decisions/0072-enhance-avd-design-engine-front-door.md): accepted
-- [0073. Unsigned, attested release posture for avd-current-state v2.0.0](docs/knowledge/decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md): accepted
+- [0073. Rename avd-buddy to AVD Assistant and collapse modes into adaptive stances](docs/knowledge/decisions/0073-adaptive-avd-assistant-and-rename.md): accepted
+- [0074. Unsigned, attested release posture for avd-current-state v2.0.0](docs/knowledge/decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md): accepted
 
 ## Related knowledge bases
 

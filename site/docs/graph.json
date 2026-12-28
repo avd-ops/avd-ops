@@ -604,9 +604,16 @@
    "status": "accepted"
   },
   {
-   "id": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md",
-   "title": "0073. Unsigned, attested release posture for avd-current-state v2.0.0",
-   "url": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.html",
+   "id": "decisions/0073-adaptive-avd-assistant-and-rename.md",
+   "title": "0073. Rename avd-buddy to AVD Assistant and collapse modes into adaptive stances",
+   "url": "decisions/0073-adaptive-avd-assistant-and-rename.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
+   "id": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md",
+   "title": "0074. Unsigned, attested release posture for avd-current-state v2.0.0",
+   "url": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.html",
    "topic": "decisions",
    "status": "accepted"
   },
@@ -1290,7 +1297,7 @@
   },
   {
    "source": "decisions/0008-code-signing.md",
-   "target": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md"
+   "target": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md"
   },
   {
    "source": "decisions/0009-split-landing-zone-into-five-control-planes.md",
@@ -1441,6 +1448,10 @@
    "target": "decisions/0023-azure-local-support.md"
   },
   {
+   "source": "decisions/0025-unify-remediate-and-swarm-assistants.md",
+   "target": "decisions/0073-adaptive-avd-assistant-and-rename.md"
+  },
+  {
    "source": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md",
    "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
   },
@@ -1510,7 +1521,7 @@
   },
   {
    "source": "decisions/0029-platform-release-standard.md",
-   "target": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md"
+   "target": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md"
   },
   {
    "source": "decisions/0029-platform-release-standard.md",
@@ -2282,6 +2293,10 @@
   },
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0073-adaptive-avd-assistant-and-rename.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
    "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
   },
   {
@@ -2765,11 +2780,39 @@
    "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
   },
   {
-   "source": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md",
+   "source": "decisions/0073-adaptive-avd-assistant-and-rename.md",
+   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
+  },
+  {
+   "source": "decisions/0073-adaptive-avd-assistant-and-rename.md",
+   "target": "decisions/0025-unify-remediate-and-swarm-assistants.md"
+  },
+  {
+   "source": "decisions/0073-adaptive-avd-assistant-and-rename.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
+   "source": "decisions/0073-adaptive-avd-assistant-and-rename.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0073-adaptive-avd-assistant-and-rename.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "decisions/0073-adaptive-avd-assistant-and-rename.md",
+   "target": "decisions/0057-m365-copilot-tier1-integration.md"
+  },
+  {
+   "source": "decisions/0073-adaptive-avd-assistant-and-rename.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
+   "source": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md",
    "target": "decisions/0008-code-signing.md"
   },
   {
-   "source": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md",
+   "source": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md",
    "target": "decisions/0029-platform-release-standard.md"
   },
   {
@@ -3062,7 +3105,11 @@
   },
   {
    "source": "decisions/README.md",
-   "target": "decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md"
+   "target": "decisions/0073-adaptive-avd-assistant-and-rename.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",
@@ -3435,6 +3482,10 @@
   {
    "source": "getting-started/workbench-adopter-onboarding.md",
    "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "decisions/0073-adaptive-avd-assistant-and-rename.md"
   },
   {
    "source": "getting-started/workbench-adopter-onboarding.md",
@@ -3827,6 +3878,10 @@
   {
    "source": "repos/avd-swarm.md",
    "target": "decisions/0025-unify-remediate-and-swarm-assistants.md"
+  },
+  {
+   "source": "repos/avd-swarm.md",
+   "target": "decisions/0073-adaptive-avd-assistant-and-rename.md"
   },
   {
    "source": "repos/avd-swarm.md",

@@ -5,7 +5,7 @@ decision-makers:
   - owner
 ---
 
-# 0073. Unsigned, attested release posture for avd-current-state v2.0.0
+# 0074. Unsigned, attested release posture for avd-current-state v2.0.0
 
 Ship `avd-current-state` v2.0.0 unsigned at `$0/mo` with GitHub build provenance attestation and SHA-256 checksums, keeping Azure Artifact Signing paused behind a paid-service ADR.
 

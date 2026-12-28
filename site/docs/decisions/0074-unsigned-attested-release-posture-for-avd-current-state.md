@@ -1,13 +1,13 @@
 ---
-title: "0073. Unsigned, attested release posture for avd-current-state v2.0.0"
+title: "0074. Unsigned, attested release posture for avd-current-state v2.0.0"
 summary: ""
 topic: "decisions"
 status: "accepted"
-canonical: https://avd-ops.dev/docs/decisions/0073-unsigned-attested-release-posture-for-avd-current-state.html
-source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0073-unsigned-attested-release-posture-for-avd-current-state.md
+canonical: https://avd-ops.dev/docs/decisions/0074-unsigned-attested-release-posture-for-avd-current-state.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md
 ---
 
-# 0073. Unsigned, attested release posture for avd-current-state v2.0.0
+# 0074. Unsigned, attested release posture for avd-current-state v2.0.0
 
 Ship `avd-current-state` v2.0.0 unsigned at `$0/mo` with GitHub build provenance attestation and SHA-256 checksums, keeping Azure Artifact Signing paused behind a paid-service ADR.
 

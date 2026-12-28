@@ -12,7 +12,7 @@ Run one codebase (`avd-swarm/buddy/`) from a zero-spend browser demo up to a sca
 
 <!-- more -->
 
-This guide implements [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) and [decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md). Every tier keeps mutations out of the browser: read-only inspection stays in the UI, while approved changes run out of band via PowerShell, CLI, or ITSM.
+This guide implements [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md), [decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md), and [decision 0073](../decisions/0073-adaptive-avd-assistant-and-rename.md) (**AVD Assistant** — Chief of Staff role, 3 deterministic adaptive stances `brief`/`challenge`/`explain`, and `light` dry wit on routine turns). Every tier keeps mutations out of the browser: read-only inspection stays in the UI, while approved changes run out of band via PowerShell, CLI, or ITSM.
 
 Everything here is a personal research project: not for production, provided as is, and not affiliated with the author's employer or Microsoft. Use a dedicated lab subscription and tenant.
 

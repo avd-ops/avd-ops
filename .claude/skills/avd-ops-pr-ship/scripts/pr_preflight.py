@@ -54,11 +54,13 @@ def plan_build_steps(
     needed: set[str] = set()
     for raw in changed_files:
         f = _norm(raw)
-        if f.startswith("docs/knowledge/"):
+        if f.startswith("docs/knowledge/") or f == "scripts/kb/build.py":
             needed.update({"kb-build", "build-docs", "build-agent-readiness", "build-llms"})
-        if f.startswith("docs/blog/"):
+        if f.startswith("docs/blog/") or f == "scripts/site/build-blog.mjs":
             needed.update({"build-blog", "build-agent-readiness"})
-        if f == "credits.json":
+        if f == "scripts/site/build-docs.mjs":
+            needed.update({"build-docs", "build-agent-readiness", "build-llms"})
+        if f in {"credits.json", "scripts/site/build-credits.mjs"}:
             needed.update({"build-credits", "apply-shell"})
         if f == "scripts/site/shell.mjs":
             needed.update(
@@ -72,19 +74,23 @@ def plan_build_steps(
                     "build-llms",
                 }
             )
-        if f in {"platform-release.json", "site/data/releases.json"}:
+        if f in {"platform-release.json", "site/data/releases.json", "scripts/site/build-releases.mjs"}:
             needed.update({"build-releases", "build-agent-readiness"})
-        if f == "roadmap.json":
+        if f in {"roadmap.json", "scripts/site/build-roadmap.mjs"}:
             needed.update({"build-roadmap", "build-agent-readiness"})
         if f == "repos.json":
             needed.update({"build-docs", "build-releases", "build-agent-readiness", "build-llms"})
         if f in {"disclaimer.json", "scripts/site/disclaimer.mjs"}:
             needed.update({"sync-disclaimer", "build-kit", "apply-shell", "build-agent-readiness", "build-llms"})
-        if f.startswith("site/assets/"):
+        if f.startswith("site/assets/") or f == "scripts/site/design-manifest.mjs":
             needed.update({"design-manifest", "build-kit"})
-        if f.startswith("brand/"):
+        if f == "scripts/site/build-kit.mjs":
+            needed.add("build-kit")
+        if f == "scripts/site/build-agent-readiness.mjs":
+            needed.add("build-agent-readiness")
+        if f.startswith("brand/") or f == "scripts/site/brand_lockups.py":
             needed.add("brand-lockups")
-        if f == "llms.txt":
+        if f in {"llms.txt", "scripts/site/build-llms.mjs"}:
             needed.add("build-llms")
         if f.startswith("site/") and f.endswith(".html"):
             needed.add("build-agent-readiness")
