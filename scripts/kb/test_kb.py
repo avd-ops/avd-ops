@@ -715,3 +715,28 @@ class CommitNoiseTests(unittest.TestCase):
         self.assertEqual([i.title for i in items], ["Bump the minimum agent version", "Fix the thing"])
 
 
+class UpstreamTests(unittest.TestCase):
+    def test_upstream_path_resolves_microsoft(self):
+        self.assertEqual(kblib.UPSTREAM, kblib.KB_DIR / "microsoft" / "upstream.yaml")
+        self.assertTrue(kblib.UPSTREAM.exists())
+
+    def test_render_upstream_tables_and_links(self):
+        gaps = build.render_upstream("feature_gaps")
+        asks = build.render_upstream("api_asks")
+        docs = build.render_upstream("docs_packaging")
+        self.assertIn("| Gap | Evidence | Why it matters | Status |", gaps)
+        self.assertIn("[raised](https://github.com/Azure/azqr/issues/1157)", gaps)
+        self.assertIn("| Ask | Evidence | Why it matters | Status |", asks)
+        self.assertIn("| Item | Evidence | Suggested fix | Status |", docs)
+
+    def test_upstream_schema_validation(self):
+        import validate
+        validator = validate.schema("upstream.schema.json")
+        data = kblib.load_yaml(kblib.UPSTREAM)
+        self.assertEqual(list(validator.iter_errors(data)), [])
+        bad = {
+            **data,
+            "feature_gaps": [{**data["feature_gaps"][0], "status": "invalid-status"}],
+        }
+        self.assertTrue(list(validator.iter_errors(bad)))
+

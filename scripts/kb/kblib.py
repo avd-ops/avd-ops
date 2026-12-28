@@ -18,7 +18,15 @@ DECISIONS_DIR = KB_DIR / "decisions"
 LLMS_TXT = ROOT / "llms.txt"
 
 KNOWN_ERRORS = KB_DIR / "troubleshooting" / "known-errors.yaml"
-UPSTREAM = KB_DIR / "anthropic" / "upstream.yaml"
+def _upstream_path() -> Path:
+    for folder in ("microsoft", "anthropic"):
+        candidate = KB_DIR / folder / "upstream.yaml"
+        if candidate.exists():
+            return candidate
+    return KB_DIR / "microsoft" / "upstream.yaml"
+
+
+UPSTREAM = _upstream_path()
 FIELD_REPORTS = KB_DIR / "field-reports.yaml"
 EXPERTS = KB_DIR / "experts.yaml"
 SOURCES = KB_DIR / "sources.toml"
