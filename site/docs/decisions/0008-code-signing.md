@@ -81,3 +81,5 @@ Artifact Signing is open to individuals in the USA and Canada only and bills a f
 creation; immutable releases became generally available on 2025-10-28. Revisit when an
 organization asks for signed landing zone scripts, or when the family has an organization that
 can be validated instead of an individual.
+
+Amended 2026-12-28 by [Decision 0074](0074-unsigned-attested-release-posture-for-avd-current-state.md): Azure Artifact Signing remains paused/optional behind a dedicated paid-service ADR per [Guardrail 5](https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision), and `avd-current-state` v2.0.0 ships under the `$0/mo` unsigned-with-attestation posture.

@@ -40,6 +40,11 @@ on:
         type: string
         required: false
         default: ''
+      notice-profile:
+        description: 'Disclaimer profile for release notes aligned with disclaimer.json (lab-only or readonly)'
+        type: string
+        required: false
+        default: 'lab-only'
 
 permissions: {}
 
@@ -58,6 +63,7 @@ jobs:
       TAG_PREFIX: ${{ inputs.tag-prefix }}
       CHANGELOG_PATH: ${{ inputs.changelog-path }}
       ARTIFACT_NAME: ${{ inputs.artifact-name }}
+      NOTICE_PROFILE: ${{ inputs.notice-profile }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -137,9 +143,18 @@ jobs:
               )
               section = json.loads(raw).get("body", "").strip()
 
+          notice_profile = os.environ["NOTICE_PROFILE"].strip()
+          notices = {
+              "lab-only": "Community research project, not for production, provided as is; not affiliated with the author's employer or Microsoft.",
+              "readonly": "Read-only community tool, provided as is without warranty; not affiliated with the author's employer or Microsoft.",
+          }
+          if notice_profile not in notices:
+              sys.exit(f"RESULT FAIL notice-profile must be one of: {', '.join(sorted(notices))}")
+          notice = notices[notice_profile]
+
           notes = (
               f"{repo} `{tag}`, built from `{sha}`.\n\n"
-              "Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.\n\n"
+              f"{notice}\n\n"
               f"{section}\n"
           )
 

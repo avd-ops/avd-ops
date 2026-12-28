@@ -35,10 +35,10 @@ Ten public repos across five architectural layers (nine sibling repos below plus
 ```text
 docs/knowledge/            # the docs: a knowledge base in the 2ndbrain format, and an Obsidian vault
 site/                      # what GitHub Pages serves
-â”œâ”€â”€ index.html             # the overview
-â”œâ”€â”€ family/<repo>.html     # one page per public repo
-â”œâ”€â”€ docs/                  # generated from docs/knowledge/: start here, concepts, repos, roadmap, decisions, graph
-â””â”€â”€ assets/                # the avd-ops design system: avd-ops.css, fonts/, brand/ (the logo); site.css and graph.js for this site
+├── index.html             # the overview
+├── family/<repo>.html     # one page per public repo
+├── docs/                  # generated from docs/knowledge/: start here, concepts, repos, roadmap, decisions, graph
+└── assets/                # the avd-ops design system: avd-ops.css, fonts/, brand/ (the logo); site.css and graph.js for this site
 docs/family-roles.md       # the family convention: the foundation's three questions, the layer on top, and which way they depend
 docs/build-or-adopt.md     # the family convention: adopt an outside tool only if it's the best and open source, else build
 docs/design-system.md      # tokens, components, logo, and how other repos vendor assets/

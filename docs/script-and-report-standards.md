@@ -13,7 +13,7 @@ Per the **Centralize-First Rule**, any hygiene rule, encoding/help/AST guard, re
 Every tracked text file across the repository MUST:
 
 - Decode cleanly as strict UTF-8 (invalid byte sequences fail CI).
-- Contain zero Windows-1252 double-encoded UTF-8 mojibake sequences (em-dash, en-dash, right single quote, left double quote, bullet, ellipsis, middle dot, and NBSP).
+- Contain zero Windows-1252 or Latin-1 double-encoded UTF-8 mojibake sequences (em-dash, en-dash, right single quote, left double quote, bullet, ellipsis, middle dot, NBSP, and box-drawing characters `U+2500`–`U+257F` via `\u00e2\u201d`, `\u00e2\u2022`, `\u00e2\u0094`, and `\u00e2\u0095` prefixes).
 
 **Enforced extensions:** `.md`, `.ps1`, `.psm1`, `.psd1`, `.json`, `.js`, `.mjs`, `.html`, `.css`, `.yml`, `.yaml`, `.py`, `.bicep`, `.bicepparam`, `.sh`, `.ts`, `.txt`, `.svg`. Any NUL byte (`\x00`) inside a tracked text file fails closed in both encoding and agent-safety scans.
 
