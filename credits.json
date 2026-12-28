@@ -84,6 +84,15 @@
       ]
     },
     {
+      "name": "force-graph",
+      "url": "https://github.com/vasturiano/force-graph",
+      "license": "MIT",
+      "job": "Self-hosted HTML5 Canvas 2D force-directed graph renderer powering avd-ops.dev/docs/graph.html with pan, zoom, and collision-free labels",
+      "in": [
+        "avd-ops"
+      ]
+    },
+    {
       "name": "EUCPilots Evergreen",
       "url": "https://github.com/EUCPilots/evergreen-module",
       "license": "MIT",
@@ -484,6 +493,36 @@
       "url": "https://github.com/microsoft/magentic-ui",
       "license": "MIT",
       "why": "Prior art for human-in-the-loop oversight and action gating patterns (ADR 0073, checked 2026-12-28)"
+    },
+    {
+      "name": "FinOps Toolkit",
+      "url": "https://github.com/microsoft/finops-toolkit",
+      "license": "MIT",
+      "why": "Prior art for FOCUS cost-export alignment and Advisor rightsizing consumption patterns for brownfield actuals (ADR 0074, checked 2026-12-28)"
+    },
+    {
+      "name": "Azure Capacity Toolkit",
+      "url": "https://github.com/microsoft/capacity-toolkit",
+      "license": "MIT",
+      "why": "Prior art for Reader-only regional SKU availability, availability-zone enablement, and vCPU quota grounding (ADR 0074, checked 2026-12-28)"
+    },
+    {
+      "name": "Azure Migrate Explore",
+      "url": "https://github.com/Azure/azure-migrate-explore",
+      "license": "MIT",
+      "why": "Prior art for performance-based percentile windows, comfort factors, confidence ratings, and uptime/commitment toggles (ADR 0074, checked 2026-12-28)"
+    },
+    {
+      "name": "Infracost",
+      "url": "https://github.com/infracost/infracost",
+      "license": "Apache-2.0",
+      "why": "Watched IaC PR cost-diff interop reference; does not model VDI density, autoscale concurrency curves, FSLogix IOPS, or Windows 365 placement (ADR 0074, checked 2026-12-28)"
+    },
+    {
+      "name": "Windows 365 PowerShell Scripts",
+      "url": "https://github.com/microsoft/Windows365-PSScripts",
+      "license": "MIT",
+      "why": "Prior art for Microsoft Graph virtualEndpoint automation patterns informing inert win365-handoff/v1 starters (ADR 0074, checked 2026-12-28)"
     }
   ],
   "references": {

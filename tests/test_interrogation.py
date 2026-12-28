@@ -44,7 +44,11 @@ from scripts.interrogation import (
     sha256_jcs,
     verify_acyclic_guards,
 )
-from scripts.interrogation.interrogate import build_intake_from_bundle
+from scripts.interrogation.interrogate import (
+    _load_default_rate_snapshot,
+    build_intake_from_bundle,
+)
+from scripts.sizing_cost_engine.pricing import CatalogIntegrityError
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INTERROGATION_DIR = REPO_ROOT / "scripts" / "interrogation"
@@ -478,7 +482,7 @@ class SigmaJointEstateAndCostGuardTests(unittest.TestCase):
         self.assertIn("stamp-host-ceiling", violated_ids)
 
     def test_h64_cost_guard_floors_and_freshness(self) -> None:
-        snap = self.cdata["retailRateSnapshot"]
+        snap = _load_default_rate_snapshot()
 
         # Pooled-to-pooled off 200 users: u_sub=2 hits 100 GiB floor (75 < 100 -> deltaStorMo > 0)
         res_u2 = evaluate_cost_guard(200, 2, snap, now_date="2026-12-24", split_kind="pooled-to-pooled")
@@ -512,6 +516,56 @@ class SigmaJointEstateAndCostGuardTests(unittest.TestCase):
         h64 = run_h64_sweep(self.cdata)
         self.assertEqual(len(h64["sweep4a"]), 42)
         self.assertEqual(len(h64["sweep4b"]), 7)
+
+    def test_retired_constraints_rate_table_and_catalog_shadow_diff_parity(self) -> None:
+        # constraints.yaml must not duplicate retailRateSnapshot and legacy T7 snapshot is retired (ADR 0074)
+        self.assertNotIn("retailRateSnapshot", self.cdata)
+        self.assertFalse(
+            (REPO_ROOT / "scripts" / "finops" / "t7_pricing_snapshot_centralus.json").exists()
+        )
+        legacy_centralus_snapshot = {
+            "snapshotId": "centralus-2026-12-22",
+            "snapshotDate": "2026-12-22",
+            "region": "centralus",
+            "currency": "USD",
+            "d8adsV5HourlyUsd": 0.466,
+            "d4adsV5ProxyHourlyUsd": 0.233,
+            "p10OsDiskMonthlyUsd": 19.71,
+            "premiumFilesV1PerGibMonthlyUsd": 0.181,
+            "activeHoursPerMonth": 220,
+            "pooledSessionsPerHost": 32,
+            "pooledMinHosts": 2,
+            "pooledHeadroomRatio": 0.10,
+            "profileBaseGibPerUser": 30.0,
+            "profilePackingFactor": 1.25,
+            "filesV1MinGib": 100.0,
+            "freshnessDays": 30,
+            "missingOrStaleRatePolicy": "return-unknown",
+        }
+        loaded = _load_default_rate_snapshot()
+        for k, expected in legacy_centralus_snapshot.items():
+            self.assertEqual(loaded.get(k), expected, f"Mismatch on key {k}")
+
+        for split_kind in ("pooled-to-personal", "pooled-to-pooled"):
+            for total_users, exc_users in ((200, 2), (200, 15), (500, 50)):
+                old_res = evaluate_cost_guard(
+                    total_users, exc_users, legacy_centralus_snapshot, now_date="2026-12-24", split_kind=split_kind
+                )
+                new_res = evaluate_cost_guard(
+                    total_users, exc_users, loaded, now_date="2026-12-24", split_kind=split_kind
+                )
+                self.assertEqual(new_res, old_res, f"Shadow-diff mismatch for {split_kind} ({total_users}, {exc_users})")
+
+    def test_tampered_pricing_catalog_fails_closed(self) -> None:
+        orig_cat = REPO_ROOT / "data" / "pricing" / "retail-catalog.snapshot.json"
+        orig_lock = REPO_ROOT / "data" / "pricing" / "retail-catalog.lock.json"
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_cat = Path(tmp) / "retail-catalog.snapshot.json"
+            bad_lock = Path(tmp) / "retail-catalog.lock.json"
+            bad_cat.write_bytes(orig_cat.read_bytes() + b" ")
+            bad_lock.write_bytes(orig_lock.read_bytes())
+            with self.assertRaises(CatalogIntegrityError):
+                _load_default_rate_snapshot(catalog_path=bad_cat, lock_path=bad_lock)
 
 
 class T4PhilosophyProfileIntegrationTests(unittest.TestCase):

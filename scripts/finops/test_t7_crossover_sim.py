@@ -2,17 +2,23 @@
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
 SIM_DIR = Path(__file__).resolve().parent
-if str(SIM_DIR) not in sys.path:
-    sys.path.insert(0, str(SIM_DIR))
+for p in (str(REPO_ROOT), str(SIM_DIR)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
 
 import t7_crossover_sim as sim
+
+from scripts.sizing_cost_engine.pricing import CatalogIntegrityError
 
 
 class TestT7CrossoverSimulator(unittest.TestCase):
@@ -25,8 +31,69 @@ class TestT7CrossoverSimulator(unittest.TestCase):
 
     def test_snapshot_sha256_is_valid(self) -> None:
         self.assertRegex(self.snapshot_sha, re.compile(r"^[0-9a-f]{64}$"))
+        self.assertEqual(self.snapshot["schema"], "avd-pricing-catalog/v1")
         self.assertEqual(self.snapshot["region"], "centralus")
         self.assertEqual(self.snapshot["currency"], "USD")
+        lock = json.loads(sim.DEFAULT_LOCK.read_text(encoding="utf-8"))
+        self.assertEqual(f"sha256:{self.snapshot_sha}", lock["rawLfSha256"])
+
+    def test_tampered_catalog_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_cat = Path(tmp) / "retail-catalog.snapshot.json"
+            bad_lock = Path(tmp) / "retail-catalog.lock.json"
+            bad_cat.write_bytes(sim.DEFAULT_SNAPSHOT.read_bytes() + b" ")
+            bad_lock.write_bytes(sim.DEFAULT_LOCK.read_bytes())
+            with self.assertRaises(CatalogIntegrityError):
+                sim.load_snapshot(bad_cat, lock_path=bad_lock)
+
+    def test_shadow_diff_against_inline_legacy_centralus_fixture(self) -> None:
+        legacy_fixture = {
+            "schema": "avd-t7-pricing-snapshot/v1",
+            "region": "centralus",
+            "currency": "USD",
+            "snapshotDate": "2026-12-26",
+            "hoursPerMonth": 730,
+            "vms": {
+                "Standard_D2as_v6": {"vcpu": 2, "memoryGiB": 8, "ephemeralOsDisk": False, "ahbHourly": 0.103, "windowsPaygHourly": 0.195, "sp1YrHourly": 0.062624, "sp3YrHourly": 0.041715, "ri1YrTotal": 469.0, "ri3YrTotal": 907.0},
+                "Standard_D4as_v6": {"vcpu": 4, "memoryGiB": 16, "ephemeralOsDisk": False, "ahbHourly": 0.205, "windowsPaygHourly": 0.389, "sp1YrHourly": 0.12464, "sp3YrHourly": 0.083025, "ri1YrTotal": 939.0, "ri3YrTotal": 1814.0},
+                "Standard_D8as_v6": {"vcpu": 8, "memoryGiB": 32, "ephemeralOsDisk": False, "ahbHourly": 0.41, "windowsPaygHourly": 0.778, "sp1YrHourly": 0.24928, "sp3YrHourly": 0.16605, "ri1YrTotal": 1877.0, "ri3YrTotal": 3627.0},
+                "Standard_D8as_v5": {"vcpu": 8, "memoryGiB": 32, "ephemeralOsDisk": False, "ahbHourly": 0.389, "windowsPaygHourly": 0.757, "sp1YrHourly": 0.234956, "sp3YrHourly": 0.157545, "ri1YrTotal": 1778.0, "ri3YrTotal": 3435.0},
+                "Standard_D8ads_v6": {"vcpu": 8, "memoryGiB": 32, "ephemeralOsDisk": True, "ahbHourly": 0.516, "windowsPaygHourly": 0.884, "sp1YrHourly": 0.312696, "sp3YrHourly": 0.208464},
+            },
+            "osDisksMonthly": {"P6_LRS": 10.207, "P10_LRS": 19.71, "P15_LRS": 38.012142},
+            "profileStorage": {
+                "premium_v1_lrs": {"label": "Provisioned v1 Premium LRS", "gibMonthUsd": 0.181, "minGiB": 100},
+                "provisioned_v2_ssd_lrs": {"label": "Provisioned v2 SSD LRS", "gibHourUsd": 0.000169, "iopsHourUsd": 0.000046, "throughputMibpsHourUsd": 0.000066, "minGiB": 32, "freeIopsBase": 3000, "freeIopsPerGiB": 1, "freeThroughputBaseMibps": 100, "freeThroughputPerGiBMibps": 0.04},
+                "provisioned_v2_hdd_lrs": {"label": "Provisioned v2 HDD LRS", "gibHourUsd": 0.000012, "iopsHourUsd": 0.000068, "throughputMibpsHourUsd": 0.000101, "minGiB": 32, "freeIopsBase": 500, "freeIopsPerGiB": 0.2, "freeThroughputBaseMibps": 60, "freeThroughputPerGiBMibps": 0.02},
+            },
+            "windows365Monthly": {
+                "enterprise": {"2vcpu_8gb_128gb": 41.0, "4vcpu_16gb_128gb": 66.0, "8vcpu_32gb_256gb": 132.0},
+                "frontline": {"2vcpu_8gb_128gb": 62.0, "4vcpu_16gb_128gb": 99.0, "8vcpu_32gb_128gb": 185.0, "maxUsersPerLicense": 3},
+            },
+            "forStandingPresetsMonthly": {
+                "none": {"fixedMonthly": 0.0, "perHostMonthly": 0.0},
+                "nz_clean": {"fixedMonthly": 1.7, "perHostMonthly": 0.0},
+                "ent_std_q4_e5": {"fixedMonthly": 1200.0, "perHostMonthly": 36.7},
+            },
+        }
+        old_s1 = sim.compute_commitment_breakevens(legacy_fixture)
+        old_s2 = sim.compute_delivery_crossovers(legacy_fixture, self.snapshot_sha)
+        old_s3 = sim.compute_sku_and_storage_sensitivity(legacy_fixture)
+
+        self.assertEqual(self.sweep1, old_s1)
+        self.assertEqual(self.sweep3, old_s3)
+
+        # Sweep 2 exact $0.00 parity for none and nz_clean (252 rows)
+        new_idx = {(r["forMode"], r["users"], r["activeHours"], r["densityUsersPerVcpu"]): r for r in self.sweep2}
+        old_idx = {(r["forMode"], r["users"], r["activeHours"], r["densityUsersPerVcpu"]): r for r in old_s2}
+        for key, old_row in old_idx.items():
+            if key[0] in ("none", "nz_clean"):
+                self.assertEqual(new_idx[key]["monthly"], old_row["monthly"], key)
+        # ent_std_q4_e5 uses exact T4 networkAndStanding meters ($1,162.20 fixed + Defender + LA>5GB),
+        # eliminating legacy T7's rounded $1,200/$36.70 P10 double-count.
+        ent_25_220 = new_idx[("ent_std_q4_e5", 25, 220, 4)]
+        self.assertAlmostEqual(ent_25_220["monthly"]["pooledAvd"], 1571.71, places=2)
+        self.assertAlmostEqual(ent_25_220["monthlyPerUser"]["pooledAvd"], 62.87, places=2)
 
     def test_sweep1_commitment_breakeven_ordering(self) -> None:
         d8 = next(r for r in self.sweep1 if r["sku"] == "Standard_D8as_v6")
@@ -82,6 +149,9 @@ class TestT7CrossoverSimulator(unittest.TestCase):
         by_gib = {r["capacityGiB"]: r for r in self.sweep3["storageComparison"]}
         self.assertEqual(by_gib[100]["lowestCost"], "v2_hdd_lrs")
         self.assertEqual(by_gib[1024]["lowestCost"], "v2_ssd_lrs")
+
+    def test_retired_legacy_t7_snapshot_removed(self) -> None:
+        self.assertFalse((SIM_DIR / "t7_pricing_snapshot_centralus.json").exists())
 
     def test_cli_check_matches_committed_markdown(self) -> None:
         proc = subprocess.run(

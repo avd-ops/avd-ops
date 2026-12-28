@@ -1,0 +1,1065 @@
+"""Comprehensive unit tests for scripts.sizing_cost_engine (ADR 0074 Wave 1 Track B).
+
+Self-contained synthetic catalog fixtures only (zero external files/network).
+Pure Python 3 standard library only (Guardrail 6).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from scripts.sizing_cost_engine import (
+    CANONICAL_RULE_IDS,
+    FOR_PRESETS,
+    SOVEREIGN_VERIFY_NOTICE,
+    VALID_TARGETS,
+    BoundedJsonError,
+    CatalogIntegrityError,
+    OverrideEgressError,
+    OverridePathError,
+    PricingError,
+    StaleCatalogError,
+    aggregate_regional_quota,
+    apply_k_anonymity_and_complementary_suppression,
+    build_byo_deployer_handoff,
+    build_win365_handoff,
+    build_workload_plan,
+    calculate_win365_license_count,
+    compute_cost_per_user_hour,
+    compute_five_models,
+    compute_for_standing_landing_zone,
+    compute_layer_d,
+    compute_plan_fingerprint,
+    enforce_export_policy,
+    evaluate_ux_gate,
+    extract_interrogation_rate_snapshot,
+    from_cents,
+    generate_salted_cohort_id,
+    jcs_dumps,
+    load_bounded_json,
+    load_pricing_overrides,
+    map_cloud_environment,
+    resolve_meter,
+    round_unit_hour,
+    round_usd,
+    select_os_disk,
+    select_stage3_pareto_and_recommendation,
+    select_storage_tier,
+    simulate_autoscale_schedule,
+    size_profile_storage,
+    size_vm_sku,
+    stage1_eliminate_targets,
+    strip_override_dollars,
+    to_cents,
+    validate_safe_number,
+    verify_and_load_catalog,
+)
+from scripts.sizing_cost_engine.__main__ import main as cli_main
+
+
+def _m(val: float, unit: str = "perHour", sem: str = "hourly") -> dict:
+    return {"value": val, "billingUnit": unit, "priceSemantics": sem}
+
+
+def _unavail(reason: str = "not-published") -> dict:
+    return {"status": "unavailable", "reason": reason}
+
+
+def _quote(reason: str = "quote-required") -> dict:
+    return {"status": "quote-required", "reason": reason}
+
+
+def _make_synthetic_catalog() -> dict:
+    return {
+        "schema": "avd-pricing-catalog/v1",
+        "catalogVersion": "1.0.0",
+        "pricedAtUtc": "2026-12-01T00:00:00Z",
+        "snapshotWarnDays": 30,
+        "livePriceTtlMinutes": 60,
+        "currencyCode": "USD",
+        "hoursPerMonthAnnualized": 730,
+        "hoursPerMonthCeiling": 744,
+        "interrogationDefaults": {
+            "activeHoursPerMonth": 180,
+            "pooledSessionsPerHost": 24,
+            "pooledMinHosts": 2,
+            "pooledHeadroomRatio": 0.2,
+            "profileBaseGibPerUser": 30,
+            "profilePackingFactor": 1.25,
+            "filesV1MinGib": 100,
+        },
+        "regions": {
+            "commercial:eastus2": {
+                "vms": {
+                    "Standard_D4ads_v5": {
+                        "vcpu": 4,
+                        "memoryGiB": 16,
+                        "tempDiskGiB": 150,
+                        "cacheDiskGiB": 150,
+                        "quotaFamily": "standardDADSv5Family",
+                        "ephemeralOsEligible": True,
+                        "gpuCount": 0,
+                        "gpuVramGiB": 0,
+                        "gridIncludedMaxUsers": 0,
+                        "ahbHourly": _m(0.192),
+                        "windowsPaygHourly": _m(0.376),
+                        "sp1yHourly": _m(0.132),
+                        "sp3yHourly": _m(0.092),
+                        "ri1yTotal": _m(1051.20, "perTermUpfront", "upfront-total"),
+                        "ri3yTotal": _m(1997.28, "perTermUpfront", "upfront-total"),
+                    },
+                    "Standard_D8ads_v5": {
+                        "vcpu": 8,
+                        "memoryGiB": 32,
+                        "tempDiskGiB": 300,
+                        "cacheDiskGiB": 300,
+                        "quotaFamily": "standardDADSv5Family",
+                        "ephemeralOsEligible": True,
+                        "gpuCount": 0,
+                        "gpuVramGiB": 0,
+                        "gridIncludedMaxUsers": 0,
+                        "ahbHourly": _m(0.384),
+                        "windowsPaygHourly": _m(0.752),
+                        "sp1yHourly": _m(0.265),
+                        "sp3yHourly": _m(0.184),
+                        "ri1yTotal": _m(2102.40, "perTermUpfront", "upfront-total"),
+                        "ri3yTotal": _m(3994.56, "perTermUpfront", "upfront-total"),
+                    },
+                    "Standard_D48as_v5": {
+                        "vcpu": 48,
+                        "memoryGiB": 192,
+                        "tempDiskGiB": 0,
+                        "cacheDiskGiB": 0,
+                        "quotaFamily": "standardDASv5Family",
+                        "ephemeralOsEligible": False,
+                        "gpuCount": 0,
+                        "gpuVramGiB": 0,
+                        "gridIncludedMaxUsers": 0,
+                        "ahbHourly": _m(2.304),
+                        "windowsPaygHourly": _m(4.512),
+                        "sp1yHourly": _m(1.59),
+                        "sp3yHourly": _m(1.104),
+                        "ri1yTotal": _unavail("sku-no-ri"),
+                        "ri3yTotal": _unavail("sku-no-ri"),
+                    },
+                    "Standard_NV36ads_A10_v5": {
+                        "vcpu": 36,
+                        "memoryGiB": 440,
+                        "tempDiskGiB": 0,
+                        "cacheDiskGiB": 0,
+                        "quotaFamily": "standardNVADSA10v5Family",
+                        "ephemeralOsEligible": False,
+                        "gpuCount": 1,
+                        "gpuVramGiB": 24,
+                        "gridIncludedMaxUsers": 25,
+                        "ahbHourly": _m(3.456),
+                        "windowsPaygHourly": _m(5.112),
+                        "sp1yHourly": _m(2.50),
+                        "sp3yHourly": _m(1.80),
+                        "ri1yTotal": _m(19710.00, "perTermUpfront", "upfront-total"),
+                        "ri3yTotal": _m(39420.00, "perTermUpfront", "upfront-total"),
+                    },
+                },
+                "osDisksMonthly": {
+                    "P6_LRS": _m(9.86, "perMonth", "monthly"),
+                    "P10_LRS": _m(19.71, "perMonth", "monthly"),
+                    "P15_LRS": _m(38.02, "perMonth", "monthly"),
+                    "E10_LRS": _m(9.60, "perMonth", "monthly"),
+                },
+                "profileStorage": {
+                    "filesPremiumV1Lrs": {
+                        "gibMonthUsd": _m(0.16, "perMonth", "monthly"),
+                        "minGiB": 100,
+                        "maxPoolGiB": 102400,
+                        "maxShareIops": 100000,
+                        "packIops": 80000,
+                    },
+                    "filesProvisionedV2SsdLrs": {
+                        "gibHourUsd": _m(0.0002),
+                        "iopsHourUsd": _m(0.00002),
+                        "throughputMibpsHourUsd": _m(0.00008),
+                        "minGiB": 32,
+                        "freeIopsBase": 3000,
+                        "freeIopsPerGiB": 1,
+                        "freeThroughputBaseMibps": 100,
+                        "freeThroughputPerGiBMibps": 0.1,
+                    },
+                    "filesProvisionedV2HddLrs": {
+                        "gibHourUsd": _m(0.00005),
+                        "iopsHourUsd": _m(0.00001),
+                        "throughputMibpsHourUsd": _m(0.00004),
+                        "minGiB": 32,
+                        "freeIopsBase": 1000,
+                        "freeIopsPerGiB": 0.2,
+                        "freeThroughputBaseMibps": 60,
+                        "freeThroughputPerGiBMibps": 0.05,
+                    },
+                    "anf": {
+                        "standard": _m(0.1475, "perMonth", "monthly"),
+                        "premium": _m(0.295, "perMonth", "monthly"),
+                        "learnMinPoolTiB": 1,
+                        "federalAvdTemplateFloorTiB": 4,
+                    },
+                },
+                "networkAndStanding": {
+                    "firewallStandardHourly": _m(1.25),
+                    "firewallPremiumHourly": _m(1.75),
+                    "privateEndpointHourly": _m(0.01),
+                    "privateDnsZoneMonthly": _m(0.50, "perMonth", "monthly"),
+                    "bastionStandardHourly": _m(0.29),
+                    "defenderForServersHourly": _m(0.02),
+                    "defenderForServersE5Hourly": _m(0.0137),
+                    "logAnalyticsIngestionPerGb": _m(2.76, "perMonth", "monthly"),
+                    "sentinelIngestionPerGb": _m(5.22, "perMonth", "monthly"),
+                    "natGatewayHourly": _m(0.045),
+                },
+                "windows365Monthly": {
+                    "enterprise": {"4vcpu_16gb_128gb": _m(41.00, "perMonth", "monthly")},
+                    "flexDedicated": {"4vcpu_16gb_128gb": _m(103.00, "perMonth", "monthly")},
+                    "flexShared": {"4vcpu_16gb_128gb": _m(62.00, "perMonth", "monthly")},
+                    "reserve": {"4vcpu_16gb_128gb": _m(12.00, "perMonth", "monthly")},
+                },
+                "externalUserAccessMonthly": {
+                    "appsOnly": _m(5.50, "perMonth", "monthly"),
+                    "desktopsAndApps": _m(10.00, "perMonth", "monthly"),
+                },
+            },
+            "usgov:usgovvirginia": {
+                "vms": {
+                    "Standard_D8ads_v5": {
+                        "vcpu": 8,
+                        "memoryGiB": 32,
+                        "tempDiskGiB": 300,
+                        "cacheDiskGiB": 300,
+                        "quotaFamily": "standardDADSv5Family",
+                        "ephemeralOsEligible": False,
+                        "gpuCount": 0,
+                        "gpuVramGiB": 0,
+                        "gridIncludedMaxUsers": 0,
+                        "ahbHourly": _m(0.45),
+                        "windowsPaygHourly": _m(0.82),
+                        "sp1yHourly": _unavail("usgov-savings-plan-not-published"),
+                        "sp3yHourly": _unavail("usgov-savings-plan-not-published"),
+                        "ri1yTotal": _m(2628.00, "perTermUpfront", "upfront-total"),
+                        "ri3yTotal": _unavail("sku-no-ri"),
+                    }
+                },
+                "osDisksMonthly": {"P10_LRS": _m(22.00, "perMonth", "monthly")},
+                "profileStorage": {
+                    "filesPremiumV1Lrs": {
+                        "gibMonthUsd": _m(0.20, "perMonth", "monthly"),
+                        "minGiB": 100,
+                        "maxPoolGiB": 102400,
+                        "maxShareIops": 100000,
+                    }
+                },
+                "networkAndStanding": {
+                    "firewallStandardHourly": _m(1.50),
+                    "privateEndpointHourly": _m(0.012),
+                    "privateDnsZoneMonthly": _m(0.60, "perMonth", "monthly"),
+                    "bastionStandardHourly": _unavail("usgov-missing-bastion"),
+                    "defenderForServersHourly": _m(0.02),
+                    "logAnalyticsIngestionPerGb": _unavail("usgov-missing-la"),
+                    "sentinelIngestionPerGb": _m(5.50, "perMonth", "monthly"),
+                },
+                "windows365Monthly": _quote("usgov-w365-quote-required"),
+                "externalUserAccessMonthly": {
+                    "appsOnly": _unavail("usgov-external-unavailable"),
+                    "desktopsAndApps": _unavail("usgov-external-unavailable"),
+                },
+            },
+        },
+    }
+
+
+def _write_catalog_and_lock(tmp_dir: Path, catalog: dict) -> tuple[Path, Path]:
+    cat_path = tmp_dir / "retail-catalog.snapshot.json"
+    lock_path = tmp_dir / "retail-catalog.lock.json"
+    raw = (json.dumps(catalog, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    cat_path.write_bytes(raw)
+    lock = {
+        "schema": "avd-pricing-catalog-lock/v1",
+        "catalogPath": str(cat_path.name),
+        "catalogVersion": catalog["catalogVersion"],
+        "pricedAtUtc": catalog["pricedAtUtc"],
+        "rawLfSha256": "sha256:" + hashlib.sha256(raw).hexdigest(),
+        "bytes": len(raw),
+    }
+    lock_path.write_bytes((json.dumps(lock, indent=2) + "\n").encode("utf-8"))
+    return cat_path, lock_path
+
+
+class TestCanonicalAndBounds(unittest.TestCase):
+    def test_half_away_from_zero_rounding(self) -> None:
+        # Banker's rounding gives 1.00 / 2.00; ROUND_HALF_UP gives 1.01 / 2.01.
+        self.assertEqual(round_usd("1.005"), 1.01)
+        self.assertEqual(round_usd("2.005"), 2.01)
+        self.assertEqual(round_usd("-1.005"), -1.01)
+        self.assertEqual(round_unit_hour("0.01235"), 0.0124)
+        self.assertEqual(to_cents("10.005"), 1001)
+        self.assertEqual(from_cents(1001), 10.01)
+
+    def test_nfc_jcs_plan_fingerprint_determinism(self) -> None:
+        # NFD 'e' + combining acute vs NFC 'é' must produce identical JCS and fingerprint.
+        plan_nfc = {
+            "schema": "avd-workload-plan/v1",
+            "note": "caf\u00e9",
+            "cohorts": [{"userCount": 20, "cohortId": "a1b2c3d4"}],
+            "planFingerprint": "sha256:" + "a" * 64,
+        }
+        plan_nfd = {
+            "schema": "avd-workload-plan/v1",
+            "note": "cafe\u0301",
+            "cohorts": [
+                {"userCount": 20, "cohortId": "a1b2c3d4"},
+                {"userCount": 5, "cohortId": "hidden01"},
+            ],
+            "planFingerprint": "sha256:" + "b" * 64,
+        }
+        self.assertEqual(jcs_dumps({"z": 1, "a": "cafe\u0301"}), jcs_dumps({"a": "caf\u00e9", "z": 1}))
+        self.assertEqual(compute_plan_fingerprint(plan_nfc), compute_plan_fingerprint(plan_nfd))
+
+    def test_numeric_guards_reject_invalid(self) -> None:
+        for bad in (True, False, float("nan"), float("inf"), float("-inf"), 2**53, -(2**53)):
+            with self.assertRaises((TypeError, ValueError)):
+                validate_safe_number(bad)
+
+    def test_k_anonymity_and_complementary_suppression(self) -> None:
+        # Single suppressed + single remaining -> complementary suppression hides both.
+        vis, has_sup = apply_k_anonymity_and_complementary_suppression(
+            [{"userCount": 8}, {"userCount": 50}], k=10
+        )
+        self.assertEqual(vis, [])
+        self.assertIs(has_sup, True)
+
+        # Suppressed + 2 surviving -> 2 remain visible, boolean True (no count leaked).
+        vis2, has_sup2 = apply_k_anonymity_and_complementary_suppression(
+            [{"userCount": 8}, {"userCount": 25}, {"userCount": 40}], k=10
+        )
+        self.assertEqual(len(vis2), 2)
+        self.assertIs(has_sup2, True)
+
+        # All >= 10 -> all visible, False.
+        vis3, has_sup3 = apply_k_anonymity_and_complementary_suppression(
+            [{"userCount": 10}, {"userCount": 15}], k=10
+        )
+        self.assertEqual(len(vis3), 2)
+        self.assertIs(has_sup3, False)
+
+    def test_salted_cohort_id(self) -> None:
+        cid1 = generate_salted_cohort_id("pool-alpha", salt_bytes=b"0123456789abcdef")
+        cid2 = generate_salted_cohort_id("pool-alpha", salt_bytes=b"fedcba9876543210")
+        self.assertEqual(len(cid1), 8)
+        self.assertNotEqual(cid1, cid2)
+        with self.assertRaises(ValueError):
+            generate_salted_cohort_id("pool-alpha", salt_bytes=b"short")
+
+    def test_bounded_json_rejects_attacks(self) -> None:
+        # Oversized payload.
+        with self.assertRaises(BoundedJsonError):
+            load_bounded_json(b'{"a":"' + b"x" * 100 + b'"}', max_bytes=50)
+        # Deep nesting.
+        deep = (b"[" * 13) + b"1" + (b"]" * 13)
+        with self.assertRaises(BoundedJsonError):
+            load_bounded_json(deep, max_depth=12)
+        # Duplicate keys.
+        with self.assertRaises(BoundedJsonError):
+            load_bounded_json(b'{"a": 1, "a": 2}')
+        # Prototype / PS* keys.
+        for bad_key in (b'{"__proto__": {}}', b'{"constructor": {}}', b'{"prototype": {}}', b'{"PSDrive": "C"}'):
+            with self.assertRaises(BoundedJsonError):
+                load_bounded_json(bad_key)
+        # Non-finite constant.
+        with self.assertRaises(BoundedJsonError):
+            load_bounded_json(b'{"x": NaN}')
+
+    def test_override_egress_guard(self) -> None:
+        plan = {
+            "schema": "avd-workload-plan/v1",
+            "customOverridesApplied": True,
+            "exportable": True,
+            "cohorts": [{"costBreakdown": {"compute": 123.45}}],
+        }
+        with self.assertRaises(OverrideEgressError):
+            enforce_export_policy(plan, export_mode="public-redacted")
+        stripped = strip_override_dollars(plan)
+        self.assertIs(stripped["exportable"], False)
+        self.assertEqual(stripped["pricingBasis"], "local-override")
+        checked = enforce_export_policy(stripped, export_mode="public-redacted")
+        self.assertIs(checked["exportable"], False)
+
+        # Reject UUID / email / IPv4 in public-redacted plan.
+        for bad_val in ("00000000-0000-0000-0000-000000000000", "user@contoso.com", "10.0.1.5"):
+            with self.assertRaises(ValueError):
+                enforce_export_policy({"customOverridesApplied": False, "note": bad_val})
+
+
+class TestPricingCatalogAndOverrides(unittest.TestCase):
+    def test_catalog_hash_stale_and_clock_skew(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cat_path, lock_path = _write_catalog_and_lock(Path(tmp), _make_synthetic_catalog())
+
+            # Exactly 30d passes.
+            cat = verify_and_load_catalog(cat_path, lock_path, now_utc="2026-12-31T00:00:00Z")
+            self.assertFalse(cat["_stalePriceSnapshot"])
+            self.assertTrue(cat["_catalogSha256"].startswith("sha256:"))
+
+            # 31d fails closed in strict mode, warns in non-strict mode.
+            with self.assertRaises(StaleCatalogError):
+                verify_and_load_catalog(cat_path, lock_path, now_utc="2027-01-01T00:00:00Z", strict_stale=True)
+            stale_cat = verify_and_load_catalog(
+                cat_path, lock_path, now_utc="2027-01-01T00:00:00Z", strict_stale=False
+            )
+            self.assertTrue(stale_cat["_stalePriceSnapshot"])
+
+            # -1d clock skew fails closed immediately even with strict_stale=False.
+            with self.assertRaises(CatalogIntegrityError):
+                verify_and_load_catalog(
+                    cat_path, lock_path, now_utc="2026-11-30T00:00:00Z", strict_stale=False
+                )
+
+            # Tampered byte rejected pre-parse.
+            raw = cat_path.read_bytes()
+            tampered = raw.replace(b'"1.0.0"', b'"1.0.1"')
+            cat_path.write_bytes(tampered)
+            with self.assertRaises(CatalogIntegrityError):
+                verify_and_load_catalog(cat_path, lock_path, now_utc="2026-12-10T00:00:00Z")
+
+    def test_resolve_meter_rejects_raw_zero(self) -> None:
+        self.assertEqual(resolve_meter({"value": 0.41}), (0.41, None))
+        self.assertEqual(resolve_meter({"status": "quote-required"}), (None, "quote-required"))
+        for bad in (0, 0.0, False, {"value": -1}, {"value": True}, {"value": 1, "status": "unavailable"}):
+            with self.assertRaises(PricingError):
+                resolve_meter(bad)
+
+    def test_overrides_path_confinement(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Inside .git working tree -> rejected.
+            repo_dir = root / "fakerepo"
+            (repo_dir / ".git").mkdir(parents=True)
+            ov_git = repo_dir / "overrides.json"
+            ov_git.write_bytes(
+                json.dumps({"schema": "avd-pricing-overrides/v1", "exportable": False}).encode("utf-8")
+            )
+            with self.assertRaises(OverridePathError):
+                load_pricing_overrides(ov_git)
+
+            # Inside OneDrive path -> rejected.
+            od_dir = root / "OneDrive"
+            od_dir.mkdir()
+            ov_od = od_dir / "overrides.json"
+            ov_od.write_bytes(
+                json.dumps({"schema": "avd-pricing-overrides/v1", "exportable": False}).encode("utf-8")
+            )
+            with self.assertRaises(OverridePathError):
+                load_pricing_overrides(ov_od)
+
+            # Outside both -> accepted only when exportable=False.
+            clean_dir = root / "local-secure"
+            clean_dir.mkdir()
+            ov_ok = clean_dir / "overrides.json"
+            ov_ok.write_bytes(
+                json.dumps({"schema": "avd-pricing-overrides/v1", "exportable": False}).encode("utf-8")
+            )
+            loaded = load_pricing_overrides(ov_ok)
+            self.assertIs(loaded["exportable"], False)
+
+            ov_bad = clean_dir / "bad.json"
+            ov_bad.write_bytes(
+                json.dumps({"schema": "avd-pricing-overrides/v1", "exportable": True}).encode("utf-8")
+            )
+            with self.assertRaises(PricingError):
+                load_pricing_overrides(ov_bad)
+
+    def test_cloud_mapping_and_interrogation_13_keys(self) -> None:
+        self.assertEqual(
+            map_cloud_environment("ussec")["sovereignNotice"],
+            SOVEREIGN_VERIFY_NOTICE,
+        )
+        self.assertEqual(map_cloud_environment("gcch")["win365CloudTopology"], "gcch-native")
+        self.assertEqual(map_cloud_environment("gcc", gcc_topology="gcc-gov")["pricingCloudKey"], "usgov")
+
+        cat = _make_synthetic_catalog()
+        snap = extract_interrogation_rate_snapshot(cat, "commercial:eastus2")
+        expected_keys = {
+            "d8adsV5HourlyUsd",
+            "d4adsV5ProxyHourlyUsd",
+            "p10OsDiskMonthlyUsd",
+            "premiumFilesV1PerGibMonthlyUsd",
+            "activeHoursPerMonth",
+            "pooledSessionsPerHost",
+            "pooledMinHosts",
+            "pooledHeadroomRatio",
+            "profileBaseGibPerUser",
+            "profilePackingFactor",
+            "filesV1MinGib",
+            "snapshotDate",
+            "freshnessDays",
+        }
+        self.assertEqual(set(snap.keys()), expected_keys)
+        self.assertEqual(snap["d8adsV5HourlyUsd"], 0.752)
+        self.assertEqual(snap["profilePackingFactor"], 1.25)
+
+
+class TestSizingAndUxGate(unittest.TestCase):
+    def test_g4_nv36_bypasses_32_vcpu_cap_and_grid_25_per_vm(self) -> None:
+        vms = _make_synthetic_catalog()["regions"]["commercial:eastus2"]["vms"]
+        # CPU-only 48 vCPU eliminated.
+        res_cpu48 = size_vm_sku(
+            "Standard_D48as_v5",
+            vms["Standard_D48as_v5"],
+            user_count=100,
+            peak_concurrent_users=80,
+            cpu_p95_per_user=0.25,
+            mem_p99_per_user=2.0,
+        )
+        self.assertFalse(res_cpu48["valid"])
+        self.assertEqual(res_cpu48["eliminatedRuleId"], "cpu-multisession-32-vcpu-cap")
+
+        # GPU 36 vCPU bypasses cap; VRAM allows 24/0.5 = 48, but GRID caps at 25/VM.
+        res_nv36 = size_vm_sku(
+            "Standard_NV36ads_A10_v5",
+            vms["Standard_NV36ads_A10_v5"],
+            user_count=60,
+            peak_concurrent_users=50,
+            cpu_p95_per_user=0.5,
+            mem_p99_per_user=4.0,
+            gpu_required=True,
+            vram_per_user_gib=0.5,
+        )
+        self.assertTrue(res_nv36["valid"])
+        self.assertEqual(res_nv36["maxSessions"], 25)
+        self.assertEqual(res_nv36["boundBy"], "grid-entitlement")
+
+    def test_g7_profile_packing_once_and_g1_storm_iops(self) -> None:
+        # 100 * 10 * 1.25 = 1250 GiB (NOT 1562.5 / 1563).
+        st = size_profile_storage(
+            user_count=100,
+            peak_concurrent_users=80,
+            profile_p95_gib=10.0,
+            steady_iops_p95=4.0,
+            storm_iops_p95=200.0,
+        )
+        self.assertEqual(st["requiredGiB"], 1250)
+        self.assertEqual(st["peakStormIops"], 16000)
+        # Blended usage = 80 * (0.75 * 4 + 0.25 * 200) = 4240.0
+        self.assertEqual(st["monthlyAvgIops"], 4240.0)
+
+        # Tier selector binds to storm IOPS (16000). Verify 40000 storm eliminates v2 SSD (35000 cap).
+        ps = _make_synthetic_catalog()["regions"]["commercial:eastus2"]["profileStorage"]
+        sel = select_storage_tier(1250, 40000, 4240.0, ps, hours_per_month=730)
+        v2_ssd = next(t for t in sel["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Ssd")
+        self.assertFalse(v2_ssd["feasible"])
+        self.assertEqual(v2_ssd["status"], "iops-ceiling-exceeded")
+
+    def test_os_disk_never_ephemeral_in_usgov(self) -> None:
+        vm = _make_synthetic_catalog()["regions"]["commercial:eastus2"]["vms"]["Standard_D8ads_v5"]
+        comm_eph = select_os_disk(vm, "commercial", is_pooled=True, session_host_config_enabled=True)
+        self.assertEqual(comm_eph["diskType"], "ephemeral")
+        gov_mng = select_os_disk(vm, "gcch", is_pooled=True, session_host_config_enabled=True)
+        self.assertEqual(gov_mng["diskType"], "managed")
+
+    def test_quota_aggregator(self) -> None:
+        agg = aggregate_regional_quota(
+            [
+                {"subscription": "sub1", "region": "eastus2", "quotaFamily": "standardDADSv5Family", "vcpu": 32},
+                {"subscription": "sub1", "region": "eastus2", "quotaFamily": "standardDADSv5Family", "vcpu": 64},
+            ],
+            quota_limits={("sub1", "eastus2", "standardDADSv5Family"): {"used": 10, "limit": 100}},
+        )
+        self.assertEqual(agg["regionalCapacityStatus"], "quota-exceeded")
+
+    def test_c1_ux_gate_blocks_logon_hot_and_aggregate_ram(self) -> None:
+        gate_logon = evaluate_ux_gate(
+            logon_duration_p95_seconds=58.0,
+            observed_host_cpu_p95_pct=22.0,
+        )
+        self.assertTrue(gate_logon["uxGateBlocked"])
+        self.assertIn("logon-hot", gate_logon["uxBlockReasons"])
+        self.assertEqual(gate_logon["downsizeStatus"], "deferred-pending-ux-fix")
+        self.assertTrue(len(gate_logon["remediationActions"]) > 0)
+
+        # Low per-user p99 (2 GiB) * high session count (14) saturates (32 - 3 = 29 GiB) -> 96.55%.
+        gate_ram = evaluate_ux_gate(
+            projected_sessions_per_host=14,
+            mem_p99_gib_per_user=2.0,
+            host_memory_gib=32.0,
+            os_overhead_gib=3.0,
+            peak_storm_iops=90000,
+            target_storage_max_iops=100000,
+            measurement_gate_passed=False,
+        )
+        self.assertTrue(gate_ram["uxGateBlocked"])
+        self.assertIn("memory-tight", gate_ram["uxBlockReasons"])
+        self.assertIn("storage-storm-clip", gate_ram["uxBlockReasons"])
+        self.assertIn("insufficient-telemetry", gate_ram["uxBlockReasons"])
+        self.assertGreater(gate_ram["projectedRamUtilPct"], 95.0)
+
+
+class TestAutoscaleAndTco(unittest.TestCase):
+    def test_weekend_730_calendar_and_invalid_31_days(self) -> None:
+        sched = simulate_autoscale_schedule(
+            100,
+            10,
+            12,
+            business_days=22,
+            min_active_hosts=1,
+            min_active_hosts_offhours=2,
+            ramp_up_lead_hour=True,
+        )
+        self.assertEqual(sched["offHoursMonth"], 202)
+        self.assertEqual(sched["totalHostHours"], 12 * 730)
+        self.assertAlmostEqual(
+            sched["activeHostHours"] + sched["deallocatedHostHours"],
+            sched["totalHostHours"],
+            places=2,
+        )
+
+        with self.assertRaises(ValueError):
+            simulate_autoscale_schedule(100, 10, 12, business_days=31)
+
+    def test_five_models_non_ahub_ri_trap_and_partial_commitment(self) -> None:
+        vm = _make_synthetic_catalog()["regions"]["commercial:eastus2"]["vms"]["Standard_D8ads_v5"]
+        res = compute_five_models(
+            vm,
+            total_hosts=10,
+            active_host_hours=1800.0,
+            ahub_eligible_attested=False,
+            min_active_hosts=2,
+        )
+        self.assertEqual(res["computeMeterName"], "windowsPaygHourly")
+        # 1800 / 7300 = 24.66% duty cycle -> RI 1Y break-even (~62.5%) triggers RI trap.
+        self.assertTrue(res["models"]["ri1y"]["riTrapDetected"])
+        self.assertIsNotNone(res["models"]["ri1y"]["partialMinActiveCommitmentMonthlyUsd"])
+        self.assertEqual(res["models"]["payg"]["monthlyUsd"], round_usd(1800.0 * 0.752))
+
+        # US Gov SP unavailable (never $0).
+        gov_vm = _make_synthetic_catalog()["regions"]["usgov:usgovvirginia"]["vms"]["Standard_D8ads_v5"]
+        gov_res = compute_five_models(gov_vm, total_hosts=4, active_host_hours=720.0)
+        self.assertEqual(gov_res["models"]["sp1y"]["status"], "unavailable")
+        self.assertIsNone(gov_res["models"]["sp1y"]["monthlyUsd"])
+
+    def test_all_7_for_presets_and_reused_workspace_grant(self) -> None:
+        comm = _make_synthetic_catalog()["regions"]["commercial:eastus2"]
+        for preset in FOR_PRESETS:
+            out = compute_for_standing_landing_zone(
+                preset, comm, total_estate_hosts=10, is_reused_workspace=False
+            )
+            self.assertEqual(out["status"], "priced", f"Preset failed: {preset}")
+            self.assertEqual(out["scope"], "landing-zone-estate")
+
+        # 5 GB/mo free grant applied once on new workspace, 0 on reused.
+        new_ws = compute_for_standing_landing_zone(
+            "ent_std_q4_e5", comm, total_estate_hosts=10, is_reused_workspace=False
+        )
+        reused_ws = compute_for_standing_landing_zone(
+            "ent_std_q4_e5", comm, total_estate_hosts=10, is_reused_workspace=True
+        )
+        self.assertEqual(new_ws["billableLogGb"], 5)
+        self.assertEqual(reused_ws["billableLogGb"], 10)
+        self.assertGreater(reused_ws["monthlyUsd"], new_ws["monthlyUsd"])
+
+        # US Gov missing bastion/LA fails closed.
+        gov = _make_synthetic_catalog()["regions"]["usgov:usgovvirginia"]
+        gov_for = compute_for_standing_landing_zone("ent_std_q4_e5", gov, total_estate_hosts=10)
+        self.assertEqual(gov_for["status"], "unavailable")
+        self.assertIsNone(gov_for["monthlyUsd"])
+        self.assertIn("bastionStandardHourly", gov_for["missingMeters"])
+        self.assertIn("logAnalyticsIngestionPerGb", gov_for["missingMeters"])
+
+    def test_layer_d_and_unit_hour_metric(self) -> None:
+        ld = compute_layer_d(
+            user_count=10,
+            external_user_access_tier="desktopsAndApps",
+            dual_run_one_time_usd=5000.0,
+            physical_pc_baseline={
+                "deviceCostUsd": 1400.0,
+                "accessoriesUsd": 200.0,
+                "refreshMonths": 48,
+                "supportMonthlyUsd": 18.0,
+            },
+        )
+        self.assertEqual(ld["externalUserAccess"], 100.0)
+        self.assertIn("separate subscription", ld["externalUserAccessWarning"])
+        self.assertEqual(ld["dualRunOneTime"], 5000.0)
+
+        u_prior = compute_cost_per_user_hour(1000.0, 100, 160.0, is_ux_validated=False)
+        self.assertEqual(u_prior["metricName"], "costPerModeledUserHour")
+        u_good = compute_cost_per_user_hour(1000.0, 100, 160.0, is_ux_validated=True)
+        self.assertEqual(u_good["metricName"], "costPerGoodUserHour")
+        u_bad = compute_cost_per_user_hour(1000.0, 0, 160.0)
+        self.assertIsNone(u_bad["value"])
+
+
+class TestPlacementAndHandoffs(unittest.TestCase):
+    def test_valid_targets_and_rule_ids_count(self) -> None:
+        self.assertEqual(len(VALID_TARGETS), 10)
+        self.assertNotIn("dev-box", VALID_TARGETS)
+        self.assertNotIn("avd-classic", VALID_TARGETS)
+        self.assertEqual(len(CANONICAL_RULE_IDS), 15)
+
+    def test_g5_azure_local_and_hybrid_and_sovereign(self) -> None:
+        # Azure Local 23H2 + out-of-N-6 eliminated; avd-hybrid blocks client multi-session.
+        feasible, elim = stage1_eliminate_targets(
+            {
+                "azureLocalBuild": "23H2",
+                "osFamily": "client",
+                "multiSessionRequired": True,
+                "requestedTargets": ["dev-box", "avd-classic"],
+            },
+            cloud_env="commercial",
+        )
+        rule_ids = {e["ruleId"] for e in elim}
+        self.assertIn("azure-local-eos-23h2-or-outside-n6", rule_ids)
+        self.assertIn("avd-hybrid-no-client-multisession", rule_ids)
+        self.assertIn("devbox-retiring-excluded", rule_ids)
+        self.assertIn("avd-classic-retired-excluded", rule_ids)
+        self.assertNotIn("azure-local", feasible)
+        self.assertNotIn("avd-hybrid", feasible)
+
+        # Out-of-window build 2601 eliminated.
+        _, elim_n6 = stage1_eliminate_targets({"azureLocalBuild": "2601"}, cloud_env="commercial")
+        self.assertIn("azure-local-eos-23h2-or-outside-n6", {e["ruleId"] for e in elim_n6})
+
+        # Entra-only Server eliminates avd-hybrid.
+        _, elim_srv = stage1_eliminate_targets(
+            {"osFamily": "server", "identityLane": "entra-id"}, cloud_env="commercial"
+        )
+        self.assertIn("avd-hybrid-no-entra-only-server", {e["ruleId"] for e in elim_srv})
+
+        # GCCH eliminates flex-shared and W365 GPU; USSEC emits sovereign notice.
+        _, elim_ussec = stage1_eliminate_targets({"gpuRequired": True}, cloud_env="ussec")
+        self.assertIn("win365-flex-shared-global-only", {e["ruleId"] for e in elim_ussec})
+        self.assertIn("win365-gov-gpu-unavailable", {e["ruleId"] for e in elim_ussec})
+        self.assertTrue(any(SOVEREIGN_VERIFY_NOTICE in e["reason"] for e in elim_ussec))
+
+    def test_zero_priced_fallback_and_simplicity_callout(self) -> None:
+        # All quote-required -> primaryCandidateId None.
+        rec_none = select_stage3_pareto_and_recommendation(
+            [
+                {
+                    "candidateId": "win365-enterprise:4vcpu",
+                    "target": "win365-enterprise",
+                    "status": "partial-quote-required",
+                    "opsOverheadTier": "saas-managed",
+                    "recurringMonthlyTco": None,
+                },
+                {
+                    "candidateId": "azure-local:byo",
+                    "target": "azure-local",
+                    "status": "partial-quote-required",
+                    "opsOverheadTier": "customer-hci-hybrid",
+                    "recurringMonthlyTco": None,
+                },
+            ],
+            user_count=20,
+        )
+        self.assertIsNone(rec_none["primaryCandidateId"])
+        self.assertEqual(rec_none["primaryStatus"], "quote-required-only")
+        units = {a["billingUnit"] for a in rec_none["quoteRequiredAlternatives"]}
+        self.assertIn("$/user/mo", units)
+        self.assertIn("$/physical-core/mo + $/active-vCPU/mo", units)
+
+        # Simplicity callout within <= 15%.
+        rec_simp = select_stage3_pareto_and_recommendation(
+            [
+                {
+                    "candidateId": "avd-pooled:d8",
+                    "target": "avd-pooled",
+                    "status": "priced",
+                    "opsOverheadTier": "azure-iaas-managed",
+                    "uxIsolationFitRank": 2,
+                    "sovereignFitRank": 1,
+                    "recurringMonthlyTco": 1000.0,
+                    "sizing": {"sku": "d8", "densityBasis": "prior"},
+                },
+                {
+                    "candidateId": "win365-enterprise:4vcpu",
+                    "target": "win365-enterprise",
+                    "status": "priced",
+                    "opsOverheadTier": "saas-managed",
+                    "uxIsolationFitRank": 2,
+                    "sovereignFitRank": 1,
+                    "recurringMonthlyTco": 1120.0,
+                    "sizing": {"sku": "4vcpu", "densityBasis": "prior"},
+                },
+            ],
+            simplicity_threshold=0.15,
+        )
+        self.assertEqual(rec_simp["primaryCandidateId"], "avd-pooled:d8")
+        self.assertEqual(len(rec_simp["runnerUpSimplicityCallouts"]), 1)
+
+        # $0 primary uses absolute-dollar delta (no ZeroDivisionError).
+        rec_zero = select_stage3_pareto_and_recommendation(
+            [
+                {
+                    "candidateId": "avd-pooled:d8",
+                    "target": "avd-pooled",
+                    "status": "priced",
+                    "opsOverheadTier": "azure-iaas-managed",
+                    "uxIsolationFitRank": 2,
+                    "sovereignFitRank": 1,
+                    "recurringMonthlyTco": 0.0,
+                    "sizing": {"sku": "d8", "densityBasis": "prior"},
+                },
+                {
+                    "candidateId": "win365-enterprise:4vcpu",
+                    "target": "win365-enterprise",
+                    "status": "priced",
+                    "opsOverheadTier": "saas-managed",
+                    "uxIsolationFitRank": 2,
+                    "sovereignFitRank": 1,
+                    "recurringMonthlyTco": 45.0,
+                    "sizing": {"sku": "4vcpu", "densityBasis": "prior"},
+                },
+            ]
+        )
+        self.assertIsNone(rec_zero["runnerUpSimplicityCallouts"][0]["pctDelta"])
+        self.assertIn("+$45.00/mo", rec_zero["runnerUpSimplicityCallouts"][0]["callout"])
+
+    def test_win365_and_byo_handoffs(self) -> None:
+        self.assertEqual(calculate_win365_license_count("enterprise", user_count=20), (20, "dedicated-1-to-1"))
+        self.assertEqual(calculate_win365_license_count("flex-shared", user_count=20), (20, "shared-non-persistent-1-to-1"))
+        self.assertEqual(
+            calculate_win365_license_count("flex-dedicated", user_count=90, peak_concurrent_users=25),
+            (30, "dedicated-3-to-1"),
+        )
+        self.assertEqual(
+            calculate_win365_license_count("reserve", physical_pc_fleet=200, expected_concurrent_failure_pct=0.05),
+            (10, "reserve-contingency"),
+        )
+
+        ho = build_win365_handoff(
+            "flex-dedicated",
+            "4vcpu_16gb_128gb",
+            user_count=90,
+            peak_concurrent_users=25,
+            cloud_env="gcc",
+            gcc_topology="gcc-gov",
+            network_mode="anc",
+        )
+        self.assertEqual(ho["schema"], "win365-handoff/v1")
+        self.assertEqual(ho["licenseCount"], 30)
+        self.assertIn("policyStarter", ho)
+        for url in ho["guidanceLinks"]:
+            self.assertTrue(url.startswith("https://learn.microsoft.com/"))
+            self.assertFalse(url.endswith(".exe"))
+
+        byo = build_byo_deployer_handoff("abc12345", "azure-local", {}, "commercial")
+        self.assertEqual(byo["schema"], "byo-deployer-handoff/v1")
+        self.assertTrue(any("DoNotDelete" in dep for dep in byo["teardownDependencies"]))
+
+
+class TestEndToEndAndCli(unittest.TestCase):
+    def test_build_workload_plan_and_cli_exit_codes(self) -> None:
+        cat = _make_synthetic_catalog()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cat_path, lock_path = _write_catalog_and_lock(root, cat)
+            intake = {
+                "cloudEnvironment": "commercial",
+                "region": "eastus2",
+                "inputConfidence": "observed",
+                "designPhilosophy": {"forStandingPreset": "ent_std_q4_e5"},
+                "cohorts": [
+                    {
+                        "rawId": "kw-main",
+                        "personaId": "knowledge-worker",
+                        "userCount": 40,
+                        "peakConcurrentUsers": 32,
+                        "cpuP95PerUser": 0.25,
+                        "memP99PerUser": 2.0,
+                        "profileP95GiB": 10.0,
+                        "steadyIopsP95": 4.0,
+                        "stormIopsP95": 60.0,
+                    },
+                    {
+                        "rawId": "eng-main",
+                        "personaId": "developer",
+                        "userCount": 20,
+                        "peakConcurrentUsers": 16,
+                        "cpuP95PerUser": 0.5,
+                        "memP99PerUser": 3.0,
+                        "needsLocalAdmin": True,
+                    },
+                    {
+                        "rawId": "tiny-team",
+                        "personaId": "task-worker",
+                        "userCount": 6,
+                    },
+                ],
+            }
+            intake_path = root / "intake.json"
+            intake_path.write_bytes((json.dumps(intake) + "\n").encode("utf-8"))
+            out_path = root / "plan.json"
+
+            # Direct Python call.
+            loaded_cat = verify_and_load_catalog(cat_path, lock_path, now_utc="2026-12-15T00:00:00Z")
+            plan = build_workload_plan(
+                intake,
+                loaded_cat,
+                salt_bytes=b"0123456789abcdef",
+                export_mode="public-redacted",
+            )
+            self.assertEqual(plan["schema"], "avd-workload-plan/v1")
+            self.assertTrue(plan["hasSuppressedSmallCohorts"])
+            self.assertEqual(len(plan["cohorts"]), 2)
+            self.assertTrue(plan["planFingerprint"].startswith("sha256:"))
+
+            # CLI success -> exit 0.
+            rc_ok = cli_main(
+                [
+                    "--intake", str(intake_path),
+                    "--catalog", str(cat_path),
+                    "--lock", str(lock_path),
+                    "--now-utc", "2026-12-15T00:00:00Z",
+                    "--export-mode", "public-redacted",
+                    "--out", str(out_path),
+                ]
+            )
+            self.assertEqual(rc_ok, 0)
+            self.assertTrue(out_path.exists())
+            self.assertNotIn(b"\r", out_path.read_bytes())
+
+            # CLI stale catalog -> exit 1.
+            rc_stale = cli_main(
+                [
+                    "--intake", str(intake_path),
+                    "--catalog", str(cat_path),
+                    "--lock", str(lock_path),
+                    "--now-utc", "2027-02-01T00:00:00Z",
+                    "--out", str(out_path),
+                ]
+            )
+            self.assertEqual(rc_stale, 1)
+
+            # CLI clock skew -> exit 1.
+            rc_skew = cli_main(
+                [
+                    "--intake", str(intake_path),
+                    "--catalog", str(cat_path),
+                    "--lock", str(lock_path),
+                    "--now-utc", "2026-11-01T00:00:00Z",
+                    "--out", str(out_path),
+                ]
+            )
+            self.assertEqual(rc_skew, 1)
+
+            # CLI override in public-redacted strips exact dollars and marks exportable=False.
+            ov_path = root / "ov.json"
+            ov_path.write_bytes(
+                json.dumps({"schema": "avd-pricing-overrides/v1", "exportable": False}).encode("utf-8")
+            )
+            # Clear OneDrive env vars for isolated temp path check.
+            with mock.patch.dict(os.environ, {}, clear=False):
+                for k in ("OneDrive", "OneDriveCommercial", "OneDriveConsumer"):
+                    os.environ.pop(k, None)
+                rc_ov = cli_main(
+                    [
+                        "--intake", str(intake_path),
+                        "--catalog", str(cat_path),
+                        "--lock", str(lock_path),
+                        "--overrides", str(ov_path),
+                        "--now-utc", "2026-12-15T00:00:00Z",
+                        "--export-mode", "public-redacted",
+                        "--out", str(out_path),
+                    ]
+                )
+            self.assertEqual(rc_ov, 0)
+            ov_plan = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertIs(ov_plan["exportable"], False)
+            self.assertEqual(ov_plan["pricingBasis"], "local-override")
+            self.assertNotIn("estateSummary", ov_plan)
+
+    def test_repo_catalog_integration_and_interrogation_rate_snapshot(self) -> None:
+        repo_root = Path(__file__).resolve().parent.parent
+        cat_path = repo_root / "data" / "pricing" / "retail-catalog.snapshot.json"
+        lock_path = repo_root / "data" / "pricing" / "retail-catalog.lock.json"
+        self.assertTrue(cat_path.exists())
+        self.assertTrue(lock_path.exists())
+
+        catalog = verify_and_load_catalog(cat_path, lock_path, strict_stale=False)
+        snap = extract_interrogation_rate_snapshot(catalog)
+        expected_keys = (
+            "snapshotId",
+            "snapshotDate",
+            "region",
+            "catalogRegionKey",
+            "currency",
+            "d8adsV5HourlyUsd",
+            "d4adsV5ProxyHourlyUsd",
+            "p10OsDiskMonthlyUsd",
+            "premiumFilesV1PerGibMonthlyUsd",
+            "activeHoursPerMonth",
+            "pooledSessionsPerHost",
+            "pooledMinHosts",
+            "pooledHeadroomRatio",
+            "profileBaseGibPerUser",
+            "profilePackingFactor",
+            "filesV1MinGib",
+            "freshnessDays",
+            "missingOrStaleRatePolicy",
+        )
+        for key in expected_keys:
+            self.assertIn(key, snap, f"Missing key {key}")
+            self.assertIsNotNone(snap[key], f"Unexpected None for key {key}")
+        self.assertEqual(snap["snapshotId"], "centralus-2026-12-22")
+        self.assertEqual(snap["snapshotDate"], "2026-12-22")
+        self.assertEqual(snap["d8adsV5HourlyUsd"], 0.466)
+        self.assertEqual(snap["d4adsV5ProxyHourlyUsd"], 0.233)
+        self.assertEqual(snap["p10OsDiskMonthlyUsd"], 19.71)
+        self.assertEqual(snap["premiumFilesV1PerGibMonthlyUsd"], 0.181)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            intake_path = root / "intake.json"
+            out_path = root / "plan.json"
+            intake_path.write_text(
+                json.dumps(
+                    {
+                        "cloudEnvironment": "commercial",
+                        "region": "centralus",
+                        "cohorts": [
+                            {
+                                "rawCohortKey": "ops-centralus",
+                                "personaId": "knowledge-worker",
+                                "userCount": 40,
+                                "peakConcurrentUsers": 32,
+                                "cpuP95PerUser": 0.25,
+                                "memP99PerUserGiB": 3.0,
+                                "profileP95GiB": 25.0,
+                                "steadyIopsP95": 4.0,
+                                "stormIopsP95": 50.0,
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            rc = cli_main(
+                [
+                    "--intake", str(intake_path),
+                    "--catalog", str(cat_path),
+                    "--lock", str(lock_path),
+                    "--now-utc", "2026-12-28T12:00:00Z",
+                    "--export-mode", "public-redacted",
+                    "--out", str(out_path),
+                ]
+            )
+            self.assertEqual(rc, 0)
+            plan = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertEqual(plan["schema"], "avd-workload-plan/v1")
+            self.assertTrue(plan["exportable"])
+            self.assertRegex(plan["planFingerprint"], r"^sha256:[0-9a-f]{64}$")
+            self.assertEqual(len(plan["cohorts"]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

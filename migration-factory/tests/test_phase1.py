@@ -90,12 +90,20 @@ class TestPhase1(unittest.TestCase):
             {"share": r"\\fileserver01\profiles$"},
             {"url": "https://example/file?sig=abcd1234efgh5678ijkl9012"},
             {"resource": "/subscriptions/sub-1/resourceGroups/rg-avd/providers/Microsoft.Compute"},
-            {"tool": "deployed with terraform and nerdio"},
-            {"vdi": "migrating from citrix or horizon"},
+            {"tool": "deployed with terraform"},
+            {"image": "built with packer"},
         ]
         for sample in bad_samples:
             with self.assertRaises(RedactionViolationError):
                 assert_clean_payload(sample)
+
+        # ADR 0036: neutral interoperability/source vendor names are permitted.
+        for neutral in (
+            {"tool": "coexisting with nerdio"},
+            {"vdi": "migrating from citrix or horizon"},
+            {"bench": "benchmarking with login vsi or goliath"},
+        ):
+            assert_clean_payload(neutral)
 
     def test_repo_tracked_files_pass_redaction_guard(self) -> None:
         root = get_repo_root()

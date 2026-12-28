@@ -1,9 +1,9 @@
 # T7 Offline Crossover Sweep (`H7.4` UX-Bounded FinOps Frontier)
 
 - **Program:** Program 05 (`T7`) - companion `$0` offline calibration record for [T7-empirical-performance-and-rightsizing.md](T7-empirical-performance-and-rightsizing.md)
-- **Date:** `2026-12-26`
+- **Date:** `2026-12-28`
 - **Region:** `centralus` (`USD`)
-- **Pricing snapshot:** `scripts/finops/t7_pricing_snapshot_centralus.json` (`sha256: 21d27ded461db2e8a17d66f3c50a6514ce7121aafff284ff9741b16a13c0a827`)
+- **Pricing snapshot:** `data/pricing/retail-catalog.snapshot.json` (`sha256: 9adfce2750a8c02d5037deb46a3418627573ee6ce9c3c119b9e87c078ee818b8`)
 - **Generator:** `scripts/finops/t7_crossover_sim.py` (pure stdlib; deterministic `--check` parity)
 - **Spend:** `$0.00` (offline model over live retail pricing snapshot)
 
@@ -13,9 +13,9 @@
 
 ## 1. Pricing provenance and apples-to-apples disclosure
 
-- **Azure retail meters (`centralus`, `2026-12-26`):** Live Azure Retail Prices API snapshot in centralus read on 2026-12-26 (Consumption, Savings Plan 1-yr/3-yr, Reservation 1-yr/3-yr).
-- **Windows 365 public list:** Public US monthly list pricing read on 2026-12-26 from microsoft.com (auto-renewing subscription; M365/Windows 11 entitlement prerequisite excluded).
-- **Standing `FOR` presets (`T4`):** Derived from docs/thesis/T4-calibration-sweep.md (centralus, 2026-12-22).
+- **Azure retail meters (`centralus`, `2026-12-28`):** Canonical lockfile-verified catalog (commercial:centralus, 2026-12-28); sources: site/deploy/retail-prices.snapshot.json (2026-12-24), scripts/finops/t7_pricing_snapshot_centralus.json (2026-12-26), docs/thesis/T4-calibration-sweep.md (2026-12-22), scripts/interrogation/constraints.yaml#retailRateSnapshot (2026-12-22).
+- **Windows 365 public list:** Canonical catalog regions.commercial:centralus.windows365Monthly (flexDedicated mapped for legacy frontline; fixture 2026-12-26; M365/Windows 11 entitlement prerequisite excluded).
+- **Standing `FOR` presets (`T4`):** Derived directly from catalog forPresetQuantities + regions.commercial:centralus.networkAndStanding meters (exact T4 Layer C standing math: FW Std $912.50 + 5 PE $36.50 + 3 DNS $1.50 + Bastion Std $211.70 = $1,162.20 fixed, Defender P2 MDATP $10.001/host, and LA+Sentinel $7.98/GB above 5 GB free grant; no P10 OS disk double-counting).
 - **Provisioned v2 included baseline:** Standard included baseline priors (SSD: 3,000 IOPS + 1 IOPS/GiB and 100 MiB/s + 0.04 MiB/s/GiB; HDD: 500 IOPS + 0.2 IOPS/GiB and 60 MiB/s + 0.02 MiB/s/GiB) applied before charging incremental Provisioned v2 IOPS and throughput meters.
 - **Disclosure invariant:** Every AVD vs. Windows 365 row explicitly states the `forMode` toggle (`none`, `nz_clean`, `ent_std_q4_e5`), assumes Azure Hybrid Benefit (`AHB`/Linux base compute), sets `concurrency = 0.75`, uses `30 GiB/user x 1.25` packing on `Premium LRS` FSLogix (`100 GiB` floor), and excludes management labor and underlying M365/Windows 11 licensing entitlements.
 
@@ -57,16 +57,16 @@ Representative slice at medium knowledge-worker prior (`4 u/vCPU`, `concurrency 
 | `nz_clean` | 100 | 730 | 3 | $16.37 ($0.0224) | $94.92 ($0.1300) | $41.00 | $66.00 | $21.08 | `pooled_avd` |
 | `nz_clean` | 500 | 730 | 12 | $14.45 ($0.0198) | $94.90 ($0.1300) | $41.00 | $66.00 | $20.71 | `pooled_avd` |
 | `nz_clean` | 2500 | 730 | 59 | $14.32 ($0.0196) | $94.90 ($0.1300) | $41.00 | $66.00 | $20.68 | `pooled_avd` |
-| `ent_std_q4_e5` | 10 | 220 | 2 | $156.11 ($0.7096) | $199.07 ($0.9049) | $41.00 | $66.00 | $24.80 | `win365_ent_2vcpu` |
-| `ent_std_q4_e5` | 25 | 220 | 2 | $66.52 ($0.3023) | $127.07 ($0.5776) | $41.00 | $66.00 | $22.32 | `win365_ent_2vcpu` |
-| `ent_std_q4_e5` | 100 | 220 | 3 | $23.19 ($0.1054) | $91.07 ($0.4140) | $41.00 | $66.00 | $21.08 | `pooled_avd` |
-| `ent_std_q4_e5` | 500 | 220 | 12 | $12.71 ($0.0578) | $81.47 ($0.3703) | $41.00 | $66.00 | $20.71 | `pooled_avd` |
-| `ent_std_q4_e5` | 2500 | 220 | 59 | $10.73 ($0.0488) | $79.55 ($0.3616) | $41.00 | $66.00 | $20.68 | `pooled_avd` |
-| `ent_std_q4_e5` | 10 | 730 | 2 | $197.93 ($0.2711) | $251.60 ($0.3447) | $41.00 | $66.00 | $24.80 | `win365_ent_2vcpu` |
-| `ent_std_q4_e5` | 25 | 730 | 2 | $83.24 ($0.1140) | $179.60 ($0.2460) | $41.00 | $66.00 | $22.32 | `win365_ent_2vcpu` |
-| `ent_std_q4_e5` | 100 | 730 | 3 | $29.46 ($0.0404) | $143.60 ($0.1967) | $41.00 | $66.00 | $21.08 | `pooled_avd` |
-| `ent_std_q4_e5` | 500 | 730 | 12 | $17.72 ($0.0243) | $134.00 ($0.1836) | $41.00 | $66.00 | $20.71 | `pooled_avd` |
-| `ent_std_q4_e5` | 2500 | 730 | 59 | $15.66 ($0.0215) | $132.08 ($0.1809) | $41.00 | $66.00 | $20.68 | `pooled_avd` |
+| `ent_std_q4_e5` | 10 | 220 | 2 | $146.99 ($0.6681) | $172.58 ($0.7845) | $41.00 | $66.00 | $24.80 | `win365_ent_2vcpu` |
+| `ent_std_q4_e5` | 25 | 220 | 2 | $62.87 ($0.2858) | $105.24 ($0.4784) | $41.00 | $66.00 | $22.32 | `win365_ent_2vcpu` |
+| `ent_std_q4_e5` | 100 | 220 | 3 | $22.01 ($0.1000) | $71.57 ($0.3253) | $41.00 | $66.00 | $21.08 | `pooled_avd` |
+| `ent_std_q4_e5` | 500 | 220 | 12 | $12.10 ($0.0550) | $62.60 ($0.2845) | $41.00 | $66.00 | $20.71 | `pooled_avd` |
+| `ent_std_q4_e5` | 2500 | 220 | 59 | $10.25 ($0.0466) | $60.80 ($0.2764) | $41.00 | $66.00 | $20.68 | `pooled_avd` |
+| `ent_std_q4_e5` | 10 | 730 | 2 | $188.81 ($0.2586) | $225.11 ($0.3084) | $41.00 | $66.00 | $24.80 | `win365_ent_2vcpu` |
+| `ent_std_q4_e5` | 25 | 730 | 2 | $79.60 ($0.1090) | $157.77 ($0.2161) | $41.00 | $66.00 | $22.32 | `win365_ent_2vcpu` |
+| `ent_std_q4_e5` | 100 | 730 | 3 | $28.28 ($0.0387) | $124.10 ($0.1700) | $41.00 | $66.00 | $21.08 | `pooled_avd` |
+| `ent_std_q4_e5` | 500 | 730 | 12 | $17.12 ($0.0235) | $115.13 ($0.1577) | $41.00 | $66.00 | $20.71 | `pooled_avd` |
+| `ent_std_q4_e5` | 2500 | 730 | 59 | $15.19 ($0.0208) | $113.33 ($0.1552) | $41.00 | $66.00 | $20.68 | `pooled_avd` |
 
 ## 4. Sweep 3a - VM generation & Ephemeral vs. Managed OS Disk (8 vCPU, AHB)
 
@@ -98,5 +98,5 @@ Evaluated at `3 IOPS/GiB` and `0.1 MiB/s/GiB` medium profile targets across `730
 
 1. **Autoscale beats 1-yr SP and even 3-yr RI at standard 220 hrs/mo shift schedules:** On `Standard_D8as_v6` (AHB), `1-yr SP` breaks even at `443.8 hrs/mo` and `3-yr RI` breaks even at `245.7 hrs/mo`. At `220 active hrs/mo` (`30.1%` duty cycle), `PAYG + Autoscale` beats an always-on 3-yr RI without lock-in.
 2. **Ephemeral OS Disk crossover sits at `185.9 active hrs/mo`:** Comparing `Standard_D8ads_v6` (Ephemeral, `$0` disk) against `Standard_D8as_v6 + P10 LRS` (`$19.71/mo`), Ephemeral wins at `100-176 hrs/mo` and trails at `220+ hrs/mo` (always-on `730 hrs/mo` costs `$57.67/mo` more per host).
-3. **`FOR` standing overhead flips small-pool `AVD vs. Windows 365` winners:** At `25` users / `220 hrs/mo` / `4 u/vCPU`, Pooled AVD is `$15.58/u/mo` with `forMode=none` (`pooled_avd` wins) versus `$66.52/u/mo` with `forMode=ent_std_q4_e5` (`win365_ent_2vcpu` wins). At `100` users under `ent_std_q4_e5`, Pooled AVD drops to `$23.19/u/mo` (`pooled_avd` wins).
+3. **`FOR` standing overhead flips small-pool `AVD vs. Windows 365` winners:** At `25` users / `220 hrs/mo` / `4 u/vCPU`, Pooled AVD is `$15.58/u/mo` with `forMode=none` (`pooled_avd` wins) versus `$62.87/u/mo` with `forMode=ent_std_q4_e5` (`win365_ent_2vcpu` wins). At `100` users under `ent_std_q4_e5`, Pooled AVD drops to `$22.01/u/mo` (`pooled_avd` wins).
 4. **`Provisioned v2` cuts SSD profile-storage cost across every modeled band:** At `100 GiB` (`300 IOPS`, `10 MiB/s`), `v2_ssd_lrs` is `$12.34/mo` vs. `$18.10/mo` for `v1_premium_lrs`; at `4,096 GiB`, `v2_ssd_lrs` is `$686.69/mo` vs. `$741.38/mo`. Validate actual burst/metadata IOPS live (`H7.3`) before choosing HDD tiers.

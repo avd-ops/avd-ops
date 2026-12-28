@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import math
 import pathlib
 import re
+import sys
 from typing import Any
 
 from avdmf.core.contracts import (
@@ -21,6 +23,313 @@ from avdmf.core.join import (
     join_estate_model,
     resolve_evaluation_date,
 )
+from avdmf.core.redact_guard import assert_clean_payload
+
+# Legacy edition key normalization per Wave 1 spec (§6.1): frontline -> flexDedicated.
+LEGACY_WIN365_EDITION_MAP: dict[str, str] = {
+    "frontline": "flexDedicated",
+    "flex-dedicated": "flexDedicated",
+    "flexdedicated": "flexDedicated",
+    "flex-shared": "flexShared",
+    "flexshared": "flexShared",
+    "enterprise": "enterprise",
+    "reserve": "reserve",
+}
+
+WIN365_HANDOFF_EDITION_MAP: dict[str, str] = {
+    "enterprise": "enterprise",
+    "flexDedicated": "flex-dedicated",
+    "flexShared": "flex-shared",
+    "reserve": "reserve",
+}
+
+
+def resolve_engine_root(repo_root: pathlib.Path | None = None) -> pathlib.Path:
+    """Locate the avd-ops root containing ``scripts/sizing_cost_engine`` and ``data/pricing``."""
+    candidates: list[pathlib.Path] = []
+    if repo_root is not None:
+        resolved_arg = pathlib.Path(repo_root).resolve()
+        candidates.append(resolved_arg)
+        candidates.extend(resolved_arg.parents)
+    here = pathlib.Path(__file__).resolve()
+    candidates.extend(here.parents)
+
+    seen: set[pathlib.Path] = set()
+    for base in candidates:
+        if base in seen:
+            continue
+        seen.add(base)
+        if (
+            (base / "scripts" / "sizing_cost_engine" / "pricing.py").is_file()
+            and (base / "data" / "pricing" / "retail-catalog.snapshot.json").is_file()
+            and (base / "data" / "pricing" / "retail-catalog.lock.json").is_file()
+        ):
+            root_str = str(base)
+            if root_str not in sys.path:
+                sys.path.insert(0, root_str)
+            return base
+
+    raise FileNotFoundError(
+        "Unable to locate avd-ops root containing scripts/sizing_cost_engine and data/pricing/retail-catalog.{snapshot,lock}.json"
+    )
+
+
+def load_verified_pricing_catalog(
+    *,
+    repo_root: pathlib.Path | None = None,
+    catalog_path: pathlib.Path | None = None,
+    lock_path: pathlib.Path | None = None,
+    strict_stale: bool = False,
+) -> dict[str, Any]:
+    """Load retail pricing catalog with pre-parse raw-LF SHA-256 lock verification."""
+    engine_root = resolve_engine_root(repo_root)
+    from scripts.sizing_cost_engine.pricing import verify_and_load_catalog
+
+    c_path = catalog_path or (engine_root / "data" / "pricing" / "retail-catalog.snapshot.json")
+    l_path = lock_path or (engine_root / "data" / "pricing" / "retail-catalog.lock.json")
+    return verify_and_load_catalog(c_path, l_path, strict_stale=strict_stale)
+
+
+def normalize_win365_edition(raw_edition: str) -> str:
+    """Normalize Windows 365 edition keys (mapping legacy ``frontline`` -> ``flexDedicated``)."""
+    cleaned = (raw_edition or "").strip()
+    mapped = LEGACY_WIN365_EDITION_MAP.get(cleaned.lower())
+    if mapped is not None:
+        return mapped
+    return cleaned
+
+
+def _normalize_win365_sku_key(raw_sku: str) -> str:
+    """Convert display SKU tokens like ``Win365_Enterprise_2vCPU_8GB_128GB`` to catalog key format."""
+    cleaned = (raw_sku or "").strip().lower()
+    for prefix in (
+        "win365_enterprise_",
+        "win365_flexdedicated_",
+        "win365_flex_dedicated_",
+        "win365_flexshared_",
+        "win365_flex_shared_",
+        "win365_frontline_",
+        "win365_reserve_",
+    ):
+        if cleaned.startswith(prefix):
+            return cleaned[len(prefix) :]
+    return cleaned
+
+
+def lookup_win365_monthly_rate(
+    catalog: dict[str, Any],
+    *,
+    edition: str,
+    sku_key: str,
+    cloud_env: str = "commercial",
+    region: str = "eastus2",
+    gcc_topology: str = "gcc-fedramp",
+) -> tuple[float | None, str | None, str]:
+    """Lookup Windows 365 monthly license rate strictly from verified catalog.
+
+    Returns ``(rate_usd, status_if_unpriced, region_used)``.
+    Never invents prices for missing, ``unavailable``, or ``quote-required`` meters.
+    """
+    resolve_engine_root()
+    from scripts.sizing_cost_engine.pricing import get_region_data, resolve_meter
+
+    norm_ed = normalize_win365_edition(edition)
+    norm_sku = _normalize_win365_sku_key(sku_key)
+
+    region_data = get_region_data(catalog, cloud_env, region, gcc_topology=gcc_topology)
+    region_used = region
+    if region_data is None:
+        region_data = get_region_data(catalog, cloud_env, "Global", gcc_topology=gcc_topology)
+        region_used = "Global"
+    if not isinstance(region_data, dict):
+        return None, "unavailable", region_used
+
+    w365 = region_data.get("windows365Monthly")
+    if not isinstance(w365, dict):
+        return None, "quote-required", region_used
+    if "status" in w365 and "value" not in w365:
+        _val, st = resolve_meter(w365)
+        return None, st or "quote-required", region_used
+
+    ed_data = w365.get(norm_ed)
+    if not isinstance(ed_data, dict) or norm_sku not in ed_data:
+        return None, "quote-required", region_used
+
+    val, st = resolve_meter(ed_data[norm_sku])
+    if val is None:
+        return None, st or "quote-required", region_used
+    return val, None, region_used
+
+
+def _lookup_avd_reference_region_data(
+    catalog: dict[str, Any],
+    *,
+    cloud_env: str,
+    region: str,
+    vm_sku: str,
+    gcc_topology: str = "gcc-fedramp",
+) -> tuple[dict[str, Any] | None, str, float | None, float | None, str | None]:
+    """Lookup AVD VM hourly and P10_LRS OS disk monthly rates strictly from verified catalog.
+
+    For commercial clouds only, when the target region's VM meter is ``unavailable`` in the
+    offline seed, falls back to the catalog's own ``interrogationDefaults.catalogRegionKey``
+    reference region (never crossing from usgov/sovereign to commercial).
+    """
+    resolve_engine_root()
+    from scripts.sizing_cost_engine.pricing import (
+        get_region_data,
+        map_cloud_environment,
+        resolve_meter,
+    )
+
+    mapping = map_cloud_environment(cloud_env, gcc_topology=gcc_topology)
+    candidates: list[tuple[str, dict[str, Any]]] = []
+    primary = get_region_data(catalog, cloud_env, region, gcc_topology=gcc_topology)
+    if isinstance(primary, dict):
+        candidates.append((region, primary))
+
+    if mapping["pricingCloudKey"] == "commercial":
+        ref_key = str((catalog.get("interrogationDefaults") or {}).get("catalogRegionKey") or "")
+        if ref_key and ":" in ref_key:
+            ref_cloud, ref_region = ref_key.split(":", 1)
+            if ref_cloud == "commercial" and ref_region != region:
+                ref_data = catalog.get("regions", {}).get(ref_key)
+                if isinstance(ref_data, dict):
+                    candidates.append((ref_region, ref_data))
+
+    last_status = "unavailable"
+    for cand_region, rdata in candidates:
+        vms = rdata.get("vms", {})
+        os_disks = rdata.get("osDisksMonthly", {})
+        vm_spec = vms.get(vm_sku) if isinstance(vms, dict) else None
+        disk_meter = os_disks.get("P10_LRS") if isinstance(os_disks, dict) else None
+        if not isinstance(vm_spec, dict) or "windowsPaygHourly" not in vm_spec:
+            continue
+        vm_hr, vm_st = resolve_meter(vm_spec["windowsPaygHourly"])
+        if vm_hr is None:
+            last_status = vm_st or "unavailable"
+            continue
+        disk_mo = None
+        if isinstance(disk_meter, dict):
+            disk_mo, _disk_st = resolve_meter(disk_meter)
+        if disk_mo is None:
+            last_status = "unavailable"
+            continue
+        return rdata, cand_region, vm_hr, disk_mo, None
+
+    return None, region, None, None, last_status
+
+
+def map_placement_to_target(
+    source_pool: dict[str, Any],
+    placement_platform: str,
+    target_pattern: str,
+    *,
+    win365_edition: str | None = None,
+    pool_override: dict[str, Any] | None = None,
+) -> str:
+    """Map legacy 4-platform placement + pattern onto the 10-target ADR 0074 taxonomy."""
+    pool_override = pool_override or {}
+    if "placementTarget" in pool_override:
+        return str(pool_override["placementTarget"])
+
+    if bool(source_pool.get("retainPhysicalPc")) or target_pattern == "RetainPhysicalPc":
+        return "retain-physical-pc"
+    if placement_platform == "azure-local-hci":
+        return "azure-local"
+    if placement_platform == "lza-hybrid":
+        return "avd-hybrid"
+    if placement_platform == "windows-365":
+        norm_ed = normalize_win365_edition(
+            win365_edition
+            or ("flexDedicated" if target_pattern == "CloudPcFrontline" else "enterprise")
+        )
+        if norm_ed == "flexDedicated":
+            return "win365-flex-dedicated"
+        if norm_ed == "flexShared":
+            return "win365-flex-shared"
+        if norm_ed == "reserve":
+            return "win365-reserve"
+        return "win365-enterprise"
+
+    if target_pattern == "PooledRemoteApp":
+        return "avd-remoteapp"
+    if target_pattern == "Personal":
+        return "avd-personal"
+    return "avd-pooled"
+
+
+def evaluate_pool_placement_10_target(
+    source_pool: dict[str, Any],
+    measured_group: dict[str, Any] | None,
+    ad_to_entra_status: str,
+    target_pattern: str,
+    workload_class: str,
+    intake: dict[str, Any],
+    *,
+    placement_platform: str,
+    win365_edition: str | None = None,
+    pool_override: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Run Stage 1 feasibility elimination and emit 10-target placement metadata."""
+    resolve_engine_root()
+    from scripts.sizing_cost_engine.placement import stage1_eliminate_targets
+
+    cloud_env = str(intake.get("cloudEnvironment", "commercial"))
+    gcc_topology = str(intake.get("gccTopology", "gcc-fedramp"))
+    pool_kind = source_pool.get("poolKind", "Pooled")
+    delivery_kind = source_pool.get("deliveryKind", "Desktop")
+    identity_mode = str(source_pool.get("identityMode", "entra-only")).lower()
+
+    cohort: dict[str, Any] = {
+        "needsLocalAdmin": bool(
+            (measured_group and measured_group.get("needsLocalAdmin"))
+            or source_pool.get("needsLocalAdmin")
+        ),
+        "strict1to1Isolation": pool_kind == "Personal",
+        "multiSessionRequired": pool_kind == "Pooled" and delivery_kind == "Desktop",
+        "osFamily": "server" if str(source_pool.get("osCategory", "")).startswith("windows-server") else "client",
+        "identityLane": (
+            "entra-ds"
+            if identity_mode == "entra-ds"
+            else ("ad-ds" if ad_to_entra_status == "Blocked (Requires AD DS)" else "entra-id")
+        ),
+        "gatewayPrivateLinkRequired": bool(source_pool.get("gatewayPrivateLinkRequired", False)),
+        "gpuRequired": bool(
+            (measured_group and measured_group.get("gpuRequired"))
+            or source_pool.get("gpuRequired")
+        ),
+        "connectivity": str(source_pool.get("connectivity", "connected")),
+        "azureLocalBuild": source_pool.get("azureLocalBuild"),
+        "fullDesktopRequired": delivery_kind != "RemoteApp",
+        "remoteAppOnly": delivery_kind == "RemoteApp",
+        "isContingencyOnly": bool(source_pool.get("isContingencyOnly", False)),
+        "includeReserveContingency": bool(
+            source_pool.get("includeReserveContingency")
+            or (pool_override or {}).get("includeReserveContingency")
+        ),
+    }
+
+    feasible_targets, eliminated_targets = stage1_eliminate_targets(
+        cohort,
+        cloud_env=cloud_env,
+        gcc_topology=gcc_topology,
+    )
+    target_id = map_placement_to_target(
+        source_pool,
+        placement_platform,
+        target_pattern,
+        win365_edition=win365_edition,
+        pool_override=pool_override,
+    )
+    return {
+        "placementPlatform": placement_platform,
+        "placementTarget": target_id,
+        "feasibleTargets": feasible_targets,
+        "eliminatedTargets": eliminated_targets,
+        "cloudEnvironment": cloud_env,
+        "workloadClass": workload_class,
+    }
 
 KNOWN_APP_ALIASES: dict[str, str] = {
     "microsoft-365-apps": "microsoft/m365-apps/16",
@@ -410,8 +719,10 @@ def select_target_placement(
     *,
     c11: dict[str, Any] | None = None,
     pool_override: dict[str, Any] | None = None,
+    catalog: dict[str, Any] | None = None,
+    repo_root: pathlib.Path | None = None,
 ) -> tuple[str, str, str, dict[str, Any] | None]:
-    """Select one of the 4 target placement platforms (lz-cloudnative, lza-hybrid, azure-local-hci, windows-365) with FinOps break-even."""
+    """Select one of the 4 target placement platforms (lz-cloudnative, lza-hybrid, azure-local-hci, windows-365) with verified-catalog FinOps break-even."""
     pool_override = pool_override or {}
     users = max(1, int(source_pool.get("assignedUserCount", 10)))
     pool_kind = source_pool.get("poolKind", "Pooled")
@@ -456,34 +767,126 @@ def select_target_placement(
             None,
         )
 
-    # 3. Entra-ready 1:1 personal or shift-based frontline cohorts -> FinOps break-even (Windows 365 vs. AVD)
+    # 3. Entra-ready 1:1 personal or shift-based frontline cohorts -> verified-catalog FinOps break-even (Windows 365 vs. AVD)
     if ad_to_entra_status == "Ready (EntraOnly)" and (
         pool_kind == "Personal" or shift_frontline or bool(pool_override.get("evaluateWin365"))
     ):
+        resolve_engine_root(repo_root)
+        from scripts.sizing_cost_engine.handoffs import calculate_win365_license_count
+
+        verified_catalog = catalog or load_verified_pricing_catalog(repo_root=repo_root)
+        cloud_env = str(intake.get("cloudEnvironment", "commercial"))
+        gcc_topology = str(intake.get("gccTopology", "gcc-fedramp"))
+        pref_regions = intake.get("preferredRegions") or ["eastus2"]
+        lookup_region = str(source_pool.get("location") or pref_regions[0])
+        if lookup_region == "on-premises":
+            lookup_region = str(pref_regions[0])
+
         c11_lic = (c11 or {}).get("licensing", {}) if isinstance(c11, dict) else {}
         existing_w365 = int(
             pool_override.get("existingWin365Licenses", c11_lic.get("skuWin365Available", 0) or 0)
         )
         billable_users = max(0, users - existing_w365)
 
-        if shift_frontline:
-            w365_sku = "Win365_Frontline_2vCPU_8GB_128GB"
-            # 1 concurrent Frontline license ($42/mo) covers 3 shift workers ($14/user/mo)
-            w365_monthly = round(billable_users * 14.0, 2)
-            avd_monthly = round(users * 22.5, 2)
+        requested_edition = str(
+            pool_override.get("win365Edition")
+            or ("flexDedicated" if shift_frontline else "enterprise")
+        )
+        w365_edition = normalize_win365_edition(requested_edition)
+
+        if w365_edition == "flexDedicated":
+            w365_sku_key = str(pool_override.get("win365SkuKey") or "2vcpu_8gb_128gb")
+            w365_sku = "Win365_FlexDedicated_2vCPU_8GB_128GB"
             candidate_pattern = "CloudPcFrontline"
+        elif w365_edition == "flexShared":
+            w365_sku_key = str(pool_override.get("win365SkuKey") or "2vcpu_8gb_128gb")
+            w365_sku = "Win365_FlexShared_2vCPU_8GB_128GB"
+            candidate_pattern = "CloudPcFrontline"
+        elif w365_edition == "reserve":
+            w365_sku_key = str(pool_override.get("win365SkuKey") or "2vcpu_8gb_128gb")
+            w365_sku = "Win365_Reserve_2vCPU_8GB_128GB"
+            candidate_pattern = "CloudPcEnterprise"
         else:
             if workload_class in ("heavy", "power"):
+                w365_sku_key = str(pool_override.get("win365SkuKey") or "4vcpu_16gb_128gb")
                 w365_sku = "Win365_Enterprise_4vCPU_16GB_128GB"
-                w365_rate = 66.0
             else:
+                w365_sku_key = str(pool_override.get("win365SkuKey") or "2vcpu_8gb_128gb")
                 w365_sku = "Win365_Enterprise_2vCPU_8GB_128GB"
-                w365_rate = 41.0
-            w365_monthly = round(billable_users * w365_rate, 2)
-            # Always-on physical PC / AWS WorkSpaces / GCP 1:1 replacement vs. duty-cycled AVD Personal with Start-VM-on-Connect
-            avd_per_user = 95.0 if platform in ("physical-pc", "aws-workspaces", "gcp-vdi") else 52.0
-            avd_monthly = round(users * avd_per_user, 2)
             candidate_pattern = "CloudPcEnterprise"
+
+        handoff_ed = WIN365_HANDOFF_EDITION_MAP.get(w365_edition, "enterprise")
+        peak_conc = (
+            int(measured_group["peakConcurrency"])
+            if measured_group and measured_group.get("peakConcurrency") is not None
+            else 0
+        )
+        # Scale peak concurrency only if existing licenses cover part of the cohort.
+        billable_peak = (
+            min(billable_users, peak_conc) if (peak_conc > 0 and billable_users > 0) else 0
+        )
+        billable_licenses, _mode = calculate_win365_license_count(
+            handoff_ed,
+            user_count=billable_users,
+            peak_concurrent_users=billable_peak,
+            physical_pc_fleet=billable_users,
+            expected_concurrent_failure_pct=0.10 if handoff_ed == "reserve" else 0.0,
+        )
+
+        # Fail closed when catalog meter is unavailable or quote-required (never invent flat constants).
+        if billable_licenses == 0:
+            w365_monthly: float | None = 0.0
+            w365_status: str | None = None
+            w365_region_used = lookup_region
+        else:
+            per_lic_rate, w365_status, w365_region_used = lookup_win365_monthly_rate(
+                verified_catalog,
+                edition=w365_edition,
+                sku_key=w365_sku_key,
+                cloud_env=cloud_env,
+                region=lookup_region,
+                gcc_topology=gcc_topology,
+            )
+            w365_monthly = (
+                round(billable_licenses * per_lic_rate, 2) if per_lic_rate is not None else None
+            )
+
+        # Derive AVD reference monthly comparison strictly from verified catalog VM + P10_LRS meters.
+        if w365_edition == "flexDedicated":
+            avd_ref_sku = "Standard_D8as_v6"
+            avd_sessions_per_host = 24
+            avd_hosts = max(2, math.ceil(users / avd_sessions_per_host))
+            avd_hours = float(verified_catalog.get("hoursPerMonthAnnualized", 730))
+        else:
+            avd_ref_sku = "Standard_D4as_v6" if workload_class in ("heavy", "power") else "Standard_D2as_v6"
+            avd_hosts = users
+            if platform in ("physical-pc", "aws-workspaces", "gcp-vdi"):
+                avd_hours = float(verified_catalog.get("hoursPerMonthAnnualized", 730))
+            else:
+                defaults = verified_catalog.get("interrogationDefaults") or {}
+                avd_hours = float(defaults.get("activeHoursPerMonth", 220))
+
+        _rdata, avd_region_used, vm_hr, disk_mo, avd_status = _lookup_avd_reference_region_data(
+            verified_catalog,
+            cloud_env=cloud_env,
+            region=lookup_region,
+            vm_sku=avd_ref_sku,
+            gcc_topology=gcc_topology,
+        )
+        avd_monthly: float | None = (
+            round(avd_hosts * (vm_hr * avd_hours + disk_mo), 2)
+            if (vm_hr is not None and disk_mo is not None)
+            else None
+        )
+
+        if w365_monthly is None or avd_monthly is None:
+            missing_reason = w365_status or avd_status or "quote-required"
+            return (
+                "lz-cloudnative",
+                f"FinOps break-even unavailable ({missing_reason}); failing closed to cloud-native AVD until verified quote is supplied.",
+                target_pattern,
+                None,
+            )
 
         finops_comp = {
             "selectedOption": "windows-365" if w365_monthly < avd_monthly else "avd",
@@ -495,13 +898,19 @@ def select_target_placement(
         if w365_monthly < avd_monthly:
             return (
                 "windows-365",
-                f"FinOps break-even selected Windows 365 ({w365_sku}: ${w365_monthly:.2f}/mo vs AVD ${avd_monthly:.2f}/mo).",
+                (
+                    f"FinOps break-even selected Windows 365 ({w365_edition}/{w365_sku} [{w365_region_used}]: "
+                    f"${w365_monthly:.2f}/mo vs AVD {avd_ref_sku} [{avd_region_used}] ${avd_monthly:.2f}/mo)."
+                ),
                 candidate_pattern,
                 finops_comp,
             )
         return (
             "lz-cloudnative",
-            f"FinOps break-even retained cloud-native AVD (${avd_monthly:.2f}/mo vs Windows 365 ${w365_monthly:.2f}/mo).",
+            (
+                f"FinOps break-even retained cloud-native AVD ({avd_ref_sku} [{avd_region_used}]: "
+                f"${avd_monthly:.2f}/mo vs Windows 365 {w365_edition}/{w365_sku} [{w365_region_used}] ${w365_monthly:.2f}/mo)."
+            ),
             target_pattern,
             finops_comp,
         )
@@ -603,6 +1012,8 @@ def analyze_estate(
 
     pool_apps_for_clustering: list[tuple[str, list[str]]] = []
     analyzed_pools: list[dict[str, Any]] = []
+    placement_details: list[dict[str, Any]] = []
+    pricing_catalog = load_verified_pricing_catalog(repo_root=repo_root)
 
     for idx, sp in enumerate(model.get("sourcePools", []), start=1):
         pool_id = sp["id"]
@@ -656,6 +1067,26 @@ def analyze_estate(
             intake,
             c11=model.get("c11"),
             pool_override=pool_override,
+            catalog=pricing_catalog,
+            repo_root=repo_root,
+        )
+
+        placement_10 = evaluate_pool_placement_10_target(
+            sp,
+            mg,
+            ad_status,
+            target_pattern,
+            workload_class,
+            intake,
+            placement_platform=placement_platform,
+            win365_edition=pool_override.get("win365Edition"),
+            pool_override=pool_override,
+        )
+        placement_details.append(
+            {
+                "sourcePoolId": pool_id,
+                **placement_10,
+            }
         )
 
         mig_strategy, mig_reason = classify_migration_strategy(sp, ad_status, intake)
@@ -715,4 +1146,17 @@ def analyze_estate(
 
     out_path = engagement_dir / "analysis-report.json"
     out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+    # Emit additive 10-target placement sidecar (keeps strict avd-analysis-report/v1 schema unchanged).
+    placement_report: dict[str, Any] = {
+        "schema": "avdmf-placement-report/v1",
+        "estate": model["estate"],
+        "evaluationDate": effective_eval_date,
+        "catalogSha256": pricing_catalog.get("_catalogSha256"),
+        "pools": placement_details,
+    }
+    assert_clean_payload(placement_report, context="avdmf-placement-report/v1")
+    (engagement_dir / "placement-report.json").write_text(
+        json.dumps(placement_report, indent=2) + "\n", encoding="utf-8"
+    )
     return report

@@ -73,6 +73,7 @@ Base URL: https://avd-ops.dev/
 - [Golden images](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/images/README.md): Golden images for session hosts: Azure Image Builder, the Windows Desktop Optimization Tool, the gallery and promotion (status: partial)
 - [Assessment and sizing](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/assessment/README.md): How the AVD repos assess an estate and size host pools: the app catalog, workload tiers, sizing calibration and measured evidence (status: plan)
 - [Design engine front-door prior art](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/design-engine-front-door-prior-art.md): Verified MIT and Apache-2.0 prior-art repositories informing ADR 0072, plus excluded unlicensed repositories (status: verified)
+- [Workload assessment, rightsizing, and cost modeling prior art](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/workload-assessment-cost-modeling-prior-art.md): Phase 0 prior-art audit of permissive repositories and live Microsoft Learn rules informing ADR 0074 and the unified sizing, cost, and placement engine (status: verified)
 - [Operating an estate](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/operations/README.md): Day-2 operations: detections, playbooks, episodes, and the handoff to avd-swarm for anything that changes an estate (status: partial)
 - [Cross-tenant Azure subscription creation and directory transfer (MCA)](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/operations/cross-tenant-subscription-creation-and-transfer.md): Configure MCA billing and Entra tenant subscription policy exemptions to create and transfer subscriptions across tenants (status: verified)
 - [AI agents in the AVD repos](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/agents/README.md): How the AVD repos separate Dev-loop AI, Operator AI harnesses, and Staff AI in AVD across avd-ops/brain, avd-swarm, and M365 Copilot (status: partial)
@@ -167,6 +168,7 @@ Base URL: https://avd-ops.dev/
 - [0071. Enforce repository lifecycle, maintenance scopes, and supersession guardrails](https://avd-ops.dev/docs/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md): accepted
 - [0072. Enhance the AVD design engine front door across three sequenced waves](https://avd-ops.dev/docs/decisions/0072-enhance-avd-design-engine-front-door.md): accepted
 - [0073. Rename avd-buddy to AVD Assistant and collapse modes into adaptive stances](https://avd-ops.dev/docs/decisions/0073-adaptive-avd-assistant-and-rename.md): accepted
+- [0074. Unify workload assessment, rightsizing, full-stack cost modeling, and target placement across the 5-repo core](https://avd-ops.dev/docs/decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md): accepted
 
 ## Related knowledge bases
 
