@@ -92,4 +92,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0072](0072-enhance-avd-design-engine-front-door.md) | Enhance the AVD design engine front door across three sequenced waves | Accepted |
 | [0073](0073-adaptive-avd-assistant-and-rename.md) | Rename avd-buddy to AVD Assistant and collapse modes into adaptive stances | Accepted |
 | [0074](0074-unsigned-attested-release-posture-for-avd-current-state.md) | Unsigned, attested release posture for avd-current-state v2.0.0 | Accepted |
+| [0075](0075-outcome-first-mission-overview-and-swarm-ux-alignment.md) | Adopt outcome-first mission overview and swarm UX alignment for AVD Workbench and MCP | Proposed |
 <!-- END GENERATED: decision-index -->

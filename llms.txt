@@ -157,6 +157,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0072. Enhance the AVD design engine front door across three sequenced waves](docs/knowledge/decisions/0072-enhance-avd-design-engine-front-door.md): accepted
 - [0073. Rename avd-buddy to AVD Assistant and collapse modes into adaptive stances](docs/knowledge/decisions/0073-adaptive-avd-assistant-and-rename.md): accepted
 - [0074. Unsigned, attested release posture for avd-current-state v2.0.0](docs/knowledge/decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md): accepted
+- [0075. Adopt outcome-first mission overview and swarm UX alignment for AVD Workbench and MCP](docs/knowledge/decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.md): proposed
 
 ## Related knowledge bases
 
