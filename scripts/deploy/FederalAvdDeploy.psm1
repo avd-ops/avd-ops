@@ -3230,9 +3230,11 @@ function Test-DeployPreflight {
     }
     $hostCount = if ($pathKey -eq 'poc' -and $Config['deployFSLogixStorage'] -ne $false) { 2 } elseif ($Config.Contains('sessionHostCount') -and $null -ne $Config['sessionHostCount']) { [int]$Config['sessionHostCount'] } else { 1 }
     $helperCount = if ($pathKey -eq 'automated' -or $Config['enableHelperVm'] -eq $true) { 1 } else { 0 }
+    $helperSkuPre = if ($Config.Contains('deploymentVirtualMachineSize') -and -not [string]::IsNullOrWhiteSpace([string]$Config['deploymentVirtualMachineSize'])) { [string]$Config['deploymentVirtualMachineSize'] } else { 'Standard_D2ads_v5' }
+    $vcpusPerHelper = if ($helperCount -gt 0) { Get-VcpuCountForVmSku -VmSize $helperSkuPre } else { 0 }
     $keepOneHeadroom = if ($pathKey -eq 'automated' -and ($Config['failedSessionHostCleanupPolicy'] -ne 'DeleteAll')) { 1 } else { 0 }
     $vcpusPerHost = Get-VcpuCountForVmSku -VmSize $vmSize
-    $neededTotalVcpus = ($hostCount + $keepOneHeadroom) * $vcpusPerHost + ($helperCount * 2)
+    $neededTotalVcpus = ($hostCount + $keepOneHeadroom) * $vcpusPerHost + ($helperCount * $vcpusPerHelper)
 
     # 3. Compute VM quotas (Total Regional vCPUs AND per-family vCPU quota)
     try {
@@ -4076,7 +4078,16 @@ function Resolve-MeterNeedsForConfig {
         [decimal]0
     }
     if ($helperHosts -gt 0) {
-        $needed['helperVm:Standard_D2ads_v5'] = $helperHosts
+        $helperSku = if ($Config.Contains('deploymentVirtualMachineSize') -and -not [string]::IsNullOrWhiteSpace([string]$Config['deploymentVirtualMachineSize'])) {
+            [string]$Config['deploymentVirtualMachineSize']
+        }
+        else {
+            'Standard_D2ads_v5'
+        }
+        if ($helperSku -cnotmatch '\AStandard_[A-Za-z0-9_]{2,40}\z') {
+            throw "Invalid deploymentVirtualMachineSize '$helperSku'."
+        }
+        $needed["helperVm:$helperSku"] = $helperHosts
     }
 
     # OS disks for session hosts + helper VMs
@@ -4253,7 +4264,7 @@ function Get-DeployPrices {
         $neededDyn = Resolve-MeterNeedsForConfig -Config $Config -Contract $contract
         foreach ($dmk in $neededDyn.Keys) {
             if ($resolved.Contains($dmk)) { continue }
-            if ($dmk -notmatch '\Avm:Standard_[A-Za-z0-9_]{2,40}\z') { continue }
+            if ($dmk -notmatch '\A(?:vm|helperVm):Standard_[A-Za-z0-9_]{2,40}\z') { continue }
             $exactKey = "$cloud|$region|$dmk"
             if (-not $lookupMap.ContainsKey($exactKey)) { continue }
             $hit = $lookupMap[$exactKey]
@@ -5568,6 +5579,9 @@ function New-InertParametersFile {
             if (-not $vmSizeRx.IsMatch($vmSku)) {
                 throw "Invalid virtualMachineSize '$vmSku'."
             }
+            if ($Config.Contains('deploymentVirtualMachineSize') -and -not [string]::IsNullOrWhiteSpace([string]$Config['deploymentVirtualMachineSize'])) {
+                throw "deploymentVirtualMachineSize is not supported for path 'poc'."
+            }
             & $setParam 'virtualMachineSize' $vmSku
             $deployFs = if ($Config.Contains('deployFSLogixStorage')) { [bool]$Config['deployFSLogixStorage'] } else { $true }
             & $setParam 'deployFSLogixStorage' $deployFs
@@ -5782,6 +5796,27 @@ function New-InertParametersFile {
                 }
                 if ($Stage -eq 'automated' -and $TemplateJson['parameters'].Contains('sessionHostVmApplications') -and $normVmApps.Count -gt 0) {
                     & $setParam 'sessionHostVmApplications' $normVmApps
+                }
+                if ($Config.Contains('virtualMachineSize') -and -not [string]::IsNullOrWhiteSpace([string]$Config['virtualMachineSize'])) {
+                    $stageVmSku = [string]$Config['virtualMachineSize']
+                    if (-not $vmSizeRx.IsMatch($stageVmSku)) {
+                        throw "Invalid virtualMachineSize '$stageVmSku'."
+                    }
+                    if ($TemplateJson['parameters'].Contains('virtualMachineSize')) {
+                        & $setParam 'virtualMachineSize' $stageVmSku
+                    }
+                }
+                if ($Config.Contains('deploymentVirtualMachineSize') -and -not [string]::IsNullOrWhiteSpace([string]$Config['deploymentVirtualMachineSize'])) {
+                    $depVmSku = [string]$Config['deploymentVirtualMachineSize']
+                    if (-not $vmSizeRx.IsMatch($depVmSku)) {
+                        throw "Invalid deploymentVirtualMachineSize '$depVmSku'."
+                    }
+                    if ($Stage -eq 'automated' -and $TemplateJson['parameters'].Contains('deploymentVirtualMachineSize')) {
+                        & $setParam 'deploymentVirtualMachineSize' $depVmSku
+                    }
+                    elseif ($Stage -eq 'standard' -and $TemplateJson['parameters'].Contains('deploymentVmSize')) {
+                        & $setParam 'deploymentVmSize' $depVmSku
+                    }
                 }
             }
             & $setParam 'tags' $tagsVal

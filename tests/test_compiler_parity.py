@@ -383,6 +383,46 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
         )
         self.assertEqual(cfg_std_cm["keyManagementDisks"], "CustomerManaged")
 
+        cfg_dep_vm, _ = self._assert_parity(
+            "automated-lab-deployment-vm-size-override",
+            auto_lab_intake,
+            {
+                "tenant_id": SYNTHETIC_TENANT,
+                "target_subscription_id": SYNTHETIC_SUB_A,
+                "approved_subscriptions": [SYNTHETIC_SUB_A],
+                "lab_run_id": "lab-20261228-depvm",
+                "identifier": "avddep",
+                "vm_prefix": "avddep1",
+                "location_override": "centralus",
+                "deadline_utc": SYNTHETIC_DEADLINE_UTC,
+                "is_lab": True,
+                "path_override": "automated",
+                "identity_solution": "EntraKerberos-Hybrid",
+                "vm_size": "Standard_D2as_v6",
+                "deployment_vm_size": "Standard_D2ds_v5",
+                "key_management_disks": "CustomerManaged",
+            },
+            {
+                "TenantId": SYNTHETIC_TENANT,
+                "TargetSubscriptionId": SYNTHETIC_SUB_A,
+                "ApprovedSubscriptions": [SYNTHETIC_SUB_A],
+                "Location": "centralus",
+                "Identifier": "avddep",
+                "VirtualMachineNamePrefix": "avddep1",
+                "TeardownDeadlineUtc": SYNTHETIC_DEADLINE_UTC,
+                "FederalAvdRef": self.contract["pinnedSha40"],
+                "LabRunId": "lab-20261228-depvm",
+                "NowUtc": SYNTHETIC_NOW_UTC,
+                "PathOverride": "automated",
+                "IdentitySolution": "EntraKerberos-Hybrid",
+                "IsLab": True,
+                "VirtualMachineSize": "Standard_D2as_v6",
+                "DeploymentVirtualMachineSize": "Standard_D2ds_v5",
+                "KeyManagementDisks": "CustomerManaged",
+            },
+        )
+        self.assertEqual(cfg_dep_vm["deploymentVirtualMachineSize"], "Standard_D2ds_v5")
+
         # 3. Fail-closed parity: PlatformManaged on automated, CustomerManaged on poc, and invalid sessionHostVmApplications
         with tempfile.TemporaryDirectory(prefix="avdops-vmapp-fail-") as tmp:
             tmp_dir = Path(tmp)

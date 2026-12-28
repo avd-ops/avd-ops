@@ -1293,7 +1293,10 @@ def _resolve_meter_needs_for_config(config: dict[str, Any], contract: dict[str, 
     else:
         helper_hosts = 0.0
     if helper_hosts > 0:
-        needed["helperVm:Standard_D2ads_v5"] = helper_hosts
+        helper_sku = str(config.get("deploymentVirtualMachineSize") or "Standard_D2ads_v5").strip() or "Standard_D2ads_v5"
+        if not re.fullmatch(r"Standard_[A-Za-z0-9_]{2,40}", helper_sku):
+            raise CompileConfigError(f"Invalid deploymentVirtualMachineSize '{helper_sku}'.")
+        needed[f"helperVm:{helper_sku}"] = helper_hosts
 
     os_disk_count = float(hosts) + helper_hosts
     if config.get("diskSku") == "StandardSSD_LRS":
@@ -1679,6 +1682,7 @@ def compile_deploy_config(
     path_override: str | None = None,
     location_override: str | None = None,
     vm_size: str | None = None,
+    deployment_vm_size: str | None = None,
     session_host_count: int | None = None,
     default_routing: str | None = None,
     nva_ip_address: str | None = None,
@@ -2230,6 +2234,14 @@ def compile_deploy_config(
     else:
         hsm_retention_days = 90 if (not is_lab or (path == "automated" and hsm_active)) else 7
 
+    norm_dep_vm_size: str | None = None
+    if deployment_vm_size is not None and str(deployment_vm_size).strip() != "":
+        norm_dep_vm_size = str(deployment_vm_size).strip()
+        if not re.fullmatch(r"Standard_[A-Za-z0-9_]{2,40}", norm_dep_vm_size):
+            raise CompileConfigError(f"Invalid deploymentVirtualMachineSize '{norm_dep_vm_size}'.")
+        if path == "poc":
+            raise CompileConfigError("deploymentVirtualMachineSize is not supported for path 'poc'.")
+
     norm_vm_apps: list[dict[str, Any]] = []
     if session_host_vm_applications is not None:
         norm_vm_apps = _validate_session_host_vm_applications(
@@ -2410,6 +2422,8 @@ def compile_deploy_config(
         config["logAnalyticsOverrunUsd"] = float(limits["defaultLogAnalyticsOverrunUsd"])
     if norm_vm_apps:
         config["sessionHostVmApplications"] = norm_vm_apps
+    if norm_dep_vm_size is not None:
+        config["deploymentVirtualMachineSize"] = norm_dep_vm_size
     if merged_naming is not None:
         config["namingConvention"] = merged_naming
     if merged_tags is not None:
@@ -2570,6 +2584,11 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--path", default=None, choices=("poc", "standard", "automated"), help="Optional path override")
     parser.add_argument("--location", default=None, help="Optional Azure region override")
     parser.add_argument("--vm-size", default=None, help="Optional VM SKU override (Standard_...)")
+    parser.add_argument(
+        "--deployment-vm-size",
+        default=None,
+        help="Optional deployment helper VM SKU override (Standard_...; rejected on poc)",
+    )
     parser.add_argument("--session-host-count", type=int, default=None, help="Optional sessionHostCount (1..500)")
     parser.add_argument("--default-routing", default=None, choices=("default", "nva", "nat"), help="Networking defaultRouting")
     parser.add_argument("--nva-ip", default=None, help="Required when --default-routing nva")
@@ -2656,6 +2675,7 @@ def main(argv: list[str] | None = None) -> int:
             path_override=args.path,
             location_override=args.location,
             vm_size=args.vm_size,
+            deployment_vm_size=args.deployment_vm_size,
             session_host_count=args.session_host_count,
             default_routing=args.default_routing,
             nva_ip_address=args.nva_ip,

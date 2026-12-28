@@ -638,6 +638,76 @@ test('Phase 2 recursive schema validation enforces isLab 45-tag cap, tagKeyAscii
   assert.equal(autoCellEst.lines.find((l) => l.key === 'logAnalytics:PerGB2018').qty, 15.5);
   assert.equal(autoCellEst.hsmOverrunUsd, 0);
 
+  // deploymentVirtualMachineSize override + virtualMachineSize forwarding parity
+  assertDeployConfigSchemaValid({
+    ...base,
+    schema: 'deploy-config/v2',
+    path: 'automated',
+    cloud: 'commercial',
+    location: 'centralus',
+    identitySolution: 'EntraKerberos-CloudOnly',
+    keyManagementDisks: 'CustomerManaged',
+    virtualMachineSize: 'Standard_D2as_v6',
+    deploymentVirtualMachineSize: 'Standard_D2ds_v5',
+  });
+  assert.throws(
+    () => assertDeployConfigSchemaValid({
+      ...base,
+      schema: 'deploy-config/v2',
+      path: 'poc',
+      deploymentVirtualMachineSize: 'Standard_D2ds_v5',
+    }),
+    /not/i
+  );
+  const autoD2dsCfg = D.buildDeployConfig({
+    ...buildRawConfigForCell({
+      path: 'automated',
+      cloud: 'commercial',
+      identitySolution: 'EntraKerberos-CloudOnly',
+      networkingMode: 'nat',
+      sharedServices: true,
+      storageBackend: 'azureFiles',
+      keyManagement: 'CustomerManaged',
+      reuseExisting: 'all-off',
+    }),
+    location: 'centralus',
+    existingSubnetResourceId: `/subscriptions/${SUB}/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-1`,
+    virtualMachineSize: 'Standard_D2as_v6',
+    deploymentVirtualMachineSize: 'Standard_D2ds_v5',
+  });
+  const autoD2dsEst = D.estimateCost(autoD2dsCfg, retailSnapshot, { now: '2026-12-28T17:00:00Z', informedConsentChecked: true });
+  const helperD2dsLine = autoD2dsEst.lines.find((l) => l.key === 'helperVm:Standard_D2ds_v5');
+  assert.equal(helperD2dsLine.qty, 1);
+  assert.equal(helperD2dsLine.unitPrice, 0.22);
+  const autoD2dsParams = D.buildParametersJson('automated', autoD2dsCfg, {});
+  assert.equal(autoD2dsParams.parameters.deploymentVirtualMachineSize.value, 'Standard_D2ds_v5');
+  assert.equal(autoD2dsParams.parameters.virtualMachineSize.value, 'Standard_D2as_v6');
+  const stdB2sCfg = D.buildDeployConfig({
+    ...buildRawConfigForCell({
+      path: 'standard',
+      cloud: 'commercial',
+      identitySolution: 'EntraKerberos-CloudOnly',
+      networkingMode: 'nat',
+      sharedServices: true,
+      storageBackend: 'azureFiles',
+      keyManagement: 'PlatformManaged',
+      reuseExisting: 'all-off',
+    }),
+    location: 'eastus2',
+    existingSubnetResourceId: `/subscriptions/${SUB}/resourceGroups/rg-net/providers/Microsoft.Network/virtualNetworks/vnet-1/subnets/snet-1`,
+    enableHelperVm: true,
+    virtualMachineSize: 'Standard_D2as_v6',
+    deploymentVirtualMachineSize: 'Standard_B2s',
+  });
+  const stdB2sParams = D.buildParametersJson('standard', stdB2sCfg, {});
+  assert.equal(stdB2sParams.parameters.deploymentVmSize.value, 'Standard_B2s');
+  assert.equal(stdB2sParams.parameters.virtualMachineSize.value, 'Standard_D2as_v6');
+  assert.equal('deploymentVirtualMachineSize' in stdB2sParams.parameters, false);
+  assert.throws(
+    () => D.buildParametersJson('poc', { ...base, path: 'poc', deploymentVirtualMachineSize: 'Standard_D2ds_v5' }, {}),
+    /not supported for path "poc"/
+  );
+
   const elseSchema = {
     type: 'object',
     if: { properties: { mode: { const: 'a' } }, required: ['mode'] },
