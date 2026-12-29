@@ -44,9 +44,9 @@
 <p class="lede">Versioned releases, provenance-attested bundles, and changelogs across the 10 public repositories in the avd-ops platform. 10 of 10 repositories currently have published GitHub Releases.</p>
 <p class="actions"><a class="chip" href="releases-feed.xml">Atom feed (releases-feed.xml)</a> <a class="chip" href="docs/decisions/0029-platform-release-standard.html">Platform release standard (ADR 0029)</a></p>
 <section aria-labelledby="platform-release-heading">
-<h2 id="platform-release-heading">Current platform release: <code>platform-v2026.12.0</code></h2>
+<h2 id="platform-release-heading">Current platform release: <code>platform-v2026.12.1</code></h2>
 <div class="card rm-card">
-<div class="rm-top"><span class="chip mono">platform-v2026.12.0</span> <span class="chip">Cadence: Patch Tuesday + 7 days (3rd Tuesday)</span> <span class="chip mono">2026-12-23</span></div>
+<div class="rm-top"><span class="chip mono">platform-v2026.12.1</span> <span class="chip">Cadence: Patch Tuesday + 7 days (3rd Tuesday)</span> <span class="chip mono">2026-12-29</span></div>
 <p>One monthly platform release train pins the compatible release tag for every public repository in <code>repos.json</code>. Out-of-band security or regression fixes ship as <code>platform-vYYYY.MM.PATCH</code>.</p>
 </div>
 </section>
@@ -56,7 +56,7 @@
 <div class="rm-repo-grid">
 <article class="card rm-repo-card">
 <div class="rm-top"><a class="mono" href="family/avd-current-state.html"><strong>avd-current-state</strong></a> <span class="mark-badge m-proven">Proven</span> <span class="chip">assess</span></div>
-<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-current-state/releases/tag/v2.0.0-rc.1">v2.0.0-rc.1</a> &middot; 2026-12-28</span></p>
+<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-current-state/releases/tag/v2.0.0-rc.2">v2.0.0-rc.2</a> &middot; 2026-12-29</span></p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-current-state/releases">GitHub Releases</a> &middot; <a href="https://github.com/avd-ops/avd-current-state/blob/main/CHANGELOG.md">Changelog</a></p>
 </article>
 <article class="card rm-repo-card">
@@ -101,13 +101,13 @@
 </article>
 <article class="card rm-repo-card">
 <div class="rm-top"><a class="mono" href="index.html"><strong>avd-ops</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">front-door</span></div>
-<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.12.0">platform-v2026.12.0</a> &middot; 2026-12-23</span></p>
+<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.12.1">platform-v2026.12.1</a> &middot; 2026-12-29</span></p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-ops/releases">GitHub Releases</a> &middot; <a href="https://github.com/avd-ops/avd-ops/blob/main/CHANGELOG.md">Changelog</a></p>
 </article>
 </div>
 </section>
 <section aria-labelledby="release-notes-heading">
-<h2 id="release-notes-heading">All releases (53)</h2>
+<h2 id="release-notes-heading">All releases (55)</h2>
 <div class="rm-filters" data-release-filters>
 <div class="rm-filter-row" role="group" aria-label="Filter by layer">
 <span class="rm-filter-label">Layer</span>
@@ -144,6 +144,231 @@
 </div>
 </div>
 <div class="rm-list">
+<article class="card rm-card" id="release-avd-ops-platform-v2026.12.1" data-release-card data-layer="front-door" data-repo="avd-ops" data-channel="prerelease">
+<div class="rm-top"><span class="chip mono">2026-12-29</span> <span class="chip mono">avd-ops</span> <span class="chip">front-door</span> <span class="rm-stage">Pre-release</span></div>
+<h3><a href="https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.12.1">avd-ops platform-v2026.12.1 — avd-ops platform-v2026.12.1</a></h3>
+<div class="blog-post">
+<p>Monthly platform release <code>platform-v2026.12.1</code> for avd-ops (Patch Tuesday + 7 days cadence, ADR 0029), built from <code>887b707e83527166b5cd43f07afe1b24d0c32071</code>.</p>
+<p>Personal project, not for production, as is; not affiliated with the author&#39;s employer or Microsoft.</p>
+<p>See <code>platform-release.json</code> and <a href="https://avd-ops.dev/releases.html">https://avd-ops.dev/releases.html</a> for the full Bill of Materials.</p>
+<h2>Bill of Materials</h2>
+<table>
+<thead>
+<tr>
+<th>Repo</th>
+<th>Maturity</th>
+<th>Tag</th>
+<th>Published</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>avd-current-state</code></td>
+<td>proven</td>
+<td><code>v1.7.0</code></td>
+<td>2026-12-28</td>
+</tr>
+<tr>
+<td><code>avd-assess</code></td>
+<td>proven</td>
+<td><code>v5.10.0</code></td>
+<td>2026-12-29</td>
+</tr>
+<tr>
+<td><code>avd-benchmark</code></td>
+<td>pre-beta</td>
+<td><code>v0.3.0</code></td>
+<td>2026-12-28</td>
+</tr>
+<tr>
+<td><code>avd-landing-zone</code></td>
+<td>proven</td>
+<td><code>v1.2.0</code></td>
+<td>2026-12-23</td>
+</tr>
+<tr>
+<td><code>avd-swarm</code></td>
+<td>pre-beta</td>
+<td><code>v0.3.0</code></td>
+<td>2026-12-28</td>
+</tr>
+</tbody></table>
+<h2>Changes</h2>
+<h2>What&#39;s Changed</h2>
+<ul>
+<li>feat(migration-factory,docs): add Migration Playbook and Wave Runbook Packages by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/384">https://github.com/avd-ops/avd-ops/pull/384</a></li>
+<li>chore(release): refresh platform BOM (<a href="mailto:avd-assess@v5.3.1">avd-assess@v5.3.1</a>,<a href="mailto:avd-ops@platform-v2026.12.0">avd-ops@platform-v2026.12.0</a>) by @avd-ops-release[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/383">https://github.com/avd-ops/avd-ops/pull/383</a></li>
+<li>feat(migration-factory,thesis): harden shared C29 exports and lock T5 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/385">https://github.com/avd-ops/avd-ops/pull/385</a></li>
+<li>docs(research): load Topic 27 / Post P04 reading packet and mark reading by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/386">https://github.com/avd-ops/avd-ops/pull/386</a></li>
+<li>feat(release,blog): treat obs/evidence/ref as minor bumps and publish release-automation lessons by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/387">https://github.com/avd-ops/avd-ops/pull/387</a></li>
+<li>Simplify affiliation disclaimer to employer or Microsoft by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/388">https://github.com/avd-ops/avd-ops/pull/388</a></li>
+<li>docs: record Plane B Win11 guest-OS pilot pass by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/389">https://github.com/avd-ops/avd-ops/pull/389</a></li>
+<li>docs(research): register Post P07 (avd-assess contracts whitepaper candidate) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/391">https://github.com/avd-ops/avd-ops/pull/391</a></li>
+<li>feat(thesis): lock T6 deterministic AVD design interrogation (Program 04) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/390">https://github.com/avd-ops/avd-ops/pull/390</a></li>
+<li>docs(research,thesis): add T4 cross-program amendment and Topic 26 sources by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/392">https://github.com/avd-ops/avd-ops/pull/392</a></li>
+<li>docs(thesis): generalize T4 to v2 composable AVD design philosophies by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/393">https://github.com/avd-ops/avd-ops/pull/393</a></li>
+<li>docs(thesis): register proposed T7 empirical performance and right-sizing by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/395">https://github.com/avd-ops/avd-ops/pull/395</a></li>
+<li>docs(thesis): add T3 execution protocol and fold C36 Estate RAG memory pillar by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/394">https://github.com/avd-ops/avd-ops/pull/394</a></li>
+<li>docs: propose ADR 0064 and FederalAVD paste-back deploy stepper spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/396">https://github.com/avd-ops/avd-ops/pull/396</a></li>
+<li>fix(kb): write LF newlines and detect CRLF drift in scripts/kb/build.py by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/397">https://github.com/avd-ops/avd-ops/pull/397</a></li>
+<li>chore(research): remove personal zotero-attach-pdfs helper from public repo by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/398">https://github.com/avd-ops/avd-ops/pull/398</a></li>
+<li>feat(deploy): add FederalAVD deploy-core engine, schema snapshot, and tests by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/399">https://github.com/avd-ops/avd-ops/pull/399</a></li>
+<li>feat(deploy): FederalAVD stepper UI, offline archive, and /deploy/ CSP routing (ADR 0064) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/400">https://github.com/avd-ops/avd-ops/pull/400</a></li>
+<li>feat(shell): add Deploy tab back to 6-tab header switcher (ADR 0064) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/401">https://github.com/avd-ops/avd-ops/pull/401</a></li>
+<li>docs(repos): clarify avd-assess vs avd-current-state roles by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/402">https://github.com/avd-ops/avd-ops/pull/402</a></li>
+<li>chore: centralize research disclaimer in disclaimer.json by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/403">https://github.com/avd-ops/avd-ops/pull/403</a></li>
+<li>feat(security): add issue/PR leak guard, offline zip build, and deploy form wipe by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/404">https://github.com/avd-ops/avd-ops/pull/404</a></li>
+<li>docs: specify Invoke-FederalAvdDeploy.ps1 CLI harness and reconcile hostpoolPoc tag shape by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/405">https://github.com/avd-ops/avd-ops/pull/405</a></li>
+<li>feat(deploy): implement Invoke-FederalAvdDeploy.ps1 CLI harness and shared contracts by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/406">https://github.com/avd-ops/avd-ops/pull/406</a></li>
+<li>feat(deploy): harden FederalAVD drift alignment, Tier 1 combinatorial &amp; Tier 2 torture tests by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/407">https://github.com/avd-ops/avd-ops/pull/407</a></li>
+<li>docs(thesis): record 6-month portfolio consolidation and execution plan by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/408">https://github.com/avd-ops/avd-ops/pull/408</a></li>
+<li>fix(deploy): support v6 VM SKUs in centralus and FederalAVD entraGroupType by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/409">https://github.com/avd-ops/avd-ops/pull/409</a></li>
+<li>Enforce per-job GitHub Actions workflow hygiene and remediate repo workflows by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/410">https://github.com/avd-ops/avd-ops/pull/410</a></li>
+<li>fix(deploy): patch LA 0.05 cap via REST, force-delete lab LA, and enforce automated HSM by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/411">https://github.com/avd-ops/avd-ops/pull/411</a></li>
+<li>docs(research): align T7 and Topic 31 with ADR 0060 and sync user-digital-twin spec to C25 v2 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/412">https://github.com/avd-ops/avd-ops/pull/412</a></li>
+<li>feat(interrogation): add T6 deterministic runtime and C19 deploy-config compiler by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/413">https://github.com/avd-ops/avd-ops/pull/413</a></li>
+<li>feat(interrogation,mf,brain,docs): wire T6 cross-repo integration, ADR 0065, wave-plan promotion, and estate_rag by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/414">https://github.com/avd-ops/avd-ops/pull/414</a></li>
+<li>fix(deploy): resolve Tier 3A/3B WhatIf, RP gating, Retail Prices, and spec defects by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/415">https://github.com/avd-ops/avd-ops/pull/415</a></li>
+<li>fix(deploy): harden WhatIf, RP, git config, and flowlog pricing from red-team by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/416">https://github.com/avd-ops/avd-ops/pull/416</a></li>
+<li>chore(release): bump avd-assess BOM and Makefile ref to v5.4.0 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/417">https://github.com/avd-ops/avd-ops/pull/417</a></li>
+<li>chore(release): refresh platform BOM (<a href="mailto:avd-current-state@v1.5.0">avd-current-state@v1.5.0</a>) by @avd-ops-release[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/418">https://github.com/avd-ops/avd-ops/pull/418</a></li>
+<li>fix(deploy): use dynamic SecureString splatting and handle string PSUsage.Name by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/419">https://github.com/avd-ops/avd-ops/pull/419</a></li>
+<li>fix(deploy): map Remove-AzPrivateDnsVirtualNetworkLink to Az.PrivateDns by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/420">https://github.com/avd-ops/avd-ops/pull/420</a></li>
+<li>chore(pins): sync avd-assess 31d984f, graduate C28, and pin migration-scenarios by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/421">https://github.com/avd-ops/avd-ops/pull/421</a></li>
+<li>fix(deploy): handle Windows core.autocrlf in Test-FederalAvdCheckout and batch hash-object by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/422">https://github.com/avd-ops/avd-ops/pull/422</a></li>
+<li>feat(standards): upgrade /standards/ to AVD Reference Atlas by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/423">https://github.com/avd-ops/avd-ops/pull/423</a></li>
+<li>fix(deploy): exclude volatile pricedAtUtc from EstimateDigest and coerce ARM JArray outputs by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/424">https://github.com/avd-ops/avd-ops/pull/424</a></li>
+<li>chore(pins): sync avd-assess Standards Atlas and security page to 4a4d60d by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/425">https://github.com/avd-ops/avd-ops/pull/425</a></li>
+<li>fix(deploy): allow resource-scoped RBAC IDs and harden Step 7 teardown ownership/matching by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/426">https://github.com/avd-ops/avd-ops/pull/426</a></li>
+<li>docs: add ADR 0066 and avd-benchmark sandbox runner &amp; fleet kit spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/427">https://github.com/avd-ops/avd-ops/pull/427</a></li>
+<li>fix(deploy): suppress Remove-Az* and Disable-Az* pipeline output in Step 7 teardown by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/428">https://github.com/avd-ops/avd-ops/pull/428</a></li>
+<li>docs: lock euc-benchmark-run/v2 schema ID and cross-platform expansion gates by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/429">https://github.com/avd-ops/avd-ops/pull/429</a></li>
+<li>fix(deploy): surface redacted teardown residuals and blocked resources on non-zero exit by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/430">https://github.com/avd-ops/avd-ops/pull/430</a></li>
+<li>docs(deploy,thesis): record Tier 4 3/3 FederalAVD repeatability proof by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/431">https://github.com/avd-ops/avd-ops/pull/431</a></li>
+<li>docs(kb,specs): reconcile v5.4.0 snapshots, align ACM v1.1 replication, harden attestation docs, and populate experts by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/432">https://github.com/avd-ops/avd-ops/pull/432</a></li>
+<li>chore(standards): pin standards and security-review to avd-assess v5.5.0 (f8bb90a) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/434">https://github.com/avd-ops/avd-ops/pull/434</a></li>
+<li>chore(release): refresh platform BOM (<a href="mailto:avd-assess@v5.5.0">avd-assess@v5.5.0</a>) by @avd-ops-release[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/433">https://github.com/avd-ops/avd-ops/pull/433</a></li>
+<li>feat(thesis): add T7 $0 offline crossover simulator by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/435">https://github.com/avd-ops/avd-ops/pull/435</a></li>
+<li>feat(deploy): forward optional FSLogix tier and billing model for poc stage by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/436">https://github.com/avd-ops/avd-ops/pull/436</a></li>
+<li>fix(deploy): fail closed on unattended -LivePricing fallback and surface priceSource by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/437">https://github.com/avd-ops/avd-ops/pull/437</a></li>
+<li>docs(math,0059): align ACM v1.1 terms and estate quarantine wording by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/438">https://github.com/avd-ops/avd-ops/pull/438</a></li>
+<li>feat(deploy): forward optional storagePublicNetworkAccess for poc stage by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/439">https://github.com/avd-ops/avd-ops/pull/439</a></li>
+<li>feat(deploy): support sub-day horizonHours and configurable logAnalyticsDailyQuotaGb by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/440">https://github.com/avd-ops/avd-ops/pull/440</a></li>
+<li>docs(assess): add Phase 1B/1C RSI signal-hardening spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/441">https://github.com/avd-ops/avd-ops/pull/441</a></li>
+<li>fix(migration-factory): default evaluation_date to UTC and invalidate stale caches by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/446">https://github.com/avd-ops/avd-ops/pull/446</a></li>
+<li>fix(app-router): add /workbench/ CSP Report-Only headers and temporary 302 redirect by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/445">https://github.com/avd-ops/avd-ops/pull/445</a></li>
+<li>fix(estate-rag): harden redaction, fail-closed MCP startup/framing, and snapshot MACs by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/444">https://github.com/avd-ops/avd-ops/pull/444</a></li>
+<li>docs(adr-0055): promote AVD Workbench Milestone 0 ADR and clean architecture/roadmap copy by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/443">https://github.com/avd-ops/avd-ops/pull/443</a></li>
+<li>fix(site,router): add Workbench switcher, /interrogate/ route, and .app canonicals by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/442">https://github.com/avd-ops/avd-ops/pull/442</a></li>
+<li>fix(app-router): drop unsafe-inline from /interrogate/ CSP by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/447">https://github.com/avd-ops/avd-ops/pull/447</a></li>
+<li>docs: add CITATION.cff for repository citation metadata by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/448">https://github.com/avd-ops/avd-ops/pull/448</a></li>
+<li>docs(runner): record verified live Wave 1 Commercial findings in sandbox-runner-kit-spec by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/449">https://github.com/avd-ops/avd-ops/pull/449</a></li>
+<li>feat(app-router,docs): enforce Workbench CSP, add Zone A /workbench/deploy routing, and add adopter onboarding guide by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/450">https://github.com/avd-ops/avd-ops/pull/450</a></li>
+<li>docs(kb): mark AVD Workbench adopter onboarding verified by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/452">https://github.com/avd-ops/avd-ops/pull/452</a></li>
+<li>docs(decisions): add ADR 0067 for CAF naming, tagging, and governance bindings by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/451">https://github.com/avd-ops/avd-ops/pull/451</a></li>
+<li>fix(deploy): harden cost meters, HSM retention floor, ANF sizing, and LA overrun by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/453">https://github.com/avd-ops/avd-ops/pull/453</a></li>
+<li>fix(deploy): fail-closed teardown error capture and run-scoped residual scan by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/454">https://github.com/avd-ops/avd-ops/pull/454</a></li>
+<li>docs(spec): mark Wave 1 G6 4-dim ABAC verified live in Commercial by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/456">https://github.com/avd-ops/avd-ops/pull/456</a></li>
+<li>docs(adr-0043,foundry): close P0, accept Decision 0043, and unpark $0 offline P1 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/457">https://github.com/avd-ops/avd-ops/pull/457</a></li>
+<li>docs(kb): record Foundry S1a benchmark, F1-F14 findings, and P1 hardening by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/458">https://github.com/avd-ops/avd-ops/pull/458</a></li>
+<li>docs(t7,fslogix): synthesize live C25 v2 pilot and H7.3 Provisioned v2 SMB findings by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/460">https://github.com/avd-ops/avd-ops/pull/460</a></li>
+<li>feat(deploy): implement ADR 0067 Phase 2 CAF naming, tagging, and governance bindings by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/461">https://github.com/avd-ops/avd-ops/pull/461</a></li>
+<li>feat(ws2): expand AVD admin agent skills, package estate_rag, and add MCP templates by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/463">https://github.com/avd-ops/avd-ops/pull/463</a></li>
+<li>fix(ws4): update /linecheck/ WebMCP attribution and add Trusted Types and portal regression tests by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/465">https://github.com/avd-ops/avd-ops/pull/465</a></li>
+<li>docs(ws1): add AI-ready toolkit front door and reconcile post-fold docs by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/462">https://github.com/avd-ops/avd-ops/pull/462</a></li>
+<li>feat(ws3): add C19 v2 to deploy-config/v1 compiler, -EstimateOnly, and PS JCS parity by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/464">https://github.com/avd-ops/avd-ops/pull/464</a></li>
+<li>feat(router,docs): add /workbench/{assess,status}/* routes, H1 path guard, and 302 soak redirects (Eligible #2) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/459">https://github.com/avd-ops/avd-ops/pull/459</a></li>
+<li>chore(release): refresh platform BOM (<a href="mailto:avd-swarm@v0.2.1">avd-swarm@v0.2.1</a>) by @avd-ops-release[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/466">https://github.com/avd-ops/avd-ops/pull/466</a></li>
+<li>ci: add workflow_dispatch Azure/double consumer spike (Option A) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/467">https://github.com/avd-ops/avd-ops/pull/467</a></li>
+<li>docs(foundry): record Azure/agent-landing-zone v7.7.0 evaluation and P1 guards by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/469">https://github.com/avd-ops/avd-ops/pull/469</a></li>
+<li>ci: parse /proc/net/tcp{,6} for Azure/double loopback check by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/468">https://github.com/avd-ops/avd-ops/pull/468</a></li>
+<li>feat(design-engine): add C37 deploy UI, accept ADRs 0065/0067, and add compiler parity capstone by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/470">https://github.com/avd-ops/avd-ops/pull/470</a></li>
+<li>fix(ci,docs): fix Azure/double spike assertions and promote findings by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/473">https://github.com/avd-ops/avd-ops/pull/473</a></li>
+<li>docs(benchmark): align clock drift-rate gate to 6.0 ms/min (100 ppm) Hyper-V envelope by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/475">https://github.com/avd-ops/avd-ops/pull/475</a></li>
+<li>docs(blog): add AVD IaC deployment landscape companion post by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/474">https://github.com/avd-ops/avd-ops/pull/474</a></li>
+<li>feat(app-router,site): complete PR 4b Workbench 301 cutover and 5-tab switcher by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/471">https://github.com/avd-ops/avd-ops/pull/471</a></li>
+<li>chore(release): refresh platform BOM (<a href="mailto:avd-assess@v5.6.0">avd-assess@v5.6.0</a>, <a href="mailto:avd-current-state@v1.6.0">avd-current-state@v1.6.0</a>) by @avd-ops-release[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/472">https://github.com/avd-ops/avd-ops/pull/472</a></li>
+<li>fix(ci): pass explicit lease OID when pushing chore/release-bom by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/476">https://github.com/avd-ops/avd-ops/pull/476</a></li>
+<li>docs(license): add TRADEMARKS.md, brand carve-out, and CC BY-SA 4.0 for research (ADR 0068) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/477">https://github.com/avd-ops/avd-ops/pull/477</a></li>
+<li>docs(adr): propose ADR 0069 local/hybrid support and fail-close compilers by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/478">https://github.com/avd-ops/avd-ops/pull/478</a></li>
+<li>feat(privacy): GDPR and ePrivacy zero-tracking baseline (ADR 0070) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/479">https://github.com/avd-ops/avd-ops/pull/479</a></li>
+<li>feat(hygiene): add disclaimer.json v2 profiles and --notice-profile enforcement by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/480">https://github.com/avd-ops/avd-ops/pull/480</a></li>
+<li>docs(design): bump design system release references to ds-v3.1.1 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/481">https://github.com/avd-ops/avd-ops/pull/481</a></li>
+<li>docs(credits): add Phase 2 Azure reference and prior-art entries by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/483">https://github.com/avd-ops/avd-ops/pull/483</a></li>
+<li>feat(ops): add lifecycle.json registry, --check-lifecycle gate, and ADR 0071 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/482">https://github.com/avd-ops/avd-ops/pull/482</a></li>
+<li>docs(instructions): tighten deploy harness, pricing API, ADR schema, and credits guardrails by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/484">https://github.com/avd-ops/avd-ops/pull/484</a></li>
+<li>chore(release): refresh platform BOM (<a href="mailto:avd-assess@v5.7.0">avd-assess@v5.7.0</a>) by @avd-ops-release[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/485">https://github.com/avd-ops/avd-ops/pull/485</a></li>
+<li>docs(kb): fix upstream.yaml wiring, triage asks, and ADR 0069 wording by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/487">https://github.com/avd-ops/avd-ops/pull/487</a></li>
+<li>feat(deploy,docs): Wave 1 AVD design engine front door (ADR 0072) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/486">https://github.com/avd-ops/avd-ops/pull/486</a></li>
+<li>chore(deploy): sync caf-binding.lock.json commit to merged avd-assess#214 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/488">https://github.com/avd-ops/avd-ops/pull/488</a></li>
+<li>chore(release): refresh platform BOM (<a href="mailto:avd-assess@v5.8.0">avd-assess@v5.8.0</a>) by @avd-ops-release[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/489">https://github.com/avd-ops/avd-ops/pull/489</a></li>
+<li>docs(blog): add AVD app packaging and delivery landscape writeup by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/490">https://github.com/avd-ops/avd-ops/pull/490</a></li>
+<li>docs(agents): add worktree npm ci and deep-dive blog review rules by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/491">https://github.com/avd-ops/avd-ops/pull/491</a></li>
+<li>feat(deploy,kb): Wave 2A Option 1 byo-deployer-handoff/v1 schema, compiler parity, and portal UX by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/492">https://github.com/avd-ops/avd-ops/pull/492</a></li>
+<li>docs(spec): record live Commercial Wave 2 CPU fleet verification by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/493">https://github.com/avd-ops/avd-ops/pull/493</a></li>
+<li>feat(deploy,kb): Wave 2 operational helpers A6 brownfield pre-flight and A7 pause/resume (ADR 0072) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/494">https://github.com/avd-ops/avd-ops/pull/494</a></li>
+<li>fix(deploy): add Standard_D2als_v6 and Standard_D2as_v6 probe fallback SKUs by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/496">https://github.com/avd-ops/avd-ops/pull/496</a></li>
+<li>feat(plugins,kb): package Agent Plugins 1.0 manifest and sync Track 2/3 KB docs by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/495">https://github.com/avd-ops/avd-ops/pull/495</a></li>
+<li>docs(kb): align built-in AVD policy initiatives with verified commercial/usgov scope by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/497">https://github.com/avd-ops/avd-ops/pull/497</a></li>
+<li>feat(deploy): support CustomerManaged CMK and sessionHostVmApplications on automated pools by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/498">https://github.com/avd-ops/avd-ops/pull/498</a></li>
+<li>chore(skills): add archived-repo check, worktree cleanup, and merged-branch guard by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/499">https://github.com/avd-ops/avd-ops/pull/499</a></li>
+<li>chore(release): refresh platform BOM (<a href="mailto:avd-benchmark@v0.3.0">avd-benchmark@v0.3.0</a>) by @avd-ops-release[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/500">https://github.com/avd-ops/avd-ops/pull/500</a></li>
+<li>docs(spec): record Commercial Phase 2a proof for Windows User Digital Twin by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/501">https://github.com/avd-ops/avd-ops/pull/501</a></li>
+<li>docs(kb): accept ADR 0069 after Wave 1A-2C completion by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/503">https://github.com/avd-ops/avd-ops/pull/503</a></li>
+<li>feat(deploy): add optional deploymentVirtualMachineSize override and forward virtualMachineSize by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/504">https://github.com/avd-ops/avd-ops/pull/504</a></li>
+<li>chore(kb): add prior-art section to ADR template and --orgs/SPDX output to prior_art.py by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/505">https://github.com/avd-ops/avd-ops/pull/505</a></li>
+<li>docs(blog): add Windows 365 IaC and automation landscape post by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/506">https://github.com/avd-ops/avd-ops/pull/506</a></li>
+<li>chore(release): refresh platform BOM (<a href="mailto:avd-current-state@v1.7.0">avd-current-state@v1.7.0</a>) by @avd-ops-release[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/507">https://github.com/avd-ops/avd-ops/pull/507</a></li>
+<li>fix(deploy): use parameterless Az.Compute model ctors and typed ScalingHostPoolReference by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/508">https://github.com/avd-ops/avd-ops/pull/508</a></li>
+<li>docs(kb,credits): align ADRs 0055/0057/0068 and credits with upstream validation audit by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/510">https://github.com/avd-ops/avd-ops/pull/510</a></li>
+<li>docs(blog): add AVD vs Windows 365 architecture, cost, and sovereign matrix post by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/509">https://github.com/avd-ops/avd-ops/pull/509</a></li>
+<li>feat(linecheck): sync C26 contract and add w365-gov pack by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/511">https://github.com/avd-ops/avd-ops/pull/511</a></li>
+<li>docs(blog): add AVD management planes, enterprise brokers, and DaaS landscape post by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/512">https://github.com/avd-ops/avd-ops/pull/512</a></li>
+<li>feat(blog): add structured writer, reviewer, and helper bylines by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/513">https://github.com/avd-ops/avd-ops/pull/513</a></li>
+<li>fix(deploy): read PSNetworkInterface .Tag and disable probe VM boot diagnostics by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/515">https://github.com/avd-ops/avd-ops/pull/515</a></li>
+<li>chore(skills): add blog byline guidance, generator preflight triggers, and conflict recovery by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/517">https://github.com/avd-ops/avd-ops/pull/517</a></li>
+<li>docs(kb): add ADR 0073 for adaptive AVD Assistant and rename by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/516">https://github.com/avd-ops/avd-ops/pull/516</a></li>
+<li>docs(blog): refine multi-session, sovereign, and AVS TCO details in brokers landscape by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/518">https://github.com/avd-ops/avd-ops/pull/518</a></li>
+<li>feat(hygiene,adr): add box-drawing mojibake markers, profile-aware release notice, and ADR 0074 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/514">https://github.com/avd-ops/avd-ops/pull/514</a></li>
+<li>docs(kb): say calmer stance in agents README (ADR 0073) by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/520">https://github.com/avd-ops/avd-ops/pull/520</a></li>
+<li>chore(release): refresh platform BOM (<a href="mailto:avd-assess@v5.9.0">avd-assess@v5.9.0</a>) by @avd-ops-release[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/519">https://github.com/avd-ops/avd-ops/pull/519</a></li>
+<li>docs(adr): propose ADR 0075 for outcome-first mission overview and swarm UX alignment by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/521">https://github.com/avd-ops/avd-ops/pull/521</a></li>
+<li>docs(adr): accept ADR 0075 and amend Decision 0055 section 4 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/522">https://github.com/avd-ops/avd-ops/pull/522</a></li>
+<li>feat(finops,sizing,site): implement ADR 0074 Wave 1 engine, pricing catalog, and force-graph docs map by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/523">https://github.com/avd-ops/avd-ops/pull/523</a></li>
+<li>ci(deploy): wire Azure/double as advisory path-filtered check and add Stage 1b tests by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/524">https://github.com/avd-ops/avd-ops/pull/524</a></li>
+<li>chore(skills): add shared-branch worktree isolation and ASCII no-BOM PR guidance by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/527">https://github.com/avd-ops/avd-ops/pull/527</a></li>
+<li>docs(rules): codify Microsoft and OSS upstream-first adoption rule by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/526">https://github.com/avd-ops/avd-ops/pull/526</a></li>
+<li>feat(ops,kb): add advisory GitHub PR review gate and ADR 0076 by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/529">https://github.com/avd-ops/avd-ops/pull/529</a></li>
+<li>chore(release): refresh platform BOM (<a href="mailto:avd-assess@v5.10.0">avd-assess@v5.10.0</a>) by @avd-ops-release[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/528">https://github.com/avd-ops/avd-ops/pull/528</a></li>
+<li>chore(governance): harden bot PR workflows and org audit by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/530">https://github.com/avd-ops/avd-ops/pull/530</a></li>
+<li>docs(ops,kb): sync live ruleset stage A/B state and audit results by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/531">https://github.com/avd-ops/avd-ops/pull/531</a></li>
+<li>fix(ci): rebuild agent-readiness artifacts in blog-digest workflow by @nickprignano in <a href="https://github.com/avd-ops/avd-ops/pull/533">https://github.com/avd-ops/avd-ops/pull/533</a></li>
+<li>blog: weekly digest 2026-12-28 by @avd-ops-release[bot] in <a href="https://github.com/avd-ops/avd-ops/pull/534">https://github.com/avd-ops/avd-ops/pull/534</a></li>
+</ul>
+<h2>New Contributors</h2>
+<ul>
+<li>@avd-ops-release[bot] made their first contribution in <a href="https://github.com/avd-ops/avd-ops/pull/383">https://github.com/avd-ops/avd-ops/pull/383</a></li>
+</ul>
+<p><strong>Full Changelog</strong>: <a href="https://github.com/avd-ops/avd-ops/compare/platform-v2026.12.0...platform-v2026.12.1">https://github.com/avd-ops/avd-ops/compare/platform-v2026.12.0...platform-v2026.12.1</a></p>
+
+</div>
+
+<p class="rm-meta"><a href="https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.12.1">View release on GitHub</a> &middot; <a href="index.html">Repo guide</a></p>
+</article>
+<article class="card rm-card" id="release-avd-current-state-v2.0.0-rc.2" data-release-card data-layer="assess" data-repo="avd-current-state" data-channel="prerelease">
+<div class="rm-top"><span class="chip mono">2026-12-29</span> <span class="chip mono">avd-current-state</span> <span class="chip">assess</span> <span class="rm-stage">Pre-release</span></div>
+<h3><a href="https://github.com/avd-ops/avd-current-state/releases/tag/v2.0.0-rc.2">avd-current-state v2.0.0-rc.2</a></h3>
+<div class="blog-post">
+<h2>What&#39;s Changed</h2>
+<ul>
+<li>feat(usage,facts): ADR 0074 Wave 1 C27 insights usage export and C11 sizing + capacity probe by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/228">https://github.com/avd-ops/avd-current-state/pull/228</a></li>
+<li>fix: resolve Gate 3 live-run, WinPS 5.1, and diagram redaction bugs by @nickprignano in <a href="https://github.com/avd-ops/avd-current-state/pull/229">https://github.com/avd-ops/avd-current-state/pull/229</a></li>
+</ul>
+<p><strong>Full Changelog</strong>: <a href="https://github.com/avd-ops/avd-current-state/compare/v2.0.0-rc.1...v2.0.0-rc.2">https://github.com/avd-ops/avd-current-state/compare/v2.0.0-rc.1...v2.0.0-rc.2</a></p>
+
+</div>
+<div class="rel-assets"><p class="rm-meta"><strong>Assets:</strong> <a class="mono" href="https://github.com/avd-ops/avd-current-state/releases/download/v2.0.0-rc.2/avd-current-state-toolkit.zip">avd-current-state-toolkit.zip</a> (2.2 MB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-current-state/releases/download/v2.0.0-rc.2/avd-current-state-toolkit.zip.sha256">avd-current-state-toolkit.zip.sha256</a> (96 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-current-state/releases/download/v2.0.0-rc.2/avd_current_state_local.ps1">avd_current_state_local.ps1</a> (75.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-current-state/releases/download/v2.0.0-rc.2/avd_current_state_local.ps1.sha256">avd_current_state_local.ps1.sha256</a> (95 B)</p></div>
+<p class="rm-meta"><a href="https://github.com/avd-ops/avd-current-state/releases/tag/v2.0.0-rc.2">View release on GitHub</a> &middot; <a href="family/avd-current-state.html">Repo guide</a></p>
+</article>
 <article class="card rm-card" id="release-avd-assess-v5.10.0" data-release-card data-layer="assess" data-repo="avd-assess" data-channel="stable">
 <div class="rm-top"><span class="chip mono">2026-12-29</span> <span class="chip mono">avd-assess</span> <span class="chip">assess</span> <span class="rm-stage">Stable</span></div>
 <h3><a href="https://github.com/avd-ops/avd-assess/releases/tag/v5.10.0">avd-assess v5.10.0 — avd-assess 5.10.0</a></h3>

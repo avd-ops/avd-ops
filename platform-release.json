@@ -1,8 +1,8 @@
 {
   "schema": "avd-ops-platform-release/v1",
-  "platformVersion": "2026.12.0",
+  "platformVersion": "2026.12.1",
   "cadence": "patch-tuesday-plus-7",
-  "releasedAt": "2026-12-23",
+  "releasedAt": "2026-12-29",
   "repos": [
     {
       "name": "avd-current-state",
@@ -54,9 +54,9 @@
       "repo": "avd-ops/avd-ops",
       "layer": "front-door",
       "maturity": "pre-beta",
-      "tag": "platform-v2026.12.0",
-      "publishedAt": "2026-12-23",
-      "releaseUrl": "https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.12.0"
+      "tag": "platform-v2026.12.1",
+      "publishedAt": "2026-12-29",
+      "releaseUrl": "https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.12.1"
     }
   ]
 }
