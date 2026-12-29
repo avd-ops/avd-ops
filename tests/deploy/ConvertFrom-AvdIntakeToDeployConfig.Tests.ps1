@@ -1026,7 +1026,7 @@ Describe 'Wave 2A: ConvertFrom-AvdIntakeToDeployConfig -ContractRoot Dual-Layout
 
     It 'compiles C19 + C37 bindings cleanly against both repo-shaped and flat -ContractRoot layouts and enforces fail-closed caf-binding and retail-catalog locks' {
         $dir = Join-Path $script:ConvCrTemp 'cases'
-        [void][System.IO.Directory]::CreateDirectory($dir)
+        [void](New-HardenedDirectory -Path $dir)
 
         $repoCr = Join-Path $dir 'cr-repo'
         $flatCr = Join-Path $dir 'cr-flat'
