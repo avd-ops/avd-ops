@@ -2986,14 +2986,16 @@ test('PR #532 review regressions: serialized override guard, full dollar redacti
   assert.equal(jsScrubbed.planFingerprint, pyScrubbed.planFingerprint);
   assert.equal(D.jcsDumps(jsScrubbed), D.jcsDumps(pyScrubbed));
 
-  // Forged D4ads_v5 in centralus (unavailable in slice, priced in eastus2) must NOT fall back to eastus2 rate.
-  const centralD4adsPlan = makeValidWorkloadPlanFixture({ region: 'centralus' });
-  centralD4adsPlan.cohorts[0].handoff.region = 'centralus';
-  centralD4adsPlan.planFingerprint = D.computePlanFingerprint(centralD4adsPlan);
-  assert.equal(centralusSlice.regionData.vms.Standard_D4ads_v5.ahbHourly.status, 'unavailable');
+  // Forged D2ads_v5 in centralus (unavailable in slice, priced in eastus2) must NOT fall back to eastus2 rate.
+  const centralD2adsPlan = makeValidWorkloadPlanFixture({ region: 'centralus' });
+  centralD2adsPlan.cohorts[0].handoff.region = 'centralus';
+  centralD2adsPlan.cohorts[0].candidates[0].sizing.sku = 'Standard_D2ads_v5';
+  centralD2adsPlan.cohorts[0].handoff.vmSku = 'Standard_D2ads_v5';
+  centralD2adsPlan.planFingerprint = D.computePlanFingerprint(centralD2adsPlan);
+  assert.equal(centralusSlice.regionData.vms.Standard_D2ads_v5.ahbHourly.status, 'unavailable');
   assert.throws(
-    () => D.parseWorkloadPlan(JSON.stringify(centralD4adsPlan), { retailPrices: verifiedPrices, regionSlice: centralusSlice }, { now: '2026-12-28T12:00:00Z' }),
-    (e) => e instanceof D.WorkloadPlanError && /Forged priced meter.*Standard_D4ads_v5/.test(e.message)
+    () => D.parseWorkloadPlan(JSON.stringify(centralD2adsPlan), { retailPrices: verifiedPrices, regionSlice: centralusSlice }, { now: '2026-12-28T12:00:00Z' }),
+    (e) => e instanceof D.WorkloadPlanError && /Forged priced meter.*Standard_D2ads_v5/.test(e.message)
   );
 
   // 5. GCC topology: gcc-gov -> usgov, gcc-fedramp -> commercial, mismatch rejected.

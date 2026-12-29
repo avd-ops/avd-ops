@@ -9,8 +9,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const pin = {
-  "CATALOG_SHA256": "sha256:a0c034046bb8570f878639c8d93eb043e697d969786e0e6104743c10040ceb7c",
-  "CATALOG_BYTES": 211842,
+  "CATALOG_SHA256": "sha256:de0b315f71cc8f07a250cec6534339ec63eaa51d3442852ad09b7509e478bfb1",
+  "CATALOG_BYTES": 211761,
   "CATALOG_PRICED_AT_UTC": "2026-12-28T00:00:00Z",
   "SNAPSHOT_WARN_DAYS": 30,
   "RETAIL_PRICES_SHA256": "sha256:f11108f4f9693f035b6f86b0601c3efaf1aefd2fed9bc924ed155911d90ef48a",
@@ -23,32 +23,32 @@
       "bytes": 6692
     },
     "commercial:centralus": {
-      "rawLfSha256": "sha256:346f47a9fd55297f1826f3fadd062db7d7f4d476ccda55ab4714f54ab547f191",
-      "bytes": 20825
+      "rawLfSha256": "sha256:635b829de6ec874a05c2cb00491c7bd4bd34a8a74a50dd941cd0a6b63e3dcae4",
+      "bytes": 20812
     },
     "commercial:eastus": {
-      "rawLfSha256": "sha256:fff9da0a24cfa9bcda11d819034079ec28a10e4619d9e94b6133298b9736e17d",
-      "bytes": 20513
+      "rawLfSha256": "sha256:b5fe7fee728c300b561c72fb3c9a65a6648a894fb663feb7327d0b90d21207b5",
+      "bytes": 20491
     },
     "commercial:eastus2": {
-      "rawLfSha256": "sha256:92bd12e9a19b00690e7fc67d60c849bfc6152e110ce95e3f9532e571d02af02e",
-      "bytes": 20642
+      "rawLfSha256": "sha256:ac4d0f1778c4cec22f4f6fbd05df565bdc92aca2e74e5a4ba36778ad8fd5316d",
+      "bytes": 20620
     },
     "usgov:Global": {
       "rawLfSha256": "sha256:7f893c4b56772b8d0b709b578a4fad2a8fa1d214c296d97a4c2bec2dbf2ba698",
       "bytes": 3831
     },
     "usgov:usgovarizona": {
-      "rawLfSha256": "sha256:89287e1ba65d9329cce73889264c2de2b98ba6056e29ccdebc532444c5df0f40",
-      "bytes": 17863
+      "rawLfSha256": "sha256:bfc2b3f3f272503bfd160561d506d83aa04b9ae9d110c627c6cddc65eb6a430f",
+      "bytes": 17841
     },
     "usgov:usgovtexas": {
-      "rawLfSha256": "sha256:0c5737593d9889d715b36ea26748d9341c2e1d97fe73043035067a4a2bb2e4f7",
-      "bytes": 17861
+      "rawLfSha256": "sha256:9e0a9bb9775e988abceddb493d8d9ef3386836cb677f970f1be4549d73dc1b25",
+      "bytes": 17839
     },
     "usgov:usgovvirginia": {
-      "rawLfSha256": "sha256:9676bc23e4f9addb5f5fd17885c6f2648259c4396743b186a4e238cbedbe42d4",
-      "bytes": 17963
+      "rawLfSha256": "sha256:05f5c7cb0483e0e475226ecf5b5a99505d408040ccb0ee6c457411bd641f7709",
+      "bytes": 17941
     }
   }
 };

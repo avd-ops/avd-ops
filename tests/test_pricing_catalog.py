@@ -496,6 +496,45 @@ class TestOneOfAndUsGovInvariants(unittest.TestCase):
             f"Expected ANF unit mismatch error, got: {errs}",
         )
 
+    def test_provisioned_v2_learn_baselines_and_centralus_dads_v5_rates(self) -> None:
+        catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        cus_vms = catalog["regions"]["commercial:centralus"]["vms"]
+        self.assertEqual(cus_vms["Standard_D4ads_v5"]["ahbHourly"]["value"], 0.233)
+        self.assertEqual(cus_vms["Standard_D4ads_v5"]["windowsPaygHourly"]["value"], 0.417)
+        self.assertEqual(cus_vms["Standard_D8ads_v5"]["ahbHourly"]["value"], 0.466)
+        self.assertEqual(cus_vms["Standard_D8ads_v5"]["windowsPaygHourly"]["value"], 0.834)
+
+        checked = 0
+        for rk, rdata in catalog["regions"].items():
+            ps = rdata.get("profileStorage")
+            if not isinstance(ps, dict):
+                continue
+            for key in ("filesProvisionedV2SsdLrs", "filesProvisionedV2SsdZrs"):
+                if key in ps:
+                    self.assertEqual(ps[key]["freeIopsBase"], 3000, f"{rk}.{key}")
+                    self.assertEqual(ps[key]["freeIopsPerGiB"], 0, f"{rk}.{key}")
+                    self.assertEqual(ps[key]["freeThroughputBaseMibps"], 100, f"{rk}.{key}")
+                    self.assertEqual(ps[key]["freeThroughputPerGiBMibps"], 0, f"{rk}.{key}")
+                    checked += 1
+            for key in ("filesProvisionedV2HddLrs", "filesProvisionedV2HddZrs"):
+                if key in ps:
+                    self.assertEqual(ps[key]["freeIopsBase"], 0, f"{rk}.{key}")
+                    self.assertEqual(ps[key]["freeIopsPerGiB"], 0, f"{rk}.{key}")
+                    self.assertEqual(ps[key]["freeThroughputBaseMibps"], 0, f"{rk}.{key}")
+                    self.assertEqual(ps[key]["freeThroughputPerGiBMibps"], 0, f"{rk}.{key}")
+                    checked += 1
+        self.assertEqual(checked, 24)
+
+        bad_ssd = json.loads(json.dumps(catalog))
+        bad_ssd["regions"]["commercial:centralus"]["profileStorage"]["filesProvisionedV2SsdLrs"]["freeIopsPerGiB"] = 1
+        errs_ssd = rpc.validate_catalog_structure(bad_ssd)
+        self.assertTrue(any("filesProvisionedV2SsdLrs.freeIopsPerGiB" in e for e in errs_ssd), errs_ssd)
+
+        bad_hdd = json.loads(json.dumps(catalog))
+        bad_hdd["regions"]["commercial:centralus"]["profileStorage"]["filesProvisionedV2HddLrs"]["freeIopsBase"] = 500
+        errs_hdd = rpc.validate_catalog_structure(bad_hdd)
+        self.assertTrue(any("filesProvisionedV2HddLrs.freeIopsBase" in e for e in errs_hdd), errs_hdd)
+
     def test_codeql_clear_text_logging_guard_no_billing_vars_in_logs(self) -> None:
         targets = [
             ROOT / "scripts" / "finops" / "refresh_pricing_catalog.py",

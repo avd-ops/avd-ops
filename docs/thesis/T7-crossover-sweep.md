@@ -3,7 +3,7 @@
 - **Program:** Program 05 (`T7`) - companion `$0` offline calibration record for [T7-empirical-performance-and-rightsizing.md](T7-empirical-performance-and-rightsizing.md)
 - **Date:** `2026-12-28`
 - **Region:** `centralus` (`USD`)
-- **Pricing snapshot:** `data/pricing/retail-catalog.snapshot.json` (`sha256: a0c034046bb8570f878639c8d93eb043e697d969786e0e6104743c10040ceb7c`)
+- **Pricing snapshot:** `data/pricing/retail-catalog.snapshot.json` (`sha256: de0b315f71cc8f07a250cec6534339ec63eaa51d3442852ad09b7509e478bfb1`)
 - **Generator:** `scripts/finops/t7_crossover_sim.py` (pure stdlib; deterministic `--check` parity)
 - **Spend:** `$0.00` (offline model over live retail pricing snapshot)
 
@@ -16,7 +16,7 @@
 - **Azure retail meters (`centralus`, `2026-12-28`):** Canonical lockfile-verified catalog (commercial:centralus, 2026-12-28); sources: site/deploy/retail-prices.snapshot.json (2026-12-24), scripts/finops/t7_pricing_snapshot_centralus.json (2026-12-26), docs/thesis/T4-calibration-sweep.md (2026-12-22), scripts/interrogation/constraints.yaml#retailRateSnapshot (2026-12-22).
 - **Windows 365 public list:** Canonical catalog regions.commercial:centralus.windows365Monthly (flexDedicated mapped for legacy frontline; fixture 2026-12-26; M365/Windows 11 entitlement prerequisite excluded).
 - **Standing `FOR` presets (`T4`):** Derived directly from catalog forPresetQuantities + regions.commercial:centralus.networkAndStanding meters (exact T4 Layer C standing math: FW Std $912.50 + 5 PE $36.50 + 3 DNS $1.50 + Bastion Std $211.70 = $1,162.20 fixed, Defender P2 MDATP $10.001/host, and LA+Sentinel $7.98/GB above 5 GB free grant; no P10 OS disk double-counting).
-- **Provisioned v2 included baseline:** Standard included baseline priors (SSD: 3,000 IOPS + 1 IOPS/GiB and 100 MiB/s + 0.04 MiB/s/GiB; HDD: 500 IOPS + 0.2 IOPS/GiB and 60 MiB/s + 0.02 MiB/s/GiB) applied before charging incremental Provisioned v2 IOPS and throughput meters.
+- **Provisioned v2 included baseline:** Microsoft Learn Provisioned v2 baselines (SSD: flat 3,000 IOPS and 100 MiB/s included per share with 0 per-GiB deduction; HDD: 0 IOPS and 0 MiB/s included with 500 IOPS / 60 MiB/s minimum provisionable floor) plus independent 5x recommended-value provisioning guardrails on IOPS and throughput.
 - **Disclosure invariant:** Every AVD vs. Windows 365 row explicitly states the `forMode` toggle (`none`, `nz_clean`, `ent_std_q4_e5`), assumes Azure Hybrid Benefit (`AHB`/Linux base compute), sets `concurrency = 0.75`, uses `30 GiB/user x 1.25` packing on `Premium LRS` FSLogix (`100 GiB` floor), and excludes management labor and underlying M365/Windows 11 licensing entitlements.
 
 ## 2. Sweep 1 - `PAYG + Autoscale` vs. `1-yr / 3-yr` Savings Plans & Reserved Instances
@@ -87,16 +87,16 @@ Evaluated at `3 IOPS/GiB` and `0.1 MiB/s/GiB` medium profile targets across `730
 
 | Capacity GiB | Target IOPS | Target MiB/s | v1 Premium $/mo ($/GiB) | v2 SSD $/mo ($/GiB) | v2 HDD $/mo ($/GiB) | Lowest Cost |
 |---:|---:|---:|---:|---:|---:|---|
-| 100 | 300 | 10.0 | $18.10 ($0.1810) | $12.34 ($0.1234) | $0.88 ($0.0088) | `v2_hdd_lrs` |
-| 250 | 750 | 25.0 | $45.25 ($0.1810) | $30.84 ($0.1234) | $12.12 ($0.0485) | `v2_hdd_lrs` |
-| 500 | 1500 | 50.0 | $90.50 ($0.1810) | $61.68 ($0.1234) | $49.06 ($0.0981) | `v2_hdd_lrs` |
-| 1024 | 3072 | 102.4 | $185.34 ($0.1810) | $126.33 ($0.1234) | $128.09 ($0.1251) | `v2_ssd_lrs` |
-| 2048 | 6144 | 204.8 | $370.69 ($0.1810) | $290.57 ($0.1419) | $285.43 ($0.1394) | `v2_hdd_lrs` |
-| 4096 | 12288 | 409.6 | $741.38 ($0.1810) | $686.69 ($0.1676) | $600.11 ($0.1465) | `v2_hdd_lrs` |
+| 100 | 300 | 10.0 | $18.10 ($0.1810) | $12.34 ($0.1234) | $30.12 ($0.3012) | `v2_ssd_lrs` |
+| 250 | 750 | 25.0 | $45.25 ($0.1810) | $30.84 ($0.1234) | $43.84 ($0.1754) | `v2_ssd_lrs` |
+| 500 | 1500 | 50.0 | $90.50 ($0.1810) | $61.68 ($0.1234) | $83.26 ($0.1665) | `v2_ssd_lrs` |
+| 1024 | 3072 | 102.4 | $185.34 ($0.1810) | $128.89 ($0.1259) | $169.06 ($0.1651) | `v2_ssd_lrs` |
+| 2048 | 6144 | 204.8 | $370.69 ($0.1810) | $363.30 ($0.1774) | $338.04 ($0.1651) | `v2_hdd_lrs` |
+| 4096 | 12288 | 409.6 | $741.38 ($0.1810) | $832.15 ($0.2032) | $704.03 ($0.1719) | `v2_hdd_lrs` |
 
 ## 6. Calibration conclusions (`H7.4`)
 
 1. **Autoscale beats 1-yr SP and even 3-yr RI at standard 220 hrs/mo shift schedules:** On `Standard_D8as_v6` (AHB), `1-yr SP` breaks even at `443.8 hrs/mo` and `3-yr RI` breaks even at `245.7 hrs/mo`. At `220 active hrs/mo` (`30.1%` duty cycle), `PAYG + Autoscale` beats an always-on 3-yr RI without lock-in.
 2. **Ephemeral OS Disk crossover sits at `185.9 active hrs/mo`:** Comparing `Standard_D8ads_v6` (Ephemeral, `$0` disk) against `Standard_D8as_v6 + P10 LRS` (`$19.71/mo`), Ephemeral wins at `100-176 hrs/mo` and trails at `220+ hrs/mo` (always-on `730 hrs/mo` costs `$57.67/mo` more per host).
 3. **`FOR` standing overhead flips small-pool `AVD vs. Windows 365` winners:** At `25` users / `220 hrs/mo` / `4 u/vCPU`, Pooled AVD is `$15.58/u/mo` with `forMode=none` (`pooled_avd` wins) versus `$62.87/u/mo` with `forMode=ent_std_q4_e5` (`win365_ent_2vcpu` wins). At `100` users under `ent_std_q4_e5`, Pooled AVD drops to `$22.01/u/mo` (`pooled_avd` wins).
-4. **`Provisioned v2` cuts SSD profile-storage cost across every modeled band:** At `100 GiB` (`300 IOPS`, `10 MiB/s`), `v2_ssd_lrs` is `$12.34/mo` vs. `$18.10/mo` for `v1_premium_lrs`; at `4,096 GiB`, `v2_ssd_lrs` is `$686.69/mo` vs. `$741.38/mo`. Validate actual burst/metadata IOPS live (`H7.3`) before choosing HDD tiers.
+4. **Learn-verified `Provisioned v2` baselines flip small-vs-large winners:** At `100-1,024 GiB`, `v2_ssd_lrs` beats both `v1_premium_lrs` and `v2_hdd_lrs` (at `100 GiB`, `$12.34/mo` vs. `$18.10/mo` `v1` and `$30.12/mo` `v2_hdd_lrs`) because SSD includes a flat `3,000 IOPS` / `100 MiB/s` baseline while HDD has zero free baseline and a `500 IOPS` / `60 MiB/s` floor. At `2,048-4,096 GiB`, `v2_hdd_lrs` is lowest (`$338.04/mo` at `2,048 GiB`; `$704.03/mo` at `4,096 GiB` including the `5x` IOPS guardrail elevating HDD capacity to `7,286 GiB`, while `v2_ssd_lrs` rises to `$832.15/mo` vs. `$741.38/mo` `v1`). Validate actual burst/metadata IOPS live (`H7.3`) before choosing HDD tiers.
