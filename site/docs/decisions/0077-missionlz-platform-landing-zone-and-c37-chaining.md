@@ -21,7 +21,7 @@ Teams starting greenfield with AVD as the first workload still need a repeatable
 
 Evaluate adopting `Azure/missionlz` against Enterprise-Scale ALZ accelerators, building an `avd-ops` hub template, or invoking MissionLZ's built-in AVD add-on.
 
-- **Option 1 — Adopt `Azure/missionlz` (`src/mlz.json` + add-ons) via contracts and C37 chaining (selected):** Pin `Azure/missionlz` at `31545b31b8ba08c6acc35e2114f68864917c5e38` (MIT, `v2.0.0`), run a dedicated lifecycle helper (`Invoke-MissionLzDeploy.ps1`), and emit local-only C37 (`avd-caf-binding/v1`) into `Invoke-FederalAvdDeploy.ps1`.
+- **Option 1 — Adopt `Azure/missionlz` (`src/mlz.json` + add-ons) via contracts and C37 chaining (selected):** Pin `Azure/missionlz` at `31545b31b8ba08c6acc35e2114f68864917c5e38` (MIT, post-`v2.0.0` commit `2026-10-30`; tag `v2.0.0` is `09652133`, `2026-10-20`), run a dedicated lifecycle helper (`Invoke-MissionLzDeploy.ps1`), and emit local-only C37 (`avd-caf-binding/v1`) into `Invoke-FederalAvdDeploy.ps1`.
 - **Option 2 — Adopt `Azure/alz-bicep-accelerator` or `Azure/alz-terraform-accelerator` as the primary greenfield deployer:** Strong for Commercial enterprise platform teams, but US Government parity is not supported out of the box on Microsoft Learn and HCL stays out of our core lane. Existing Commercial ALZ customers attach via brownfield C37 instead.
 - **Option 3 — Invoke `Azure/missionlz`'s `src/add-ons/azure-virtual-desktop`:** Duplicates and diverges from `Azure/FederalAVD`, which [ADR 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) designates as the sole AVD workload deployer.
 - **Option 4 — Build a custom `avd-ops` Hub/Platform Bicep landing zone:** High maintenance burden with <20% unique gap over active MIT-licensed Microsoft upstream templates.
@@ -32,11 +32,13 @@ Checked official Microsoft upstream repos, protocol/template versions, and licen
 
 | Candidate | Upstream / Pin | License | Cloud Parity | Verdict |
 | --- | --- | --- | --- | --- |
-| Mission Landing Zone | `Azure/missionlz` (`31545b31`, `v2.0.0`) | MIT | Commercial, US Gov | Adopt as Platform/Hub LZ layer |
+| Mission Landing Zone | `Azure/missionlz` (`31545b31`, `2026-10-30`, post-`v2.0.0` `09652133` `2026-10-20`) | MIT | Commercial, US Gov | Adopt as Platform/Hub LZ layer |
 | ALZ Bicep / Terraform Accelerators | `Azure/alz-bicep-accelerator`, `Azure/alz-terraform-accelerator` | MIT | Commercial enterprise | Brownfield C37 attach guidance |
 | AVM Sub Vending | `Azure/bicep-registry-modules` (`avm/ptn/lz/sub-vending`) | MIT | Commercial | Reference for ALZ vending |
-| Sovereign Landing Zone | `Azure/sovereign-landing-zone` | MIT | Retiring / superseded | Do not adopt |
+| Sovereign Landing Zone | `Azure/sovereign-landing-zone` (superseded; `platform/slz` now in `Azure/Azure-Landing-Zones-Library`) | MIT | Azure Public Sovereign Cloud (distinct from US Gov) | Do not adopt as hub deployer; declarative policy/archetype/Private DNS reference only |
 | MissionLZ AVD Add-On | `Azure/missionlz` (`src/add-ons/azure-virtual-desktop`) | MIT | Commercial, US Gov | Do not invoke |
+
+Note: Sovereign Landing Zone (`platform/slz`) now lives inside [`Azure/Azure-Landing-Zones-Library`](https://github.com/Azure/Azure-Landing-Zones-Library) for Azure Public Sovereign Cloud (distinct from Azure US Government) as a declarative policy, archetype, and Private DNS reference and upstream contribution target, while standalone `Azure/sovereign-landing-zone` is superseded.
 
 ## Decision Outcome
 
@@ -71,4 +73,5 @@ Relative references linking this decision into the `avd-ops` knowledge graph and
 - [ADR 0066 — avd-benchmark sandbox runner and fleet kit](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md)
 - [ADR 0071 — Org repo lifecycle and supersession enforcement](0071-org-repo-lifecycle-and-supersession-enforcement.md)
 - [ADR 0072 — Enhance AVD design engine front door](0072-enhance-avd-design-engine-front-door.md)
-- [Azure/missionlz (MIT, v2.0.0)](https://github.com/Azure/missionlz/tree/31545b31b8ba08c6acc35e2114f68864917c5e38)
+- [Azure/missionlz (MIT, post-v2.0.0 commit 31545b31, 2026-10-30)](https://github.com/Azure/missionlz/tree/31545b31b8ba08c6acc35e2114f68864917c5e38)
+- [Azure/Azure-Landing-Zones-Library (MIT)](https://github.com/Azure/Azure-Landing-Zones-Library)

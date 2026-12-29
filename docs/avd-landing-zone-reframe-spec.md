@@ -227,7 +227,7 @@ Three mutually exclusive fail-closed cloud profiles govern ARM, Entra, and Graph
 
 | Source / Repo | License | Freshness / Spec | Verdict | Impact on Design |
 | :--- | :--- | :--- | :--- | :--- |
-| `Azure/missionlz` (`31545b31`, `v2.0.0`) | MIT | `2026-12-03` | Adopt | Platform/Hub LZ layer chained via `C37` ([ADR 0077](knowledge/decisions/0077-missionlz-platform-landing-zone-and-c37-chaining.md)) |
+| `Azure/missionlz` (`31545b31`, post-`v2.0.0`) | MIT | `2026-10-30` (`v2.0.0` `09652133`: `2026-10-20`) | Adopt | Platform/Hub LZ layer chained via `C37` ([ADR 0077](knowledge/decisions/0077-missionlz-platform-landing-zone-and-c37-chaining.md)) |
 | `Azure/FederalAVD` (`83fd7b29`) | MIT | Verified Tier 4 `2026-12-26` | Adopt | Default Azure AVD spoke deployer via `deploy-config/v2` + `federalavd-handoff/v1` |
 | `microsoft/Windows365-PSScripts` | MIT | `2026-11-18` | Reference / Interop | Individual Graph sample scripts; no multi-plane orchestration, C37/ANC wiring, or spend/contract gates |
 | `microsoft/Microsoft365DSC` | MIT | Active | Borrow Pattern / Optional Interop | Broad M365/Intune/Entra DSC engine, heavy Windows PowerShell/DSC footprint (not Cloud Shell portable, no MissionLZ/FederalAVD/C37 spend-gated orchestration) |

@@ -52,7 +52,7 @@
 <h2 tabindex="-1">Considered Options</h2>
 <p class="bl">Evaluate adopting <code>Azure/missionlz</code> against Enterprise-Scale ALZ accelerators, building an <code>avd-ops</code> hub template, or invoking MissionLZ&#39;s built-in AVD add-on.</p>
 <ul>
-<li><strong>Option 1 — Adopt <code>Azure/missionlz</code> (<code>src/mlz.json</code> + add-ons) via contracts and C37 chaining (selected):</strong> Pin <code>Azure/missionlz</code> at <code>31545b31b8ba08c6acc35e2114f68864917c5e38</code> (MIT, <code>v2.0.0</code>), run a dedicated lifecycle helper (<code>Invoke-MissionLzDeploy.ps1</code>), and emit local-only C37 (<code>avd-caf-binding/v1</code>) into <code>Invoke-FederalAvdDeploy.ps1</code>.</li>
+<li><strong>Option 1 — Adopt <code>Azure/missionlz</code> (<code>src/mlz.json</code> + add-ons) via contracts and C37 chaining (selected):</strong> Pin <code>Azure/missionlz</code> at <code>31545b31b8ba08c6acc35e2114f68864917c5e38</code> (MIT, post-<code>v2.0.0</code> commit <code>2026-10-30</code>; tag <code>v2.0.0</code> is <code>09652133</code>, <code>2026-10-20</code>), run a dedicated lifecycle helper (<code>Invoke-MissionLzDeploy.ps1</code>), and emit local-only C37 (<code>avd-caf-binding/v1</code>) into <code>Invoke-FederalAvdDeploy.ps1</code>.</li>
 <li><strong>Option 2 — Adopt <code>Azure/alz-bicep-accelerator</code> or <code>Azure/alz-terraform-accelerator</code> as the primary greenfield deployer:</strong> Strong for Commercial enterprise platform teams, but US Government parity is not supported out of the box on Microsoft Learn and HCL stays out of our core lane. Existing Commercial ALZ customers attach via brownfield C37 instead.</li>
 <li><strong>Option 3 — Invoke <code>Azure/missionlz</code>&#39;s <code>src/add-ons/azure-virtual-desktop</code>:</strong> Duplicates and diverges from <code>Azure/FederalAVD</code>, which <a href="0053-recenter-on-measurement-benchmarking-and-governed-automation.html">ADR 0053</a> designates as the sole AVD workload deployer.</li>
 <li><strong>Option 4 — Build a custom <code>avd-ops</code> Hub/Platform Bicep landing zone:</strong> High maintenance burden with &lt;20% unique gap over active MIT-licensed Microsoft upstream templates.</li>
@@ -73,7 +73,7 @@
 <td data-label="
 
 Candidate">Mission Landing Zone</td>
-<td data-label="Upstream / Pin"><code>Azure/missionlz</code> (<code>31545b31</code>, <code>v2.0.0</code>)</td>
+<td data-label="Upstream / Pin"><code>Azure/missionlz</code> (<code>31545b31</code>, <code>2026-10-30</code>, post-<code>v2.0.0</code> <code>09652133</code> <code>2026-10-20</code>)</td>
 <td data-label="License">MIT</td>
 <td data-label="Cloud Parity">Commercial, US Gov</td>
 <td data-label="Verdict">Adopt as Platform/Hub LZ layer</td>
@@ -100,10 +100,10 @@ Candidate">AVM Sub Vending</td>
 <td data-label="
 
 Candidate">Sovereign Landing Zone</td>
-<td data-label="Upstream / Pin"><code>Azure/sovereign-landing-zone</code></td>
+<td data-label="Upstream / Pin"><code>Azure/sovereign-landing-zone</code> (superseded; <code>platform/slz</code> now in <code>Azure/Azure-Landing-Zones-Library</code>)</td>
 <td data-label="License">MIT</td>
-<td data-label="Cloud Parity">Retiring / superseded</td>
-<td data-label="Verdict">Do not adopt</td>
+<td data-label="Cloud Parity">Azure Public Sovereign Cloud (distinct from US Gov)</td>
+<td data-label="Verdict">Do not adopt as hub deployer; declarative policy/archetype/Private DNS reference only</td>
 </tr>
 <tr>
 <td data-label="
@@ -115,6 +115,7 @@ Candidate">MissionLZ AVD Add-On</td>
 <td data-label="Verdict">Do not invoke</td>
 </tr>
 </tbody></table></div>
+<p>Note: Sovereign Landing Zone (<code>platform/slz</code>) now lives inside <a href="https://github.com/Azure/Azure-Landing-Zones-Library"><code>Azure/Azure-Landing-Zones-Library</code></a> for Azure Public Sovereign Cloud (distinct from Azure US Government) as a declarative policy, archetype, and Private DNS reference and upstream contribution target, while standalone <code>Azure/sovereign-landing-zone</code> is superseded.</p>
 </section>
 <section class="screen" id="decision-outcome">
 <h2 tabindex="-1">Decision Outcome</h2>
@@ -147,7 +148,8 @@ Candidate">MissionLZ AVD Add-On</td>
 <li><a href="0066-avd-benchmark-sandbox-runner-and-fleet-kit.html">ADR 0066 — avd-benchmark sandbox runner and fleet kit</a></li>
 <li><a href="0071-org-repo-lifecycle-and-supersession-enforcement.html">ADR 0071 — Org repo lifecycle and supersession enforcement</a></li>
 <li><a href="0072-enhance-avd-design-engine-front-door.html">ADR 0072 — Enhance AVD design engine front door</a></li>
-<li><a href="https://github.com/Azure/missionlz/tree/31545b31b8ba08c6acc35e2114f68864917c5e38">Azure/missionlz (MIT, v2.0.0)</a></li>
+<li><a href="https://github.com/Azure/missionlz/tree/31545b31b8ba08c6acc35e2114f68864917c5e38">Azure/missionlz (MIT, post-v2.0.0 commit 31545b31, 2026-10-30)</a></li>
+<li><a href="https://github.com/Azure/Azure-Landing-Zones-Library">Azure/Azure-Landing-Zones-Library (MIT)</a></li>
 </ul>
 <details class="more linked"><summary>Linked from 3 pages</summary>
 <ul class="backlinks"><li><a href="0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.html">0078. Reframe avd-landing-zone as the AI-assisted AVD and Windows 365 landing-zone front door</a></li><li><a href="index.html">Decision records</a></li><li><a href="../repos/avd-landing-zone.html">avd-landing-zone</a></li></ul></details>
