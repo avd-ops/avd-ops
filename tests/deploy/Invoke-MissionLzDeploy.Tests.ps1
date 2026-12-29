@@ -666,6 +666,22 @@ Describe 'Get-MissionLzCostEstimate Fail-Closed Snapshot Engine' {
         $diskLine['unitPriceUsd'] | Should -Be 23.66D
     }
 
+    It 'prices centralus Core lab with NAT GW (/31 prefix) cleanly with zero missing meters' {
+        $cfg = New-BaseMlzConfig @{
+            location                       = 'centralus'
+            deployHubNatGateway            = $true
+            natGatewayPublicIpPrefixLength = 31
+        }
+        $est = Get-MissionLzCostEstimate -Config $cfg -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $est['canApproveGoBatch'] | Should -BeTrue
+        @($est['missingMeters']).Count | Should -Be 0
+        $cmkLine = @($est['lineItems'] | Where-Object { $_['meterKey'] -eq 'cmkTempVm:Standard_D2ds_v5' })[0]
+        $cmkLine['unitPriceUsd'] | Should -Be 0.22D
+        $natLine = @($est['lineItems'] | Where-Object { $_['meterKey'] -eq 'natGateway:Standard' })[0]
+        $natLine['unitPriceUsd'] | Should -Be 0.045D
+        $est['totalCeilingUsd'] | Should -BeGreaterThan 15
+    }
+
     It 'fails closed on missing region/meter and stale snapshot (>30 days)' {
         $cfgMiss = New-BaseMlzConfig @{ location = 'westus3' }
         $estMiss = Get-MissionLzCostEstimate -Config $cfgMiss -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
