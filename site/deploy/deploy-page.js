@@ -38,8 +38,10 @@
     return catalogVerifyPromise;
   }
 
-  async function ensureVerifiedRegionSlice(cloudEnv, region) {
-    const cloudKey = ['gcch', 'dod', 'ussec', 'usnat'].includes(String(cloudEnv || '').toLowerCase()) ? 'usgov' : 'commercial';
+  async function ensureVerifiedRegionSlice(cloudKey, region) {
+    if (cloudKey !== 'commercial' && cloudKey !== 'usgov') {
+      throw new D.CatalogIntegrityError(`Invalid resolved pricing cloudKey "${String(cloudKey)}".`);
+    }
     const regionKey = `${cloudKey}:${String(region || '')}`;
     if (verifiedRegionSlices[regionKey]) return verifiedRegionSlices[regionKey];
     if (!PIN || !PIN.SLICE_SHAS || !PIN.SLICE_SHAS[regionKey] || !SLICES || !SLICES.regions || typeof SLICES.regions[regionKey] !== 'string') {
@@ -48,6 +50,23 @@
     const slice = await D.verifyCatalogRegionSlice(regionKey, SLICES, PIN, {});
     verifiedRegionSlices[regionKey] = slice;
     return slice;
+  }
+
+  function getVerifiedPricesForConfig(cfg) {
+    if (catalogVerifyError) {
+      throw new D.CatalogIntegrityError(catalogVerifyError);
+    }
+    if (!verifiedRetailPrices) {
+      throw new D.CatalogIntegrityError('Retail pricing catalog SHA-256 verification pending or unavailable.');
+    }
+    const c = cfg || {};
+    const cloud = c.cloud === 'usgov' ? 'usgov' : 'commercial';
+    const location = c.location || (cloud === 'usgov' ? 'usgovvirginia' : 'eastus2');
+    const slice = verifiedRegionSlices[`${cloud}:${location}`];
+    if (slice && slice.regionData) {
+      return D.projectRegionDataToRetailSnapshot(verifiedRetailPrices, slice.regionData, cloud, location);
+    }
+    return verifiedRetailPrices;
   }
 
   const RUNIN_PREF_KEY = 'avd-ops-deploy-runin';
@@ -357,13 +376,7 @@
 
   function getEstimate() {
     const cfg = buildCoreConfig();
-    if (catalogVerifyError) {
-      throw new D.CatalogIntegrityError(catalogVerifyError);
-    }
-    if (!verifiedRetailPrices) {
-      throw new D.CatalogIntegrityError('Retail pricing catalog SHA-256 verification pending or unavailable.');
-    }
-    return D.estimateCost(cfg, verifiedRetailPrices, {
+    return D.estimateCost(cfg, getVerifiedPricesForConfig(cfg), {
       unknownCeilings: state.unknownCeilings,
       informedConsentChecked: state.config.informedConsentChecked,
       retryBufferUsd: 5,
@@ -1595,11 +1608,16 @@
         const rawInput = typeof file.arrayBuffer === 'function'
           ? new Uint8Array(await file.arrayBuffer())
           : await file.text();
-        let parsed = D.parseWorkloadPlan(rawInput, { retailPrices: verifiedRetailPrices });
-        const regionSlice = await ensureVerifiedRegionSlice(parsed.cloudEnvironment, parsed.region);
-        if (regionSlice) {
-          parsed = D.parseWorkloadPlan(rawInput, { retailPrices: verifiedRetailPrices, regionSlice });
+        const target = D.inspectWorkloadPlanRegion(rawInput);
+        const regionSlice = await ensureVerifiedRegionSlice(target.cloudKey, target.region);
+        if (!regionSlice) {
+          throw new D.CatalogIntegrityError(`No verified offline pricing catalog slice is bundled for "${target.regionKey}".`);
         }
+        const parsed = D.parseWorkloadPlan(rawInput, {
+          retailPrices: verifiedRetailPrices,
+          regionSlice,
+          catalogSha256: PIN.CATALOG_SHA256,
+        });
         state.workloadPlan = parsed;
         state.workloadPlanMeta = D.getWorkloadPlanMeta(parsed);
         if ($('workload-plan-file-name')) $('workload-plan-file-name').textContent = `${file.name} (${file.size} bytes)`;
@@ -1839,15 +1857,11 @@
         }
       });
     };
-    const requireVerifiedPrices = () => {
-      if (catalogVerifyError) throw new D.CatalogIntegrityError(catalogVerifyError);
-      if (!verifiedRetailPrices) throw new D.CatalogIntegrityError('Retail pricing catalog SHA-256 verification pending or unavailable.');
-      return verifiedRetailPrices;
-    };
-    wireWave1Dl('dl-exec-summary', (cfg) => downloadText('EXECUTIVE-SUMMARY.md', D.buildExecutiveSummaryMarkdown(cfg, requireVerifiedPrices(), null), 'text/markdown;charset=utf-8'));
-    wireWave1Dl('dl-cost-comparison', (cfg) => downloadText('cost-comparison.json', D.buildCostComparisonJson(cfg, requireVerifiedPrices()), 'application/json;charset=utf-8'));
-    wireWave1Dl('dl-pricing-csv', (cfg) => downloadText('azure-pricing-calculator-inputs.csv', D.buildPricingCalculatorCsv(cfg, D.buildCostComparison(cfg, requireVerifiedPrices())), 'text/csv;charset=utf-8'));
-    wireWave1Dl('dl-deployment-guide', (cfg) => downloadText('DEPLOYMENT-GUIDE.md', D.buildDeploymentGuideMarkdown(cfg, requireVerifiedPrices()), 'text/markdown;charset=utf-8'));
+    const requireVerifiedPrices = (cfg) => getVerifiedPricesForConfig(cfg);
+    wireWave1Dl('dl-exec-summary', (cfg) => downloadText('EXECUTIVE-SUMMARY.md', D.buildExecutiveSummaryMarkdown(cfg, requireVerifiedPrices(cfg), null), 'text/markdown;charset=utf-8'));
+    wireWave1Dl('dl-cost-comparison', (cfg) => downloadText('cost-comparison.json', D.buildCostComparisonJson(cfg, requireVerifiedPrices(cfg)), 'application/json;charset=utf-8'));
+    wireWave1Dl('dl-pricing-csv', (cfg) => downloadText('azure-pricing-calculator-inputs.csv', D.buildPricingCalculatorCsv(cfg, D.buildCostComparison(cfg, requireVerifiedPrices(cfg))), 'text/csv;charset=utf-8'));
+    wireWave1Dl('dl-deployment-guide', (cfg) => downloadText('DEPLOYMENT-GUIDE.md', D.buildDeploymentGuideMarkdown(cfg, requireVerifiedPrices(cfg)), 'text/markdown;charset=utf-8'));
     wireWave1Dl('dl-oidc-workflow', (cfg) => downloadText('deploy-federalavd.yml', D.buildDeployWorkflowYaml(cfg), 'text/yaml;charset=utf-8'));
     wireWave1Dl('dl-oidc-checklist', () => downloadText('OIDC-BOOTSTRAP-CHECKLIST.md', D.buildOidcBootstrapChecklist(), 'text/markdown;charset=utf-8'));
 

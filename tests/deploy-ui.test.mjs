@@ -635,13 +635,25 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
         eliminatedTargets: [],
         candidates: [
           {
-            candidateId: 'avd-pooled:Standard_D4ads_v5',
+            candidateId: '<img src=x onerror=alert(1)>',
             target: 'avd-pooled',
             status: 'priced',
             isParetoOptimal: true,
             opsOverheadTier: 'azure-iaas-managed',
             sizing: { valid: true, sku: 'Standard_D4ads_v5', vcpu: 4, memoryGiB: 16, hosts: 2, densityBasis: 'prior' },
             recurringMonthlyTco: 245.52,
+            costBreakdown: {
+              compute: 188.0,
+              computeMeterName: 'ahbHourly',
+              osDisk: 39.42,
+              profileStorage: 18.1,
+              profileStorageFloor: 18.1,
+              backup: 0.0,
+              licensingDelta: 0.0,
+              externalUserAccess: 0.0,
+              dualRunOneTime: 0.0,
+              physicalPcBaseline: 0.0,
+            },
           },
         ],
         recommendation: {
@@ -706,6 +718,107 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
   for (const fn of (winListeners.get('pageshow') || [])) fn({ type: 'pageshow', persisted: true });
   await new Promise((r) => setTimeout(r, 25));
   assert.equal(elements.get('workload-plan-preview').classList.contains('hidden'), true);
+
+  // Wave 2 PR #532 UI regressions: centralus regional-slice-only SKU succeeds on first import,
+  // unbundled region fails closed, and GCC-Gov loads usgov slice + sets cloud=usgov.
+  const makeUiPlan = (opts) => {
+    const p = {
+      schema: 'avd-workload-plan/v1',
+      exportMode: 'public-redacted',
+      exportable: true,
+      pricingCatalogSha256: catalogPin.CATALOG_SHA256,
+      pricedAtUtc: catalogPin.CATALOG_PRICED_AT_UTC,
+      stalePriceSnapshot: false,
+      pricingBasis: 'retail-list',
+      customOverridesApplied: false,
+      hasSuppressedSmallCohorts: false,
+      cloudEnvironment: opts.cloudEnvironment,
+      region: opts.region,
+      inputConfidence: 'observed',
+      tcoDisclosure: {
+        includedForPreset: 'none',
+        includedLicensingLayer: false,
+        includedDualRunLayer: false,
+        includedPhysicalPcBaseline: false,
+        excludedMeters: [],
+        unknownMeters: [],
+        ceilingGateSeparate: true,
+        survivingCohortsOnly: true,
+        forStandingScope: 'landing-zone-estate',
+      },
+      cohorts: [{
+        cohortId: 'ui123456',
+        personaId: 'knowledge-worker',
+        inputConfidence: 'observed',
+        regionalCapacityStatus: 'available',
+        eliminatedTargets: [],
+        candidates: [{
+          candidateId: `avd-pooled:${opts.sku}`,
+          target: 'avd-pooled',
+          status: 'priced',
+          isParetoOptimal: true,
+          opsOverheadTier: 'azure-iaas-managed',
+          sizing: { valid: true, sku: opts.sku, vcpu: 4, memoryGiB: 16, hosts: 2, densityBasis: 'prior' },
+          recurringMonthlyTco: 260.0,
+          costBreakdown: {
+            compute: 202.48,
+            computeMeterName: opts.computeMeterName || 'ahbHourly',
+            osDisk: 39.42,
+            profileStorage: 18.1,
+            profileStorageFloor: 18.1,
+            backup: 0.0,
+            licensingDelta: 0.0,
+            externalUserAccess: 0.0,
+            dualRunOneTime: 0.0,
+            physicalPcBaseline: 0.0,
+          },
+        }],
+        recommendation: {
+          primaryCandidateId: `avd-pooled:${opts.sku}`,
+          primaryStatus: 'priced',
+          rationale: 'Lowest recurring TCO.',
+          runnerUpCandidateIds: [],
+          runnerUpSimplicityCallouts: [],
+        },
+        handoff: {
+          type: 'deploy-config-seed',
+          seedRef: `ui123456:avd-pooled:${opts.sku}`,
+          target: 'avd-pooled',
+          cloudEnvironment: opts.cloudEnvironment,
+          region: opts.region,
+          vmSku: opts.sku,
+          hostCount: 2,
+          deployer: 'FederalAVD',
+        },
+      }],
+    };
+    p.planFingerprint = deployCore.computePlanFingerprint(p);
+    return Buffer.from(JSON.stringify(p), 'utf8');
+  };
+
+  const centralBytes = makeUiPlan({ cloudEnvironment: 'commercial', region: 'centralus', sku: 'Standard_D4as_v6' });
+  await elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: { files: [{ name: 'centralus.json', size: centralBytes.length, arrayBuffer: async () => centralBytes.buffer.slice(centralBytes.byteOffset, centralBytes.byteOffset + centralBytes.byteLength) }], value: '' },
+  });
+  assert.equal(elements.get('workload-plan-error').textContent, '');
+  assert.equal(elements.get('workload-plan-preview').classList.contains('hidden'), false);
+
+  const westBytes = makeUiPlan({ cloudEnvironment: 'commercial', region: 'westus2', sku: 'Standard_D4ads_v5' });
+  await elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: { files: [{ name: 'westus2.json', size: westBytes.length, arrayBuffer: async () => westBytes.buffer.slice(westBytes.byteOffset, westBytes.byteOffset + westBytes.byteLength) }], value: '' },
+  });
+  assert.match(elements.get('workload-plan-error').textContent, /commercial:westus2/);
+
+  const gccGovBytes = makeUiPlan({ cloudEnvironment: 'gcc', region: 'usgovvirginia', sku: 'Standard_D4ads_v5' });
+  await elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: { files: [{ name: 'gccgov.json', size: gccGovBytes.length, arrayBuffer: async () => gccGovBytes.buffer.slice(gccGovBytes.byteOffset, gccGovBytes.byteOffset + gccGovBytes.byteLength) }], value: '' },
+  });
+  assert.equal(elements.get('workload-plan-error').textContent, '');
+  await elements.get('workload-plan-apply').dispatchEvent({ type: 'click' });
+  assert.equal(elements.get('cfg-cloud').value, 'usgov');
 
   // Wave 2A BYO-Deployer UI flow: non-Azure hostPlacement locks deploy-config export, renders static learnLinks, and scrubs on pagehide
   elements.get('cfg-host-placement').value = 'azure-local';

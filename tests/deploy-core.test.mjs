@@ -2030,7 +2030,7 @@ function makeValidWorkloadPlanFixture(overrides = {}) {
     region: 'eastus2',
     designPhilosophy: {
       forStandingPreset: 'none',
-      ahubEligibleAttested: false,
+      ahubEligibleAttested: true,
       isReusedWorkspace: false,
       defaultRouting: 'nat',
     },
@@ -2087,8 +2087,8 @@ function makeValidWorkloadPlanFixture(overrides = {}) {
               minActiveHostsOffhours: 0,
             },
             costModels: {
-              computeMeterName: 'windowsPaygHourly',
-              ahubEligibleAttested: false,
+              computeMeterName: 'ahbHourly',
+              ahubEligibleAttested: true,
               autoscaleDutyCyclePct: 34.25,
               models: {
                 payg: { status: 'priced', effectiveHourlyUsd: 0.376, commitmentHourlyUsd: 0.376, monthlyUsd: 188.0, annualUsd: 2256.0, breakEvenUtilizationPct: 100.0, riTrapDetected: false },
@@ -2101,7 +2101,7 @@ function makeValidWorkloadPlanFixture(overrides = {}) {
             recurringMonthlyTco: 245.52,
             costBreakdown: {
               compute: 188.0,
-              computeMeterName: 'windowsPaygHourly',
+              computeMeterName: 'ahbHourly',
               osDisk: 39.42,
               profileStorage: 18.1,
               profileStorageFloor: 18.1,
@@ -2442,7 +2442,9 @@ test('Wave 2 parseWorkloadPlan security boundaries, forged ceiling guard, egress
   // 7. Raw-HTML-free Markdown (https: only, zero images, \ < > & [ ] escaped) and CSV formula neutralization.
   const hostilePlan = makeValidWorkloadPlanFixture();
   hostilePlan.cohorts[0].cohortId = 'ab12cd34';
-  hostilePlan.cohorts[0].recommendation.primaryCandidateId = '=cmd|"/C calc"!A0 <script>alert(1)</script> &[x]\\y';
+  const hostileCandId = '=cmd|"/C calc"!A0 <script>alert(1)</script> &[x]\\y';
+  hostilePlan.cohorts[0].candidates[0].candidateId = hostileCandId;
+  hostilePlan.cohorts[0].recommendation.primaryCandidateId = hostileCandId;
   hostilePlan.planFingerprint = D.computePlanFingerprint(hostilePlan);
   const md = D.buildWorkloadPlanMarkdown(hostilePlan);
   assert.equal(/!\[[^\]]*\]\(/.test(md), false, 'Markdown must contain zero images');
@@ -2601,7 +2603,7 @@ print(json.dumps(out))
 
   for (const { id, plan } of pyRes.plans) {
     assert.equal(D.computePlanFingerprint(plan), plan.planFingerprint, `fingerprint parity failed for ${id}`);
-    const cloudKey = ['gcch', 'dod', 'ussec', 'usnat'].includes(plan.cloudEnvironment) ? 'usgov' : 'commercial';
+    const cloudKey = D.resolvePlanCloudKey(plan);
     const regionSlice = await D.verifyCatalogRegionSlice(`${cloudKey}:${plan.region}`, catalogSlices, catalogPin, { now: '2026-12-28T12:00:00Z' });
     const parsed = D.parseWorkloadPlan(JSON.stringify(plan), { retailPrices: verifiedPrices, regionSlice }, { now: '2026-12-28T12:00:00Z' });
     assert.equal(parsed.planFingerprint, plan.planFingerprint, id);
@@ -2788,4 +2790,264 @@ test('Wave 2 regressions: forged unavailable-SKU priced meter rejection & repeat
     assert.throws(() => D.parseJsonSafe(payload, { rejectSmuggling: true }), /Unicode/);
     assert.throws(() => D.parseJsonSafe(payload, { rejectSmuggling: true }), /Unicode/);
   }
+});
+
+test('PR #532 review regressions: serialized override guard, full dollar redaction, catalog digest, region slice, GCC topology, stale export, primary ID, and NVA fallback', async () => {
+  const verifiedPrices = await D.verifyRetailPricesSlice(catalogSlices, catalogPin, { now: '2026-12-28T12:00:00Z' });
+  const eastus2Slice = await D.verifyCatalogRegionSlice('commercial:eastus2', catalogSlices, catalogPin, { now: '2026-12-28T12:00:00Z' });
+  const centralusSlice = await D.verifyCatalogRegionSlice('commercial:centralus', catalogSlices, catalogPin, { now: '2026-12-28T12:00:00Z' });
+  const usgovVirginiaSlice = await D.verifyCatalogRegionSlice('usgov:usgovvirginia', catalogSlices, catalogPin, { now: '2026-12-28T12:00:00Z' });
+
+  // 1. buildIssueUrl rejects serialized JSON strings and malformed prose signaling overrides + exact dollars.
+  const unstrippedOv = makeValidWorkloadPlanFixture({
+    customOverridesApplied: true,
+    exportable: false,
+    pricingBasis: 'local-override',
+  });
+  assert.throws(
+    () => D.buildIssueUrl('https://github.com/avd-ops/avd-ops', 'bug', JSON.stringify(unstrippedOv), {}, { previewConfirmed: true }),
+    D.OverrideEgressError
+  );
+  assert.throws(
+    () => D.buildIssueUrl('https://github.com/avd-ops/avd-ops', 'bug', JSON.stringify({ ...unstrippedOv, exportMode: 'local-attach' }), {}, { previewConfirmed: true }),
+    /local-attach/
+  );
+  assert.throws(
+    () => D.buildIssueUrl('https://github.com/avd-ops/avd-ops', 'bug', '{"customOverridesApplied":true,"recurringMonthlyTco":245.52', {}, { previewConfirmed: true }),
+    D.OverrideEgressError
+  );
+  assert.throws(
+    () => D.buildIssueUrl('https://github.com/avd-ops/avd-ops', 'bug', 'customOverridesApplied: true, total $245.52/mo', {}, { previewConfirmed: true }),
+    D.OverrideEgressError
+  );
+  const strippedOv = D.stripOverrideDollars(unstrippedOv);
+  const safeStrUrl = D.buildIssueUrl('https://github.com/avd-ops/avd-ops', 'bug', JSON.stringify(strippedOv), {}, { previewConfirmed: true });
+  assert.ok(safeStrUrl.url.startsWith('https://github.com/avd-ops/avd-ops/issues/new?'));
+  const safeOvMd = D.buildWorkloadPlanMarkdown(strippedOv);
+  const safeMdUrl = D.buildIssueUrl('https://github.com/avd-ops/avd-ops', 'bug', safeOvMd, {}, { previewConfirmed: true });
+  assert.ok(safeMdUrl.url.startsWith('https://github.com/avd-ops/avd-ops/issues/new?'));
+
+  // 2. hasExactOverrideDollars / stripOverrideDollars cover every dollar-bearing field and remain schema-valid.
+  const fullDollarOv = makeValidWorkloadPlanFixture({
+    customOverridesApplied: true,
+    exportable: false,
+    pricingBasis: 'local-override',
+  });
+  fullDollarOv.cohorts[0].candidates[0].costPerModeledUserHour = 0.05;
+  fullDollarOv.cohorts[0].candidates[0].sizing.storageTier = {
+    tier: 'filesPremiumV1Lrs',
+    feasible: true,
+    status: 'priced',
+    monthlyCostUsd: 18.1,
+    floorDeltaUsd: 5.0,
+  };
+  fullDollarOv.cohorts[0].recommendation.runnerUpSimplicityCallouts = [{
+    candidateId: 'win365-enterprise:4vcpu_16gb_128gb',
+    target: 'win365-enterprise',
+    opsOverheadTier: 'saas-managed',
+    deltaMonthlyUsd: 22.0,
+    pctDelta: 8.96,
+    callout: 'Simpler saas-managed option within 8.96% (+$22.00/mo) of primary.',
+  }];
+  fullDollarOv.cohorts[0].recommendation.quoteRequiredAlternatives = [{
+    candidateId: 'win365-flex-shared:4vcpu_16gb_128gb',
+    target: 'win365-flex-shared',
+    status: 'partial-quote-required',
+    billingUnit: '$/user/mo',
+    breakEvenPerUnitUsd: 49.1,
+    guidance: 'Wins vs. primary if quoted <= $49.10/user/mo',
+  }];
+  fullDollarOv.planFingerprint = D.computePlanFingerprint(fullDollarOv);
+
+  const singleFieldProbes = [
+    { costPerGoodUserHour: 0.03 },
+    { costPerModeledUserHour: 0.04 },
+    { runnerUpSimplicityCallouts: [{ deltaMonthlyUsd: 12.0 }] },
+    { runnerUpSimplicityCallouts: [{ callout: 'Costs +$12.00/mo more' }] },
+    { quoteRequiredAlternatives: [{ breakEvenPerUnitUsd: 33.0 }] },
+    { quoteRequiredAlternatives: [{ guidance: 'Wins if <= $33.00/user/mo' }] },
+    { storageTier: { monthlyCostUsd: 18.1 } },
+    { storageTier: { floorDeltaUsd: 4.5 } },
+    { effectiveHourlyUsd: 0.25 },
+    { commitmentHourlyUsd: 0.18 },
+    { partialMinActiveCommitmentMonthlyUsd: 90.0 },
+  ];
+  for (const probe of singleFieldProbes) {
+    assert.equal(D.hasExactOverrideDollars(probe), true, `expected dollar detection for ${JSON.stringify(probe)}`);
+  }
+  const fullStripped = D.stripOverrideDollars(fullDollarOv);
+  assert.equal(D.hasExactOverrideDollars(fullStripped), false);
+  assert.deepEqual(fullStripped.cohorts[0].recommendation.runnerUpSimplicityCallouts, []);
+  assert.equal(Object.prototype.hasOwnProperty.call(fullStripped.cohorts[0].recommendation, 'quoteRequiredAlternatives'), false);
+  assert.equal(D.validateWorkloadPlanSchema(fullStripped), true);
+  const pySchemaCheck = runPython(
+    [
+      '-c',
+      'import json, sys, jsonschema; s=json.load(open(sys.argv[1], encoding="utf-8")); jsonschema.Draft202012Validator(s).validate(json.loads(sys.stdin.read())); print("OK")',
+      join(root, 'site/deploy/workload-plan.schema.json'),
+    ],
+    { input: JSON.stringify(fullStripped) }
+  ).trim();
+  assert.equal(pySchemaCheck, 'OK');
+
+  // 3. pricingCatalogSha256 mismatch, missing region slice, and mismatched region slice fail closed.
+  const wrongCatPlan = makeValidWorkloadPlanFixture({ pricingCatalogSha256: `sha256:${'a'.repeat(64)}` });
+  assert.throws(
+    () => D.parseWorkloadPlan(JSON.stringify(wrongCatPlan), { retailPrices: verifiedPrices, regionSlice: eastus2Slice }, { now: '2026-12-28T12:00:00Z' }),
+    (e) => e instanceof D.CatalogIntegrityError && /pricingCatalogSha256 mismatch/.test(e.message)
+  );
+  const validPlan = makeValidWorkloadPlanFixture();
+  assert.throws(
+    () => D.parseWorkloadPlan(JSON.stringify(validPlan), { retailPrices: verifiedPrices }, { now: '2026-12-28T12:00:00Z' }),
+    (e) => e instanceof D.CatalogIntegrityError && /No verified region catalog slice/.test(e.message)
+  );
+  assert.throws(
+    () => D.parseWorkloadPlan(JSON.stringify(validPlan), { retailPrices: verifiedPrices, regionSlice: centralusSlice }, { now: '2026-12-28T12:00:00Z' }),
+    (e) => e instanceof D.CatalogIntegrityError && /Region slice mismatch/.test(e.message)
+  );
+  const westus2Plan = makeValidWorkloadPlanFixture({ region: 'westus2' });
+  westus2Plan.cohorts[0].handoff.region = 'westus2';
+  westus2Plan.planFingerprint = D.computePlanFingerprint(westus2Plan);
+  assert.throws(
+    () => D.parseWorkloadPlan(JSON.stringify(westus2Plan), { retailPrices: verifiedPrices }, { now: '2026-12-28T12:00:00Z' }),
+    (e) => e instanceof D.CatalogIntegrityError && /commercial:westus2/.test(e.message)
+  );
+
+  // 4. Cross-region fallback removed AND regional slice rates threaded into Step 2 estimateCost().
+  const centralD4asV6Plan = makeValidWorkloadPlanFixture({ region: 'centralus' });
+  const c0 = centralD4asV6Plan.cohorts[0];
+  c0.candidates[0].candidateId = 'avd-pooled:Standard_D4as_v6';
+  c0.candidates[0].sizing.sku = 'Standard_D4as_v6';
+  c0.candidates[0].costModels.computeMeterName = 'windowsPaygHourly';
+  c0.candidates[0].costModels.ahubEligibleAttested = false;
+  c0.candidates[0].costModels.models.payg.effectiveHourlyUsd = 0.389;
+  c0.candidates[0].costModels.models.payg.commitmentHourlyUsd = 0.389;
+  c0.candidates[0].costModels.models.payg.monthlyUsd = 194.5;
+  c0.candidates[0].costModels.models.payg.annualUsd = 2334.0;
+  c0.candidates[0].recurringMonthlyTco = 252.02;
+  c0.candidates[0].costBreakdown.compute = 194.5;
+  c0.candidates[0].costBreakdown.computeMeterName = 'windowsPaygHourly';
+  c0.recommendation.primaryCandidateId = 'avd-pooled:Standard_D4as_v6';
+  c0.handoff.region = 'centralus';
+  c0.handoff.vmSku = 'Standard_D4as_v6';
+  centralD4asV6Plan.estateSummary.pricedCompleteTotalUsd = 252.02;
+  centralD4asV6Plan.estateSummary.partialSubtotalUsd = 252.02;
+  centralD4asV6Plan.planFingerprint = D.computePlanFingerprint(centralD4asV6Plan);
+  // Confirm Standard_D4as_v6 is absent from generic retail-prices.snapshot.json in centralus.
+  assert.equal(verifiedPrices.items.some((i) => i.region === 'centralus' && i.meterKey === 'vm:Standard_D4as_v6'), false);
+  const parsedCentral = D.parseWorkloadPlan(JSON.stringify(centralD4asV6Plan), { retailPrices: verifiedPrices, regionSlice: centralusSlice }, { now: '2026-12-28T12:00:00Z' });
+  const centralEst = D.getWorkloadPlanMeta(parsedCentral).recomputedEstimates[0].estimate;
+  const centralVmLine = centralEst.lines.find((l) => l.key === 'vm:Standard_D4as_v6');
+  assert.ok(centralVmLine && centralVmLine.status === 'priced' && centralVmLine.unitPrice === 0.205, `expected centralus Standard_D4as_v6 projected from slice, got ${JSON.stringify(centralVmLine)}`);
+
+  // Forged D4ads_v5 in centralus (unavailable in slice, priced in eastus2) must NOT fall back to eastus2 rate.
+  const centralD4adsPlan = makeValidWorkloadPlanFixture({ region: 'centralus' });
+  centralD4adsPlan.cohorts[0].handoff.region = 'centralus';
+  centralD4adsPlan.planFingerprint = D.computePlanFingerprint(centralD4adsPlan);
+  assert.equal(centralusSlice.regionData.vms.Standard_D4ads_v5.ahbHourly.status, 'unavailable');
+  assert.throws(
+    () => D.parseWorkloadPlan(JSON.stringify(centralD4adsPlan), { retailPrices: verifiedPrices, regionSlice: centralusSlice }, { now: '2026-12-28T12:00:00Z' }),
+    (e) => e instanceof D.WorkloadPlanError && /Forged priced meter.*Standard_D4ads_v5/.test(e.message)
+  );
+
+  // 5. GCC topology: gcc-gov -> usgov, gcc-fedramp -> commercial, mismatch rejected.
+  const gccGovPlan = makeValidWorkloadPlanFixture({ cloudEnvironment: 'gcc', region: 'usgovvirginia' });
+  gccGovPlan.cohorts[0].handoff.cloudEnvironment = 'gcc';
+  gccGovPlan.cohorts[0].handoff.region = 'usgovvirginia';
+  gccGovPlan.cohorts[0].candidates[0].costModels.models.payg.effectiveHourlyUsd = 0.48;
+  gccGovPlan.cohorts[0].candidates[0].costModels.models.payg.monthlyUsd = 240.0;
+  gccGovPlan.cohorts[0].candidates[0].costModels.models.sp1y = { status: 'unavailable', reason: 'usgov-savings-plan-not-published' };
+  gccGovPlan.cohorts[0].candidates[0].costModels.models.sp3y = { status: 'unavailable', reason: 'usgov-savings-plan-not-published' };
+  gccGovPlan.cohorts[0].candidates[0].costBreakdown.compute = 240.0;
+  gccGovPlan.cohorts[0].candidates[0].recurringMonthlyTco = 297.52;
+  gccGovPlan.estateSummary.pricedCompleteTotalUsd = 297.52;
+  gccGovPlan.estateSummary.partialSubtotalUsd = 297.52;
+  gccGovPlan.planFingerprint = D.computePlanFingerprint(gccGovPlan);
+  assert.equal(D.resolvePlanCloudKey(gccGovPlan), 'usgov');
+  assert.equal(D.inspectWorkloadPlanRegion(JSON.stringify(gccGovPlan)).regionKey, 'usgov:usgovvirginia');
+  const parsedGccGov = D.parseWorkloadPlan(JSON.stringify(gccGovPlan), { retailPrices: verifiedPrices, regionSlice: usgovVirginiaSlice }, { now: '2026-12-28T12:00:00Z' });
+  assert.equal(D.mapWorkloadCohortToDeploySeed(parsedGccGov, parsedGccGov.cohorts[0]).cloud, 'usgov');
+
+  const gccFedPlan = makeValidWorkloadPlanFixture({ cloudEnvironment: 'gcc', region: 'eastus2' });
+  gccFedPlan.cohorts[0].handoff.cloudEnvironment = 'gcc';
+  gccFedPlan.planFingerprint = D.computePlanFingerprint(gccFedPlan);
+  assert.equal(D.resolvePlanCloudKey(gccFedPlan), 'commercial');
+  assert.equal(D.inspectWorkloadPlanRegion(JSON.stringify(gccFedPlan)).regionKey, 'commercial:eastus2');
+  assert.throws(
+    () => D.resolvePlanCloudKey(gccFedPlan, { gccTopology: 'gcc-gov' }),
+    (e) => e instanceof D.WorkloadPlanError && /GCC topology mismatch/.test(e.message)
+  );
+  const badGccWin365 = makeValidWorkloadPlanFixture({ cloudEnvironment: 'gcc', region: 'eastus2' });
+  badGccWin365.cohorts[0].candidates[0] = {
+    candidateId: 'win365-enterprise:4vcpu_16gb_128gb',
+    target: 'win365-enterprise',
+    status: 'priced',
+    isParetoOptimal: true,
+    opsOverheadTier: 'saas-managed',
+  };
+  badGccWin365.cohorts[0].recommendation.primaryCandidateId = 'win365-enterprise:4vcpu_16gb_128gb';
+  badGccWin365.cohorts[0].handoff = {
+    schema: 'win365-handoff/v1',
+    type: 'win365-handoff/v1',
+    cloudTopology: 'gcc-gov',
+    edition: 'enterprise',
+    sku: '4vcpu_16gb_128gb',
+    licenseCount: 10,
+    concurrencyMode: 'dedicated-1-to-1',
+    networkMode: 'mhn',
+    prerequisites: ['Windows 11 Enterprise'],
+    policyStarter: {
+      displayName: 'GCC Win365',
+      provisioningType: 'dedicated',
+      microsoftManagedDesktop: {},
+      domainJoinConfigurations: [{ domainJoinType: 'azureADJoin', regionName: 'usgovvirginia' }],
+      enableSingleSignOn: true,
+    },
+  };
+  badGccWin365.planFingerprint = D.computePlanFingerprint(badGccWin365);
+  assert.throws(
+    () => D.resolvePlanCloudKey(badGccWin365),
+    (e) => e instanceof D.WorkloadPlanError && /GCC topology mismatch/.test(e.message)
+  );
+
+  // 6. Effective clock-based stalePriceSnapshot propagates to JSON, Markdown, and CSV exports.
+  const staleParsed = D.parseWorkloadPlan(JSON.stringify(validPlan), { retailPrices: verifiedPrices, regionSlice: eastus2Slice }, { now: '2027-02-01T00:00:00Z' });
+  assert.equal(D.getWorkloadPlanMeta(staleParsed).stalePriceSnapshot, true);
+  const stalePubJson = D.exportWorkloadPlanPublic(staleParsed);
+  assert.equal(stalePubJson.stalePriceSnapshot, true);
+  assert.equal(stalePubJson.planFingerprint, D.computePlanFingerprint(stalePubJson));
+  const staleMd = D.buildWorkloadPlanMarkdown(staleParsed);
+  assert.ok(staleMd.includes('- Stale Price Snapshot: `true`'));
+  assert.ok(staleMd.includes('stale_price_snapshot'));
+  const staleCsv = D.buildWorkloadPlanCsv(staleParsed);
+  assert.ok(staleCsv.trim().endsWith(',true'));
+
+  // 7. Unknown primaryCandidateId & mismatched handoff rejected.
+  const badPrimary = makeValidWorkloadPlanFixture();
+  badPrimary.cohorts[0].recommendation.primaryCandidateId = 'avd-pooled:does-not-exist';
+  badPrimary.planFingerprint = D.computePlanFingerprint(badPrimary);
+  assert.throws(
+    () => D.parseWorkloadPlan(JSON.stringify(badPrimary), { retailPrices: verifiedPrices, regionSlice: eastus2Slice }, { now: '2026-12-28T12:00:00Z' }),
+    (e) => e instanceof D.WorkloadPlanError && /does not match any candidate/.test(e.message)
+  );
+  assert.throws(
+    () => D.mapWorkloadCohortToDeploySeed(badPrimary, badPrimary.cohorts[0]),
+    D.WorkloadPlanError
+  );
+  const badHandoffSku = makeValidWorkloadPlanFixture();
+  badHandoffSku.cohorts[0].handoff.vmSku = 'Standard_D8ads_v5';
+  badHandoffSku.planFingerprint = D.computePlanFingerprint(badHandoffSku);
+  assert.throws(
+    () => D.parseWorkloadPlan(JSON.stringify(badHandoffSku), { retailPrices: verifiedPrices, regionSlice: eastus2Slice }, { now: '2026-12-28T12:00:00Z' }),
+    (e) => e instanceof D.WorkloadPlanError && /vmSku/.test(e.message)
+  );
+
+  // 8. NVA routing never invents '10.0.0.4' when opts.nvaIpAddress is omitted.
+  const nvaPlan = makeValidWorkloadPlanFixture();
+  nvaPlan.designPhilosophy.defaultRouting = 'nva';
+  nvaPlan.planFingerprint = D.computePlanFingerprint(nvaPlan);
+  const nvaSeed = D.mapWorkloadCohortToDeploySeed(nvaPlan, nvaPlan.cohorts[0], {});
+  assert.equal(nvaSeed.defaultRouting, 'nva');
+  assert.equal(nvaSeed.nvaIpAddress, undefined);
+  assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, ...nvaSeed }), /nvaIpAddress/);
 });

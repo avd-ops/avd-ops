@@ -3131,8 +3131,43 @@
         throw new OverrideEgressError('Refusing to construct public issue URL containing exact local-override dollar fields.');
       }
     }
-    if (typeof payloadOrText === 'string' && /"exportMode"\s*:\s*"local-attach"/.test(payloadOrText)) {
-      throw new Error('Refusing to construct public issue URL from local-attach payload.');
+    if (typeof payloadOrText === 'string') {
+      if (/"exportMode"\s*:\s*"local-attach"/.test(payloadOrText)) {
+        throw new Error('Refusing to construct public issue URL from local-attach payload.');
+      }
+      let parsedObj = null;
+      const trimmed = payloadOrText.trim();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        try {
+          const parsed = parseJsonSafe(payloadOrText, {
+            maxBytes: MAX_JSON_BYTES,
+            maxDepth: MAX_JSON_DEPTH,
+            rejectBom: true,
+            rejectSmuggling: false,
+          });
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            parsedObj = parsed;
+          }
+        } catch (err) {
+          parsedObj = null;
+        }
+      }
+      if (parsedObj) {
+        if (parsedObj.exportMode === 'local-attach') {
+          throw new Error('Refusing to construct public issue URL from local-attach payload.');
+        }
+        if ((parsedObj.customOverridesApplied === true || parsedObj.exportable === false) && hasExactOverrideDollars(parsedObj)) {
+          throw new OverrideEgressError('Refusing to construct public issue URL containing exact local-override dollar fields.');
+        }
+      } else {
+        const signalsOverride = /"customOverridesApplied"\s*:\s*true\b/.test(payloadOrText)
+          || /"exportable"\s*:\s*false\b/.test(payloadOrText)
+          || /\bcustomOverridesApplied\s*[:=]\s*true\b/.test(payloadOrText)
+          || /\bexportable\s*[:=]\s*false\b/.test(payloadOrText);
+        if (signalsOverride && (WP_DOLLAR_PROSE_RE.test(payloadOrText) || WP_EXACT_DOLLAR_JSON_RE.test(payloadOrText))) {
+          throw new OverrideEgressError('Refusing to construct public issue URL containing exact local-override dollar fields.');
+        }
+      }
     }
     const raw = typeof payloadOrText === 'string' ? payloadOrText : JSON.stringify(payloadOrText, null, 2);
     if (o.previewConfirmed !== true) {
@@ -3998,8 +4033,22 @@ jobs:
     'recurringMonthlyTco',
     'monthlyUsd',
     'annualUsd',
+    'costPerGoodUserHour',
+    'costPerModeledUserHour',
+    'deltaMonthlyUsd',
+    'breakEvenPerUnitUsd',
+    'monthlyCostUsd',
+    'floorDeltaUsd',
+    'effectiveHourlyUsd',
+    'commitmentHourlyUsd',
+    'partialMinActiveCommitmentMonthlyUsd',
   ]);
   const EXACT_DOLLAR_KEY_SET = new Set(EXACT_DOLLAR_KEYS);
+  const WP_DOLLAR_PROSE_KEYS = new Set(['callout', 'guidance']);
+  const WP_DOLLAR_PROSE_RE = /\$\s*\d/;
+  const WP_EXACT_DOLLAR_JSON_RE = new RegExp(`"(?:${EXACT_DOLLAR_KEYS.join('|')})"\\s*:\\s*(?:\\{|\\[|-?\\d)`);
+  const WP_USGOV_REGION_RE = /^(?:usgov|usdod)/i;
+  const WP_IAAS_TARGETS = new Set(['avd-pooled', 'avd-personal', 'avd-remoteapp']);
   const WP_EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/;
   const WP_IPV4_RE = /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/;
   const WP_SHA256_PLAIN_RE = /^(?:sha256:)?([0-9a-f]{64})$/i;
@@ -4341,6 +4390,9 @@ jobs:
     });
     const freshness = checkCatalogFreshness(parsed.pricedAtUtc, parsed.snapshotWarnDays, opts && opts.now);
     Object.defineProperty(parsed, '_freshness', { value: freshness, enumerable: false });
+    if (typeof pinObj.CATALOG_SHA256 === 'string' && SHA256_PREFIXED_RE.test(pinObj.CATALOG_SHA256)) {
+      Object.defineProperty(parsed, '_catalogSha256', { value: pinObj.CATALOG_SHA256.toLowerCase(), enumerable: false });
+    }
     return parsed;
   }
 
@@ -4363,6 +4415,9 @@ jobs:
     }
     const freshness = checkCatalogFreshness(parsed.pricedAtUtc, parsed.snapshotWarnDays, opts && opts.now);
     Object.defineProperty(parsed, '_freshness', { value: freshness, enumerable: false });
+    if (typeof pinObj.CATALOG_SHA256 === 'string' && SHA256_PREFIXED_RE.test(pinObj.CATALOG_SHA256)) {
+      Object.defineProperty(parsed, '_catalogSha256', { value: pinObj.CATALOG_SHA256.toLowerCase(), enumerable: false });
+    }
     return parsed;
   }
 
@@ -4549,6 +4604,9 @@ jobs:
           if (typeof v === 'number') return true;
           if (typeof v === 'object' && containsNumericValue(v)) return true;
         }
+        if (WP_DOLLAR_PROSE_KEYS.has(k) && typeof v === 'string' && WP_DOLLAR_PROSE_RE.test(v)) {
+          return true;
+        }
         if (hasExactOverrideDollars(v)) return true;
       }
     }
@@ -4565,7 +4623,11 @@ jobs:
       if (node && typeof node === 'object') {
         const out = {};
         for (const [k, v] of Object.entries(node)) {
-          if (EXACT_DOLLAR_KEY_SET.has(k)) continue;
+          if (EXACT_DOLLAR_KEY_SET.has(k) || k === 'quoteRequiredAlternatives') continue;
+          if (k === 'runnerUpSimplicityCallouts') {
+            out[k] = [];
+            continue;
+          }
           out[k] = stripNode(v);
         }
         return out;
@@ -4882,6 +4944,7 @@ jobs:
       }
 
       if (!Array.isArray(c.candidates)) fail(`${cp}.candidates must be an array.`);
+      const candidateById = new Map();
       for (let ki = 0; ki < c.candidates.length; ki++) {
         const cand = c.candidates[ki];
         const kctx = `${cp}.candidates[${ki}]`;
@@ -4892,6 +4955,10 @@ jobs:
           kctx
         );
         assertStr(cand.candidateId, `${kctx}.candidateId`, { minLength: 1 });
+        if (candidateById.has(cand.candidateId)) {
+          fail(`${kctx}.candidateId "${cand.candidateId}" duplicates an existing candidateId in cohort[${ci}].`);
+        }
+        candidateById.set(cand.candidateId, cand);
         if (!WP_TARGET_IDS.has(cand.target)) fail(`${kctx}.target invalid.`);
         if (!['priced', 'partial-quote-required'].includes(cand.status)) fail(`${kctx}.status invalid.`);
         if (cand.statusReason !== undefined) assertStrOrNull(cand.statusReason, `${kctx}.statusReason`);
@@ -5062,17 +5129,259 @@ jobs:
       }
 
       validateHandoff(c.handoff, `${cp}.handoff`);
+
+      let primaryCand = null;
+      if (rec.primaryCandidateId !== null) {
+        if (!candidateById.has(rec.primaryCandidateId)) {
+          fail(`${cp}.recommendation.primaryCandidateId "${rec.primaryCandidateId}" does not match any candidate in cohort[${ci}].candidates.`);
+        }
+        primaryCand = candidateById.get(rec.primaryCandidateId);
+      }
+      if (c.handoff.type === 'deploy-config-seed') {
+        if (!primaryCand) {
+          fail(`${cp}.handoff deploy-config-seed requires a matching non-null primaryCandidateId.`);
+        }
+        if (!WP_IAAS_TARGETS.has(primaryCand.target)) {
+          fail(`${cp}.handoff deploy-config-seed requires an Azure IaaS primary candidate target, got "${primaryCand.target}".`);
+        }
+        if (c.handoff.target !== undefined && c.handoff.target !== primaryCand.target) {
+          fail(`${cp}.handoff.target "${c.handoff.target}" does not match primary candidate target "${primaryCand.target}".`);
+        }
+        if (c.handoff.vmSku !== undefined && c.handoff.vmSku !== null && primaryCand.sizing && primaryCand.sizing.sku && c.handoff.vmSku !== primaryCand.sizing.sku) {
+          fail(`${cp}.handoff.vmSku "${c.handoff.vmSku}" does not match primary candidate sizing.sku "${primaryCand.sizing.sku}".`);
+        }
+        if (c.handoff.hostCount !== undefined && c.handoff.hostCount !== null && primaryCand.sizing && primaryCand.sizing.hosts !== undefined && c.handoff.hostCount !== primaryCand.sizing.hosts) {
+          fail(`${cp}.handoff.hostCount ${c.handoff.hostCount} does not match primary candidate sizing.hosts ${primaryCand.sizing.hosts}.`);
+        }
+        if (c.handoff.cloudEnvironment !== undefined && c.handoff.cloudEnvironment !== plan.cloudEnvironment) {
+          fail(`${cp}.handoff.cloudEnvironment "${c.handoff.cloudEnvironment}" does not match plan.cloudEnvironment "${plan.cloudEnvironment}".`);
+        }
+        if (c.handoff.region !== undefined && c.handoff.region !== plan.region) {
+          fail(`${cp}.handoff.region "${c.handoff.region}" does not match plan.region "${plan.region}".`);
+        }
+      } else if (c.handoff.type === 'byo-deployer-handoff/v1') {
+        if (primaryCand && c.handoff.target !== primaryCand.target) {
+          fail(`${cp}.handoff.target "${c.handoff.target}" does not match primary candidate target "${primaryCand.target}".`);
+        }
+        if (c.handoff.cloudEnvironment !== plan.cloudEnvironment) {
+          fail(`${cp}.handoff.cloudEnvironment "${c.handoff.cloudEnvironment}" does not match plan.cloudEnvironment "${plan.cloudEnvironment}".`);
+        }
+      } else if (c.handoff.schema === 'win365-handoff/v1') {
+        if (primaryCand && primaryCand.target !== `win365-${c.handoff.edition}`) {
+          fail(`${cp}.handoff win365 edition "${c.handoff.edition}" does not match primary candidate target "${primaryCand.target}".`);
+        }
+      } else if (c.handoff.type === 'retain-local') {
+        if (primaryCand && primaryCand.target !== 'retain-physical-pc') {
+          fail(`${cp}.handoff retain-local does not match primary candidate target "${primaryCand.target}".`);
+        }
+      }
     }
+    resolvePlanCloudKey(plan);
     return true;
   }
 
-  function resolveCatalogInputsForPlan(verifiedCatalogOrSlices, plan) {
+  function resolvePlanCloudKey(plan, opts) {
+    const o = opts || {};
+    if (!plan || typeof plan !== 'object') {
+      throw new WorkloadPlanError('Workload plan object is required to resolve cloud environment.');
+    }
+    const env = String(plan.cloudEnvironment || '').toLowerCase();
+    const region = String(plan.region || '');
+    const isUsGovRegion = WP_USGOV_REGION_RE.test(region);
+
+    if (o.gccTopology !== undefined && o.gccTopology !== null && o.gccTopology !== 'gcc-fedramp' && o.gccTopology !== 'gcc-gov') {
+      throw new WorkloadPlanError(`Invalid opts.gccTopology "${String(o.gccTopology)}".`);
+    }
+
+    const win365Topologies = new Set();
+    for (const c of (Array.isArray(plan.cohorts) ? plan.cohorts : [])) {
+      const h = c && c.handoff;
+      if (!h || typeof h !== 'object') continue;
+      if (h.schema === 'win365-handoff/v1' && typeof h.cloudTopology === 'string') {
+        win365Topologies.add(h.cloudTopology);
+      }
+      if (h.type === 'deploy-config-seed' && typeof h.region === 'string' && h.region.length > 0) {
+        if (WP_USGOV_REGION_RE.test(h.region) !== isUsGovRegion) {
+          throw new WorkloadPlanError(`Cloud topology mismatch between plan region "${region}" and handoff region "${h.region}".`);
+        }
+      }
+    }
+    if (win365Topologies.size > 1) {
+      throw new WorkloadPlanError(`Conflicting win365 handoff cloudTopology values: ${[...win365Topologies].join(', ')}.`);
+    }
+    const win365Topology = win365Topologies.size === 1 ? [...win365Topologies][0] : null;
+
+    if (env === 'commercial') {
+      if (isUsGovRegion) {
+        throw new WorkloadPlanError(`Commercial plan cannot target US Gov region "${region}".`);
+      }
+      if (win365Topology && win365Topology !== 'commercial-global') {
+        throw new WorkloadPlanError(`Commercial plan cannot carry win365 cloudTopology "${win365Topology}".`);
+      }
+      return 'commercial';
+    }
+    if (env === 'gcch' || env === 'dod' || env === 'ussec' || env === 'usnat') {
+      if (region && !isUsGovRegion) {
+        throw new WorkloadPlanError(`Sovereign "${env}" plan cannot target commercial region "${region}".`);
+      }
+      return 'usgov';
+    }
+    if (env === 'gcc') {
+      if (win365Topology && win365Topology !== 'gcc-gov' && win365Topology !== 'gcc-fedramp') {
+        throw new WorkloadPlanError(`GCC plan cannot carry win365 cloudTopology "${win365Topology}".`);
+      }
+      const topologyFromRegion = isUsGovRegion ? 'gcc-gov' : 'gcc-fedramp';
+      if (win365Topology && win365Topology !== topologyFromRegion) {
+        throw new WorkloadPlanError(`GCC topology mismatch between win365 handoff cloudTopology "${win365Topology}" and region "${region}".`);
+      }
+      if (o.gccTopology && o.gccTopology !== topologyFromRegion) {
+        throw new WorkloadPlanError(`GCC topology mismatch between opts.gccTopology "${o.gccTopology}" and plan region "${region}".`);
+      }
+      return isUsGovRegion ? 'usgov' : 'commercial';
+    }
+    throw new WorkloadPlanError(`Unsupported cloudEnvironment "${String(plan.cloudEnvironment)}".`);
+  }
+
+  function inspectWorkloadPlanRegion(rawText, opts) {
+    const o = opts || {};
+    const maxBytes = typeof o.maxJsonBytes === 'number' ? o.maxJsonBytes : MAX_JSON_BYTES;
+    const maxDepth = typeof o.maxJsonDepth === 'number' ? o.maxJsonDepth : MAX_JSON_DEPTH;
+
+    let text;
+    if (rawText instanceof Uint8Array || rawText instanceof ArrayBuffer) {
+      const u8 = rawText instanceof ArrayBuffer ? new Uint8Array(rawText) : rawText;
+      if (u8.length > maxBytes) {
+        throw new BoundedJsonError(`JSON payload size ${u8.length} exceeds maxJsonBytes=${maxBytes}.`);
+      }
+      if (u8.length >= 3 && u8[0] === 0xef && u8[1] === 0xbb && u8[2] === 0xbf) {
+        throw new BoundedJsonError('UTF-8 BOM rejected in workload plan payload.');
+      }
+      text = utf8DecodeStrict(u8);
+    } else if (typeof rawText === 'string') {
+      if (rawText.charCodeAt(0) === 0xfeff) {
+        throw new BoundedJsonError('UTF-8 BOM rejected in workload plan payload.');
+      }
+      text = rawText;
+    } else {
+      throw new BoundedJsonError('Workload plan input must be a UTF-8 JSON string or Uint8Array.');
+    }
+
+    if (utf8Bytes(text) > maxBytes) {
+      throw new BoundedJsonError(`JSON payload size exceeds maxJsonBytes=${maxBytes}.`);
+    }
+
+    let plan;
+    try {
+      plan = parseJsonSafe(text, {
+        maxBytes,
+        maxDepth,
+        rejectBom: true,
+        rejectSmuggling: true,
+      });
+    } catch (err) {
+      throw new BoundedJsonError(err.message);
+    }
+    if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+      throw new WorkloadPlanError('Workload plan must be a JSON object.');
+    }
+    if (!WP_CLOUD_ENVS.has(plan.cloudEnvironment)) {
+      throw new WorkloadPlanError('avd-workload-plan/v1 schema violation: $.cloudEnvironment invalid.');
+    }
+    if (typeof plan.region !== 'string' || !WP_REGION_RE.test(plan.region)) {
+      throw new WorkloadPlanError('avd-workload-plan/v1 schema violation: $.region failed pattern check.');
+    }
+    const cloudKey = resolvePlanCloudKey(plan, o);
+    return {
+      cloudEnvironment: plan.cloudEnvironment,
+      cloudKey,
+      region: plan.region,
+      regionKey: `${cloudKey}:${plan.region}`,
+    };
+  }
+
+  function projectRegionDataToRetailSnapshot(retailPrices, regionData, cloudKey, region) {
+    if (!retailPrices || !Array.isArray(retailPrices.items)) {
+      throw new CatalogIntegrityError('Verified federalavd-retail-prices/v1 snapshot is required for regional projection.');
+    }
+    const baseItems = retailPrices.items.filter((it) => it && !WP_FORBIDDEN_FOR_PRE.has(`${String(it.meterKey || '').split(':')[0]}:`));
+    const existingKeys = new Set(baseItems.map((it) => `${it.cloud}|${it.region}|${it.meterKey}`));
+    const addIfMissing = (meterKey, unit, retailPrice) => {
+      if (typeof retailPrice !== 'number' || !Number.isFinite(retailPrice)) return;
+      if (WP_FORBIDDEN_FOR_PRE.has(`${String(meterKey).split(':')[0]}:`)) return;
+      const key = `${cloudKey}|${region}|${meterKey}`;
+      if (existingKeys.has(key)) return;
+      existingKeys.add(key);
+      baseItems.push({ cloud: cloudKey, region, meterKey, unit, retailPrice });
+    };
+
+    if (regionData && typeof regionData === 'object') {
+      if (regionData.vms && typeof regionData.vms === 'object') {
+        for (const [sku, spec] of Object.entries(regionData.vms)) {
+          if (!spec || typeof spec !== 'object') continue;
+          const ahb = spec.ahbHourly && typeof spec.ahbHourly.value === 'number' ? spec.ahbHourly.value : null;
+          const payg = spec.windowsPaygHourly && typeof spec.windowsPaygHourly.value === 'number' ? spec.windowsPaygHourly.value : null;
+          addIfMissing(`vm:${sku}`, '1 Hour', ahb !== null ? ahb : payg);
+        }
+      }
+      if (regionData.osDisksMonthly && typeof regionData.osDisksMonthly === 'object') {
+        for (const [diskKey, spec] of Object.entries(regionData.osDisksMonthly)) {
+          if (spec && typeof spec.value === 'number') {
+            addIfMissing(`disk:${diskKey}`, '1/Month', spec.value);
+          }
+        }
+      }
+      const filesVal = regionData.profileStorage
+        && regionData.profileStorage.filesPremiumV1Lrs
+        && regionData.profileStorage.filesPremiumV1Lrs.gibMonthUsd
+        && regionData.profileStorage.filesPremiumV1Lrs.gibMonthUsd.value;
+      if (typeof filesVal === 'number') {
+        addIfMissing('files:Premium_LRS', cloudKey === 'usgov' ? '1 GiB/Month' : '1 GB/Month', filesVal);
+      }
+      if (regionData.networkAndStanding && typeof regionData.networkAndStanding === 'object') {
+        const netMap = [
+          ['natGatewayHourly', 'natGateway:Standard'],
+          ['publicIpStaticHourly', 'publicIp:Static'],
+          ['privateEndpointHourly', 'privateEndpoint:Standard'],
+          ['firewallBasicHourly', 'firewall:Basic'],
+          ['firewallStandardHourly', 'firewall:Standard'],
+          ['firewallPremiumHourly', 'firewall:Premium'],
+        ];
+        for (const [srcKey, meterKey] of netMap) {
+          const entry = regionData.networkAndStanding[srcKey];
+          if (entry && typeof entry.value === 'number') {
+            addIfMissing(meterKey, '1 Hour', entry.value);
+          }
+        }
+      }
+    }
+
+    return {
+      ...retailPrices,
+      items: baseItems,
+    };
+  }
+
+  function resolveEffectiveStaleStatus(plan, opts) {
+    const o = opts || {};
+    const meta = getWorkloadPlanMeta(plan);
+    let clockStale = false;
+    if (o.now && plan && plan.pricedAtUtc) {
+      clockStale = checkCatalogFreshness(plan.pricedAtUtc, SAFE_LIMITS.snapshotWarnDays, o.now).stalePriceSnapshot;
+    }
+    return Boolean((plan && plan.stalePriceSnapshot) || (meta && meta.stalePriceSnapshot) || clockStale);
+  }
+
+  function resolveCatalogInputsForPlan(verifiedCatalogOrSlices, plan, opts) {
+    const o = opts || {};
     if (!verifiedCatalogOrSlices || typeof verifiedCatalogOrSlices !== 'object') {
       throw new CatalogIntegrityError('Verified retail catalog or slice bundle is required before importing a workload plan.');
     }
+    const cloudKey = resolvePlanCloudKey(plan, o);
+    const expectedRegionKey = `${cloudKey}:${plan.region}`;
     let retailPrices = null;
     let regionData = null;
     let catalogPricedAt = null;
+    let regionPricedAt = null;
     let catalogWarnDays = SAFE_LIMITS.snapshotWarnDays;
 
     if (verifiedCatalogOrSlices.schema === 'federalavd-retail-prices/v1') {
@@ -5083,9 +5392,7 @@ jobs:
       const cat = verifiedCatalogOrSlices;
       catalogPricedAt = cat.pricedAtUtc;
       catalogWarnDays = cat.snapshotWarnDays !== undefined ? cat.snapshotWarnDays : SAFE_LIMITS.snapshotWarnDays;
-      const cloudKey = ['gcch', 'dod', 'ussec', 'usnat'].includes(plan.cloudEnvironment) ? 'usgov' : 'commercial';
-      const regionKey = `${cloudKey}:${plan.region}`;
-      regionData = (cat.regions && cat.regions[regionKey]) || null;
+      regionData = (cat.regions && cat.regions[expectedRegionKey]) || null;
       const meta = cat.deploySnapshotMeta || {};
       const items = Array.isArray(cat.deploySnapshotItems)
         ? cat.deploySnapshotItems.filter((it) => it && !WP_FORBIDDEN_FOR_PRE.has(`${String(it.meterKey || '').split(':')[0]}:`))
@@ -5105,35 +5412,61 @@ jobs:
         catalogPricedAt = retailPrices.pricedAtUtc;
         catalogWarnDays = retailPrices.snapshotWarnDays !== undefined ? retailPrices.snapshotWarnDays : SAFE_LIMITS.snapshotWarnDays;
       }
-      if (verifiedCatalogOrSlices.regionSlice && verifiedCatalogOrSlices.regionSlice.regionData) {
-        regionData = verifiedCatalogOrSlices.regionSlice.regionData;
-        if (!catalogPricedAt && verifiedCatalogOrSlices.regionSlice.pricedAtUtc) {
-          catalogPricedAt = verifiedCatalogOrSlices.regionSlice.pricedAtUtc;
+      if (verifiedCatalogOrSlices.regionSlice) {
+        if (verifiedCatalogOrSlices.regionSlice.regionKey && verifiedCatalogOrSlices.regionSlice.regionKey !== expectedRegionKey) {
+          throw new CatalogIntegrityError(`Region slice mismatch: expected "${expectedRegionKey}", got "${String(verifiedCatalogOrSlices.regionSlice.regionKey)}".`);
+        }
+        if (verifiedCatalogOrSlices.regionSlice.regionData) {
+          regionData = verifiedCatalogOrSlices.regionSlice.regionData;
+          regionPricedAt = verifiedCatalogOrSlices.regionSlice.pricedAtUtc || null;
+          if (!catalogPricedAt && regionPricedAt) {
+            catalogPricedAt = regionPricedAt;
+          }
         }
       } else if (verifiedCatalogOrSlices.catalog && verifiedCatalogOrSlices.catalog.regions) {
-        const cloudKey = ['gcch', 'dod', 'ussec', 'usnat'].includes(plan.cloudEnvironment) ? 'usgov' : 'commercial';
-        regionData = verifiedCatalogOrSlices.catalog.regions[`${cloudKey}:${plan.region}`] || null;
+        regionData = verifiedCatalogOrSlices.catalog.regions[expectedRegionKey] || null;
       }
     }
 
     if (!retailPrices || !Array.isArray(retailPrices.items)) {
       throw new CatalogIntegrityError('Verified federalavd-retail-prices/v1 snapshot is required to recompute Step 2 ceiling.');
     }
-    return { retailPrices, regionData, catalogPricedAt, catalogWarnDays };
+
+    const expectedCatalogSha256 = o.expectedCatalogSha256
+      || verifiedCatalogOrSlices.catalogSha256
+      || verifiedCatalogOrSlices.CATALOG_SHA256
+      || (verifiedCatalogOrSlices.pin && verifiedCatalogOrSlices.pin.CATALOG_SHA256)
+      || (verifiedCatalogOrSlices.regionSlice && verifiedCatalogOrSlices.regionSlice._catalogSha256)
+      || (verifiedCatalogOrSlices.retailPrices && verifiedCatalogOrSlices.retailPrices._catalogSha256)
+      || verifiedCatalogOrSlices._catalogSha256
+      || (verifiedCatalogOrSlices.catalog && verifiedCatalogOrSlices.catalog._catalogSha256)
+      || null;
+
+    if (typeof expectedCatalogSha256 !== 'string' || !SHA256_PREFIXED_RE.test(expectedCatalogSha256)) {
+      throw new CatalogIntegrityError('Pinned catalog SHA-256 digest is required to verify workload plan provenance.');
+    }
+    if (String(plan.pricingCatalogSha256 || '').toLowerCase() !== expectedCatalogSha256.toLowerCase()) {
+      throw new CatalogIntegrityError(`Workload plan pricingCatalogSha256 mismatch: expected ${expectedCatalogSha256.toLowerCase()}, got ${String(plan.pricingCatalogSha256)}.`);
+    }
+    if (!regionData) {
+      throw new CatalogIntegrityError(`No verified region catalog slice available for "${expectedRegionKey}".`);
+    }
+
+    return { retailPrices, regionData, cloudKey, catalogPricedAt, regionPricedAt, catalogWarnDays };
   }
 
   function lookupVerifiedHourlyRate(sku, meterName, regionData, retailPrices, cloudKey, region) {
-    if (regionData && regionData.vms && regionData.vms[sku]) {
+    if (regionData && regionData.vms && Object.prototype.hasOwnProperty.call(regionData.vms, sku)) {
       const spec = regionData.vms[sku];
       const key = meterName === 'ahbHourly' ? 'ahbHourly' : 'windowsPaygHourly';
-      if (spec[key] && typeof spec[key].value === 'number') {
+      if (spec && spec[key] && typeof spec[key].value === 'number') {
         return spec[key].value;
       }
+      return null;
     }
-    // Fallback to retail-prices snapshot non-Windows/AHUB rate (always a lower bound for Windows PAYG).
+    // Only use an exact cloud+region match from the retail-prices snapshot (never another region).
     if (retailPrices && Array.isArray(retailPrices.items)) {
-      const hit = retailPrices.items.find((i) => i.cloud === cloudKey && i.region === region && i.meterKey === `vm:${sku}`)
-        || retailPrices.items.find((i) => i.cloud === cloudKey && i.meterKey === `vm:${sku}`);
+      const hit = retailPrices.items.find((i) => i.cloud === cloudKey && i.region === region && i.meterKey === `vm:${sku}`);
       if (hit && typeof hit.retailPrice === 'number') return hit.retailPrice;
     }
     return null;
@@ -5141,10 +5474,15 @@ jobs:
 
   function mapWorkloadCohortToDeploySeed(plan, cohort, opts) {
     const o = opts || {};
-    const cloud = ['gcch', 'dod', 'ussec', 'usnat'].includes(plan.cloudEnvironment) ? 'usgov' : 'commercial';
+    const cloud = resolvePlanCloudKey(plan, o);
     const handoff = cohort.handoff || {};
     const primaryId = cohort.recommendation ? cohort.recommendation.primaryCandidateId : null;
-    const primaryCand = (cohort.candidates || []).find((c) => c.candidateId === primaryId) || (cohort.candidates || [])[0] || {};
+    const primaryCand = primaryId !== null
+      ? (cohort.candidates || []).find((c) => c.candidateId === primaryId)
+      : null;
+    if (!primaryCand) {
+      throw new WorkloadPlanError(`Cannot map cohort "${cohort.cohortId || 'unknown'}" to deploy seed: primaryCandidateId "${String(primaryId)}" does not match any candidate.`);
+    }
     const sizing = primaryCand.sizing || {};
     const osDisk = primaryCand.osDisk || {};
     const sku = handoff.vmSku || sizing.sku || 'Standard_D4ads_v5';
@@ -5163,7 +5501,7 @@ jobs:
       sessionHostCount: hostCount,
       diskSku,
       defaultRouting,
-      nvaIpAddress: defaultRouting === 'nva' ? (o.nvaIpAddress || '10.0.0.4') : undefined,
+      nvaIpAddress: defaultRouting === 'nva' ? (o.nvaIpAddress || undefined) : undefined,
       isLab: o.isLab !== undefined ? Boolean(o.isLab) : true,
       enableMonitoring: o.enableMonitoring !== undefined ? Boolean(o.enableMonitoring) : false,
       deployFSLogixStorage: true,
@@ -5229,19 +5567,27 @@ jobs:
       scanPlanForPii(plan, '$');
     }
 
-    const { retailPrices, regionData, catalogPricedAt, catalogWarnDays } = resolveCatalogInputsForPlan(verifiedCatalogOrSlices, plan);
+    const { retailPrices, regionData, cloudKey, catalogPricedAt, regionPricedAt, catalogWarnDays } = resolveCatalogInputsForPlan(verifiedCatalogOrSlices, plan, o);
 
     const planFreshness = checkCatalogFreshness(plan.pricedAtUtc, catalogWarnDays, o.now);
     const catalogFreshness = catalogPricedAt
       ? checkCatalogFreshness(catalogPricedAt, catalogWarnDays, o.now)
       : planFreshness;
-    const isStale = Boolean(plan.stalePriceSnapshot || planFreshness.stalePriceSnapshot || catalogFreshness.stalePriceSnapshot);
+    const regionFreshness = regionPricedAt
+      ? checkCatalogFreshness(regionPricedAt, catalogWarnDays, o.now)
+      : catalogFreshness;
+    const isStale = Boolean(
+      plan.stalePriceSnapshot
+      || planFreshness.stalePriceSnapshot
+      || catalogFreshness.stalePriceSnapshot
+      || regionFreshness.stalePriceSnapshot
+    );
     const warnings = [];
     if (isStale) {
       warnings.push('stale_price_snapshot');
     }
 
-    const cloudKey = ['gcch', 'dod', 'ussec', 'usnat'].includes(plan.cloudEnvironment) ? 'usgov' : 'commercial';
+    const effectiveRetailPrices = projectRegionDataToRetailSnapshot(retailPrices, regionData, cloudKey, plan.region);
     let sumPrimaryTcos = 0;
     let hasAllPrimaryTcos = true;
     const recomputedEstimates = [];
@@ -5334,7 +5680,7 @@ jobs:
 
       if (cohort.handoff && cohort.handoff.type === 'deploy-config-seed') {
         const seedCfg = mapWorkloadCohortToDeploySeed(plan, cohort, o);
-        const est = estimateCost(seedCfg, retailPrices, {
+        const est = estimateCost(seedCfg, effectiveRetailPrices, {
           now: o.now,
           unknownCeilings: o.unknownCeilings,
           informedConsentChecked: o.informedConsentChecked,
@@ -5380,16 +5726,21 @@ jobs:
     return (plan && plan._workloadPlanMeta) || null;
   }
 
-  function exportWorkloadPlanPublic(plan) {
+  function exportWorkloadPlanPublic(plan, opts) {
     if (!plan || typeof plan !== 'object') {
       throw new WorkloadPlanError('Workload plan object is required.');
     }
     if (plan.exportMode === 'local-attach') {
       throw new OverrideEgressError('Refusing public export of local-attach workload plan.');
     }
+    const effectiveStale = resolveEffectiveStaleStatus(plan, opts);
     let out = deepClonePlain(plan);
     if (out.customOverridesApplied === true || out.exportable === false) {
       out = stripOverrideDollars(out);
+    }
+    if (effectiveStale && !out.stalePriceSnapshot) {
+      out.stalePriceSnapshot = true;
+      out.planFingerprint = computePlanFingerprint(out);
     }
     return enforceExportPolicy(out, 'public-redacted');
   }
@@ -5421,6 +5772,7 @@ jobs:
       throw new OverrideEgressError('Refusing public Markdown export of local-attach workload plan.');
     }
     const omitDollars = plan.customOverridesApplied === true || plan.exportable === false;
+    const effectiveStale = resolveEffectiveStaleStatus(plan, o);
     const fmtDollar = (val) => {
       if (omitDollars) return '[omitted: local-override]';
       return typeof val === 'number' ? `$${val.toFixed(2)}` : 'n/a';
@@ -5434,11 +5786,11 @@ jobs:
       `- Cloud / Region: \`${escapeMarkdownText(plan.cloudEnvironment)}\` / \`${escapeMarkdownText(plan.region)}\``,
       `- Pricing Basis: \`${escapeMarkdownText(plan.pricingBasis)}\``,
       `- Custom Overrides Applied: \`${String(Boolean(plan.customOverridesApplied))}\``,
-      `- Stale Price Snapshot: \`${String(Boolean(plan.stalePriceSnapshot))}\``,
+      `- Stale Price Snapshot: \`${String(effectiveStale)}\``,
       `- Suppressed Small Cohorts (k < 10): \`${String(Boolean(plan.hasSuppressedSmallCohorts))}\``,
       `- Plan Fingerprint: \`${escapeMarkdownText(plan.planFingerprint)}\``,
     ];
-    if (plan.stalePriceSnapshot) {
+    if (effectiveStale) {
       lines.push('- Warning: `stale_price_snapshot` (pricing guard failed closed to `unknown`; refresh catalog before production decisions).');
     }
     if (omitDollars) {
@@ -5447,7 +5799,7 @@ jobs:
     lines.push('', '## Cohorts', '', '| Cohort ID | Persona | Primary Candidate | Status | Monthly TCO |', '|---|---|---|---|---:|');
     for (const c of (plan.cohorts || [])) {
       const recId = c.recommendation ? c.recommendation.primaryCandidateId : null;
-      const cand = (c.candidates || []).find((x) => x.candidateId === recId) || (c.candidates || [])[0];
+      const cand = recId !== null ? ((c.candidates || []).find((x) => x.candidateId === recId) || null) : null;
       const tcoText = cand ? fmtDollar(cand.recurringMonthlyTco) : 'n/a';
       lines.push(
         `| ${escapeMarkdownText(c.cohortId || 'cohort')} | ${escapeMarkdownText(c.personaId)} | ${escapeMarkdownText(recId || 'none')} | ${escapeMarkdownText(c.recommendation ? c.recommendation.primaryStatus : 'unknown')} | ${escapeMarkdownText(tcoText)} |`
@@ -5466,12 +5818,13 @@ jobs:
       throw new OverrideEgressError('Refusing public CSV export of local-attach workload plan.');
     }
     const omitDollars = plan.customOverridesApplied === true || plan.exportable === false;
+    const effectiveStale = resolveEffectiveStaleStatus(plan, o);
     const rows = [
       ['CohortId', 'PersonaId', 'PrimaryCandidateId', 'Target', 'Status', 'Sku', 'Hosts', 'MonthlyTcoUsd', 'CustomOverridesApplied', 'StalePriceSnapshot'],
     ];
     for (const c of (plan.cohorts || [])) {
       const recId = c.recommendation ? c.recommendation.primaryCandidateId : null;
-      const cand = (c.candidates || []).find((x) => x.candidateId === recId) || (c.candidates || [])[0] || {};
+      const cand = recId !== null ? ((c.candidates || []).find((x) => x.candidateId === recId) || {}) : {};
       const sz = cand.sizing || {};
       const tcoCell = omitDollars ? 'omitted-local-override' : (typeof cand.recurringMonthlyTco === 'number' ? String(cand.recurringMonthlyTco) : 'n/a');
       rows.push([
@@ -5484,7 +5837,7 @@ jobs:
         sz.hosts !== undefined ? String(sz.hosts) : '',
         tcoCell,
         String(Boolean(plan.customOverridesApplied)),
-        String(Boolean(plan.stalePriceSnapshot)),
+        String(effectiveStale),
       ]);
     }
     return `${rows.map((r) => r.map((cell) => neutralizeCsvCell(cell)).join(',')).join('\n')}\n`;
@@ -5559,6 +5912,9 @@ jobs:
     stripOverrideDollars,
     enforceExportPolicy,
     validateWorkloadPlanSchema,
+    resolvePlanCloudKey,
+    inspectWorkloadPlanRegion,
+    projectRegionDataToRetailSnapshot,
     mapWorkloadCohortToDeploySeed,
     parseWorkloadPlan,
     getWorkloadPlanMeta,

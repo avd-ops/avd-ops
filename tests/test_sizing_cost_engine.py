@@ -429,6 +429,125 @@ class TestCanonicalAndBounds(unittest.TestCase):
         checked = enforce_export_policy(stripped, export_mode="public-redacted")
         self.assertIs(checked["exportable"], False)
 
+        # Cover all dollar-bearing keys and dollar-bearing prose fields.
+        full_plan = {
+            "schema": "avd-workload-plan/v1",
+            "exportMode": "public-redacted",
+            "exportable": False,
+            "pricingCatalogSha256": "sha256:" + "0" * 64,
+            "pricedAtUtc": "2026-12-28T00:00:00Z",
+            "stalePriceSnapshot": False,
+            "pricingBasis": "local-override",
+            "customOverridesApplied": True,
+            "hasSuppressedSmallCohorts": False,
+            "cloudEnvironment": "commercial",
+            "region": "eastus2",
+            "inputConfidence": "observed",
+            "tcoDisclosure": {
+                "includedForPreset": "none",
+                "includedLicensingLayer": False,
+                "includedDualRunLayer": False,
+                "includedPhysicalPcBaseline": False,
+                "excludedMeters": [],
+                "unknownMeters": [],
+                "ceilingGateSeparate": True,
+                "survivingCohortsOnly": True,
+                "forStandingScope": "landing-zone-estate",
+            },
+            "cohorts": [
+                {
+                    "cohortId": "ab12cd34",
+                    "personaId": "knowledge-worker",
+                    "inputConfidence": "observed",
+                    "regionalCapacityStatus": "available",
+                    "eliminatedTargets": [],
+                    "candidates": [
+                        {
+                            "candidateId": "avd-pooled:Standard_D4ads_v5",
+                            "target": "avd-pooled",
+                            "status": "priced",
+                            "isParetoOptimal": True,
+                            "opsOverheadTier": "azure-iaas-managed",
+                            "costPerGoodUserHour": 0.03,
+                            "costPerModeledUserHour": 0.04,
+                            "sizing": {
+                                "sku": "Standard_D4ads_v5",
+                                "densityBasis": "prior",
+                                "storageTier": {
+                                    "tier": "filesPremiumV1Lrs",
+                                    "feasible": True,
+                                    "status": "priced",
+                                    "monthlyCostUsd": 18.1,
+                                    "floorDeltaUsd": 5.0,
+                                },
+                            },
+                            "costModels": {
+                                "computeMeterName": "windowsPaygHourly",
+                                "ahubEligibleAttested": False,
+                                "autoscaleDutyCyclePct": 34.25,
+                                "models": {
+                                    "payg": {"status": "priced", "effectiveHourlyUsd": 0.25, "commitmentHourlyUsd": 0.25, "monthlyUsd": 125.0, "annualUsd": 1500.0},
+                                    "sp1y": {"status": "unavailable"},
+                                    "sp3y": {"status": "unavailable"},
+                                    "ri1y": {"status": "unavailable"},
+                                    "ri3y": {"status": "unavailable"},
+                                },
+                            },
+                        }
+                    ],
+                    "recommendation": {
+                        "primaryCandidateId": "avd-pooled:Standard_D4ads_v5",
+                        "primaryStatus": "priced",
+                        "rationale": "Lowest recurring TCO.",
+                        "runnerUpCandidateIds": [],
+                        "runnerUpSimplicityCallouts": [
+                            {
+                                "candidateId": "win365-enterprise:4vcpu_16gb_128gb",
+                                "target": "win365-enterprise",
+                                "opsOverheadTier": "saas-managed",
+                                "deltaMonthlyUsd": 22.0,
+                                "pctDelta": 10.0,
+                                "callout": "Simpler option is +$22.00/mo above primary.",
+                            }
+                        ],
+                        "quoteRequiredAlternatives": [
+                            {
+                                "candidateId": "win365-flex-shared:4vcpu_16gb_128gb",
+                                "target": "win365-flex-shared",
+                                "status": "partial-quote-required",
+                                "billingUnit": "$/user/mo",
+                                "breakEvenPerUnitUsd": 49.1,
+                                "guidance": "Wins vs. primary if quoted <= $49.10/user/mo",
+                            }
+                        ],
+                    },
+                    "handoff": {
+                        "type": "deploy-config-seed",
+                        "seedRef": "ab12cd34:avd-pooled:Standard_D4ads_v5",
+                    },
+                }
+            ],
+        }
+        with self.assertRaises(OverrideEgressError):
+            enforce_export_policy(full_plan, export_mode="public-redacted")
+        full_stripped = strip_override_dollars(full_plan)
+        enforce_export_policy(full_stripped, export_mode="public-redacted")
+        self.assertEqual(full_stripped["cohorts"][0]["recommendation"]["runnerUpSimplicityCallouts"], [])
+        self.assertNotIn("quoteRequiredAlternatives", full_stripped["cohorts"][0]["recommendation"])
+        self.assertNotIn("costPerGoodUserHour", full_stripped["cohorts"][0]["candidates"][0])
+        self.assertNotIn("costPerModeledUserHour", full_stripped["cohorts"][0]["candidates"][0])
+        self.assertNotIn("monthlyCostUsd", full_stripped["cohorts"][0]["candidates"][0]["sizing"]["storageTier"])
+        self.assertNotIn("floorDeltaUsd", full_stripped["cohorts"][0]["candidates"][0]["sizing"]["storageTier"])
+        try:
+            import jsonschema
+        except ImportError:
+            jsonschema = None
+        if jsonschema is not None:
+            schema = json.loads(
+                (Path(__file__).resolve().parent.parent / "site" / "deploy" / "workload-plan.schema.json").read_text(encoding="utf-8")
+            )
+            jsonschema.Draft202012Validator(schema).validate(full_stripped)
+
         # Reject UUID / email / IPv4 in public-redacted plan.
         for bad_val in ("00000000-0000-0000-0000-000000000000", "user@contoso.com", "10.0.1.5"):
             with self.assertRaises(ValueError):

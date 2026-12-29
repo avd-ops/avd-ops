@@ -47,8 +47,19 @@ EXACT_DOLLAR_KEYS = frozenset(
         "recurringMonthlyTco",
         "monthlyUsd",
         "annualUsd",
+        "costPerGoodUserHour",
+        "costPerModeledUserHour",
+        "deltaMonthlyUsd",
+        "breakEvenPerUnitUsd",
+        "monthlyCostUsd",
+        "floorDeltaUsd",
+        "effectiveHourlyUsd",
+        "commitmentHourlyUsd",
+        "partialMinActiveCommitmentMonthlyUsd",
     }
 )
+OVERRIDE_DOLLAR_PROSE_RE = re.compile(r"\$\s*\d")
+OVERRIDE_DOLLAR_PROSE_KEYS = frozenset({"callout", "guidance"})
 
 
 class OverrideEgressError(ValueError):
@@ -375,8 +386,10 @@ def _has_exact_override_dollars(obj: Any) -> bool:
             if k in EXACT_DOLLAR_KEYS and v is not None:
                 if isinstance(v, (int, float)) and not isinstance(v, bool):
                     return True
-                if isinstance(v, dict) and _contains_numeric_value(v):
+                if isinstance(v, (dict, list)) and _contains_numeric_value(v):
                     return True
+            if k in OVERRIDE_DOLLAR_PROSE_KEYS and isinstance(v, str) and OVERRIDE_DOLLAR_PROSE_RE.search(v):
+                return True
             if _has_exact_override_dollars(v):
                 return True
         return False
@@ -408,7 +421,10 @@ def strip_override_dollars(plan: dict[str, Any]) -> dict[str, Any]:
         if isinstance(obj, dict):
             out: dict[str, Any] = {}
             for k, v in obj.items():
-                if k in EXACT_DOLLAR_KEYS:
+                if k in EXACT_DOLLAR_KEYS or k == "quoteRequiredAlternatives":
+                    continue
+                if k == "runnerUpSimplicityCallouts":
+                    out[k] = []
                     continue
                 out[k] = _strip(v)
             return out
