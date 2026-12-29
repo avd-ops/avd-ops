@@ -273,13 +273,13 @@ Describe 'ADR 0067 Phase 2: Write vs Read-Only Subscription Separation & WhatIf 
         $pfOkReusedMon = Test-DeployPreflight -Config $okReusedMonCfg -PinnedContexts $pinnedCtx -ReadOnlyContexts $roCtxMap -Unattended -RepoRoot $script:RepoRoot
         $pfOkReusedMon.Passed | Should -BeTrue -Because ($pfOkReusedMon.Errors -join '; ')
 
-        # Rejects privateDnsZonesSubscriptionId in readOnlyPlatformSubscriptions when deployNetworking is true
-        $badDnsCfg = Read-DeployJsonSafe -RawText ($cfg | ConvertTo-Json -Depth 10)
-        $badDnsCfg['deployNetworking'] = $true
-        $badDnsCfg['privateDnsZonesSubscriptionId'] = $script:SubRo
-        $pfBadDns = Test-DeployPreflight -Config $badDnsCfg -PinnedContexts $pinnedCtx -ReadOnlyContexts $roCtxMap -Unattended -RepoRoot $script:RepoRoot
-        $pfBadDns.Passed | Should -BeFalse
-        ($pfBadDns.Errors -join "`n") | Should -Match 'privateDnsZonesSubscriptionId.*readOnlyPlatformSubscriptions'
+        # Allows privateDnsZonesSubscriptionId in readOnlyPlatformSubscriptions when deployNetworking is true (emits prominent diagnostic notice; New-InertParametersFile omits cross-sub DNS write params)
+        $roDnsCfg = Read-DeployJsonSafe -RawText ($cfg | ConvertTo-Json -Depth 10)
+        $roDnsCfg['deployNetworking'] = $true
+        $roDnsCfg['privateDnsZonesSubscriptionId'] = $script:SubRo
+        $pfRoDns = Test-DeployPreflight -Config $roDnsCfg -PinnedContexts $pinnedCtx -ReadOnlyContexts $roCtxMap -Unattended -RepoRoot $script:RepoRoot
+        $pfRoDns.Passed | Should -BeTrue -Because ($pfRoDns.Errors -join '; ')
+        ($pfRoDns.Warnings -join "`n") | Should -Match 'Hub DINE policy or platform DNS admin'
     }
 
     It 'fails closed unconditionally in Invoke-FederalAvdStage if WhatIf reports Create/Modify/Delete/Deploy on readOnlyPlatformSubscriptions' {
