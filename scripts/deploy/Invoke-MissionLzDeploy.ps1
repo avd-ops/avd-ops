@@ -249,7 +249,9 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+$fedModulePath = Join-Path $PSScriptRoot 'FederalAvdDeploy.psm1'
 $modulePath = Join-Path $PSScriptRoot 'MissionLzDeploy.psm1'
+Import-Module -Name $fedModulePath -Force
 Import-Module -Name $modulePath -Force
 
 $exitCode = 0
