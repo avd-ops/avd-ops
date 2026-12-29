@@ -47,8 +47,19 @@ EXACT_DOLLAR_KEYS = frozenset(
         "recurringMonthlyTco",
         "monthlyUsd",
         "annualUsd",
+        "costPerGoodUserHour",
+        "costPerModeledUserHour",
+        "deltaMonthlyUsd",
+        "breakEvenPerUnitUsd",
+        "monthlyCostUsd",
+        "floorDeltaUsd",
+        "effectiveHourlyUsd",
+        "commitmentHourlyUsd",
+        "partialMinActiveCommitmentMonthlyUsd",
     }
 )
+OVERRIDE_DOLLAR_PROSE_RE = re.compile(r"\$\s*\d")
+OVERRIDE_DOLLAR_AMOUNT_RE = re.compile(r"[+-]?\$\s*\d[\d,]*(?:\.\d+)?")
 
 
 class OverrideEgressError(ValueError):
@@ -370,12 +381,14 @@ def _scan_for_pii(obj: Any, path: str = "$") -> None:
 
 
 def _has_exact_override_dollars(obj: Any) -> bool:
+    if isinstance(obj, str):
+        return bool(OVERRIDE_DOLLAR_PROSE_RE.search(obj))
     if isinstance(obj, dict):
         for k, v in obj.items():
             if k in EXACT_DOLLAR_KEYS and v is not None:
                 if isinstance(v, (int, float)) and not isinstance(v, bool):
                     return True
-                if isinstance(v, dict) and _contains_numeric_value(v):
+                if isinstance(v, (dict, list)) and _contains_numeric_value(v):
                     return True
             if _has_exact_override_dollars(v):
                 return True
@@ -405,10 +418,18 @@ def strip_override_dollars(plan: dict[str, Any]) -> dict[str, Any]:
     cleaned["pricingBasis"] = "local-override"
 
     def _strip(obj: Any) -> Any:
+        if isinstance(obj, str):
+            if OVERRIDE_DOLLAR_PROSE_RE.search(obj):
+                scrubbed = OVERRIDE_DOLLAR_AMOUNT_RE.sub("[omitted-override-amount]", obj)
+                return OVERRIDE_DOLLAR_PROSE_RE.sub("[omitted-override-amount]", scrubbed)
+            return obj
         if isinstance(obj, dict):
             out: dict[str, Any] = {}
             for k, v in obj.items():
-                if k in EXACT_DOLLAR_KEYS:
+                if k in EXACT_DOLLAR_KEYS or k == "quoteRequiredAlternatives":
+                    continue
+                if k == "runnerUpSimplicityCallouts":
+                    out[k] = []
                     continue
                 out[k] = _strip(v)
             return out

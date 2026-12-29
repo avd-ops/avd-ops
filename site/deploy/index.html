@@ -105,6 +105,31 @@
         </div>
       </fieldset>
 
+      <fieldset class="gap" id="workload-plan-fieldset">
+        <legend>Workload assessment &amp; cost plan (<code>avd-workload-plan/v1</code>)</legend>
+        <p class="form-note">Optionally import a verified <code>avd-workload-plan/v1</code> JSON file. Step 2 ceilings are always recomputed from the WebCrypto-verified offline catalog; <code>local-attach</code> and local-override dollar figures never leave in public exports.</p>
+        <label class="filedrop" id="workload-plan-drop" for="workload-plan-file">
+          <input type="file" id="workload-plan-file" accept=".json,application/json">
+          <span class="what">Drop an <code>avd-workload-plan/v1</code> JSON file, or choose a file</span>
+          <span class="hint">Enforces &lt;= 512 KB, depth &lt;= 12, JCS planFingerprint verification, and WebCrypto catalog ceiling check.</span>
+          <span class="file" id="workload-plan-file-name"></span>
+          <span class="error" id="workload-plan-error" role="alert"></span>
+        </label>
+        <div id="workload-plan-preview" class="panel gap-sm hidden">
+          <div class="actions" id="workload-plan-badges"></div>
+          <div class="kv-grid" id="workload-plan-kv"></div>
+          <ul class="reply-list" id="workload-plan-cohorts"></ul>
+          <div class="actions">
+            <button type="button" id="workload-plan-apply" disabled>Apply IaaS seed to Steps 1-2</button>
+            <button type="button" class="secondary" id="dl-workload-plan-json">Export public JSON</button>
+            <button type="button" class="secondary" id="dl-workload-plan-md">Export Markdown</button>
+            <button type="button" class="secondary" id="dl-workload-plan-csv">Export CSV</button>
+            <button type="button" class="secondary" id="workload-plan-clear">Clear plan</button>
+            <span class="muted" id="workload-plan-export-status" role="status"></span>
+          </div>
+        </div>
+      </fieldset>
+
       <details class="more">
         <summary>About pinned Azure/FederalAVD version and zero-network boundary</summary>
         <p>Commands pin an exact immutable 40-character commit SHA from <code>Azure/FederalAVD</code> (<code id="pinned-sha-label">loading</code>) matching the bundled offline schema snapshot. This page makes zero HTTP requests (<code>connect-src 'none'</code>), never stores your IDs in <code>localStorage</code>, and excludes browser network probe modules (use <a href="https://avd-ops.app/linecheck/">avd-linecheck</a> separately for client network checks).</p>
@@ -1052,6 +1077,17 @@ Community research project. Use at your own risk. No warranty. Built on my own t
 <script src="../assets/engine/runin.js"></script>
 <script src="../assets/engine/statelines.js"></script>
 <script src="../assets/engine/redact.js"></script>
+<script src="catalog-pin.js"></script>
+<script src="catalog-slices/catalog-meta.js"></script>
+<script src="catalog-slices/retail-prices.js"></script>
+<script src="catalog-slices/commercial-centralus.js"></script>
+<script src="catalog-slices/commercial-eastus2.js"></script>
+<script src="catalog-slices/commercial-eastus.js"></script>
+<script src="catalog-slices/commercial-global.js"></script>
+<script src="catalog-slices/usgov-usgovvirginia.js"></script>
+<script src="catalog-slices/usgov-usgovarizona.js"></script>
+<script src="catalog-slices/usgov-usgovtexas.js"></script>
+<script src="catalog-slices/usgov-global.js"></script>
 <script src="deploy-data.js"></script>
 <script src="deploy-core.js"></script>
 <script src="deploy-page.js"></script>

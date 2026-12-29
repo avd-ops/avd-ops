@@ -181,6 +181,9 @@
 .portal .caf-error:empty {
   display: none;
 }
+.portal #workload-plan-badges:empty {
+  display: none;
+}
 
 /* Inline notice boxes inside stages */
 .portal .callout {

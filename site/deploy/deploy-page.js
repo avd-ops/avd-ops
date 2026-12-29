@@ -7,11 +7,107 @@
   'use strict';
 
   const D = window.AvdOpsDeployCore;
-  const DATA = window.AvdOpsDeployData || { snapshot: { ref: '', templates: {} }, retailPrices: { items: [] } };
+  const DATA = window.AvdOpsDeployData || { snapshot: { ref: '', templates: {} } };
+  const PIN = window.AvdOpsCatalogPin;
+  const SLICES = window.AvdOpsCatalogSlices;
   const ENGINE = window.AvdOpsEngine;
   const THEME = window.AvdOpsDeployTheme;
 
   if (!D || !ENGINE) return;
+
+  let verifiedRetailPrices = null;
+  let catalogVerifyError = '';
+  let catalogVerifyPromise = null;
+  let verifiedRegionSlices = Object.create(null);
+  let verifiedRegionSlicePromises = Object.create(null);
+  let workloadPlanImportSeq = 0;
+
+  function ensureVerifiedRetailPrices() {
+    if (catalogVerifyPromise) return catalogVerifyPromise;
+    catalogVerifyPromise = (async () => {
+      try {
+        if (!PIN || !SLICES || typeof SLICES.retailPrices !== 'string') {
+          throw new D.CatalogIntegrityError('Missing catalog-pin.js or raw retail-prices slice.');
+        }
+        verifiedRetailPrices = await D.verifyRetailPricesSlice(SLICES, PIN, {});
+        catalogVerifyError = '';
+      } catch (err) {
+        verifiedRetailPrices = null;
+        catalogVerifyError = err && err.message ? err.message : String(err);
+      }
+      return verifiedRetailPrices;
+    })();
+    return catalogVerifyPromise;
+  }
+
+  async function ensureVerifiedRegionSlice(cloudKey, region) {
+    if (cloudKey !== 'commercial' && cloudKey !== 'usgov') {
+      throw new D.CatalogIntegrityError(`Invalid resolved pricing cloudKey "${String(cloudKey)}".`);
+    }
+    const regionKey = `${cloudKey}:${String(region || '')}`;
+    if (verifiedRegionSlices[regionKey]) return verifiedRegionSlices[regionKey];
+    if (!PIN || !PIN.SLICE_SHAS || !PIN.SLICE_SHAS[regionKey] || !SLICES || !SLICES.regions || typeof SLICES.regions[regionKey] !== 'string') {
+      return null;
+    }
+    if (!verifiedRegionSlicePromises[regionKey]) {
+      verifiedRegionSlicePromises[regionKey] = (async () => {
+        try {
+          const slice = await D.verifyCatalogRegionSlice(regionKey, SLICES, PIN, {});
+          verifiedRegionSlices[regionKey] = slice;
+          return slice;
+        } catch (err) {
+          delete verifiedRegionSlicePromises[regionKey];
+          throw err;
+        }
+      })();
+    }
+    return verifiedRegionSlicePromises[regionKey];
+  }
+
+  function ensureVerifiedSliceForConfig(cfg) {
+    const c = cfg || {};
+    const cloud = c.cloud === 'usgov' ? 'usgov' : 'commercial';
+    const location = c.location || (cloud === 'usgov' ? 'usgovvirginia' : 'eastus2');
+    const regionKey = `${cloud}:${location}`;
+    if (!PIN || !PIN.SLICE_SHAS || !PIN.SLICE_SHAS[regionKey]) {
+      return Promise.resolve(null);
+    }
+    if (verifiedRegionSlices[regionKey]) return Promise.resolve(verifiedRegionSlices[regionKey]);
+    return ensureVerifiedRegionSlice(cloud, location);
+  }
+
+  function getVerifiedPricesForConfig(cfg) {
+    if (catalogVerifyError) {
+      throw new D.CatalogIntegrityError(catalogVerifyError);
+    }
+    if (!verifiedRetailPrices) {
+      throw new D.CatalogIntegrityError('Retail pricing catalog SHA-256 verification pending or unavailable.');
+    }
+    const c = cfg || {};
+    const cloud = c.cloud === 'usgov' ? 'usgov' : 'commercial';
+    const location = c.location || (cloud === 'usgov' ? 'usgovvirginia' : 'eastus2');
+    const regionKey = `${cloud}:${location}`;
+    const hasBundledSlice = Boolean(PIN && PIN.SLICE_SHAS && PIN.SLICE_SHAS[regionKey]);
+    const slice = verifiedRegionSlices[regionKey];
+    if (hasBundledSlice && !slice) {
+      ensureVerifiedSliceForConfig(c).then(() => renderAll()).catch(() => {});
+      throw new D.CatalogIntegrityError(`Regional pricing catalog slice "${regionKey}" SHA-256 verification pending or unavailable.`);
+    }
+    if (slice && slice.regionData) {
+      return D.projectRegionDataToRetailSnapshot(verifiedRetailPrices, slice.regionData, cloud, location, {
+        computeMeterName: state.workloadPlanComputeMeter || undefined,
+      });
+    }
+    const locLower = String(location).toLowerCase();
+    return {
+      ...verifiedRetailPrices,
+      items: (verifiedRetailPrices.items || []).filter((it) => (
+        it
+        && it.cloud === cloud
+        && (String(it.region || '').toLowerCase() === locLower || it.region === 'Global')
+      )),
+    };
+  }
 
   const RUNIN_PREF_KEY = 'avd-ops-deploy-runin';
   const LEGACY_PORTAL_URL = 'https://avd-ops.github.io/avd-landing-zone/portal/';
@@ -66,6 +162,9 @@
       runIn: defaultRunIn(),
       headlessDeviceCode: false,
       intake: null,
+      workloadPlan: null,
+      workloadPlanMeta: null,
+      workloadPlanComputeMeter: null,
       cafOrgBinding: null,
       cafStampBinding: null,
       config: {
@@ -318,7 +417,7 @@
 
   function getEstimate() {
     const cfg = buildCoreConfig();
-    return D.estimateCost(cfg, DATA.retailPrices, {
+    return D.estimateCost(cfg, getVerifiedPricesForConfig(cfg), {
       unknownCeilings: state.unknownCeilings,
       informedConsentChecked: state.config.informedConsentChecked,
       retryBufferUsd: 5,
@@ -609,9 +708,9 @@
     $('cost-stale-note').textContent = est.staleWarning
       ? `Warning: pinned retail snapshot is ${est.ageDays} days old (warning threshold: 30 days). Verify live Azure rates before deploying (${est.schema}, ${horizonLabel} horizon; digest computed by CLI harness).`
       : `Priced from offline retail snapshot (${est.currency}, ${est.cloud}/${est.region}, ${est.schema}, ${horizonLabel} horizon; estimateDigest: null in browser preview). Zero runtime pricing fetches under connect-src 'none'.`;
-    $('cost-priced').textContent = `$${est.pricedMonthlyUsd.toFixed(2)}`;
-    $('cost-overrun').textContent = `$${est.maxCleanupOverrunUsd.toFixed(2)}`;
-    $('cost-total').textContent = `$${est.totalCeilingUsd.toFixed(2)}`;
+    $('cost-priced').textContent = est.staleWarning ? 'unknown (stale)' : `$${est.pricedMonthlyUsd.toFixed(2)}`;
+    $('cost-overrun').textContent = est.staleWarning ? 'unknown (stale)' : `$${est.maxCleanupOverrunUsd.toFixed(2)}`;
+    $('cost-total').textContent = est.staleWarning ? 'unknown (stale)' : `$${est.totalCeilingUsd.toFixed(2)}`;
     $('cost-disclaimer').textContent = est.disclaimer;
 
     clearEl(tbody);
@@ -661,7 +760,9 @@
       warnBox.appendChild(box);
     }
 
-    if (est.unresolvedUnknowns.length > 0) {
+    if (est.staleWarning) {
+      gate.textContent = `Blocked: pinned retail snapshot is ${Number.isFinite(est.ageDays) ? est.ageDays : 'unknown'} days old (> 30d). Refresh the offline pricing catalog before deploying.`;
+    } else if (est.unresolvedUnknowns.length > 0) {
       gate.textContent = `Blocked: enter a defensible USD/mo ceiling for ${est.unresolvedUnknowns.join(', ')} to unlock Steps 3–5.`;
     } else if (!state.config.informedConsentChecked) {
       gate.textContent = 'Blocked: check the informed-consent box above to unlock Steps 3–5.';
@@ -1479,6 +1580,183 @@
       });
     }
 
+    // Step 0 avd-workload-plan/v1 import & export (in-memory only, WebCrypto catalog ceiling recomputation)
+    const renderWorkloadPlanPreview = () => {
+      const preview = $('workload-plan-preview');
+      const badgesEl = $('workload-plan-badges');
+      const kv = $('workload-plan-kv');
+      const cohortsEl = $('workload-plan-cohorts');
+      const applyBtn = $('workload-plan-apply');
+      if (!preview) return;
+      const plan = state.workloadPlan;
+      const meta = state.workloadPlanMeta;
+      if (!plan) {
+        preview.classList.add('hidden');
+        if (badgesEl) clearEl(badgesEl);
+        if (kv) clearEl(kv);
+        if (cohortsEl) clearEl(cohortsEl);
+        if (applyBtn) applyBtn.disabled = true;
+        return;
+      }
+      preview.classList.remove('hidden');
+      if (badgesEl) {
+        clearEl(badgesEl);
+        if (plan.customOverridesApplied || plan.exportable === false) {
+          badgesEl.appendChild(makeEl('span', { class: 'pill warn-pill' }, 'customOverridesApplied: true (local-override; exact dollars omitted)'));
+        }
+        if (meta && meta.stalePriceSnapshot) {
+          badgesEl.appendChild(makeEl('span', { class: 'pill warn-pill' }, 'stale_price_snapshot (pricing guard: unknown)'));
+        }
+        badgesEl.appendChild(makeEl('span', { class: plan.exportMode === 'local-attach' ? 'pill bad' : 'pill good' }, `exportMode: ${plan.exportMode}`));
+      }
+      if (kv) {
+        clearEl(kv);
+        const rows = [
+          ['Schema', plan.schema],
+          ['Cloud / Region', `${plan.cloudEnvironment} / ${plan.region}`],
+          ['Pricing basis', plan.pricingBasis],
+          ['Small cohorts suppressed (k < 10)', String(Boolean(plan.hasSuppressedSmallCohorts))],
+          ['Plan fingerprint', plan.planFingerprint],
+          ['Verified Step 2 ceiling (744h recomputed)', meta && meta.recomputedEstimates && meta.recomputedEstimates.length > 0 ? `$${meta.recomputedCeilingUsd.toFixed(2)}` : 'n/a (non-IaaS or no seed)'],
+        ];
+        for (const [k, v] of rows) {
+          const box = makeEl('div', { class: 'kv-item' });
+          box.appendChild(makeEl('span', { class: 'k' }, k));
+          box.appendChild(makeEl('span', { class: 'v' }, v));
+          kv.appendChild(box);
+        }
+      }
+      let hasSeed = false;
+      if (cohortsEl) {
+        clearEl(cohortsEl);
+        for (const c of (plan.cohorts || [])) {
+          const hType = c.handoff ? c.handoff.type : 'unknown';
+          if (hType === 'deploy-config-seed') hasSeed = true;
+          const recId = c.recommendation ? (c.recommendation.primaryCandidateId || 'none') : 'none';
+          cohortsEl.appendChild(makeEl('li', null, `${c.cohortId || 'cohort'} (${c.personaId}) -> ${recId} [${hType}]`));
+        }
+      }
+      if (applyBtn) applyBtn.disabled = !hasSeed;
+    };
+
+    const handleWorkloadPlanFile = async (file) => {
+      const seq = ++workloadPlanImportSeq;
+      if ($('workload-plan-error')) $('workload-plan-error').textContent = '';
+      if ($('workload-plan-export-status')) $('workload-plan-export-status').textContent = '';
+      if (!file) return;
+      try {
+        await ensureVerifiedRetailPrices();
+        if (seq !== workloadPlanImportSeq) return;
+        if (catalogVerifyError || !verifiedRetailPrices) {
+          throw new D.CatalogIntegrityError(catalogVerifyError || 'Verified retail catalog unavailable.');
+        }
+        const rawInput = typeof file.arrayBuffer === 'function'
+          ? new Uint8Array(await file.arrayBuffer())
+          : await file.text();
+        if (seq !== workloadPlanImportSeq) return;
+        const target = D.inspectWorkloadPlanRegion(rawInput);
+        const regionSlice = await ensureVerifiedRegionSlice(target.cloudKey, target.region);
+        if (seq !== workloadPlanImportSeq) return;
+        if (!regionSlice) {
+          throw new D.CatalogIntegrityError(`No verified offline pricing catalog slice is bundled for "${target.regionKey}".`);
+        }
+        const parsed = D.parseWorkloadPlan(rawInput, {
+          retailPrices: verifiedRetailPrices,
+          regionSlice,
+          catalogSha256: PIN.CATALOG_SHA256,
+        });
+        state.workloadPlan = parsed;
+        state.workloadPlanMeta = D.getWorkloadPlanMeta(parsed);
+        if ($('workload-plan-file-name')) $('workload-plan-file-name').textContent = `${file.name} (${file.size} bytes)`;
+        renderWorkloadPlanPreview();
+      } catch (err) {
+        if (seq !== workloadPlanImportSeq) return;
+        state.workloadPlan = null;
+        state.workloadPlanMeta = null;
+        state.workloadPlanComputeMeter = null;
+        if ($('workload-plan-error')) $('workload-plan-error').textContent = `Rejected workload plan: ${err.message}`;
+        renderWorkloadPlanPreview();
+      }
+    };
+
+    if ($('workload-plan-file')) {
+      $('workload-plan-file').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = '';
+        return handleWorkloadPlanFile(f);
+      });
+    }
+    if ($('workload-plan-apply')) {
+      $('workload-plan-apply').addEventListener('click', () => {
+        const plan = state.workloadPlan;
+        if (!plan) return;
+        const seedCohort = (plan.cohorts || []).find((c) => c.handoff && c.handoff.type === 'deploy-config-seed');
+        if (!seedCohort) return;
+        const seed = D.mapWorkloadCohortToDeploySeed(plan, seedCohort, {});
+        const recEst = (state.workloadPlanMeta && Array.isArray(state.workloadPlanMeta.recomputedEstimates))
+          ? state.workloadPlanMeta.recomputedEstimates.find((e) => e.cohortId === (seedCohort.cohortId || 'cohort-0'))
+          : null;
+        state.workloadPlanComputeMeter = recEst && recEst.computeMeterName ? recEst.computeMeterName : null;
+        state.config.hostPlacement = 'azure';
+        state.config.cloud = seed.cloud;
+        state.config.location = seed.location;
+        state.config.virtualMachineSize = seed.virtualMachineSize;
+        state.config.sessionHostCount = seed.sessionHostCount;
+        state.config.defaultRouting = seed.defaultRouting;
+        if ($('workload-plan-export-status')) {
+          $('workload-plan-export-status').textContent = `Applied ${seedCohort.cohortId || 'cohort'} seed (${seed.virtualMachineSize} x ${seed.sessionHostCount}); Step 2 ceiling recomputed from verified catalog.`;
+        }
+        syncFormFromState();
+        ensureVerifiedSliceForConfig(buildCoreConfig()).then(() => renderAll()).catch(() => {});
+        renderAll();
+      });
+    }
+    if ($('dl-workload-plan-json')) {
+      $('dl-workload-plan-json').addEventListener('click', () => {
+        try {
+          const pubPlan = D.exportWorkloadPlanPublic(state.workloadPlan);
+          downloadJson('workload-plan-public.json', pubPlan);
+          if ($('workload-plan-export-status')) $('workload-plan-export-status').textContent = 'Exported public-redacted workload-plan-public.json.';
+        } catch (err) {
+          if ($('workload-plan-export-status')) $('workload-plan-export-status').textContent = `Export blocked: ${err.message}`;
+        }
+      });
+    }
+    if ($('dl-workload-plan-md')) {
+      $('dl-workload-plan-md').addEventListener('click', () => {
+        try {
+          const md = D.buildWorkloadPlanMarkdown(state.workloadPlan);
+          downloadText('workload-plan.md', md, 'text/markdown;charset=utf-8');
+          if ($('workload-plan-export-status')) $('workload-plan-export-status').textContent = 'Exported raw-HTML-free workload-plan.md.';
+        } catch (err) {
+          if ($('workload-plan-export-status')) $('workload-plan-export-status').textContent = `Export blocked: ${err.message}`;
+        }
+      });
+    }
+    if ($('dl-workload-plan-csv')) {
+      $('dl-workload-plan-csv').addEventListener('click', () => {
+        try {
+          const csv = D.buildWorkloadPlanCsv(state.workloadPlan);
+          downloadText('workload-plan.csv', csv, 'text/csv;charset=utf-8');
+          if ($('workload-plan-export-status')) $('workload-plan-export-status').textContent = 'Exported formula-neutralized workload-plan.csv.';
+        } catch (err) {
+          if ($('workload-plan-export-status')) $('workload-plan-export-status').textContent = `Export blocked: ${err.message}`;
+        }
+      });
+    }
+    if ($('workload-plan-clear')) {
+      $('workload-plan-clear').addEventListener('click', () => {
+        workloadPlanImportSeq += 1;
+        state.workloadPlan = null;
+        state.workloadPlanMeta = null;
+        state.workloadPlanComputeMeter = null;
+        if ($('workload-plan-file-name')) $('workload-plan-file-name').textContent = '';
+        if ($('workload-plan-error')) $('workload-plan-error').textContent = '';
+        if ($('workload-plan-export-status')) $('workload-plan-export-status').textContent = '';
+        renderWorkloadPlanPreview();
+      });
+    }
+
     // Step 1 bindings
     document.querySelectorAll('input[name="deploy-path"]').forEach((r) => {
       r.addEventListener('change', (e) => {
@@ -1500,6 +1778,10 @@
       const evt = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input';
       el.addEventListener(evt, (e) => {
         state.config[key] = isBool ? e.target.checked : (isNum ? Number(e.target.value) : e.target.value);
+        if (key === 'cloud' || key === 'location') {
+          state.workloadPlanComputeMeter = null;
+          ensureVerifiedSliceForConfig(buildCoreConfig()).then(() => renderAll()).catch(() => {});
+        }
         renderAll();
       });
     };
@@ -1635,10 +1917,11 @@
         }
       });
     };
-    wireWave1Dl('dl-exec-summary', (cfg) => downloadText('EXECUTIVE-SUMMARY.md', D.buildExecutiveSummaryMarkdown(cfg, DATA.retailPrices, null), 'text/markdown;charset=utf-8'));
-    wireWave1Dl('dl-cost-comparison', (cfg) => downloadText('cost-comparison.json', D.buildCostComparisonJson(cfg, DATA.retailPrices), 'application/json;charset=utf-8'));
-    wireWave1Dl('dl-pricing-csv', (cfg) => downloadText('azure-pricing-calculator-inputs.csv', D.buildPricingCalculatorCsv(cfg, D.buildCostComparison(cfg, DATA.retailPrices)), 'text/csv;charset=utf-8'));
-    wireWave1Dl('dl-deployment-guide', (cfg) => downloadText('DEPLOYMENT-GUIDE.md', D.buildDeploymentGuideMarkdown(cfg, DATA.retailPrices), 'text/markdown;charset=utf-8'));
+    const requireVerifiedPrices = (cfg) => getVerifiedPricesForConfig(cfg);
+    wireWave1Dl('dl-exec-summary', (cfg) => downloadText('EXECUTIVE-SUMMARY.md', D.buildExecutiveSummaryMarkdown(cfg, requireVerifiedPrices(cfg), null), 'text/markdown;charset=utf-8'));
+    wireWave1Dl('dl-cost-comparison', (cfg) => downloadText('cost-comparison.json', D.buildCostComparisonJson(cfg, requireVerifiedPrices(cfg)), 'application/json;charset=utf-8'));
+    wireWave1Dl('dl-pricing-csv', (cfg) => downloadText('azure-pricing-calculator-inputs.csv', D.buildPricingCalculatorCsv(cfg, D.buildCostComparison(cfg, requireVerifiedPrices(cfg))), 'text/csv;charset=utf-8'));
+    wireWave1Dl('dl-deployment-guide', (cfg) => downloadText('DEPLOYMENT-GUIDE.md', D.buildDeploymentGuideMarkdown(cfg, requireVerifiedPrices(cfg)), 'text/markdown;charset=utf-8'));
     wireWave1Dl('dl-oidc-workflow', (cfg) => downloadText('deploy-federalavd.yml', D.buildDeployWorkflowYaml(cfg), 'text/yaml;charset=utf-8'));
     wireWave1Dl('dl-oidc-checklist', () => downloadText('OIDC-BOOTSTRAP-CHECKLIST.md', D.buildOidcBootstrapChecklist(), 'text/markdown;charset=utf-8'));
 
@@ -1724,24 +2007,25 @@
       });
       if ($('cfg-caf-delimiter')) $('cfg-caf-delimiter').value = '__unset__';
       if ($('cfg-host-placement')) $('cfg-host-placement').value = 'azure';
-      ['intake-file', 'state-load-file', 'caf-org-file', 'caf-stamp-file'].forEach((id) => {
+      ['intake-file', 'state-load-file', 'caf-org-file', 'caf-stamp-file', 'workload-plan-file'].forEach((id) => {
         const el = $(id);
         if (el) el.value = '';
       });
       [
         'intake-file-name', 'intake-error', 'caf-org-file-name', 'caf-stamp-file-name',
-        'caf-error', 'caf-config-error', 'state-status', 'handoff-status', 'handoff-preview',
+        'caf-error', 'caf-config-error', 'workload-plan-file-name', 'workload-plan-error',
+        'workload-plan-export-status', 'state-status', 'handoff-status', 'handoff-preview',
         'byo-handoff-status', 'byo-handoff-preview', 'byo-l3-error',
         'cli-config-status', 'report-status', 'report-warnings',
       ].forEach((id) => {
         const el = $(id);
         if (el) el.textContent = '';
       });
-      ['intake-kv', 'caf-kv', 'teardown-inventory', 'byo-billing-list', 'byo-teardown-list', 'byo-arc-checklist', 'byo-learn-links', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
+      ['intake-kv', 'caf-kv', 'workload-plan-kv', 'workload-plan-badges', 'workload-plan-cohorts', 'teardown-inventory', 'byo-billing-list', 'byo-teardown-list', 'byo-arc-checklist', 'byo-learn-links', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
         const el = $(id);
         if (el) clearEl(el);
       });
-      ['intake-preview', 'caf-preview', 'byo-handoff-panel', 'byo-l3-error', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
+      ['intake-preview', 'caf-preview', 'workload-plan-preview', 'byo-handoff-panel', 'byo-l3-error', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
         const el = $(id);
         if (el) el.classList.add('hidden');
       });
@@ -1750,7 +2034,13 @@
         if (el) el.textContent = '';
       });
 
+      workloadPlanImportSeq += 1;
       state.intake = null;
+      state.workloadPlan = null;
+      state.workloadPlanMeta = null;
+      state.workloadPlanComputeMeter = null;
+      verifiedRegionSlices = Object.create(null);
+      verifiedRegionSlicePromises = Object.create(null);
       state.cafOrgBinding = null;
       state.cafStampBinding = null;
       state.outputs = D.normalizeOutputs({});
@@ -1788,6 +2078,15 @@
     window.addEventListener('pagehide', wipeTransientState);
     window.addEventListener('pageshow', (event) => {
       if (event.persisted) {
+        workloadPlanImportSeq += 1;
+        catalogVerifyPromise = null;
+        verifiedRetailPrices = null;
+        verifiedRegionSlices = Object.create(null);
+        verifiedRegionSlicePromises = Object.create(null);
+        ensureVerifiedRetailPrices()
+          .then(() => ensureVerifiedSliceForConfig(buildCoreConfig()))
+          .then(() => renderAll())
+          .catch(() => renderAll());
         syncFormFromState();
         renderAll();
       }
@@ -1802,4 +2101,8 @@
   syncFormFromState();
   bindEvents();
   renderAll();
+  ensureVerifiedRetailPrices()
+    .then(() => ensureVerifiedSliceForConfig(buildCoreConfig()))
+    .then(() => renderAll())
+    .catch(() => renderAll());
 })();

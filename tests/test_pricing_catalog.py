@@ -2,6 +2,7 @@
 """Offline unit and CLI tests for Wave 1 Track A canonical pricing catalog & lockfile (ADR 0074)."""
 from __future__ import annotations
 
+import ast
 import io
 import json
 import subprocess
@@ -10,6 +11,7 @@ import tempfile
 import unittest
 import urllib.error
 import urllib.request
+from contextlib import redirect_stderr
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Self
@@ -140,8 +142,40 @@ class TestPricingCatalogLockAndClock(unittest.TestCase):
     def test_clock_age_30_passes_31_and_negative_1_fail(self) -> None:
         # Catalog pricedAtUtc is 2026-12-28T00:00:00Z
         self.assertEqual(rpc.main(["--check", "--now-utc", "2027-01-27T00:00:00Z"]), 0)  # age == 30d
-        self.assertEqual(rpc.main(["--check", "--now-utc", "2027-01-28T00:00:00Z"]), 1)  # age == 31d (stale)
-        self.assertEqual(rpc.main(["--check", "--now-utc", "2026-12-27T00:00:00Z"]), 1)  # age == -1d (clock skew)
+        for stale_ts in ("2027-01-27T00:00:01Z", "2027-01-28T00:00:00Z", "2027-01-28T00:00:01Z"):
+            err = io.StringIO()
+            with redirect_stderr(err):
+                rc = rpc.main(["--check", "--now-utc", stale_ts])
+            self.assertEqual(rc, 1, stale_ts)
+            self.assertIn("Stale pricing catalog", err.getvalue(), stale_ts)
+
+        skew_err = io.StringIO()
+        with redirect_stderr(skew_err):
+            rc_skew = rpc.main(["--check", "--now-utc", "2026-12-27T00:00:00Z"])
+        self.assertEqual(rc_skew, 1)  # age == -1d (clock skew)
+        self.assertIn("Clock skew detected", skew_err.getvalue())
+
+    def test_nvads_a10_v5_learn_aligned_specs_across_all_6_vm_regions(self) -> None:
+        catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        expected_vm_regions = (
+            "commercial:centralus",
+            "commercial:eastus2",
+            "commercial:eastus",
+            "usgov:usgovvirginia",
+            "usgov:usgovarizona",
+            "usgov:usgovtexas",
+        )
+        vm_bearing_regions = tuple(
+            sorted(rk for rk, reg in catalog["regions"].items() if reg.get("vms"))
+        )
+        self.assertEqual(set(vm_bearing_regions), set(expected_vm_regions))
+        for region_key in expected_vm_regions:
+            vms = catalog["regions"][region_key]["vms"]
+            nv12 = vms["Standard_NV12ads_A10_v5"]
+            nv36 = vms["Standard_NV36ads_A10_v5"]
+            self.assertEqual(nv12["tempDiskGiB"], 360, region_key)
+            self.assertEqual(nv12["gpuVramGiB"], 8, region_key)
+            self.assertEqual(nv36["tempDiskGiB"], 1440, region_key)
 
 
 class TestFixtureRefreshAndSafeguards(unittest.TestCase):
@@ -447,6 +481,31 @@ class TestOneOfAndUsGovInvariants(unittest.TestCase):
     def test_now_utc_helper(self) -> None:
         dt = rpc.parse_iso_utc("2026-12-28T12:00:00Z")
         self.assertEqual(dt, datetime(2026, 12, 28, 12, 0, 0, tzinfo=UTC))
+
+    def test_codeql_clear_text_logging_guard_no_billing_vars_in_logs(self) -> None:
+        targets = [
+            ROOT / "scripts" / "finops" / "refresh_pricing_catalog.py",
+            *sorted((ROOT / "scripts" / "sizing_cost_engine").glob("*.py")),
+        ]
+        for py_path in targets:
+            tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=str(py_path))
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                fn_src = ast.unparse(node.func)
+                if not any(tok in fn_src for tok in ("print", "stderr", "log", "warn", "error", "info", "debug")):
+                    continue
+                for arg in [*node.args, *(kw.value for kw in node.keywords)]:
+                    bad_names = [
+                        n.id
+                        for n in ast.walk(arg)
+                        if isinstance(n, ast.Name) and "billing" in n.id.lower()
+                    ]
+                    self.assertEqual(
+                        bad_names,
+                        [],
+                        f"{py_path.name}:{node.lineno} interpolates billing-named var into log/stderr: {bad_names}",
+                    )
 
 
 if __name__ == "__main__":

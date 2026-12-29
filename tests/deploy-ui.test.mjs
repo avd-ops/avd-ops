@@ -3,12 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { webcrypto } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { gzipSync } from 'node:zlib';
 import { assertDeployDataBudget, DEPLOY_DATA_MAX_BYTES } from '../scripts/deploy/build-deploy-data.mjs';
 import { buildOfflineArchive } from '../scripts/deploy/build-offline-archive.mjs';
 import { DISCLAIMER } from '../scripts/site/disclaimer.mjs';
@@ -37,6 +39,17 @@ test('deploy-data.js matches contracts, schemas, and snapshots (build-deploy-dat
   assert.equal(data.checkpointSchema.$id, 'https://avd-ops.dev/schemas/deploy-checkpoint/v1.json');
   assert.equal(data.snapshot.schema, 'federalavd-schema-snapshot/v1');
   assert.equal(data.retailPrices.schema, 'federalavd-retail-prices/v1');
+
+  // Verify Wave 2 catalog-pin.js + catalog-slices/*.js + deploy-data.js stay <= 80 KB gzipped (81920 bytes).
+  const sliceFiles = readdirSync(join(root, 'site/deploy/catalog-slices')).filter((f) => f.endsWith('.js')).sort();
+  assert.ok(sliceFiles.includes('retail-prices.js'));
+  assert.ok(sliceFiles.includes('catalog-meta.js'));
+  let dataAndCatalogGz = gzipSync(readFileSync(deployDataPath)).length
+    + gzipSync(readFileSync(join(root, 'site/deploy/catalog-pin.js'))).length;
+  for (const sf of sliceFiles) {
+    dataAndCatalogGz += gzipSync(readFileSync(join(root, 'site/deploy/catalog-slices', sf))).length;
+  }
+  assert.ok(dataAndCatalogGz <= 81920, `catalog/data JS gz (${dataAndCatalogGz}) exceeds 80 KB (81920 bytes)`);
 });
 
 test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, CLI bridge controls, and valid local links', () => {
@@ -79,8 +92,18 @@ test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, CLI br
   assert.doesNotMatch(html, /\.\.\/assets\/theme\.js/i);
   assert.doesNotMatch(html, /class="iconbtn customize"/i);
 
+  const scriptSrcs = [];
   for (const [tag] of html.matchAll(/<script\b[^>]*>/gi)) {
     assert.match(tag, /^<script src="[a-z0-9./_-]+\.js">$/i, `disallowed script tag: ${tag}`);
+    assert.doesNotMatch(tag, /\b(?:defer|type="module"|crossorigin)\b/i, `classic script invariant violated: ${tag}`);
+    const m = tag.match(/src="([^"]+)"/i);
+    if (m) scriptSrcs.push(m[1]);
+  }
+  assert.ok(scriptSrcs.includes('catalog-pin.js'), 'index.html must load catalog-pin.js');
+  assert.ok(scriptSrcs.includes('catalog-slices/retail-prices.js'), 'index.html must load catalog-slices/retail-prices.js');
+  assert.ok(scriptSrcs.includes('catalog-slices/catalog-meta.js'), 'index.html must load catalog-slices/catalog-meta.js');
+  for (const sf of readdirSync(join(root, 'site/deploy/catalog-slices')).filter((f) => f.endsWith('.js'))) {
+    assert.ok(scriptSrcs.includes(`catalog-slices/${sf}`), `index.html missing classic <script> for catalog-slices/${sf}`);
   }
 
   // Native <dialog> sheets must not duplicate role="dialog" or aria-modal
@@ -116,7 +139,11 @@ test('site/deploy/deploy.css uses design tokens only with zero raw hex colors or
 });
 
 test('site/deploy scripts make zero network calls, zero unsafe DOM sinks, and never persist IDs in localStorage', () => {
-  const scripts = ['deploy-theme.js', 'deploy-data.js', 'deploy-core.js', 'deploy-page.js'];
+  const sliceScripts = readdirSync(join(root, 'site/deploy/catalog-slices'))
+    .filter((f) => f.endsWith('.js'))
+    .sort()
+    .map((f) => `catalog-slices/${f}`);
+  const scripts = ['deploy-theme.js', 'catalog-pin.js', ...sliceScripts, 'deploy-data.js', 'deploy-core.js', 'deploy-page.js'];
   const banned = [
     /\bfetch\s*\(/,
     /\bXMLHttpRequest\b/,
@@ -150,11 +177,16 @@ test('buildOfflineArchive creates a self-contained multi-file archive including 
     const outDir = join(tmp, 'offline');
     const zipPath = join(tmp, 'offline.zip');
     const res = buildOfflineArchive(outDir, { zipPath });
-    assert.ok(res.fileCount >= 28, `expected >= 28 files, got ${res.fileCount}`);
+    assert.ok(res.fileCount >= 38, `expected >= 38 files, got ${res.fileCount}`);
     assert.ok(existsSync(join(outDir, 'index.html')));
     assert.ok(existsSync(join(outDir, 'deploy-contract.json')));
     assert.ok(existsSync(join(outDir, 'deploy-config.schema.json')));
     assert.ok(existsSync(join(outDir, 'deploy-checkpoint.schema.json')));
+    assert.ok(existsSync(join(outDir, 'workload-plan.schema.json')));
+    assert.ok(existsSync(join(outDir, 'catalog-pin.js')));
+    for (const sf of readdirSync(join(root, 'site/deploy/catalog-slices')).filter((f) => f.endsWith('.js'))) {
+      assert.ok(existsSync(join(outDir, 'catalog-slices', sf)), `archive missing catalog-slices/${sf}`);
+    }
     assert.ok(existsSync(join(outDir, 'federalavd-handoff.schema.json')));
     assert.ok(existsSync(join(outDir, 'byo-deployer-handoff.schema.json')));
     assert.ok(existsSync(join(outDir, 'caf-binding.schema.json')));
@@ -218,7 +250,9 @@ test('deploy-page.js scrubs sensitive fields on pagehide, wires CLI export, and 
     'cfg-nva-ip', 'cfg-appgroups', 'cfg-kv-name', 'cfg-kv-admin-user', 'cfg-kv-admin-pass',
     'cfg-caf-workload', 'cfg-caf-env', 'cfg-caf-req-tags', 'cfg-caf-tags', 'cfg-rg-overrides',
     'cfg-mon-sub', 'cfg-dns-sub', 'cfg-ro-subs', 'cfg-audit-retention', 'cfg-ingestion-gb',
-    'intake-file', 'state-load-file', 'caf-org-file', 'caf-stamp-file',
+    'intake-file', 'state-load-file', 'caf-org-file', 'caf-stamp-file', 'workload-plan-file',
+    'workload-plan-file-name', 'workload-plan-error', 'workload-plan-export-status',
+    'workload-plan-kv', 'workload-plan-badges', 'workload-plan-cohorts', 'workload-plan-preview',
   ]) {
     assert.ok(pageJs.includes(`'${id}'`), `deploy-page.js missing pagehide wipe for ${id}`);
   }
@@ -272,6 +306,9 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
       options: [],
       children,
       validity: { valid: true },
+      set innerHTML(_v) {
+        throw new Error('Forbidden innerHTML write detected in DOM rendering');
+      },
       get firstChild() { return children[0] || null; },
       get nextElementSibling() { return null; },
       classList: {
@@ -348,6 +385,12 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
     setTimeout,
     clearTimeout,
     requestAnimationFrame: (fn) => fn(),
+    Uint8Array,
+    ArrayBuffer,
+    DataView,
+    TextEncoder,
+    TextDecoder,
+    crypto: webcrypto,
     Blob: mockBlob,
     URL: {
       createObjectURL: (blob) => { lastDownloaded = blob.textContent; return 'blob:mock'; },
@@ -384,18 +427,25 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
     winListeners.get(evt).push(fn);
   };
   const context = vm.createContext(ctxObj);
+  const catalogSliceRels = readdirSync(join(root, 'site/deploy/catalog-slices'))
+    .filter((f) => f.endsWith('.js'))
+    .sort()
+    .map((f) => `site/deploy/catalog-slices/${f}`);
   for (const rel of [
     'site/assets/engine/core.js',
     'site/assets/engine/blocks.js',
     'site/assets/engine/runin.js',
     'site/assets/engine/statelines.js',
     'site/assets/engine/redact.js',
+    'site/deploy/catalog-pin.js',
+    ...catalogSliceRels,
     'site/deploy/deploy-data.js',
     'site/deploy/deploy-core.js',
     'site/deploy/deploy-page.js',
   ]) {
     vm.runInContext(read(rel), context, { filename: rel });
   }
+  await new Promise((r) => setTimeout(r, 25));
 
   const SUB = '11111111-1111-1111-1111-111111111111';
   const RO_SUB = '44444444-4444-4444-4444-444444444444';
@@ -544,9 +594,259 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
     assert.equal(elements.get(cmdId).textContent, '', `pagehide did not wipe #${cmdId}`);
   }
   for (const fn of (winListeners.get('pageshow') || [])) fn({ type: 'pageshow', persisted: true });
+  await new Promise((r) => setTimeout(r, 25));
   assert.equal(elements.get('cfg-sub').value, '');
   assert.equal(elements.get('cfg-caf-workload').value, '');
   assert.equal(elements.get('cfg-host-placement').value, 'azure');
+
+  // Wave 2 workload-plan UI flow: textContent-only rendering (no innerHTML XSS), apply seed, and pagehide/pageshow scrub
+  const catalogPin = require(join(root, 'site/deploy/catalog-pin.js'));
+  const deployCore = require(join(root, 'site/deploy/deploy-core.js'));
+  const xssPlan = {
+    schema: 'avd-workload-plan/v1',
+    exportMode: 'public-redacted',
+    exportable: true,
+    pricingCatalogSha256: catalogPin.CATALOG_SHA256,
+    pricedAtUtc: catalogPin.CATALOG_PRICED_AT_UTC,
+    stalePriceSnapshot: false,
+    pricingBasis: 'retail-list',
+    customOverridesApplied: false,
+    hasSuppressedSmallCohorts: false,
+    cloudEnvironment: 'commercial',
+    region: 'eastus2',
+    inputConfidence: 'observed',
+    tcoDisclosure: {
+      includedForPreset: 'none',
+      includedLicensingLayer: true,
+      includedDualRunLayer: true,
+      includedPhysicalPcBaseline: false,
+      excludedMeters: [],
+      unknownMeters: [],
+      ceilingGateSeparate: true,
+      survivingCohortsOnly: true,
+      forStandingScope: 'landing-zone-estate',
+    },
+    cohorts: [
+      {
+        cohortId: 'xss12345',
+        personaId: 'knowledge-worker',
+        inputConfidence: 'observed',
+        regionalCapacityStatus: 'available',
+        eliminatedTargets: [],
+        candidates: [
+          {
+            candidateId: '<img src=x onerror=alert(1)>',
+            target: 'avd-pooled',
+            status: 'priced',
+            isParetoOptimal: true,
+            opsOverheadTier: 'azure-iaas-managed',
+            sizing: { valid: true, sku: 'Standard_D4ads_v5', vcpu: 4, memoryGiB: 16, hosts: 2, densityBasis: 'prior' },
+            recurringMonthlyTco: 245.52,
+            costBreakdown: {
+              compute: 188.0,
+              computeMeterName: 'ahbHourly',
+              osDisk: 39.42,
+              profileStorage: 18.1,
+              profileStorageFloor: 18.1,
+              backup: 0.0,
+              licensingDelta: 0.0,
+              externalUserAccess: 0.0,
+              dualRunOneTime: 0.0,
+              physicalPcBaseline: 0.0,
+            },
+          },
+        ],
+        recommendation: {
+          primaryCandidateId: '<img src=x onerror=alert(1)>',
+          primaryStatus: 'priced',
+          rationale: '<script>alert(1)</script> & [link](javascript:alert(1))',
+          runnerUpCandidateIds: [],
+          runnerUpSimplicityCallouts: [],
+        },
+        handoff: {
+          type: 'deploy-config-seed',
+          seedRef: '<svg onload=alert(1)>',
+          target: 'avd-pooled',
+          cloudEnvironment: 'commercial',
+          region: 'eastus2',
+          vmSku: 'Standard_D4ads_v5',
+          hostCount: 2,
+          deployer: 'FederalAVD',
+        },
+      },
+    ],
+  };
+  xssPlan.planFingerprint = deployCore.computePlanFingerprint(xssPlan);
+  const xssPlanBytes = Buffer.from(JSON.stringify(xssPlan), 'utf8');
+  await elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: {
+      files: [{
+        name: 'xss-plan.json',
+        size: xssPlanBytes.length,
+        arrayBuffer: async () => xssPlanBytes.buffer.slice(xssPlanBytes.byteOffset, xssPlanBytes.byteOffset + xssPlanBytes.byteLength),
+      }],
+      value: 'C:\\fakepath\\xss-plan.json',
+    },
+  });
+  assert.equal(elements.get('workload-plan-error').textContent, '');
+  assert.equal(elements.get('workload-plan-preview').classList.contains('hidden'), false);
+  assert.equal(elements.get('workload-plan-cohorts').children.length, 1);
+  assert.ok(elements.get('workload-plan-cohorts').children[0].textContent.includes('<img src=x onerror=alert(1)>'));
+  assert.equal(elements.get('workload-plan-apply').disabled, false);
+
+  await elements.get('dl-workload-plan-md').dispatchEvent({ type: 'click' });
+  assert.equal(/<img|<script|<svg/i.test(lastDownloaded), false, 'exported Markdown must escape HTML tags');
+  assert.ok(lastDownloaded.includes('&lt;img src=x onerror=alert(1)&gt;'));
+
+  for (const fn of (winListeners.get('pagehide') || [])) fn({ type: 'pagehide' });
+  assert.equal(elements.get('workload-plan-file').value, '');
+  assert.equal(elements.get('workload-plan-file-name').textContent, '');
+  assert.equal(elements.get('workload-plan-error').textContent, '');
+  assert.equal(elements.get('workload-plan-export-status').textContent, '');
+  assert.equal(elements.get('workload-plan-kv').children.length, 0);
+  assert.equal(elements.get('workload-plan-badges').children.length, 0);
+  assert.equal(elements.get('workload-plan-cohorts').children.length, 0);
+  assert.equal(elements.get('workload-plan-preview').classList.contains('hidden'), true);
+
+  // Verify state.workloadPlan was wiped so export fails closed and apply is a no-op after pagehide + pageshow.
+  await elements.get('dl-workload-plan-json').dispatchEvent({ type: 'click' });
+  assert.match(elements.get('workload-plan-export-status').textContent, /Export blocked/);
+  const prevVmSize = elements.get('cfg-vmsize').value;
+  await elements.get('workload-plan-apply').dispatchEvent({ type: 'click' });
+  assert.equal(elements.get('cfg-vmsize').value, prevVmSize);
+  for (const fn of (winListeners.get('pageshow') || [])) fn({ type: 'pageshow', persisted: true });
+  await new Promise((r) => setTimeout(r, 25));
+  assert.equal(elements.get('workload-plan-preview').classList.contains('hidden'), true);
+
+  // Wave 2 PR #532 UI regressions: centralus regional-slice-only SKU succeeds on first import,
+  // unbundled region fails closed, and GCC-Gov loads usgov slice + sets cloud=usgov.
+  const makeUiPlan = (opts) => {
+    const p = {
+      schema: 'avd-workload-plan/v1',
+      exportMode: 'public-redacted',
+      exportable: true,
+      pricingCatalogSha256: catalogPin.CATALOG_SHA256,
+      pricedAtUtc: catalogPin.CATALOG_PRICED_AT_UTC,
+      stalePriceSnapshot: false,
+      pricingBasis: 'retail-list',
+      customOverridesApplied: false,
+      hasSuppressedSmallCohorts: false,
+      cloudEnvironment: opts.cloudEnvironment,
+      region: opts.region,
+      inputConfidence: 'observed',
+      tcoDisclosure: {
+        includedForPreset: 'none',
+        includedLicensingLayer: false,
+        includedDualRunLayer: false,
+        includedPhysicalPcBaseline: false,
+        excludedMeters: [],
+        unknownMeters: [],
+        ceilingGateSeparate: true,
+        survivingCohortsOnly: true,
+        forStandingScope: 'landing-zone-estate',
+      },
+      cohorts: [{
+        cohortId: 'ui123456',
+        personaId: 'knowledge-worker',
+        inputConfidence: 'observed',
+        regionalCapacityStatus: 'available',
+        eliminatedTargets: [],
+        candidates: [{
+          candidateId: `avd-pooled:${opts.sku}`,
+          target: 'avd-pooled',
+          status: 'priced',
+          isParetoOptimal: true,
+          opsOverheadTier: 'azure-iaas-managed',
+          sizing: { valid: true, sku: opts.sku, vcpu: 4, memoryGiB: 16, hosts: 2, densityBasis: 'prior' },
+          recurringMonthlyTco: 260.0,
+          costBreakdown: {
+            compute: 202.48,
+            computeMeterName: opts.computeMeterName || 'ahbHourly',
+            osDisk: 39.42,
+            profileStorage: 18.1,
+            profileStorageFloor: 18.1,
+            backup: 0.0,
+            licensingDelta: 0.0,
+            externalUserAccess: 0.0,
+            dualRunOneTime: 0.0,
+            physicalPcBaseline: 0.0,
+          },
+        }],
+        recommendation: {
+          primaryCandidateId: `avd-pooled:${opts.sku}`,
+          primaryStatus: 'priced',
+          rationale: 'Lowest recurring TCO.',
+          runnerUpCandidateIds: [],
+          runnerUpSimplicityCallouts: [],
+        },
+        handoff: {
+          type: 'deploy-config-seed',
+          seedRef: `ui123456:avd-pooled:${opts.sku}`,
+          target: 'avd-pooled',
+          cloudEnvironment: opts.cloudEnvironment,
+          region: opts.region,
+          vmSku: opts.sku,
+          hostCount: 2,
+          deployer: 'FederalAVD',
+        },
+      }],
+    };
+    p.planFingerprint = deployCore.computePlanFingerprint(p);
+    return Buffer.from(JSON.stringify(p), 'utf8');
+  };
+
+  const centralBytes = makeUiPlan({ cloudEnvironment: 'commercial', region: 'centralus', sku: 'Standard_D4as_v6' });
+  await elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: { files: [{ name: 'centralus.json', size: centralBytes.length, arrayBuffer: async () => centralBytes.buffer.slice(centralBytes.byteOffset, centralBytes.byteOffset + centralBytes.byteLength) }], value: '' },
+  });
+  assert.equal(elements.get('workload-plan-error').textContent, '');
+  assert.equal(elements.get('workload-plan-preview').classList.contains('hidden'), false);
+
+  const westBytes = makeUiPlan({ cloudEnvironment: 'commercial', region: 'westus2', sku: 'Standard_D4ads_v5' });
+  await elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: { files: [{ name: 'westus2.json', size: westBytes.length, arrayBuffer: async () => westBytes.buffer.slice(westBytes.byteOffset, westBytes.byteOffset + westBytes.byteLength) }], value: '' },
+  });
+  assert.match(elements.get('workload-plan-error').textContent, /commercial:westus2/);
+
+  const gccGovBytes = makeUiPlan({ cloudEnvironment: 'gcc', region: 'usgovvirginia', sku: 'Standard_D4ads_v5' });
+  await elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: { files: [{ name: 'gccgov.json', size: gccGovBytes.length, arrayBuffer: async () => gccGovBytes.buffer.slice(gccGovBytes.byteOffset, gccGovBytes.byteOffset + gccGovBytes.byteLength) }], value: '' },
+  });
+  assert.equal(elements.get('workload-plan-error').textContent, '');
+  await elements.get('workload-plan-apply').dispatchEvent({ type: 'click' });
+  assert.equal(elements.get('cfg-cloud').value, 'usgov');
+
+  // Async import race guard: slow plan A (or slow rejection) must NOT overwrite newer plan B.
+  let resolveSlowA;
+  const slowA = new Promise((res) => { resolveSlowA = res; });
+  const slowBytesA = makeUiPlan({ cloudEnvironment: 'commercial', region: 'eastus2', sku: 'Standard_D4ads_v5' });
+  const fastBytesB = makeUiPlan({ cloudEnvironment: 'commercial', region: 'centralus', sku: 'Standard_D4as_v6' });
+  const pA = elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: { files: [{ name: 'slow-plan-A.json', size: slowBytesA.length, arrayBuffer: async () => { await slowA; return slowBytesA.buffer.slice(slowBytesA.byteOffset, slowBytesA.byteOffset + slowBytesA.byteLength); } }], value: '' },
+  });
+  const pB = elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: { files: [{ name: 'fast-plan-B.json', size: fastBytesB.length, arrayBuffer: async () => fastBytesB.buffer.slice(fastBytesB.byteOffset, fastBytesB.byteOffset + fastBytesB.byteLength) }], value: '' },
+  });
+  await pB;
+  assert.match(elements.get('workload-plan-file-name').textContent, /fast-plan-B\.json/);
+  resolveSlowA();
+  await pA;
+  assert.match(elements.get('workload-plan-file-name').textContent, /fast-plan-B\.json/);
+  assert.equal(elements.get('workload-plan-error').textContent, '');
+
+  // Wizard location change triggers bundled regional slice verification (e.g. usgovarizona -> usgov slice).
+  elements.get('cfg-cloud').value = 'usgov';
+  await elements.get('cfg-cloud').dispatchEvent({ type: 'change', target: { value: 'usgov' } });
+  elements.get('cfg-location').value = 'usgovarizona';
+  await elements.get('cfg-location').dispatchEvent({ type: 'change', target: { value: 'usgovarizona' } });
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(elements.get('cfg-location').value, 'usgovarizona');
 
   // Wave 2A BYO-Deployer UI flow: non-Azure hostPlacement locks deploy-config export, renders static learnLinks, and scrubs on pagehide
   elements.get('cfg-host-placement').value = 'azure-local';
@@ -595,10 +895,220 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
   assert.equal(diskOptions['option[value="CustomerManaged"]'].disabled, true);
 });
 
+test('deploy-page.js PR #532 round 3 regressions: stale snapshot fails closed in UI and unbundled region never borrows cross-region VM rates', async () => {
+  const createUiHarness = async (fixedIsoNow) => {
+    const html = read('site/deploy/index.html');
+    const elements = new Map();
+    const docListeners = new Map();
+    const winListeners = new Map();
+    let lastDownloaded = '';
+
+    const makeMockEl = (tag, id = '') => {
+      const classes = new Set();
+      const attrs = new Map();
+      const listeners = new Map();
+      const children = [];
+      const el = {
+        tagName: tag.toUpperCase(),
+        id,
+        type: '',
+        value: '',
+        checked: false,
+        disabled: false,
+        textContent: '',
+        dataset: {},
+        options: [],
+        children,
+        validity: { valid: true },
+        set innerHTML(_v) { throw new Error('Forbidden innerHTML write'); },
+        get firstChild() { return children[0] || null; },
+        get nextElementSibling() { return null; },
+        classList: {
+          add: (...cs) => cs.forEach((c) => classes.add(c)),
+          remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+          toggle: (c, force) => (force === undefined ? (classes.has(c) ? classes.delete(c) : classes.add(c)) : (force ? classes.add(c) : classes.delete(c))),
+          contains: (c) => classes.has(c),
+        },
+        setAttribute: (k, v) => { attrs.set(k, String(v)); },
+        getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+        removeAttribute: (k) => { attrs.delete(k); },
+        hasAttribute: (k) => attrs.has(k),
+        appendChild: (ch) => { children.push(ch); return ch; },
+        removeChild: (ch) => {
+          const idx = children.indexOf(ch);
+          if (idx >= 0) children.splice(idx, 1);
+          return ch;
+        },
+        addEventListener: (evt, fn) => {
+          if (!listeners.has(evt)) listeners.set(evt, []);
+          listeners.get(evt).push(fn);
+        },
+        dispatchEvent: async (eventObj) => {
+          const ev = eventObj || {};
+          if (!ev.target) ev.target = el;
+          for (const fn of (listeners.get(ev.type) || [])) await fn(ev);
+        },
+        querySelector: (sel) => diskOptions[sel] || null,
+        querySelectorAll: () => [],
+        matches: () => false,
+        click: () => {},
+        remove: () => {},
+        focus: () => {},
+      };
+      return el;
+    };
+    const diskOptions = {
+      'option[value="PlatformManaged"]': makeMockEl('option'),
+      'option[value="CustomerManaged"]': makeMockEl('option'),
+      'option[value="CustomerManagedHSM"]': makeMockEl('option'),
+    };
+
+    for (const [, fullTag, tagName, attrs] of html.matchAll(/(<([a-z0-9-]+)\b([^>]*\bid="([^"]+)"[^>]*)>)/gi)) {
+      const idMatch = attrs.match(/\bid="([^"]+)"/i);
+      const id = idMatch && idMatch[1];
+      if (!id || elements.has(id)) continue;
+      const el = makeMockEl(tagName, id);
+      const typeMatch = attrs.match(/\btype="([^"]+)"/i);
+      if (typeMatch) el.type = typeMatch[1];
+      if (id === 'cfg-cloud') el.options = [{ value: 'commercial', disabled: false }, { value: 'usgov', disabled: false }];
+      if (id === 'cfg-identity') {
+        el.options = ['ActiveDirectoryDomainServices', 'EntraDomainServices', 'EntraKerberos-Hybrid', 'EntraKerberos-CloudOnly', 'EntraId']
+          .map((value) => ({ value, disabled: false }));
+      }
+      elements.set(id, el);
+    }
+    const radioMap = {
+      'input[name="deploy-path"][value="standard"]': Object.assign(makeMockEl('input'), { value: 'standard', checked: true }),
+      'input[name="deploy-path"][value="poc"]': Object.assign(makeMockEl('input'), { value: 'poc', checked: false }),
+      'input[name="deploy-path"][value="automated"]': Object.assign(makeMockEl('input'), { value: 'automated', checked: false }),
+      'input[name="runin"][value="cloudshell-pwsh"]': Object.assign(makeMockEl('input'), { value: 'cloudshell-pwsh' }),
+    };
+    const RealDate = Date;
+    const FixedMs = RealDate.parse(fixedIsoNow);
+    class FakeDate extends RealDate {
+      constructor(...args) {
+        if (args.length === 0) super(FixedMs);
+        else super(...args);
+      }
+      static now() { return FixedMs; }
+    }
+    const mockBlob = class MockBlob {
+      constructor(parts) { this.textContent = parts.map(String).join(''); }
+    };
+    const ctxObj = {
+      console,
+      setTimeout,
+      clearTimeout,
+      requestAnimationFrame: (fn) => fn(),
+      Date: FakeDate,
+      Uint8Array,
+      ArrayBuffer,
+      DataView,
+      TextEncoder,
+      TextDecoder,
+      crypto: webcrypto,
+      Blob: mockBlob,
+      URL: {
+        createObjectURL: (blob) => { lastDownloaded = blob.textContent; return 'blob:mock'; },
+        revokeObjectURL: () => {},
+      },
+      localStorage: { getItem: () => null, setItem: () => {} },
+      HTMLButtonElement: function HTMLButtonElement() {},
+      HTMLDialogElement: function HTMLDialogElement() {},
+      CSS: { supports: () => true },
+      document: {
+        getElementById: (id) => elements.get(id) || null,
+        createElement: (tag) => makeMockEl(tag),
+        querySelector: (sel) => radioMap[sel] || null,
+        querySelectorAll: (sel) => (sel === 'input[name="deploy-path"]'
+          ? [
+              radioMap['input[name="deploy-path"][value="standard"]'],
+              radioMap['input[name="deploy-path"][value="poc"]'],
+              radioMap['input[name="deploy-path"][value="automated"]'],
+            ]
+          : []),
+        addEventListener: (evt, fn) => {
+          if (!docListeners.has(evt)) docListeners.set(evt, []);
+          docListeners.get(evt).push(fn);
+        },
+        body: { appendChild: () => {} },
+      },
+    };
+    ctxObj.window = ctxObj;
+    ctxObj.self = ctxObj;
+    ctxObj.location = { protocol: 'http:', hostname: 'localhost' };
+    ctxObj.scrollTo = () => {};
+    ctxObj.addEventListener = (evt, fn) => {
+      if (!winListeners.has(evt)) winListeners.set(evt, []);
+      winListeners.get(evt).push(fn);
+    };
+    const context = vm.createContext(ctxObj);
+    const catalogSliceRels = readdirSync(join(root, 'site/deploy/catalog-slices'))
+      .filter((f) => f.endsWith('.js'))
+      .sort()
+      .map((f) => `site/deploy/catalog-slices/${f}`);
+    for (const rel of [
+      'site/assets/engine/core.js',
+      'site/assets/engine/blocks.js',
+      'site/assets/engine/runin.js',
+      'site/assets/engine/statelines.js',
+      'site/assets/engine/redact.js',
+      'site/deploy/catalog-pin.js',
+      ...catalogSliceRels,
+      'site/deploy/deploy-data.js',
+      'site/deploy/deploy-core.js',
+      'site/deploy/deploy-page.js',
+    ]) {
+      vm.runInContext(read(rel), context, { filename: rel });
+    }
+    await new Promise((r) => setTimeout(r, 40));
+    return { elements, getLastDownloaded: () => lastDownloaded };
+  };
+
+  // 1. Stale snapshot (> 30d old): UI shows 'unknown (stale)' totals, zero 'priced' line pills, and Blocked gate.
+  const staleHarness = await createUiHarness('2027-02-15T00:00:00Z');
+  assert.equal(staleHarness.elements.get('cost-priced').textContent, 'unknown (stale)');
+  assert.equal(staleHarness.elements.get('cost-overrun').textContent, 'unknown (stale)');
+  assert.equal(staleHarness.elements.get('cost-total').textContent, 'unknown (stale)');
+  assert.match(staleHarness.elements.get('spend-gate-status').textContent, /^Blocked:.*> 30d/);
+  const collectTexts = (node) => {
+    const out = [node.textContent || ''];
+    for (const ch of (node.children || [])) out.push(...collectTexts(ch));
+    return out;
+  };
+  const allStaleTexts = collectTexts(staleHarness.elements.get('cost-rows'));
+  assert.equal(allStaleTexts.includes('priced'), false, 'stale cost table must not render priced pill');
+  assert.equal(allStaleTexts.includes('unknown'), true, 'stale cost table must render unknown pills');
+
+  // 2. Unbundled region (westus2): cost comparison must NOT borrow eastus2 VM rates.
+  const freshHarness = await createUiHarness('2026-12-28T12:00:00Z');
+  freshHarness.elements.get('cfg-cloud').value = 'commercial';
+  freshHarness.elements.get('cfg-location').value = 'westus2';
+  await freshHarness.elements.get('cfg-location').dispatchEvent({ type: 'input', target: { value: 'westus2' } });
+  await freshHarness.elements.get('cfg-location').dispatchEvent({ type: 'change', target: { value: 'westus2' } });
+  await new Promise((r) => setTimeout(r, 20));
+  await freshHarness.elements.get('dl-cost-comparison').dispatchEvent({ type: 'click' });
+  const cmpRaw = freshHarness.getLastDownloaded();
+  assert.ok(cmpRaw.length > 0, 'expected cost-comparison.json download');
+  const cmp = JSON.parse(cmpRaw);
+  assert.equal(cmp.models.find((m) => m.id === 'payg').hourlyPerHostUsd, 'unavailable');
+  const westRows = freshHarness.elements.get('cost-rows').children;
+  const vmRow = westRows.find((tr) => tr.children[0] && tr.children[0].textContent === 'vm:Standard_D4ads_v5');
+  assert.ok(vmRow, 'expected vm:Standard_D4ads_v5 row');
+  assert.equal(vmRow.children[3].textContent, 'unknown');
+});
+
 test('dedicated site/deploy/ HTML, URI, and JS XSS sink scan covers all site/deploy files (ADR 0069)', () => {
   const deployDir = join(root, 'site', 'deploy');
-  const files = readdirSync(deployDir).filter((f) => f.endsWith('.html') || f.endsWith('.js'));
+  const sliceDir = join(deployDir, 'catalog-slices');
+  const files = [
+    ...readdirSync(deployDir).filter((f) => f.endsWith('.html') || f.endsWith('.js')),
+    ...readdirSync(sliceDir).filter((f) => f.endsWith('.js')).map((f) => `catalog-slices/${f}`),
+  ];
   assert.ok(files.includes('index.html'));
+  assert.ok(files.includes('catalog-pin.js'));
+  assert.ok(files.includes('catalog-slices/retail-prices.js'));
+  assert.ok(files.includes('catalog-slices/catalog-meta.js'));
   assert.ok(files.includes('deploy-core.js'));
   assert.ok(files.includes('deploy-page.js'));
   const bannedJsSinks = [
