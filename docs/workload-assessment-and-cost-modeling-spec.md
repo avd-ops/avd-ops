@@ -41,9 +41,9 @@ Consolidate all four islands behind **one shared deterministic Sizing, Cost, and
 1. **`written-cost-estimate/v2` safety ceiling stays intact.** Autoscale duty-cycle TCO models (`730` hrs/mo basis) never replace or weaken `site/deploy/`'s `estimateCost()` controls (`horizonDays` `1..365`, `isLab` `horizonHours` `1..24`, `744`-hour ceiling gate, Step 3–5 blocking on unknown mandatory lines until `unknownCeilings` are provided, `caf-audit-retention-gate`, and `go batch` matching per [ADR 0064](knowledge/decisions/0064-federalavd-paste-back-deploy-stepper.md) and [ADR 0072](knowledge/decisions/0072-enhance-avd-design-engine-front-door.md)).
 2. **`C25 v2` (`avd-benchmark-result/v2`) freeze stays intact.** Non-Azure enum expansions stay in `euc-benchmark-run/v2` until coordinated `C25 v3` ([ADR 0059](knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md), [ADR 0069](knowledge/decisions/0069-avd-azure-local-and-hybrid-family-support.md)).
 3. **Privacy floor `k >= 10` and complementary suppression enforced across all exported plans.** Cohorts with `< 10` users are suppressed with boolean `hasSuppressedSmallCohorts` (never integer counts). Per [ADR 0065](knowledge/decisions/0065-cross-repo-interrogation-integration.md), apply complementary suppression whenever removing a small cohort would leave a single remaining cell derivable by subtraction. `estateSummary` totals, `forStanding` denominators, and `planFingerprint` are computed strictly over visible surviving cohorts (forbidding complementary re-export that leaks suppressed spend or personal `hosts == user_count` counts). `cohortId` uses a `>= 128`-bit per-export random salt (or is omitted). No hostnames, UPNs, tenant/subscription IDs, tag keys/values, or IPs enter exported bundles.
-4. **Local-only pricing overrides never leak or permit algebraic rate recovery.** Custom EA/AOS-G/CSP discounts and private hardware quotes (`avd-pricing-overrides/v1`) carry `"exportable": false` and must reside outside `.git` and OneDrive trees (matching `compile_deploy_config.py`). Any `avd-workload-plan/v1` computed with `customOverridesApplied: true` is marked `"exportable": false` (local-only): exact dollar breakdowns (`currentMonthlyTco`, `rightsizedMonthlyTco`, `monthlySavingsUsd`, `costBreakdown`, `costModels`, `estateSummary`, break-even `$/user/mo`) must never be exported alongside host/user counts in public, PR, `avd-ops/brain/estate_rag`, or MCP outputs unless recomputed strictly on retail list (shareable exports carry `customOverridesApplied: true` only with exact override-derived dollars omitted/banded). Egress enforcement spans `redact_guard.py` (enforcing `exportable: false` and aligning `BANNED_TERMS_RE` with ADR 0036), `migration-factory/avdmf`, `t7_crossover_sim.py`, `compile_deploy_config.py`, `scripts/sizing_cost_engine/`, `site/deploy/`, `avd-current-state/site/interrogate/`, and `avd-swarm-mcp`. *(Note: `avd-ops/brain/estate_rag` remains restricted to ADR 0065 §2's `C21`-only allowlist unless amended.)*
+4. **Local-only pricing overrides never leak or permit algebraic rate recovery.** Custom EA/AOS-G/CSP discounts and private hardware quotes (`avd-pricing-overrides/v1`) carry `"exportable": false` and must reside outside `.git` and OneDrive trees (matching `compile_deploy_config.py`). Any `avd-workload-plan/v1` computed with `customOverridesApplied: true` is marked `"exportable": false` (local-only): every override-derived exact dollar, ratio, and prose field (`EXACT_DOLLAR_KEYS`: `currentMonthlyTco`, `rightsizedMonthlyTco`, `monthlySavingsUsd`, `costBreakdown`, `costModels`, `estateSummary`, `breakEvenUsdPerUserMonth`, `pricedCompleteTotalUsd`, `partialSubtotalUsd`, `forStandingLandingZoneMonthlyUsd`, `dualRunPeakMonthUsd`, `recurringMonthlyTco`, `monthlyUsd`, `annualUsd`, `costPerGoodUserHour`, `costPerModeledUserHour`, `deltaMonthlyUsd`, `breakEvenPerUnitUsd`, `monthlyCostUsd`, `floorDeltaUsd`, `effectiveHourlyUsd`, `commitmentHourlyUsd`, `partialMinActiveCommitmentMonthlyUsd`, `breakEvenUtilizationPct`, `forStandingAllocatedInfo`, plus `quoteRequiredAlternatives`, `runnerUpSimplicityCallouts`, and inline currency/whitespace prose variants such as `$\d`, `$ 42`, `USD 42`, `42 USD`, and fullwidth `＄`) must be stripped via `strip_override_dollars()` or recomputed strictly on retail list before leaving local storage. Whenever fields are stripped, `planFingerprint` is recomputed over the stripped projection (or omitted) so discount percentages cannot be brute-forced against the hash. Egress enforcement spans `redact_guard.py` (rejecting `exportable: false`, `customOverridesApplied: true`, `exportMode: "local-attach"`, and `avd-pricing-overrides/v1` across JSON and non-JSON text, aligning `BANNED_TERMS_RE` with ADR 0036), `migration-factory/avdmf`, `t7_crossover_sim.py`, `compile_deploy_config.py`, `scripts/sizing_cost_engine/`, `site/deploy/`, `avd-current-state/site/interrogate/`, and `avd-swarm-mcp`. *(Note: `avd-ops/brain/estate_rag` remains restricted to ADR 0065 §2's `C21`-only allowlist unless amended.)*
 5. **Fail closed on missing prices, stale/future snapshots, and unknown sovereign availability.** Omitted meters, US Gov Windows 365 list prices, US Gov Savings Plans, Azure Local/Hybrid core fees, and unavailable per-SKU RI/SP terms return `"unknown"` / `"unavailable"` / `"quote-required"` — never `$0.00`. Snapshot age uses injectable UTC clock: `age_days < 0` (clock skew) fails closed immediately; `age_days > snapshotWarnDays` fails closed to `"unknown"` for pricing guards / spend gates while allowing offline exploratory TCO display strictly with a visible `stale_price_snapshot` warning banner. Live pricing retains ADR 0064's `60`-minute TTL.
-6. **Zero-network Zone A compatibility and bounded Zone B bundles.** Static browser portals (`site/deploy/`, `avd-current-state/site/interrogate/`, offline `.zip` bundles) operate with `connect-src 'none'` and classic-script compatibility using externally SHA-256-pinned catalogs verified **before `JSON.parse()`** ([ADR 0055](knowledge/decisions/0055-avd-workbench-single-pane-of-glass.md)). Zone B embeds only the hash pin in initial JS and loads region catalog slices as SRI-verified static assets to stay within `<= 80 KB` gz initial JS.
+6. **Zero-network Zone A compatibility and bounded Zone B bundles.** Static browser portals (`site/deploy/`, `avd-current-state/site/interrogate/`, offline `.zip` bundles) keep `connect-src 'none'` using two explicit classic-script transports (zero `fetch()` of `.json` files): (a) on HTTP(S) origins, embed build-time SRI (`sha384-...`) directly in HTML `<script>` tags (or inert `<script type="application/json">` payload tags verified before `JSON.parse()`), and verify raw-LF-byte SHA-256 via WebCrypto **before `JSON.parse()`**; (b) on `file://` offline `.zip` bundles, verify those same payload strings via a pure-JS SHA-256 fallback without requiring secure-context WebCrypto ([ADR 0055](knowledge/decisions/0055-avd-workbench-single-pane-of-glass.md)), noting explicitly that co-located `.zip` pins protect against accidental corruption unless the `.zip` archive itself is verified out-of-band. Zone B evaluates catalogs server-side (zero Zone B browser pricing-slice bloat) to stay within `avd-swarm`'s CI byte budgets (`<= 60 KiB` gz initial JS / `<= 80 KiB` gz per-route JS / `<= 400 KiB` gz total; see §6.3.1 F for the relationship to ADR 0055/0075's `80 KB` / `350 KB` baseline).
 
 ---
 
@@ -100,8 +100,8 @@ Required top-level fields (`additionalProperties: false`):
   - `osDisksMonthly`: `P6_LRS`, `P10_LRS`, `P15_LRS`, `E10_LRS`, `E15_LRS`, `P10_ZRS`, `S10_LRS` (`oneOf` number or `{ "status": "unavailable" }`), including `deprecatedOn: "2028-09-08"` and `autoConvertTo: "StandardSSD_LRS"` metadata on `Standard_LRS`
   - `profileStorage`:
     - `filesPremiumV1Lrs` / `Zrs`: `gibMonthUsd`, `minGiB: 100`, `maxPoolGiB: 102400`, `maxShareIops: 100000`
-    - `filesProvisionedV2SsdLrs` / `Zrs` & `HddLrs` / `Zrs`: `gibHourUsd`, `iopsHourUsd`, `throughputMibpsHourUsd`, `minGiB: 32`, `freeIopsBase`, `freeIopsPerGiB`, `freeThroughputBaseMibps`, `freeThroughputPerGiBMibps`, SSD (`102,400` data IOPS; metadata `35,000` with SMB metadata caching or NFS, `12,000` without caching), HDD (`50,000` data IOPS, `12,000` metadata IOPS, `5,120 MiB/s`; `20,000` IOPS is legacy `StorageV2` HDD PAYG)
-    - `anf`: `standard`, `premium`, `ultra`, `flexible` (+ `flexibleThroughput`) with `gibMonthUsd`, `learnMinPoolTiB: 1`, `federalAvdTemplateFloorTiB: 4` (`oneOf` number or `{ "status": "unavailable" }`)
+    - `filesProvisionedV2SsdLrs` / `Zrs` & `HddLrs` / `Zrs`: `gibHourUsd`, `iopsHourUsd`, `throughputMibpsHourUsd`, `minGiB: 32`, `freeIopsBase`, `freeIopsPerGiB`, `freeThroughputBaseMibps`, `freeThroughputPerGiBMibps`. Per Microsoft Learn (`file-estimate-cost`, `understanding-billing`, live-verified `2026-12-28`): **SSD** includes a flat free baseline of **`3,000 IOPS` and `100 MiB/s`** per share (`freeIopsPerGiB: 0`, `freeThroughputPerGiBMibps: 0`; limits `3,000–102,400` data IOPS, `100–10,340 MiB/s`, metadata `35,000` with SMB metadata caching or NFS / `12,000` without caching; recommendation `3,000 + ceil(1 * GiB)` IOPS and `100 + ceil(0.1 * GiB)` MiB/s); **HDD** includes **zero free baseline (`0 IOPS` / `0 MiB/s`)** (`minGiB: 32`, min `500 IOPS` / `60 MiB/s`, max `50,000` data IOPS, `12,000` metadata IOPS, `5,120 MiB/s`; recommendation `1,000 + ceil(0.2 * GiB)` IOPS and `60 + ceil(0.02 * GiB)` MiB/s; `20,000` IOPS is legacy `StorageV2` HDD PAYG). Both SSD and HDD enforce a **`5×` recommended-value provisioning guardrail** independently on IOPS and throughput (e.g., `32 GiB` SSD -> recommended `3,032 IOPS` -> max `15,160 IOPS`; `32 GiB` HDD -> max `5,035 IOPS`). *(Catalog-refresh follow-up: aligning existing snapshot entries from `freeIopsPerGiB: 1` / `freeThroughputPerGiBMibps: 0.04` to flat `0` plus `5×` guardrail enforcement in `sizing.py` is queued for the next pricing-catalog refresh PR so this spec/hardening PR avoids snapshot SHA/slice churn.)*
+    - `anf`: capacity pools `standard`, `premium`, `ultra`, and `flexible` — each directly holding an hourly GiB-hour `meterOneOf` (`billingUnit: "perHour"`, `priceSemantics: "hourly"`, multiplied by `hoursPerMonthAnnualized` = `730` to compute monthly USD; **never** `gibMonthUsd`), plus `learnMinPoolTiB: 1` and `federalAvdTemplateFloorTiB: 4` (`oneOf` number or `{ "status": "unavailable" }`). Standard provides `16 MiB/s/TiB` and Premium provides `64 MiB/s/TiB`. Separately, `anf.flexibleThroughput` is an hourly **MiB/s-hour** meter whose quantity basis is provisioned MiB/s above free pool throughput (`anfFlexibleThroughputMiBps`, never multiplied by GiB).
   - `networkAndStanding`: `natGatewayHourly`, `natGatewayPerGb`, `publicIpStaticHourly`, `privateEndpointHourly`, `privateEndpointDataProcessedPerGb`, `privateDnsZoneMonthly`, `privateDnsQueriesPerMillion`, `firewallBasicHourly`, `firewallStandardHourly`, `firewallPremiumHourly`, `bastionBasicHourly`, `bastionStandardHourly`, `natGatewayFlowlogsV1`, `networkInterAzEgressPerGb`, `nvaDataProcessedPerGb`, `vpnGatewayVpnGw1Hourly`, `erGatewayStandardHourly`, `helperVmStandardHourly`, `dcrDropProcessingPerGb`, `logAnalyticsIngestionPerGb`, `logAnalyticsExtendedRetentionPerGb`, `logAnalyticsBasicAuxQueryPerGb`, `monitorAlertRuleMonthly`, `sentinelIngestionPerGb`, `defenderForServersHourly`, `backupVaultInstanceMonthly`, `filesSoftDeletedUsagePerGb`, `filesOverflowSnapshotPerGb`, `recoveryServicesVaultBaseMonthly`, `ddosNetworkProtectionMonthly`, `managedHsmStandardB1Hourly` (active `deploy-contract.json` / `T4-calibration-sweep.md` meters; any unpriced meter explicitly `{ "status": "unavailable" }`, never `0`).
   - `windows365Monthly`:
     - Commercial (ingested via maintainer-reviewed fixture): `enterprise`, `flexDedicated` (`maxUsersPerLicense: 3`), `flexShared` (`maxUsersPerLicense: 1`, Global Cloud only), `reserve` (burst/contingency per-seat fee + burst-day quota/overage metadata), keyed by SKU (`2vcpu_8gb_128gb`, `4vcpu_16gb_128gb`, `8vcpu_32gb_256gb`, `16vcpu_64gb_512gb`, `32vcpu_128gb_1tb`, and GPU tiers), plus ANC customer-VNet note and MHN RAM-tiered outbound egress overage rates
@@ -119,7 +119,7 @@ Required top-level fields (`additionalProperties: false`):
 Allows enterprises and US Gov teams to supply EA/AOS-G/CSP unit rates, Windows 365 Gov quotes, Azure Local L1/L2 per-core/active-vCPU fees, AVD Hybrid fees, M365 license delta costs, and Physical PC CapEx/refresh costs without mutating the pinned catalog:
 
 - **Hard disk confinement:** Must reside outside `.git` working trees and OneDrive sync directories (matching `compile_deploy_config.py`).
-- **Hard egress rule:** Carries `"exportable": false`. `redact_guard.py` (enforcing `exportable: false` and aligning `BANNED_TERMS_RE` with ADR 0036), `migration-factory/avdmf`, `t7_crossover_sim.py`, `compile_deploy_config.py`, `scripts/sizing_cost_engine/`, `site/deploy/`, `avd-current-state/site/interrogate/`, and `avd-swarm-mcp` refuse to serialize `avd-pricing-overrides/v1` contents or unbanded override-derived dollar breakdowns into public bundles, draft PRs, MCP responses, or `avd-ops/brain/estate_rag`. Shareable outputs carry `customOverridesApplied: true` and `"pricingBasis": "local-override"` only (recomputed on retail list if exact dollars are requested for export).
+- **Hard egress rule:** Carries `"exportable": false`. `redact_guard.py` (enforcing `exportable: false`, `customOverridesApplied: true`, `exportMode: "local-attach"`, and aligning `BANNED_TERMS_RE` with ADR 0036), `migration-factory/avdmf`, `t7_crossover_sim.py`, `compile_deploy_config.py`, `scripts/sizing_cost_engine/`, `site/deploy/`, `avd-current-state/site/interrogate/`, and `avd-swarm-mcp` refuse to serialize `avd-pricing-overrides/v1` contents or unbanded override-derived dollar breakdowns into public bundles, draft PRs, MCP responses, or `avd-ops/brain/estate_rag`. `public-redacted` and MCP outputs **reject** `exportable: false`, `customOverridesApplied: true`, `exportMode: "local-attach"`, and `pricingBasis: "local-override"`. Any shareable output must either be recomputed strictly on retail list (`pricingBasis: "retail-list"`, `customOverridesApplied: false`, `exportable: true`) or remain a local-only stripped summary with zero override-derived dollars and recomputed/omitted `planFingerprint`.
 
 ### 2.3 `avd-workload-plan/v1` (Unified Output Contract)
 
@@ -128,7 +128,8 @@ Single contract consumed by `Interrogate`, `Deploy`, `Migration Factory`, `avd-c
 - `schema`: `"avd-workload-plan/v1"`
 - `exportMode`: `"local-attach" | "public-redacted"` (public/issue/PR/MCP flows reject `"local-attach"`)
 - `exportable`: boolean (`false` whenever `customOverridesApplied == true` or raw local-only fields exist)
-- `planFingerprint`: `^sha256:[0-9a-f]{64}$` (Unicode NFC + integer-cent rounded RFC 8785 JCS strictly over visible surviving exported projection; excludes suppressed `< 10` cohorts)
+- `planFingerprint`: `^sha256:[0-9a-f]{64}$` (RFC 8785 JCS over `round_half_away_from_zero` 2dp USD / 4dp unit-hour decimals and Unicode NFC-normalized visible surviving projection, rejecting lone surrogates and post-NFC key collisions; excludes suppressed `< 10` cohorts; `cohortId` uses an injected fixed salt strictly in golden parity tests).
+- **Suppressed-cohort billing vs. privacy policy:** Internal `local-attach` runs compute Layer C `forStandingLandingZoneMonthlyUsd` across all estate hosts (including suppressed `< 10` cohorts). `public-redacted` exports lock strictly to **visible surviving hosts only (`survivingCohortsOnly: true`)** so suppressed `< 10` host counts cannot be recovered from standing totals. Complementary-suppression tie-breaking selects the smallest surviving `userCount` first, then lexicographic `cohortId`. Whenever `hasSuppressedSmallCohorts: true` in `public-redacted` exports, `candidates[].sizing.hosts`, `currentVsRightsized.currentHostCount`/`rightsizedHostCount`, `win365-handoff/v1` `licenseCount` (`licenseCountBand`, e.g., `"10-24"`, `"25-49"`, `"50+"`), and linear 1:1 dollar figures derivable by dividing by public retail SKU prices must be binned or suppressed rather than emitting exact headcounts.
 - `pricingCatalogSha256`: external pinned raw-LF-byte SHA-256 of the exact `avd-pricing-catalog/v1` snapshot used
 - `pricedAtUtc`: timestamp from catalog + `stalePriceSnapshot` (bool)
 - `pricingBasis`: `"retail-list" | "local-override" | "mixed-with-quote-required"`
@@ -173,11 +174,13 @@ Add non-identifying per-pool sizing facts to `current-state-facts.schema.json` (
 
 - `hostPools/*/sizing`: `{ vmSize, osDiskSku, osDiskGiB, maxSessionLimit, currentHostCount, deallocatedHostCount, sessionHostConfigEnabled }`
 - `hostPools/*/regionalCapacityStatus`: `"available" | "constrained" | "quota-exceeded" | "unknown"` (optional least-privilege check adopting `microsoft/capacity-toolkit` patterns: `Microsoft.Compute/skus/read`, `Microsoft.Compute/locations/usages/read`, and workspace-scoped Log Analytics Reader; disclose explicitly if subscription `Reader` is used; fail closed to `"unknown"` on denied/partial reads).
-- `Export-AvdInsightsUsage.ps1` emits `C27` (`avd-measured-usage/v1`): parameterized KQL over **Analytics tables only** (never Basic/Auxiliary LA queries, which ADR 0055 §2 classifies as L2 metered with `0 GB` default allowance), bounded timespan/row caps, stripping `SessionHostName`, UPNs, client IPs, and ARM resource IDs, adding optional `memoryPerUserGiB.p99`, and requiring `n` (minimum sample count), `quantileMethod`, and aggregation window alignment metadata per [ADR 0059](knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md).
+- `Export-AvdInsightsUsage.ps1` emits `C27` (`avd-measured-usage/v1`): parameterized KQL over **Analytics tables only** (never Basic/Auxiliary LA queries, which ADR 0055 §2 classifies as L2 metered with `0 GB` default allowance), bounded timespan/row caps, stripping `SessionHostName`, UPNs, client IPs, and ARM resource IDs, adding optional `memoryPerUserGiB.p99`, and requiring `n` (minimum sample count), `quantileMethod`, `telemetryIntegrity` (`dailyCapTruncated`, `ingestionFlushComplete`, `allLogsUsed` for `kql-tdigest` exports), and aggregation window alignment metadata per [ADR 0059](knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md). `measurementGate.passed` is defined deterministically as `windowDays >= 14`, coverage `>= 80%`, `n >= 100` for `p99` (`n >= 20` for `p95`), and `peakIncluded == true`.
 
 ### 2.6 Normative JSON Contract Shapes (`additionalProperties: false`)
 
 The minimal skeletons below lock field names, types, and fail-closed wrappers so `avd-assess` JSON Schemas and Wave 1 Python/JS/PowerShell implementations match byte-for-byte.
+
+**Normative relative-path allowlist (`catalogPath`, `seedRef`, `writtenCostEstimateCeiling744Ref`):** Every relative path string emitted or read inside contract payloads must match `^[a-zA-Z0-9._/-]+$` with zero `..` segments, no leading `/`, no backslashes, no drive letters (`C:`), no UNC prefixes (`\\`), and no alternate data streams (`:`).
 
 #### `data/pricing/retail-catalog.lock.json` & `oneOf` Meter Wrapper
 
@@ -265,7 +268,7 @@ The minimal skeletons below lock field names, types, and fail-closed wrappers so
           "isParetoOptimal": true,
           "opsOverheadTier": "azure-iaas-managed",
           "costBreakdown": {
-            "compute": 721.60,
+            "compute": 1369.28,
             "computeMeterName": "windowsPaygHourly",
             "osDisk": 78.84,
             "profileStorage": 325.80,
@@ -276,7 +279,7 @@ The minimal skeletons below lock field names, types, and fail-closed wrappers so
             "dualRunOneTime": 0.00,
             "physicalPcBaseline": 0.00
           },
-          "costPerGoodUserHour": 0.0928
+          "costPerGoodUserHour": 0.0986
         }
       ],
       "recommendation": {
@@ -290,10 +293,10 @@ The minimal skeletons below lock field names, types, and fail-closed wrappers so
     }
   ],
   "estateSummary": {
-    "pricedCompleteTotalUsd": 1126.24,
+    "pricedCompleteTotalUsd": 1773.92,
     "partialSubtotalUsd": 0.00,
     "unpricedCohortCount": 0,
-    "forStandingLandingZoneMonthlyUsd": 1281.04,
+    "forStandingLandingZoneMonthlyUsd": 1202.20,
     "hasQuoteRequiredTargets": false,
     "hasUnknownMeters": false,
     "dualRunPeakMonthUsd": 0.00,
@@ -338,13 +341,19 @@ The minimal skeletons below lock field names, types, and fail-closed wrappers so
   "sessionHostConfigEnabled": false
 }
 
-// C27 quantile metadata block (per metric / window)
+// C27 quantile metadata block (per metric / window; ADR 0059 tail-resolution floors: n >= 100 for p99, n >= 20 for p95, n >= 10 for p90)
+// KQL exports emit "kql-tdigest" with telemetryIntegrity; locally sorted raw series emit "exact-hf7". If memoryPerUserGiB.p99 is absent, fail closed (never silently substitute p95).
 {
   "n": 1440,
-  "quantileMethod": "linear-r7-inclusive",
+  "quantileMethod": "kql-tdigest",
   "windowDays": 14,
   "windowStartUtc": "2026-12-14T00:00:00Z",
-  "windowEndUtc": "2026-12-28T00:00:00Z"
+  "windowEndUtc": "2026-12-28T00:00:00Z",
+  "telemetryIntegrity": {
+    "dailyCapTruncated": false,
+    "ingestionFlushComplete": true,
+    "allLogsUsed": true
+  }
 }
 ```
 
@@ -371,7 +380,7 @@ For each cohort and each candidate Azure VM SKU `s` in `avd-pricing-catalog/v1`:
 - **Fail-closed domain guards:** Reject SKUs/inputs where `cpu_p95_per_user <= 0`, `mem_p99_per_user <= 0`, `s.memoryGiB <= os_overhead_gib`, `gpu_required && s.gridIncludedMaxUsers <= 0`, or computed `max_sessions < 1`.
 - **Coincident vs. marginal percentiles:** Prefer coincident host-level aggregate percentiles from `C27`/`C25` when available; when sizing strictly from marginal per-user `p95`/`p99` tails, label the result explicitly as a conservative upper bound (non-additive across simultaneous users).
 
-1. **Usable capacity at target utilization** (`u_target = 0.80`, matching ADR 0062 packing discipline):
+1. **Usable capacity at target utilization** (`u_target = 0.80`, matching ADR 0062 packing discipline; intentional multi-session packing override relative to ADR 0059's `0.60` default simulation ceiling):
    - `usable_ram_gib = s.memoryGiB - os_overhead_gib` (`os_overhead_gib` defaults to `3.0 GiB` Win11 multi-session prior, overridable by `C25`).
    - `cpu_cap = floor((s.vcpu * u_target) / cpu_p95_per_user)` (with `s.vcpu * max_users_per_vcpu` guidance fallback on Tier 1).
    - `mem_cap = floor((usable_ram_gib * u_target) / mem_p99_per_user)` — closing `design.py`'s `p95`-only memory gap.
@@ -386,12 +395,12 @@ For each cohort and each candidate Azure VM SKU `s` in `avd-pricing-catalog/v1`:
 3. **OS disk & profile storage sizing:**
    - OS disk: Prefer **Ephemeral** (`tempDiskGiB` / `cacheDiskGiB` fit verified against OS image size, `s.ephemeralOsEligible == true`) **only** on Commercial pooled hosts with Session Host Configuration; note Ephemeral VMs delete/re-image rather than stop-deallocate, and disclose `automatedHostPool.bicep`'s forced `CustomerManaged` (KV purge protection) / `CustomerManagedHSM` (`$3+/hr` + 7–90d soft-delete) and `KeepOne` orphan-host billing before recommending Ephemeral + Session Host Configuration. Otherwise use Managed Disk (`P6`/`P10`/`P15`/`E10`). Never select Ephemeral in US Gov.
    - Profile capacity (packing ceiling included **once** — do not double-count `1.25 * (1 / 0.80) = 1.5625x`): `required_gib = ceil(user_count * profile_p95_gib * 1.25)`. Share count is `ceil(required_gib / share_cap_gib)` directly because `required_gib` already includes the `1 / 0.80` packing headroom. *(Tracked Wave 1 regression delta vs. `design.py`'s legacy `1.20` factor.)*
-   - Profile IOPS: Size storage tier performance and the `storage-storm-clip` gate strictly to **true peak morning logon storm** `peak_storm_iops = ceil(peak_concurrent_users * storm_iops_p95)`. Compute blended usage `monthly_avg_iops = peak_concurrent_users * (0.75 * steady_iops_p95 + 0.25 * storm_iops_p95)` strictly for monthly Provisioned v2 usage charges with storm hours counted separately. *(Tracked Wave 1 regression delta vs. legacy `0.85/0.15` blend.)*
-   - Storage tier ceilings: Compare `Azure Files Provisioned v1` (`minGiB: 100`, `100,000` IOPS/share ceiling, pack `<= 80,000` IOPS/share), `Provisioned v2 SSD/HDD` (`minGiB: 32`, free baseline + incremental IOPS/throughput meters; SSD `102,400` data IOPS, metadata `35,000` with SMB metadata caching or NFS / `12,000` without; HDD `50,000` data IOPS, `12,000` metadata IOPS, `5,120 MiB/s`), and `ANF Standard/Premium/Ultra/Flexible` (`learnMinPoolTiB: 1` / `federalAvdTemplateFloorTiB: 4`, throughput-bound sizing).
+   - Profile IOPS: Size storage tier performance and the `storage-storm-clip` gate strictly to **true peak morning logon storm** `peak_storm_iops = ceil(peak_concurrent_users * storm_iops_p95 * storm_arrival_factor)` (`storm_arrival_factor` in `(0, 1]`, default `1.0` conservative simultaneous-arrival bound when arrival-window telemetry is absent). `monthly_avg_iops` (`0.75 * steady_iops_p95 + 0.25 * storm_iops_p95`) is retained **strictly as an informational blended metric** and is **never** used for Provisioned v2 billing.
+   - Storage tier ceilings & billing: Compare `Azure Files Provisioned v1` (`minGiB: 100` per share, `billable_gib = max(required_gib, shares_required * min_gib)`, `100,000` IOPS/share ceiling, pack `<= 80,000` IOPS/share), `Provisioned v2 SSD/HDD` (`minGiB: 32` per share; bills **provisioned peak IOPS and throughput** × `730` hr/mo above the share's free baseline — SSD flat `3,000 IOPS` / `100 MiB/s`, HDD zero `0 IOPS` / `0 MiB/s`, never consumed average — with conservative throughput prior `max(60, peak_storm_iops * 16 / 1024)` MiB/s when omitted and multi-share sharding enabled by default; SSD `102,400` data IOPS, `10,340 MiB/s` max throughput, metadata ceiling gated by `smbMetadataCaching`: `35,000` cached/NFS vs. `12,000` uncached; HDD `50,000` data IOPS, `12,000` metadata IOPS, `5,120 MiB/s`; subject to Microsoft Learn's `5×` recommended-value provisioning guardrail independently on IOPS and throughput — catalog-field alignment to flat `0` per-GiB baseline and `5×` enforcement queued for next catalog refresh), and `ANF Standard/Premium/Ultra/Flexible` (hourly GiB-hour `perHour` meter × `730` hr/mo; `learnMinPoolTiB: 1` / `federalAvdTemplateFloorTiB: 4`, e.g., 4 TiB ANF Standard on `centralus` = `4096 * 0.000202 * 730 = $604.00/mo`; throughput limits `16 MiB/s/TiB` Standard, `64 MiB/s/TiB` Premium).
 
 ### 3.3 Brownfield UX Safety Gate (Anti-Naive-Downsizing)
 
-Before recommending any SKU downsize, host reduction, or higher session density on an existing `C11` + `C27` host pool, evaluate the UX gate (`tune-rightsize.md` rule: *fix UX first, rates last*). Target sizing in §3.2 uses `u_target = 0.80` for headroom; the brownfield gate blocks downsizing existing/overridden pools above `85%` aggregate host utilization:
+Before recommending any SKU downsize, host reduction, or higher session density on an existing `C11` + `C27` host pool, evaluate the UX gate (`tune-rightsize.md` rule: *fix UX first, rates last*). Target sizing in §3.2 uses `u_target = 0.80` for headroom; the brownfield gate blocks downsizing existing/overridden pools above `85%` aggregate host utilization (both `0.80` and `0.85` are intentional multi-session packing overrides relative to ADR 0059's `0.60` default simulation ceiling):
 
 - Block downsizing (`uxGateBlocked: true`) if **any** condition triggers:
   - `logonDurationSeconds.p95 > 45` (`logon-hot`)
@@ -417,8 +426,8 @@ Simulates **all `730` calendar hours/month** deterministically (falling back to 
   - Optional `+1` pre-start ramp-up lead hour before morning storm + `drain_buffer(h)` (hosts remaining active while draining disconnected/sign-out sessions) + scheduled patching window hours
   - `active_hosts_biz(h) = clamp(ceil(active_users(h) / max_sessions) + drain_buffer(h), minActiveHosts, totalHosts)`
 - For the remaining `off_hours_month` weekend/holiday hours (`202` hrs at 22 business days): apply `minActiveHosts_offhours` (defaulting to `minActiveHosts` when 24×7 floor is configured, or `0` when weekend shutdown is configured).
-- `active_host_hours = sum_biz_hours + (off_hours_month * minActiveHosts_offhours) + patching_host_hours`; `deallocated_host_hours = max(0, (totalHosts * 730) - active_host_hours)`; `autoscale_duty_cycle_pct = (active_host_hours / (totalHosts * 730)) * 100`.
-- Personal pools with `Start VM on Connect` + hibernation/deallocation model `active_host_hours` separately from persistent OS disk billing (`totalHosts * os_disk_monthly`, which bills 24x7 even while deallocated). Note Ephemeral hosts delete/re-image rather than deallocate.
+- `active_host_hours = sum_biz_hours + (off_hours_month * minActiveHosts_offhours) + patching_host_hours` (validated `active_host_hours <= totalHosts * 730`); `deallocated_host_hours = (totalHosts * 730) - active_host_hours` (guarding against negative values from overlapping patching windows); `autoscale_duty_cycle_pct = (active_host_hours / (totalHosts * 730)) * 100`.
+- Personal pools with `Start VM on Connect` + hibernation/deallocation model `active_host_hours` separately from persistent OS disk billing (`totalHosts * os_disk_monthly`, which bills 24x7 even while deallocated). Note Ephemeral hosts delete/re-image rather than deallocate. Guest-OS shutdown (`Stopped` ≠ `Deallocated`) continues billing **both VM compute and Defender for Servers**.
 - **Lab spend-ceiling separation:** `site/deploy/`'s `written-cost-estimate/v2` continues to run all `estimateCost()` controls (`horizonDays`, `isLab` `horizonHours`, `744 * hosts`) unconditionally for `go batch` approvals.
 
 ### 4.2 Five-Model Commitment Math & RI Trap Detection
@@ -434,9 +443,9 @@ Compute monthly and annual (`12 * 730`) compute cost. **Fail-safe default:** def
 | **`3Y Reserved Instance`** | `totalHosts * (ri3yTotal / 26280) * 730` | `commitmentBase + (windowsPaygHourly - ahbHourly) * active_host_hours` | Per-SKU (may be `"unavailable"`) |
 
 - **Leap-year convention:** `8760` (`730 * 12`) and `26280` (`730 * 36`) match `t7_crossover_sim.py` and intentionally ignore leap days so February comparisons stay stable.
-- **Break-even utilization:** Computed on the canceling base rate: `breakEvenPct = (commitmentHourly / ahbHourly) * 100`.
+- **Break-even utilization:** Computed on the canceling base rate (guarded by `ahbHourly > 0`): `breakEvenPct = (commitmentHourly / ahbHourly) * 100`.
 - **Automatic 24/7 RI Trap alert:** Set `riTrapDetected: true` whenever `autoscale_duty_cycle_pct < breakEvenPct`.
-- **Partial-commitment sensitivity row:** Alongside the 100%-fleet RI-trap alert, compute `partialMinActiveCommitment = (minActiveHosts * 730 * commitmentHourly) + max(0, active_host_hours - minActiveHosts * 730) * activePaygHourly` so operators see when covering the always-on floor with RI/SP + burst PAYG beats pure PAYG.
+- **Partial-commitment sensitivity & 3Y liability:** Alongside the 100%-fleet RI-trap alert, compute `partialMinActiveCommitment = (minActiveHosts * 730 * commitmentHourly) + (0 if ahubEligibleAttested else (windowsPaygHourly - ahbHourly) * min(active_host_hours, minActiveHosts * 730)) + max(0, active_host_hours - minActiveHosts * 730) * activePaygHourly` (failing closed on `windowsPaygHourly < ahbHourly` rate inversions) so operators see when covering the always-on floor with RI/SP + burst PAYG beats pure PAYG. Surface total 36-month non-cancelable commitment exposure (`ri3yTotal * totalHosts` or `36 * totalHosts * 730 * sp3yHourly`) alongside monthly/annual figures so lock-in risk is explicit.
 
 ### 4.3 Layered TCO Components & Disclosure Invariant
 
@@ -459,10 +468,12 @@ All `FOR` presets apply **once per landing-zone hub (`sub-*`)** inside `estateSu
 | **`none`** | `0` | `0` | `0` | `0` | `0` | `0` | `0` (non-apples-to-apples vs. W365) |
 | **`nz_clean`** | `0` | `0` | `0` | `0` | `0` | `0` | `$1.70/mo` minimal Entra-only standing baseline |
 | **`nz_clean_with_jit_dr`** | `0` | `0` | `0` | `0` | `0` | `0` | `nz_clean` + `$5.00/mo` JIT recovery baseline |
-| **`ent_std_q3_floor`** | `1` Standard (`730h`) | `5` (`730h` ea) | `3` zones | `1` Standard (`730h`) | `$0.02/node-hr` (`active_host_hours` + idle floor) | `1 GB/host/mo`, billable `max(0, totalEstateHosts - 5)` (`0` grant if workspace reused) | `0` (Files v1 in Layer B) |
-| **`ent_std_q4_e5`** | `1` Standard (`730h`) | `5` (`730h` ea) | `3` zones | `1` Standard (`730h`) | `$0.0137/node-hr` (MDATP benefit) | `1 GB/host/mo`, billable `max(0, totalEstateHosts - 5)` (`0` grant if workspace reused) | `0` (Files v1 in Layer B) |
-| **`ent_full_q4_e5_anf`** | `1` Premium (`730h`) | `5` (`730h` ea) | `3` zones | `1` Standard (`730h`) | `$0.0137/node-hr` (MDATP benefit) | `1 GB/host/mo`, billable `max(0, totalEstateHosts - 5)` (`0` grant if workspace reused) | `4 TiB` ANF Standard pool floor (`federalAvdTemplateFloorTiB`) |
-| **`nz_leaked` (diagnostic)** | `0` | `4` (`730h` ea) | `0` | `0` | `0` | `15 GB/mo` uncapped (`10 GB` billable) | `1` idle NAT Gateway (`730h`, `$32.85/mo`) -> `$91.35/mo` total |
+| **`ent_std_q3_floor`** | `1` Standard (`730h`) | `5` (`730h` ea) | `3` zones | `1` Standard (`730h`) | `defenderForServersHourly` (`$0.02/node-hr` × estate `active_host_hours`) | `1 GB/host/mo`, billable `max(0, totalEstateHosts - 5)` (`0` grant if workspace reused) | `0` (Files v1 in Layer B; NAT GW + Static PIP added if `defaultRouting == "nat"`) |
+| **`ent_std_q4_e5`** | `1` Standard (`730h`) | `5` (`730h` ea) | `3` zones | `1` Standard (`730h`) | `defenderForServersP2MdatpHourly` (`$0.0137/node-hr` × estate `active_host_hours`) | `1 GB/host/mo`, billable `max(0, totalEstateHosts - 5)` (`0` grant if workspace reused) | `0` (Files v1 in Layer B; NAT GW + Static PIP added if `defaultRouting == "nat"`) |
+| **`ent_full_q4_e5_anf`** | `1` Premium (`730h`) | `5` (`730h` ea) | `3` zones | `1` Standard (`730h`) | `defenderForServersP2MdatpHourly` (`$0.0137/node-hr` × estate `active_host_hours`) | `1 GB/host/mo`, billable `max(0, totalEstateHosts - 5)` (`0` grant if workspace reused) | Unused `4 TiB` ANF Standard pool floor delta `max(0, 4096 - total_cohort_anf_gib) * rate * 730` (`$604.00/mo` `centralus` at `0 GiB` in Layer B; `$0.00/mo` once Layer B covers `>= 4,096 GiB`) |
+| **`nz_leaked` (diagnostic)** | `0` | `4` (`730h` ea, `$29.20`) | `0` | `0` | `0` | `15 GB/mo` LA-only (`$2.76/GB`, `sentinelIncluded: false`, `10 GB` billable = `$27.60`) | `1` idle NAT Gateway (`$32.85`) + `1` Static PIP (`$3.65`) + `$1.70` `fixedMiscMonthlyUsd` -> `$95.00/mo` total (`centralus`) |
+
+Unpriced/unavailable residual meters (`backup:not-modeled`, `natGatewayPerGb`, `privateEndpointDataProcessedPerGb`, `privateDnsQueriesPerMillion`, `dcrDropProcessingPerGb`, `logAnalyticsExtendedRetentionPerGb`, `monitorAlertRuleMonthly`, `backupVaultInstanceMonthly`, `filesSoftDeletedUsagePerGb`, `managedHsmStandardB1Hourly`, etc.) are populated dynamically into `tcoDisclosure.excludedMeters`. When `sessionHostConfigEnabled` (`automatedHostPool`) is enabled on multi-session AVD candidates, `status` is set to `"partial-quote-required"` (`statusReason: "automated-host-pool-unmodeled-residual-meters"`) and `automatedHostPool:{helperVm,managedHsm,keepOneOrphanHosts}` are recorded in `excludedMeters`. Teardown/retention disclosures also flag Managed HSM `7–90d` soft-delete billing (`$504–$6,480/HSM` until purged), Azure Files soft-deleted share retention billing, and Log Analytics `31`-day commitment-tier lock-in / non-refundable `Purge` behavior.
 4. **Layer D — Optional Licensing, External Access, Dual-Run & Physical PC Baseline:**
    - M365/Windows Enterprise/VDA/RDS CAL marginal delta (user-supplied or skipped with explicit `"assumed already owned"` badge).
    - AVD External Per-User Access (`$5.50`/`$10.00` commercial client OS only; emits mandatory warning: **isolate in a separate subscription or licensed internal users are double-charged**).
@@ -536,14 +547,14 @@ Each surviving candidate is evaluated on **four un-blended dimensions** (strictl
 
 1. **Recurring Monthly TCO & `$/good-user-hour`** (`partial-quote-required` sorts separately so unpriced Gov W365 / HCI does not falsely win at `$0`).
 2. **Ops Overhead Tier:** `saas-managed` (`win365-*`) < `azure-iaas-managed` (`avd-*`) < `customer-hci-hybrid` (`azure-local`, `avd-hybrid`) < `local-pc` (`retain-physical-pc`).
-3. **UX, Latency & Isolation Fit:** `C25` empirical standing (`replicated` > `pilot` > `prior`), RTT bracket, noisy-neighbor isolation (`1:1` vs. `pooled`).
-4. **Sovereign & Governance Fit:** Private Link availability, ephemeral/CMK disk eligibility, customer-controlled region residency.
+3. **UX, Latency & Isolation Fit (closed ordinal tuple `uxIsolationFitRank`):** `standing_rank * 2 + isolation_bonus`, where `standing_rank` is `{"replicated": 2, "pilot": 1, "prior": 0}` and `isolation_bonus` is `1` for dedicated/1:1 targets (`avd-personal`, `win365-enterprise`, `win365-flex-dedicated`, `retain-physical-pc`) and `0` for pooled/multi-session. Higher ranks strictly dominate.
+4. **Sovereign & Governance Fit (closed ordinal rank `sovereignFitRank`):** `2` when sovereign/non-commercial residency and governance controls match (`cloudEnvironment != "commercial"`), else `1` (higher ranks strictly dominate).
 
 Selection rule (deterministic, zero opaque weights):
 
-- **Recommended Primary:** Lowest fully priced, UX-valid candidate matching the estate's `avd-design-philosophy/v1` posture (tie-break: lower `opsOverheadTier`, then higher `C25` standing, then deterministic `targetId` alphabetical order, then SKU alphabetical order).
+- **Recommended Primary:** Must satisfy `isParetoOptimal: true` and `uxGateBlocked != true`. Picks the lowest fully priced, UX-valid candidate matching the estate's `avd-design-philosophy/v1` posture (`licenseTier`/`infraPosture`: `"saas-first"` prefers `win365-*`, `"azure-iaas"` prefers `avd-*`, `"hybrid-first"` prefers `azure-local`/`avd-hybrid`, `"undecided"` evaluates all feasible targets equally without preference). Tie-break: lower `opsOverheadTier`, then higher `C25` standing, then deterministic `targetId` alphabetical order, then SKU alphabetical order.
 - **Zero-priced-candidates fallback:** When zero candidates are fully priced (e.g., air-gapped or US Gov cohorts without local overrides), set `primaryCandidateId: null` and `primaryStatus: "quote-required-only"`.
-- **Simplicity Runner-Up Callout:** Highlight any feasible lower-ops-tier candidate whose recurring Monthly TCO is within **`<= 15%`** (configurable parameter, default `0.15`) of the primary; when primary TCO is `$0` (100% pre-owned licenses), suppress ratio division and emit an explicit absolute-dollar delta callout (`+$XX/mo`).
+- **Simplicity Runner-Up Callout:** Evaluates **`priced` candidates only** (never `partial-quote-required`). Highlights any feasible lower-ops-tier candidate satisfying `alt.recurringMonthlyTco <= primary.recurringMonthlyTco * (1 + threshold)` (default `threshold = 0.15`); when primary TCO is `$0` (100% pre-owned licenses), suppress ratio division and emit an explicit absolute-dollar delta callout (`+$XX/mo`).
 - **Quote-Required Alternative:** Surface unpriced strong candidates in `runnerUpCandidateIds[]` with `status: "partial-quote-required"` and break-even threshold expressed in **each target's native billing unit** with explicit canceling layers (e.g., `"Wins vs. AVD primary if quoted <= $XX/user/mo"` for W365, or `$/physical-core/mo + $/active-vCPU/mo` for Azure Local per ADR 0069 §4).
 
 ---
@@ -559,7 +570,7 @@ Selection rule (deterministic, zero opaque weights):
   - Refactor `migration-factory/src/avdmf/core/{analyze,design,verify}.py` to call `scripts/sizing_cost_engine/`, add `avd-hybrid` / `win365-flex-shared` / `win365-reserve` / `retain-physical-pc` placement, and emit `deploy-config-seed` + `byo-deployer-handoff/v1` + `win365-handoff/v1` alongside optional legacy `C14`. Track `1.20 -> 1.25` packing, storm-IOPS peak sizing, and `frontline -> flexDedicated` key rename as explicit Wave 1 regression deltas.
   - Refactor `scripts/finops/t7_crossover_sim.py` to read `retail-catalog.snapshot.json` (shadow-diff before retiring `t7_pricing_snapshot_centralus.json`).
   - Refactor `scripts/interrogation/compile_deploy_config.py`, `scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1` (preserving dual-compiler parity), and `interrogate.py` `evaluate_cost_guard()` to read `retail-catalog.snapshot.json` (shadow-diff before retiring `constraints.yaml`'s `retailRateSnapshot`).
-  - **Wave 1 rollback trigger:** Any shadow-diff divergence exceeding `$0.01` on identical legacy inputs, broken `refresh_retail_prices.py --check`, or failed `ConvertFrom-AvdIntakeToDeployConfig.ps1` parity reverts the cutover PR while retaining the old snapshot files.
+  - **Wave 1 rollback trigger:** Any shadow-diff divergence exceeding `$0.01` on unchanged cohorts/meters (excluding the 3 explicitly tracked Wave 1 regression deltas above: `1.20 -> 1.25` packing, storm-IOPS peak sizing, and `frontline -> flexDedicated` rename), broken `refresh_retail_prices.py --check`, or failed `ConvertFrom-AvdIntakeToDeployConfig.ps1` parity reverts the cutover PR while retaining the old snapshot files.
 - **Collectors (`avd-current-state`):** Add `Export-AvdInsightsUsage.ps1` (`C27`, Analytics-only parameterized KQL, optional `p99` memory, `n`/`quantileMethod`/window metadata), emit redacted `C11` `hostPools/*/sizing`, and add optional least-privilege regional SKU/quota probe (`capacity-toolkit` pattern).
 
 #### 6.1.1 Wave 1 CLI & Module Contracts (`avd-ops`, Pure Python 3 Stdlib)
@@ -570,11 +581,11 @@ Selection rule (deterministic, zero opaque weights):
 - **`scripts/sizing_cost_engine/`**
   - Modules: `pricing.py` (pre-parse lockfile verification + unit conversion), `sizing.py` (multi-SKU equations + domain guards), `ux_gate.py` (brownfield aggregate host-load & storm gates), `autoscale.py` (`730`-hr calendar simulation), `tco.py` (5-model + Layers A–D + `T4` `forPresetQuantities`), `placement.py` (3-stage elimination/Pareto/tie-break), `handoffs.py` (`deploy-config-seed`, `byo-deployer-handoff/v1`, `win365-handoff/v1`, `retain-local`), `canonical.py` (integer-cent math, Unicode NFC, RFC 8785 JCS, `planFingerprint`, `exportable: false` egress enforcement).
   - CLI: `py -3 -m scripts.sizing_cost_engine --intake <path> --catalog <path> --lock <path> [--overrides <path>] [--c11 <path>] [--c27 <path>] [--export-mode local-attach|public-redacted] [--now-utc <iso>] --out <path>`
-  - Exit codes: `0` valid plan emitted, `1` fail-closed / blocked / unverified catalog or clock skew, `2` invalid input / schema / override-egress violation.
+  - Exit codes: `0` valid plan emitted, `1` fail-closed / blocked / unverified catalog or clock skew, `2` invalid input / schema / override-egress violation (combining `--overrides` with `--export-mode public-redacted` exits `2` unless `--export-mode local-attach` is selected).
 
 ### 6.2 Wave 2 — Zone A Offline Browser Integration (`avd-ops` + `avd-current-state`)
 
-- Verify `retail-catalog.snapshot.json` raw-LF-byte SHA-256 via WebCrypto **before `JSON.parse()`** against the external build pin, keeping `connect-src 'none'` on `site/deploy/` and Zone A CSP intact. Load region catalog slices as SRI-verified static assets (`<= 80 KB` gz initial JS budget compatibility).
+- Verify `retail-catalog.snapshot.json` raw-LF-byte SHA-256 **before `JSON.parse()`** against the external build pin, keeping `connect-src 'none'` on `site/deploy/` and Zone A CSP intact: HTTP(S) origins embed build-time SRI (`sha384-...`) directly in HTML `<script>` tags (or inert `<script type="application/json">` payload tags verified before `JSON.parse()`), while `file://` offline `.zip` bundles verify those same payload strings via a pure-JS SHA-256 fallback (no `fetch()` of `.json` files; co-located `.zip` pins protect against accidental corruption unless the `.zip` archive is verified out-of-band).
 - **Untrusted `avd-workload-plan/v1` import/export guards (`site/deploy/`):** Enforce `exportMode` discrimination (reject `"local-attach"` in public/issue flows), `deploy-core.js`-equivalent pre-parse bounds (`maxJsonBytes: 524288`, `maxJsonDepth: 12`, duplicate-key rejection, reserved/prototype-key rejection for `__proto__`/`constructor`/`prototype`/`PS*`, smuggling-char rejection, `additionalProperties: false`, zero filesystem reads from imported fields), `planFingerprint` verification, catalog recomputation of Step 2 `written-cost-estimate/v2` ceilings (rejecting forged lower ceilings), raw-HTML-free Markdown (`https:` links only, no images per ADR 0055), `textContent`-only DOM rendering, and CSV formula neutralization.
 - Upgrade `avd-current-state/site/interrogate/` JS modules to emit `avd-workload-plan/v1` with **100% Python/JS/PowerShell parity**: integer-cent math (or explicit half-away-from-zero rounding) + Unicode NFC normalization prior to RFC 8785 JCS hashing (`workload-conformance-transcripts.json` extended with placement/cost and `Export-AvdInsightsUsage.ps1` percentile vectors).
 - Maintain classic-script `file://` `.zip` offline bundle compatibility (zero ES module CORS failures, zero external CDNs).
@@ -582,9 +593,9 @@ Selection rule (deterministic, zero opaque weights):
 
 #### 6.2.1 Exact `planFingerprint` Algorithm (Python / Node / Browser / PowerShell Parity)
 
-1. Perform all USD arithmetic in **integer cents** (or `round_half_away_from_zero` strictly to `2` decimals for USD totals and `4` decimals for `$/good-user-hour` / unit-hour rates — never Python banker's rounding `round()`).
-2. Normalize every string value and key to **Unicode NFC**.
-3. Construct the **visible surviving exported projection** (excluding `planFingerprint` itself and any suppressed `< 10` cohorts or complementary cells).
+1. Round all serialized numeric values deterministically using **`round_half_away_from_zero`** strictly to `2` decimals for USD totals and `4` decimals for `$/good-user-hour` / unit-hour rates (never Python banker's rounding `round()`). Intermediate sums may use integer cents internally, but canonical JSON emits decimal numbers (`2dp` USD / `4dp` unit-hour).
+2. Normalize every string value and key to **Unicode NFC** (a `workload-plan/v1`-specific rule distinct from ADR 0062/0065 `interrogation` JCS vectors), **rejecting lone UTF-16 surrogates and post-NFC duplicate object keys**.
+3. Construct the **visible surviving exported projection** (excluding `planFingerprint` itself and any suppressed `< 10` cohorts or complementary cells). Golden parity tests inject a fixed deterministic salt (`>= 128`-bit) for `cohortId`; production exports use a per-export random CSPRNG salt.
 4. Reject `NaN`, `Infinity`, `-Infinity`, and numbers with `|n| > 2^53 - 1`.
 5. Serialize strictly via **RFC 8785 JCS** canonical UTF-8 bytes (no BOM, LF-clean).
 6. Hash with SHA-256 and emit `"sha256:" + lowercaseHexDigest64`.
@@ -596,16 +607,130 @@ Must pass **all 7 Fold Gate criteria** in [ADR 0055](knowledge/decisions/0055-av
 1. `ADR 0074` is `accepted` and Waves 1–2 are offline/live proven.
 2. Zero `'unsafe-inline'`, zero external `connect-src` loosening inside Zone B (`require-trusted-types-for 'script'`).
 3. **Strictly zero-write UI:** L0 reads only; zero deploy, resize, purchase, or approval buttons.
-4. Consumes externally SHA-256-verified `avd-workload-plan/v1` and `avd-pricing-catalog/v1` region-sliced static assets.
-5. Fits inside `<= 80 KB` gz initial JS / `<= 350 KB` gz total budget (zero-build + SHA-384 SRI).
+4. Evaluates server-side SHA-pinned `avd-ops/scripts/sizing_cost_engine/` over externally SHA-256-verified `data/pricing/retail-catalog.snapshot.json` + `retail-catalog.lock.json` (zero Zone B browser pricing-slice bloat; pre-parse `rawLfSha256` verified before `JSON.parse()`).
+5. Fits inside existing `avd-swarm` CI byte budgets (`<= 60 KiB` gz Zone B initial JS in `test_workbench_mission_ui.py`, `<= 80 KiB` gz per-route JS, and `<= 400 KiB` gz combined `totalPathsGz` in `buddy/build_artifacts.py`; zero-build + SHA-384 SRI). Zone A `buddy/app/deploy/` Wave 2 vendor sync is explicitly deferred to a separate PR to preserve `totalPathsGz` headroom.
 6. Passes Golden Parity, per-route HTTP CSP CI checks, `axe-core` WCAG 2.2 AA, and fail-closed `schemaVersion` checks.
 7. Tightens the core operator loop (*assess -> rightsize/place/cost -> deploy/optimize -> evidence*).
 
-Surfaces added in `avd-swarm` (recording an explicit **ADR 0055 §4 amendment** updating the frozen `avd-swarm-mcp` allowlist from `11 -> 12` tools):
+Surfaces added in `avd-swarm` (recording explicit **ADR 0055 §4 and ADR 0075 cross-amendments** updating the frozen `avd-swarm-mcp` tool allowlist `11 -> 12`, closed shared Artifact schemas `7 -> 8` / `envelope.v1.schema.json` payloads `10 -> 11`, and zero-JS `ui://avd-workbench/*` MCP Apps `7 -> 8`):
 
 - **Layer 0 Artifact:** `workload-placement/v1` rendering per-cohort UX gate status, `"Why Not"` elimination drawer, Pareto comparison table (with estate-level `FOR` kept separate from per-pool primary sort), autoscale duty-cycle RI-trap banner, and brownfield current-vs-rightsized deltas.
-- **0-token deterministic slash commands:** `/rightsize`, `/cost`, `/place` (Stage 0–1 execution, zero LLM spend).
-- **Read-only MCP tool (`avd-swarm-mcp`):** `avd_workload_model` — L0 read-only, bound to `MCP-12` OAuth 2.1 read-only scope (rejecting `Mcp.Tools.ReadWrite` from `interactive-harness`), gated by `halt-agents`, `requestedBy := token.oid`, `cacheScope: "private"`, `ttlMs: 0`, strict `additionalProperties: false` banning caller-supplied file paths, URLs, and inline `avd-pricing-overrides/v1` payloads (rejecting by schema name before serialization), enforcing `k >= 10` suppression, zero mutations, and emitting `approvable: false` when unverified locally.
+- **Zero-JS MCP App:** `ui://avd-workbench/placement` matching all 10 `MCP_APP_CSP` directives verbatim (`ext-apps` `2026-01-26`).
+- **0-token deterministic slash commands:** `/budget` takes over AI token spend-cap readout (`binding_cap_summary()`, matching `avd_budget_check`); `/rightsize`, `/cost` (with compact 1-line AI-budget footer pointing to `/budget`), and `/place` route deterministically (Stage 0–1, zero LLM spend) to `workload-placement/v1`.
+- **Read-only MCP tool (`avd-swarm-mcp`):** `avd_workload_model` — L0 read-only, bound strictly to `{Mcp.Tools.Harness.Read, Mcp.Tools.ReadWrite}` (`isHarness` presenting `Mcp.Tools.ReadWrite` receives `403 harness-scope-escalation`), gated by `halt-agents`, `requestedBy := token.oid`, `cacheScope: "private"`, `ttlMs: 0`, strict `additionalProperties: false` banning caller-supplied file paths, URLs, and inline `avd-pricing-overrides/v1` payloads (rejecting before serialization), enforcing `k >= 10` + complementary suppression, zero mutations, and emitting `approvable: false`.
+
+#### 6.3.1 Wave 3 Wire, MCP & Workbench UI Contract Addendum (`avd-swarm`)
+
+##### A. Deterministic Vendor-Sync & Pin Manifest (`avd-swarm`)
+
+- Bump `contracts/PINS.json` to `avd-assess@v5.10.0` (`56ca0d4a947218eeab4810cdcbcbde55e2d2e821`).
+- Deterministically vendor `avd-ops/scripts/sizing_cost_engine/*.py`, `data/pricing/retail-catalog.snapshot.json`, and `data/pricing/retail-catalog.lock.json` under `mcp_server/avd_swarm_mcp/vendor/sizing_engine/` alongside a SHA-256 manifest (`sizing-engine-manifest.json` pinned to a 40-char `avd-ops` commit SHA) verified offline in CI (`--verify`, matching `buddy/vendor_sync.py --verify`).
+- Every server-side invocation verifies `retail-catalog.lock.json` `rawLfSha256` against raw LF bytes **before `JSON.parse()`** and enforces injectable UTC clock checks (`age_days < 0` fails closed; `age_days > snapshotWarnDays` sets `sourceStatus: "stale-price-snapshot"` and fails pricing guards closed).
+
+##### B. Artifact Schema (`contracts/artifacts/workload-placement.v1.schema.json` + `envelope.v1.schema.json`)
+
+- Add `"workload-placement/v1"` to `envelope.v1.schema.json` `schemaVersion` enum (`10 -> 11` payload schemas; `7 -> 8` shared ADR 0055 Artifacts).
+- Strict `additionalProperties: false` across structured objects; envelope enforces `layer: 0`, `tokenCost: 0`, `redacted: true`, `_untrusted: true`.
+- Unconditional `EgressChokepoint.filter_and_scrub()` + `apply_f4_guard()` runs before returning any payload (treating producer `redacted` flags as advisory only).
+- Minimal payload skeleton:
+
+```json
+{
+  "mode": "intake",
+  "sourceStatus": "ok",
+  "sourceWarnings": [],
+  "targetFocus": "all",
+  "plan": {
+    "schema": "avd-workload-plan/v1",
+    "exportMode": "public-redacted",
+    "exportable": true,
+    "customOverridesApplied": false,
+    "hasSuppressedSmallCohorts": false,
+    "pricingCatalogSha256": "sha256:<64-lowercase-hex>",
+    "pricedAtUtc": "2026-12-28T00:00:00Z",
+    "stalePriceSnapshot": false,
+    "tcoDisclosure": {
+      "survivingCohortsOnly": true,
+      "forStandingScope": "landing-zone-estate",
+      "ceilingGateSeparate": true
+    },
+    "cohorts": [],
+    "estateSummary": {
+      "pricedCompleteTotalUsd": 0.00,
+      "partialSubtotalUsd": 0.00,
+      "unpricedCohortCount": 0,
+      "forStandingLandingZoneMonthlyUsd": 0.00,
+      "hasQuoteRequiredTargets": false,
+      "hasUnknownMeters": false
+    }
+  },
+  "uxGateSummary": {
+    "blockedCohortCount": 0,
+    "reasons": []
+  },
+  "riTrapCohorts": [],
+  "aiBudgetNote": null
+}
+```
+
+- `mode`: `"intake" | "estate" | "demo"`.
+- `sourceStatus`: `"ok" | "missing-estate-telemetry" | "stale-price-snapshot"`; `sourceWarnings[]` carries simultaneous non-fatal warnings (e.g., `["missing-estate-telemetry", "stale-price-snapshot"]`). Clock skew (`age_days < 0`) fails closed immediately with HTTP `503` (MCP `-32001`).
+- `targetFocus`: `"all" | "rightsize" | "cost" | "place"`.
+- `plan`: redacted `avd-workload-plan/v1` with `exportMode: "public-redacted"`, `exportable: true`, `customOverridesApplied: false`, `hasSuppressedSmallCohorts`, `cohorts[]` with `userCount >= 10` post-complementary-suppression, and `estateSummary` keeping Layer C `forStandingLandingZoneMonthlyUsd` strictly separate from per-pool primary sort.
+- `aiBudgetNote`: optional single-line string populated on `/cost` pointing to `/budget` (null otherwise).
+
+##### C. `avd_workload_model` MCP Tool Contract (`mcp_server/avd_swarm_mcp/tools.py`, `http_server.py`, `confinement.py`)
+
+- **Registration (`MCP-13`):** 12th tool in `FROZEN_TOOL_ALLOWLIST` (`TOOL_SPECS`, assigned requirement ID **`MCP-13`** since `MCP-01..MCP-12` are already allocated in `avd-swarm/docs/mcp-server-spec.md`), L0 `category: "read"`, `sideEffects: "none"`, `readOnlyHint: true`, **`approvable: false` unconditionally**, `_meta["io.avd-ops/readOnly"]["hasApproveButton"] = False`, returning `workload-placement/v1`.
+- **OAuth 2.1, JWT, egress & kill-switch matrix (matching `http_server.py` and `kill_switch.py`; `Mcp.Tools.ReadOnly` does not exist in `avd-swarm`):**
+  - **JWT & caller identity:** Validate exact `aud` (`api://<swarm-mcp-app-id>`, RFC 8707 resource indicator), enforce positive `azp`/`appid` allowlist, derive `isHarness` strictly from server-verified JWT `azp`/`appid`/app-role claims (never caller headers or input flags; fail closed if ambiguous), forbid token passthrough to downstream APIs, exclude `avd-security-canary=true` resources at the tool layer, and maintain Phase A `--egress-mode redacted` parity.
+  - **Allowed scopes:** `{Mcp.Tools.Harness.Read, Mcp.Tools.ReadWrite}` (`isHarness` presenting `Mcp.Tools.ReadWrite` -> `403 harness-scope-escalation`; `Mcp.Tools.Harness.Propose` is excluded on L0 read-only `avd_workload_model`, matching ADR 0055 and ADR 0074).
+  - **Server-enforced export policy:** Assert and reject any non-exportable input (`exportable is not True`, `exportMode != "public-redacted"`, `customOverridesApplied is not False`, or `pricingBasis == "local-override"`) **before** stamping output flags (`exportMode: "public-redacted"`, `exportable: true`, `customOverridesApplied: false`) — never launder local-only inputs.
+  - `halt-all` or `switch_unreadable` -> HTTP `503` (stdio `-32001`).
+  - `halt-agents` -> stdio `-32001`; HTTP `isHarness` -> `403 halt-agents-harness-blocked`; human browser L0 reads remain open.
+  - `halt-actions` -> remains allowed (L0 read).
+  - Spoofed `requestedBy` in inputs -> rejected (`400 spoofed-requested-by` / `FORBIDDEN_INPUT_KEYS`); server stamps `requestedBy := token.oid`.
+  - MCP `2026-07-28` envelope stamps `resultType: "complete"`, `cacheScope: "private"`, `ttlMs: 0`.
+- **Input schema (`additionalProperties: false`, required `mode` in `["intake", "estate"]`):**
+  - `mode: "intake"` (Tier 1 structured parameters): required `cloudEnvironment` (`commercial|gcc|gcch|dod|ussec|usnat`), `region` (`^[a-z0-9]{2,32}$`), `cohorts` (`minItems: 1`, `maxItems: 10`; each object `additionalProperties: false` with `personaId` enum of all 7 personas in `use-cases.yaml`, `userCount` integer `10..1000000`, `peakConcurrencyPct` number `0.05..1.0`, optional booleans `needsLocalAdmin`, `strict1to1`, `gpuRequired`, `remoteAppOnly`, `externalUsers`, optional `shiftPattern` enum, optional `hourlyConcurrency` array of 24 finite numbers in `[0, 1]`); optional `forPreset` enum matching §4.3.1, optional `ahubEligibleAttested` boolean (default `false`), optional `targetFocus` (`all|rightsize|cost|place`).
+  - `mode: "estate"` (Tier 2 server-confined read): optional `forPreset`, `ahubEligibleAttested` (default `false`), `targetFocus`. Reads only exact fixed filenames (`c11-facts.json`, `c27-measured-usage.json`, `workload-plan.json`) under `vault_dir` via `confinement.read_confined_text()` with symlink/reparse-point refusal and `*override*` blocking (preserving `_RAW_INPUT_PATTERNS` blocking `.zip`, `current-state-package`, `stratusphere-raw`, `c14`, `target-state-manifest`), applies Wave 2 pre-parse bounds (`maxJsonBytes: 524288`, `maxJsonDepth: 12`, duplicate-key & `__proto__`/`constructor`/`prototype`/`PS*` rejection, smuggling-char rejection, `additionalProperties: false`), verifies `planFingerprint` and `pricingCatalogSha256` against `retail-catalog.lock.json` on precomputed plans, enforces `k >= 10` + complementary suppression, and applies positive-equality checks (`exportable is True`, `exportMode == "public-redacted"`, `customOverridesApplied is False`, `pricingBasis != "local-override"`). Fails closed with `sourceStatus: "missing-estate-telemetry"` (no invented numbers) if no confined estate inputs exist.
+- **Hard input bans (`FORBIDDEN_INPUT_KEYS` + `additionalProperties: false`):** Reject any key at any nesting depth matching `schema`, `overrides`, `pricingOverrides`, `avd-pricing-overrides/v1`, `vmRates`, `ahbHourly`, `windowsPaygHourly`, `deviceCostUsd`, `accessoriesUsd`, `supportMonthlyUsd`, `refreshMonths`, `diskRates`, `storageRates`, `win365Rates`, `windows365Monthly`, `hybridAndLocal`, `azureLocalPhysicalCoreMonthly`, `azureLocalActiveVcpuMonthly`, `physicalPcBaseline`, `licensingDeltaMonthly`, `exportMode`, `exportable`, `customOverridesApplied`, `pricingBasis`, `seedRef`, `writtenCostEstimateCeiling744Ref`, `vaultDir`, `dir`, `tenantId`, `subscriptionId`, `path`, `filePath`, `file`, `url`, `uri`, `requestedBy`, `catalogPath`, or `lockPath` before serialization or execution.
+
+##### D. Zero-JS MCP App (`ui://avd-workbench/placement`, `mcp_apps.py`)
+
+- 8th `UI_RESOURCE_SPECS` entry (`mimeType: "text/html;profile=mcp-app"`, `_meta.ui.csp = {"connectDomains": [], "resourceDomains": []}`, zero `sandbox` key, all 10 `MCP_APP_CSP` directives verbatim: `default-src 'none'; script-src 'none'; style-src 'none'; ... frame-ancestors 'none'`).
+- Pure semantic HTML rendered via `_sanitize_mcp_text()` (NFKC + control/bidi/tag stripping + `html.escape(..., quote=True)`): zero `<script>`, `<style>`, `style=""`, `<form>`, `<foreignObject>`, `on*`, `javascript:`, or `data:` URIs; zero approve buttons; explicit desktop on-disk retention notice.
+- Displays summary/catalog-freshness banner, UX-gate status + brownfield deltas, Pareto comparison table (Layer C `FOR` isolated in a separate landing-zone callout), RI-trap warning banner, and `"Why Not"` eliminated targets table with rule IDs and citation IDs.
+
+##### E. 0-Token Slash Commands (`buddy/assistant_router.py` + `buddy/server.py`)
+
+- `/budget`: stance `brief`, tab `posture`, reads `binding_cap_summary()` (replaces `/cost` for AI token spend-cap readout; aligns with `avd_budget_check`).
+- `/rightsize`, `/cost`, `/place`: stance `brief`, tab `placement`, Stage 0–1 (0 tokens) setting `targetFocus` (`rightsize` / `cost` / `place`); `/cost` appends a 1-line `aiBudgetNote` footer pointing to `/budget`.
+- Intake argument parsing uses bounded deterministic `key=value` tokenization (`<= 1000` chars, strict allowlist of Tier 1 intake keys, rejecting duplicate keys, control/bidi characters, `NaN`/`Infinity`, paths, URLs, and override keys).
+
+##### F. Workbench UI, Tier 0/1/2 Routing & Bundle Budget (`buddy/server.py`, `spikes/s1a/agent_api/`, `buddy/app/`)
+
+- `GET /api/artifacts/workload-placement`:
+  - **Tier 0 (`?sim=1` / `sim_mode=True`):** Browser renders local `DEMO_ARTIFACTS.placement` in `fixtures.js`; server `sim_mode` invokes `mcp_core` demo path.
+  - **Tier 1 (`buddy/local_bridge.py`):** Loopback `mcp_core` over local confined `vault_dir`.
+  - **Tier 2 (hosted ACA, `not sim_mode` and (`agent_api_url` or `runtime_tier == "hosted"` or `require_easy_auth`)):** Enforce Easy Auth/JWT validation (`X-MS-CLIENT-PRINCIPAL`, validating `aud`/`iss`/`tid`/`exp`/`nbf`), scope/RBAC check, and `halt-all`/`switch_unreadable` gating (HTTP `503`) on **both** `buddy/server.py` and `spikes/s1a/agent_api/`. Proxy fail-closed to `agent_api` `GET /api/artifacts/workload-placement` using UAMI Bearer + `AVD_INTERNAL_SIGNING_KEY` HMAC assertion binding `method`, `path`, normalized query string, caller `oid`/`tid`, UTC timestamp/TTL (`<= 60s`), and nonce/replay protection. Enforce an `https://` origin allowlist, TLS verification, bounded timeout (`<= 10s`), and max response-byte cap on `AGENT_API_URL` before validating `schemaVersion == "workload-placement/v1"` + `validate_envelope()`. Emit `Cache-Control: no-store` on **all** responses (`200` and all error statuses). Return HTTP `502` `{"error": "tier2-placement-unavailable"}` on missing `AGENT_API_URL`, upstream non-200/error, or invalid schema — never falling back to demo data or local `mcp_core`.
+- **7th right-pane tab (`Placement`)** in `#artifact-pane`: Trusted Types `createElement`/`textContent`-only DOM (zero `innerHTML`, zero inline styles, zero write controls, SHA-384 SRI, `axe-core` WCAG 2.2 AA across `390`/`1023`/`1024`/`1199`/`1200 px`), plus a compact read-only drill-down badge on `mission-overview/v1`.
+- **Runtime disable switch & Wave 3 rollback trigger:** Guard the surface with `AVD_WORKLOAD_PLACEMENT=0` (default `'1'`), which disables the `Placement` tab, `/rightsize`/`/cost`/`/place` routing, `avd_workload_model`, and `ui://avd-workbench/placement` without code revert or image rebuild on any CSP, scrubber, schema, or bundle-budget regression.
+- **Byte budget:** Keep Placement renderer + `?sim=1` fixture `<= ~3.5 KiB` gz so `zone_b_js <= 60 KiB` (`test_workbench_mission_ui.py`), per-route JS `<= 80 KiB`, and combined `totalPathsGz <= 400 KiB` (`4,317 B` current headroom in `buddy/build_artifacts.py`) all stay green without raising caps. *(Note: ADR 0055/0075 state the initial `80 KB` gz JS / `350 KB` gz total baseline; `avd-swarm`'s stricter `60 KiB` initial JS and `400 KiB` combined `totalPathsGz` multi-route artifact CI checks govern Wave 3 merge.)* Defer Zone A `buddy/app/deploy/` Wave 2 vendor sync to a separate PR.
+
+##### G. Wave 3 Falsifiable Verification Matrix
+
+| Test Category | Deterministic Check / Fixture | Pass Criterion |
+| :--- | :--- | :--- |
+| **Allowlist & schema counts** | `test_avd_swarm_mcp.py` + `contracts/artifacts/` validation | `FROZEN_TOOL_ALLOWLIST == 12`, `UI_RESOURCE_SPECS == 8`, `envelope.v1.schema.json` `schemaVersion` enum `== 11` |
+| **Engine vendor & catalog integrity** | `sizing-engine-manifest` `--verify` + tampered byte / `-1d` / `31d` clock fixtures | Pre-parse `rawLfSha256` rejects tampered bytes; `-1d` fails closed; `31d` sets `sourceStatus: "stale-price-snapshot"` and fails pricing guards closed |
+| **Input confinement & ban fuzzing** | `overrides`, `pricingOverrides`, `avd-pricing-overrides/v1`, `path`, `filePath`, `file`, `url`, `uri`, `requestedBy`, `catalogPath`, `lockPath` at nested depths + `.zip`/`c14`/raw-input paths | Rejected before serialization/execution (`FORBIDDEN_INPUT_KEYS` / `400 spoofed-requested-by` / `confinement.py`) |
+| **Privacy & local-only rejection** | Cohort `userCount: 8`, complementary single-cell estate, and `exportable: false` / `local-attach` / `customOverridesApplied: true` plan | Suppressed from `cohorts[]`/`estateSummary`; `hasSuppressedSmallCohorts: true`; non-exportable plans rejected |
+| **OAuth scopes & kill switches** | `isHarness` + `Mcp.Tools.ReadWrite`; `halt-agents`, `halt-actions`, `halt-all`, unreadable flag | Harness `ReadWrite` -> `403 harness-scope-escalation`; `halt-agents` blocks stdio (`-32001`) & HTTP harness (`403`) while browser L0 reads stay open; `halt-actions` allows L0 read; `halt-all`/unreadable -> `503` |
+| **Tier 2 fail-closed proxy** | Missing `AGENT_API_URL`, upstream `500`/timeout, bad `schemaVersion`/envelope | `GET /api/artifacts/workload-placement` returns HTTP `502` `tier2-placement-unavailable` with `Cache-Control: no-store` (zero fallback) |
+| **Zero-JS MCP App CSP & XSS** | `ui://avd-workbench/placement` + `<script>`, `style=""`, `<foreignObject>`, `on*`, `javascript:`, `data:` fuzzing | All 10 `MCP_APP_CSP` directives verbatim; zero `<script>`/`<style>`/`<form>`/approve button; desktop retention notice present |
+| **0-token slash router** | `/budget`, `/rightsize`, `/cost`, `/place` + invalid `key=value` / path / URL args | `tokenCost == 0`; `/budget` returns AI spend cap; `/rightsize`/`/cost`/`/place` target `placement` tab (`/cost` includes `aiBudgetNote`); banned args rejected |
+| **Bundle budget & a11y** | `buddy/build_artifacts.py --verify`, `test_workbench_mission_ui.py`, Playwright + `@axe-core/playwright` | `zone_b_js <= 60 KiB`, per-route JS `<= 80 KiB`, `totalPathsGz <= 400 KiB`; WCAG 2.2 AA clean across `390..1200 px` |
 
 ---
 
@@ -618,16 +743,16 @@ Surfaces added in `avd-swarm` (recording an explicit **ADR 0055 §4 amendment** 
 | **Retail API reservation semantics** | Raw API fixture (`Consumption` + `savingsPlan[]` + `Reservation` w/ `unitOfMeasure == "1 Hour"`) | `convert_reservation_to_hourly` divides upfront total by `8760`/`26280`; SP stays hourly; `NextPageLink` off-host fails refresh |
 | **Fail-closed `oneOf` meter schema** | Omitted SP, US Gov W365, and hybrid fee fixtures | Schema rejects `0` substitution; deserializes strictly as `{ "status": "unavailable" | "quote-required" }` |
 | **US Gov fail-closed** | `cloudEnvironment: "gcch"` fixture | `sp1y`/`sp3y` == `"unavailable"`, `win365-*` == `"quote-required"`, `ephemeralOsEligible == false`, `flex-shared` eliminated, Secret/TS returns `"not publicly documented — verify with Microsoft account team"` |
-| **Override egress & algebraic-recovery guard** | `avd-pricing-overrides/v1` loaded + export invoked | `exportable: false`; `redact_guard.py` and MCP reject export; public bundle carries `customOverridesApplied: true` with zero exact override-derived dollars |
+| **Override egress & algebraic-recovery guard** | `avd-pricing-overrides/v1` loaded + export invoked | `exportable: false`; `redact_guard.py`, `public-redacted`, and MCP reject `exportable: false`, `customOverridesApplied: true`, `exportMode: "local-attach"`, and `pricingBasis: "local-override"` (shareable outputs must recompute on retail list with `customOverridesApplied: false`, or remain stripped local-only summaries with recomputed/omitted `planFingerprint`) |
 | **Privacy `< 10` & complementary suppression** | Cohort `userCount: 8` + single-remaining-cell estate | Suppressed from `cohorts[]`, `estateSummary`, and `planFingerprint`; `hasSuppressedSmallCohorts: true` (no integer count leaked) |
 | **Untrusted JSON & Markdown import** | Oversized (`> 512 KB`), deep (`> 12`), `__proto__`/`PS*`, forged ceiling, raw HTML | Rejected before mutation; Step 2 ceiling recomputed from verified catalog; Markdown emits zero raw HTML/images |
 | **UX-gated brownfield block (`C1`)** | Hot logon (`58s`, CPU `22%`) + **low per-user p99 (`2 GiB`) / high session count saturating RAM (`95%`)** | Both return `uxGateBlocked: true` (`logon-hot`, `memory-tight`); remediation action still emitted |
-| **True peak storm IOPS (`G1`) & `1.25x` packing (`G7`)** | `steady: 4`, `storm: 200` IOPS + profile sizing | Tier & `storage-storm-clip` gate bind on `peak_concurrent * 200` (not blend); `required_gib` applies `1.25x` once (not `1.5625x`) |
+| **True peak storm IOPS (`G1`) & `1.25x` packing (`G7`)** | `steady: 4`, `storm: 200` IOPS + profile sizing | Tier & `storage-storm-clip` gate bind on `ceil(peak_concurrent * 200 * storm_arrival_factor)` (default `1.0`, not blend); `required_gib` applies `1.25x` once (not `1.5625x`) |
 | **Weekend floor, non-AHUB & RI trap** | `180` active hrs/mo + `22` biz days w/ `minActiveHosts: 2` + no AHUB attestation | All `730` calendar hrs accounted for; defaults to `windowsPaygHourly`; `riTrapDetected: true`; partial-commitment row emitted |
 | **744-hr lab ceiling intact** | Run `estimateCost()` alongside `buildCostComparison()` | `written-cost-estimate/v2` preserves `horizonDays`/`horizonHours`/`744 * hosts`/unknown-ceiling blocking unchanged |
 | **Azure Local EOS & Hybrid rules** | `azure-local` `23H2` build + `avd-hybrid` Win11 multi-session | `23H2` (EOS Apr 2026) and pre-N-6 builds eliminated; `avd-hybrid` blocks client multi-session & flags ADR 0069 §4 residuals |
 | **Quote-required & zero-priced fallbacks** | GCCH Personal cohort + all-unpriced enclave fixture | Primary stays priced AVD (or `null` / `"quote-required-only"` when none priced); W365 shows native-unit break-even |
-| **Python/JS/PowerShell parity & `file://`** | `workload-conformance-transcripts.json` + `ConvertFrom-AvdIntakeToDeployConfig.ps1` + `Export-AvdInsightsUsage.ps1` | Identical integer-cent / NFC / JCS `planFingerprint`, percentiles, eliminated targets, hosts, and TCO to `$0.01`; classic-script `file://` `.zip` passes offline |
+| **Python/JS/PowerShell parity & `file://`** | `workload-conformance-transcripts.json` + `ConvertFrom-AvdIntakeToDeployConfig.ps1` + `Export-AvdInsightsUsage.ps1` | Identical **`$0.00` exact** `round_half_away_from_zero` / NFC / JCS `planFingerprint`, percentiles, eliminated targets, hosts, and TCO for fingerprinted fields; classic-script `file://` `.zip` passes offline via pure-JS SHA-256 |
 | **Dev Box / Classic exclusion** | Target enumeration test | Neither `dev-box` nor `avd-classic` ever appears as a valid target; `avd-classic` accepted as `C28` source |
 
 ---

@@ -10,8 +10,10 @@ import copy
 import hashlib
 import json
 import math
+import os
 import re
 import secrets
+import stat
 import unicodedata
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
@@ -56,6 +58,8 @@ EXACT_DOLLAR_KEYS = frozenset(
         "effectiveHourlyUsd",
         "commitmentHourlyUsd",
         "partialMinActiveCommitmentMonthlyUsd",
+        "breakEvenUtilizationPct",
+        "forStandingAllocatedInfo",
     }
 )
 OVERRIDE_DOLLAR_PROSE_RE = re.compile(r"\$\s*\d")
@@ -173,15 +177,28 @@ def validate_tree_numbers(obj: Any, path: str = "$") -> None:
     raise ValueError(f"{path}: unsupported JSON value type {type(obj).__name__}")
 
 
+def _reject_lone_surrogates(s: str, label: str = "string") -> None:
+    for ch in s:
+        cp = ord(ch)
+        if 0xD800 <= cp <= 0xDFFF:
+            raise BoundedJsonError(f"Lone UTF-16 surrogate rejected in {label}: U+{cp:04X}")
+
+
 def normalize_nfc(obj: Any) -> Any:
-    """Recursively normalize all dict keys and string values to Unicode NFC."""
+    """Recursively normalize dict keys/strings to Unicode NFC, rejecting lone surrogates and key collisions."""
     if isinstance(obj, str):
+        _reject_lone_surrogates(obj, "string value")
         return unicodedata.normalize("NFC", obj)
     if isinstance(obj, dict):
-        return {
-            unicodedata.normalize("NFC", str(k)): normalize_nfc(v)
-            for k, v in obj.items()
-        }
+        out: dict[str, Any] = {}
+        for k, v in obj.items():
+            raw_k = str(k)
+            _reject_lone_surrogates(raw_k, "object key")
+            norm_k = unicodedata.normalize("NFC", raw_k)
+            if norm_k in out:
+                raise BoundedJsonError(f"Post-NFC duplicate JSON object key rejected: {norm_k!r}")
+            out[norm_k] = normalize_nfc(v)
+        return out
     if isinstance(obj, list):
         return [normalize_nfc(item) for item in obj]
     if isinstance(obj, tuple):
@@ -493,10 +510,38 @@ def _check_json_depth(text: str, max_depth: int) -> None:
             depth -= 1
 
 
+def assert_no_symlink_ancestors(path: str | Path, *, label: str = "path") -> Path:
+    """Reject symlinks on the target path or any existing ancestor BEFORE calling .resolve()."""
+    raw_p = Path(os.path.abspath(str(path)))
+    for candidate in (raw_p, *raw_p.parents):
+        if candidate == candidate.anchor or str(candidate) == candidate.anchor:
+            continue
+        if candidate.is_symlink() or os.path.islink(str(candidate)):
+            raise BoundedJsonError(f"Symlink rejected for {label}: {candidate}")
+    return raw_p
+
+
+def assert_safe_regular_file(path: str | Path, max_bytes: int, *, label: str = "file") -> int:
+    """Verify no symlinks, regular file via lstat(), and st_size <= max_bytes BEFORE read_bytes()."""
+    raw_p = assert_no_symlink_ancestors(path, label=label)
+    try:
+        st = raw_p.lstat()
+    except OSError as exc:
+        raise BoundedJsonError(f"Cannot stat {label} {raw_p}: {exc}") from exc
+    if not stat.S_ISREG(st.st_mode):
+        raise BoundedJsonError(f"Non-regular file rejected for {label}: {raw_p}")
+    if st.st_size > max_bytes:
+        raise BoundedJsonError(
+            f"File size {st.st_size} exceeds max_bytes={max_bytes} for {label}: {raw_p}"
+        )
+    return st.st_size
+
+
 def _strict_pairs_hook(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     obj: dict[str, Any] = {}
     for key, value in pairs:
-        if key in RESERVED_KEYS or key.startswith("PS"):
+        key_l = key.lower()
+        if key_l in RESERVED_KEYS or key_l.startswith("ps"):
             raise BoundedJsonError(f"Forbidden key rejected: {key!r}")
         if key in obj:
             raise BoundedJsonError(f"Duplicate JSON object key rejected: {key!r}")
@@ -514,16 +559,12 @@ def load_bounded_json(
     max_bytes: int = MAX_JSON_BYTES,
     max_depth: int = MAX_JSON_DEPTH,
 ) -> Any:
-    """Safely load untrusted JSON with byte, depth, duplicate-key, and key-name guards."""
+    """Safely load untrusted JSON with symlink, byte, depth, duplicate-key, and key-name guards."""
     if isinstance(path_or_bytes, (bytes, bytearray)):
         raw = bytes(path_or_bytes)
     else:
         path = Path(path_or_bytes)
-        size = path.stat().st_size
-        if size > max_bytes:
-            raise BoundedJsonError(
-                f"JSON payload size {size} exceeds max_bytes={max_bytes}"
-            )
+        assert_safe_regular_file(path, max_bytes, label=str(path.name or path))
         raw = path.read_bytes()
 
     if len(raw) > max_bytes:

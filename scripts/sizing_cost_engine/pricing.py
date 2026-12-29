@@ -16,7 +16,11 @@ from pathlib import Path
 from typing import Any
 
 from .canonical import (
+    MAX_JSON_BYTES,
     MAX_SAFE_INT,
+    BoundedJsonError,
+    assert_no_symlink_ancestors,
+    assert_safe_regular_file,
     load_bounded_json,
 )
 
@@ -112,6 +116,9 @@ def verify_and_load_catalog(
     c_path = Path(catalog_path)
     l_path = Path(lock_path)
 
+    assert_safe_regular_file(l_path, MAX_JSON_BYTES, label="catalog lockfile")
+    assert_safe_regular_file(c_path, max_bytes, label="pricing catalog")
+
     lock = load_bounded_json(l_path)
     if not isinstance(lock, dict) or lock.get("schema") != "avd-pricing-catalog-lock/v1":
         raise CatalogIntegrityError("Invalid lockfile schema (expected avd-pricing-catalog-lock/v1)")
@@ -189,22 +196,30 @@ def _is_inside_dir(target: Path, parent: Path) -> bool:
         return False
 
 
-def load_pricing_overrides(overrides_path: str | Path) -> dict[str, Any]:
-    """Load local-only avd-pricing-overrides/v1 outside .git and OneDrive trees."""
-    resolved = Path(overrides_path).resolve()
+def validate_local_only_path(
+    path: str | Path,
+    *,
+    label: str = "Pricing overrides",
+) -> Path:
+    """Ensure a local-only path has no symlinks and resides outside .git and OneDrive trees."""
+    try:
+        raw_p = assert_no_symlink_ancestors(path, label=label)
+    except BoundedJsonError as exc:
+        raise OverridePathError(str(exc)) from exc
+    resolved = raw_p.resolve()
 
     # Reject any path inside a .git working tree.
     for ancestor in (resolved, *resolved.parents):
         if (ancestor / ".git").exists():
             raise OverridePathError(
-                f"Pricing overrides must reside outside .git working trees: {resolved}"
+                f"{label} must reside outside .git working trees: {resolved}"
             )
 
     # Reject OneDrive directories by path segment or environment variable roots.
     for part in resolved.parts:
         if "onedrive" in part.lower():
             raise OverridePathError(
-                f"Pricing overrides must reside outside OneDrive directories: {resolved}"
+                f"{label} must reside outside OneDrive directories: {resolved}"
             )
     resolved_lower = Path(str(resolved).lower())
     for env_key in ("OneDrive", "OneDriveCommercial", "OneDriveConsumer"):
@@ -213,9 +228,14 @@ def load_pricing_overrides(overrides_path: str | Path) -> dict[str, Any]:
             env_root = Path(env_val).resolve()
             if _is_inside_dir(resolved_lower, Path(str(env_root).lower())):
                 raise OverridePathError(
-                    f"Pricing overrides must reside outside {env_key}: {resolved}"
+                    f"{label} must reside outside {env_key}: {resolved}"
                 )
+    return resolved
 
+
+def load_pricing_overrides(overrides_path: str | Path) -> dict[str, Any]:
+    """Load local-only avd-pricing-overrides/v1 outside symlinks, .git, and OneDrive trees."""
+    resolved = validate_local_only_path(overrides_path, label="Pricing overrides")
     data = load_bounded_json(resolved)
     if not isinstance(data, dict) or data.get("schema") != "avd-pricing-overrides/v1":
         raise PricingError("Invalid overrides schema (expected avd-pricing-overrides/v1)")
@@ -304,13 +324,14 @@ def get_region_data(
 def extract_interrogation_rate_snapshot(
     catalog: dict[str, Any],
     region_key: str | None = None,
+    *,
+    ahub_eligible_attested: bool = False,
 ) -> dict[str, Any]:
-    """Extract the full interrogation rate snapshot expected by interrogate.py evaluate_cost_guard.
+    """Extract the interrogation rate snapshot expected by interrogate.py evaluate_cost_guard.
 
-    Starts from ``catalog["interrogationDefaults"]`` (preserving metadata such as
-    ``snapshotId``, ``snapshotDate``, ``region``, ``currency``, and
-    ``missingOrStaleRatePolicy``) and overlays regional meters only when
-    ``resolve_meter(...)`` returns a non-``None`` numeric rate.
+    Fails closed to ``None`` for VM hourly rates when the required basis meter
+    (``windowsPaygHourly`` by default per spec §4.2, or ``ahbHourly`` only when
+    ``ahub_eligible_attested=True``) is unavailable in the selected region.
     """
     defaults = catalog.get("interrogationDefaults", {})
     if not isinstance(defaults, dict):
@@ -328,12 +349,13 @@ def extract_interrogation_rate_snapshot(
     vms = region_data.get("vms", {})
     os_disks = region_data.get("osDisksMonthly", {})
     profile_storage = region_data.get("profileStorage", {})
+    vm_meter_key = "ahbHourly" if ahub_eligible_attested else "windowsPaygHourly"
 
-    def _vm_hourly(sku: str) -> float | None:
+    def _vm_meter(sku: str, meter_key: str) -> float | None:
         spec = vms.get(sku) if isinstance(vms, dict) else None
-        if not isinstance(spec, dict) or "windowsPaygHourly" not in spec:
+        if not isinstance(spec, dict) or meter_key not in spec:
             return None
-        val, _status = resolve_meter(spec["windowsPaygHourly"])
+        val, _status = resolve_meter(spec[meter_key])
         return val
 
     def _disk_monthly(sku: str) -> float | None:
@@ -350,15 +372,15 @@ def extract_interrogation_rate_snapshot(
         return val
 
     snapshot: dict[str, Any] = dict(defaults)
-    d8_hr = _vm_hourly("Standard_D8ads_v5")
-    d4_hr = _vm_hourly("Standard_D4ads_v5")
+    d8_hr = _vm_meter("Standard_D8ads_v5", vm_meter_key)
+    d4_hr = _vm_meter("Standard_D4ads_v5", vm_meter_key)
     p10_mo = _disk_monthly("P10_LRS")
     files_v1 = _files_v1_gib_monthly()
 
-    snapshot["d8adsV5HourlyUsd"] = d8_hr if d8_hr is not None else snapshot.get("d8adsV5HourlyUsd")
-    snapshot["d4adsV5ProxyHourlyUsd"] = (
-        d4_hr if d4_hr is not None else snapshot.get("d4adsV5ProxyHourlyUsd")
-    )
+    # Never substitute AHUB defaults for unavailable windowsPaygHourly rates (§1.4 #5, §4.2).
+    snapshot["vmRateMeterName"] = vm_meter_key
+    snapshot["d8adsV5HourlyUsd"] = d8_hr
+    snapshot["d4adsV5ProxyHourlyUsd"] = d4_hr
     snapshot["p10OsDiskMonthlyUsd"] = (
         p10_mo if p10_mo is not None else snapshot.get("p10OsDiskMonthlyUsd")
     )
