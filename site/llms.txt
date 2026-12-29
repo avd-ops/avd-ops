@@ -171,6 +171,7 @@ Base URL: https://avd-ops.dev/
 - [0074. Unify workload assessment, rightsizing, full-stack cost modeling, and target placement across the 5-repo core](https://avd-ops.dev/docs/decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md): accepted
 - [0074. Unsigned, attested release posture for avd-current-state v2.0.0](https://avd-ops.dev/docs/decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md): accepted
 - [0075. Adopt outcome-first mission overview and swarm UX alignment for AVD Workbench and MCP](https://avd-ops.dev/docs/decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.md): accepted
+- [0076. Adopt selective, advisory GitHub Copilot PR review pilot for avd-ops](https://avd-ops.dev/docs/decisions/0076-automated-github-code-review-pilot.md): accepted
 
 ## Related knowledge bases
 

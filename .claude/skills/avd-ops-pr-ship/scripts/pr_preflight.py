@@ -107,11 +107,69 @@ def _git_lines(root: Path, *args: str) -> list[str]:
         ["git", "-C", str(root), *args],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     if proc.returncode != 0:
         return []
     return [_norm(line.strip()) for line in proc.stdout.splitlines() if line.strip()]
+
+
+def evaluate_review_gate(root: Path, base: str = "origin/main") -> dict[str, Any]:
+    """Classify the committed base...HEAD diff via scripts/ops/pr_review_gate.py without failing preflight."""
+    gate_script = root / "scripts" / "ops" / "pr_review_gate.py"
+    if not gate_script.is_file():
+        return {
+            "available": False,
+            "request_copilot_review": False,
+            "reasons": [],
+            "detail": "scripts/ops/pr_review_gate.py not present",
+        }
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(gate_script), "classify", "--root", str(root), "--base", base],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {
+            "available": False,
+            "request_copilot_review": False,
+            "reasons": [],
+            "detail": f"invocation error: {exc}",
+        }
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()
+        return {
+            "available": False,
+            "request_copilot_review": False,
+            "reasons": [],
+            "detail": detail.splitlines()[-1] if detail else f"exit {proc.returncode}",
+        }
+    try:
+        data = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        return {
+            "available": False,
+            "request_copilot_review": False,
+            "reasons": [],
+            "detail": f"invalid JSON: {exc}",
+        }
+    if not isinstance(data, dict):
+        return {
+            "available": False,
+            "request_copilot_review": False,
+            "reasons": [],
+            "detail": "unexpected non-object JSON",
+        }
+    data.setdefault("available", True)
+    return data
 
 
 def detect_changed_files(root: Path, base: str = "origin/main") -> list[str]:
@@ -160,6 +218,8 @@ def _run_step(name: str, cmd: list[str], root: Path, env: dict[str, str] | None 
         env=run_env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     tail = (proc.stdout + "\n" + proc.stderr).strip()
@@ -243,6 +303,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8")
     args = build_parser().parse_args(argv)
     root = Path(args.root).resolve()
     py = sys.executable
@@ -354,11 +418,13 @@ def main(argv: list[str] | None = None) -> int:
         }
     )
 
+    review_gate = evaluate_review_gate(root, base=args.base)
     overall_ok = all(r["ok"] for r in results)
     payload = {
         "base": args.base,
         "changedFiles": changed,
         "plannedFixes": [name for name, _ in build_plan],
+        "reviewGate": review_gate,
         "ok": overall_ok,
         "checks": results,
     }
@@ -369,6 +435,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Changed files ({len(changed)}): {', '.join(changed[:12])}" + (" ..." if len(changed) > 12 else ""))
         if not args.fix and build_plan:
             print(f"Suggested --fix steps: {', '.join(name for name, _ in build_plan)}")
+        if review_gate.get("available"):
+            rec = "REQUEST (@copilot recommended)" if review_gate.get("request_copilot_review") else "SKIP"
+            reasons = ", ".join(review_gate.get("reasons") or []) or "none"
+            effort = review_gate.get("recommended_effort", "lite")
+            print(f"[INFO] review-gate: {rec} | reasons={reasons} | recommended_effort={effort}")
+        else:
+            print(f"[INFO] review-gate: unavailable ({review_gate.get('detail', 'skipped')})")
         for r in results:
             status = "PASS" if r["ok"] else "FAIL"
             print(f"[{status}] {r['name']}")

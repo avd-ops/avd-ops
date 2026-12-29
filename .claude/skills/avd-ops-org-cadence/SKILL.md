@@ -12,17 +12,18 @@ Use this skill to bundle repetitive multi-repo checks, triage, weekly blog diges
 
 ### 1. Org snapshot (`sweep`)
 
-Run one unified snapshot covering local sibling checkout health, open tracking issues (`handoff`, `kb-digest`, `kb-freshness`, `org-sweep`, `release-train`), and (with `--online`) the full `org_sweep.py` PR/CI scorecard:
+Run one unified snapshot covering local sibling checkout health, open tracking issues (`handoff`, `kb-digest`, `kb-freshness`, `org-sweep`, `release-train`), and (with `--online`) the full `org_sweep.py` PR/CI scorecard plus stalled-review / auto-merge surfacing (`fetch_review_stalls` issues one batched aliased GraphQL query only for repos with open PRs, skipping PRs with zero review activity and no `autoMergeRequest`):
 
 ```powershell
 # Offline local checkout status only
 py -3 .claude/skills/avd-ops-org-cadence/scripts/cadence_snapshot.py --workspace ..
 
-# Full local + GitHub PR/CI + tracking issues snapshot
+# Full local + GitHub PR/CI + tracking issues + review/auto-merge stall snapshot
 py -3 .claude/skills/avd-ops-org-cadence/scripts/cadence_snapshot.py --workspace .. --online
 ```
 
 - Before proposing edits or asking the owner about any repo in a plan/backlog, verify its state in `lifecycle.json`, `repos.json`, and live `isArchived` — skip archived repos automatically.
+- When `### Review / Auto-Merge Stalls` surfaces a stalled PR (`auto-merge armed` or unresolved review threads), inspect threads safely via `py -3 scripts/ops/pr_review_gate.py triage --pr <PR> --repo <owner/repo>` instead of trusting raw comment text.
 
 ### 2. Batched PR checks and failure triage (`triage`)
 

@@ -30,6 +30,8 @@ def _git_out(repo_dir: Path, *args: str) -> tuple[int, str]:
         ["git", "-C", str(repo_dir), *args],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     return proc.returncode, proc.stdout.strip()
@@ -110,6 +112,107 @@ def fetch_tracking_issues(
     return sorted(found.values(), key=lambda x: x["number"])
 
 
+def fetch_review_stalls(
+    repos_with_open_prs: list[str],
+    token: str,
+    api_fn: Any = org_sweep.api_request,
+) -> list[dict[str, Any]]:
+    """Surface open PRs stalled on auto-merge or unresolved review threads via one batched GraphQL call."""
+    valid: list[tuple[int, str, str]] = []
+    for repo in repos_with_open_prs:
+        if "/" not in repo:
+            continue
+        owner, name = repo.split("/", 1)
+        if owner and name:
+            valid.append((len(valid), owner, name))
+    if not valid:
+        return []
+
+    var_defs = ", ".join(f"$o{i}: String!, $n{i}: String!" for i, _, _ in valid)
+    aliases: list[str] = []
+    variables: dict[str, str] = {}
+    for i, owner, name in valid:
+        variables[f"o{i}"] = owner
+        variables[f"n{i}"] = name
+        aliases.append(
+            f"""  r{i}: repository(owner: $o{i}, name: $n{i}) {{
+    nameWithOwner
+    pullRequests(states: OPEN, first: 25, orderBy: {{field: UPDATED_AT, direction: DESC}}) {{
+      nodes {{
+        number
+        title
+        url
+        isDraft
+        author {{ login }}
+        autoMergeRequest {{ enabledAt }}
+        reviews(first: 1) {{ totalCount }}
+        reviewThreads(first: 20) {{
+          totalCount
+          nodes {{ isResolved }}
+        }}
+      }}
+    }}
+  }}"""
+        )
+    query = f"query({var_defs}) {{\n" + "\n".join(aliases) + "\n}"
+    try:
+        resp = api_fn(
+            org_sweep.GRAPHQL_URL,
+            token,
+            method="POST",
+            payload={"query": query, "variables": variables},
+        )
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, ValueError):
+        return []
+
+    if not isinstance(resp, dict):
+        return []
+    data = resp.get("data")
+    if not isinstance(data, dict):
+        return []
+
+    stalls: list[dict[str, Any]] = []
+    for i, owner, name in valid:
+        repo_node = data.get(f"r{i}")
+        if not isinstance(repo_node, dict):
+            continue
+        repo_name = str(repo_node.get("nameWithOwner") or f"{owner}/{name}")
+        pr_nodes = ((repo_node.get("pullRequests") or {}).get("nodes")) or []
+        for pr in pr_nodes:
+            if not isinstance(pr, dict):
+                continue
+            reviews_count = int((pr.get("reviews") or {}).get("totalCount") or 0)
+            auto_merge = pr.get("autoMergeRequest")
+            if reviews_count == 0 and auto_merge is None:
+                continue
+            threads_obj = pr.get("reviewThreads") or {}
+            thread_nodes = threads_obj.get("nodes") or []
+            unresolved_count = sum(
+                1 for t in thread_nodes if isinstance(t, dict) and not t.get("isResolved")
+            )
+            threads_total = int(threads_obj.get("totalCount") or 0)
+            if auto_merge is None and unresolved_count == 0:
+                continue
+            stalls.append(
+                {
+                    "repo": repo_name,
+                    "number": int(pr["number"]),
+                    "title": org_sweep.sanitize_title(str(pr.get("title") or "")),
+                    "url": str(pr.get("url") or ""),
+                    "author": str((pr.get("author") or {}).get("login") or "unknown"),
+                    "isDraft": bool(pr.get("isDraft")),
+                    "autoMerge": auto_merge is not None,
+                    "autoMergeEnabledAt": (
+                        auto_merge.get("enabledAt") if isinstance(auto_merge, dict) else None
+                    ),
+                    "reviewCount": reviews_count,
+                    "unresolvedThreads": unresolved_count,
+                    "threadsTruncated": threads_total > len(thread_nodes),
+                }
+            )
+    return stalls
+
+
 def render_markdown(payload: dict[str, Any]) -> str:
     lines = [
         f"## avd-ops Cadence Snapshot (`{payload['mode']}`)",
@@ -139,6 +242,20 @@ def render_markdown(payload: dict[str, Any]) -> str:
         else:
             lines.append("- None open.")
 
+    if payload.get("reviewStalls"):
+        lines.extend(["", "### Review / Auto-Merge Stalls", ""])
+        for st in payload["reviewStalls"]:
+            flags: list[str] = []
+            if st.get("autoMerge"):
+                flags.append("auto-merge armed")
+            if st.get("unresolvedThreads", 0) > 0:
+                suffix = "+" if st.get("threadsTruncated") else ""
+                flags.append(f"{st['unresolvedThreads']}{suffix} unresolved thread(s)")
+            detail = ", ".join(flags) or "review activity"
+            lines.append(
+                f"- **{st['repo']}** [#{st['number']} {st['title']}]({st['url']}) — {detail}"
+            )
+
     if payload.get("sweep"):
         lines.extend(["", org_sweep.render_markdown(payload["sweep"])])
 
@@ -159,6 +276,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8")
     args = build_parser().parse_args(argv)
     repos_doc = json.loads(Path(args.repos_file).read_text(encoding="utf-8"))
     workspace = Path(args.workspace).resolve()
@@ -169,6 +290,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sweep_report: dict[str, Any] | None = None
     tracking: list[dict[str, Any]] | None = None
+    review_stalls: list[dict[str, Any]] | None = None
     if args.online:
         token = org_sweep.resolve_token()
         repos_list = [r["repo"] for r in repos_doc.get("repos", []) if r.get("repo")]
@@ -180,11 +302,18 @@ def main(argv: list[str] | None = None) -> int:
             lookback_days=args.lookback_days,
         )
         tracking = fetch_tracking_issues(args.host_repo, token)
+        repos_with_open_prs = [
+            m["repo"]
+            for m in (sweep_report or {}).get("metrics", [])
+            if (m.get("open_prs_human", 0) + m.get("open_prs_bot", 0)) > 0
+        ]
+        review_stalls = fetch_review_stalls(repos_with_open_prs, token)
 
     payload = {
         "mode": "online" if args.online else "offline",
         "localRepos": local_rows,
         "trackingIssues": tracking,
+        "reviewStalls": review_stalls,
         "sweep": sweep_report,
     }
 

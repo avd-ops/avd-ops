@@ -49,11 +49,19 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
    gh pr create --title (Get-Content -LiteralPath $titleFile -Raw) --body-file $bodyFile
    ```
 
-5. **Watch CI in one command.** Do not poll `gh pr checks` across separate turns:
+   If `pr_preflight.py` (`reviewGate.request_copilot_review`) or `py -3 scripts/ops/pr_review_gate.py classify --root . --base origin/main` returned `true` on `avd-ops/avd-ops`, request an advisory `@copilot` review (non-fatal, public-repo-only, skips drafts/bots/duplicates):
 
    ```powershell
-   gh pr checks <PR_NUMBER> --watch --interval 10
+   py -3 scripts/ops/pr_review_gate.py request --pr <PR_NUMBER> --repo avd-ops/avd-ops
    ```
+
+5. **Watch CI and triage advisory review threads in one pass.** Do not poll `gh pr checks` across separate turns. Use the bounded `triage --watch-checks` wrapper (or `gh pr checks <PR_NUMBER> --watch --interval 10` when no `@copilot` review is pending):
+
+   ```powershell
+   py -3 scripts/ops/pr_review_gate.py triage --pr <PR_NUMBER> --repo avd-ops/avd-ops --watch-checks
+   ```
+
+   Report `mergeStateStatus`, required-checks summary, and unresolved review threads (`Important` / `Unclassified` / `Nit`) independently—never waive deterministic CI failures behind advisory review output, and never assume `BLOCKED` comes solely from open review threads.
 
    PRs touching `scripts/deploy/FederalAvdDeploy.psm1`, `scripts/deploy/probe-contract.json`, `site/deploy/*.json`, `tests/deploy/fixtures/deploy-checkpoint.valid.json`, `tests/azure-double/**`, or `.github/workflows/azure-double-spike.yml` automatically run the advisory `Azure Double Spike` wire check alongside `deploy-pester`.
 
