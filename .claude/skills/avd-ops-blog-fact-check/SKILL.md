@@ -11,15 +11,15 @@ Run this checklist before opening a PR for any deep-dive or landscape post in `d
 
 1. **Newest GA API vs. provider pin (never conflate):**
    - Check `Azure/azure-rest-api-specs` (`stable/` and `preview/`) for the newest GA API version -- do not assume an IaC provider's pinned API version (e.g., `azurerm`) is the newest GA API.
-   - Check the latest major release of every named Terraform/Bicep provider and compare it against AVM module version constraints (`terraform.tf`).
+   - Check the latest major release of every named Terraform provider against AVM module constraints (`terraform.tf` / `versions.tf`), and check Bicep/AVM module registry versions (`br/public:...`) and `resource ...@<apiVersion>` pins for Bicep posts.
 2. **Microsoft Learn contradiction pair check:**
-   - Before writing any flat "No", "n/a", or "X only" claim, check **both** the service-description / prerequisites page **and** the feature / overview page via `microsoft-learn` MCP (`microsoft_docs_search` -> `microsoft_docs_fetch`).
+   - Before writing any flat "No", "n/a", or "X only" claim, check **both** the service-description / prerequisites page **and** the feature / overview page via `microsoft-learn` MCP (`microsoft_docs_search` -> `microsoft_docs_fetch`) when available, or by opening both live Microsoft Learn pages directly.
    - When two Learn pages disagree, state the conflict explicitly, link both pages, and do not pick a side.
 3. **Sovereign-cloud & Graph boundary check:**
    - Verify `learn.microsoft.com/graph/deployments`: **GCC** uses worldwide `graph.microsoft.com` and is **not** a Graph national cloud (GCC High, DoD, China are). When docs say "not in national clouds", mark GCC as *"not documented for GCC; verify in tenant"*, not "no".
    - Check the exact columns on `azure-government/documentation-government-product-roadmap`. Do not extrapolate IL6 (Secret) evidence to Top Secret; state *"confirm with your Microsoft account team"*.
 4. **Full upstream inventory & 40-char SHA pinning:**
-   - When counting resources in a third-party GitHub repo (e.g., `Microsoft365DSC`, `deploymenttheory`), list the full directory tree (`get_file_contents` / `search_code`) -- never count from memory or a partial README list -- and note any source-only vs. registry-published split.
+   - When counting resources in a third-party GitHub repo (e.g., `Microsoft365DSC`, `deploymenttheory`), enumerate the full directory tree (`get_file_contents` on directory paths or the Git Trees API `/git/trees/<sha>?recursive=1`) -- never count from content search, memory, or a partial README list -- and note any source-only vs. registry-published split.
    - Pin every third-party GitHub blob citation to a full 40-character commit SHA with exact repo-relative path.
 5. **Publish-day repo status & self-consistency:**
    - Re-read `lifecycle.json` on publish day so repo statuses (`active` / `maintenance` / `dormant` / `archived`) match the repo registry.
