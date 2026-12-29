@@ -6607,6 +6607,9 @@ jobs:
     const overrunUsd = (prices.defaults && Number.isFinite(Number(prices.defaults.logAnalyticsOverrunUsd)))
       ? Number(prices.defaults.logAnalyticsOverrunUsd)
       : 5.0;
+    const retryBufferUsd = cfg.isLab
+      ? Math.min(5.0, Math.max(1.0, round2(5.0 * (horizonHours / 24))))
+      : 5.0;
     let knownHorizon = 0;
     let knownMonthly = 0;
     for (const li of lineItems) {
@@ -6651,8 +6654,9 @@ jobs:
       knownTotalUsd: round2(knownHorizon),
       knownMonthly744hUsd: round2(knownMonthly),
       logAnalyticsOverrunUsd: overrunUsd,
-      totalCeilingUsd: round2(knownHorizon + overrunUsd),
-      monthly744hCeilingUsd: round2(knownMonthly + overrunUsd),
+      retryBufferUsd,
+      totalCeilingUsd: round2(knownHorizon + overrunUsd + retryBufferUsd),
+      monthly744hCeilingUsd: round2(knownMonthly + overrunUsd + retryBufferUsd),
       missingMeters: uniqueMissing,
       expensiveCallouts: callouts,
       canApproveGoBatch: uniqueMissing.length === 0 && !isStaleSnapshot,
