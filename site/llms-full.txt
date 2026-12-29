@@ -7093,7 +7093,7 @@ Checked GitHub Copilot Code Review controls, GitHub Rulesets API, and existing `
 | Surface / Tool | License / Scope | Checked | Verdict | Impact on Design |
 | :--- | :--- | :--- | :--- | :--- |
 | GitHub `@copilot` PR reviewer (`gh pr edit --add-reviewer @copilot`) | GitHub Copilot Pro+ | 2026-12-28 | Adopt (Advisory Pilot) | Triggered selectively via CLI only for high-risk or multi-file non-doc diffs |
-| GitHub Branch Rulesets API (`id: 30248739`) | GitHub REST | 2026-12-28 | Interop (Staged) | Keep `required_approving_review_count: 0`; stage `gitleaks`/`privacy` before thread resolution |
+| GitHub Branch Rulesets API (`id: 30248739`) | GitHub REST | 2026-12-28 | Interop (Live) | Keep `required_approving_review_count: 0`; Stage A (`gitleaks`/`privacy`) and Stage B (`required_review_thread_resolution: true`) live-verified |
 | `scripts/ops/check_hygiene.py` | MIT (`avd-ops`) | 2026-12-28 | Extend | Add `scan_and_redact_untrusted_text` for untrusted review metadata and bodies |
 | Local `red-team-workflow` + external Grok review | Internal / External CLI | 2026-12-28 | Keep for Upstreams | External upstream contributions (`Azure/*`) stay off `@copilot` PR requests |
 
