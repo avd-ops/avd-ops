@@ -156,6 +156,8 @@
     avdGlobalFeed: 'avdGlobalFeedZoneId',
     websites: 'websitesPrivateDnsZoneResourceId',
   };
+  // Exact match of site/deploy/missionlz-config.schema.json $defs/publicIpv4
+  const MLZ_PUBLIC_IPV4_RE = /^(?!0\.)(?!10\.)(?!100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)(?!127\.)(?!169\.254\.)(?!172\.(?:1[6-9]|2\d|3[0-1])\.)(?!192\.0\.0\.)(?!192\.0\.2\.)(?!192\.168\.)(?!198\.(?:1[89])\.)(?!198\.51\.100\.)(?!203\.0\.113\.)(?!22[4-9]\.)(?!2[3-5]\d\.)(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
   const MLZ_SECRET_PARAM_NAMES = new Set([
     'addsAdministratorPassword',
     'addsSafeModeAdminPassword',
@@ -3579,7 +3581,7 @@
     }
     const addr = (((octs[0] << 24) | (octs[1] << 16) | (octs[2] << 8) | octs[3]) >>> 0);
     const mask = prefix === 0 ? 0 : ((0xFFFFFFFF << (32 - prefix)) >>> 0);
-    if ((addr & mask) !== addr) return null;
+    if (((addr & mask) >>> 0) !== addr) return null;
     return { addr, prefix, mask, size: Math.pow(2, 32 - prefix) };
   }
 
@@ -5633,181 +5635,6 @@ jobs:
           const entry = regionData.networkAndStanding[srcKey];
           if (entry && typeof entry.value === 'number') {
             addIfMissing(meterKey, '1 Hour', entry.value);
-  // =====================================================================
-  // MissionLZ Platform/Hub Landing Zone helpers (ADR 0077, PR 3)
-  // =====================================================================
-
-  function getMlzDataOrThrow(overrideData) {
-    const src = overrideData || MLZ_DATA;
-    if (!src || !src.contract || src.contract.schema !== 'avdops-missionlz-contract/v1') {
-      throw new Error('Missing or invalid missionlz-data.js (expected avdops-missionlz-contract/v1).');
-    }
-    return src;
-  }
-
-  function validateMissionLzConfig(config, opts) {
-    const data = getMlzDataOrThrow(opts && opts.mlzData);
-    const errors = [];
-    if (!config || typeof config !== 'object' || Array.isArray(config)) {
-      return { valid: false, errors: ['Config must be a JSON object.'] };
-    }
-    for (const secKey of MLZ_SECRET_PARAM_NAMES) {
-      if (Object.prototype.hasOwnProperty.call(config, secKey)) {
-        errors.push(`Forbidden plaintext secret key "${secKey}" in missionlz-config/v1.`);
-      }
-    }
-    if (config.schema !== 'missionlz-config/v1') {
-      errors.push(`Unsupported schema "${String(config.schema)}"; expected "missionlz-config/v1".`);
-    }
-    if (typeof config.missionLzRef !== 'string' || !PATTERNS.sha40.test(config.missionLzRef)) {
-      errors.push('missionLzRef must be a 40-character commit SHA.');
-    } else if (config.missionLzRef.toLowerCase() !== String(data.contract.pinnedSha40 || '').toLowerCase()) {
-      errors.push(`missionLzRef "${config.missionLzRef}" does not match pinned SHA "${data.contract.pinnedSha40}".`);
-    }
-    if (config.cloud !== 'commercial' && config.cloud !== 'usgov') {
-      errors.push(`Unsupported cloud "${String(config.cloud)}"; expected "commercial" or "usgov".`);
-    }
-    if (typeof config.location !== 'string' || !PATTERNS.region.test(config.location)) {
-      errors.push('location must be a lowercase Azure region name.');
-    }
-    if (typeof config.tenantId !== 'string' || !PATTERNS.guid.test(config.tenantId)) {
-      errors.push('tenantId must be a valid GUID.');
-    }
-    const approvedSet = new Set();
-    if (!Array.isArray(config.approvedSubscriptions) || config.approvedSubscriptions.length < 1 || config.approvedSubscriptions.length > 50) {
-      errors.push('approvedSubscriptions must contain 1..50 unique GUIDs.');
-    } else {
-      for (const s of config.approvedSubscriptions) {
-        if (typeof s !== 'string' || !PATTERNS.guid.test(s)) {
-          errors.push(`Invalid GUID in approvedSubscriptions: "${String(s)}".`);
-        } else {
-          const low = s.toLowerCase();
-          if (approvedSet.has(low)) errors.push(`Duplicate GUID in approvedSubscriptions: "${s}".`);
-          approvedSet.add(low);
-        }
-      }
-    }
-    for (const subKey of ['hubSubscriptionId', 'operationsSubscriptionId', 'sharedServicesSubscriptionId', 'identitySubscriptionId']) {
-      const val = config[subKey];
-      if (subKey !== 'hubSubscriptionId' && (val === undefined || val === null || val === '')) continue;
-      if (typeof val !== 'string' || !PATTERNS.guid.test(val)) {
-        errors.push(`${subKey} must be a valid GUID.`);
-      } else if (approvedSet.size > 0 && !approvedSet.has(val.toLowerCase())) {
-        errors.push(`${subKey} "${val}" must appear in approvedSubscriptions.`);
-      }
-    }
-    if (typeof config.identifier !== 'string' || !MLZ_IDENTIFIER_RE.test(config.identifier)) {
-      errors.push('identifier must be 1..5 lowercase alphanumeric characters (^[a-z0-9]{1,5}$).');
-    }
-    if (!MLZ_ENV_ABBR_SET.has(config.environmentAbbreviation)) {
-      errors.push('environmentAbbreviation must be "dev", "test", or "prod".');
-    }
-    if (typeof config.isLab !== 'boolean') {
-      errors.push('isLab must be a boolean.');
-    }
-    if (!MLZ_FW_SKUS.has(config.firewallSkuTier)) {
-      errors.push('firewallSkuTier is required and must be "Standard" or "Premium".');
-    }
-    const idps = config.firewallIntrusionDetectionMode !== undefined ? config.firewallIntrusionDetectionMode : 'Off';
-    if (!MLZ_IDPS_MODES.has(idps)) {
-      errors.push('firewallIntrusionDetectionMode must be "Off", "Alert", or "Deny".');
-    } else if (config.firewallSkuTier === 'Standard' && idps !== 'Off') {
-      errors.push('firewallIntrusionDetectionMode must be "Off" when firewallSkuTier is "Standard".');
-    }
-    if (config.firewallThreatIntelMode !== undefined && !MLZ_TI_MODES.has(config.firewallThreatIntelMode)) {
-      errors.push('firewallThreatIntelMode must be "Off", "Alert", or "Deny".');
-    }
-    if (config.policy !== undefined) {
-      if (!MLZ_POLICY_VALUES.has(config.policy)) {
-        errors.push(`Unsupported policy "${String(config.policy)}".`);
-      } else if (config.policy === 'IL5' && config.cloud !== 'usgov') {
-        errors.push('policy "IL5" is restricted to cloud "usgov".');
-      }
-    }
-    if (config.enableAvdFirewallRules === true && config.enableProxy === false) {
-      errors.push('enableAvdFirewallRules=true requires enableProxy=true.');
-    }
-    const hasHours = config.horizonHours !== undefined && config.horizonHours !== null;
-    const hasDays = config.horizonDays !== undefined && config.horizonDays !== null;
-    if (hasHours && hasDays) {
-      errors.push('horizonHours and horizonDays are mutually exclusive.');
-    }
-    if (hasHours && (!Number.isInteger(config.horizonHours) || config.horizonHours < 1 || config.horizonHours > 24)) {
-      errors.push('horizonHours must be an integer between 1 and 24.');
-    }
-    if (hasDays && (!Number.isInteger(config.horizonDays) || config.horizonDays < 1 || config.horizonDays > 14)) {
-      errors.push('horizonDays must be an integer between 1 and 14.');
-    }
-    if (config.isLab === true) {
-      if (config.environmentAbbreviation === 'prod') {
-        errors.push('isLab=true requires environmentAbbreviation to be "dev" or "test" (not "prod").');
-      }
-      if (config.defenderSkuTier !== undefined && config.defenderSkuTier !== 'Free') {
-        errors.push('isLab=true locks defenderSkuTier to "Free".');
-      }
-      if (typeof config.labRunId !== 'string' || !MLZ_LAB_RUN_ID_RE.test(config.labRunId)) {
-        errors.push('isLab=true requires a valid labRunId.');
-      }
-      if (typeof config.teardownDeadlineUtc !== 'string' || !MLZ_ISO_UTC_RE.test(config.teardownDeadlineUtc)) {
-        errors.push('isLab=true requires teardownDeadlineUtc in ISO-8601 UTC format.');
-      }
-      if (hasDays && (typeof config.extendedDeadlineJustification !== 'string' || !config.extendedDeadlineJustification.trim())) {
-        errors.push('isLab=true with horizonDays requires extendedDeadlineJustification.');
-      }
-    }
-    if (config.additionalFwPipCount !== undefined && (!Number.isInteger(config.additionalFwPipCount) || config.additionalFwPipCount < 0 || config.additionalFwPipCount > 10)) {
-      errors.push('additionalFwPipCount must be an integer between 0 and 10.');
-    }
-    if (config.logStorageSkuName !== undefined && !MLZ_LOG_STORAGE_SKUS.has(config.logStorageSkuName)) {
-      errors.push(`Unsupported logStorageSkuName "${String(config.logStorageSkuName)}".`);
-    }
-    if (config.logAnalyticsDailyQuotaGb !== undefined && (typeof config.logAnalyticsDailyQuotaGb !== 'number' || config.logAnalyticsDailyQuotaGb < 0.023 || config.logAnalyticsDailyQuotaGb > 100)) {
-      errors.push('logAnalyticsDailyQuotaGb must be a number between 0.023 and 100.');
-    }
-    for (const cidrKey of ['firewallSupernetIPAddress', 'hubVirtualNetworkAddressPrefix', 'operationsVirtualNetworkAddressPrefix', 'sharedServicesVirtualNetworkAddressPrefix', 'identityVirtualNetworkAddressPrefix']) {
-      if (config[cidrKey] !== undefined && !isValidRfc1918Cidr(config[cidrKey])) {
-        errors.push(`${cidrKey} must be a strict RFC1918 IPv4 CIDR.`);
-      }
-    }
-    if (config.plannedAvdSpokePrefixes !== undefined) {
-      if (!Array.isArray(config.plannedAvdSpokePrefixes) || config.plannedAvdSpokePrefixes.length < 1 || config.plannedAvdSpokePrefixes.length > 16) {
-        errors.push('plannedAvdSpokePrefixes must contain 1..16 RFC1918 CIDRs.');
-      } else {
-        for (const p of config.plannedAvdSpokePrefixes) {
-          if (!isValidRfc1918Cidr(p)) errors.push(`Invalid CIDR in plannedAvdSpokePrefixes: "${String(p)}".`);
-        }
-      }
-    }
-    if (config.deployActiveDirectoryDomainServices === true) {
-      if (config.deployIdentity !== true) {
-        errors.push('deployActiveDirectoryDomainServices=true requires deployIdentity=true.');
-      }
-      if (typeof config.addsDomainName !== 'string' || !MLZ_FQDN_RE.test(config.addsDomainName)) {
-        errors.push('deployActiveDirectoryDomainServices=true requires a valid addsDomainName FQDN.');
-      }
-    }
-    if (config.deployVpnGateway === true) {
-      if (!MLZ_VPN_SKUS.has(config.vpnGatewaySku)) {
-        errors.push('deployVpnGateway=true requires vpnGatewaySku in VpnGw2|VpnGw3|VpnGw4|VpnGw5.');
-      }
-      if (typeof config.vpnLocalGatewayIpAddress !== 'string' || !PATTERNS.ipv4.test(config.vpnLocalGatewayIpAddress)) {
-        errors.push('deployVpnGateway=true requires a valid public vpnLocalGatewayIpAddress.');
-      }
-      if (!Array.isArray(config.vpnLocalAddressPrefixes) || config.vpnLocalAddressPrefixes.length < 1) {
-        errors.push('deployVpnGateway=true requires vpnLocalAddressPrefixes.');
-      }
-    }
-    if (config.keyVaultSecretRefs !== undefined) {
-      if (!config.keyVaultSecretRefs || typeof config.keyVaultSecretRefs !== 'object' || Array.isArray(config.keyVaultSecretRefs)) {
-        errors.push('keyVaultSecretRefs must be an object.');
-      } else {
-        const entries = Object.entries(config.keyVaultSecretRefs);
-        if (entries.length > 5) errors.push('keyVaultSecretRefs exceeds maximum 5 entries.');
-        for (const [k, v] of entries) {
-          if (!MLZ_SECRET_PARAM_NAMES.has(k)) {
-            errors.push(`Unsupported keyVaultSecretRefs key "${k}".`);
-          } else if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).length !== 2 || !MLZ_KV_NAME_RE.test(String(v.vaultName || '')) || !MLZ_KV_SECRET_RE.test(String(v.secretName || ''))) {
-            errors.push(`Invalid keyVaultSecretRefs.${k}; expected { vaultName, secretName }.`);
           }
         }
       }
@@ -6317,6 +6144,191 @@ jobs:
       ]);
     }
     return `${rows.map((r) => r.map((cell) => neutralizeCsvCell(cell)).join(',')).join('\n')}\n`;
+  }
+
+  // =====================================================================
+  // MissionLZ Platform/Hub Landing Zone helpers (ADR 0077, PR 3)
+  // =====================================================================
+
+  function getMlzDataOrThrow(overrideData) {
+    const src = overrideData || MLZ_DATA;
+    if (!src || !src.contract || src.contract.schema !== 'avdops-missionlz-contract/v1') {
+      throw new Error('Missing or invalid missionlz-data.js (expected avdops-missionlz-contract/v1).');
+    }
+    return src;
+  }
+
+  function validateMissionLzConfig(config, opts) {
+    const data = getMlzDataOrThrow(opts && opts.mlzData);
+    const errors = [];
+    if (!config || typeof config !== 'object' || Array.isArray(config)) {
+      return { valid: false, errors: ['Config must be a JSON object.'] };
+    }
+    for (const secKey of MLZ_SECRET_PARAM_NAMES) {
+      if (Object.prototype.hasOwnProperty.call(config, secKey)) {
+        errors.push(`Forbidden plaintext secret key "${secKey}" in missionlz-config/v1.`);
+      }
+    }
+    if (config.schema !== 'missionlz-config/v1') {
+      errors.push(`Unsupported schema "${String(config.schema)}"; expected "missionlz-config/v1".`);
+    }
+    if (typeof config.missionLzRef !== 'string' || !PATTERNS.sha40.test(config.missionLzRef)) {
+      errors.push('missionLzRef must be a 40-character commit SHA.');
+    } else if (config.missionLzRef.toLowerCase() !== String(data.contract.pinnedSha40 || '').toLowerCase()) {
+      errors.push(`missionLzRef "${config.missionLzRef}" does not match pinned SHA "${data.contract.pinnedSha40}".`);
+    }
+    if (config.cloud !== 'commercial' && config.cloud !== 'usgov') {
+      errors.push(`Unsupported cloud "${String(config.cloud)}"; expected "commercial" or "usgov".`);
+    }
+    if (typeof config.location !== 'string' || !PATTERNS.region.test(config.location)) {
+      errors.push('location must be a lowercase Azure region name.');
+    }
+    if (typeof config.tenantId !== 'string' || !PATTERNS.guid.test(config.tenantId)) {
+      errors.push('tenantId must be a valid GUID.');
+    }
+    const approvedSet = new Set();
+    if (!Array.isArray(config.approvedSubscriptions) || config.approvedSubscriptions.length < 1 || config.approvedSubscriptions.length > 50) {
+      errors.push('approvedSubscriptions must contain 1..50 unique GUIDs.');
+    } else {
+      for (const s of config.approvedSubscriptions) {
+        if (typeof s !== 'string' || !PATTERNS.guid.test(s)) {
+          errors.push(`Invalid GUID in approvedSubscriptions: "${String(s)}".`);
+        } else {
+          const low = s.toLowerCase();
+          if (approvedSet.has(low)) errors.push(`Duplicate GUID in approvedSubscriptions: "${s}".`);
+          approvedSet.add(low);
+        }
+      }
+    }
+    const reqMultiSub = Boolean(opts && opts.topology === 'scca-multi-sub');
+    for (const subKey of ['hubSubscriptionId', 'operationsSubscriptionId', 'sharedServicesSubscriptionId', 'identitySubscriptionId']) {
+      const val = config[subKey];
+      const isRequiredSub = subKey === 'hubSubscriptionId'
+        || (reqMultiSub && (subKey === 'operationsSubscriptionId' || subKey === 'sharedServicesSubscriptionId' || (subKey === 'identitySubscriptionId' && config.deployIdentity === true)));
+      if (!isRequiredSub && (val === undefined || val === null || val === '')) continue;
+      if (typeof val !== 'string' || !PATTERNS.guid.test(val)) {
+        errors.push(`${subKey} must be a valid GUID.`);
+      } else if (approvedSet.size > 0 && !approvedSet.has(val.toLowerCase())) {
+        errors.push(`${subKey} "${val}" must appear in approvedSubscriptions.`);
+      }
+    }
+    if (typeof config.identifier !== 'string' || !MLZ_IDENTIFIER_RE.test(config.identifier)) {
+      errors.push('identifier must be 1..5 lowercase alphanumeric characters (^[a-z0-9]{1,5}$).');
+    }
+    if (!MLZ_ENV_ABBR_SET.has(config.environmentAbbreviation)) {
+      errors.push('environmentAbbreviation must be "dev", "test", or "prod".');
+    }
+    if (typeof config.isLab !== 'boolean') {
+      errors.push('isLab must be a boolean.');
+    }
+    if (!MLZ_FW_SKUS.has(config.firewallSkuTier)) {
+      errors.push('firewallSkuTier is required and must be "Standard" or "Premium".');
+    }
+    const idps = config.firewallIntrusionDetectionMode !== undefined ? config.firewallIntrusionDetectionMode : 'Off';
+    if (!MLZ_IDPS_MODES.has(idps)) {
+      errors.push('firewallIntrusionDetectionMode must be "Off", "Alert", or "Deny".');
+    } else if (config.firewallSkuTier === 'Standard' && idps !== 'Off') {
+      errors.push('firewallIntrusionDetectionMode must be "Off" when firewallSkuTier is "Standard".');
+    }
+    if (config.firewallThreatIntelMode !== undefined && !MLZ_TI_MODES.has(config.firewallThreatIntelMode)) {
+      errors.push('firewallThreatIntelMode must be "Off", "Alert", or "Deny".');
+    }
+    if (config.policy !== undefined) {
+      if (!MLZ_POLICY_VALUES.has(config.policy)) {
+        errors.push(`Unsupported policy "${String(config.policy)}".`);
+      } else if (config.policy === 'IL5' && config.cloud !== 'usgov') {
+        errors.push('policy "IL5" is restricted to cloud "usgov".');
+      }
+    }
+    if (config.enableAvdFirewallRules === true && config.enableProxy === false) {
+      errors.push('enableAvdFirewallRules=true requires enableProxy=true.');
+    }
+    const hasHours = config.horizonHours !== undefined && config.horizonHours !== null;
+    const hasDays = config.horizonDays !== undefined && config.horizonDays !== null;
+    if (hasHours && hasDays) {
+      errors.push('horizonHours and horizonDays are mutually exclusive.');
+    }
+    if (hasHours && (!Number.isInteger(config.horizonHours) || config.horizonHours < 1 || config.horizonHours > 336)) {
+      errors.push('horizonHours must be an integer between 1 and 336.');
+    }
+    if (hasDays && (!Number.isInteger(config.horizonDays) || config.horizonDays < 1 || config.horizonDays > 14)) {
+      errors.push('horizonDays must be an integer between 1 and 14.');
+    }
+    if (config.isLab === true) {
+      if (config.environmentAbbreviation === 'prod') {
+        errors.push('isLab=true requires environmentAbbreviation to be "dev" or "test" (not "prod").');
+      }
+      if (config.defenderSkuTier !== undefined && config.defenderSkuTier !== 'Free') {
+        errors.push('isLab=true locks defenderSkuTier to "Free".');
+      }
+      if (typeof config.labRunId !== 'string' || !MLZ_LAB_RUN_ID_RE.test(config.labRunId)) {
+        errors.push('isLab=true requires a valid labRunId.');
+      }
+      if (typeof config.teardownDeadlineUtc !== 'string' || !MLZ_ISO_UTC_RE.test(config.teardownDeadlineUtc)) {
+        errors.push('isLab=true requires teardownDeadlineUtc in ISO-8601 UTC format.');
+      }
+      if ((hasDays || (hasHours && config.horizonHours > 24)) && (typeof config.extendedDeadlineJustification !== 'string' || !config.extendedDeadlineJustification.trim())) {
+        errors.push('isLab=true with horizonDays or horizonHours > 24 requires extendedDeadlineJustification.');
+      }
+    }
+    if (config.additionalFwPipCount !== undefined && (!Number.isInteger(config.additionalFwPipCount) || config.additionalFwPipCount < 0 || config.additionalFwPipCount > 10)) {
+      errors.push('additionalFwPipCount must be an integer between 0 and 10.');
+    }
+    if (config.logStorageSkuName !== undefined && !MLZ_LOG_STORAGE_SKUS.has(config.logStorageSkuName)) {
+      errors.push(`Unsupported logStorageSkuName "${String(config.logStorageSkuName)}".`);
+    }
+    if (config.logAnalyticsDailyQuotaGb !== undefined && (typeof config.logAnalyticsDailyQuotaGb !== 'number' || config.logAnalyticsDailyQuotaGb < 0.023 || config.logAnalyticsDailyQuotaGb > 100)) {
+      errors.push('logAnalyticsDailyQuotaGb must be a number between 0.023 and 100.');
+    }
+    for (const cidrKey of ['firewallSupernetIPAddress', 'hubVirtualNetworkAddressPrefix', 'operationsVirtualNetworkAddressPrefix', 'sharedServicesVirtualNetworkAddressPrefix', 'identityVirtualNetworkAddressPrefix']) {
+      if (config[cidrKey] !== undefined && !isValidRfc1918Cidr(config[cidrKey])) {
+        errors.push(`${cidrKey} must be a strict RFC1918 IPv4 CIDR.`);
+      }
+    }
+    if (config.plannedAvdSpokePrefixes !== undefined) {
+      if (!Array.isArray(config.plannedAvdSpokePrefixes) || config.plannedAvdSpokePrefixes.length < 1 || config.plannedAvdSpokePrefixes.length > 16) {
+        errors.push('plannedAvdSpokePrefixes must contain 1..16 RFC1918 CIDRs.');
+      } else {
+        for (const p of config.plannedAvdSpokePrefixes) {
+          if (!isValidRfc1918Cidr(p)) errors.push(`Invalid CIDR in plannedAvdSpokePrefixes: "${String(p)}".`);
+        }
+      }
+    }
+    if (config.deployActiveDirectoryDomainServices === true) {
+      if (config.deployIdentity !== true) {
+        errors.push('deployActiveDirectoryDomainServices=true requires deployIdentity=true.');
+      }
+      if (typeof config.addsDomainName !== 'string' || !MLZ_FQDN_RE.test(config.addsDomainName)) {
+        errors.push('deployActiveDirectoryDomainServices=true requires a valid addsDomainName FQDN.');
+      }
+    }
+    if (config.deployVpnGateway === true) {
+      if (!MLZ_VPN_SKUS.has(config.vpnGatewaySku)) {
+        errors.push('deployVpnGateway=true requires vpnGatewaySku in VpnGw2|VpnGw3|VpnGw4|VpnGw5.');
+      }
+      if (typeof config.vpnLocalGatewayIpAddress !== 'string' || !MLZ_PUBLIC_IPV4_RE.test(config.vpnLocalGatewayIpAddress)) {
+        errors.push('deployVpnGateway=true requires a valid public IPv4 vpnLocalGatewayIpAddress (RFC1918/reserved/documentation ranges disallowed).');
+      }
+      if (!Array.isArray(config.vpnLocalAddressPrefixes) || config.vpnLocalAddressPrefixes.length < 1) {
+        errors.push('deployVpnGateway=true requires vpnLocalAddressPrefixes.');
+      }
+    }
+    if (config.keyVaultSecretRefs !== undefined) {
+      if (!config.keyVaultSecretRefs || typeof config.keyVaultSecretRefs !== 'object' || Array.isArray(config.keyVaultSecretRefs)) {
+        errors.push('keyVaultSecretRefs must be an object.');
+      } else {
+        const entries = Object.entries(config.keyVaultSecretRefs);
+        if (entries.length > 5) errors.push('keyVaultSecretRefs exceeds maximum 5 entries.');
+        for (const [k, v] of entries) {
+          if (!MLZ_SECRET_PARAM_NAMES.has(k)) {
+            errors.push(`Unsupported keyVaultSecretRefs key "${k}".`);
+          } else if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).length !== 2 || !MLZ_KV_NAME_RE.test(String(v.vaultName || '')) || !MLZ_KV_SECRET_RE.test(String(v.secretName || ''))) {
+            errors.push(`Invalid keyVaultSecretRefs.${k}; expected { vaultName, secretName }.`);
+          }
+        }
+      }
+    }
+
     if (Object.keys(config).length > 72) {
       errors.push('missionlz-config/v1 exceeds maxProperties (72).');
     }
@@ -6332,9 +6344,9 @@ jobs:
     const location = String(c.location || (cloud === 'usgov' ? 'usgovvirginia' : 'eastus2')).trim();
     const hubSub = String(c.hubSubscriptionId || '').trim();
     const topology = c.topology === 'scca-multi-sub' ? 'scca-multi-sub' : 'single-sub';
-    const opsSub = topology === 'scca-multi-sub' ? String(c.operationsSubscriptionId || hubSub).trim() : hubSub;
-    const svcsSub = topology === 'scca-multi-sub' ? String(c.sharedServicesSubscriptionId || hubSub).trim() : hubSub;
-    const idSub = topology === 'scca-multi-sub' ? String(c.identitySubscriptionId || hubSub).trim() : hubSub;
+    const opsSub = topology === 'scca-multi-sub' ? String(c.operationsSubscriptionId || '').trim() : hubSub;
+    const svcsSub = topology === 'scca-multi-sub' ? String(c.sharedServicesSubscriptionId || '').trim() : hubSub;
+    const idSub = topology === 'scca-multi-sub' ? String(c.identitySubscriptionId || '').trim() : hubSub;
 
     const rawApproved = Array.isArray(c.approvedSubscriptions)
       ? c.approvedSubscriptions
@@ -6373,7 +6385,7 @@ jobs:
       hubSubscriptionId: hubSub,
       operationsSubscriptionId: opsSub,
       sharedServicesSubscriptionId: svcsSub,
-      ...(c.deployIdentity || topology === 'scca-multi-sub' ? { identitySubscriptionId: idSub } : {}),
+      ...(c.deployIdentity || (topology === 'scca-multi-sub' && idSub) ? { identitySubscriptionId: idSub } : {}),
       identifier: String(c.identifier || 'mlz01').trim(),
       environmentAbbreviation: envAbbr,
       isLab,
@@ -6710,11 +6722,23 @@ jobs:
       set('identifier', core.check(cfg.identifier, MLZ_IDENTIFIER_RE, 'identifier'));
       set('environmentAbbreviation', cfg.environmentAbbreviation || (isLab ? 'dev' : 'prod'));
       set('virtualNetworkGatewaySku', MLZ_VPN_SKUS.has(cfg.vpnGatewaySku) ? cfg.vpnGatewaySku : 'VpnGw2');
-      if (cfg.vpnLocalGatewayIpAddress) set('localGatewayIpAddress', core.check(cfg.vpnLocalGatewayIpAddress, PATTERNS.ipv4, 'localGatewayIpAddress'));
-      if (Array.isArray(cfg.vpnLocalAddressPrefixes) && cfg.vpnLocalAddressPrefixes.length > 0) set('localAddressPrefixes', cfg.vpnLocalAddressPrefixes.slice());
-      if (disc.logAnalyticsWorkspaceResourceId) {
-        set('operationsLogAnalyticsWorkspaceResourceId', checkArmProviderType(disc.logAnalyticsWorkspaceResourceId, 'operationsLogAnalyticsWorkspaceResourceId', 'Microsoft.OperationalInsights', ['workspaces']));
+      if (typeof cfg.vpnLocalGatewayIpAddress !== 'string' || !MLZ_PUBLIC_IPV4_RE.test(cfg.vpnLocalGatewayIpAddress)) {
+        throw new Error('vpnGateway stage requires a valid public IPv4 vpnLocalGatewayIpAddress (RFC1918/reserved/documentation ranges disallowed).');
       }
+      set('localGatewayIpAddress', cfg.vpnLocalGatewayIpAddress);
+      if (!Array.isArray(cfg.vpnLocalAddressPrefixes) || cfg.vpnLocalAddressPrefixes.length < 1) {
+        throw new Error('vpnGateway stage requires at least one CIDR prefix in vpnLocalAddressPrefixes.');
+      }
+      for (const prefix of cfg.vpnLocalAddressPrefixes) {
+        if (!isValidRfc1918Cidr(prefix)) {
+          throw new Error(`Invalid RFC1918 CIDR in vpnLocalAddressPrefixes: "${String(prefix)}".`);
+        }
+      }
+      set('localAddressPrefixes', cfg.vpnLocalAddressPrefixes.slice());
+      if (!disc.logAnalyticsWorkspaceResourceId) {
+        throw new Error('vpnGateway stage requires discovered logAnalyticsWorkspaceResourceId from mlzCore paste-back.');
+      }
+      set('operationsLogAnalyticsWorkspaceResourceId', checkArmProviderType(disc.logAnalyticsWorkspaceResourceId, 'operationsLogAnalyticsWorkspaceResourceId', 'Microsoft.OperationalInsights', ['workspaces']));
       set('virtualNetworkResourceIdList', [checkedHub]);
     } else {
       throw new Error(`Unknown MissionLZ stage "${stage}".`);
@@ -6861,22 +6885,23 @@ jobs:
         })
         : [hubSub]);
 
-    const templates = (data.contract.privateDnsZoneNameTemplates && data.contract.privateDnsZoneNameTemplates[cloud]) || {};
-    const rawZones = disc.privateDnsZoneResourceIds && typeof disc.privateDnsZoneResourceIds === 'object'
+    const expectedZoneKeys = Object.keys((data.contract.privateDnsZoneNameTemplates && data.contract.privateDnsZoneNameTemplates[cloud]) || {});
+    const zoneMap = disc.privateDnsZoneResourceIds && typeof disc.privateDnsZoneResourceIds === 'object'
       ? validatePrivateDnsZoneMap(disc.privateDnsZoneResourceIds, 'discoveredHubOutputs.privateDnsZoneResourceIds')
-      : null;
-    const zoneMap = rawZones && Object.keys(rawZones).length > 0 ? rawZones : {};
-    if (Object.keys(zoneMap).length === 0) {
-      const rgName = disc.privateDnsZonesResourceGroupName || `rg-${cfg.identifier || 'mlz01'}-${cfg.environmentAbbreviation || 'dev'}-hub-dns`;
-      for (const [zk, zName] of Object.entries(templates)) {
-        zoneMap[zk] = `/subscriptions/${hubSub}/resourceGroups/${rgName}/providers/Microsoft.Network/privateDnsZones/${zName}`;
-      }
+      : {};
+    const missingZones = expectedZoneKeys.filter((zk) => !zoneMap[zk]);
+    if (Object.keys(zoneMap).length < expectedZoneKeys.length || missingZones.length > 0) {
+      throw new Error(`Cannot emit avd-caf-binding/v1: discoveredHubOutputs.privateDnsZoneResourceIds must contain all ${expectedZoneKeys.length} MissionLZ Private DNS zones (missing: ${missingZones.join(', ') || 'all'}). Paste complete mlzCore outputs in Step P3.`);
     }
 
-    const hubVnetId = disc.hubVnetResourceId
-      || disc.hubVirtualNetworkResourceId
-      || `/subscriptions/${hubSub}/resourceGroups/rg-${cfg.identifier || 'mlz01'}-${cfg.environmentAbbreviation || 'dev'}-hub/providers/Microsoft.Network/virtualNetworks/vnet-${cfg.identifier || 'mlz01'}-${cfg.environmentAbbreviation || 'dev'}-hub`;
-    const nvaIp = disc.nvaIpAddress || '10.0.128.4';
+    const hubVnetId = String(disc.hubVnetResourceId || disc.hubVirtualNetworkResourceId || '').trim();
+    if (!hubVnetId) {
+      throw new Error('Cannot emit avd-caf-binding/v1: discoveredHubOutputs.hubVnetResourceId is required. Paste complete mlzCore outputs in Step P3.');
+    }
+    const nvaIp = String(disc.nvaIpAddress || '').trim();
+    if (!nvaIp || !PATTERNS.ipv4.test(nvaIp)) {
+      throw new Error('Cannot emit avd-caf-binding/v1: discoveredHubOutputs.nvaIpAddress is required. Paste complete mlzCore outputs in Step P3.');
+    }
     const dnsServers = Array.isArray(disc.hubDnsServers) && disc.hubDnsServers.length > 0
       ? validateIpv4List(disc.hubDnsServers, 'discoveredHubOutputs.hubDnsServers', 1, 8)
       : [nvaIp];

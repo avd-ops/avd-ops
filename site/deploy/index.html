@@ -363,6 +363,12 @@
           <span>I confirm loading this lab Hub subscription binding into AVD Workload in-memory state.</span>
         </label>
       </div>
+      <div class="stage-grid gap-sm">
+        <label class="field" for="mlz-avd-target-sub">
+          <span>AVD Workload target subscription ID (required if Hub is read-only or multi-sub)</span>
+          <input type="text" id="mlz-avd-target-sub" autocomplete="off" spellcheck="false" placeholder="Defaults to Hub subscription when single-sub &amp; writable">
+        </label>
+      </div>
       <div class="actions">
         <button type="button" class="secondary" id="mlz-dl-caf">Download avd-caf-binding/v1 JSON</button>
         <button type="button" id="mlz-load-into-avd">Load into AVD Workload &rarr;</button>

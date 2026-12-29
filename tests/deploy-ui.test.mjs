@@ -1320,7 +1320,25 @@ test('PR 3: MissionLZ mode switch, 4-step wizard, IL5/IDPS gates, paste-back, is
   assert.equal(elements.get('mlz-paste-output').value, '');
   assert.match(elements.get('mlz-paste-status').textContent, /secret/i);
 
-  elements.get('mlz-paste-output').value = JSON.stringify({ hubVnetResourceId: hubVnet, nvaIpAddress: '10.0.128.4' });
+  // Copilot #5: goToMlzStep(3)/(4) blocked until informed consent is checked
+  await elements.get('mlz-step-btn-3').dispatchEvent({ type: 'click' });
+  assert.equal(elements.get('mlz-step-3').classList.contains('hidden'), true);
+  assert.match(elements.get('mlz-cost-missing-error').textContent, /informed-consent/i);
+  elements.get('mlz-consent').checked = true;
+  await elements.get('mlz-consent').dispatchEvent({ type: 'change', target: elements.get('mlz-consent') });
+  await elements.get('mlz-step-btn-3').dispatchEvent({ type: 'click' });
+  assert.equal(elements.get('mlz-step-3').classList.contains('hidden'), false);
+
+  const mlzDataLoaded = require(join(root, 'site/deploy/missionlz-data.js'));
+  const govZones = {};
+  for (const [zk, zName] of Object.entries(mlzDataLoaded.contract.privateDnsZoneNameTemplates.usgov)) {
+    govZones[zk] = `/subscriptions/${HUB_SUB}/resourceGroups/rg-hub/providers/Microsoft.Network/privateDnsZones/${zName}`;
+  }
+  elements.get('mlz-paste-output').value = JSON.stringify({
+    hubVnetResourceId: hubVnet,
+    nvaIpAddress: '10.0.128.4',
+    privateDnsZoneResourceIds: govZones,
+  });
   await elements.get('mlz-parse-paste').dispatchEvent({ type: 'click' });
   assert.match(elements.get('mlz-paste-status').textContent, /Parsed/);
 
@@ -1330,11 +1348,16 @@ test('PR 3: MissionLZ mode switch, 4-step wizard, IL5/IDPS gates, paste-back, is
   assert.match(elements.get('mlz-handoff-status').textContent, new RegExp(HUB_SUB));
   assert.equal(elements.get('mode-tab-mlz').getAttribute('aria-selected'), 'true');
 
-  // Confirm lab handoff -> switches to AVD Workload Step 0 with hub/nva/DNS pre-wired
+  // Confirm lab handoff -> switches to AVD Workload Step 0 with target sub, approved subs, isLab, hub/nva/DNS pre-wired (Copilot #2)
+  const AVD_TARGET_SUB = '44444444-4444-4444-4444-444444444444';
+  elements.get('mlz-avd-target-sub').value = AVD_TARGET_SUB;
+  await elements.get('mlz-avd-target-sub').dispatchEvent({ type: 'input', target: elements.get('mlz-avd-target-sub') });
   elements.get('mlz-confirm-lab-handoff').checked = true;
   await elements.get('mlz-confirm-lab-handoff').dispatchEvent({ type: 'change', target: elements.get('mlz-confirm-lab-handoff') });
   await elements.get('mlz-load-into-avd').dispatchEvent({ type: 'click' });
   assert.equal(elements.get('mode-tab-avd').getAttribute('aria-selected'), 'true');
+  assert.equal(elements.get('cfg-sub').value, AVD_TARGET_SUB);
+  assert.match(elements.get('cfg-approved-subs').value, new RegExp(AVD_TARGET_SUB));
   assert.equal(elements.get('cfg-hub-vnet-id').value, hubVnet);
   assert.equal(elements.get('cfg-nva-ip').value, '10.0.128.4');
   assert.equal(elements.get('cfg-custom-dns-servers').value, '10.0.128.4');
@@ -1346,7 +1369,7 @@ test('PR 3: MissionLZ mode switch, 4-step wizard, IL5/IDPS gates, paste-back, is
   for (const fn of (winListeners.get('pagehide') || [])) fn({ type: 'pagehide' });
   assert.ok(revokedUrls >= 1, 'pagehide must revoke active blob URLs');
   for (const id of [
-    'cfg-hub-vnet-id', 'cfg-custom-dns-servers', 'mlz-tenant', 'mlz-hub-sub',
+    'cfg-hub-vnet-id', 'cfg-custom-dns-servers', 'mlz-tenant', 'mlz-hub-sub', 'mlz-avd-target-sub',
     'mlz-paste-output', 'mlz-cmd-preflight', 'mlz-cmd-deploy-local', 'mlz-cmd-pause', 'mlz-cmd-teardown-exec',
   ]) {
     const el = elements.get(id);

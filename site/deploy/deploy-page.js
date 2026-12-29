@@ -2116,8 +2116,65 @@
       if (next === 'mlz') renderMlzAll();
     };
 
+    const buildMlzCfgSafe = () => D.buildMissionLzConfig(state.mlzConfig, { mlzData: MLZ_DATA });
+
+    const getMlzGateStatus = () => {
+      const mc = state.mlzConfig;
+      let cfg;
+      let est;
+      try {
+        cfg = buildMlzCfgSafe();
+        const check = D.validateMissionLzConfig(cfg, { mlzData: MLZ_DATA, topology: mc.topology });
+        if (!check.valid) {
+          return { ok: false, reason: `Config invalid: ${check.errors.join(' ')}` };
+        }
+        est = D.estimateMissionLzCost(cfg, MLZ_DATA.retailPrices, { informedConsentChecked: mc.informedConsentChecked });
+        if (!est.canApproveGoBatch) {
+          const parts = [];
+          if (est.missingMeters && est.missingMeters.length > 0) parts.push(`missing meters (${est.missingMeters.join(', ')})`);
+          if (est.isStaleSnapshot) parts.push('retail price snapshot is stale');
+          return { ok: false, reason: `Cost gate blocked: ${parts.join('; ') || 'snapshot unavailable'}.` };
+        }
+        if (!mc.informedConsentChecked || !est.canProceed) {
+          return { ok: false, reason: 'Check the informed-consent cost ceiling acknowledgment box in Step P2 before continuing.' };
+        }
+        return { ok: true, reason: '', cfg, est };
+      } catch (err) {
+        return { ok: false, reason: err.message };
+      }
+    };
+
+    const hasCompleteMlzHubOutputs = (cfg) => {
+      const disc = state.mlzDiscovered || {};
+      const hubId = String(disc.hubVnetResourceId || disc.hubVirtualNetworkResourceId || '').trim();
+      const nvaIp = String(disc.nvaIpAddress || '').trim();
+      const cloud = cfg && cfg.cloud === 'usgov' ? 'usgov' : 'commercial';
+      const templates = (MLZ_DATA.contract && MLZ_DATA.contract.privateDnsZoneNameTemplates && MLZ_DATA.contract.privateDnsZoneNameTemplates[cloud]) || {};
+      const expectedKeys = Object.keys(templates);
+      const zones = disc.privateDnsZoneResourceIds && typeof disc.privateDnsZoneResourceIds === 'object' ? disc.privateDnsZoneResourceIds : {};
+      return Boolean(hubId && nvaIp && expectedKeys.length > 0 && expectedKeys.every((k) => Boolean(zones[k])));
+    };
+
     const goToMlzStep = (stepNum) => {
-      state.mlzStep = Math.max(1, Math.min(4, stepNum));
+      const target = Math.max(1, Math.min(4, stepNum));
+      if (target >= 3) {
+        const gate = getMlzGateStatus();
+        if (!gate.ok) {
+          if ($('mlz-cost-missing-error')) $('mlz-cost-missing-error').textContent = gate.reason;
+          state.mlzStep = Math.min(state.mlzStep || 2, 2);
+          for (let i = 1; i <= 4; i++) {
+            const pane = $(`mlz-step-${i}`);
+            const btn = $(`mlz-step-btn-${i}`);
+            if (pane) pane.classList.toggle('hidden', i !== state.mlzStep);
+            if (btn) {
+              if (i === state.mlzStep) btn.setAttribute('aria-current', 'step');
+              else btn.removeAttribute('aria-current');
+            }
+          }
+          return;
+        }
+      }
+      state.mlzStep = target;
       for (let i = 1; i <= 4; i++) {
         const pane = $(`mlz-step-${i}`);
         const btn = $(`mlz-step-btn-${i}`);
@@ -2129,8 +2186,6 @@
       }
       renderMlzAll();
     };
-
-    const buildMlzCfgSafe = () => D.buildMissionLzConfig(state.mlzConfig, { mlzData: MLZ_DATA });
 
     const renderMlzCost = () => {
       const mc = state.mlzConfig;
@@ -2239,6 +2294,28 @@
       if ($('mlz-stage-vpn')) $('mlz-stage-vpn').classList.toggle('hidden', !mc.deployVpnGateway);
       if ($('mlz-lab-handoff-notice')) $('mlz-lab-handoff-notice').classList.toggle('hidden', !mc.isLab);
       if ($('mlz-lab-hub-sub-display')) $('mlz-lab-hub-sub-display').textContent = mc.hubSubscriptionId || '(enter Hub subscription ID in Step P1)';
+
+      const gate = getMlzGateStatus();
+      ['mlz-next-2', 'mlz-step-btn-3', 'mlz-step-btn-4'].forEach((id) => {
+        const btn = $(id);
+        if (btn) {
+          btn.disabled = !gate.ok;
+          btn.setAttribute('aria-disabled', gate.ok ? 'false' : 'true');
+        }
+      });
+      if ($('mlz-dl-params-vpn')) {
+        const hasLaw = Boolean(state.mlzDiscovered && state.mlzDiscovered.logAnalyticsWorkspaceResourceId);
+        const vpnReady = !mc.deployVpnGateway || (hasLaw && Boolean(mc.vpnLocalGatewayIpAddress) && Boolean(mc.vpnLocalAddressPrefixesText));
+        $('mlz-dl-params-vpn').disabled = !vpnReady;
+      }
+      let hubReady = false;
+      try { hubReady = hasCompleteMlzHubOutputs(buildMlzCfgSafe()); } catch { hubReady = false; }
+      ['mlz-dl-caf', 'mlz-load-into-avd'].forEach((id) => {
+        if ($(id)) {
+          $(id).disabled = !hubReady;
+          $(id).setAttribute('aria-disabled', hubReady ? 'false' : 'true');
+        }
+      });
     };
 
     const renderMlzAll = () => {
@@ -2349,12 +2426,13 @@
     bindMlzField('mlz-consent', 'informedConsentChecked', true);
     bindMlzField('mlz-whatif', 'whatIf', true);
     bindMlzField('mlz-confirm-lab-handoff', 'confirmLabHandoff', true);
+    bindMlzField('mlz-avd-target-sub', 'avdTargetSubscriptionId');
 
     if ($('mlz-dl-config')) {
       $('mlz-dl-config').addEventListener('click', () => {
         try {
           const cfg = buildMlzCfgSafe();
-          const check = D.validateMissionLzConfig(cfg, { mlzData: MLZ_DATA });
+          const check = D.validateMissionLzConfig(cfg, { mlzData: MLZ_DATA, topology: state.mlzConfig.topology });
           if (!check.valid) throw new Error(check.errors.join(' '));
           downloadJson('missionlz-config.json', cfg);
           if ($('mlz-config-status')) $('mlz-config-status').textContent = 'Downloaded missionlz-config.json.';
@@ -2391,6 +2469,7 @@
           state.mlzDiscovered = { ...state.mlzDiscovered, ...parsed };
           const keys = Object.keys(parsed);
           if ($('mlz-paste-status')) $('mlz-paste-status').textContent = `Parsed ${keys.length} Hub output field(s): ${keys.join(', ')}.`;
+          syncMlzControls();
         } catch (err) {
           if ($('mlz-paste-status')) $('mlz-paste-status').textContent = `Rejected paste-back: ${err.message}`;
         }
@@ -2417,19 +2496,35 @@
       $('mlz-load-into-avd').addEventListener('click', () => {
         try {
           const cfg = buildMlzCfgSafe();
-          const binding = D.buildMissionLzCafBinding(cfg, state.mlzDiscovered, getApprovedSubscriptions());
+          const explicitTargetSub = String(state.mlzConfig.avdTargetSubscriptionId || state.config.subscriptionId || '').trim();
+          const avdSubsForExport = explicitTargetSub
+            ? Array.from(new Set([...getApprovedSubscriptions(), explicitTargetSub]))
+            : getApprovedSubscriptions();
+          const binding = D.buildMissionLzCafBinding(cfg, state.mlzDiscovered, avdSubsForExport);
           if (binding.isLab === true && !state.mlzConfig.confirmLabHandoff) {
             if ($('mlz-handoff-status')) {
               $('mlz-handoff-status').textContent = `Refused silent org-default override for lab Hub subscription ${cfg.hubSubscriptionId || '(unset)'}. Check the confirmation box above to load.`;
             }
             return;
           }
+          const resolvedTargetSub = explicitTargetSub
+            || (Array.isArray(binding.approvedSubscriptions) && binding.approvedSubscriptions.length > 0 ? binding.approvedSubscriptions[0] : '');
+          if (!resolvedTargetSub || !D.PATTERNS.guid.test(resolvedTargetSub)) {
+            if ($('mlz-handoff-status')) {
+              $('mlz-handoff-status').textContent = 'Handoff blocked: enter a valid AVD Workload target subscription ID above (or configure approved subscriptions).';
+            }
+            return;
+          }
+          const mergedApproved = Array.from(new Set([...(Array.isArray(binding.approvedSubscriptions) ? binding.approvedSubscriptions : []), resolvedTargetSub]));
           const merged = D.mergeCafBindings(binding, state.cafStampBinding, {
-            isLab: state.config.isLab,
-            approvedSubscriptions: getApprovedSubscriptions(),
+            isLab: Boolean(binding.isLab),
+            approvedSubscriptions: mergedApproved,
             location: cfg.location,
           });
           state.cafOrgBinding = binding;
+          state.config.isLab = Boolean(binding.isLab);
+          state.config.subscriptionId = resolvedTargetSub;
+          state.config.approvedSubscriptionsText = mergedApproved.join(', ');
           state.config.tenantId = binding.tenantId;
           state.config.cloud = cfg.cloud;
           state.config.location = cfg.location;
@@ -2482,7 +2577,7 @@
         'cfg-mon-sub', 'cfg-dns-sub', 'cfg-ro-subs', 'cfg-audit-retention', 'cfg-ingestion-gb',
         'paste-preflight', 'paste-networking', 'paste-shared', 'paste-hostpool', 'paste-cleanup',
         'mlz-tenant', 'mlz-hub-sub', 'mlz-ops-sub', 'mlz-svcs-sub', 'mlz-id-sub',
-        'mlz-adds-domain', 'mlz-vpn-ip', 'mlz-vpn-prefixes', 'mlz-paste-output',
+        'mlz-adds-domain', 'mlz-vpn-ip', 'mlz-vpn-prefixes', 'mlz-paste-output', 'mlz-avd-target-sub',
         'report-desc', 'report-terms', 'report-preview',
       ].forEach((id) => {
         const el = $(id);
