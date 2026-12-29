@@ -3,7 +3,7 @@ title: "AI agents in the AVD repos"
 summary: "How the AVD repos separate Dev-loop AI, Operator AI harnesses, and Staff AI in AVD across avd-ops/brain, avd-swarm, and M365 Copilot"
 topic: agents
 status: partial
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-29
 sources:
   - https://github.com/microsoft/mcp
   - https://learn.microsoft.com/en-us/graph/api/resources/cloudpc?view=graph-rest-1.0
@@ -63,7 +63,16 @@ How the AVD repos separate Dev-loop coding agents, Operator AI harnesses (`avd-s
 - [AI-ready AVD toolkit](../getting-started/ai-ready-toolkit.md) and [Adopt AVD Workbench (.app)](../getting-started/workbench-adopter-onboarding.md)
 - [avd-ops/brain/](../../../brain/README.md) (`avd-second-brain` folded into `avd-ops/brain/` per [decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md))
 - [avd-swarm spec](https://github.com/avd-ops/avd-swarm/blob/main/docs/spec.md), [workbench spec](https://github.com/avd-ops/avd-swarm/blob/main/docs/workbench-spec.md), [MCP server spec](https://github.com/avd-ops/avd-swarm/blob/main/docs/mcp-server-spec.md), and [identities](https://github.com/avd-ops/avd-swarm/blob/main/docs/identities.md)
+- [Decision 0079](../decisions/0079-evidence-and-swarm-learn-skills.md), [learning-capture skills spec](../../learn-skills-spec.md), and [prior-art record](../sources/learn-skills-prior-art.md) (`accepted`)
 - [How avd-swarm answers a question](https://github.com/avd-ops/avd-swarm/blob/main/docs/spec.md) (spec §4a): split, fan out, claim check, merge
+
+## Human-invoked learning-capture skills (ADR 0079)
+
+Co-located skills turn benchmark runs and resolved incidents into leak-checked, human-confirmed pull requests without widening write boundaries.
+
+- **`avd-assess` (`evidence-learn`) + `avd-benchmark` (`benchmark-learn` pointer):** Captures validated `C25` artifacts (`platform == "avd"`, `source != "estate"`/`"fixture"`, ordered `sampleSessionsBand >= "10-25"` for estate / ADR 0059 stats for lab, Win365 `ExternalAttach` blocked across all targets), `observations/`, `gaps/`, and own-words `references/`; keeps `gold-standards.yaml`, `baselines.yaml`, `method.json`, and `scripts/**` strictly report-only/read-only per [decision 0039](../decisions/0039-avd-assess-self-maintenance-loop.md) and [decision 0059](../decisions/0059-formal-validation-mathematics-and-reproducibility.md).
+- **`avd-swarm` (`swarm-learn`) + `avd-swarm-mcp` (`learn` prompt):** Captures merge-base append-only `evals/` regressions and new `realpath`-confined read-only manual `runbooks/` (`trigger.runMode: read-only`, `expect[].onFail: report` default, `tablePlan: analytics`); escalates `protected-paths.yml` changes (adding `mcp_server/**`/`spikes/**` as a Step 3 prereq); routes public KB handoff stubs solely to `avd-ops/docs/knowledge/` ([decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md)) and estate-specific notes strictly to a pinned, verified `PRIVATE` `$AVD_PRIVATE_REPO`; adds a 9th read-only `learn` MCP Prompt (static checklist only) without expanding the frozen 12-tool allowlist.
+- Full design and staged rollout: [docs/learn-skills-spec.md](../../learn-skills-spec.md) and [decision 0079](../decisions/0079-evidence-and-swarm-learn-skills.md).
 
 ## Three AI lanes and post-fold architecture (ADRs 0054–0057, 0062)
 

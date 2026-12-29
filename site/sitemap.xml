@@ -382,6 +382,9 @@
     <loc>https://avd-ops.dev/docs/decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/docs/decisions/0079-evidence-and-swarm-learn-skills.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/docs/decisions/0080-adopter-azure-github-only-boundary.html</loc>
   </url>
   <url>

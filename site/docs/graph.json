@@ -660,6 +660,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0079-evidence-and-swarm-learn-skills.md",
+   "title": "0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm",
+   "url": "decisions/0079-evidence-and-swarm-learn-skills.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/0080-adopter-azure-github-only-boundary.md",
    "title": "0080. Adopter Azure, Entra, and GitHub-only hosting boundary",
    "url": "decisions/0080-adopter-azure-github-only-boundary.html",
@@ -3161,6 +3168,30 @@
    "target": "decisions/0067-caf-naming-tagging-and-governance-bindings.md"
   },
   {
+   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0039-avd-assess-self-maintenance-loop.md"
+  },
+  {
+   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0041-platform-agnostic-dual-ended-benchmark.md"
+  },
+  {
+   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0059-formal-validation-mathematics-and-reproducibility.md"
+  },
+  {
+   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0057-m365-copilot-tier1-integration.md"
+  },
+  {
+   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
    "source": "decisions/0080-adopter-azure-github-only-boundary.md",
    "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
   },
@@ -3515,6 +3546,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0079-evidence-and-swarm-learn-skills.md"
   },
   {
    "source": "decisions/README.md",
