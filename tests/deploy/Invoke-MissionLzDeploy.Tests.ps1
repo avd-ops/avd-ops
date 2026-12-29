@@ -1051,3 +1051,117 @@ Describe 'Invoke-MissionLzTeardown Safety Gates & Ordered M.1..M.8 Execution' {
         { Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -ForceRemoveExternalPeerings -ConfirmedExternalPeeringIds @() -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot } | Should -Throw '*missing from explicit -ConfirmedExternalPeeringIds*'
     }
 }
+
+Describe 'PR #536 Copilot Review Regressions' {
+    It 'reads top-level usage fields (firewallDataProcessedGb, sentinelIngestionGb, flowLogsGb, diagStorageGb) in Get-MissionLzCostEstimate' {
+        $baseCfg = New-BaseMlzConfig @{ deploySentinel = $true }
+        $ovrCfg = New-BaseMlzConfig @{
+            deploySentinel          = $true
+            firewallDataProcessedGb = 250
+            sentinelIngestionGb     = 10
+            flowLogsGb              = 50
+            diagStorageGb           = 200
+        }
+        $estBase = Get-MissionLzCostEstimate -Config $baseCfg -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $estOvr = Get-MissionLzCostEstimate -Config $ovrCfg -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        [decimal]$estOvr['totalCeilingUsd'] | Should -BeGreaterThan ([decimal]$estBase['totalCeilingUsd'])
+        ($estOvr['lineItems'] | Where-Object { $_['meterKey'] -eq 'nva:DataProcessed' })['quantity'] | Should -Be 250
+        ($estOvr['lineItems'] | Where-Object { $_['meterKey'] -eq 'sentinel:PerGB' })['quantity'] | Should -Be 10
+        ($estOvr['lineItems'] | Where-Object { $_['meterKey'] -eq 'flowLogs:PerGB' })['quantity'] | Should -Be 50
+        ($estOvr['lineItems'] | Where-Object { $_['meterKey'] -eq 'storage:LRS' })['quantity'] | Should -Be 200
+    }
+
+    It 'allows extended horizonHours up to 336 with justification and opt-in, and rejects without justification' {
+        $noJustCfg = New-BaseMlzConfig @{ horizonHours = 48; teardownDeadlineUtc = '2026-12-30T22:00:00Z' }
+        $rNoJust = Test-MissionLzConfig -Config $noJustCfg -AllowExtendedDeadline -ExtendedDeadlineJustification 'Testing' -RepoRoot $script:TestRepoRoot -NowUtc $script:FixedNow
+        $rNoJust.Valid | Should -BeFalse
+
+        $okCfg = New-BaseMlzConfig @{ horizonHours = 48; extendedDeadlineJustification = 'Extended 48h AVD soak validation'; teardownDeadlineUtc = '2026-12-30T22:00:00Z' }
+        $rOk = Test-MissionLzConfig -Config $okCfg -AllowExtendedDeadline -ExtendedDeadlineJustification 'Extended 48h AVD soak validation' -RepoRoot $script:TestRepoRoot -NowUtc $script:FixedNow
+        $rOk.Valid | Should -BeTrue -Because ($rOk.Errors -join '; ')
+    }
+
+    It 'validates initialized, running-stage, paused, and degraded checkpoints against missionlz-checkpoint.schema.json' {
+        $cpSchema = Read-DeployJsonSafe -Path (Join-Path $script:RepoRoot 'site/deploy/missionlz-checkpoint.schema.json')
+        $cfg = New-BaseMlzConfig
+        $est = Get-MissionLzCostEstimate -Config $cfg -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $wce = ConvertTo-MissionLzWrittenCostEstimate -Estimate $est -Config $cfg
+        $cp = [ordered]@{
+            schema                 = 'missionlz-checkpoint/v1'
+            labRunId               = [string]$cfg['labRunId']
+            missionLzRef           = [string]$cfg['missionLzRef']
+            cloud                  = [string]$cfg['cloud']
+            tenantId               = [string]$cfg['tenantId']
+            approvedSubscriptions  = [string[]]@($cfg['approvedSubscriptions'])
+            isLab                  = $true
+            teardownDeadlineUtc    = [string]$cfg['teardownDeadlineUtc']
+            startedAtUtc           = '2026-12-28T22:00:00Z'
+            resolvedConfig         = $cfg
+            resolvedConfigDigest   = ('a' * 64)
+            estimateDigest         = [string]$est['estimateDigest']
+            writtenCostEstimate    = $wce
+            stages                 = @(
+                [ordered]@{
+                    stage          = 'mlzCore'
+                    deploymentName = 'mlz01-core-test01'
+                    subscriptionId = $script:SubHub
+                    location       = 'eastus2'
+                    status         = 'running'
+                    startedAtUtc   = '2026-12-28T22:01:00Z'
+                }
+            )
+            ownershipManifest      = [ordered]@{
+                subscriptionIds         = [string[]]@($script:SubHub)
+                deploymentNames         = [string[]]@('mlz01-core-test01')
+                resourceGroupIds        = [string[]]@("/subscriptions/$($script:SubHub)/resourceGroups/rg-mlz01-hub")
+                resourceIds             = [string[]]@()
+                verifiedByDeploymentOps = $true
+            }
+            pausedState            = [ordered]@{
+                isPaused                = $true
+                pausePhase              = 'paused'
+                wasDeallocated          = $true
+                pausedStandingHourlyUsd = 0.25
+                driftedPrivateIp        = '10.0.128.9'
+            }
+            discoveredHubOutputs   = [ordered]@{}
+            completedTeardownSteps = @()
+        }
+        $check = Test-DeployJsonSchema -Data $cp -Schema $cpSchema
+        $check.Valid | Should -BeTrue -Because ($check.Errors -join '; ')
+    }
+
+    It 'does not mark M.1 complete when Remove-AzResourceLock throws' {
+        $mDir = Join-Path $script:SuiteTemp 'm1-fail-test'
+        [void](New-HardenedDirectory -Path $mDir)
+        $cfg = New-BaseMlzConfig
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $mDir
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+        $hubVnetId = "/subscriptions/$($script:SubHub)/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { $true }
+        Mock -ModuleName MissionLzDeploy Get-RecursiveDeploymentResources { [pscustomobject]@{ ResourceGroups = @('rg-mlz01-hub'); ResourceIds = @($hubVnetId) } }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzPrivateDnsVirtualNetworkLink { @() }
+        Mock -ModuleName MissionLzDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{}' } }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceLock { @([pscustomobject]@{ LockId = "/subscriptions/$($script:SubHub)/resourceGroups/rg-mlz01-hub/providers/Microsoft.Authorization/locks/lk1" }) }
+        Mock -ModuleName MissionLzDeploy Remove-AzResourceLock { throw 'Simulated RBAC failure removing lock' }
+
+        { Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot } | Should -Throw '*M.1 NOT marked complete*'
+        $reloaded = Read-DeployJsonSafe -Path $signed.Path
+        @($reloaded['completedTeardownSteps']) | Should -Not -Contain 'M.1'
+    }
+
+    It 'forces readOnlyPlatformSubscription=true for subs in readOnlyPlatformSubscriptions even without -AvdApprovedSubscriptions' {
+        $roDir = Join-Path $script:SuiteTemp 'ro-c37-test'
+        [void](New-HardenedDirectory -Path $roDir)
+        $cfg = New-BaseMlzConfig @{
+            emitCafBindingReadOnlyPlatform = $false
+            readOnlyPlatformSubscriptions  = @($script:SubHub)
+            approvedSubscriptions          = @($script:SubHub, $script:SubOther)
+        }
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $roDir
+        $out = Export-MissionLzCafBinding -Config $cfg -CheckpointData $signed.Data -OutputPath $roDir -RepoRoot $script:TestRepoRoot
+        $out.Binding['connectivitySubscription']['readOnlyPlatformSubscription'] | Should -BeTrue
+        $out.Binding['privateDnsZonesSubscription']['readOnlyPlatformSubscription'] | Should -BeTrue
+    }
+}

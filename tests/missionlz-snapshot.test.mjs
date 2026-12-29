@@ -124,6 +124,23 @@ test('watch-missionlz-drift detects no-drift, nat-gateway quirk fix, and firewal
     assert.equal(drifted.classification, 'contract-drift');
     assert.ok(drifted.changes.some((c) => c.category === 'natGatewayQuirk'));
     assert.ok(drifted.changes.some((c) => c.category === 'firewallRules'));
+
+    // Optional parameter addition/removal MUST trigger contract-drift (not no-drift).
+    const mutatedOpt = join(td, 'repo-opt');
+    cpSync(fixtureRoot, mutatedOpt, { recursive: true });
+    const natOptPath = join(mutatedOpt, 'src/add-ons/nat-gateway/solution.json');
+    const natOptJson = JSON.parse(readFileSync(natOptPath, 'utf8'));
+    natOptJson.parameters.extraOptionalFlag = { type: 'bool', defaultValue: false };
+    writeFileSync(natOptPath, JSON.stringify(natOptJson, null, 2), 'utf8');
+    const optDrifted = evaluateMissionLzDrift({
+      upstreamDir: mutatedOpt,
+      snapshotPath: snapPath,
+      skipOriginCheck: true,
+      headShaOverride: 'b'.repeat(40),
+    });
+    assert.equal(optDrifted.classification, 'contract-drift');
+    assert.ok(optDrifted.changes.some((c) => c.category === 'totalParams' && c.templateKey === 'natGateway'));
+    assert.ok(optDrifted.changes.some((c) => c.category === 'paramNames' && c.field === 'extraOptionalFlag' && c.changeKind === 'added'));
   } finally {
     rmSync(td, { recursive: true, force: true });
   }

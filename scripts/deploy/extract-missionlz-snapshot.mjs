@@ -244,6 +244,7 @@ export function extractMissionLzSnapshot(sourceRoot, ref, opts = {}) {
       path: t.path,
       bicep: t.bicep,
       totalParams: names.length,
+      paramNames: names,
       requiredParams,
       secureStringParams,
       allowedValues,

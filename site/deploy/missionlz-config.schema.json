@@ -175,7 +175,7 @@
     "horizonHours": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 24
+      "maximum": 336
     },
     "horizonDays": {
       "type": "integer",
@@ -590,6 +590,27 @@
         "properties": {
           "isLab": {
             "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "extendedDeadlineJustification"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "isLab",
+          "horizonHours"
+        ],
+        "properties": {
+          "isLab": {
+            "const": true
+          },
+          "horizonHours": {
+            "exclusiveMinimum": 24
           }
         }
       },

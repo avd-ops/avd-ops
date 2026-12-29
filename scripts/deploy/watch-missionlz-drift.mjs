@@ -82,6 +82,10 @@ export function diffMissionLzSnapshots(oldSnap, newSnap) {
       changes.push({ templateKey: tKey, category: 'extractor', field: 'template-entry', changeKind: 'error' });
       continue;
     }
+    if ((a.totalParams ?? null) !== (b.totalParams ?? null)) {
+      changes.push({ templateKey: tKey, category: 'totalParams', field: 'totalParams', changeKind: 'changed' });
+    }
+    diffSets(changes, tKey, 'paramNames', a.paramNames, b.paramNames);
     diffSets(changes, tKey, 'requiredParams', a.requiredParams, b.requiredParams);
     diffSets(changes, tKey, 'secureStringParams', a.secureStringParams, b.secureStringParams);
     diffMaps(changes, tKey, 'allowedValues', a.allowedValues, b.allowedValues);
