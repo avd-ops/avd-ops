@@ -27,7 +27,6 @@ BeforeAll {
 
     $script:SuiteTemp = New-MlzTempDir -Prefix 'mlz-suite-'
     $script:HmacKeyDir = Join-Path $script:SuiteTemp 'keys'
-    [void][System.IO.Directory]::CreateDirectory($script:HmacKeyDir)
 
     # Use real repo site/deploy/missionlz-*.json when present (post-merge); otherwise seed exact contract & snapshot in temp repo root
     if (Test-Path -LiteralPath (Join-Path $script:RepoRoot 'site/deploy/missionlz-contract.json') -PathType Leaf) {
@@ -238,6 +237,7 @@ BeforeAll {
 
     Import-Module -Name $script:FedModulePath -Force
     Import-Module -Name $script:ModulePath -Force
+    [void](New-HardenedDirectory -Path $script:HmacKeyDir)
 
     function script:New-MockMlzContext {
         param(
@@ -752,7 +752,7 @@ Describe 'Build-MissionLzFirewallRuleCollectionGroups & New-MissionLzInertParame
 Describe 'Invoke-MissionLzStage & Export-MissionLzCafBinding' {
     It 'fails Stage 1 hard on LAW dailyQuotaGb read-back mismatch and on Private DNS zone count != 15, and succeeds with all 15 zones + ipconfig-client' {
         $stageOut = Join-Path $script:SuiteTemp 'stage1-test'
-        [void][System.IO.Directory]::CreateDirectory($stageOut)
+        [void](New-HardenedDirectory -Path $stageOut)
         $cfg = New-BaseMlzConfig
         $cpPath = Join-Path $stageOut 'missionlz-checkpoint.json'
         $cpData = [ordered]@{
@@ -821,7 +821,7 @@ Describe 'Invoke-MissionLzStage & Export-MissionLzCafBinding' {
 
     It 'exports C37 keyed strictly on subscription writability (never isLab) and blocks degraded pausePhase or in-repo write' {
         $expDir = Join-Path $script:SuiteTemp 'c37-export'
-        [void][System.IO.Directory]::CreateDirectory($expDir)
+        [void](New-HardenedDirectory -Path $expDir)
 
         # isLab=true BUT Hub sub is NOT in AvdApprovedSubscriptions -> MUST be readOnlyPlatformSubscription=true
         $cfgLab = New-BaseMlzConfig @{ isLab = $true; emitCafBindingReadOnlyPlatform = $false }
@@ -851,7 +851,7 @@ Describe 'Invoke-MissionLzStage & Export-MissionLzCafBinding' {
 Describe 'Invoke-MissionLzPause & Invoke-MissionLzResumePaused Guards' {
     It 'captures all ipConfigurations, enforces typed shared-hub confirmation, and transitions to degraded on IP drift during ResumePaused' {
         $pDir = Join-Path $script:SuiteTemp 'pause-test'
-        [void][System.IO.Directory]::CreateDirectory($pDir)
+        [void](New-HardenedDirectory -Path $pDir)
         $cfg = New-BaseMlzConfig @{ additionalFwPipCount = 1 }
         $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $pDir
         $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
@@ -903,7 +903,7 @@ Describe 'Invoke-MissionLzPause & Invoke-MissionLzResumePaused Guards' {
 
     It 'rejects -Force in -Unattended and strips ANSI/bidi when enforcing 10-500 rune ForceRationale' {
         $pDir = Join-Path $script:SuiteTemp 'pause-force'
-        [void][System.IO.Directory]::CreateDirectory($pDir)
+        [void](New-HardenedDirectory -Path $pDir)
         $cfg = New-BaseMlzConfig @{ isLab = $false; environmentAbbreviation = 'prod' }
         $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $pDir
         $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
@@ -916,7 +916,7 @@ Describe 'Invoke-MissionLzPause & Invoke-MissionLzResumePaused Guards' {
 Describe 'Invoke-MissionLzTeardown Safety Gates & Ordered M.1..M.8 Execution' {
     It 'refuses tag-only teardown, external Connected/Disconnected peerings, external DNS links, and executes M.1..M.8 with NAT detach, Flow Logs before storage, and non-fatal KV purge protection' {
         $tdDir = Join-Path $script:SuiteTemp 'teardown-test'
-        [void][System.IO.Directory]::CreateDirectory($tdDir)
+        [void](New-HardenedDirectory -Path $tdDir)
         $cfg = New-BaseMlzConfig @{ deployHubNatGateway = $true; deployDefender = $false }
         $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $tdDir
         $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
@@ -999,7 +999,7 @@ Describe 'Invoke-MissionLzTeardown Safety Gates & Ordered M.1..M.8 Execution' {
 
     It 'enforces vpnGateway [SecureString] sharedKey splatting and external LAW diagnostic / -ForceRemoveExternalPeerings teardown gates' {
         $vDir = Join-Path $script:SuiteTemp 'vpn-and-gates'
-        [void][System.IO.Directory]::CreateDirectory($vDir)
+        [void](New-HardenedDirectory -Path $vDir)
         $cfg = New-BaseMlzConfig @{
             deployVpnGateway         = $true
             vpnGatewaySku            = 'VpnGw2'
