@@ -2185,8 +2185,8 @@ Describe 'MissionLZ CLI Context Binding, Pause/Resume Real-SDK & AST Guards' {
             $rc2 = Invoke-MissionLzCli -ParameterSetName 'Config' -ConfigFile $multiPath -PreflightOnly -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
             $rc2 | Should -Be 0
             $script:CapturedCtxCalls.Count | Should -Be 2
-            $expectedHubId = "mlz-mlz01-$($script:SubHub.Substring(0, 8))"
-            $expectedOpsId = "mlz-mlz01-$($script:SubOps.Substring(0, 8))"
+            $expectedHubId = "mlz-mlz01-$($script:SubHub.ToLowerInvariant())"
+            $expectedOpsId = "mlz-mlz01-$($script:SubOps.ToLowerInvariant())"
             @($script:CapturedCtxCalls | ForEach-Object { $_.LabRunId }) | Should -Contain $expectedHubId
             @($script:CapturedCtxCalls | ForEach-Object { $_.LabRunId }) | Should -Contain $expectedOpsId
             ($script:CapturedCtxCalls[0].LabRunId -cne $script:CapturedCtxCalls[1].LabRunId) | Should -BeTrue
@@ -2248,6 +2248,10 @@ Describe 'MissionLZ CLI Context Binding, Pause/Resume Real-SDK & AST Guards' {
         $pRes.PausePhase | Should -Be 'paused'
         @($script:StoppedVmNames) | Should -Be @('vm-jumpbox-live')
         @($pRes.CheckpointData['pausedState']['deallocatedVmResourceIds']) | Should -Be @($liveVmId)
+
+        # Non-NotFound Get-AzVM failure (e.g. RBAC/transient error) must rethrow and NOT skip the VM
+        Mock -ModuleName MissionLzDeploy Get-AzVM { throw 'AuthorizationFailed: caller lacks Microsoft.Compute/virtualMachines/read' }
+        { Invoke-MissionLzPause -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -Unattended -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot } | Should -Throw '*AuthorizationFailed*'
     }
 
     It 'invokes 3-arg Allocate with null ManagementPublicIpAddress in mocked ResumePaused' {

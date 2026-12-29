@@ -4017,13 +4017,20 @@ function Invoke-MissionLzPause {
 
     # Stop & deallocate any MLZ-owned VMs (jumpboxes / ADDS DCs)
     $deallocVms = [System.Collections.Generic.List[string]]::new()
+    $pauseNotFoundRx = 'NotFound|ResourceNotFound|ResourceGroupNotFound|could not be found|404'
     if ($cpData.Contains('ownershipManifest') -and $null -ne $cpData['ownershipManifest'] -and $cpData['ownershipManifest'].Contains('resourceIds')) {
         foreach ($rid in @($cpData['ownershipManifest']['resourceIds'])) {
             if ([string]$rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Compute/virtualMachines/([^/]+)\z') {
                 $vSub = $Matches[1]; $vRg = $Matches[2]; $vName = $Matches[3]
                 $vCtx = Get-MlzContextForSubscription -SubscriptionId $vSub -PinnedContexts $PinnedContexts
                 if ($null -eq $vCtx) { continue }
-                $vmObj = Get-AzVM -ResourceGroupName $vRg -Name $vName -DefaultProfile $vCtx -ErrorAction SilentlyContinue
+                $vmObj = $null
+                try {
+                    $vmObj = Get-AzVM -ResourceGroupName $vRg -Name $vName -DefaultProfile $vCtx -ErrorAction Stop
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $pauseNotFoundRx) { throw }
+                }
                 if ($null -eq $vmObj) {
                     Write-Verbose "Skipping VM '$vRg/$vName' during pause because it no longer exists (for example, deleted CMK temp VM)."
                     continue
@@ -5450,7 +5457,7 @@ function Invoke-MissionLzCli {
         "mlz-$([string]$cfg['identifier'])"
     }
     foreach ($subId in $uniqueSubs) {
-        $ctxLabRunId = if ($uniqueSubs.Count -gt 1) { "$labRunIdForCtx-$($subId.Substring(0, [math]::Min(8, $subId.Length)))" } else { $labRunIdForCtx }
+        $ctxLabRunId = if ($uniqueSubs.Count -gt 1) { "$labRunIdForCtx-$($subId.ToLowerInvariant())" } else { $labRunIdForCtx }
         $ctx = Initialize-DeployAzContext -LabRunId $ctxLabRunId -SubscriptionId $subId -TenantId ([string]$cfg['tenantId']) -Cloud ([string]$cfg['cloud']) -HeadlessDeviceCode:$HeadlessDeviceCode
         $pinnedContexts[$subId] = $ctx
     }
