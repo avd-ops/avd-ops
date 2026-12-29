@@ -1,15 +1,14 @@
 {
   "$comment": "The one list of credits on avd-ops.dev/credits.html, built by scripts/site/build-credits.mjs. Link upstream and say what we use it for in our own words; never restate the source. A license is what the repo's LICENSE file says, read on the date in 'checked'. Name a person only if they are a public contributor to these repos or have said yes. Neutral third-party names are allowed per decision 0036 (no endorsements or private repo names). Public sources only.",
   "org": "avd-ops",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "adopted": [
     {
       "name": "Azure Verified Modules",
       "url": "https://github.com/Azure/bicep-registry-modules",
       "license": "MIT",
-      "job": "The Bicep modules the landing zone is built from (host pool, workspace, scaling plan, network, Key Vault and more)",
+      "job": "Bicep registry modules currently used by legacy root bicep/ in avd-landing-zone (frozen pending ADR 0078 Wave 1 retirement of legacy root bicep/) and referenced for ALZ subscription vending",
       "in": [
-        "avd-landing-zone",
         "avd-landing-zone"
       ]
     },
@@ -20,7 +19,6 @@
       "job": "Image optimization, run at a pinned release with a reviewed profile. It supersedes VDOT, which has no license and stays prior art only",
       "in": [
         "avd-landing-zone",
-        "avd-landing-zone",
         "avd-assess"
       ]
     },
@@ -30,7 +28,6 @@
       "license": "MIT",
       "job": "Checks the templates against Well-Architected rules in CI",
       "in": [
-        "avd-landing-zone",
         "avd-landing-zone",
         "avd-assess"
       ]
@@ -99,8 +96,7 @@
       "job": "Resolves current vendor download URIs, versions and hashes for core AVD and Cloud PC host applications without hand-rolled scrapers",
       "in": [
         "avd-landing-zone",
-        "avd-hcl",
-        "avd-landing-zone"
+        "avd-hcl"
       ]
     },
     {
@@ -110,8 +106,7 @@
       "job": "Resolves and silently installs supported Microsoft Visual C++ Redistributables on session hosts and golden images",
       "in": [
         "avd-landing-zone",
-        "avd-hcl",
-        "avd-landing-zone"
+        "avd-hcl"
       ]
     },
     {
@@ -551,6 +546,18 @@
       "url": "https://github.com/microsoft/WindowsCloudAcademy",
       "license": "MIT",
       "why": "Reference workshop labs for AVD and Windows 365; not a governed landing-zone orchestrator (ADR 0078, checked 2026-12-28)"
+    },
+    {
+      "name": "Azure Landing Zones Library",
+      "url": "https://github.com/Azure/Azure-Landing-Zones-Library",
+      "license": "MIT",
+      "why": "Declarative policy, archetype, and Private DNS reference and upstream contribution target (not a runtime hub deployer); includes platform/slz targeting Azure Public Sovereign Cloud (distinct from Azure US Government) (ADR 0077, checked 2026-12-29)"
+    },
+    {
+      "name": "Azure Landing Zones Bicep Accelerator",
+      "url": "https://github.com/Azure/alz-bicep-accelerator",
+      "license": "MIT",
+      "why": "Brownfield C37 attach target and Commercial enterprise reference only; documented on Microsoft Learn landing-zone-deploy as not supported out of the box in Azure US Government or 21Vianet (ADR 0077, checked 2026-12-29)"
     }
   ],
   "references": {
