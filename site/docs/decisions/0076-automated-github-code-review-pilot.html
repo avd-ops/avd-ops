@@ -45,7 +45,7 @@
 <p class="bl"><code>avd-ops/avd-ops</code> needs automated second-pair-of-eyes review on high-risk PR diffs without burning Pro+ credits on docs churn or deadlocking a solo maintainer and bot PRs.</p>
 
 <details class="more"><summary>More</summary>
-<p>The live <code>avd-ops/avd-ops</code> <code>default</code> branch ruleset (<code>id: 30248739</code>) enforces <code>required_approving_review_count: 0</code> (because a solo maintainer cannot approve their own pull requests), <code>required_review_thread_resolution: false</code>, <code>require_extra_approval_for_unattributed_changes: true</code>, <code>bypass_actors: []</code>, and <code>6</code> required status checks pinned to GitHub Actions (<code>integration_id: 15368</code>, not yet including <code>gitleaks</code> or <code>privacy</code>). See <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/outside-agents.md">outside-agents.md</a> for the live baseline and staged hardening plan.</p>
+<p>The live <code>avd-ops/avd-ops</code> <code>default</code> branch ruleset (<code>id: 30248739</code>, <code>enforcement: &quot;active&quot;</code>) enforces <code>required_approving_review_count: 0</code> (because a solo maintainer cannot approve their own pull requests), <code>required_review_thread_resolution: true</code> (Stage B active as of 2026-12-28), <code>require_extra_approval_for_unattributed_changes: true</code>, <code>bypass_actors: []</code>, and <code>8</code> required status checks pinned to GitHub Actions (<code>integration_id: 15368</code>, including <code>gitleaks</code> and <code>privacy</code> added in Stage A). See <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/outside-agents.md">outside-agents.md</a> for the live baseline, verified Stage A/B sequence, and surgical rollback record.</p>
 <p>Native GitHub Copilot Code Review (<code>@copilot</code> / <code>copilot-pull-request-reviewer</code>) can inspect pull request diffs against <code>.github/copilot-instructions.md</code> and <code>.github/instructions/code-review.instructions.md</code>. However, turning on blanket repository-wide automatic Copilot reviews would waste Copilot Pro+ monthly credits on routine KB pages, generated site diffs, drafts, and bot dependency PRs, while exposing local operator terminals to unsanitized untrusted review text and risking bot-PR merge deadlocks if thread resolution is enforced prematurely.</p>
 </details>
 </section>
@@ -79,8 +79,8 @@ Surface / Tool">GitHub <code>@copilot</code> PR reviewer (<code>gh pr edit --add
 Surface / Tool">GitHub Branch Rulesets API (<code>id: 30248739</code>)</td>
 <td align="left" data-label="License / Scope">GitHub REST</td>
 <td align="left" data-label="Checked">2026-12-28</td>
-<td align="left" data-label="Verdict">Interop (Staged)</td>
-<td align="left" data-label="Impact on Design">Keep <code>required_approving_review_count: 0</code>; stage <code>gitleaks</code>/<code>privacy</code> before thread resolution</td>
+<td align="left" data-label="Verdict">Interop (Live)</td>
+<td align="left" data-label="Impact on Design">Keep <code>required_approving_review_count: 0</code>; Stage A (<code>gitleaks</code>/<code>privacy</code>) and Stage B (<code>required_review_thread_resolution: true</code>) live-verified</td>
 </tr>
 <tr>
 <td align="left" data-label="
@@ -146,20 +146,20 @@ Surface / Tool">Local <code>red-team-workflow</code> + external Grok review</td>
 <li><code>pr_preflight.py</code> calls <code>classify</code> on the committed <code>base...HEAD</code> diff for <code>--json</code> (<code>reviewGate</code>) and 1-line text logging without altering <code>detect_changed_files()</code> or preflight exit codes.</li>
 <li><code>cadence_snapshot.py --online</code> surfaces stalled open PRs (<code>autoMergeRequest</code> set or unresolved threads) via one batched aliased GraphQL query, issuing zero extra calls when <code>open_prs_human + open_prs_bot == 0</code>.</li>
 </ul>
-<h3 id="5-pilot-exit-criteria-and-planned-staged-ruleset-changes">5. Pilot Exit Criteria and Planned Staged Ruleset Changes</h3>
-<p>Live GitHub ruleset mutations are <strong>out of scope</strong> for PR 1 and PR 2. All ruleset <code>PUT</code> commands and rollbacks documented in <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/outside-agents.md">outside-agents.md</a> are <strong>planned and untested</strong> until a live drill runs:</p>
+<h3 id="5-pilot-exit-criteria-and-staged-ruleset-execution">5. Pilot Exit Criteria and Staged Ruleset Execution</h3>
+<p>Stage A, Stage B, and the 1-command surgical rollback (<code>required_review_thread_resolution: false</code> while preserving all 8 required status checks) were <strong>live-tested and verified on 2026-12-28</strong> (per GitHub ruleset API <code>updated_at</code> timestamps), and <code>gh_org_audit.py --online</code> confirmed clean ruleset compliance (reporting only the expected <code>info</code> finding on <code>required_approving_review_count=0</code>). Live <code>@copilot</code> PR review requests and end-to-end <code>blog-digest.yml</code> App-token verification remain gated as follows:</p>
 <ol>
-<li><strong>Pilot Exit Criteria (must all hold before Stage B or multi-repo expansion):</strong><ul>
-<li>PR 1 (<code>pr_review_gate.py</code>, hygiene redaction, skill wiring, ADR 0076) merged and exercised on real <code>avd-ops/avd-ops</code> PRs.</li>
-<li>PR 2 (<code>dependabot-auto-merge.yml</code> hardening, <code>blog-digest.yml</code> GitHub App token fix for <code>on: pull_request</code> check triggering, <code>gh_org_audit.py</code> deep ruleset &amp; AST <code>pull_request_target</code> checks) merged.</li>
-<li>Synthetic bot-PR recovery drill passed (confirming <code>dependabot[bot]</code> and <code>blog/weekly-*</code> PRs trigger all required checks and recover cleanly from unresolved advisory threads without deadlock).</li>
-<li>Observed credit burn and false-positive rate satisfy the 5-repo budget formula.</li>
+<li><strong>Completed &amp; Live-Verified Gates:</strong><ul>
+<li>PR 1 (<code>pr_review_gate.py</code>, hygiene redaction, skill wiring, ADR 0076) and PR 2 (<code>dependabot-auto-merge.yml</code> hardening, <code>blog-digest.yml</code> App-token wiring, <code>gh_org_audit.py</code> deep ruleset &amp; AST <code>pull_request_target</code> checks) merged on <code>main</code>.</li>
+<li><strong>Stage A (live, verified 2026-12-28):</strong> Added <code>gitleaks</code> and <code>privacy</code> (each pinned to <code>integration_id: 15368</code>) to <code>required_status_checks</code> (8 checks total) while keeping <code>required_review_thread_resolution: false</code>.</li>
+<li><strong>Stage B (live, verified 2026-12-28):</strong> Flipped <code>required_review_thread_resolution: true</code> while preserving all 8 Stage A checks, <code>require_extra_approval_for_unattributed_changes: true</code>, <code>required_approving_review_count: 0</code>, <code>bypass_actors: []</code>, and <code>enforcement: &quot;active&quot;</code>.</li>
+<li><strong>Surgical Rollback B (live-tested and verified 2026-12-28):</strong> <code>PUT</code> flipping <code>required_review_thread_resolution: false</code> independently without altering the 8 required checks or safety parameters, then re-applying Stage B (<code>required_review_thread_resolution: true</code>) and verifying via <code>gh api</code> re-<code>GET</code> and <code>gh_org_audit.py --online</code>.</li>
 </ul>
 </li>
-<li><strong>Staged Ruleset Sequence (<code>PUT /repos/avd-ops/avd-ops/rulesets/30248739</code>):</strong><ul>
-<li>Always <code>GET</code> the live ruleset JSON first, preserve <code>require_extra_approval_for_unattributed_changes: true</code>, <code>required_approving_review_count: 0</code>, <code>bypass_actors: []</code>, and pin <code>integration_id: 15368</code> on every required check.</li>
-<li><strong>Stage A:</strong> Add <code>gitleaks</code> and <code>privacy</code> to <code>required_status_checks</code> while keeping <code>required_review_thread_resolution: false</code>. <strong>Surgical Rollback A:</strong> restore the 6-check array without altering <code>pull_request</code> rules.</li>
-<li><strong>Stage B (only after Pilot Exit Criteria):</strong> Flip <code>required_review_thread_resolution: true</code>. <strong>Surgical Rollback B:</strong> flip <code>required_review_thread_resolution: false</code> independently without removing Stage A checks.</li>
+<li><strong>Remaining Gated / Unverified Items:</strong><ul>
+<li><strong><code>blog-digest.yml</code> App-token verification (unverified):</strong> In <code>workflow_dispatch</code> run <code>52426543053</code> (<code>2026-12-29T01:37:24Z</code>), <code>Draft weekly digest</code> wrote <code>docs/blog/2026-12-28-weekly-digest.md</code> (<code>changed=true</code>), but <code>Build blog and run tests</code> failed because <code>blog-digest.yml</code> runs <code>build-blog.mjs</code> without <code>build-agent-readiness.mjs</code> (<code>tests/agent-readiness.test.mjs</code> flagged stale <code>site/sitemap.xml</code>), skipping <code>Check release app credentials</code>, <code>Mint avd-ops-release App token</code> (<code>RELEASE_APP_ID</code> / <code>RELEASE_APP_PRIVATE_KEY</code>), and <code>Open pull request</code>. Live App-token minting and automatic <code>gitleaks</code>/<code>privacy</code> PR check triggering for <code>blog-digest.yml</code> remain <strong>unverified</strong> until <code>blog-digest.yml</code> is fixed and re-run.</li>
+<li><strong>Account UI prerequisites before live <code>@copilot</code> requests:</strong> Confirm the 3 GitHub UI account prerequisites (<code>$0</code> overage cap, <code>Review new pushes = OFF</code>, and <code>Lite</code> effort) before dispatching live <code>@copilot</code> review requests on PRs.</li>
+<li><strong>Pre-expansion metric gate:</strong> Confirm observed credit burn and false-positive rate satisfy the 5-repo budget formula before expanding <code>pr_review_gate.py request</code> beyond <code>avd-ops/avd-ops</code>.</li>
 </ul>
 </li>
 </ol>

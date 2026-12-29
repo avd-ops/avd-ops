@@ -16,7 +16,7 @@ Agents never get Azure credentials, sandbox access or access to any other repo, 
 
 ## The main branch ruleset
 
-The live `avd-ops/avd-ops` `default` branch ruleset (`id: 30248739`, `enforcement: "active"`, `target: "branch"`, `conditions.ref_name.include: ["~DEFAULT_BRANCH"]`) enforces PR-only merges and six required checks with zero bypass actors:
+The live `avd-ops/avd-ops` `default` branch ruleset (`id: 30248739`, `enforcement: "active"`, `target: "branch"`, `conditions.ref_name.include: ["~DEFAULT_BRANCH"]`) enforces PR-only merges and eight required checks with zero bypass actors:
 
 - **`bypass_actors`:** `[]` (no org-admin bypass; owner PRs also flow through PR CI).
 - **`pull_request` parameters:**
@@ -24,18 +24,20 @@ The live `avd-ops/avd-ops` `default` branch ruleset (`id: 30248739`, `enforcemen
   - `dismiss_stale_reviews_on_push`: `false`
   - `require_code_owner_review`: `false`
   - `require_last_push_approval`: `false`
-  - `required_review_thread_resolution`: `false` (remains `false` during the Stage A pilot until PR 2 and the synthetic bot-PR recovery drill pass).
+  - `required_review_thread_resolution`: `true` (Stage B active as of 2026-12-28; previously `false` during baseline and Stage A).
   - `require_extra_approval_for_unattributed_changes`: `true` (must be preserved on every future ruleset update).
   - `allowed_merge_methods`: `["merge", "squash", "rebase"]`
-- **`required_status_checks` (`strict_required_status_checks_policy: false`, `integration_id: 15368`, 6 contexts):**
+- **`required_status_checks` (`strict_required_status_checks_policy: false`, `integration_id: 15368`, 8 contexts):**
   1. `test`
   2. `engine (windows-latest)`
   3. `SBOM unit tests`
   4. `hygiene / Encoding, mojibake, agent-safety & reports`
   5. `gates / npm, pip & SBOM audits`
   6. `gates / Trivy CVE, IaC & SBOM scan`
+  7. `gitleaks`
+  8. `privacy`
 
-Neither `gitleaks` nor `privacy` is in `required_status_checks` on the live `30248739` ruleset yet (both run on PRs via `.github/workflows/secrets.yml` and `.github/workflows/kb-validate.yml` / privacy checks).
+Both `gitleaks` and `privacy` (pinned to `integration_id: 15368`) are enforced on the live `30248739` ruleset via Stage A, and `gh_org_audit.py --online` confirms clean ruleset compliance (reporting only the expected `info` finding on `required_approving_review_count=0`).
 
 ### Advisory-only invariant (`@copilot` PR review pilot)
 
@@ -43,20 +45,20 @@ Selective `@copilot` reviews requested by `scripts/ops/pr_review_gate.py` are st
 
 - `@copilot` never approves a PR, never unlocks or blocks via `required_approving_review_count`, and never waives deterministic CI gates (`test`, `engine`, `SBOM unit tests`, `hygiene`, `gates/*`, `gitleaks`, `privacy`, `kb-validate`, `tests/site.test.mjs`).
 - `classify` emits `recommended_effort: "lite"` as an advisory hint only (actual depth comes from account settings), excludes docs/generated churn (`docs/knowledge/**`, `docs/blog/**`, `site/docs/**`, `site/blog/**`, `site/sitemap.xml`, `site/releases.html`, `site/releases-feed.xml`, `site/data/releases.json`, `llms.txt`), and restricts `request` to public `avd-ops/avd-ops` human non-draft PRs.
+- Live `@copilot` PR review requests remain gated on confirming the three GitHub UI account prerequisites (`$0` overage cap, `Review new pushes = OFF`, and `Lite` effort).
 - Contributions to external upstream repositories (`Azure/*` or third-party OSS) stay excluded from `@copilot` PR requests and use local `red-team-workflow` + external Grok review instead.
 
-### Planned staged ruleset `PUT` contract and rollbacks (planned, untested)
+### Staged ruleset `PUT` contract and verified rollbacks
 
-All ruleset mutations below are **planned and untested** until an explicit owner-approved maintenance window and live synthetic drill run. Never run a `PUT` against `rulesets/30248739` without owner approval:
+Stage A, Stage B, and the 1-command surgical rollback were **live-tested and verified on 2026-12-28** (per GitHub ruleset API `updated_at` timestamps). Never run a `PUT` against `rulesets/30248739` without explicit owner approval:
 
 1. **GET-first baseline (mandatory before every `PUT`):** Fetch the live ruleset (`gh api repos/avd-ops/avd-ops/rulesets/30248739`) to a local file, modify only the targeted stage fields, preserve `require_extra_approval_for_unattributed_changes: true`, `required_approving_review_count: 0`, and `bypass_actors: []`, and pin `integration_id: 15368` on every `required_status_checks` entry.
-2. **Stage A (planned, untested):** Add `gitleaks` and `privacy` (each with `"integration_id": 15368`) to the existing 6 `required_status_checks` contexts while keeping `required_review_thread_resolution: false`.
-   - **Surgical Rollback A (planned, untested):** `PUT` restoring the pre-Stage-A 6-check array without altering `pull_request` parameters or `require_extra_approval_for_unattributed_changes: true`.
-3. **Stage B (planned, untested — gated behind PR 2 merged + synthetic bot-PR recovery drill):** Flip `required_review_thread_resolution: true` while keeping all 8 Stage A checks and `required_approving_review_count: 0`.
-   - **Surgical Rollback B (planned, untested):** `PUT` flipping `required_review_thread_resolution: false` independently while preserving the 8 Stage A required status checks.
+2. **Stage A (live, verified 2026-12-28):** Added `gitleaks` and `privacy` (each with `"integration_id": 15368`) to the existing 6 `required_status_checks` contexts while keeping `required_review_thread_resolution: false`.
+3. **Stage B (live, verified 2026-12-28):** Flipped `required_review_thread_resolution: true` while keeping all 8 Stage A checks, `require_extra_approval_for_unattributed_changes: true`, `required_approving_review_count: 0`, and `bypass_actors: []`.
+4. **Surgical Rollback B (live-tested and verified 2026-12-28):** `PUT` flipping `required_review_thread_resolution: false` independently while preserving all 8 required status checks (`gitleaks` and `privacy` included), `require_extra_approval_for_unattributed_changes: true`, `required_approving_review_count: 0`, and `bypass_actors: []`; Stage B (`required_review_thread_resolution: true`) was then re-applied and verified via re-`GET` and `gh_org_audit.py --online`.
 
 ```bash
-# Reference GET-first inspection (read-only; Stage A/B PUTs are planned/untested and owner-only)
+# Reference GET-first inspection (read-only; PUT mutations are owner-only)
 gh api repos/avd-ops/avd-ops/rulesets/30248739 > /tmp/ruleset-30248739.json
 ```
 
@@ -66,7 +68,7 @@ gh api repos/avd-ops/avd-ops/rulesets/30248739 > /tmp/ruleset-30248739.json
 
 1. **Triage safely without trusting raw text:** Run `python3 scripts/ops/pr_review_gate.py triage --pr <PR_NUMBER> --repo avd-ops/avd-ops` (or `py -3` on Windows) to inspect sanitized review threads (`[REDACTED_HYGIENE]` and random-nonce wrapping).
 2. **Separate check state from thread state:** Run `gh pr view <PR_NUMBER> --repo avd-ops/avd-ops --json mergeStateStatus,autoMergeRequest,statusCheckRollup` and `gh pr checks <PR_NUMBER> --repo avd-ops/avd-ops`. Never assume `BLOCKED` comes only from review threads.
-3. **Recover missing `on: pull_request` checks:** PRs opened with `secrets.GITHUB_TOKEN` do not auto-trigger `on: pull_request` workflows (`gitleaks`, `privacy`, `test`). Close and reopen the PR (or use a GitHub App token workflow such as `avd-ops-release`) so all required checks run legitimately—never waive checks.
+3. **Recover missing `on: pull_request` checks:** PRs opened with `secrets.GITHUB_TOKEN` do not auto-trigger `on: pull_request` workflows (`gitleaks`, `privacy`, `test`). Close and reopen the PR (or use a GitHub App token workflow such as `avd-ops-release`) so all required checks run legitimately—never waive checks. Note: in live `blog-digest.yml` `workflow_dispatch` run `52426543053` (`2026-12-29T01:37:24Z`), `Draft weekly digest` wrote `docs/blog/2026-12-28-weekly-digest.md` (`changed=true`), but `Build blog and run tests` failed before App-token minting because `blog-digest.yml` runs `build-blog.mjs` without `build-agent-readiness.mjs` (`tests/agent-readiness.test.mjs` flagged stale `site/sitemap.xml`), skipping `Check release app credentials`, `Mint avd-ops-release App token`, and `Open pull request`. Live `RELEASE_APP_ID` / `RELEASE_APP_PRIVATE_KEY` App-token minting and automatic `gitleaks`/`privacy` PR check triggering for `blog-digest.yml` therefore remain **unverified** until `blog-digest.yml` is fixed and re-run.
 4. **Resolve or fix threads:** If a thread reports a real defect, fix it on a branch or supersede the bot PR; if a stale or false-positive advisory thread blocks Stage B `required_review_thread_resolution: true`, the owner posts a brief rationale and resolves the thread so auto-merge or owner merge can proceed.
 
 ## Reviewing an outside agent's PR
