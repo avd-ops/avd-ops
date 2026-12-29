@@ -5,9 +5,11 @@ import { resolve } from 'node:path';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { renderSiteLlmsTxt, renderSiteLlmsFullTxt } from './build-llms.mjs';
+import { getSiteOrigins } from './origin.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const site = resolve(root, 'site');
+const { siteOrigin } = getSiteOrigins();
 const expectedLlms = renderSiteLlmsTxt();
 const expectedFull = renderSiteLlmsFullTxt();
 
@@ -30,10 +32,12 @@ try {
   assert.equal(llmsRes.status, 200, 'GET /llms.txt should return 200');
   assert.equal(llmsBody, expectedLlms, 'GET /llms.txt should match renderSiteLlmsTxt()');
   assert.match(llmsBody, /^# /, '/llms.txt should start with H1');
-  assert.ok(llmsBody.includes('Base URL: https://avd-ops.dev/'), '/llms.txt should declare Base URL');
+  assert.ok(llmsBody.includes(`Base URL: ${siteOrigin}/`), '/llms.txt should declare Base URL');
   assert.ok(!/\]\(docs\/knowledge\//.test(llmsBody), '/llms.txt should not leave raw docs/knowledge/ links');
 
-  for (const [, url] of llmsBody.matchAll(/\]\((https:\/\/avd-ops\.dev\/[^)\s]+)\)/g)) {
+  const escapedOrigin = siteOrigin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const urlRe = new RegExp(`\\]\\((${escapedOrigin}\\/[^)\\s]+)\\)`, 'g');
+  for (const [, url] of llmsBody.matchAll(urlRe)) {
     const pathname = new URL(url).pathname.replace(/^\//, '');
     const target = resolve(site, pathname || 'index.html');
     assert.ok(existsSync(target), `site/llms.txt URL ${url} must map to existing site/${pathname}`);

@@ -7,6 +7,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderNoticeHtml } from './disclaimer.mjs';
+import { DEFAULT_APP_ORIGIN, getSiteOrigins } from './origin.mjs';
+
+const resolvePortalHref = (href, appOrigin) => (
+  typeof href === 'string' && href.startsWith(DEFAULT_APP_ORIGIN) && appOrigin !== DEFAULT_APP_ORIGIN
+    ? `${appOrigin}${href.slice(DEFAULT_APP_ORIGIN.length)}`
+    : href
+);
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const family = JSON.parse(readFileSync(join(root, 'repos.json'), 'utf8'));
@@ -68,10 +75,11 @@ export function systemFigure(up) {
 // The home page's layer matrix: one row per layer, every public repo in it with its role, its maturity and its
 // portal when it has one. apply-shell.mjs writes it between <!-- family:matrix --> markers.
 export function layerMatrix(up) {
+  const { appOrigin } = getSiteOrigins();
   return `<div class="matrix">
 ${LAYERS.map(([id, name, what]) => {
     const rs = members(id);
-    const rows = rs.map((r) => `<li><a class="rp" href="${up}family/${r.name}.html">${r.name}</a><span class="rl">${role(r)}</span>${badge(r.maturity)}${r.portal ? `<a class="go" href="${r.portal}" aria-label="Open the ${r.name} portal">Open the portal</a>` : '<span class="go none"></span>'}</li>`).join('\n');
+    const rows = rs.map((r) => `<li><a class="rp" href="${up}family/${r.name}.html">${r.name}</a><span class="rl">${role(r)}</span>${badge(r.maturity)}${r.portal ? `<a class="go" href="${resolvePortalHref(r.portal, appOrigin)}" aria-label="Open the ${r.name} portal">Open the portal</a>` : '<span class="go none"></span>'}</li>`).join('\n');
     return `<section class="lyr" id="layer-${id}" aria-labelledby="lyr-${id}">
 <div class="lh"><h3 id="lyr-${id}">${name}</h3><p>${what}</p><p class="num">${count(rs)}</p></div>
 <ul class="lr">
@@ -120,10 +128,11 @@ function mark(href, current) {
 }
 
 export function shellTop(up, current) {
+  const { appOrigin } = getSiteOrigins();
   const onBlog = current.startsWith('blog/');
   const switcher = SWITCHER.map(([t, href]) => {
     if (href === null) return `<a href="${up}index.html"${onBlog ? '' : ' aria-current="true"'}>${t}</a>`;
-    if (/^https?:\/\//.test(href)) return `<a href="${href}">${t}</a>`;
+    if (/^https?:\/\//.test(href)) return `<a href="${resolvePortalHref(href, appOrigin)}">${t}</a>`;
     return `<a href="${up}${href}"${onBlog && href === 'blog/index.html' ? ' aria-current="true"' : ''}>${t}</a>`;
   }).join('');
   const links = (items) => items.map(([t, href]) => `<a href="${up}${href}"${mark(href, current)}>${t}</a>`).join('');

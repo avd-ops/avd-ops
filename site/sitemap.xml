@@ -94,6 +94,9 @@
     <loc>https://avd-ops.dev/credits.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/customizer/</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/design/</loc>
   </url>
   <url>
@@ -377,6 +380,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/docs/decisions/0080-adopter-azure-github-only-boundary.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/decisions/</loc>
