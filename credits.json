@@ -558,6 +558,36 @@
       "url": "https://github.com/Azure/alz-bicep-accelerator",
       "license": "MIT",
       "why": "Brownfield C37 attach target and Commercial enterprise reference only; documented on Microsoft Learn landing-zone-deploy as not supported out of the box in Azure US Government or 21Vianet (ADR 0077, checked 2026-12-29)"
+    },
+    {
+      "name": "Agent Skills Specification",
+      "url": "https://github.com/agentskills/agentskills",
+      "license": "Apache-2.0",
+      "why": "Open SKILL.md directory layout and frontmatter standard adopted for co-located evidence-learn, benchmark-learn, and swarm-learn skills across coding agents (ADR 0079, checked 2026-12-29)"
+    },
+    {
+      "name": "Microsoft Skills",
+      "url": "https://github.com/microsoft/skills",
+      "license": "MIT",
+      "why": "Reference Azure SDK and agent skill conventions; does not cover AVD C25 evidence quarantine or avd-swarm protected-path escalation (ADR 0079, checked 2026-12-29)"
+    },
+    {
+      "name": "Microsoft SkillOpt",
+      "url": "https://github.com/microsoft/SkillOpt",
+      "license": "MIT",
+      "why": "Watched trajectory-driven text-space skill optimizer; automated self-modification is excluded under ADR 0039/0053 human-confirmed PR boundaries (ADR 0079, checked 2026-12-29)"
+    },
+    {
+      "name": "GitHub Awesome Copilot",
+      "url": "https://github.com/github/awesome-copilot",
+      "license": "MIT",
+      "why": "Borrowed repo-hosted .claude/skills/ packaging and cross-harness discovery conventions (ADR 0079, checked 2026-12-29)"
+    },
+    {
+      "name": "Anthropic Claude Plugins Official",
+      "url": "https://github.com/anthropics/claude-plugins-official",
+      "license": "Apache-2.0",
+      "why": "Borrowed plugin and skill directory packaging conventions for cross-harness discovery (ADR 0079, checked 2026-12-29)"
     }
   ],
   "references": {
