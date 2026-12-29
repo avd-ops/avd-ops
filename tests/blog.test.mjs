@@ -3,10 +3,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isBotOrNoisePr, classifyPr, sanitizeText, formatDigestMarkdown } from '../scripts/site/draft-blog.mjs';
+import {
+  isBotOrNoisePr,
+  classifyPr,
+  sanitizeText,
+  formatDigestMarkdown,
+  shiftIsoDate,
+  isValidIsoDate,
+  parseDigestRange,
+  listDigestWindows,
+  latestDigestEndDate,
+  defaultDigestRange,
+} from '../scripts/site/draft-blog.mjs';
 import { loadPosts, buildFeedXml, inferAutoTags, inferAutoRepos, formatByline, parseFrontMatter } from '../scripts/site/build-blog.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -214,4 +226,123 @@ test('draft-blog sanitizes banned terms and normalizes family wording', () => {
   assert.deepEqual(inferAutoTags('2026-11-19-weekly-digest', '## Releases\n## Fixes\n'), ['weekly-digest', 'release', 'fixes']);
   assert.deepEqual(inferAutoTags('2026-11-21-deep-dive', 'Plain prose note.'), ['note']);
   assert.deepEqual(inferAutoRepos('Updated avd-assess and avd-ops.', ['avd-assess', 'avd-ops', 'avd-learn']), ['avd-assess', 'avd-ops']);
+});
+
+test('draft-blog date helpers and contiguous defaultDigestRange handle gaps, catch-ups, and up-to-date state', () => {
+  assert.equal(shiftIsoDate('2026-12-31', 1), '2027-01-01');
+  assert.equal(shiftIsoDate('2024-02-28', 1), '2024-02-29');
+  assert.equal(shiftIsoDate('2026-03-01', -1), '2026-02-28');
+  assert.equal(isValidIsoDate('2026-12-21'), true);
+  assert.equal(isValidIsoDate('2024-02-29'), true);
+  assert.equal(isValidIsoDate('2026-02-30'), false);
+  assert.equal(isValidIsoDate('2026-13-01'), false);
+  assert.equal(isValidIsoDate('not-a-date'), false);
+
+  assert.deepEqual(
+    parseDigestRange(
+      '2026-12-21-weekly-digest.md',
+      '---\ntitle: "Weekly digest: 2026-12-18 to 2026-12-21"\ndate: "2026-12-21"\n---\n',
+    ),
+    {
+      filename: '2026-12-21-weekly-digest.md',
+      kind: 'weekly-digest',
+      start: '2026-12-18',
+      end: '2026-12-21',
+      fileDate: '2026-12-21',
+      frontMatterDate: '2026-12-21',
+    },
+  );
+  assert.deepEqual(
+    parseDigestRange(
+      '2026-11-20-daily-update.md',
+      '---\ntitle: "Daily update: 2026-11-20"\ndate: "2026-11-20"\n---\n',
+    ),
+    {
+      filename: '2026-11-20-daily-update.md',
+      kind: 'daily-update',
+      start: '2026-11-20',
+      end: '2026-11-20',
+      fileDate: '2026-11-20',
+      frontMatterDate: '2026-11-20',
+    },
+  );
+  assert.equal(parseDigestRange('2026-12-21-some-story.md', '---\ntitle: "Story"\n---\n'), null);
+
+  const now = new Date('2026-12-29T13:00:00Z');
+  const tmp = mkdtempSync(join(tmpdir(), 'avd-ops-digest-test-'));
+  try {
+    // Empty directory falls back to 7-day range ending yesterday UTC.
+    assert.equal(latestDigestEndDate(tmp), null);
+    assert.deepEqual(defaultDigestRange(now, tmp), {
+      start: '2026-12-22',
+      end: '2026-12-28',
+      upToDate: false,
+      prevEnd: null,
+    });
+
+    // Prior digest ending 7 days ago advances contiguously by +1 day.
+    writeFileSync(
+      join(tmp, '2026-12-21-weekly-digest.md'),
+      '---\ntitle: "Weekly digest: 2026-12-15 to 2026-12-21"\ndate: "2026-12-21"\n---\n',
+    );
+    assert.equal(latestDigestEndDate(tmp), '2026-12-21');
+    assert.deepEqual(defaultDigestRange(now, tmp), {
+      start: '2026-12-22',
+      end: '2026-12-28',
+      upToDate: false,
+      prevEnd: '2026-12-21',
+    });
+
+    // Missed cron (prior digest ending 11 days ago) catches up with zero gap.
+    rmSync(join(tmp, '2026-12-21-weekly-digest.md'));
+    writeFileSync(
+      join(tmp, '2026-12-17-weekly-digest.md'),
+      '---\ntitle: "Weekly digest: 2026-12-12 to 2026-12-17"\ndate: "2026-12-17"\n---\n',
+    );
+    assert.deepEqual(defaultDigestRange(now, tmp), {
+      start: '2026-12-18',
+      end: '2026-12-28',
+      upToDate: false,
+      prevEnd: '2026-12-17',
+    });
+
+    // Prior digest ending yesterday marks upToDate: true.
+    writeFileSync(
+      join(tmp, '2026-12-28-weekly-digest.md'),
+      '---\ntitle: "Weekly digest: 2026-12-18 to 2026-12-28"\ndate: "2026-12-28"\n---\n',
+    );
+    assert.deepEqual(defaultDigestRange(now, tmp), {
+      start: '2026-12-29',
+      end: '2026-12-28',
+      upToDate: true,
+      prevEnd: '2026-12-28',
+    });
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('published weekly digests are non-overlapping and contiguous from 2026-11-19 onward', () => {
+  const weekly = listDigestWindows().filter((w) => w.kind === 'weekly-digest');
+  assert.ok(weekly.length >= 1, 'at least one weekly digest exists');
+
+  for (const w of weekly) {
+    assert.ok(isValidIsoDate(w.start) && isValidIsoDate(w.end), `${w.filename}: valid ISO dates`);
+    assert.ok(w.start <= w.end, `${w.filename}: start (${w.start}) <= end (${w.end})`);
+    assert.equal(w.end, w.fileDate, `${w.filename}: end date matches filename`);
+    assert.equal(w.end, w.frontMatterDate, `${w.filename}: end date matches front matter date`);
+  }
+
+  for (let i = 1; i < weekly.length; i++) {
+    const prev = weekly[i - 1];
+    const curr = weekly[i];
+    assert.ok(prev.end < curr.start, `overlap between ${prev.filename} (end ${prev.end}) and ${curr.filename} (start ${curr.start})`);
+    if (prev.end >= '2026-11-19') {
+      assert.equal(
+        curr.start,
+        shiftIsoDate(prev.end, 1),
+        `gap between ${prev.filename} (end ${prev.end}) and ${curr.filename} (start ${curr.start})`,
+      );
+    }
+  }
 });

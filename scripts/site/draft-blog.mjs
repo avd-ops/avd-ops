@@ -3,7 +3,7 @@
 // Intended for .github/workflows/blog-digest.yml to open a reviewable PR before publishing.
 // Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
-//   node scripts/site/draft-blog.mjs                                    # weekly digest (last 7 days ending yesterday UTC)
+//   node scripts/site/draft-blog.mjs                                    # weekly digest (day after latest digest through yesterday UTC; 7-day fallback)
 //   node scripts/site/draft-blog.mjs --since 2026-11-13 --until 2026-11-19
 //   node scripts/site/draft-blog.mjs --date 2026-11-20                  # single-day digest
 //   node scripts/site/draft-blog.mjs --dry-run                          # print Markdown to stdout without writing
@@ -16,16 +16,69 @@ const BLOG_DIR = join(root, 'docs/blog');
 const DECISIONS_DIR = join(root, 'docs/knowledge/decisions');
 const BOT_LOGINS = new Set(['dependabot[bot]', 'github-actions[bot]', 'renovate[bot]']);
 
+export function shiftIsoDate(dateStr, deltaDays) {
+  const [y, m, d] = String(dateStr).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + deltaDays)).toISOString().slice(0, 10);
+}
+
+export function isValidIsoDate(dateStr) {
+  if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  return shiftIsoDate(dateStr, 0) === dateStr;
+}
+
 export function defaultDate(now = new Date()) {
   const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1));
   return d.toISOString().slice(0, 10);
 }
 
 export function defaultWeekRange(now = new Date()) {
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1));
-  const start = new Date(end);
-  start.setUTCDate(end.getUTCDate() - 6);
-  return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
+  const end = defaultDate(now);
+  const start = shiftIsoDate(end, -6);
+  return { start, end };
+}
+
+export function parseDigestRange(filename, raw) {
+  const nameMatch = String(filename || '').match(/^(\d{4}-\d{2}-\d{2})-(weekly-digest|daily-update)\.md$/);
+  if (!nameMatch) return null;
+  const [, fileDate, kind] = nameMatch;
+  const fm = String(raw || '').match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const fmText = fm ? fm[1] : '';
+  const dateMatch = fmText.match(/^date:\s*"?(\d{4}-\d{2}-\d{2})"?/m);
+  const frontMatterDate = dateMatch ? dateMatch[1] : fileDate;
+  const titleMatch = fmText.match(/^title:\s*(.+)$/m);
+  const titleText = titleMatch ? titleMatch[1] : '';
+  const rangeMatch = titleText.match(/(\d{4}-\d{2}-\d{2})\s+to\s+(\d{4}-\d{2}-\d{2})/);
+  const start = rangeMatch ? rangeMatch[1] : (frontMatterDate || fileDate);
+  const end = rangeMatch ? rangeMatch[2] : (frontMatterDate || fileDate);
+  return { filename, kind, start, end, fileDate, frontMatterDate };
+}
+
+export function listDigestWindows(blogDir = BLOG_DIR) {
+  if (!existsSync(blogDir)) return [];
+  const windows = [];
+  for (const file of readdirSync(blogDir).sort()) {
+    if (!/^\d{4}-\d{2}-\d{2}-(weekly-digest|daily-update)\.md$/.test(file)) continue;
+    const raw = readFileSync(join(blogDir, file), 'utf8');
+    const parsed = parseDigestRange(file, raw);
+    if (parsed) windows.push(parsed);
+  }
+  return windows.sort((a, b) => a.end.localeCompare(b.end) || a.filename.localeCompare(b.filename));
+}
+
+export function latestDigestEndDate(blogDir = BLOG_DIR) {
+  const windows = listDigestWindows(blogDir);
+  if (!windows.length) return null;
+  return windows[windows.length - 1].end;
+}
+
+export function defaultDigestRange(now = new Date(), blogDir = BLOG_DIR) {
+  const end = defaultDate(now);
+  const prevEnd = latestDigestEndDate(blogDir);
+  if (prevEnd) {
+    const start = shiftIsoDate(prevEnd, 1);
+    return { start, end, upToDate: start > end, prevEnd };
+  }
+  return { ...defaultWeekRange(now), upToDate: false, prevEnd: null };
 }
 
 export function sanitizeText(text, banned = []) {
@@ -155,14 +208,16 @@ async function fetchJson(url, headers) {
   return res.json();
 }
 
-async function fetchPages(baseUrl, headers, maxPages = 3) {
+async function fetchPages(baseUrl, headers, opts = {}) {
+  const maxPages = typeof opts === 'number' ? opts : (opts.maxPages ?? 3);
+  const stopWhen = typeof opts === 'object' && opts !== null ? opts.stopWhen : null;
   const out = [];
   for (let page = 1; page <= maxPages; page++) {
     const sep = baseUrl.includes('?') ? '&' : '?';
     const batch = await fetchJson(`${baseUrl}${sep}per_page=100&page=${page}`, headers);
     if (!Array.isArray(batch) || !batch.length) break;
     out.push(...batch);
-    if (batch.length < 100) break;
+    if (batch.length < 100 || (stopWhen && stopWhen(batch))) break;
   }
   return out;
 }
@@ -170,7 +225,7 @@ async function fetchPages(baseUrl, headers, maxPages = 3) {
 export async function collectRangeUpdates({ start, end, repos, headers }) {
   const items = [];
   for (const r of repos) {
-    const releases = await fetchJson(`https://api.github.com/repos/${r.repo}/releases?per_page=30`, headers);
+    const releases = await fetchPages(`https://api.github.com/repos/${r.repo}/releases`, headers, { maxPages: 3 });
     for (const rel of releases) {
       if (rel.draft) continue;
       const pub = (rel.published_at || '').slice(0, 10);
@@ -189,6 +244,13 @@ export async function collectRangeUpdates({ start, end, repos, headers }) {
     const pulls = await fetchPages(
       `https://api.github.com/repos/${r.repo}/pulls?state=closed&sort=updated&direction=desc`,
       headers,
+      {
+        maxPages: 10,
+        stopWhen: (batch) => {
+          const last = batch[batch.length - 1]?.updated_at?.slice(0, 10);
+          return Boolean(last && last < start);
+        },
+      },
     );
     for (const pr of pulls) {
       if (!pr.merged_at) continue;
@@ -208,6 +270,7 @@ export async function collectRangeUpdates({ start, end, repos, headers }) {
     const issues = await fetchPages(
       `https://api.github.com/repos/${r.repo}/issues?state=closed&since=${start}T00:00:00Z`,
       headers,
+      { maxPages: 10 },
     );
     for (const iss of issues) {
       if (iss.pull_request) continue;
@@ -237,14 +300,24 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
     return idx !== -1 && args[idx + 1] ? args[idx + 1] : null;
   };
   const singleDate = argVal('--date');
-  const range = defaultWeekRange();
-  const start = singleDate || argVal('--since') || range.start;
-  const end = singleDate || argVal('--until') || range.end;
+  const sinceArg = argVal('--since');
+  const untilArg = argVal('--until');
+  const range = defaultDigestRange();
+  if (!singleDate && !sinceArg && !untilArg && range.upToDate) {
+    console.log(`Already covered through ${range.prevEnd} (yesterday UTC is ${range.end}); skipping draft.`);
+    process.exit(0);
+  }
+  const end = singleDate || untilArg || range.end;
+  const start = singleDate || sinceArg || (range.prevEnd ? range.start : shiftIsoDate(end, -6));
   for (const d of [start, end]) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+    if (!isValidIsoDate(d)) {
       console.error(`invalid date "${d}"; expected YYYY-MM-DD`);
       process.exit(1);
     }
+  }
+  if (start > end) {
+    console.error(`invalid range "${start}".."${end}": --since must be <= --until`);
+    process.exit(1);
   }
   const dryRun = args.includes('--dry-run');
   const force = args.includes('--force');

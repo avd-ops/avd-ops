@@ -31,7 +31,7 @@ Never poll `gh pr checks` one PR per turn. Use the single-command multi-PR batch
 
 ### 3. Weekly blog digest (`blog`)
 
-1. Draft from recent org activity (defaults to last 7 days):
+1. Draft from recent org activity (defaults to the day after the latest published digest through yesterday UTC):
 
    ```powershell
    node scripts/site/draft-blog.mjs --since <YYYY-MM-DD> --until <YYYY-MM-DD>
