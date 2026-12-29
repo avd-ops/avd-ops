@@ -16,6 +16,7 @@ Personal project, not for production, as is; not affiliated with the author's em
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import re
@@ -31,6 +32,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent.parent
 CONTRACT_PATH = ROOT / "site" / "deploy" / "deploy-contract.json"
 SNAPSHOT_PATH = ROOT / "site" / "deploy" / "retail-prices.snapshot.json"
+LOCK_PATH = ROOT / "site" / "deploy" / "retail-prices.lock.json"
+SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 
 HOURS_1Y = 8760.0
 HOURS_3Y = 26280.0
@@ -296,6 +299,67 @@ def validate_snapshot_structure(snapshot: dict[str, Any], max_sanity: float) -> 
     return errors
 
 
+def _snapshot_rel_path(snapshot_path: Path) -> str:
+    try:
+        return snapshot_path.resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        return snapshot_path.name
+
+
+def build_lock_document(
+    snapshot: dict[str, Any],
+    raw_bytes: bytes,
+    snapshot_rel_path: str = "site/deploy/retail-prices.snapshot.json",
+) -> dict[str, Any]:
+    if b"\r" in raw_bytes:
+        raise ValueError("Snapshot contains CR (\\r); LF newlines are required")
+    return {
+        "schema": "avd-pricing-catalog-lock/v1",
+        "catalogPath": snapshot_rel_path,
+        "pricedAtUtc": str(snapshot.get("pricedAtUtc") or ""),
+        "rawLfSha256": f"sha256:{hashlib.sha256(raw_bytes).hexdigest()}",
+        "bytes": len(raw_bytes),
+    }
+
+
+def validate_snapshot_lock(snapshot_path: Path, lock_path: Path) -> None:
+    if not lock_path.is_file():
+        raise ValueError(f"missing lockfile: {lock_path}")
+    raw_lock = lock_path.read_bytes()
+    if raw_lock.startswith(b"\xef\xbb\xbf") or b"\r" in raw_lock:
+        raise ValueError(f"{lock_path.name}: LF-only UTF-8 without BOM required")
+    lock_obj = json.loads(raw_lock.decode("utf-8"))
+    if not isinstance(lock_obj, dict) or lock_obj.get("schema") != "avd-pricing-catalog-lock/v1":
+        raise ValueError(f"{lock_path.name}: invalid lockfile schema")
+    expected_sha = lock_obj.get("rawLfSha256")
+    if not isinstance(expected_sha, str) or not SHA256_RE.fullmatch(expected_sha):
+        raise ValueError(f"{lock_path.name}: invalid rawLfSha256")
+    expected_bytes = lock_obj.get("bytes")
+    if isinstance(expected_bytes, bool) or not isinstance(expected_bytes, int) or expected_bytes <= 0:
+        raise ValueError(f"{lock_path.name}: invalid bytes")
+
+    raw_bytes = snapshot_path.read_bytes()
+    if raw_bytes.startswith(b"\xef\xbb\xbf") or b"\r" in raw_bytes:
+        raise ValueError(f"{snapshot_path.name}: LF-only UTF-8 without BOM required")
+    actual_sha = f"sha256:{hashlib.sha256(raw_bytes).hexdigest()}"
+    if len(raw_bytes) != expected_bytes or actual_sha != expected_sha:
+        raise ValueError(
+            f"{snapshot_path.name} does not match {lock_path.name} "
+            f"({actual_sha}/{len(raw_bytes)} vs {expected_sha}/{expected_bytes})"
+        )
+
+
+def _resolve_lock_path(snapshot_path: Path, explicit_lock: Path | None) -> Path | None:
+    if explicit_lock is not None:
+        return explicit_lock
+    if snapshot_path.resolve() == SNAPSHOT_PATH.resolve():
+        return LOCK_PATH
+    sibling = snapshot_path.parent / "retail-prices.lock.json"
+    if sibling.is_file():
+        return sibling
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Refresh non-Windows/AHUB VM commitmentRates in retail-prices.snapshot.json.")
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -303,20 +367,28 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--check", action="store_true", help="Validate snapshot invariants offline (zero network).")
     parser.add_argument("--fixture", type=Path, help="Optional offline JSON fixture mapping cloud/region/meterKey to API payloads.")
     parser.add_argument("--snapshot", type=Path, default=SNAPSHOT_PATH, help="Path to retail-prices.snapshot.json.")
+    parser.add_argument("--lock", type=Path, default=None, help="Optional path to retail-prices.lock.json.")
     args = parser.parse_args(argv)
 
     contract = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
     api_version = str(contract.get("retailPricesApiVersion") or "2023-01-01-preview")
     max_sanity = float((contract.get("safeLimits") or {}).get("maxEstimateUsdSanity") or 100000)
     snapshot = json.loads(args.snapshot.read_text(encoding="utf-8"))
+    lock_path = _resolve_lock_path(args.snapshot, args.lock)
 
     if args.check:
         errs = validate_snapshot_structure(snapshot, max_sanity)
+        if lock_path is not None:
+            try:
+                validate_snapshot_lock(args.snapshot, lock_path)
+            except ValueError as exc:
+                errs.append(str(exc))
         if errs:
             for e in errs:
                 print(f"RESULT FAIL {e}", file=sys.stderr)
             return 1
-        print(f"RESULT PASS {args.snapshot.name} ({len(snapshot.get('items') or [])} items, omitted meters absent)")
+        lock_note = f", lock verified ({lock_path.name})" if lock_path is not None else ""
+        print(f"RESULT PASS {args.snapshot.name} ({len(snapshot.get('items') or [])} items, omitted meters absent{lock_note})")
         return 0
 
     fixture_data = json.loads(args.fixture.read_text(encoding="utf-8")) if args.fixture else None
@@ -326,7 +398,11 @@ def main(argv: list[str] | None = None) -> int:
         for e in errs:
             print(f"RESULT FAIL {e}", file=sys.stderr)
         return 1
-    args.snapshot.write_text(json.dumps(updated, indent=2) + "\n", encoding="utf-8", newline="\n")
+    raw_bytes = (json.dumps(updated, indent=2) + "\n").encode("utf-8")
+    args.snapshot.write_bytes(raw_bytes)
+    if lock_path is not None:
+        lock_doc = build_lock_document(updated, raw_bytes, snapshot_rel_path=_snapshot_rel_path(args.snapshot))
+        lock_path.write_bytes((json.dumps(lock_doc, indent=2) + "\n").encode("utf-8"))
     print(f"RESULT PASS updated {args.snapshot.name} ({len(updated.get('items') or [])} items)")
     return 0
 

@@ -21,11 +21,13 @@ const DEPLOY_FILES = [
   'deploy-core.js',
   'deploy-page.js',
   'deploy-contract.json',
+  'deploy-contract.lock.json',
   'deploy-config.schema.json',
   'deploy-checkpoint.schema.json',
   'workload-plan.schema.json',
   'federalavd-schema-snapshot.json',
   'retail-prices.snapshot.json',
+  'retail-prices.lock.json',
   'federalavd-handoff.schema.json',
   'federalavd-handoff.lock.json',
   'byo-deployer-handoff.schema.json',
@@ -33,10 +35,12 @@ const DEPLOY_FILES = [
   'caf-binding.lock.json',
   'federalavd-naming-snapshot.json',
   'missionlz-contract.json',
+  'missionlz-contract.lock.json',
   'missionlz-config.schema.json',
   'missionlz-checkpoint.schema.json',
   'missionlz-schema-snapshot.json',
   'missionlz-retail-prices.snapshot.json',
+  'missionlz-retail-prices.lock.json',
 ];
 
 const ENGINE_FILES = [

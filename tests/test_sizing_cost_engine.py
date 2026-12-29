@@ -190,19 +190,19 @@ def _make_synthetic_catalog() -> dict:
                         "throughputMibpsHourUsd": _m(0.00008),
                         "minGiB": 32,
                         "freeIopsBase": 3000,
-                        "freeIopsPerGiB": 1,
+                        "freeIopsPerGiB": 0,
                         "freeThroughputBaseMibps": 100,
-                        "freeThroughputPerGiBMibps": 0.1,
+                        "freeThroughputPerGiBMibps": 0,
                     },
                     "filesProvisionedV2HddLrs": {
                         "gibHourUsd": _m(0.00005),
                         "iopsHourUsd": _m(0.00001),
                         "throughputMibpsHourUsd": _m(0.00004),
                         "minGiB": 32,
-                        "freeIopsBase": 1000,
-                        "freeIopsPerGiB": 0.2,
-                        "freeThroughputBaseMibps": 60,
-                        "freeThroughputPerGiBMibps": 0.05,
+                        "freeIopsBase": 0,
+                        "freeIopsPerGiB": 0,
+                        "freeThroughputBaseMibps": 0,
+                        "freeThroughputPerGiBMibps": 0,
                     },
                     "anf": {
                         "standard": _m(0.000202, "perHour", "hourly"),
@@ -792,6 +792,64 @@ class TestSizingAndUxGate(unittest.TestCase):
         self.assertEqual(v1_tier["sharesRequired"], 2)
         self.assertEqual(v1_tier["billableGiB"], 200)
 
+    def test_files_v2_5x_guardrail_and_learn_baselines(self) -> None:
+        from scripts.sizing_cost_engine.sizing import files_v2_guardrail_min_gib
+
+        # Exact Microsoft Learn 5x recommended-value boundaries (SSD).
+        self.assertEqual(files_v2_guardrail_min_gib("ssd", 15160, 100), 32)
+        self.assertEqual(files_v2_guardrail_min_gib("ssd", 15161, 100), 33)
+        self.assertEqual(files_v2_guardrail_min_gib("ssd", 3000, 520), 32)
+        self.assertEqual(files_v2_guardrail_min_gib("ssd", 3000, 521), 41)
+
+        # Exact Microsoft Learn 5x recommended-value boundaries (HDD).
+        self.assertEqual(files_v2_guardrail_min_gib("hdd", 5035, 60), 32)
+        self.assertEqual(files_v2_guardrail_min_gib("hdd", 5036, 60), 36)
+        self.assertEqual(files_v2_guardrail_min_gib("hdd", 500, 305), 32)
+        self.assertEqual(files_v2_guardrail_min_gib("hdd", 500, 306), 51)
+        self.assertEqual(files_v2_guardrail_min_gib("hdd", 12288, 410), 7286)
+
+        ps = _make_synthetic_catalog()["regions"]["commercial:eastus2"]["profileStorage"]
+
+        # SSD guardrail raises billableGiB and exposes floorDeltaUsd when IOPS > 5x recommended
+        # (with smb_metadata_caching=True so single-share ceiling is 35000 IOPS rather than uncached 12000).
+        sel_ssd = select_storage_tier(
+            32, 15161, 1000.0, ps, throughput_mibps=100, hours_per_month=730, smb_metadata_caching=True
+        )
+        ssd_tier = next(t for t in sel_ssd["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Ssd")
+        self.assertEqual(ssd_tier["sharesRequired"], 1)
+        self.assertEqual(ssd_tier["billableGiB"], 33)
+        self.assertGreater(ssd_tier["floorDeltaUsd"], 0.0)
+
+        # Uncached SSD metadata ceiling (12000 IOPS) shards 15161 IOPS into 2 shares (64 GiB floor).
+        sel_ssd_uncached = select_storage_tier(
+            32, 15161, 1000.0, ps, throughput_mibps=100, hours_per_month=730, smb_metadata_caching=False
+        )
+        ssd_uncached_tier = next(t for t in sel_ssd_uncached["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Ssd")
+        self.assertEqual(ssd_uncached_tier["sharesRequired"], 2)
+        self.assertEqual(ssd_uncached_tier["billableGiB"], 64)
+
+        # HDD guardrail raises billableGiB to 7286 for 12288 IOPS and 51 for 306 MiB/s.
+        sel_hdd_iops = select_storage_tier(4096, 12288, 1000.0, ps, throughput_mibps=410, hours_per_month=730)
+        hdd_iops_tier = next(t for t in sel_hdd_iops["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Hdd")
+        self.assertEqual(hdd_iops_tier["billableGiB"], 7286)
+        self.assertGreater(hdd_iops_tier["floorDeltaUsd"], 0.0)
+
+        sel_hdd_tp = select_storage_tier(32, 500, 100.0, ps, throughput_mibps=306, hours_per_month=730)
+        hdd_tp_tier = next(t for t in sel_hdd_tp["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Hdd")
+        self.assertEqual(hdd_tp_tier["billableGiB"], 51)
+
+        # HDD zero free baseline + 500 IOPS / 60 MiB/s minimum provisionable billing floor.
+        sel_hdd_floor = select_storage_tier(100, 300, 100.0, ps, throughput_mibps=10, hours_per_month=730)
+        hdd_floor_tier = next(t for t in sel_hdd_floor["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Hdd")
+        expected_hdd = round_usd((100 * 0.00005 + 500 * 0.00001 + 60 * 0.00004) * 730)
+        self.assertEqual(hdd_floor_tier["monthlyCostUsd"], expected_hdd)
+
+        # SSD flat free baseline (3000 IOPS / 100 MiB/s, zero per-GiB deduction): 1024 GiB, 4000 IOPS bills 1000 IOPS.
+        sel_ssd_flat = select_storage_tier(1024, 4000, 500.0, ps, throughput_mibps=100, hours_per_month=730)
+        ssd_flat_tier = next(t for t in sel_ssd_flat["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Ssd")
+        expected_ssd = round_usd((1024 * 0.0002 + 1000 * 0.00002) * 730)
+        self.assertEqual(ssd_flat_tier["monthlyCostUsd"], expected_ssd)
+
     def test_os_disk_never_ephemeral_in_usgov(self) -> None:
         vm = _make_synthetic_catalog()["regions"]["commercial:eastus2"]["vms"]["Standard_D8ads_v5"]
         comm_eph = select_os_disk(vm, "commercial", is_pooled=True, session_host_config_enabled=True)
@@ -1263,17 +1321,22 @@ class TestEndToEndAndCli(unittest.TestCase):
         )
         for key in expected_keys:
             self.assertIn(key, snap, f"Missing key {key}")
-            if key not in ("d8adsV5HourlyUsd", "d4adsV5ProxyHourlyUsd"):
-                self.assertIsNotNone(snap[key], f"Unexpected None for key {key}")
+            self.assertIsNotNone(snap[key], f"Unexpected None for key {key}")
         self.assertEqual(snap["snapshotId"], "centralus-2026-12-22")
         self.assertEqual(snap["snapshotDate"], "2026-12-22")
         self.assertEqual(snap["vmRateMeterName"], "windowsPaygHourly")
-        # centralus omits windowsPaygHourly for D8ads_v5/D4ads_v5 -> fail closed to None (never AHUB fallback).
-        self.assertIsNone(snap["d8adsV5HourlyUsd"])
-        self.assertIsNone(snap["d4adsV5ProxyHourlyUsd"])
+        # centralus now carries live-verified non-AHUB Windows PAYG rates for D8ads_v5/D4ads_v5.
+        self.assertEqual(snap["d8adsV5HourlyUsd"], 0.834)
+        self.assertEqual(snap["d4adsV5ProxyHourlyUsd"], 0.417)
+        # Regions missing windowsPaygHourly still fail closed to None (never AHUB fallback).
+        snap_missing = extract_interrogation_rate_snapshot(catalog, region_key="commercial:eastus")
+        self.assertEqual(snap_missing["vmRateMeterName"], "windowsPaygHourly")
+        self.assertIsNone(snap_missing["d8adsV5HourlyUsd"])
+        self.assertIsNone(snap_missing["d4adsV5ProxyHourlyUsd"])
         snap_ahub = extract_interrogation_rate_snapshot(catalog, ahub_eligible_attested=True)
         self.assertEqual(snap_ahub["vmRateMeterName"], "ahbHourly")
         self.assertEqual(snap_ahub["d8adsV5HourlyUsd"], 0.466)
+        self.assertEqual(snap_ahub["d4adsV5ProxyHourlyUsd"], 0.233)
         self.assertEqual(snap["p10OsDiskMonthlyUsd"], 19.71)
         self.assertEqual(snap["premiumFilesV1PerGibMonthlyUsd"], 0.181)
 

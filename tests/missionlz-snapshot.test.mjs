@@ -2,6 +2,7 @@
 // Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -160,31 +161,103 @@ test('missionlz-contract.json contains zero dollar literals and keeps separate r
   assert.equal(contract.federalAvdConsumedDnsKeys.length, 9);
   assert.equal(Object.keys(contract.privateDnsZoneNameTemplates.commercial).length, 15);
   assert.equal(Object.keys(contract.privateDnsZoneNameTemplates.usgov).length, 15);
+  assert.ok(contract.safeLimits && contract.safeLimits.maxLivePricePages === 5);
+  assert.equal(contract.meterDefinitions.length, 31);
+  const expectedAddedMeters = [
+    'natGateway:DataProcessed',
+    'privateEndpoint:DataProcessed',
+    'privateDns:Queries',
+    'dcr:DropProcessing',
+    'logAnalytics:ExtendedRetention',
+    'logAnalytics:BasicAuxQuery',
+    'network:InterAzEgress',
+    'trafficAnalytics:PerGB10Min',
+  ];
+  const contractMeterKeys = contract.meterDefinitions.map((m) => m.meterKey);
+  for (const mk of expectedAddedMeters) {
+    assert.ok(contractMeterKeys.includes(mk), `missing meterDefinition for ${mk}`);
+  }
+  for (const m of contract.meterDefinitions) {
+    assert.ok(m.armFilterSpec && typeof m.armFilterSpec.serviceName === 'string', `${m.meterKey}: missing armFilterSpec`);
+    assert.ok(Array.isArray(m.allowedUnits) && m.allowedUnits.includes(m.unit), `${m.meterKey}: invalid allowedUnits`);
+    assert.ok(m.tierMode === 'flat' || m.tierMode === 'graduated', `${m.meterKey}: invalid tierMode`);
+    assert.ok(Number.isInteger(m.billingUnitQuantity) && m.billingUnitQuantity >= 1, `${m.meterKey}: invalid billingUnitQuantity`);
+    assert.ok(m.quantityPeriod === 'hour' || m.quantityPeriod === 'month' || m.quantityPeriod === 'day', `${m.meterKey}: invalid quantityPeriod`);
+    assert.ok(typeof m.minFloorUsd === 'number' && Number.isFinite(m.minFloorUsd) && m.minFloorUsd >= 0, `${m.meterKey}: invalid minFloorUsd`);
+  }
 
   const prices = JSON.parse(read('site/deploy/missionlz-retail-prices.snapshot.json'));
   assert.equal(prices.schema, 'missionlz-retail-prices/v1');
   assert.equal(prices.defaults.logAnalyticsOverrunUsd, 5.0);
-  for (const r of ['centralus', 'eastus2', 'usgovvirginia']) {
+  for (const r of ['centralus', 'eastus2', 'usgovarizona', 'usgovvirginia']) {
     assert.ok(prices.regionScope.includes(r), `regionScope must include ${r}`);
   }
+  const expectedMeterSet = [...contractMeterKeys].sort();
   const eastus2Meters = prices.items
     .filter((i) => i.cloud === 'commercial' && i.region === 'eastus2')
     .map((i) => i.meterKey)
     .sort();
+  assert.deepEqual(eastus2Meters, expectedMeterSet);
   const centralusItems = prices.items.filter((i) => i.cloud === 'commercial' && i.region === 'centralus');
   assert.deepEqual(centralusItems.map((i) => i.meterKey).sort(), eastus2Meters);
   for (const item of centralusItems) {
     assert.ok(Number.isFinite(item.retailPrice) && item.retailPrice > 0, `positive price required for ${item.meterKey}`);
   }
+  const govVaItems = prices.items.filter((i) => i.cloud === 'usgov' && i.region === 'usgovvirginia');
+  assert.deepEqual(govVaItems.map((i) => i.meterKey).sort(), eastus2Meters);
+  const govAzItems = prices.items.filter((i) => i.cloud === 'usgov' && i.region === 'usgovarizona');
+  assert.deepEqual(govAzItems.map((i) => i.meterKey).sort(), eastus2Meters);
+  for (const item of [...govVaItems, ...govAzItems]) {
+    assert.ok(Number.isFinite(item.retailPrice) && item.retailPrice >= 0, `non-negative price required for usgov ${item.region}/${item.meterKey}`);
+    if (item.meterKey !== 'network:InterAzEgress') {
+      assert.ok(item.retailPrice > 0, `positive price required for usgov ${item.region}/${item.meterKey}`);
+    }
+  }
   const centralByKey = Object.fromEntries(centralusItems.map((i) => [i.meterKey, i.retailPrice]));
   assert.equal(centralByKey['sentinel:PerGB'], 5.22);
   assert.equal(centralByKey['cmkTempVm:Standard_D2ds_v5'], 0.22);
   assert.equal(centralByKey['disk:P10_LRS'], 19.71);
+  assert.equal(centralByKey['dcr:DropProcessing'], 0.1);
+  assert.equal(centralByKey['logAnalytics:BasicAuxQuery'], 0.00615);
+  const govAzByKey = Object.fromEntries(govAzItems.map((i) => [i.meterKey, i.retailPrice]));
+  assert.equal(govAzByKey['publicIp:Static'], 0.00625);
+  assert.equal(govAzByKey['logAnalytics:PerGB2018'], 2.875);
+  assert.equal(govAzByKey['trafficAnalytics:PerGB10Min'], 4.38);
+  assert.equal(govAzByKey['disk:P10_LRS'], 19.71);
+  assert.equal(govAzByKey['network:InterAzEgress'], 0);
+  assert.equal(govAzByKey['natGateway:DataProcessed'], 0.0562);
+  assert.equal(govAzByKey['privateDns:Queries'], 0.5);
   const basePrices = JSON.parse(read('site/deploy/retail-prices.snapshot.json'));
   const eastus2Pip = basePrices.items.find((i) => i.cloud === 'commercial' && i.region === 'eastus2' && i.meterKey === 'publicIp:Static');
   assert.equal(eastus2Pip.retailPrice, 0.005);
   for (const item of basePrices.items) {
     assert.equal(item.meterKey.startsWith('bastion:'), false);
     assert.equal(item.meterKey.startsWith('logAnalytics:'), false);
+  }
+});
+
+test('missionlz-checkpoint.schema.json supports pausedStandingMonthlyUsd and structured keyVaultsPurgeProtected and all 4 lockfiles verify', () => {
+  const cpSchema = JSON.parse(read('site/deploy/missionlz-checkpoint.schema.json'));
+  assert.ok(cpSchema.$defs.pausedState.properties.pausedStandingMonthlyUsd, 'missing pausedStandingMonthlyUsd');
+  assert.ok(cpSchema.$defs.purgeProtectedKeyVaultEntry, 'missing purgeProtectedKeyVaultEntry');
+  assert.equal(cpSchema.$defs.purgeProtectedKeyVaultEntry.additionalProperties, false);
+  assert.equal(cpSchema.properties.keyVaultsPurgeProtected.items.$ref, '#/$defs/purgeProtectedKeyVaultEntry');
+
+  const pairs = [
+    ['site/deploy/missionlz-retail-prices.snapshot.json', 'site/deploy/missionlz-retail-prices.lock.json'],
+    ['site/deploy/retail-prices.snapshot.json', 'site/deploy/retail-prices.lock.json'],
+    ['site/deploy/missionlz-contract.json', 'site/deploy/missionlz-contract.lock.json'],
+    ['site/deploy/deploy-contract.json', 'site/deploy/deploy-contract.lock.json'],
+  ];
+  for (const [targetRel, lockRel] of pairs) {
+    const rawBuf = readFileSync(join(root, targetRel));
+    assert.equal(rawBuf.includes(0x0d), false, `${targetRel} must be LF-only`);
+    const lockBuf = readFileSync(join(root, lockRel));
+    assert.equal(lockBuf.includes(0x0d), false, `${lockRel} must be LF-only`);
+    const lock = JSON.parse(lockBuf.toString('utf8'));
+    assert.equal(lock.schema, 'avd-pricing-catalog-lock/v1');
+    assert.equal(lock.catalogPath, targetRel);
+    assert.equal(lock.bytes, rawBuf.length);
+    assert.equal(lock.rawLfSha256, `sha256:${createHash('sha256').update(rawBuf).digest('hex')}`);
   }
 });

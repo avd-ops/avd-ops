@@ -48,6 +48,7 @@ CONTRACT_PATH = ROOT / "site" / "deploy" / "deploy-contract.json"
 DEFAULT_CATALOG_PATH = ROOT / "data" / "pricing" / "retail-catalog.snapshot.json"
 DEFAULT_LOCK_PATH = ROOT / "data" / "pricing" / "retail-catalog.lock.json"
 DEFAULT_DEPLOY_SNAPSHOT_PATH = ROOT / "site" / "deploy" / "retail-prices.snapshot.json"
+DEFAULT_DEPLOY_LOCK_PATH = ROOT / "site" / "deploy" / "retail-prices.lock.json"
 
 ALLOWED_HOST = "prices.azure.com"
 PUBLIC_PRICES_ENDPOINT = "https://prices.azure.com/api/retail/prices"
@@ -1058,6 +1059,29 @@ def _validate_region_entry(
                             errors.extend(validate_one_of_meter(mval, f"{region_id}.profileStorage.{storage_family}.{meter_field}", max_sanity=max_sanity))
                         else:
                             errors.extend(_validate_nonneg_number(mval, f"{region_id}.profileStorage.{storage_family}.{meter_field}", max_sanity))
+                if storage_family.startswith("filesProvisionedV2Ssd"):
+                    expected_baseline = {
+                        "freeIopsBase": 3000,
+                        "freeIopsPerGiB": 0,
+                        "freeThroughputBaseMibps": 100,
+                        "freeThroughputPerGiBMibps": 0,
+                    }
+                elif storage_family.startswith("filesProvisionedV2Hdd"):
+                    expected_baseline = {
+                        "freeIopsBase": 0,
+                        "freeIopsPerGiB": 0,
+                        "freeThroughputBaseMibps": 0,
+                        "freeThroughputPerGiBMibps": 0,
+                    }
+                else:
+                    expected_baseline = None
+                if expected_baseline is not None:
+                    for bk, bv in expected_baseline.items():
+                        actual = pval.get(bk)
+                        if isinstance(actual, bool) or actual != bv:
+                            errors.append(
+                                f"{region_id}.profileStorage.{storage_family}.{bk}: expected {bv}, got {actual!r}"
+                            )
 
     return errors
 
@@ -1065,6 +1089,8 @@ def _validate_region_entry(
 def emit_deploy_snapshot(
     catalog: dict[str, Any],
     deploy_snapshot_path: Path,
+    *,
+    deploy_lock_path: Path | None = None,
 ) -> dict[str, Any]:
     """Emit FORBIDDEN_METER_PREFIXES-stripped federalavd-retail-prices/v1 compatibility snapshot."""
     meta = catalog.get("deploySnapshotMeta") or {}
@@ -1102,7 +1128,19 @@ def emit_deploy_snapshot(
         ),
         "items": filtered_items,
     }
-    write_lf_utf8(deploy_snapshot_path, snapshot)
+    raw_bytes = write_lf_utf8(deploy_snapshot_path, snapshot)
+    target_lock = deploy_lock_path
+    if target_lock is None and deploy_snapshot_path.resolve() == DEFAULT_DEPLOY_SNAPSHOT_PATH.resolve():
+        target_lock = DEFAULT_DEPLOY_LOCK_PATH
+    if target_lock is not None:
+        lock_doc = {
+            "schema": "avd-pricing-catalog-lock/v1",
+            "catalogPath": _catalog_rel_path(deploy_snapshot_path),
+            "pricedAtUtc": str(snapshot["pricedAtUtc"]),
+            "rawLfSha256": compute_raw_lf_sha256(raw_bytes),
+            "bytes": len(raw_bytes),
+        }
+        write_lf_utf8(target_lock, lock_doc)
     return snapshot
 
 
@@ -1222,6 +1260,12 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_DEPLOY_SNAPSHOT_PATH,
         help="Path to retail-prices.snapshot.json.",
     )
+    parser.add_argument(
+        "--deploy-lock",
+        type=Path,
+        default=None,
+        help="Optional path to retail-prices.lock.json for --emit-deploy-snapshot.",
+    )
     parser.add_argument("--now-utc", type=str, help="Optional injectable UTC clock (ISO-8601 ending in Z).")
     args = parser.parse_args(argv)
 
@@ -1261,7 +1305,7 @@ def main(argv: list[str] | None = None) -> int:
                 for e in errs:
                     print(f"RESULT FAIL {e}", file=sys.stderr)
                 return 1
-            snapshot = emit_deploy_snapshot(catalog, args.deploy_snapshot)
+            snapshot = emit_deploy_snapshot(catalog, args.deploy_snapshot, deploy_lock_path=args.deploy_lock)
         except CatalogIntegrityError as exc:
             print(f"RESULT FAIL {exc}", file=sys.stderr)
             return 1
