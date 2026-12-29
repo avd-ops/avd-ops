@@ -7,7 +7,8 @@
   'use strict';
 
   const D = window.AvdOpsDeployCore;
-  const DATA = window.AvdOpsDeployData || { snapshot: { ref: '', templates: {} } };
+  const DATA = window.AvdOpsDeployData || { snapshot: { ref: '', templates: {} }, retailPrices: { items: [] } };
+  const MLZ_DATA = window.AvdOpsMissionLzData || { contract: { pinnedSha40: '', defaultOverrides: {} }, retailPrices: { items: [] } };
   const PIN = window.AvdOpsCatalogPin;
   const SLICES = window.AvdOpsCatalogSlices;
   const ENGINE = window.AvdOpsEngine;
@@ -154,9 +155,62 @@
     return d.toISOString().replace(/\.\d{3}Z$/, 'Z');
   }
 
+  function createInitialMlzConfig() {
+    return {
+      cloud: 'commercial',
+      location: 'eastus2',
+      topology: 'single-sub',
+      identifier: 'mlz01',
+      environmentAbbreviation: 'dev',
+      tenantId: '',
+      hubSubscriptionId: '',
+      operationsSubscriptionId: '',
+      sharedServicesSubscriptionId: '',
+      identitySubscriptionId: '',
+      firewallSupernetIPAddress: '10.0.128.0/18',
+      hubVirtualNetworkAddressPrefix: '10.0.128.0/23',
+      plannedAvdSpokePrefixesText: '10.0.140.0/23',
+      isLab: true,
+      labRunId: 'mlz-lab-001',
+      horizonHours: 4,
+      firewallSkuTier: 'Standard',
+      firewallIntrusionDetectionMode: 'Off',
+      additionalFwPipCount: 0,
+      policy: 'NISTRev4',
+      deployPolicy: false,
+      enableAvdFirewallRules: true,
+      enableProxy: true,
+      enableEntraJoinRules: true,
+      enableShortpathTurnRule: true,
+      enableWindowsUpdateRules: true,
+      deployBastion: false,
+      deployWindowsVirtualMachine: false,
+      deployLinuxVirtualMachine: false,
+      deployIdentity: false,
+      deployActiveDirectoryDomainServices: false,
+      addsDomainName: '',
+      deploySentinel: false,
+      deployNetworkWatcherTrafficAnalytics: false,
+      deployHubNatGateway: false,
+      natGatewayPublicIpPrefixLength: 30,
+      natGatewayZone: '',
+      deployVpnGateway: false,
+      vpnGatewaySku: 'VpnGw2',
+      vpnLocalGatewayIpAddress: '',
+      vpnLocalAddressPrefixesText: '',
+      informedConsentChecked: false,
+      whatIf: true,
+      confirmLabHandoff: false,
+    };
+  }
+
   // Strictly in-memory state for all IDs, outputs, imports, and ceilings.
   function createInitialState() {
     return {
+      activeMode: 'avd',
+      mlzStep: 1,
+      mlzConfig: createInitialMlzConfig(),
+      mlzDiscovered: {},
       step: 0,
       maxReached: 2,
       runIn: defaultRunIn(),
@@ -198,6 +252,12 @@
         hsmRetentionDays: 90,
         defaultRouting: 'nat',
         nvaIpAddress: '',
+        hubVnetResourceId: '',
+        customDnsServersText: '',
+        includeAvdBypassRoutes: false,
+        virtualNetworkGatewayOnHub: undefined,
+        existingLogAnalyticsWorkspaceResourceId: '',
+        existingPrivateDnsZoneResourceIds: null,
         skipSharedServices: false,
         enableHelperVm: false,
         domainJoinOperations: false,
@@ -340,6 +400,18 @@
       skipSharedServices: Boolean(c.skipSharedServices),
       defaultRouting: c.defaultRouting,
       ...(c.defaultRouting === 'nva' && c.nvaIpAddress.trim() ? { nvaIpAddress: c.nvaIpAddress.trim() } : {}),
+      ...(c.hubVnetResourceId && c.hubVnetResourceId.trim() ? { hubVnetResourceId: c.hubVnetResourceId.trim() } : {}),
+      ...(c.customDnsServersText && c.customDnsServersText.trim()
+        ? { customDnsServers: c.customDnsServersText.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean) }
+        : {}),
+      ...(c.defaultRouting === 'nva' && c.includeAvdBypassRoutes ? { includeAvdBypassRoutes: true } : {}),
+      ...(typeof c.virtualNetworkGatewayOnHub === 'boolean' ? { virtualNetworkGatewayOnHub: c.virtualNetworkGatewayOnHub } : {}),
+      ...(c.existingLogAnalyticsWorkspaceResourceId && c.existingLogAnalyticsWorkspaceResourceId.trim()
+        ? { existingLogAnalyticsWorkspaceResourceId: c.existingLogAnalyticsWorkspaceResourceId.trim() }
+        : {}),
+      ...(c.existingPrivateDnsZoneResourceIds && typeof c.existingPrivateDnsZoneResourceIds === 'object'
+        ? { existingPrivateDnsZoneResourceIds: c.existingPrivateDnsZoneResourceIds }
+        : {}),
       enableHelperVm: Boolean(c.enableHelperVm),
       domainJoinOperations: Boolean(c.domainJoinOperations),
       virtualMachineSubnetResourceId: (c.vnetMode === 'existing' ? c.virtualMachineSubnetResourceId.trim() : '') || (state.outputs.subnetResourceIds && state.outputs.subnetResourceIds[0]) || '',
@@ -603,6 +675,15 @@
     const nvaWrap = $('nva-ip-wrap');
     if (nvaWrap) {
       nvaWrap.classList.toggle('hidden', s3Skip || state.config.defaultRouting !== 'nva');
+    }
+    const bypassEl = $('cfg-include-avd-bypass');
+    if (bypassEl) {
+      const nvaActive = state.config.defaultRouting === 'nva';
+      bypassEl.disabled = !nvaActive;
+      if (!nvaActive && state.config.includeAvdBypassRoutes) {
+        state.config.includeAvdBypassRoutes = false;
+        bypassEl.checked = false;
+      }
     }
     if (s3Skip) {
       $('s3-skipped-text').textContent = isPoc
@@ -1014,24 +1095,41 @@
     }
   }
 
+  const activeBlobUrls = new Set();
+
+  function revokeAllBlobUrls() {
+    for (const u of activeBlobUrls) {
+      try { URL.revokeObjectURL(u); } catch (e) { /* already revoked */ }
+    }
+    activeBlobUrls.clear();
+  }
+
   function downloadJson(filename, obj) {
     const blob = new Blob([JSON.stringify(obj, null, 2) + '\n'], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
+    activeBlobUrls.add(url);
     const a = makeEl('a', { href: url, download: filename });
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => {
+      activeBlobUrls.delete(url);
+      URL.revokeObjectURL(url);
+    }, 1000);
   }
 
   function downloadText(filename, text, mime) {
     const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
+    activeBlobUrls.add(url);
     const a = makeEl('a', { href: url, download: filename });
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => {
+      activeBlobUrls.delete(url);
+      URL.revokeObjectURL(url);
+    }, 1000);
   }
 
   function updateNavButtons() {
@@ -1089,6 +1187,9 @@
     $('cfg-hsm-days').value = String(c.hsmRetentionDays);
     $('cfg-routing').value = c.defaultRouting;
     if ($('cfg-nva-ip')) $('cfg-nva-ip').value = c.nvaIpAddress;
+    if ($('cfg-hub-vnet-id')) $('cfg-hub-vnet-id').value = c.hubVnetResourceId || '';
+    if ($('cfg-custom-dns-servers')) $('cfg-custom-dns-servers').value = c.customDnsServersText || '';
+    if ($('cfg-include-avd-bypass')) $('cfg-include-avd-bypass').checked = Boolean(c.includeAvdBypassRoutes);
     $('cfg-skip-shared').checked = c.skipSharedServices;
     $('cfg-s4-helper').checked = c.enableHelperVm;
     $('cfg-s4-dj').checked = c.domainJoinOperations;
@@ -1812,6 +1913,9 @@
     bindField('cfg-hsm-days', 'hsmRetentionDays', false, true);
     bindField('cfg-routing', 'defaultRouting');
     bindField('cfg-nva-ip', 'nvaIpAddress');
+    bindField('cfg-hub-vnet-id', 'hubVnetResourceId');
+    bindField('cfg-custom-dns-servers', 'customDnsServersText');
+    bindField('cfg-include-avd-bypass', 'includeAvdBypassRoutes', true);
     bindField('cfg-skip-shared', 'skipSharedServices', true);
     bindField('cfg-s4-helper', 'enableHelperVm', true);
     bindField('cfg-s4-dj', 'domainJoinOperations', true);
@@ -1989,15 +2093,491 @@
       }
     });
 
-    // Wipe ALL sensitive/CAF form fields, file inputs, status previews, and in-memory state on pagehide (best-effort for bfcache/restore).
+    // Top-level mode switch (Platform LZ MissionLZ | AVD Workload FederalAVD)
+    const setMode = (mode) => {
+      const next = mode === 'mlz' ? 'mlz' : 'avd';
+      state.activeMode = next;
+      const tabMlz = $('mode-tab-mlz');
+      const tabAvd = $('mode-tab-avd');
+      const wsMlz = $('mlz-workspace');
+      const wsAvd = $('main');
+      const nav = document.querySelector ? document.querySelector('nav.wz-nav') : null;
+      if (tabMlz) {
+        tabMlz.setAttribute('aria-selected', next === 'mlz' ? 'true' : 'false');
+        tabMlz.setAttribute('tabindex', next === 'mlz' ? '0' : '-1');
+      }
+      if (tabAvd) {
+        tabAvd.setAttribute('aria-selected', next === 'avd' ? 'true' : 'false');
+        tabAvd.setAttribute('tabindex', next === 'avd' ? '0' : '-1');
+      }
+      if (wsMlz) wsMlz.classList.toggle('hidden', next !== 'mlz');
+      if (wsAvd) wsAvd.classList.toggle('hidden', next !== 'avd');
+      if (nav) nav.classList.toggle('hidden', next !== 'avd');
+      if (next === 'mlz') renderMlzAll();
+    };
+
+    const buildMlzCfgSafe = () => D.buildMissionLzConfig(state.mlzConfig, { mlzData: MLZ_DATA });
+
+    const getMlzGateStatus = () => {
+      const mc = state.mlzConfig;
+      let cfg;
+      let est;
+      try {
+        cfg = buildMlzCfgSafe();
+        const check = D.validateMissionLzConfig(cfg, { mlzData: MLZ_DATA, topology: mc.topology });
+        if (!check.valid) {
+          return { ok: false, reason: `Config invalid: ${check.errors.join(' ')}` };
+        }
+        est = D.estimateMissionLzCost(cfg, MLZ_DATA.retailPrices, { informedConsentChecked: mc.informedConsentChecked });
+        if (!est.canApproveGoBatch) {
+          const parts = [];
+          if (est.missingMeters && est.missingMeters.length > 0) parts.push(`missing meters (${est.missingMeters.join(', ')})`);
+          if (est.isStaleSnapshot) parts.push('retail price snapshot is stale');
+          return { ok: false, reason: `Cost gate blocked: ${parts.join('; ') || 'snapshot unavailable'}.` };
+        }
+        if (!mc.informedConsentChecked || !est.canProceed) {
+          return { ok: false, reason: 'Check the informed-consent cost ceiling acknowledgment box in Step P2 before continuing.' };
+        }
+        return { ok: true, reason: '', cfg, est };
+      } catch (err) {
+        return { ok: false, reason: err.message };
+      }
+    };
+
+    const hasCompleteMlzHubOutputs = (cfg) => {
+      const disc = state.mlzDiscovered || {};
+      const hubId = String(disc.hubVnetResourceId || disc.hubVirtualNetworkResourceId || '').trim();
+      const nvaIp = String(disc.nvaIpAddress || '').trim();
+      const cloud = cfg && cfg.cloud === 'usgov' ? 'usgov' : 'commercial';
+      const templates = (MLZ_DATA.contract && MLZ_DATA.contract.privateDnsZoneNameTemplates && MLZ_DATA.contract.privateDnsZoneNameTemplates[cloud]) || {};
+      const expectedKeys = Object.keys(templates);
+      const zones = disc.privateDnsZoneResourceIds && typeof disc.privateDnsZoneResourceIds === 'object' ? disc.privateDnsZoneResourceIds : {};
+      return Boolean(hubId && nvaIp && expectedKeys.length > 0 && expectedKeys.every((k) => Boolean(zones[k])));
+    };
+
+    const goToMlzStep = (stepNum) => {
+      const target = Math.max(1, Math.min(4, stepNum));
+      if (target >= 3) {
+        const gate = getMlzGateStatus();
+        if (!gate.ok) {
+          if ($('mlz-cost-missing-error')) $('mlz-cost-missing-error').textContent = gate.reason;
+          state.mlzStep = Math.min(state.mlzStep || 2, 2);
+          for (let i = 1; i <= 4; i++) {
+            const pane = $(`mlz-step-${i}`);
+            const btn = $(`mlz-step-btn-${i}`);
+            if (pane) pane.classList.toggle('hidden', i !== state.mlzStep);
+            if (btn) {
+              if (i === state.mlzStep) btn.setAttribute('aria-current', 'step');
+              else btn.removeAttribute('aria-current');
+            }
+          }
+          return;
+        }
+      }
+      state.mlzStep = target;
+      for (let i = 1; i <= 4; i++) {
+        const pane = $(`mlz-step-${i}`);
+        const btn = $(`mlz-step-btn-${i}`);
+        if (pane) pane.classList.toggle('hidden', i !== state.mlzStep);
+        if (btn) {
+          if (i === state.mlzStep) btn.setAttribute('aria-current', 'step');
+          else btn.removeAttribute('aria-current');
+        }
+      }
+      renderMlzAll();
+    };
+
+    const renderMlzCost = () => {
+      const mc = state.mlzConfig;
+      let est = null;
+      try {
+        const cfg = buildMlzCfgSafe();
+        est = D.estimateMissionLzCost(cfg, MLZ_DATA.retailPrices, { informedConsentChecked: mc.informedConsentChecked });
+      } catch (err) {
+        if ($('mlz-cost-missing-error')) $('mlz-cost-missing-error').textContent = err.message;
+        return;
+      }
+      const fmt = (v) => (v === null || v === undefined ? 'MISSING' : `$${Number(v).toFixed(2)}`);
+      if ($('mlz-cost-horizon')) $('mlz-cost-horizon').textContent = fmt(est.totalCeilingUsd);
+      if ($('mlz-cost-744h')) $('mlz-cost-744h').textContent = fmt(est.monthly744hCeilingUsd);
+      if ($('mlz-cost-overrun')) $('mlz-cost-overrun').textContent = fmt(est.logAnalyticsOverrunUsd);
+      if ($('mlz-cost-snapshot-pill')) {
+        const ageText = est.snapshotAgeDays === null ? 'unknown' : `${est.snapshotAgeDays}d`;
+        $('mlz-cost-snapshot-pill').textContent = est.isStaleSnapshot ? `Snapshot stale (${ageText})` : `Snapshot age: ${ageText}`;
+        $('mlz-cost-snapshot-pill').className = est.isStaleSnapshot ? 'pill bad' : 'pill good';
+      }
+      if ($('mlz-cost-missing-error')) {
+        const msgs = [];
+        if (est.missingMeters.length > 0) msgs.push(`Fail-closed: missing retail meters for ${est.cloud}/${est.region}: ${est.missingMeters.join(', ')}.`);
+        if (est.isStaleSnapshot) msgs.push('Fail-closed: retail price snapshot is stale or missing pricedAtUtc.');
+        $('mlz-cost-missing-error').textContent = msgs.join(' ');
+      }
+      const calloutsUl = $('mlz-cost-callouts');
+      if (calloutsUl) {
+        clearEl(calloutsUl);
+        for (const c of est.expensiveCallouts) {
+          calloutsUl.appendChild(makeEl('li', null, `${c.component}: ${c.note}`));
+        }
+      }
+      const tbody = $('mlz-cost-rows');
+      if (tbody) {
+        clearEl(tbody);
+        for (const li of est.lineItems) {
+          const tr = makeEl('tr');
+          tr.appendChild(makeEl('td', null, li.name));
+          tr.appendChild(makeEl('td', null, li.meterKey));
+          tr.appendChild(makeEl('td', null, String(li.quantity)));
+          tr.appendChild(makeEl('td', null, li.missing ? 'MISSING' : `$${Number(li.horizonUsd).toFixed(2)}`));
+          tr.appendChild(makeEl('td', null, li.missing ? 'MISSING' : `$${Number(li.monthly744hUsd).toFixed(2)}`));
+          tbody.appendChild(tr);
+        }
+      }
+    };
+
+    const renderMlzCommands = () => {
+      const mc = state.mlzConfig;
+      const cfg = buildMlzCfgSafe();
+      const cmds = D.buildMissionLzCommands(cfg, { whatIf: mc.whatIf });
+      if ($('mlz-cmd-preflight')) $('mlz-cmd-preflight').textContent = cmds.preflight;
+      if ($('mlz-cmd-deploy-local')) $('mlz-cmd-deploy-local').textContent = cmds.deploy;
+      if ($('mlz-cmd-deploy-cloudshell')) $('mlz-cmd-deploy-cloudshell').textContent = cmds.cloudshellDeploy;
+      if ($('mlz-cmd-pause')) $('mlz-cmd-pause').textContent = cmds.pause;
+      if ($('mlz-cmd-resume')) $('mlz-cmd-resume').textContent = cmds.resumePaused;
+      if ($('mlz-cmd-teardown-dry')) $('mlz-cmd-teardown-dry').textContent = cmds.teardownDryRun;
+      if ($('mlz-cmd-teardown-exec')) $('mlz-cmd-teardown-exec').textContent = cmds.teardownExecute;
+      if ($('mlz-cloudshell-advisory')) {
+        const p = $('mlz-cloudshell-advisory').firstChild;
+        if (p && !p.textContent) p.textContent = cmds.cloudShellTimeoutAdvisory;
+      }
+    };
+
+    const syncMlzControls = () => {
+      const mc = state.mlzConfig;
+      const isMulti = mc.topology === 'scca-multi-sub';
+      ['mlz-ops-sub-wrap', 'mlz-svcs-sub-wrap', 'mlz-id-sub-wrap'].forEach((id) => {
+        if ($(id)) $(id).classList.toggle('hidden', !isMulti);
+      });
+      const envSel = $('mlz-env');
+      if (envSel && envSel.querySelector) {
+        const prodOpt = envSel.querySelector('option[value="prod"]');
+        if (prodOpt) prodOpt.disabled = Boolean(mc.isLab);
+      }
+      if (mc.isLab && mc.environmentAbbreviation === 'prod') {
+        mc.environmentAbbreviation = 'dev';
+        if (envSel) envSel.value = 'dev';
+      }
+      const policySel = $('mlz-policy');
+      if (policySel && policySel.querySelector) {
+        const il5Opt = policySel.querySelector('option[value="IL5"]');
+        if (il5Opt) il5Opt.disabled = mc.cloud !== 'usgov';
+      }
+      if (mc.cloud !== 'usgov' && mc.policy === 'IL5') {
+        mc.policy = 'NISTRev4';
+        if (policySel) policySel.value = 'NISTRev4';
+      }
+      const idpsSel = $('mlz-idps');
+      if (idpsSel) {
+        const isStd = mc.firewallSkuTier !== 'Premium';
+        idpsSel.disabled = isStd;
+        if (isStd) {
+          mc.firewallIntrusionDetectionMode = 'Off';
+          idpsSel.value = 'Off';
+        }
+      }
+      if ($('mlz-adds-domain-wrap')) $('mlz-adds-domain-wrap').classList.toggle('hidden', !mc.deployActiveDirectoryDomainServices);
+      if ($('mlz-nat-prefix-wrap')) $('mlz-nat-prefix-wrap').classList.toggle('hidden', !mc.deployHubNatGateway);
+      if ($('mlz-nat-zone-wrap')) $('mlz-nat-zone-wrap').classList.toggle('hidden', !mc.deployHubNatGateway);
+      if ($('mlz-stage-nat')) $('mlz-stage-nat').classList.toggle('hidden', !mc.deployHubNatGateway);
+      if ($('mlz-vpn-sku-wrap')) $('mlz-vpn-sku-wrap').classList.toggle('hidden', !mc.deployVpnGateway);
+      if ($('mlz-vpn-ip-wrap')) $('mlz-vpn-ip-wrap').classList.toggle('hidden', !mc.deployVpnGateway);
+      if ($('mlz-vpn-prefixes-wrap')) $('mlz-vpn-prefixes-wrap').classList.toggle('hidden', !mc.deployVpnGateway);
+      if ($('mlz-stage-vpn')) $('mlz-stage-vpn').classList.toggle('hidden', !mc.deployVpnGateway);
+      if ($('mlz-lab-handoff-notice')) $('mlz-lab-handoff-notice').classList.toggle('hidden', !mc.isLab);
+      if ($('mlz-lab-hub-sub-display')) $('mlz-lab-hub-sub-display').textContent = mc.hubSubscriptionId || '(enter Hub subscription ID in Step P1)';
+
+      const gate = getMlzGateStatus();
+      ['mlz-next-2', 'mlz-step-btn-3', 'mlz-step-btn-4'].forEach((id) => {
+        const btn = $(id);
+        if (btn) {
+          btn.disabled = !gate.ok;
+          btn.setAttribute('aria-disabled', gate.ok ? 'false' : 'true');
+        }
+      });
+      if ($('mlz-dl-params-vpn')) {
+        const hasLaw = Boolean(state.mlzDiscovered && state.mlzDiscovered.logAnalyticsWorkspaceResourceId);
+        const vpnReady = !mc.deployVpnGateway || (hasLaw && Boolean(mc.vpnLocalGatewayIpAddress) && Boolean(mc.vpnLocalAddressPrefixesText));
+        $('mlz-dl-params-vpn').disabled = !vpnReady;
+      }
+      let hubReady = false;
+      try { hubReady = hasCompleteMlzHubOutputs(buildMlzCfgSafe()); } catch { hubReady = false; }
+      ['mlz-dl-caf', 'mlz-load-into-avd'].forEach((id) => {
+        if ($(id)) {
+          $(id).disabled = !hubReady;
+          $(id).setAttribute('aria-disabled', hubReady ? 'false' : 'true');
+        }
+      });
+    };
+
+    const renderMlzAll = () => {
+      syncMlzControls();
+      renderMlzCost();
+      renderMlzCommands();
+    };
+
+    const bindMlzField = (id, key, isBool, isNum) => {
+      const el = $(id);
+      if (!el) return;
+      const evt = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input';
+      el.addEventListener(evt, (e) => {
+        state.mlzConfig[key] = isBool ? e.target.checked : (isNum ? Number(e.target.value) : e.target.value);
+        if (key === 'cloud' && state.mlzConfig.cloud === 'usgov' && state.mlzConfig.location === 'eastus2') {
+          state.mlzConfig.location = 'usgovvirginia';
+          if ($('mlz-location')) $('mlz-location').value = 'usgovvirginia';
+        } else if (key === 'cloud' && state.mlzConfig.cloud === 'commercial' && state.mlzConfig.location === 'usgovvirginia') {
+          state.mlzConfig.location = 'eastus2';
+          if ($('mlz-location')) $('mlz-location').value = 'eastus2';
+        }
+        if (key === 'enableAvdFirewallRules' && state.mlzConfig.enableAvdFirewallRules) {
+          state.mlzConfig.enableProxy = true;
+        }
+        if (key === 'deployActiveDirectoryDomainServices' && state.mlzConfig.deployActiveDirectoryDomainServices) {
+          state.mlzConfig.deployIdentity = true;
+          if ($('mlz-identity')) $('mlz-identity').checked = true;
+        }
+        renderMlzAll();
+      });
+    };
+
+    if ($('mode-tab-mlz')) {
+      $('mode-tab-mlz').addEventListener('click', () => setMode('mlz'));
+      $('mode-tab-mlz').addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          setMode('avd');
+          if ($('mode-tab-avd') && $('mode-tab-avd').focus) $('mode-tab-avd').focus();
+        }
+      });
+    }
+    if ($('mode-tab-avd')) {
+      $('mode-tab-avd').addEventListener('click', () => setMode('avd'));
+      $('mode-tab-avd').addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          setMode('mlz');
+          if ($('mode-tab-mlz') && $('mode-tab-mlz').focus) $('mode-tab-mlz').focus();
+        }
+      });
+    }
+    if ($('mlz-jump-c37')) {
+      $('mlz-jump-c37').addEventListener('click', () => {
+        setMode('avd');
+        goToStep(0);
+      });
+    }
+    for (let i = 1; i <= 4; i++) {
+      const btn = $(`mlz-step-btn-${i}`);
+      if (btn) btn.addEventListener('click', () => goToMlzStep(i));
+    }
+    if ($('mlz-next-1')) $('mlz-next-1').addEventListener('click', () => goToMlzStep(2));
+    if ($('mlz-back-2')) $('mlz-back-2').addEventListener('click', () => goToMlzStep(1));
+    if ($('mlz-next-2')) $('mlz-next-2').addEventListener('click', () => goToMlzStep(3));
+    if ($('mlz-back-3')) $('mlz-back-3').addEventListener('click', () => goToMlzStep(2));
+    if ($('mlz-next-3')) $('mlz-next-3').addEventListener('click', () => goToMlzStep(4));
+    if ($('mlz-back-4')) $('mlz-back-4').addEventListener('click', () => goToMlzStep(3));
+
+    bindMlzField('mlz-cloud', 'cloud');
+    bindMlzField('mlz-location', 'location');
+    bindMlzField('mlz-topology', 'topology');
+    bindMlzField('mlz-identifier', 'identifier');
+    bindMlzField('mlz-env', 'environmentAbbreviation');
+    bindMlzField('mlz-tenant', 'tenantId');
+    bindMlzField('mlz-hub-sub', 'hubSubscriptionId');
+    bindMlzField('mlz-ops-sub', 'operationsSubscriptionId');
+    bindMlzField('mlz-svcs-sub', 'sharedServicesSubscriptionId');
+    bindMlzField('mlz-id-sub', 'identitySubscriptionId');
+    bindMlzField('mlz-supernet', 'firewallSupernetIPAddress');
+    bindMlzField('mlz-hub-cidr', 'hubVirtualNetworkAddressPrefix');
+    bindMlzField('mlz-spoke-cidr', 'plannedAvdSpokePrefixesText');
+    bindMlzField('mlz-is-lab', 'isLab', true);
+    bindMlzField('mlz-lab-runid', 'labRunId');
+    bindMlzField('mlz-horizon-hours', 'horizonHours', false, true);
+    bindMlzField('mlz-fw-sku', 'firewallSkuTier');
+    bindMlzField('mlz-idps', 'firewallIntrusionDetectionMode');
+    bindMlzField('mlz-add-fw-pips', 'additionalFwPipCount', false, true);
+    bindMlzField('mlz-policy', 'policy');
+    bindMlzField('mlz-avd-rules', 'enableAvdFirewallRules', true);
+    bindMlzField('mlz-entra-rules', 'enableEntraJoinRules', true);
+    bindMlzField('mlz-turn-rule', 'enableShortpathTurnRule', true);
+    bindMlzField('mlz-wu-rules', 'enableWindowsUpdateRules', true);
+    bindMlzField('mlz-bastion', 'deployBastion', true);
+    bindMlzField('mlz-win-vm', 'deployWindowsVirtualMachine', true);
+    bindMlzField('mlz-lin-vm', 'deployLinuxVirtualMachine', true);
+    bindMlzField('mlz-identity', 'deployIdentity', true);
+    bindMlzField('mlz-adds', 'deployActiveDirectoryDomainServices', true);
+    bindMlzField('mlz-adds-domain', 'addsDomainName');
+    bindMlzField('mlz-policy-deploy', 'deployPolicy', true);
+    bindMlzField('mlz-sentinel', 'deploySentinel', true);
+    bindMlzField('mlz-traffic-analytics', 'deployNetworkWatcherTrafficAnalytics', true);
+    bindMlzField('mlz-nat-gw', 'deployHubNatGateway', true);
+    bindMlzField('mlz-nat-prefix-len', 'natGatewayPublicIpPrefixLength', false, true);
+    bindMlzField('mlz-nat-zone', 'natGatewayZone');
+    bindMlzField('mlz-vpn-gw', 'deployVpnGateway', true);
+    bindMlzField('mlz-vpn-sku', 'vpnGatewaySku');
+    bindMlzField('mlz-vpn-ip', 'vpnLocalGatewayIpAddress');
+    bindMlzField('mlz-vpn-prefixes', 'vpnLocalAddressPrefixesText');
+    bindMlzField('mlz-consent', 'informedConsentChecked', true);
+    bindMlzField('mlz-whatif', 'whatIf', true);
+    bindMlzField('mlz-confirm-lab-handoff', 'confirmLabHandoff', true);
+    bindMlzField('mlz-avd-target-sub', 'avdTargetSubscriptionId');
+
+    if ($('mlz-dl-config')) {
+      $('mlz-dl-config').addEventListener('click', () => {
+        try {
+          const cfg = buildMlzCfgSafe();
+          const check = D.validateMissionLzConfig(cfg, { mlzData: MLZ_DATA, topology: state.mlzConfig.topology });
+          if (!check.valid) throw new Error(check.errors.join(' '));
+          downloadJson('missionlz-config.json', cfg);
+          if ($('mlz-config-status')) $('mlz-config-status').textContent = 'Downloaded missionlz-config.json.';
+        } catch (err) {
+          if ($('mlz-config-status')) $('mlz-config-status').textContent = `Export blocked: ${err.message}`;
+        }
+      });
+    }
+    if ($('mlz-dl-params-core')) {
+      $('mlz-dl-params-core').addEventListener('click', () => {
+        try { downloadJson('mlzCore.parameters.json', D.buildMissionLzParametersJson('mlzCore', buildMlzCfgSafe(), state.mlzDiscovered)); }
+        catch (err) { if ($('mlz-paste-status')) $('mlz-paste-status').textContent = `Blocked: ${err.message}`; }
+      });
+    }
+    if ($('mlz-dl-params-nat')) {
+      $('mlz-dl-params-nat').addEventListener('click', () => {
+        try { downloadJson('natGateway.parameters.json', D.buildMissionLzParametersJson('natGateway', buildMlzCfgSafe(), state.mlzDiscovered)); }
+        catch (err) { if ($('mlz-paste-status')) $('mlz-paste-status').textContent = `Blocked: ${err.message}`; }
+      });
+    }
+    if ($('mlz-dl-params-vpn')) {
+      $('mlz-dl-params-vpn').addEventListener('click', () => {
+        try { downloadJson('vpnGateway.parameters.json', D.buildMissionLzParametersJson('vpnGateway', buildMlzCfgSafe(), state.mlzDiscovered)); }
+        catch (err) { if ($('mlz-paste-status')) $('mlz-paste-status').textContent = `Blocked: ${err.message}`; }
+      });
+    }
+    if ($('mlz-parse-paste')) {
+      $('mlz-parse-paste').addEventListener('click', () => {
+        const box = $('mlz-paste-output');
+        const raw = box ? box.value : '';
+        if (box) box.value = '';
+        try {
+          const parsed = D.parseMissionLzPasteBack(raw);
+          state.mlzDiscovered = { ...state.mlzDiscovered, ...parsed };
+          const keys = Object.keys(parsed);
+          if ($('mlz-paste-status')) $('mlz-paste-status').textContent = `Parsed ${keys.length} Hub output field(s): ${keys.join(', ')}.`;
+          syncMlzControls();
+        } catch (err) {
+          if ($('mlz-paste-status')) $('mlz-paste-status').textContent = `Rejected paste-back: ${err.message}`;
+        }
+      });
+    }
+    if ($('mlz-clear-paste')) {
+      $('mlz-clear-paste').addEventListener('click', () => {
+        if ($('mlz-paste-output')) $('mlz-paste-output').value = '';
+        if ($('mlz-paste-status')) $('mlz-paste-status').textContent = '';
+      });
+    }
+    if ($('mlz-dl-caf')) {
+      $('mlz-dl-caf').addEventListener('click', () => {
+        try {
+          const binding = D.buildMissionLzCafBinding(buildMlzCfgSafe(), state.mlzDiscovered, getApprovedSubscriptions());
+          downloadJson('missionlz-caf-binding.json', binding);
+          if ($('mlz-handoff-status')) $('mlz-handoff-status').textContent = 'Downloaded local-only avd-caf-binding/v1 JSON.';
+        } catch (err) {
+          if ($('mlz-handoff-status')) $('mlz-handoff-status').textContent = `Export blocked: ${err.message}`;
+        }
+      });
+    }
+    if ($('mlz-load-into-avd')) {
+      $('mlz-load-into-avd').addEventListener('click', () => {
+        try {
+          const cfg = buildMlzCfgSafe();
+          const explicitTargetSub = String(state.mlzConfig.avdTargetSubscriptionId || state.config.subscriptionId || '').trim();
+          const avdSubsForExport = explicitTargetSub
+            ? Array.from(new Set([...getApprovedSubscriptions(), explicitTargetSub]))
+            : getApprovedSubscriptions();
+          const binding = D.buildMissionLzCafBinding(cfg, state.mlzDiscovered, avdSubsForExport);
+          if (binding.isLab === true && !state.mlzConfig.confirmLabHandoff) {
+            if ($('mlz-handoff-status')) {
+              $('mlz-handoff-status').textContent = `Refused silent org-default override for lab Hub subscription ${cfg.hubSubscriptionId || '(unset)'}. Check the confirmation box above to load.`;
+            }
+            return;
+          }
+          const resolvedTargetSub = explicitTargetSub
+            || (Array.isArray(binding.approvedSubscriptions) && binding.approvedSubscriptions.length > 0 ? binding.approvedSubscriptions[0] : '');
+          if (!resolvedTargetSub || !D.PATTERNS.guid.test(resolvedTargetSub)) {
+            if ($('mlz-handoff-status')) {
+              $('mlz-handoff-status').textContent = 'Handoff blocked: enter a valid AVD Workload target subscription ID above (or configure approved subscriptions).';
+            }
+            return;
+          }
+          const mergedApproved = Array.from(new Set([...(Array.isArray(binding.approvedSubscriptions) ? binding.approvedSubscriptions : []), resolvedTargetSub]));
+          const merged = D.mergeCafBindings(binding, state.cafStampBinding, {
+            isLab: Boolean(binding.isLab),
+            approvedSubscriptions: mergedApproved,
+            location: cfg.location,
+          });
+          state.cafOrgBinding = binding;
+          state.config.isLab = Boolean(binding.isLab);
+          state.config.subscriptionId = resolvedTargetSub;
+          state.config.approvedSubscriptionsText = mergedApproved.join(', ');
+          state.config.tenantId = binding.tenantId;
+          state.config.cloud = cfg.cloud;
+          state.config.location = cfg.location;
+          state.config.vnetMode = 'new';
+          state.config.defaultRouting = 'nva';
+          const pr = binding.platformReferences || {};
+          if (pr.hubVnetResourceId) state.config.hubVnetResourceId = pr.hubVnetResourceId;
+          if (pr.nvaIpAddress) state.config.nvaIpAddress = pr.nvaIpAddress;
+          if (Array.isArray(pr.hubDnsServers) && pr.hubDnsServers.length > 0) {
+            state.config.customDnsServersText = pr.hubDnsServers.join(', ');
+          }
+          if (pr.existingLogAnalyticsWorkspaceResourceId) {
+            state.config.existingLogAnalyticsWorkspaceResourceId = pr.existingLogAnalyticsWorkspaceResourceId;
+          }
+          if (typeof pr.virtualNetworkGatewayOnHub === 'boolean') {
+            state.config.virtualNetworkGatewayOnHub = pr.virtualNetworkGatewayOnHub;
+          }
+          if (pr.privateDnsZoneResourceIds && typeof pr.privateDnsZoneResourceIds === 'object') {
+            state.config.existingPrivateDnsZoneResourceIds = pr.privateDnsZoneResourceIds;
+          }
+          if (Array.isArray(merged.readOnlyPlatformSubscriptions) && merged.readOnlyPlatformSubscriptions.length > 0) {
+            state.config.readOnlyPlatformSubscriptionsText = merged.readOnlyPlatformSubscriptions.join(', ');
+          }
+          if (binding.privateDnsZonesSubscription) {
+            state.config.privateDnsZonesSubscriptionId = binding.privateDnsZonesSubscription.subscriptionId;
+          }
+          if (binding.monitoringSubscription) {
+            state.config.monitoringSubscriptionId = binding.monitoringSubscription.subscriptionId;
+          }
+          if ($('mlz-handoff-status')) $('mlz-handoff-status').textContent = 'Loaded MissionLZ C37 binding into AVD Workload Step 0 (in-memory only).';
+          renderCafPreview(merged);
+          syncFormFromState();
+          setMode('avd');
+          goToStep(0);
+          renderAll();
+        } catch (err) {
+          if ($('mlz-handoff-status')) $('mlz-handoff-status').textContent = `Handoff blocked: ${err.message}`;
+        }
+      });
+    }
+
+    // Wipe ALL sensitive/CAF form fields, MissionLZ state, file inputs, status previews, blob URLs, and in-memory state on pagehide.
     const wipeTransientState = () => {
       [
         'cfg-sub', 'cfg-tenant', 'cfg-approved-subs', 'cfg-existing-vnet', 'cfg-subnet-id',
-        'cfg-nva-ip', 'cfg-appgroups', 'cfg-kv-name', 'cfg-kv-admin-user', 'cfg-kv-admin-pass',
+        'cfg-nva-ip', 'cfg-hub-vnet-id', 'cfg-custom-dns-servers',
+        'cfg-appgroups', 'cfg-kv-name', 'cfg-kv-admin-user', 'cfg-kv-admin-pass',
         'cfg-identifier', 'cfg-vmprefix', 'cfg-runid',
         'cfg-caf-workload', 'cfg-caf-env', 'cfg-caf-req-tags', 'cfg-caf-tags', 'cfg-rg-overrides',
         'cfg-mon-sub', 'cfg-dns-sub', 'cfg-ro-subs', 'cfg-audit-retention', 'cfg-ingestion-gb',
         'paste-preflight', 'paste-networking', 'paste-shared', 'paste-hostpool', 'paste-cleanup',
+        'mlz-tenant', 'mlz-hub-sub', 'mlz-ops-sub', 'mlz-svcs-sub', 'mlz-id-sub',
+        'mlz-adds-domain', 'mlz-vpn-ip', 'mlz-vpn-prefixes', 'mlz-paste-output', 'mlz-avd-target-sub',
         'report-desc', 'report-terms', 'report-preview',
       ].forEach((id) => {
         const el = $(id);
@@ -2005,6 +2585,9 @@
         if ('value' in el) el.value = '';
         else el.textContent = '';
       });
+      if ($('cfg-include-avd-bypass')) $('cfg-include-avd-bypass').checked = false;
+      if ($('mlz-confirm-lab-handoff')) $('mlz-confirm-lab-handoff').checked = false;
+      if ($('mlz-consent')) $('mlz-consent').checked = false;
       if ($('cfg-caf-delimiter')) $('cfg-caf-delimiter').value = '__unset__';
       if ($('cfg-host-placement')) $('cfg-host-placement').value = 'azure';
       ['intake-file', 'state-load-file', 'caf-org-file', 'caf-stamp-file', 'workload-plan-file'].forEach((id) => {
@@ -2017,24 +2600,37 @@
         'workload-plan-export-status', 'state-status', 'handoff-status', 'handoff-preview',
         'byo-handoff-status', 'byo-handoff-preview', 'byo-l3-error',
         'cli-config-status', 'report-status', 'report-warnings',
+        'mlz-config-status', 'mlz-paste-status', 'mlz-handoff-status', 'mlz-cost-missing-error',
+        'mlz-lab-hub-sub-display',
       ].forEach((id) => {
         const el = $(id);
         if (el) el.textContent = '';
       });
-      ['intake-kv', 'caf-kv', 'workload-plan-kv', 'workload-plan-badges', 'workload-plan-cohorts', 'teardown-inventory', 'byo-billing-list', 'byo-teardown-list', 'byo-arc-checklist', 'byo-learn-links', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
+      [
+        'intake-kv', 'caf-kv', 'workload-plan-kv', 'workload-plan-badges', 'workload-plan-cohorts',
+        'teardown-inventory', 'byo-billing-list', 'byo-teardown-list', 'byo-arc-checklist', 'byo-learn-links',
+        'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup',
+        'mlz-cost-rows', 'mlz-cost-callouts',
+      ].forEach((id) => {
         const el = $(id);
         if (el) clearEl(el);
       });
-      ['intake-preview', 'caf-preview', 'workload-plan-preview', 'byo-handoff-panel', 'byo-l3-error', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
+      ['intake-preview', 'caf-preview', 'workload-plan-preview', 'byo-handoff-panel', 'byo-l3-error', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup', 'mlz-lab-handoff-notice'].forEach((id) => {
         const el = $(id);
         if (el) el.classList.add('hidden');
       });
-      ['cmd-preflight', 'cmd-resume-3', 'cmd-resume-4', 'cmd-resume-5', 'cmd-networking', 'cmd-shared', 'cmd-hostpool', 'cmd-teardown'].forEach((id) => {
+      [
+        'cmd-preflight', 'cmd-resume-3', 'cmd-resume-4', 'cmd-resume-5', 'cmd-networking',
+        'cmd-shared', 'cmd-hostpool', 'cmd-teardown',
+        'mlz-cmd-preflight', 'mlz-cmd-deploy-local', 'mlz-cmd-deploy-cloudshell',
+        'mlz-cmd-pause', 'mlz-cmd-resume', 'mlz-cmd-teardown-dry', 'mlz-cmd-teardown-exec',
+      ].forEach((id) => {
         const el = $(id);
         if (el) el.textContent = '';
       });
 
       workloadPlanImportSeq += 1;
+      revokeAllBlobUrls();
       state.intake = null;
       state.workloadPlan = null;
       state.workloadPlanMeta = null;
@@ -2043,6 +2639,8 @@
       verifiedRegionSlicePromises = Object.create(null);
       state.cafOrgBinding = null;
       state.cafStampBinding = null;
+      state.mlzDiscovered = {};
+      state.mlzConfig = createInitialMlzConfig();
       state.outputs = D.normalizeOutputs({});
       state.stageStates = { predeploy: null, networking: null, sharedServices: null, deploy: null, cleanup: null };
       state.unknownCeilings = {};
@@ -2055,6 +2653,12 @@
       state.config.existingVnetResourceId = '';
       state.config.virtualMachineSubnetResourceId = '';
       state.config.nvaIpAddress = '';
+      state.config.hubVnetResourceId = '';
+      state.config.customDnsServersText = '';
+      state.config.includeAvdBypassRoutes = false;
+      state.config.virtualNetworkGatewayOnHub = undefined;
+      state.config.existingLogAnalyticsWorkspaceResourceId = '';
+      state.config.existingPrivateDnsZoneResourceIds = null;
       state.config.appGroupSecurityGroupsText = '';
       state.config.keyVaultName = '';
       state.config.kvAdminUserSecret = '';
@@ -2073,6 +2677,7 @@
       state.config.readOnlyPlatformSubscriptionsText = '';
       state.config.auditRetentionDays = '';
       state.config.estimatedMonthlyIngestionGb = '';
+      setMode('avd');
     };
 
     window.addEventListener('pagehide', wipeTransientState);

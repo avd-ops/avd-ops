@@ -483,7 +483,8 @@ dialog.sheet::backdrop {
   .portal .wz-nav,
   .portal .actions,
   .portal .term,
-  .portal dialog {
+  .portal dialog,
+  .portal .mode-switch-wrap {
     display: none !important;
   }
   .portal .wz-stage {
@@ -495,5 +496,115 @@ dialog.sheet::backdrop {
   .portal .callout,
   .portal table {
     break-inside: avoid;
+  }
+}
+
+/* Top-level mode switch (Platform LZ MissionLZ | AVD Workload FederalAVD) */
+.portal .mode-switch-wrap {
+  max-width: var(--page);
+  margin: var(--space-3) auto 0;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px));
+}
+.portal .mode-switch {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+.portal .mode-tab {
+  min-block-size: var(--tap);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font: 600 .9rem/1.2 var(--display);
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+.portal .mode-tab:hover {
+  color: var(--fg);
+  background: var(--surface);
+}
+.portal .mode-tab[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--accent-line);
+  box-shadow: var(--shadow-1);
+}
+.portal .mode-tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* MissionLZ 4-step sub-navigation */
+.portal .mlz-stepper-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.portal .mlz-step-btn {
+  min-block-size: 40px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font: 600 .86rem/1.2 var(--display);
+  cursor: pointer;
+}
+.portal .mlz-step-btn[aria-current="step"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.portal .mlz-stage-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+.portal .mlz-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+.portal .mlz-workspace {
+  max-width: var(--page);
+  margin: var(--space-3) auto var(--space-6);
+  padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px));
+}
+.portal .mlz-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.portal .mlz-callout-list {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.2rem;
+}
+.portal .mlz-callout-list li {
+  margin-bottom: var(--space-1);
+}
+.portal .mlz-nav-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+@media (max-width: 560px) {
+  .portal .mode-switch {
+    display: flex;
+    width: 100%;
+  }
+  .portal .mode-tab {
+    flex: 1 1 100%;
   }
 }
