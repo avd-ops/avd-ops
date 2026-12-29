@@ -7,6 +7,7 @@ repos: ["avd-ops", "avd-current-state", "avd-benchmark", "avd-assess", "avd-reme
 tags: ["architecture", "governance", "benchmarks", "federalavd"]
 writtenBy: "Gemini"
 author: "Nick Prignano"
+assistedBy: ["Claude"]
 ---
 
 Earlier this year, `avd-ops` gated almost every upper-layer capability—universal discovery, remediation, estate memory, and governed agents—behind a milestone called Half A: proving out our own Bicep landing zone end to end first.
@@ -14,6 +15,8 @@ Earlier this year, `avd-ops` gated almost every upper-layer capability—univers
 That sequence inverted the project's center of gravity.
 
 Today, with [ADR 0053](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) accepted alongside [ADR 0052](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md) and [ADR 0047](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), we are flipping that order so engineering effort goes into the parts of Azure Virtual Desktop operations that do not already have an active, industry-standard open-source home.
+
+> **Update (December 29, 2026):** Since this post was published, [ADR 0078](../docs/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.html) returned `avd-landing-zone` to `active` status as an AI-assisted front door coordinating `Azure/missionlz`, `Azure/FederalAVD`, and non-Azure `planes/` overlays (legacy root Bicep remains frozen/retired; we still do not build a competing deployer). Per [`lifecycle.json`](https://github.com/avd-ops/avd-ops/blob/main/lifecycle.json) (ADRs [0056](../docs/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.html) and [0071](../docs/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.html)), `avd-remediate` and `avd-second-brain` have also been archived into `avd-swarm` and `avd-ops` respectively.
 
 ## What changed
 

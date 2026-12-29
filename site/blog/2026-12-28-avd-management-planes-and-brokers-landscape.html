@@ -56,12 +56,12 @@
 <article class="blog-article">
 <p class="blog-back"><a href="index.html">&larr; All posts</a></p>
 <header class="blog-post-head">
-<div class="blog-meta"><span class="blog-cat">Architecture</span><time datetime="2026-12-28">2026-12-28</time><span>21 min read</span></div>
+<div class="blog-meta"><span class="blog-cat">Architecture</span><time datetime="2026-12-28">2026-12-28</time><span>22 min read</span></div>
 <h1>AVD Management Planes, Enterprise Brokers, and DaaS Landscape</h1>
 <p class="lede">Technical comparison of Tiers 2-4 in the AVD ecosystem: native management overlays, enterprise VDI brokers, browser-first DaaS, multi-session licensing, sovereign clouds, and TCO.</p>
 <div class="blog-byline">
 <span class="blog-avatar" aria-hidden="true">NP</span>
-<p class="blog-byline-text">Researched &amp; written by <strong class="blog-writer">Gemini</strong>; proposed, edited &amp; reviewed by <a class="blog-author" href="https://github.com/nickprignano">Nick Prignano</a>.</p>
+<p class="blog-byline-text">Researched &amp; written by <strong class="blog-writer">Gemini</strong>; proposed, edited &amp; reviewed by <a class="blog-author" href="https://github.com/nickprignano">Nick Prignano</a> (with help from Claude).</p>
 </div>
 </header>
 <figure class="blog-post-cover"><img src="covers/2026-12-28-avd-management-planes-and-brokers-landscape.svg" alt="" width="1200" height="630"></figure>
@@ -90,7 +90,7 @@
 <td><strong>Tenant-resident Azure Managed Application</strong> (App Service, Azure SQL, Key Vault, Automation Account, Log Analytics).</td>
 <td>Native AVD, Windows 365, and Intune automation, scripted actions, autoscale, image pipelines, and RBAC. Supports Private Endpoints for backend PaaS isolation.</td>
 <td><strong>MAU-metered</strong> via Azure Marketplace (Core / Premium plans; Intune add-on available). Exact dollar tiers vary by channel—verify current Azure Marketplace or EA/CSP quote.</td>
-<td>Available via <strong>Azure Government Marketplace</strong>; tenant-resident PaaS supports Private Endpoints (verify specific feature parity in Gov).</td>
+<td>Supported in <strong>Azure Government</strong>, but billing must run through a <strong>commercial or partner tenant</strong>, with documented limits (app credentials only, no managed identity, no split installs); tenant-resident PaaS supports Private Endpoints—confirm the commercial billing link with your Authorizing Official.</td>
 <td>Active</td>
 </tr>
 <tr>
@@ -105,7 +105,7 @@
 <td><strong><a href="https://atlasavd.com/">Atlas AVD</a></strong></td>
 <td><strong>Private tenant-resident deployment</strong> (App Service, PostgreSQL, Key Vault) inside customer subscription.</td>
 <td>Image staging and rollbacks, independent autoscaling, and multi-admin AVD operations inside your own resource group.</td>
-<td><strong>Flat monthly subscription per plan</strong> with unlimited AVD users and admins, plus a free limited testing tier. Verify exact plan prices via Azure Marketplace or vendor.</td>
+<td>Published rates (<a href="https://atlasavd.com/pricing">atlasavd.com/pricing</a>): <strong>$199/tenant/mo</strong> unlimited AVD users &amp; hosts ($169/mo without AVD, +$50/mo MSP, 10% off prepaid yearly), plus a free 1-tenant Community tier.</td>
 <td>Tenant-resident architecture; <strong>verify Azure Government Marketplace availability and compliance boundaries with Atlas</strong>.</td>
 <td>Active</td>
 </tr>
@@ -137,8 +137,8 @@
 <td><strong><a href="https://www.liquidware.com/fleetctrl">Liquidware FleetCTRL</a></strong></td>
 <td><strong>Tenant-resident or on-premises non-SaaS</strong> orchestration platform (zero vendor-hosted control plane).</td>
 <td>Planned unified console for native AVD + Windows 365: image lifecycle, autoscaling, drift reconciliation, runbooks, and FlexApp/MSIX App Attach orchestration.</td>
-<td><strong>TBD (pre-release)</strong>—verify pricing upon preview/GA.</td>
-<td>Architecture targets tenant-owned/on-prem boundaries; <strong>Gov availability TBD pending GA</strong>.</td>
+<td><strong>Named-user or concurrent licensing</strong> (no published pricing yet; pre-release—verify upon preview/GA).</td>
+<td>Vendor (<a href="https://www.liquidware.com/fleetctrl">liquidware.com/fleetctrl</a>) states support for <strong>Azure Government (GCC High) and DoD</strong> (excluding Windows 365 management in DoD tenants); pre-release / Q1 2027 technical preview—unverified until GA.</td>
 <td><strong>Announced / Pre-release</strong> <em>(Ignite Nov 2026; preview Q1 2027; GA 2027)</em></td>
 </tr>
 </tbody></table>
@@ -162,7 +162,7 @@
 <td>Vendor SaaS control plane (<strong>Citrix Cloud</strong> or <strong>Citrix Cloud Government</strong> <code>citrix.cloud.us</code>) + customer-hosted <strong>Cloud Connectors</strong> (<code>2+</code> Windows VMs/location). MCS/PVS provisioning over Azure VMs and AVD workloads <em>(note: &quot;HDX Plus&quot; is Citrix&#39;s separate Windows 365 integration)</em>.</td>
 <td><strong>HDX</strong> (Citrix Workspace app)</td>
 <td><a href="https://learn.microsoft.com/azure/virtual-desktop/windows-multisession-faq"><strong>Microsoft-approved AVD provider</strong></a> (Windows 11/10 Enterprise multi-session through the AVD service).</td>
-<td><strong>Citrix Cloud Government</strong> (<code>citrix.cloud.us</code>) holds <strong>FedRAMP Moderate</strong> authorization—not a standalone DoD IL5 ATO; agencies managing <strong>Azure Gov IL4/IL5</strong> resource locations rely on vendor-documented non-CUI metadata separation and must obtain Authorizing Official (AO) acceptance.</td>
+<td><strong>Citrix Cloud Government</strong> (<code>citrix.cloud.us</code>) holds <strong>FedRAMP Moderate</strong> authorization—not a standalone DoD IL5 ATO; agencies managing <strong>Azure Gov IL4/IL5</strong> resource locations rely on vendor-documented non-CUI metadata separation and must obtain Authorizing Official (AO) acceptance. A separate <em>&quot;Citrix for Government - High&quot;</em> listing (<a href="https://www.fedramp.gov/marketplace/products/FR1819254092A/">FedRAMP Marketplace</a>) is <strong>FedRAMP Ready</strong> (not yet authorized).</td>
 <td><strong>Quote-only</strong> (named user or concurrent subscriptions; separate from Azure compute and M365).</td>
 </tr>
 <tr>
@@ -241,7 +241,7 @@
 <p><strong>Other active Tier 3 entries in <a href="https://github.com/avd-ops/avd-assess/blob/e7723db22f70eb7c0674f747e777953dcdb24006/benchmarks/deployment-landscape.md"><code>avd-assess</code></a>:</strong></p>
 <ul>
 <li><strong>Regional &amp; multi-platform brokers:</strong> <strong>UDS Enterprise / UDS Cloud</strong> (Virtual Cable), <strong>Accops</strong> (HyWorks / HySecure ZTNA suite), and <strong>Inuvika OVD Enterprise</strong> (lighter-weight Linux/Windows app and desktop delivery).</li>
-<li><strong>Turnkey Managed DaaS providers:</strong> <strong>Anunta</strong> (DesktopReady / EuVantage), <strong>dinCloud</strong> (ATSG), and <strong>V2 Cloud</strong> (SMB/MSP turnkey Windows and Ubuntu desktops)—best evaluated as outsourced operations contracts rather than self-managed software layers.</li>
+<li><strong>Turnkey Managed DaaS providers:</strong> <strong>Anunta</strong> (DesktopReady / EuVantage), <strong>dinCloud</strong> (XTIUM, formerly ATSG), and <strong>V2 Cloud</strong> (SMB/MSP turnkey Windows and Ubuntu desktops)—best evaluated as outsourced operations contracts rather than self-managed software layers.</li>
 </ul>
 <h2>Tier 4: Browser-first, app streaming, and HTML5 gateways</h2>
 <p>Tier 4 focuses on zero-client browser access, container streaming, and lightweight app publishing—solving narrow security, classroom, or remote-access jobs rather than full enterprise VDI.</p>
@@ -309,7 +309,7 @@
 <h3>Retiring, EOL, and discontinued watchlist</h3>
 <p>Before locking into a niche vendor contract, verify lifecycle status—seven third-party or open-source Tier 2–4 entries in <a href="https://github.com/avd-ops/avd-assess/blob/e7723db22f70eb7c0674f747e777953dcdb24006/benchmarks/deployment-landscape.md"><code>avd-assess</code></a> are approaching EOL, retired, discontinued, or unmaintained (the full 61-row catalog also tracks retiring/retired Microsoft and org entries such as AVD Classic, Azure RemoteApp, Azure Lab Services, Microsoft Dev Box, and <code>avd-hcl</code>):</p>
 <ul>
-<li><strong>Approaching EOL (do not start new greenfield builds):</strong> <strong>Parallels Secure Workspace</strong> <em>(formerly Awingu; new licenses ended Oct 31, 2026, final EOL Nov 30, 2028)</em> and <strong>HP Anyware</strong> <em>(formerly Teradici; new sales ended May 7, 2026, final EOL Oct 31, 2029)</em>.</li>
+<li><strong>Approaching EOL (do not start new greenfield builds):</strong> <strong>Parallels Secure Workspace</strong> <em>(formerly Awingu; new licenses ended Oct 31, 2026, final EOL Nov 30, 2028)</em> and <strong>HP Anyware</strong> <em>(formerly Teradici; new sales ended May 7, 2026; support ends Oct 31, 2028 for 1-year renewals and Oct 31, 2029 for existing multi-year contracts)</em>.</li>
 <li><strong>Retired / withdrawn / insolvent:</strong> <strong>Omnissa Horizon Cloud – first-gen on Azure</strong> <em>(final regional shutdown completed Jan 31, 2026 per Omnissa KB 92424)</em>, <strong>Cloudalize</strong> <em>(bankrupt Feb 9, 2024; assets acquired by Radian Arc)</em>, <strong>NetApp Spot PC</strong> <em>(retired Feb 2023)</em>, and <strong>Ericom Connect / AccessNow</strong> <em>(withdrawn from sale)</em>.</li>
 <li><strong>Dormant open source:</strong> <strong>Project Myrtille</strong> <em>(no upstream commits since Jul 2021; use Apache Guacamole instead for self-hosted HTML5 RDP)</em>.</li>
 </ul>
@@ -337,13 +337,13 @@
 <tbody><tr>
 <td><strong>Tenant-resident Tier 2 overlays</strong> <em>(Nerdio, Hydra, Atlas, etc.)</em></td>
 <td>Deploys inside customer subscriptions via Azure Marketplace (Nerdio, Hydra, Atlas, Tehama) or vendor-direct onboarding (MyCloud Manager, Flexxible); FleetCTRL is pre-release.</td>
-<td><strong>Nerdio Manager for Enterprise</strong> deploys via Azure Gov Marketplace with Private Endpoints. Verify Gov Marketplace availability individually for Hydra, Atlas, Tehama, MyCloud Manager, and Flexxible.</td>
+<td><strong>Nerdio Manager for Enterprise</strong> supports Azure Government with Private Endpoints, but requires billing through a commercial or partner tenant and carries documented Gov limits (app credentials only, no managed identity, no split installs—confirm with your Authorizing Official). Verify Gov Marketplace availability individually for Hydra, Atlas, Tehama, MyCloud Manager, and Flexxible.</td>
 <td>Availability in air-gapped Secret / Top Secret clouds is <strong>not publicly documented—verify with Microsoft and each vendor&#39;s federal team</strong>.</td>
 </tr>
 <tr>
 <td><strong>Sovereign SaaS brokers</strong> <em>(Citrix Cloud Gov, Omnissa Horizon Cloud)</em></td>
 <td>Global SaaS control planes + Azure VNet connectors/UAGs.</td>
-<td><strong>Citrix Cloud Government</strong> (<code>citrix.cloud.us</code>) holds <strong>FedRAMP Moderate</strong> control-plane authorization (not a standalone DoD IL5 ATO; agencies managing Azure Gov IL4/IL5 resource locations rely on vendor-documented non-CUI metadata separation subject to agency AO acceptance). <strong>Omnissa Horizon Cloud</strong> runs on Azure GovCloud with FIPS/DISA-STIG UAGs (verify current FedRAMP ATO scope per product line).</td>
+<td><strong>Citrix Cloud Government</strong> (<code>citrix.cloud.us</code>) holds <strong>FedRAMP Moderate</strong> control-plane authorization (not a standalone DoD IL5 ATO; agencies managing Azure Gov IL4/IL5 resource locations rely on vendor-documented non-CUI metadata separation subject to agency AO acceptance). A separate <em>&quot;Citrix for Government - High&quot;</em> listing (<a href="https://www.fedramp.gov/marketplace/products/FR1819254092A/">FedRAMP Marketplace</a>) is <strong>FedRAMP Ready</strong> (not yet authorized). <strong>Omnissa Horizon Cloud</strong> runs on Azure GovCloud with FIPS/DISA-STIG UAGs (verify current FedRAMP ATO scope per product line).</td>
 <td>SaaS control planes <strong>cannot</strong> serve disconnected enclaves—switch to self-hosted architectures below.</td>
 </tr>
 <tr>
@@ -426,7 +426,7 @@
 <p>Compare the <strong>billing metric</strong> against your workforce pattern—not just the sticker price:</p>
 <ul>
 <li><strong>Per-MAU vs. Peak CCU:</strong> A 1,000-user shift-worker estate running 3 non-overlapping shifts peaks at <strong><code>ceil(1,000/3) = 334</code> concurrent users</strong> (<code>334 × $5.00 = $1,670/mo</code> on Hydra&#39;s published rate). However, monthly peak CCU is a <strong>single-instant high-water mark</strong>: shift handoffs, training days, all-hands meetings, or disconnected-but-not-logged-off sessions easily double peak usage (e.g., ~667 CCU → <code>~$3,335/mo</code>), so budget headroom above <code>N/3</code>. Break-even concurrency against a per-MAU vendor equals <strong><code>MAU_price / CCU_price</code></strong> (for example, a <code>$3.00/MAU</code> tool beats <code>$5.00/peak CCU</code> above <strong>60%</strong> peak concurrency—not 90%).</li>
-<li><strong>Flat per-tenant vs. per-user:</strong> Flat-plan platforms (such as Atlas AVD) produce a <strong>declining per-user cost</strong> as user counts grow, making them worth benchmarking once an organization crosses a few hundred seats.</li>
+<li><strong>Flat per-tenant vs. per-user:</strong> Flat-plan platforms produce a <strong>declining per-user cost</strong> as estates grow: at <strong>Atlas AVD&#39;s</strong> published <strong>$199/tenant/mo</strong> rate (<a href="https://atlasavd.com/pricing">atlasavd.com/pricing</a>), Atlas becomes cheaper than Hydra&#39;s <strong>$5.00/peak concurrent user/mo</strong> past <strong>40 peak concurrent users</strong> (<code>$199 / $5 = 39.8</code>, before PaaS hosting meters).</li>
 <li><strong>The autoscale payback test:</strong> Benchmark against the <strong>$0 baseline: native AVD Dynamic Autoscaling + Start VM on Connect</strong>. A Tier 2 overlay pays for itself only when <em>incremental</em> compute savings plus measurable ops-automation savings (engineering hours/mo × loaded rate) exceed its monthly license + PaaS/Log Analytics floor—while guarding against aggressive scale-in disconnecting active users and GUI-vs-IaC state drift.</li>
 </ul>
 <h3>Exit cost and vendor lock-in matrix</h3>
@@ -463,7 +463,7 @@
 <p>Pick the leanest tier that actually solves your operational, protocol, or regulatory constraint—and keep <code>avd-ops</code> focused on measurement rather than competing SaaS.</p>
 <ul>
 <li><strong>Stay on Tiers 1 &amp; 5 (native AVD + IaC)</strong> when you have platform-engineering capacity, standard RDP meets user needs, and you want zero third-party license fees (use <a href="https://github.com/Azure/FederalAVD"><code>Azure/FederalAVD</code></a> or AVM). See <a href="./2026-12-27-avd-iac-deployment-landscape.html">AVD IaC Deployment Landscape</a>.</li>
-<li><strong>Adopt a Tier 2 management overlay</strong> when you want native AVD + Microsoft 365 multi-session licensing + Windows App, <strong>but</strong> need turnkey GUI operations, delegated helpdesk RBAC, scripted actions, or faster image/autoscale onboarding (Nerdio for Azure Gov / full Intune+W365 suite; Hydra for peak-CCU shift economics or Hyper-V hybrid; Atlas for flat-plan scaling; monitor Liquidware FleetCTRL through its 2027 preview/GA cycle).</li>
+<li><strong>Adopt a Tier 2 management overlay</strong> when you want native AVD + Microsoft 365 multi-session licensing + Windows App, <strong>but</strong> need turnkey GUI operations, delegated helpdesk RBAC, scripted actions, or faster image/autoscale onboarding (Nerdio for Azure Gov with commercial/partner billing approval and full Intune+W365 suite; Hydra for peak-CCU shift economics or Hyper-V hybrid; Atlas for flat-plan scaling; monitor Liquidware FleetCTRL through its 2027 preview/GA cycle).</li>
 <li><strong>Keep or adopt a Tier 3 enterprise broker</strong> when you need non-RDP protocols (<strong>HDX / Blast Extreme</strong>), deep hybrid on-premises VDI federation, multi-cloud portability, dedicated bare-metal AVS migrations, or disconnected air-gapped self-hosted brokers (CVAD, Horizon 8, Leostream). Stick to <strong>Citrix or Omnissa</strong> if you need a third-party enterprise broker with Microsoft-approved <strong>Windows 11 Enterprise multi-session</strong> access through the AVD service.</li>
 <li><strong>Add a Tier 4 browser-first or HTML5 platform</strong> when solving a targeted problem: ephemeral browser isolation/DLP (Kasm), zero-budget dark-site HTML5 access (Apache Guacamole), ChromeOS/browser Windows app delivery (Cameyo), or turnkey higher-ed labs (Apporto).</li>
 </ul>
@@ -473,6 +473,15 @@
 <li><strong><a href="../docs/repos/avd-current-state.html"><code>avd-current-state</code></a></strong> inspects native AVD ARM estates deployment-agnostically—meaning Tier 2 overlay deployments remain readable through standard ARM APIs without vendor lock-in.</li>
 <li><strong><a href="../docs/repos/avd-benchmark.html"><code>avd-benchmark</code></a></strong> executes those dual-ended contracts. The pinned <code>avd-assess</code> catalog marks a pilot entry for <code>Azure/FederalAVD</code>, while Tier 2–4 vendor runs remain untested pending licensed lab access (see <a href="../docs/repos/avd-benchmark.html">avd-benchmark</a> for live corpus run status).</li>
 <li><strong><a href="../docs/repos/index.html"><code>avd-ops</code></a></strong> stays strictly vendor-neutral (<a href="../docs/decisions/0036-relax-vendor-and-greenfield-stance-for-research.html">ADR 0036</a>, <a href="../docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">ADR 0053</a>) and intentionally does <strong>not</strong> build a competing commercial management plane.</li>
+</ul>
+<h2>Corrections and updates</h2>
+<p>Factual updates applied after cross-model verification against vendor pricing, FedRAMP listings, and lifecycle notices.</p>
+<ul>
+<li><strong>December 29, 2026 (F6):</strong> Added vendor-stated FleetCTRL Azure Gov (GCC High)/DoD support (excluding W365 management in DoD) and named-user/concurrent licensing notes (pre-release).</li>
+<li><strong>December 29, 2026 (F7):</strong> Clarified that Nerdio Manager in Azure Government requires commercial/partner tenant billing and has documented limits (app credentials only, no managed identity, no split installs).</li>
+<li><strong>December 29, 2026 (F8):</strong> Added Atlas AVD published pricing ($199/tenant/mo) and Hydra crossover math (cheaper past 40 peak concurrent users).</li>
+<li><strong>December 29, 2026 (F19):</strong> Split HP Anyware support end dates (Oct 31, 2028 for 1-year renewals; Oct 31, 2029 for existing multi-year contracts).</li>
+<li><strong>December 29, 2026 (F21):</strong> Noted that the separate <em>&quot;Citrix for Government - High&quot;</em> FedRAMP Marketplace listing is FedRAMP Ready (not yet authorized).</li>
 </ul>
 
 </div>
