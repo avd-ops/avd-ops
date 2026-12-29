@@ -2144,3 +2144,318 @@ Describe 'Wave 2A: -ContractRoot Dual-Layout, Lockfile Verification, Help Parity
         }
     }
 }
+
+Describe 'MissionLZ CLI Context Binding, Pause/Resume Real-SDK & AST Guards' {
+    It 'passes mandatory -LabRunId to Initialize-DeployAzContext for single-sub lab and multi-sub non-lab configs' {
+        $cliDir = New-MlzTempDir -Prefix 'mlz-cli-ctx-'
+        try {
+            $script:CapturedCtxCalls = [System.Collections.Generic.List[hashtable]]::new()
+            Mock -ModuleName MissionLzDeploy Initialize-DeployAzContext {
+                param($LabRunId, $SubscriptionId, $TenantId, $Cloud, [switch]$HeadlessDeviceCode)
+                $script:CapturedCtxCalls.Add(@{ LabRunId = $LabRunId; SubscriptionId = $SubscriptionId })
+                return (New-MockMlzContext -SubId $SubscriptionId)
+            }
+            Mock -ModuleName MissionLzDeploy Test-MissionLzPreflight {
+                return [pscustomobject]@{ Passed = $true; Errors = @() }
+            }
+
+            # Case 1: single-sub lab config with explicit labRunId
+            $singleCfg = New-BaseMlzConfig @{ labRunId = 'mlz-single-lab' }
+            $singlePath = Join-Path $cliDir 'single.json'
+            [System.IO.File]::WriteAllText($singlePath, ($singleCfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+            $rc1 = Invoke-MissionLzCli -ParameterSetName 'Config' -ConfigFile $singlePath -PreflightOnly -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+            $rc1 | Should -Be 0
+            $script:CapturedCtxCalls.Count | Should -Be 1
+            $script:CapturedCtxCalls[0].LabRunId | Should -Be 'mlz-single-lab'
+            $script:CapturedCtxCalls[0].SubscriptionId | Should -Be $script:SubHub
+
+            # Case 2: multi-sub non-lab config without labRunId -> distinct suffixed LabRunId per sub
+            $script:CapturedCtxCalls.Clear()
+            $multiCfg = New-BaseMlzConfig @{
+                isLab                    = $false
+                environmentAbbreviation  = 'prod'
+                hubSubscriptionId        = $script:SubHub
+                operationsSubscriptionId = $script:SubOps
+                approvedSubscriptions    = @($script:SubHub, $script:SubOps)
+            }
+            $multiCfg.Remove('labRunId')
+            $multiCfg.Remove('teardownDeadlineUtc')
+            $multiPath = Join-Path $cliDir 'multi.json'
+            [System.IO.File]::WriteAllText($multiPath, ($multiCfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+            $rc2 = Invoke-MissionLzCli -ParameterSetName 'Config' -ConfigFile $multiPath -PreflightOnly -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+            $rc2 | Should -Be 0
+            $script:CapturedCtxCalls.Count | Should -Be 2
+            $expectedHubId = "mlz-mlz01-$($script:SubHub.ToLowerInvariant())"
+            $expectedOpsId = "mlz-mlz01-$($script:SubOps.ToLowerInvariant())"
+            @($script:CapturedCtxCalls | ForEach-Object { $_.LabRunId }) | Should -Contain $expectedHubId
+            @($script:CapturedCtxCalls | ForEach-Object { $_.LabRunId }) | Should -Contain $expectedOpsId
+            ($script:CapturedCtxCalls[0].LabRunId -cne $script:CapturedCtxCalls[1].LabRunId) | Should -BeTrue
+        }
+        finally {
+            Remove-Item -LiteralPath $cliDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'skips already-deleted VMs (such as deleted CMK temp VMs) in ownershipManifest.resourceIds during Invoke-MissionLzPause' {
+        $pDir = Join-Path $script:SuiteTemp 'pause-missing-vm'
+        [void](New-HardenedDirectory -Path $pDir)
+        $cfg = New-BaseMlzConfig
+        $hSub = $script:SubHub
+        $deletedVmId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Compute/virtualMachines/vm-cmk-temp"
+        $liveVmId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Compute/virtualMachines/vm-jumpbox-live"
+        $hubVnetId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $pip1 = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/publicIPAddresses/pip-client-1"
+
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $pDir -Extra @{
+            ownershipManifest = [ordered]@{
+                deploymentNames = @('mlz-mlz01-mlzCore-lab01')
+                resourceGroups  = @('rg-mlz01-hub', 'rg-mlz01-ops')
+                resourceIds     = @(
+                    $hubVnetId,
+                    "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/azureFirewalls/afw-mlz01-hub",
+                    $deletedVmId,
+                    $liveVmId
+                )
+            }
+        }
+        $ctxs = @{ $hSub = New-MockMlzContext -SubId $hSub }
+
+        $mockFw = [pscustomobject]@{
+            Name                      = 'afw-mlz01-hub'
+            IpConfigurations          = @(
+                [pscustomobject]@{ Name = 'ipconfig-client'; PrivateIPAddress = '10.0.128.4'; Subnet = [pscustomobject]@{ Id = "$hubVnetId/subnets/AzureFirewallSubnet" }; PublicIPAddress = [pscustomobject]@{ Id = $pip1 } }
+            )
+            ManagementIpConfiguration = $null
+        }
+        $mockFw | Add-Member -MemberType ScriptMethod -Name Deallocate -Value { }
+        $script:StoppedVmNames = [System.Collections.Generic.List[string]]::new()
+
+        Mock -ModuleName MissionLzDeploy Get-AzFirewall { $mockFw }
+        Mock -ModuleName MissionLzDeploy Set-AzFirewall { $mockFw }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzVM {
+            param($ResourceGroupName, $Name)
+            if ($Name -eq 'vm-cmk-temp') { return $null }
+            return [pscustomobject]@{ Name = $Name; ResourceGroupName = $ResourceGroupName }
+        }
+        Mock -ModuleName MissionLzDeploy Stop-AzVM {
+            param($ResourceGroupName, $Name)
+            $script:StoppedVmNames.Add($Name)
+        }
+
+        $pRes = Invoke-MissionLzPause -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -Unattended -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pRes.ExitCode | Should -Be 0
+        $pRes.PausePhase | Should -Be 'paused'
+        @($script:StoppedVmNames) | Should -Be @('vm-jumpbox-live')
+        @($pRes.CheckpointData['pausedState']['deallocatedVmResourceIds']) | Should -Be @($liveVmId)
+
+        # Non-NotFound Get-AzVM failure (e.g. RBAC/transient error) must rethrow and NOT skip the VM
+        Mock -ModuleName MissionLzDeploy Get-AzVM { throw 'AuthorizationFailed: caller lacks Microsoft.Compute/virtualMachines/read' }
+        { Invoke-MissionLzPause -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -Unattended -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot } | Should -Throw '*AuthorizationFailed*'
+    }
+
+    It 'invokes 3-arg Allocate with null ManagementPublicIpAddress in mocked ResumePaused' {
+        $pDir = Join-Path $script:SuiteTemp 'resume-null-mgmt'
+        [void](New-HardenedDirectory -Path $pDir)
+        $cfg = New-BaseMlzConfig
+        $hSub = $script:SubHub
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $pDir
+        $ctxs = @{ $hSub = New-MockMlzContext -SubId $hSub }
+        $hubVnetId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $pip1 = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/publicIPAddresses/pip-client-1"
+
+        $script:CapturedAllocArgCount = -1
+        $script:CapturedAllocMgmt = 'UNSET'
+        $mockFw = [pscustomobject]@{
+            Name                      = 'afw-mlz01-hub'
+            IpConfigurations          = @(
+                [pscustomobject]@{ Name = 'ipconfig-client'; PrivateIPAddress = '10.0.128.4'; Subnet = [pscustomobject]@{ Id = "$hubVnetId/subnets/AzureFirewallSubnet" }; PublicIPAddress = [pscustomobject]@{ Id = $pip1 } }
+            )
+            ManagementIpConfiguration = $null
+        }
+        $mockFw | Add-Member -MemberType ScriptMethod -Name Deallocate -Value { }
+        $mockFw | Add-Member -MemberType ScriptMethod -Name Allocate -Value {
+            $script:CapturedAllocArgCount = $args.Count
+            $script:CapturedAllocMgmt = if ($args.Count -ge 3) { $args[2] } else { 'MISSING' }
+        }
+
+        Mock -ModuleName MissionLzDeploy Get-AzFirewall { $mockFw }
+        Mock -ModuleName MissionLzDeploy Set-AzFirewall {
+            [pscustomobject]@{
+                IpConfigurations = @([pscustomobject]@{ Name = 'ipconfig-client'; PrivateIPAddress = '10.0.128.4' })
+            }
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetwork { [pscustomobject]@{ Name = 'vnet-mlz01-hub' } }
+        Mock -ModuleName MissionLzDeploy Get-AzPublicIpAddress { param($Name) [pscustomobject]@{ Name = $Name } }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+
+        $pRes = Invoke-MissionLzPause -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -Unattended -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pRes.ExitCode | Should -Be 0
+        $rRes = Invoke-MissionLzResumePaused -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $rRes.ExitCode | Should -Be 0
+        $rRes.PausePhase | Should -Be 'active'
+        $script:CapturedAllocArgCount | Should -Be 3
+        $script:CapturedAllocMgmt | Should -BeNullOrEmpty
+    }
+
+    It 'invokes real Az.Network PSAzureFirewall.Allocate with typed PSPublicIpAddress[] and both null and non-null management PIP' {
+        $hasNetwork = $null -ne (Get-Module -ListAvailable -Name 'Az.Network' | Select-Object -First 1)
+        if (-not $hasNetwork) {
+            Set-ItResult -Skipped -Because 'Az.Network module is not installed in this environment.'
+            return
+        }
+
+        $tmpScript = [System.IO.Path]::GetTempFileName() + '.ps1'
+        $childCode = @'
+$ErrorActionPreference = 'Stop'
+Import-Module Az.Network -ErrorAction Stop
+$subId = '11111111-1111-1111-1111-111111111111'
+$vnet = [Microsoft.Azure.Commands.Network.Models.PSVirtualNetwork]::new()
+$vnet.Id = "/subscriptions/$subId/resourceGroups/rg-hub/providers/Microsoft.Network/virtualNetworks/vnet-hub"
+$subFw = [Microsoft.Azure.Commands.Network.Models.PSSubnet]::new()
+$subFw.Name = 'AzureFirewallSubnet'
+$subFw.Id = "$($vnet.Id)/subnets/AzureFirewallSubnet"
+$vnet.Subnets = [System.Collections.Generic.List[Microsoft.Azure.Commands.Network.Models.PSSubnet]]::new()
+$vnet.Subnets.Add($subFw)
+
+$pip1 = [Microsoft.Azure.Commands.Network.Models.PSPublicIpAddress]::new()
+$pip1.Name = 'pip-client-1'
+$pip1.Id = "/subscriptions/$subId/resourceGroups/rg-hub/providers/Microsoft.Network/publicIPAddresses/pip-client-1"
+$pip2 = [Microsoft.Azure.Commands.Network.Models.PSPublicIpAddress]::new()
+$pip2.Name = 'pip-client-2'
+$pip2.Id = "/subscriptions/$subId/resourceGroups/rg-hub/providers/Microsoft.Network/publicIPAddresses/pip-client-2"
+$pipArr = [Microsoft.Azure.Commands.Network.Models.PSPublicIpAddress[]]@($pip1, $pip2)
+
+$fw1 = [Microsoft.Azure.Commands.Network.Models.PSAzureFirewall]::new()
+$fw1.Allocate($vnet, $pipArr, $null)
+if ($fw1.IpConfigurations.Count -ne 2) { throw "Expected 2 IpConfigurations with null mgmt PIP, got $($fw1.IpConfigurations.Count)" }
+if ($null -ne $fw1.ManagementIpConfiguration) { throw 'Expected null ManagementIpConfiguration when mgmt PIP is null' }
+
+$subMgmt = [Microsoft.Azure.Commands.Network.Models.PSSubnet]::new()
+$subMgmt.Name = 'AzureFirewallManagementSubnet'
+$subMgmt.Id = "$($vnet.Id)/subnets/AzureFirewallManagementSubnet"
+$vnet.Subnets.Add($subMgmt)
+$mgmtPip = [Microsoft.Azure.Commands.Network.Models.PSPublicIpAddress]::new()
+$mgmtPip.Name = 'pip-mgmt'
+$mgmtPip.Id = "/subscriptions/$subId/resourceGroups/rg-hub/providers/Microsoft.Network/publicIPAddresses/pip-mgmt"
+
+$fw2 = [Microsoft.Azure.Commands.Network.Models.PSAzureFirewall]::new()
+$fw2.Allocate($vnet, $pipArr, $mgmtPip)
+if ($fw2.IpConfigurations.Count -ne 2) { throw "Expected 2 IpConfigurations with mgmt PIP, got $($fw2.IpConfigurations.Count)" }
+if ($null -eq $fw2.ManagementIpConfiguration -or $fw2.ManagementIpConfiguration.PublicIpAddress.Id -ne $mgmtPip.Id) {
+    throw 'Expected ManagementIpConfiguration to reference pip-mgmt'
+}
+Write-Output 'AZFW_REAL_SDK_OK'
+'@
+        try {
+            [System.IO.File]::WriteAllText($tmpScript, $childCode, [System.Text.UTF8Encoding]::new($false))
+            $rawOut = & pwsh -NoProfile -NonInteractive -File $tmpScript 2>&1
+            $childExit = $LASTEXITCODE
+            $outText = ($rawOut | ForEach-Object { [string]$_ }) -join "`n"
+            $childExit | Should -Be 0 -Because "real Az.Network PSAzureFirewall.Allocate check failed: $outText"
+            $outText | Should -Match 'AZFW_REAL_SDK_OK'
+        }
+        finally {
+            Remove-Item -LiteralPath $tmpScript -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'binds all non-splatted calls from MissionLzDeploy.psm1 and Invoke-MissionLzDeploy.ps1 to exported FederalAvdDeploy/MissionLzDeploy functions with valid and mandatory parameters' {
+        $exportedMap = @{}
+        foreach ($modName in @('FederalAvdDeploy', 'MissionLzDeploy')) {
+            $mod = Get-Module -Name $modName -ErrorAction Stop
+            foreach ($kv in $mod.ExportedFunctions.GetEnumerator()) {
+                $exportedMap[$kv.Key] = $kv.Value
+            }
+        }
+        $commonNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($cn in [System.Management.Automation.Cmdlet]::CommonParameters) { [void]$commonNames.Add($cn) }
+        foreach ($cn in [System.Management.Automation.Cmdlet]::OptionalCommonParameters) { [void]$commonNames.Add($cn) }
+
+        $violations = [System.Collections.Generic.List[string]]::new()
+        foreach ($filePath in @($script:ModulePath, $script:EntryScriptPath)) {
+            $tokens = $null; $errs = $null
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile($filePath, [ref]$tokens, [ref]$errs)
+            @($errs).Count | Should -Be 0
+            $leaf = Split-Path -Leaf $filePath
+            $cmds = $ast.FindAll({
+                param($n)
+                $n -is [System.Management.Automation.Language.CommandAst]
+            }, $true)
+
+            foreach ($cmd in $cmds) {
+                $cmdName = $cmd.GetCommandName()
+                if ([string]::IsNullOrWhiteSpace($cmdName) -or -not $exportedMap.ContainsKey($cmdName)) { continue }
+                $hasSplat = (@($cmd.CommandElements | Where-Object { $_ -is [System.Management.Automation.Language.VariableExpressionAst] -and $_.Splatted }).Count -gt 0)
+                if ($hasSplat) { continue }
+
+                $fnInfo = $exportedMap[$cmdName]
+                $aliasToReal = @{}
+                foreach ($pkv in $fnInfo.Parameters.GetEnumerator()) {
+                    $aliasToReal[$pkv.Key] = $pkv.Key
+                    foreach ($al in $pkv.Value.Aliases) {
+                        $aliasToReal[$al] = $pkv.Key
+                    }
+                }
+
+                $passedAll = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                $passedNonCommon = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                $hasPositional = $false
+                $elems = @($cmd.CommandElements)
+                for ($i = 1; $i -lt $elems.Count; $i++) {
+                    $el = $elems[$i]
+                    if ($el -is [System.Management.Automation.Language.CommandParameterAst]) {
+                        $pName = $el.ParameterName
+                        if (-not $aliasToReal.ContainsKey($pName)) {
+                            $violations.Add("${leaf}:$($cmd.Extent.StartLineNumber) $cmdName unknown parameter -$pName")
+                            continue
+                        }
+                        $realName = $aliasToReal[$pName]
+                        [void]$passedAll.Add($realName)
+                        if (-not $commonNames.Contains($realName)) {
+                            [void]$passedNonCommon.Add($realName)
+                        }
+                        $paramMeta = $fnInfo.Parameters[$realName]
+                        $isSwitch = ($null -ne $paramMeta -and $paramMeta.ParameterType -eq [switch])
+                        if (-not $isSwitch -and $null -eq $el.Argument -and ($i + 1) -lt $elems.Count -and -not ($elems[$i + 1] -is [System.Management.Automation.Language.CommandParameterAst])) {
+                            $i++
+                        }
+                    }
+                    else {
+                        $hasPositional = $true
+                    }
+                }
+
+                if (-not $hasPositional -and $fnInfo.ParameterSets.Count -gt 0) {
+                    $matchedSet = $false
+                    foreach ($ps in $fnInfo.ParameterSets) {
+                        $setParamNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                        $missingMandatory = $false
+                        foreach ($p in $ps.Parameters) {
+                            [void]$setParamNames.Add($p.Name)
+                            if ($p.IsMandatory -and -not $passedNonCommon.Contains($p.Name)) {
+                                $missingMandatory = $true
+                            }
+                        }
+                        if ($missingMandatory) { continue }
+                        $unknownInSet = $false
+                        foreach ($pn in $passedNonCommon) {
+                            if (-not $setParamNames.Contains($pn)) {
+                                $unknownInSet = $true
+                                break
+                            }
+                        }
+                        if (-not $unknownInSet) {
+                            $matchedSet = $true
+                            break
+                        }
+                    }
+                    if (-not $matchedSet) {
+                        $violations.Add("${leaf}:$($cmd.Extent.StartLineNumber) $cmdName failed parameter-set/mandatory check (passed: $($passedNonCommon -join ', '))")
+                    }
+                }
+            }
+        }
+        $violations | Should -BeNullOrEmpty -Because ($violations -join '; ')
+    }
+}
