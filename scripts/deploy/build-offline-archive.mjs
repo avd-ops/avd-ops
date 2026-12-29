@@ -29,6 +29,11 @@ const DEPLOY_FILES = [
   'caf-binding.schema.json',
   'caf-binding.lock.json',
   'federalavd-naming-snapshot.json',
+  'missionlz-contract.json',
+  'missionlz-config.schema.json',
+  'missionlz-checkpoint.schema.json',
+  'missionlz-schema-snapshot.json',
+  'missionlz-retail-prices.snapshot.json',
 ];
 
 const ENGINE_FILES = [

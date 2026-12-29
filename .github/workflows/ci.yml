@@ -46,6 +46,14 @@ jobs:
                   Path("site/deploy/deploy-checkpoint.schema.json"),
                   Path("tests/deploy/fixtures/deploy-checkpoint.valid.json"),
               ),
+              (
+                  Path("site/deploy/missionlz-config.schema.json"),
+                  Path("tests/deploy/fixtures/missionlz-config.valid.json"),
+              ),
+              (
+                  Path("site/deploy/missionlz-checkpoint.schema.json"),
+                  Path("tests/deploy/fixtures/missionlz-checkpoint.valid.json"),
+              ),
           ]
 
           alt_anchor_re = re.compile(r"\$\s*\|\s*\^")
@@ -155,7 +163,7 @@ jobs:
       - name: Check PowerShell help parity
         shell: pwsh
         run: |
-          pwsh -NoProfile -File scripts/ops/Check-PsHelpParity.ps1 -Root . -EntryPoints 'scripts/deploy/Invoke-FederalAvdDeploy.ps1'
+          pwsh -NoProfile -File scripts/ops/Check-PsHelpParity.ps1 -Root . -EntryPoints 'scripts/deploy/Invoke-FederalAvdDeploy.ps1,scripts/deploy/Invoke-MissionLzDeploy.ps1'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   deploy-pester-macos:
@@ -177,5 +185,5 @@ jobs:
       - name: Check PowerShell help parity
         shell: pwsh
         run: |
-          pwsh -NoProfile -File scripts/ops/Check-PsHelpParity.ps1 -Root . -EntryPoints 'scripts/deploy/Invoke-FederalAvdDeploy.ps1'
+          pwsh -NoProfile -File scripts/ops/Check-PsHelpParity.ps1 -Root . -EntryPoints 'scripts/deploy/Invoke-FederalAvdDeploy.ps1,scripts/deploy/Invoke-MissionLzDeploy.ps1'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

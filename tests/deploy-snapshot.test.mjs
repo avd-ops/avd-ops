@@ -30,10 +30,10 @@ test('hash-locked federalavd-handoff.schema.json and caf-binding.schema.json mat
   assert.equal(cafLock.source, 'https://github.com/avd-ops/avd-assess');
   assert.equal(cafLock.path, 'contracts/schemas/caf-binding.schema.json');
   const cafRaw = readFileSync(join(root, 'site/deploy/caf-binding.schema.json'));
-  assert.equal(cafRaw.length, 9978);
+  assert.equal(cafRaw.length, 13575);
   const cafSha = createHash('sha256').update(cafRaw).digest('hex');
   assert.equal(cafSha, cafLock.sha256);
-  assert.equal(cafSha, '48aadc077d67c252de5669e146c316e386a1501fe7a05bcb71f5b0e41a66adbc');
+  assert.equal(cafSha, '1d9f352935882038cae1d99002ea54cf2dd7291a0ddd9865b21c3761ce07e6f6');
 });
 
 test('committed federalavd-naming-snapshot.json captures pinned FederalAVD naming rules without entering deploy-data.js', () => {
