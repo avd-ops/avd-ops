@@ -1111,6 +1111,181 @@ test('deploy-page.js PR #532 round 3 regressions: stale snapshot fails closed in
   const vmRow = westRows.find((tr) => tr.children[0] && tr.children[0].textContent === 'vm:Standard_D4ads_v5');
   assert.ok(vmRow, 'expected vm:Standard_D4ads_v5 row');
   assert.equal(vmRow.children[3].textContent, 'unknown');
+
+  // 3. Stale workload-plan import masks Step 2 ceiling as 'unknown (stale)' (never '$...').
+  const makeUiPlanFixture = (buildCohorts) => {
+    const core = require(join(root, 'site/deploy/deploy-core.js'));
+    const pin = require(join(root, 'site/deploy/catalog-pin.js'));
+    const parsedEast = JSON.parse(require(join(root, 'site/deploy/catalog-slices/commercial-eastus2.js')));
+    const makeCohort = (cohortId, sku, hosts) => {
+      const vmSpec = parsedEast.regionData.vms[sku];
+      const rate = vmSpec.ahbHourly.value;
+      const monthly = core.roundUsd(rate * hosts * 202);
+      const tco = core.roundUsd(monthly + 39.42 + 18.1);
+      return {
+        cohortId,
+        personaId: 'knowledge-worker',
+        inputConfidence: 'observed',
+        regionalCapacityStatus: 'available',
+        eliminatedTargets: [],
+        candidates: [{
+          candidateId: `avd-pooled:${sku}`,
+          target: 'avd-pooled',
+          status: 'priced',
+          isParetoOptimal: true,
+          opsOverheadTier: 'azure-iaas-managed',
+          sizing: { valid: true, sku, vcpu: vmSpec.vcpu, memoryGiB: vmSpec.memoryGiB, hosts, densityBasis: 'prior' },
+          osDisk: { diskType: 'managed', sku: 'P10_LRS', osImageGiB: 128, persistent24x7Billing: true },
+          autoscaleSchedule: {
+            totalHostHours: hosts * 730,
+            activeHostHours: hosts * 202,
+            deallocatedHostHours: hosts * 528,
+            autoscaleDutyCyclePct: 27.67,
+            activeHoursPerUserMonth: 180,
+            offHoursMonth: 202,
+            businessDays: 22,
+            scheduleSource: 'default',
+            minActiveHosts: 1,
+            minActiveHostsOffhours: 0,
+          },
+          costModels: {
+            computeMeterName: 'ahbHourly',
+            ahubEligibleAttested: true,
+            autoscaleDutyCyclePct: 27.67,
+            models: {
+              payg: {
+                status: 'priced',
+                effectiveHourlyUsd: core.roundUnitHour(rate),
+                commitmentHourlyUsd: core.roundUnitHour(rate),
+                monthlyUsd: monthly,
+                annualUsd: core.roundUsd(monthly * 12),
+                breakEvenUtilizationPct: 100.0,
+                riTrapDetected: false,
+              },
+              sp1y: { status: 'unavailable' },
+              sp3y: { status: 'unavailable' },
+              ri1y: { status: 'unavailable' },
+              ri3y: { status: 'unavailable' },
+            },
+          },
+          recurringMonthlyTco: tco,
+          costBreakdown: { compute: monthly, computeMeterName: 'ahbHourly', osDisk: 39.42, profileStorage: 18.1, profileStorageFloor: 18.1, backup: 0, licensingDelta: 0, externalUserAccess: 0, dualRunOneTime: 0, physicalPcBaseline: 0 },
+        }],
+        recommendation: { primaryCandidateId: `avd-pooled:${sku}`, primaryStatus: 'priced', rationale: 'Lowest recurring TCO across evaluated feasible targets.', runnerUpCandidateIds: [], runnerUpSimplicityCallouts: [] },
+        handoff: {
+          type: 'deploy-config-seed',
+          seedRef: `${cohortId}:avd-pooled:${sku}`,
+          target: 'avd-pooled',
+          cloudEnvironment: 'commercial',
+          region: 'eastus2',
+          vmSku: sku,
+          hostCount: hosts,
+          maxSessionLimit: 12,
+          osDiskType: 'managed',
+          osDiskSku: 'P10_LRS',
+          deployer: 'FederalAVD',
+        },
+      };
+    };
+    const cohorts = buildCohorts(makeCohort);
+    const total = core.roundUsd(cohorts.reduce((s, c) => s + c.candidates[0].recurringMonthlyTco, 0));
+    const plan = {
+      schema: 'avd-workload-plan/v1',
+      exportMode: 'public-redacted',
+      exportable: true,
+      pricingCatalogSha256: pin.CATALOG_SHA256,
+      pricedAtUtc: pin.CATALOG_PRICED_AT_UTC,
+      stalePriceSnapshot: false,
+      pricingBasis: 'retail-list',
+      customOverridesApplied: false,
+      hasSuppressedSmallCohorts: false,
+      cloudEnvironment: 'commercial',
+      region: 'eastus2',
+      inputConfidence: 'observed',
+      designPhilosophy: {
+        forStandingPreset: 'none',
+        ahubEligibleAttested: true,
+        isReusedWorkspace: false,
+        defaultRouting: 'nat',
+      },
+      tcoDisclosure: {
+        includedForPreset: 'none',
+        includedLicensingLayer: false,
+        includedDualRunLayer: false,
+        includedPhysicalPcBaseline: false,
+        excludedMeters: [],
+        unknownMeters: [],
+        ceilingGateSeparate: true,
+        survivingCohortsOnly: true,
+        forStandingScope: 'landing-zone-estate',
+      },
+      cohorts,
+      estateSummary: {
+        pricedCompleteTotalUsd: total,
+        partialSubtotalUsd: total,
+        unpricedCohortCount: 0,
+        forStandingLandingZoneMonthlyUsd: 0,
+        hasQuoteRequiredTargets: false,
+        hasUnknownMeters: false,
+        dualRunPeakMonthUsd: 0,
+        writtenCostEstimateCeiling744Ref: 'step2',
+      },
+    };
+    plan.planFingerprint = core.computePlanFingerprint(plan);
+    return plan;
+  };
+
+  const singleStalePlan = makeUiPlanFixture((mk) => [mk('ab12cd34', 'Standard_D4ads_v5', 2)]);
+  await staleHarness.elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: {
+      files: [{ name: 'stale.json', size: 100, text: async () => JSON.stringify(singleStalePlan) }],
+      value: 'stale.json',
+    },
+  });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(staleHarness.elements.get('workload-plan-error').textContent, '', 'stale plan should import cleanly');
+  const staleKvTexts = collectTexts(staleHarness.elements.get('workload-plan-kv'));
+  assert.ok(staleKvTexts.includes('unknown (stale)'), `expected unknown (stale) in ${JSON.stringify(staleKvTexts)}`);
+  assert.equal(staleKvTexts.some((t) => /^\$\d/.test(t)), false, `stale preview must not show dollar ceiling: ${JSON.stringify(staleKvTexts)}`);
+
+  // 4. Multi-seed workload-plan import requires explicit cohort selection before Apply.
+  const multiPlan = makeUiPlanFixture((mk) => [
+    mk('aa11bb22', 'Standard_D4ads_v5', 2),
+    mk('cc33dd44', 'Standard_D2ads_v5', 3),
+  ]);
+  await freshHarness.elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: {
+      files: [{ name: 'multi.json', size: 200, text: async () => JSON.stringify(multiPlan) }],
+      value: 'multi.json',
+    },
+  });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(freshHarness.elements.get('workload-plan-error').textContent, '', 'multi-seed plan should import cleanly');
+  const seedWrap = freshHarness.elements.get('workload-plan-seed-wrap');
+  const seedSel = freshHarness.elements.get('workload-plan-seed-select');
+  const applyBtn = freshHarness.elements.get('workload-plan-apply');
+  assert.equal(seedWrap.classList.contains('hidden'), false, 'multi-seed selector should be visible');
+  assert.equal(applyBtn.disabled, true, 'Apply must be disabled until a seed cohort is chosen');
+  const badgeTexts = collectTexts(freshHarness.elements.get('workload-plan-badges'));
+  assert.ok(badgeTexts.some((t) => /Multiple IaaS seeds \(2 cohorts\)/.test(t)));
+
+  // Clicking Apply with no selection must not mutate cfg-vmsize / cfg-hostcount.
+  freshHarness.elements.get('cfg-vmsize').value = 'Standard_D4ads_v5';
+  freshHarness.elements.get('cfg-hostcount').value = '2';
+  await applyBtn.dispatchEvent({ type: 'click' });
+  assert.match(freshHarness.elements.get('workload-plan-export-status').textContent, /Select a single IaaS seed cohort/);
+  assert.equal(freshHarness.elements.get('cfg-hostcount').value, '2');
+
+  // Selecting the 2nd cohort enables Apply and applies Standard_D2ads_v5 x 3.
+  seedSel.value = '1';
+  await seedSel.dispatchEvent({ type: 'change', target: { value: '1' } });
+  assert.equal(applyBtn.disabled, false);
+  await applyBtn.dispatchEvent({ type: 'click' });
+  assert.equal(freshHarness.elements.get('cfg-vmsize').value, 'Standard_D2ads_v5');
+  assert.equal(freshHarness.elements.get('cfg-hostcount').value, '3');
+  assert.match(freshHarness.elements.get('workload-plan-export-status').textContent, /2 of 2 IaaS cohorts/);
 });
 
 test('dedicated site/deploy/ HTML, URI, and JS XSS sink scan covers all site/deploy files (ADR 0069)', () => {
