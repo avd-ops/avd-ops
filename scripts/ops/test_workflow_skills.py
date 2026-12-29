@@ -47,6 +47,8 @@ GH_ORG_AUDIT = _load_module(
     "avd_ops_gh_org_audit",
     SKILLS_DIR / "avd-ops-gh-governance" / "scripts" / "gh_org_audit.py",
 )
+CHECK_HYGIENE = GH_ORG_AUDIT._load_hygiene_module(ROOT)
+assert CHECK_HYGIENE is not None
 
 
 def _parse_frontmatter(md_text: str) -> dict[str, str]:
@@ -569,6 +571,393 @@ class GhOrgAuditTests(unittest.TestCase):
 
         priv_findings = GH_ORG_AUDIT.audit_repo_governance_online("org/demo", "main", "tok", api_fn=forbidden_api)
         self.assertTrue(any(f["check"] == "rulesets-access" for f in priv_findings))
+
+    def test_pull_request_target_dependabot_conjunctive_guard_validation(self):
+        sha = "a" * 40
+        valid_if = (
+            "github.actor == 'dependabot[bot]' && "
+            "github.event.pull_request.user.login == 'dependabot[bot]' && "
+            "github.event.pull_request.head.repo.full_name == github.repository"
+        )
+
+        def _write_prt_repo(
+            root: Path,
+            *,
+            top_perms: str | None = "permissions: {}",
+            if_expr: str | None = valid_if,
+            checkout_ref: str | None = None,
+        ) -> Path:
+            wf = root / ".github" / "workflows"
+            wf.mkdir(parents=True, exist_ok=True)
+            (root / ".github" / "dependabot.yml").write_text("version: 2\nupdates: []\n", encoding="utf-8")
+            lines = ["on:", "  pull_request_target:"]
+            if top_perms is not None:
+                lines.append(top_perms)
+            lines.extend(["jobs:", "  am:"])
+            if if_expr is not None:
+                lines.append(f"    if: {if_expr}")
+            lines.extend(["    steps:", f"      - uses: actions/checkout@{sha}"])
+            if checkout_ref is not None:
+                lines.append("        with:")
+                lines.append(f"          ref: {checkout_ref}")
+            else:
+                lines.extend(["        with:", "          persist-credentials: false"])
+            wf_file = wf / "dependabot.yml"
+            wf_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            return wf_file
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "valid"
+            wf_file = _write_prt_repo(repo)
+            findings = GH_ORG_AUDIT.audit_repo_workflows_static(repo, "valid-repo", "pre-beta")
+            self.assertNotIn("pull-request-target", {f["check"] for f in findings})
+            parsed = CHECK_HYGIENE.parse_workflow_yaml(wf_file.read_text(encoding="utf-8"))
+            self.assertTrue(
+                GH_ORG_AUDIT._is_safe_pull_request_target_job(
+                    parsed.jobs["am"], top_permissions=parsed.top_permissions
+                )
+            )
+            # Backward-compatible default top_permissions=None fails closed for Dependabot jobs
+            self.assertFalse(GH_ORG_AUDIT._is_safe_pull_request_target_job(parsed.jobs["am"]))
+
+        bad_cases: list[tuple[str, str | None, str | None, str | None]] = [
+            (
+                "or-bypass-grouped-left",
+                "permissions: {}",
+                "(github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]') || github.event.pull_request.head.repo.full_name == github.repository",
+                None,
+            ),
+            (
+                "or-bypass-grouped-right",
+                "permissions: {}",
+                "github.actor == 'dependabot[bot]' || (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository)",
+                None,
+            ),
+            (
+                "or-bypass-all-three",
+                "permissions: {}",
+                "github.actor == 'dependabot[bot]' || github.event.pull_request.user.login == 'dependabot[bot]' || github.event.pull_request.head.repo.full_name == github.repository",
+                None,
+            ),
+            ("missing-top-permissions", None, valid_if, None),
+            ("nonempty-top-permissions-scalar", "permissions: read-all", valid_if, None),
+            ("nonempty-top-permissions-map", "permissions:\n  contents: read", valid_if, None),
+            (
+                "negated-bang-expr",
+                "permissions: {}",
+                "!(github.actor == 'dependabot[bot]') && github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository",
+                None,
+            ),
+            (
+                "not-equal-actor",
+                "permissions: {}",
+                "github.actor != 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository",
+                None,
+            ),
+            (
+                "not-equal-pr-user",
+                "permissions: {}",
+                "github.actor == 'dependabot[bot]' && github.event.pull_request.user.login != 'other' && github.event.pull_request.head.repo.full_name == github.repository",
+                None,
+            ),
+            (
+                "missing-actor-guard",
+                "permissions: {}",
+                "github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository",
+                None,
+            ),
+            (
+                "missing-pr-user-guard",
+                "permissions: {}",
+                "github.actor == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository",
+                None,
+            ),
+            (
+                "missing-same-repo-guard",
+                "permissions: {}",
+                "github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'",
+                None,
+            ),
+            (
+                "pr-head-sha-checkout",
+                "permissions: {}",
+                valid_if,
+                "${{ github.event.pull_request.head.sha }}",
+            ),
+            (
+                "pr-head-ref-checkout",
+                "permissions: {}",
+                valid_if,
+                "${{ github.event.pull_request.head.ref }}",
+            ),
+        ]
+
+        for label, top_perms, if_expr, checkout_ref in bad_cases:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp:
+                repo = Path(tmp) / label
+                wf_file = _write_prt_repo(
+                    repo, top_perms=top_perms, if_expr=if_expr, checkout_ref=checkout_ref
+                )
+                findings = GH_ORG_AUDIT.audit_repo_workflows_static(repo, f"bad-{label}", "pre-beta")
+                prt_findings = [f for f in findings if f["check"] == "pull-request-target"]
+                self.assertEqual(len(prt_findings), 1, f"expected pull-request-target finding for {label}")
+                self.assertEqual(prt_findings[0]["severity"], "high")
+                parsed = CHECK_HYGIENE.parse_workflow_yaml(wf_file.read_text(encoding="utf-8"))
+                self.assertFalse(
+                    GH_ORG_AUDIT._is_safe_pull_request_target_job(
+                        parsed.jobs["am"], top_permissions=parsed.top_permissions
+                    ),
+                    f"expected _is_safe_pull_request_target_job False for {label}",
+                )
+
+    def test_audit_repo_governance_online_ruleset_deep_inspection(self):
+        import urllib.error
+
+        def _base_api(ruleset_list: list[dict[str, Any]], ruleset_details: dict[int, Any] | None = None, *, private: bool = False):
+            details = ruleset_details or {}
+            called_paths: list[str] = []
+
+            def _api(path: str, _token: str):
+                called_paths.append(path)
+                if path == "/repos/org/demo":
+                    return {
+                        "private": private,
+                        "delete_branch_on_merge": True,
+                        "security_and_analysis": {"secret_scanning_push_protection": {"status": "enabled"}},
+                    }
+                if path == "/repos/org/demo/rulesets":
+                    return ruleset_list
+                for rsid, payload in details.items():
+                    if path == f"/repos/org/demo/rulesets/{rsid}":
+                        if isinstance(payload, Exception):
+                            raise payload
+                        return payload
+                if path.startswith("/repos/org/demo/labels"):
+                    return [{"name": "no-kb"}, {"name": "handoff"}]
+                if path.startswith("/repos/org/demo/pulls"):
+                    return []
+                raise urllib.error.HTTPError(path, 404, "not found", {}, None)
+
+            return _api, called_paths
+
+        # 1. Inline rules: bypass_mode != 'pull_request', unattributed=False, thread=False, approvals=0, missing gitleaks & privacy
+        api_inline, _ = _base_api(
+            [
+                {
+                    "id": 10,
+                    "name": "default",
+                    "target": "branch",
+                    "enforcement": "active",
+                    "bypass_actors": [{"actor_id": 1, "bypass_mode": "always"}],
+                    "rules": [
+                        {
+                            "type": "pull_request",
+                            "parameters": {
+                                "require_extra_approval_for_unattributed_changes": False,
+                                "required_review_thread_resolution": False,
+                                "required_approving_review_count": 0,
+                            },
+                        },
+                        {
+                            "type": "required_status_checks",
+                            "parameters": {"required_status_checks": [{"context": "test"}]},
+                        },
+                    ],
+                },
+                {"id": 11, "name": "tags", "target": "tag", "enforcement": "active"},
+            ]
+        )
+        findings_inline = GH_ORG_AUDIT.audit_repo_governance_online("org/demo", "main", "tok", api_fn=api_inline)
+        by_check = {f["check"]: f for f in findings_inline}
+        self.assertEqual(by_check["ruleset-bypass"]["severity"], "warn")
+        self.assertEqual(by_check["ruleset-unattributed-changes"]["severity"], "warn")
+        self.assertEqual(by_check["ruleset-thread-resolution"]["severity"], "info")
+        self.assertEqual(by_check["ruleset-approving-reviews"]["severity"], "info")
+        self.assertEqual(by_check["ruleset-required-checks"]["severity"], "warn")
+        self.assertIn("gitleaks", by_check["ruleset-required-checks"]["detail"])
+        self.assertIn("privacy", by_check["ruleset-required-checks"]["detail"])
+
+        # 2. Fallback /repos/{repo}/rulesets/{id}: pull_request-only bypass => info; all strict params + both checks => zero warnings
+        api_fallback_clean, calls_clean = _base_api(
+            [
+                {"id": 42, "name": "default", "target": "branch", "enforcement": "active"},
+                {"id": 43, "name": "tags", "target": "tag", "enforcement": "active"},
+            ],
+            {
+                42: {
+                    "id": 42,
+                    "name": "default",
+                    "target": "branch",
+                    "enforcement": "active",
+                    "bypass_actors": [{"actor_id": 5, "bypass_mode": "pull_request"}],
+                    "rules": [
+                        {
+                            "type": "pull_request",
+                            "parameters": {
+                                "require_extra_approval_for_unattributed_changes": True,
+                                "required_review_thread_resolution": True,
+                                "required_approving_review_count": 1,
+                            },
+                        },
+                        {
+                            "type": "required_status_checks",
+                            "parameters": {
+                                "required_status_checks": [
+                                    {"context": "secrets / gitleaks"},
+                                    {"context": "privacy"},
+                                ]
+                            },
+                        },
+                    ],
+                }
+            },
+        )
+        findings_clean = GH_ORG_AUDIT.audit_repo_governance_online("org/demo", "main", "tok", api_fn=api_fallback_clean)
+        self.assertIn("/repos/org/demo/rulesets/42", calls_clean)
+        self.assertEqual([f for f in findings_clean if f["severity"] in {"warn", "high"}], [])
+        bypass_info = [f for f in findings_clean if f["check"] == "ruleset-bypass"]
+        self.assertEqual(len(bypass_info), 1)
+        self.assertEqual(bypass_info[0]["severity"], "info")
+        self.assertNotIn("ruleset-required-checks", {f["check"] for f in findings_clean})
+
+        # 3. Missing only one of gitleaks / privacy still warns for the missing check
+        api_partial, _ = _base_api(
+            [
+                {
+                    "id": 50,
+                    "name": "default",
+                    "target": "branch",
+                    "enforcement": "active",
+                    "rules": [
+                        {
+                            "type": "required_status_checks",
+                            "parameters": {"required_status_checks": [{"context": "gitleaks"}]},
+                        }
+                    ],
+                },
+                {"id": 51, "name": "tags", "target": "tag", "enforcement": "active"},
+            ]
+        )
+        findings_partial = GH_ORG_AUDIT.audit_repo_governance_online("org/demo", "main", "tok", api_fn=api_partial)
+        req_chk = [f for f in findings_partial if f["check"] == "ruleset-required-checks"]
+        self.assertEqual(len(req_chk), 1)
+        self.assertIn("privacy", req_chk[0]["detail"])
+        self.assertNotIn("gitleaks", req_chk[0]["detail"])
+
+        # 4. Graceful HTTPError (403 and 404) on /rulesets/{id} fallback
+        for code in (403, 404):
+            with self.subTest(http_code=code):
+                err = urllib.error.HTTPError("/repos/org/demo/rulesets/99", code, "err", {}, None)
+                api_err, err_calls = _base_api(
+                    [
+                        {
+                            "id": 99,
+                            "name": "default",
+                            "target": "branch",
+                            "enforcement": "active",
+                            "bypass_actors": [{"actor_id": 2, "bypass_mode": "always"}],
+                        },
+                        {"id": 100, "name": "tags", "target": "tag", "enforcement": "active"},
+                    ],
+                    {99: err},
+                )
+                findings_err = GH_ORG_AUDIT.audit_repo_governance_online("org/demo", "main", "tok", api_fn=api_err)
+                self.assertIn("/repos/org/demo/rulesets/99", err_calls)
+                self.assertTrue(any(f["check"] == "ruleset-bypass" and f["severity"] == "warn" for f in findings_err))
+                self.assertNotIn("ruleset-required-checks", {f["check"] for f in findings_err})
+
+
+class HardenedWorkflowStructureTests(unittest.TestCase):
+    def test_dependabot_auto_merge_workflow_hardened(self):
+        wf_path = ROOT / ".github" / "workflows" / "dependabot-auto-merge.yml"
+        self.assertTrue(wf_path.is_file(), "dependabot-auto-merge.yml must exist")
+        text = wf_path.read_text(encoding="utf-8")
+        wf = CHECK_HYGIENE.parse_workflow_yaml(text)
+
+        self.assertIn("pull_request_target", wf.triggers)
+        self.assertIsNotNone(wf.top_permissions)
+        assert wf.top_permissions is not None
+        self.assertTrue(wf.top_permissions.is_empty, "top-level permissions must be {}")
+
+        self.assertIn("auto-merge", wf.jobs)
+        job = wf.jobs["auto-merge"]
+        self.assertTrue(
+            GH_ORG_AUDIT._is_safe_pull_request_target_job(job, top_permissions=wf.top_permissions),
+            "auto-merge job must satisfy hardened pull_request_target guards",
+        )
+        self.assertIsNotNone(job.if_expr)
+        assert job.if_expr is not None
+        self.assertIn("github.actor == 'dependabot[bot]'", job.if_expr)
+        self.assertIn("github.event.pull_request.user.login == 'dependabot[bot]'", job.if_expr)
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", job.if_expr)
+
+        # Every third-party uses ref is SHA-pinned with # vX.Y.Z comment
+        self.assertTrue(job.uses_refs)
+        for target, _ in job.uses_refs:
+            if not target.startswith("./"):
+                self.assertRegex(target, r"^[^@]+@[0-9a-f]{40}$", f"unpinned action: {target}")
+                self.assertRegex(
+                    text,
+                    re.escape(target) + r"\s+#\s*v\d+",
+                    f"missing version comment for {target}",
+                )
+
+        # Commit authorship verification guard and no gh pr review --approve command
+        run_blob = "\n".join(step.run_text or "" for step in job.steps)
+        self.assertIn("pulls/${PR_NUMBER}/commits", run_blob)
+        self.assertIn("dependabot[bot]", run_blob)
+        self.assertIn("web-flow", run_blob)
+        self.assertIn("gh pr merge --auto --squash", run_blob)
+        non_comment_run_lines = [
+            line for line in run_blob.splitlines() if not line.lstrip().startswith("#")
+        ]
+        self.assertFalse(
+            any("gh pr review --approve" in line for line in non_comment_run_lines),
+            "dependabot-auto-merge.yml must not execute gh pr review --approve",
+        )
+
+        findings = GH_ORG_AUDIT.audit_repo_workflows_static(ROOT, "avd-ops", "proven")
+        dam_findings = [f for f in findings if "dependabot-auto-merge.yml" in f.get("detail", "")]
+        self.assertEqual(dam_findings, [], f"unexpected audit findings: {dam_findings}")
+
+    def test_blog_digest_workflow_hardened(self):
+        wf_path = ROOT / ".github" / "workflows" / "blog-digest.yml"
+        self.assertTrue(wf_path.is_file(), "blog-digest.yml must exist")
+        text = wf_path.read_text(encoding="utf-8")
+        wf = CHECK_HYGIENE.parse_workflow_yaml(text)
+
+        self.assertIsNotNone(wf.top_permissions)
+        assert wf.top_permissions is not None
+        self.assertTrue(wf.top_permissions.is_empty, "top-level permissions must be {}")
+
+        self.assertIn("draft", wf.jobs)
+        job = wf.jobs["draft"]
+        self.assertTrue(job.checkouts, "blog-digest.yml must checkout the repository")
+        for co in job.checkouts:
+            self.assertEqual(co.persist_credentials, "false", "actions/checkout must set persist-credentials: false")
+
+        self.assertTrue(job.uses_refs)
+        for target, _ in job.uses_refs:
+            if not target.startswith("./"):
+                self.assertRegex(target, r"^[^@]+@[0-9a-f]{40}$", f"unpinned action: {target}")
+                self.assertRegex(
+                    text,
+                    re.escape(target) + r"\s+#\s*v\d+",
+                    f"missing version comment for {target}",
+                )
+
+        # Must scope repository via GITHUB_REPOSITORY#*/ rather than github.event.repository.name (unavailable on schedule)
+        self.assertIn("${GITHUB_REPOSITORY#*/}", text)
+        self.assertNotIn("github.event.repository.name", text)
+        self.assertIn("steps.creds.outputs.repo_name", text)
+        self.assertIn("RELEASE_APP_ID", text)
+        self.assertIn("RELEASE_APP_PRIVATE_KEY", text)
+        self.assertIn("git ls-remote --heads", text)
+        self.assertIn("--force-with-lease=refs/heads/${BRANCH}:${REMOTE_SHA}", text)
+
+        findings = GH_ORG_AUDIT.audit_repo_workflows_static(ROOT, "avd-ops", "proven")
+        bd_findings = [f for f in findings if "blog-digest.yml" in f.get("detail", "")]
+        self.assertEqual(bd_findings, [], f"unexpected audit findings: {bd_findings}")
 
 
 class L0SubstantiveDiffTests(unittest.TestCase):

@@ -6,6 +6,8 @@ name: blog-digest
 # a pull request for review before publishing.
 #
 # Needs "Allow GitHub Actions to create and approve pull requests" in Settings > Actions > General.
+# Uses RELEASE_APP_ID and RELEASE_APP_PRIVATE_KEY (avd-ops-release App) when configured so
+# opened PRs immediately trigger on: pull_request workflows, falling back to GITHUB_TOKEN otherwise.
 
 on:
   schedule:
@@ -19,9 +21,7 @@ on:
         description: 'End UTC date (YYYY-MM-DD, defaults to yesterday)'
         required: false
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: blog-digest
@@ -30,10 +30,13 @@ concurrency:
 jobs:
   draft:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: true  # hygiene: allow-persist-credentials
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -67,25 +70,68 @@ jobs:
         run: |
           node scripts/site/build-blog.mjs
           node --test "tests/*.test.mjs"
+      - name: Check release app credentials
+        id: creds
+        if: steps.draft.outputs.changed == 'true'
+        env:
+          APP_ID_SET: ${{ secrets.RELEASE_APP_ID != '' }}
+          APP_KEY_SET: ${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+        run: |
+          set -euo pipefail
+          echo "repo_name=${GITHUB_REPOSITORY#*/}" >> "$GITHUB_OUTPUT"
+          if [ "$APP_ID_SET" = "true" ] && [ "$APP_KEY_SET" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::RELEASE_APP_ID or RELEASE_APP_PRIVATE_KEY is not configured; falling back to GITHUB_TOKEN (PR checks may require manual approval)."
+          fi
+      - name: Mint avd-ops-release App token
+        id: app
+        if: steps.draft.outputs.changed == 'true' && steps.creds.outputs.ready == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v2.2.2
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.creds.outputs.repo_name }}
       - name: Open pull request
         if: steps.draft.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
+          APP_ACTIVE: ${{ steps.creds.outputs.ready }}
           UNTIL_DATE: ${{ steps.draft.outputs.until }}
         run: |
+          set -euo pipefail
           BRANCH="blog/weekly-${UNTIL_DATE}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BRANCH"
+          if [ "$APP_ACTIVE" = "true" ]; then
+            git config user.name "avd-ops-release[bot]"
+            git config user.email "avd-ops-release[bot]@users.noreply.github.com"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          fi
+          git checkout -B "$BRANCH"
           git add docs/blog/ site/blog/
           git commit -m "blog: weekly digest ${UNTIL_DATE}"
-          git push -f origin "$BRANCH"
-          if gh pr list --head "$BRANCH" --state open --json number --jq 'length' | grep -qx '0'; then
+          REMOTE_URL="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          REMOTE_LINE=$(git ls-remote --heads "$REMOTE_URL" "refs/heads/${BRANCH}")
+          REMOTE_SHA=${REMOTE_LINE%%[[:space:]]*}
+          git push "--force-with-lease=refs/heads/${BRANCH}:${REMOTE_SHA}" "$REMOTE_URL" "HEAD:refs/heads/${BRANCH}"
+          if gh pr list --repo "${{ github.repository }}" --head "$BRANCH" --state open --json number --jq 'length' | grep -qx '0'; then
+            BODY=$(printf '%s\n\n%s' \
+              "Automated weekly digest ending \`${UNTIL_DATE}\` across the public \`avd-ops\` repositories." \
+              "No KB entry: automated weekly blog digest generated from public repo activity.")
             gh pr create \
+              --repo "${{ github.repository }}" \
+              --base main \
+              --head "$BRANCH" \
               --title "blog: weekly digest ${UNTIL_DATE}" \
-              --body "Automated weekly digest ending \`${UNTIL_DATE}\` across the public \`avd-ops\` repositories.\n\nNo KB entry: automated weekly blog digest generated from public repo activity." \
+              --body "$BODY" \
               --label "no-kb" || \
             gh pr create \
+              --repo "${{ github.repository }}" \
+              --base main \
+              --head "$BRANCH" \
               --title "blog: weekly digest ${UNTIL_DATE}" \
-              --body "Automated weekly digest ending \`${UNTIL_DATE}\` across the public \`avd-ops\` repositories.\n\nNo KB entry: automated weekly blog digest generated from public repo activity."
+              --body "$BODY"
           fi
