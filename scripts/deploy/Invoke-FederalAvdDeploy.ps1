@@ -129,6 +129,9 @@ Executes A7 checkpoint-scoped wake-up from a paused or partially paused checkpoi
 
 .PARAMETER HmacKeyDirectory
 Optional hardened local directory containing checkpoint-hmac.key used for signing and verifying deploy-checkpoint.json.
+
+.PARAMETER ContractRoot
+Optional override root directory containing pinned contract, schema, and pricing snapshot artifacts (supports either a repo-shaped root or a flat vendored directory).
 #>
 [CmdletBinding(DefaultParameterSetName = 'Interactive')]
 param(
@@ -287,7 +290,10 @@ param(
     [Parameter(ParameterSetName = 'Teardown')]
     [Parameter(ParameterSetName = 'Pause')]
     [Parameter(ParameterSetName = 'ResumePaused')]
-    [string]$HmacKeyDirectory
+    [string]$HmacKeyDirectory,
+
+    [Parameter()]
+    [string]$ContractRoot
 )
 
 Set-StrictMode -Version Latest
@@ -348,6 +354,7 @@ try {
         ResumePaused                       = $ResumePaused
         RequireHmac                        = $RequireHmac
         HmacKeyDirectory                   = $HmacKeyDirectory
+        ContractRoot                       = $ContractRoot
         DebugRequested                     = $debugRequested
     }
 

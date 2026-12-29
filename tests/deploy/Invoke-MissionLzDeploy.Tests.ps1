@@ -25,6 +25,25 @@ BeforeAll {
         return [System.IO.Path]::GetFullPath($dir)
     }
 
+    function script:New-MlzTestLockFile {
+        param(
+            [Parameter(Mandatory)][string]$TargetPath,
+            [Parameter(Mandatory)][string]$LockPath,
+            [string]$CatalogPathLabel = ''
+        )
+        $raw = [System.IO.File]::ReadAllBytes($TargetPath)
+        $sha = 'sha256:' + ([System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($raw))).ToLowerInvariant()
+        $lockObj = [ordered]@{
+            schema      = 'avd-pricing-catalog-lock/v1'
+            catalogPath = if ([string]::IsNullOrWhiteSpace($CatalogPathLabel)) { Split-Path -Leaf $TargetPath } else { $CatalogPathLabel }
+            pricedAtUtc = '2026-12-29T16:30:00Z'
+            rawLfSha256 = $sha
+            bytes       = $raw.LongLength
+        }
+        $json = (($lockObj | ConvertTo-Json -Depth 5) -replace "`r`n", "`n") + "`n"
+        [System.IO.File]::WriteAllText($LockPath, $json, [System.Text.UTF8Encoding]::new($false))
+    }
+
     $script:SuiteTemp = New-MlzTempDir -Prefix 'mlz-suite-'
     $script:HmacKeyDir = Join-Path $script:SuiteTemp 'keys'
 
@@ -108,7 +127,8 @@ BeforeAll {
                 }
             }
         }
-        [System.IO.File]::WriteAllText((Join-Path $sdDir 'missionlz-contract.json'), ($contractObj | ConvertTo-Json -Depth 20), [System.Text.UTF8Encoding]::new($false))
+        [System.IO.File]::WriteAllText((Join-Path $sdDir 'missionlz-contract.json'), (($contractObj | ConvertTo-Json -Depth 20) -replace "`r`n", "`n"), [System.Text.UTF8Encoding]::new($false))
+        New-MlzTestLockFile -TargetPath (Join-Path $sdDir 'missionlz-contract.json') -LockPath (Join-Path $sdDir 'missionlz-contract.lock.json') -CatalogPathLabel 'site/deploy/missionlz-contract.json'
 
         $pricesObj = [ordered]@{
             schema           = 'missionlz-retail-prices/v1'
@@ -127,17 +147,25 @@ BeforeAll {
                 @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'publicIp:Static'; unit = '1 Hour'; retailPrice = 0.005 },
                 @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'publicIpPrefix:Standard'; unit = '1 Hour'; retailPrice = 0.006 },
                 @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'natGateway:Standard'; unit = '1 Hour'; retailPrice = 0.045 },
+                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'natGateway:DataProcessed'; unit = '1 GB'; retailPrice = 0.045 },
                 @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'privateEndpoint:Standard'; unit = '1 Hour'; retailPrice = 0.01 },
+                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'privateEndpoint:DataProcessed'; unit = '1 GB'; retailPrice = 0.01 },
                 @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'privateDnsZone:Zone'; unit = '1/Month'; retailPrice = 0.50 },
-                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'logAnalytics:PerGB2018'; unit = '1 GB'; retailPrice = 2.30 },
+                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'privateDns:Queries'; unit = '1M'; retailPrice = 0.40 },
+                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'logAnalytics:PerGB2018'; unit = '1 GB'; retailPrice = 2.76 },
+                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'logAnalytics:ExtendedRetention'; unit = '1 GB/Month'; retailPrice = 0.12 },
+                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'logAnalytics:BasicAuxQuery'; unit = '1 GB'; retailPrice = 0.005 },
+                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'dcr:DropProcessing'; unit = '1 GB'; retailPrice = 0.10 },
                 @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'sentinel:PerGB'; unit = '1 GB'; retailPrice = 4.76 },
                 @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'flowLogs:PerGB'; unit = '1 GB'; retailPrice = 0.50 },
                 @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'trafficAnalytics:PerGB'; unit = '1 GB'; retailPrice = 2.30 },
-                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'storage:LRS'; unit = '1 GB/Month'; retailPrice = 0.018 },
-                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'storage:GRS'; unit = '1 GB/Month'; retailPrice = 0.036 },
+                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'trafficAnalytics:PerGB10Min'; unit = '1 GB'; retailPrice = 3.50 },
+                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'network:InterAzEgress'; unit = '1 GB'; retailPrice = 0.01 },
+                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'storage:LRS'; unit = '1 GB/Month'; retailPrice = 0.0184 },
+                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'storage:GRS'; unit = '1 GB/Month'; retailPrice = 0.0368 },
                 @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'keyVault:HsmKey'; unit = '1/Month'; retailPrice = 5.0 },
                 @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'vm:Standard_D2s_v3'; unit = '1 Hour'; retailPrice = 0.188 },
-                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'vm:Standard_DS1_v2'; unit = '1 Hour'; retailPrice = 0.119 },
+                @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'vm:Standard_DS1_v2'; unit = '1 Hour'; retailPrice = 0.117 },
                 @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'cmkTempVm:Standard_D2ds_v5'; unit = '1 Hour'; retailPrice = 0.205 },
                 @{ cloud = 'commercial'; region = 'eastus2'; meterKey = 'disk:P10_LRS'; unit = '1/Month'; retailPrice = 17.92 },
 
@@ -146,26 +174,35 @@ BeforeAll {
                 @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'nva:DataProcessed'; unit = '1 GB'; retailPrice = 0.02 },
                 @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'bastion:Standard'; unit = '1 Hour'; retailPrice = 0.362 },
                 @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'vpnGateway:VpnGw2'; unit = '1 Hour'; retailPrice = 0.61 },
-                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'vpnGateway:S2SConnection'; unit = '1 Hour'; retailPrice = 0.019 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'vpnGateway:S2SConnection'; unit = '1 Hour'; retailPrice = 0.01875 },
                 @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'publicIp:Static'; unit = '1 Hour'; retailPrice = 0.006 },
                 @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'publicIpPrefix:Standard'; unit = '1 Hour'; retailPrice = 0.0072 },
                 @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'natGateway:Standard'; unit = '1 Hour'; retailPrice = 0.054 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'natGateway:DataProcessed'; unit = '1 GB'; retailPrice = 0.0562 },
                 @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'privateEndpoint:Standard'; unit = '1 Hour'; retailPrice = 0.012 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'privateEndpoint:DataProcessed'; unit = '1 GB'; retailPrice = 0.0125 },
                 @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'privateDnsZone:Zone'; unit = '1/Month'; retailPrice = 0.50 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'privateDns:Queries'; unit = '1M'; retailPrice = 0.50 },
                 @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'logAnalytics:PerGB2018'; unit = '1 GB'; retailPrice = 2.88 },
-                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'sentinel:PerGB'; unit = '1 GB'; retailPrice = 5.95 },
-                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'flowLogs:PerGB'; unit = '1 GB'; retailPrice = 0.60 },
-                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'trafficAnalytics:PerGB'; unit = '1 GB'; retailPrice = 3.50 },
-                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'storage:LRS'; unit = '1 GB/Month'; retailPrice = 0.022 },
-                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'storage:GRS'; unit = '1 GB/Month'; retailPrice = 0.044 },
-                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'keyVault:HsmKey'; unit = '1/Month'; retailPrice = 6.0 },
-                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'vm:Standard_D2s_v3'; unit = '1 Hour'; retailPrice = 0.235 },
-                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'vm:Standard_DS1_v2'; unit = '1 Hour'; retailPrice = 0.149 },
-                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'cmkTempVm:Standard_D2ds_v5'; unit = '1 Hour'; retailPrice = 0.256 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'logAnalytics:ExtendedRetention'; unit = '1 GB/Month'; retailPrice = 0.13 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'logAnalytics:BasicAuxQuery'; unit = '1 GB'; retailPrice = 0.00625 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'dcr:DropProcessing'; unit = '1 GB'; retailPrice = 0.125 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'sentinel:PerGB'; unit = '1 GB'; retailPrice = 5.38 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'flowLogs:PerGB'; unit = '1 GB'; retailPrice = 0.625 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'trafficAnalytics:PerGB'; unit = '1 GB'; retailPrice = 2.875 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'trafficAnalytics:PerGB10Min'; unit = '1 GB'; retailPrice = 4.38 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'network:InterAzEgress'; unit = '1 GB'; retailPrice = 0 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'storage:LRS'; unit = '1 GB/Month'; retailPrice = 0.0296 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'storage:GRS'; unit = '1 GB/Month'; retailPrice = 0.0592 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'keyVault:HsmKey'; unit = '1/Month'; retailPrice = 6.25 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'vm:Standard_D2s_v3'; unit = '1 Hour'; retailPrice = 0.218 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'vm:Standard_DS1_v2'; unit = '1 Hour'; retailPrice = 0.146 },
+                @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'cmkTempVm:Standard_D2ds_v5'; unit = '1 Hour'; retailPrice = 0.235 },
                 @{ cloud = 'usgov'; region = 'usgovvirginia'; meterKey = 'disk:P10_LRS'; unit = '1/Month'; retailPrice = 23.66 }
             )
         }
-        [System.IO.File]::WriteAllText((Join-Path $sdDir 'missionlz-retail-prices.snapshot.json'), ($pricesObj | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+        [System.IO.File]::WriteAllText((Join-Path $sdDir 'missionlz-retail-prices.snapshot.json'), (($pricesObj | ConvertTo-Json -Depth 10) -replace "`r`n", "`n"), [System.Text.UTF8Encoding]::new($false))
+        New-MlzTestLockFile -TargetPath (Join-Path $sdDir 'missionlz-retail-prices.snapshot.json') -LockPath (Join-Path $sdDir 'missionlz-retail-prices.lock.json') -CatalogPathLabel 'site/deploy/missionlz-retail-prices.snapshot.json'
     }
 
     # Global untyped Az.* stubs so Pester mocks never collide with preinstalled Az module parameter sets
@@ -181,6 +218,7 @@ BeforeAll {
         'Get-AzKeyVault'                          = 'param($VaultName, $Location, [switch]$InRemovedState, $DefaultProfile)'
         'Get-AzKeyVaultSecret'                    = 'param($VaultName, $Name, $DefaultProfile)'
         'Remove-AzKeyVault'                       = 'param($VaultName, $ResourceGroupName, $Location, [switch]$InRemovedState, [switch]$Force, $DefaultProfile)'
+        'Get-AzKeyVaultManagedHsm'                = 'param($Name, $Location, [switch]$InRemovedState, $DefaultProfile)'
         'Get-AzSubscriptionDeploymentWhatIfResult'= 'param($Name, $Location, $TemplateFile, $TemplateParameterFile, $DefaultProfile, $sharedKey, $addsAdministratorPassword, $addsSafeModeAdminPassword, $windowsVmAdminPassword, $linuxVmAdminPasswordOrKey)'
         'New-AzSubscriptionDeployment'            = 'param($Name, $Location, $TemplateFile, $TemplateParameterFile, $DefaultProfile, $sharedKey, $addsAdministratorPassword, $addsSafeModeAdminPassword, $windowsVmAdminPassword, $linuxVmAdminPasswordOrKey)'
         'Get-AzSubscriptionDeploymentOperation'   = 'param($DeploymentName, $DefaultProfile)'
@@ -194,6 +232,8 @@ BeforeAll {
         'Remove-AzVM'                             = 'param($ResourceGroupName, $Name, [switch]$Force, $DefaultProfile)'
         'Get-AzDisk'                              = 'param($ResourceGroupName, $DefaultProfile)'
         'Remove-AzDisk'                           = 'param($ResourceGroupName, $Name, [switch]$Force, $DefaultProfile)'
+        'Get-AzNetworkInterface'                  = 'param($ResourceGroupName, $DefaultProfile)'
+        'Remove-AzNetworkInterface'               = 'param($ResourceGroupName, $Name, [switch]$Force, $DefaultProfile)'
         'Get-AzFirewall'                          = 'param($ResourceGroupName, $Name, $DefaultProfile)'
         'Set-AzFirewall'                          = 'param($AzureFirewall, $DefaultProfile)'
         'Remove-AzFirewall'                       = 'param($ResourceGroupName, $Name, [switch]$Force, $DefaultProfile)'
@@ -224,7 +264,7 @@ BeforeAll {
         'Remove-AzResourceLock'                   = 'param($LockId, [switch]$Force, $DefaultProfile)'
         'Remove-AzPolicyAssignment'               = 'param($Id, $DefaultProfile)'
         'Get-AzResource'                          = 'param($ResourceGroupName, $ResourceType, $DefaultProfile)'
-        'Get-AzResourceGroup'                     = 'param($Name, $DefaultProfile)'
+        'Get-AzResourceGroup'                     = 'param($Name, $Tag, $DefaultProfile)'
         'Remove-AzResourceGroup'                  = 'param($Name, [switch]$Force, $DefaultProfile)'
         'Get-AzSubscription'                      = 'param($SubscriptionId, $DefaultProfile)'
     }
@@ -541,6 +581,7 @@ Describe 'Test-MissionLzPreflight Checks' {
         Mock -ModuleName MissionLzDeploy Get-AzRoleAssignment { @([pscustomobject]@{ RoleDefinitionName = 'Owner' }) }
         Mock -ModuleName MissionLzDeploy Get-AzVMUsage {
             @(
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'cores'; LocalizedValue = 'Total Regional vCPUs' }; CurrentValue = 0; Limit = 20 },
                 [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDDSv5Family' }; CurrentValue = 0; Limit = 10 },
                 [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDSv3Family' }; CurrentValue = 0; Limit = 10 },
                 [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDSv2Family' }; CurrentValue = 0; Limit = 10 }
@@ -550,6 +591,13 @@ Describe 'Test-MissionLzPreflight Checks' {
             @(
                 [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'PublicIPAddresses' }; CurrentValue = 0; Limit = 20 },
                 [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'PublicIPPrefixes' }; CurrentValue = 0; Limit = 5 }
+            )
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzComputeResourceSku {
+            @(
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2ds_v5'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2', '3') }) },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2s_v3'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2', '3') }) },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_DS1_v2'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2', '3') }) }
             )
         }
         Mock -ModuleName MissionLzDeploy Get-AzKeyVault { @() }
@@ -625,7 +673,7 @@ Describe 'Get-MissionLzCostEstimate Fail-Closed Snapshot Engine' {
         $cfg = New-BaseMlzConfig
         $est = Get-MissionLzCostEstimate -Config $cfg -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
         $est['canApproveGoBatch'] | Should -BeTrue
-        $est['logAnalyticsOverrunUsd'] | Should -Be 5.0D
+        $est['logAnalyticsOverrunUsd'] | Should -Be 2.76D
         $peLine = @($est['lineItems'] | Where-Object { $_['meterKey'] -eq 'privateEndpoint:Standard' })[0]
         $peLine['quantity'] | Should -Be 14
         $dnsLine = @($est['lineItems'] | Where-Object { $_['meterKey'] -eq 'privateDnsZone:Zone' })[0]
@@ -987,6 +1035,7 @@ Describe 'Invoke-MissionLzTeardown Safety Gates & Ordered M.1..M.8 Execution' {
         Mock -ModuleName MissionLzDeploy Set-AzVirtualNetwork { $script:CallOrder.Add('DetachNatGw') }
         Mock -ModuleName MissionLzDeploy Remove-AzNatGateway { $script:CallOrder.Add('RemoveNatGw') }
         Mock -ModuleName MissionLzDeploy Get-AzVM { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkInterface { @() }
         Mock -ModuleName MissionLzDeploy Get-AzResource { @() }
         Mock -ModuleName MissionLzDeploy Get-AzDisk { @() }
         Mock -ModuleName MissionLzDeploy Remove-AzNetworkWatcherFlowLog { $script:CallOrder.Add('RemoveFlowLog') }
@@ -1000,17 +1049,38 @@ Describe 'Invoke-MissionLzTeardown Safety Gates & Ordered M.1..M.8 Execution' {
             }
             $script:CallOrder.Add('SoftDeleteKv')
         }
-        Mock -ModuleName MissionLzDeploy Get-AzResourceGroup { param($Name) [pscustomobject]@{ ResourceGroupName = $Name } }
-        Mock -ModuleName MissionLzDeploy Remove-AzResourceGroup { param($Name) $script:CallOrder.Add("RemoveRg:$Name") }
+        $script:RemovedRgs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        Mock -ModuleName MissionLzDeploy Get-AzResourceGroup {
+            param($Name, $Tag)
+            if (-not [string]::IsNullOrWhiteSpace($Name)) {
+                if ($script:RemovedRgs.Contains($Name)) { return $null }
+                return [pscustomobject]@{ ResourceGroupName = $Name; ResourceId = "/subscriptions/$hSub/resourceGroups/$Name"; Tags = @{ 'avdops-lab-run' = 'mlz-lab-01' } }
+            }
+            $rem = @()
+            foreach ($rn in @('rg-mlz01-hub', 'rg-mlz01-ops')) {
+                if (-not $script:RemovedRgs.Contains($rn)) {
+                    $rem += [pscustomobject]@{ ResourceGroupName = $rn; ResourceId = "/subscriptions/$hSub/resourceGroups/$rn"; Tags = @{ 'avdops-lab-run' = 'mlz-lab-01' } }
+                }
+            }
+            return $rem
+        }
+        Mock -ModuleName MissionLzDeploy Remove-AzResourceGroup {
+            param($Name)
+            [void]$script:RemovedRgs.Add($Name)
+            $script:CallOrder.Add("RemoveRg:$Name")
+        }
 
         $tdRes = Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot
-        $tdRes.ExitCode | Should -Be 0
+        $tdRes.ExitCode | Should -Be 2
         @($tdRes.ExecutedSteps) | Should -Be @('M.1', 'M.2', 'M.3', 'M.4', 'M.5', 'M.6', 'M.7', 'M.8')
         $script:CallOrder.IndexOf('DetachNatGw') | Should -BeLessThan $script:CallOrder.IndexOf('RemoveNatGw')
         $script:CallOrder.IndexOf('RemoveFlowLog') | Should -BeLessThan $script:CallOrder.IndexOf('RemoveStorage')
         $tdRes.SoftDeletedKeyVaults.Count | Should -Be 1
+        $tdRes.SoftDeletedKeyVaults[0]['resourceId'] | Should -Be $kvId
         $tdRes.SoftDeletedKeyVaults[0]['state'] | Should -Be 'softDeletedPurgeProtected'
         $tdRes.SoftDeletedKeyVaults[0]['standingChargeUsd'] | Should -Be 0
+        @($tdRes.BlockedResources).Count | Should -Be 1
+        @($tdRes.UnexpectedResiduals).Count | Should -Be 0
     }
 
     It 'enforces vpnGateway [SecureString] sharedKey splatting and external LAW diagnostic / -ForceRemoveExternalPeerings teardown gates' {
@@ -1222,5 +1292,855 @@ Describe 'PR #536 Copilot Review Regressions' {
         }
         { Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -Unattended -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot } | Should -Throw '*failed out-of-band Test-IsLabSubscription check*'
         $script:SeenUnattendedFlag | Should -BeTrue
+    }
+}
+
+Describe 'Wave 2A: Preflight Fail-Closed Quotas, Cores, and SKU Restrictions' {
+    BeforeEach {
+        Mock -ModuleName MissionLzDeploy Get-AzProviderFeature { [pscustomobject]@{ RegistrationState = 'Registered' } }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceProvider {
+            @(
+                'Microsoft.Authorization','Microsoft.Compute','Microsoft.KeyVault','Microsoft.ManagedIdentity',
+                'Microsoft.Network','Microsoft.OperationalInsights','Microsoft.OperationsManagement','Microsoft.Insights','Microsoft.Security',
+                'Microsoft.Storage','Microsoft.PolicyInsights','Microsoft.Resources','Microsoft.SecurityInsights'
+            ) | ForEach-Object { [pscustomobject]@{ ProviderNamespace = $_; RegistrationState = 'Registered' } }
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzRoleAssignment { @([pscustomobject]@{ RoleDefinitionName = 'Owner' }) }
+        Mock -ModuleName MissionLzDeploy Get-AzVMUsage {
+            @(
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'cores'; LocalizedValue = 'Total Regional vCPUs' }; CurrentValue = 0; Limit = 20 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDDSv5Family' }; CurrentValue = 0; Limit = 10 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDSv3Family' }; CurrentValue = 0; Limit = 10 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDSv2Family' }; CurrentValue = 0; Limit = 10 }
+            )
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkUsage {
+            @(
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'PublicIPAddresses' }; CurrentValue = 0; Limit = 20 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'PublicIPPrefixes' }; CurrentValue = 0; Limit = 5 }
+            )
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzComputeResourceSku {
+            @(
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2ds_v5'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2', '3') }) },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2s_v3'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2', '3') }) },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_DS1_v2'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2', '3') }) }
+            )
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault { @() }
+    }
+
+    It 'fails closed on Get-AzVMUsage / Get-AzNetworkUsage / Get-AzComputeResourceSku exceptions and missing quota entries' {
+        $cfg = New-BaseMlzConfig @{ deployHubNatGateway = $true }
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+
+        Mock -ModuleName MissionLzDeploy Get-AzVMUsage { throw 'Simulated VM quota API 429' }
+        $pf1 = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pf1.Passed | Should -BeFalse
+        ($pf1.Errors -join "`n") | Should -Match 'failed to query VM vCPU quotas.*429'
+
+        Mock -ModuleName MissionLzDeploy Get-AzVMUsage {
+            @([pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDDSv5Family' }; CurrentValue = 0; Limit = 10 })
+        }
+        $pfCoresMissing = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfCoresMissing.Passed | Should -BeFalse
+        ($pfCoresMissing.Errors -join "`n") | Should -Match "Total Regional vCPUs \('cores'\) quota entry not returned"
+
+        Mock -ModuleName MissionLzDeploy Get-AzVMUsage {
+            @([pscustomobject]@{ Name = [pscustomobject]@{ Value = 'cores'; LocalizedValue = 'Total Regional vCPUs' }; CurrentValue = 19; Limit = 20 })
+        }
+        $pfCoresLow = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfCoresLow.Passed | Should -BeFalse
+        ($pfCoresLow.Errors -join "`n") | Should -Match "insufficient Total Regional vCPUs \('cores'\)"
+        ($pfCoresLow.Errors -join "`n") | Should -Match "VM usage quota entry 'standardDDSv5Family' not returned"
+
+        Mock -ModuleName MissionLzDeploy Get-AzVMUsage {
+            @(
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'cores'; LocalizedValue = 'Total Regional vCPUs' }; CurrentValue = 0; Limit = 20 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDDSv5Family' }; CurrentValue = 0; Limit = 10 }
+            )
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkUsage { @() }
+        $pfNetMissing = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfNetMissing.Passed | Should -BeFalse
+        ($pfNetMissing.Errors -join "`n") | Should -Match 'PublicIPAddresses quota entry not returned'
+        ($pfNetMissing.Errors -join "`n") | Should -Match 'PublicIPPrefixes quota entry not returned'
+
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkUsage { throw 'Network usage timeout' }
+        $pfNetErr = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfNetErr.Passed | Should -BeFalse
+        ($pfNetErr.Errors -join "`n") | Should -Match 'failed to query Network quotas'
+    }
+
+    It 'validates SKU existence and Restrictions (NotAvailableForSubscription and all zones restricted) across Hub and Identity' {
+        $cfg = New-BaseMlzConfig @{
+            deployWindowsVirtualMachine         = $true
+            deployLinuxVirtualMachine           = $true
+            deployIdentity                      = $true
+            deployActiveDirectoryDomainServices = $true
+            addsDomainName                      = 'corp.contoso.com'
+            identitySubscriptionId              = $script:SubOps
+            approvedSubscriptions               = @($script:SubHub, $script:SubOps)
+        }
+        $ctxs = @{
+            $script:SubHub = New-MockMlzContext -SubId $script:SubHub
+            $script:SubOps = New-MockMlzContext -SubId $script:SubOps
+        }
+
+        # Missing Standard_DS1_v2 and NotAvailableForSubscription on Standard_D2s_v3
+        Mock -ModuleName MissionLzDeploy Get-AzComputeResourceSku {
+            @(
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2ds_v5'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2') }) },
+                [pscustomobject]@{
+                    ResourceType = 'virtualMachines'
+                    Name         = 'Standard_D2s_v3'
+                    Restrictions = @([pscustomobject]@{ ReasonCode = 'NotAvailableForSubscription'; Type = 'Location' })
+                    LocationInfo = @([pscustomobject]@{ Zones = @('1', '2') })
+                }
+            )
+        }
+        $pfSku = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfSku.Passed | Should -BeFalse
+        ($pfSku.Errors -join "`n") | Should -Match "Standard_DS1_v2.*not available"
+        ($pfSku.Errors -join "`n") | Should -Match "Standard_D2s_v3.*NotAvailableForSubscription"
+
+        # All zones restricted on Standard_D2ds_v5
+        Mock -ModuleName MissionLzDeploy Get-AzComputeResourceSku {
+            @(
+                [pscustomobject]@{
+                    ResourceType = 'virtualMachines'
+                    Name         = 'Standard_D2ds_v5'
+                    LocationInfo = @([pscustomobject]@{ Zones = @('1', '2') })
+                    Restrictions = @([pscustomobject]@{ ReasonCode = 'NotAvailableForSubscription'; Type = 'Zone'; RestrictionInfo = [pscustomobject]@{ Zones = @('1', '2') } })
+                },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2s_v3'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2') }) },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_DS1_v2'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2') }) }
+            )
+        }
+        $pfZone = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfZone.Passed | Should -BeFalse
+        ($pfZone.Errors -join "`n") | Should -Match 'NotAvailableForSubscription|all availability zones restricted'
+    }
+}
+
+Describe 'Wave 2A: Cost Engine (7 Shared Meters, Overrun Scaling, LA Cap, LivePricing, Pause Monthly Burn)' {
+    It 'emits and discloses the 7 shared meters + trafficAnalytics:PerGB10Min, caps LA/Sentinel monthly744hUsd at 31*laDailyGb, and keeps writtenCostEstimate schema-strict' {
+        $cfg = New-BaseMlzConfig @{
+            horizonHours                          = 4
+            logAnalyticsDailyQuotaGb              = 0.05
+            deploySentinel                        = $true
+            deployHubNatGateway                   = $true
+            deployNetworkWatcherTrafficAnalytics  = $true
+        }
+        $est = Get-MissionLzCostEstimate -Config $cfg -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $est['canApproveGoBatch'] | Should -BeTrue
+        $est['logAnalyticsOverrunUsd'] | Should -Be 7.52D
+
+        $keys = @($est['lineItems'] | ForEach-Object { $_['meterKey'] })
+        foreach ($expectedMk in @('privateEndpoint:DataProcessed', 'privateDns:Queries', 'network:InterAzEgress', 'dcr:DropProcessing', 'natGateway:DataProcessed', 'trafficAnalytics:PerGB')) {
+            $keys | Should -Contain $expectedMk
+        }
+        $discKeys = @($est['disclosedMeters'] | ForEach-Object { $_['meterKey'] })
+        $discKeys | Should -Contain 'trafficAnalytics:PerGB10Min'
+        $discKeys | Should -Contain 'logAnalytics:ExtendedRetention'
+        $discKeys | Should -Contain 'logAnalytics:BasicAuxQuery'
+
+        # LA and default Sentinel monthly744hUsd MUST be capped at 31 * 0.05 = 1.55 GB (NOT 186 * 0.05 = 9.3 GB)
+        $laLine = @($est['lineItems'] | Where-Object { $_['meterKey'] -eq 'logAnalytics:PerGB2018' })[0]
+        $laLine['monthly744hUsd'] | Should -Be ([math]::Round(2.76D * 1.55D, 4))
+        $sentLine = @($est['lineItems'] | Where-Object { $_['meterKey'] -eq 'sentinel:PerGB' })[0]
+        $sentLine['monthly744hUsd'] | Should -Be ([math]::Round(4.76D * 1.55D, 4))
+
+        # UsageAssumptions switches to trafficAnalytics:PerGB10Min and bills ExtendedRetention / BasicAuxQuery when > 0
+        $estUa = Get-MissionLzCostEstimate -Config $cfg -UsageAssumptions @{
+            trafficAnalytics10Min           = $true
+            logAnalyticsExtendedRetentionGb = 10
+            logAnalyticsBasicAuxQueryGb     = 5
+            privateDnsQueryCount            = 2000000
+        } -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $uaKeys = @($estUa['lineItems'] | ForEach-Object { $_['meterKey'] })
+        $uaKeys | Should -Contain 'trafficAnalytics:PerGB10Min'
+        $uaKeys | Should -Contain 'logAnalytics:ExtendedRetention'
+        $uaKeys | Should -Contain 'logAnalytics:BasicAuxQuery'
+        (@($estUa['lineItems'] | Where-Object { $_['meterKey'] -eq 'privateDns:Queries' })[0]['quantity']) | Should -Be 2D
+
+        # writtenCostEstimate omits disclosedMeters & liveFallbackReason and passes missionlz-checkpoint.schema.json
+        $wce = ConvertTo-MissionLzWrittenCostEstimate -Estimate $est -Config $cfg
+        $wce.Contains('disclosedMeters') | Should -BeFalse
+        $wce.Contains('liveFallbackReason') | Should -BeFalse
+        $cpSchema = Read-DeployJsonSafe -Path (Join-Path $script:RepoRoot 'site/deploy/missionlz-checkpoint.schema.json')
+        $wceCheck = Test-DeployJsonSchema -Data $wce -Schema $cpSchema['$defs']['writtenCostEstimate'] -RootSchema $cpSchema
+        $wceCheck.Valid | Should -BeTrue -Because ($wceCheck.Errors -join '; ')
+    }
+
+    It 'scales logAnalyticsOverrunUsd across regions/Sentinel, honors explicit overrides, and resolves $0 usgovarizona InterAzEgress' {
+        $estCen = Get-MissionLzCostEstimate -Config (New-BaseMlzConfig @{ location = 'centralus'; deploySentinel = $true }) -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $estCen['logAnalyticsOverrunUsd'] | Should -Be 7.98D
+
+        $estVa = Get-MissionLzCostEstimate -Config (New-BaseMlzConfig @{ cloud = 'usgov'; location = 'usgovvirginia'; deploySentinel = $false }) -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $estVa['logAnalyticsOverrunUsd'] | Should -Be 2.88D
+        $estVaSent = Get-MissionLzCostEstimate -Config (New-BaseMlzConfig @{ cloud = 'usgov'; location = 'usgovvirginia'; deploySentinel = $true }) -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $estVaSent['logAnalyticsOverrunUsd'] | Should -Be 8.26D
+
+        if (Test-Path -LiteralPath (Join-Path $script:TestRepoRoot 'site/deploy/missionlz-retail-prices.snapshot.json')) {
+            $estAz = Get-MissionLzCostEstimate -Config (New-BaseMlzConfig @{ cloud = 'usgov'; location = 'usgovarizona'; deploySentinel = $true }) -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+            $estAz['canApproveGoBatch'] | Should -BeTrue
+            @($estAz['missingMeters']).Count | Should -Be 0
+            $estAz['logAnalyticsOverrunUsd'] | Should -Be 8.26D
+            (@($estAz['lineItems'] | Where-Object { $_['meterKey'] -eq 'network:InterAzEgress' })[0]['unitPriceUsd']) | Should -Be 0D
+        }
+
+        $estOvr = Get-MissionLzCostEstimate -Config (New-BaseMlzConfig @{ logAnalyticsOverrunUsd = 9.25 }) -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $estOvr['logAnalyticsOverrunUsd'] | Should -Be 9.25D
+        { Get-MissionLzCostEstimate -Config (New-BaseMlzConfig @{ logAnalyticsOverrunUsd = -1 }) -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot } | Should -Throw '*Invalid logAnalyticsOverrunUsd*'
+    }
+
+    It 'fails closed canApproveGoBatch=false when a disclosed meter price is missing' {
+        $cfg = New-BaseMlzConfig @{ deployNetworkWatcherTrafficAnalytics = $true }
+        $badPrices = Get-MissionLzPrices -Config $cfg -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $badPrices.Items.Remove('trafficAnalytics:PerGB10Min')
+        $est = Get-MissionLzCostEstimate -Config $cfg -PriceData $badPrices -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $est['canApproveGoBatch'] | Should -BeFalse
+        @($est['missingMeters']) | Should -Contain 'commercial:eastus2:trafficAnalytics:PerGB10Min'
+    }
+
+    It 'supports Get-MissionLzPrices -LivePricing with regional isPrimaryMeterRegion=false fallback, graduated 1M DNS tiers, atomic fallback, and unattended policy' {
+        $cfg = New-BaseMlzConfig @{ deployWindowsVirtualMachine = $true }
+        $capturedUrls = [System.Collections.Generic.List[string]]::new()
+        $okReq = {
+            param($url, $handler)
+            $capturedUrls.Add($url)
+            $decoded = [Uri]::UnescapeDataString($url)
+            if ($decoded -match 'Standard_DS1_v2') {
+                return [pscustomobject]@{
+                    StatusCode = 200
+                    Body       = (@{
+                        Items = @(
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $false; armRegionName = 'eastus2'; retailPrice = 0.02; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0; skuName = 'DS1_v2 Spot'; meterName = 'DS1_v2 Spot'; productName = 'Virtual Machines Dv2 Series Windows' },
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $false; armRegionName = 'eastus2'; retailPrice = 0.07; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0; skuName = 'DS1_v2'; meterName = 'DS1_v2'; productName = 'Virtual Machines Dv2 Series' },
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $false; armRegionName = 'eastus2'; retailPrice = 0.119; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0; skuName = 'DS1_v2'; meterName = 'DS1_v2'; productName = 'Virtual Machines Dv2 Series Windows' }
+                        )
+                        NextPageLink = $null
+                    } | ConvertTo-Json -Depth 6)
+                }
+            }
+            if ($decoded -match 'Hot LRS') {
+                return [pscustomobject]@{
+                    StatusCode = 200
+                    Body       = (@{
+                        Items = @(
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $false; armRegionName = 'eastus2'; retailPrice = 0.0184; unitOfMeasure = '1 GB/Month'; tierMinimumUnits = 0 }
+                        )
+                        NextPageLink = $null
+                    } | ConvertTo-Json -Depth 5)
+                }
+            }
+            if ($decoded -match 'Private Queries') {
+                return [pscustomobject]@{
+                    StatusCode = 200
+                    Body       = (@{
+                        Items = @(
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.40; unitOfMeasure = '1M'; tierMinimumUnits = 0 },
+                            @{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 0.20; unitOfMeasure = '1M'; tierMinimumUnits = 1000 }
+                        )
+                        NextPageLink = $null
+                    } | ConvertTo-Json -Depth 5)
+                }
+            }
+            $unit = if ($decoded -match 'P10 LRS|Private Zone|HSM-protected') { '1/Month' } elseif ($decoded -match 'Data Retention') { '1 GB/Month' } elseif ($decoded -match 'Data Processed|Transfer Out|Data Emitted|Ingestion|Flow Logs|Traffic Analytics|Search Queries|Pay-as-you-go Analysis') { '1 GB' } else { '1 Hour' }
+            $price = if ($decoded -match 'Analytics Logs Data Ingestion') { 2.76 } else { 0.50 }
+            return [pscustomobject]@{
+                StatusCode = 200
+                Body       = (@{
+                    Items        = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; armRegionName = 'eastus2'; retailPrice = $price; unitOfMeasure = $unit; tierMinimumUnits = 0 })
+                    NextPageLink = $null
+                } | ConvertTo-Json -Depth 5)
+            }
+        }
+        $livePrices = Get-MissionLzPrices -Config $cfg -LivePricing -NowUtc $script:FixedNow -HttpRequester $okReq -RepoRoot $script:TestRepoRoot
+        $livePrices.UsedLive | Should -BeTrue
+        $livePrices.PriceSource | Should -Be 'azure-retail-prices-live'
+        $livePrices.Items['vm:Standard_DS1_v2']['retailPrice'] | Should -Be 0.119D
+        $livePrices.Items['storage:LRS']['retailPrice'] | Should -Be 0.0184D
+        $livePrices.Items['privateDns:Queries']['retailPrice'] | Should -Be 0.40D
+        $capturedUrls[0] | Should -Match "api-version=2023-01-01-preview"
+        $capturedUrls[0] | Should -Match "currencyCode='USD'"
+        $capturedUrls[0] | Should -Match "meterRegion='primary'"
+
+        # Untrusted NextPageLink triggers atomic snapshot fallback & throws in -Unattended
+        $badNextReq = {
+            param($url, $handler)
+            return [pscustomobject]@{
+                StatusCode = 200
+                Body       = (@{
+                    Items        = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = 1.25; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0 })
+                    NextPageLink = 'https://evil.example/api/retail/prices'
+                } | ConvertTo-Json -Depth 5)
+            }
+        }
+        $fbPrices = Get-MissionLzPrices -Config $cfg -LivePricing -NowUtc $script:FixedNow -HttpRequester $badNextReq -RepoRoot $script:TestRepoRoot
+        $fbPrices.UsedLive | Should -BeFalse
+        $fbPrices.FallbackReason | Should -Match 'NextPageLink'
+        { Get-MissionLzCostEstimate -Config $cfg -LivePricing -Unattended -NowUtc $script:FixedNow -HttpRequester $badNextReq -RepoRoot $script:TestRepoRoot } | Should -Throw '*Unattended -LivePricing fell back*'
+
+        # US Gov stays on snapshot even with -LivePricing -Unattended
+        $govCfg = New-BaseMlzConfig @{ cloud = 'usgov'; location = 'usgovvirginia' }
+        $govEst = Get-MissionLzCostEstimate -Config $govCfg -LivePricing -Unattended -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot -WarningAction SilentlyContinue
+        $govEst['canApproveGoBatch'] | Should -BeTrue
+        $govEst['liveFallbackReason'] | Should -Match 'commercial cloud'
+    }
+
+    It 'persists schema-valid pausedStandingMonthlyUsd (fixed monthly + 744h standing hourly, excluding deallocated FW/VMs) in Invoke-MissionLzPause' {
+        $pDir = Join-Path $script:SuiteTemp 'pause-monthly-test'
+        [void](New-HardenedDirectory -Path $pDir)
+        $cfg = New-BaseMlzConfig
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $pDir
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+        $hubVnetId = "/subscriptions/$($script:SubHub)/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $pip1 = "/subscriptions/$($script:SubHub)/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/publicIPAddresses/pip-client-1"
+        $mockFw = [pscustomobject]@{
+            Name             = 'afw-mlz01-hub'
+            IpConfigurations = @([pscustomobject]@{ Name = 'ipconfig-client'; PrivateIPAddress = '10.0.128.4'; Subnet = [pscustomobject]@{ Id = "$hubVnetId/subnets/AzureFirewallSubnet" }; PublicIPAddress = [pscustomobject]@{ Id = $pip1 } })
+        }
+        $mockFw | Add-Member -MemberType ScriptMethod -Name Deallocate -Value { }
+        Mock -ModuleName MissionLzDeploy Get-AzFirewall { $mockFw }
+        Mock -ModuleName MissionLzDeploy Set-AzFirewall { }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+
+        $pRes = Invoke-MissionLzPause -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubHub) -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pRes.PausedStandingHourlyUsd | Should -Be 0.15D   # 14 * 0.01 + 2 * 0.005
+        # Fixed monthly: 15*0.50 (7.50) + 1*5.00 (5.00) + 30*0.0184 (0.552) = 13.052 + 744*0.15 (111.60) = 124.65
+        $pRes.PausedStandingMonthlyUsd | Should -Be 124.65D
+        $pRes.CheckpointData['pausedState']['pausedStandingMonthlyUsd'] | Should -Be 124.65D
+        $cpSchema = Read-DeployJsonSafe -Path (Join-Path $script:RepoRoot 'site/deploy/missionlz-checkpoint.schema.json')
+        $psCheck = Test-DeployJsonSchema -Data $pRes.CheckpointData['pausedState'] -Schema $cpSchema['$defs']['pausedState'] -RootSchema $cpSchema
+        $psCheck.Valid | Should -BeTrue -Because ($psCheck.Errors -join '; ')
+    }
+}
+
+Describe 'Wave 2A: Fail-Closed Teardown M.1-M.8, Defender Multi-Plan, NIC/FlowLog/LAW Sweep & Exit Codes 0/1/2' {
+    It 'resets only owned and configured Defender plans + policyAssignments in M.1 and fails closed on errors' {
+        $mDir = Join-Path $script:SuiteTemp 'm1-defender-test'
+        [void](New-HardenedDirectory -Path $mDir)
+        $cfg = New-BaseMlzConfig @{ deployDefender = $true; defenderSkuTier = 'Free'; deployDefenderPlans = @('VirtualMachines', 'KeyVaults') }
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $mDir
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+        $hSub = $script:SubHub
+        $hubVnetId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $ownedPlan = "/subscriptions/$hSub/providers/Microsoft.Security/pricings/StorageAccounts"
+        $ownedPolicy = "/subscriptions/$hSub/providers/Microsoft.Authorization/policyAssignments/mcsb-mlz"
+
+        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { [pscustomobject]@{ Verified = $true; Source = 'subscription-tag' } }
+        Mock -ModuleName MissionLzDeploy Get-RecursiveDeploymentResources {
+            [pscustomobject]@{ ResourceGroups = @('rg-mlz01-hub'); ResourceIds = @($hubVnetId, $ownedPlan, $ownedPolicy) }
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzPrivateDnsVirtualNetworkLink { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceLock { @() }
+        Mock -ModuleName MissionLzDeploy Remove-AzPolicyAssignment { }
+        Mock -ModuleName MissionLzDeploy Invoke-AzRestMethod {
+            param($Method, $Path)
+            if ($Method -eq 'PUT' -and $Path -match 'Microsoft\.Security/pricings/KeyVaults') {
+                return [pscustomobject]@{ StatusCode = 403; Content = '{}' }
+            }
+            return [pscustomobject]@{ StatusCode = 200; Content = '{}' }
+        }
+
+        { Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot } | Should -Throw '*M.1 NOT marked complete*'
+        Should -Invoke -ModuleName MissionLzDeploy Invoke-AzRestMethod -ParameterFilter { $Method -eq 'GET' -and $Path -match 'Microsoft\.Security/pricings' } -Times 0
+        Should -Invoke -ModuleName MissionLzDeploy Invoke-AzRestMethod -ParameterFilter { $Method -eq 'PUT' -and $Path -match 'Microsoft\.Security/pricings/StorageAccounts' } -Times 1
+        Should -Invoke -ModuleName MissionLzDeploy Invoke-AzRestMethod -ParameterFilter { $Method -eq 'PUT' -and $Path -match 'Microsoft\.Security/pricings/VirtualMachines' } -Times 1
+        Should -Invoke -ModuleName MissionLzDeploy Invoke-AzRestMethod -ParameterFilter { $Method -eq 'PUT' -and $Path -match 'Microsoft\.Security/pricings/KeyVaults' } -Times 1
+        Should -Invoke -ModuleName MissionLzDeploy Remove-AzPolicyAssignment -ParameterFilter { $Id -eq $ownedPolicy } -Times 1
+    }
+
+    It 'fails closed on M.3 NIC RBAC failure and M.7 active Key Vault delete failure without marking steps complete' {
+        $fDir = Join-Path $script:SuiteTemp 'm3-m7-fail-test'
+        [void](New-HardenedDirectory -Path $fDir)
+        $cfg = New-BaseMlzConfig
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $fDir
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+        $hSub = $script:SubHub
+        $hubVnetId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $kvId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.KeyVault/vaults/kvmlz01cmk"
+
+        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { [pscustomobject]@{ Verified = $true; Source = 'subscription-tag' } }
+        Mock -ModuleName MissionLzDeploy Get-RecursiveDeploymentResources {
+            [pscustomobject]@{ ResourceGroups = @('rg-mlz01-hub'); ResourceIds = @($hubVnetId, $kvId) }
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzPrivateDnsVirtualNetworkLink { @() }
+        Mock -ModuleName MissionLzDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{}' } }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceLock { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzVM { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResource { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzDisk { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkInterface { @([pscustomobject]@{ Name = 'nic-cmk-1' }) }
+        Mock -ModuleName MissionLzDeploy Remove-AzNetworkInterface { throw 'AuthorizationFailed: ScopeLocked' }
+
+        { Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot } | Should -Throw '*M.3 NOT marked complete*'
+        $reloaded3 = Read-DeployJsonSafe -Path $signed.Path
+        @($reloaded3['completedTeardownSteps']) | Should -Contain 'M.1'
+        @($reloaded3['completedTeardownSteps']) | Should -Contain 'M.2'
+        @($reloaded3['completedTeardownSteps']) | Should -Not -Contain 'M.3'
+
+        # Now let M.3..M.6 pass and fail active Key Vault delete in M.7; verify -InRemovedState purge is NOT called
+        Mock -ModuleName MissionLzDeploy Remove-AzNetworkInterface { }
+        Mock -ModuleName MissionLzDeploy Remove-AzFirewall { }
+        Mock -ModuleName MissionLzDeploy Remove-AzFirewallPolicy { }
+        Mock -ModuleName MissionLzDeploy Remove-AzPublicIpAddress { }
+        Mock -ModuleName MissionLzDeploy Remove-AzStorageAccount { }
+        Mock -ModuleName MissionLzDeploy Remove-AzPrivateEndpoint { }
+        Mock -ModuleName MissionLzDeploy Remove-AzKeyVault {
+            param($InRemovedState)
+            if ($InRemovedState) { return }
+            throw 'AuthorizationFailed removing active Key Vault'
+        }
+        { Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot } | Should -Throw '*M.7 NOT marked complete*'
+        Should -Invoke -ModuleName MissionLzDeploy Remove-AzKeyVault -ParameterFilter { $InRemovedState -eq $true } -Times 0
+        $reloaded7 = Read-DeployJsonSafe -Path $signed.Path
+        @($reloaded7['completedTeardownSteps']) | Should -Not -Contain 'M.7'
+    }
+
+    It 'returns ExitCode 0 on clean purge, ExitCode 1 on NIC .Tag residual or HSM residual, and ExitCode 2 on resumed M.7 with redacted CLI warnings' {
+        $swDir = Join-Path $script:SuiteTemp 'sweep-exit-codes'
+        [void](New-HardenedDirectory -Path $swDir)
+        $cfg = New-BaseMlzConfig
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $swDir
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+        $hSub = $script:SubHub
+        $hubVnetId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $kvId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.KeyVault/vaults/kvmlz01clean"
+        $hsmId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.KeyVault/managedHSMs/hsmmlz01"
+
+        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { [pscustomobject]@{ Verified = $true; Source = 'subscription-tag' } }
+        Mock -ModuleName MissionLzDeploy Get-RecursiveDeploymentResources {
+            [pscustomobject]@{ ResourceGroups = @('rg-mlz01-hub'); ResourceIds = @($hubVnetId, $kvId, $hsmId) }
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzPrivateDnsVirtualNetworkLink { @() }
+        Mock -ModuleName MissionLzDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{}' } }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceLock { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzVM { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResource { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzDisk { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkInterface { @() }
+        Mock -ModuleName MissionLzDeploy Remove-AzKeyVault { }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVaultManagedHsm { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceGroup { $null }
+        Mock -ModuleName MissionLzDeploy Remove-AzResourceGroup { }
+
+        # 1. Clean purge -> ExitCode 0
+        $res0 = Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot
+        $res0.ExitCode | Should -Be 0
+        @($res0.UnexpectedResiduals).Count | Should -Be 0
+        @($res0.BlockedResources).Count | Should -Be 0
+
+        # 2. Residual NIC using singular .Tag (PSNetworkInterface) + soft-deleted Managed HSM -> ExitCode 1
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkInterface {
+            @([pscustomobject]@{ Name = 'nic-orphan'; Id = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/networkInterfaces/nic-orphan"; Tag = @{ 'avdops-lab-run' = 'mlz-lab-01' } })
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVaultManagedHsm {
+            param($InRemovedState)
+            if ($InRemovedState) { @([pscustomobject]@{ Name = 'hsmmlz01' }) }
+        }
+        $res1 = Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot
+        $res1.ExitCode | Should -Be 1
+        ($res1.UnexpectedResiduals -join "`n") | Should -Match 'nic-orphan'
+        ($res1.UnexpectedResiduals -join "`n") | Should -Match 'soft-deleted-hsm:hsmmlz01'
+
+        # 3. Resumed teardown where M.7 already completed seeds keyVaultsPurgeProtected -> ExitCode 2 & CLI forwards redacted warning
+        $resumedDir = Join-Path $script:SuiteTemp 'sweep-resumed-m7'
+        [void](New-HardenedDirectory -Path $resumedDir)
+        $signed2 = New-SignedMlzCheckpoint -Config $cfg -Dir $resumedDir -Extra @{
+            completedTeardownSteps = @('M.1', 'M.2', 'M.3', 'M.4', 'M.5', 'M.6', 'M.7', 'M.8')
+            keyVaultsPurgeProtected = @(
+                [ordered]@{
+                    vaultName         = 'kvmlz01pp'
+                    resourceGroupName = 'rg-mlz01-hub'
+                    subscriptionId    = $hSub
+                    resourceId        = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.KeyVault/vaults/kvmlz01pp"
+                    state             = 'softDeletedPurgeProtected'
+                    standingChargeUsd = 0
+                }
+            )
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkInterface { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVaultManagedHsm { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault {
+            param($InRemovedState)
+            if ($InRemovedState) { @([pscustomobject]@{ VaultName = 'kvmlz01pp' }) }
+        }
+        $res2 = Invoke-MissionLzTeardown -CheckpointPath $signed2.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot
+        $res2.ExitCode | Should -Be 2
+        ($res2.BlockedResources -is [object[]]) | Should -BeTrue
+        $res2.BlockedResources.Count | Should -Be 1
+        $res2.BlockedResources[0]['state'] | Should -Be 'softDeletedPurgeProtected'
+
+        Mock -ModuleName MissionLzDeploy Initialize-DeployAzContext { New-MockMlzContext -SubId $hSub }
+        $cliWarns = @()
+        $cliExit = Invoke-MissionLzCli -ParameterSetName 'Teardown' -Resume $signed2.Path -TenantId $script:TenantId `
+            -ApprovedSubscriptions @($hSub) -Teardown -Execute -DiscardLastCopy -Unattended `
+            -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot -WarningVariable cliWarns -WarningAction SilentlyContinue
+        $cliExit | Should -Be 2
+        ($cliWarns -join "`n") | Should -Match 'MissionLZ teardown exited 2'
+        ($cliWarns -join "`n") | Should -Not -Match $hSub
+    }
+
+    It 'succeeds end-to-end teardown with deployDefender = true and deployDefenderPlans without $plan variable collision' {
+        $defDir = Join-Path $script:SuiteTemp 'defender-full-teardown'
+        [void](New-HardenedDirectory -Path $defDir)
+        $cfg = New-BaseMlzConfig @{ deployDefender = $true; defenderSkuTier = 'Free'; deployDefenderPlans = @('VirtualMachines', 'KeyVaults') }
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $defDir
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+        $hSub = $script:SubHub
+        $hubVnetId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $ownedPolicy = "/subscriptions/$hSub/providers/Microsoft.Authorization/policyAssignments/mcsb-mlz"
+
+        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { [pscustomobject]@{ Verified = $true; Source = 'subscription-tag' } }
+        Mock -ModuleName MissionLzDeploy Get-RecursiveDeploymentResources {
+            [pscustomobject]@{ ResourceGroups = @('rg-mlz01-hub'); ResourceIds = @($hubVnetId, $ownedPolicy) }
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzPrivateDnsVirtualNetworkLink { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceLock { @() }
+        Mock -ModuleName MissionLzDeploy Remove-AzPolicyAssignment { }
+        Mock -ModuleName MissionLzDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{}' } }
+        Mock -ModuleName MissionLzDeploy Get-AzVM { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResource { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzDisk { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkInterface { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVaultManagedHsm { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceGroup { $null }
+        Mock -ModuleName MissionLzDeploy Remove-AzResourceGroup { }
+
+        $resDef = Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot
+        $resDef.ExitCode | Should -Be 0
+        ($resDef.Plan -is [System.Collections.IDictionary]) | Should -BeTrue
+        $resDef.ExecutedSteps | Should -Contain 'M.1'
+        $resDef.ExecutedSteps | Should -Contain 'M.8'
+        Should -Invoke -ModuleName MissionLzDeploy Invoke-AzRestMethod -ParameterFilter { $Method -eq 'GET' -and $Path -match 'Microsoft\.Security/pricings' } -Times 0
+        Should -Invoke -ModuleName MissionLzDeploy Invoke-AzRestMethod -ParameterFilter { $Method -eq 'PUT' -and $Path -match 'Microsoft\.Security/pricings/VirtualMachines' } -Times 1
+        Should -Invoke -ModuleName MissionLzDeploy Invoke-AzRestMethod -ParameterFilter { $Method -eq 'PUT' -and $Path -match 'Microsoft\.Security/pricings/KeyVaults' } -Times 1
+    }
+
+    It 'preserves HMAC integrity across Save-MissionLzCheckpoint -> Read-DeployJsonSafe -> Assert-MissionLzCheckpointIntegrity with decimal scales and Pause -> Teardown roundtrip' {
+        $hmacDir = Join-Path $script:SuiteTemp 'hmac-roundtrip'
+        [void](New-HardenedDirectory -Path $hmacDir)
+        $cfg = New-BaseMlzConfig @{ deployBastion = $true }
+        $est = Get-MissionLzCostEstimate -Config $cfg -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $writtenEst = ConvertTo-MissionLzWrittenCostEstimate -Estimate $est -Config $cfg
+
+        # Direct Save-MissionLzCheckpoint roundtrip with explicit [decimal]0 / [decimal]12.50 / rounded scale
+        $decPath = Join-Path $hmacDir 'decimal-hmac-test.json'
+        $decCp = [ordered]@{
+            schema         = 'missionlz-checkpoint/v1'
+            resolvedConfig = $cfg
+            resolvedConfigDigest = Get-Sha256Hex -Text (ConvertTo-CanonicalJson -InputObject $cfg)
+            estimateDigest = [string]$est['estimateDigest']
+            writtenCostEstimate = [ordered]@{
+                zeroVal    = [decimal]0
+                halfVal    = [decimal]12.50
+                scaledVal  = [math]::Round([decimal]1.20, 2)
+            }
+        }
+        [void](Save-MissionLzCheckpoint -CheckpointPath $decPath -CheckpointData $decCp -OutputPath $hmacDir -HmacKeyDirectory $script:HmacKeyDir)
+        $decReloaded = Read-DeployJsonSafe -Path $decPath
+        { Assert-MissionLzCheckpointIntegrity -CheckpointData $decReloaded -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubHub) -HmacKeyDirectory $script:HmacKeyDir } | Should -Not -Throw
+
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $hmacDir -Extra @{
+            writtenCostEstimate = $writtenEst
+            estimateDigest      = [string]$est['estimateDigest']
+        }
+        $reloaded = Read-DeployJsonSafe -Path $signed.Path
+        { Assert-MissionLzCheckpointIntegrity -CheckpointData $reloaded -TenantId $script:TenantId -ApprovedSubscriptions @($script:SubHub) -HmacKeyDirectory $script:HmacKeyDir } | Should -Not -Throw
+
+        # End-to-end Pause -> disk reload -> integrity check -> Teardown roundtrip
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+        $hSub = $script:SubHub
+        $fwId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/azureFirewalls/afw-mlz01"
+        $hubVnetId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $pipId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/publicIPAddresses/pip-mlz01-afw"
+        $snetId = "$hubVnetId/subnets/AzureFirewallSubnet"
+
+        Mock -ModuleName MissionLzDeploy Get-AzFirewall {
+            $obj = [pscustomobject]@{
+                Id               = $fwId
+                IpConfigurations = @([pscustomobject]@{
+                    Name             = 'ipconfig-client'
+                    PublicIPAddress  = [pscustomobject]@{ Id = $pipId }
+                    Subnet           = [pscustomobject]@{ Id = $snetId }
+                    PrivateIPAddress = '10.0.128.4'
+                })
+            }
+            $obj | Add-Member -MemberType ScriptMethod -Name Deallocate -Value { }
+            return $obj
+        }
+        Mock -ModuleName MissionLzDeploy Set-AzFirewall { }
+        Mock -ModuleName MissionLzDeploy Get-AzVM { @() }
+        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { [pscustomobject]@{ Verified = $true; Source = 'subscription-tag' } }
+        Mock -ModuleName MissionLzDeploy Get-RecursiveDeploymentResources {
+            [pscustomobject]@{ ResourceGroups = @('rg-mlz01-hub'); ResourceIds = @($hubVnetId, $fwId) }
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzPrivateDnsVirtualNetworkLink { @() }
+        Mock -ModuleName MissionLzDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{}' } }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceLock { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResource { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzDisk { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkInterface { @() }
+        Mock -ModuleName MissionLzDeploy Remove-AzFirewall { }
+        Mock -ModuleName MissionLzDeploy Remove-AzVirtualNetwork { }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVaultManagedHsm { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceGroup { $null }
+        Mock -ModuleName MissionLzDeploy Remove-AzResourceGroup { }
+
+        $pauseRes = Invoke-MissionLzPause -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId `
+            -ApprovedSubscriptions @($hSub) -Unattended -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pauseRes.ExitCode | Should -Be 0
+
+        $reloadedAfterPause = Read-DeployJsonSafe -Path $signed.Path
+        { Assert-MissionLzCheckpointIntegrity -CheckpointData $reloadedAfterPause -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -HmacKeyDirectory $script:HmacKeyDir } | Should -Not -Throw
+
+        $tdAfterPause = Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId `
+            -ApprovedSubscriptions @($hSub) -Execute -DiscardLastCopy -Unattended -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot
+        $tdAfterPause.ExitCode | Should -Be 0
+    }
+
+    It 'does not delete unowned NICs in shared RGs inferred only from child ResourceIds while deleting owned NICs in M.3' {
+        $nicDir = Join-Path $script:SuiteTemp 'm3-shared-rg-nics'
+        [void](New-HardenedDirectory -Path $nicDir)
+        $cfg = New-BaseMlzConfig
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $nicDir
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+        $hSub = $script:SubHub
+        $sharedRg = 'rg-shared-net'
+        $createdRg = 'rg-mlz01-hub'
+        $hubVnetId = "/subscriptions/$hSub/resourceGroups/$sharedRg/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $ownedNicId = "/subscriptions/$hSub/resourceGroups/$sharedRg/providers/Microsoft.Network/networkInterfaces/nic-owned-id"
+        $taggedNicId = "/subscriptions/$hSub/resourceGroups/$sharedRg/providers/Microsoft.Network/networkInterfaces/nic-owned-tag"
+        $unownedSharedNicId = "/subscriptions/$hSub/resourceGroups/$sharedRg/providers/Microsoft.Network/networkInterfaces/nic-other-team"
+        $createdRgNicId = "/subscriptions/$hSub/resourceGroups/$createdRg/providers/Microsoft.Network/networkInterfaces/nic-in-created-rg"
+        $foreignInCreatedRgId = "/subscriptions/$hSub/resourceGroups/$createdRg/providers/Microsoft.Network/networkInterfaces/nic-foreign-tag"
+
+        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { [pscustomobject]@{ Verified = $true; Source = 'subscription-tag' } }
+        Mock -ModuleName MissionLzDeploy Get-RecursiveDeploymentResources {
+            # Note: $sharedRg is inferred ONLY via child ResourceIds ($hubVnetId, $ownedNicId), NOT CreatedResourceGroups
+            [pscustomobject]@{
+                ResourceGroups = @($createdRg)
+                ResourceIds    = @($hubVnetId, $ownedNicId)
+            }
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzPrivateDnsVirtualNetworkLink { @() }
+        Mock -ModuleName MissionLzDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{}' } }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceLock { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzVM { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResource { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzDisk { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVaultManagedHsm { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceGroup { $null }
+        Mock -ModuleName MissionLzDeploy Remove-AzResourceGroup { }
+        Mock -ModuleName MissionLzDeploy Remove-AzVirtualNetwork { }
+        $deletedNicLog = Join-Path $nicDir 'deleted-nics.txt'
+        [System.IO.File]::WriteAllText($deletedNicLog, '', [System.Text.UTF8Encoding]::new($false))
+        $env:MLZ_TEST_DELETED_NICS_LOG = $deletedNicLog
+        try {
+            Mock -ModuleName MissionLzDeploy Remove-AzNetworkInterface {
+                param($Name)
+                Add-Content -LiteralPath $env:MLZ_TEST_DELETED_NICS_LOG -Value $Name
+            }
+            Mock -ModuleName MissionLzDeploy Get-AzNetworkInterface {
+                param($ResourceGroupName)
+                $gone = @(Get-Content -LiteralPath $env:MLZ_TEST_DELETED_NICS_LOG -ErrorAction SilentlyContinue)
+                if ($ResourceGroupName -eq $sharedRg) {
+                    return @(
+                        [pscustomobject]@{ Name = 'nic-owned-id'; Id = $ownedNicId },
+                        [pscustomobject]@{ Name = 'nic-owned-tag'; Id = $taggedNicId; Tag = @{ 'avdops-lab-run' = 'mlz-lab-01' } },
+                        [pscustomobject]@{ Name = 'nic-other-team'; Id = $unownedSharedNicId }
+                    ) | Where-Object { $gone -notcontains $_.Name }
+                }
+                if ($ResourceGroupName -eq $createdRg) {
+                    return @(
+                        [pscustomobject]@{ Name = 'nic-in-created-rg'; Id = $createdRgNicId },
+                        [pscustomobject]@{ Name = 'nic-foreign-tag'; Id = $foreignInCreatedRgId; Tags = @{ 'avdops-lab-run' = 'other-run-99' } }
+                    ) | Where-Object { $gone -notcontains $_.Name }
+                }
+                return @()
+            }
+
+            $res = Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot
+            $res.ExitCode | Should -Be 0
+            Should -Invoke -ModuleName MissionLzDeploy Remove-AzNetworkInterface -ParameterFilter { $Name -eq 'nic-owned-id' } -Times 1
+            Should -Invoke -ModuleName MissionLzDeploy Remove-AzNetworkInterface -ParameterFilter { $Name -eq 'nic-owned-tag' } -Times 1
+            Should -Invoke -ModuleName MissionLzDeploy Remove-AzNetworkInterface -ParameterFilter { $Name -eq 'nic-in-created-rg' } -Times 1
+            Should -Invoke -ModuleName MissionLzDeploy Remove-AzNetworkInterface -ParameterFilter { $Name -eq 'nic-other-team' } -Times 0
+            Should -Invoke -ModuleName MissionLzDeploy Remove-AzNetworkInterface -ParameterFilter { $Name -eq 'nic-foreign-tag' } -Times 0
+        }
+        finally {
+            Remove-Item Env:MLZ_TEST_DELETED_NICS_LOG -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'fails closed in Invoke-MissionLzPause before deallocating VMs or Azure Firewall when standing pricing is tampered or missing' {
+        $failPauseDir = Join-Path $script:SuiteTemp 'pause-fail-before-dealloc'
+        [void](New-HardenedDirectory -Path $failPauseDir)
+        $hSub = $script:SubHub
+        $vmId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-adds/providers/Microsoft.Compute/virtualMachines/vm-dc-01"
+        $fwId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/azureFirewalls/afw-mlz01"
+        $hubVnetId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $pip1 = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/publicIPAddresses/pip-client-1"
+
+        $cfg = New-BaseMlzConfig
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $failPauseDir -Extra @{
+            ownershipManifest = [ordered]@{ resourceIds = @($vmId, $fwId) }
+        }
+        $ctxs = @{ $hSub = New-MockMlzContext -SubId $hSub }
+
+        $script:DeallocCalled = $false
+        $mockFw = [pscustomobject]@{
+            Name             = 'afw-mlz01'
+            IpConfigurations = @([pscustomobject]@{ Name = 'ipconfig-client'; PrivateIPAddress = '10.0.128.4'; Subnet = [pscustomobject]@{ Id = "$hubVnetId/subnets/AzureFirewallSubnet" }; PublicIPAddress = [pscustomobject]@{ Id = $pip1 } })
+        }
+        $mockFw | Add-Member -MemberType ScriptMethod -Name Deallocate -Value { $script:DeallocCalled = $true }
+        Mock -ModuleName MissionLzDeploy Get-AzFirewall { $mockFw }
+        Mock -ModuleName MissionLzDeploy Set-AzFirewall { }
+        Mock -ModuleName MissionLzDeploy Stop-AzVM { }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+
+        # 1. Tampered lockfile under -ContractRoot fails closed BEFORE Stop-AzVM / Deallocate() / Set-AzFirewall
+        $tamperRoot = Join-Path $failPauseDir 'tamper-croot'
+        [void][System.IO.Directory]::CreateDirectory($tamperRoot)
+        $realDeployDir = Join-Path $script:RepoRoot 'site/deploy'
+        foreach ($fn in @('missionlz-contract.json', 'missionlz-contract.lock.json', 'missionlz-retail-prices.snapshot.json', 'missionlz-retail-prices.lock.json', 'missionlz-config.schema.json', 'missionlz-checkpoint.schema.json', 'caf-binding.schema.json')) {
+            Copy-Item -LiteralPath (Join-Path $realDeployDir $fn) -Destination (Join-Path $tamperRoot $fn)
+        }
+        $snapPath = Join-Path $tamperRoot 'missionlz-retail-prices.snapshot.json'
+        $origSnap = [System.IO.File]::ReadAllText($snapPath)
+        [System.IO.File]::WriteAllText($snapPath, ($origSnap.TrimEnd() + " `n"), [System.Text.UTF8Encoding]::new($false))
+
+        { Invoke-MissionLzPause -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -Unattended -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -ContractRoot $tamperRoot } | Should -Throw '*E_CONTRACT_INTEGRITY*'
+        $script:DeallocCalled | Should -BeFalse
+        Should -Invoke -ModuleName MissionLzDeploy Stop-AzVM -Times 0
+        Should -Invoke -ModuleName MissionLzDeploy Set-AzFirewall -Times 0
+        (Read-DeployJsonSafe -Path $signed.Path).Contains('pausedState') | Should -BeFalse
+
+        # 2. Missing non-deallocated standing meter price (privateEndpoint:Standard) fails closed BEFORE Stop-AzVM / Deallocate()
+        $incompletePricesPath = Join-Path $failPauseDir 'incomplete-prices.json'
+        $snapObj = Read-DeployJsonSafe -Path (Join-Path $realDeployDir 'missionlz-retail-prices.snapshot.json')
+        $snapObj['items'] = @($snapObj['items'] | Where-Object { [string]$_['meterKey'] -ne 'privateEndpoint:Standard' })
+        [System.IO.File]::WriteAllText($incompletePricesPath, ($snapObj | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+
+        { Invoke-MissionLzPause -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -Unattended -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot -RetailPricesPath $incompletePricesPath } | Should -Throw '*standing-burn meter*privateEndpoint:Standard*'
+        $script:DeallocCalled | Should -BeFalse
+        Should -Invoke -ModuleName MissionLzDeploy Stop-AzVM -Times 0
+        Should -Invoke -ModuleName MissionLzDeploy Set-AzFirewall -Times 0
+        (Read-DeployJsonSafe -Path $signed.Path).Contains('pausedState') | Should -BeFalse
+    }
+}
+
+Describe 'Wave 2A: -ContractRoot Dual-Layout, Lockfile Verification, Help Parity & $0 Child-pwsh CLI' {
+    It 'supports repo-shaped and flat vendored -ContractRoot layouts and fails closed on missing or tampered lockfiles' {
+        $realDeployDir = Join-Path $script:RepoRoot 'site/deploy'
+        $mlzFiles = @(
+            'missionlz-contract.json', 'missionlz-contract.lock.json',
+            'missionlz-retail-prices.snapshot.json', 'missionlz-retail-prices.lock.json',
+            'missionlz-config.schema.json', 'missionlz-checkpoint.schema.json', 'caf-binding.schema.json'
+        )
+
+        # 1. Repo-shaped ContractRoot
+        $repoShaped = Join-Path $script:SuiteTemp 'croot-repo'
+        $rsDeploy = Join-Path $repoShaped 'site/deploy'
+        [void][System.IO.Directory]::CreateDirectory($rsDeploy)
+        foreach ($fn in $mlzFiles) {
+            Copy-Item -LiteralPath (Join-Path $realDeployDir $fn) -Destination (Join-Path $rsDeploy $fn)
+        }
+        $bRepo = Get-MissionLzContract -ContractRoot $repoShaped
+        $bRepo.Contract['schema'] | Should -Be 'avdops-missionlz-contract/v1'
+        $estRepo = Get-MissionLzCostEstimate -Config (New-BaseMlzConfig) -NowUtc $script:FixedNow -ContractRoot $repoShaped
+        $estRepo['canApproveGoBatch'] | Should -BeTrue
+
+        # 2. Flat vendored ContractRoot
+        $flatRoot = Join-Path $script:SuiteTemp 'croot-flat'
+        [void][System.IO.Directory]::CreateDirectory($flatRoot)
+        foreach ($fn in $mlzFiles) {
+            Copy-Item -LiteralPath (Join-Path $realDeployDir $fn) -Destination (Join-Path $flatRoot $fn)
+        }
+        $bFlat = Get-MissionLzContract -ContractRoot $flatRoot
+        $bFlat.Contract['schema'] | Should -Be 'avdops-missionlz-contract/v1'
+        $cfgRes = Test-MissionLzConfig -Config (New-BaseMlzConfig) -ContractRoot $flatRoot -NowUtc $script:FixedNow
+        $cfgRes.Valid | Should -BeTrue
+        $rcgs = Build-MissionLzFirewallRuleCollectionGroups -Config (New-BaseMlzConfig) -ContractRoot $flatRoot
+        $rcgs.Count | Should -Be 2
+
+        # 3. Fail closed on tampered JSON (SHA-256 mismatch), CR byte injection, and missing lockfile
+        $tamperDir = Join-Path $script:SuiteTemp 'croot-tamper'
+        Copy-Item -LiteralPath $flatRoot -Destination $tamperDir -Recurse
+        $tContract = Join-Path $tamperDir 'missionlz-contract.json'
+        $origBytes = [System.IO.File]::ReadAllBytes($tContract)
+        $tamperedText = ([System.Text.Encoding]::UTF8.GetString($origBytes)).TrimEnd() + " `n"
+        [System.IO.File]::WriteAllText($tContract, $tamperedText, [System.Text.UTF8Encoding]::new($false))
+        { Get-MissionLzContract -ContractRoot $tamperDir } | Should -Throw '*E_CONTRACT_INTEGRITY*'
+
+        # CR byte rejection
+        $crDir = Join-Path $script:SuiteTemp 'croot-cr'
+        Copy-Item -LiteralPath $flatRoot -Destination $crDir -Recurse
+        $crText = ([System.IO.File]::ReadAllText((Join-Path $crDir 'missionlz-contract.json'))) -replace "`n", "`r`n"
+        [System.IO.File]::WriteAllText((Join-Path $crDir 'missionlz-contract.json'), $crText, [System.Text.UTF8Encoding]::new($false))
+        { Get-MissionLzContract -ContractRoot $crDir } | Should -Throw '*CR bytes*'
+
+        # Missing lockfile
+        $noLockDir = Join-Path $script:SuiteTemp 'croot-nolock'
+        Copy-Item -LiteralPath $flatRoot -Destination $noLockDir -Recurse
+        Remove-Item -LiteralPath (Join-Path $noLockDir 'missionlz-retail-prices.lock.json') -Force
+        { Get-MissionLzContract -ContractRoot $noLockDir } | Should -Throw '*E_CONTRACT_INTEGRITY*'
+
+        # Mid-process tampering after initial cached load still fails closed without -ForceReload
+        $midTamperDir = Join-Path $script:SuiteTemp 'croot-mid-tamper'
+        Copy-Item -LiteralPath $flatRoot -Destination $midTamperDir -Recurse
+        $cachedLoad = Get-MissionLzContract -ContractRoot $midTamperDir
+        $cachedLoad.Contract['schema'] | Should -Be 'avdops-missionlz-contract/v1'
+        $midSnap = Join-Path $midTamperDir 'missionlz-retail-prices.snapshot.json'
+        $midSnapOrig = [System.IO.File]::ReadAllText($midSnap)
+        [System.IO.File]::WriteAllText($midSnap, ($midSnapOrig.TrimEnd() + " `n"), [System.Text.UTF8Encoding]::new($false))
+        { Get-MissionLzContract -ContractRoot $midTamperDir } | Should -Throw '*E_CONTRACT_INTEGRITY*'
+    }
+
+    It 'runs $0 child pwsh Invoke-MissionLzDeploy.ps1 -EstimateOnly with -ContractRoot and -LivePricing on usgovarizona, and passes Check-PsHelpParity.ps1' {
+        $parityOut = & pwsh -NoProfile -File (Join-Path $script:RepoRoot 'scripts/ops/Check-PsHelpParity.ps1') -Root $script:RepoRoot -EntryPoints 'scripts/ops/Check-PsHelpParity.ps1,scripts/deploy/Invoke-MissionLzDeploy.ps1'
+        $LASTEXITCODE | Should -Be 0 -Because ($parityOut -join "`n")
+
+        $flatCli = New-MlzTempDir -Prefix 'mlz-croot-cli-'
+        try {
+            $realDeployDir = Join-Path $script:RepoRoot 'site/deploy'
+            foreach ($fn in @(
+                'missionlz-contract.json', 'missionlz-contract.lock.json',
+                'missionlz-retail-prices.snapshot.json', 'missionlz-retail-prices.lock.json',
+                'missionlz-config.schema.json', 'missionlz-checkpoint.schema.json', 'caf-binding.schema.json'
+            )) {
+                Copy-Item -LiteralPath (Join-Path $realDeployDir $fn) -Destination (Join-Path $flatCli $fn)
+            }
+            $cfg = New-BaseMlzConfig @{
+                cloud          = 'usgov'
+                location       = 'usgovarizona'
+                deploySentinel = $true
+            }
+            $cfgPath = Join-Path $flatCli 'missionlz-config.json'
+            [System.IO.File]::WriteAllText($cfgPath, ($cfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+
+            $rawOut = & pwsh -NoProfile -NonInteractive -Command "& '$($script:EntryScriptPath)' -ConfigFile '$cfgPath' -ContractRoot '$flatCli' -EstimateOnly -LivePricing -NowUtc '$($script:FixedNow.ToString('o'))' 3>`$null"
+            $LASTEXITCODE | Should -Be 0
+            $est = (($rawOut | ForEach-Object { [string]$_ }) -join "`n") | ConvertFrom-Json
+            $est.canApproveGoBatch | Should -BeTrue
+            $est.logAnalyticsOverrunUsd | Should -Be 8.26
+            @($est.missingMeters).Count | Should -Be 0
+        }
+        finally {
+            Remove-Item -LiteralPath $flatCli -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
 }

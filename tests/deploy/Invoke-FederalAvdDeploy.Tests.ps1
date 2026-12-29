@@ -249,7 +249,23 @@ return $null
                 $obj['ref'] = $sha
                 $raw = $obj | ConvertTo-Json -Depth 12
             }
-            [System.IO.File]::WriteAllText((Join-Path $mockRoot "site/deploy/$fn"), $raw, [System.Text.UTF8Encoding]::new($false))
+            $rawLf = $raw -replace "`r`n", "`n" -replace "`r", "`n"
+            $dstPath = Join-Path $mockRoot "site/deploy/$fn"
+            [System.IO.File]::WriteAllText($dstPath, $rawLf, [System.Text.UTF8Encoding]::new($false))
+            if ($fn -in @('deploy-contract.json', 'retail-prices.snapshot.json')) {
+                $lockName = if ($fn -eq 'deploy-contract.json') { 'deploy-contract.lock.json' } else { 'retail-prices.lock.json' }
+                $rawBytes = [System.IO.File]::ReadAllBytes($dstPath)
+                $shaHex = ([System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($rawBytes))).ToLowerInvariant()
+                $lockObj = [ordered]@{
+                    schema      = 'avd-pricing-catalog-lock/v1'
+                    catalogPath = "site/deploy/$fn"
+                    pricedAtUtc = '2026-12-29T16:30:00Z'
+                    rawLfSha256 = "sha256:$shaHex"
+                    bytes       = $rawBytes.LongLength
+                }
+                $lockJson = (($lockObj | ConvertTo-Json -Depth 4) -replace "`r`n", "`n") + "`n"
+                [System.IO.File]::WriteAllText((Join-Path $mockRoot "site/deploy/$lockName"), $lockJson, [System.Text.UTF8Encoding]::new($false))
+            }
         }
 
         return [pscustomobject]@{
@@ -5076,5 +5092,222 @@ Describe 'FederalAvdDeploy C37 Hub-Routing Wiring (networking stage)' {
         $warnText = ($warns | ForEach-Object { [string]$_ }) -join "`n"
         $warnText | Should -Match 'hubVnetResourceId.*read-only'
         $warnText | Should -Match 'Hub DINE policy or platform DNS admin'
+    }
+}
+
+Describe 'Wave 2A: -ContractRoot Dual-Layout Resolution & Fail-Closed SHA-256 Lockfiles' {
+    BeforeAll {
+        $script:CrTemp = New-IsolatedTempDir -Prefix 'avdops-cr-'
+
+        function script:New-LockFileForJson {
+            param(
+                [Parameter(Mandatory)][string]$TargetPath,
+                [Parameter(Mandatory)][string]$LockPath,
+                [Parameter(Mandatory)][string]$CatalogPathLabel
+            )
+            $rawBytes = [System.IO.File]::ReadAllBytes($TargetPath)
+            $shaHex = ([System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($rawBytes))).ToLowerInvariant()
+            $lockObj = [ordered]@{
+                schema      = 'avd-pricing-catalog-lock/v1'
+                catalogPath = $CatalogPathLabel
+                pricedAtUtc = '2026-12-29T16:30:00Z'
+                rawLfSha256 = "sha256:$shaHex"
+                bytes       = $rawBytes.LongLength
+            }
+            $lockJson = (($lockObj | ConvertTo-Json -Depth 4) -replace "`r`n", "`n") + "`n"
+            [System.IO.File]::WriteAllText($LockPath, $lockJson, [System.Text.UTF8Encoding]::new($false))
+        }
+
+        function script:New-TestContractRoot {
+            param(
+                [Parameter(Mandatory)][string]$RootDir,
+                [Parameter(Mandatory)][ValidateSet('repo', 'flat')][string]$Layout,
+                [string]$CustomPinnedSha40 = ''
+            )
+            $deployDest = if ($Layout -eq 'repo') { Join-Path $RootDir 'site/deploy' } else { $RootDir }
+            $probeDest = if ($Layout -eq 'repo') { Join-Path $RootDir 'scripts/deploy/probe-contract.json' } else { Join-Path $RootDir 'probe-contract.json' }
+            [void][System.IO.Directory]::CreateDirectory($deployDest)
+            [void][System.IO.Directory]::CreateDirectory((Split-Path -Parent $probeDest))
+
+            $files = @(
+                'deploy-contract.json',
+                'deploy-config.schema.json',
+                'deploy-checkpoint.schema.json',
+                'federalavd-handoff.schema.json',
+                'byo-deployer-handoff.schema.json',
+                'federalavd-schema-snapshot.json',
+                'retail-prices.snapshot.json',
+                'caf-binding.schema.json'
+            )
+            foreach ($fn in $files) {
+                $raw = [System.IO.File]::ReadAllText((Join-Path $script:RepoRoot "site/deploy/$fn"), [System.Text.UTF8Encoding]::new($false))
+                if ($fn -eq 'deploy-contract.json' -and -not [string]::IsNullOrWhiteSpace($CustomPinnedSha40)) {
+                    $obj = $raw | ConvertFrom-Json -AsHashtable
+                    $obj['pinnedSha40'] = $CustomPinnedSha40
+                    $raw = $obj | ConvertTo-Json -Depth 12
+                }
+                $rawLf = $raw -replace "`r`n", "`n" -replace "`r", "`n"
+                [System.IO.File]::WriteAllText((Join-Path $deployDest $fn), $rawLf, [System.Text.UTF8Encoding]::new($false))
+            }
+            New-LockFileForJson -TargetPath (Join-Path $deployDest 'deploy-contract.json') -LockPath (Join-Path $deployDest 'deploy-contract.lock.json') -CatalogPathLabel 'site/deploy/deploy-contract.json'
+            New-LockFileForJson -TargetPath (Join-Path $deployDest 'retail-prices.snapshot.json') -LockPath (Join-Path $deployDest 'retail-prices.lock.json') -CatalogPathLabel 'site/deploy/retail-prices.snapshot.json'
+
+            $probeRaw = ([System.IO.File]::ReadAllText((Join-Path $script:RepoRoot 'scripts/deploy/probe-contract.json'), [System.Text.UTF8Encoding]::new($false))) -replace "`r`n", "`n" -replace "`r", "`n"
+            [System.IO.File]::WriteAllText($probeDest, $probeRaw, [System.Text.UTF8Encoding]::new($false))
+        }
+    }
+
+    AfterAll {
+        if (Test-Path -LiteralPath $script:CrTemp) {
+            Remove-Item -LiteralPath $script:CrTemp -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'resolves both repo-shaped and flat vendored -ContractRoot layouts and isolates cached bundles across roots' {
+        $repoSha = 'a' * 40
+        $flatSha = 'b' * 40
+        $repoShapeRoot = Join-Path $script:CrTemp 'repo-shaped'
+        $flatRoot = Join-Path $script:CrTemp 'flat-vendored'
+        New-TestContractRoot -RootDir $repoShapeRoot -Layout 'repo' -CustomPinnedSha40 $repoSha
+        New-TestContractRoot -RootDir $flatRoot -Layout 'flat' -CustomPinnedSha40 $flatSha
+
+        # Default repo load first
+        $defBundle = Get-DeployContract -RepoRoot $script:RepoRoot -ForceReload
+        $defBundle.ContractRoot | Should -BeNullOrEmpty
+        $defBundle.ContractLayout | Should -Be 'repo'
+
+        # Switching to repo-shaped -ContractRoot does not return stale default cache
+        $repoBundle = Get-DeployContract -ContractRoot $repoShapeRoot
+        $repoBundle.ContractLayout | Should -Be 'repo'
+        $repoBundle.ContractRoot | Should -Be ([System.IO.Path]::GetFullPath($repoShapeRoot))
+        $repoBundle.Contract['pinnedSha40'] | Should -Be $repoSha
+
+        # Switching to flat -ContractRoot does not return stale repo-shaped cache
+        $flatBundle = Get-DeployContract -ContractRoot $flatRoot
+        $flatBundle.ContractLayout | Should -Be 'flat'
+        $flatBundle.ContractRoot | Should -Be ([System.IO.Path]::GetFullPath($flatRoot))
+        $flatBundle.Contract['pinnedSha40'] | Should -Be $flatSha
+
+        # Probe contract resolves cleanly in both layouts and caches by SourcePath
+        $pRepo = Get-ProbeContract -ContractRoot $repoShapeRoot
+        $pFlat = Get-ProbeContract -ContractRoot $flatRoot
+        $pRepo['schema'] | Should -Be 'federalavd-probe-contract/v1'
+        $pFlat['schema'] | Should -Be 'federalavd-probe-contract/v1'
+
+        # Restore default cache cleanly
+        [void](Get-DeployContract -RepoRoot $script:RepoRoot -ForceReload)
+    }
+
+    It 'executes Invoke-FederalAvdDeploy.ps1 -EstimateOnly end-to-end against both repo-shaped and flat -ContractRoot' {
+        $flatCliRoot = Join-Path $script:CrTemp 'cli-flat'
+        New-TestContractRoot -RootDir $flatCliRoot -Layout 'flat'
+        $repoCliRoot = Join-Path $script:CrTemp 'cli-repo'
+        New-TestContractRoot -RootDir $repoCliRoot -Layout 'repo'
+
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cfg['teardownDeadlineUtc'] = '2027-01-03T04:00:00Z'
+        $cfg['horizonDays'] = 7
+        $cfgFile = Join-Path $script:CrTemp 'cli-cfg.json'
+        $cfgLf = (($cfg | ConvertTo-Json -Depth 12) -replace "`r`n", "`n") + "`n"
+        [System.IO.File]::WriteAllText($cfgFile, $cfgLf, [System.Text.UTF8Encoding]::new($false))
+
+        $flatOut = & pwsh -NoProfile -NonInteractive -File $script:EntryScriptPath -ConfigFile $cfgFile -EstimateOnly -NowUtc '2026-12-27T04:00:00Z' -ContractRoot $flatCliRoot 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($flatOut -join "`n")
+
+        $repoOut = & pwsh -NoProfile -NonInteractive -File $script:EntryScriptPath -ConfigFile $cfgFile -EstimateOnly -NowUtc '2026-12-27T04:00:00Z' -ContractRoot $repoCliRoot 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($repoOut -join "`n")
+    }
+
+    It 'fails closed on missing lockfiles, tampered SHA-256, byte-length mismatch, CR bytes, missing files, symlinked ContractRoot, and missing probe-contract' {
+        # 1. Missing deploy-contract.lock.json
+        $missContractLock = Join-Path $script:CrTemp 'neg-miss-contract-lock'
+        New-TestContractRoot -RootDir $missContractLock -Layout 'flat'
+        Remove-Item -LiteralPath (Join-Path $missContractLock 'deploy-contract.lock.json') -Force
+        { Get-DeployContract -ContractRoot $missContractLock -ForceReload } | Should -Throw '*E_CONTRACT_INTEGRITY*'
+
+        # 2. Missing retail-prices.lock.json
+        $missPriceLock = Join-Path $script:CrTemp 'neg-miss-price-lock'
+        New-TestContractRoot -RootDir $missPriceLock -Layout 'flat'
+        Remove-Item -LiteralPath (Join-Path $missPriceLock 'retail-prices.lock.json') -Force
+        { Get-DeployContract -ContractRoot $missPriceLock -ForceReload } | Should -Throw '*E_PRICING_INTEGRITY*'
+
+        # 3. Tampered rawLfSha256 in deploy-contract.lock.json
+        $tamperHash = Join-Path $script:CrTemp 'neg-tamper-hash'
+        New-TestContractRoot -RootDir $tamperHash -Layout 'flat'
+        $lockPath = Join-Path $tamperHash 'deploy-contract.lock.json'
+        $lockDoc = Read-DeployJsonSafe -Path $lockPath
+        $lockDoc['rawLfSha256'] = 'sha256:' + ('0' * 64)
+        [System.IO.File]::WriteAllText($lockPath, ((($lockDoc | ConvertTo-Json -Depth 4) -replace "`r`n", "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+        { Get-DeployContract -ContractRoot $tamperHash -ForceReload } | Should -Throw '*rawLfSha256 mismatch*'
+
+        # 4. Byte-length mismatch in retail-prices.lock.json
+        $tamperBytes = Join-Path $script:CrTemp 'neg-tamper-bytes'
+        New-TestContractRoot -RootDir $tamperBytes -Layout 'flat'
+        $pLockPath = Join-Path $tamperBytes 'retail-prices.lock.json'
+        $pLockDoc = Read-DeployJsonSafe -Path $pLockPath
+        $pLockDoc['bytes'] = [int64]$pLockDoc['bytes'] + 1
+        [System.IO.File]::WriteAllText($pLockPath, ((($pLockDoc | ConvertTo-Json -Depth 4) -replace "`r`n", "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+        { Get-DeployContract -ContractRoot $tamperBytes -ForceReload } | Should -Throw '*byte length mismatch*'
+
+        # 5. CR byte (0x0D) rejection even when lockfile matches CR bytes
+        $crDir = Join-Path $script:CrTemp 'neg-cr-byte'
+        New-TestContractRoot -RootDir $crDir -Layout 'flat'
+        $crTarget = Join-Path $crDir 'deploy-contract.json'
+        $crText = ([System.IO.File]::ReadAllText($crTarget, [System.Text.UTF8Encoding]::new($false))) -replace "`n", "`r`n"
+        [System.IO.File]::WriteAllText($crTarget, $crText, [System.Text.UTF8Encoding]::new($false))
+        New-LockFileForJson -TargetPath $crTarget -LockPath (Join-Path $crDir 'deploy-contract.lock.json') -CatalogPathLabel 'site/deploy/deploy-contract.json'
+        { Get-DeployContract -ContractRoot $crDir -ForceReload } | Should -Throw '*CR bytes*'
+
+        # 6. Get-ProbeContract fails closed with no $PSScriptRoot fallback when -ContractRoot lacks probe-contract.json
+        $noProbeDir = Join-Path $script:CrTemp 'neg-no-probe'
+        New-TestContractRoot -RootDir $noProbeDir -Layout 'flat'
+        Remove-Item -LiteralPath (Join-Path $noProbeDir 'probe-contract.json') -Force
+        { Get-ProbeContract -ContractRoot $noProbeDir -ForceReload } | Should -Throw '*Missing required probe-contract.json*'
+
+        # 7. Symlink / junction ContractRoot rejection
+        $realTargetDir = Join-Path $script:CrTemp 'sym-real-target'
+        New-TestContractRoot -RootDir $realTargetDir -Layout 'flat'
+        $linkDir = Join-Path $script:CrTemp 'sym-contract-root'
+        $linkCreated = $false
+        try {
+            New-Item -ItemType SymbolicLink -Path $linkDir -Target $realTargetDir -ErrorAction Stop | Out-Null
+            $linkCreated = $true
+        }
+        catch {
+            if ($IsWindows) {
+                try {
+                    New-Item -ItemType Junction -Path $linkDir -Target $realTargetDir -ErrorAction Stop | Out-Null
+                    $linkCreated = $true
+                }
+                catch { }
+            }
+        }
+        if ($linkCreated) {
+            { Get-DeployContract -ContractRoot $linkDir -ForceReload } | Should -Throw '*reparse*'
+            { Get-ProbeContract -ContractRoot $linkDir -ForceReload } | Should -Throw '*reparse*'
+        }
+
+        # 8. Post-cache disk tamper fails closed on next Get-DeployContract call WITHOUT -ForceReload
+        $cachedTamperRoot = Join-Path $script:CrTemp 'neg-cached-tamper'
+        New-TestContractRoot -RootDir $cachedTamperRoot -Layout 'flat'
+        $warmBundle = Get-DeployContract -ContractRoot $cachedTamperRoot -ForceReload
+        $warmBundle.ContractLayout | Should -Be 'flat'
+        $cachedLockPath = Join-Path $cachedTamperRoot 'deploy-contract.lock.json'
+        $cachedLockDoc = Read-DeployJsonSafe -Path $cachedLockPath
+        $cachedLockDoc['rawLfSha256'] = 'sha256:' + ('f' * 64)
+        [System.IO.File]::WriteAllText($cachedLockPath, ((($cachedLockDoc | ConvertTo-Json -Depth 4) -replace "`r`n", "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+        { Get-DeployContract -ContractRoot $cachedTamperRoot } | Should -Throw '*rawLfSha256 mismatch*'
+
+        $cachedPriceTamperRoot = Join-Path $script:CrTemp 'neg-cached-price-tamper'
+        New-TestContractRoot -RootDir $cachedPriceTamperRoot -Layout 'flat'
+        $warmPriceBundle = Get-DeployContract -ContractRoot $cachedPriceTamperRoot -ForceReload
+        $warmPriceBundle.ContractLayout | Should -Be 'flat'
+        $cachedPriceTarget = Join-Path $cachedPriceTamperRoot 'retail-prices.snapshot.json'
+        $origPriceText = [System.IO.File]::ReadAllText($cachedPriceTarget, [System.Text.UTF8Encoding]::new($false))
+        [System.IO.File]::WriteAllText($cachedPriceTarget, ($origPriceText + ' '), [System.Text.UTF8Encoding]::new($false))
+        { Get-DeployContract -ContractRoot $cachedPriceTamperRoot } | Should -Throw '*E_PRICING_INTEGRITY*'
+
+        # Restore default cache cleanly
+        [void](Get-DeployContract -RepoRoot $script:RepoRoot -ForceReload)
     }
 }

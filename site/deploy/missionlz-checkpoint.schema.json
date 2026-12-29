@@ -816,6 +816,11 @@
           "minimum": 0,
           "maximum": 100000
         },
+        "pausedStandingMonthlyUsd": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
         "ipConfigurations": {
           "type": "array",
           "maxItems": 20,
@@ -917,6 +922,48 @@
           "maximum": 1000000
         }
       }
+    },
+    "purgeProtectedKeyVaultEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 6,
+      "required": [
+        "vaultName",
+        "resourceGroupName",
+        "subscriptionId",
+        "state",
+        "standingChargeUsd"
+      ],
+      "properties": {
+        "vaultName": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9-]{3,24}$"
+        },
+        "resourceGroupName": {
+          "type": "string",
+          "maxLength": 90,
+          "pattern": "^[A-Za-z0-9._()-]{1,90}$"
+        },
+        "subscriptionId": {
+          "$ref": "#/$defs/guid"
+        },
+        "resourceId": {
+          "$ref": "#/$defs/armResourceId"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "purged",
+            "softDeletedPurgeProtected"
+          ]
+        },
+        "standingChargeUsd": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      }
     }
   },
   "properties": {
@@ -1013,7 +1060,7 @@
       "type": "array",
       "maxItems": 20,
       "items": {
-        "$ref": "#/$defs/armResourceId"
+        "$ref": "#/$defs/purgeProtectedKeyVaultEntry"
       }
     }
   }

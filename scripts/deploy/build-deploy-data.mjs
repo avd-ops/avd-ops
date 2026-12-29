@@ -15,11 +15,13 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const DEPLOY_DIR = join(root, 'site', 'deploy');
 const SLICES_DIR = join(DEPLOY_DIR, 'catalog-slices');
 const CONTRACT_PATH = join(DEPLOY_DIR, 'deploy-contract.json');
+const CONTRACT_LOCK_PATH = join(DEPLOY_DIR, 'deploy-contract.lock.json');
 const CONFIG_SCHEMA_PATH = join(DEPLOY_DIR, 'deploy-config.schema.json');
 const CHECKPOINT_SCHEMA_PATH = join(DEPLOY_DIR, 'deploy-checkpoint.schema.json');
 const BYO_HANDOFF_SCHEMA_PATH = join(DEPLOY_DIR, 'byo-deployer-handoff.schema.json');
 const SNAPSHOT_PATH = join(DEPLOY_DIR, 'federalavd-schema-snapshot.json');
 const PRICES_PATH = join(DEPLOY_DIR, 'retail-prices.snapshot.json');
+const PRICES_LOCK_PATH = join(DEPLOY_DIR, 'retail-prices.lock.json');
 const CATALOG_PATH = join(root, 'data', 'pricing', 'retail-catalog.snapshot.json');
 const CATALOG_LOCK_PATH = join(root, 'data', 'pricing', 'retail-catalog.lock.json');
 const OUT_PATH = join(DEPLOY_DIR, 'deploy-data.js');
@@ -40,6 +42,28 @@ function assertPureAsciiLf(buf, label) {
 
 function sha256Prefixed(buf) {
   return `sha256:${createHash('sha256').update(buf).digest('hex')}`;
+}
+
+function assertJsonLockValid(targetPath, lockPath, label) {
+  const rawBuf = readFileSync(targetPath);
+  assertPureAsciiLf(rawBuf, label);
+  const lockBuf = readFileSync(lockPath);
+  assertPureAsciiLf(lockBuf, `${label}.lock`);
+  const lock = JSON.parse(lockBuf.toString('utf8'));
+  if (lock.schema !== 'avd-pricing-catalog-lock/v1') {
+    throw new Error(`${label}: unexpected lock schema ${lock.schema}`);
+  }
+  if (typeof lock.rawLfSha256 !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(lock.rawLfSha256)) {
+    throw new Error(`${label}: invalid rawLfSha256 in lockfile`);
+  }
+  if (typeof lock.bytes !== 'number' || !Number.isInteger(lock.bytes) || lock.bytes <= 0) {
+    throw new Error(`${label}: invalid bytes in lockfile`);
+  }
+  const actualSha = sha256Prefixed(rawBuf);
+  if (actualSha !== lock.rawLfSha256 || rawBuf.length !== lock.bytes) {
+    throw new Error(`${label} does not match lockfile (${actualSha} / ${rawBuf.length} vs ${lock.rawLfSha256} / ${lock.bytes})`);
+  }
+  return { rawBuf, lock };
 }
 
 export function regionKeyToSliceFile(regionKey) {
@@ -73,6 +97,8 @@ function renderSliceUmd(comment, rawJsonStr, assignCode) {
 }
 
 export function renderDeployDataJs() {
+  assertJsonLockValid(CONTRACT_PATH, CONTRACT_LOCK_PATH, 'site/deploy/deploy-contract.json');
+  assertJsonLockValid(PRICES_PATH, PRICES_LOCK_PATH, 'site/deploy/retail-prices.snapshot.json');
   const contract = JSON.parse(readFileSync(CONTRACT_PATH, 'utf8'));
   const configSchema = JSON.parse(readFileSync(CONFIG_SCHEMA_PATH, 'utf8'));
   const checkpointSchema = JSON.parse(readFileSync(CHECKPOINT_SCHEMA_PATH, 'utf8'));
@@ -112,8 +138,11 @@ export function renderCatalogPinAndSlices() {
   }
   const catalog = JSON.parse(catRawBuf.toString('utf8'));
 
-  const pricesRawBuf = readFileSync(PRICES_PATH);
-  assertPureAsciiLf(pricesRawBuf, 'site/deploy/retail-prices.snapshot.json');
+  const { rawBuf: pricesRawBuf, lock: pricesLock } = assertJsonLockValid(
+    PRICES_PATH,
+    PRICES_LOCK_PATH,
+    'site/deploy/retail-prices.snapshot.json'
+  );
   const pricesRawText = pricesRawBuf.toString('utf8');
   const pricesObj = JSON.parse(pricesRawText);
   for (const item of (pricesObj.items || [])) {
@@ -122,8 +151,8 @@ export function renderCatalogPinAndSlices() {
       throw new Error(`retail-prices.snapshot.json contains forbidden meterKey prefix: ${mk}`);
     }
   }
-  const pricesSha = sha256Prefixed(pricesRawBuf);
-  const pricesBytes = pricesRawBuf.length;
+  const pricesSha = pricesLock.rawLfSha256;
+  const pricesBytes = pricesLock.bytes;
 
   const slices = new Map();
   slices.set(
