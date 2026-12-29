@@ -97,4 +97,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0076](0076-automated-github-code-review-pilot.md) | Adopt selective, advisory GitHub Copilot PR review pilot for avd-ops | Accepted |
 | [0077](0077-missionlz-platform-landing-zone-and-c37-chaining.md) | Adopt Azure/missionlz as the Platform/Hub Landing Zone layer via C37 chaining | Accepted |
 | [0078](0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md) | Reframe avd-landing-zone as the AI-assisted AVD and Windows 365 landing-zone front door | Accepted |
+| [0079](0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md) | AVD threat register, secure-by-default front door, threat radar, and governed swarm defense | Accepted |
 <!-- END GENERATED: decision-index -->
