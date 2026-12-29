@@ -182,6 +182,8 @@ test('templates/azure-static-pages/deploy-pages-swa.yml and README.md meet secur
   assert.match(wf, /skip_app_build:\s*true/);
   assert.match(wf, /persist-credentials:\s*false/);
   assert.match(wf, /build-offline-archive\.mjs/);
+  assert.match(wf, /AVD_OPS_APP_ORIGIN/);
+  assert.match(wf, /scripts\/site\/apply-shell\.mjs/);
   assert.match(wf, /timeout-minutes:\s*\d+/);
 
   const readme = read('templates/azure-static-pages/README.md');
@@ -296,6 +298,53 @@ test('templates/azure-static-pages/api/shared/probe.js enforces same-origin defa
   assert.equal(corsRes.headers.get('Access-Control-Allow-Origin'), 'https://adopter.example');
   assert.equal(corsRes.headers.get('Vary'), 'Origin');
   assert.equal(corsRes.headers.get('Access-Control-Allow-Credentials'), null);
+
+  // Content-Type: application/octet-stream remains enforced even when LINECHECK_ALLOWED_ORIGIN is set
+  const corsBadTypeRes = await handleProbeRequest(
+    new Request('https://contoso.azurestaticapps.net/api/sink', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: 'hi',
+    }),
+    { allowedOrigin: 'https://adopter.example' },
+  );
+  assert.equal(corsBadTypeRes.status, 400);
+  assert.equal((await corsBadTypeRes.json()).error, 'unsupported-content-type');
+  assert.equal(corsBadTypeRes.headers.get('Access-Control-Allow-Origin'), 'https://adopter.example');
+  assert.equal(corsBadTypeRes.headers.get('Vary'), 'Origin');
+  for (const [k, v] of Object.entries(expectedSecurityHeaders)) {
+    assert.equal(corsBadTypeRes.headers.get(k), v, `cors bad-type: header ${k}`);
+  }
+
+  // Valid cross-site octet-stream POST is allowed when LINECHECK_ALLOWED_ORIGIN is configured
+  const corsCrossSiteOkRes = await handleProbeRequest(
+    new Request('https://contoso.azurestaticapps.net/api/sink', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', 'Sec-Fetch-Site': 'cross-site' },
+      body: new Uint8Array(6),
+    }),
+    { allowedOrigin: 'https://adopter.example' },
+  );
+  assert.equal(corsCrossSiteOkRes.status, 200);
+  assert.equal((await corsCrossSiteOkRes.json()).ok, true);
+  assert.equal(corsCrossSiteOkRes.headers.get('Access-Control-Allow-Origin'), 'https://adopter.example');
+  assert.equal(corsCrossSiteOkRes.headers.get('Vary'), 'Origin');
+});
+
+test('applyShell rewrites site/customizer/index.html portal links when AVD_OPS_APP_ORIGIN is set', async () => {
+  const { applyShell } = await import('../scripts/site/apply-shell.mjs');
+  const prev = process.env.AVD_OPS_APP_ORIGIN;
+  process.env.AVD_OPS_APP_ORIGIN = 'https://portal.contoso.example';
+  try {
+    const rewritten = applyShell(read('site/customizer/index.html'), 'customizer/index.html');
+    assert.match(rewritten, /href="https:\/\/portal\.contoso\.example\/workbench\/"/);
+    assert.match(rewritten, /href="https:\/\/portal\.contoso\.example\/interrogate\/"/);
+    assert.match(rewritten, /href="https:\/\/portal\.contoso\.example\/benchmark\/"/);
+    assert.doesNotMatch(rewritten, /https:\/\/avd-ops\.app\b/);
+  } finally {
+    if (prev === undefined) delete process.env.AVD_OPS_APP_ORIGIN;
+    else process.env.AVD_OPS_APP_ORIGIN = prev;
+  }
 });
 
 test('site/customizer/index.html hygiene and pure Brand v3 on site/index.html and site/design/index.html', () => {

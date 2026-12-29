@@ -195,6 +195,8 @@ test('avd-ops.app customizer page and hub include gear customizer button and the
     assert.match(html, /class="iconbtn theme"[\s\S]*?class="iconbtn customize"/, 'gear button next to theme toggle');
   }
   const themeJs = read('site/assets/theme.js');
+  assert.equal(read('site/linecheck/assets/theme.js'), themeJs, 'linecheck vendored theme.js matches CSSOM site/assets/theme.js');
+  assert.doesNotMatch(read('site/linecheck/assets/theme.js'), /createElement\(['"]style['"]\)/, 'linecheck theme.js creates no <style> tag');
   assert.match(themeJs, /^\/\* avd-ops theme and drawer v3\.1\.1 /);
   assert.match(themeJs, /avd-ops-adopter-theme/);
   assert.match(themeJs, /removeItem\('avd-ops-adopter-setup'\)/);

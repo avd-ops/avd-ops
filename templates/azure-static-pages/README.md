@@ -8,7 +8,7 @@ Use this starter when you want full Azure + GitHub-only hosting parity (zero thi
 
 - `main.bicep`: Deploys **Azure Static Web Apps (Free tier, $0/month)** in one of the 5 supported Commercial regions (`centralus`, `eastus2`, `westeurope`, `westus2`, `eastasia`).
 - `staticwebapp.config.json`: Sets `node:22` API runtime, `trailingSlash: "always"`, strict global security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Strict-Transport-Security`, `Permissions-Policy` preserving `display-capture` for Linecheck), ordered route CSPs (`/linecheck/steps` before `/linecheck/*`, `/deploy`, `/customizer`), immutable cache headers for `/linecheck/blobs/*`, and explicit MIME types (`.json`, `.md`, `.woff2`, `.svg`, `.zip`), with zero header-setting rules on `/api/*`.
-- `api/`: Optional zero-dependency Node 22 Azure Functions (`/api/echo` and `/api/sink`) for Linecheck Resource Timing and upload checks. Off by default unless `vars.SWA_ENABLE_LINECHECK_API == 'true'`.
+- `api/`: Optional zero-dependency Node 22 Azure Functions (`/api/echo` and `/api/sink`) for Linecheck Resource Timing and upload checks. Off by default unless `vars.SWA_ENABLE_LINECHECK_API == 'true'`. Uses the Azure Functions 4.x runtime with the file-based Node.js v3 (`function.json`) programming model, which [Microsoft Learn](https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-node#programming-model) supports on Node.js 22.x (default when `@azure/functions` is omitted from `package.json`) so the API stays zero-dependency with `skip_api_build: true`.
 - `deploy-pages-swa.yml`: GitHub Actions workflow template using **Azure OIDC** (`azure/login`), `build-offline-archive.mjs`, and SHA-pinned `Azure/static-web-apps-deploy` without storing a long-lived deployment secret in GitHub.
 
 ## Quotas, limits, and cost guards
@@ -43,7 +43,7 @@ Never pass `--deployment-token` on the command line (process listings expose arg
 
 ## Optional: deploy via GitHub Actions (Linux + Docker required)
 
-If you opt in to GitHub Actions, copy `deploy-pages-swa.yml` into `.github/workflows/` of `avd-private` and configure Azure OIDC variables (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `SWA_NAME`, `SWA_RESOURCE_GROUP`, and optionally `SWA_ENABLE_LINECHECK_API=true`).
+If you opt in to GitHub Actions, copy `deploy-pages-swa.yml` into `.github/workflows/` of `avd-private` and configure Azure OIDC variables (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `SWA_NAME`, `SWA_RESOURCE_GROUP`, and optionally `SWA_ENABLE_LINECHECK_API=true`, `AVD_OPS_APP_ORIGIN`, and `AVD_OPS_SITE_ORIGIN`). When `AVD_OPS_APP_ORIGIN` is set, the workflow runs `scripts/site/apply-shell.mjs` and passes it to `build-offline-archive.mjs` so `site/customizer/index.html`, shell navigation links, and the offline deploy archive point at your own host.
 
 - **Runner requirement:** `Azure/static-web-apps-deploy` requires a **Linux** runner with **Docker** (`ubuntu-latest`, default in the template).
 - **Trigger safety:** Never add `pull_request` or `pull_request_target` triggers to an OIDC deployment workflow; restrict triggers to trusted `main` pushes and manual `workflow_dispatch`.

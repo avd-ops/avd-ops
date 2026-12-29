@@ -36,7 +36,21 @@ jobs:
         with:
           node-version: 22
 
+      - name: Apply self-hosted origins (when configured)
+        shell: bash
+        env:
+          AVD_OPS_SITE_ORIGIN: ${{ vars.AVD_OPS_SITE_ORIGIN }}
+          AVD_OPS_APP_ORIGIN: ${{ vars.AVD_OPS_APP_ORIGIN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${AVD_OPS_APP_ORIGIN:-}" ]]; then
+            node scripts/site/apply-shell.mjs
+          fi
+
       - name: Build offline deploy archive
+        env:
+          AVD_OPS_SITE_ORIGIN: ${{ vars.AVD_OPS_SITE_ORIGIN }}
+          AVD_OPS_APP_ORIGIN: ${{ vars.AVD_OPS_APP_ORIGIN }}
         run: node scripts/deploy/build-offline-archive.mjs --out /tmp/deploy-offline --zip site/deploy/federalavd-deploy-offline.zip
 
       - name: Azure login (OIDC)

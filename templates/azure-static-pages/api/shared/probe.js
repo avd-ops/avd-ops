@@ -120,16 +120,16 @@ async function handleProbeRequest(request, opts = {}) {
           error: 'cross-site-disallowed'
         }, 400, allowedOrigin);
       }
+    }
 
-      const contentTypeRaw = getHeader(request.headers, 'content-type') || '';
-      const mediaType = contentTypeRaw.split(';')[0].trim().toLowerCase();
-      if (mediaType !== 'application/octet-stream') {
-        return jsonResponse({
-          schema: 'avd-linecheck-sink/v1',
-          ok: false,
-          error: 'unsupported-content-type'
-        }, 400, allowedOrigin);
-      }
+    const contentTypeRaw = getHeader(request.headers, 'content-type') || '';
+    const mediaType = contentTypeRaw.split(';')[0].trim().toLowerCase();
+    if (mediaType !== 'application/octet-stream') {
+      return jsonResponse({
+        schema: 'avd-linecheck-sink/v1',
+        ok: false,
+        error: 'unsupported-content-type'
+      }, 400, allowedOrigin);
     }
 
     const contentLengthHeader = getHeader(request.headers, 'content-length');

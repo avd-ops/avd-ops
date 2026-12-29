@@ -446,6 +446,27 @@ test('probe.js enforces same-origin restrictions and LINECHECK_ALLOWED_ORIGIN va
   assert.equal(withOrigin.headers.get('Access-Control-Allow-Origin'), 'https://contoso.example');
   assert.equal(withOrigin.headers.get('Vary'), 'Origin');
   assert.equal(withOrigin.headers.get('Access-Control-Allow-Credentials'), null);
+
+  const corsBadType = await handleProbeRequest(new Request('https://probe.example/api/sink', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}'
+  }), { allowedOrigin: 'https://contoso.example' });
+  assert.equal(corsBadType.status, 400);
+  assert.equal((await corsBadType.json()).error, 'unsupported-content-type');
+  assert.equal(corsBadType.headers.get('Access-Control-Allow-Origin'), 'https://contoso.example');
+  assert.equal(corsBadType.headers.get('Vary'), 'Origin');
+  assert.equal(corsBadType.headers.get('X-Content-Type-Options'), 'nosniff');
+
+  const corsCrossSiteOk = await handleProbeRequest(new Request('https://probe.example/api/sink', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', 'Sec-Fetch-Site': 'cross-site' },
+    body: new Uint8Array(8)
+  }), { allowedOrigin: 'https://contoso.example' });
+  assert.equal(corsCrossSiteOk.status, 200);
+  assert.equal((await corsCrossSiteOk.json()).ok, true);
+  assert.equal(corsCrossSiteOk.headers.get('Access-Control-Allow-Origin'), 'https://contoso.example');
+  assert.equal(corsCrossSiteOk.headers.get('Vary'), 'Origin');
 });
 
 test('probeEchoTiming and measureUpload normalize /echo, <origin>, <origin>/api, and relative /api/* paths safely', async () => {
