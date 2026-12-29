@@ -153,18 +153,16 @@ class ClassifyTests(unittest.TestCase):
             "scripts/ops/tool.py",
             "tests/site.test.mjs",
             "workers/app-router/src/index.ts",
-            ".claude/skills/avd-ops-pr-ship/SKILL.md",
+            ".claude/settings.json",
+            ".claude/skills/avd-ops-pr-ship/scripts/pr_preflight.py",
+            ".claude/hooks/check.ps1",
+            ".agents/helper.mjs",
             ".agents/skills.json",
             "site/assets/app.css",
             "site/deploy/deploy-config.schema.json",
             "site/privacy.html",
             "site/data/security-review.json",
             "site/data/standards/controls.json",
-            "AGENTS.md",
-            "CLAUDE.md",
-            "GEMINI.md",
-            "docs/guardrails.md",
-            "docs/outside-agents.md",
             "repos.json",
             "lifecycle.json",
             "disclaimer.json",
@@ -189,6 +187,31 @@ class ClassifyTests(unittest.TestCase):
                 )
                 self.assertTrue(res["request_copilot_review"])
                 self.assertEqual(res["matched_files"], [rel_path])
+
+        non_sensitive_markdown_cases = [
+            ".claude/skills/avd-ops-pr-ship/SKILL.md",
+            ".claude/skills/avd-ops-gh-governance/references/gh-cli-and-governance.md",
+            ".agents/README.md",
+            "AGENTS.md",
+            "CLAUDE.md",
+            "GEMINI.md",
+            "docs/guardrails.md",
+            "docs/outside-agents.md",
+        ]
+        for rel_path in non_sensitive_markdown_cases:
+            with self.subTest(non_sensitive_md=rel_path):
+                res = pr_review_gate._build_classification_result(
+                    entries=[([rel_path], rel_path)],
+                    non_generated_diff_lines=5,
+                    binary_file_count=0,
+                    files_expected=1,
+                    files_observed=1,
+                    classification_complete=True,
+                    base_sha="a" * 40,
+                    head_sha="b" * 40,
+                )
+                self.assertFalse(res["request_copilot_review"])
+                self.assertEqual(res["matched_files"], [])
 
     def test_volume_threshold_and_markdown_generated_exclusions(self) -> None:
         # 4 threshold-eligible files -> False; 5 threshold-eligible files -> True.
@@ -1055,6 +1078,164 @@ class TriageTests(unittest.TestCase):
         self.assertEqual(rc_to, 124)
         self.assertTrue(res_to["watch_timed_out"])
         self.assertEqual(res_to["unresolved_observed"], 3)
+
+
+class ResolveTests(unittest.TestCase):
+    def test_disallowed_repo_malformed_id_and_empty_reply_fail_closed(self) -> None:
+        with (
+            mock.patch.object(pr_review_gate, "_run_cmd") as mock_cmd,
+            redirect_stderr(io.StringIO()),
+        ):
+            rc_repo = pr_review_gate.main(
+                ["resolve", "--repo", "other/repo", "--thread-id", "PRRT_abc123"]
+            )
+            self.assertEqual(rc_repo, 1)
+
+            for bad_id in ("", "not-a-thread", "PRRT_bad id"):
+                rc_id = pr_review_gate.main(
+                    ["resolve", "--repo", "avd-ops/avd-ops", "--thread-id", bad_id]
+                )
+                self.assertEqual(rc_id, 1)
+
+            rc_reply = pr_review_gate.main(
+                [
+                    "resolve",
+                    "--repo",
+                    "avd-ops/avd-ops",
+                    "--thread-id",
+                    "PRRT_abc123",
+                    "--reply",
+                    "   ",
+                ]
+            )
+            self.assertEqual(rc_reply, 1)
+            mock_cmd.assert_not_called()
+
+    def test_resolve_without_reply_uses_dash_f_flags(self) -> None:
+        recorded: list[list[str]] = []
+
+        def fake_cmd(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            recorded.append(list(cmd))
+            return _completed(
+                cmd,
+                stdout=json.dumps(
+                    {
+                        "data": {
+                            "resolveReviewThread": {
+                                "thread": {"id": "PRRT_abc123", "isResolved": True}
+                            }
+                        }
+                    }
+                ),
+            )
+
+        with mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd):
+            res, rc = pr_review_gate.resolve_review_thread(
+                repo="avd-ops/avd-ops",
+                thread_id="PRRT_abc123",
+            )
+
+        self.assertEqual(rc, 0)
+        self.assertEqual(
+            res,
+            {
+                "repo": "avd-ops/avd-ops",
+                "thread_id": "PRRT_abc123",
+                "replied": False,
+                "resolved": True,
+                "reply_url": "",
+            },
+        )
+        self.assertEqual(len(recorded), 1)
+        self.assertNotIn("-F", recorded[0])
+        self.assertIn("-f", recorded[0])
+        self.assertIn("threadId=PRRT_abc123", recorded[0])
+
+    def test_reply_then_resolve_ordering_and_at_prefix_safety(self) -> None:
+        recorded: list[list[str]] = []
+        reply_text = "@copilot confirmed: standalone workflow emits gitleaks."
+
+        def fake_cmd(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            recorded.append(list(cmd))
+            if len(recorded) == 1:
+                return _completed(
+                    cmd,
+                    stdout=json.dumps(
+                        {
+                            "data": {
+                                "addPullRequestReviewThreadReply": {
+                                    "comment": {
+                                        "id": "PRRC_1",
+                                        "url": "https://github.com/avd-ops/avd-ops/pull/535#discussion_r1",
+                                    }
+                                }
+                            }
+                        }
+                    ),
+                )
+            return _completed(
+                cmd,
+                stdout=json.dumps(
+                    {
+                        "data": {
+                            "resolveReviewThread": {
+                                "thread": {"id": "PRRT_xyz789", "isResolved": True}
+                            }
+                        }
+                    }
+                ),
+            )
+
+        with mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd):
+            res, rc = pr_review_gate.resolve_review_thread(
+                repo="avd-ops/avd-ops",
+                thread_id="PRRT_xyz789",
+                reply=reply_text,
+            )
+
+        self.assertEqual(rc, 0)
+        self.assertEqual(res["replied"], True)
+        self.assertEqual(res["resolved"], True)
+        self.assertEqual(
+            res["reply_url"],
+            "https://github.com/avd-ops/avd-ops/pull/535#discussion_r1",
+        )
+        self.assertEqual(len(recorded), 2)
+        self.assertIn("addPullRequestReviewThreadReply", " ".join(recorded[0]))
+        self.assertIn(f"body={reply_text}", recorded[0])
+        self.assertNotIn("-F", recorded[0])
+        self.assertIn("resolveReviewThread", " ".join(recorded[1]))
+        self.assertNotIn("-F", recorded[1])
+
+    def test_reply_failure_skips_resolve(self) -> None:
+        recorded: list[list[str]] = []
+
+        def fake_cmd_err(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            recorded.append(list(cmd))
+            return _completed(
+                cmd,
+                stdout=json.dumps({"errors": [{"message": "forbidden"}]}),
+            )
+
+        stderr_buf = io.StringIO()
+        with (
+            mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd_err),
+            redirect_stderr(stderr_buf),
+        ):
+            rc = pr_review_gate.main(
+                [
+                    "resolve",
+                    "--repo",
+                    "avd-ops/avd-ops",
+                    "--thread-id",
+                    "PRRT_xyz789",
+                    "--reply",
+                    "evidence",
+                ]
+            )
+        self.assertEqual(rc, 1)
+        self.assertEqual(len(recorded), 1)
+        self.assertIn("addPullRequestReviewThreadReply", stderr_buf.getvalue())
 
 
 if __name__ == "__main__":
