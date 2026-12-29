@@ -164,7 +164,9 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0076. Adopt selective, advisory GitHub Copilot PR review pilot for avd-ops](docs/knowledge/decisions/0076-automated-github-code-review-pilot.md): accepted
 - [0077. Adopt Azure/missionlz as the Platform/Hub Landing Zone layer via C37 chaining](docs/knowledge/decisions/0077-missionlz-platform-landing-zone-and-c37-chaining.md): accepted
 - [0078. Reframe avd-landing-zone as the AI-assisted AVD and Windows 365 landing-zone front door](docs/knowledge/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md): accepted
-- [0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm](docs/knowledge/decisions/0079-evidence-and-swarm-learn-skills.md): proposed
+- [0079. AVD threat register, secure-by-default front door, threat radar, and governed swarm defense](docs/knowledge/decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md): accepted
+- [0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm](docs/knowledge/decisions/0079-evidence-and-swarm-learn-skills.md): accepted
+- [0080. Adopter Azure, Entra, and GitHub-only hosting boundary](docs/knowledge/decisions/0080-adopter-azure-github-only-boundary.md): accepted
 
 ## Related knowledge bases
 

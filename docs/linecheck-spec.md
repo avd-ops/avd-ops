@@ -243,31 +243,31 @@ It never holds: an IP address (the WebRTC reflexive address is compared and drop
 
 ## 9. Hosting
 
-**Static first, keyless, no secrets.** Two options, both $0:
+**Static first, keyless, no secrets, Azure + GitHub only for adopters.** Two zero-third-party options, both $0 on free tiers:
 
-| | GitHub Pages | Cloudflare Pages |
+| | GitHub Pages | Azure Static Web Apps (`templates/azure-static-pages/`) |
 |---|---|---|
-| Fits the family | Every portal is on it; `pages.yml` pattern exists | New account surface for the family |
-| Headers | None: CSP by `<meta>` only, no `frame-ancestors` | `_headers` file: real CSP, `Timing-Allow-Origin`, cache control |
-| Bandwidth | Soft limit 100 GB per month, about 12,000 full runs; and GitHub's terms exclude using Pages mainly as free hosting for bandwidth-heavy content, which a speed-test blob is the likeliest thing to trip | No stated limit on the Pages limits page; 25 MiB per file, 500 builds a month on Free |
-| Upload sink | Impossible | A Pages Function or Worker could take it (that is the server probe, section 10) |
+| Fits the family | Every portal is on it; `pages.yml` pattern exists | Native Azure hosting (`deploy-pages-swa.yml`, OIDC auth, zero third-party accounts) |
+| Headers | None: CSP by `<meta>` only, no `frame-ancestors` | `staticwebapp.config.json`: real HTTP CSP per route, `frame-ancestors 'none'`, `Strict-Transport-Security`, cache control |
+| Bandwidth | Soft limit 100 GB per month, about 12,000 full runs; and GitHub's terms exclude using Pages mainly as free hosting for bandwidth-heavy content, which a speed-test blob is the likeliest thing to trip | 100 GB per month per-subscription outbound egress, 250 MB per environment (500 MB total), 30 MB request limit on Free |
+| Upload sink | Impossible | Optional SWA managed Function (`templates/azure-static-pages/api/`, opt-in via `SWA_ENABLE_LINECHECK_API == 'true'`, section 10) |
 
-**Decided (Nick, 2026-10-21): the page is always on GitHub Pages**, "so it stays free for people who want to clone and use it": a fork publishes its own copy with no account beyond GitHub. The optional server probe (section 10) is a separate deploy, never needed by the page. The original proposal, kept for its reasoning: **GitHub Pages for v0 and v1**, with the blob at 8 MiB, served from the edge cache (no cache-buster on the blob), and the download step skipped by `?lite`, which is the default link the helpdesk builder hands out; the full run is one click more. **Cloudflare Pages when the server probe arrives**, or sooner if the Pages terms or the soft limit become a problem, because the probe is a Worker anyway and a real CSP header is better than a meta tag. Nothing in the page depends on which host serves it; a test checks the page has no absolute URL to its own origin.
+**Adopter hosting boundary (Decision 0080, 2026-12-29):** Adopter deployments stay strictly on GitHub Pages or Azure Static Web Apps with zero Cloudflare or third-party runtime accounts (`avd-ops.dev` and `avd-ops.app` remain maintainer-hosted public demos). **GitHub Pages** remains the zero-config baseline for forks (`?lite` skips the 8 MiB download by default), while **`templates/azure-static-pages/`** provides full HTTP CSP headers and the optional same-origin `/api/echo` + `/api/sink` Function on Azure SWA. Nothing in the page depends on which host serves it; a test checks the page has no absolute URL to its own origin.
 
 Where the repo lives and how the page is published: section 12.
 
 ## 10. The optional server probe (v2)
 
-A separate, optional piece, off by default, named in a pack, never required for the verdict. One small service (a Cloudflare Worker on the free plan, or any container) that offers:
+A separate, optional piece, off by default, named in a pack, never required for the verdict. One small service (the optional Node 22 Azure SWA managed Function under `templates/azure-static-pages/api/`, or any Azure/container endpoint) that offers:
 
 | Endpoint | Gives the page | Why a server |
 |---|---|---|
-| `GET /echo` with `Timing-Allow-Origin` and CORS | Full `PerformanceResourceTiming` breakdown: DNS, TCP, TLS, request, response, and the status code | Cross-origin timing needs the header; a readable body tells a proxy's block page from a real answer |
-| `POST /sink` accepting up to 16 MiB | Upload throughput | Static hosting cannot accept a POST |
+| `GET /api/echo` (or `/echo`) with `Timing-Allow-Origin` and optional strict CORS | Full `PerformanceResourceTiming` breakdown: DNS, TCP, TLS, request, response, and the status code | Cross-origin timing needs the header; a readable body tells a proxy's block page from a real answer |
+| `POST /api/sink` (or `/sink`) accepting up to 16 MiB | Upload throughput | Static hosting cannot accept a POST |
 | STUN on UDP 3478, TURN with short-lived credentials | UDP reachability, NAT type, round trip over UDP, and datagram loss (send N through the relay, count returns) | No UDP from a page without WebRTC; TURN needs credentials, minted per run with a short lifetime, no account needed |
 | WebTransport endpoint (HTTP/3) | Datagram loss and QUIC round trip | WebTransport is Baseline 2026 "newly available" (MDN); needs an HTTP/3 server and an explicit port |
 
-These are four services, not one, and v2 takes them as separate decisions, each with its own cost line and go: **v2a** echo and sink on a Worker (free tier, $0); **v2b** STUN on two ports and TURN with short-lived credentials (a small VM or container with public UDP, a few dollars a month, estimated before any run and never left running); **v2c** WebTransport (needs an HTTP/3 server, likely the same container); **v2d** an outside-in complement, having Globalping probe a gateway from the user's country, a third-party service and an opt-in idea at most (Q9). Rules for all: no sign-in, no storage of results, no logs beyond counts, rate limits per IP, and the same no-personal-data export. The probe's own address range goes into the pack so an admin can allow it.
+These are four services, not one, and v2 takes them as separate decisions, each with its own cost line and go: **v2a** echo and sink via the optional SWA managed Function (`templates/azure-static-pages/api/`, disabled unless `SWA_ENABLE_LINECHECK_API == 'true'`, sharing the subscription's Azure Functions Consumption free grant of 1M executions and 400,000 GB-s/month with same-origin default and no CORS headers unless `LINECHECK_ALLOWED_ORIGIN` is explicitly set to a validated `https:` origin); **v2b** STUN on two ports and TURN with short-lived credentials (a small VM or container with public UDP, a few dollars a month, estimated before any run and never left running); **v2c** WebTransport (needs an HTTP/3 server, likely the same container); **v2d** an outside-in complement, having Globalping probe a gateway from the user's country, a third-party service and an opt-in idea at most (Q9). Rules for all: no sign-in, no storage of results, no logs beyond counts (with Application Insights live metrics, dependency tracking, and performance counters disabled in `host.json`), rate limits or WAF gating before public exposure, and the same no-personal-data export. The probe's own address range goes into the pack so an admin can allow it.
 
 ## 11. Prior art, and what to reuse
 
@@ -344,7 +344,7 @@ The log bundle is not here: it is specified as the session and device modes of a
 | **v0, static page** | The run (section 5) with the generic pack: reachability of the page's own origin and any hosts in the pack, region ranking, download sufficiency with loaded latency, jitter and stalls, verdict, JSON and summary export, paste-a-result, phone layout, the shell; the first, device-only guided steps (section 18.9) | Spikes S1 to S4; the repo; the design system at a tag; device captures from Q12's checklist |
 | **v1, AVD checks** | The AVD pack from the shared probe map (Q6), cited thresholds, `?region=` from a helpdesk link, the Shortpath facts and the Windows `avdnettest.exe` pointer, the intake-shaped export (6.5); the landing zone's portal links the page from its region and verify steps; the per-client guided steps (section 18) | The probe map (Q6); avd-current-state #28 aligned; Q5 answered; Q12 and a costed capture batch |
 | **Log bundle** (designed for avd-current-state, 17.8) | The device and in-session collector, zip to Downloads, manifest, no upload, signed release (section 17) | Implementation and code signing; spike S5; Pester against a synthetic profile tree, in Constrained Language Mode too |
-| **v2, server probe**, in pieces (v2a to v2d) | Echo with full timing and upload on a Worker first; then STUN and TURN with loss and NAT type; then WebTransport datagrams; Cloudflare Pages with a real CSP; Globalping outside-in last, if at all | A cost estimate and Nick's exact go for each piece that runs; Q4, Q7, Q9 |
+| **v2, server probe**, in pieces (v2a to v2d) | Optional SWA managed Function (`templates/azure-static-pages/api/`) for echo with full timing and upload sink first; Azure SWA (`staticwebapp.config.json`) for real HTTP CSP headers; then STUN and TURN with loss and NAT type; then WebTransport datagrams; Globalping outside-in last, if at all | A cost estimate and Nick's exact go for each piece that runs; Q4, Q7, Q9; Decision 0080 |
 
 Parked, not planned: history and trends (that is a monitoring product), a native app, anything that signs in.
 

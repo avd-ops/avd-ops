@@ -2,7 +2,7 @@
 title: "0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0079-evidence-and-swarm-learn-skills.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0079-evidence-and-swarm-learn-skills.md
 ---
@@ -71,4 +71,4 @@ Companion technical specification, prior-art record, red-team history, and uncha
 - Prior-art record: [learn-skills-prior-art.md](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/learn-skills-prior-art.md).
 - Knowledge base hub: [AI agents in the AVD repos](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/agents/README.md).
 - **Related / unchanged decisions:** [0039](0039-avd-assess-self-maintenance-loop.md) (`avd-assess` bounded maintenance & Optimize deferral), [0041](0041-platform-agnostic-dual-ended-benchmark.md) (dual-ended benchmark `C25`), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (measurement/governance recenter), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md) (archived `avd-second-brain`, active KB in `avd-ops`), [0057](0057-m365-copilot-tier1-integration.md) (`avd-swarm-mcp` boundaries), and [0059](0059-formal-validation-mathematics-and-reproducibility.md) (formal validation math & `N = 7` default paired floor).
-- **Status:** `proposed` (`2026-12-29`; 1 internal 3-lens red-team + 1 cold external Grok review folded in; awaiting owner approval before opening the `avd-ops` PR or starting Steps 2–3).
+- **Status:** `accepted` (`2026-12-29`; 1 internal 3-lens red-team + 1 cold external Grok review folded in; approved for staged Step 1–3 implementation).

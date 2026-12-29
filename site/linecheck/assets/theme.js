@@ -1,15 +1,15 @@
-/* avd-ops theme and drawer v3.1.0 (https://avd-ops.dev/, avd-ops/avd-ops site/assets/theme.js). MIT.
+/* avd-ops theme and drawer v3.1.1 (https://avd-ops.dev/, avd-ops/avd-ops site/assets/theme.js). MIT.
    Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
    Load it in <head> without defer: it applies a saved theme and adopter palette before the page paints, then wires
-   the shell's theme button (.theme), gear customizer (.customize), first-time setup popover, and menu button (.menu).
+   the shell's theme button (.theme), gear customizer (.customize), and menu button (.menu).
    No libraries, no requests. Choices are stored in this browser only; if storage is blocked the page uses defaults. */
 (function () {
   var root = document.documentElement;
   var KEY = 'avd-ops-theme';
   var DEV_KEY = 'avd-ops-devmode';
   var ADOPTER_KEY = 'avd-ops-adopter-theme';
-  var SETUP_KEY = 'avd-ops-adopter-setup';
   root.classList.add('js');
+  try { if (localStorage.getItem('avd-ops-adopter-setup') !== null) localStorage.removeItem('avd-ops-adopter-setup'); } catch (e) { /* storage blocked */ }
 
   var PALETTES = {
     teal: {
@@ -62,43 +62,168 @@
     }
   };
 
+  function normHex(hex) {
+    if (typeof hex !== 'string') return null;
+    var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
+    if (!m) return null;
+    var raw = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+    return '#' + raw.toLowerCase();
+  }
+
+  function hexRgb(hex) {
+    var n = normHex(hex);
+    if (!n) return null;
+    return [parseInt(n.slice(1, 3), 16), parseInt(n.slice(3, 5), 16), parseInt(n.slice(5, 7), 16)];
+  }
+
+  function mixHex(aHex, bHex, wA) {
+    var a = hexRgb(aHex);
+    var b = hexRgb(bHex);
+    if (!a || !b) return null;
+    var w = Math.max(0, Math.min(1, wA));
+    var ch = [0, 1, 2].map(function (i) {
+      var v = Math.max(0, Math.min(255, Math.round(a[i] * w + b[i] * (1 - w))));
+      return v.toString(16).padStart(2, '0');
+    });
+    return '#' + ch.join('');
+  }
+
+  function luminance(hex) {
+    var rgb = hexRgb(hex);
+    if (!rgb) return null;
+    var lin = rgb.map(function (c) {
+      var v = c / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+  }
+
+  function pickOn(bg, light, dark) {
+    var lBg = luminance(bg);
+    var lL = luminance(light);
+    var lD = luminance(dark);
+    if (lBg === null || lL === null || lD === null) return light;
+    var rL = (Math.max(lBg, lL) + 0.05) / (Math.min(lBg, lL) + 0.05);
+    var rD = (Math.max(lBg, lD) + 0.05) / (Math.min(lBg, lD) + 0.05);
+    return rL >= rD ? light : dark;
+  }
+
+  function sanitizeAdopterConfig(cfg) {
+    if (!cfg || typeof cfg !== 'object') return null;
+    var out = {
+      presetId: (cfg.presetId && PALETTES[cfg.presetId]) ? cfg.presetId : 'teal',
+      fontId: (cfg.fontId && FONTS[cfg.fontId]) ? cfg.fontId : 'grotesk-inter'
+    };
+    ['lightAccent', 'darkAccent', 'brand', 'darkBrand', 'shell', 'darkShell'].forEach(function (k) {
+      var v = normHex(cfg[k]);
+      if (v) out[k] = v;
+    });
+    return out;
+  }
+
+  function hasCustomHex(cfg) {
+    return Boolean(cfg && (cfg.lightAccent || cfg.darkAccent || cfg.brand || cfg.darkBrand || cfg.shell || cfg.darkShell));
+  }
+
+  function buildAccentVars(accent, isDarkMode) {
+    var hover = isDarkMode ? mixHex(accent, '#ffffff', 0.65) : mixHex(accent, '#000000', 0.78);
+    var on = pickOn(accent, '#ffffff', '#06110f');
+    var soft = isDarkMode ? mixHex(accent, '#0a0f11', 0.18) : mixHex(accent, '#ffffff', 0.12);
+    var line = isDarkMode ? mixHex(accent, '#0a0f11', 0.38) : mixHex(accent, '#ffffff', 0.35);
+    var focus = isDarkMode ? hover : accent;
+    return '--accent:' + accent + ';--accent-hover:' + hover + ';--on-accent:' + on + ';--accent-soft:' + soft + ';--accent-line:' + line + ';--focus:' + focus + ';';
+  }
+
+  function buildShellVars(shellBase, isDarkMode, accentFallback) {
+    var sh = isDarkMode ? mixHex(shellBase, '#000000', 0.65) : shellBase;
+    var fg = pickOn(sh, '#e8f1f0', '#0f1c1e');
+    var muted = mixHex(fg, sh, 0.68);
+    var line = mixHex(fg, sh, 0.14);
+    var hover = mixHex(fg, sh, 0.08);
+    return '--shell:' + sh + ';--shell-fg:' + fg + ';--shell-muted:' + muted + ';--shell-line:' + line + ';--shell-hover:' + hover + ';--shell-tag:' + accentFallback + ';';
+  }
+
+  var ADOPTER_PROPS = [
+    '--accent', '--accent-hover', '--on-accent', '--accent-soft', '--accent-line', '--focus',
+    '--brand', '--shell', '--shell-fg', '--shell-muted', '--shell-line', '--shell-hover', '--shell-tag',
+    '--display', '--body', '--mono', '--wordmark'
+  ];
+  var activeLiveCfg = null;
+
+  function isAdopterOrigin() {
+    return typeof location !== 'undefined'
+      && typeof location.hostname === 'string'
+      && !/(^|\.)avd-ops\.dev$/i.test(location.hostname);
+  }
+
+  function clearAdopterProps() {
+    if (!root || !root.style || typeof root.style.removeProperty !== 'function') return;
+    for (var i = 0; i < ADOPTER_PROPS.length; i++) {
+      root.style.removeProperty(ADOPTER_PROPS[i]);
+    }
+  }
+
+  function applyCssVars(cssText) {
+    if (!root || !root.style || typeof root.style.setProperty !== 'function') return;
+    var parts = String(cssText || '').split(';');
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i];
+      var idx = part.indexOf(':');
+      if (idx > 0) {
+        var prop = part.slice(0, idx).trim();
+        var val = part.slice(idx + 1).trim();
+        if (prop && val) root.style.setProperty(prop, val);
+      }
+    }
+  }
+
   function readAdopter() {
     try {
       var raw = localStorage.getItem(ADOPTER_KEY);
       if (!raw) return null;
-      var obj = JSON.parse(raw);
-      return obj && typeof obj === 'object' ? obj : null;
+      return sanitizeAdopterConfig(JSON.parse(raw));
     } catch (e) { return null; }
   }
-
-  function applyAdopter(cfg) {
-    var el = document.getElementById('avd-ops-adopter-live');
-    if (!cfg || (cfg.presetId === 'teal' && cfg.fontId === 'grotesk-inter' && !cfg.customCss)) {
-      if (el) el.textContent = '';
-      return;
-    }
-    if (!el) {
-      el = document.createElement('style');
-      el.id = 'avd-ops-adopter-live';
-      (document.head || root).appendChild(el);
-    }
-    if (cfg.customCss) {
-      el.textContent = cfg.customCss;
-      return;
-    }
-    var p = PALETTES[cfg.presetId] || PALETTES.teal;
-    var f = FONTS[cfg.fontId] || FONTS['grotesk-inter'];
-    el.textContent = ':root{' + p.light + f.css + '}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){' + p.dark + '}}:root[data-theme="dark"]{' + p.dark + '}';
-  }
-
-  try { var saved = localStorage.getItem(KEY); if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved); } catch (e) { /* storage blocked */ }
-  try { var savedDev = localStorage.getItem(DEV_KEY); if (savedDev === 'on' || savedDev === 'off') root.setAttribute('data-dev', savedDev); } catch (e) { /* storage blocked */ }
-  if (typeof location !== 'undefined' && location.hostname === 'avd-ops.app') applyAdopter(readAdopter());
 
   function isDark() {
     var t = root.getAttribute('data-theme');
     if (t) return t === 'dark';
     try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
+  }
+
+  function applyAdopter(rawCfg) {
+    var cfg = sanitizeAdopterConfig(rawCfg);
+    if (!cfg || (cfg.presetId === 'teal' && cfg.fontId === 'grotesk-inter' && !hasCustomHex(cfg))) {
+      clearAdopterProps();
+      return;
+    }
+    var p = PALETTES[cfg.presetId] || PALETTES.teal;
+    var f = FONTS[cfg.fontId] || FONTS['grotesk-inter'];
+    var dark = isDark();
+    var paletteCss = dark ? p.dark : p.light;
+    if (hasCustomHex(cfg)) {
+      var lAcc = cfg.lightAccent || '#0b7a6e';
+      var dAcc = cfg.darkAccent || (cfg.lightAccent ? mixHex(lAcc, '#ffffff', 0.55) : '#3cc8b4');
+      var lBrand = cfg.brand || '#1ca998';
+      var dBrand = cfg.darkBrand || lBrand;
+      var lShell = cfg.shell || '#ffffff';
+      var dShell = cfg.darkShell || (cfg.shell ? mixHex(lShell, '#000000', 0.65) : '#070a0c');
+      paletteCss = dark
+        ? (buildAccentVars(dAcc, true) + '--brand:' + dBrand + ';' + buildShellVars(dShell, true, dAcc))
+        : (buildAccentVars(lAcc, false) + '--brand:' + lBrand + ';' + buildShellVars(lShell, false, lAcc));
+    }
+    applyCssVars(paletteCss + f.css);
+  }
+
+  function syncActiveAdopter() {
+    if (activeLiveCfg) applyAdopter(activeLiveCfg);
+  }
+
+  try { var saved = localStorage.getItem(KEY); if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved); } catch (e) { /* storage blocked */ }
+  try { var savedDev = localStorage.getItem(DEV_KEY); if (savedDev === 'on' || savedDev === 'off') root.setAttribute('data-dev', savedDev); } catch (e) { /* storage blocked */ }
+  if (isAdopterOrigin()) {
+    activeLiveCfg = readAdopter();
+    if (activeLiveCfg) applyAdopter(activeLiveCfg);
   }
 
   function isDev() {
@@ -135,18 +260,16 @@
   window.AvdOpsTheme = {
     get: function () { return readAdopter() || { presetId: 'teal', fontId: 'grotesk-inter' }; },
     set: function (cfg) {
-      var next = {
-        presetId: (cfg && PALETTES[cfg.presetId]) ? cfg.presetId : 'teal',
-        fontId: (cfg && FONTS[cfg.fontId]) ? cfg.fontId : 'grotesk-inter'
-      };
-      if (cfg && cfg.customCss) next.customCss = cfg.customCss;
-      try { localStorage.setItem(ADOPTER_KEY, JSON.stringify(next)); localStorage.setItem(SETUP_KEY, '1'); } catch (e) { /* storage blocked */ }
+      var next = sanitizeAdopterConfig(cfg) || { presetId: 'teal', fontId: 'grotesk-inter' };
+      activeLiveCfg = next;
+      try { localStorage.setItem(ADOPTER_KEY, JSON.stringify(next)); } catch (e) { /* storage blocked */ }
       applyAdopter(next);
       try { document.dispatchEvent(new CustomEvent('avd-ops-adopter-theme', { detail: next })); } catch (e) { /* old browser */ }
       return next;
     },
     reset: function () {
-      try { localStorage.removeItem(ADOPTER_KEY); localStorage.setItem(SETUP_KEY, '1'); } catch (e) { /* storage blocked */ }
+      activeLiveCfg = null;
+      try { localStorage.removeItem(ADOPTER_KEY); } catch (e) { /* storage blocked */ }
       applyAdopter(null);
       try { document.dispatchEvent(new CustomEvent('avd-ops-adopter-theme', { detail: { presetId: 'teal', fontId: 'grotesk-inter' } })); } catch (e) { /* old browser */ }
     }
@@ -155,7 +278,7 @@
   function wireCustomizer(shell) {
     var gear = document.querySelector('.shell .customize');
     if (!gear || !shell) return;
-    applyAdopter(readAdopter());
+    syncActiveAdopter();
     var pop = document.createElement('div');
     pop.className = 'cust-pop';
     pop.setAttribute('role', 'dialog');
@@ -186,7 +309,7 @@
     var depth = Math.min(4, (rawHref.match(/\.\.\//g) || []).length);
     var safeHref = (typeof location !== 'undefined' && location.hostname === 'avd-ops.app')
       ? '/customizer/#customize'
-      : new Array(depth + 1).join('../') + 'design/index.html#customize';
+      : new Array(depth + 1).join('../') + 'customizer/index.html#customize';
     var link = pop.querySelector('.cust-pop-link');
     if (link) link.setAttribute('href', safeHref);
     shell.appendChild(pop);
@@ -199,18 +322,15 @@
       pop.querySelectorAll('[data-font]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-font') === active.fontId ? 'true' : 'false'); });
     }
 
-    function setOpen(open, firstTime) {
+    function setOpen(open) {
       var title = pop.querySelector('#cust-pop-title');
-      if (title) title.textContent = firstTime ? 'First-time setup: choose your theme' : 'Customize theme & palette';
+      if (title) title.textContent = 'Customize theme & palette';
       pop.hidden = !open;
       gear.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open) syncPressed();
-      else {
-        try { localStorage.setItem(SETUP_KEY, '1'); } catch (e) { /* storage blocked */ }
-      }
     }
 
-    gear.addEventListener('click', function () { setOpen(pop.hidden, false); });
+    gear.addEventListener('click', function () { setOpen(pop.hidden); });
     pop.querySelector('.cust-pop-close').addEventListener('click', function () { setOpen(false); gear.focus(); });
     pop.querySelector('.cust-pop-save').addEventListener('click', function () { setOpen(false); gear.focus(); });
     pop.querySelector('[data-reset]').addEventListener('click', function () {
@@ -231,6 +351,7 @@
           root.setAttribute('data-theme', nextMode);
           try { localStorage.setItem(KEY, nextMode); } catch (err) { /* storage blocked */ }
         }
+        syncActiveAdopter();
         syncPressed();
         return;
       }
@@ -256,12 +377,6 @@
       if (e.key === 'Escape' && !pop.hidden) { setOpen(false); gear.focus(); }
     });
     document.addEventListener('avd-ops-adopter-theme', syncPressed);
-
-    try {
-      if (!localStorage.getItem(ADOPTER_KEY) && !localStorage.getItem(SETUP_KEY)) {
-        setOpen(true, true);
-      }
-    } catch (e) { /* storage blocked */ }
   }
 
   function wire() {
@@ -282,10 +397,16 @@
         root.setAttribute('data-theme', next);
         try { localStorage.setItem(KEY, next); } catch (e) { /* storage blocked */ }
         label();
+        syncActiveAdopter();
         try { document.dispatchEvent(new CustomEvent('avd-ops-adopter-theme')); } catch (e) { /* old browser */ }
       });
-      try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', label); } catch (e) { /* old browser */ }
     }
+    try {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+        if (theme) theme.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme');
+        syncActiveAdopter();
+      });
+    } catch (e) { /* old browser */ }
 
     wireCustomizer(document.querySelector('.shell'));
 

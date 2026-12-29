@@ -62,7 +62,7 @@ Set explicit zero-telemetry defaults in `workers/app-router/wrangler.jsonc` (`ob
 
 - **Observability tradeoff:** Disabling Workers Logs and Traces persistence gives up historical edge request telemetry and post-hoc debugging in exchange for zero app-side log storage. Any platform logs captured before disabling expire under Cloudflare's default retention window.
 - **Response headers:** Apply `Strict-Transport-Security` (`max-age=31536000; includeSubDomains`) and `Permissions-Policy` (excluding `display-capture` so `/linecheck/` screen capture continues working), enforce strict CSP on `/`, `/customizer/`, Markdown, and 404/405 responses, and preserve-and-replace `frame-ancestors 'none'` on proxied `/linecheck/*`, `/benchmark/*`, and `/assets/*` responses.
-- **Undeployed `workers/linecheck-probe` guardrail:** Do not add `workers/linecheck-probe/wrangler.jsonc` while the probe Worker remains undeployed. `workers/linecheck-probe/worker.js` adds `Referrer-Policy: no-referrer` and `Strict-Transport-Security: max-age=31536000`; any future deployment must explicitly set `observability.enabled = false` with `logs.persist = false` and `traces.persist = false`.
+- **Retired `workers/linecheck-probe` -> optional SWA managed Function:** `workers/linecheck-probe/` has been retired per [Decision 0080](0080-adopter-azure-github-only-boundary.md) and replaced by an optional zero-dependency Node 22 Azure Static Web Apps managed Function template under `templates/azure-static-pages/api/` (disabled by default unless `SWA_ENABLE_LINECHECK_API == 'true'`). Its `host.json` disables Application Insights live metrics, dependency tracking, performance counters, and console logging, while `shared/probe.js` emits `Referrer-Policy: no-referrer` and `Strict-Transport-Security: max-age=31536000` on every response and omits CORS headers by default.
 
 ### 4. Sibling proxied demo audit scope
 
@@ -107,5 +107,5 @@ Related architecture decisions covering issue forms, shared chrome, domain separ
 <!-- more -->
 
 - Amends [0007](0007-starters-not-a-theme-repo.md) (removes the Google Fonts CDN carve-out from `templates/artifact.html`).
-- Related governance, shell, and routing decisions: [0004](0004-submissions-are-github-issue-forms.md), [0005](0005-one-app-shell-for-every-page.md), [0018](0018-split-project-site-and-public-demo-domains.md), and [0054](0054-agent-readiness-for-avd-ops-sites.md).
+- Related governance, shell, and routing decisions: [0004](0004-submissions-are-github-issue-forms.md), [0005](0005-one-app-shell-for-every-page.md), [0018](0018-split-project-site-and-public-demo-domains.md), [0054](0054-agent-readiness-for-avd-ops-sites.md), and [0080](0080-adopter-azure-github-only-boundary.md).
 - Related privacy-boundary and portal decisions: [0064](0064-federalavd-paste-back-deploy-stepper.md) and [0067](0067-caf-naming-tagging-and-governance-bindings.md).

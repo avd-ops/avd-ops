@@ -87,6 +87,14 @@ Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md), 
 | **Interrogate** (`avd-current-state`) | `/interrogate/` | Separate (header tab, Gate blocked) | Surfaced in top switcher while [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md) stays `proposed` |
 | **Benchmark** (`avd-benchmark`) | `/benchmark/` | Separate (permanent) | Heavy empirical corpus explorer outside the lightweight shell budget |
 | **Linecheck** | `/linecheck/` | Separate (permanent) | Browser RTT probe requiring distinct `connect-src` reachability |
-| **Customizer** | `/customizer/` | Separate (permanent) | Generate-and-download theme exporter with no in-app apply path |
+| **Customizer** | `/customizer/` (and static `customizer/index.html`) | Separate (permanent) | Generate-and-download theme exporter with CSP-safe CSSOM live preview on adopter origins ([decision 0080](../decisions/0080-adopter-azure-github-only-boundary.md)) |
+
+## Adopter Azure and GitHub-only hosting parity
+
+Under [decision 0080](../decisions/0080-adopter-azure-github-only-boundary.md), adopters never require Cloudflare or any third-party runtime account to self-host `avd-ops` portals or the optional Linecheck probe.
+
+- **Azure Static Web Apps (`templates/azure-static-pages/`):** Deploy `site/` via `deploy-pages-swa.yml` and `staticwebapp.config.json` for full HTTP security headers (`frame-ancestors 'none'`, per-route CSPs, `connect-src 'none'` on `/deploy`, and `Permissions-Policy` keeping `display-capture` for Linecheck). Set repository variable `SWA_ENABLE_LINECHECK_API=true` only if you want the optional Node 22 SWA managed Function probe (`templates/azure-static-pages/api/`) deployed behind WAF or private routing.
+- **Single-tenant Entra ID authentication:** Use Tier 2 Azure Container Apps Easy Auth (`templates/buddy/main.bicep`) or SWA Standard (`$9/mo`) with a custom `azureActiveDirectory` `openIdIssuer` pinned to your `<TENANT_ID>`. SWA Free built-in `/.auth/login/aad` accepts any Microsoft tenant or MSA and conflicts with `credentials: 'omit'` probes.
+- **Standalone `/customizer/` and self-hosted origins:** `site/customizer/index.html` runs completely statically on any Azure SWA or GitHub Pages host while `site/assets/theme.js` uses CSP-safe CSSOM updates (`setProperty`) on non-`avd-ops.dev` origins. Set `AVD_OPS_SITE_ORIGIN` and `AVD_OPS_APP_ORIGIN` (validated HTTPS origins via `scripts/site/origin.mjs`) before running site or offline-archive builds so canonical, switcher, and `/deploy/` -> `/linecheck/` links point to your own deployment.
 
 See [Get started](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-started/README.md) for other repo entry points, and [avd-swarm](../repos/avd-swarm.md) for governance and release specs.

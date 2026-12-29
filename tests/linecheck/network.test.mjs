@@ -4,11 +4,18 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { handleProbeRequest, MAX_SINK_BYTES } = require('../../workers/linecheck-probe/worker.js');
+const {
+  handleProbeRequest,
+  handleAzureFunctionRequest,
+  parseAllowedOrigin,
+  MAX_SINK_BYTES
+} = require('../../templates/azure-static-pages/api/shared/probe.js');
+const echoFunction = require('../../templates/azure-static-pages/api/echo/index.js');
+const sinkFunction = require('../../templates/azure-static-pages/api/sink/index.js');
 const {
   measureSamples, measureParallelSamples, measureUntil, measureDownload,
   runProbePhases, probeOnce, sameOriginDnsHint, detectWebClientCapabilities,
-  probeEchoTiming, measureUpload
+  resolveProbeEndpointUrl, probeEchoTiming, measureUpload
 } = require('../../site/linecheck/engine.js');
 
 test('sample runner times successful probes and counts stalls without calling them passes', async () => {
@@ -276,13 +283,19 @@ test('detectWebClientCapabilities checks WebCodecs, Clipboard, and Multi-screen 
   });
 });
 
-test('v2a server probe Worker handles /echo with Timing-Allow-Origin and /sink up to 16 MiB without storing or reflecting identity', async () => {
-  const preflight = await handleProbeRequest(new Request('https://probe.example/echo', { method: 'OPTIONS' }));
+test('v2a server probe handles /echo with Timing-Allow-Origin and /sink up to 16 MiB without storing or reflecting identity', async () => {
+  const preflight = await handleProbeRequest(
+    new Request('https://probe.example/echo', { method: 'OPTIONS' }),
+    { allowedOrigin: undefined }
+  );
   assert.equal(preflight.status, 204);
   assert.equal(preflight.headers.get('Timing-Allow-Origin'), '*');
-  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), '*');
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), null, 'same-origin default omits CORS');
 
-  const echoRes = await handleProbeRequest(new Request('https://probe.example/echo', { method: 'GET' }));
+  const echoRes = await handleProbeRequest(
+    new Request('https://probe.example/echo', { method: 'GET' }),
+    { allowedOrigin: undefined }
+  );
   assert.equal(echoRes.status, 200);
   assert.equal(echoRes.headers.get('Timing-Allow-Origin'), '*');
   assert.equal(echoRes.headers.get('Cache-Control'), 'no-store');
@@ -291,26 +304,33 @@ test('v2a server probe Worker handles /echo with Timing-Allow-Origin and /sink u
 
   const overRes = await handleProbeRequest(new Request('https://probe.example/sink', {
     method: 'POST',
-    headers: { 'Content-Length': String(MAX_SINK_BYTES + 1) },
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': String(MAX_SINK_BYTES + 1)
+    },
     body: new Uint8Array(16)
-  }));
+  }), { allowedOrigin: undefined });
   assert.equal(overRes.status, 413);
 
   let clock = 0;
+  const seenEntriesNames = [];
   const echoTiming = await probeEchoTiming('https://probe.example/echo', {
     fetchImpl: (url, init) => {
       clock += 48;
-      return handleProbeRequest(new Request(url, init));
+      return handleProbeRequest(new Request(url, init), { allowedOrigin: undefined });
     },
-    getEntriesByName: () => [{
-      domainLookupStart: 2,
-      domainLookupEnd: 11,
-      connectStart: 11,
-      secureConnectionStart: 21,
-      connectEnd: 35,
-      requestStart: 35,
-      responseStart: 47
-    }],
+    getEntriesByName: (name) => {
+      seenEntriesNames.push(name);
+      return [{
+        domainLookupStart: 2,
+        domainLookupEnd: 11,
+        connectStart: 11,
+        secureConnectionStart: 21,
+        connectEnd: 35,
+        requestStart: 35,
+        responseStart: 47
+      }];
+    },
     now: () => clock
   });
   assert.equal(echoTiming.status, 'reached');
@@ -319,6 +339,7 @@ test('v2a server probe Worker handles /echo with Timing-Allow-Origin and /sink u
   assert.equal(echoTiming.tcpMs, 24);
   assert.equal(echoTiming.tlsMs, 14);
   assert.equal(echoTiming.ttfbMs, 12);
+  assert.deepEqual(seenEntriesNames, ['https://probe.example/echo']);
 
   // Proxy block page returning 200 HTML instead of avd-linecheck-echo/v1 is flagged as intercepted
   const intercepted = await probeEchoTiming('https://probe.example/echo', {
@@ -334,7 +355,7 @@ test('v2a server probe Worker handles /echo with Timing-Allow-Origin and /sink u
     bytes: 524288,
     fetchImpl: (url, init) => {
       upClock += 250;
-      return handleProbeRequest(new Request(url, init));
+      return handleProbeRequest(new Request(url, init), { allowedOrigin: undefined });
     },
     now: () => upClock
   });
@@ -342,4 +363,180 @@ test('v2a server probe Worker handles /echo with Timing-Allow-Origin and /sink u
   assert.equal(upload.bytes, 524288);
   assert.equal(upload.durationMs, 250);
   assert.equal(upload.mbps, 16.8);
+});
+
+test('Azure Functions v3 adapter (echo/sink) normalizes headers, supports rawBody/bufferBody, and rejects plain-object POST bodies', async () => {
+  const echoCtx = {};
+  await echoFunction(echoCtx, {
+    method: 'GET',
+    headers: { 'X-Custom-Header': 'ok' }
+  });
+  assert.equal(echoCtx.res.status, 200);
+  assert.equal(echoCtx.res.headers['timing-allow-origin'], '*');
+  assert.equal(echoCtx.res.headers['access-control-allow-origin'], undefined);
+  assert.deepEqual(JSON.parse(echoCtx.res.body), { schema: 'avd-linecheck-echo/v1', ok: true, status: 200 });
+
+  const rawBodyCtx = {};
+  await sinkFunction(rawBodyCtx, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    rawBody: Buffer.from('123456')
+  });
+  assert.equal(rawBodyCtx.res.status, 200);
+  assert.deepEqual(JSON.parse(rawBodyCtx.res.body), {
+    schema: 'avd-linecheck-sink/v1',
+    ok: true,
+    receivedBytes: 6
+  });
+
+  const bufferBodyCtx = {};
+  await handleAzureFunctionRequest(bufferBodyCtx, {
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream' },
+    bufferBody: new Uint8Array(12),
+    body: { shouldNotUse: true }
+  }, '/api/sink');
+  assert.equal(bufferBodyCtx.res.status, 200);
+  assert.deepEqual(JSON.parse(bufferBodyCtx.res.body), {
+    schema: 'avd-linecheck-sink/v1',
+    ok: true,
+    receivedBytes: 12
+  });
+
+  const plainObjCtx = {};
+  await sinkFunction(plainObjCtx, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: { unexpected: 'object' }
+  });
+  assert.equal(plainObjCtx.res.status, 400);
+  assert.deepEqual(JSON.parse(plainObjCtx.res.body), { ok: false, error: 'bad-request' });
+  const normalizedPlainHeaders = Object.fromEntries(
+    Object.entries(plainObjCtx.res.headers).map(([k, v]) => [k.toLowerCase(), v])
+  );
+  assert.equal(normalizedPlainHeaders['x-content-type-options'], 'nosniff');
+});
+
+test('probe.js enforces same-origin restrictions and LINECHECK_ALLOWED_ORIGIN validation', async () => {
+  assert.equal(parseAllowedOrigin('https://contoso.example'), 'https://contoso.example');
+  for (const bad of ['', '*', 'http://contoso.example', 'https://contoso.example/', 'https://contoso.example/sub', 'https://u:p@contoso.example']) {
+    assert.equal(parseAllowedOrigin(bad), null, `must reject ${bad}`);
+  }
+
+  const crossSite = await handleProbeRequest(new Request('https://probe.example/api/sink', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', 'Sec-Fetch-Site': 'cross-site' },
+    body: new Uint8Array(8)
+  }), { allowedOrigin: undefined });
+  assert.equal(crossSite.status, 400);
+  assert.equal((await crossSite.json()).error, 'cross-site-disallowed');
+
+  const badType = await handleProbeRequest(new Request('https://probe.example/api/sink', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}'
+  }), { allowedOrigin: undefined });
+  assert.equal(badType.status, 400);
+  assert.equal((await badType.json()).error, 'unsupported-content-type');
+
+  const withOrigin = await handleProbeRequest(new Request('https://probe.example/api/echo', {
+    method: 'GET'
+  }), { allowedOrigin: 'https://contoso.example' });
+  assert.equal(withOrigin.status, 200);
+  assert.equal(withOrigin.headers.get('Access-Control-Allow-Origin'), 'https://contoso.example');
+  assert.equal(withOrigin.headers.get('Vary'), 'Origin');
+  assert.equal(withOrigin.headers.get('Access-Control-Allow-Credentials'), null);
+
+  const corsBadType = await handleProbeRequest(new Request('https://probe.example/api/sink', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}'
+  }), { allowedOrigin: 'https://contoso.example' });
+  assert.equal(corsBadType.status, 400);
+  assert.equal((await corsBadType.json()).error, 'unsupported-content-type');
+  assert.equal(corsBadType.headers.get('Access-Control-Allow-Origin'), 'https://contoso.example');
+  assert.equal(corsBadType.headers.get('Vary'), 'Origin');
+  assert.equal(corsBadType.headers.get('X-Content-Type-Options'), 'nosniff');
+
+  const corsCrossSiteOk = await handleProbeRequest(new Request('https://probe.example/api/sink', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', 'Sec-Fetch-Site': 'cross-site' },
+    body: new Uint8Array(8)
+  }), { allowedOrigin: 'https://contoso.example' });
+  assert.equal(corsCrossSiteOk.status, 200);
+  assert.equal((await corsCrossSiteOk.json()).ok, true);
+  assert.equal(corsCrossSiteOk.headers.get('Access-Control-Allow-Origin'), 'https://contoso.example');
+  assert.equal(corsCrossSiteOk.headers.get('Vary'), 'Origin');
+});
+
+test('probeEchoTiming and measureUpload normalize /echo, <origin>, <origin>/api, and relative /api/* paths safely', async () => {
+  assert.equal(resolveProbeEndpointUrl('https://probe.example/echo', 'echo'), 'https://probe.example/echo');
+  assert.equal(resolveProbeEndpointUrl('https://probe.example', 'echo'), 'https://probe.example/api/echo');
+  assert.equal(resolveProbeEndpointUrl('https://probe.example/api', 'echo'), 'https://probe.example/api/echo');
+  assert.equal(resolveProbeEndpointUrl('https://probe.example/api/', 'sink'), 'https://probe.example/api/sink');
+  assert.equal(
+    resolveProbeEndpointUrl('/api/echo', 'echo', { baseUrl: 'https://contoso.azurestaticapps.net/linecheck/' }),
+    'https://contoso.azurestaticapps.net/api/echo'
+  );
+  assert.equal(resolveProbeEndpointUrl('http://probe.example/echo', 'echo'), null);
+  assert.equal(resolveProbeEndpointUrl('https://user@probe.example/echo', 'echo'), null);
+  assert.equal(resolveProbeEndpointUrl('//probe.example/echo', 'echo', { baseUrl: 'https://contoso.azurestaticapps.net/' }), null);
+  assert.equal(resolveProbeEndpointUrl('https://probe.example/other', 'echo'), null);
+  assert.equal(
+    resolveProbeEndpointUrl('http://localhost:7071/api/echo', 'echo', { allowLocalHttp: true }),
+    'http://localhost:7071/api/echo'
+  );
+
+  for (const input of ['https://probe.example', 'https://probe.example/api', '/api/echo']) {
+    const fetchedUrls = [];
+    const entryNames = [];
+    let clock = 0;
+    const res = await probeEchoTiming(input, {
+      baseUrl: 'https://probe.example/linecheck/',
+      fetchImpl: (url, init) => {
+        fetchedUrls.push(url);
+        clock += 15;
+        return handleProbeRequest(new Request(url, init), { allowedOrigin: undefined });
+      },
+      getEntriesByName: (name) => {
+        entryNames.push(name);
+        return [{ requestStart: 1, responseStart: 10 }];
+      },
+      now: () => clock
+    });
+    assert.equal(res.status, 'reached', `${input} reached`);
+    assert.deepEqual(fetchedUrls, ['https://probe.example/api/echo']);
+    assert.deepEqual(entryNames, ['https://probe.example/api/echo']);
+  }
+
+  for (const input of ['https://probe.example', 'https://probe.example/api', '/api/sink']) {
+    const fetchedUrls = [];
+    let clock = 0;
+    const up = await measureUpload(input, {
+      bytes: 4096,
+      baseUrl: 'https://probe.example/linecheck/',
+      fetchImpl: (url, init) => {
+        fetchedUrls.push(url);
+        clock += 100;
+        return handleProbeRequest(new Request(url, init), { allowedOrigin: undefined });
+      },
+      now: () => clock
+    });
+    assert.equal(up.status, 'measured', `${input} uploaded`);
+    assert.equal(up.bytes, 4096);
+    assert.deepEqual(fetchedUrls, ['https://probe.example/api/sink']);
+  }
+
+  let blockedFetchCalled = false;
+  const blockedEcho = await probeEchoTiming('http://insecure.example/echo', {
+    fetchImpl: async () => { blockedFetchCalled = true; return new Response('{}'); }
+  });
+  assert.equal(blockedEcho.status, 'blocked');
+  assert.equal(blockedFetchCalled, false);
+
+  const blockedUpload = await measureUpload('https://user:pass@probe.example/api/sink', {
+    fetchImpl: async () => { blockedFetchCalled = true; return new Response('{}'); }
+  });
+  assert.equal(blockedUpload.status, 'blocked');
+  assert.equal(blockedFetchCalled, false);
 });

@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
 import { graphHealth } from './graph-health.mjs';
 import { shellHead, shellTop, shellFoot } from './shell.mjs';
+import { getSiteOrigins } from './origin.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const KB = 'docs/knowledge';
@@ -112,6 +113,7 @@ function rewriteMarkdownLinks(page, md) {
 }
 
 function renderMarkdownCompanion(page) {
+  const { siteOrigin } = getSiteOrigins();
   const yamlStr = (s) => JSON.stringify(String(s || ''));
   const fm = [
     '---',
@@ -119,7 +121,7 @@ function renderMarkdownCompanion(page) {
     `summary: ${yamlStr(page.summary)}`,
     `topic: ${yamlStr(page.topic)}`,
     ...(page.status ? [`status: ${yamlStr(page.status)}`] : []),
-    `canonical: https://avd-ops.dev/docs/${page.url}`,
+    `canonical: ${siteOrigin}/docs/${page.url}`,
     `source: ${REPO}${KB}/${page.src}`,
     '---',
   ].join('\n');

@@ -11,6 +11,7 @@ import { marked } from 'marked';
 import { applyShell } from './apply-shell.mjs';
 import { LAYERS } from './shell.mjs';
 import { sanitizeReleaseBody } from './fetch-releases.mjs';
+import { getSiteOrigins } from './origin.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const OUT_HTML = 'site/releases.html';
@@ -166,6 +167,7 @@ ${bodyHtml}
 }
 
 export function buildReleasesFeedXml(reposDoc, releasesDoc) {
+  const { siteOrigin } = getSiteOrigins();
   const banned = reposDoc.banned || [];
   const latest = (releasesDoc.releases || []).slice(0, 30);
   const updated = latest[0]?.publishedAtRaw || (latest[0]?.publishedAt ? `${latest[0].publishedAt}T00:00:00Z` : '2026-01-01T00:00:00Z');
@@ -188,9 +190,9 @@ export function buildReleasesFeedXml(reposDoc, releasesDoc) {
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>avd-ops release notes</title>
   <subtitle>Versioned releases across the avd-ops repositories.</subtitle>
-  <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
-  <link href="https://avd-ops.dev/releases.html"/>
-  <id>https://avd-ops.dev/releases.html</id>
+  <link href="${siteOrigin}/releases-feed.xml" rel="self"/>
+  <link href="${siteOrigin}/releases.html"/>
+  <id>${siteOrigin}/releases.html</id>
   <updated>${esc(updated)}</updated>
 ${entries}
 </feed>

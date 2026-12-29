@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       since:
-        description: 'Start UTC date (YYYY-MM-DD, defaults to 7 days ago)'
+        description: 'Start UTC date (YYYY-MM-DD, defaults to day after latest digest)'
         required: false
       until:
         description: 'End UTC date (YYYY-MM-DD, defaults to yesterday)'
@@ -48,19 +48,21 @@ jobs:
           INPUT_SINCE: ${{ inputs.since }}
           INPUT_UNTIL: ${{ inputs.until }}
         run: |
-          if [ -n "$INPUT_SINCE" ]; then
-            SINCE_DATE="$INPUT_SINCE"
-          else
-            SINCE_DATE=$(date -u -d '7 days ago' +%F)
-          fi
           if [ -n "$INPUT_UNTIL" ]; then
             UNTIL_DATE="$INPUT_UNTIL"
           else
             UNTIL_DATE=$(date -u -d 'yesterday' +%F)
           fi
           echo "until=$UNTIL_DATE" >> "$GITHUB_OUTPUT"
-          node scripts/site/draft-blog.mjs --since "$SINCE_DATE" --until "$UNTIL_DATE"
-          if [ -f "docs/blog/${UNTIL_DATE}-weekly-digest.md" ] && [ -n "$(git status --porcelain docs/blog/)" ]; then
+          ARGS=()
+          if [ -n "$INPUT_SINCE" ]; then
+            ARGS+=(--since "$INPUT_SINCE")
+          fi
+          if [ -n "$INPUT_UNTIL" ]; then
+            ARGS+=(--until "$INPUT_UNTIL")
+          fi
+          node scripts/site/draft-blog.mjs "${ARGS[@]}"
+          if [ -n "$(git status --porcelain docs/blog/)" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"

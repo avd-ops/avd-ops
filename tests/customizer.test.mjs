@@ -167,12 +167,21 @@ test('drop-in snippet loads adopter-theme.css after avd-ops.css and before shell
   assert.ok(baseIdx !== -1 && adopterIdx > baseIdx && shellIdx > adopterIdx);
 });
 
-test('avd-ops.dev stays pure Brand v3 without customizer controls', () => {
+test('avd-ops.dev stays pure Brand v3 without customizer controls and provides static site/customizer/index.html', () => {
   for (const f of ['site/index.html', 'site/design/index.html', 'templates/page.html', 'templates/artifact.html']) {
     const html = read(f);
     assert.doesNotMatch(html, /class="iconbtn customize"/, `${f}: avd-ops.dev stays brand v3`);
-    assert.doesNotMatch(html, /id="customizer-panel"/, `${f}: customizer lives on avd-ops.app`);
+    assert.doesNotMatch(html, /id="customizer-panel"/, `${f}: customizer panel is isolated to /customizer/`);
   }
+
+  const staticCustomizer = read('site/customizer/index.html');
+  assert.match(
+    staticCustomizer,
+    /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">/,
+  );
+  assert.match(staticCustomizer, /id="customizer-panel"/);
+  assert.match(staticCustomizer, /<script type="module" src="\.\.\/assets\/customizer\.js"><\/script>/);
+  assert.doesNotMatch(staticCustomizer, /<style\b|\sstyle="|\son[a-z]+\s*=/i);
 });
 
 test('avd-ops.app customizer page and hub include gear customizer button and theme.js enforces zero-auto-open token regeneration', async () => {
@@ -186,6 +195,8 @@ test('avd-ops.app customizer page and hub include gear customizer button and the
     assert.match(html, /class="iconbtn theme"[\s\S]*?class="iconbtn customize"/, 'gear button next to theme toggle');
   }
   const themeJs = read('site/assets/theme.js');
+  assert.equal(read('site/linecheck/assets/theme.js'), themeJs, 'linecheck vendored theme.js matches CSSOM site/assets/theme.js');
+  assert.doesNotMatch(read('site/linecheck/assets/theme.js'), /createElement\(['"]style['"]\)/, 'linecheck theme.js creates no <style> tag');
   assert.match(themeJs, /^\/\* avd-ops theme and drawer v3\.1\.1 /);
   assert.match(themeJs, /avd-ops-adopter-theme/);
   assert.match(themeJs, /removeItem\('avd-ops-adopter-setup'\)/);
@@ -197,46 +208,137 @@ test('avd-ops.app customizer page and hub include gear customizer button and the
     assert.ok(themeJs.includes(`${preset.id}:`), `theme.js missing palette ${preset.id}`);
   }
 
-  // Runtime check in vm: purges legacy setup key, zero setItem writes, never auto-opens, ignores raw customCss.
-  const store = new Map([
-    ['avd-ops-adopter-setup', '1'],
-    ['avd-ops-adopter-theme', JSON.stringify({ presetId: 'cobalt', fontId: 'system-sans', customCss: 'body{background:red!important}' })],
-  ]);
-  const setCalls = [];
-  const removedKeys = [];
-  const styleEl = { id: 'avd-ops-adopter-live', textContent: '' };
-  const popEl = { hidden: true, setAttribute: () => {}, querySelector: () => ({ addEventListener: () => {}, textContent: '' }), querySelectorAll: () => [], addEventListener: () => {} };
-  const gearEl = { hidden: true, attrs: new Map(), getAttribute: () => '', setAttribute: (k, v) => gearEl.attrs.set(k, v), addEventListener: () => {}, focus: () => {}, contains: () => false };
-  const shellEl = { appendChild: (el) => { if (el.className === 'cust-pop') popEl.hidden = el.hidden; }, classList: { toggle: () => {}, contains: () => false } };
-  const ctx = {
-    location: { hostname: 'avd-ops.app' },
-    localStorage: {
-      getItem: (k) => (store.has(k) ? store.get(k) : null),
-      setItem: (k, v) => { setCalls.push([k, v]); store.set(k, v); },
-      removeItem: (k) => { removedKeys.push(k); store.delete(k); },
-    },
-    document: {
-      readyState: 'complete',
-      head: { appendChild: () => {} },
-      documentElement: { classList: { add: () => {} }, setAttribute: () => {}, getAttribute: () => null, removeAttribute: () => {} },
-      getElementById: (id) => (id === 'avd-ops-adopter-live' ? styleEl : null),
-      createElement: (tag) => (tag === 'style' ? styleEl : { className: '', setAttribute: () => {}, hidden: true, innerHTML: '', querySelector: () => ({ addEventListener: () => {}, setAttribute: () => {}, textContent: '' }), querySelectorAll: () => [], addEventListener: () => {} }),
-      querySelector: (sel) => (sel === '.shell .customize' ? gearEl : sel === '.shell' ? shellEl : null),
+  // Runtime check in vm: CSSOM property injection (no <style id="avd-ops-adopter-live">),
+  // purges legacy setup key, zero setItem writes on load, never auto-opens, ignores raw customCss.
+  function runThemeVm(hostname, { prefersDark = false } = {}) {
+    const store = new Map([
+      ['avd-ops-adopter-setup', '1'],
+      ['avd-ops-adopter-theme', JSON.stringify({ presetId: 'cobalt', fontId: 'system-sans', customCss: 'body{background:red!important}' })],
+    ]);
+    const setCalls = [];
+    const removedKeys = [];
+    const createdTags = [];
+    const appendedHead = [];
+    const cssProps = new Map();
+    const attrs = new Map();
+    const mediaListeners = [];
+    const popEl = {
+      hidden: true,
+      setAttribute: () => {},
+      querySelector: () => ({ addEventListener: () => {}, setAttribute: () => {}, textContent: '' }),
       querySelectorAll: () => [],
       addEventListener: () => {},
-      dispatchEvent: () => {},
-    },
-    window: {
-      matchMedia: () => ({ matches: false, addEventListener: () => {} }),
-      dispatchEvent: () => {},
-    },
-    CustomEvent: function CustomEvent(t, o) { this.type = t; this.detail = o?.detail; },
-  };
-  ctx.window.document = ctx.document;
-  vm.runInNewContext(themeJs, ctx);
-  assert.ok(removedKeys.includes('avd-ops-adopter-setup'), 'legacy setup key removed');
-  assert.equal(setCalls.length, 0, 'zero localStorage.setItem calls on load');
-  assert.equal(gearEl.attrs.get('aria-expanded'), undefined, 'customizer popover did not auto-open');
-  assert.doesNotMatch(styleEl.textContent, /background:red/, 'raw customCss ignored');
-  assert.match(styleEl.textContent, /--accent:#1d4ed8/, 'cobalt tokens regenerated cleanly');
+    };
+    const gearEl = {
+      hidden: true,
+      attrs: new Map(),
+      getAttribute: () => '../design/index.html',
+      setAttribute: (k, v) => gearEl.attrs.set(k, v),
+      addEventListener: () => {},
+      focus: () => {},
+      contains: () => false,
+    };
+    const themeListeners = [];
+    const themeBtn = {
+      attrs: new Map(),
+      setAttribute: (k, v) => themeBtn.attrs.set(k, v),
+      addEventListener: (evt, fn) => { if (evt === 'click') themeListeners.push(fn); },
+    };
+    const shellEl = {
+      appendChild: (el) => { if (el.className === 'cust-pop') popEl.hidden = el.hidden; },
+      classList: { toggle: () => {}, contains: () => false },
+    };
+    const ctx = {
+      location: { hostname },
+      localStorage: {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => { setCalls.push([k, v]); store.set(k, v); },
+        removeItem: (k) => { removedKeys.push(k); store.delete(k); },
+      },
+      document: {
+        readyState: 'complete',
+        head: { appendChild: (el) => appendedHead.push(el) },
+        documentElement: {
+          classList: { add: () => {} },
+          setAttribute: (k, v) => attrs.set(k, String(v)),
+          getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+          removeAttribute: (k) => attrs.delete(k),
+          style: {
+            setProperty: (k, v) => cssProps.set(k, v),
+            removeProperty: (k) => cssProps.delete(k),
+          },
+        },
+        getElementById: () => null,
+        createElement: (tag) => {
+          createdTags.push(tag);
+          const created = {
+            className: '',
+            attrs: new Map(),
+            setAttribute: (k, v) => created.attrs.set(k, String(v)),
+            getAttribute: (k) => created.attrs.get(k) || '',
+            hidden: true,
+            innerHTML: '',
+            querySelector: (sel) => (sel === '.cust-pop-link'
+              ? { setAttribute: (k, v) => created.linkHref = k === 'href' ? v : created.linkHref }
+              : { addEventListener: () => {}, setAttribute: () => {}, textContent: '' }),
+            querySelectorAll: () => [],
+            addEventListener: () => {},
+          };
+          return created;
+        },
+        querySelector: (sel) => {
+          if (sel === '.shell .customize') return gearEl;
+          if (sel === '.shell .theme') return themeBtn;
+          if (sel === '.shell') return shellEl;
+          return null;
+        },
+        querySelectorAll: () => [],
+        addEventListener: () => {},
+        dispatchEvent: () => {},
+      },
+      window: {
+        matchMedia: () => ({
+          matches: prefersDark,
+          addEventListener: (evt, fn) => { if (evt === 'change') mediaListeners.push(fn); },
+        }),
+        dispatchEvent: () => {},
+      },
+      CustomEvent: function CustomEvent(t, o) { this.type = t; this.detail = o?.detail; },
+    };
+    ctx.window.document = ctx.document;
+    vm.runInNewContext(themeJs, ctx);
+    return { ctx, store, setCalls, removedKeys, createdTags, appendedHead, cssProps, gearEl, themeListeners, mediaListeners };
+  }
+
+  for (const host of ['avd-ops.app', 'contoso.azurestaticapps.net']) {
+    const vmRun = runThemeVm(host);
+    assert.ok(vmRun.removedKeys.includes('avd-ops-adopter-setup'), `${host}: legacy setup key removed`);
+    assert.equal(vmRun.setCalls.length, 0, `${host}: zero localStorage.setItem calls on load`);
+    assert.equal(vmRun.gearEl.attrs.get('aria-expanded'), undefined, `${host}: customizer popover did not auto-open`);
+    assert.equal(vmRun.createdTags.includes('style'), false, `${host}: zero <style> elements created`);
+    assert.equal(vmRun.appendedHead.length, 0, `${host}: zero head appends`);
+    assert.equal(vmRun.cssProps.get('--accent'), '#1d4ed8', `${host}: cobalt light CSSOM applied`);
+
+    // Light -> Dark -> Light toggle syncs CSSOM cleanly
+    assert.equal(vmRun.themeListeners.length, 1);
+    vmRun.themeListeners[0]();
+    assert.equal(vmRun.cssProps.get('--accent'), '#60a5fa', `${host}: cobalt dark CSSOM synced`);
+    vmRun.themeListeners[0]();
+    assert.equal(vmRun.cssProps.get('--accent'), '#1d4ed8', `${host}: cobalt light CSSOM restored`);
+
+    // Reset removes custom CSSOM properties
+    vmRun.ctx.window.AvdOpsTheme.reset();
+    assert.equal(vmRun.cssProps.has('--accent'), false, `${host}: reset clears --accent CSSOM property`);
+  }
+
+  // avd-ops.dev and subdomains stay pure Brand v3 on load and across light/dark toggles even with saved adopter theme
+  for (const devHost of ['avd-ops.dev', 'sub.avd-ops.dev']) {
+    const devVm = runThemeVm(devHost);
+    assert.equal(devVm.cssProps.size, 0, `${devHost}: pure Brand v3 on load`);
+    assert.equal(devVm.createdTags.includes('style'), false, `${devHost}: zero <style> injection`);
+    devVm.themeListeners[0]();
+    assert.equal(devVm.cssProps.size, 0, `${devHost}: pure Brand v3 after theme toggle`);
+    for (const fn of devVm.mediaListeners) fn();
+    assert.equal(devVm.cssProps.size, 0, `${devHost}: pure Brand v3 after prefers-color-scheme change`);
+  }
 });

@@ -1,0 +1,9 @@
+{
+  "name": "avd-ops-linecheck-probe-api",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "dependencies": {}
+}

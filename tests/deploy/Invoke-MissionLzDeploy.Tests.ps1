@@ -1726,6 +1726,7 @@ Describe 'Wave 2A: Fail-Closed Teardown M.1-M.8, Defender Multi-Plan, NIC/FlowLo
         Mock -ModuleName MissionLzDeploy Get-AzDisk { @() }
         Mock -ModuleName MissionLzDeploy Get-AzNetworkInterface { @() }
         Mock -ModuleName MissionLzDeploy Remove-AzKeyVault { }
+        Mock -ModuleName MissionLzDeploy Remove-AzKeyVaultManagedHsm { }
         Mock -ModuleName MissionLzDeploy Get-AzKeyVault { @() }
         Mock -ModuleName MissionLzDeploy Get-AzKeyVaultManagedHsm { @() }
         Mock -ModuleName MissionLzDeploy Get-AzResourceGroup { $null }
@@ -2250,8 +2251,26 @@ Describe 'MissionLZ CLI Context Binding, Pause/Resume Real-SDK & AST Guards' {
         @($pRes.CheckpointData['pausedState']['deallocatedVmResourceIds']) | Should -Be @($liveVmId)
 
         # Non-NotFound Get-AzVM failure (e.g. RBAC/transient error) must rethrow and NOT skip the VM
+        # Use a fresh unpaused checkpoint so the double-pause guard does not fire before Get-AzVM.
+        $pDir2 = Join-Path $script:SuiteTemp 'pause-authfail'
+        [void](New-HardenedDirectory -Path $pDir2)
+        $fwId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/azureFirewalls/afw-mlz01-hub"
+        $signedAuth = New-SignedMlzCheckpoint -Config $cfg -Dir $pDir2 -Extra @{
+            discoveredHubOutputs = [ordered]@{
+                hubVirtualNetworkResourceId = $hubVnetId
+                azureFirewallResourceId     = $fwId
+                nvaIpAddress                = '10.0.128.4'
+            }
+            ownershipManifest    = [ordered]@{
+                subscriptionIds         = @($hSub)
+                deploymentNames         = @('mlz-core')
+                resourceGroupIds        = @("/subscriptions/$hSub/resourceGroups/rg-mlz01-hub")
+                resourceIds             = @($hubVnetId, $fwId, $liveVmId)
+                verifiedByDeploymentOps = $true
+            }
+        }
         Mock -ModuleName MissionLzDeploy Get-AzVM { throw 'AuthorizationFailed: caller lacks Microsoft.Compute/virtualMachines/read' }
-        { Invoke-MissionLzPause -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -Unattended -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot } | Should -Throw '*AuthorizationFailed*'
+        { Invoke-MissionLzPause -CheckpointPath $signedAuth.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -Unattended -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot } | Should -Throw '*AuthorizationFailed*'
     }
 
     It 'invokes 3-arg Allocate with null ManagementPublicIpAddress in mocked ResumePaused' {
@@ -2457,5 +2476,414 @@ Write-Output 'AZFW_REAL_SDK_OK'
             }
         }
         $violations | Should -BeNullOrEmpty -Because ($violations -join '; ')
+    }
+}
+
+Describe 'Wave 2A Hardening Regressions (H6, H7, M7, M8, M9, L2, L3)' {
+    BeforeEach {
+        Mock -ModuleName MissionLzDeploy Initialize-DeployAzContext { param($SubscriptionId) New-MockMlzContext -SubId $SubscriptionId }
+        Mock -ModuleName MissionLzDeploy Get-AzProviderFeature { [pscustomobject]@{ RegistrationState = 'Registered' } }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceProvider {
+            @(
+                'Microsoft.Authorization', 'Microsoft.Compute', 'Microsoft.KeyVault', 'Microsoft.ManagedIdentity',
+                'Microsoft.Network', 'Microsoft.OperationalInsights', 'Microsoft.OperationsManagement',
+                'Microsoft.Insights', 'Microsoft.Security', 'Microsoft.SecurityInsights', 'Microsoft.Storage', 'Microsoft.PolicyInsights'
+            ) | ForEach-Object { [pscustomobject]@{ ProviderNamespace = $_; RegistrationState = 'Registered' } }
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzRoleAssignment { @([pscustomobject]@{ RoleDefinitionName = 'Owner' }) }
+        Mock -ModuleName MissionLzDeploy Get-AzVMUsage {
+            @(
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'cores'; LocalizedValue = 'Total Regional vCPUs' }; Limit = 50; CurrentValue = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDDSv5Family' }; Limit = 20; CurrentValue = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDSv3Family' }; Limit = 20; CurrentValue = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'standardDSv2Family' }; Limit = 20; CurrentValue = 0 }
+            )
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkUsage {
+            @(
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'PublicIPAddresses' }; Limit = 20; CurrentValue = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'PublicIPPrefixes' }; Limit = 5; CurrentValue = 0 }
+            )
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzComputeResourceSku {
+            @(
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2ds_v5'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2', '3') }) },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_DS1_v2'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2', '3') }) },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2s_v3'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2', '3') }) }
+            )
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault { @() }
+    }
+
+    It 'H6: scales retryBufferUsd, requires ApproveEstimateDigest unattended, and enforces GoBatchRef interactively' {
+        $cfgLab = New-BaseMlzConfig @{ horizonHours = 4 }
+        $estLab = Get-MissionLzCostEstimate -Config $cfgLab -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        [decimal]$estLab['retryBufferUsd'] | Should -Be 1.00
+        [decimal]$estLab['totalCeilingUsd'] | Should -Be ([math]::Round([decimal]$estLab['knownTotalUsd'] + [decimal]$estLab['logAnalyticsOverrunUsd'] + [decimal]1.00, 2))
+
+        $cfgProd = New-BaseMlzConfig @{ isLab = $false; environmentAbbreviation = 'prod'; teardownDeadlineUtc = $null; horizonHours = $null }
+        $estProd = Get-MissionLzCostEstimate -Config $cfgProd -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        [decimal]$estProd['retryBufferUsd'] | Should -Be 5.00
+
+        $cfgPath = Join-Path $script:SuiteTemp 'h6-cli-cfg.json'
+        $outDir = Join-Path $script:SuiteTemp 'h6-cli-out'
+        [System.IO.File]::WriteAllText($cfgPath, ($cfgLab | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+        $fakeMlz = Join-Path $script:SuiteTemp 'h6-fake-mlz'
+        [void](New-Item -ItemType Directory -Force -Path $fakeMlz)
+        Mock -ModuleName MissionLzDeploy Test-MissionLzCheckout { [pscustomobject]@{ Path = $fakeMlz; CommitSha = $script:PinnedSha } }
+
+        # Unattended missing ApproveEstimateDigest must fail closed
+        {
+            Invoke-MissionLzCli -ParameterSetName 'Config' -ConfigFile $cfgPath -MissionLzPath $fakeMlz -OutputPath $outDir `
+                -Unattended -ApproveEstimate ([decimal]$estLab['totalCeilingUsd']) `
+                -GoBatchRef ("go batch h6 `$$([string]::Format([System.Globalization.CultureInfo]::InvariantCulture, '{0:F2}', [decimal]$estLab['totalCeilingUsd']))") `
+                -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        } | Should -Throw '*ApproveEstimateDigest*'
+
+        # Interactive missing/invalid GoBatchRef must fail closed (Read-Host mocked)
+        Mock -ModuleName MissionLzDeploy Read-Host { 'nope' }
+        {
+            Invoke-MissionLzCli -ParameterSetName 'Config' -ConfigFile $cfgPath -MissionLzPath $fakeMlz -OutputPath $outDir `
+                -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        } | Should -Throw '*go batch*'
+
+        # Inline trailing estimate-sha256 mismatch must fail closed
+        $badDigest = ('0' * 64)
+        $amtStr = [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, '{0:F2}', [decimal]$estLab['totalCeilingUsd'])
+        {
+            Invoke-MissionLzCli -ParameterSetName 'Config' -ConfigFile $cfgPath -MissionLzPath $fakeMlz -OutputPath $outDir `
+                -GoBatchRef "go batch h6 `$$amtStr $badDigest" `
+                -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        } | Should -Throw '*trailing estimate-sha256*'
+    }
+
+    It 'H7: prices VpnGw4/5, ZRS/RAGRS, non-lab Defender Standard, accepts usageAssumptions/retention schema fields, and caps Sentinel monthly744hUsd' {
+        $cfg = New-BaseMlzConfig @{
+            isLab                                = $false
+            environmentAbbreviation              = 'prod'
+            logStorageSkuName                    = 'Standard_ZRS'
+            deployDefender                       = $true
+            defenderSkuTier                      = 'Standard'
+            logAnalyticsWorkspaceRetentionInDays = 90
+            networkWatcherFlowLogsRetentionDays  = 45
+            usageAssumptions                     = [ordered]@{ firewallDataGb = 25; flowLogsGb = 10; trafficAnalytics10Min = $false }
+        }
+        $cfg.Remove('teardownDeadlineUtc')
+        $cfg.Remove('horizonHours')
+        $val = Test-MissionLzConfig -Config $cfg -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $val.Valid | Should -BeTrue -Because ($val.Errors -join '; ')
+        $cfg['deployVpnGateway'] = $true
+        $cfg['vpnGatewaySku'] = 'VpnGw4'
+        $est = Get-MissionLzCostEstimate -Config $cfg -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $est['canApproveGoBatch'] | Should -BeTrue
+        @($est['missingMeters']).Count | Should -Be 0
+        $mks = @($est['lineItems'] | ForEach-Object { $_['meterKey'] })
+        $mks | Should -Contain 'vpnGateway:VpnGw4'
+        $mks | Should -Contain 'storage:ZRS'
+        $mks | Should -Contain 'defender:ServersP2'
+        $mks | Should -Contain 'defender:Storage'
+        $mks | Should -Contain 'defender:KeyVault'
+        $mks | Should -Contain 'defender:Arm'
+
+        $cfgV5 = New-BaseMlzConfig @{ deployVpnGateway = $true; vpnGatewaySku = 'VpnGw5'; logStorageSkuName = 'Standard_RAGRS' }
+        $estV5 = Get-MissionLzCostEstimate -Config $cfgV5 -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $estV5['canApproveGoBatch'] | Should -BeTrue
+        @($estV5['lineItems'] | ForEach-Object { $_['meterKey'] }) | Should -Contain 'vpnGateway:VpnGw5'
+        @($estV5['lineItems'] | ForEach-Object { $_['meterKey'] }) | Should -Contain 'storage:RAGRS'
+
+        # Explicit sentinelIngestionGb must respect MonthlyQuantityCap (31 * 0.05 = 1.55 GB)
+        $cfgSent = New-BaseMlzConfig @{ horizonHours = 4; deploySentinel = $true; sentinelIngestionGb = 10; logAnalyticsDailyQuotaGb = 0.05 }
+        $estSent = Get-MissionLzCostEstimate -Config $cfgSent -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $sentLine = @($estSent['lineItems'] | Where-Object { $_['meterKey'] -eq 'sentinel:PerGB' }) | Select-Object -First 1
+        [decimal]$sentLine['monthly744hUsd'] | Should -BeLessOrEqual ([math]::Round([decimal]$sentLine['unitPriceUsd'] * [decimal]1.55, 4))
+    }
+
+    It 'M7: emits ALERT warning on LAW cap patch failure and polls CMK temp VMs across jumpbox/identity RGs' {
+        $m7Dir = Join-Path $script:SuiteTemp 'm7-law-cmk'
+        [void](New-HardenedDirectory -Path $m7Dir)
+        $cfg = New-BaseMlzConfig @{
+            deployIdentity                      = $true
+            deployActiveDirectoryDomainServices = $true
+            addsDomainName                      = 'corp.contoso.com'
+            approvedSubscriptions               = @($script:SubHub, $script:SubOps)
+            identitySubscriptionId              = $script:SubOps
+        }
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $m7Dir -Extra @{
+            ownershipManifest = [ordered]@{
+                subscriptionIds         = @($script:SubHub, $script:SubOps)
+                deploymentNames         = @()
+                resourceGroupIds        = @(
+                    "/subscriptions/$($script:SubHub)/resourceGroups/rg-mlz01-hub",
+                    "/subscriptions/$($script:SubOps)/resourceGroups/rg-mlz01-domainControllers"
+                )
+                resourceIds             = @()
+                verifiedByDeploymentOps = $false
+            }
+        }
+        $fakeRepo = Join-Path $script:SuiteTemp 'm7-fake-mlz'
+        [void](New-Item -ItemType Directory -Force -Path (Join-Path $fakeRepo 'src'))
+        [System.IO.File]::WriteAllText((Join-Path $fakeRepo 'src/mlz.json'), '{"$schema":"x","parameters":{"identifier":{"type":"string"}}}', [System.Text.UTF8Encoding]::new($false))
+        $checkout = [pscustomobject]@{ VerifiedTemplates = @{ mlzCore = [pscustomobject]@{ FullPath = (Join-Path $fakeRepo 'src/mlz.json') } } }
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub; $script:SubOps = New-MockMlzContext -SubId $script:SubOps }
+        $hubVnetId = "/subscriptions/$($script:SubHub)/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $fwId = "/subscriptions/$($script:SubHub)/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/azureFirewalls/afw-mlz01-hub"
+        $lawId = "/subscriptions/$($script:SubHub)/resourceGroups/rg-mlz01-ops/providers/Microsoft.OperationalInsights/workspaces/law-mlz01"
+        Mock -ModuleName MissionLzDeploy Get-AzSubscriptionDeploymentWhatIfResult { [pscustomobject]@{ Status = 'Succeeded'; Changes = @() } }
+        Mock -ModuleName MissionLzDeploy New-AzSubscriptionDeployment {
+            [pscustomobject]@{
+                DeploymentName    = 'mlz-core'
+                ProvisioningState = 'Succeeded'
+                Outputs           = @{
+                    hubVirtualNetworkResourceId  = @{ Value = $hubVnetId }
+                    azureFirewallResourceId      = @{ Value = $fwId }
+                    logAnalyticsWorkspaceResourceId = @{ Value = $lawId }
+                }
+            }
+        }
+        Mock -ModuleName MissionLzDeploy Get-RecursiveDeploymentResources {
+            [pscustomobject]@{
+                ResourceGroups = @('rg-mlz01-hub', 'rg-mlz01-domainControllers')
+                ResourceIds    = @($hubVnetId, $fwId, $lawId)
+            }
+        }
+        Mock -ModuleName MissionLzDeploy Set-DeployLogAnalyticsWorkspaceCap { throw 'PATCH 500 boom' }
+        $lawWarns = @()
+        $lawCaught = $null
+        try {
+            Invoke-MissionLzStage -Stage 'mlzCore' -Config $cfg -CheckoutInfo $checkout -PinnedContexts $ctxs `
+                -OutputPath $m7Dir -CheckpointPath $signed.Path -CheckpointData $signed.Data `
+                -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot -WarningVariable lawWarns -WarningAction SilentlyContinue
+        }
+        catch {
+            $lawCaught = $_
+        }
+        $lawCaught | Should -Not -BeNullOrEmpty
+        $lawCaught.Exception.Message | Should -Match 'PATCH 500 boom'
+        ($lawWarns -join "`n") | Should -Match 'ALERT:.*1 GB/day'
+
+        $script:PolledRgs = [System.Collections.Generic.List[string]]::new()
+        Mock -ModuleName MissionLzDeploy Set-DeployLogAnalyticsWorkspaceCap { [pscustomobject]@{ DailyQuotaGb = 0.05 } }
+        Mock -ModuleName MissionLzDeploy Get-AzVM {
+            param($ResourceGroupName)
+            $script:PolledRgs.Add($ResourceGroupName)
+            @()
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzFirewall {
+            [pscustomobject]@{
+                Name             = 'afw-mlz01-hub'
+                FirewallPolicy   = [pscustomobject]@{ Id = "/subscriptions/$($script:SubHub)/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/firewallPolicies/afwp-mlz01-hub" }
+                IpConfigurations = @([pscustomobject]@{ Name = 'ipconfig-client'; PrivateIPAddress = '10.0.128.4'; Subnet = [pscustomobject]@{ Id = "$hubVnetId/subnets/AzureFirewallSubnet" } })
+            }
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzPrivateDnsZone { New-Mock15DnsZones -SubId $script:SubHub }
+        [void](Invoke-MissionLzStage -Stage 'mlzCore' -Config $cfg -CheckoutInfo $checkout -PinnedContexts $ctxs `
+            -OutputPath $m7Dir -CheckpointPath $signed.Path -CheckpointData $signed.Data `
+            -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot)
+        @($script:PolledRgs) | Should -Contain 'rg-mlz01-hub'
+        @($script:PolledRgs) | Should -Contain 'rg-mlz01-domainControllers'
+    }
+
+    It 'M8: uses nva:DataProcessedPremium for Premium firewall and warns on US Gov -LivePricing fallback' {
+        $cfgPrem = New-BaseMlzConfig @{ firewallSkuTier = 'Premium'; firewallIntrusionDetectionMode = 'Alert' }
+        $estPrem = Get-MissionLzCostEstimate -Config $cfgPrem -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        @($estPrem['lineItems'] | ForEach-Object { $_['meterKey'] }) | Should -Contain 'nva:DataProcessedPremium'
+        @($estPrem['lineItems'] | ForEach-Object { $_['meterKey'] }) | Should -Not -Contain 'nva:DataProcessed'
+
+        $cfgGov = New-BaseMlzConfig @{ cloud = 'usgov'; location = 'usgovvirginia' }
+        $govWarns = @()
+        $govPrices = Get-MissionLzPrices -Config $cfgGov -LivePricing -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot -WarningVariable govWarns -WarningAction SilentlyContinue
+        $govPrices.Items.Contains('firewall:Standard') | Should -BeTrue
+        ($govWarns -join "`n") | Should -Match 'commercial-only'
+    }
+
+    It 'M9: fails closed on -InRemovedState error, enforces extra network/disk quotas, and caps lab LAW quota at 1.0 GB/day' {
+        $cfgHighLa = New-BaseMlzConfig @{ logAnalyticsDailyQuotaGb = 5 }
+        $valLa = Test-MissionLzConfig -Config $cfgHighLa -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $valLa.Valid | Should -BeFalse
+        ($valLa.Errors -join "`n") | Should -Match 'logAnalyticsDailyQuotaGb'
+
+        $cfg = New-BaseMlzConfig @{ deployHubNatGateway = $true; deployBastion = $true; deployIdentity = $true; deployActiveDirectoryDomainServices = $true; addsDomainName = 'corp.contoso.com' }
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault { param($InRemovedState) if ($InRemovedState) { throw 'Forbidden: removed vaults denied' } }
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkUsage {
+            @(
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'PublicIPAddresses' }; Limit = 20; CurrentValue = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'PublicIPPrefixes' }; Limit = 5; CurrentValue = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'AzureFirewalls' }; Limit = 1; CurrentValue = 1 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'BastionHosts' }; Limit = 1; CurrentValue = 1 }
+            )
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzComputeResourceSku {
+            @(
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2ds_v5'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2', '3') }) },
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2s_v3'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2', '3') }) },
+                [pscustomobject]@{ ResourceType = 'disks'; Name = 'Premium_LRS'; Restrictions = @([pscustomobject]@{ ReasonCode = 'NotAvailableForSubscription'; Type = 'Location' }) }
+            )
+        }
+        $pf = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pf.Passed | Should -BeFalse
+        ($pf.Errors -join "`n") | Should -Match '-InRemovedState'
+        ($pf.Errors -join "`n") | Should -Match 'AzureFirewalls'
+        ($pf.Errors -join "`n") | Should -Match 'BastionHosts'
+        ($pf.Errors -join "`n") | Should -Match 'Premium_LRS'
+    }
+
+    It 'KV-preflight: ignores unrelated 22-24 char soft-deleted vaults, warns on unowned 15-char CMK-like vaults, fails on identifier match or query error, and redacts subscription IDs' {
+        $cfg = New-BaseMlzConfig
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+        $baseNetUsage = {
+            @(
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'PublicIPAddresses' }; Limit = 20; CurrentValue = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'PublicIPPrefixes' }; Limit = 5; CurrentValue = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'AzureFirewalls' }; Limit = 2; CurrentValue = 0 }
+            )
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkUsage $baseNetUsage
+        Mock -ModuleName MissionLzDeploy Get-AzComputeResourceSku {
+            @(
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2ds_v5'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2', '3') }) }
+            )
+        }
+
+        # 1. Unrelated soft-deleted purge-protected kvlz*/kvcs*/kvavdlz* vaults (22-24 chars) -> PASS, zero KV warnings
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault {
+            param($InRemovedState)
+            if ($InRemovedState) {
+                @(
+                    [pscustomobject]@{ VaultName = 'kvlz1a2b3c4d5e6f7g8h9i'; ResourceGroupName = 'rg-avdlz-other'; Location = 'eastus2'; EnablePurgeProtection = $true },
+                    [pscustomobject]@{ VaultName = 'kvcs1a2b3c4d5e6f7g8h9i0'; ResourceGroupName = 'rg-cs-other'; Location = 'eastus2'; EnablePurgeProtection = $true },
+                    [pscustomobject]@{ VaultName = 'kvavdlz1a2b3c4d5e6f7g8h'; ResourceGroupName = 'rg-shared-other'; Location = 'eastus2'; EnablePurgeProtection = $true }
+                )
+            }
+        }
+        $pfUnrel = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfUnrel.Passed | Should -BeTrue -Because ($pfUnrel.Errors -join '; ')
+        @($pfUnrel.Errors).Count | Should -Be 0
+        ($pfUnrel.Warnings -join "`n") | Should -Not -Match 'Soft-deleted|soft-deleted'
+
+        # 2. Unowned/unknown-RG 15-char CMK-like vault -> PASS with warning, no raw subscription GUID
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault {
+            param($InRemovedState)
+            if ($InRemovedState) {
+                @(
+                    [pscustomobject]@{ VaultName = 'kv1234567890abc'; ResourceGroupName = ''; Location = 'eastus2'; EnablePurgeProtection = $true }
+                )
+            }
+        }
+        $pfWarn = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfWarn.Passed | Should -BeTrue -Because ($pfWarn.Errors -join '; ')
+        ($pfWarn.Warnings -join "`n") | Should -Match 'kv1234567890abc'
+        ($pfWarn.Errors -join "`n") | Should -Not -Match [regex]::Escape($script:SubHub)
+        ($pfWarn.Warnings -join "`n") | Should -Not -Match [regex]::Escape($script:SubHub)
+
+        # 3. Soft-deleted purge-protected vault whose ResourceGroupName matches $identifier -> FAIL, no raw subscription GUID
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault {
+            param($InRemovedState)
+            if ($InRemovedState) {
+                @(
+                    [pscustomobject]@{ VaultName = 'kvabcdef1234567'; ResourceGroupName = 'rg-mlz01-hub'; Location = 'eastus2'; EnablePurgeProtection = $true }
+                )
+            }
+        }
+        $pfRg = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfRg.Passed | Should -BeFalse
+        ($pfRg.Errors -join "`n") | Should -Match 'Soft-deleted purge-protected Key Vault'
+        ($pfRg.Errors -join "`n") | Should -Not -Match [regex]::Escape($script:SubHub)
+
+        # 4. Soft-deleted purge-protected vault whose VaultName matches ^kv.*<identifier> -> FAIL, no raw subscription GUID
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault {
+            param($InRemovedState)
+            if ($InRemovedState) {
+                @(
+                    [pscustomobject]@{ VaultName = 'kvmlz01collide99'; ResourceGroupName = ''; Location = 'eastus2'; EnablePurgeProtection = $true }
+                )
+            }
+        }
+        $pfName = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfName.Passed | Should -BeFalse
+        ($pfName.Errors -join "`n") | Should -Match 'Soft-deleted purge-protected Key Vault'
+        ($pfName.Errors -join "`n") | Should -Not -Match [regex]::Escape($script:SubHub)
+
+        # 5. Get-AzKeyVault -InRemovedState throws API/RBAC error including subscription GUID -> FAIL closed, GUID redacted
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault {
+            param($InRemovedState)
+            if ($InRemovedState) {
+                throw "AuthorizationFailed on /subscriptions/$($script:SubHub)/providers/Microsoft.KeyVault/deletedVaults (sub $($script:SubHub))"
+            }
+        }
+        $pfErr = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfErr.Passed | Should -BeFalse
+        ($pfErr.Errors -join "`n") | Should -Match '-InRemovedState'
+        ($pfErr.Errors -join "`n") | Should -Not -Match [regex]::Escape($script:SubHub)
+        ($pfErr.Errors -join "`n") | Should -Match '<subscription-id>'
+    }
+
+    It 'L2: discloses continuing usage-based meters on Invoke-MissionLzPause and blocks double-pause' {
+        $l2Dir = Join-Path $script:SuiteTemp 'l2-pause'
+        [void](New-HardenedDirectory -Path $l2Dir)
+        $cfg = New-BaseMlzConfig
+        $hSub = $script:SubHub
+        $hubVnetId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $fwId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/azureFirewalls/afw-mlz01-hub"
+        $pip1 = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/publicIPAddresses/pip-afw-1"
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $l2Dir -Extra @{
+            discoveredHubOutputs = [ordered]@{
+                hubVirtualNetworkResourceId = $hubVnetId
+                azureFirewallResourceId     = $fwId
+                nvaIpAddress                = '10.0.128.4'
+            }
+        }
+        $mockFw = [pscustomobject]@{
+            Name                      = 'afw-mlz01-hub'
+            IpConfigurations          = @([pscustomobject]@{ Name = 'ipconfig-client'; PrivateIPAddress = '10.0.128.4'; Subnet = [pscustomobject]@{ Id = "$hubVnetId/subnets/AzureFirewallSubnet" }; PublicIPAddress = [pscustomobject]@{ Id = $pip1 } })
+            ManagementIpConfiguration = $null
+        }
+        $mockFw | Add-Member -MemberType ScriptMethod -Name Deallocate -Value { }
+        Mock -ModuleName MissionLzDeploy Get-AzFirewall { $mockFw }
+        Mock -ModuleName MissionLzDeploy Set-AzFirewall { $mockFw }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+        $ctxs = @{ $hSub = New-MockMlzContext -SubId $hSub }
+
+        $pRes = Invoke-MissionLzPause -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -Unattended -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pRes.ExitCode | Should -Be 0
+        @($pRes.ContinuingUsageMeters).Count | Should -BeGreaterThan 0
+        @($pRes.ContinuingUsageMeters | ForEach-Object { $_['meterKey'] }) | Should -Contain 'logAnalytics:PerGB2018'
+
+        { Invoke-MissionLzPause -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -Unattended -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot } | Should -Throw '*already in pausePhase=paused*'
+    }
+
+    It 'L3: emits retention parameters in New-MissionLzInertParametersFile and invokes Remove-AzKeyVaultManagedHsm in M.7' {
+        $cfg = New-BaseMlzConfig @{ logAnalyticsWorkspaceRetentionInDays = 60; networkWatcherFlowLogsRetentionDays = 45 }
+        $outDir = Join-Path $script:SuiteTemp 'l3-params'
+        [void](New-HardenedDirectory -Path $outDir)
+        $pFile = New-MissionLzInertParametersFile -Stage 'mlzCore' -Config $cfg -StagingDirectory $outDir -RepoRoot $script:TestRepoRoot
+        $pJson = Get-Content -LiteralPath $pFile -Raw | ConvertFrom-Json
+        [int]$pJson.parameters.logAnalyticsWorkspaceRetentionInDays.value | Should -Be 60
+        [int]$pJson.parameters.networkWatcherFlowLogsRetentionDays.value | Should -Be 45
+
+        $tdDir = Join-Path $script:SuiteTemp 'l3-hsm-m7'
+        [void](New-HardenedDirectory -Path $tdDir)
+        $hSub = $script:SubHub
+        $hsmId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.KeyVault/managedHSMs/hsmmlz02"
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $tdDir
+        $script:RemovedHsms = [System.Collections.Generic.List[string]]::new()
+        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { [pscustomobject]@{ Verified = $true; Source = 'subscription-tag' } }
+        Mock -ModuleName MissionLzDeploy Get-RecursiveDeploymentResources { [pscustomobject]@{ ResourceGroups = @('rg-mlz01-hub'); ResourceIds = @($hsmId) } }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzPrivateDnsVirtualNetworkLink { @() }
+        Mock -ModuleName MissionLzDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{}' } }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceLock { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzVM { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResource { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzDisk { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkInterface { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVaultManagedHsm { @() }
+        Mock -ModuleName MissionLzDeploy Remove-AzKeyVaultManagedHsm { param($Name) $script:RemovedHsms.Add($Name) }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceGroup { $null }
+        Mock -ModuleName MissionLzDeploy Remove-AzResourceGroup { }
+        $tdRes = Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts @{ $hSub = New-MockMlzContext -SubId $hSub } -Execute -DiscardLastCopy -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot
+        $tdRes.ExitCode | Should -Be 0
+        @($script:RemovedHsms) | Should -Contain 'hsmmlz02'
     }
 }

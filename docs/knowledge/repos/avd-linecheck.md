@@ -14,7 +14,7 @@ A one-button browser network check for people who work on a virtual desktop, run
 
 Published at [avd-ops.app/linecheck/](https://avd-ops.app/linecheck/) (proxying `https://avd-ops.dev/linecheck/`), it measures HTTPS reachability, regional round-trip latency, serial jitter, cold connection setup time and download sufficiency from the browser, then builds a scrubbed summary or JSON export a user can share with a helpdesk.
 
-Under [Decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md) (Fold 1 pilot), the static app, workload packs, probe worker, specification, scripts, and tests now live directly in `avd-ops` (`site/linecheck/`, `workers/linecheck-probe/`, `apps/linecheck-spikes/`, `docs/linecheck-spec.md`, `scripts/linecheck/`, `tests/linecheck/`). The standalone repository [avd-ops/avd-linecheck](https://github.com/avd-ops/avd-linecheck) is slated for read-only archival after live verification on `https://avd-ops.app/linecheck/`.
+Under [Decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md) (Fold 1 pilot), the static app, workload packs, specification, scripts, and tests now live directly in `avd-ops` (`site/linecheck/`, `apps/linecheck-spikes/`, `docs/linecheck-spec.md`, `scripts/linecheck/`, `tests/linecheck/`). Per [Decision 0080](../decisions/0080-adopter-azure-github-only-boundary.md), the retired `workers/linecheck-probe/` Worker is replaced by an optional Azure Static Web Apps managed Function template in `templates/azure-static-pages/api/` (off by default). The standalone repository [avd-ops/avd-linecheck](https://github.com/avd-ops/avd-linecheck) is slated for read-only archival after live verification on `https://avd-ops.app/linecheck/`.
 
 ## What it does
 

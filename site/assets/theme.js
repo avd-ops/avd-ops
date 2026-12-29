@@ -143,6 +143,40 @@
     return '--shell:' + sh + ';--shell-fg:' + fg + ';--shell-muted:' + muted + ';--shell-line:' + line + ';--shell-hover:' + hover + ';--shell-tag:' + accentFallback + ';';
   }
 
+  var ADOPTER_PROPS = [
+    '--accent', '--accent-hover', '--on-accent', '--accent-soft', '--accent-line', '--focus',
+    '--brand', '--shell', '--shell-fg', '--shell-muted', '--shell-line', '--shell-hover', '--shell-tag',
+    '--display', '--body', '--mono', '--wordmark'
+  ];
+  var activeLiveCfg = null;
+
+  function isAdopterOrigin() {
+    return typeof location !== 'undefined'
+      && typeof location.hostname === 'string'
+      && !/(^|\.)avd-ops\.dev$/i.test(location.hostname);
+  }
+
+  function clearAdopterProps() {
+    if (!root || !root.style || typeof root.style.removeProperty !== 'function') return;
+    for (var i = 0; i < ADOPTER_PROPS.length; i++) {
+      root.style.removeProperty(ADOPTER_PROPS[i]);
+    }
+  }
+
+  function applyCssVars(cssText) {
+    if (!root || !root.style || typeof root.style.setProperty !== 'function') return;
+    var parts = String(cssText || '').split(';');
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i];
+      var idx = part.indexOf(':');
+      if (idx > 0) {
+        var prop = part.slice(0, idx).trim();
+        var val = part.slice(idx + 1).trim();
+        if (prop && val) root.style.setProperty(prop, val);
+      }
+    }
+  }
+
   function readAdopter() {
     try {
       var raw = localStorage.getItem(ADOPTER_KEY);
@@ -151,22 +185,22 @@
     } catch (e) { return null; }
   }
 
+  function isDark() {
+    var t = root.getAttribute('data-theme');
+    if (t) return t === 'dark';
+    try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
+  }
+
   function applyAdopter(rawCfg) {
-    var el = document.getElementById('avd-ops-adopter-live');
     var cfg = sanitizeAdopterConfig(rawCfg);
     if (!cfg || (cfg.presetId === 'teal' && cfg.fontId === 'grotesk-inter' && !hasCustomHex(cfg))) {
-      if (el) el.textContent = '';
+      clearAdopterProps();
       return;
-    }
-    if (!el) {
-      el = document.createElement('style');
-      el.id = 'avd-ops-adopter-live';
-      (document.head || root).appendChild(el);
     }
     var p = PALETTES[cfg.presetId] || PALETTES.teal;
     var f = FONTS[cfg.fontId] || FONTS['grotesk-inter'];
-    var lightCss = p.light;
-    var darkCss = p.dark;
+    var dark = isDark();
+    var paletteCss = dark ? p.dark : p.light;
     if (hasCustomHex(cfg)) {
       var lAcc = cfg.lightAccent || '#0b7a6e';
       var dAcc = cfg.darkAccent || (cfg.lightAccent ? mixHex(lAcc, '#ffffff', 0.55) : '#3cc8b4');
@@ -174,20 +208,22 @@
       var dBrand = cfg.darkBrand || lBrand;
       var lShell = cfg.shell || '#ffffff';
       var dShell = cfg.darkShell || (cfg.shell ? mixHex(lShell, '#000000', 0.65) : '#070a0c');
-      lightCss = buildAccentVars(lAcc, false) + '--brand:' + lBrand + ';' + buildShellVars(lShell, false, lAcc);
-      darkCss = buildAccentVars(dAcc, true) + '--brand:' + dBrand + ';' + buildShellVars(dShell, true, dAcc);
+      paletteCss = dark
+        ? (buildAccentVars(dAcc, true) + '--brand:' + dBrand + ';' + buildShellVars(dShell, true, dAcc))
+        : (buildAccentVars(lAcc, false) + '--brand:' + lBrand + ';' + buildShellVars(lShell, false, lAcc));
     }
-    el.textContent = ':root{' + lightCss + f.css + '}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){' + darkCss + '}}:root[data-theme="dark"]{' + darkCss + '}';
+    applyCssVars(paletteCss + f.css);
+  }
+
+  function syncActiveAdopter() {
+    if (activeLiveCfg) applyAdopter(activeLiveCfg);
   }
 
   try { var saved = localStorage.getItem(KEY); if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved); } catch (e) { /* storage blocked */ }
   try { var savedDev = localStorage.getItem(DEV_KEY); if (savedDev === 'on' || savedDev === 'off') root.setAttribute('data-dev', savedDev); } catch (e) { /* storage blocked */ }
-  if (typeof location !== 'undefined' && location.hostname === 'avd-ops.app') applyAdopter(readAdopter());
-
-  function isDark() {
-    var t = root.getAttribute('data-theme');
-    if (t) return t === 'dark';
-    try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
+  if (isAdopterOrigin()) {
+    activeLiveCfg = readAdopter();
+    if (activeLiveCfg) applyAdopter(activeLiveCfg);
   }
 
   function isDev() {
@@ -225,12 +261,14 @@
     get: function () { return readAdopter() || { presetId: 'teal', fontId: 'grotesk-inter' }; },
     set: function (cfg) {
       var next = sanitizeAdopterConfig(cfg) || { presetId: 'teal', fontId: 'grotesk-inter' };
+      activeLiveCfg = next;
       try { localStorage.setItem(ADOPTER_KEY, JSON.stringify(next)); } catch (e) { /* storage blocked */ }
       applyAdopter(next);
       try { document.dispatchEvent(new CustomEvent('avd-ops-adopter-theme', { detail: next })); } catch (e) { /* old browser */ }
       return next;
     },
     reset: function () {
+      activeLiveCfg = null;
       try { localStorage.removeItem(ADOPTER_KEY); } catch (e) { /* storage blocked */ }
       applyAdopter(null);
       try { document.dispatchEvent(new CustomEvent('avd-ops-adopter-theme', { detail: { presetId: 'teal', fontId: 'grotesk-inter' } })); } catch (e) { /* old browser */ }
@@ -240,7 +278,7 @@
   function wireCustomizer(shell) {
     var gear = document.querySelector('.shell .customize');
     if (!gear || !shell) return;
-    applyAdopter(readAdopter());
+    syncActiveAdopter();
     var pop = document.createElement('div');
     pop.className = 'cust-pop';
     pop.setAttribute('role', 'dialog');
@@ -271,7 +309,7 @@
     var depth = Math.min(4, (rawHref.match(/\.\.\//g) || []).length);
     var safeHref = (typeof location !== 'undefined' && location.hostname === 'avd-ops.app')
       ? '/customizer/#customize'
-      : new Array(depth + 1).join('../') + 'design/index.html#customize';
+      : new Array(depth + 1).join('../') + 'customizer/index.html#customize';
     var link = pop.querySelector('.cust-pop-link');
     if (link) link.setAttribute('href', safeHref);
     shell.appendChild(pop);
@@ -313,6 +351,7 @@
           root.setAttribute('data-theme', nextMode);
           try { localStorage.setItem(KEY, nextMode); } catch (err) { /* storage blocked */ }
         }
+        syncActiveAdopter();
         syncPressed();
         return;
       }
@@ -358,10 +397,16 @@
         root.setAttribute('data-theme', next);
         try { localStorage.setItem(KEY, next); } catch (e) { /* storage blocked */ }
         label();
+        syncActiveAdopter();
         try { document.dispatchEvent(new CustomEvent('avd-ops-adopter-theme')); } catch (e) { /* old browser */ }
       });
-      try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', label); } catch (e) { /* old browser */ }
     }
+    try {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+        if (theme) theme.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme');
+        syncActiveAdopter();
+      });
+    } catch (e) { /* old browser */ }
 
     wireCustomizer(document.querySelector('.shell'));
 

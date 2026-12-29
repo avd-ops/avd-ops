@@ -6487,7 +6487,7 @@ Set explicit zero-telemetry defaults in `workers/app-router/wrangler.jsonc` (`ob
 
 - **Observability tradeoff:** Disabling Workers Logs and Traces persistence gives up historical edge request telemetry and post-hoc debugging in exchange for zero app-side log storage. Any platform logs captured before disabling expire under Cloudflare's default retention window.
 - **Response headers:** Apply `Strict-Transport-Security` (`max-age=31536000; includeSubDomains`) and `Permissions-Policy` (excluding `display-capture` so `/linecheck/` screen capture continues working), enforce strict CSP on `/`, `/customizer/`, Markdown, and 404/405 responses, and preserve-and-replace `frame-ancestors 'none'` on proxied `/linecheck/*`, `/benchmark/*`, and `/assets/*` responses.
-- **Undeployed `workers/linecheck-probe` guardrail:** Do not add `workers/linecheck-probe/wrangler.jsonc` while the probe Worker remains undeployed. `workers/linecheck-probe/worker.js` adds `Referrer-Policy: no-referrer` and `Strict-Transport-Security: max-age=31536000`; any future deployment must explicitly set `observability.enabled = false` with `logs.persist = false` and `traces.persist = false`.
+- **Retired `workers/linecheck-probe` -> optional SWA managed Function:** `workers/linecheck-probe/` has been retired per [Decision 0080](0080-adopter-azure-github-only-boundary.md) and replaced by an optional zero-dependency Node 22 Azure Static Web Apps managed Function template under `templates/azure-static-pages/api/` (disabled by default unless `SWA_ENABLE_LINECHECK_API == 'true'`). Its `host.json` disables Application Insights live metrics, dependency tracking, performance counters, and console logging, while `shared/probe.js` emits `Referrer-Policy: no-referrer` and `Strict-Transport-Security: max-age=31536000` on every response and omits CORS headers by default.
 
 ### 4. Sibling proxied demo audit scope
 
@@ -6526,7 +6526,7 @@ Concrete scope, platform, or sibling-demo changes that require revisiting the no
 Related architecture decisions covering issue forms, shared chrome, domain separation, agent readiness, the deploy stepper, and CAF privacy boundaries.
 
 - Amends [0007](0007-starters-not-a-theme-repo.md) (removes the Google Fonts CDN carve-out from `templates/artifact.html`).
-- Related governance, shell, and routing decisions: [0004](0004-submissions-are-github-issue-forms.md), [0005](0005-one-app-shell-for-every-page.md), [0018](0018-split-project-site-and-public-demo-domains.md), and [0054](0054-agent-readiness-for-avd-ops-sites.md).
+- Related governance, shell, and routing decisions: [0004](0004-submissions-are-github-issue-forms.md), [0005](0005-one-app-shell-for-every-page.md), [0018](0018-split-project-site-and-public-demo-domains.md), [0054](0054-agent-readiness-for-avd-ops-sites.md), and [0080](0080-adopter-azure-github-only-boundary.md).
 - Related privacy-boundary and portal decisions: [0064](0064-federalavd-paste-back-deploy-stepper.md) and [0067](0067-caf-naming-tagging-and-governance-bindings.md).
 
 ---
@@ -7336,12 +7336,91 @@ Companion technical specification, amended decisions, and unchanged family invar
 
 ---
 
+<!-- source: https://avd-ops.dev/docs/decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md -->
+---
+title: "0079. AVD threat register, secure-by-default front door, threat radar, and governed swarm defense"
+summary: ""
+topic: "decisions"
+status: "accepted"
+canonical: https://avd-ops.dev/docs/decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md
+---
+
+# 0079. AVD threat register, secure-by-default front door, threat radar, and governed swarm defense
+
+Unify AVD threat tracking, fail-closed `avd-landing-zone` defaults, a zero-token radar, and L2 `avd-swarm` playbooks while holding L1 strictly to ADR 0047.
+
+## Context and Problem Statement
+
+Putting `avd-landing-zone` in front of `Azure/missionlz` and `Azure/FederalAVD` raises the bar: adopters treat our defaults, overlays, and agents as secure by default.
+
+Since [Decision 0078](0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md) promoted `avd-landing-zone` back to `active`, `avd-ops` now owns the CLI, agent, and MCP orchestration layer in front of upstream deployers. Meanwhile, the official Microsoft Learn *Azure security baseline for Azure Virtual Desktop* carries an MCSB v1.0 outdated banner, `deploy-config/v2` carries no explicit security-waiver mechanism, and [near-zero security posture and detection validation](../getting-started/near-zero-security-validation.md) tracks unassessed AVD-specific surfaces (multi-session LPE, RDP redirection pivots, FSLogix ACLs/AV exclusions, IMDS/MI token harvesting, and rogue host joins) without a continuous threat-to-control feedback loop.
+
+How should the six-repo active core stay continuously current on AVD and Windows 365 threats, enforce secure-by-default front-door posture without forking upstream IaC, and wire governed `avd-swarm` remediation without violating [Decision 0047](0047-defensible-avd-architecture-and-preauthorized-l1-containment.md)'s zero-LLM L1 boundary?
+
+## Considered Options
+
+Four options were weighed across threat tracking, front-door enforcement, continuous monitoring, and automated remediation.
+
+- **Option 1 — Phased four-loop architecture (`C38`/`C39` + fail-closed `securityWaivers[]` + three-job 0-token radar + L2 `avd-swarm` playbooks) (chosen):** Add standalone durable contracts in `avd-assess`, enforce fail-closed defaults via a 3-step no-fork ladder and `securityWaivers[]` (`76/80` props in `deploy-config/v2` with `issuedUtc`), poll structured Tier-1 feeds with a stdlib-only CLI, hold automatic L1 strictly to ADR 0047, and extend existing `avd-swarm` specialists with zero new security MCP tools.
+- **Option 2 — Extend `C20` (`avd-assess-security-review/v1`) and keep front-door warnings advisory only:** Minimizes new schemas, but couples volatile threat/CVE evidence to static review-map rendering and leaves upstream default weaknesses unblocked at preflight.
+- **Option 3 — Per-CVE ledger with autonomous draft PRs and expanded L1 pool-wide containment:** Tracks individual advisories directly, but explodes manual maintenance, exposes schemas to untrusted external feed text, and risks attacker-triggered self-DoS on shared host pools.
+- **Option 4 — Fork upstream `Azure/FederalAVD` / `Azure/missionlz` templates and add a dedicated `avd-swarm` security MCP server:** Gives direct template control, but breaks upstream-first alignment ([build or adopt](https://github.com/avd-ops/avd-ops/blob/main/docs/build-or-adopt.md)) and expands `avd-swarm`'s existing MCP allowlist (11 tools today; 12 once ADR 0074 lands).
+
+### Prior Art and Upstream Validation
+
+Checked `2026-12-29` across `org:microsoft`, `org:Azure`, `org:cisagov`, Microsoft Learn, and MSRC API docs for threat registries, radar feeds, and IaC checks.
+
+| Source / Repo | License | Freshness / Spec | Verdict | Impact on Design |
+| :--- | :--- | :--- | :--- | :--- |
+| `microsoft/Azure-Threat-Research-Matrix` | MIT | `2026-12-16` | Interop / Reference | Cross-link official Azure `AZT*` IDs inside `C38`; lacks AVD multi-session/RDP/FSLogix specifics. |
+| `microsoft/MSRC-Microsoft-Security-Updates-API` | MIT (API `cvrf/v3.0`) | `cvrf/v3.0` (CVRF + CSAF) | Adopt (Feed) | Poll `https://api.msrc.microsoft.com/cvrf/v3.0/` via stdlib Python in `tools/threat_radar.py`. |
+| `cisagov/kev-data` (mirror of `cisa.gov/kev`) | Public Domain (`NOASSERTION` mirror; US Gov data) | `2026-12-29` | Adopt (Feed) | Pull CISA KEV JSON (`www.cisa.gov` primary; optional mirror) as the actively exploited feed. |
+| `Azure/PSRule.Rules.Azure` | MIT | `2026-12-28` | Adopt + Complement | Keep for Bicep/ARM checks; front-door gate covers `deploy-config/v2`, `securityWaivers[]`, `planes/`, and `C11`/`C34`. |
+| `Azure/Azure-Sentinel` | MIT | `2026-12-29` | Reference / Interop | Link WVD/AVD KQL hunting patterns in `detect` slots without requiring Sentinel. |
+| `Azure/FederalAVD` & `Azure/missionlz` | MIT | `2026-12-29` / `2026-12-28` | Adopt (3-Step No-Fork) | Remain pinned upstream deployers; watch security diffs and contribute hardening PRs upstream. |
+| `cisagov/ScubaGear` & `maester365/maester` | CC0-1.0 / MIT | `2026-12-28` / active | Interop (Existing) | Keep tenant-wide Entra/CA/M365 checks delegated per [Decision 0037](0037-maester-companion-and-custom-test-pack.md). |
+| `Nextron-Labs/LASR` | MIT | Working draft `2026-12` | Reference (Pinned) | Retain 9-layer attack-surface taxonomy (`avd-assess/references/lasr.yaml`). |
+| Microsoft Learn — *Azure security baseline for AVD* | Microsoft Learn (link only) | MCSB v1.0 (outdated banner) | Watch / Link Only | Outdated banner confirms pinning `avd-security-guide` plus `C38` fills a real gap. |
+
+No active permissive upstream unifies AVD/Windows 365 kill-chain threats, fail-closed `deploy-config/v2` waivers, a zero-token stdlib radar, and governed L2 `avd-swarm` `C9` playbooks under ADR 0047.
+
+## Decision Outcome
+
+Adopt Option 1 as a phased four-loop architecture across the active core, shipping Wave 1 (`C38` + `avd-landing-zone` secure-by-default gate) first.
+
+Why: Durable threat-to-control modeling separates slow-moving AVD attack classes from volatile CVEs, fail-closed waivers force insecure choices into plain view without forking upstream IaC, and holding automatic L1 to ADR 0047 prevents noisy triggers from self-DoS'ing shared pools while giving operators fast human-approved `C9` mitigations.
+
+1. **Wave 1A — `C38` (`avd-threat-register/v1`) & `C39` (`avd-threat-triage/v1`) (`avd-assess`):** Create standalone Draft 2020-12 contracts (keeping `C24` strictly as `avd-remediation-plan/v1`). `avd-assess` owns both schemas; **`avd-swarm` emits `C39`** (`avd-current-state` emits `C11`/`C34` only). Seed `AVD-T01`–`AVD-T18` using a per-control `controls[]` array (`applicability`, `waivable`, `enforcementPath`, `enforcementState`; hard floors `AVD-T11`, `T17`, `T18` use `block`, never `waiver-or-block`; `report-only` never satisfies `defaultEnabled`), split Azure/Graph environment resolution plus normative 6-state `C38`→3-state `C26` conversion, `^https://` (no-userinfo) evidence links, Secret/Top Secret fail-closed notes, and multi-target `proofByCloud` (all seeded `not_assessed`; `lab_verified` requires matching non-symlink `observationRef`, `proofManifestRef`/SHAs, `N >= 5`, and derived `current` freshness before `cloudParity == "Verified"`).
+2. **Wave 1B — Secure-by-Default Front Door (`avd-assess` → `avd-landing-zone` + `avd-ops` + `avd-current-state`):** Add optional `securityWaivers[]` canonically in `avd-assess` (`76/80` props, `maxProperties: 6` with `issuedUtc`, `uniqueItems: true`, hash-locked lockstep into `avd-ops/site/deploy/`). Treat waivers as **handle-restricted source waivers with aggregate-only public projection** (ban `@` in `approvedBy`, harden `reason` against smuggling/whitespace, enforce `issuedUtc <= now <= expiresUtc` and `<= 180d` window with strict calendar parsing, re-validate on every `deploy-checkpoint` resume, forbid AI-authored waivers). Bind `isLab: true` to an approved sandbox allowlist/tag and surface `isLab` in `C11`/`C34`. Read full waivers from local `--deploy-config` (never stuff 25 tuples into a 256-char ARM tag; emit at most count/digest tags), project aggregate counts only publicly (`C11`/`C34`, site; detailed tuples private to `C39`), settle `denySessionHostEastWest` canonically in `planes/security/`, and track deployment verification state separately from preflight validation.
+3. **Wave 2 — Three-Job 0-Token AVD Threat Radar (`avd-assess/tools/threat_radar.py`):** Ship a stdlib-only Python 3.11+ CLI usable locally ([Decision 0032](0032-decouple-adopter-operations-from-github-actions.md)) and scheduled Monday + Wednesday UTC with a deterministic Patch-Tuesday+1d Python guard (avoiding POSIX OR crons). Split CI into `read-state` → `fetch-and-filter` (`permissions: {}`, zero `GITHUB_TOKEN`) → `publish-and-checkpoint` (`issues: write`, orphan `threat-radar-state` branch, `radar-unhealthy` signal on feed errors/dead-man's switch, `<= 60,000`-char rolling issue window, 60-day auto-disable keepalive). Enforce normalized `(host, path-prefix)` + per-hop HTTPS redirects, word-boundary `RDS`/`RDP` + CLFS/Win32k recall tests, `check_hygiene.py`-aligned sanitization (truncating before escaping and neutralizing autolinks), and zero auto-PRs/auto-edits.
+4. **Wave 3 — L1 Hold, Read-Only `P4` & `S2`-Gated `P1`–`P3`:** Hold automatic zero-LLM L1 strictly to [Decision 0047](0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), flagging IMDS NSG blocking (`AzurePlatformIMDS` vs. `/32`, Azure WireServer preserved — see companion spec) for lab verification and separating network isolation from auto-revert clearing (noting ADR 0047 amendment scope if changing the 15-min auto-revert default). Ship pure read-only `P4` DART `4582026` L3 checklist emission alongside L1. Keep `avd-swarm`'s existing MCP allowlist (11 tools today; 12 once [Decision 0074](0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md) lands — zero new security MCP tools). Ship `S2`-gated `P1` (host-pool-RG role with app-enforced property guard), **`P2` composite** (drain reversible, token rotation irreversible; `floor()` capacity predicate), and **`P3` proposed pending Graph/Intune authorization feasibility proof** (with `AVD-T18` mapped to local stdlib hygiene check + human pin-hold).
+5. **Wave 4 — Two-Tier Proof & `avd-ops.dev` Visibility:** Separate `$0` mandatory CI (`static_verified`) from periodic gated Class B sandbox drills requiring `written-cost-estimate/v2`, `go batch <id> $<total> <estimate-sha256>`, bounded component ceiling math (`runtime + boundedConsumption + fixed + residualRetention + replacementCapacity + teardownReserve`), provisional 3-day settlement, explicit teardown outcome classification, verified LA `dailyQuotaGb` minimum (cap-hit runs marked `inconclusive`, never `undetected`), and `N >= 5` plus negative controls ([sandbox-batches.md](../concepts/sandbox-batches.md) §0). Render `site/data/threat-register.json` via SHA-256 lockfile and `^https://`/no-userinfo `build-security.mjs` with `rel="noopener noreferrer"` and `as-of`/provenance metadata on `avd-ops.dev/security.html` and `dist/avd-ops-security-review.html`.
+
+### Consequences
+
+- Good, because adopters get provably secure-by-default front-door presets with explicit, expiring, handle-restricted source waivers and aggregate-only public projection instead of silent upstream weaknesses or hidden `isLab` relaxations.
+- Good, because Waves 1–3 add `$0.00/mo` offline CI cost, keep adopter operations independent of GitHub Actions, and never place an LLM in autonomous write paths.
+- Bad, because `C38`/`C39` add new cross-repo pinned contracts (`PINS.json` and `site/data/threat-register.lock.json`) and push `deploy-config/v2` to `76/80` top-level properties.
+- Bad, because deployed Wave 1B controls carry their own entitlement/usage meters (Entra P1/P2, Private Link, Intune/AMA, Hub FW, immutable RSV locks), Wave 3 `P1`–`P3` writes remain gated on `S2` prerequisite meters (Prompt Shields F0 `429`/`403` split, ACR/compute, durable state, audit sink) and `P3` Graph/Intune auth feasibility, Ghost Trap is a separately funded feature class, and `lab_verified` proof requires metered sandbox runs.
+
+## More Information
+
+Companion phased specification, security concepts, and unchanged family decisions.
+
+- Companion specification: [AVD Threat Defense & Secure-by-Default Architecture Specification](https://github.com/avd-ops/avd-ops/blob/main/docs/avd-threat-defense-and-secure-defaults-spec.md).
+- Related concepts and runbooks: [DART agentic containment and recovery](../concepts/dart-agentic-containment-recovery.md), [defensive minimalism and LASR](../concepts/defensive-minimalism-lasr.md), [sandbox batches](../concepts/sandbox-batches.md), and [near-zero security posture and detection validation](../getting-started/near-zero-security-validation.md).
+- **Complemented / unchanged decisions:** [0003](0003-the-family-ends-at-its-contracts.md), [0013](0013-azure-us-government-and-gcc-high-support.md), [0032](0032-decouple-adopter-operations-from-github-actions.md), [0037](0037-maester-companion-and-custom-test-pack.md), [0043](0043-foundry-is-an-optional-host-for-avd-swarm-agents.md), [0046](0046-centralized-script-and-report-guardrails.md), [0047](0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md), [0067](0067-caf-naming-tagging-and-governance-bindings.md), [0074](0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md), and [0078](0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md).
+- **Status:** `accepted` (`2026-12-29`; 1x internal 3-lens red-team and 1x cold 2-round Copilot + Claude panel findings folded; approved by owner).
+
+---
+
 <!-- source: https://avd-ops.dev/docs/decisions/0079-evidence-and-swarm-learn-skills.md -->
 ---
 title: "0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0079-evidence-and-swarm-learn-skills.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0079-evidence-and-swarm-learn-skills.md
 ---
@@ -7410,7 +7489,68 @@ Companion technical specification, prior-art record, red-team history, and uncha
 - Prior-art record: [learn-skills-prior-art.md](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/learn-skills-prior-art.md).
 - Knowledge base hub: [AI agents in the AVD repos](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/agents/README.md).
 - **Related / unchanged decisions:** [0039](0039-avd-assess-self-maintenance-loop.md) (`avd-assess` bounded maintenance & Optimize deferral), [0041](0041-platform-agnostic-dual-ended-benchmark.md) (dual-ended benchmark `C25`), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (measurement/governance recenter), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md) (archived `avd-second-brain`, active KB in `avd-ops`), [0057](0057-m365-copilot-tier1-integration.md) (`avd-swarm-mcp` boundaries), and [0059](0059-formal-validation-mathematics-and-reproducibility.md) (formal validation math & `N = 7` default paired floor).
-- **Status:** `proposed` (`2026-12-29`; 1 internal 3-lens red-team + 1 cold external Grok review folded in; awaiting owner approval before opening the `avd-ops` PR or starting Steps 2–3).
+- **Status:** `accepted` (`2026-12-29`; 1 internal 3-lens red-team + 1 cold external Grok review folded in; approved for staged Step 1–3 implementation).
+
+---
+
+<!-- source: https://avd-ops.dev/docs/decisions/0080-adopter-azure-github-only-boundary.md -->
+---
+title: "0080. Adopter Azure, Entra, and GitHub-only hosting boundary"
+summary: ""
+topic: "decisions"
+status: "accepted"
+canonical: https://avd-ops.dev/docs/decisions/0080-adopter-azure-github-only-boundary.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0080-adopter-azure-github-only-boundary.md
+---
+
+# 0080. Adopter Azure, Entra, and GitHub-only hosting boundary
+
+Keep Cloudflare strictly for maintainer-hosted public demos while ensuring every adopter portal, template, script, and workflow runs on Azure, Microsoft Entra ID, and GitHub only.
+
+## Context and Problem Statement
+
+Adopters cloning avd-ops previously encountered a Cloudflare probe Worker, a Worker-only theme customizer, and hardcoded avd-ops.dev and avd-ops.app links.
+
+Under [Decision 0018](0018-split-project-site-and-public-demo-domains.md) and [Decision 0054](0054-agent-readiness-for-avd-ops-sites.md), the maintainer-operated public sites (`avd-ops.dev` and `avd-ops.app`) use Cloudflare DNS, Transform Rules, and `workers/app-router/`. Over time, three adopter-facing friction points crept in:
+
+- `workers/linecheck-probe/` assumed an adopter deploying the optional Linecheck echo/sink probe would provision a Cloudflare Worker account.
+- The adopter theme customizer (`/customizer/`) was served dynamically by `workers/app-router/` rather than as a static page in `site/`, and `site/assets/theme.js` injected an inline `<style>` tag incompatible with strict `style-src 'self'` headers.
+- Build and shell scripts hardcoded `https://avd-ops.dev` and `https://avd-ops.app` origins without an explicit validated override for self-hosted Azure Static Web Apps or GitHub Pages clones.
+
+How should `avd-ops` separate maintainer demo infrastructure from adopter self-hosting so adopters never require any account outside Azure, Microsoft Entra ID, and GitHub?
+
+## Considered Options
+
+Three hosting boundary options were evaluated across maintainer demo operations, adopter self-hosting friction, and external account dependencies.
+
+- **Option 1 -- Require adopters to provision Cloudflare accounts for optional probe and customizer parity:** Keeps existing Worker code untouched, but forces enterprise and lab adopters into an extra vendor account and billing plane outside Azure and GitHub.
+- **Option 2 -- Retire Cloudflare from maintainer public demos as well:** Eliminates `workers/app-router/` completely, but breaks the unified `avd-ops.app` demo hub and Tier 1 Agent Readiness negotiation established in [Decision 0018](0018-split-project-site-and-public-demo-domains.md) and [Decision 0054](0054-agent-readiness-for-avd-ops-sites.md).
+- **Option 3 -- Strict maintainer-vs-adopter hosting split (chosen):** Retain Cloudflare strictly for maintainer-hosted `avd-ops.dev` and `avd-ops.app` public demos while delivering 100% Azure, Entra, and GitHub-only parity across all adopter portals, templates, scripts, and CI guardrails.
+
+## Decision Outcome
+
+Chosen option: "Option 3 -- Strict maintainer-vs-adopter hosting split", keeping adopter paths Azure, Entra, and GitHub only.
+
+Why: Adopters should be able to fork, build, brand, and deploy every `avd-ops` portal and optional backend using only their existing GitHub repository and Azure subscription, verified by automated CI tests on every pull request.
+
+1. **Retire `workers/linecheck-probe/` in favor of an optional Azure SWA managed Function (`templates/azure-static-pages/api/`):** Delete `workers/linecheck-probe/` and provide a zero-dependency Node 22 Azure Functions template (`echo` and `sink`, opt-in via `vars.SWA_ENABLE_LINECHECK_API == 'true'`). The probe emits security headers (`Timing-Allow-Origin: *`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Strict-Transport-Security: max-age=31536000`) on all responses, omits CORS headers by default (same-origin on SWA, rejecting `Sec-Fetch-Site: cross-site` and non-`application/octet-stream` `/sink` payloads), validates optional `LINECHECK_ALLOWED_ORIGIN` strictly (`https:` origin only, `Vary: Origin`, never credentials), and disables Application Insights live metrics, dependency tracking, and performance counters in `host.json`. `site/linecheck/engine.js` replaces legacy `linecheck.avd-ops.dev` parser fallbacks with `https://localhost/` and resolves `/echo`, `<origin>`, and `<origin>/api` probe URLs cleanly.
+2. **Full Azure Static Web Apps parity (`templates/azure-static-pages/`):** Add `staticwebapp.config.json` (`apiRuntime: "node:22"`, `trailingSlash: "always"`, strict per-route CSPs ordering `/linecheck/steps` before `/linecheck/*` and `connect-src 'none'` on `/deploy`, `frame-ancestors 'none'`, zero header-setting rules on `/api/*`). Harden `deploy-pages-swa.yml` with SHA-pinned `actions/setup-node` and `Azure/static-web-apps-deploy`, offline archive generation via `scripts/deploy/build-offline-archive.mjs`, OIDC token masking, and `skip_api_build: true`. Document SWA Free quotas, Azure Functions Consumption shared free grants, App Insights billing caveats, and single-tenant Entra ID guidance (preferring Azure Container Apps Easy Auth or SWA Standard custom `openIdIssuer` over SWA Free `/.auth/login/aad`).
+3. **Standalone static customizer and self-hosted origin independence:** Ship `site/customizer/index.html` with strict CSP and no inline scripts or styles while keeping `site/index.html`, `site/design/index.html`, and templates pure Brand v3. Update `site/assets/theme.js` to apply adopter tokens through CSP-safe CSSOM (`document.documentElement.style.setProperty`) on non-`avd-ops.dev` origins only. Add `parseHttpsOrigin` in `scripts/site/origin.mjs` so `AVD_OPS_SITE_ORIGIN` and `AVD_OPS_APP_ORIGIN` allow self-hosted builds to rewrite canonical and deploy links cleanly while preserving byte-identical maintainer defaults.
+4. **Automated CI guardrail (`tests/adopter-no-third-party.test.mjs`):** Enforce that `workers/linecheck-probe/` stays absent, adopter surfaces (`site/{deploy,linecheck,customizer,assets}/`, `templates/`, `scripts/deploy/`) contain zero third-party runtime URLs outside an explicit Microsoft/Azure/GitHub allowlist, and SWA configs and probe handlers preserve all security invariants.
+
+### Consequences
+
+- Good, because adopters never need a Cloudflare account or any third-party runtime dependency to self-host static portals, apply custom branding, or run the optional Linecheck probe.
+- Good, because `avd-ops.dev` and `avd-ops.app` public demos remain undisturbed on their existing maintainer edge configuration.
+- Bad, because optional SWA managed Functions share the subscription-wide Azure Functions Consumption free grant and SWA Free 100 GB/month outbound egress quota, requiring adopters to leave `SWA_ENABLE_LINECHECK_API` off on public apps unless fronted by WAF or rate limiting.
+- Bad, because single-tenant Entra ID enforcement on hosted sites requires Azure Container Apps Easy Auth ([Adopt AVD Workbench (.app)](../getting-started/workbench-adopter-onboarding.md)) or SWA Standard (`$9/mo`) rather than SWA Free built-in AAD auth.
+
+## More Information
+
+Related decisions, onboarding guides, and automated CI checks enforcing the adopter Azure and GitHub-only boundary.
+
+- Related hosting, shell, and domain decisions: [0005](0005-one-app-shell-for-every-page.md), [0018](0018-split-project-site-and-public-demo-domains.md), [0026](0026-github-free-limits-and-near-zero-azure-hosting.md), [0032](0032-decouple-adopter-operations-from-github-actions.md), and [0054](0054-agent-readiness-for-avd-ops-sites.md).
+- Related portal, privacy, and Linecheck docs: [0064](0064-federalavd-paste-back-deploy-stepper.md), [0070](0070-gdpr-and-eprivacy-compliance-baseline.md), [avd-linecheck](../repos/avd-linecheck.md), and [Adopt AVD Workbench (.app)](../getting-started/workbench-adopter-onboarding.md).
 
 ---
 
@@ -7514,7 +7654,9 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0076](0076-automated-github-code-review-pilot.md) | Adopt selective, advisory GitHub Copilot PR review pilot for avd-ops | Accepted |
 | [0077](0077-missionlz-platform-landing-zone-and-c37-chaining.md) | Adopt Azure/missionlz as the Platform/Hub Landing Zone layer via C37 chaining | Accepted |
 | [0078](0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md) | Reframe avd-landing-zone as the AI-assisted AVD and Windows 365 landing-zone front door | Accepted |
-| [0079](0079-evidence-and-swarm-learn-skills.md) | Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm | Proposed |
+| [0079](0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md) | AVD threat register, secure-by-default front door, threat radar, and governed swarm defense | Accepted |
+| [0079](0079-evidence-and-swarm-learn-skills.md) | Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm | Accepted |
+| [0080](0080-adopter-azure-github-only-boundary.md) | Adopter Azure, Entra, and GitHub-only hosting boundary | Accepted |
 <!-- END GENERATED: decision-index -->
 
 ---
@@ -9074,7 +9216,15 @@ Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md), 
 | **Interrogate** (`avd-current-state`) | `/interrogate/` | Separate (header tab, Gate blocked) | Surfaced in top switcher while [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md) stays `proposed` |
 | **Benchmark** (`avd-benchmark`) | `/benchmark/` | Separate (permanent) | Heavy empirical corpus explorer outside the lightweight shell budget |
 | **Linecheck** | `/linecheck/` | Separate (permanent) | Browser RTT probe requiring distinct `connect-src` reachability |
-| **Customizer** | `/customizer/` | Separate (permanent) | Generate-and-download theme exporter with no in-app apply path |
+| **Customizer** | `/customizer/` (and static `customizer/index.html`) | Separate (permanent) | Generate-and-download theme exporter with CSP-safe CSSOM live preview on adopter origins ([decision 0080](../decisions/0080-adopter-azure-github-only-boundary.md)) |
+
+## Adopter Azure and GitHub-only hosting parity
+
+Under [decision 0080](../decisions/0080-adopter-azure-github-only-boundary.md), adopters never require Cloudflare or any third-party runtime account to self-host `avd-ops` portals or the optional Linecheck probe.
+
+- **Azure Static Web Apps (`templates/azure-static-pages/`):** Deploy `site/` via `deploy-pages-swa.yml` and `staticwebapp.config.json` for full HTTP security headers (`frame-ancestors 'none'`, per-route CSPs, `connect-src 'none'` on `/deploy`, and `Permissions-Policy` keeping `display-capture` for Linecheck). Set repository variable `SWA_ENABLE_LINECHECK_API=true` only if you want the optional Node 22 SWA managed Function probe (`templates/azure-static-pages/api/`) deployed behind WAF or private routing.
+- **Single-tenant Entra ID authentication:** Use Tier 2 Azure Container Apps Easy Auth (`templates/buddy/main.bicep`) or SWA Standard (`$9/mo`) with a custom `azureActiveDirectory` `openIdIssuer` pinned to your `<TENANT_ID>`. SWA Free built-in `/.auth/login/aad` accepts any Microsoft tenant or MSA and conflicts with `credentials: 'omit'` probes.
+- **Standalone `/customizer/` and self-hosted origins:** `site/customizer/index.html` runs completely statically on any Azure SWA or GitHub Pages host while `site/assets/theme.js` uses CSP-safe CSSOM updates (`setProperty`) on non-`avd-ops.dev` origins. Set `AVD_OPS_SITE_ORIGIN` and `AVD_OPS_APP_ORIGIN` (validated HTTPS origins via `scripts/site/origin.mjs`) before running site or offline-archive builds so canonical, switcher, and `/deploy/` -> `/linecheck/` links point to your own deployment.
 
 See [Get started](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-started/README.md) for other repo entry points, and [avd-swarm](../repos/avd-swarm.md) for governance and release specs.
 
@@ -9348,7 +9498,7 @@ A one-button browser network check for people who work on a virtual desktop, run
 
 Published at [avd-ops.app/linecheck/](https://avd-ops.app/linecheck/) (proxying `https://avd-ops.dev/linecheck/`), it measures HTTPS reachability, regional round-trip latency, serial jitter, cold connection setup time and download sufficiency from the browser, then builds a scrubbed summary or JSON export a user can share with a helpdesk.
 
-Under [Decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md) (Fold 1 pilot), the static app, workload packs, probe worker, specification, scripts, and tests now live directly in `avd-ops` (`site/linecheck/`, `workers/linecheck-probe/`, `apps/linecheck-spikes/`, `docs/linecheck-spec.md`, `scripts/linecheck/`, `tests/linecheck/`). The standalone repository [avd-ops/avd-linecheck](https://github.com/avd-ops/avd-linecheck) is slated for read-only archival after live verification on `https://avd-ops.app/linecheck/`.
+Under [Decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md) (Fold 1 pilot), the static app, workload packs, specification, scripts, and tests now live directly in `avd-ops` (`site/linecheck/`, `apps/linecheck-spikes/`, `docs/linecheck-spec.md`, `scripts/linecheck/`, `tests/linecheck/`). Per [Decision 0080](../decisions/0080-adopter-azure-github-only-boundary.md), the retired `workers/linecheck-probe/` Worker is replaced by an optional Azure Static Web Apps managed Function template in `templates/azure-static-pages/api/` (off by default). The standalone repository [avd-ops/avd-linecheck](https://github.com/avd-ops/avd-linecheck) is slated for read-only archival after live verification on `https://avd-ops.app/linecheck/`.
 
 ## What it does
 

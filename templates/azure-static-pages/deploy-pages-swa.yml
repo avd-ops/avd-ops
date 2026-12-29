@@ -1,6 +1,6 @@
 # Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 # TEMPLATE: Copy into .github/workflows/ of your single private companion repo (avd-private) when you need
-# private static web pages without GitHub Pro+ (ADR 0026). Uses Azure Static Web Apps Free ($0/month) and OIDC.
+# private static web pages without GitHub Pro+ (ADR 0026, ADR 0080). Uses Azure Static Web Apps Free ($0/month) and OIDC.
 name: Deploy private pages (Azure Static Web Apps Free)
 
 on:
@@ -9,6 +9,9 @@ on:
       - main
     paths:
       - 'site/**'
+      - 'scripts/deploy/build-offline-archive.mjs'
+      - 'templates/azure-static-pages/staticwebapp.config.json'
+      - 'templates/azure-static-pages/api/**'
       - '.github/workflows/deploy-pages-swa.yml'
   workflow_dispatch:
 
@@ -22,11 +25,33 @@ concurrency:
 
 jobs:
   deploy:
+    timeout-minutes: 10
     runs-on: ${{ vars.AVD_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Apply self-hosted origins (when configured)
+        shell: bash
+        env:
+          AVD_OPS_SITE_ORIGIN: ${{ vars.AVD_OPS_SITE_ORIGIN }}
+          AVD_OPS_APP_ORIGIN: ${{ vars.AVD_OPS_APP_ORIGIN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${AVD_OPS_APP_ORIGIN:-}" ]]; then
+            node scripts/site/apply-shell.mjs
+          fi
+
+      - name: Build offline deploy archive
+        env:
+          AVD_OPS_SITE_ORIGIN: ${{ vars.AVD_OPS_SITE_ORIGIN }}
+          AVD_OPS_APP_ORIGIN: ${{ vars.AVD_OPS_APP_ORIGIN }}
+        run: node scripts/deploy/build-offline-archive.mjs --out /tmp/deploy-offline --zip site/deploy/federalavd-deploy-offline.zip
 
       - name: Azure login (OIDC)
         uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
@@ -35,10 +60,30 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Fetch SWA deployment token and deploy site/
+      - name: Fetch SWA deployment token
+        shell: bash
         env:
           SWA_NAME: ${{ vars.SWA_NAME }}
           RESOURCE_GROUP: ${{ vars.SWA_RESOURCE_GROUP }}
         run: |
+          set -euo pipefail
           token=$(az staticwebapp secrets list --name "$SWA_NAME" --resource-group "$RESOURCE_GROUP" --query properties.apiKey -o tsv)
-          npx --yes @azure/static-web-apps-cli@latest deploy ./site --deployment-token "$token" --env production
+          if [[ -z "$token" || "$token" == *$'\n'* || "$token" == *$'\r'* ]]; then
+            echo "::error::Failed to fetch a valid single-line SWA deployment token." >&2
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          printf 'AZURE_STATIC_WEB_APPS_API_TOKEN=%s\n' "$token" >> "$GITHUB_ENV"
+
+      - name: Deploy site/ to Azure Static Web Apps
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1
+        with:
+          azure_static_web_apps_api_token: ${{ env.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: site
+          output_location: ''
+          config_file_location: templates/azure-static-pages
+          skip_app_build: true
+          skip_api_build: true
+          production_branch: main
+          api_location: ${{ vars.SWA_ENABLE_LINECHECK_API == 'true' && 'templates/azure-static-pages/api' || '' }}

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Weekly digest: 2026-12-11 to 2026-12-17">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Weekly digest: 2026-12-12 to 2026-12-17">
   <defs>
     <pattern id="g" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M32 0H0V32" fill="none" stroke="#141d21" stroke-width="1"/>
@@ -18,7 +18,7 @@
   <text x="152" y="109" fill="#e8f1f0" font-family="'Schibsted Grotesk','Segoe UI',system-ui,sans-serif" font-size="30" font-weight="700" letter-spacing="-0.4">avd-ops</text>
   <rect x="1000" y="78" width="120" height="44" rx="22" fill="#0d1015" stroke="#e5a95a" stroke-width="2"/>
   <text x="1060" y="107" fill="#e5a95a" text-anchor="middle" font-family="'IBM Plex Mono',ui-monospace,monospace" font-size="18" font-weight="600">Digest</text>
-  <text fill="#e8f1f0" font-family="'Schibsted Grotesk','Segoe UI',system-ui,sans-serif" font-size="58" font-weight="700" letter-spacing="-1.2"><tspan x="80" y="275">Weekly digest: 2026-12-11 to</tspan><tspan x="80" y="347">2026-12-17</tspan></text>
+  <text fill="#e8f1f0" font-family="'Schibsted Grotesk','Segoe UI',system-ui,sans-serif" font-size="58" font-weight="700" letter-spacing="-1.2"><tspan x="80" y="275">Weekly digest: 2026-12-12 to</tspan><tspan x="80" y="347">2026-12-17</tspan></text>
   <line x1="80" y1="516" x2="1120" y2="516" stroke="#1f5a52" stroke-width="1.5"/>
   <text x="80" y="562" fill="#93a6ad" font-family="'IBM Plex Mono',ui-monospace,monospace" font-size="21">2026-12-17  ·  8 min read</text>
   <text x="1120" y="562" fill="#e5a95a" text-anchor="end" font-family="'IBM Plex Mono',ui-monospace,monospace" font-size="21" font-weight="600">avd-ops.dev/blog</text>

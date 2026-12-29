@@ -162,7 +162,7 @@ test('missionlz-contract.json contains zero dollar literals and keeps separate r
   assert.equal(Object.keys(contract.privateDnsZoneNameTemplates.commercial).length, 15);
   assert.equal(Object.keys(contract.privateDnsZoneNameTemplates.usgov).length, 15);
   assert.ok(contract.safeLimits && contract.safeLimits.maxLivePricePages === 5);
-  assert.equal(contract.meterDefinitions.length, 31);
+  assert.equal(contract.meterDefinitions.length, 40);
   const expectedAddedMeters = [
     'natGateway:DataProcessed',
     'privateEndpoint:DataProcessed',
@@ -172,6 +172,15 @@ test('missionlz-contract.json contains zero dollar literals and keeps separate r
     'logAnalytics:BasicAuxQuery',
     'network:InterAzEgress',
     'trafficAnalytics:PerGB10Min',
+    'nva:DataProcessedPremium',
+    'vpnGateway:VpnGw4',
+    'vpnGateway:VpnGw5',
+    'storage:ZRS',
+    'storage:RAGRS',
+    'defender:ServersP2',
+    'defender:Storage',
+    'defender:KeyVault',
+    'defender:Arm',
   ];
   const contractMeterKeys = contract.meterDefinitions.map((m) => m.meterKey);
   for (const mk of expectedAddedMeters) {
@@ -219,6 +228,15 @@ test('missionlz-contract.json contains zero dollar literals and keeps separate r
   assert.equal(centralByKey['disk:P10_LRS'], 19.71);
   assert.equal(centralByKey['dcr:DropProcessing'], 0.1);
   assert.equal(centralByKey['logAnalytics:BasicAuxQuery'], 0.00615);
+  assert.equal(centralByKey['nva:DataProcessedPremium'], 0.016);
+  assert.equal(centralByKey['vpnGateway:VpnGw4'], 2.1);
+  assert.equal(centralByKey['vpnGateway:VpnGw5'], 3.65);
+  assert.equal(centralByKey['storage:ZRS'], 0.023);
+  assert.equal(centralByKey['storage:RAGRS'], 0.046);
+  assert.equal(centralByKey['defender:ServersP2'], 0.02);
+  assert.equal(centralByKey['defender:Storage'], 0.0134);
+  assert.equal(centralByKey['defender:KeyVault'], 0.00034);
+  assert.equal(centralByKey['defender:Arm'], 0.0069);
   const govAzByKey = Object.fromEntries(govAzItems.map((i) => [i.meterKey, i.retailPrice]));
   assert.equal(govAzByKey['publicIp:Static'], 0.00625);
   assert.equal(govAzByKey['logAnalytics:PerGB2018'], 2.875);

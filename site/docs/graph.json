@@ -653,11 +653,25 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "title": "0079. AVD threat register, secure-by-default front door, threat radar, and governed swarm defense",
+   "url": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/0079-evidence-and-swarm-learn-skills.md",
    "title": "0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm",
    "url": "decisions/0079-evidence-and-swarm-learn-skills.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
+  },
+  {
+   "id": "decisions/0080-adopter-azure-github-only-boundary.md",
+   "title": "0080. Adopter Azure, Entra, and GitHub-only hosting boundary",
+   "url": "decisions/0080-adopter-azure-github-only-boundary.html",
+   "topic": "decisions",
+   "status": "accepted"
   },
   {
    "id": "decisions/README.md",
@@ -2763,6 +2777,10 @@
   },
   {
    "source": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md",
+   "target": "decisions/0080-adopter-azure-github-only-boundary.md"
+  },
+  {
+   "source": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md",
    "target": "decisions/0004-submissions-are-github-issue-forms.md"
   },
   {
@@ -3086,6 +3104,70 @@
    "target": "decisions/0069-avd-azure-local-and-hybrid-family-support.md"
   },
   {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "getting-started/near-zero-security-validation.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "decisions/0037-maester-companion-and-custom-test-pack.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "concepts/sandbox-batches.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "concepts/dart-agentic-containment-recovery.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "concepts/defensive-minimalism-lasr.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "decisions/0046-centralized-script-and-report-guardrails.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md"
+  },
+  {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "decisions/0067-caf-naming-tagging-and-governance-bindings.md"
+  },
+  {
    "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
    "target": "decisions/0039-avd-assess-self-maintenance-loop.md"
   },
@@ -3108,6 +3190,42 @@
   {
    "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
    "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "decisions/0080-adopter-azure-github-only-boundary.md",
+   "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
+  },
+  {
+   "source": "decisions/0080-adopter-azure-github-only-boundary.md",
+   "target": "decisions/0054-agent-readiness-for-avd-ops-sites.md"
+  },
+  {
+   "source": "decisions/0080-adopter-azure-github-only-boundary.md",
+   "target": "getting-started/workbench-adopter-onboarding.md"
+  },
+  {
+   "source": "decisions/0080-adopter-azure-github-only-boundary.md",
+   "target": "decisions/0005-one-app-shell-for-every-page.md"
+  },
+  {
+   "source": "decisions/0080-adopter-azure-github-only-boundary.md",
+   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
+  },
+  {
+   "source": "decisions/0080-adopter-azure-github-only-boundary.md",
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
+  },
+  {
+   "source": "decisions/0080-adopter-azure-github-only-boundary.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
+   "source": "decisions/0080-adopter-azure-github-only-boundary.md",
+   "target": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md"
+  },
+  {
+   "source": "decisions/0080-adopter-azure-github-only-boundary.md",
+   "target": "repos/avd-linecheck.md"
   },
   {
    "source": "decisions/README.md",
@@ -3427,7 +3545,15 @@
   },
   {
    "source": "decisions/README.md",
+   "target": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md"
+  },
+  {
+   "source": "decisions/README.md",
    "target": "decisions/0079-evidence-and-swarm-learn-skills.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0080-adopter-azure-github-only-boundary.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",
@@ -3822,6 +3948,10 @@
    "target": "decisions/0065-cross-repo-interrogation-integration.md"
   },
   {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "decisions/0080-adopter-azure-github-only-boundary.md"
+  },
+  {
    "source": "repos/README.md",
    "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
@@ -4112,6 +4242,10 @@
   {
    "source": "repos/avd-linecheck.md",
    "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "repos/avd-linecheck.md",
+   "target": "decisions/0080-adopter-azure-github-only-boundary.md"
   },
   {
    "source": "repos/avd-linecheck.md",
