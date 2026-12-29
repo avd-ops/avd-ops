@@ -29,7 +29,6 @@ FOR_PRESETS = (
 NZ_CLEAN_BASELINE_USD = Decimal("1.70")
 NZ_JIT_DR_ADDON_USD = Decimal("5.00")
 DEFAULT_DEFENDER_P2_HOURLY = Decimal("0.02")
-DEFAULT_DEFENDER_E5_HOURLY = Decimal("0.0137")
 LA_FREE_GRANT_GB_MONTH = 5
 GIB_PER_TIB = 1024
 
@@ -130,6 +129,13 @@ def compute_five_models(
                 "monthlyUsd": None,
                 "annualUsd": None,
             }
+        if not ahub_eligible_attested and windows_delta < Decimal(0):
+            return {
+                "status": "unavailable",
+                "reason": "rate-inversion",
+                "monthlyUsd": None,
+                "annualUsd": None,
+            }
 
         commitment_hourly = (
             ri_hourly_from_total(raw_val, ri_years) if ri_years is not None else raw_val
@@ -150,9 +156,15 @@ def compute_five_models(
             break_even_pct = None
             ri_trap = False
 
-        partial_base = Decimal(min_active_hosts) * Decimal(hours_per_month) * comm_dec
-        burst_hours = max(0.0, active_host_hours - float(min_active_hosts * hours_per_month))
-        partial_burst = Decimal(str(burst_hours)) * Decimal(str(active_payg_hourly))
+        floor_hours = Decimal(min_active_hosts) * Decimal(hours_per_month)
+        active_hours_dec = Decimal(str(active_host_hours))
+        floor_active_hours = min(active_hours_dec, floor_hours)
+        partial_windows_delta = (
+            Decimal(0) if ahub_eligible_attested else windows_delta * floor_active_hours
+        )
+        partial_base = floor_hours * comm_dec + partial_windows_delta
+        burst_hours = max(Decimal(0), active_hours_dec - floor_hours)
+        partial_burst = burst_hours * Decimal(str(active_payg_hourly))
         partial_monthly = round_usd(partial_base + partial_burst)
 
         return {
@@ -203,6 +215,7 @@ def compute_for_standing_landing_zone(
     is_reused_workspace: bool = False,
     default_routing: str = "default",
     anf_floor_gib: int = 4 * GIB_PER_TIB,
+    allocated_anf_gib: int = 0,
     hours_per_month: int = HOURS_PER_MONTH_ANNUALIZED,
 ) -> dict[str, Any]:
     """Compute Layer C T4 FOR standing infrastructure at landing-zone/estate scope only."""
@@ -265,8 +278,8 @@ def compute_for_standing_landing_zone(
     if preset == "nz_leaked":
         pe_hr = _resolve_standing_meter(ns, "privateEndpointHourly", missing)
         nat_hr = _resolve_standing_meter(ns, "natGatewayHourly", missing)
+        pip_hr = _resolve_standing_meter(ns, "publicIpStaticHourly", missing)
         la_gb = _resolve_standing_meter(ns, "logAnalyticsIngestionPerGb", missing)
-        sent_gb = _resolve_standing_meter(ns, "sentinelIngestionPerGb", missing)
         if missing:
             return {
                 **base_out,
@@ -277,15 +290,21 @@ def compute_for_standing_landing_zone(
             }
         pe_cost = Decimal(4) * hrs * pe_hr
         nat_cost = hrs * nat_hr
+        pip_cost = hrs * pip_hr
         billable_gb = Decimal(max(0, 15 - la_grant))
-        log_cost = billable_gb * (la_gb + sent_gb)
+        log_cost = billable_gb * la_gb
+        fixed_misc = NZ_CLEAN_BASELINE_USD
         components["privateEndpoints"] = round_usd(pe_cost)
         components["natGateway"] = round_usd(nat_cost)
-        components["logAnalyticsAndSentinel"] = round_usd(log_cost)
-        total_dec = pe_cost + nat_cost + log_cost
+        components["publicIpStatic"] = round_usd(pip_cost)
+        components["logAnalytics"] = round_usd(log_cost)
+        components["fixedMiscBase"] = round_usd(fixed_misc)
+        total_dec = pe_cost + nat_cost + pip_cost + log_cost + fixed_misc
         return {
             **base_out,
             "status": "priced",
+            "sentinelIncluded": False,
+            "fixedMiscMonthlyUsd": round_usd(fixed_misc),
             "monthlyUsd": round_usd(total_dec),
             "billableLogGb": int(billable_gb),
             "components": components,
@@ -301,37 +320,33 @@ def compute_for_standing_landing_zone(
     la_gb = _resolve_standing_meter(ns, "logAnalyticsIngestionPerGb", missing)
     sent_gb = _resolve_standing_meter(ns, "sentinelIngestionPerGb", missing)
 
-    # Defender rate: P2 ($0.02/node-hr) for q3_floor; E5/MDATP ($0.0137/node-hr) for q4_e5 / full.
+    # Defender rate resolved strictly via canonical catalog keys (no hardcoded fallback).
     if preset == "ent_std_q3_floor":
         def_hr = _resolve_standing_meter(ns, "defenderForServersHourly", missing)
     else:
-        if "defenderForServersE5Hourly" in ns:
-            def_hr = _resolve_standing_meter(ns, "defenderForServersE5Hourly", missing)
-        elif "defenderForServersHourly" in ns:
-            # Verify base meter is not marked unavailable before applying E5 MDATP benefit rate.
-            base_def, _st = resolve_meter(ns["defenderForServersHourly"])
-            if base_def is None:
-                missing.append("defenderForServersHourly")
-                def_hr = None
-            else:
-                def_hr = DEFAULT_DEFENDER_E5_HOURLY
-        else:
-            missing.append("defenderForServersHourly")
-            def_hr = None
+        def_hr = _resolve_standing_meter(ns, "defenderForServersP2MdatpHourly", missing)
 
     nat_hr: Decimal | None = None
+    pip_hr: Decimal | None = None
     if default_routing == "nat":
         nat_hr = _resolve_standing_meter(ns, "natGatewayHourly", missing)
+        pip_hr = _resolve_standing_meter(ns, "publicIpStaticHourly", missing)
 
     anf_gib_rate: Decimal | None = None
+    anf_is_hourly = False
     if preset == "ent_full_q4_e5_anf":
         anf_obj = region_data.get("profileStorage", {}).get("anf", {}) if isinstance(region_data, dict) else {}
         if isinstance(anf_obj, dict) and "standard" in anf_obj:
-            rate_val, _st = resolve_meter(anf_obj["standard"])
+            anf_meter = anf_obj["standard"]
+            rate_val, _st = resolve_meter(anf_meter)
             if rate_val is None:
                 missing.append("anf.standard")
             else:
                 anf_gib_rate = Decimal(str(rate_val))
+                anf_is_hourly = isinstance(anf_meter, dict) and (
+                    anf_meter.get("priceSemantics") == "hourly"
+                    or anf_meter.get("billingUnit") == "perHour"
+                )
         else:
             missing.append("anf.standard")
 
@@ -364,9 +379,18 @@ def compute_for_standing_landing_zone(
         nat_cost = hrs * nat_hr
         components["natGateway"] = round_usd(nat_cost)
         total_dec += nat_cost
+    if pip_hr is not None:
+        pip_cost = hrs * pip_hr
+        components["publicIpStatic"] = round_usd(pip_cost)
+        total_dec += pip_cost
 
     if anf_gib_rate is not None:
-        anf_cost = Decimal(anf_floor_gib) * anf_gib_rate
+        unused_anf_floor_gib = max(0, anf_floor_gib - max(0, int(allocated_anf_gib)))
+        anf_cost = (
+            Decimal(unused_anf_floor_gib) * anf_gib_rate * hrs
+            if anf_is_hourly
+            else Decimal(unused_anf_floor_gib) * anf_gib_rate
+        )
         components["anfPoolFloor"] = round_usd(anf_cost)
         total_dec += anf_cost
 

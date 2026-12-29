@@ -18,7 +18,7 @@
   - `Standard_D8ads_v5` (Linux base compute with temp disk for Ephemeral OS Disks): `$0.466/hr`
   - `Premium SSD P10 LRS` (128 GiB managed OS disk): `$19.71/mo`
   - `Premium Files` (`Premium LRS Provisioned`): `$0.181/GiB-mo` (`100 GiB` min = `$18.10/mo`)
-  - `Azure NetApp Files Standard`: `$0.000202/GiB-hr` (`4,096 GiB` × `730 hr` = `$604.01/mo`)
+  - `Azure NetApp Files Standard`: `$0.000202/GiB-hr` (`4,096 GiB` × `730 hr` = `$604.00/mo`)
   - `Azure Firewall` Basic / Standard / Premium: `$0.395` / `$1.25` / `$1.75` per hour (`$288.35` / `$912.50` / `$1,277.50` per 730-hr month)
   - `Azure Bastion Standard`: `$0.29/hr` (`$211.70/mo`)
   - `Azure DNS Private Zone`: `$0.50/mo` per zone

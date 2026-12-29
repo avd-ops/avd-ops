@@ -482,6 +482,20 @@ class TestOneOfAndUsGovInvariants(unittest.TestCase):
         dt = rpc.parse_iso_utc("2026-12-28T12:00:00Z")
         self.assertEqual(dt, datetime(2026, 12, 28, 12, 0, 0, tzinfo=UTC))
 
+    def test_anf_rejects_monthly_unit_in_catalog_validation(self) -> None:
+        catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        bad = json.loads(json.dumps(catalog))
+        bad["regions"]["commercial:centralus"]["profileStorage"]["anf"]["standard"] = {
+            "value": 0.1475,
+            "billingUnit": "perMonth",
+            "priceSemantics": "monthly",
+        }
+        errs = rpc.validate_catalog_structure(bad)
+        self.assertTrue(
+            any("profileStorage.anf.standard" in e for e in errs),
+            f"Expected ANF unit mismatch error, got: {errs}",
+        )
+
     def test_codeql_clear_text_logging_guard_no_billing_vars_in_logs(self) -> None:
         targets = [
             ROOT / "scripts" / "finops" / "refresh_pricing_catalog.py",

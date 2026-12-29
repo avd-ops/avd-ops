@@ -2316,6 +2316,10 @@
   },
   {
    "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
+   "target": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md"
+  },
+  {
+   "source": "decisions/0055-avd-workbench-single-pane-of-glass.md",
    "target": "decisions/0041-platform-agnostic-dual-ended-benchmark.md"
   },
   {
@@ -2925,6 +2929,10 @@
   {
    "source": "decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.md",
    "target": "decisions/0073-adaptive-avd-assistant-and-rename.md"
+  },
+  {
+   "source": "decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.md",
+   "target": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md"
   },
   {
    "source": "decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.md",

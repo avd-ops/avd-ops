@@ -1326,17 +1326,21 @@ def _load_default_rate_snapshot(
     *,
     catalog_path: str | Path | None = None,
     lock_path: str | Path | None = None,
+    ahub_eligible_attested: bool = False,
 ) -> dict[str, Any]:
     """Load interrogation rate snapshot from the lockfile-verified canonical pricing catalog.
 
     Verifies pre-parse raw-LF SHA-256 against retail-catalog.lock.json (ADR 0074)
     and extracts the full snapshot via scripts.sizing_cost_engine.pricing.
+    Defaults to non-AHUB ``windowsPaygHourly`` (fail-closed to ``None`` when absent).
     Freshness/missing-rate checks remain fail-closed inside evaluate_cost_guard().
     """
     c_path = Path(catalog_path) if catalog_path is not None else DEFAULT_PRICING_CATALOG_PATH
     l_path = Path(lock_path) if lock_path is not None else DEFAULT_PRICING_LOCK_PATH
     catalog = verify_and_load_catalog(c_path, l_path, strict_stale=False)
-    return extract_interrogation_rate_snapshot(catalog)
+    return extract_interrogation_rate_snapshot(
+        catalog, ahub_eligible_attested=ahub_eligible_attested
+    )
 
 
 def run_interrogation(
@@ -2058,12 +2062,20 @@ def run_h61_sweep(constraints_data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def run_h64_sweep(constraints_data: dict[str, Any]) -> dict[str, Any]:
-    """Run deterministic H6.4 cost-guard sweep (Sweep 4A + Sweep 4B)."""
+def run_h64_sweep(
+    constraints_data: dict[str, Any],
+    *,
+    ahub_eligible_attested: bool = True,
+) -> dict[str, Any]:
+    """Run deterministic H6.4 cost-guard sweep (Sweep 4A + Sweep 4B).
+
+    Defaults ``ahub_eligible_attested=True`` because the H6.4 thesis sweep models
+    AVD-entitled base compute (``ahbHourly``) on ``centralus``.
+    """
     snap = (
         constraints_data["retailRateSnapshot"]
         if "retailRateSnapshot" in constraints_data
-        else _load_default_rate_snapshot()
+        else _load_default_rate_snapshot(ahub_eligible_attested=ahub_eligible_attested)
     )
     sizes = (20, 50, 100, 250, 500, 1000)
     fractions = (0.02, 0.05, 0.10, 0.15, 0.25, 0.40, 0.50)

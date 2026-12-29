@@ -4275,6 +4275,8 @@ jobs:
     'effectiveHourlyUsd',
     'commitmentHourlyUsd',
     'partialMinActiveCommitmentMonthlyUsd',
+    'breakEvenUtilizationPct',
+    'forStandingAllocatedInfo',
   ]);
   const EXACT_DOLLAR_KEY_SET = new Set(EXACT_DOLLAR_KEYS);
   const WP_DOLLAR_PROSE_RE = /\$\s*\d/;

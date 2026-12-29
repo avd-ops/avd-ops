@@ -719,6 +719,11 @@ def _build_avd_candidates_for_target(
         isolation_bonus = 1 if not is_multisession else 0
         sovereign_fit = 2 if cloud_env != "commercial" else 1
         status = "priced" if recurring_tco is not None else "partial-quote-required"
+        status_reason: str | None = None
+        if session_host_config and is_multisession:
+            # automatedHostPool incurs unmodeled helperVm / managedHsm / KeepOne residual meters.
+            status = "partial-quote-required"
+            status_reason = "automated-host-pool-unmodeled-residual-meters"
 
         cand: dict[str, Any] = {
             "candidateId": f"{target}:{sku}",
@@ -747,6 +752,8 @@ def _build_avd_candidates_for_target(
             },
             unit_hr["metricName"]: unit_hr["value"],
         }
+        if status_reason is not None:
+            cand["statusReason"] = status_reason
         out.append(cand)
     return out
 
@@ -938,6 +945,34 @@ def build_workload_plan(
     has_quote_required = False
     has_unknown_meters = False
     total_estate_hosts = 0
+    total_active_host_hours = 0.0
+    total_allocated_anf_gib = 0
+    excluded_meters: set[str] = {"backup:not-modeled"}
+    unknown_meters: set[str] = set()
+
+    _RESIDUAL_USAGE_METERS = (
+        "natGatewayPerGb",
+        "privateEndpointDataProcessedPerGb",
+        "privateDnsQueriesPerMillion",
+        "networkInterAzEgressPerGb",
+        "nvaDataProcessedPerGb",
+        "dcrDropProcessingPerGb",
+        "logAnalyticsExtendedRetentionPerGb",
+        "logAnalyticsBasicAuxQueryPerGb",
+        "monitorAlertRuleMonthly",
+        "backupVaultInstanceMonthly",
+        "filesSoftDeletedUsagePerGb",
+        "filesOverflowSnapshotPerGb",
+        "recoveryServicesVaultBaseMonthly",
+        "ddosNetworkProtectionMonthly",
+        "managedHsmStandardB1Hourly",
+    )
+    ns_meters = region_data.get("networkAndStanding", {}) if isinstance(region_data, dict) else {}
+    if isinstance(ns_meters, dict):
+        for rkey in _RESIDUAL_USAGE_METERS:
+            rval = ns_meters.get(rkey)
+            if rval is None or (isinstance(rval, dict) and "status" in rval and "value" not in rval):
+                excluded_meters.add(rkey)
 
     for idx, cohort in enumerate(visible_inputs):
         raw_id = str(cohort.get("rawId", cohort.get("cohortId", f"cohort-{idx}")))
@@ -994,6 +1029,19 @@ def build_workload_plan(
                 sz = primary_cand.get("sizing", {})
                 hosts = int(sz.get("hosts", 0))
                 total_estate_hosts += hosts
+                sched = primary_cand.get("autoscaleSchedule", {})
+                total_active_host_hours += float(sched.get("activeHostHours", hosts * 730))
+                st_tier = sz.get("storageTier")
+                if isinstance(st_tier, dict) and str(st_tier.get("tier", "")).startswith("anf:"):
+                    total_allocated_anf_gib += int(st_tier.get("billableGiB", 0))
+                if primary_cand.get("statusReason") == "automated-host-pool-unmodeled-residual-meters":
+                    excluded_meters.update(
+                        {
+                            "automatedHostPool:helperVm",
+                            "automatedHostPool:managedHsm",
+                            "automatedHostPool:keepOneOrphanHosts",
+                        }
+                    )
                 quota_demands.append(
                     {
                         "subscription": "default",
@@ -1072,11 +1120,30 @@ def build_workload_plan(
         for_preset,
         region_data,
         total_estate_hosts=total_estate_hosts,
+        active_host_hours=total_active_host_hours,
         is_reused_workspace=is_reused_ws,
         default_routing=default_routing,
+        allocated_anf_gib=total_allocated_anf_gib,
     )
     if for_result["status"] != "priced":
         has_unknown_meters = True
+    unknown_meters.update(for_result.get("missingMeters", []))
+    for cohort_entry in plan_cohorts:
+        for cand in cohort_entry.get("candidates", []):
+            if cand.get("statusReason") == "automated-host-pool-unmodeled-residual-meters":
+                excluded_meters.update(
+                    {
+                        "automatedHostPool:helperVm",
+                        "automatedHostPool:managedHsm",
+                        "automatedHostPool:keepOneOrphanHosts",
+                    }
+                )
+            elif (
+                cand.get("status") != "priced"
+                and cand.get("target") in ("avd-pooled", "avd-personal", "avd-remoteapp")
+                and cand.get("costBreakdown", {}).get("compute") is None
+            ):
+                unknown_meters.add(f"{cand['candidateId']}:compute")
 
     priced_total = None if (unpriced_count > 0 or has_unknown_meters) else add_usd(*priced_complete_parts)
     partial_subtotal = add_usd(*priced_complete_parts, *partial_subtotal_parts) if priced_complete_parts else 0.0
@@ -1107,8 +1174,8 @@ def build_workload_plan(
             "includedPhysicalPcBaseline": any(
                 c.get("physicalPcBaseline") is not None for c in visible_inputs
             ),
-            "excludedMeters": [],
-            "unknownMeters": list(for_result.get("missingMeters", [])),
+            "excludedMeters": sorted(excluded_meters),
+            "unknownMeters": sorted(unknown_meters),
             "ceilingGateSeparate": True,
             "survivingCohortsOnly": True,
             "forStandingScope": "landing-zone-estate",

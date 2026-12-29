@@ -360,6 +360,16 @@ class TestWave1EngineIntegration(unittest.TestCase):
     def test_wave1_test_file_passes_redaction_guard(self) -> None:
         assert_clean_file(pathlib.Path(__file__), allow_doc_placeholders=True)
 
+    def test_redact_guard_blocks_override_markers_without_exportable_and_non_json(self) -> None:
+        with self.assertRaises(RedactionViolationError):
+            assert_clean_payload({"customOverridesApplied": True}, context="omitted-exportable")
+        with self.assertRaises(RedactionViolationError):
+            assert_clean_payload({"exportMode": "local-attach"}, context="local-attach-dict")
+        with self.assertRaises(RedactionViolationError):
+            assert_clean_payload("# Report\ncustomOverridesApplied: true\n", context="markdown-marker")
+        with self.assertRaises(RedactionViolationError):
+            assert_clean_payload('{"exportMode": "local-attach"', context="truncated-json")
+
 
 if __name__ == "__main__":
     unittest.main()

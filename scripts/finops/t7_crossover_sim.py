@@ -195,7 +195,13 @@ def adapt_catalog_snapshot(
         dns_cost = float(p.get("privateDnsZoneCount", 0)) * dns_mo
         nat_cost = float(p.get("natGatewayCount", 0)) * nat_hr * hours_mo
         fixed_mo = fw_cost + bas_cost + pe_cost + dns_cost + nat_cost + float(p.get("fixedMiscMonthlyUsd", 0.0))
-        def_mo_per_host = float(p.get("defenderHourlyPerHost", 0.0)) * hours_mo
+        if mode == "ent_std_q3_floor":
+            def_hr = _require_meter(ns["defenderForServersHourly"], "defenderForServersHourly")
+        elif mode in ("ent_std_q4_e5", "ent_full_q4_e5_anf"):
+            def_hr = _require_meter(ns["defenderForServersP2MdatpHourly"], "defenderForServersP2MdatpHourly")
+        else:
+            def_hr = 0.0
+        def_mo_per_host = def_hr * hours_mo
         adapted_presets[mode] = {
             "fixedMonthly": round(fixed_mo, 6),
             "defenderMonthlyPerHost": round(def_mo_per_host, 6),

@@ -30,7 +30,8 @@ FILES_V1_PACK_IOPS = 80000
 
 FILES_V2_MIN_GIB = 32
 FILES_V2_SSD_MAX_DATA_IOPS = 102400  # Microsoft Learn PremiumV2_* data IOPS ceiling
-FILES_V2_SSD_MAX_IOPS = 35000  # Metadata IOPS ceiling (SMB w/ metadata caching or NFS; 12,000 w/o caching)
+FILES_V2_SSD_UNCACHED_META_IOPS = 12000  # Metadata IOPS ceiling without SMB metadata caching
+FILES_V2_SSD_MAX_IOPS = 35000  # Metadata IOPS ceiling (SMB w/ metadata caching or NFS)
 FILES_V2_HDD_MAX_IOPS = 50000  # Microsoft Learn StandardV2_* data IOPS ceiling (12,000 metadata; 20,000 is legacy PAYG)
 FILES_V2_HDD_MAX_THROUGHPUT_MIBPS = 5120  # Microsoft Learn StandardV2_* max throughput MiB/s
 
@@ -219,6 +220,7 @@ def size_profile_storage(
     steady_iops_p95: float,
     storm_iops_p95: float,
     share_cap_gib: int = FILES_V1_MAX_POOL_GIB,
+    storm_arrival_factor: float = 1.0,
 ) -> dict[str, Any]:
     """Compute profile capacity (1.25x ONCE, G7) and peak/blended IOPS (G1)."""
     if user_count < 0 or peak_concurrent_users < 0:
@@ -227,11 +229,13 @@ def size_profile_storage(
         raise ValueError("profile_p95_gib, steady_iops_p95, and storm_iops_p95 must be >= 0")
     if share_cap_gib <= 0:
         raise ValueError("share_cap_gib must be > 0")
+    if not (0.0 < storm_arrival_factor <= 1.0):
+        raise ValueError("storm_arrival_factor must be in (0, 1]")
 
     required_gib = math.ceil(user_count * profile_p95_gib * PROFILE_PACKING_FACTOR)
     share_count = math.ceil(required_gib / share_cap_gib) if required_gib > 0 else 0
-    peak_storm_iops = math.ceil(peak_concurrent_users * storm_iops_p95)
-    # Blended average strictly for Provisioned v2 monthly usage billing (never tier ceiling).
+    peak_storm_iops = math.ceil(peak_concurrent_users * storm_iops_p95 * storm_arrival_factor)
+    # Blended average retained for observability; Provisioned v2 bills provisioned peak IOPS.
     monthly_avg_iops = peak_concurrent_users * (0.75 * steady_iops_p95 + 0.25 * storm_iops_p95)
 
     return {
@@ -260,10 +264,11 @@ def _eval_files_v1(
     pack_iops = int(tier_data.get("packIops", FILES_V1_PACK_IOPS))
     max_pool_gib = int(tier_data.get("maxPoolGiB", FILES_V1_MAX_POOL_GIB))
 
-    billable_gib = max(required_gib, min_gib)
-    shares_by_cap = math.ceil(billable_gib / max_pool_gib) if billable_gib > 0 else 1
+    base_gib = max(required_gib, min_gib)
+    shares_by_cap = math.ceil(base_gib / max_pool_gib) if required_gib > 0 else 1
     shares_by_iops = math.ceil(peak_storm_iops / pack_iops) if peak_storm_iops > 0 else 1
     shares_required = max(1, shares_by_cap, shares_by_iops)
+    billable_gib = max(required_gib, shares_required * min_gib)
     floor_gib = max(0, billable_gib - required_gib)
 
     monthly_cost = round_usd(Decimal(billable_gib) * Decimal(str(gib_rate)))
@@ -293,6 +298,8 @@ def _eval_files_v2(
     max_throughput_mibps: int | None,
     throughput_mibps: float | None,
     hours_per_month: int,
+    allow_sharding: bool = True,
+    smb_metadata_caching: bool | None = None,
 ) -> dict[str, Any]:
     if not isinstance(tier_data, dict):
         return {"tier": tier_name, "feasible": False, "status": "unavailable", "monthlyCostUsd": None}
@@ -309,34 +316,61 @@ def _eval_files_v2(
         }
 
     min_gib = int(tier_data.get("minGiB", FILES_V2_MIN_GIB))
-    if peak_storm_iops > max_share_iops:
-        return {
-            "tier": tier_name,
-            "feasible": False,
-            "status": "iops-ceiling-exceeded",
-            "reason": f"peak_storm_iops ({peak_storm_iops}) > ceiling ({max_share_iops})",
-            "maxIops": max_share_iops,
-            "monthlyCostUsd": None,
-        }
-    if max_throughput_mibps is not None and throughput_mibps is not None and throughput_mibps > max_throughput_mibps:
-        return {
-            "tier": tier_name,
-            "feasible": False,
-            "status": "throughput-ceiling-exceeded",
-            "reason": f"throughput_mibps ({throughput_mibps}) > ceiling ({max_throughput_mibps})",
-            "maxIops": max_share_iops,
-            "monthlyCostUsd": None,
-        }
+    max_pool_gib = int(tier_data.get("maxPoolGiB", FILES_V1_MAX_POOL_GIB))
 
-    billable_gib = max(required_gib, min_gib)
+    # Derive conservative throughput prior (16 KiB avg IO, 60 MiB/s floor) when omitted.
+    throughput_prior_applied = throughput_mibps is None
+    req_tp = (
+        round_usd(max(60.0, peak_storm_iops * 16.0 / 1024.0))
+        if throughput_prior_applied
+        else float(throughput_mibps)
+    )
+
+    if not allow_sharding:
+        if peak_storm_iops > max_share_iops:
+            return {
+                "tier": tier_name,
+                "feasible": False,
+                "status": "iops-ceiling-exceeded",
+                "reason": f"peak_storm_iops ({peak_storm_iops}) > ceiling ({max_share_iops})",
+                "maxIops": max_share_iops,
+                "monthlyCostUsd": None,
+            }
+        if max_throughput_mibps is not None and req_tp > max_throughput_mibps:
+            return {
+                "tier": tier_name,
+                "feasible": False,
+                "status": "throughput-ceiling-exceeded",
+                "reason": f"throughput_mibps ({req_tp}) > ceiling ({max_throughput_mibps})",
+                "maxIops": max_share_iops,
+                "monthlyCostUsd": None,
+            }
+        shares_required = 1
+    else:
+        shares_by_cap = math.ceil(max(required_gib, min_gib) / max_pool_gib) if required_gib > 0 else 1
+        shares_by_iops = math.ceil(peak_storm_iops / max_share_iops) if peak_storm_iops > 0 else 1
+        shares_by_tp = (
+            math.ceil(req_tp / max_throughput_mibps)
+            if (max_throughput_mibps is not None and req_tp > 0)
+            else 1
+        )
+        shares_required = max(1, shares_by_cap, shares_by_iops, shares_by_tp)
+
+    billable_gib = max(required_gib, shares_required * min_gib)
     floor_gib = max(0, billable_gib - required_gib)
     hrs = Decimal(hours_per_month)  # Strictly 730 for annualized TCO, never 744.
 
-    free_iops = float(tier_data.get("freeIopsBase", 0)) + float(tier_data.get("freeIopsPerGiB", 0)) * billable_gib
-    billable_iops = max(0.0, monthly_avg_iops - free_iops)
+    # Provisioned v2 bills provisioned IOPS and throughput hourly, not consumed averages.
+    free_iops = (
+        shares_required * float(tier_data.get("freeIopsBase", 0))
+        + float(tier_data.get("freeIopsPerGiB", 0)) * billable_gib
+    )
+    billable_iops = max(0.0, float(peak_storm_iops) - free_iops)
 
-    req_tp = float(throughput_mibps or 0.0)
-    free_tp = float(tier_data.get("freeThroughputBaseMibps", 0)) + float(tier_data.get("freeThroughputPerGiBMibps", 0)) * billable_gib
+    free_tp = (
+        shares_required * float(tier_data.get("freeThroughputBaseMibps", 0))
+        + float(tier_data.get("freeThroughputPerGiBMibps", 0)) * billable_gib
+    )
     billable_tp = max(0.0, req_tp - free_tp)
 
     cap_usd = Decimal(billable_gib) * Decimal(str(gib_hr)) * hrs
@@ -344,18 +378,26 @@ def _eval_files_v2(
     tp_usd = Decimal(str(billable_tp)) * Decimal(str(tp_hr)) * hrs
     floor_delta = round_usd(Decimal(floor_gib) * Decimal(str(gib_hr)) * hrs)
 
-    return {
+    result: dict[str, Any] = {
         "tier": tier_name,
         "feasible": True,
         "status": "priced",
         "billableGiB": billable_gib,
         "minGiB": min_gib,
         "floorDeltaUsd": floor_delta,
-        "maxIops": max_share_iops,
-        "sharesRequired": 1,
+        "maxIops": shares_required * max_share_iops,
+        "sharesRequired": shares_required,
         "hoursPerMonthBasis": hours_per_month,
         "monthlyCostUsd": round_usd(cap_usd + iops_usd + tp_usd),
     }
+    return result
+
+
+def _is_hourly_meter(meter_obj: Any) -> bool:
+    return isinstance(meter_obj, dict) and (
+        meter_obj.get("priceSemantics") == "hourly"
+        or meter_obj.get("billingUnit") == "perHour"
+    )
 
 
 def _eval_anf(
@@ -364,19 +406,28 @@ def _eval_anf(
     *,
     anf_tier: str = "standard",
     prefer_federal_anf_floor: bool = False,
+    hours_per_month: int = 730,
 ) -> dict[str, Any]:
     if not isinstance(anf_data, dict) or anf_tier not in anf_data:
         return {"tier": f"anf:{anf_tier}", "feasible": False, "status": "unavailable", "monthlyCostUsd": None}
-    gib_rate, err = resolve_meter(anf_data[anf_tier])
+    meter_obj = anf_data[anf_tier]
+    gib_rate, err = resolve_meter(meter_obj)
     if gib_rate is None:
         return {"tier": f"anf:{anf_tier}", "feasible": False, "status": err or "unavailable", "monthlyCostUsd": None}
+
+    is_hourly = _is_hourly_meter(meter_obj)
+    monthly_gib_rate = (
+        Decimal(str(gib_rate)) * Decimal(hours_per_month)
+        if is_hourly
+        else Decimal(str(gib_rate))
+    )
 
     learn_min_tib = int(anf_data.get("learnMinPoolTiB", ANF_LEARN_MIN_POOL_TIB))
     fed_min_tib = int(anf_data.get("federalAvdTemplateFloorTiB", ANF_FEDERAL_AVD_TEMPLATE_FLOOR_TIB))
     min_gib = (fed_min_tib if prefer_federal_anf_floor else learn_min_tib) * GIB_PER_TIB
     billable_gib = max(required_gib, min_gib)
     floor_gib = max(0, billable_gib - required_gib)
-    return {
+    out_anf: dict[str, Any] = {
         "tier": f"anf:{anf_tier}",
         "feasible": True,
         "status": "priced",
@@ -384,11 +435,14 @@ def _eval_anf(
         "minGiB": min_gib,
         "learnMinPoolTiB": learn_min_tib,
         "federalAvdTemplateFloorTiB": fed_min_tib,
-        "floorDeltaUsd": round_usd(Decimal(floor_gib) * Decimal(str(gib_rate))),
+        "floorDeltaUsd": round_usd(Decimal(floor_gib) * monthly_gib_rate),
         "maxIops": None,
         "sharesRequired": 1,
-        "monthlyCostUsd": round_usd(Decimal(billable_gib) * Decimal(str(gib_rate))),
+        "monthlyCostUsd": round_usd(Decimal(billable_gib) * monthly_gib_rate),
     }
+    if is_hourly:
+        out_anf["hoursPerMonthBasis"] = hours_per_month
+    return out_anf
 
 
 def select_storage_tier(
@@ -401,9 +455,14 @@ def select_storage_tier(
     redundancy: str = "LRS",
     prefer_federal_anf_floor: bool = False,
     hours_per_month: int = 730,
+    smb_metadata_caching: bool = False,
+    allow_sharding: bool = True,
 ) -> dict[str, Any]:
     """Compare Files v1, Provisioned v2 SSD/HDD, and ANF against capacity and storm IOPS."""
     suffix = "Zrs" if redundancy.upper() == "ZRS" else "Lrs"
+    ssd_iops_ceiling = (
+        FILES_V2_SSD_MAX_IOPS if smb_metadata_caching else FILES_V2_SSD_UNCACHED_META_IOPS
+    )
     candidates = [
         _eval_files_v1(
             required_gib,
@@ -416,10 +475,12 @@ def select_storage_tier(
             peak_storm_iops,
             monthly_avg_iops,
             region_profile_storage.get(f"filesProvisionedV2Ssd{suffix}"),
-            max_share_iops=FILES_V2_SSD_MAX_IOPS,
+            max_share_iops=ssd_iops_ceiling,
             max_throughput_mibps=None,
             throughput_mibps=throughput_mibps,
             hours_per_month=hours_per_month,
+            allow_sharding=allow_sharding,
+            smb_metadata_caching=smb_metadata_caching,
         ),
         _eval_files_v2(
             "filesProvisionedV2Hdd",
@@ -431,12 +492,14 @@ def select_storage_tier(
             max_throughput_mibps=FILES_V2_HDD_MAX_THROUGHPUT_MIBPS,
             throughput_mibps=throughput_mibps,
             hours_per_month=hours_per_month,
+            allow_sharding=allow_sharding,
         ),
         _eval_anf(
             required_gib,
             region_profile_storage.get("anf"),
             anf_tier="standard",
             prefer_federal_anf_floor=prefer_federal_anf_floor,
+            hours_per_month=hours_per_month,
         ),
     ]
 

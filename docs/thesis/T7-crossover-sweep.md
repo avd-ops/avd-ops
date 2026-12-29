@@ -3,7 +3,7 @@
 - **Program:** Program 05 (`T7`) - companion `$0` offline calibration record for [T7-empirical-performance-and-rightsizing.md](T7-empirical-performance-and-rightsizing.md)
 - **Date:** `2026-12-28`
 - **Region:** `centralus` (`USD`)
-- **Pricing snapshot:** `data/pricing/retail-catalog.snapshot.json` (`sha256: 9adfce2750a8c02d5037deb46a3418627573ee6ce9c3c119b9e87c078ee818b8`)
+- **Pricing snapshot:** `data/pricing/retail-catalog.snapshot.json` (`sha256: a0c034046bb8570f878639c8d93eb043e697d969786e0e6104743c10040ceb7c`)
 - **Generator:** `scripts/finops/t7_crossover_sim.py` (pure stdlib; deterministic `--check` parity)
 - **Spend:** `$0.00` (offline model over live retail pricing snapshot)
 
