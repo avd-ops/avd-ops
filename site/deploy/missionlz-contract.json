@@ -422,9 +422,10 @@
               ],
               "targetFqdns": [
                 "enterpriseregistration.windows.net",
+                "enterpriseregistration.microsoftonline.us",
                 "device.login.microsoftonline.us",
-                "autologon.microsoftazuread-sso.us",
-                "pas.windows.net"
+                "autologon.microsoft.us",
+                "pasff.usgovcloudapi.net"
               ]
             },
             {
