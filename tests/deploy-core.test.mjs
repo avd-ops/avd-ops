@@ -2278,7 +2278,14 @@ test('Wave 2 freshness clock boundaries: ageDays < 0 throws StaleCatalogError, =
   );
   assert.equal(est31.stalePriceSnapshot, true);
   assert.equal(est31.pricingStatus, 'unknown');
+  assert.equal(est31.pricedMonthlyUsd, 0);
   assert.equal(est31.canProceed, false);
+  assert.ok(est31.lines.length > 0);
+  for (const line of est31.lines) {
+    assert.equal(line.status, 'unknown', `stale line ${line.key} must be unknown`);
+    assert.equal(line.unitPrice, null, `stale line ${line.key} unitPrice must be null`);
+    assert.equal(line.monthlyUsd, null, `stale line ${line.key} monthlyUsd must be null`);
+  }
   assert.ok(est31.warnings.some((w) => w.includes('stale_price_snapshot')));
 });
 
@@ -3089,4 +3096,21 @@ test('PR #532 review regressions: serialized override guard, full dollar redacti
   assert.equal(nvaSeed.defaultRouting, 'nva');
   assert.equal(nvaSeed.nvaIpAddress, undefined);
   assert.throws(() => D.buildDeployConfig({ ...BASE_CFG, ...nvaSeed }), /nvaIpAddress/);
+
+  // 9. Priced IaaS candidate whose SKU is absent from the verified region slice is rejected.
+  const unknownSkuPlan = makeValidWorkloadPlanFixture();
+  unknownSkuPlan.cohorts[0].candidates[0].candidateId = 'avd-pooled:Standard_Unknown_v99';
+  unknownSkuPlan.cohorts[0].candidates[0].sizing.sku = 'Standard_Unknown_v99';
+  unknownSkuPlan.cohorts[0].recommendation.primaryCandidateId = 'avd-pooled:Standard_Unknown_v99';
+  unknownSkuPlan.cohorts[0].handoff.vmSku = 'Standard_Unknown_v99';
+  unknownSkuPlan.planFingerprint = D.computePlanFingerprint(unknownSkuPlan);
+  assert.throws(
+    () => D.parseWorkloadPlan(JSON.stringify(unknownSkuPlan), { retailPrices: verifiedPrices, regionSlice: eastus2Slice }, { now: '2026-12-28T12:00:00Z' }),
+    (e) => e instanceof D.WorkloadPlanError && /absent from the verified region catalog/.test(e.message)
+  );
+
+  // 10. projectRegionDataToRetailSnapshot never leaks other regions' VM items into buildCostComparison.
+  const scopedWest = D.projectRegionDataToRetailSnapshot(verifiedPrices, null, 'commercial', 'westus2');
+  const westCmp = D.buildCostComparison({ ...BASE_CFG, cloud: 'commercial', location: 'westus2', virtualMachineSize: 'Standard_D4ads_v5', sessionHostCount: 2 }, scopedWest);
+  assert.equal(westCmp.models.find((m) => m.id === 'payg').hourlyPerHostUsd, 'unavailable');
 });

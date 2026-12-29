@@ -2096,8 +2096,9 @@
       const def = METER_BY_KEY[key];
       const category = def ? def.category : defaultCategory;
       const agg = def ? def.billingAggregation : (category === 'active' ? 'activeHourly' : (category === 'usage' ? 'usageQuantity' : 'standingDaily'));
-      const hit = lookupSnapshotPrice(snap.items, cloud, region, key);
-      const unit = hit ? hit.unit : (def ? def.unit : fallbackUnit);
+      const rawHit = lookupSnapshotPrice(snap.items, cloud, region, key);
+      const hit = staleWarning ? null : rawHit;
+      const unit = rawHit ? rawHit.unit : (def ? def.unit : fallbackUnit);
       const ceilingVal = Number(ceilings[key]) > 0 ? Number(ceilings[key]) : 0;
       let effMonthly = 0;
 
@@ -2115,7 +2116,10 @@
           }
         }
         effMonthly = ceilingVal;
-        lines.push({ key, category, billingAggregation: agg, qty, unit, unitPrice: null, monthlyUsd: null, status: 'unknown', note });
+        const lineNote = (staleWarning && rawHit)
+          ? (note ? `${note} — stale_price_snapshot` : 'stale_price_snapshot')
+          : note;
+        lines.push({ key, category, billingAggregation: agg, qty, unit, unitPrice: null, monthlyUsd: null, status: 'unknown', note: lineNote });
       } else {
         const unitPrice = hit.retailPrice;
         resolvedRates[key] = unitPrice;
@@ -5313,8 +5317,14 @@ jobs:
     const requestedMeter = o.computeMeterName === 'windowsPaygHourly'
       ? 'windowsPaygHourly'
       : (o.computeMeterName === 'ahbHourly' ? 'ahbHourly' : null);
+    const regionLower = String(region || '').toLowerCase();
     const baseItems = retailPrices.items
-      .filter((it) => it && !WP_FORBIDDEN_FOR_PRE.has(`${String(it.meterKey || '').split(':')[0]}:`))
+      .filter((it) => (
+        it
+        && !WP_FORBIDDEN_FOR_PRE.has(`${String(it.meterKey || '').split(':')[0]}:`)
+        && it.cloud === cloudKey
+        && (String(it.region || '').toLowerCase() === regionLower || it.region === 'Global')
+      ))
       .map((it) => ({ ...it }));
     const indexByKey = new Map();
     for (let i = 0; i < baseItems.length; i++) {
@@ -5663,6 +5673,19 @@ jobs:
             || typeof paygRow.effectiveHourlyUsd === 'number'
           )
         );
+
+        const isIaaSTarget = ['avd-pooled', 'avd-personal', 'avd-remoteapp'].includes(cand.target);
+        const hasPricedCommitment = Boolean(cm && cm.models && ['sp1y', 'sp3y', 'ri1y', 'ri3y'].some((rowKey) => {
+          const row = cm.models[rowKey];
+          return Boolean(row && (row.status === 'priced' || typeof row.monthlyUsd === 'number' || typeof row.commitmentHourlyUsd === 'number'));
+        }));
+        const assertsAnyComputePriced = assertsPaygPriced || hasPricedCommitment;
+
+        if (!customOverrides && isIaaSTarget && assertsAnyComputePriced) {
+          if (!sku || !regionData || !regionData.vms || !Object.prototype.hasOwnProperty.call(regionData.vms, sku)) {
+            throw new WorkloadPlanError(`Forged priced meter: candidate "${cand.candidateId}" on cohort[${ci}] asserts priced IaaS SKU "${sku || 'unknown'}", which is absent from the verified region catalog for "${cloudKey}:${plan.region}".`);
+          }
+        }
 
         if (!customOverrides && sku && regionData && regionData.vms && Object.prototype.hasOwnProperty.call(regionData.vms, sku)) {
           const vmSpec = regionData.vms[sku];

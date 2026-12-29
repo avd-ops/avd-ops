@@ -895,6 +895,209 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
   assert.equal(diskOptions['option[value="CustomerManaged"]'].disabled, true);
 });
 
+test('deploy-page.js PR #532 round 3 regressions: stale snapshot fails closed in UI and unbundled region never borrows cross-region VM rates', async () => {
+  const createUiHarness = async (fixedIsoNow) => {
+    const html = read('site/deploy/index.html');
+    const elements = new Map();
+    const docListeners = new Map();
+    const winListeners = new Map();
+    let lastDownloaded = '';
+
+    const makeMockEl = (tag, id = '') => {
+      const classes = new Set();
+      const attrs = new Map();
+      const listeners = new Map();
+      const children = [];
+      const el = {
+        tagName: tag.toUpperCase(),
+        id,
+        type: '',
+        value: '',
+        checked: false,
+        disabled: false,
+        textContent: '',
+        dataset: {},
+        options: [],
+        children,
+        validity: { valid: true },
+        set innerHTML(_v) { throw new Error('Forbidden innerHTML write'); },
+        get firstChild() { return children[0] || null; },
+        get nextElementSibling() { return null; },
+        classList: {
+          add: (...cs) => cs.forEach((c) => classes.add(c)),
+          remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+          toggle: (c, force) => (force === undefined ? (classes.has(c) ? classes.delete(c) : classes.add(c)) : (force ? classes.add(c) : classes.delete(c))),
+          contains: (c) => classes.has(c),
+        },
+        setAttribute: (k, v) => { attrs.set(k, String(v)); },
+        getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+        removeAttribute: (k) => { attrs.delete(k); },
+        hasAttribute: (k) => attrs.has(k),
+        appendChild: (ch) => { children.push(ch); return ch; },
+        removeChild: (ch) => {
+          const idx = children.indexOf(ch);
+          if (idx >= 0) children.splice(idx, 1);
+          return ch;
+        },
+        addEventListener: (evt, fn) => {
+          if (!listeners.has(evt)) listeners.set(evt, []);
+          listeners.get(evt).push(fn);
+        },
+        dispatchEvent: async (eventObj) => {
+          const ev = eventObj || {};
+          if (!ev.target) ev.target = el;
+          for (const fn of (listeners.get(ev.type) || [])) await fn(ev);
+        },
+        querySelector: (sel) => diskOptions[sel] || null,
+        querySelectorAll: () => [],
+        matches: () => false,
+        click: () => {},
+        remove: () => {},
+        focus: () => {},
+      };
+      return el;
+    };
+    const diskOptions = {
+      'option[value="PlatformManaged"]': makeMockEl('option'),
+      'option[value="CustomerManaged"]': makeMockEl('option'),
+      'option[value="CustomerManagedHSM"]': makeMockEl('option'),
+    };
+
+    for (const [, fullTag, tagName, attrs] of html.matchAll(/(<([a-z0-9-]+)\b([^>]*\bid="([^"]+)"[^>]*)>)/gi)) {
+      const idMatch = attrs.match(/\bid="([^"]+)"/i);
+      const id = idMatch && idMatch[1];
+      if (!id || elements.has(id)) continue;
+      const el = makeMockEl(tagName, id);
+      const typeMatch = attrs.match(/\btype="([^"]+)"/i);
+      if (typeMatch) el.type = typeMatch[1];
+      if (id === 'cfg-cloud') el.options = [{ value: 'commercial', disabled: false }, { value: 'usgov', disabled: false }];
+      if (id === 'cfg-identity') {
+        el.options = ['ActiveDirectoryDomainServices', 'EntraDomainServices', 'EntraKerberos-Hybrid', 'EntraKerberos-CloudOnly', 'EntraId']
+          .map((value) => ({ value, disabled: false }));
+      }
+      elements.set(id, el);
+    }
+    const radioMap = {
+      'input[name="deploy-path"][value="standard"]': Object.assign(makeMockEl('input'), { value: 'standard', checked: true }),
+      'input[name="deploy-path"][value="poc"]': Object.assign(makeMockEl('input'), { value: 'poc', checked: false }),
+      'input[name="deploy-path"][value="automated"]': Object.assign(makeMockEl('input'), { value: 'automated', checked: false }),
+      'input[name="runin"][value="cloudshell-pwsh"]': Object.assign(makeMockEl('input'), { value: 'cloudshell-pwsh' }),
+    };
+    const RealDate = Date;
+    const FixedMs = RealDate.parse(fixedIsoNow);
+    class FakeDate extends RealDate {
+      constructor(...args) {
+        if (args.length === 0) super(FixedMs);
+        else super(...args);
+      }
+      static now() { return FixedMs; }
+    }
+    const mockBlob = class MockBlob {
+      constructor(parts) { this.textContent = parts.map(String).join(''); }
+    };
+    const ctxObj = {
+      console,
+      setTimeout,
+      clearTimeout,
+      requestAnimationFrame: (fn) => fn(),
+      Date: FakeDate,
+      Uint8Array,
+      ArrayBuffer,
+      DataView,
+      TextEncoder,
+      TextDecoder,
+      crypto: webcrypto,
+      Blob: mockBlob,
+      URL: {
+        createObjectURL: (blob) => { lastDownloaded = blob.textContent; return 'blob:mock'; },
+        revokeObjectURL: () => {},
+      },
+      localStorage: { getItem: () => null, setItem: () => {} },
+      HTMLButtonElement: function HTMLButtonElement() {},
+      HTMLDialogElement: function HTMLDialogElement() {},
+      CSS: { supports: () => true },
+      document: {
+        getElementById: (id) => elements.get(id) || null,
+        createElement: (tag) => makeMockEl(tag),
+        querySelector: (sel) => radioMap[sel] || null,
+        querySelectorAll: (sel) => (sel === 'input[name="deploy-path"]'
+          ? [
+              radioMap['input[name="deploy-path"][value="standard"]'],
+              radioMap['input[name="deploy-path"][value="poc"]'],
+              radioMap['input[name="deploy-path"][value="automated"]'],
+            ]
+          : []),
+        addEventListener: (evt, fn) => {
+          if (!docListeners.has(evt)) docListeners.set(evt, []);
+          docListeners.get(evt).push(fn);
+        },
+        body: { appendChild: () => {} },
+      },
+    };
+    ctxObj.window = ctxObj;
+    ctxObj.self = ctxObj;
+    ctxObj.location = { protocol: 'http:', hostname: 'localhost' };
+    ctxObj.scrollTo = () => {};
+    ctxObj.addEventListener = (evt, fn) => {
+      if (!winListeners.has(evt)) winListeners.set(evt, []);
+      winListeners.get(evt).push(fn);
+    };
+    const context = vm.createContext(ctxObj);
+    const catalogSliceRels = readdirSync(join(root, 'site/deploy/catalog-slices'))
+      .filter((f) => f.endsWith('.js'))
+      .sort()
+      .map((f) => `site/deploy/catalog-slices/${f}`);
+    for (const rel of [
+      'site/assets/engine/core.js',
+      'site/assets/engine/blocks.js',
+      'site/assets/engine/runin.js',
+      'site/assets/engine/statelines.js',
+      'site/assets/engine/redact.js',
+      'site/deploy/catalog-pin.js',
+      ...catalogSliceRels,
+      'site/deploy/deploy-data.js',
+      'site/deploy/deploy-core.js',
+      'site/deploy/deploy-page.js',
+    ]) {
+      vm.runInContext(read(rel), context, { filename: rel });
+    }
+    await new Promise((r) => setTimeout(r, 40));
+    return { elements, getLastDownloaded: () => lastDownloaded };
+  };
+
+  // 1. Stale snapshot (> 30d old): UI shows 'unknown (stale)' totals, zero 'priced' line pills, and Blocked gate.
+  const staleHarness = await createUiHarness('2027-02-15T00:00:00Z');
+  assert.equal(staleHarness.elements.get('cost-priced').textContent, 'unknown (stale)');
+  assert.equal(staleHarness.elements.get('cost-overrun').textContent, 'unknown (stale)');
+  assert.equal(staleHarness.elements.get('cost-total').textContent, 'unknown (stale)');
+  assert.match(staleHarness.elements.get('spend-gate-status').textContent, /^Blocked:.*> 30d/);
+  const collectTexts = (node) => {
+    const out = [node.textContent || ''];
+    for (const ch of (node.children || [])) out.push(...collectTexts(ch));
+    return out;
+  };
+  const allStaleTexts = collectTexts(staleHarness.elements.get('cost-rows'));
+  assert.equal(allStaleTexts.includes('priced'), false, 'stale cost table must not render priced pill');
+  assert.equal(allStaleTexts.includes('unknown'), true, 'stale cost table must render unknown pills');
+
+  // 2. Unbundled region (westus2): cost comparison must NOT borrow eastus2 VM rates.
+  const freshHarness = await createUiHarness('2026-12-28T12:00:00Z');
+  freshHarness.elements.get('cfg-cloud').value = 'commercial';
+  freshHarness.elements.get('cfg-location').value = 'westus2';
+  await freshHarness.elements.get('cfg-location').dispatchEvent({ type: 'input', target: { value: 'westus2' } });
+  await freshHarness.elements.get('cfg-location').dispatchEvent({ type: 'change', target: { value: 'westus2' } });
+  await new Promise((r) => setTimeout(r, 20));
+  await freshHarness.elements.get('dl-cost-comparison').dispatchEvent({ type: 'click' });
+  const cmpRaw = freshHarness.getLastDownloaded();
+  assert.ok(cmpRaw.length > 0, 'expected cost-comparison.json download');
+  const cmp = JSON.parse(cmpRaw);
+  assert.equal(cmp.models.find((m) => m.id === 'payg').hourlyPerHostUsd, 'unavailable');
+  const westRows = freshHarness.elements.get('cost-rows').children;
+  const vmRow = westRows.find((tr) => tr.children[0] && tr.children[0].textContent === 'vm:Standard_D4ads_v5');
+  assert.ok(vmRow, 'expected vm:Standard_D4ads_v5 row');
+  assert.equal(vmRow.children[3].textContent, 'unknown');
+});
+
 test('dedicated site/deploy/ HTML, URI, and JS XSS sink scan covers all site/deploy files (ADR 0069)', () => {
   const deployDir = join(root, 'site', 'deploy');
   const sliceDir = join(deployDir, 'catalog-slices');

@@ -98,7 +98,15 @@
         computeMeterName: state.workloadPlanComputeMeter || undefined,
       });
     }
-    return verifiedRetailPrices;
+    const locLower = String(location).toLowerCase();
+    return {
+      ...verifiedRetailPrices,
+      items: (verifiedRetailPrices.items || []).filter((it) => (
+        it
+        && it.cloud === cloud
+        && (String(it.region || '').toLowerCase() === locLower || it.region === 'Global')
+      )),
+    };
   }
 
   const RUNIN_PREF_KEY = 'avd-ops-deploy-runin';
@@ -700,9 +708,9 @@
     $('cost-stale-note').textContent = est.staleWarning
       ? `Warning: pinned retail snapshot is ${est.ageDays} days old (warning threshold: 30 days). Verify live Azure rates before deploying (${est.schema}, ${horizonLabel} horizon; digest computed by CLI harness).`
       : `Priced from offline retail snapshot (${est.currency}, ${est.cloud}/${est.region}, ${est.schema}, ${horizonLabel} horizon; estimateDigest: null in browser preview). Zero runtime pricing fetches under connect-src 'none'.`;
-    $('cost-priced').textContent = `$${est.pricedMonthlyUsd.toFixed(2)}`;
-    $('cost-overrun').textContent = `$${est.maxCleanupOverrunUsd.toFixed(2)}`;
-    $('cost-total').textContent = `$${est.totalCeilingUsd.toFixed(2)}`;
+    $('cost-priced').textContent = est.staleWarning ? 'unknown (stale)' : `$${est.pricedMonthlyUsd.toFixed(2)}`;
+    $('cost-overrun').textContent = est.staleWarning ? 'unknown (stale)' : `$${est.maxCleanupOverrunUsd.toFixed(2)}`;
+    $('cost-total').textContent = est.staleWarning ? 'unknown (stale)' : `$${est.totalCeilingUsd.toFixed(2)}`;
     $('cost-disclaimer').textContent = est.disclaimer;
 
     clearEl(tbody);
@@ -752,7 +760,9 @@
       warnBox.appendChild(box);
     }
 
-    if (est.unresolvedUnknowns.length > 0) {
+    if (est.staleWarning) {
+      gate.textContent = `Blocked: pinned retail snapshot is ${Number.isFinite(est.ageDays) ? est.ageDays : 'unknown'} days old (> 30d). Refresh the offline pricing catalog before deploying.`;
+    } else if (est.unresolvedUnknowns.length > 0) {
       gate.textContent = `Blocked: enter a defensible USD/mo ceiling for ${est.unresolvedUnknowns.join(', ')} to unlock Steps 3–5.`;
     } else if (!state.config.informedConsentChecked) {
       gate.textContent = 'Blocked: check the informed-consent box above to unlock Steps 3–5.';
