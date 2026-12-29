@@ -35,7 +35,7 @@
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#adopt-avd-workbench-app" title="Adopt AVD Workbench (.app)"><span class="n">1</span><span class="t">Adopt AVD Workbench (.app)</span></a></li><li><a href="#tier-0-public-demo-static-web-apps-and-offline-zip-0" title="Tier 0: Public demo, Static Web Apps, and offline ZIP ($0)"><span class="n">2</span><span class="t">Tier 0: Public demo, Static Web Apps, and offline ZIP ($0)</span></a></li><li><a href="#tier-1-local-desktop-workbench-0-python-311" title="Tier 1: Local desktop Workbench ($0, Python 3.11+)"><span class="n">3</span><span class="t">Tier 1: Local desktop Workbench ($0, Python 3.11+)</span></a></li><li><a href="#tier-2-hosted-azure-container-apps-" title="Tier 2: Hosted Azure Container Apps (&lt;= $1.00/mo idle)"><span class="n">4</span><span class="t">Tier 2: Hosted Azure Container Apps (&lt;= $1.00/mo idle)</span></a></li><li><a href="#what-stays-separate-7-point-workbench-fold-gate" title="What stays separate (7-point Workbench Fold Gate)"><span class="n">5</span><span class="t">What stays separate (7-point Workbench Fold Gate)</span></a></li></ol></nav>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#adopt-avd-workbench-app" title="Adopt AVD Workbench (.app)"><span class="n">1</span><span class="t">Adopt AVD Workbench (.app)</span></a></li><li><a href="#tier-0-public-demo-static-web-apps-and-offline-zip-0" title="Tier 0: Public demo, Static Web Apps, and offline ZIP ($0)"><span class="n">2</span><span class="t">Tier 0: Public demo, Static Web Apps, and offline ZIP ($0)</span></a></li><li><a href="#tier-1-local-desktop-workbench-0-python-311" title="Tier 1: Local desktop Workbench ($0, Python 3.11+)"><span class="n">3</span><span class="t">Tier 1: Local desktop Workbench ($0, Python 3.11+)</span></a></li><li><a href="#tier-2-hosted-azure-container-apps-" title="Tier 2: Hosted Azure Container Apps (&lt;= $1.00/mo idle)"><span class="n">4</span><span class="t">Tier 2: Hosted Azure Container Apps (&lt;= $1.00/mo idle)</span></a></li><li><a href="#what-stays-separate-7-point-workbench-fold-gate" title="What stays separate (7-point Workbench Fold Gate)"><span class="n">5</span><span class="t">What stays separate (7-point Workbench Fold Gate)</span></a></li><li><a href="#adopter-azure-and-github-only-hosting-parity" title="Adopter Azure and GitHub-only hosting parity"><span class="n">6</span><span class="t">Adopter Azure and GitHub-only hosting parity</span></a></li></ol></nav>
 <section class="screen" id="adopt-avd-workbench-app">
 <h1 tabindex="-1">Adopt AVD Workbench (.app)</h1>
 <p class="bl">Run one codebase (<code>avd-swarm/buddy/</code>) from a zero-spend browser demo up to a scale-to-zero Azure Container App with Entra Easy Auth and zero write roles in the UI.</p>
@@ -171,15 +171,27 @@ Tool or portal"><strong>Linecheck</strong></td>
 <td data-label="
 
 Tool or portal"><strong>Customizer</strong></td>
-<td data-label="Current route"><code>/customizer/</code></td>
+<td data-label="Current route"><code>/customizer/</code> (and static <code>customizer/index.html</code>)</td>
 <td data-label="Status">Separate (permanent)</td>
-<td data-label="Reason">Generate-and-download theme exporter with no in-app apply path</td>
+<td data-label="Reason">Generate-and-download theme exporter with CSP-safe CSSOM live preview on adopter origins (<a href="../decisions/0080-adopter-azure-github-only-boundary.html">decision 0080</a>)</td>
 </tr>
 </tbody></table></div>
+</details>
+</section>
+<section class="screen" id="adopter-azure-and-github-only-hosting-parity">
+<h2 tabindex="-1">Adopter Azure and GitHub-only hosting parity</h2>
+<p class="bl">Under <a href="../decisions/0080-adopter-azure-github-only-boundary.html">decision 0080</a>, adopters never require Cloudflare or any third-party runtime account to self-host <code>avd-ops</code> portals or the optional Linecheck probe.</p>
+
+<details class="more"><summary>More</summary>
+<ul>
+<li><strong>Azure Static Web Apps (<code>templates/azure-static-pages/</code>):</strong> Deploy <code>site/</code> via <code>deploy-pages-swa.yml</code> and <code>staticwebapp.config.json</code> for full HTTP security headers (<code>frame-ancestors &#39;none&#39;</code>, per-route CSPs, <code>connect-src &#39;none&#39;</code> on <code>/deploy</code>, and <code>Permissions-Policy</code> keeping <code>display-capture</code> for Linecheck). Set repository variable <code>SWA_ENABLE_LINECHECK_API=true</code> only if you want the optional Node 22 SWA managed Function probe (<code>templates/azure-static-pages/api/</code>) deployed behind WAF or private routing.</li>
+<li><strong>Single-tenant Entra ID authentication:</strong> Use Tier 2 Azure Container Apps Easy Auth (<code>templates/buddy/main.bicep</code>) or SWA Standard (<code>$9/mo</code>) with a custom <code>azureActiveDirectory</code> <code>openIdIssuer</code> pinned to your <code>&lt;TENANT_ID&gt;</code>. SWA Free built-in <code>/.auth/login/aad</code> accepts any Microsoft tenant or MSA and conflicts with <code>credentials: &#39;omit&#39;</code> probes.</li>
+<li><strong>Standalone <code>/customizer/</code> and self-hosted origins:</strong> <code>site/customizer/index.html</code> runs completely statically on any Azure SWA or GitHub Pages host while <code>site/assets/theme.js</code> uses CSP-safe CSSOM updates (<code>setProperty</code>) on non-<code>avd-ops.dev</code> origins. Set <code>AVD_OPS_SITE_ORIGIN</code> and <code>AVD_OPS_APP_ORIGIN</code> (validated HTTPS origins via <code>scripts/site/origin.mjs</code>) before running site or offline-archive builds so canonical, switcher, and <code>/deploy/</code> -&gt; <code>/linecheck/</code> links point to your own deployment.</li>
+</ul>
 <p>See <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-started/README.md">Get started</a> for other repo entry points, and <a href="../repos/avd-swarm.html">avd-swarm</a> for governance and release specs.</p>
 </details>
-<details class="more linked"><summary>Linked from 2 pages</summary>
-<ul class="backlinks"><li><a href="ai-ready-toolkit.html">AI-ready AVD toolkit</a></li><li><a href="remediate-and-swarm.html">Stand up avd-remediate and avd-swarm in a lab</a></li></ul></details>
+<details class="more linked"><summary>Linked from 3 pages</summary>
+<ul class="backlinks"><li><a href="../decisions/0080-adopter-azure-github-only-boundary.html">0080. Adopter Azure, Entra, and GitHub-only hosting boundary</a></li><li><a href="ai-ready-toolkit.html">AI-ready AVD toolkit</a></li><li><a href="remediate-and-swarm.html">Stand up avd-remediate and avd-swarm in a lab</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="standards-and-learning.html" data-page="Standards and learning">Back</a><span class="where">Adopt AVD Workbench (.app)</span><a class="sc-next" hidden>Next</a></div></nav>
 </article>

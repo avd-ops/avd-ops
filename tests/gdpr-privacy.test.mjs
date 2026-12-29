@@ -1,7 +1,7 @@
 // GDPR and ePrivacy zero-tracking compliance regression suite (ADR 0070).
 // Verifies zero external font CDNs, zero third-party analytics/beacons, zero prohibited storage/beacon APIs,
 // privacy notice completeness and site/worker links, Workers zero-observability config, theme.js setup-key removal,
-// click-gated runtime startup for metrics/checklist, and linecheck-probe security headers.
+// click-gated runtime startup for metrics/checklist, and Azure SWA probe security headers.
 // Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 // Run: node --test tests/gdpr-privacy.test.mjs
 import { test } from 'node:test';
@@ -151,6 +151,7 @@ test('site/privacy.html contains all required GDPR disclosures and is linked fro
   const requiredLinkers = [
     'site/legal.html',
     'site/index.html',
+    'site/customizer/index.html',
     'site/deploy/index.html',
     'site/linecheck/index.html',
     'site/linecheck/steps/index.html',
@@ -350,21 +351,46 @@ test('metrics-core.js, metrics.js, and checklist.js startup perform zero api.git
   }
 });
 
-test('workers/linecheck-probe/worker.js sets Referrer-Policy no-referrer and Strict-Transport-Security', async () => {
-  const probeWorker = require('../workers/linecheck-probe/worker.js');
+test('workers/linecheck-probe/ is absent and templates/azure-static-pages/api/shared/probe.js sets security headers across all status codes', async () => {
+  assert.equal(existsSync(join(root, 'workers/linecheck-probe')), false);
+  const probeApi = require('../templates/azure-static-pages/api/shared/probe.js');
+  const throwingReq = { get url() { throw new Error('boom'); } };
   const endpoints = [
-    new Request('https://probe.example/echo', { method: 'GET' }),
-    new Request('https://probe.example/echo', { method: 'OPTIONS' }),
-    new Request('https://probe.example/sink', { method: 'POST', body: 'ok' }),
-    new Request('https://probe.example/missing', { method: 'GET' }),
+    [new Request('https://probe.example/api/echo', { method: 'GET' }), 200],
+    [new Request('https://probe.example/api/echo', { method: 'OPTIONS' }), 204],
+    [new Request('https://probe.example/api/sink', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: new Uint8Array(2),
+    }), 200],
+    [new Request('https://probe.example/api/sink', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: 'bad',
+    }), 400],
+    [new Request('https://probe.example/api/missing', { method: 'GET' }), 404],
+    [new Request('https://probe.example/api/echo', { method: 'POST' }), 405],
+    [new Request('https://probe.example/api/sink', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': String(probeApi.MAX_SINK_BYTES + 1),
+      },
+      body: new Uint8Array(2),
+    }), 413],
+    [throwingReq, 500],
   ];
-  for (const req of endpoints) {
-    const res = await probeWorker.handleProbeRequest(req);
-    assert.equal(res.headers.get('Referrer-Policy'), 'no-referrer', `${req.method} ${req.url}: Referrer-Policy`);
+  for (const [req, expectedStatus] of endpoints) {
+    const res = await probeApi.handleProbeRequest(req, { allowedOrigin: undefined });
+    assert.equal(res.status, expectedStatus, `expected status ${expectedStatus}`);
+    assert.equal(res.headers.get('Referrer-Policy'), 'no-referrer', `${expectedStatus}: Referrer-Policy`);
     assert.match(
       res.headers.get('Strict-Transport-Security') || '',
       /^max-age=\d+/,
-      `${req.method} ${req.url}: Strict-Transport-Security`,
+      `${expectedStatus}: Strict-Transport-Security`,
     );
+    assert.equal(res.headers.get('Cache-Control'), 'no-store', `${expectedStatus}: Cache-Control`);
+    assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff', `${expectedStatus}: X-Content-Type-Options`);
+    assert.equal(res.headers.get('Timing-Allow-Origin'), '*', `${expectedStatus}: Timing-Allow-Origin`);
   }
 });

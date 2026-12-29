@@ -8,11 +8,11 @@
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getSiteOrigins } from './origin.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const SITE = resolve(root, 'site');
 const DOCS = resolve(SITE, 'docs');
-const ORIGIN = 'https://avd-ops.dev';
 const REPO_BLOB = 'https://github.com/avd-ops/avd-ops/blob/main/';
 
 function walk(dir) {
@@ -29,33 +29,34 @@ function docMdRelForSource(kbRel) {
   return kbRel.replace(/README\.md$/, 'index.md');
 }
 
-function rewriteKbLink(href) {
+function rewriteKbLink(href, siteOrigin) {
   const [pathPart, hash] = href.split('#');
   if (!pathPart.startsWith('docs/knowledge/')) return href;
   const kbRel = pathPart.slice('docs/knowledge/'.length);
   const candidateMd = docMdRelForSource(kbRel);
   if (kbRel.endsWith('.md') && existsSync(join(DOCS, candidateMd))) {
-    return `${ORIGIN}/docs/${candidateMd}${hash ? `#${hash}` : ''}`;
+    return `${siteOrigin}/docs/${candidateMd}${hash ? `#${hash}` : ''}`;
   }
   return `${REPO_BLOB}${pathPart}${hash ? `#${hash}` : ''}`;
 }
 
 export function renderSiteLlmsTxt() {
+  const { siteOrigin, appOrigin } = getSiteOrigins();
   const raw = readFileSync(resolve(root, 'llms.txt'), 'utf8');
   const lines = raw.split(/\r?\n/);
-  const rewritten = lines.map((line) => line.replace(/\]\((docs\/knowledge\/[^)\s]+)\)/g, (_, href) => `](${rewriteKbLink(href)})`));
+  const rewritten = lines.map((line) => line.replace(/\]\((docs\/knowledge\/[^)\s]+)\)/g, (_, href) => `](${rewriteKbLink(href, siteOrigin)})`));
 
   const discoveryBlock = [
-    `Base URL: ${ORIGIN}/`,
+    `Base URL: ${siteOrigin}/`,
     '',
     '## Agent discovery',
     '',
-    `- [Homepage (Markdown)](${ORIGIN}/index.md): Overview, repositories by layer, and links to static Contoso demos`,
-    `- [Full published documentation](${ORIGIN}/llms-full.txt): Concatenated Markdown for all published docs pages`,
-    `- [Agent Skills discovery index](${ORIGIN}/.well-known/agent-skills/index.json): RFC v0.2.0 skill index with SHA-256 digests`,
-    `- [ARD AI Catalog manifest](${ORIGIN}/.well-known/ai-catalog.json): Agentic Resource Discovery manifest for avd-ops.dev`,
-    `- [XML sitemap](${ORIGIN}/sitemap.xml): Canonical URLs across avd-ops.dev`,
-    '- [Public demo hub (avd-ops.app)](https://avd-ops.app/llms.txt): Static Contoso interactive browser portals',
+    `- [Homepage (Markdown)](${siteOrigin}/index.md): Overview, repositories by layer, and links to static Contoso demos`,
+    `- [Full published documentation](${siteOrigin}/llms-full.txt): Concatenated Markdown for all published docs pages`,
+    `- [Agent Skills discovery index](${siteOrigin}/.well-known/agent-skills/index.json): RFC v0.2.0 skill index with SHA-256 digests`,
+    `- [ARD AI Catalog manifest](${siteOrigin}/.well-known/ai-catalog.json): Agentic Resource Discovery manifest for avd-ops.dev`,
+    `- [XML sitemap](${siteOrigin}/sitemap.xml): Canonical URLs across avd-ops.dev`,
+    `- [Public demo hub (avd-ops.app)](${appOrigin}/llms.txt): Static Contoso interactive browser portals`,
     '',
   ];
 
@@ -67,19 +68,20 @@ export function renderSiteLlmsTxt() {
 }
 
 export function renderSiteLlmsFullTxt() {
+  const { siteOrigin } = getSiteOrigins();
   const parts = [];
   const indexMdPath = join(SITE, 'index.md');
   if (existsSync(indexMdPath)) {
-    parts.push(`<!-- source: ${ORIGIN}/index.md -->\n${readFileSync(indexMdPath, 'utf8').trim()}`);
+    parts.push(`<!-- source: ${siteOrigin}/index.md -->\n${readFileSync(indexMdPath, 'utf8').trim()}`);
   }
   const docMds = walk(DOCS)
     .filter((f) => f.endsWith('.md'))
     .map((f) => ({ full: f, rel: relative(DOCS, f).replace(/\\/g, '/') }))
     .sort((a, b) => a.rel.localeCompare(b.rel));
   for (const { full, rel } of docMds) {
-    parts.push(`<!-- source: ${ORIGIN}/docs/${rel} -->\n${readFileSync(full, 'utf8').trim()}`);
+    parts.push(`<!-- source: ${siteOrigin}/docs/${rel} -->\n${readFileSync(full, 'utf8').trim()}`);
   }
-  return `# avd-ops: full published documentation\n\nBase URL: ${ORIGIN}/\n\n${parts.join('\n\n---\n\n')}\n`;
+  return `# avd-ops: full published documentation\n\nBase URL: ${siteOrigin}/\n\n${parts.join('\n\n---\n\n')}\n`;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

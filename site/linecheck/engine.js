@@ -216,7 +216,7 @@
   }
 
   function buildHelpdeskUrl({
-    baseUrl = typeof location !== 'undefined' ? location.href : 'https://linecheck.avd-ops.dev/',
+    baseUrl = typeof location !== 'undefined' ? location.href : 'https://localhost/',
     cloud = 'commercial',
     pack = '',
     workloads = [],
@@ -413,7 +413,7 @@
   // measuring first byte to last byte, and capping the reported sufficiency figure at 67 Mbit/s (8 MiB / 1 s).
   async function measureDownload(download, {
     url: explicitUrl = null,
-    baseUrl = typeof location !== 'undefined' ? location.href : 'https://linecheck.avd-ops.dev/',
+    baseUrl = typeof location !== 'undefined' ? location.href : 'https://localhost/',
     fetchImpl = globalThis.fetch,
     getEntries = null,
     getEntriesByName = (href) => (globalThis.performance && globalThis.performance.getEntriesByName ? globalThis.performance.getEntriesByName(href, 'resource') : []),
@@ -622,15 +622,68 @@
     };
   }
 
-  // Optional v2a server probe client helpers (docs/spec.md section 10, off by default unless a pack configures probe).
-  async function probeEchoTiming(echoUrl, {
+  // Optional v2a server probe client helpers (docs/linecheck-spec.md section 10, off by default unless a pack configures probe).
+  function resolveProbeEndpointUrl(inputUrl, endpointName, {
+    allowLocalHttp = false,
+    baseUrl = typeof location !== 'undefined' ? location.href : undefined
+  } = {}) {
+    if (typeof inputUrl !== 'string' || !inputUrl.trim()) return null;
+    const raw = inputUrl.trim();
+    let parsed;
+    if (raw.startsWith('/')) {
+      if (raw.startsWith('//')) return null;
+      if (typeof baseUrl !== 'string' || !baseUrl.trim()) return null;
+      try {
+        parsed = new URL(raw, baseUrl);
+      } catch {
+        return null;
+      }
+    } else {
+      try {
+        parsed = new URL(raw);
+      } catch {
+        return null;
+      }
+    }
+    if (parsed.username || parsed.password) return null;
+    const isHttps = parsed.protocol === 'https:';
+    const isLocalHttp = allowLocalHttp === true &&
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]');
+    if (!isHttps && !isLocalHttp) return null;
+    if (parsed.pathname === `/${endpointName}` || parsed.pathname === `/api/${endpointName}`) {
+      return parsed.href;
+    }
+    if (parsed.pathname === '/api' || parsed.pathname === '/api/' || parsed.pathname === '' || parsed.pathname === '/') {
+      parsed.pathname = `/api/${endpointName}`;
+      return parsed.href;
+    }
+    return null;
+  }
+
+  async function probeEchoTiming(targetUrl, {
+    allowLocalHttp = false,
+    baseUrl = typeof location !== 'undefined' ? location.href : undefined,
     fetchImpl = globalThis.fetch,
     getEntriesByName = (href) => (globalThis.performance && globalThis.performance.getEntriesByName ? globalThis.performance.getEntriesByName(href, 'resource') : []),
     now = () => (globalThis.performance ? globalThis.performance.now() : Date.now())
   } = {}) {
+    const resolvedUrl = resolveProbeEndpointUrl(targetUrl, 'echo', { allowLocalHttp, baseUrl });
+    if (!resolvedUrl) {
+      return {
+        status: 'blocked',
+        proxyIntercepted: false,
+        httpStatus: null,
+        totalMs: null,
+        dnsMs: null,
+        tcpMs: null,
+        tlsMs: null,
+        ttfbMs: null
+      };
+    }
     const started = now();
     try {
-      const response = await fetchImpl(echoUrl, {
+      const response = await fetchImpl(resolvedUrl, {
         method: 'GET',
         mode: 'cors',
         credentials: 'omit',
@@ -645,7 +698,7 @@
         body = null;
       }
       const authentic = Boolean(response && response.ok && body && body.schema === 'avd-linecheck-echo/v1' && body.ok === true);
-      const entries = getEntriesByName ? getEntriesByName(echoUrl) : [];
+      const entries = getEntriesByName ? getEntriesByName(resolvedUrl) : [];
       const entry = entries && entries.length ? entries[entries.length - 1] : null;
       const span = (a, b) => (entry && Number.isFinite(entry[a]) && Number.isFinite(entry[b]) && entry[b] >= entry[a] && entry[b] > 0)
         ? Math.round(entry[b] - entry[a])
@@ -677,16 +730,22 @@
     }
   }
 
-  async function measureUpload(sinkUrl, {
+  async function measureUpload(targetUrl, {
     bytes = 1048576,
+    allowLocalHttp = false,
+    baseUrl = typeof location !== 'undefined' ? location.href : undefined,
     fetchImpl = globalThis.fetch,
     now = () => (globalThis.performance ? globalThis.performance.now() : Date.now())
   } = {}) {
+    const resolvedUrl = resolveProbeEndpointUrl(targetUrl, 'sink', { allowLocalHttp, baseUrl });
+    if (!resolvedUrl) {
+      return { status: 'blocked', bytes: 0, durationMs: null, mbps: null };
+    }
     const clampedBytes = Math.max(1024, Math.min(16 * 1024 * 1024, Number(bytes) || 1048576));
     const payload = new Uint8Array(clampedBytes);
     const started = now();
     try {
-      const response = await fetchImpl(sinkUrl, {
+      const response = await fetchImpl(resolvedUrl, {
         method: 'POST',
         mode: 'cors',
         credentials: 'omit',
@@ -736,6 +795,7 @@
     measureUntil,
     measureDownload,
     runProbePhases,
+    resolveProbeEndpointUrl,
     probeEchoTiming,
     measureUpload
   };

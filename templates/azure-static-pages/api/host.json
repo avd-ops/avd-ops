@@ -1,0 +1,22 @@
+{
+  "version": "2.0",
+  "logging": {
+    "applicationInsights": {
+      "samplingSettings": {
+        "isEnabled": true,
+        "maxTelemetryItemsPerSecond": 20
+      },
+      "enableLiveMetrics": false,
+      "enableDependencyTracking": false,
+      "enablePerformanceCountersCollection": false
+    },
+    "console": {
+      "isEnabled": false
+    },
+    "logLevel": {
+      "default": "Warning",
+      "Host.Results": "Error",
+      "Host.Aggregator": "Error"
+    }
+  }
+}

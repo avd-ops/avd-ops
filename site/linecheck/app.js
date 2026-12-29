@@ -25,7 +25,7 @@
   const PACK_KEY = 'avd-linecheck-pack';
   const PACK_IDS = ['generic', 'avd', 'avd-gov', 'w365', 'w365-gov', 'teams', 'm365'];
   const WORKLOAD_IDS = ['avd', 'w365', 'teams', 'm365'];
-  const REPO_URL = 'https://github.com/avd-ops/avd-linecheck';
+  const REPO_URL = 'https://github.com/avd-ops/avd-ops';
 
   const statusNames = {
     pass: 'Reached',

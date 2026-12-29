@@ -7,6 +7,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DEFAULT_APP_ORIGIN, parseHttpsOrigin } from '../site/origin.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const DEPLOY_SRC = join(root, 'site', 'deploy');
@@ -144,6 +145,12 @@ function writeStoreZip(sourceDir, zipPath) {
   writeFileSync(zipPath, Buffer.concat([...localParts, centralBuf, eocd]));
 }
 
+export function rewriteDeployAppOrigin(html, appOrigin = process.env.AVD_OPS_APP_ORIGIN) {
+  const origin = parseHttpsOrigin(appOrigin, DEFAULT_APP_ORIGIN);
+  if (origin === DEFAULT_APP_ORIGIN) return html;
+  return html.replaceAll(`${DEFAULT_APP_ORIGIN}/linecheck/`, `${origin}/linecheck/`);
+}
+
 export function buildOfflineArchive(outDir, opts = {}) {
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, 'assets', 'engine'), { recursive: true });
@@ -151,7 +158,10 @@ export function buildOfflineArchive(outDir, opts = {}) {
   mkdirSync(join(outDir, 'assets', 'fonts'), { recursive: true });
 
   // Rewrite ../assets/ to assets/ so the archive is fully self-contained, and remove self-referential zip links.
-  const html = readFileSync(join(DEPLOY_SRC, 'index.html'), 'utf8')
+  const html = rewriteDeployAppOrigin(
+    readFileSync(join(DEPLOY_SRC, 'index.html'), 'utf8'),
+    opts.appOrigin ?? process.env.AVD_OPS_APP_ORIGIN
+  )
     .replace(/\.\.\/assets\//g, 'assets/')
     .replace(
       /<a href="federalavd-deploy-offline\.zip" download="federalavd-deploy-offline\.zip">download the offline archive \(\.zip\)<\/a>/g,
