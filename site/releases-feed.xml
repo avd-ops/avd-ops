@@ -5,7 +5,93 @@
   <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/releases.html"/>
   <id>https://avd-ops.dev/releases.html</id>
-  <updated>2026-12-28T20:30:58Z</updated>
+  <updated>2026-12-29T01:11:27Z</updated>
+  <entry>
+    <title>avd-assess v5.10.0 — avd-assess 5.10.0</title>
+    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.10.0"/>
+    <id>https://github.com/avd-ops/avd-assess/releases/tag/v5.10.0</id>
+    <updated>2026-12-29T01:11:27Z</updated>
+    <summary>avd-assess v5.10.0 (assess)</summary>
+    <content type="html">&lt;p&gt;avd-assess 5.10.0, built from &lt;code&gt;56ca0d4a947218eeab4810cdcbcbde55e2d2e821&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
+&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-5.10.0.zip -R avd-ops/avd-assess --signer-workflow avd-ops/avd-assess/.github/workflows/release.yml --source-ref refs/tags/v5.10.0 --predicate-type https://slsa.dev/provenance/v1&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
+&lt;p&gt;Required bump over 5.9.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2&gt;Added&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;contracts/examples/assess/pricing-catalog-lock.example.json added&lt;/li&gt;
+&lt;li&gt;contracts/examples/assess/pricing-catalog.example.json added&lt;/li&gt;
+&lt;li&gt;contracts/examples/assess/pricing-overrides.example.json added&lt;/li&gt;
+&lt;li&gt;contracts/examples/assess/win365-handoff.example.json added&lt;/li&gt;
+&lt;li&gt;contracts/examples/assess/workload-plan.example.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/pricing-catalog-lock.schema.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/pricing-catalog.schema.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/pricing-overrides.schema.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/vm-skus.schema.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/win365-handoff.schema.json added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/workload-plan.schema.json added&lt;/li&gt;
+&lt;li&gt;contracts/vm-skus.json added&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID c11.hostPool.regionalCapacityStatus added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/fact-register.json: ID c11.hostPool.sizing added (/facts/*/id)&lt;/li&gt;
+&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/hostPools/items: property &amp;#39;regionalCapacityStatus&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/hostPools/items: property &amp;#39;sizing&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/measured-usage.schema.json#/: property &amp;#39;hasSuppressedSmallCohorts&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/measured-usage.schema.json#/properties/measurementGate: property &amp;#39;n&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/measured-usage.schema.json#/properties/measurementGate: property &amp;#39;quantileMethod&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/measured-usage.schema.json#/properties/measurementGate: property &amp;#39;windowDays&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/measured-usage.schema.json#/properties/measurementGate: property &amp;#39;windowEndUtc&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/measured-usage.schema.json#/properties/measurementGate: property &amp;#39;windowStartUtc&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/measured-usage.schema.json#/$defs/percentiles: property &amp;#39;n&amp;#39; added&lt;/li&gt;
+&lt;li&gt;contracts/schemas/measured-usage.schema.json#/$defs/percentiles: property &amp;#39;quantileMethod&amp;#39; added&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-classic-retirement#avd-classic-retiring-2026-09-30 added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID devbox-retirement#devbox-retiring-2028-09-18 added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID win365-enterprise-overview#single-session-client-os added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID win365-gov-requirements#no-entra-ds added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID win365-gpu-cloud-pc#gpu-regions-exclude-usgov added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID win365-rdp-connectivity#no-gateway-private-link added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID avd-classic-retirement added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID devbox-retirement added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID win365-enterprise-overview added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID win365-gpu-cloud-pc added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID win365-rdp-connectivity added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID avd-classic-retired-excluded added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID avd-hybrid-no-client-multisession added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID avd-hybrid-no-entra-only-server added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID avd-pooled-needs-local-admin added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID avd-pooled-strict-1to1 added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID azure-local-eos-23h2-or-outside-n6 added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID cpu-multisession-32-vcpu-cap added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID devbox-retiring-excluded added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID win365-flex-shared-global-only added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID win365-gov-gpu-unavailable added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID win365-no-entra-ds added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID win365-no-gateway-privatelink added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;li&gt;map.json: ID win365-single-session-only added (/designConstraints/rules/*/id)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Other&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;contracts/README.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;contracts/examples/assess/measured-usage.example.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;interrogation-pack.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;interrogation-pack.sha256: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;tests/fixtures/interrogation/interrogation-conformance-transcripts.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
+  <entry>
+    <title>avd-current-state v2.0.0-rc.1</title>
+    <link href="https://github.com/avd-ops/avd-current-state/releases/tag/v2.0.0-rc.1"/>
+    <id>https://github.com/avd-ops/avd-current-state/releases/tag/v2.0.0-rc.1</id>
+    <updated>2026-12-28T22:34:21Z</updated>
+    <summary>avd-current-state v2.0.0-rc.1 (assess)</summary>
+    <content type="html">&lt;h2&gt;What&amp;#39;s Changed&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;feat(guard): harden read-only token, MgContext scopes, and nextLink origin by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/224&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/224&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;feat(v2): gate 1 hygiene, quickstart, honest release workflow, single-source version &amp;amp; docs by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/225&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/225&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;feat(v2)!: harden collector, validator, contracts (v5.9.0), and PSSA gate by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/226&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/226&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;feat(portal): wire US Gov radio, enforce ADR 0055 F1 quoting, and emit GH Pages stub by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/227&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/227&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/compare/v1.7.0...v2.0.0-rc.1&quot;&gt;https://github.com/avd-ops/avd-current-state/compare/v1.7.0...v2.0.0-rc.1&lt;/a&gt;&lt;/p&gt;
+</content>
+  </entry>
   <entry>
     <title>avd-assess v5.9.0 — avd-assess 5.9.0</title>
     <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.9.0"/>
@@ -1847,96 +1933,6 @@
 &lt;li&gt;ci(release): run pre-release Pester gate on ubuntu-latest instead of macos-latest by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/167&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/167&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/compare/v1.2.0...v1.2.1&quot;&gt;https://github.com/avd-ops/avd-current-state/compare/v1.2.0...v1.2.1&lt;/a&gt;&lt;/p&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-assess v4.5.0 — avd-assess 4.5.0</title>
-    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v4.5.0"/>
-    <id>https://github.com/avd-ops/avd-assess/releases/tag/v4.5.0</id>
-    <updated>2026-12-21T14:49:04Z</updated>
-    <summary>avd-assess v4.5.0 (assess)</summary>
-    <content type="html">&lt;p&gt;avd-assess 4.5.0, built from &lt;code&gt;b829c534b50197bed9a24eb11999e7a4bee5fa1f&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer, Liquidware or Microsoft.&lt;/p&gt;
-&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-4.5.0.zip -R avd-ops/avd-assess&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
-&lt;p&gt;Required bump over 4.4.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
-&lt;h2&gt;Added&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items: property &amp;#39;recoveryVaults&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/keyVaults: property &amp;#39;tenantRootServicePrincipalRoles&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/monitoring: property &amp;#39;automationAccounts&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/monitoring: property &amp;#39;automationLocalAuthEnabled&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/network: property &amp;#39;bastionHosts&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json#/properties/defensibleArchitecture: property &amp;#39;automationLocalAuthClean&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json#/properties/defensibleArchitecture: property &amp;#39;tenantRootKvSpClean&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json#/properties/defensibleArchitecture: property &amp;#39;tier0BackupImmutable&amp;#39; added&lt;/li&gt;
-&lt;li&gt;map.json: ID security.control-plane-persistence-hygiene added (/dimensions/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID security.service-principal-containment-hygiene added (/dimensions/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID security.tier0-isolation-and-immutable-backup added (/dimensions/*/id)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Other&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;README.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;gaps/aof-defensible-architecture.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;methods/security.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;/ul&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-assess v4.4.0 — avd-assess 4.4.0</title>
-    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v4.4.0"/>
-    <id>https://github.com/avd-ops/avd-assess/releases/tag/v4.4.0</id>
-    <updated>2026-12-21T00:19:30Z</updated>
-    <summary>avd-assess v4.4.0 (assess)</summary>
-    <content type="html">&lt;p&gt;avd-assess 4.4.0, built from &lt;code&gt;51697f1fb1e7d51c5a222edf6a1d996ac2d4e04d&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer, Liquidware or Microsoft.&lt;/p&gt;
-&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-4.4.0.zip -R avd-ops/avd-assess&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
-&lt;p&gt;Required bump over 4.3.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
-&lt;h2&gt;Method&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;method changed: scores can move (version 10 -&amp;gt; 10)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Added&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;gaps/aof-defensible-architecture.md added&lt;/li&gt;
-&lt;li&gt;gaps/defensive-minimalism-starting-points.md added&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.hostPool.enabledLogCategories added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/cloudProfileBody: property &amp;#39;logAnalyticsApiHost&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/environmentEntry: property &amp;#39;logAnalyticsApiHost&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/hostPools/items: property &amp;#39;enabledLogCategories&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/hostPools/items/properties/sessionHosts: property &amp;#39;managedIdentityBroadRbac&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/hostPools/items/properties/sessionHosts: property &amp;#39;wdacOrAppLockerEnforced&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/keyVaults: property &amp;#39;canaryCount&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/monitoring: property &amp;#39;canaryHostPoolCount&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/monitoring: property &amp;#39;ghostTrapCount&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/monitoring: property &amp;#39;overQuotaAlertConfigured&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/monitoring: property &amp;#39;preauthorizedContainmentEnabled&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/network: property &amp;#39;flowLogsEnabledSubnets&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/network: property &amp;#39;sessionHostEastWestDenied&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/network: property &amp;#39;sessionHostEgressRestricted&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-outputs.schema.json#/: property &amp;#39;defensibleArchitecture&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/security-posture.schema.json#/: property &amp;#39;defensibleArchitecture&amp;#39; added&lt;/li&gt;
-&lt;li&gt;index.json: ID aof-defensible-architecture added (/gaps/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID defensive-minimalism-starting-points added (/gaps/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID avd-connection-latency#graphics-bands added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID avd-connection-latency#graphics-baseline-caveat added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID lasr#layered-model added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID lasr#starting-points added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID lasr#working-draft added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID avd-connection-latency added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID lasr added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID security.canary-deception added (/dimensions/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID security.egress-choke-point added (/dimensions/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID security.execution-control added (/dimensions/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID security.imds-managed-identity added (/dimensions/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID security.preauthorized-l1-containment added (/dimensions/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID security.session-compartmentalization added (/dimensions/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID security.session-host-east-west-isolation added (/dimensions/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID security.siem-burst-overquota-paging added (/dimensions/*/id)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Other&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;contracts/cloud-environments.json: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;methods/assessment.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;methods/security.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;/ul&gt;
 </content>
   </entry>
 </feed>
