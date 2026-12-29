@@ -1086,6 +1086,21 @@
             "single-sub",
             "alz-three-sub"
           ]
+        },
+        "customDnsServers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/ipv4"
+          }
+        },
+        "includeAvdBypassRoutes": {
+          "type": "boolean"
+        },
+        "existingPrivateDnsZoneResourceIds": {
+          "$ref": "#/$defs/privateDnsZoneMap"
         }
       },
       "allOf": [
@@ -2157,6 +2172,66 @@
               "maximum": 64
             }
           }
+        }
+      }
+    },
+    "privateDnsZoneArmResourceId": {
+      "type": "string",
+      "maxLength": 512,
+      "pattern": "^/[sS][uU][bB][sS][cC][rR][iI][pP][tT][iI][oO][nN][sS]/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[rR][eE][sS][oO][uU][rR][cC][eE][gG][rR][oO][uU][pP][sS]/[A-Za-z0-9._()-]{1,90}/[pP][rR][oO][vV][iI][dD][eE][rR][sS]/[mM][iI][cC][rR][oO][sS][oO][fF][tT]\\.[nN][eE][tT][wW][oO][rR][kK]/[pP][rR][iI][vV][aA][tT][eE][dD][nN][sS][zZ][oO][nN][eE][sS]/[A-Za-z0-9.-]+$"
+    },
+    "privateDnsZoneMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "maxProperties": 16,
+      "properties": {
+        "agentSvc": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "azureAutomation": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "websites": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "websitesScm": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "avdFeed": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "avdGlobalFeed": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "file": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "queue": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "table": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "blob": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "vault": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "monitor": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "ods": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "oms": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "sql": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
+        },
+        "backup": {
+          "$ref": "#/$defs/privateDnsZoneArmResourceId"
         }
       }
     }

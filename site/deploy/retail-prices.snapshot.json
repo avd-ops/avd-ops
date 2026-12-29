@@ -75,7 +75,7 @@
       "region": "eastus2",
       "meterKey": "publicIp:Static",
       "unit": "1 Hour",
-      "retailPrice": 0.006
+      "retailPrice": 0.005
     },
     {
       "cloud": "commercial",

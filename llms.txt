@@ -161,6 +161,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0074. Unsigned, attested release posture for avd-current-state v2.0.0](docs/knowledge/decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md): accepted
 - [0075. Adopt outcome-first mission overview and swarm UX alignment for AVD Workbench and MCP](docs/knowledge/decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.md): accepted
 - [0076. Adopt selective, advisory GitHub Copilot PR review pilot for avd-ops](docs/knowledge/decisions/0076-automated-github-code-review-pilot.md): accepted
+- [0077. Adopt Azure/missionlz as the Platform/Hub Landing Zone layer via C37 chaining](docs/knowledge/decisions/0077-missionlz-platform-landing-zone-and-c37-chaining.md): accepted
 
 ## Related knowledge bases
 
