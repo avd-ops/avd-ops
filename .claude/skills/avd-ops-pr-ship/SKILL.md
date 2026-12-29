@@ -42,6 +42,7 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
    ```powershell
    $prUrl = gh pr create --title (Get-Content -LiteralPath $titleFile -Raw) --body-file $bodyFile
    $prNum = [int]($prUrl.Trim().Split('/')[-1])
+   $requestReview = (py -3 scripts/ops/pr_review_gate.py classify --root . --base origin/main | ConvertFrom-Json).request_copilot_review
    if ($requestReview) {
      py -3 scripts/ops/pr_review_gate.py request --pr $prNum --repo avd-ops/avd-ops
    }

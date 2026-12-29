@@ -78,6 +78,11 @@ SENSITIVE_PATH_PATTERNS: tuple[str, ...] = (
     ".gitattributes",
     "Dockerfile*",
     "**/Dockerfile*",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    "docs/guardrails.md",
+    "docs/outside-agents.md",
     "repos.json",
     "lifecycle.json",
     "disclaimer.json",
@@ -148,6 +153,19 @@ GRAPHQL_THREADS_QUERY = """query($owner: String!, $repo: String!, $pr: Int!, $cu
               createdAt
             }
           }
+        }
+      }
+    }
+  }
+}"""
+
+GRAPHQL_THREAD_REPO_QUERY = """query($threadId: ID!) {
+  node(id: $threadId) {
+    ... on PullRequestReviewThread {
+      id
+      pullRequest {
+        repository {
+          nameWithOwner
         }
       }
     }
@@ -1160,6 +1178,31 @@ def resolve_review_thread(
         clean_reply = reply.strip()
         if not clean_reply:
             raise ReviewGateError("--reply must be non-empty when provided")
+
+    verify_payload = _run_graphql_mutation(
+        [
+            "gh",
+            "api",
+            "graphql",
+            "-f",
+            f"query={GRAPHQL_THREAD_REPO_QUERY}",
+            "-f",
+            f"threadId={clean_thread_id}",
+        ],
+        action="verifyReviewThreadRepo",
+    )
+    node = (verify_payload.get("data") or {}).get("node") or {}
+    pr_obj = node.get("pullRequest") or {} if isinstance(node, dict) else {}
+    repo_obj = pr_obj.get("repository") or {} if isinstance(pr_obj, dict) else {}
+    actual_repo = str(repo_obj.get("nameWithOwner") or "").strip() if isinstance(repo_obj, dict) else ""
+    if not actual_repo:
+        raise ReviewGateError(
+            f"could not resolve repository ownership for thread {clean_thread_id!r}"
+        )
+    if actual_repo.lower() != repo_slug.lower():
+        raise ReviewGateError(
+            f"thread {clean_thread_id!r} belongs to {actual_repo!r}, not {repo_slug!r}"
+        )
 
     reply_url = ""
     if clean_reply is not None:

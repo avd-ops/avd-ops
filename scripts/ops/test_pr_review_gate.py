@@ -163,6 +163,11 @@ class ClassifyTests(unittest.TestCase):
             "site/privacy.html",
             "site/data/security-review.json",
             "site/data/standards/controls.json",
+            "AGENTS.md",
+            "CLAUDE.md",
+            "GEMINI.md",
+            "docs/guardrails.md",
+            "docs/outside-agents.md",
             "repos.json",
             "lifecycle.json",
             "disclaimer.json",
@@ -192,11 +197,6 @@ class ClassifyTests(unittest.TestCase):
             ".claude/skills/avd-ops-pr-ship/SKILL.md",
             ".claude/skills/avd-ops-gh-governance/references/gh-cli-and-governance.md",
             ".agents/README.md",
-            "AGENTS.md",
-            "CLAUDE.md",
-            "GEMINI.md",
-            "docs/guardrails.md",
-            "docs/outside-agents.md",
         ]
         for rel_path in non_sensitive_markdown_cases:
             with self.subTest(non_sensitive_md=rel_path):
@@ -1111,11 +1111,74 @@ class ResolveTests(unittest.TestCase):
             self.assertEqual(rc_reply, 1)
             mock_cmd.assert_not_called()
 
+    def test_cross_repo_thread_id_rejected_before_mutation(self) -> None:
+        for case_name, payload in (
+            (
+                "wrong-repo",
+                {
+                    "data": {
+                        "node": {
+                            "id": "PRRT_abc123",
+                            "pullRequest": {"repository": {"nameWithOwner": "other/repo"}},
+                        }
+                    }
+                },
+            ),
+            ("missing-node", {"data": {"node": None}}),
+        ):
+            with self.subTest(case=case_name):
+                recorded: list[list[str]] = []
+
+                def fake_lookup(
+                    cmd: list[str],
+                    _p: dict[str, object] = payload,
+                    _rec: list[list[str]] = recorded,
+                    **_kwargs: object,
+                ) -> subprocess.CompletedProcess[str]:
+                    _rec.append(list(cmd))
+                    return _completed(cmd, stdout=json.dumps(_p))
+
+                stderr_buf = io.StringIO()
+                with (
+                    mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_lookup),
+                    redirect_stderr(stderr_buf),
+                ):
+                    rc = pr_review_gate.main(
+                        [
+                            "resolve",
+                            "--repo",
+                            "avd-ops/avd-ops",
+                            "--thread-id",
+                            "PRRT_abc123",
+                            "--reply",
+                            "should not send",
+                        ]
+                    )
+                self.assertEqual(rc, 1)
+                self.assertEqual(len(recorded), 1)
+                self.assertIn("PullRequestReviewThread", " ".join(recorded[0]))
+                self.assertNotIn("resolveReviewThread", " ".join(recorded[0]))
+                self.assertNotIn("addPullRequestReviewThreadReply", " ".join(recorded[0]))
+
     def test_resolve_without_reply_uses_dash_f_flags(self) -> None:
         recorded: list[list[str]] = []
 
         def fake_cmd(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
             recorded.append(list(cmd))
+            if len(recorded) == 1:
+                return _completed(
+                    cmd,
+                    stdout=json.dumps(
+                        {
+                            "data": {
+                                "node": {
+                                    "id": "PRRT_abc123",
+                                    "pullRequest": {"repository": {"nameWithOwner": "avd-ops/avd-ops"}},
+                                }
+                            }
+                        }
+                    ),
+                )
             return _completed(
                 cmd,
                 stdout=json.dumps(
@@ -1146,10 +1209,13 @@ class ResolveTests(unittest.TestCase):
                 "reply_url": "",
             },
         )
-        self.assertEqual(len(recorded), 1)
+        self.assertEqual(len(recorded), 2)
+        self.assertIn("PullRequestReviewThread", " ".join(recorded[0]))
         self.assertNotIn("-F", recorded[0])
-        self.assertIn("-f", recorded[0])
-        self.assertIn("threadId=PRRT_abc123", recorded[0])
+        self.assertIn("resolveReviewThread", " ".join(recorded[1]))
+        self.assertNotIn("-F", recorded[1])
+        self.assertIn("-f", recorded[1])
+        self.assertIn("threadId=PRRT_abc123", recorded[1])
 
     def test_reply_then_resolve_ordering_and_at_prefix_safety(self) -> None:
         recorded: list[list[str]] = []
@@ -1158,6 +1224,20 @@ class ResolveTests(unittest.TestCase):
         def fake_cmd(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
             recorded.append(list(cmd))
             if len(recorded) == 1:
+                return _completed(
+                    cmd,
+                    stdout=json.dumps(
+                        {
+                            "data": {
+                                "node": {
+                                    "id": "PRRT_xyz789",
+                                    "pullRequest": {"repository": {"nameWithOwner": "avd-ops/avd-ops"}},
+                                }
+                            }
+                        }
+                    ),
+                )
+            if len(recorded) == 2:
                 return _completed(
                     cmd,
                     stdout=json.dumps(
@@ -1200,18 +1280,34 @@ class ResolveTests(unittest.TestCase):
             res["reply_url"],
             "https://github.com/avd-ops/avd-ops/pull/535#discussion_r1",
         )
-        self.assertEqual(len(recorded), 2)
-        self.assertIn("addPullRequestReviewThreadReply", " ".join(recorded[0]))
-        self.assertIn(f"body={reply_text}", recorded[0])
+        self.assertEqual(len(recorded), 3)
+        self.assertIn("PullRequestReviewThread", " ".join(recorded[0]))
         self.assertNotIn("-F", recorded[0])
-        self.assertIn("resolveReviewThread", " ".join(recorded[1]))
+        self.assertIn("addPullRequestReviewThreadReply", " ".join(recorded[1]))
+        self.assertIn(f"body={reply_text}", recorded[1])
         self.assertNotIn("-F", recorded[1])
+        self.assertIn("resolveReviewThread", " ".join(recorded[2]))
+        self.assertNotIn("-F", recorded[2])
 
     def test_reply_failure_skips_resolve(self) -> None:
         recorded: list[list[str]] = []
 
         def fake_cmd_err(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
             recorded.append(list(cmd))
+            if len(recorded) == 1:
+                return _completed(
+                    cmd,
+                    stdout=json.dumps(
+                        {
+                            "data": {
+                                "node": {
+                                    "id": "PRRT_xyz789",
+                                    "pullRequest": {"repository": {"nameWithOwner": "avd-ops/avd-ops"}},
+                                }
+                            }
+                        }
+                    ),
+                )
             return _completed(
                 cmd,
                 stdout=json.dumps({"errors": [{"message": "forbidden"}]}),
@@ -1234,7 +1330,7 @@ class ResolveTests(unittest.TestCase):
                 ]
             )
         self.assertEqual(rc, 1)
-        self.assertEqual(len(recorded), 1)
+        self.assertEqual(len(recorded), 2)
         self.assertIn("addPullRequestReviewThreadReply", stderr_buf.getvalue())
 
 
