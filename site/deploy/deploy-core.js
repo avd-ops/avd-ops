@@ -6932,10 +6932,12 @@ jobs:
     const exportCaf = `pwsh -NoProfile -File scripts/deploy/Invoke-MissionLzDeploy.ps1 -ConfigFile ${blocks.psQuote(cfgPath)} -ExportCafBinding -OutputPath ${blocks.psQuote(c37Out)}`;
 
     const cloudshellBase = [
-      "Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only",
+      "if (-not (Test-Path -LiteralPath ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }",
+      "Set-Location ~/avd-ops",
+      "git status -sb",
       `$cfg = ${blocks.psQuote(cfgPath)}`,
       `if (-not (Test-Path -LiteralPath $cfg -PathType Leaf)) { throw 'Upload missionlz-config.json first.' }`,
-      `pwsh -NoProfile -File scripts/deploy/Invoke-MissionLzDeploy.ps1 -ConfigFile $cfg${whatIf ? ' -WhatIf' : ''}`,
+      `./scripts/deploy/Invoke-MissionLzDeploy.ps1 -ConfigFile $cfg${whatIf ? ' -WhatIf' : ''}`,
     ].join('\n');
 
     return {
