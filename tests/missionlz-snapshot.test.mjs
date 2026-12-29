@@ -164,6 +164,22 @@ test('missionlz-contract.json contains zero dollar literals and keeps separate r
   const prices = JSON.parse(read('site/deploy/missionlz-retail-prices.snapshot.json'));
   assert.equal(prices.schema, 'missionlz-retail-prices/v1');
   assert.equal(prices.defaults.logAnalyticsOverrunUsd, 5.0);
+  for (const r of ['centralus', 'eastus2', 'usgovvirginia']) {
+    assert.ok(prices.regionScope.includes(r), `regionScope must include ${r}`);
+  }
+  const eastus2Meters = prices.items
+    .filter((i) => i.cloud === 'commercial' && i.region === 'eastus2')
+    .map((i) => i.meterKey)
+    .sort();
+  const centralusItems = prices.items.filter((i) => i.cloud === 'commercial' && i.region === 'centralus');
+  assert.deepEqual(centralusItems.map((i) => i.meterKey).sort(), eastus2Meters);
+  for (const item of centralusItems) {
+    assert.ok(Number.isFinite(item.retailPrice) && item.retailPrice > 0, `positive price required for ${item.meterKey}`);
+  }
+  const centralByKey = Object.fromEntries(centralusItems.map((i) => [i.meterKey, i.retailPrice]));
+  assert.equal(centralByKey['sentinel:PerGB'], 5.22);
+  assert.equal(centralByKey['cmkTempVm:Standard_D2ds_v5'], 0.22);
+  assert.equal(centralByKey['disk:P10_LRS'], 19.71);
   const basePrices = JSON.parse(read('site/deploy/retail-prices.snapshot.json'));
   const eastus2Pip = basePrices.items.find((i) => i.cloud === 'commercial' && i.region === 'eastus2' && i.meterKey === 'publicIp:Static');
   assert.equal(eastus2Pip.retailPrice, 0.005);

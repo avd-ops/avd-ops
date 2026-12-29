@@ -5,13 +5,14 @@
   "currencyCode": "USD",
   "priceSource": "azure-retail-prices-api-live-and-spec-pin",
   "regionScope": [
+    "centralus",
     "eastus2",
     "usgovvirginia"
   ],
   "defaults": {
     "logAnalyticsOverrunUsd": 5.0
   },
-  "notes": "Separate MissionLZ retail price snapshot keeping retail-prices.snapshot.json FORBIDDEN_METER_PREFIXES intact. Live-grounded via prices.azure.com (2026-12-28) and approved spec Sections 8 & 10. VM meters reflect Windows Consumption ceiling rates (for ADDS DCs, jumpboxes, and temporary CMK VMs) without AHUB discount.",
+  "notes": "Separate MissionLZ retail price snapshot keeping retail-prices.snapshot.json FORBIDDEN_METER_PREFIXES intact. Live-grounded via prices.azure.com (centralus, eastus2, usgovvirginia; 2026-12-28/29) and approved spec Sections 8 & 10. VM meters reflect Windows Consumption ceiling rates (for ADDS DCs, jumpboxes, and temporary CMK VMs) without AHUB discount.",
   "items": [
     {
       "cloud": "commercial",
@@ -348,6 +349,174 @@
       "meterKey": "disk:P10_LRS",
       "unit": "1/Month",
       "retailPrice": 23.66
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "firewall:Standard",
+      "unit": "1 Hour",
+      "retailPrice": 1.25
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "firewall:Premium",
+      "unit": "1 Hour",
+      "retailPrice": 1.75
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "nva:DataProcessed",
+      "unit": "1 GB",
+      "retailPrice": 0.016
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "bastion:Standard",
+      "unit": "1 Hour",
+      "retailPrice": 0.29
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "vpnGateway:VpnGw2",
+      "unit": "1 Hour",
+      "retailPrice": 0.49
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "vpnGateway:VpnGw3",
+      "unit": "1 Hour",
+      "retailPrice": 1.25
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "vpnGateway:S2SConnection",
+      "unit": "1 Hour",
+      "retailPrice": 0.015
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "publicIp:Static",
+      "unit": "1 Hour",
+      "retailPrice": 0.005
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "publicIpPrefix:Standard",
+      "unit": "1 Hour",
+      "retailPrice": 0.006
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "natGateway:Standard",
+      "unit": "1 Hour",
+      "retailPrice": 0.045
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "privateEndpoint:Standard",
+      "unit": "1 Hour",
+      "retailPrice": 0.01
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "privateDnsZone:Zone",
+      "unit": "1/Month",
+      "retailPrice": 0.5
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "logAnalytics:PerGB2018",
+      "unit": "1 GB",
+      "retailPrice": 2.76
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "sentinel:PerGB",
+      "unit": "1 GB",
+      "retailPrice": 5.22
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "flowLogs:PerGB",
+      "unit": "1 GB",
+      "retailPrice": 0.5
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "trafficAnalytics:PerGB",
+      "unit": "1 GB",
+      "retailPrice": 2.3
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "trafficAnalytics:PerGB10Min",
+      "unit": "1 GB",
+      "retailPrice": 3.5
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "storage:LRS",
+      "unit": "1 GB/Month",
+      "retailPrice": 0.0184
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "storage:GRS",
+      "unit": "1 GB/Month",
+      "retailPrice": 0.0368
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "keyVault:HsmKey",
+      "unit": "1/Month",
+      "retailPrice": 5.0
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "vm:Standard_D2s_v3",
+      "unit": "1 Hour",
+      "retailPrice": 0.211
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "vm:Standard_DS1_v2",
+      "unit": "1 Hour",
+      "retailPrice": 0.126
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "cmkTempVm:Standard_D2ds_v5",
+      "unit": "1 Hour",
+      "retailPrice": 0.22
+    },
+    {
+      "cloud": "commercial",
+      "region": "centralus",
+      "meterKey": "disk:P10_LRS",
+      "unit": "1/Month",
+      "retailPrice": 19.71
     }
   ]
 }
