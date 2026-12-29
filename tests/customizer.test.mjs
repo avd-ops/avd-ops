@@ -197,7 +197,8 @@ test('avd-ops.app customizer page and hub include gear customizer button and the
   const themeJs = read('site/assets/theme.js');
   assert.equal(read('site/linecheck/assets/theme.js'), themeJs, 'linecheck vendored theme.js matches CSSOM site/assets/theme.js');
   assert.doesNotMatch(read('site/linecheck/assets/theme.js'), /createElement\(['"]style['"]\)/, 'linecheck theme.js creates no <style> tag');
-  assert.match(themeJs, /^\/\* avd-ops theme and drawer v3\.1\.1 /);
+  const dsVersion = (read('site/assets/avd-ops.css').match(/^\/\* avd-ops design system v(\d+\.\d+\.\d+) /) || [])[1];
+  assert.ok(dsVersion && themeJs.startsWith(`/* avd-ops theme and drawer v${dsVersion} `), `theme.js header matches design system v${dsVersion}`);
   assert.match(themeJs, /avd-ops-adopter-theme/);
   assert.match(themeJs, /removeItem\('avd-ops-adopter-setup'\)/);
   assert.doesNotMatch(themeJs, /setItem\([^)]*adopter-setup/);
