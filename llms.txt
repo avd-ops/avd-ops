@@ -49,7 +49,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [avd-benchmark](docs/knowledge/repos/avd-benchmark.md): Active priority Tier 1 benchmark harness, v2 dual-ended explorer, sandbox runner and fleet kit, and FederalAVD contract-chained runs across four clouds (status: verified)
 - [avd-current-state](docs/knowledge/repos/avd-current-state.md): What is there now: read-only PowerShell that collects an AVD environment across all five control planes, validates it and writes redacted C11 facts (status: verified)
 - [avd-hcl](docs/knowledge/repos/avd-hcl.md): Retired read-only HCL IaC reference (no OpenTofu port planned; adopt Azure/FederalAVD or upstream Azure Verified Modules) (status: verified)
-- [avd-landing-zone](docs/knowledge/repos/avd-landing-zone.md): Maintenance-mode cloud-native AVD landing zone, lab harness, portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer) (status: verified)
+- [avd-landing-zone](docs/knowledge/repos/avd-landing-zone.md): Active AI-assisted AVD and Windows 365 landing-zone front door composing pinned Azure/missionlz, Azure/FederalAVD, and planes/ overlays via contracts (status: verified)
 - [avd-linecheck](docs/knowledge/repos/avd-linecheck.md): End-user browser network check: measures reachability, regional latency, jitter, setup overhead and download sufficiency from the user's device with zero sign-in (status: verified)
 - [avd-remediate](docs/knowledge/repos/avd-remediate.md): Troubleshooting, host-level telemetry collection, and human-approved remediation workbench (folded into avd-swarm/remediate/, ADR 0056) (status: verified)
 - [avd-second-brain](docs/knowledge/repos/avd-second-brain.md): Desktop DevOps intelligence: the runtime engine now folded into avd-ops/brain/, with standalone repo slated for archival (ADR 0056) (status: verified)
@@ -162,6 +162,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0075. Adopt outcome-first mission overview and swarm UX alignment for AVD Workbench and MCP](docs/knowledge/decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.md): accepted
 - [0076. Adopt selective, advisory GitHub Copilot PR review pilot for avd-ops](docs/knowledge/decisions/0076-automated-github-code-review-pilot.md): accepted
 - [0077. Adopt Azure/missionlz as the Platform/Hub Landing Zone layer via C37 chaining](docs/knowledge/decisions/0077-missionlz-platform-landing-zone-and-c37-chaining.md): accepted
+- [0078. Reframe avd-landing-zone as the AI-assisted AVD and Windows 365 landing-zone front door](docs/knowledge/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md): accepted
 
 ## Related knowledge bases
 

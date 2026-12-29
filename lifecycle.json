@@ -10,7 +10,7 @@
       "lifecycle_adr": "0056",
       "github_archived": false,
       "in_repos_json": true,
-      "lifecycle_note": "Active five-repo core front door, KB, site, and centralized CI workflows."
+      "lifecycle_note": "Active six-repo core front door, KB, site, and centralized CI workflows."
     },
     {
       "name": "avd-current-state",
@@ -20,7 +20,7 @@
       "lifecycle_adr": "0056",
       "github_archived": false,
       "in_repos_json": true,
-      "lifecycle_note": "Active five-repo core read-only estate collector, validator, and interrogation portal."
+      "lifecycle_note": "Active six-repo core read-only estate collector, validator, and interrogation portal."
     },
     {
       "name": "avd-assess",
@@ -30,7 +30,7 @@
       "lifecycle_adr": "0056",
       "github_archived": false,
       "in_repos_json": true,
-      "lifecycle_note": "Active five-repo core standards library, citation graph, and shared contracts."
+      "lifecycle_note": "Active six-repo core standards library, citation graph, and shared contracts."
     },
     {
       "name": "avd-benchmark",
@@ -40,7 +40,7 @@
       "lifecycle_adr": "0056",
       "github_archived": false,
       "in_repos_json": true,
-      "lifecycle_note": "Active five-repo core benchmark harness, two-tier sandbox runner, and measurement fleet kit (ADR 0066)."
+      "lifecycle_note": "Active six-repo core benchmark harness, two-tier sandbox runner, and measurement fleet kit (ADR 0066)."
     },
     {
       "name": "avd-swarm",
@@ -50,17 +50,17 @@
       "lifecycle_adr": "0056",
       "github_archived": false,
       "in_repos_json": true,
-      "lifecycle_note": "Active five-repo core governed automation, triage, and workbench control plane."
+      "lifecycle_note": "Active six-repo core governed automation, triage, and workbench control plane."
     },
     {
       "name": "avd-landing-zone",
       "repo": "avd-ops/avd-landing-zone",
       "branch": "master",
-      "lifecycle": "maintenance",
-      "lifecycle_adr": "0053",
+      "lifecycle": "active",
+      "lifecycle_adr": "0078",
       "github_archived": false,
       "in_repos_json": true,
-      "lifecycle_note": "Maintenance mode: bug fixes, security fixes, and non-Azure planes/ overlays only; Azure/FederalAVD is the default deployer and avd-benchmark supersedes sandbox orchestration.",
+      "lifecycle_note": "Active six-repo core AI-assisted AVD and Windows 365 landing-zone front door composing pinned Azure/missionlz, Azure/FederalAVD, and planes/ via contracts (root bicep/ and site/portal/ frozen pending Wave 1 cleanup; avd-benchmark supersedes sandbox orchestration).",
       "superseded_adr": "0066",
       "superseded_by": "avd-ops/avd-benchmark (scripts/runner/ and infra/guard/)",
       "superseded_paths": [
@@ -73,7 +73,10 @@
         "scripts/ops/AvdSpend.psm1",
         "scripts/ops/Initialize-AvdRunStore.ps1",
         "scripts/ops/AvdRunRecorder.psm1",
-        "bicep/recorder/*.bicep"
+        "bicep/recorder/*.bicep",
+        "scripts/deploy/*Sandbox*.ps1",
+        "scripts/runner/**",
+        "infra/guard/**"
       ]
     },
     {

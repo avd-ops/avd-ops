@@ -150,7 +150,8 @@
       "license": "MIT",
       "job": "Pinned v2.0.0 greenfield Platform/Hub landing zone (Hub VNet, Azure Firewall, DNS Proxy, 15 Private DNS zones, Operations LAW, AMPLS, optional NAT and VPN gateways) chained into FederalAVD via C37 (ADR 0077)",
       "in": [
-        "avd-ops"
+        "avd-ops",
+        "avd-landing-zone"
       ]
     },
     {
@@ -303,7 +304,7 @@
       "name": "Azure Virtual Desktop Landing Zone Accelerator",
       "url": "https://github.com/Azure/avdaccelerator",
       "license": "MIT",
-      "why": "Microsoft's broad accelerator covers other identity models and brownfield. avd-ops adopted Azure/FederalAVD as its default upstream greenfield Bicep deployer (decisions 0051 and 0053) while keeping avd-landing-zone in maintenance mode for lab testing and optional non-Azure planes/ overlays"
+      "why": "Microsoft's broad accelerator covers other identity models and brownfield. avd-ops adopted Azure/FederalAVD as its default upstream AVD spoke deployer (decisions 0051 and 0053) and reframed avd-landing-zone as the active orchestration front door composing Azure/missionlz, Azure/FederalAVD, and non-Azure planes/ overlays including Windows 365 (ADR 0078)"
     },
     {
       "name": "Azure Resource Inventory (ARI)",
@@ -423,7 +424,7 @@
       "name": "SovArchitect",
       "url": "https://github.com/verboompj/SovArchitect",
       "license": "MIT",
-      "why": "Prior art for subordinated agent wrappers over deterministic state machines (queued for ADR 0072 Wave 3)"
+      "why": "Prior art for subordinated agent wrappers over deterministic state machines (ADR 0072 Wave 3 subordinated stdio MCP relocates to avd-landing-zone under ADR 0078)"
     },
     {
       "name": "Microsoft MCP",
@@ -531,7 +532,25 @@
       "name": "Windows 365 PowerShell Scripts",
       "url": "https://github.com/microsoft/Windows365-PSScripts",
       "license": "MIT",
-      "why": "Prior art for Microsoft Graph virtualEndpoint automation patterns informing inert win365-handoff/v1 starters (ADR 0074, checked 2026-12-28)"
+      "why": "Prior art for Microsoft Graph virtualEndpoint automation patterns informing inert win365-handoff/v1 starters (ADR 0074, ADR 0078, checked 2026-12-28)"
+    },
+    {
+      "name": "Microsoft365DSC",
+      "url": "https://github.com/microsoft/Microsoft365DSC",
+      "license": "MIT",
+      "why": "Optional interop and reference for M365/Intune/Entra desired-state configuration; not adopted as orchestrator due to Windows PowerShell/DSC footprint and lack of Cloud Shell portability or spend-gated MissionLZ/FederalAVD chaining (ADR 0078, checked 2026-12-28)"
+    },
+    {
+      "name": "IntuneCD",
+      "url": "https://github.com/almenscorner/IntuneCD",
+      "license": "MIT",
+      "why": "Borrowed idempotent JSON backup/diff/drift-check pattern for Intune and Windows 365 policies; lacks Azure Hub/AVD composition, deterministic interrogation, or subordinated MCP contracts (ADR 0078, checked 2026-12-28)"
+    },
+    {
+      "name": "Windows Cloud Academy",
+      "url": "https://github.com/microsoft/WindowsCloudAcademy",
+      "license": "MIT",
+      "why": "Reference workshop labs for AVD and Windows 365; not a governed landing-zone orchestrator (ADR 0078, checked 2026-12-28)"
     }
   ],
   "references": {

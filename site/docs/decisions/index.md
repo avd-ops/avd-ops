@@ -96,4 +96,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0075](0075-outcome-first-mission-overview-and-swarm-ux-alignment.md) | Adopt outcome-first mission overview and swarm UX alignment for AVD Workbench and MCP | Accepted |
 | [0076](0076-automated-github-code-review-pilot.md) | Adopt selective, advisory GitHub Copilot PR review pilot for avd-ops | Accepted |
 | [0077](0077-missionlz-platform-landing-zone-and-c37-chaining.md) | Adopt Azure/missionlz as the Platform/Hub Landing Zone layer via C37 chaining | Accepted |
+| [0078](0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md) | Reframe avd-landing-zone as the AI-assisted AVD and Windows 365 landing-zone front door | Accepted |
 <!-- END GENERATED: decision-index -->
