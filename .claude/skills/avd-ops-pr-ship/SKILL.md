@@ -37,7 +37,7 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
    py -3 .claude/skills/avd-ops-pr-ship/scripts/pr_preflight.py --fix --pr-title-file $titleFile --pr-body-file $bodyFile
    ```
 
-3. **Push, open PR, request review (when classified), and watch+triage in one chained command.** Check the diff and push the branch. Calling `request` immediately after `gh pr create` starts `@copilot` in parallel with CI (non-fatal, public-repo-only, skips drafts/bots/duplicates) when `reviewGate.request_copilot_review` returned `true`:
+3. **Push, open PR, request review (when classified), and watch+triage in one chained command.** Check the diff, commit, and push the branch. Always run `pr_review_gate.py classify --root . --base origin/main` **after** committing (Step 2's pre-commit `pr_preflight.py` runs before `HEAD` moves and will log `review-gate: SKIP` on a fresh branch). Calling `request` immediately after `gh pr create` starts `@copilot` in parallel with CI (non-fatal, public-repo-only, skips drafts/bots/duplicates):
 
    ```powershell
    $prUrl = gh pr create --title (Get-Content -LiteralPath $titleFile -Raw) --body-file $bodyFile
@@ -52,7 +52,7 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
    Do not poll `gh pr checks` across separate turns.
 4. **Merge-Ready Handoff Gate.** Report `mergeStateStatus`, required-checks summary, and unresolved review threads (`Important` / `Unclassified` / `Nit`) independently — never waive deterministic CI failures behind advisory review output, and never assume `BLOCKED` comes solely from open review threads.
 
-   Verify every advisory review claim against live CI checks and source code before editing (Copilot can emit false positives such as `<workflow> / <job>` names for standalone workflows). For valid findings, fix locally, re-run `pr_preflight.py --fix`, commit, push, and resolve the thread. For confirmed false positives or non-actionable nits under `required_review_thread_resolution: true`, reply with concrete evidence and close via the helper (instead of hand-writing PowerShell GraphQL mutations):
+   Verify every advisory review claim against live CI checks and source code before editing (Copilot can emit false positives such as `<workflow> / <job>` names for standalone workflows). For valid findings, fix locally, re-run `pr_preflight.py --fix`, commit, push, and resolve the thread. For confirmed false positives or non-actionable nits, reply with concrete evidence and close via the helper (instead of hand-writing PowerShell GraphQL mutations):
 
    ```powershell
    py -3 scripts/ops/pr_review_gate.py resolve --repo avd-ops/avd-ops --thread-id <PRRT_...> --reply "<evidence-backed reply>"
@@ -65,4 +65,4 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
    If a check fails, inspect logs once with `gh run view <RUN_ID> --log-failed`, fix locally, re-run `pr_preflight.py --fix`, commit, and push.
 
    If concurrent merges to `main` conflict in generated outputs (`site/blog/feed.xml`, `site/blog/index.html`, `site/docs/*`, `site/sitemap.xml`, `llms.txt`), run `git merge --no-commit --no-ff origin/main`, resolve generated conflicts with `git checkout --theirs -- <generated>` (merging source files normally), re-run `pr_preflight.py --fix` to regenerate cleanly, commit, push, and verify `gh pr view <PR_NUMBER> --json mergeable,mergeStateStatus` reports `CLEAN` after `gh pr checks <PR_NUMBER> --watch --interval 10`.
-5. **Stop for owner review.** Only hand off once the PR is green and `CLEAN` (or explicitly blocked on a genuine human decision or unresolvable CI failure). Report the PR URL, exact verification commands and results, and any owner-only follow-ups (merge, tag push, or worktree cleanup). Never merge the PR or enable auto-merge yourself.
+5. **Stop for owner review.** Only hand off once the PR is green and `CLEAN` (or explicitly blocked on a genuine human decision or unresolvable CI failure). Report the PR URL, exact verification commands and results, and any owner-only follow-ups (merge, tag push, or worktree cleanup). Never merge the PR or enable auto-merge yourself. When handing off post-merge worktree cleanup commands, check `git worktree list` first and give a self-contained copy-paste block starting with `Set-Location <main-checkout-path>`, `git pull --ff-only origin main`, `git worktree remove <worktree-path>`, and `git branch -D <branch>` (using `-D` because squash merges are not ancestry merges).
