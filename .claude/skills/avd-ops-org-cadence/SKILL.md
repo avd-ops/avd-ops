@@ -48,5 +48,7 @@ Never poll `gh pr checks` one PR per turn. Use the single-command multi-PR batch
 ### 4. Owner-approved merge and local sync (`sync`)
 
 - Merge **only** pull requests explicitly named by the owner (for example, `merge 331`). Never enable auto-merge yourself.
-- After merges land, fast-forward clean local checkouts across `repos.json` in one loop (see [cadence schedule](./references/cadence-schedule.md)); skip any repo with local uncommitted edits and report it clearly.
-- After squash-merging feature PRs, confirm `git -C <worktree> status -s` is empty before running `git worktree remove` (pass `--force` only if a gitignored test artifact like `testResults.xml` blocks removal), run `git worktree prune`, and delete the local merged branches.
+- After merges land, fast-forward clean local checkouts across `repos.json` in one loop (see [cadence schedule](./references/cadence-schedule.md)). Distinguish **tracked** modifications (`git status --porcelain --untracked-files=no`) from **untracked** files (`??`):
+  - When tracked files are clean, inspect any untracked files before skipping. Auto-remove verified ephemeral/reproducible tool outputs (e.g., `testResults.xml`, `*.trx`, coverage XML, `__pycache__/`, `.pytest_cache/`), fast-forward `origin/<branch>` with `--ff-only`, and report what was removed.
+  - Skip and ask only when tracked files are dirty, an untracked file looks like unpreserved human work, or the checkout is on a feature branch / diverged from `origin/<branch>`.
+- After squash-merging feature PRs, confirm tracked status is clean and no unpreserved untracked work exists before running `git worktree remove` (auto-clean verified ephemeral test/cache outputs, or pass `--force` if gitignored artifacts block removal), run `git worktree prune`, and delete the local merged branches.

@@ -6,3 +6,4 @@ gitleaks.json
 gitleaks.log
 node_modules/
 dist/
+testResults.xml

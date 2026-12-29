@@ -42,10 +42,14 @@ $repos = (Get-Content repos.json -Raw | ConvertFrom-Json).repos
 foreach ($r in $repos) {
   $dir = Join-Path ".." $r.name
   if (-not (Test-Path (Join-Path $dir ".git"))) { continue }
-  $dirty = git -C $dir status --porcelain
-  if ($dirty) {
-    Write-Host "SKIP (dirty): $($r.name)"
+  $trackedDirty = git -C $dir status --porcelain --untracked-files=no
+  if ($trackedDirty) {
+    Write-Host "SKIP (tracked edits): $($r.name)"
     continue
+  }
+  $untracked = git -C $dir status --porcelain | Where-Object { $_ -like '?? *' }
+  if ($untracked) {
+    Write-Host "NOTE (untracked): $($r.name) -> $($untracked -join ', ')"
   }
   $branch = if ($r.branch) { $r.branch } else { "main" }
   Write-Host "SYNC: $($r.name) ($branch)"
@@ -61,9 +65,13 @@ foreach ($r in $repos) {
 ```bash
 for dir in ../*/; do
   [ -d "$dir/.git" ] || continue
-  if [ -n "$(git -C "$dir" status --porcelain)" ]; then
-    echo "SKIP (dirty): $dir"
+  if [ -n "$(git -C "$dir" status --porcelain --untracked-files=no)" ]; then
+    echo "SKIP (tracked edits): $dir"
     continue
+  fi
+  untracked="$(git -C "$dir" status --porcelain | grep '^?? ' || true)"
+  if [ -n "$untracked" ]; then
+    echo "NOTE (untracked): $dir -> $untracked"
   fi
   echo "SYNC: $dir"
   git -C "$dir" pull --ff-only
