@@ -61,7 +61,7 @@
 <p class="lede">Adopting Azure/FederalAVD as the default reference deployer lets avd-ops stop duplicating IaC and focus on what does not exist elsewhere: read-only discovery, empirical benchmarking, estate memory, and human-gated automation.</p>
 <div class="blog-byline">
 <span class="blog-avatar" aria-hidden="true">NP</span>
-<p class="blog-byline-text">Researched &amp; written by <strong class="blog-writer">Gemini</strong>; proposed, edited &amp; reviewed by <a class="blog-author" href="https://github.com/nickprignano">Nick Prignano</a>.</p>
+<p class="blog-byline-text">Researched &amp; written by <strong class="blog-writer">Gemini</strong>; proposed, edited &amp; reviewed by <a class="blog-author" href="https://github.com/nickprignano">Nick Prignano</a> (with help from Claude).</p>
 </div>
 </header>
 <figure class="blog-post-cover"><img src="covers/2026-12-21-recentering-avd-ops-adr-0053.svg" alt="" width="1200" height="630"></figure>
@@ -69,6 +69,9 @@
 <p>Earlier this year, <code>avd-ops</code> gated almost every upper-layer capability—universal discovery, remediation, estate memory, and governed agents—behind a milestone called Half A: proving out our own Bicep landing zone end to end first.</p>
 <p>That sequence inverted the project&#39;s center of gravity.</p>
 <p>Today, with <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md">ADR 0053</a> accepted alongside <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md">ADR 0052</a> and <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md">ADR 0047</a>, we are flipping that order so engineering effort goes into the parts of Azure Virtual Desktop operations that do not already have an active, industry-standard open-source home.</p>
+<blockquote>
+<p><strong>Update (December 29, 2026):</strong> Since this post was published, <a href="../docs/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.html">ADR 0078</a> returned <code>avd-landing-zone</code> to <code>active</code> status as an AI-assisted front door coordinating <code>Azure/missionlz</code>, <code>Azure/FederalAVD</code>, and non-Azure <code>planes/</code> overlays (legacy root Bicep remains frozen/retired; we still do not build a competing deployer). Per <a href="https://github.com/avd-ops/avd-ops/blob/main/lifecycle.json"><code>lifecycle.json</code></a> (ADRs <a href="../docs/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.html">0056</a> and <a href="../docs/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.html">0071</a>), <code>avd-remediate</code> and <code>avd-second-brain</code> have also been archived into <code>avd-swarm</code> and <code>avd-ops</code> respectively.</p>
+</blockquote>
 <h2>What changed</h2>
 <ul>
 <li><strong><code>Azure/FederalAVD</code> is now the default reference deployer.</strong> It already covers Commercial, Azure US Government, Secret, and Top Secret clouds, AD DS, Azure NetApp Files, CMK-HSM, and Automated Host Pools. We chain to it through sanitized contracts rather than coupling repositories or duplicating templates.</li>
