@@ -145,6 +145,15 @@
       ]
     },
     {
+      "name": "Mission Landing Zone (missionlz)",
+      "url": "https://github.com/Azure/missionlz",
+      "license": "MIT",
+      "job": "Pinned v2.0.0 greenfield Platform/Hub landing zone (Hub VNet, Azure Firewall, DNS Proxy, 15 Private DNS zones, Operations LAW, AMPLS, optional NAT and VPN gateways) chained into FederalAVD via C37 (ADR 0077)",
+      "in": [
+        "avd-ops"
+      ]
+    },
+    {
       "name": "Winget-AutoUpdate (WAU)",
       "url": "https://github.com/Romanitho/Winget-AutoUpdate",
       "license": "MIT",
