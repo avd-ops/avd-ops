@@ -135,6 +135,12 @@ export function renderCatalogPinAndSlices() {
     )
   );
 
+  const metaPriceSources = catalog.priceSources && typeof catalog.priceSources === 'object'
+    ? {
+        ...catalog.priceSources,
+        ...(catalog.priceSources.endpoint ? { endpoint: 'azure-retail-prices-api' } : {}),
+      }
+    : catalog.priceSources;
   const metaObj = {
     schema: catalog.schema,
     catalogVersion: catalog.catalogVersion,
@@ -144,12 +150,15 @@ export function renderCatalogPinAndSlices() {
     currencyCode: catalog.currencyCode,
     hoursPerMonthAnnualized: catalog.hoursPerMonthAnnualized,
     hoursPerMonthCeiling: catalog.hoursPerMonthCeiling,
-    priceSources: catalog.priceSources,
+    priceSources: metaPriceSources,
     forPresetQuantities: catalog.forPresetQuantities,
     interrogationDefaults: catalog.interrogationDefaults,
     deploySnapshotMeta: catalog.deploySnapshotMeta,
   };
   const metaJson = `${JSON.stringify(metaObj)}\n`;
+  if (/https?:\/\/prices\.azure\.com/i.test(metaJson)) {
+    throw new Error('catalog-meta.json must not embed external prices.azure.com URL');
+  }
   const metaBuf = Buffer.from(metaJson, 'utf8');
   assertPureAsciiLf(metaBuf, 'catalog-meta.json');
   const metaSha = sha256Prefixed(metaBuf);

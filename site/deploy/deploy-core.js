@@ -4044,8 +4044,8 @@ jobs:
     'partialMinActiveCommitmentMonthlyUsd',
   ]);
   const EXACT_DOLLAR_KEY_SET = new Set(EXACT_DOLLAR_KEYS);
-  const WP_DOLLAR_PROSE_KEYS = new Set(['callout', 'guidance']);
   const WP_DOLLAR_PROSE_RE = /\$\s*\d/;
+  const WP_DOLLAR_AMOUNT_RE = /[+-]?\$\s*\d[\d,]*(?:\.\d+)?/g;
   const WP_EXACT_DOLLAR_JSON_RE = new RegExp(`"(?:${EXACT_DOLLAR_KEYS.join('|')})"\\s*:\\s*(?:\\{|\\[|-?\\d)`);
   const WP_USGOV_REGION_RE = /^(?:usgov|usdod)/i;
   const WP_IAAS_TARGETS = new Set(['avd-pooled', 'avd-personal', 'avd-remoteapp']);
@@ -4597,15 +4597,13 @@ jobs:
   }
 
   function hasExactOverrideDollars(obj) {
+    if (typeof obj === 'string') return WP_DOLLAR_PROSE_RE.test(obj);
     if (Array.isArray(obj)) return obj.some(hasExactOverrideDollars);
     if (obj && typeof obj === 'object') {
       for (const [k, v] of Object.entries(obj)) {
         if (EXACT_DOLLAR_KEY_SET.has(k) && v !== null && v !== undefined) {
           if (typeof v === 'number') return true;
           if (typeof v === 'object' && containsNumericValue(v)) return true;
-        }
-        if (WP_DOLLAR_PROSE_KEYS.has(k) && typeof v === 'string' && WP_DOLLAR_PROSE_RE.test(v)) {
-          return true;
         }
         if (hasExactOverrideDollars(v)) return true;
       }
@@ -4619,6 +4617,14 @@ jobs:
     cleaned.customOverridesApplied = true;
     cleaned.pricingBasis = 'local-override';
     const stripNode = (node) => {
+      if (typeof node === 'string') {
+        if (WP_DOLLAR_PROSE_RE.test(node)) {
+          return node
+            .replace(WP_DOLLAR_AMOUNT_RE, '[omitted-override-amount]')
+            .replace(/\$\s*\d+/g, '[omitted-override-amount]');
+        }
+        return node;
+      }
       if (Array.isArray(node)) return node.map(stripNode);
       if (node && typeof node === 'object') {
         const out = {};
@@ -5299,19 +5305,47 @@ jobs:
     };
   }
 
-  function projectRegionDataToRetailSnapshot(retailPrices, regionData, cloudKey, region) {
+  function projectRegionDataToRetailSnapshot(retailPrices, regionData, cloudKey, region, opts) {
     if (!retailPrices || !Array.isArray(retailPrices.items)) {
       throw new CatalogIntegrityError('Verified federalavd-retail-prices/v1 snapshot is required for regional projection.');
     }
-    const baseItems = retailPrices.items.filter((it) => it && !WP_FORBIDDEN_FOR_PRE.has(`${String(it.meterKey || '').split(':')[0]}:`));
-    const existingKeys = new Set(baseItems.map((it) => `${it.cloud}|${it.region}|${it.meterKey}`));
+    const o = opts || {};
+    const requestedMeter = o.computeMeterName === 'windowsPaygHourly'
+      ? 'windowsPaygHourly'
+      : (o.computeMeterName === 'ahbHourly' ? 'ahbHourly' : null);
+    const baseItems = retailPrices.items
+      .filter((it) => it && !WP_FORBIDDEN_FOR_PRE.has(`${String(it.meterKey || '').split(':')[0]}:`))
+      .map((it) => ({ ...it }));
+    const indexByKey = new Map();
+    for (let i = 0; i < baseItems.length; i++) {
+      const it = baseItems[i];
+      indexByKey.set(`${it.cloud}|${it.region}|${it.meterKey}`, i);
+    }
     const addIfMissing = (meterKey, unit, retailPrice) => {
       if (typeof retailPrice !== 'number' || !Number.isFinite(retailPrice)) return;
       if (WP_FORBIDDEN_FOR_PRE.has(`${String(meterKey).split(':')[0]}:`)) return;
       const key = `${cloudKey}|${region}|${meterKey}`;
-      if (existingKeys.has(key)) return;
-      existingKeys.add(key);
+      if (indexByKey.has(key)) return;
+      indexByKey.set(key, baseItems.length);
       baseItems.push({ cloud: cloudKey, region, meterKey, unit, retailPrice });
+    };
+    const upsertItem = (meterKey, unit, retailPrice) => {
+      if (typeof retailPrice !== 'number' || !Number.isFinite(retailPrice)) return;
+      if (WP_FORBIDDEN_FOR_PRE.has(`${String(meterKey).split(':')[0]}:`)) return;
+      const key = `${cloudKey}|${region}|${meterKey}`;
+      if (indexByKey.has(key)) {
+        baseItems[indexByKey.get(key)] = { cloud: cloudKey, region, meterKey, unit, retailPrice };
+      } else {
+        indexByKey.set(key, baseItems.length);
+        baseItems.push({ cloud: cloudKey, region, meterKey, unit, retailPrice });
+      }
+    };
+    const removeItem = (meterKey) => {
+      const key = `${cloudKey}|${region}|${meterKey}`;
+      if (!indexByKey.has(key)) return;
+      const idx = indexByKey.get(key);
+      baseItems[idx] = null;
+      indexByKey.delete(key);
     };
 
     if (regionData && typeof regionData === 'object') {
@@ -5320,7 +5354,19 @@ jobs:
           if (!spec || typeof spec !== 'object') continue;
           const ahb = spec.ahbHourly && typeof spec.ahbHourly.value === 'number' ? spec.ahbHourly.value : null;
           const payg = spec.windowsPaygHourly && typeof spec.windowsPaygHourly.value === 'number' ? spec.windowsPaygHourly.value : null;
-          addIfMissing(`vm:${sku}`, '1 Hour', ahb !== null ? ahb : payg);
+          if (requestedMeter === 'windowsPaygHourly') {
+            if (payg !== null) {
+              upsertItem(`vm:${sku}`, '1 Hour', payg);
+            } else {
+              // Do not substitute a lower AHUB rate when windowsPaygHourly was explicitly requested.
+              removeItem(`vm:${sku}`);
+            }
+          } else if (requestedMeter === 'ahbHourly') {
+            if (ahb !== null) upsertItem(`vm:${sku}`, '1 Hour', ahb);
+            else if (payg !== null) upsertItem(`vm:${sku}`, '1 Hour', payg);
+          } else {
+            addIfMissing(`vm:${sku}`, '1 Hour', ahb !== null ? ahb : payg);
+          }
         }
       }
       if (regionData.osDisksMonthly && typeof regionData.osDisksMonthly === 'object') {
@@ -5357,7 +5403,7 @@ jobs:
 
     return {
       ...retailPrices,
-      items: baseItems,
+      items: baseItems.filter(Boolean),
     };
   }
 
@@ -5587,7 +5633,6 @@ jobs:
       warnings.push('stale_price_snapshot');
     }
 
-    const effectiveRetailPrices = projectRegionDataToRetailSnapshot(retailPrices, regionData, cloudKey, plan.region);
     let sumPrimaryTcos = 0;
     let hasAllPrimaryTcos = true;
     const recomputedEstimates = [];
@@ -5679,14 +5724,20 @@ jobs:
       else if (primaryId !== null) hasAllPrimaryTcos = false;
 
       if (cohort.handoff && cohort.handoff.type === 'deploy-config-seed') {
+        const primaryCand = primaryId !== null ? (cohort.candidates || []).find((c) => c.candidateId === primaryId) : null;
+        const cohortMeter = (primaryCand && primaryCand.costModels && primaryCand.costModels.computeMeterName)
+          || (primaryCand && primaryCand.costBreakdown && primaryCand.costBreakdown.computeMeterName)
+          || (plan.designPhilosophy && plan.designPhilosophy.ahubEligibleAttested === true ? 'ahbHourly' : 'windowsPaygHourly');
+        const cohortRetailPrices = projectRegionDataToRetailSnapshot(retailPrices, regionData, cloudKey, plan.region, { computeMeterName: cohortMeter });
         const seedCfg = mapWorkloadCohortToDeploySeed(plan, cohort, o);
-        const est = estimateCost(seedCfg, effectiveRetailPrices, {
+        const est = estimateCost(seedCfg, cohortRetailPrices, {
           now: o.now,
           unknownCeilings: o.unknownCeilings,
           informedConsentChecked: o.informedConsentChecked,
         });
         recomputedEstimates.push({
           cohortId: cohort.cohortId || `cohort-${ci}`,
+          computeMeterName: cohortMeter,
           seedConfig: seedCfg,
           estimate: est,
         });

@@ -59,7 +59,7 @@ EXACT_DOLLAR_KEYS = frozenset(
     }
 )
 OVERRIDE_DOLLAR_PROSE_RE = re.compile(r"\$\s*\d")
-OVERRIDE_DOLLAR_PROSE_KEYS = frozenset({"callout", "guidance"})
+OVERRIDE_DOLLAR_AMOUNT_RE = re.compile(r"[+-]?\$\s*\d[\d,]*(?:\.\d+)?")
 
 
 class OverrideEgressError(ValueError):
@@ -381,6 +381,8 @@ def _scan_for_pii(obj: Any, path: str = "$") -> None:
 
 
 def _has_exact_override_dollars(obj: Any) -> bool:
+    if isinstance(obj, str):
+        return bool(OVERRIDE_DOLLAR_PROSE_RE.search(obj))
     if isinstance(obj, dict):
         for k, v in obj.items():
             if k in EXACT_DOLLAR_KEYS and v is not None:
@@ -388,8 +390,6 @@ def _has_exact_override_dollars(obj: Any) -> bool:
                     return True
                 if isinstance(v, (dict, list)) and _contains_numeric_value(v):
                     return True
-            if k in OVERRIDE_DOLLAR_PROSE_KEYS and isinstance(v, str) and OVERRIDE_DOLLAR_PROSE_RE.search(v):
-                return True
             if _has_exact_override_dollars(v):
                 return True
         return False
@@ -418,6 +418,11 @@ def strip_override_dollars(plan: dict[str, Any]) -> dict[str, Any]:
     cleaned["pricingBasis"] = "local-override"
 
     def _strip(obj: Any) -> Any:
+        if isinstance(obj, str):
+            if OVERRIDE_DOLLAR_PROSE_RE.search(obj):
+                scrubbed = OVERRIDE_DOLLAR_AMOUNT_RE.sub("[omitted-override-amount]", obj)
+                return OVERRIDE_DOLLAR_PROSE_RE.sub("[omitted-override-amount]", scrubbed)
+            return obj
         if isinstance(obj, dict):
             out: dict[str, Any] = {}
             for k, v in obj.items():

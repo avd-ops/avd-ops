@@ -7,6 +7,7 @@ Pure Python 3 standard library only (Guardrail 6).
 from __future__ import annotations
 
 import ast
+import copy
 import hashlib
 import json
 import os
@@ -538,6 +539,26 @@ class TestCanonicalAndBounds(unittest.TestCase):
         self.assertNotIn("costPerModeledUserHour", full_stripped["cohorts"][0]["candidates"][0])
         self.assertNotIn("monthlyCostUsd", full_stripped["cohorts"][0]["candidates"][0]["sizing"]["storageTier"])
         self.assertNotIn("floorDeltaUsd", full_stripped["cohorts"][0]["candidates"][0]["sizing"]["storageTier"])
+
+        # Dollar amounts embedded in arbitrary prose (e.g., recommendation.rationale) must be rejected & scrubbed.
+        prose_plan = copy.deepcopy(full_stripped)
+        prose_plan["cohorts"][0]["recommendation"]["rationale"] = "Negotiated rate saves $123.45/mo vs list."
+        prose_plan["cohorts"][0]["eliminatedTargets"] = [
+            {
+                "target": "win365-enterprise",
+                "stage": "feasibility",
+                "ruleId": "custom-note",
+                "citationId": "local",
+                "reason": "Alternative quoted at $85/user/mo.",
+            }
+        ]
+        with self.assertRaises(OverrideEgressError):
+            enforce_export_policy(prose_plan, export_mode="public-redacted")
+        prose_stripped = strip_override_dollars(prose_plan)
+        enforce_export_policy(prose_stripped, export_mode="public-redacted")
+        self.assertNotIn("$123", prose_stripped["cohorts"][0]["recommendation"]["rationale"])
+        self.assertNotIn("$85", prose_stripped["cohorts"][0]["eliminatedTargets"][0]["reason"])
+        self.assertIn("[omitted-override-amount]", prose_stripped["cohorts"][0]["recommendation"]["rationale"])
         try:
             import jsonschema
         except ImportError:

@@ -19,6 +19,8 @@
   let catalogVerifyError = '';
   let catalogVerifyPromise = null;
   let verifiedRegionSlices = Object.create(null);
+  let verifiedRegionSlicePromises = Object.create(null);
+  let workloadPlanImportSeq = 0;
 
   function ensureVerifiedRetailPrices() {
     if (catalogVerifyPromise) return catalogVerifyPromise;
@@ -47,9 +49,31 @@
     if (!PIN || !PIN.SLICE_SHAS || !PIN.SLICE_SHAS[regionKey] || !SLICES || !SLICES.regions || typeof SLICES.regions[regionKey] !== 'string') {
       return null;
     }
-    const slice = await D.verifyCatalogRegionSlice(regionKey, SLICES, PIN, {});
-    verifiedRegionSlices[regionKey] = slice;
-    return slice;
+    if (!verifiedRegionSlicePromises[regionKey]) {
+      verifiedRegionSlicePromises[regionKey] = (async () => {
+        try {
+          const slice = await D.verifyCatalogRegionSlice(regionKey, SLICES, PIN, {});
+          verifiedRegionSlices[regionKey] = slice;
+          return slice;
+        } catch (err) {
+          delete verifiedRegionSlicePromises[regionKey];
+          throw err;
+        }
+      })();
+    }
+    return verifiedRegionSlicePromises[regionKey];
+  }
+
+  function ensureVerifiedSliceForConfig(cfg) {
+    const c = cfg || {};
+    const cloud = c.cloud === 'usgov' ? 'usgov' : 'commercial';
+    const location = c.location || (cloud === 'usgov' ? 'usgovvirginia' : 'eastus2');
+    const regionKey = `${cloud}:${location}`;
+    if (!PIN || !PIN.SLICE_SHAS || !PIN.SLICE_SHAS[regionKey]) {
+      return Promise.resolve(null);
+    }
+    if (verifiedRegionSlices[regionKey]) return Promise.resolve(verifiedRegionSlices[regionKey]);
+    return ensureVerifiedRegionSlice(cloud, location);
   }
 
   function getVerifiedPricesForConfig(cfg) {
@@ -62,9 +86,17 @@
     const c = cfg || {};
     const cloud = c.cloud === 'usgov' ? 'usgov' : 'commercial';
     const location = c.location || (cloud === 'usgov' ? 'usgovvirginia' : 'eastus2');
-    const slice = verifiedRegionSlices[`${cloud}:${location}`];
+    const regionKey = `${cloud}:${location}`;
+    const hasBundledSlice = Boolean(PIN && PIN.SLICE_SHAS && PIN.SLICE_SHAS[regionKey]);
+    const slice = verifiedRegionSlices[regionKey];
+    if (hasBundledSlice && !slice) {
+      ensureVerifiedSliceForConfig(c).then(() => renderAll()).catch(() => {});
+      throw new D.CatalogIntegrityError(`Regional pricing catalog slice "${regionKey}" SHA-256 verification pending or unavailable.`);
+    }
     if (slice && slice.regionData) {
-      return D.projectRegionDataToRetailSnapshot(verifiedRetailPrices, slice.regionData, cloud, location);
+      return D.projectRegionDataToRetailSnapshot(verifiedRetailPrices, slice.regionData, cloud, location, {
+        computeMeterName: state.workloadPlanComputeMeter || undefined,
+      });
     }
     return verifiedRetailPrices;
   }
@@ -124,6 +156,7 @@
       intake: null,
       workloadPlan: null,
       workloadPlanMeta: null,
+      workloadPlanComputeMeter: null,
       cafOrgBinding: null,
       cafStampBinding: null,
       config: {
@@ -1597,19 +1630,23 @@
     };
 
     const handleWorkloadPlanFile = async (file) => {
+      const seq = ++workloadPlanImportSeq;
       if ($('workload-plan-error')) $('workload-plan-error').textContent = '';
       if ($('workload-plan-export-status')) $('workload-plan-export-status').textContent = '';
       if (!file) return;
       try {
         await ensureVerifiedRetailPrices();
+        if (seq !== workloadPlanImportSeq) return;
         if (catalogVerifyError || !verifiedRetailPrices) {
           throw new D.CatalogIntegrityError(catalogVerifyError || 'Verified retail catalog unavailable.');
         }
         const rawInput = typeof file.arrayBuffer === 'function'
           ? new Uint8Array(await file.arrayBuffer())
           : await file.text();
+        if (seq !== workloadPlanImportSeq) return;
         const target = D.inspectWorkloadPlanRegion(rawInput);
         const regionSlice = await ensureVerifiedRegionSlice(target.cloudKey, target.region);
+        if (seq !== workloadPlanImportSeq) return;
         if (!regionSlice) {
           throw new D.CatalogIntegrityError(`No verified offline pricing catalog slice is bundled for "${target.regionKey}".`);
         }
@@ -1623,8 +1660,10 @@
         if ($('workload-plan-file-name')) $('workload-plan-file-name').textContent = `${file.name} (${file.size} bytes)`;
         renderWorkloadPlanPreview();
       } catch (err) {
+        if (seq !== workloadPlanImportSeq) return;
         state.workloadPlan = null;
         state.workloadPlanMeta = null;
+        state.workloadPlanComputeMeter = null;
         if ($('workload-plan-error')) $('workload-plan-error').textContent = `Rejected workload plan: ${err.message}`;
         renderWorkloadPlanPreview();
       }
@@ -1644,6 +1683,10 @@
         const seedCohort = (plan.cohorts || []).find((c) => c.handoff && c.handoff.type === 'deploy-config-seed');
         if (!seedCohort) return;
         const seed = D.mapWorkloadCohortToDeploySeed(plan, seedCohort, {});
+        const recEst = (state.workloadPlanMeta && Array.isArray(state.workloadPlanMeta.recomputedEstimates))
+          ? state.workloadPlanMeta.recomputedEstimates.find((e) => e.cohortId === (seedCohort.cohortId || 'cohort-0'))
+          : null;
+        state.workloadPlanComputeMeter = recEst && recEst.computeMeterName ? recEst.computeMeterName : null;
         state.config.hostPlacement = 'azure';
         state.config.cloud = seed.cloud;
         state.config.location = seed.location;
@@ -1654,6 +1697,7 @@
           $('workload-plan-export-status').textContent = `Applied ${seedCohort.cohortId || 'cohort'} seed (${seed.virtualMachineSize} x ${seed.sessionHostCount}); Step 2 ceiling recomputed from verified catalog.`;
         }
         syncFormFromState();
+        ensureVerifiedSliceForConfig(buildCoreConfig()).then(() => renderAll()).catch(() => {});
         renderAll();
       });
     }
@@ -1692,8 +1736,10 @@
     }
     if ($('workload-plan-clear')) {
       $('workload-plan-clear').addEventListener('click', () => {
+        workloadPlanImportSeq += 1;
         state.workloadPlan = null;
         state.workloadPlanMeta = null;
+        state.workloadPlanComputeMeter = null;
         if ($('workload-plan-file-name')) $('workload-plan-file-name').textContent = '';
         if ($('workload-plan-error')) $('workload-plan-error').textContent = '';
         if ($('workload-plan-export-status')) $('workload-plan-export-status').textContent = '';
@@ -1722,6 +1768,10 @@
       const evt = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input';
       el.addEventListener(evt, (e) => {
         state.config[key] = isBool ? e.target.checked : (isNum ? Number(e.target.value) : e.target.value);
+        if (key === 'cloud' || key === 'location') {
+          state.workloadPlanComputeMeter = null;
+          ensureVerifiedSliceForConfig(buildCoreConfig()).then(() => renderAll()).catch(() => {});
+        }
         renderAll();
       });
     };
@@ -1974,10 +2024,13 @@
         if (el) el.textContent = '';
       });
 
+      workloadPlanImportSeq += 1;
       state.intake = null;
       state.workloadPlan = null;
       state.workloadPlanMeta = null;
+      state.workloadPlanComputeMeter = null;
       verifiedRegionSlices = Object.create(null);
+      verifiedRegionSlicePromises = Object.create(null);
       state.cafOrgBinding = null;
       state.cafStampBinding = null;
       state.outputs = D.normalizeOutputs({});
@@ -2015,10 +2068,15 @@
     window.addEventListener('pagehide', wipeTransientState);
     window.addEventListener('pageshow', (event) => {
       if (event.persisted) {
+        workloadPlanImportSeq += 1;
         catalogVerifyPromise = null;
         verifiedRetailPrices = null;
         verifiedRegionSlices = Object.create(null);
-        ensureVerifiedRetailPrices().then(() => renderAll());
+        verifiedRegionSlicePromises = Object.create(null);
+        ensureVerifiedRetailPrices()
+          .then(() => ensureVerifiedSliceForConfig(buildCoreConfig()))
+          .then(() => renderAll())
+          .catch(() => renderAll());
         syncFormFromState();
         renderAll();
       }
@@ -2033,5 +2091,8 @@
   syncFormFromState();
   bindEvents();
   renderAll();
-  ensureVerifiedRetailPrices().then(() => renderAll());
+  ensureVerifiedRetailPrices()
+    .then(() => ensureVerifiedSliceForConfig(buildCoreConfig()))
+    .then(() => renderAll())
+    .catch(() => renderAll());
 })();

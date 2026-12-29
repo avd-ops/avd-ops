@@ -2913,7 +2913,7 @@ test('PR #532 review regressions: serialized override guard, full dollar redacti
     (e) => e instanceof D.CatalogIntegrityError && /commercial:westus2/.test(e.message)
   );
 
-  // 4. Cross-region fallback removed AND regional slice rates threaded into Step 2 estimateCost().
+  // 4. Cross-region fallback removed AND regional slice rates + selected compute meter threaded into Step 2 estimateCost().
   const centralD4asV6Plan = makeValidWorkloadPlanFixture({ region: 'centralus' });
   const c0 = centralD4asV6Plan.cohorts[0];
   c0.candidates[0].candidateId = 'avd-pooled:Standard_D4as_v6';
@@ -2936,9 +2936,48 @@ test('PR #532 review regressions: serialized override guard, full dollar redacti
   // Confirm Standard_D4as_v6 is absent from generic retail-prices.snapshot.json in centralus.
   assert.equal(verifiedPrices.items.some((i) => i.region === 'centralus' && i.meterKey === 'vm:Standard_D4as_v6'), false);
   const parsedCentral = D.parseWorkloadPlan(JSON.stringify(centralD4asV6Plan), { retailPrices: verifiedPrices, regionSlice: centralusSlice }, { now: '2026-12-28T12:00:00Z' });
-  const centralEst = D.getWorkloadPlanMeta(parsedCentral).recomputedEstimates[0].estimate;
-  const centralVmLine = centralEst.lines.find((l) => l.key === 'vm:Standard_D4as_v6');
-  assert.ok(centralVmLine && centralVmLine.status === 'priced' && centralVmLine.unitPrice === 0.205, `expected centralus Standard_D4as_v6 projected from slice, got ${JSON.stringify(centralVmLine)}`);
+  const centralMeta = D.getWorkloadPlanMeta(parsedCentral);
+  assert.equal(centralMeta.recomputedEstimates[0].computeMeterName, 'windowsPaygHourly');
+  const centralVmLine = centralMeta.recomputedEstimates[0].estimate.lines.find((l) => l.key === 'vm:Standard_D4as_v6');
+  assert.ok(centralVmLine && centralVmLine.status === 'priced' && centralVmLine.unitPrice === 0.389, `expected centralus Standard_D4as_v6 windowsPaygHourly 0.389, got ${JSON.stringify(centralVmLine)}`);
+
+  // AHUB-attested variant uses the AHUB rate (0.205).
+  const centralAhubPlan = JSON.parse(JSON.stringify(centralD4asV6Plan));
+  centralAhubPlan.designPhilosophy.ahubEligibleAttested = true;
+  centralAhubPlan.cohorts[0].candidates[0].costModels.computeMeterName = 'ahbHourly';
+  centralAhubPlan.cohorts[0].candidates[0].costModels.ahubEligibleAttested = true;
+  centralAhubPlan.cohorts[0].candidates[0].costBreakdown.computeMeterName = 'ahbHourly';
+  centralAhubPlan.planFingerprint = D.computePlanFingerprint(centralAhubPlan);
+  const parsedCentralAhub = D.parseWorkloadPlan(JSON.stringify(centralAhubPlan), { retailPrices: verifiedPrices, regionSlice: centralusSlice }, { now: '2026-12-28T12:00:00Z' });
+  const centralAhubVmLine = D.getWorkloadPlanMeta(parsedCentralAhub).recomputedEstimates[0].estimate.lines.find((l) => l.key === 'vm:Standard_D4as_v6');
+  assert.ok(centralAhubVmLine && centralAhubVmLine.status === 'priced' && centralAhubVmLine.unitPrice === 0.205, `expected centralus Standard_D4as_v6 ahbHourly 0.205, got ${JSON.stringify(centralAhubVmLine)}`);
+
+  // 4b. Dollar-bearing prose anywhere (e.g. recommendation.rationale) rejected & scrubbed identically in JS and Python,
+  //     and generated catalog-meta.js contains zero external prices.azure.com URLs.
+  const metaSrc = readFileSync(join(root, 'site/deploy/catalog-slices/catalog-meta.js'), 'utf8');
+  assert.equal(/prices\.azure\.com/i.test(metaSrc), false, 'catalog-meta.js must not embed prices.azure.com URL');
+  const rationaleDollarPlan = makeValidWorkloadPlanFixture({
+    customOverridesApplied: true,
+    exportable: false,
+    pricingBasis: 'local-override',
+  });
+  rationaleDollarPlan.cohorts[0].recommendation.rationale = 'Saves $123.45/mo under negotiated EA rate.';
+  rationaleDollarPlan.planFingerprint = D.computePlanFingerprint(rationaleDollarPlan);
+  assert.equal(D.hasExactOverrideDollars({ rationale: 'Saves $123.45/mo under EA' }), true);
+  assert.throws(() => D.enforceExportPolicy(rationaleDollarPlan, 'public-redacted'), D.OverrideEgressError);
+  const jsScrubbed = D.stripOverrideDollars(rationaleDollarPlan);
+  assert.equal(D.hasExactOverrideDollars(jsScrubbed), false);
+  assert.equal(/\$123/.test(jsScrubbed.cohorts[0].recommendation.rationale), false);
+  const pyScrubbedRaw = runPython(
+    [
+      '-c',
+      'import json, sys; sys.path.insert(0, "."); from scripts.sizing_cost_engine.canonical import strip_override_dollars; print(json.dumps(strip_override_dollars(json.loads(sys.stdin.read()))))',
+    ],
+    { cwd: root, input: JSON.stringify(rationaleDollarPlan) }
+  );
+  const pyScrubbed = JSON.parse(pyScrubbedRaw);
+  assert.equal(jsScrubbed.planFingerprint, pyScrubbed.planFingerprint);
+  assert.equal(D.jcsDumps(jsScrubbed), D.jcsDumps(pyScrubbed));
 
   // Forged D4ads_v5 in centralus (unavailable in slice, priced in eastus2) must NOT fall back to eastus2 rate.
   const centralD4adsPlan = makeValidWorkloadPlanFixture({ region: 'centralus' });

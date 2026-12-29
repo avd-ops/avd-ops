@@ -820,6 +820,34 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
   await elements.get('workload-plan-apply').dispatchEvent({ type: 'click' });
   assert.equal(elements.get('cfg-cloud').value, 'usgov');
 
+  // Async import race guard: slow plan A (or slow rejection) must NOT overwrite newer plan B.
+  let resolveSlowA;
+  const slowA = new Promise((res) => { resolveSlowA = res; });
+  const slowBytesA = makeUiPlan({ cloudEnvironment: 'commercial', region: 'eastus2', sku: 'Standard_D4ads_v5' });
+  const fastBytesB = makeUiPlan({ cloudEnvironment: 'commercial', region: 'centralus', sku: 'Standard_D4as_v6' });
+  const pA = elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: { files: [{ name: 'slow-plan-A.json', size: slowBytesA.length, arrayBuffer: async () => { await slowA; return slowBytesA.buffer.slice(slowBytesA.byteOffset, slowBytesA.byteOffset + slowBytesA.byteLength); } }], value: '' },
+  });
+  const pB = elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: { files: [{ name: 'fast-plan-B.json', size: fastBytesB.length, arrayBuffer: async () => fastBytesB.buffer.slice(fastBytesB.byteOffset, fastBytesB.byteOffset + fastBytesB.byteLength) }], value: '' },
+  });
+  await pB;
+  assert.match(elements.get('workload-plan-file-name').textContent, /fast-plan-B\.json/);
+  resolveSlowA();
+  await pA;
+  assert.match(elements.get('workload-plan-file-name').textContent, /fast-plan-B\.json/);
+  assert.equal(elements.get('workload-plan-error').textContent, '');
+
+  // Wizard location change triggers bundled regional slice verification (e.g. usgovarizona -> usgov slice).
+  elements.get('cfg-cloud').value = 'usgov';
+  await elements.get('cfg-cloud').dispatchEvent({ type: 'change', target: { value: 'usgov' } });
+  elements.get('cfg-location').value = 'usgovarizona';
+  await elements.get('cfg-location').dispatchEvent({ type: 'change', target: { value: 'usgovarizona' } });
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(elements.get('cfg-location').value, 'usgovarizona');
+
   // Wave 2A BYO-Deployer UI flow: non-Azure hostPlacement locks deploy-config export, renders static learnLinks, and scrubs on pagehide
   elements.get('cfg-host-placement').value = 'azure-local';
   await elements.get('cfg-host-placement').dispatchEvent({ type: 'change', target: elements.get('cfg-host-placement') });
