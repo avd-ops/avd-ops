@@ -3048,6 +3048,11 @@ function Invoke-MissionLzPause {
                 $vSub = $Matches[1]; $vRg = $Matches[2]; $vName = $Matches[3]
                 $vCtx = Get-MlzContextForSubscription -SubscriptionId $vSub -PinnedContexts $PinnedContexts
                 if ($null -eq $vCtx) { continue }
+                $vmObj = Get-AzVM -ResourceGroupName $vRg -Name $vName -DefaultProfile $vCtx -ErrorAction SilentlyContinue
+                if ($null -eq $vmObj) {
+                    Write-Verbose "Skipping VM '$vRg/$vName' during pause because it no longer exists (for example, deleted CMK temp VM)."
+                    continue
+                }
                 [void](Stop-AzVM -ResourceGroupName $vRg -Name $vName -Force -DefaultProfile $vCtx -ErrorAction Stop)
                 $deallocVms.Add([string]$rid)
             }
@@ -3142,12 +3147,15 @@ function Invoke-MissionLzResumePaused {
         $mgmtPipObj = Get-AzPublicIpAddress -ResourceGroupName $pMgmt.ResourceGroupName -Name $pMgmt.ResourceName -DefaultProfile $hubCtx -ErrorAction Stop
     }
 
-    if ($null -ne $mgmtPipObj) {
-        $azfw.Allocate($vnetObj, @($clientPips.ToArray()), $mgmtPipObj)
+    $pipType = 'Microsoft.Azure.Commands.Network.Models.PSPublicIpAddress' -as [type]
+    $rawClientPips = @($clientPips.ToArray())
+    $clientPipArg = if ($null -ne $pipType -and $rawClientPips.Count -gt 0 -and (@($rawClientPips | Where-Object { $_ -isnot $pipType }).Count -eq 0)) {
+        [Microsoft.Azure.Commands.Network.Models.PSPublicIpAddress[]]$rawClientPips
     }
     else {
-        $azfw.Allocate($vnetObj, @($clientPips.ToArray()))
+        $rawClientPips
     }
+    $azfw.Allocate($vnetObj, $clientPipArg, $mgmtPipObj)
     $updatedFw = Set-AzFirewall -AzureFirewall $azfw -DefaultProfile $hubCtx -ErrorAction Stop
     if ($null -eq $updatedFw) {
         $updatedFw = Get-AzFirewall -ResourceGroupName $parsedFw.ResourceGroupName -Name $parsedFw.ResourceName -DefaultProfile $hubCtx -ErrorAction SilentlyContinue
@@ -3835,9 +3843,16 @@ function Invoke-MissionLzCli {
     # Build pinned contexts across all unique target subscriptions
     $subs = Get-MlzTargetSubscriptions -Config $cfg
     $pinnedContexts = @{}
-    $azEnv = if ([string]$cfg['cloud'] -eq 'usgov') { 'AzureUSGovernment' } else { 'AzureCloud' }
-    foreach ($subId in $subs.Unique) {
-        $ctx = Initialize-DeployAzContext -SubscriptionId $subId -TenantId ([string]$cfg['tenantId']) -Cloud ([string]$cfg['cloud']) -HeadlessDeviceCode:$HeadlessDeviceCode
+    $uniqueSubs = @($subs.Unique)
+    $ctxBaseId = if ($cfg.Contains('labRunId') -and -not [string]::IsNullOrWhiteSpace([string]$cfg['labRunId'])) {
+        ([string]$cfg['labRunId']).Trim()
+    }
+    else {
+        "mlz-$($cfg['identifier'])-$($cfg['environmentAbbreviation'])"
+    }
+    foreach ($subId in $uniqueSubs) {
+        $ctxLabRunId = if ($uniqueSubs.Count -gt 1) { "$ctxBaseId-$($subId.Substring(0, [math]::Min(8, $subId.Length)))" } else { $ctxBaseId }
+        $ctx = Initialize-DeployAzContext -LabRunId $ctxLabRunId -SubscriptionId $subId -TenantId ([string]$cfg['tenantId']) -Cloud ([string]$cfg['cloud']) -HeadlessDeviceCode:$HeadlessDeviceCode
         $pinnedContexts[$subId] = $ctx
     }
 
