@@ -29,6 +29,13 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.sizing_cost_engine.pricing import resolve_meter, verify_and_load_catalog
+from scripts.sizing_cost_engine.sizing import (
+    FILES_V2_HDD_MIN_IOPS,
+    FILES_V2_HDD_MIN_THROUGHPUT_MIBPS,
+    FILES_V2_SSD_MIN_IOPS,
+    FILES_V2_SSD_MIN_THROUGHPUT_MIBPS,
+    files_v2_guardrail_min_gib,
+)
 
 DEFAULT_SNAPSHOT = REPO_ROOT / "data" / "pricing" / "retail-catalog.snapshot.json"
 DEFAULT_LOCK = REPO_ROOT / "data" / "pricing" / "retail-catalog.lock.json"
@@ -237,9 +244,10 @@ def adapt_catalog_snapshot(
                 "no P10 OS disk double-counting)."
             ),
             "provisionedV2Baseline": (
-                "Standard included baseline priors (SSD: 3,000 IOPS + 1 IOPS/GiB and 100 MiB/s + 0.04 MiB/s/GiB; "
-                "HDD: 500 IOPS + 0.2 IOPS/GiB and 60 MiB/s + 0.02 MiB/s/GiB) applied before charging incremental "
-                "Provisioned v2 IOPS and throughput meters."
+                "Microsoft Learn Provisioned v2 baselines (SSD: flat 3,000 IOPS and 100 MiB/s included per share "
+                "with 0 per-GiB deduction; HDD: 0 IOPS and 0 MiB/s included with 500 IOPS / 60 MiB/s minimum "
+                "provisionable floor) plus independent 5x recommended-value provisioning guardrails on IOPS and "
+                "throughput."
             ),
         },
         "vms": adapted_vms,
@@ -483,13 +491,24 @@ def compute_sku_and_storage_sensitivity(
             target_tp: float = req_tp,
         ) -> float:
             t = ps[tier_key]
-            billed_gib = max(float(t["minGiB"]), float(cap_gib))
+            is_hdd = "hdd" in tier_key.lower()
+            min_iops = FILES_V2_HDD_MIN_IOPS if is_hdd else FILES_V2_SSD_MIN_IOPS
+            min_tp = FILES_V2_HDD_MIN_THROUGHPUT_MIBPS if is_hdd else FILES_V2_SSD_MIN_THROUGHPUT_MIBPS
+            prov_iops = max(min_iops, math.ceil(target_iops))
+            prov_tp = max(min_tp, math.ceil(target_tp))
+            min_guardrail_gib = files_v2_guardrail_min_gib(
+                "hdd" if is_hdd else "ssd",
+                prov_iops,
+                prov_tp,
+                min_gib=int(t["minGiB"]),
+            )
+            billed_gib = max(float(min_guardrail_gib), float(cap_gib))
             free_iops = float(t["freeIopsBase"]) + billed_gib * float(t["freeIopsPerGiB"])
             free_tp = float(t["freeThroughputBaseMibps"]) + billed_gib * float(
                 t["freeThroughputPerGiBMibps"]
             )
-            billable_iops = max(0.0, target_iops - free_iops)
-            billable_tp = max(0.0, target_tp - free_tp)
+            billable_iops = max(0.0, float(prov_iops) - free_iops)
+            billable_tp = max(0.0, float(prov_tp) - free_tp)
             hourly = (
                 billed_gib * float(t["gibHourUsd"])
                 + billable_iops * float(t["iopsHourUsd"])
@@ -682,6 +701,7 @@ def render_markdown(
     none_25_220 = _find_first_row(sweep2, for_mode="none", users=25, active_hours=220, density=4)
     ent_100_220 = _find_first_row(sweep2, for_mode="ent_std_q4_e5", users=100, active_hours=220, density=4)
     s100 = next(r for r in sweep3["storageComparison"] if r["capacityGiB"] == 100)
+    s2048 = next(r for r in sweep3["storageComparison"] if r["capacityGiB"] == 2048)
     s4096 = next(r for r in sweep3["storageComparison"] if r["capacityGiB"] == 4096)
 
     lines.extend(
@@ -692,7 +712,7 @@ def render_markdown(
             f"1. **Autoscale beats 1-yr SP and even 3-yr RI at standard 220 hrs/mo shift schedules:** On `Standard_D8as_v6` (AHB), `1-yr SP` breaks even at `{d8_sp1_be:.1f} hrs/mo` and `3-yr RI` breaks even at `{d8_ri3_be:.1f} hrs/mo`. At `220 active hrs/mo` (`30.1%` duty cycle), `PAYG + Autoscale` beats an always-on 3-yr RI without lock-in.",
             f"2. **Ephemeral OS Disk crossover sits at `{eph_be:.1f} active hrs/mo`:** Comparing `Standard_D8ads_v6` (Ephemeral, `$0` disk) against `Standard_D8as_v6 + P10 LRS` (`$19.71/mo`), Ephemeral wins at `100-176 hrs/mo` and trails at `220+ hrs/mo` (always-on `730 hrs/mo` costs `${sweep3['skuComparison'][-1]['ephDeltaVsV6P10']:.2f}/mo` more per host).",
             f"3. **`FOR` standing overhead flips small-pool `AVD vs. Windows 365` winners:** At `25` users / `220 hrs/mo` / `4 u/vCPU`, Pooled AVD is `${none_25_220['monthlyPerUser']['pooledAvd']:.2f}/u/mo` with `forMode=none` (`{none_25_220['winner']}` wins) versus `${ent_25_220['monthlyPerUser']['pooledAvd']:.2f}/u/mo` with `forMode=ent_std_q4_e5` (`{ent_25_220['winner']}` wins). At `100` users under `ent_std_q4_e5`, Pooled AVD drops to `${ent_100_220['monthlyPerUser']['pooledAvd']:.2f}/u/mo` (`{ent_100_220['winner']}` wins).",
-            f"4. **`Provisioned v2` cuts SSD profile-storage cost across every modeled band:** At `100 GiB` (`300 IOPS`, `10 MiB/s`), `v2_ssd_lrs` is `${s100['v2SsdLrs']:.2f}/mo` vs. `${s100['v1PremiumLrs']:.2f}/mo` for `v1_premium_lrs`; at `4,096 GiB`, `v2_ssd_lrs` is `${s4096['v2SsdLrs']:.2f}/mo` vs. `${s4096['v1PremiumLrs']:.2f}/mo`. Validate actual burst/metadata IOPS live (`H7.3`) before choosing HDD tiers.",
+            f"4. **Learn-verified `Provisioned v2` baselines flip small-vs-large winners:** At `100-1,024 GiB`, `v2_ssd_lrs` beats both `v1_premium_lrs` and `v2_hdd_lrs` (at `100 GiB`, `${s100['v2SsdLrs']:.2f}/mo` vs. `${s100['v1PremiumLrs']:.2f}/mo` `v1` and `${s100['v2HddLrs']:.2f}/mo` `v2_hdd_lrs`) because SSD includes a flat `3,000 IOPS` / `100 MiB/s` baseline while HDD has zero free baseline and a `500 IOPS` / `60 MiB/s` floor. At `2,048-4,096 GiB`, `v2_hdd_lrs` is lowest (`${s2048['v2HddLrs']:.2f}/mo` at `2,048 GiB`; `${s4096['v2HddLrs']:.2f}/mo` at `4,096 GiB` including the `5x` IOPS guardrail elevating HDD capacity to `7,286 GiB`, while `v2_ssd_lrs` rises to `${s4096['v2SsdLrs']:.2f}/mo` vs. `${s4096['v1PremiumLrs']:.2f}/mo` `v1`). Validate actual burst/metadata IOPS live (`H7.3`) before choosing HDD tiers.",
             "",
         ]
     )

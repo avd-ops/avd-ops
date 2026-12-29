@@ -63,8 +63,8 @@ class TestT7CrossoverSimulator(unittest.TestCase):
             "osDisksMonthly": {"P6_LRS": 10.207, "P10_LRS": 19.71, "P15_LRS": 38.012142},
             "profileStorage": {
                 "premium_v1_lrs": {"label": "Provisioned v1 Premium LRS", "gibMonthUsd": 0.181, "minGiB": 100},
-                "provisioned_v2_ssd_lrs": {"label": "Provisioned v2 SSD LRS", "gibHourUsd": 0.000169, "iopsHourUsd": 0.000046, "throughputMibpsHourUsd": 0.000066, "minGiB": 32, "freeIopsBase": 3000, "freeIopsPerGiB": 1, "freeThroughputBaseMibps": 100, "freeThroughputPerGiBMibps": 0.04},
-                "provisioned_v2_hdd_lrs": {"label": "Provisioned v2 HDD LRS", "gibHourUsd": 0.000012, "iopsHourUsd": 0.000068, "throughputMibpsHourUsd": 0.000101, "minGiB": 32, "freeIopsBase": 500, "freeIopsPerGiB": 0.2, "freeThroughputBaseMibps": 60, "freeThroughputPerGiBMibps": 0.02},
+                "provisioned_v2_ssd_lrs": {"label": "Provisioned v2 SSD LRS", "gibHourUsd": 0.000169, "iopsHourUsd": 0.000046, "throughputMibpsHourUsd": 0.000066, "minGiB": 32, "freeIopsBase": 3000, "freeIopsPerGiB": 0, "freeThroughputBaseMibps": 100, "freeThroughputPerGiBMibps": 0},
+                "provisioned_v2_hdd_lrs": {"label": "Provisioned v2 HDD LRS", "gibHourUsd": 0.000012, "iopsHourUsd": 0.000068, "throughputMibpsHourUsd": 0.000101, "minGiB": 32, "freeIopsBase": 0, "freeIopsPerGiB": 0, "freeThroughputBaseMibps": 0, "freeThroughputPerGiBMibps": 0},
             },
             "windows365Monthly": {
                 "enterprise": {"2vcpu_8gb_128gb": 41.0, "4vcpu_16gb_128gb": 66.0, "8vcpu_32gb_256gb": 132.0},
@@ -144,11 +144,16 @@ class TestT7CrossoverSimulator(unittest.TestCase):
         self.assertEqual(by_hrs[176]["winner"], "D8as_v5+P10")
         self.assertEqual(by_hrs[730]["winner"], "D8as_v5+P10")
 
-        for row in self.sweep3["storageComparison"]:
-            self.assertGreater(row["v1PremiumLrs"], row["v2SsdLrs"])
         by_gib = {r["capacityGiB"]: r for r in self.sweep3["storageComparison"]}
-        self.assertEqual(by_gib[100]["lowestCost"], "v2_hdd_lrs")
-        self.assertEqual(by_gib[1024]["lowestCost"], "v2_ssd_lrs")
+        for gib in (100, 250, 500, 1024, 2048):
+            self.assertGreater(by_gib[gib]["v1PremiumLrs"], by_gib[gib]["v2SsdLrs"])
+        for gib in (100, 250, 500, 1024):
+            self.assertEqual(by_gib[gib]["lowestCost"], "v2_ssd_lrs")
+        self.assertEqual(by_gib[2048]["lowestCost"], "v2_hdd_lrs")
+        self.assertEqual(by_gib[4096]["lowestCost"], "v2_hdd_lrs")
+        # 4096 GiB HDD @ 12288 IOPS hits the 5x IOPS guardrail (7286 GiB billed vs 4096 requested).
+        self.assertAlmostEqual(by_gib[4096]["v2HddLrs"], 704.03, places=2)
+        self.assertGreater(by_gib[4096]["v2SsdLrs"], by_gib[4096]["v1PremiumLrs"])
 
     def test_retired_legacy_t7_snapshot_removed(self) -> None:
         self.assertFalse((SIM_DIR / "t7_pricing_snapshot_centralus.json").exists())

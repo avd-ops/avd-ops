@@ -1059,6 +1059,29 @@ def _validate_region_entry(
                             errors.extend(validate_one_of_meter(mval, f"{region_id}.profileStorage.{storage_family}.{meter_field}", max_sanity=max_sanity))
                         else:
                             errors.extend(_validate_nonneg_number(mval, f"{region_id}.profileStorage.{storage_family}.{meter_field}", max_sanity))
+                if storage_family.startswith("filesProvisionedV2Ssd"):
+                    expected_baseline = {
+                        "freeIopsBase": 3000,
+                        "freeIopsPerGiB": 0,
+                        "freeThroughputBaseMibps": 100,
+                        "freeThroughputPerGiBMibps": 0,
+                    }
+                elif storage_family.startswith("filesProvisionedV2Hdd"):
+                    expected_baseline = {
+                        "freeIopsBase": 0,
+                        "freeIopsPerGiB": 0,
+                        "freeThroughputBaseMibps": 0,
+                        "freeThroughputPerGiBMibps": 0,
+                    }
+                else:
+                    expected_baseline = None
+                if expected_baseline is not None:
+                    for bk, bv in expected_baseline.items():
+                        actual = pval.get(bk)
+                        if isinstance(actual, bool) or actual != bv:
+                            errors.append(
+                                f"{region_id}.profileStorage.{storage_family}.{bk}: expected {bv}, got {actual!r}"
+                            )
 
     return errors
 
