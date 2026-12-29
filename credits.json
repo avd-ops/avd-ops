@@ -194,6 +194,15 @@
       "in": [
         "avd-assess"
       ]
+    },
+    {
+      "name": "MSRC Microsoft Security Updates API",
+      "url": "https://github.com/microsoft/MSRC-Microsoft-Security-Updates-API",
+      "license": "MIT",
+      "job": "Official MSRC CVRF/CSAF v3.0 API feed polled via stdlib Python in avd-assess/tools/threat_radar.py (ADR 0079)",
+      "in": [
+        "avd-assess"
+      ]
     }
   ],
   "tooling": [
@@ -558,6 +567,18 @@
       "url": "https://github.com/Azure/alz-bicep-accelerator",
       "license": "MIT",
       "why": "Brownfield C37 attach target and Commercial enterprise reference only; documented on Microsoft Learn landing-zone-deploy as not supported out of the box in Azure US Government or 21Vianet (ADR 0077, checked 2026-12-29)"
+    },
+    {
+      "name": "Azure Threat Research Matrix",
+      "url": "https://github.com/microsoft/Azure-Threat-Research-Matrix",
+      "license": "MIT",
+      "why": "Interop reference for official Azure AZT technique IDs cross-linked inside C38 (avd-threat-register/v1); lacks AVD multi-session, RDP redirection, and FSLogix specifics (ADR 0079, checked 2026-12-29)"
+    },
+    {
+      "name": "CISA KEV Data Mirror",
+      "url": "https://github.com/cisagov/kev-data",
+      "license": "Public Domain (US Government data; NOASSERTION mirror repo)",
+      "why": "Optional GitHub mirror of CISA's Known Exploited Vulnerabilities JSON catalog (primary feed: www.cisa.gov) polled by avd-assess/tools/threat_radar.py; kept in prior_art per tests/site.test.mjs OSI-license guard on adopted (ADR 0079, checked 2026-12-29)"
     }
   ],
   "references": {
