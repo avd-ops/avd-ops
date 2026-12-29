@@ -1646,21 +1646,38 @@ function Test-MissionLzPreflight {
             $removedKvs = @(Get-AzKeyVault -InRemovedState -DefaultProfile $sCtx -ErrorAction Stop)
         }
         catch {
-            $errors.Add("Subscription '$subId': failed to query soft-deleted Key Vaults in '$location' (-InRemovedState): $($_.Exception.Message)")
+            $safeErr = [regex]::Replace([string]$_.Exception.Message, '(?i)/subscriptions/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '/subscriptions/<subscription-id>')
+            $safeErr = [regex]::Replace($safeErr, '(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', '<subscription-id>')
+            $errors.Add("Subscription '<subscription-id>': failed to query soft-deleted Key Vaults in '$location' (-InRemovedState): $safeErr")
             continue
         }
         foreach ($rkv in $removedKvs) {
             if ($null -eq $rkv) { continue }
             $rkvLoc = if ($rkv.PSObject.Properties['Location']) { [string]$rkv.Location } else { '' }
+            if ($rkvLoc -ine $location) { continue }
             $rkvName = if ($rkv.PSObject.Properties['VaultName']) { [string]$rkv.VaultName } else { '' }
-            if ($rkvLoc -ieq $location -and ($rkvName -imatch ("^kv.*" + [regex]::Escape($identifier)) -or $rkvName -imatch '^kv[a-z0-9]{10,}')) {
-                $purgeProt = if ($rkv.PSObject.Properties['EnablePurgeProtection']) { [bool]$rkv.EnablePurgeProtection } else { $true }
+            $rkvRg = if ($rkv.PSObject.Properties['ResourceGroupName']) { [string]$rkv.ResourceGroupName } else { '' }
+            if ([string]::IsNullOrWhiteSpace($rkvRg) -and $rkv.PSObject.Properties['ResourceId']) {
+                $rkvResId = [string]$rkv.ResourceId
+                if ($rkvResId -imatch '/resourceGroups/([^/]+)') {
+                    $rkvRg = $Matches[1]
+                }
+            }
+            $matchesIdentifier = (
+                (-not [string]::IsNullOrWhiteSpace($rkvRg) -and $rkvRg.IndexOf($identifier, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) -or
+                ($rkvName -imatch ("^kv.*" + [regex]::Escape($identifier)))
+            )
+            if ($matchesIdentifier) {
+                $purgeProt = if ($rkv.PSObject.Properties['EnablePurgeProtection'] -and $null -ne $rkv.EnablePurgeProtection) { [bool]$rkv.EnablePurgeProtection } else { $true }
                 if ($purgeProt) {
-                    $errors.Add("Soft-deleted purge-protected Key Vault '$rkvName' in '$location' (subscription '$subId') may collide with MissionLZ CMK/tier Key Vault names (retention lock active).")
+                    $errors.Add("Soft-deleted purge-protected Key Vault '$rkvName' in '$location' (subscription '<subscription-id>') may collide with MissionLZ CMK/tier Key Vault names for identifier '$identifier' (retention lock active).")
                 }
                 else {
-                    $warnings.Add("Soft-deleted Key Vault '$rkvName' found in '$location' (subscription '$subId').")
+                    $warnings.Add("Soft-deleted Key Vault '$rkvName' matching identifier '$identifier' found in '$location' (subscription '<subscription-id>').")
                 }
+            }
+            elseif ($rkvName -imatch '^kv[a-z0-9]{13}$') {
+                $warnings.Add("Unowned soft-deleted Key Vault '$rkvName' (15-char CMK-like name) found in '$location' (subscription '<subscription-id>'); verify it does not belong to this MissionLZ deployment.")
             }
         }
     }

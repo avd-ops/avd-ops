@@ -2728,6 +2728,96 @@ Describe 'Wave 2A Hardening Regressions (H6, H7, M7, M8, M9, L2, L3)' {
         ($pf.Errors -join "`n") | Should -Match 'Premium_LRS'
     }
 
+    It 'KV-preflight: ignores unrelated 22-24 char soft-deleted vaults, warns on unowned 15-char CMK-like vaults, fails on identifier match or query error, and redacts subscription IDs' {
+        $cfg = New-BaseMlzConfig
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+        $baseNetUsage = {
+            @(
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'PublicIPAddresses' }; Limit = 20; CurrentValue = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'PublicIPPrefixes' }; Limit = 5; CurrentValue = 0 },
+                [pscustomobject]@{ Name = [pscustomobject]@{ Value = 'AzureFirewalls' }; Limit = 2; CurrentValue = 0 }
+            )
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzNetworkUsage $baseNetUsage
+        Mock -ModuleName MissionLzDeploy Get-AzComputeResourceSku {
+            @(
+                [pscustomobject]@{ ResourceType = 'virtualMachines'; Name = 'Standard_D2ds_v5'; Restrictions = @(); LocationInfo = @([pscustomobject]@{ Zones = @('1', '2', '3') }) }
+            )
+        }
+
+        # 1. Unrelated soft-deleted purge-protected kvlz*/kvcs*/kvavdlz* vaults (22-24 chars) -> PASS, zero KV warnings
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault {
+            param($InRemovedState)
+            if ($InRemovedState) {
+                @(
+                    [pscustomobject]@{ VaultName = 'kvlz1a2b3c4d5e6f7g8h9i'; ResourceGroupName = 'rg-avdlz-other'; Location = 'eastus2'; EnablePurgeProtection = $true },
+                    [pscustomobject]@{ VaultName = 'kvcs1a2b3c4d5e6f7g8h9i0'; ResourceGroupName = 'rg-cs-other'; Location = 'eastus2'; EnablePurgeProtection = $true },
+                    [pscustomobject]@{ VaultName = 'kvavdlz1a2b3c4d5e6f7g8h'; ResourceGroupName = 'rg-shared-other'; Location = 'eastus2'; EnablePurgeProtection = $true }
+                )
+            }
+        }
+        $pfUnrel = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfUnrel.Passed | Should -BeTrue -Because ($pfUnrel.Errors -join '; ')
+        @($pfUnrel.Errors).Count | Should -Be 0
+        ($pfUnrel.Warnings -join "`n") | Should -Not -Match 'Soft-deleted|soft-deleted'
+
+        # 2. Unowned/unknown-RG 15-char CMK-like vault -> PASS with warning, no raw subscription GUID
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault {
+            param($InRemovedState)
+            if ($InRemovedState) {
+                @(
+                    [pscustomobject]@{ VaultName = 'kv1234567890abc'; ResourceGroupName = ''; Location = 'eastus2'; EnablePurgeProtection = $true }
+                )
+            }
+        }
+        $pfWarn = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfWarn.Passed | Should -BeTrue -Because ($pfWarn.Errors -join '; ')
+        ($pfWarn.Warnings -join "`n") | Should -Match 'kv1234567890abc'
+        ($pfWarn.Errors -join "`n") | Should -Not -Match [regex]::Escape($script:SubHub)
+        ($pfWarn.Warnings -join "`n") | Should -Not -Match [regex]::Escape($script:SubHub)
+
+        # 3. Soft-deleted purge-protected vault whose ResourceGroupName matches $identifier -> FAIL, no raw subscription GUID
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault {
+            param($InRemovedState)
+            if ($InRemovedState) {
+                @(
+                    [pscustomobject]@{ VaultName = 'kvabcdef1234567'; ResourceGroupName = 'rg-mlz01-hub'; Location = 'eastus2'; EnablePurgeProtection = $true }
+                )
+            }
+        }
+        $pfRg = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfRg.Passed | Should -BeFalse
+        ($pfRg.Errors -join "`n") | Should -Match 'Soft-deleted purge-protected Key Vault'
+        ($pfRg.Errors -join "`n") | Should -Not -Match [regex]::Escape($script:SubHub)
+
+        # 4. Soft-deleted purge-protected vault whose VaultName matches ^kv.*<identifier> -> FAIL, no raw subscription GUID
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault {
+            param($InRemovedState)
+            if ($InRemovedState) {
+                @(
+                    [pscustomobject]@{ VaultName = 'kvmlz01collide99'; ResourceGroupName = ''; Location = 'eastus2'; EnablePurgeProtection = $true }
+                )
+            }
+        }
+        $pfName = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfName.Passed | Should -BeFalse
+        ($pfName.Errors -join "`n") | Should -Match 'Soft-deleted purge-protected Key Vault'
+        ($pfName.Errors -join "`n") | Should -Not -Match [regex]::Escape($script:SubHub)
+
+        # 5. Get-AzKeyVault -InRemovedState throws API/RBAC error including subscription GUID -> FAIL closed, GUID redacted
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault {
+            param($InRemovedState)
+            if ($InRemovedState) {
+                throw "AuthorizationFailed on /subscriptions/$($script:SubHub)/providers/Microsoft.KeyVault/deletedVaults (sub $($script:SubHub))"
+            }
+        }
+        $pfErr = Test-MissionLzPreflight -Config $cfg -PinnedContexts $ctxs -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $pfErr.Passed | Should -BeFalse
+        ($pfErr.Errors -join "`n") | Should -Match '-InRemovedState'
+        ($pfErr.Errors -join "`n") | Should -Not -Match [regex]::Escape($script:SubHub)
+        ($pfErr.Errors -join "`n") | Should -Match '<subscription-id>'
+    }
+
     It 'L2: discloses continuing usage-based meters on Invoke-MissionLzPause and blocks double-pause' {
         $l2Dir = Join-Path $script:SuiteTemp 'l2-pause'
         [void](New-HardenedDirectory -Path $l2Dir)
