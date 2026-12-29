@@ -1030,7 +1030,7 @@ Describe 'Chaos 2: Azure API Hostility, Real-Code LivePricing, Depth-33 Checkout
         $h1.Responses.Enqueue($r503)
         $h1.Responses.Enqueue($r200)
         # poc path also queries natGateway:Standard and publicIp:Static
-        foreach ($extraPrice in @(0.045, 0.006)) {
+        foreach ($extraPrice in @(0.045, 0.005)) {
             $rExtra = [System.Net.Http.HttpResponseMessage]::new([System.Net.HttpStatusCode]::OK)
             $rExtra.Content = [System.Net.Http.StringContent]::new((@{
                 Items        = @(@{ currencyCode = 'USD'; isPrimaryMeterRegion = $true; retailPrice = $extraPrice; unitOfMeasure = '1 Hour'; tierMinimumUnits = 0 })

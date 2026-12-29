@@ -4967,3 +4967,114 @@ namespace AvdOpsTest {
         [System.IO.File]::ReadAllText($reports.summaryPublicRedacted) | Should -Not -Match '\bvm-0\b'
     }
 }
+
+Describe 'FederalAvdDeploy C37 Hub-Routing Wiring (networking stage)' {
+    BeforeAll {
+        $script:C37HubTemp = New-IsolatedTempDir -Prefix 'avdops-c37hub-'
+        $script:HubWriteSub = '33333333-3333-3333-3333-333333333333'
+        $script:HubRoSub = '44444444-4444-4444-4444-444444444444'
+    }
+    AfterAll {
+        if (Test-Path -LiteralPath $script:C37HubTemp) {
+            Remove-Item -LiteralPath $script:C37HubTemp -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'emits customDNSServers (exact casing), includeAvdBypassRoutes, virtualNetworkGatewayOnHub, hubVnetResourceId (when writable), and maps 9-from-16 Private DNS zones' {
+        $stageDir = Join-Path $script:C37HubTemp 'writable-hub'
+        [void](New-HardenedDirectory -Path $stageDir)
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cfg['approvedSubscriptions'] = @($script:SubId, $script:HubWriteSub)
+        $cfg['defaultRouting'] = 'nva'
+        $cfg['nvaIpAddress'] = '10.0.128.4'
+        $cfg['includeAvdBypassRoutes'] = $true
+        $cfg['customDnsServers'] = @('10.0.128.4', '10.0.128.4', '10.0.128.5')
+        $cfg['virtualNetworkGatewayOnHub'] = $true
+        $cfg['hubVnetResourceId'] = "/subscriptions/$($script:HubWriteSub)/resourceGroups/rg-hub/providers/Microsoft.Network/virtualNetworks/vnet-hub"
+        $cfg['privateDnsZonesSubscriptionId'] = $script:HubWriteSub
+
+        $zones16 = [ordered]@{}
+        foreach ($zk in @('agentSvc','azureAutomation','websites','websitesScm','avdFeed','avdGlobalFeed','file','queue','table','blob','vault','monitor','ods','oms','sql','backup')) {
+            $zones16[$zk] = "/subscriptions/$($script:HubWriteSub)/resourceGroups/rg-hub/providers/Microsoft.Network/privateDnsZones/privatelink.$zk.example"
+        }
+        $cfg['existingPrivateDnsZoneResourceIds'] = $zones16
+
+        $pFile = New-InertParametersFile -Stage 'networking' -Config $cfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot
+        $doc = Read-DeployJsonSafe -Path $pFile
+        $p = $doc['parameters']
+
+        $p['defaultRouting']['value'] | Should -Be 'nva'
+        $p['nvaIpAddress']['value'] | Should -Be '10.0.128.4'
+        $p['includeAvdBypassRoutes']['value'] | Should -BeTrue
+        $p.Contains('customDNSServers') | Should -BeTrue
+        @($p['customDNSServers']['value']) | Should -Be @('10.0.128.4', '10.0.128.5')
+        $p['virtualNetworkGatewayOnHub']['value'] | Should -BeTrue
+        $p['hubVnetResourceId']['value'] | Should -Be $cfg['hubVnetResourceId']
+        $p['privateDNSZonesSubscriptionId']['value'] | Should -Be $script:HubWriteSub
+        $p['linkPrivateDnsZonesToNewVnet']['value'] | Should -BeTrue
+
+        # Exact 9 FederalAVD-supported zone parameters emitted
+        $p['backupPrivateDnsZoneResourceId']['value'] | Should -Be $zones16['backup']
+        $p['blobPrivateDnsZoneResourceId']['value'] | Should -Be $zones16['blob']
+        $p['filePrivateDnsZoneResourceId']['value'] | Should -Be $zones16['file']
+        $p['queuePrivateDnsZoneResourceId']['value'] | Should -Be $zones16['queue']
+        $p['tablePrivateDnsZoneResourceId']['value'] | Should -Be $zones16['table']
+        $p['vaultPrivateDnsZoneResourceId']['value'] | Should -Be $zones16['vault']
+        $p['avdFeedZoneId']['value'] | Should -Be $zones16['avdFeed']
+        $p['avdGlobalFeedZoneId']['value'] | Should -Be $zones16['avdGlobalFeed']
+        $p['websitesPrivateDnsZoneResourceId']['value'] | Should -Be $zones16['websites']
+
+        # Non-FederalAVD union keys are NOT emitted
+        foreach ($extraK in @('agentSvc', 'azureAutomation', 'websitesScm', 'monitor', 'ods', 'oms', 'sql')) {
+            $p.Contains($extraK) | Should -BeFalse
+        }
+    }
+
+    It 'rejects includeAvdBypassRoutes=true when defaultRouting is not nva' {
+        $stageDir = Join-Path $script:C37HubTemp 'bad-bypass'
+        [void](New-HardenedDirectory -Path $stageDir)
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cfg['defaultRouting'] = 'nat'
+        $cfg['includeAvdBypassRoutes'] = $true
+        { New-InertParametersFile -Stage 'networking' -Config $cfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot } | Should -Throw '*includeAvdBypassRoutes=true requires defaultRouting=''nva''*'
+    }
+
+    It 'gates hubVnetResourceId on Hub peering writability and omits cross-sub Private DNS write params with diagnostic notice when readOnlyPlatformSubscriptions contains Hub/DNS sub' {
+        $stageDir = Join-Path $script:C37HubTemp 'ro-hub-dns'
+        [void](New-HardenedDirectory -Path $stageDir)
+        $cfg = Read-DeployJsonSafe -Path $script:ValidConfigFixture
+        $cfg['approvedSubscriptions'] = @($script:SubId)
+        $cfg['readOnlyPlatformSubscriptions'] = @($script:HubRoSub)
+        $cfg['defaultRouting'] = 'nva'
+        $cfg['nvaIpAddress'] = '10.0.128.4'
+        $cfg['customDnsServers'] = @('10.0.128.4')
+        $cfg['hubVnetResourceId'] = "/subscriptions/$($script:HubRoSub)/resourceGroups/rg-hub/providers/Microsoft.Network/virtualNetworks/vnet-hub"
+        $cfg['privateDnsZonesSubscriptionId'] = $script:HubRoSub
+        $cfg['resourceGroupOverrides'] = [ordered]@{
+            vnetResourceGroupName            = 'rg-avd-net'
+            privateDNSZonesResourceGroupName = 'rg-hub-dns'
+        }
+        $cfg['existingPrivateDnsZoneResourceIds'] = [ordered]@{
+            blob    = "/subscriptions/$($script:HubRoSub)/resourceGroups/rg-hub-dns/providers/Microsoft.Network/privateDnsZones/privatelink.blob.core.windows.net"
+            avdFeed = "/subscriptions/$($script:HubRoSub)/resourceGroups/rg-hub-dns/providers/Microsoft.Network/privateDnsZones/privatelink.wvd.microsoft.com"
+        }
+
+        $warns = @()
+        $pFile = New-InertParametersFile -Stage 'networking' -Config $cfg -StagingDirectory $stageDir -RepoRoot $script:RepoRoot -WarningVariable warns
+        $doc = Read-DeployJsonSafe -Path $pFile
+        $p = $doc['parameters']
+
+        $p.Contains('hubVnetResourceId') | Should -BeFalse
+        $p.Contains('privateDNSZonesSubscriptionId') | Should -BeFalse
+        $p.Contains('privateDNSZonesResourceGroupName') | Should -BeFalse
+        $p.Contains('blobPrivateDnsZoneResourceId') | Should -BeFalse
+        $p.Contains('avdFeedZoneId') | Should -BeFalse
+        $p.Contains('linkPrivateDnsZonesToNewVnet') | Should -BeFalse
+        $p['vnetResourceGroupName']['value'] | Should -Be 'rg-avd-net'
+        @($p['customDNSServers']['value']) | Should -Be @('10.0.128.4')
+
+        $warnText = ($warns | ForEach-Object { [string]$_ }) -join "`n"
+        $warnText | Should -Match 'hubVnetResourceId.*read-only'
+        $warnText | Should -Match 'Hub DINE policy or platform DNS admin'
+    }
+}

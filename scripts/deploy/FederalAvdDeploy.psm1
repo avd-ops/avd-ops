@@ -3072,11 +3072,26 @@ function Test-DeployPreflight {
         $dnsSub = [string]$Config['privateDnsZonesSubscriptionId']
         if ($readOnlySubs | Where-Object { $_ -ieq $dnsSub }) {
             if ($deployNetEff) {
-                $errors.Add("privateDnsZonesSubscriptionId '$dnsSub' cannot be in readOnlyPlatformSubscriptions when deploying Private DNS zones.")
+                $warnings.Add("privateDnsZonesSubscriptionId '$dnsSub' is in readOnlyPlatformSubscriptions; cross-subscription Private DNS write parameters (privateDNSZonesSubscriptionId, zone IDs, linkPrivateDnsZonesToNewVnet) will be omitted from networking.parameters.json. Central Private DNS A-record registration must be handled via Hub DINE policy or platform DNS admin.")
             }
         }
         elseif (-not ($approved | Where-Object { $_ -ieq $dnsSub })) {
             $errors.Add("privateDnsZonesSubscriptionId '$dnsSub' must be in approvedSubscriptions.")
+        }
+    }
+
+    $routingEff = if ($Config.Contains('defaultRouting') -and -not [string]::IsNullOrWhiteSpace([string]$Config['defaultRouting'])) { [string]$Config['defaultRouting'] } else { 'nat' }
+    if ($Config.Contains('includeAvdBypassRoutes') -and $Config['includeAvdBypassRoutes'] -eq $true -and $routingEff -ne 'nva') {
+        $errors.Add("includeAvdBypassRoutes=true requires defaultRouting='nva' (got '$routingEff').")
+    }
+    if ($deployNetEff -and $Config.Contains('hubVnetResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['hubVnetResourceId'])) {
+        $hubVnetIdPf = ([string]$Config['hubVnetResourceId']).Trim()
+        if ($hubVnetIdPf -match '\A/subscriptions/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/resourceGroups/[^/]+/providers/Microsoft\.Network/virtualNetworks/[^/]+\z') {
+            $hubSubPf = $Matches[1]
+            $hubWritable = ($approved | Where-Object { $_ -ieq $hubSubPf }) -and -not ($readOnlySubs | Where-Object { $_ -ieq $hubSubPf })
+            if (-not $hubWritable) {
+                $warnings.Add("hubVnetResourceId subscription '$hubSubPf' is read-only or outside approvedSubscriptions; hubVnetResourceId will be omitted from networking.parameters.json (Hub-to-spoke peering must be configured by platform admin).")
+            }
         }
     }
 
@@ -5394,6 +5409,19 @@ function New-InertParametersFile {
 
     switch ($Stage) {
         'networking' {
+            $netApprovedSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            if ($Config.Contains('approvedSubscriptions') -and $null -ne $Config['approvedSubscriptions']) {
+                foreach ($aSub in @($Config['approvedSubscriptions'])) {
+                    if (-not [string]::IsNullOrWhiteSpace([string]$aSub)) { [void]$netApprovedSet.Add(([string]$aSub).Trim()) }
+                }
+            }
+            $netRoSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            if ($Config.Contains('readOnlyPlatformSubscriptions') -and $null -ne $Config['readOnlyPlatformSubscriptions']) {
+                foreach ($rSub in @($Config['readOnlyPlatformSubscriptions'])) {
+                    if (-not [string]::IsNullOrWhiteSpace([string]$rSub)) { [void]$netRoSet.Add(([string]$rSub).Trim()) }
+                }
+            }
+
             $routing = if ($Config.Contains('defaultRouting') -and -not [string]::IsNullOrWhiteSpace([string]$Config['defaultRouting'])) { [string]$Config['defaultRouting'] } else { 'nat' }
             if ($routing -notin @('default', 'nva', 'nat')) {
                 throw "Unsupported defaultRouting '$routing'."
@@ -5408,6 +5436,50 @@ function New-InertParametersFile {
                     throw "Invalid nvaIpAddress '$nvaIp'."
                 }
                 & $setParam 'nvaIpAddress' $nvaIp
+            }
+            if ($Config.Contains('includeAvdBypassRoutes') -and $null -ne $Config['includeAvdBypassRoutes']) {
+                $bypassVal = [bool]$Config['includeAvdBypassRoutes']
+                if ($bypassVal -and $routing -ne 'nva') {
+                    throw "includeAvdBypassRoutes=true requires defaultRouting='nva'."
+                }
+                & $setParam 'includeAvdBypassRoutes' $bypassVal
+            }
+            $rawCustomDns = $null
+            if ($Config.Contains('customDnsServers') -and $null -ne $Config['customDnsServers']) {
+                $rawCustomDns = @($Config['customDnsServers'])
+            }
+            elseif ($Config.Contains('customDNSServers') -and $null -ne $Config['customDNSServers']) {
+                $rawCustomDns = @($Config['customDNSServers'])
+            }
+            if ($null -ne $rawCustomDns -and $rawCustomDns.Count -gt 0) {
+                $validatedDns = [System.Collections.Generic.List[string]]::new()
+                $seenDns = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                foreach ($dnsIp in $rawCustomDns) {
+                    $dnsStr = ([string]$dnsIp).Trim()
+                    if (-not $ipv4Rx.IsMatch($dnsStr)) {
+                        throw "Invalid IPv4 entry '$dnsStr' in customDnsServers."
+                    }
+                    if ($seenDns.Add($dnsStr)) {
+                        $validatedDns.Add($dnsStr)
+                    }
+                }
+                if ($validatedDns.Count -gt 0) {
+                    & $setParam 'customDNSServers' @($validatedDns.ToArray())
+                }
+            }
+            if ($Config.Contains('virtualNetworkGatewayOnHub') -and $null -ne $Config['virtualNetworkGatewayOnHub']) {
+                & $setParam 'virtualNetworkGatewayOnHub' ([bool]$Config['virtualNetworkGatewayOnHub'])
+            }
+            if ($Config.Contains('hubVnetResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['hubVnetResourceId'])) {
+                $hubVnetId = ([string]$Config['hubVnetResourceId']).Trim()
+                $parsedHub = Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -RepoRoot $RepoRoot
+                $hubSubWritable = (-not $netRoSet.Contains($parsedHub.SubscriptionId)) -and (($netApprovedSet.Count -eq 0) -or $netApprovedSet.Contains($parsedHub.SubscriptionId))
+                if ($hubSubWritable) {
+                    & $setParam 'hubVnetResourceId' $hubVnetId
+                }
+                else {
+                    Write-Warning "hubVnetResourceId subscription '$($parsedHub.SubscriptionId)' is read-only or outside approvedSubscriptions; omitting hubVnetResourceId from networking.parameters.json (Hub-to-spoke peering must be configured out-of-band by platform admin)."
+                }
             }
             if ($Config.Contains('vnetAddressPrefix') -and -not [string]::IsNullOrWhiteSpace([string]$Config['vnetAddressPrefix'])) {
                 $subnetPlan = Get-GreenfieldSubnetPlan -Config $Config
@@ -5424,11 +5496,51 @@ function New-InertParametersFile {
             if ($strippedNc.Count -gt 0) {
                 & $setParam 'namingConvention' $strippedNc
             }
+            $dnsSubId = if ($Config.Contains('privateDnsZonesSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['privateDnsZonesSubscriptionId'])) {
+                ([string]$Config['privateDnsZonesSubscriptionId']).Trim()
+            } else { '' }
+            if (-not [string]::IsNullOrWhiteSpace($dnsSubId) -and -not $guidRx.IsMatch($dnsSubId)) {
+                throw "Invalid privateDnsZonesSubscriptionId '$dnsSubId'."
+            }
+
+            $dnsSubIsReadOnly = (-not [string]::IsNullOrWhiteSpace($dnsSubId)) -and $netRoSet.Contains($dnsSubId)
+            $existingZoneMap = if ($Config.Contains('existingPrivateDnsZoneResourceIds') -and $Config['existingPrivateDnsZoneResourceIds'] -is [System.Collections.IDictionary]) {
+                $Config['existingPrivateDnsZoneResourceIds']
+            } else { $null }
+            $fedAvdZoneParamMap = [ordered]@{
+                backup        = 'backupPrivateDnsZoneResourceId'
+                blob          = 'blobPrivateDnsZoneResourceId'
+                file          = 'filePrivateDnsZoneResourceId'
+                queue         = 'queuePrivateDnsZoneResourceId'
+                table         = 'tablePrivateDnsZoneResourceId'
+                vault         = 'vaultPrivateDnsZoneResourceId'
+                avdFeed       = 'avdFeedZoneId'
+                avdGlobalFeed = 'avdGlobalFeedZoneId'
+                websites      = 'websitesPrivateDnsZoneResourceId'
+            }
+            $parsedZoneParams = [ordered]@{}
+            if ($null -ne $existingZoneMap) {
+                foreach ($zKey in $fedAvdZoneParamMap.Keys) {
+                    if ($existingZoneMap.Contains($zKey) -and -not [string]::IsNullOrWhiteSpace([string]$existingZoneMap[$zKey])) {
+                        $zId = ([string]$existingZoneMap[$zKey]).Trim()
+                        $parsedZ = Test-ArmResourceIdSemantic -ResourceId $zId -ExpectedProviderAndType 'Microsoft.Network/privateDnsZones' -RepoRoot $RepoRoot
+                        if ($netRoSet.Contains($parsedZ.SubscriptionId)) {
+                            $dnsSubIsReadOnly = $true
+                            if ([string]::IsNullOrWhiteSpace($dnsSubId)) { $dnsSubId = $parsedZ.SubscriptionId }
+                        }
+                        elseif ($netApprovedSet.Count -gt 0 -and -not $netApprovedSet.Contains($parsedZ.SubscriptionId)) {
+                            throw "existingPrivateDnsZoneResourceIds.$zKey subscription '$($parsedZ.SubscriptionId)' is not in approvedSubscriptions."
+                        }
+                        $parsedZoneParams[$fedAvdZoneParamMap[$zKey]] = $zId
+                    }
+                }
+            }
+
             if ($null -ne $rgOv) {
                 if ($rgOv.Contains('vnetResourceGroupName') -and -not [string]::IsNullOrWhiteSpace([string]$rgOv['vnetResourceGroupName'])) {
                     & $setParam 'vnetResourceGroupName' ([string]$rgOv['vnetResourceGroupName'])
                 }
-                if ($rgOv.Contains('privateDNSZonesResourceGroupName') -and -not [string]::IsNullOrWhiteSpace([string]$rgOv['privateDNSZonesResourceGroupName'])) {
+                if (-not $dnsSubIsReadOnly -and $rgOv.Contains('privateDNSZonesResourceGroupName') -and -not [string]::IsNullOrWhiteSpace([string]$rgOv['privateDNSZonesResourceGroupName'])) {
                     & $setParam 'privateDNSZonesResourceGroupName' ([string]$rgOv['privateDNSZonesResourceGroupName'])
                 }
                 $otherNetRgs = @($rgOv.Keys | Where-Object { $_ -notin @('vnetResourceGroupName', 'privateDNSZonesResourceGroupName') -and -not [string]::IsNullOrWhiteSpace([string]$rgOv[$_]) })
@@ -5436,10 +5548,22 @@ function New-InertParametersFile {
                     & $emitNamingDiag "resourceGroupOverrides ($($otherNetRgs -join ', ')) are not supported by networking template."
                 }
             }
-            if ($Config.Contains('privateDnsZonesSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['privateDnsZonesSubscriptionId'])) {
-                $dnsSubId = [string]$Config['privateDnsZonesSubscriptionId']
-                if (-not $guidRx.IsMatch($dnsSubId)) { throw "Invalid privateDnsZonesSubscriptionId '$dnsSubId'." }
-                & $setParam 'privateDNSZonesSubscriptionId' $dnsSubId
+            if ($dnsSubIsReadOnly) {
+                Write-Warning "privateDnsZonesSubscriptionId '$dnsSubId' is in readOnlyPlatformSubscriptions; omitting cross-subscription Private DNS write parameters (privateDNSZonesSubscriptionId, zone IDs, linkPrivateDnsZonesToNewVnet). Central Private DNS A-record registration must be handled via Hub DINE policy or platform DNS admin."
+            }
+            else {
+                if (-not [string]::IsNullOrWhiteSpace($dnsSubId)) {
+                    & $setParam 'privateDNSZonesSubscriptionId' $dnsSubId
+                }
+                if ($parsedZoneParams.Count -gt 0) {
+                    foreach ($zParamName in $parsedZoneParams.Keys) {
+                        & $setParam $zParamName $parsedZoneParams[$zParamName]
+                    }
+                    $linkZones = if ($Config.Contains('linkPrivateDnsZonesToNewVnet') -and $null -ne $Config['linkPrivateDnsZonesToNewVnet']) {
+                        [bool]$Config['linkPrivateDnsZonesToNewVnet']
+                    } else { $true }
+                    & $setParam 'linkPrivateDnsZonesToNewVnet' $linkZones
+                }
             }
             if ($hasRtc) { & $emitNamingDiag 'namingConvention.resourceTypeCodes is not supported by networking template.' }
             if ($hasKvOverride) { & $emitNamingDiag 'namingConvention.keyVaultNameOverride is not supported by networking template.' }
@@ -6563,7 +6687,7 @@ function Invoke-FederalAvdStage {
         throw "Refusing stage '$Stage' deployment: targetSubscriptionId '$subId' is in readOnlyPlatformSubscriptions."
     }
     if ($Stage -eq 'networking' -and $Config.Contains('privateDnsZonesSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['privateDnsZonesSubscriptionId']) -and $roSet.Contains(([string]$Config['privateDnsZonesSubscriptionId']).Trim())) {
-        throw "Refusing stage 'networking' deployment: privateDnsZonesSubscriptionId '$($Config['privateDnsZonesSubscriptionId'])' is in readOnlyPlatformSubscriptions."
+        Write-Warning "Stage 'networking': privateDnsZonesSubscriptionId '$($Config['privateDnsZonesSubscriptionId'])' is in readOnlyPlatformSubscriptions; omitting cross-subscription Private DNS write parameters. Central Private DNS A-record registration must be handled via Hub DINE policy or platform DNS admin."
     }
     $isLabStage = [bool]$Config['isLab']
     if ($Config.Contains('monitoringSubscriptionId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['monitoringSubscriptionId']) -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true -and $Config['enableMonitoring'] -eq $true -and $roSet.Contains(([string]$Config['monitoringSubscriptionId']).Trim())) {
