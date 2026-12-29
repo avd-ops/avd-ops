@@ -2717,7 +2717,7 @@ function Export-MissionLzCafBinding {
         isLab                       = [bool]($Config['isLab'] -eq $true)
         profileName                 = "mlz-$($Config['identifier'])-$($Config['environmentAbbreviation'])"
         tenantId                    = $tenantId
-        approvedSubscriptions       = $c37Approved
+        approvedSubscriptions       = [string[]]@($c37Approved)
         connectivitySubscription    = [ordered]@{
             subscriptionId               = $subs.Hub
             readOnlyPlatformSubscription = $hubReadOnly

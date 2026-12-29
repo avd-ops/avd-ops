@@ -1366,6 +1366,28 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "required": [
+              "includeAvdBypassRoutes"
+            ],
+            "properties": {
+              "includeAvdBypassRoutes": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "defaultRouting"
+            ],
+            "properties": {
+              "defaultRouting": {
+                "const": "nva"
+              }
+            }
+          }
         }
       ]
     },

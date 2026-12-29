@@ -484,7 +484,9 @@ Describe 'Test-MissionLzConfig Validation Invariants' {
         $rCap.Valid | Should -BeFalse
         ($rCap.Errors -join "`n") | Should -Match 'unified 24h cap'
 
-        $rExtOk = Test-MissionLzConfig -Config (New-BaseMlzConfig @{ horizonHours = 48; teardownDeadlineUtc = '2026-12-30T22:00:00Z' }) `
+        $extCfg = New-BaseMlzConfig @{ horizonDays = 2; extendedDeadlineJustification = 'Multi-day AVD burn-in validation'; teardownDeadlineUtc = '2026-12-30T22:00:00Z' }
+        $extCfg.Remove('horizonHours')
+        $rExtOk = Test-MissionLzConfig -Config $extCfg `
             -AllowExtendedDeadline -ExtendedDeadlineJustification 'Multi-day AVD burn-in validation' -RepoRoot $script:TestRepoRoot -NowUtc $script:FixedNow
         $rExtOk.Valid | Should -BeTrue -Because ($rExtOk.Errors -join '; ')
 
@@ -532,7 +534,7 @@ Describe 'Test-MissionLzPreflight Checks' {
         Mock -ModuleName MissionLzDeploy Get-AzResourceProvider {
             @(
                 'Microsoft.Authorization','Microsoft.Compute','Microsoft.KeyVault','Microsoft.ManagedIdentity',
-                'Microsoft.Network','Microsoft.OperationalInsights','Microsoft.Insights','Microsoft.Security',
+                'Microsoft.Network','Microsoft.OperationalInsights','Microsoft.OperationsManagement','Microsoft.Insights','Microsoft.Security',
                 'Microsoft.Storage','Microsoft.PolicyInsights','Microsoft.Resources','Microsoft.SecurityInsights'
             ) | ForEach-Object { [pscustomobject]@{ ProviderNamespace = $_; RegistrationState = 'Registered' } }
         }

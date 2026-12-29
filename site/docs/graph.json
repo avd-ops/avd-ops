@@ -639,6 +639,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0077-missionlz-platform-landing-zone-and-c37-chaining.md",
+   "title": "0077. Adopt Azure/missionlz as the Platform/Hub Landing Zone layer via C37 chaining",
+   "url": "decisions/0077-missionlz-platform-landing-zone-and-c37-chaining.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -2961,6 +2968,26 @@
    "target": "decisions/0029-platform-release-standard.md"
   },
   {
+   "source": "decisions/0077-missionlz-platform-landing-zone-and-c37-chaining.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0077-missionlz-platform-landing-zone-and-c37-chaining.md",
+   "target": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md"
+  },
+  {
+   "source": "decisions/0077-missionlz-platform-landing-zone-and-c37-chaining.md",
+   "target": "decisions/0072-enhance-avd-design-engine-front-door.md"
+  },
+  {
+   "source": "decisions/0077-missionlz-platform-landing-zone-and-c37-chaining.md",
+   "target": "decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md"
+  },
+  {
+   "source": "decisions/0077-missionlz-platform-landing-zone-and-c37-chaining.md",
+   "target": "decisions/README.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -3267,6 +3294,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0076-automated-github-code-review-pilot.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0077-missionlz-platform-landing-zone-and-c37-chaining.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",

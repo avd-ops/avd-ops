@@ -95,4 +95,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0074](0074-unsigned-attested-release-posture-for-avd-current-state.md) | Unsigned, attested release posture for avd-current-state v2.0.0 | Accepted |
 | [0075](0075-outcome-first-mission-overview-and-swarm-ux-alignment.md) | Adopt outcome-first mission overview and swarm UX alignment for AVD Workbench and MCP | Accepted |
 | [0076](0076-automated-github-code-review-pilot.md) | Adopt selective, advisory GitHub Copilot PR review pilot for avd-ops | Accepted |
+| [0077](0077-missionlz-platform-landing-zone-and-c37-chaining.md) | Adopt Azure/missionlz as the Platform/Hub Landing Zone layer via C37 chaining | Accepted |
 <!-- END GENERATED: decision-index -->
