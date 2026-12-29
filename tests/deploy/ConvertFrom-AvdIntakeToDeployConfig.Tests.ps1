@@ -961,3 +961,147 @@ Describe 'PR #1 Option 2: Automated Lab CustomerManaged Default, Overrides, and 
         } | Should -Throw '*CustomerManaged*poc*'
     }
 }
+
+Describe 'Wave 2A: ConvertFrom-AvdIntakeToDeployConfig -ContractRoot Dual-Layout & Catalog Lock Parity' {
+    BeforeAll {
+        $script:ConvCrTemp = New-TestHardenedDir -Prefix 'avdops-convcr-'
+
+        function script:New-LockJson {
+            param(
+                [Parameter(Mandatory)][string]$TargetPath,
+                [Parameter(Mandatory)][string]$LockPath,
+                [Parameter(Mandatory)][string]$CatalogPathLabel
+            )
+            $rawBytes = [System.IO.File]::ReadAllBytes($TargetPath)
+            $shaHex = ([System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($rawBytes))).ToLowerInvariant()
+            $lockObj = [ordered]@{
+                schema      = 'avd-pricing-catalog-lock/v1'
+                catalogPath = $CatalogPathLabel
+                pricedAtUtc = '2026-12-29T16:30:00Z'
+                rawLfSha256 = "sha256:$shaHex"
+                bytes       = $rawBytes.LongLength
+            }
+            $lockJson = (($lockObj | ConvertTo-Json -Depth 4) -replace "`r`n", "`n") + "`n"
+            [System.IO.File]::WriteAllText($LockPath, $lockJson, [System.Text.UTF8Encoding]::new($false))
+        }
+
+        function script:New-ConverterContractRoot {
+            param(
+                [Parameter(Mandatory)][string]$RootDir,
+                [Parameter(Mandatory)][ValidateSet('repo', 'flat')][string]$Layout
+            )
+            $deployDest = if ($Layout -eq 'repo') { Join-Path $RootDir 'site/deploy' } else { $RootDir }
+            [void][System.IO.Directory]::CreateDirectory($deployDest)
+            foreach ($fn in @(
+                'deploy-contract.json',
+                'deploy-config.schema.json',
+                'deploy-checkpoint.schema.json',
+                'federalavd-handoff.schema.json',
+                'byo-deployer-handoff.schema.json',
+                'federalavd-schema-snapshot.json',
+                'retail-prices.snapshot.json',
+                'caf-binding.schema.json'
+            )) {
+                $rawLf = ([System.IO.File]::ReadAllText((Join-Path $script:RepoRoot "site/deploy/$fn"), [System.Text.UTF8Encoding]::new($false))) -replace "`r`n", "`n" -replace "`r", "`n"
+                [System.IO.File]::WriteAllText((Join-Path $deployDest $fn), $rawLf, [System.Text.UTF8Encoding]::new($false))
+            }
+            New-LockJson -TargetPath (Join-Path $deployDest 'deploy-contract.json') -LockPath (Join-Path $deployDest 'deploy-contract.lock.json') -CatalogPathLabel 'site/deploy/deploy-contract.json'
+            New-LockJson -TargetPath (Join-Path $deployDest 'retail-prices.snapshot.json') -LockPath (Join-Path $deployDest 'retail-prices.lock.json') -CatalogPathLabel 'site/deploy/retail-prices.snapshot.json'
+
+            if ($Layout -eq 'repo') {
+                $pricingDest = Join-Path $RootDir 'data/pricing'
+                [void][System.IO.Directory]::CreateDirectory($pricingDest)
+                $catLf = ([System.IO.File]::ReadAllText((Join-Path $script:RepoRoot 'data/pricing/retail-catalog.snapshot.json'), [System.Text.UTF8Encoding]::new($false))) -replace "`r`n", "`n" -replace "`r", "`n"
+                [System.IO.File]::WriteAllText((Join-Path $pricingDest 'retail-catalog.snapshot.json'), $catLf, [System.Text.UTF8Encoding]::new($false))
+                New-LockJson -TargetPath (Join-Path $pricingDest 'retail-catalog.snapshot.json') -LockPath (Join-Path $pricingDest 'retail-catalog.lock.json') -CatalogPathLabel 'data/pricing/retail-catalog.snapshot.json'
+            }
+        }
+    }
+
+    AfterAll {
+        if ($script:ConvCrTemp -and (Test-Path -LiteralPath $script:ConvCrTemp)) {
+            Remove-Item -LiteralPath $script:ConvCrTemp -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'compiles C19 + C37 bindings cleanly against both repo-shaped and flat -ContractRoot layouts and enforces fail-closed caf-binding and retail-catalog locks' {
+        $dir = Join-Path $script:ConvCrTemp 'cases'
+        [void](New-HardenedDirectory -Path $dir)
+
+        $repoCr = Join-Path $dir 'cr-repo'
+        $flatCr = Join-Path $dir 'cr-flat'
+        New-ConverterContractRoot -RootDir $repoCr -Layout 'repo'
+        New-ConverterContractRoot -RootDir $flatCr -Layout 'flat'
+
+        $intakePath = Write-IntakeJsonFile -Directory $dir -FileName 'intake.json' -Intake (New-ValidIntakeV2 -IdentityConstraints 'entra-only')
+        $orgBinding = [ordered]@{
+            schema                = 'avd-caf-binding/v1'
+            layer                 = 'org'
+            profileName           = 'contoso-org'
+            tenantId              = $script:TenantId
+            approvedSubscriptions = @($script:SubId)
+        }
+        $orgPath = Join-Path $dir 'org-caf.json'
+        [System.IO.File]::WriteAllText($orgPath, ((($orgBinding | ConvertTo-Json -Depth 6) -replace "`r`n", "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+
+        # 1. Repo-shaped -ContractRoot positive
+        $cfgRepo = & $script:ConverterScriptPath -Path $intakePath -OrgCafBindingPath $orgPath -AllowInRepo `
+            -TargetSubscriptionId $script:SubId -Location 'eastus2' -Identifier 'avdcr1' -VirtualMachineNamePrefix 'avdcr1' `
+            -TeardownDeadlineUtc '2027-01-03T04:00:00Z' -FederalAvdRef $script:PinnedSha40 -LabRunId 'lab-20261227-cr1' `
+            -NowUtc $script:FixedNow -IdentitySolution 'EntraKerberos-CloudOnly' -ContractRoot $repoCr
+        $cfgRepo['schema'] | Should -Be 'deploy-config/v2'
+
+        # 2. Flat vendored -ContractRoot positive (without retail-catalog.* present)
+        $cfgFlat = & $script:ConverterScriptPath -Path $intakePath -OrgCafBindingPath $orgPath -AllowInRepo `
+            -TargetSubscriptionId $script:SubId -Location 'eastus2' -Identifier 'avdcr2' -VirtualMachineNamePrefix 'avdcr2' `
+            -TeardownDeadlineUtc '2027-01-03T04:00:00Z' -FederalAvdRef $script:PinnedSha40 -LabRunId 'lab-20261227-cr2' `
+            -NowUtc $script:FixedNow -IdentitySolution 'EntraKerberos-CloudOnly' -ContractRoot $flatCr
+        $cfgFlat['schema'] | Should -Be 'deploy-config/v2'
+
+        # 3. Flat -ContractRoot missing caf-binding.schema.json fails closed
+        $flatNoCaf = Join-Path $dir 'cr-flat-nocaf'
+        New-ConverterContractRoot -RootDir $flatNoCaf -Layout 'flat'
+        Remove-Item -LiteralPath (Join-Path $flatNoCaf 'caf-binding.schema.json') -Force
+        {
+            & $script:ConverterScriptPath -Path $intakePath -AllowInRepo `
+                -TenantId $script:TenantId -TargetSubscriptionId $script:SubId -ApprovedSubscriptions @($script:SubId) `
+                -Location 'eastus2' -Identifier 'avdcr3' -VirtualMachineNamePrefix 'avdcr3' `
+                -TeardownDeadlineUtc '2027-01-03T04:00:00Z' -FederalAvdRef $script:PinnedSha40 -LabRunId 'lab-20261227-cr3' `
+                -NowUtc $script:FixedNow -IdentitySolution 'EntraKerberos-CloudOnly' -ContractRoot $flatNoCaf
+        } | Should -Throw '*caf-binding.schema.json*'
+
+        # 4. Repo-shaped -ContractRoot missing retail-catalog.* fails closed when -PricesPath is omitted
+        $repoNoCat = Join-Path $dir 'cr-repo-nocat'
+        New-ConverterContractRoot -RootDir $repoNoCat -Layout 'repo'
+        Remove-Item -LiteralPath (Join-Path $repoNoCat 'data/pricing/retail-catalog.lock.json') -Force
+        Remove-Item -LiteralPath (Join-Path $repoNoCat 'data/pricing/retail-catalog.snapshot.json') -Force
+        {
+            & $script:ConverterScriptPath -Path $intakePath -AllowInRepo `
+                -TenantId $script:TenantId -TargetSubscriptionId $script:SubId -ApprovedSubscriptions @($script:SubId) `
+                -Location 'eastus2' -Identifier 'avdcr4' -VirtualMachineNamePrefix 'avdcr4' `
+                -TeardownDeadlineUtc '2027-01-03T04:00:00Z' -FederalAvdRef $script:PinnedSha40 -LabRunId 'lab-20261227-cr4' `
+                -NowUtc $script:FixedNow -IdentitySolution 'EntraKerberos-CloudOnly' -ContractRoot $repoNoCat
+        } | Should -Throw '*E_CATALOG_INTEGRITY*'
+
+        # 5. Flat -ContractRoot with tampered retail-catalog.lock.json fails closed
+        $flatBadCat = Join-Path $dir 'cr-flat-badcat'
+        New-ConverterContractRoot -RootDir $flatBadCat -Layout 'flat'
+        $catSnapSrc = ([System.IO.File]::ReadAllText((Join-Path $script:RepoRoot 'data/pricing/retail-catalog.snapshot.json'), [System.Text.UTF8Encoding]::new($false))) -replace "`r`n", "`n" -replace "`r", "`n"
+        [System.IO.File]::WriteAllText((Join-Path $flatBadCat 'retail-catalog.snapshot.json'), $catSnapSrc, [System.Text.UTF8Encoding]::new($false))
+        $badCatLock = [ordered]@{
+            schema      = 'avd-pricing-catalog-lock/v1'
+            catalogPath = 'retail-catalog.snapshot.json'
+            pricedAtUtc = '2026-12-29T16:30:00Z'
+            rawLfSha256 = 'sha256:' + ('0' * 64)
+            bytes       = 10
+        }
+        [System.IO.File]::WriteAllText((Join-Path $flatBadCat 'retail-catalog.lock.json'), ((($badCatLock | ConvertTo-Json -Depth 4) -replace "`r`n", "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+        {
+            & $script:ConverterScriptPath -Path $intakePath -AllowInRepo `
+                -TenantId $script:TenantId -TargetSubscriptionId $script:SubId -ApprovedSubscriptions @($script:SubId) `
+                -Location 'eastus2' -Identifier 'avdcr5' -VirtualMachineNamePrefix 'avdcr5' `
+                -TeardownDeadlineUtc '2027-01-03T04:00:00Z' -FederalAvdRef $script:PinnedSha40 -LabRunId 'lab-20261227-cr5' `
+                -NowUtc $script:FixedNow -IdentitySolution 'EntraKerberos-CloudOnly' -ContractRoot $flatBadCat
+        } | Should -Throw '*E_CATALOG_INTEGRITY*'
+    }
+}

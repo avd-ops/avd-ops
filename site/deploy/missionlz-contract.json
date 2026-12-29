@@ -157,6 +157,19 @@
       "10.0.140.0/23"
     ]
   },
+  "safeLimits": {
+    "maxJsonBytes": 524288,
+    "maxJsonDepth": 12,
+    "maxEstimateUsdSanity": 100000,
+    "snapshotWarnDays": 30,
+    "livePriceTtlMinutes": 60,
+    "maxLivePricePages": 5,
+    "maxLivePriceRequests": 60,
+    "livePriceBudgetSeconds": 60,
+    "ceilingMonthDays": 31,
+    "ceilingMonthHours": 744,
+    "regexTimeoutMs": 100
+  },
   "avdFirewallRulePresets": {
     "ruleCollectionGroupName": "AVD-WorkloadCollectionGroup",
     "ruleCollectionGroupPriority": 200,
@@ -456,7 +469,21 @@
       "category": "standing",
       "billingAggregation": "standingHourly",
       "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "firewallCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Azure Firewall",
+        "skuName": "Standard",
+        "meterName": "Standard Deployment",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 1.0,
       "note": "Azure Firewall Standard deployment hourly meter"
     },
     {
@@ -464,7 +491,21 @@
       "category": "standing",
       "billingAggregation": "standingHourly",
       "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "firewallCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Azure Firewall",
+        "skuName": "Premium",
+        "meterName": "Premium Deployment",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 1.5,
       "note": "Azure Firewall Premium deployment hourly meter"
     },
     {
@@ -472,7 +513,21 @@
       "category": "usage",
       "billingAggregation": "usageDaily",
       "unit": "1 GB",
+      "allowedUnits": [
+        "1 GB"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "firewallDataProcessedGb",
+      "quantityPeriod": "month",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Azure Firewall",
+        "skuName": "Standard",
+        "meterName": "Standard Data Processed",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.01,
       "note": "Azure Firewall data processed per GB"
     },
     {
@@ -480,7 +535,21 @@
       "category": "standing",
       "billingAggregation": "standingHourly",
       "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "bastionCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Azure Bastion",
+        "skuName": "Standard",
+        "meterName": "Standard Gateway",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.1,
       "note": "Azure Bastion Standard gateway hourly meter"
     },
     {
@@ -488,7 +557,21 @@
       "category": "standing",
       "billingAggregation": "standingHourly",
       "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "vpnGatewayCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "VPN Gateway",
+        "skuName": "VpnGw2",
+        "meterName": "VpnGw2",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.3,
       "note": "VPN Gateway VpnGw2 hourly meter (active-active uses 2 public IPs)"
     },
     {
@@ -496,7 +579,21 @@
       "category": "standing",
       "billingAggregation": "standingHourly",
       "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "vpnGatewayCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "VPN Gateway",
+        "skuName": "VpnGw3",
+        "meterName": "VpnGw3",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.9,
       "note": "VPN Gateway VpnGw3 hourly meter"
     },
     {
@@ -504,7 +601,20 @@
       "category": "standing",
       "billingAggregation": "standingHourly",
       "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "s2sConnectionCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "VPN Gateway",
+        "meterName": "S2S Connection",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.01,
       "note": "Site-to-Site VPN connection hourly meter"
     },
     {
@@ -512,7 +622,22 @@
       "category": "standing",
       "billingAggregation": "standingHourly",
       "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "publicIpCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Virtual Network",
+        "productName": "IP Addresses",
+        "skuName": "Standard",
+        "meterName": "Standard IPv4 Static Public IP",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.003,
       "note": "Standard Static IPv4 Public IP hourly meter (client, mgmt, optional additionalFwPipCount, Bastion, VPN GW)"
     },
     {
@@ -520,7 +645,22 @@
       "category": "standing",
       "billingAggregation": "standingHourly",
       "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "natGatewayPrefixIpCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Virtual Network",
+        "productName": "Public IP Prefix",
+        "skuName": "Standard",
+        "meterName": "Standard Static IP Addresses",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.003,
       "note": "Standard Public IP Prefix per-IP hourly meter multiplied by prefix IP count (/31=2, /30=4, /29=8, /28=16)"
     },
     {
@@ -528,39 +668,247 @@
       "category": "standing",
       "billingAggregation": "standingHourly",
       "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "natGatewayCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "NAT Gateway",
+        "skuName": "Standard",
+        "meterName": "Standard Gateway",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.02,
       "note": "Standard NAT Gateway hourly meter"
+    },
+    {
+      "meterKey": "natGateway:DataProcessed",
+      "category": "usage",
+      "billingAggregation": "usageDaily",
+      "unit": "1 GB",
+      "allowedUnits": [
+        "1 GB"
+      ],
+      "billingUnitQuantity": 1,
+      "quantitySource": "natGatewayDataProcessedGb",
+      "quantityPeriod": "month",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "NAT Gateway",
+        "skuName": "Standard",
+        "meterName": "Standard Data Processed",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.01,
+      "note": "NAT Gateway per-GB data processing"
     },
     {
       "meterKey": "privateEndpoint:Standard",
       "category": "standing",
       "billingAggregation": "standingHourly",
       "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "privateEndpointCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Virtual Network",
+        "productName": "Virtual Network Private Link",
+        "skuName": "Standard",
+        "meterName": "Standard Private Endpoint",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.005,
       "note": "Private Endpoint hourly meter (14 minimal Core PEs)"
+    },
+    {
+      "meterKey": "privateEndpoint:DataProcessed",
+      "category": "usage",
+      "billingAggregation": "usageDaily",
+      "unit": "1 GB",
+      "allowedUnits": [
+        "1 GB"
+      ],
+      "billingUnitQuantity": 1,
+      "quantitySource": "privateEndpointDataProcessedGb",
+      "quantityPeriod": "month",
+      "tierMode": "graduated",
+      "armFilterSpec": {
+        "serviceName": "Virtual Network",
+        "productName": "Virtual Network Private Link",
+        "skuName": "Standard",
+        "meterName": "Standard Data Processed - Ingress",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.005,
+      "note": "Private Endpoint per-GB data processing"
     },
     {
       "meterKey": "privateDnsZone:Zone",
       "category": "standing",
       "billingAggregation": "fixedMonthly",
       "unit": "1/Month",
+      "allowedUnits": [
+        "1/Month",
+        "1"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "privateDnsZoneCount",
+      "quantityPeriod": "month",
+      "tierMode": "graduated",
+      "armFilterSpec": {
+        "serviceName": "Azure DNS",
+        "productName": "Azure DNS",
+        "skuName": "Private",
+        "meterName": "Private Zone",
+        "armRegionSource": "empty",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.25,
       "note": "Private DNS zone monthly meter (first 25 tier, 15 zones)"
+    },
+    {
+      "meterKey": "privateDns:Queries",
+      "category": "usage",
+      "billingAggregation": "usageDaily",
+      "unit": "1M",
+      "allowedUnits": [
+        "1M"
+      ],
+      "billingUnitQuantity": 1000000,
+      "quantitySource": "privateDnsQueryCount",
+      "quantityPeriod": "month",
+      "tierMode": "graduated",
+      "armFilterSpec": {
+        "serviceName": "Azure DNS",
+        "productName": "Azure DNS",
+        "skuName": "Private",
+        "meterName": "Private Queries",
+        "armRegionSource": "empty",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.2,
+      "note": "Private DNS queries per million"
     },
     {
       "meterKey": "logAnalytics:PerGB2018",
       "category": "usage",
       "billingAggregation": "usageDaily",
       "unit": "1 GB",
+      "allowedUnits": [
+        "1 GB"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "logAnalyticsIngestionGb",
+      "quantityPeriod": "month",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Log Analytics",
+        "skuName": "Analytics Logs",
+        "meterName": "Analytics Logs Data Ingestion",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 2.0,
       "note": "Log Analytics Pay-as-you-go ingestion per GB"
+    },
+    {
+      "meterKey": "logAnalytics:ExtendedRetention",
+      "category": "usage",
+      "billingAggregation": "usageMonthly",
+      "unit": "1 GB/Month",
+      "allowedUnits": [
+        "1 GB/Month",
+        "1 GB"
+      ],
+      "billingUnitQuantity": 1,
+      "quantitySource": "logAnalyticsExtendedRetentionGb",
+      "quantityPeriod": "month",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Log Analytics",
+        "skuName": "Analytics Logs",
+        "meterName": "Analytics Logs Data Retention",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.1,
+      "note": "Log Analytics retention beyond 31 included days"
+    },
+    {
+      "meterKey": "logAnalytics:BasicAuxQuery",
+      "category": "usage",
+      "billingAggregation": "usageDaily",
+      "unit": "1 GB",
+      "allowedUnits": [
+        "1 GB"
+      ],
+      "billingUnitQuantity": 1,
+      "quantitySource": "logAnalyticsBasicAuxQueryGb",
+      "quantityPeriod": "month",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Azure Monitor",
+        "skuName": "Search Queries",
+        "meterName": "Search Queries Scanned",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.005,
+      "note": "Log Analytics Basic/Auxiliary log scan query charge"
+    },
+    {
+      "meterKey": "dcr:DropProcessing",
+      "category": "usage",
+      "billingAggregation": "usageDaily",
+      "unit": "1 GB",
+      "allowedUnits": [
+        "1 GB"
+      ],
+      "billingUnitQuantity": 1,
+      "quantitySource": "dcrDropProcessingGb",
+      "quantityPeriod": "month",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Azure Monitor",
+        "skuName": "Logs emitted AzMon pipeline",
+        "meterName": "Logs emitted AzMon pipeline Data Emitted",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.05,
+      "note": "Data Collection Rule >50% drop ingestion processing charge"
     },
     {
       "meterKey": "sentinel:PerGB",
       "category": "usage",
       "billingAggregation": "usageDaily",
       "unit": "1 GB",
+      "allowedUnits": [
+        "1 GB"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "sentinelIngestionGb",
+      "quantityPeriod": "month",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Sentinel",
+        "skuName": "Pay-as-you-go",
+        "meterName": "Pay-as-you-go Analysis",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 2.0,
       "note": "Microsoft Sentinel Pay-as-you-go analysis per GB"
     },
     {
@@ -568,7 +916,21 @@
       "category": "usage",
       "billingAggregation": "usageDaily",
       "unit": "1 GB",
+      "allowedUnits": [
+        "1 GB"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "flowLogsGb",
+      "quantityPeriod": "month",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Network Watcher",
+        "skuName": "Standard",
+        "meterName": "Standard VNet Flow Logs Collected",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.01,
       "note": "Network Watcher VNet Flow Logs collected per GB"
     },
     {
@@ -576,15 +938,89 @@
       "category": "usage",
       "billingAggregation": "usageDaily",
       "unit": "1 GB",
+      "allowedUnits": [
+        "1 GB"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "trafficAnalyticsGb",
+      "quantityPeriod": "month",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Network Watcher",
+        "skuName": "Standard",
+        "meterName": "Standard Traffic Analytics Processing",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 1.0,
       "note": "Network Watcher Traffic Analytics processed per GB"
+    },
+    {
+      "meterKey": "trafficAnalytics:PerGB10Min",
+      "category": "usage",
+      "billingAggregation": "usageDaily",
+      "unit": "1 GB",
+      "allowedUnits": [
+        "1 GB"
+      ],
+      "billingUnitQuantity": 1,
+      "quantitySource": "trafficAnalyticsGb",
+      "quantityPeriod": "month",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Network Watcher",
+        "skuName": "Standard",
+        "meterName": "Standard Traffic Analytics Processing at 10-Minute Interval",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 2.0,
+      "note": "Network Watcher Traffic Analytics 10-minute interval processed per GB"
+    },
+    {
+      "meterKey": "network:InterAzEgress",
+      "category": "usage",
+      "billingAggregation": "usageDaily",
+      "unit": "1 GB",
+      "allowedUnits": [
+        "1 GB"
+      ],
+      "billingUnitQuantity": 1,
+      "quantitySource": "networkInterAzEgressGb",
+      "quantityPeriod": "month",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Bandwidth",
+        "productName": "Rtn Preference: MGN",
+        "skuName": "Standard",
+        "meterName": "Standard Inter-Availability Zone Data Transfer Out",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.0,
+      "note": "Inter-AZ and VNet peering egress transfer"
     },
     {
       "meterKey": "storage:LRS",
       "category": "usage",
       "billingAggregation": "usageMonthly",
       "unit": "1 GB/Month",
+      "allowedUnits": [
+        "1 GB/Month"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "diagStorageGb",
+      "quantityPeriod": "month",
+      "tierMode": "graduated",
+      "armFilterSpec": {
+        "serviceName": "Storage",
+        "productName": "General Block Blob v2",
+        "skuName": "Hot LRS",
+        "meterName": "Hot LRS Data Stored",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.01,
       "note": "Diagnostic storage account Hot LRS capacity (lab default)"
     },
     {
@@ -592,7 +1028,22 @@
       "category": "usage",
       "billingAggregation": "usageMonthly",
       "unit": "1 GB/Month",
+      "allowedUnits": [
+        "1 GB/Month"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "diagStorageGb",
+      "quantityPeriod": "month",
+      "tierMode": "graduated",
+      "armFilterSpec": {
+        "serviceName": "Storage",
+        "productName": "General Block Blob v2",
+        "skuName": "Hot GRS",
+        "meterName": "Hot GRS Data Stored",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.02,
       "note": "Diagnostic storage account Hot GRS capacity (prod default)"
     },
     {
@@ -600,7 +1051,22 @@
       "category": "standing",
       "billingAggregation": "fixedMonthly",
       "unit": "1/Month",
+      "allowedUnits": [
+        "1/Month",
+        "1"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "hsmKeyCount",
+      "quantityPeriod": "month",
+      "tierMode": "graduated",
+      "armFilterSpec": {
+        "serviceName": "Key Vault",
+        "skuName": "Premium",
+        "meterName": "Premium HSM-protected Advanced Key",
+        "armRegionSource": "Global",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 3.0,
       "note": "Key Vault Premium RSA-HSM 4096 key monthly meter"
     },
     {
@@ -608,7 +1074,20 @@
       "category": "active",
       "billingAggregation": "activeHourly",
       "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "d2sv3VmCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Virtual Machines",
+        "armSkuNameTemplate": "Standard_D2s_v3",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.05,
       "note": "ADDS domain controllers and Linux jumpbox compute hourly meter"
     },
     {
@@ -616,7 +1095,20 @@
       "category": "active",
       "billingAggregation": "activeHourly",
       "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "ds1v2VmCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Virtual Machines",
+        "armSkuNameTemplate": "Standard_DS1_v2",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.04,
       "note": "Windows jumpbox compute hourly meter"
     },
     {
@@ -624,7 +1116,20 @@
       "category": "burst",
       "billingAggregation": "oneTimeBurstHour",
       "unit": "1 Hour",
+      "allowedUnits": [
+        "1 Hour"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "cmkTempVmCount",
+      "quantityPeriod": "hour",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Virtual Machines",
+        "armSkuNameTemplate": "Standard_D2ds_v5",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 0.05,
       "note": "Temporary CMK Windows Server 2022 Core VM burst allowance (up to 3 VMs across hub, jumpbox, and ADDS)"
     },
     {
@@ -632,7 +1137,22 @@
       "category": "standing",
       "billingAggregation": "fixedMonthly",
       "unit": "1/Month",
+      "allowedUnits": [
+        "1/Month"
+      ],
+      "billingUnitQuantity": 1,
       "quantitySource": "p10DiskCount",
+      "quantityPeriod": "month",
+      "tierMode": "flat",
+      "armFilterSpec": {
+        "serviceName": "Storage",
+        "productName": "Premium SSD Managed Disks",
+        "skuName": "P10 LRS",
+        "meterName": "P10 LRS Disk",
+        "armRegionSource": "configRegion",
+        "priceType": "Consumption"
+      },
+      "minFloorUsd": 10.0,
       "note": "128 GiB Premium SSD P10 managed disk (ADDS data disks and CMK OS disk burst)"
     }
   ]

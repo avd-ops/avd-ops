@@ -30,6 +30,18 @@ BANNED_TERMS_RE = re.compile(
 )
 
 BLOCKED_OVERRIDE_SCHEMA = "avd-pricing-overrides/v1"
+EXPORT_POLICY_TEXT_PATTERNS = (
+    (re.compile(r"avd-pricing-overrides/v1", re.IGNORECASE), "schema 'avd-pricing-overrides/v1' marker detected"),
+    (re.compile(r'["\']?exportable["\']?\s*[:=]\s*false\b', re.IGNORECASE), "exportable=false marker detected"),
+    (
+        re.compile(r'["\']?customOverridesApplied["\']?\s*[:=]\s*true\b', re.IGNORECASE),
+        "customOverridesApplied=true marker detected",
+    ),
+    (
+        re.compile(r'["\']?exportMode["\']?\s*[:=]\s*["\']?local-attach\b', re.IGNORECASE),
+        "exportMode=local-attach marker detected",
+    ),
+)
 
 ALLOWED_EMAILS = {
     "nickprignano@users.noreply.github.com",
@@ -98,11 +110,15 @@ def scan_text(text: str, *, allow_doc_placeholders: bool = False) -> list[str]:
 
 
 def _scan_export_policy_violations(obj: Any, path: str = "$") -> list[str]:
-    """Recursively reject ``exportable: false`` and ``avd-pricing-overrides/v1`` payloads."""
+    """Recursively reject ``exportable: false``, ``customOverridesApplied: true``, ``local-attach``, and override schemas."""
     findings: list[str] = []
     if isinstance(obj, dict):
         if obj.get("exportable") is False:
             findings.append(f"{path}: exportable=false payload refused")
+        if obj.get("customOverridesApplied") is True:
+            findings.append(f"{path}: customOverridesApplied=true payload refused")
+        if obj.get("exportMode") == "local-attach":
+            findings.append(f"{path}: exportMode='local-attach' payload refused")
         if obj.get("schema") == BLOCKED_OVERRIDE_SCHEMA:
             findings.append(f"{path}: schema '{BLOCKED_OVERRIDE_SCHEMA}' refused")
         for key, value in obj.items():
@@ -110,6 +126,15 @@ def _scan_export_policy_violations(obj: Any, path: str = "$") -> list[str]:
     elif isinstance(obj, (list, tuple)):
         for idx, item in enumerate(obj):
             findings.extend(_scan_export_policy_violations(item, f"{path}[{idx}]"))
+    return findings
+
+
+def _scan_export_policy_text(text: str) -> list[str]:
+    """Scan raw non-JSON or malformed text for local-only override/export policy markers."""
+    findings: list[str] = []
+    for pattern, label in EXPORT_POLICY_TEXT_PATTERNS:
+        if pattern.search(text):
+            findings.append(label)
     return findings
 
 
@@ -124,6 +149,8 @@ def assert_clean_payload(payload: Any, context: str = "payload") -> None:
             parsed = None
         if parsed is not None:
             findings.extend(_scan_export_policy_violations(parsed))
+        else:
+            findings.extend(_scan_export_policy_text(payload))
     else:
         findings.extend(_scan_export_policy_violations(payload))
         serialized = json.dumps(payload, sort_keys=True)
@@ -138,6 +165,7 @@ def assert_clean_file(path: pathlib.Path, *, allow_doc_placeholders: bool = Fals
     """Scan a file on disk and raise :class:`RedactionViolationError` if any violation is found."""
     text = path.read_text(encoding="utf-8")
     findings: list[str] = []
+    parsed = None
     if path.suffix.lower() == ".json":
         try:
             parsed = json.loads(text)
@@ -145,6 +173,8 @@ def assert_clean_file(path: pathlib.Path, *, allow_doc_placeholders: bool = Fals
             parsed = None
         if parsed is not None:
             findings.extend(_scan_export_policy_violations(parsed))
+    if parsed is None and not allow_doc_placeholders:
+        findings.extend(_scan_export_policy_text(text))
     findings.extend(scan_text(text, allow_doc_placeholders=allow_doc_placeholders))
     if findings:
         raise RedactionViolationError(

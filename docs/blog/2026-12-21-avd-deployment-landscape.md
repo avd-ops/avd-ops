@@ -19,6 +19,8 @@ When Microsoft launched WVD (now AVD) and folded access rights and multi-session
 
 > **Neutrality note:** Third-party product names and trademarks belong to their respective owners and are used here strictly for neutral identification, with no endorsement, affiliation, support, or SLA implied. If you disagree with something, think a vendor is missing, or spotted a status change, open an issue on [GitHub](https://github.com/avd-ops/avd-ops/issues), or send me a note via my [contact form](https://prignano.ai/contact) if you are not on GitHub.
 
+> **Update (December 29, 2026):** Under [ADR 0078](../docs/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.html), `avd-landing-zone` returned to `active` status as an AI-assisted front door coordinating `Azure/missionlz`, `Azure/FederalAVD`, and non-Azure `planes/` overlays—legacy root Bicep stays frozen/retired and we still do not build a competing deployer. The 61-solution table below remains pinned to the December 21 `avd-assess` snapshot pending a separate catalog sync PR in `avd-assess`.
+
 ## Landscape series reading guide
 
 This hub introduces the five-tier model and 61-solution catalog; use the companion deep dives below for architecture, licensing, pricing, and sovereign-cloud specifics.
@@ -55,7 +57,7 @@ Native **Automated Host Pools** (Session Host Configuration and Dynamic Autoscal
 
 ### Azure/FederalAVD is planned to become AVD Accelerator v2
 
-Microsoft's open proposal in [`Azure/avdaccelerator#877`](https://github.com/Azure/avdaccelerator/issues/877) plans to freeze the legacy monolithic release and import [`Azure/FederalAVD`](https://github.com/Azure/FederalAVD)'s modular engine as the next major version. It skips trying to build a brittle parameter translator from v1, supports four clouds (Commercial, Government, Secret, Top Secret), five identity models, and nine standalone add-ons, and is upfront about what is and isn't turned on by default.
+Microsoft's open proposal in [`Azure/avdaccelerator#877`](https://github.com/Azure/avdaccelerator/issues/877) calls this *"a new major generation"* (our shorthand here: **AVD Accelerator v2**), planning to freeze the legacy monolithic release and import [`Azure/FederalAVD`](https://github.com/Azure/FederalAVD)'s modular engine as the next major version. It skips trying to build a brittle parameter translator from v1, supports four clouds (Commercial, Government, Secret, Top Secret), five identity models, and nine standalone add-ons, and is upfront about what is and isn't turned on by default.
 
 ### Why avd-ops stopped building competing IaC
 

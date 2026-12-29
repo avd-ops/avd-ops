@@ -108,6 +108,12 @@ Optional hardened local directory containing checkpoint-hmac.key used for signin
 .PARAMETER LabSubscriptionsPath
 Optional local path to an out-of-band lab subscription allowlist file checked by Test-IsLabSubscription before Teardown -Execute.
 
+.PARAMETER LivePricing
+Queries live Azure Retail Prices API (Commercial only, with automatic snapshot fallback) instead of the pinned snapshot.
+
+.PARAMETER ContractRoot
+Optional root directory containing vendored deploy contracts, JSON schemas, snapshots, and SHA-256 lockfiles (supports repo-shaped or flat layout).
+
 .EXAMPLE
 pwsh -NoProfile -File scripts/deploy/Invoke-MissionLzDeploy.ps1 -ConfigFile C:\avd-runs\mlz-lab\missionlz-config.json -EstimateOnly
 
@@ -243,7 +249,16 @@ param(
     [string]$HmacKeyDirectory,
 
     [Parameter(ParameterSetName = 'Teardown')]
-    [string]$LabSubscriptionsPath
+    [string]$LabSubscriptionsPath,
+
+    [Parameter(ParameterSetName = 'Interactive')]
+    [Parameter(ParameterSetName = 'Config')]
+    [Parameter(ParameterSetName = 'Resume')]
+    [Parameter(ParameterSetName = 'Pause')]
+    [switch]$LivePricing,
+
+    [Parameter()]
+    [string]$ContractRoot
 )
 
 Set-StrictMode -Version Latest
@@ -298,6 +313,8 @@ try {
         ResumePaused                  = $ResumePaused
         HmacKeyDirectory              = $HmacKeyDirectory
         LabSubscriptionsPath          = $LabSubscriptionsPath
+        LivePricing                   = $LivePricing
+        ContractRoot                  = $ContractRoot
         DebugRequested                = $debugRequested
     }
 

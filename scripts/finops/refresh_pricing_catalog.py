@@ -31,7 +31,9 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import re
+import stat
 import sys
 import time
 import urllib.error
@@ -46,6 +48,7 @@ CONTRACT_PATH = ROOT / "site" / "deploy" / "deploy-contract.json"
 DEFAULT_CATALOG_PATH = ROOT / "data" / "pricing" / "retail-catalog.snapshot.json"
 DEFAULT_LOCK_PATH = ROOT / "data" / "pricing" / "retail-catalog.lock.json"
 DEFAULT_DEPLOY_SNAPSHOT_PATH = ROOT / "site" / "deploy" / "retail-prices.snapshot.json"
+DEFAULT_DEPLOY_LOCK_PATH = ROOT / "site" / "deploy" / "retail-prices.lock.json"
 
 ALLOWED_HOST = "prices.azure.com"
 PUBLIC_PRICES_ENDPOINT = "https://prices.azure.com/api/retail/prices"
@@ -60,6 +63,8 @@ MAX_LIVE_PRICE_PAGES = 5
 MAX_LIVE_PRICE_REQUESTS = 60
 LIVE_PRICE_BUDGET_SECONDS = 60.0
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+MAX_CATALOG_BYTES = 8 * 1024 * 1024
+MAX_LOCK_BYTES = 524288
 TIMEOUT_SECONDS = 20
 DEFAULT_MAX_SANITY = 100000.0
 DEFAULT_SNAPSHOT_WARN_DAYS = 30
@@ -639,15 +644,33 @@ def build_lock_document(
     }
 
 
+def _assert_safe_regular_file(path: Path, max_bytes: int, label: str) -> None:
+    """Reject symlinks (target or existing ancestors), non-regular files, and oversized files before reading."""
+    raw_p = Path(os.path.abspath(str(path)))
+    for candidate in (raw_p, *raw_p.parents):
+        if candidate == candidate.anchor or str(candidate) == candidate.anchor:
+            continue
+        if candidate.is_symlink() or os.path.islink(str(candidate)):
+            raise CatalogIntegrityError(f"Symlink rejected for {label}: {candidate}")
+    try:
+        st = raw_p.lstat()
+    except OSError as exc:
+        raise CatalogIntegrityError(f"{label} not found or unreadable: {path}") from exc
+    if not stat.S_ISREG(st.st_mode):
+        raise CatalogIntegrityError(f"Non-regular file rejected for {label}: {path}")
+    if st.st_size > max_bytes:
+        raise CatalogIntegrityError(
+            f"{label} size {st.st_size} exceeds cap {max_bytes}: {path}"
+        )
+
+
 def validate_catalog_lock(
     catalog_path: Path,
     lock_path: Path,
 ) -> tuple[bytes, dict[str, Any]]:
     """Verify raw LF-UTF-8 byte length and SHA-256 against external lockfile BEFORE json.loads()."""
-    if not lock_path.is_file():
-        raise CatalogIntegrityError(f"Lockfile not found: {lock_path}")
-    if not catalog_path.is_file():
-        raise CatalogIntegrityError(f"Catalog file not found: {catalog_path}")
+    _assert_safe_regular_file(lock_path, MAX_LOCK_BYTES, "lockfile")
+    _assert_safe_regular_file(catalog_path, MAX_CATALOG_BYTES, "catalog file")
 
     lock_obj = parse_json_strict(lock_path.read_bytes(), label=str(lock_path.name))
     if not isinstance(lock_obj, dict):
@@ -1012,8 +1035,20 @@ def _validate_region_entry(
             for tier_k in ("standard", "premium", "ultra", "flexible", "flexibleThroughput"):
                 if tier_k in anf:
                     tier_v = anf[tier_k]
-                    if is_unpriced_wrapper(tier_v) or ("value" in tier_v and isinstance(tier_v, dict)):
-                        errors.extend(validate_one_of_meter(tier_v, f"{region_id}.profileStorage.anf.{tier_k}", max_sanity=max_sanity))
+                    if not isinstance(tier_v, dict):
+                        errors.append(
+                            f"{region_id}.profileStorage.anf.{tier_k}: expected oneOf meter object, got {type(tier_v).__name__}"
+                        )
+                    else:
+                        errors.extend(
+                            validate_one_of_meter(
+                                tier_v,
+                                f"{region_id}.profileStorage.anf.{tier_k}",
+                                max_sanity=max_sanity,
+                                expected_unit="perHour",
+                                expected_semantics="hourly",
+                            )
+                        )
         for storage_family, pval in prof.items():
             if storage_family == "anf":
                 continue
@@ -1024,6 +1059,29 @@ def _validate_region_entry(
                             errors.extend(validate_one_of_meter(mval, f"{region_id}.profileStorage.{storage_family}.{meter_field}", max_sanity=max_sanity))
                         else:
                             errors.extend(_validate_nonneg_number(mval, f"{region_id}.profileStorage.{storage_family}.{meter_field}", max_sanity))
+                if storage_family.startswith("filesProvisionedV2Ssd"):
+                    expected_baseline = {
+                        "freeIopsBase": 3000,
+                        "freeIopsPerGiB": 0,
+                        "freeThroughputBaseMibps": 100,
+                        "freeThroughputPerGiBMibps": 0,
+                    }
+                elif storage_family.startswith("filesProvisionedV2Hdd"):
+                    expected_baseline = {
+                        "freeIopsBase": 0,
+                        "freeIopsPerGiB": 0,
+                        "freeThroughputBaseMibps": 0,
+                        "freeThroughputPerGiBMibps": 0,
+                    }
+                else:
+                    expected_baseline = None
+                if expected_baseline is not None:
+                    for bk, bv in expected_baseline.items():
+                        actual = pval.get(bk)
+                        if isinstance(actual, bool) or actual != bv:
+                            errors.append(
+                                f"{region_id}.profileStorage.{storage_family}.{bk}: expected {bv}, got {actual!r}"
+                            )
 
     return errors
 
@@ -1031,6 +1089,8 @@ def _validate_region_entry(
 def emit_deploy_snapshot(
     catalog: dict[str, Any],
     deploy_snapshot_path: Path,
+    *,
+    deploy_lock_path: Path | None = None,
 ) -> dict[str, Any]:
     """Emit FORBIDDEN_METER_PREFIXES-stripped federalavd-retail-prices/v1 compatibility snapshot."""
     meta = catalog.get("deploySnapshotMeta") or {}
@@ -1068,7 +1128,19 @@ def emit_deploy_snapshot(
         ),
         "items": filtered_items,
     }
-    write_lf_utf8(deploy_snapshot_path, snapshot)
+    raw_bytes = write_lf_utf8(deploy_snapshot_path, snapshot)
+    target_lock = deploy_lock_path
+    if target_lock is None and deploy_snapshot_path.resolve() == DEFAULT_DEPLOY_SNAPSHOT_PATH.resolve():
+        target_lock = DEFAULT_DEPLOY_LOCK_PATH
+    if target_lock is not None:
+        lock_doc = {
+            "schema": "avd-pricing-catalog-lock/v1",
+            "catalogPath": _catalog_rel_path(deploy_snapshot_path),
+            "pricedAtUtc": str(snapshot["pricedAtUtc"]),
+            "rawLfSha256": compute_raw_lf_sha256(raw_bytes),
+            "bytes": len(raw_bytes),
+        }
+        write_lf_utf8(target_lock, lock_doc)
     return snapshot
 
 
@@ -1188,6 +1260,12 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_DEPLOY_SNAPSHOT_PATH,
         help="Path to retail-prices.snapshot.json.",
     )
+    parser.add_argument(
+        "--deploy-lock",
+        type=Path,
+        default=None,
+        help="Optional path to retail-prices.lock.json for --emit-deploy-snapshot.",
+    )
     parser.add_argument("--now-utc", type=str, help="Optional injectable UTC clock (ISO-8601 ending in Z).")
     args = parser.parse_args(argv)
 
@@ -1227,7 +1305,7 @@ def main(argv: list[str] | None = None) -> int:
                 for e in errs:
                     print(f"RESULT FAIL {e}", file=sys.stderr)
                 return 1
-            snapshot = emit_deploy_snapshot(catalog, args.deploy_snapshot)
+            snapshot = emit_deploy_snapshot(catalog, args.deploy_snapshot, deploy_lock_path=args.deploy_lock)
         except CatalogIntegrityError as exc:
             print(f"RESULT FAIL {exc}", file=sys.stderr)
             return 1
@@ -1239,6 +1317,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # --write mode
     try:
+        _assert_safe_regular_file(args.catalog, MAX_CATALOG_BYTES, "catalog file")
         catalog = parse_json_strict(args.catalog.read_bytes(), label=args.catalog.name)
     except (OSError, CatalogIntegrityError) as exc:
         print(f"RESULT FAIL loading catalog: {exc}", file=sys.stderr)

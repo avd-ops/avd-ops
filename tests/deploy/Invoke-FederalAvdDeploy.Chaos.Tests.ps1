@@ -266,7 +266,23 @@ namespace AvdOps {
                 $obj['ref'] = $sha
                 $raw = $obj | ConvertTo-Json -Depth 12
             }
-            [System.IO.File]::WriteAllText((Join-Path $mockRoot "site/deploy/$fn"), $raw, [System.Text.UTF8Encoding]::new($false))
+            $rawLf = $raw -replace "`r`n", "`n" -replace "`r", "`n"
+            $dstPath = Join-Path $mockRoot "site/deploy/$fn"
+            [System.IO.File]::WriteAllText($dstPath, $rawLf, [System.Text.UTF8Encoding]::new($false))
+            if ($fn -in @('deploy-contract.json', 'retail-prices.snapshot.json')) {
+                $lockName = if ($fn -eq 'deploy-contract.json') { 'deploy-contract.lock.json' } else { 'retail-prices.lock.json' }
+                $rawBytes = [System.IO.File]::ReadAllBytes($dstPath)
+                $shaHex = ([System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($rawBytes))).ToLowerInvariant()
+                $lockObj = [ordered]@{
+                    schema      = 'avd-pricing-catalog-lock/v1'
+                    catalogPath = "site/deploy/$fn"
+                    pricedAtUtc = '2026-12-29T16:30:00Z'
+                    rawLfSha256 = "sha256:$shaHex"
+                    bytes       = $rawBytes.LongLength
+                }
+                $lockJson = (($lockObj | ConvertTo-Json -Depth 4) -replace "`r`n", "`n") + "`n"
+                [System.IO.File]::WriteAllText((Join-Path $mockRoot "site/deploy/$lockName"), $lockJson, [System.Text.UTF8Encoding]::new($false))
+            }
         }
 
         return [pscustomobject]@{

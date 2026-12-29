@@ -190,23 +190,23 @@ def _make_synthetic_catalog() -> dict:
                         "throughputMibpsHourUsd": _m(0.00008),
                         "minGiB": 32,
                         "freeIopsBase": 3000,
-                        "freeIopsPerGiB": 1,
+                        "freeIopsPerGiB": 0,
                         "freeThroughputBaseMibps": 100,
-                        "freeThroughputPerGiBMibps": 0.1,
+                        "freeThroughputPerGiBMibps": 0,
                     },
                     "filesProvisionedV2HddLrs": {
                         "gibHourUsd": _m(0.00005),
                         "iopsHourUsd": _m(0.00001),
                         "throughputMibpsHourUsd": _m(0.00004),
                         "minGiB": 32,
-                        "freeIopsBase": 1000,
-                        "freeIopsPerGiB": 0.2,
-                        "freeThroughputBaseMibps": 60,
-                        "freeThroughputPerGiBMibps": 0.05,
+                        "freeIopsBase": 0,
+                        "freeIopsPerGiB": 0,
+                        "freeThroughputBaseMibps": 0,
+                        "freeThroughputPerGiBMibps": 0,
                     },
                     "anf": {
-                        "standard": _m(0.1475, "perMonth", "monthly"),
-                        "premium": _m(0.295, "perMonth", "monthly"),
+                        "standard": _m(0.000202, "perHour", "hourly"),
+                        "premium": _m(0.000404, "perHour", "hourly"),
                         "learnMinPoolTiB": 1,
                         "federalAvdTemplateFloorTiB": 4,
                     },
@@ -218,10 +218,11 @@ def _make_synthetic_catalog() -> dict:
                     "privateDnsZoneMonthly": _m(0.50, "perMonth", "monthly"),
                     "bastionStandardHourly": _m(0.29),
                     "defenderForServersHourly": _m(0.02),
-                    "defenderForServersE5Hourly": _m(0.0137),
+                    "defenderForServersP2MdatpHourly": _m(0.0137),
                     "logAnalyticsIngestionPerGb": _m(2.76, "perMonth", "monthly"),
                     "sentinelIngestionPerGb": _m(5.22, "perMonth", "monthly"),
                     "natGatewayHourly": _m(0.045),
+                    "publicIpStaticHourly": _m(0.005),
                 },
                 "windows365Monthly": {
                     "enterprise": {"4vcpu_16gb_128gb": _m(41.00, "perMonth", "monthly")},
@@ -683,6 +684,7 @@ class TestPricingCatalogAndOverrides(unittest.TestCase):
         cat = _make_synthetic_catalog()
         snap = extract_interrogation_rate_snapshot(cat, "commercial:eastus2")
         expected_keys = {
+            "vmRateMeterName",
             "d8adsV5HourlyUsd",
             "d4adsV5ProxyHourlyUsd",
             "p10OsDiskMonthlyUsd",
@@ -698,6 +700,7 @@ class TestPricingCatalogAndOverrides(unittest.TestCase):
             "freshnessDays",
         }
         self.assertEqual(set(snap.keys()), expected_keys)
+        self.assertEqual(snap["vmRateMeterName"], "windowsPaygHourly")
         self.assertEqual(snap["d8adsV5HourlyUsd"], 0.752)
         self.assertEqual(snap["profilePackingFactor"], 1.25)
 
@@ -746,12 +749,106 @@ class TestSizingAndUxGate(unittest.TestCase):
         # Blended usage = 80 * (0.75 * 4 + 0.25 * 200) = 4240.0
         self.assertEqual(st["monthlyAvgIops"], 4240.0)
 
-        # Tier selector binds to storm IOPS (16000). Verify 40000 storm eliminates v2 SSD (35000 cap).
+        # Tier selector binds to storm IOPS. Single-share (allow_sharding=False) rejects 40000 > 35000 (cached) and 15000 > 12000 (uncached).
         ps = _make_synthetic_catalog()["regions"]["commercial:eastus2"]["profileStorage"]
-        sel = select_storage_tier(1250, 40000, 4240.0, ps, hours_per_month=730)
+        sel = select_storage_tier(
+            1250, 40000, 4240.0, ps, hours_per_month=730, smb_metadata_caching=True, allow_sharding=False
+        )
         v2_ssd = next(t for t in sel["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Ssd")
         self.assertFalse(v2_ssd["feasible"])
         self.assertEqual(v2_ssd["status"], "iops-ceiling-exceeded")
+
+        sel_uncached = select_storage_tier(
+            1250, 15000, 4240.0, ps, hours_per_month=730, smb_metadata_caching=False, allow_sharding=False
+        )
+        v2_uncached = next(t for t in sel_uncached["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Ssd")
+        self.assertFalse(v2_uncached["feasible"])
+        self.assertEqual(v2_uncached["status"], "iops-ceiling-exceeded")
+
+        # Multi-share sharding scales sharesRequired and Provisioned v2 bills peak provisioned IOPS * 730.
+        sel_sharded = select_storage_tier(
+            1250, 40000, 4240.0, ps, hours_per_month=730, smb_metadata_caching=True, allow_sharding=True
+        )
+        v2_sharded = next(t for t in sel_sharded["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Ssd")
+        self.assertTrue(v2_sharded["feasible"])
+        self.assertEqual(v2_sharded["sharesRequired"], 2)
+        self.assertEqual(v2_sharded["maxIops"], 70000)
+        # Verify monthly cost bills provisioned peak (40000) IOPS + throughput prior, not monthly_avg_iops (4240).
+        sel_low_peak = select_storage_tier(
+            1250, 4240, 4240.0, ps, hours_per_month=730, smb_metadata_caching=True, allow_sharding=True
+        )
+        v2_low_peak = next(t for t in sel_low_peak["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Ssd")
+        self.assertGreater(v2_sharded["monthlyCostUsd"], v2_low_peak["monthlyCostUsd"])
+
+        # ANF hourly rate * 730 -> 4 TiB Standard = $604.00/mo, never undercutting Files v1.
+        sel_anf = select_storage_tier(100, 400, 100.0, ps, prefer_federal_anf_floor=True, hours_per_month=730)
+        anf_tier = next(t for t in sel_anf["evaluatedTiers"] if t["tier"] == "anf:standard")
+        self.assertEqual(anf_tier["monthlyCostUsd"], 604.00)
+        self.assertNotEqual(sel_anf["selected"]["tier"], "anf:standard")
+
+        # Files v1 multi-share scales billable_gib by shares_required * min_gib.
+        sel_v1_shard = select_storage_tier(50, 160000, 5000.0, ps, hours_per_month=730)
+        v1_tier = next(t for t in sel_v1_shard["evaluatedTiers"] if t["tier"] == "filesPremiumV1")
+        self.assertEqual(v1_tier["sharesRequired"], 2)
+        self.assertEqual(v1_tier["billableGiB"], 200)
+
+    def test_files_v2_5x_guardrail_and_learn_baselines(self) -> None:
+        from scripts.sizing_cost_engine.sizing import files_v2_guardrail_min_gib
+
+        # Exact Microsoft Learn 5x recommended-value boundaries (SSD).
+        self.assertEqual(files_v2_guardrail_min_gib("ssd", 15160, 100), 32)
+        self.assertEqual(files_v2_guardrail_min_gib("ssd", 15161, 100), 33)
+        self.assertEqual(files_v2_guardrail_min_gib("ssd", 3000, 520), 32)
+        self.assertEqual(files_v2_guardrail_min_gib("ssd", 3000, 521), 41)
+
+        # Exact Microsoft Learn 5x recommended-value boundaries (HDD).
+        self.assertEqual(files_v2_guardrail_min_gib("hdd", 5035, 60), 32)
+        self.assertEqual(files_v2_guardrail_min_gib("hdd", 5036, 60), 36)
+        self.assertEqual(files_v2_guardrail_min_gib("hdd", 500, 305), 32)
+        self.assertEqual(files_v2_guardrail_min_gib("hdd", 500, 306), 51)
+        self.assertEqual(files_v2_guardrail_min_gib("hdd", 12288, 410), 7286)
+
+        ps = _make_synthetic_catalog()["regions"]["commercial:eastus2"]["profileStorage"]
+
+        # SSD guardrail raises billableGiB and exposes floorDeltaUsd when IOPS > 5x recommended
+        # (with smb_metadata_caching=True so single-share ceiling is 35000 IOPS rather than uncached 12000).
+        sel_ssd = select_storage_tier(
+            32, 15161, 1000.0, ps, throughput_mibps=100, hours_per_month=730, smb_metadata_caching=True
+        )
+        ssd_tier = next(t for t in sel_ssd["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Ssd")
+        self.assertEqual(ssd_tier["sharesRequired"], 1)
+        self.assertEqual(ssd_tier["billableGiB"], 33)
+        self.assertGreater(ssd_tier["floorDeltaUsd"], 0.0)
+
+        # Uncached SSD metadata ceiling (12000 IOPS) shards 15161 IOPS into 2 shares (64 GiB floor).
+        sel_ssd_uncached = select_storage_tier(
+            32, 15161, 1000.0, ps, throughput_mibps=100, hours_per_month=730, smb_metadata_caching=False
+        )
+        ssd_uncached_tier = next(t for t in sel_ssd_uncached["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Ssd")
+        self.assertEqual(ssd_uncached_tier["sharesRequired"], 2)
+        self.assertEqual(ssd_uncached_tier["billableGiB"], 64)
+
+        # HDD guardrail raises billableGiB to 7286 for 12288 IOPS and 51 for 306 MiB/s.
+        sel_hdd_iops = select_storage_tier(4096, 12288, 1000.0, ps, throughput_mibps=410, hours_per_month=730)
+        hdd_iops_tier = next(t for t in sel_hdd_iops["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Hdd")
+        self.assertEqual(hdd_iops_tier["billableGiB"], 7286)
+        self.assertGreater(hdd_iops_tier["floorDeltaUsd"], 0.0)
+
+        sel_hdd_tp = select_storage_tier(32, 500, 100.0, ps, throughput_mibps=306, hours_per_month=730)
+        hdd_tp_tier = next(t for t in sel_hdd_tp["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Hdd")
+        self.assertEqual(hdd_tp_tier["billableGiB"], 51)
+
+        # HDD zero free baseline + 500 IOPS / 60 MiB/s minimum provisionable billing floor.
+        sel_hdd_floor = select_storage_tier(100, 300, 100.0, ps, throughput_mibps=10, hours_per_month=730)
+        hdd_floor_tier = next(t for t in sel_hdd_floor["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Hdd")
+        expected_hdd = round_usd((100 * 0.00005 + 500 * 0.00001 + 60 * 0.00004) * 730)
+        self.assertEqual(hdd_floor_tier["monthlyCostUsd"], expected_hdd)
+
+        # SSD flat free baseline (3000 IOPS / 100 MiB/s, zero per-GiB deduction): 1024 GiB, 4000 IOPS bills 1000 IOPS.
+        sel_ssd_flat = select_storage_tier(1024, 4000, 500.0, ps, throughput_mibps=100, hours_per_month=730)
+        ssd_flat_tier = next(t for t in sel_ssd_flat["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Ssd")
+        expected_ssd = round_usd((1024 * 0.0002 + 1000 * 0.00002) * 730)
+        self.assertEqual(ssd_flat_tier["monthlyCostUsd"], expected_ssd)
 
     def test_os_disk_never_ephemeral_in_usgov(self) -> None:
         vm = _make_synthetic_catalog()["regions"]["commercial:eastus2"]["vms"]["Standard_D8ads_v5"]
@@ -1227,8 +1324,19 @@ class TestEndToEndAndCli(unittest.TestCase):
             self.assertIsNotNone(snap[key], f"Unexpected None for key {key}")
         self.assertEqual(snap["snapshotId"], "centralus-2026-12-22")
         self.assertEqual(snap["snapshotDate"], "2026-12-22")
-        self.assertEqual(snap["d8adsV5HourlyUsd"], 0.466)
-        self.assertEqual(snap["d4adsV5ProxyHourlyUsd"], 0.233)
+        self.assertEqual(snap["vmRateMeterName"], "windowsPaygHourly")
+        # centralus now carries live-verified non-AHUB Windows PAYG rates for D8ads_v5/D4ads_v5.
+        self.assertEqual(snap["d8adsV5HourlyUsd"], 0.834)
+        self.assertEqual(snap["d4adsV5ProxyHourlyUsd"], 0.417)
+        # Regions missing windowsPaygHourly still fail closed to None (never AHUB fallback).
+        snap_missing = extract_interrogation_rate_snapshot(catalog, region_key="commercial:eastus")
+        self.assertEqual(snap_missing["vmRateMeterName"], "windowsPaygHourly")
+        self.assertIsNone(snap_missing["d8adsV5HourlyUsd"])
+        self.assertIsNone(snap_missing["d4adsV5ProxyHourlyUsd"])
+        snap_ahub = extract_interrogation_rate_snapshot(catalog, ahub_eligible_attested=True)
+        self.assertEqual(snap_ahub["vmRateMeterName"], "ahbHourly")
+        self.assertEqual(snap_ahub["d8adsV5HourlyUsd"], 0.466)
+        self.assertEqual(snap_ahub["d4adsV5ProxyHourlyUsd"], 0.233)
         self.assertEqual(snap["p10OsDiskMonthlyUsd"], 19.71)
         self.assertEqual(snap["premiumFilesV1PerGibMonthlyUsd"], 0.181)
 
@@ -1321,6 +1429,137 @@ class TestEndToEndAndCli(unittest.TestCase):
         self.assertEqual(rec_all_blocked["rationale"], "deferred-pending-ux-fix")
         self.assertEqual(rec_all_blocked["runnerUpCandidateIds"], ["avd-pooled:Standard_D4as_v5"])
         self.assertEqual(rec_all_blocked["quoteRequiredAlternatives"], [])
+
+    def test_adr0074_wave1_audit_regressions(self) -> None:
+        from scripts.sizing_cost_engine.canonical import EXACT_DOLLAR_KEYS
+
+        # 1. EXACT_DOLLAR_KEYS includes breakEvenUtilizationPct & forStandingAllocatedInfo.
+        self.assertIn("breakEvenUtilizationPct", EXACT_DOLLAR_KEYS)
+        self.assertIn("forStandingAllocatedInfo", EXACT_DOLLAR_KEYS)
+
+        # 2. normalize_nfc rejects lone surrogates and post-NFC duplicate keys.
+        with self.assertRaises(BoundedJsonError):
+            normalize_nfc("bad\ud800text")
+        with self.assertRaises(BoundedJsonError):
+            normalize_nfc({"cafe\u0301": 1, "caf\u00e9": 2})
+
+        # 3. partialMinActiveCommitment includes non-AHUB Windows OS uplift + rate-inversion guard.
+        vm = _make_synthetic_catalog()["regions"]["commercial:eastus2"]["vms"]["Standard_D8ads_v5"]
+        res = compute_five_models(
+            vm,
+            total_hosts=10,
+            active_host_hours=1800.0,
+            ahub_eligible_attested=False,
+            min_active_hosts=2,
+        )
+        ri1_hr = vm["ri1yTotal"]["value"] / 8760.0
+        win_delta = vm["windowsPaygHourly"]["value"] - vm["ahbHourly"]["value"]
+        floor_h = 2 * 730
+        expected_partial = round_usd(
+            floor_h * ri1_hr + win_delta * floor_h + (1800.0 - floor_h) * vm["windowsPaygHourly"]["value"]
+        )
+        self.assertEqual(res["models"]["ri1y"]["partialMinActiveCommitmentMonthlyUsd"], expected_partial)
+
+        inv_vm = copy.deepcopy(vm)
+        inv_vm["windowsPaygHourly"] = _m(0.20)
+        inv_res = compute_five_models(inv_vm, total_hosts=4, active_host_hours=800.0, ahub_eligible_attested=False)
+        self.assertEqual(inv_res["models"]["ri1y"]["status"], "unavailable")
+        self.assertEqual(inv_res["models"]["ri1y"]["reason"], "rate-inversion")
+
+        # 4. Repo catalog centralus: nz_leaked = $95.00/mo, ent_full_q4_e5_anf ANF floor = $604.00/mo, NAT includes PIP.
+        repo_root = Path(__file__).resolve().parents[1]
+        catalog = verify_and_load_catalog(
+            repo_root / "data" / "pricing" / "retail-catalog.snapshot.json",
+            repo_root / "data" / "pricing" / "retail-catalog.lock.json",
+            now_utc="2026-12-28T12:00:00Z",
+            strict_stale=True,
+        )
+        cus = catalog["regions"]["commercial:centralus"]
+        nz_leaked = compute_for_standing_landing_zone("nz_leaked", cus, total_estate_hosts=0)
+        self.assertEqual(nz_leaked["status"], "priced")
+        self.assertFalse(nz_leaked["sentinelIncluded"])
+        self.assertEqual(nz_leaked["fixedMiscMonthlyUsd"], 1.70)
+        self.assertEqual(nz_leaked["components"]["publicIpStatic"], 3.65)
+        self.assertEqual(nz_leaked["monthlyUsd"], 95.00)
+
+        ent_full = compute_for_standing_landing_zone(
+            "ent_full_q4_e5_anf", cus, total_estate_hosts=4, active_host_hours=720.0, default_routing="nat"
+        )
+        self.assertEqual(ent_full["status"], "priced")
+        self.assertEqual(ent_full["components"]["anfPoolFloor"], 604.00)
+        self.assertEqual(ent_full["components"]["publicIpStatic"], 3.65)
+        self.assertEqual(ent_full["components"]["defenderForServers"], round_usd(720.0 * 0.0137))
+
+        # 5. Dynamic excludedMeters & automatedHostPool (sessionHostConfigEnabled) partial-quote-required.
+        plan = build_workload_plan(
+            {
+                "cloudEnvironment": "commercial",
+                "region": "eastus2",
+                "cohorts": [
+                    {
+                        "rawId": "shc-cohort",
+                        "userCount": 20,
+                        "peakConcurrentUsers": 15,
+                        "sessionHostConfigEnabled": True,
+                    }
+                ],
+            },
+            _make_synthetic_catalog(),
+        )
+        excluded = plan["tcoDisclosure"]["excludedMeters"]
+        self.assertIn("backup:not-modeled", excluded)
+        self.assertIn("automatedHostPool:helperVm", excluded)
+        pooled_cands = [c for c in plan["cohorts"][0]["candidates"] if c["target"] == "avd-pooled"]
+        self.assertTrue(all(c["status"] == "partial-quote-required" for c in pooled_cands))
+        self.assertTrue(
+            all(c.get("statusReason") == "automated-host-pool-unmodeled-residual-meters" for c in pooled_cands)
+        )
+
+        # 6. CLI --out refuses .git working tree when --export-mode local-attach.
+        from scripts.sizing_cost_engine.__main__ import main as cli_main
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            intake_path = root / "intake.json"
+            intake_path.write_text(
+                json.dumps({"cloudEnvironment": "commercial", "region": "centralus", "cohorts": [{"userCount": 20}]}),
+                encoding="utf-8",
+            )
+            fake_git_repo = root / "repo"
+            (fake_git_repo / ".git").mkdir(parents=True)
+            rc = cli_main(
+                [
+                    "--intake", str(intake_path),
+                    "--catalog", str(repo_root / "data" / "pricing" / "retail-catalog.snapshot.json"),
+                    "--lock", str(repo_root / "data" / "pricing" / "retail-catalog.lock.json"),
+                    "--now-utc", "2026-12-28T12:00:00Z",
+                    "--export-mode", "local-attach",
+                    "--out", str(fake_git_repo / "plan.json"),
+                ]
+            )
+            self.assertEqual(rc, 2)
+
+    def test_for_ent_full_anf_floor_subtracts_allocated_anf_gib(self) -> None:
+        repo_root = Path(__file__).resolve().parents[1]
+        catalog = verify_and_load_catalog(
+            repo_root / "data" / "pricing" / "retail-catalog.snapshot.json",
+            repo_root / "data" / "pricing" / "retail-catalog.lock.json",
+            now_utc="2026-12-28T12:00:00Z",
+            strict_stale=True,
+        )
+        cus = catalog["regions"]["commercial:centralus"]
+        r0 = compute_for_standing_landing_zone(
+            "ent_full_q4_e5_anf", cus, total_estate_hosts=4, active_host_hours=720.0, allocated_anf_gib=0
+        )
+        r1 = compute_for_standing_landing_zone(
+            "ent_full_q4_e5_anf", cus, total_estate_hosts=4, active_host_hours=720.0, allocated_anf_gib=1024
+        )
+        r2 = compute_for_standing_landing_zone(
+            "ent_full_q4_e5_anf", cus, total_estate_hosts=4, active_host_hours=720.0, allocated_anf_gib=4096
+        )
+        self.assertEqual(r0["components"]["anfPoolFloor"], 604.00)
+        self.assertEqual(r1["components"]["anfPoolFloor"], 453.00)
+        self.assertEqual(r2["components"]["anfPoolFloor"], 0.00)
 
 
 if __name__ == "__main__":

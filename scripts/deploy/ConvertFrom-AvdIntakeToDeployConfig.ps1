@@ -142,6 +142,9 @@ Optional explicit retail prices JSON path override (skips canonical data/pricing
 
 .PARAMETER RepoRoot
 Optional repository root path override for contract/schema resolution in tests.
+
+.PARAMETER ContractRoot
+Optional override root directory containing pinned contract, schema, and pricing snapshot artifacts (supports either a repo-shaped root or a flat vendored directory).
 #>
 [CmdletBinding()]
 param(
@@ -258,7 +261,10 @@ param(
     [string]$PricesPath,
 
     [Parameter()]
-    [string]$RepoRoot
+    [string]$RepoRoot,
+
+    [Parameter()]
+    [string]$ContractRoot
 )
 
 Set-StrictMode -Version Latest
@@ -580,7 +586,7 @@ try {
         [System.IO.Path]::GetFullPath($RepoRoot)
     }
 
-    $bundle = Get-DeployContract -RepoRoot $effectiveRepoRoot
+    $bundle = Get-DeployContract -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot
     $contract = $bundle.Contract
     $limits = $contract['safeLimits']
     $nowUtcRef = $NowUtc.ToUniversalTime()
@@ -792,7 +798,7 @@ try {
 
     # 5. BYO-Deployer Handoff branch (Option 1: never writes -OutputPath; exits 3 by default or 0 with -AllowByoHandoff)
     if ($normHostPlacement -in @('azure-local', 'avd-hybrid', 'mixed')) {
-        $handoff = ConvertTo-ByoDeployerHandoff -C19 $c19 -HostPlacement $normHostPlacement -ProfileStorageType $normProfileStorageType -Cloud $cloud -Connectivity $normConnectivity -RepoRoot $effectiveRepoRoot
+        $handoff = ConvertTo-ByoDeployerHandoff -C19 $c19 -HostPlacement $normHostPlacement -ProfileStorageType $normProfileStorageType -Cloud $cloud -Connectivity $normConnectivity -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot
         $jsonHandoff = [System.Text.Json.JsonSerializer]::Serialize(
             $handoff,
             [object],
@@ -842,7 +848,17 @@ try {
     }
 
     # Optional C37 layered bindings ingestion & validation
-    $cafSchemaPath = Join-Path $effectiveRepoRoot 'site/deploy/caf-binding.schema.json'
+    $cafSchemaPath = Join-Path $bundle.DeployDir 'caf-binding.schema.json'
+    if (-not [string]::IsNullOrWhiteSpace($ContractRoot)) {
+        $safeCafSchema = Assert-SafeLocalPath -Path $cafSchemaPath -Purpose 'CafBindingSchema'
+        if (-not (Test-Path -LiteralPath $safeCafSchema -PathType Leaf)) {
+            throw "Missing required caf-binding.schema.json at '$safeCafSchema' for -ContractRoot '$ContractRoot'."
+        }
+        $cafItem = Get-Item -LiteralPath $safeCafSchema -Force
+        if ($cafItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw "Refusing symlink/reparse point caf-binding.schema.json: '$safeCafSchema'."
+        }
+    }
     $orgDoc = $null
     $stampDoc = $null
     if (-not [string]::IsNullOrWhiteSpace($OrgCafBindingPath) -or -not [string]::IsNullOrWhiteSpace($CafBindingPath)) {
@@ -856,13 +872,13 @@ try {
     }
 
     # Validate caller-supplied deployment bindings + C37 cross-layer resolution
-    $guidRx = Get-DeployContractRegex -Name 'guid' -RepoRoot $effectiveRepoRoot
-    $sha40Rx = Get-DeployContractRegex -Name 'sha40' -RepoRoot $effectiveRepoRoot
-    $labRunRx = Get-DeployContractRegex -Name 'labRunId' -RepoRoot $effectiveRepoRoot
-    $prefixRx = Get-DeployContractRegex -Name 'prefix' -RepoRoot $effectiveRepoRoot
-    $regionRx = Get-DeployContractRegex -Name 'region' -RepoRoot $effectiveRepoRoot
-    $vmSizeRx = Get-DeployContractRegex -Name 'vmSize' -RepoRoot $effectiveRepoRoot
-    $ipv4Rx = Get-DeployContractRegex -Name 'ipv4' -RepoRoot $effectiveRepoRoot
+    $guidRx = Get-DeployContractRegex -Name 'guid' -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot
+    $sha40Rx = Get-DeployContractRegex -Name 'sha40' -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot
+    $labRunRx = Get-DeployContractRegex -Name 'labRunId' -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot
+    $prefixRx = Get-DeployContractRegex -Name 'prefix' -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot
+    $regionRx = Get-DeployContractRegex -Name 'region' -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot
+    $vmSizeRx = Get-DeployContractRegex -Name 'vmSize' -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot
+    $ipv4Rx = Get-DeployContractRegex -Name 'ipv4' -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot
 
     $orgTenant = if ($null -ne $orgDoc -and $orgDoc.Contains('tenantId')) { [string]$orgDoc['tenantId'] } else { $null }
     $stampTenant = if ($null -ne $stampDoc -and $stampDoc.Contains('tenantId')) { [string]$stampDoc['tenantId'] } else { $null }
@@ -1211,29 +1227,29 @@ $c37KvId = if ($mergedPlatRefs.Contains('existingKeyVaultResourceId')) { [string
 $budgetAgId = if ($mergedGov.Contains('budgetActionGroupId')) { [string]$mergedGov['budgetActionGroupId'] } else { $null }
 
 if (-not [string]::IsNullOrWhiteSpace($c37VnetId)) {
-    [void](Test-ArmResourceIdSemantic -ResourceId $c37VnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+    [void](Test-ArmResourceIdSemantic -ResourceId $c37VnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot)
 }
 if (-not [string]::IsNullOrWhiteSpace($c37SubnetId)) {
-    [void](Test-ArmResourceIdSemantic -ResourceId $c37SubnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+    [void](Test-ArmResourceIdSemantic -ResourceId $c37SubnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot)
 }
 if (-not [string]::IsNullOrWhiteSpace($c37LaId)) {
-    [void](Test-ArmResourceIdSemantic -ResourceId $c37LaId -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+    [void](Test-ArmResourceIdSemantic -ResourceId $c37LaId -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot)
 }
 if (-not [string]::IsNullOrWhiteSpace($c37KvId)) {
-    [void](Test-ArmResourceIdSemantic -ResourceId $c37KvId -ExpectedProviderAndType 'Microsoft.KeyVault/vaults' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+    [void](Test-ArmResourceIdSemantic -ResourceId $c37KvId -ExpectedProviderAndType 'Microsoft.KeyVault/vaults' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot)
 }
 if (-not [string]::IsNullOrWhiteSpace($budgetAgId)) {
-    [void](Test-ArmResourceIdSemantic -ResourceId $budgetAgId -ExpectedProviderAndType 'Microsoft.Insights/actionGroups' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+    [void](Test-ArmResourceIdSemantic -ResourceId $budgetAgId -ExpectedProviderAndType 'Microsoft.Insights/actionGroups' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot)
 }
 
 if (-not [string]::IsNullOrWhiteSpace($ExistingVnetResourceId)) {
-    [void](Test-ArmResourceIdSemantic -ResourceId $ExistingVnetResourceId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+    [void](Test-ArmResourceIdSemantic -ResourceId $ExistingVnetResourceId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot)
     if (-not [string]::IsNullOrWhiteSpace($c37VnetId) -and ($ExistingVnetResourceId -ine $c37VnetId)) {
         throw 'E_CLI_C37_CONFLICT at $.existingVnetResourceId'
     }
 }
 if (-not [string]::IsNullOrWhiteSpace($ExistingSubnetResourceId)) {
-    [void](Test-ArmResourceIdSemantic -ResourceId $ExistingSubnetResourceId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot)
+    [void](Test-ArmResourceIdSemantic -ResourceId $ExistingSubnetResourceId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $authorizedArmSubs -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot)
     if (-not [string]::IsNullOrWhiteSpace($c37SubnetId) -and ($ExistingSubnetResourceId -ine $c37SubnetId)) {
         throw 'E_CLI_C37_CONFLICT at $.existingSubnetResourceId'
     }
@@ -1696,11 +1712,12 @@ if ($usageAssumptions.Count -gt 0) {
 
 function Assert-PricingCatalogLockValid {
     param(
-        [Parameter(Mandatory)][string]$RepoRootPath,
-        [string]$ExplicitPricesPath
+        [Parameter(Mandatory)][string]$PricingDir,
+        [string]$ExplicitPricesPath,
+        [switch]$RequireWhenMissing
     )
-    $catalogPath = Join-Path $RepoRootPath 'data/pricing/retail-catalog.snapshot.json'
-    $lockPath = Join-Path $RepoRootPath 'data/pricing/retail-catalog.lock.json'
+    $catalogPath = Join-Path $PricingDir 'retail-catalog.snapshot.json'
+    $lockPath = Join-Path $PricingDir 'retail-catalog.lock.json'
     if (-not [string]::IsNullOrWhiteSpace($ExplicitPricesPath)) {
         $resolvedExplicit = [System.IO.Path]::GetFullPath($ExplicitPricesPath)
         $resolvedCatalog = [System.IO.Path]::GetFullPath($catalogPath)
@@ -1712,12 +1729,25 @@ function Assert-PricingCatalogLockValid {
     $hasCatalog = Test-Path -LiteralPath $catalogPath -PathType Leaf
     $hasLock = Test-Path -LiteralPath $lockPath -PathType Leaf
     if (-not $hasCatalog -and -not $hasLock) {
+        if ($RequireWhenMissing) {
+            throw "E_CATALOG_INTEGRITY: '$catalogPath' and '$lockPath' must both be present for repo-shaped -ContractRoot."
+        }
         return
     }
     if (-not $hasCatalog -or -not $hasLock) {
-        throw 'E_CATALOG_INTEGRITY: data/pricing/retail-catalog.snapshot.json and retail-catalog.lock.json must both be present.'
+        throw "E_CATALOG_INTEGRITY: '$catalogPath' and '$lockPath' must both be present."
     }
-    $lock = Read-DeployJsonSafe -Path $lockPath
+    $safeCatalog = Assert-SafeLocalPath -Path $catalogPath -Purpose 'PricingCatalog'
+    $safeLock = Assert-SafeLocalPath -Path $lockPath -Purpose 'PricingCatalogLock'
+    $catItem = Get-Item -LiteralPath $safeCatalog -Force
+    if ($catItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw "E_CATALOG_INTEGRITY: refusing symlink/reparse point catalog '$safeCatalog'."
+    }
+    $lockItem = Get-Item -LiteralPath $safeLock -Force
+    if ($lockItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw "E_CATALOG_INTEGRITY: refusing symlink/reparse point lockfile '$safeLock'."
+    }
+    $lock = Read-DeployJsonSafe -Path $safeLock
     if ($lock -isnot [System.Collections.IDictionary] -or ([string]$lock['schema'] -cne 'avd-pricing-catalog-lock/v1')) {
         throw 'E_CATALOG_INTEGRITY: invalid lockfile schema (expected avd-pricing-catalog-lock/v1).'
     }
@@ -1730,7 +1760,7 @@ function Assert-PricingCatalogLockValid {
         throw 'E_CATALOG_INTEGRITY: lockfile missing valid positive integer bytes.'
     }
     $expectedBytes = [int64]$rawExpectedBytes
-    $rawBytes = [System.IO.File]::ReadAllBytes($catalogPath)
+    $rawBytes = [System.IO.File]::ReadAllBytes($safeCatalog)
     if ([System.Array]::IndexOf($rawBytes, [byte]0x0D) -ge 0) {
         throw 'E_CATALOG_INTEGRITY: catalog contains CR bytes; LF-only UTF-8 required.'
     }
@@ -1748,9 +1778,10 @@ function Assert-PricingCatalogLockValid {
 }
 
 # Populate deterministic unknownCeilings >= minFloorUsd for every unresolved offline meter
-Assert-PricingCatalogLockValid -RepoRootPath $effectiveRepoRoot -ExplicitPricesPath $PricesPath
-$prices = Get-DeployPrices -Config $config -NowUtc $nowUtcRef -RepoRoot $effectiveRepoRoot
-$estProbe = Get-DeployCostEstimate -Config $config -PriceData $prices -RepoRoot $effectiveRepoRoot
+$requireCatalogLock = ($bundle.ContractLayout -ceq 'repo') -and (-not [string]::IsNullOrWhiteSpace($ContractRoot))
+Assert-PricingCatalogLockValid -PricingDir $bundle.PricingDir -ExplicitPricesPath $PricesPath -RequireWhenMissing:$requireCatalogLock
+$prices = Get-DeployPrices -Config $config -NowUtc $nowUtcRef -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot
+$estProbe = Get-DeployCostEstimate -Config $config -PriceData $prices -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot
 if ($estProbe.UnresolvedUnknowns.Count -gt 0) {
     $shortHours = [decimal]$contract['cleanupDefaults']['shortMonthDivisorHours']
     $ceilings = [ordered]@{}
@@ -1789,7 +1820,7 @@ if ($estProbe.UnresolvedUnknowns.Count -gt 0) {
 
 # Validate against deploy-config.schema.json and verify zero unresolved cost unknowns
 [void](Test-DeployJsonSchema -Data $config -Schema $bundle.ConfigSchema -ThrowOnError)
-$estVerified = Get-DeployCostEstimate -Config $config -PriceData $prices -RepoRoot $effectiveRepoRoot
+$estVerified = Get-DeployCostEstimate -Config $config -PriceData $prices -RepoRoot $effectiveRepoRoot -ContractRoot $ContractRoot
 if ($estVerified.UnresolvedUnknowns.Count -gt 0) {
     throw "Compiled deploy-config/v1 still has unresolved unknown cost meters: $($estVerified.UnresolvedUnknowns -join ', ')."
 }

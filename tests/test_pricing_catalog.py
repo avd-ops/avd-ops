@@ -472,6 +472,44 @@ class TestOneOfAndUsGovInvariants(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(DEPLOY_SNAPSHOT_PATH.read_bytes().count(b"\r"), 0)
 
+    def test_deploy_lockfiles_verify_and_refresh_scripts_sync_lockfile(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            out_snap = Path(td) / "retail-prices.snapshot.json"
+            out_lock = Path(td) / "retail-prices.lock.json"
+            rc_emit = rpc.main(
+                [
+                    "--emit-deploy-snapshot",
+                    "--deploy-snapshot",
+                    str(out_snap),
+                    "--deploy-lock",
+                    str(out_lock),
+                    "--now-utc",
+                    "2026-12-28T12:00:00Z",
+                ]
+            )
+            self.assertEqual(rc_emit, 0)
+            self.assertTrue(out_lock.is_file())
+            self.assertEqual(rrp.main(["--check", "--snapshot", str(out_snap), "--lock", str(out_lock)]), 0)
+
+            # Tampering a single byte must fail --check
+            tampered = out_snap.read_bytes().replace(b"0.005", b"0.006", 1)
+            out_snap.write_bytes(tampered)
+            err = io.StringIO()
+            with redirect_stderr(err):
+                rc_bad = rrp.main(["--check", "--snapshot", str(out_snap), "--lock", str(out_lock)])
+            self.assertEqual(rc_bad, 1)
+            self.assertIn("does not match", err.getvalue())
+
+            # --write with empty fixture restores lockfile sync
+            fix_path = Path(td) / "empty-fixture.json"
+            fix_path.write_text("{}", encoding="utf-8", newline="\n")
+            out_snap.write_bytes(DEPLOY_SNAPSHOT_PATH.read_bytes())
+            self.assertEqual(
+                rrp.main(["--write", "--fixture", str(fix_path), "--snapshot", str(out_snap), "--lock", str(out_lock)]),
+                0,
+            )
+            self.assertEqual(rrp.main(["--check", "--snapshot", str(out_snap), "--lock", str(out_lock)]), 0)
+
     def test_parse_json_strict_rejects_nan_and_bom(self) -> None:
         with self.assertRaises(rpc.CatalogIntegrityError):
             rpc.parse_json_strict(b'{"a": NaN}')
@@ -481,6 +519,59 @@ class TestOneOfAndUsGovInvariants(unittest.TestCase):
     def test_now_utc_helper(self) -> None:
         dt = rpc.parse_iso_utc("2026-12-28T12:00:00Z")
         self.assertEqual(dt, datetime(2026, 12, 28, 12, 0, 0, tzinfo=UTC))
+
+    def test_anf_rejects_monthly_unit_in_catalog_validation(self) -> None:
+        catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        bad = json.loads(json.dumps(catalog))
+        bad["regions"]["commercial:centralus"]["profileStorage"]["anf"]["standard"] = {
+            "value": 0.1475,
+            "billingUnit": "perMonth",
+            "priceSemantics": "monthly",
+        }
+        errs = rpc.validate_catalog_structure(bad)
+        self.assertTrue(
+            any("profileStorage.anf.standard" in e for e in errs),
+            f"Expected ANF unit mismatch error, got: {errs}",
+        )
+
+    def test_provisioned_v2_learn_baselines_and_centralus_dads_v5_rates(self) -> None:
+        catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        cus_vms = catalog["regions"]["commercial:centralus"]["vms"]
+        self.assertEqual(cus_vms["Standard_D4ads_v5"]["ahbHourly"]["value"], 0.233)
+        self.assertEqual(cus_vms["Standard_D4ads_v5"]["windowsPaygHourly"]["value"], 0.417)
+        self.assertEqual(cus_vms["Standard_D8ads_v5"]["ahbHourly"]["value"], 0.466)
+        self.assertEqual(cus_vms["Standard_D8ads_v5"]["windowsPaygHourly"]["value"], 0.834)
+
+        checked = 0
+        for rk, rdata in catalog["regions"].items():
+            ps = rdata.get("profileStorage")
+            if not isinstance(ps, dict):
+                continue
+            for key in ("filesProvisionedV2SsdLrs", "filesProvisionedV2SsdZrs"):
+                if key in ps:
+                    self.assertEqual(ps[key]["freeIopsBase"], 3000, f"{rk}.{key}")
+                    self.assertEqual(ps[key]["freeIopsPerGiB"], 0, f"{rk}.{key}")
+                    self.assertEqual(ps[key]["freeThroughputBaseMibps"], 100, f"{rk}.{key}")
+                    self.assertEqual(ps[key]["freeThroughputPerGiBMibps"], 0, f"{rk}.{key}")
+                    checked += 1
+            for key in ("filesProvisionedV2HddLrs", "filesProvisionedV2HddZrs"):
+                if key in ps:
+                    self.assertEqual(ps[key]["freeIopsBase"], 0, f"{rk}.{key}")
+                    self.assertEqual(ps[key]["freeIopsPerGiB"], 0, f"{rk}.{key}")
+                    self.assertEqual(ps[key]["freeThroughputBaseMibps"], 0, f"{rk}.{key}")
+                    self.assertEqual(ps[key]["freeThroughputPerGiBMibps"], 0, f"{rk}.{key}")
+                    checked += 1
+        self.assertEqual(checked, 24)
+
+        bad_ssd = json.loads(json.dumps(catalog))
+        bad_ssd["regions"]["commercial:centralus"]["profileStorage"]["filesProvisionedV2SsdLrs"]["freeIopsPerGiB"] = 1
+        errs_ssd = rpc.validate_catalog_structure(bad_ssd)
+        self.assertTrue(any("filesProvisionedV2SsdLrs.freeIopsPerGiB" in e for e in errs_ssd), errs_ssd)
+
+        bad_hdd = json.loads(json.dumps(catalog))
+        bad_hdd["regions"]["commercial:centralus"]["profileStorage"]["filesProvisionedV2HddLrs"]["freeIopsBase"] = 500
+        errs_hdd = rpc.validate_catalog_structure(bad_hdd)
+        self.assertTrue(any("filesProvisionedV2HddLrs.freeIopsBase" in e for e in errs_hdd), errs_hdd)
 
     def test_codeql_clear_text_logging_guard_no_billing_vars_in_logs(self) -> None:
         targets = [

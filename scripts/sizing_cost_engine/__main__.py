@@ -21,6 +21,7 @@ from pathlib import Path
 from .canonical import (
     BoundedJsonError,
     OverrideEgressError,
+    assert_no_symlink_ancestors,
     load_bounded_json,
 )
 from .placement import build_workload_plan
@@ -30,6 +31,7 @@ from .pricing import (
     PricingError,
     StaleCatalogError,
     load_pricing_overrides,
+    validate_local_only_path,
     verify_and_load_catalog,
 )
 
@@ -113,6 +115,19 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     out_path = Path(args.out)
+    try:
+        assert_no_symlink_ancestors(out_path, label="output path")
+        if (
+            args.overrides
+            or args.export_mode == "local-attach"
+            or plan.get("exportable") is False
+            or plan.get("customOverridesApplied") is True
+        ):
+            validate_local_only_path(out_path, label="Local-only workload plan output")
+    except (BoundedJsonError, OverridePathError) as exc:
+        print(f"ERROR: invalid output path: {exc}", file=sys.stderr)
+        return 2
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(plan, indent=2, ensure_ascii=False) + "\n"
     out_path.write_bytes(payload.encode("utf-8"))

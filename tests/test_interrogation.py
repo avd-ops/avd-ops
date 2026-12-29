@@ -482,7 +482,32 @@ class SigmaJointEstateAndCostGuardTests(unittest.TestCase):
         self.assertIn("stamp-host-ceiling", violated_ids)
 
     def test_h64_cost_guard_floors_and_freshness(self) -> None:
-        snap = _load_default_rate_snapshot()
+        # Default non-AHUB basis now prices off live-verified centralus windowsPaygHourly rates.
+        snap_default = _load_default_rate_snapshot()
+        self.assertEqual(snap_default["vmRateMeterName"], "windowsPaygHourly")
+        self.assertEqual(snap_default["d8adsV5HourlyUsd"], 0.834)
+        self.assertEqual(snap_default["d4adsV5ProxyHourlyUsd"], 0.417)
+        res_win_payg = evaluate_cost_guard(200, 2, snap_default, now_date="2026-12-24", split_kind="pooled-to-pooled")
+        self.assertEqual(res_win_payg["status"], "priced")
+
+        # Regions omitting windowsPaygHourly still fail closed to unknown (never AHUB fallback).
+        from scripts.sizing_cost_engine.pricing import (
+            extract_interrogation_rate_snapshot,
+            verify_and_load_catalog,
+        )
+
+        repo_cat = verify_and_load_catalog(
+            REPO_ROOT / "data" / "pricing" / "retail-catalog.snapshot.json",
+            REPO_ROOT / "data" / "pricing" / "retail-catalog.lock.json",
+            strict_stale=False,
+        )
+        snap_missing_win = extract_interrogation_rate_snapshot(repo_cat, region_key="commercial:eastus")
+        self.assertIsNone(snap_missing_win["d8adsV5HourlyUsd"])
+        res_no_win = evaluate_cost_guard(200, 2, snap_missing_win, now_date="2026-12-24", split_kind="pooled-to-pooled")
+        self.assertEqual(res_no_win["status"], "unknown")
+
+        snap = _load_default_rate_snapshot(ahub_eligible_attested=True)
+        self.assertEqual(snap["vmRateMeterName"], "ahbHourly")
 
         # Pooled-to-pooled off 200 users: u_sub=2 hits 100 GiB floor (75 < 100 -> deltaStorMo > 0)
         res_u2 = evaluate_cost_guard(200, 2, snap, now_date="2026-12-24", split_kind="pooled-to-pooled")
@@ -542,7 +567,7 @@ class SigmaJointEstateAndCostGuardTests(unittest.TestCase):
             "freshnessDays": 30,
             "missingOrStaleRatePolicy": "return-unknown",
         }
-        loaded = _load_default_rate_snapshot()
+        loaded = _load_default_rate_snapshot(ahub_eligible_attested=True)
         for k, expected in legacy_centralus_snapshot.items():
             self.assertEqual(loaded.get(k), expected, f"Mismatch on key {k}")
 
