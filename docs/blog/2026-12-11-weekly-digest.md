@@ -1,12 +1,12 @@
 ---
-title: "Weekly digest: 2026-12-05 to 2026-12-11"
+title: "Weekly digest: 2026-12-04 to 2026-12-11"
 date: "2026-12-11"
-summary: "Weekly digest (2026-12-05 to 2026-12-11): 1 release, 38 feature updates, 3 findings, 16 fixes across avd-assess, avd-benchmark, avd-current-state, avd-hcl, avd-landing-zone, avd-linecheck, avd-ops, avd-second-brain, avd-swarm."
+summary: "Weekly digest (2026-12-04 to 2026-12-11): 1 release, 38 feature updates, 3 findings, 16 fixes across avd-assess, avd-benchmark, avd-current-state, avd-hcl, avd-landing-zone, avd-linecheck, avd-ops, avd-second-brain, avd-swarm."
 repos: ["avd-assess", "avd-benchmark", "avd-current-state", "avd-hcl", "avd-landing-zone", "avd-linecheck", "avd-ops", "avd-second-brain", "avd-swarm"]
 tags: ["weekly-digest", "release", "features", "findings", "fixes"]
 ---
 
-Summary of public updates merged, released, or recorded across the **avd-ops** repositories for **2026-12-05 to 2026-12-11**.
+Summary of public updates merged, released, or recorded across the **avd-ops** repositories for **2026-12-04 to 2026-12-11**.
 
 ## Releases
 

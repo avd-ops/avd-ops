@@ -1,12 +1,12 @@
 ---
-title: "Weekly digest: 2026-12-11 to 2026-12-17"
+title: "Weekly digest: 2026-12-12 to 2026-12-17"
 date: "2026-12-17"
-summary: "Weekly digest (2026-12-11 to 2026-12-17): 4 releases, 63 feature updates, 7 findings, 31 fixes across avd-assess, avd-benchmark, avd-current-state, avd-hcl, avd-landing-zone, avd-linecheck, avd-ops, avd-second-brain, avd-swarm."
+summary: "Weekly digest (2026-12-12 to 2026-12-17): 4 releases, 58 feature updates, 7 findings, 29 fixes across avd-assess, avd-benchmark, avd-current-state, avd-hcl, avd-landing-zone, avd-linecheck, avd-ops, avd-second-brain, avd-swarm."
 repos: ["avd-assess", "avd-benchmark", "avd-current-state", "avd-hcl", "avd-landing-zone", "avd-linecheck", "avd-ops", "avd-second-brain", "avd-swarm"]
 tags: ["weekly-digest", "release", "features", "findings", "fixes"]
 ---
 
-Summary of public updates merged, released, or recorded across the **avd-ops** repositories for **2026-12-11 to 2026-12-17**.
+Summary of public updates merged, released, or recorded across the **avd-ops** repositories for **2026-12-12 to 2026-12-17**.
 
 ## Releases
 
@@ -17,11 +17,6 @@ Summary of public updates merged, released, or recorded across the **avd-ops** r
 
 ## Features and updates
 
-- **`avd-ops`** (2026-12-11): [docs: add proposed near-zero SIEM spec (Path 1+2 -> avd-swarm triage) (#245)](https://github.com/avd-ops/avd-ops/pull/245) (merged PR)
-- **`avd-ops`** (2026-12-11): [docs(thesis): align disclaimers, wording, and PINS status with Decision 0036 (#244)](https://github.com/avd-ops/avd-ops/pull/244) (merged PR)
-- **`avd-ops`** (2026-12-11): [docs(decisions): adopt Decision 0036 and harden research specs (#243)](https://github.com/avd-ops/avd-ops/pull/243) (merged PR)
-- **`avd-ops`** (2026-12-11): [feat(app-router): restore /benchmark/ route, fix site counts, link H1.2 manifest (#242)](https://github.com/avd-ops/avd-ops/pull/242) (merged PR)
-- **`avd-ops`** (2026-12-11): [docs(thesis): lock section 10 pre-registered parameters and staged H1.4 (#241)](https://github.com/avd-ops/avd-ops/pull/241) (merged PR)
 - **`avd-assess`** (2026-12-12): [feat(contracts): add near-zero SIEM extensions to C33/C34/C11 and update 0034 producer (#111)](https://github.com/avd-ops/avd-assess/pull/111) (merged PR)
 - **`avd-landing-zone`** (2026-12-12): [feat(security): implement near-zero SIEM Phase A foundation in planes/security (#212)](https://github.com/avd-ops/avd-landing-zone/pull/212) (merged PR)
 - **`avd-ops`** (2026-12-12): [docs: harden Maester pack and C34 BYO adapter spec from red-team review (#249)](https://github.com/avd-ops/avd-ops/pull/249) (merged PR)
@@ -93,8 +88,6 @@ Summary of public updates merged, released, or recorded across the **avd-ops** r
 
 ## Fixes and hardening
 
-- **`avd-linecheck`** (2026-12-11): [fix(served): probe the site's own path for the HTTPS redirect (#25)](https://github.com/avd-ops/avd-linecheck/pull/25) (merged PR)
-- **`avd-linecheck`** (2026-12-11): [fix(ci): update shell switcher test and served Pages subpath check (#27)](https://github.com/avd-ops/avd-linecheck/pull/27) (merged PR)
 - **`avd-assess`** (2026-12-13): [fix(assess): enforce C1 estate quarantine, C2 corpus gold gate, H2 pin fail-closed, and H3 sensitivity (#114)](https://github.com/avd-ops/avd-assess/pull/114) (merged PR)
 - **`avd-assess`** (2026-12-13): [fix(contracts): address SIEM red-team contract gaps (C1, H1-H3, M3-M4) (#112)](https://github.com/avd-ops/avd-assess/pull/112) (merged PR)
 - **`avd-current-state`** (2026-12-13): [fix(siem): remediate red-team findings and pin avd-assess v4.3.0 (#133)](https://github.com/avd-ops/avd-current-state/pull/133) (merged PR)
