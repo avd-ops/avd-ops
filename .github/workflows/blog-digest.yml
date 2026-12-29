@@ -69,6 +69,7 @@ jobs:
         if: steps.draft.outputs.changed == 'true'
         run: |
           node scripts/site/build-blog.mjs
+          node scripts/site/build-agent-readiness.mjs
           node --test "tests/*.test.mjs"
       - name: Check release app credentials
         id: creds
@@ -111,7 +112,7 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           fi
           git checkout -B "$BRANCH"
-          git add docs/blog/ site/blog/
+          git add docs/blog/ site/blog/ site/sitemap.xml site/robots.txt site/index.md site/.well-known/
           git commit -m "blog: weekly digest ${UNTIL_DATE}"
           REMOTE_URL="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
           REMOTE_LINE=$(git ls-remote --heads "$REMOTE_URL" "refs/heads/${BRANCH}")
