@@ -472,6 +472,44 @@ class TestOneOfAndUsGovInvariants(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(DEPLOY_SNAPSHOT_PATH.read_bytes().count(b"\r"), 0)
 
+    def test_deploy_lockfiles_verify_and_refresh_scripts_sync_lockfile(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            out_snap = Path(td) / "retail-prices.snapshot.json"
+            out_lock = Path(td) / "retail-prices.lock.json"
+            rc_emit = rpc.main(
+                [
+                    "--emit-deploy-snapshot",
+                    "--deploy-snapshot",
+                    str(out_snap),
+                    "--deploy-lock",
+                    str(out_lock),
+                    "--now-utc",
+                    "2026-12-28T12:00:00Z",
+                ]
+            )
+            self.assertEqual(rc_emit, 0)
+            self.assertTrue(out_lock.is_file())
+            self.assertEqual(rrp.main(["--check", "--snapshot", str(out_snap), "--lock", str(out_lock)]), 0)
+
+            # Tampering a single byte must fail --check
+            tampered = out_snap.read_bytes().replace(b"0.005", b"0.006", 1)
+            out_snap.write_bytes(tampered)
+            err = io.StringIO()
+            with redirect_stderr(err):
+                rc_bad = rrp.main(["--check", "--snapshot", str(out_snap), "--lock", str(out_lock)])
+            self.assertEqual(rc_bad, 1)
+            self.assertIn("does not match", err.getvalue())
+
+            # --write with empty fixture restores lockfile sync
+            fix_path = Path(td) / "empty-fixture.json"
+            fix_path.write_text("{}", encoding="utf-8", newline="\n")
+            out_snap.write_bytes(DEPLOY_SNAPSHOT_PATH.read_bytes())
+            self.assertEqual(
+                rrp.main(["--write", "--fixture", str(fix_path), "--snapshot", str(out_snap), "--lock", str(out_lock)]),
+                0,
+            )
+            self.assertEqual(rrp.main(["--check", "--snapshot", str(out_snap), "--lock", str(out_lock)]), 0)
+
     def test_parse_json_strict_rejects_nan_and_bom(self) -> None:
         with self.assertRaises(rpc.CatalogIntegrityError):
             rpc.parse_json_strict(b'{"a": NaN}')

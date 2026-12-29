@@ -71,24 +71,156 @@ function Get-MissionLzRepoRoot {
     return [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 }
 
+function Resolve-MlzContractLayout {
+    param(
+        [string]$RepoRoot,
+        [string]$ContractRoot
+    )
+    if (-not [string]::IsNullOrWhiteSpace($ContractRoot)) {
+        $cRoot = Assert-SafeLocalPath -Path $ContractRoot -Purpose 'ContractRoot'
+        if (-not (Test-Path -LiteralPath $cRoot -PathType Container)) {
+            throw "ContractRoot directory not found: $cRoot"
+        }
+        $cItem = Get-Item -LiteralPath $cRoot -Force
+        if ($cItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw "Refusing symlink/reparse point ContractRoot: $cRoot"
+        }
+        $siteDeploy = Join-Path $cRoot 'site/deploy'
+        if (Test-Path -LiteralPath $siteDeploy -PathType Container) {
+            $sdItem = Get-Item -LiteralPath $siteDeploy -Force
+            if ($sdItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                throw "Refusing symlink/reparse point ContractRoot site/deploy: $siteDeploy"
+            }
+            return [pscustomobject]@{
+                IsContractRoot = $true
+                RepoRoot       = $cRoot
+                DeployDir      = [System.IO.Path]::GetFullPath($siteDeploy)
+                PricingDir     = [System.IO.Path]::GetFullPath((Join-Path $cRoot 'data/pricing'))
+            }
+        }
+        return [pscustomobject]@{
+            IsContractRoot = $true
+            RepoRoot       = $cRoot
+            DeployDir      = $cRoot
+            PricingDir     = $cRoot
+        }
+    }
+    $root = Get-MissionLzRepoRoot -RepoRoot $RepoRoot
+    return [pscustomobject]@{
+        IsContractRoot = $false
+        RepoRoot       = $root
+        DeployDir      = [System.IO.Path]::GetFullPath((Join-Path $root 'site/deploy'))
+        PricingDir     = [System.IO.Path]::GetFullPath((Join-Path $root 'data/pricing'))
+    }
+}
+
+function Assert-MlzJsonLockValid {
+    param(
+        [Parameter(Mandatory)][string]$TargetPath,
+        [Parameter(Mandatory)][string]$LockPath
+    )
+    $tFull = Assert-SafeLocalPath -Path $TargetPath -Purpose 'ContractFile'
+    $lFull = Assert-SafeLocalPath -Path $LockPath -Purpose 'ContractLockFile'
+    if (-not (Test-Path -LiteralPath $tFull -PathType Leaf) -or -not (Test-Path -LiteralPath $lFull -PathType Leaf)) {
+        throw "E_CONTRACT_INTEGRITY: target '$tFull' and lockfile '$lFull' must both be present."
+    }
+    $tItem = Get-Item -LiteralPath $tFull -Force
+    if ($tItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw "E_CONTRACT_INTEGRITY: refusing symlink/reparse point contract file '$tFull'."
+    }
+    $lItem = Get-Item -LiteralPath $lFull -Force
+    if ($lItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw "E_CONTRACT_INTEGRITY: refusing symlink/reparse point lockfile '$lFull'."
+    }
+    $lock = Read-DeployJsonSafe -Path $lFull
+    if ($lock -isnot [System.Collections.IDictionary] -or ([string]$lock['schema'] -cne 'avd-pricing-catalog-lock/v1')) {
+        throw "E_CONTRACT_INTEGRITY: invalid lockfile schema in '$lFull' (expected avd-pricing-catalog-lock/v1)."
+    }
+    $expectedSha = [string]$lock['rawLfSha256']
+    if ($expectedSha -cnotmatch '\Asha256:[0-9a-f]{64}\z') {
+        throw "E_CONTRACT_INTEGRITY: lockfile '$lFull' missing valid rawLfSha256."
+    }
+    $rawExpectedBytes = $lock['bytes']
+    if ($null -eq $rawExpectedBytes -or $rawExpectedBytes -is [bool] -or $rawExpectedBytes -is [string] -or ([decimal]$rawExpectedBytes -ne [math]::Truncate([decimal]$rawExpectedBytes)) -or [int64]$rawExpectedBytes -le 0) {
+        throw "E_CONTRACT_INTEGRITY: lockfile '$lFull' missing valid positive integer bytes."
+    }
+    $expectedBytes = [int64]$rawExpectedBytes
+    $rawBytes = [System.IO.File]::ReadAllBytes($tFull)
+    if ([System.Array]::IndexOf($rawBytes, [byte]0x0D) -ge 0) {
+        throw "E_CONTRACT_INTEGRITY: '$tFull' contains CR bytes; LF-only UTF-8 required."
+    }
+    if ($rawBytes.LongLength -ne $expectedBytes) {
+        throw "E_CONTRACT_INTEGRITY: '$tFull' byte length mismatch (actual=$($rawBytes.LongLength) lock=$expectedBytes)."
+    }
+    $actualHashBytes = [System.Security.Cryptography.SHA256]::HashData($rawBytes)
+    $actualSha = 'sha256:' + ([System.Convert]::ToHexString($actualHashBytes)).ToLowerInvariant()
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+    if (-not [System.Security.Cryptography.CryptographicOperations]::FixedTimeEquals($utf8.GetBytes($actualSha), $utf8.GetBytes($expectedSha))) {
+        throw "E_CONTRACT_INTEGRITY: '$tFull' rawLfSha256 mismatch (actual=$actualSha lock=$expectedSha)."
+    }
+}
+
+function Get-MlzFedRootSplat {
+    param(
+        [string]$RepoRoot,
+        [string]$ContractRoot,
+        [string]$CommandName = 'Test-ArmResourceIdSemantic'
+    )
+    $splat = @{}
+    if (-not [string]::IsNullOrWhiteSpace($RepoRoot)) { $splat['RepoRoot'] = $RepoRoot }
+    if (-not [string]::IsNullOrWhiteSpace($ContractRoot)) {
+        $cmd = Get-Command -Name $CommandName -ErrorAction SilentlyContinue
+        if ($null -ne $cmd -and $cmd.Parameters.ContainsKey('ContractRoot')) {
+            $splat['ContractRoot'] = $ContractRoot
+        }
+    }
+    return $splat
+}
+
 function Get-MissionLzContract {
     [CmdletBinding()]
     param(
         [string]$RepoRoot,
+        [string]$ContractRoot,
         [string]$ContractPath,
         [string]$RetailPricesPath,
         [string]$SnapshotPath
     )
 
-    $root = Get-MissionLzRepoRoot -RepoRoot $RepoRoot
-    $deployDir = Join-Path $root 'site/deploy'
+    $layout = Resolve-MlzContractLayout -RepoRoot $RepoRoot -ContractRoot $ContractRoot
+    $root = $layout.RepoRoot
+    $deployDir = $layout.DeployDir
 
-    $cPath = if (-not [string]::IsNullOrWhiteSpace($ContractPath)) { $ContractPath } else { Join-Path $deployDir 'missionlz-contract.json' }
-    $pPath = if (-not [string]::IsNullOrWhiteSpace($RetailPricesPath)) { $RetailPricesPath } else { Join-Path $deployDir 'missionlz-retail-prices.snapshot.json' }
+    $defaultCPath = Join-Path $deployDir 'missionlz-contract.json'
+    $cLockPath = Join-Path $deployDir 'missionlz-contract.lock.json'
+    $defaultPPath = Join-Path $deployDir 'missionlz-retail-prices.snapshot.json'
+    $pLockPath = Join-Path $deployDir 'missionlz-retail-prices.lock.json'
+
+    $cPath = if (-not [string]::IsNullOrWhiteSpace($ContractPath)) { [System.IO.Path]::GetFullPath($ContractPath) } else { $defaultCPath }
+    $pPath = if (-not [string]::IsNullOrWhiteSpace($RetailPricesPath)) { [System.IO.Path]::GetFullPath($RetailPricesPath) } else { $defaultPPath }
     $sPath = if (-not [string]::IsNullOrWhiteSpace($SnapshotPath)) { $SnapshotPath } else { Join-Path $deployDir 'missionlz-schema-snapshot.json' }
     $cfgSchemaPath = Join-Path $deployDir 'missionlz-config.schema.json'
     $cpSchemaPath = Join-Path $deployDir 'missionlz-checkpoint.schema.json'
     $cafSchemaPath = Join-Path $deployDir 'caf-binding.schema.json'
+
+    $pathCmp = if ($IsWindows) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+    if ([string]::Equals($cPath, $defaultCPath, $pathCmp)) {
+        if ($layout.IsContractRoot -or (Test-Path -LiteralPath $cPath -PathType Leaf) -or (Test-Path -LiteralPath $cLockPath -PathType Leaf)) {
+            Assert-MlzJsonLockValid -TargetPath $cPath -LockPath $cLockPath
+        }
+    }
+    if ([string]::Equals($pPath, $defaultPPath, $pathCmp)) {
+        if ($layout.IsContractRoot -or (Test-Path -LiteralPath $pPath -PathType Leaf) -or (Test-Path -LiteralPath $pLockPath -PathType Leaf)) {
+            Assert-MlzJsonLockValid -TargetPath $pPath -LockPath $pLockPath
+        }
+    }
+    if ($layout.IsContractRoot) {
+        foreach ($reqSchema in @($cfgSchemaPath, $cpSchemaPath, $cafSchemaPath)) {
+            if (-not (Test-Path -LiteralPath $reqSchema -PathType Leaf)) {
+                throw "E_CONTRACT_INTEGRITY: required schema missing under ContractRoot: $reqSchema"
+            }
+        }
+    }
 
     $contract = if (Test-Path -LiteralPath $cPath -PathType Leaf) { Read-DeployJsonSafe -Path $cPath -MaxDepth 24 } else { $null }
     $retailPrices = if (Test-Path -LiteralPath $pPath -PathType Leaf) { Read-DeployJsonSafe -Path $pPath -MaxDepth 24 } else { $null }
@@ -99,6 +231,8 @@ function Get-MissionLzContract {
 
     return [pscustomobject]@{
         RepoRoot         = $root
+        ContractRoot     = $ContractRoot
+        DeployDir        = $deployDir
         Contract         = $contract
         RetailPrices     = $retailPrices
         Snapshot         = $snapshot
@@ -297,6 +431,36 @@ function Assert-MlzNoReparsePointInSubtree {
     }
 }
 
+function Unwrap-MlzObjectForJsonInternal {
+    param($Value)
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [psobject] -and $null -ne $Value.PSObject -and $null -ne $Value.PSObject.BaseObject -and $Value.PSObject.BaseObject -isnot [pscustomobject]) {
+        $Value = $Value.PSObject.BaseObject
+    }
+    if ($Value -is [System.Collections.IDictionary]) {
+        $out = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+        foreach ($k in $Value.Keys) {
+            $out[[string]$k] = Unwrap-MlzObjectForJsonInternal -Value $Value[$k]
+        }
+        return $out
+    }
+    if ($Value -is [System.Collections.IList]) {
+        $arr = [System.Collections.Generic.List[object]]::new()
+        foreach ($item in $Value) {
+            $arr.Add((Unwrap-MlzObjectForJsonInternal -Value $item))
+        }
+        return ,$arr.ToArray()
+    }
+    if ($Value -is [psobject] -and $Value -is [pscustomobject]) {
+        $objDict = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+        foreach ($p in $Value.PSObject.Properties) {
+            $objDict[[string]$p.Name] = Unwrap-MlzObjectForJsonInternal -Value $p.Value
+        }
+        return $objDict
+    }
+    return $Value
+}
+
 function Save-MissionLzCheckpoint {
     [CmdletBinding()]
     param(
@@ -318,7 +482,8 @@ function Save-MissionLzCheckpoint {
     }
     $hmac = Get-DeployCheckpointHmac -CanonicalPayload (ConvertTo-CanonicalJson -InputObject $forHmac) -KeyDirectory $HmacKeyDirectory -CreateKeyIfMissing
     $CheckpointData['checkpointHmac'] = $hmac
-    $json = $CheckpointData | ConvertTo-Json -Depth 30
+    $plainCp = Unwrap-MlzObjectForJsonInternal -Value $CheckpointData
+    $json = [System.Text.Json.JsonSerializer]::Serialize($plainCp, [object], [System.Text.Json.JsonSerializerOptions]@{ WriteIndented = $true })
     [void](Write-AtomicHardenedFile -Path $cpFull -Content $json -BaseDirectory $baseDir)
     return $cpFull
 }
@@ -373,10 +538,11 @@ function Test-MissionLzCheckout {
     param(
         [Parameter(Mandatory)][string]$MissionLzPath,
         [string]$RepoRoot,
+        [string]$ContractRoot,
         [switch]$OfflineOnly
     )
 
-    $bundle = Get-MissionLzContract -RepoRoot $RepoRoot
+    $bundle = Get-MissionLzContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $pinnedSha = if ($null -ne $bundle.Contract -and $bundle.Contract.Contains('pinnedSha40')) {
         ([string]$bundle.Contract['pinnedSha40']).Trim().ToLowerInvariant()
     } else {
@@ -606,13 +772,14 @@ function Test-MissionLzConfig {
     param(
         [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
         [string]$RepoRoot,
+        [string]$ContractRoot,
         [switch]$AllowExtendedDeadline,
         [string]$ExtendedDeadlineJustification,
         [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
         [switch]$ThrowOnError
     )
 
-    $bundle = Get-MissionLzContract -RepoRoot $RepoRoot
+    $bundle = Get-MissionLzContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $errors = [System.Collections.Generic.List[string]]::new()
     $warnings = [System.Collections.Generic.List[string]]::new()
 
@@ -1065,7 +1232,8 @@ function Test-MissionLzPreflight {
         [switch]$AllowExtendedDeadline,
         [string]$ExtendedDeadlineJustification,
         [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     $errors = [System.Collections.Generic.List[string]]::new()
@@ -1076,7 +1244,7 @@ function Test-MissionLzPreflight {
         $errors.Add('Cannot combine -Log with -Debug (debug streams can bypass secret masking).')
     }
 
-    $cfgRes = Test-MissionLzConfig -Config $Config -RepoRoot $RepoRoot -AllowExtendedDeadline:$AllowExtendedDeadline `
+    $cfgRes = Test-MissionLzConfig -Config $Config -RepoRoot $RepoRoot -ContractRoot $ContractRoot -AllowExtendedDeadline:$AllowExtendedDeadline `
         -ExtendedDeadlineJustification $ExtendedDeadlineJustification -NowUtc $NowUtc
     foreach ($e in $cfgRes.Errors) { $errors.Add($e) }
     foreach ($w in $cfgRes.Warnings) { $warnings.Add($w) }
@@ -1084,7 +1252,7 @@ function Test-MissionLzPreflight {
         return [pscustomobject]@{ Passed = $false; Errors = @($errors.ToArray()); Warnings = @($warnings.ToArray()); Checks = @($checks.ToArray()) }
     }
 
-    $bundle = Get-MissionLzContract -RepoRoot $RepoRoot
+    $bundle = Get-MissionLzContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $tenantId = [string]$Config['tenantId']
     $cloud = [string]$Config['cloud']
     $location = [string]$Config['location']
@@ -1183,18 +1351,17 @@ function Test-MissionLzPreflight {
         }
     }
 
-    # 5. Per-family vCPU quota check
+    # 5. Total Regional vCPUs ('cores') + per-family vCPU quota check (fail closed)
     $hasJumpbox = ($Config.Contains('deployWindowsVirtualMachine') -and $Config['deployWindowsVirtualMachine'] -eq $true) -or ($Config.Contains('deployLinuxVirtualMachine') -and $Config['deployLinuxVirtualMachine'] -eq $true)
     $hasAdds = ($Config.Contains('deployActiveDirectoryDomainServices') -and $Config['deployActiveDirectoryDomainServices'] -eq $true)
     $cmkCountHub = 1 + $(if ($hasJumpbox) { 1 } else { 0 }) + $(if ($hasAdds -and ($subs.Identity -ieq $subs.Hub)) { 1 } else { 0 })
 
-    $hubVmUsage = @(Get-AzVMUsage -Location $location -DefaultProfile $hubCtx -ErrorAction SilentlyContinue)
     $checkQuotaFamily = {
         param($UsageList, [string]$FamilyName, [int]$NeededVcpus, [string]$SubLabel)
         if ($NeededVcpus -le 0) { return }
         $u = @($UsageList | Where-Object { $null -ne $_ -and $_.PSObject.Properties['Name'] -and ([string]$_.Name.Value -ieq $FamilyName) }) | Select-Object -First 1
         if ($null -eq $u) {
-            $warnings.Add("Subscription '$SubLabel': VM usage quota entry '$FamilyName' not returned in '$location'; verify $NeededVcpus vCPUs manually.")
+            $errors.Add("Subscription '$SubLabel': VM usage quota entry '$FamilyName' not returned in '$location' (need $NeededVcpus vCPUs).")
             return
         }
         $avail = [int]$u.Limit - [int]$u.CurrentValue
@@ -1202,41 +1369,172 @@ function Test-MissionLzPreflight {
             $errors.Add("Subscription '$SubLabel': insufficient '$FamilyName' vCPU quota in '$location' (need $NeededVcpus, available $avail).")
         }
     }
-
-    & $checkQuotaFamily $hubVmUsage 'standardDDSv5Family' ($cmkCountHub * 2) $subs.Hub
-    $dsV3NeedHub = $(if ($Config.Contains('deployLinuxVirtualMachine') -and $Config['deployLinuxVirtualMachine'] -eq $true) { 2 } else { 0 }) + $(if ($hasAdds -and ($subs.Identity -ieq $subs.Hub)) { 4 } else { 0 })
-    & $checkQuotaFamily $hubVmUsage 'standardDSv3Family' $dsV3NeedHub $subs.Hub
-    if ($Config.Contains('deployWindowsVirtualMachine') -and $Config['deployWindowsVirtualMachine'] -eq $true) {
-        & $checkQuotaFamily $hubVmUsage 'standardDSv2Family' 1 $subs.Hub
+    $checkTotalRegionalCores = {
+        param($UsageList, [int]$NeededTotalVcpus, [string]$SubLabel)
+        if ($NeededTotalVcpus -le 0) { return }
+        $reg = @($UsageList | Where-Object {
+            $null -ne $_ -and $_.PSObject.Properties['Name'] -and (
+                ([string]$_.Name.Value -ieq 'cores') -or
+                ($_.Name.PSObject.Properties['LocalizedValue'] -and [string]$_.Name.LocalizedValue -match 'Total Regional vCPUs')
+            )
+        }) | Select-Object -First 1
+        if ($null -eq $reg) {
+            $errors.Add("Subscription '$SubLabel': Total Regional vCPUs ('cores') quota entry not returned in '$location' (need $NeededTotalVcpus vCPUs).")
+            return
+        }
+        $avail = [int]$reg.Limit - [int]$reg.CurrentValue
+        if ($avail -lt $NeededTotalVcpus) {
+            $errors.Add("Subscription '$SubLabel': insufficient Total Regional vCPUs ('cores') in '$location' (need $NeededTotalVcpus, available $avail).")
+        }
     }
+
+    $dsV3NeedHub = $(if ($Config.Contains('deployLinuxVirtualMachine') -and $Config['deployLinuxVirtualMachine'] -eq $true) { 2 } else { 0 }) + $(if ($hasAdds -and ($subs.Identity -ieq $subs.Hub)) { 4 } else { 0 })
+    $dsV2NeedHub = $(if ($Config.Contains('deployWindowsVirtualMachine') -and $Config['deployWindowsVirtualMachine'] -eq $true) { 1 } else { 0 })
+    $neededTotalHub = ($cmkCountHub * 2) + $dsV3NeedHub + $dsV2NeedHub
+    try {
+        $hubVmUsage = @(Get-AzVMUsage -Location $location -DefaultProfile $hubCtx -ErrorAction Stop | Where-Object { $null -ne $_ })
+        if ($hubVmUsage.Count -eq 0) {
+            $errors.Add("Subscription '$($subs.Hub)': Get-AzVMUsage returned zero quota entries in '$location'.")
+        }
+        else {
+            & $checkTotalRegionalCores $hubVmUsage $neededTotalHub $subs.Hub
+            & $checkQuotaFamily $hubVmUsage 'standardDDSv5Family' ($cmkCountHub * 2) $subs.Hub
+            & $checkQuotaFamily $hubVmUsage 'standardDSv3Family' $dsV3NeedHub $subs.Hub
+            if ($dsV2NeedHub -gt 0) {
+                & $checkQuotaFamily $hubVmUsage 'standardDSv2Family' $dsV2NeedHub $subs.Hub
+            }
+        }
+    }
+    catch {
+        $errors.Add("Subscription '$($subs.Hub)': failed to query VM vCPU quotas in '$location': $($_.Exception.Message)")
+    }
+
     if ($hasAdds -and ($subs.Identity -ine $subs.Hub)) {
         $idCtx = Get-MlzContextForSubscription -SubscriptionId $subs.Identity -PinnedContexts $PinnedContexts
-        $idVmUsage = @(Get-AzVMUsage -Location $location -DefaultProfile $idCtx -ErrorAction SilentlyContinue)
-        & $checkQuotaFamily $idVmUsage 'standardDDSv5Family' 2 $subs.Identity
-        & $checkQuotaFamily $idVmUsage 'standardDSv3Family' 4 $subs.Identity
+        try {
+            $idVmUsage = @(Get-AzVMUsage -Location $location -DefaultProfile $idCtx -ErrorAction Stop | Where-Object { $null -ne $_ })
+            if ($idVmUsage.Count -eq 0) {
+                $errors.Add("Subscription '$($subs.Identity)': Get-AzVMUsage returned zero quota entries in '$location'.")
+            }
+            else {
+                & $checkTotalRegionalCores $idVmUsage 6 $subs.Identity
+                & $checkQuotaFamily $idVmUsage 'standardDDSv5Family' 2 $subs.Identity
+                & $checkQuotaFamily $idVmUsage 'standardDSv3Family' 4 $subs.Identity
+            }
+        }
+        catch {
+            $errors.Add("Subscription '$($subs.Identity)': failed to query VM vCPU quotas in '$location': $($_.Exception.Message)")
+        }
     }
 
-    # 6. Public IP (up to 15) + Public IP Prefix + Availability Zone check for zonal NAT GW
+    # 6. Public IP (up to 15) + Public IP Prefix + SKU availability/restrictions + Availability Zone check for zonal NAT GW (fail closed)
     $addPip = if ($Config.Contains('additionalFwPipCount') -and $null -ne $Config['additionalFwPipCount']) { [int]$Config['additionalFwPipCount'] } else { 0 }
     $neededPips = 2 + $addPip + $(if ($Config.Contains('deployBastion') -and $Config['deployBastion'] -eq $true) { 1 } else { 0 }) + $(if ($Config.Contains('deployVpnGateway') -and $Config['deployVpnGateway'] -eq $true) { 2 } else { 0 })
-    $netUsage = @(Get-AzNetworkUsage -Location $location -DefaultProfile $hubCtx -ErrorAction SilentlyContinue)
-    $pipUsage = @($netUsage | Where-Object { $null -ne $_ -and $_.PSObject.Properties['Name'] -and ([string]$_.Name.Value -ieq 'PublicIPAddresses') }) | Select-Object -First 1
-    if ($null -ne $pipUsage) {
-        $pipAvail = [int]$pipUsage.Limit - [int]$pipUsage.CurrentValue
-        if ($pipAvail -lt $neededPips) {
-            $errors.Add("Insufficient Public IP quota in '$location' (need $neededPips, available $pipAvail).")
+    try {
+        $netUsage = @(Get-AzNetworkUsage -Location $location -DefaultProfile $hubCtx -ErrorAction Stop | Where-Object { $null -ne $_ })
+        $pipUsage = @($netUsage | Where-Object { $null -ne $_ -and $_.PSObject.Properties['Name'] -and ([string]$_.Name.Value -ieq 'PublicIPAddresses') }) | Select-Object -First 1
+        if ($null -eq $pipUsage) {
+            $errors.Add("Subscription '$($subs.Hub)': PublicIPAddresses quota entry not returned in '$location' (need $neededPips).")
+        }
+        else {
+            $pipAvail = [int]$pipUsage.Limit - [int]$pipUsage.CurrentValue
+            if ($pipAvail -lt $neededPips) {
+                $errors.Add("Insufficient Public IP quota in '$location' (need $neededPips, available $pipAvail).")
+            }
+        }
+        if ($Config.Contains('deployHubNatGateway') -and $Config['deployHubNatGateway'] -eq $true) {
+            $prefixUsage = @($netUsage | Where-Object { $null -ne $_ -and $_.PSObject.Properties['Name'] -and ([string]$_.Name.Value -ieq 'PublicIPPrefixes') }) | Select-Object -First 1
+            if ($null -eq $prefixUsage) {
+                $errors.Add("Subscription '$($subs.Hub)': PublicIPPrefixes quota entry not returned in '$location' for Hub NAT Gateway.")
+            }
+            elseif (([int]$prefixUsage.Limit - [int]$prefixUsage.CurrentValue) -lt 1) {
+                $errors.Add("Insufficient PublicIPPrefixes quota in '$location' for Hub NAT Gateway.")
+            }
         }
     }
-    if ($Config.Contains('deployHubNatGateway') -and $Config['deployHubNatGateway'] -eq $true) {
-        $prefixUsage = @($netUsage | Where-Object { $null -ne $_ -and $_.PSObject.Properties['Name'] -and ([string]$_.Name.Value -ieq 'PublicIPPrefixes') }) | Select-Object -First 1
-        if ($null -ne $prefixUsage -and ([int]$prefixUsage.Limit - [int]$prefixUsage.CurrentValue) -lt 1) {
-            $errors.Add("Insufficient PublicIPPrefixes quota in '$location' for Hub NAT Gateway.")
+    catch {
+        $errors.Add("Subscription '$($subs.Hub)': failed to query Network quotas in '$location': $($_.Exception.Message)")
+    }
+
+    $checkVmSkusForSub = {
+        param([string]$SubLabel, $SubCtx, [string[]]$RequiredSkus)
+        try {
+            $skus = @(Get-AzComputeResourceSku -Location $location -DefaultProfile $SubCtx -ErrorAction Stop | Where-Object { $null -ne $_ })
+            if ($skus.Count -eq 0) {
+                $errors.Add("Subscription '$SubLabel': Get-AzComputeResourceSku returned zero SKUs in '$location'.")
+                return @()
+            }
+            foreach ($skuName in $RequiredSkus) {
+                $skuHit = @($skus | Where-Object { $_.PSObject.Properties['ResourceType'] -and ([string]$_.ResourceType -ieq 'virtualMachines') -and $_.PSObject.Properties['Name'] -and ([string]$_.Name -ieq $skuName) }) | Select-Object -First 1
+                if ($null -eq $skuHit) {
+                    $errors.Add("Subscription '$SubLabel': VM SKU '$skuName' is not available in '$location'.")
+                    continue
+                }
+                $restrictions = if ($skuHit.PSObject.Properties['Restrictions'] -and $null -ne $skuHit.Restrictions) { @($skuHit.Restrictions) } else { @() }
+                $restrictedZones = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                $locBlocked = $false
+                foreach ($rst in $restrictions) {
+                    if ($null -eq $rst) { continue }
+                    $rCode = if ($rst.PSObject.Properties['ReasonCode']) { [string]$rst.ReasonCode } else { '' }
+                    $rType = if ($rst.PSObject.Properties['Type']) { [string]$rst.Type } else { '' }
+                    if ($rCode -ieq 'NotAvailableForSubscription' -or $rType -ieq 'Location') {
+                        $errors.Add("Subscription '$SubLabel': VM SKU '$skuName' has restriction '$rCode' ($rType) in '$location'.")
+                        $locBlocked = $true
+                        break
+                    }
+                    if ($rType -ieq 'Zone' -and $rst.PSObject.Properties['RestrictionInfo'] -and $null -ne $rst.RestrictionInfo -and $rst.RestrictionInfo.PSObject.Properties['Zones'] -and $null -ne $rst.RestrictionInfo.Zones) {
+                        foreach ($rz in @($rst.RestrictionInfo.Zones)) {
+                            if (-not [string]::IsNullOrWhiteSpace([string]$rz)) { [void]$restrictedZones.Add([string]$rz) }
+                        }
+                    }
+                }
+                if (-not $locBlocked -and $restrictedZones.Count -gt 0) {
+                    $skuZones = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                    if ($skuHit.PSObject.Properties['LocationInfo'] -and $null -ne $skuHit.LocationInfo) {
+                        foreach ($li in @($skuHit.LocationInfo)) {
+                            if ($null -ne $li -and $li.PSObject.Properties['Zones'] -and $null -ne $li.Zones) {
+                                foreach ($sz in @($li.Zones)) {
+                                    if (-not [string]::IsNullOrWhiteSpace([string]$sz)) { [void]$skuZones.Add([string]$sz) }
+                                }
+                            }
+                        }
+                    }
+                    if ($skuZones.Count -gt 0) {
+                        $unrestricted = @($skuZones | Where-Object { -not $restrictedZones.Contains($_) })
+                        if ($unrestricted.Count -eq 0) {
+                            $errors.Add("Subscription '$SubLabel': VM SKU '$skuName' has all availability zones restricted in '$location'.")
+                        }
+                    }
+                }
+            }
+            return $skus
         }
+        catch {
+            $errors.Add("Subscription '$SubLabel': failed to query Compute resource SKUs in '$location': $($_.Exception.Message)")
+            return @()
+        }
+    }
+
+    $hubRequiredSkus = [System.Collections.Generic.List[string]]::new()
+    $hubRequiredSkus.Add('Standard_D2ds_v5')
+    if ($Config.Contains('deployWindowsVirtualMachine') -and $Config['deployWindowsVirtualMachine'] -eq $true) {
+        $hubRequiredSkus.Add('Standard_DS1_v2')
+    }
+    if (($Config.Contains('deployLinuxVirtualMachine') -and $Config['deployLinuxVirtualMachine'] -eq $true) -or ($hasAdds -and ($subs.Identity -ieq $subs.Hub))) {
+        $hubRequiredSkus.Add('Standard_D2s_v3')
+    }
+    $hubSkus = & $checkVmSkusForSub $subs.Hub $hubCtx @($hubRequiredSkus.ToArray())
+
+    if ($hasAdds -and ($subs.Identity -ine $subs.Hub)) {
+        $idCtx = Get-MlzContextForSubscription -SubscriptionId $subs.Identity -PinnedContexts $PinnedContexts
+        [void](& $checkVmSkusForSub $subs.Identity $idCtx @('Standard_D2ds_v5', 'Standard_D2s_v3'))
+    }
+
+    if ($Config.Contains('deployHubNatGateway') -and $Config['deployHubNatGateway'] -eq $true) {
         $natZone = if ($Config.Contains('natGatewayZone')) { ([string]$Config['natGatewayZone']).Trim() } else { '' }
         if ($natZone -in @('1', '2', '3')) {
-            $skus = @(Get-AzComputeResourceSku -Location $location -DefaultProfile $hubCtx -ErrorAction SilentlyContinue)
             $zoneSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-            foreach ($sku in $skus) {
+            foreach ($sku in @($hubSkus)) {
                 if ($null -ne $sku -and $sku.PSObject.Properties['LocationInfo'] -and $null -ne $sku.LocationInfo) {
                     foreach ($li in @($sku.LocationInfo)) {
                         if ($null -ne $li -and $li.PSObject.Properties['Zones'] -and $null -ne $li.Zones) {
@@ -1381,21 +1679,561 @@ function Test-MissionLzPreflight {
 
 #endregion
 
-#region 4. Cost Estimator (Fail-Closed Snapshot Engine)
+#region 4. Cost Estimator (Fail-Closed Snapshot & Live Pricing Engine)
+
+function Escape-MlzODataLiteral {
+    param([string]$Value)
+    return $Value.Replace("'", "''")
+}
+
+function Parse-MlzQueryStringMap {
+    param([string]$Query)
+    $map = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
+    $trimmed = $Query.TrimStart('?')
+    if ([string]::IsNullOrWhiteSpace($trimmed)) { return $map }
+    foreach ($pair in ($trimmed -split '&')) {
+        if ([string]::IsNullOrEmpty($pair)) { continue }
+        $idx = $pair.IndexOf('=')
+        if ($idx -lt 0) {
+            $k = [Uri]::UnescapeDataString($pair.Replace('+', ' '))
+            $map[$k] = ''
+        }
+        else {
+            $k = [Uri]::UnescapeDataString($pair.Substring(0, $idx).Replace('+', ' '))
+            $v = [Uri]::UnescapeDataString($pair.Substring($idx + 1).Replace('+', ' '))
+            $map[$k] = $v
+        }
+    }
+    return $map
+}
+
+function Test-MlzValidNextPageLink {
+    param(
+        [Parameter(Mandatory)][string]$NextUrl,
+        [Parameter(Mandatory)][string]$ExpectedApiVersion,
+        [Parameter(Mandatory)][string]$ExpectedCurrencyCode,
+        [Parameter(Mandatory)][string]$ExpectedMeterRegion,
+        [Parameter(Mandatory)][string]$ExpectedFilter
+    )
+
+    if (-not [Uri]::IsWellFormedUriString($NextUrl, [UriKind]::Absolute)) { return $false }
+    $uri = [Uri]::new($NextUrl)
+    if ($uri.Scheme -cne 'https') { return $false }
+    if ($uri.IdnHost -ine 'prices.azure.com' -or $uri.Host.EndsWith('.')) { return $false }
+    if ($uri.Port -ne 443) { return $false }
+    if (-not [string]::IsNullOrEmpty($uri.UserInfo) -or -not [string]::IsNullOrEmpty($uri.Fragment)) { return $false }
+    if ($uri.AbsolutePath -cne '/api/retail/prices') { return $false }
+
+    $qs = Parse-MlzQueryStringMap -Query $uri.Query
+    if (-not $qs.ContainsKey('api-version') -or $qs['api-version'] -cne $ExpectedApiVersion) { return $false }
+    if (-not $qs.ContainsKey('currencyCode') -or $qs['currencyCode'] -cne $ExpectedCurrencyCode) { return $false }
+    if (-not $qs.ContainsKey('meterRegion') -or $qs['meterRegion'] -cne $ExpectedMeterRegion) { return $false }
+    if (-not $qs.ContainsKey('$filter') -or $qs['$filter'] -cne $ExpectedFilter) { return $false }
+    return $true
+}
+
+function Get-MissionLzPrices {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
+        [switch]$LivePricing,
+        [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
+        [scriptblock]$HttpRequester,
+        [System.Net.Http.HttpMessageHandler]$HttpHandler,
+        [scriptblock]$ClockFn,
+        [scriptblock]$SleepFn,
+        [string]$RepoRoot,
+        [string]$ContractRoot,
+        [string]$RetailPricesPath,
+        [System.Collections.IDictionary]$UsageAssumptions = @{}
+    )
+
+    $bundle = Get-MissionLzContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot -RetailPricesPath $RetailPricesPath
+    $contract = $bundle.Contract
+    $snapshot = $bundle.RetailPrices
+    if ($null -eq $snapshot -or $snapshot -isnot [System.Collections.IDictionary] -or -not $snapshot.Contains('items')) {
+        throw 'MissionLZ retail prices snapshot (site/deploy/missionlz-retail-prices.snapshot.json) is missing or invalid.'
+    }
+
+    $limits = if ($null -ne $contract -and $contract.Contains('safeLimits') -and $contract['safeLimits'] -is [System.Collections.IDictionary]) {
+        $contract['safeLimits']
+    } else { @{} }
+    $maxJsonBytes = if ($limits.Contains('maxJsonBytes')) { [int]$limits['maxJsonBytes'] } else { 524288 }
+    $maxEstimateSanity = if ($limits.Contains('maxEstimateUsdSanity')) { [decimal]$limits['maxEstimateUsdSanity'] } else { [decimal]100000 }
+    $maxLivePages = if ($limits.Contains('maxLivePricePages')) { [int]$limits['maxLivePricePages'] } else { 5 }
+    $maxLiveRequests = if ($limits.Contains('maxLivePriceRequests')) { [int]$limits['maxLivePriceRequests'] } else { 60 }
+    $budgetSec = if ($limits.Contains('livePriceBudgetSeconds')) { [int]$limits['livePriceBudgetSeconds'] } else { 60 }
+    $warnDays = if ($snapshot.Contains('snapshotWarnDays') -and $null -ne $snapshot['snapshotWarnDays']) {
+        [int]$snapshot['snapshotWarnDays']
+    } elseif ($limits.Contains('snapshotWarnDays')) {
+        [int]$limits['snapshotWarnDays']
+    } else { 30 }
+
+    $cloud = ([string]$Config['cloud']).Trim().ToLowerInvariant()
+    $region = ([string]$Config['location']).Trim().ToLowerInvariant()
+    $isLab = ($Config.Contains('isLab') -and $Config['isLab'] -eq $true)
+    $pricedAtStr = if ($snapshot.Contains('pricedAtUtc')) { [string]$snapshot['pricedAtUtc'] } else { '' }
+    $isStale = $false
+    $ageDays = 0.0
+    if (-not (Test-IsoUtcTimestamp -Value $pricedAtStr)) {
+        $isStale = $true
+    }
+    else {
+        $pricedAt = [DateTimeOffset]::Parse($pricedAtStr, [System.Globalization.CultureInfo]::InvariantCulture)
+        $ageDays = ($NowUtc - $pricedAt).TotalDays
+        if ($ageDays -gt $warnDays -or $ageDays -lt -1) {
+            $isStale = $true
+        }
+    }
+
+    $snapSource = if ($snapshot.Contains('priceSource') -and -not [string]::IsNullOrWhiteSpace([string]$snapshot['priceSource'])) {
+        [string]$snapshot['priceSource']
+    } else { 'missionlz-retail-prices-snapshot' }
+
+    $meterDefs = if ($null -ne $contract -and $contract.Contains('meterDefinitions') -and $null -ne $contract['meterDefinitions']) {
+        @($contract['meterDefinitions'])
+    } else { @() }
+    $meterDefMap = @{}
+    foreach ($md in $meterDefs) {
+        if ($null -ne $md -and $md.Contains('meterKey')) {
+            $meterDefMap[[string]$md['meterKey']] = $md
+        }
+    }
+
+    $resolveFromItems = {
+        param([object[]]$ItemsList, [string]$SourceName, [string]$PricedAt, [bool]$UsedLiveFlag, [bool]$StaleFlag, [double]$AgeVal)
+        $resolved = [ordered]@{}
+        $regionMeters = @{}
+        $globalMeters = @{}
+        foreach ($it in @($ItemsList)) {
+            if ($null -eq $it -or $it -isnot [System.Collections.IDictionary]) { continue }
+            $ic = ([string]$it['cloud']).Trim().ToLowerInvariant()
+            if ($ic -ne $cloud) { continue }
+            $ir = ([string]$it['region']).Trim().ToLowerInvariant()
+            $mk = [string]$it['meterKey']
+            if ($ir -eq $region) {
+                $regionMeters[$mk] = $it
+            }
+            elseif ($ir -eq 'global') {
+                $globalMeters[$mk] = $it
+            }
+        }
+        $allKeys = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        foreach ($k in $meterDefMap.Keys) { [void]$allKeys.Add($k) }
+        foreach ($k in $regionMeters.Keys) { [void]$allKeys.Add($k) }
+        foreach ($k in $globalMeters.Keys) { [void]$allKeys.Add($k) }
+
+        foreach ($mk in $allKeys) {
+            $hit = if ($regionMeters.ContainsKey($mk)) { $regionMeters[$mk] }
+            elseif ($globalMeters.ContainsKey($mk)) { $globalMeters[$mk] }
+            else { $null }
+            if ($null -eq $hit) { continue }
+
+            $u = [string]$hit['unit']
+            if ($meterDefMap.ContainsKey($mk)) {
+                $mDef = $meterDefMap[$mk]
+                $allowedUnits = if ($mDef.Contains('allowedUnits')) { @($mDef['allowedUnits']) } else { @([string]$mDef['unit']) }
+                if (-not ($allowedUnits -contains $u)) {
+                    throw "Unrecognized billing unit '$u' for meter '$mk' (allowed: $($allowedUnits -join ', '))."
+                }
+            }
+            $rawPrice = $hit['retailPrice']
+            $rp = if ($rawPrice -is [decimal]) {
+                $rawPrice
+            }
+            elseif ($rawPrice -is [double] -or $rawPrice -is [float]) {
+                [decimal]::Parse(([double]$rawPrice).ToString('G15', [System.Globalization.CultureInfo]::InvariantCulture), [System.Globalization.CultureInfo]::InvariantCulture)
+            }
+            else {
+                [decimal]::Parse([string]$rawPrice, [System.Globalization.CultureInfo]::InvariantCulture)
+            }
+            if ($rp -lt 0 -or $rp -gt $maxEstimateSanity) {
+                throw "Meter '$mk' price '$rp' out of sanity bounds."
+            }
+            $resolved[$mk] = [ordered]@{
+                meterKey    = $mk
+                unit        = $u
+                retailPrice = $rp
+                region      = [string]$hit['region']
+            }
+        }
+        return [pscustomobject]@{
+            PriceSource    = $SourceName
+            PricedAtUtc    = $PricedAt
+            AgeDays        = $AgeVal
+            IsStale        = $StaleFlag
+            StaleWarning   = $StaleFlag
+            UsedLive       = $UsedLiveFlag
+            FallbackReason = $null
+            Items          = $resolved
+            RawItems       = $ItemsList
+        }
+    }
+
+    if (-not $LivePricing -or $cloud -cne 'commercial') {
+        $res = & $resolveFromItems @($snapshot['items']) $snapSource $pricedAtStr $false $isStale $ageDays
+        if ($LivePricing -and $cloud -cne 'commercial') {
+            $res.FallbackReason = 'Live pricing is only supported for commercial cloud; fell back to snapshot.'
+        }
+        return $res
+    }
+
+    # Opt-in live Commercial Retail Prices query with atomic all-or-nothing snapshot fallback
+    $ua = if ($UsageAssumptions.Count -gt 0) {
+        $UsageAssumptions
+    } elseif ($Config.Contains('usageAssumptions') -and $Config['usageAssumptions'] -is [System.Collections.IDictionary]) {
+        $Config['usageAssumptions']
+    } else { @{} }
+    $fwSku = [string]$Config['firewallSkuTier']
+    $deployBastion = ($Config.Contains('deployBastion') -and $Config['deployBastion'] -eq $true)
+    $deployWinVm = ($Config.Contains('deployWindowsVirtualMachine') -and $Config['deployWindowsVirtualMachine'] -eq $true)
+    $deployLinVm = ($Config.Contains('deployLinuxVirtualMachine') -and $Config['deployLinuxVirtualMachine'] -eq $true)
+    $deployIdentity = ($Config.Contains('deployIdentity') -and $Config['deployIdentity'] -eq $true)
+    $deployAdds = ($Config.Contains('deployActiveDirectoryDomainServices') -and $Config['deployActiveDirectoryDomainServices'] -eq $true)
+    $deployNat = ($Config.Contains('deployHubNatGateway') -and $Config['deployHubNatGateway'] -eq $true)
+    $deployVpn = ($Config.Contains('deployVpnGateway') -and $Config['deployVpnGateway'] -eq $true)
+    $deploySentinel = ($Config.Contains('deploySentinel') -and $Config['deploySentinel'] -eq $true)
+    $deployTrafficAnalytics = ($Config.Contains('deployNetworkWatcherTrafficAnalytics') -and $Config['deployNetworkWatcherTrafficAnalytics'] -eq $true)
+    $logStorageSku = if ($Config.Contains('logStorageSkuName') -and -not [string]::IsNullOrWhiteSpace([string]$Config['logStorageSkuName'])) {
+        [string]$Config['logStorageSkuName']
+    } elseif ($isLab) { 'Standard_LRS' } else { 'Standard_GRS' }
+    $storageMeter = if ($logStorageSku -ieq 'Standard_LRS') { 'storage:LRS' } else { 'storage:GRS' }
+
+    $peDataGb = if ($ua.Contains('privateEndpointDataProcessedGb')) { [decimal]$ua['privateEndpointDataProcessedGb'] } elseif ($isLab) { [decimal]1 } else { [decimal]100 }
+    $dnsQueriesRaw = if ($ua.Contains('privateDnsQueryCount')) { [decimal]$ua['privateDnsQueryCount'] } elseif ($isLab) { [decimal]100000 } else { [decimal]1000000 }
+    $diagStorageGb = if ($Config.Contains('diagStorageGb') -and $null -ne $Config['diagStorageGb']) {
+        [decimal]$Config['diagStorageGb']
+    } elseif ($ua.Contains('diagStorageGb')) {
+        [decimal]$ua['diagStorageGb']
+    } else { [decimal](3 + $(if ($deployIdentity) { 1 } else { 0 })) * 10 }
+    $cmkVmCount = 1 + $(if ($deployWinVm -or $deployLinVm) { 1 } else { 0 }) + $(if ($deployAdds) { 1 } else { 0 })
+
+    $neededMeters = [ordered]@{
+        "firewall:$fwSku"                  = [decimal]1
+        'nva:DataProcessed'                = [decimal]10
+        'privateEndpoint:Standard'         = [decimal]14
+        'privateEndpoint:DataProcessed'    = $peDataGb
+        'privateDnsZone:Zone'              = [decimal]15
+        'privateDns:Queries'               = $dnsQueriesRaw
+        'publicIp:Static'                  = [decimal]2
+        'cmkTempVm:Standard_D2ds_v5'       = [decimal]$cmkVmCount
+        'keyVault:HsmKey'                  = [decimal]$cmkVmCount
+        'logAnalytics:PerGB2018'           = [decimal]1
+        'logAnalytics:ExtendedRetention'   = [decimal]1
+        'logAnalytics:BasicAuxQuery'       = [decimal]1
+        'dcr:DropProcessing'               = [decimal]1
+        'flowLogs:PerGB'                   = [decimal]1
+        'network:InterAzEgress'            = [decimal]1
+        $storageMeter                      = $diagStorageGb
+    }
+    if ($deploySentinel) { $neededMeters['sentinel:PerGB'] = [decimal]1 }
+    if ($deployTrafficAnalytics) {
+        $neededMeters['trafficAnalytics:PerGB'] = [decimal]1
+        $neededMeters['trafficAnalytics:PerGB10Min'] = [decimal]1
+    }
+    if ($deployBastion) { $neededMeters['bastion:Standard'] = [decimal]1 }
+    if ($deployWinVm) { $neededMeters['vm:Standard_DS1_v2'] = [decimal]1 }
+    if ($deployLinVm -or $deployAdds) { $neededMeters['vm:Standard_D2s_v3'] = [decimal]1 }
+    if ($deployAdds) { $neededMeters['disk:P10_LRS'] = [decimal]2 }
+    if ($deployNat) {
+        $neededMeters['natGateway:Standard'] = [decimal]1
+        $neededMeters['natGateway:DataProcessed'] = [decimal]10
+        $neededMeters['publicIpPrefix:Standard'] = [decimal]4
+    }
+    if ($deployVpn) {
+        $vpnSku = [string]$Config['vpnGatewaySku']
+        $neededMeters["vpnGateway:$vpnSku"] = [decimal]1
+        $neededMeters['vpnGateway:S2SConnection'] = [decimal]1
+    }
+
+    $liveItems = [System.Collections.Generic.List[object]]::new()
+    $apiVer = if ($null -ne $contract -and $contract.Contains('retailPricesApiVersion') -and -not [string]::IsNullOrWhiteSpace([string]$contract['retailPricesApiVersion'])) {
+        [string]$contract['retailPricesApiVersion']
+    } else { '2023-01-01-preview' }
+    $getClock = if ($null -ne $ClockFn) { $ClockFn } else { { [DateTimeOffset]::UtcNow } }
+    $doSleep = if ($null -ne $SleepFn) { $SleepFn } else { { param($sec) if ($sec -gt 0) { Start-Sleep -Seconds $sec } } }
+    $deadline = (& $getClock).AddSeconds($budgetSec)
+    $reqCount = 0
+
+    $ownsHandler = ($null -eq $HttpRequester -and $null -eq $HttpHandler)
+    $handler = $null
+    $client = $null
+    try {
+        if ($null -eq $HttpRequester) {
+            $handler = if ($null -ne $HttpHandler) { $HttpHandler } else { New-DeployPricesHttpHandler }
+            $client = [System.Net.Http.HttpClient]::new($handler, $ownsHandler)
+            $client.Timeout = [timespan]::FromSeconds(10)
+        }
+
+        if ($region -cnotmatch '\A[a-z0-9]{2,32}\z') {
+            throw "Invalid region '$region' for live pricing query."
+        }
+
+        foreach ($mk in $neededMeters.Keys) {
+            if (-not $meterDefMap.ContainsKey($mk)) { continue }
+            $mDef = $meterDefMap[$mk]
+            if (-not $mDef.Contains('armFilterSpec') -or $mDef['armFilterSpec'] -isnot [System.Collections.IDictionary]) { continue }
+            $spec = $mDef['armFilterSpec']
+            $clauses = [System.Collections.Generic.List[string]]::new()
+            $clauses.Add("priceType eq '$(Escape-MlzODataLiteral ([string]$spec['priceType']))'")
+            $clauses.Add("serviceName eq '$(Escape-MlzODataLiteral ([string]$spec['serviceName']))'")
+            if ($spec.Contains('productName')) { $clauses.Add("productName eq '$(Escape-MlzODataLiteral ([string]$spec['productName']))'") }
+            if ($spec.Contains('skuName')) { $clauses.Add("skuName eq '$(Escape-MlzODataLiteral ([string]$spec['skuName']))'") }
+            if ($spec.Contains('meterName')) { $clauses.Add("meterName eq '$(Escape-MlzODataLiteral ([string]$spec['meterName']))'") }
+            if ($spec.Contains('armSkuNameTemplate')) {
+                $skuVal = [string]$spec['armSkuNameTemplate']
+                if ($skuVal -cnotmatch '\AStandard_[A-Za-z0-9_]{2,40}\z') { throw "Invalid armSkuName '$skuVal'." }
+                $clauses.Add("armSkuName eq '$(Escape-MlzODataLiteral $skuVal)'")
+            }
+            $srcReg = [string]$spec['armRegionSource']
+            switch ($srcReg) {
+                'Global'       { $armReg = 'Global'; $storedReg = 'Global' }
+                'empty'        { $armReg = ''; $storedReg = 'Global' }
+                'configRegion' { $armReg = $region; $storedReg = $region }
+                default        { throw "Unsupported armRegionSource '$srcReg' for meter '$mk'." }
+            }
+            $clauses.Add("armRegionName eq '$(Escape-MlzODataLiteral $armReg)'")
+            $filterExpr = $clauses -join ' and '
+            $baseUrl = "https://prices.azure.com/api/retail/prices?api-version=$apiVer&currencyCode='USD'&meterRegion='primary'&`$filter=$([Uri]::EscapeDataString($filterExpr))"
+
+            $primaryItems = [System.Collections.Generic.List[object]]::new()
+            $regionalFallbackItems = [System.Collections.Generic.List[object]]::new()
+            $nextUrl = $baseUrl
+            $page = 0
+
+            while (-not [string]::IsNullOrWhiteSpace($nextUrl)) {
+                $page++
+                if ($page -gt $maxLivePages) { throw "Exceeded maxLivePricePages ($maxLivePages) for '$mk'." }
+                if ((& $getClock) -gt $deadline) { throw "Live pricing wall-clock budget ($budgetSec s) exceeded." }
+
+                $retries = 0
+                $rawBody = $null
+                while ($true) {
+                    if ((& $getClock) -gt $deadline) { throw "Live pricing wall-clock budget ($budgetSec s) exceeded." }
+                    $reqCount++
+                    if ($reqCount -gt $maxLiveRequests) { throw "Exceeded maxLivePriceRequests ($maxLiveRequests)." }
+
+                    if ($null -ne $HttpRequester) {
+                        $respObj = & $HttpRequester $nextUrl $handler
+                        $statusCode = [int]$respObj.StatusCode
+                        if (($statusCode -eq 429 -or $statusCode -eq 503) -and $retries -lt 2) {
+                            $retries++
+                            $hasRa = ($respObj.PSObject.Properties['RetryAfterSeconds'] -and $null -ne $respObj.RetryAfterSeconds)
+                            $waitSec = if ($hasRa) { [Math]::Max(0, [Math]::Min(5, [int]$respObj.RetryAfterSeconds)) } else { 1 }
+                            & $doSleep $waitSec
+                            continue
+                        }
+                        if ($statusCode -ne 200) { throw "HTTP $statusCode returned by Retail Prices API." }
+                        $rawBody = [string]$respObj.Body
+                        if ([System.Text.Encoding]::UTF8.GetByteCount($rawBody) -gt $maxJsonBytes) {
+                            throw "Live pricing response exceeds $maxJsonBytes decompressed bytes."
+                        }
+                        break
+                    }
+                    else {
+                        $resp = $client.GetAsync($nextUrl).GetAwaiter().GetResult()
+                        try {
+                            $sc = [int]$resp.StatusCode
+                            if (($sc -eq 429 -or $sc -eq 503) -and $retries -lt 2) {
+                                $retries++
+                                $waitSec = 1
+                                if ($resp.Headers.RetryAfter) {
+                                    if ($null -ne $resp.Headers.RetryAfter.Delta) {
+                                        [double]$rawSec = [Math]::Ceiling($resp.Headers.RetryAfter.Delta.TotalSeconds)
+                                        $waitSec = [int][Math]::Max(0.0, [Math]::Min(5.0, $rawSec))
+                                    }
+                                    elseif ($null -ne $resp.Headers.RetryAfter.Date) {
+                                        $nowCk = & $getClock
+                                        [double]$rawSec = [Math]::Ceiling(($resp.Headers.RetryAfter.Date - $nowCk).TotalSeconds)
+                                        $waitSec = [int][Math]::Max(0.0, [Math]::Min(5.0, $rawSec))
+                                    }
+                                }
+                                & $doSleep $waitSec
+                                continue
+                            }
+                            if ($sc -ne 200) { throw "HTTP $sc returned by Retail Prices API." }
+                            $stream = $resp.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
+                            try {
+                                $ms = [System.IO.MemoryStream]::new()
+                                $buf = [byte[]]::new(8192)
+                                $total = 0
+                                while (($r = $stream.Read($buf, 0, $buf.Length)) -gt 0) {
+                                    $total += $r
+                                    if ($total -gt $maxJsonBytes) {
+                                        throw "Live pricing decompressed stream exceeds $maxJsonBytes bytes."
+                                    }
+                                    $ms.Write($buf, 0, $r)
+                                }
+                                $rawBody = ([System.Text.UTF8Encoding]::new($false, $true)).GetString($ms.ToArray())
+                                $ms.Dispose()
+                            }
+                            finally {
+                                $stream.Dispose()
+                            }
+                            break
+                        }
+                        finally {
+                            $resp.Dispose()
+                        }
+                    }
+                }
+
+                $payload = Read-DeployJsonSafe -RawText $rawBody -MaxBytes $maxJsonBytes -MaxDepth 12
+                $allowZeroPrice = ($mDef.Contains('minFloorUsd') -and [decimal]$mDef['minFloorUsd'] -eq 0)
+                foreach ($it in @($payload['Items'])) {
+                    if ($null -eq $it -or $it -isnot [System.Collections.IDictionary]) { continue }
+                    if ([string]$it['currencyCode'] -cne 'USD') { continue }
+                    $rp = [decimal]::Parse([string]$it['retailPrice'], [System.Globalization.CultureInfo]::InvariantCulture)
+                    if ($rp -lt 0 -or ($rp -eq 0 -and -not $allowZeroPrice) -or $rp -gt $maxEstimateSanity) { continue }
+                    $u = [string]$it['unitOfMeasure']
+                    $allowedUnits = if ($mDef.Contains('allowedUnits')) { @($mDef['allowedUnits']) } else { @([string]$mDef['unit']) }
+                    if (-not ($allowedUnits -contains $u)) {
+                        throw "Unrecognized live billing unit '$u' for '$mk'."
+                    }
+                    $tierMin = if ($it.Contains('tierMinimumUnits') -and $null -ne $it['tierMinimumUnits']) {
+                        [decimal]::Parse([string]$it['tierMinimumUnits'], [System.Globalization.CultureInfo]::InvariantCulture)
+                    } else { [decimal]0 }
+                    $entry = [ordered]@{
+                        cloud            = 'commercial'
+                        region           = $storedReg
+                        meterKey         = $mk
+                        unit             = $u
+                        retailPrice      = $rp
+                        tierMinimumUnits = $tierMin
+                        skuName          = if ($it.Contains('skuName')) { [string]$it['skuName'] } else { '' }
+                        meterName        = if ($it.Contains('meterName')) { [string]$it['meterName'] } else { '' }
+                        productName      = if ($it.Contains('productName')) { [string]$it['productName'] } else { '' }
+                    }
+                    $isPrim = ($it.Contains('isPrimaryMeterRegion') -and [bool]$it['isPrimaryMeterRegion'] -eq $true)
+                    if ($isPrim) {
+                        $primaryItems.Add($entry)
+                    }
+                    else {
+                        $itemArmReg = if ($it.Contains('armRegionName') -and $null -ne $it['armRegionName']) { ([string]$it['armRegionName']).Trim().ToLowerInvariant() } else { '' }
+                        if ($srcReg -eq 'configRegion' -and ([string]::IsNullOrEmpty($itemArmReg) -or $itemArmReg -eq $region)) {
+                            $regionalFallbackItems.Add($entry)
+                        }
+                        elseif ($srcReg -ne 'configRegion') {
+                            $regionalFallbackItems.Add($entry)
+                        }
+                    }
+                }
+
+                $nl = $payload['NextPageLink']
+                if ($null -eq $nl -or [string]::IsNullOrWhiteSpace([string]$nl)) {
+                    $nextUrl = $null
+                }
+                else {
+                    if (-not (Test-MlzValidNextPageLink -NextUrl ([string]$nl) -ExpectedApiVersion $apiVer -ExpectedCurrencyCode "'USD'" -ExpectedMeterRegion "'primary'" -ExpectedFilter $filterExpr)) {
+                        throw "Rejected untrusted NextPageLink in Retail Prices API response."
+                    }
+                    $nextUrl = [string]$nl
+                }
+            }
+
+            $matchedForMeter = @(if ($primaryItems.Count -gt 0) { $primaryItems } else { $regionalFallbackItems })
+            if ($matchedForMeter.Count -eq 1) {
+                $liveItems.Add($matchedForMeter[0])
+            }
+            elseif ($matchedForMeter.Count -gt 1) {
+                if ([string]$mDef['tierMode'] -eq 'graduated') {
+                    $sortedTiers = @($matchedForMeter | Sort-Object { [decimal]$_['tierMinimumUnits'] })
+                    $modeledQty = [decimal]$neededMeters[$mk]
+                    $billQty = if ($mDef.Contains('billingUnitQuantity') -and [decimal]$mDef['billingUnitQuantity'] -gt 0) { [decimal]$mDef['billingUnitQuantity'] } else { [decimal]1 }
+                    $unitsCount = $modeledQty / $billQty
+                    $effRate = [decimal]$sortedTiers[0]['retailPrice']
+                    if ($unitsCount -gt 0) {
+                        $totalCost = [decimal]0
+                        for ($ti = 0; $ti -lt $sortedTiers.Count; $ti++) {
+                            $tStart = [decimal]$sortedTiers[$ti]['tierMinimumUnits']
+                            $tEnd = if (($ti + 1) -lt $sortedTiers.Count) { [decimal]$sortedTiers[$ti + 1]['tierMinimumUnits'] } else { [decimal]::MaxValue }
+                            if ($unitsCount -gt $tStart) {
+                                $inTier = [math]::Min($unitsCount, $tEnd) - $tStart
+                                $totalCost += ($inTier * [decimal]$sortedTiers[$ti]['retailPrice'])
+                            }
+                        }
+                        $effRate = [math]::Round(($totalCost / $unitsCount), 6)
+                    }
+                    $liveItems.Add([ordered]@{
+                        cloud       = 'commercial'
+                        region      = $storedReg
+                        meterKey    = $mk
+                        unit        = [string]$sortedTiers[0]['unit']
+                        retailPrice = $effRate
+                    })
+                }
+                elseif ($mk -match '\A(?:vm|cmkTempVm):') {
+                    $regular = @($matchedForMeter | Where-Object {
+                        $_['skuName'] -notmatch '(?i)\b(?:Spot|Low Priority)\b' -and
+                        $_['meterName'] -notmatch '(?i)\b(?:Spot|Low Priority)\b'
+                    })
+                    $winRegular = @($regular | Where-Object { $_['productName'] -match '(?i)\bWindows\b' })
+                    $pool = @(if ($winRegular.Count -gt 0) { $winRegular } elseif ($regular.Count -gt 0) { $regular })
+                    if ($pool.Count -eq 1) {
+                        $liveItems.Add($pool[0])
+                    }
+                    elseif ($pool.Count -gt 1) {
+                        $sameSku = @($pool | ForEach-Object { $_['skuName'] } | Sort-Object -Unique)
+                        if ($winRegular.Count -eq $pool.Count -and $sameSku.Count -le 1) {
+                            $chosen = $pool | Sort-Object { [decimal]$_['retailPrice'] } -Descending | Select-Object -First 1
+                            $liveItems.Add($chosen)
+                        }
+                        else {
+                            throw "Ambiguous live pricing match ($($pool.Count) items) for '$mk'."
+                        }
+                    }
+                    else {
+                        throw "Ambiguous live pricing match ($($matchedForMeter.Count) items) for '$mk'."
+                    }
+                }
+                else {
+                    throw "Ambiguous live pricing match ($($matchedForMeter.Count) items) for '$mk'."
+                }
+            }
+        }
+
+        if ($liveItems.Count -eq 0) {
+            throw 'Live pricing returned zero resolved meters.'
+        }
+        $nowIso = $NowUtc.ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
+        $res = & $resolveFromItems $liveItems.ToArray() 'azure-retail-prices-live' $nowIso $true $false 0.0
+        $res | Add-Member -NotePropertyName 'ApiVersion' -NotePropertyValue $apiVer -Force
+        return $res
+    }
+    catch {
+        $fb = & $resolveFromItems @($snapshot['items']) $snapSource $pricedAtStr $false $isStale $ageDays
+        $fb.FallbackReason = Protect-DeploySecrets -InputText ([regex]::Replace([string]$_.Exception.Message, '[\x00-\x1F\x7F-\x9F]', ''))
+        return $fb
+    }
+    finally {
+        if ($null -ne $client) { $client.Dispose() }
+        if ($ownsHandler -and $null -ne $handler) { $handler.Dispose() }
+    }
+}
 
 function Get-MissionLzCostEstimate {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
+        $PriceData,
+        [switch]$LivePricing,
+        [switch]$Unattended,
         [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
+        [scriptblock]$HttpRequester,
+        [System.Net.Http.HttpMessageHandler]$HttpHandler,
+        [scriptblock]$ClockFn,
+        [scriptblock]$SleepFn,
         [string]$RepoRoot,
-        [string]$RetailPricesPath
+        [string]$ContractRoot,
+        [string]$RetailPricesPath,
+        [System.Collections.IDictionary]$UsageAssumptions = @{}
     )
 
-    $bundle = Get-MissionLzContract -RepoRoot $RepoRoot -RetailPricesPath $RetailPricesPath
-    $snapshot = $bundle.RetailPrices
-    if ($null -eq $snapshot -or $snapshot -isnot [System.Collections.IDictionary] -or -not $snapshot.Contains('items')) {
-        throw 'MissionLZ retail prices snapshot (site/deploy/missionlz-retail-prices.snapshot.json) is missing or invalid.'
+    if ($null -eq $PriceData) {
+        $PriceData = Get-MissionLzPrices -Config $Config -LivePricing:$LivePricing -NowUtc $NowUtc `
+            -HttpRequester $HttpRequester -HttpHandler $HttpHandler -ClockFn $ClockFn -SleepFn $SleepFn `
+            -RepoRoot $RepoRoot -ContractRoot $ContractRoot -RetailPricesPath $RetailPricesPath -UsageAssumptions $UsageAssumptions
+        Assert-DeployLivePricingPolicy -PriceData $PriceData -Config $Config -LivePricing:$LivePricing -Unattended:$Unattended
     }
 
     $cloud = ([string]$Config['cloud']).Trim().ToLowerInvariant()
@@ -1411,49 +2249,14 @@ function Get-MissionLzCostEstimate {
     }
     $monthlyHours = [decimal]744
 
-    # Freshness gate
-    $warnDays = if ($snapshot.Contains('snapshotWarnDays') -and $null -ne $snapshot['snapshotWarnDays']) { [int]$snapshot['snapshotWarnDays'] } else { 30 }
-    $pricedAtStr = if ($snapshot.Contains('pricedAtUtc')) { [string]$snapshot['pricedAtUtc'] } else { '' }
-    $isStale = $false
-    $ageDays = 0.0
-    if (-not (Test-IsoUtcTimestamp -Value $pricedAtStr)) {
-        $isStale = $true
-    }
-    else {
-        $pricedAt = [DateTimeOffset]::Parse($pricedAtStr, [System.Globalization.CultureInfo]::InvariantCulture)
-        $ageDays = ($NowUtc - $pricedAt).TotalDays
-        if ($ageDays -gt $warnDays -or $ageDays -lt -1) {
-            $isStale = $true
-        }
-    }
-
-    $overrunUsd = if ($snapshot.Contains('defaults') -and $snapshot['defaults'] -is [System.Collections.IDictionary] -and $snapshot['defaults'].Contains('logAnalyticsOverrunUsd') -and $null -ne $snapshot['defaults']['logAnalyticsOverrunUsd']) {
-        [decimal]$snapshot['defaults']['logAnalyticsOverrunUsd']
-    } elseif ($snapshot.Contains('logAnalyticsOverrunUsd') -and $null -ne $snapshot['logAnalyticsOverrunUsd']) {
-        [decimal]$snapshot['logAnalyticsOverrunUsd']
-    } else {
-        [decimal]5.00
-    }
-
-    # Index meters for exact (cloud, region) and same-cloud 'Global' fallback only
-    $regionMeters = @{}
-    $globalMeters = @{}
-    foreach ($item in @($snapshot['items'])) {
-        if ($null -eq $item -or $item -isnot [System.Collections.IDictionary]) { continue }
-        $ic = ([string]$item['cloud']).Trim().ToLowerInvariant()
-        if ($ic -ne $cloud) { continue }
-        $ir = ([string]$item['region']).Trim().ToLowerInvariant()
-        $mk = [string]$item['meterKey']
-        if ($ir -eq $region) {
-            $regionMeters[$mk] = $item
-        }
-        elseif ($ir -eq 'global') {
-            $globalMeters[$mk] = $item
-        }
-    }
+    $pricedAtStr = [string]$PriceData.PricedAtUtc
+    $ageDays = [double]$PriceData.AgeDays
+    $isStale = [bool]$PriceData.IsStale
+    $resolvedItems = $PriceData.Items
 
     $missingMeters = [System.Collections.Generic.List[string]]::new()
     $lineItems = [System.Collections.Generic.List[object]]::new()
+    $disclosedMeters = [System.Collections.Generic.List[object]]::new()
 
     $addMeterLine = {
         param(
@@ -1461,25 +2264,24 @@ function Get-MissionLzCostEstimate {
             [string]$MeterKey,
             [decimal]$Quantity,
             [ValidateSet('Hourly', 'MonthlyFixed', 'PerGb', 'OneTimeHours')][string]$BillingMode,
-            [decimal]$BurstHours = 1
+            [decimal]$BurstHours = 1,
+            [decimal]$MonthlyQuantityCap = -1
         )
         if ($Quantity -le 0) { return }
-        $m = if ($regionMeters.ContainsKey($MeterKey)) { $regionMeters[$MeterKey] }
-        elseif ($globalMeters.ContainsKey($MeterKey)) { $globalMeters[$MeterKey] }
-        else { $null }
+        $m = if ($resolvedItems.Contains($MeterKey)) { $resolvedItems[$MeterKey] } else { $null }
 
         if ($null -eq $m) {
             if (-not $missingMeters.Contains("${cloud}:${region}:${MeterKey}")) {
                 $missingMeters.Add("${cloud}:${region}:${MeterKey}")
             }
             $lineItems.Add([ordered]@{
-                name             = $Name
-                meterKey         = $MeterKey
-                quantity         = $Quantity
-                unitPriceUsd     = $null
-                horizonUsd       = $null
-                monthly744hUsd   = $null
-                missing          = $true
+                name           = $Name
+                meterKey       = $MeterKey
+                quantity       = $Quantity
+                unitPriceUsd   = $null
+                horizonUsd     = $null
+                monthly744hUsd = $null
+                missing        = $true
             })
             return
         }
@@ -1499,7 +2301,9 @@ function Get-MissionLzCostEstimate {
             }
             'PerGb' {
                 $hUsd = [math]::Round($rate * $Quantity, 4)
-                $mUsd = [math]::Round($rate * $Quantity * ([math]::Max([decimal]1, [math]::Ceiling($monthlyHours / [math]::Max([decimal]1, $horizonHours)))), 4)
+                $uncappedMonthlyQty = $Quantity * ([math]::Max([decimal]1, [math]::Ceiling($monthlyHours / [math]::Max([decimal]1, $horizonHours))))
+                $effMonthlyQty = if ($MonthlyQuantityCap -ge 0) { [math]::Min($uncappedMonthlyQty, $MonthlyQuantityCap) } else { $uncappedMonthlyQty }
+                $mUsd = [math]::Round($rate * $effMonthlyQty, 4)
             }
             'OneTimeHours' {
                 $hUsd = [math]::Round($rate * $Quantity * $BurstHours, 4)
@@ -1518,7 +2322,42 @@ function Get-MissionLzCostEstimate {
         })
     }
 
-    $ua = if ($Config.Contains('usageAssumptions') -and $Config['usageAssumptions'] -is [System.Collections.IDictionary]) { $Config['usageAssumptions'] } else { @{} }
+    $addDisclosedMeter = {
+        param(
+            [string]$Name,
+            [string]$MeterKey,
+            [string]$Note
+        )
+        $m = if ($resolvedItems.Contains($MeterKey)) { $resolvedItems[$MeterKey] } else { $null }
+        if ($null -eq $m) {
+            if (-not $missingMeters.Contains("${cloud}:${region}:${MeterKey}")) {
+                $missingMeters.Add("${cloud}:${region}:${MeterKey}")
+            }
+            $disclosedMeters.Add([ordered]@{
+                name         = $Name
+                meterKey     = $MeterKey
+                unit         = $null
+                unitPriceUsd = $null
+                missing      = $true
+                note         = $Note
+            })
+            return
+        }
+        $disclosedMeters.Add([ordered]@{
+            name         = $Name
+            meterKey     = $MeterKey
+            unit         = [string]$m['unit']
+            unitPriceUsd = [decimal]$m['retailPrice']
+            missing      = $false
+            note         = $Note
+        })
+    }
+
+    $ua = if ($UsageAssumptions.Count -gt 0) {
+        $UsageAssumptions
+    } elseif ($Config.Contains('usageAssumptions') -and $Config['usageAssumptions'] -is [System.Collections.IDictionary]) {
+        $Config['usageAssumptions']
+    } else { @{} }
     $fwSku = [string]$Config['firewallSkuTier']
     $fwDataGb = if ($Config.Contains('firewallDataProcessedGb') -and $null -ne $Config['firewallDataProcessedGb']) {
         [decimal]$Config['firewallDataProcessedGb']
@@ -1539,16 +2378,42 @@ function Get-MissionLzCostEstimate {
         [string]$Config['logStorageSkuName']
     } elseif ($isLab) { 'Standard_LRS' } else { 'Standard_GRS' }
 
+    # Dynamic logAnalyticsOverrunUsd (1 GB/day pre-PATCH exposure: LA + Sentinel when enabled; honor explicit override)
+    $explicitOverrun = $null
+    if ($Config.Contains('logAnalyticsOverrunUsd') -and $null -ne $Config['logAnalyticsOverrunUsd']) {
+        $rawOv = $Config['logAnalyticsOverrunUsd']
+        if ($rawOv -is [bool] -or ($rawOv -is [string] -and [string]::IsNullOrWhiteSpace($rawOv))) {
+            throw "Invalid logAnalyticsOverrunUsd '$rawOv'; expected finite number >= 0."
+        }
+        $ovDbl = [double]$rawOv
+        if ([double]::IsNaN($ovDbl) -or [double]::IsInfinity($ovDbl) -or $ovDbl -lt 0) {
+            throw "Invalid logAnalyticsOverrunUsd '$rawOv'; expected finite number >= 0."
+        }
+        $explicitOverrun = [math]::Round([decimal]$rawOv, 2)
+    }
+    if ($null -ne $explicitOverrun) {
+        $overrunUsd = $explicitOverrun
+    }
+    else {
+        $laRate = if ($resolvedItems.Contains('logAnalytics:PerGB2018')) { [decimal]$resolvedItems['logAnalytics:PerGB2018']['retailPrice'] } else { [decimal]5.00 }
+        $sentRate = if ($deploySentinel -and $resolvedItems.Contains('sentinel:PerGB')) { [decimal]$resolvedItems['sentinel:PerGB']['retailPrice'] } else { [decimal]0 }
+        $overrunUsd = [math]::Round(($laRate + $sentRate) * [decimal]1, 2)
+    }
+
     # 1. Azure Firewall + Data Processed
     & $addMeterLine "Azure Firewall ($fwSku)" "firewall:$fwSku" 1 'Hourly'
     & $addMeterLine 'Azure Firewall Data Processed (GB)' 'nva:DataProcessed' $fwDataGb 'PerGb'
 
-    # 2. Private Endpoints (14 minimal Core PEs + optional tier PEs)
+    # 2. Private Endpoints (14 minimal Core PEs + optional tier PEs) + Data Processed
     $peCount = 14 + $(if ($deployIdentity) { 4 } else { 0 }) + $(if ($deployWinVm -or $deployLinVm) { 1 } else { 0 }) + $(if ($deployAdds) { 1 } else { 0 })
     & $addMeterLine "Private Endpoints ($peCount)" 'privateEndpoint:Standard' $peCount 'Hourly'
+    $peDataGb = if ($ua.Contains('privateEndpointDataProcessedGb')) { [decimal]$ua['privateEndpointDataProcessedGb'] } elseif ($isLab) { [decimal]1 } else { [decimal]100 }
+    & $addMeterLine 'Private Endpoints Data Processed (GB)' 'privateEndpoint:DataProcessed' $peDataGb 'PerGb'
 
-    # 3. 15 Private DNS Zones
+    # 3. 15 Private DNS Zones + Queries
     & $addMeterLine 'Private DNS Zones (15 MLZ zones)' 'privateDnsZone:Zone' 15 'MonthlyFixed'
+    $dnsQueryMillions = if ($ua.Contains('privateDnsQueryCount')) { [math]::Round(([decimal]$ua['privateDnsQueryCount'] / [decimal]1000000), 6) } elseif ($isLab) { [decimal]0.1 } else { [decimal]1 }
+    & $addMeterLine 'Private DNS Queries (millions)' 'privateDns:Queries' $dnsQueryMillions 'PerGb'
 
     # 4. Static Public IPs (2 AzFW + additionalFwPipCount + 1 Bastion + 2 Active-Active VPN GW)
     $pipCount = 2 + $addPipCount + $(if ($deployBastion) { 1 } else { 0 }) + $(if ($deployVpn) { 2 } else { 0 })
@@ -1561,23 +2426,51 @@ function Get-MissionLzCostEstimate {
     # 6. Key Vault RSA-HSM 4096 Keys (1 per Premium CMK Key Vault, up to 3x)
     & $addMeterLine "Key Vault RSA-HSM Keys ($cmkVmCount)" 'keyVault:HsmKey' $cmkVmCount 'MonthlyFixed'
 
-    # 7. Log Analytics ingestion + Sentinel
+    # 7. Log Analytics ingestion (capped at 31 * dailyQuotaGb) + Sentinel + DCR drop + Extended Retention + Basic/Aux Query
     $laDailyGb = if ($Config.Contains('logAnalyticsDailyQuotaGb') -and $null -ne $Config['logAnalyticsDailyQuotaGb']) {
         [decimal]$Config['logAnalyticsDailyQuotaGb']
     } elseif ($isLab) { [decimal]0.05 } else { [decimal]1.0 }
     $horizonDaysCeil = [math]::Max([decimal]1, [math]::Ceiling($horizonHours / [decimal]24))
-    $laIngestGb = [math]::Round($laDailyGb * $horizonDaysCeil, 4)
-    & $addMeterLine 'Log Analytics Ingestion (capped)' 'logAnalytics:PerGB2018' $laIngestGb 'PerGb'
+    $laIngestGb = if ($Config.Contains('logAnalyticsIngestionGb') -and $null -ne $Config['logAnalyticsIngestionGb']) {
+        [decimal]$Config['logAnalyticsIngestionGb']
+    } else {
+        [math]::Round($laDailyGb * $horizonDaysCeil, 4)
+    }
+    $laMonthlyCapGb = [decimal]31 * $laDailyGb
+    & $addMeterLine 'Log Analytics Ingestion (capped)' 'logAnalytics:PerGB2018' $laIngestGb 'PerGb' -MonthlyQuantityCap $laMonthlyCapGb
     if ($deploySentinel) {
-        $sentGb = if ($Config.Contains('sentinelIngestionGb') -and $null -ne $Config['sentinelIngestionGb']) {
-            [decimal]$Config['sentinelIngestionGb']
-        } elseif ($ua.Contains('sentinelDataGb')) {
-            [decimal]$ua['sentinelDataGb']
-        } else { $laIngestGb }
-        & $addMeterLine 'Microsoft Sentinel PAYG' 'sentinel:PerGB' $sentGb 'PerGb'
+        if ($Config.Contains('sentinelIngestionGb') -and $null -ne $Config['sentinelIngestionGb']) {
+            & $addMeterLine 'Microsoft Sentinel PAYG' 'sentinel:PerGB' ([decimal]$Config['sentinelIngestionGb']) 'PerGb'
+        }
+        elseif ($ua.Contains('sentinelDataGb')) {
+            & $addMeterLine 'Microsoft Sentinel PAYG' 'sentinel:PerGB' ([decimal]$ua['sentinelDataGb']) 'PerGb'
+        }
+        else {
+            & $addMeterLine 'Microsoft Sentinel PAYG' 'sentinel:PerGB' $laIngestGb 'PerGb' -MonthlyQuantityCap $laMonthlyCapGb
+        }
+    }
+    $dcrDropGb = if ($ua.Contains('dcrDropProcessingGb')) { [decimal]$ua['dcrDropProcessingGb'] } elseif ($isLab) { [decimal]0.05 } else { [decimal]1 }
+    & $addMeterLine 'DCR Drop Processing (GB)' 'dcr:DropProcessing' $dcrDropGb 'PerGb'
+
+    $extRetGb = if ($ua.Contains('logAnalyticsExtendedRetentionGb')) { [decimal]$ua['logAnalyticsExtendedRetentionGb'] } else { [decimal]0 }
+    $retDaysCfg = if ($Config.Contains('logAnalyticsWorkspaceRetentionInDays') -and $null -ne $Config['logAnalyticsWorkspaceRetentionInDays']) { [int]$Config['logAnalyticsWorkspaceRetentionInDays'] } else { 30 }
+    if ($extRetGb -gt 0 -or $retDaysCfg -gt 31) {
+        $billExtRetGb = if ($extRetGb -gt 0) { $extRetGb } else { [decimal]1 }
+        & $addMeterLine 'Log Analytics Extended Retention (>31d)' 'logAnalytics:ExtendedRetention' $billExtRetGb 'MonthlyFixed'
+    }
+    else {
+        & $addDisclosedMeter 'Log Analytics Extended Retention (>31d)' 'logAnalytics:ExtendedRetention' 'Applies beyond 31 included days (0 GB modeled for 30-day default)'
     }
 
-    # 8. VNet Flow Logs + optional Traffic Analytics
+    $auxQueryGb = if ($ua.Contains('logAnalyticsBasicAuxQueryGb')) { [decimal]$ua['logAnalyticsBasicAuxQueryGb'] } else { [decimal]0 }
+    if ($auxQueryGb -gt 0) {
+        & $addMeterLine 'Log Analytics Basic/Aux Query Scanned (GB)' 'logAnalytics:BasicAuxQuery' $auxQueryGb 'PerGb'
+    }
+    else {
+        & $addDisclosedMeter 'Log Analytics Basic/Aux Query Scanned (GB)' 'logAnalytics:BasicAuxQuery' 'Per-GB scan charge for Basic/Auxiliary log queries (0 GB modeled)'
+    }
+
+    # 8. VNet Flow Logs + optional Traffic Analytics (1h + 10-min option) + Inter-AZ Egress
     $flowGb = if ($Config.Contains('flowLogsGb') -and $null -ne $Config['flowLogsGb']) {
         [decimal]$Config['flowLogsGb']
     } elseif ($ua.Contains('flowLogsGb')) {
@@ -1588,8 +2481,16 @@ function Get-MissionLzCostEstimate {
         $taGb = if ($Config.Contains('trafficAnalyticsGb') -and $null -ne $Config['trafficAnalyticsGb']) {
             [decimal]$Config['trafficAnalyticsGb']
         } else { $flowGb }
-        & $addMeterLine 'Network Watcher Traffic Analytics' 'trafficAnalytics:PerGB' $taGb 'PerGb'
+        if ($ua.Contains('trafficAnalytics10Min') -and $ua['trafficAnalytics10Min'] -eq $true) {
+            & $addMeterLine 'Network Watcher Traffic Analytics (10-min)' 'trafficAnalytics:PerGB10Min' $taGb 'PerGb'
+        }
+        else {
+            & $addMeterLine 'Network Watcher Traffic Analytics' 'trafficAnalytics:PerGB' $taGb 'PerGb'
+            & $addDisclosedMeter 'Network Watcher Traffic Analytics (10-min)' 'trafficAnalytics:PerGB10Min' 'Optional 10-minute interval processing rate'
+        }
     }
+    $interAzGb = if ($ua.Contains('networkInterAzEgressGb')) { [decimal]$ua['networkInterAzEgressGb'] } elseif ($isLab) { [decimal]1 } else { [decimal]100 }
+    & $addMeterLine 'Inter-AZ Egress (GB)' 'network:InterAzEgress' $interAzGb 'PerGb'
 
     # 9. Log Storage Accounts (Standard_LRS vs Standard_GRS)
     $storageMeter = if ($logStorageSku -ieq 'Standard_LRS') { 'storage:LRS' } else { 'storage:GRS' }
@@ -1615,11 +2516,13 @@ function Get-MissionLzCostEstimate {
         & $addMeterLine 'ADDS Domain Controller Disks (2x 128 GB P10_LRS)' 'disk:P10_LRS' 2 'MonthlyFixed'
     }
 
-    # 11. Optional Hub NAT Gateway + Public IP Prefix
+    # 11. Optional Hub NAT Gateway + Data Processed + Public IP Prefix
     if ($deployNat) {
         $pLen = if ($Config.Contains('natGatewayPublicIpPrefixLength') -and $null -ne $Config['natGatewayPublicIpPrefixLength']) { [int]$Config['natGatewayPublicIpPrefixLength'] } else { 30 }
         $prefixIps = [int][math]::Pow(2, 32 - $pLen)
         & $addMeterLine 'Hub NAT Gateway (Standard)' 'natGateway:Standard' 1 'Hourly'
+        $natDataGb = if ($ua.Contains('natGatewayDataProcessedGb')) { [decimal]$ua['natGatewayDataProcessedGb'] } elseif ($isLab) { [decimal]10 } else { [decimal]500 }
+        & $addMeterLine 'NAT Gateway Data Processed (GB)' 'natGateway:DataProcessed' $natDataGb 'PerGb'
         & $addMeterLine "Hub NAT GW Public IP Prefix (/$pLen = $prefixIps IPs)" 'publicIpPrefix:Standard' $prefixIps 'Hourly'
     }
 
@@ -1643,28 +2546,32 @@ function Get-MissionLzCostEstimate {
     $totalMonthly = [math]::Round($knownMonthly + $overrunUsd, 2)
     $canApprove = ($missingMeters.Count -eq 0) -and (-not $isStale)
 
-    $priceSrc = if ($snapshot.Contains('priceSource') -and -not [string]::IsNullOrWhiteSpace([string]$snapshot['priceSource'])) {
-        [string]$snapshot['priceSource']
+    $priceSrc = if (-not [string]::IsNullOrWhiteSpace([string]$PriceData.PriceSource)) {
+        [string]$PriceData.PriceSource
     } else { 'missionlz-retail-prices-snapshot' }
     $estimateCore = [ordered]@{
-        schema                = 'written-cost-estimate/v2'
-        currency              = 'USD'
-        priceSource           = $priceSrc
-        workload              = 'missionlz'
-        cloud                 = $cloud
-        region                = $region
-        horizonHours          = $horizonHours
-        pricedAtUtc           = $pricedAtStr
-        snapshotAgeDays       = [math]::Round($ageDays, 2)
-        isStaleSnapshot       = $isStale
-        lineItems             = @($lineItems.ToArray())
-        knownTotalUsd         = [math]::Round($knownHorizon, 2)
+        schema                 = 'written-cost-estimate/v2'
+        currency               = 'USD'
+        priceSource            = $priceSrc
+        workload               = 'missionlz'
+        cloud                  = $cloud
+        region                 = $region
+        horizonHours           = $horizonHours
+        pricedAtUtc            = $pricedAtStr
+        snapshotAgeDays        = [math]::Round($ageDays, 2)
+        isStaleSnapshot        = $isStale
+        lineItems              = @($lineItems.ToArray())
+        disclosedMeters        = @($disclosedMeters.ToArray())
+        knownTotalUsd          = [math]::Round($knownHorizon, 2)
         logAnalyticsOverrunUsd = $overrunUsd
-        retryBufferUsd        = [decimal]0
-        totalCeilingUsd       = $totalHorizon
-        monthly744hCeilingUsd = $totalMonthly
-        missingMeters         = @($missingMeters.ToArray())
-        canApproveGoBatch     = $canApprove
+        retryBufferUsd         = [decimal]0
+        totalCeilingUsd        = $totalHorizon
+        monthly744hCeilingUsd  = $totalMonthly
+        missingMeters          = @($missingMeters.ToArray())
+        canApproveGoBatch      = $canApprove
+    }
+    if (-not [string]::IsNullOrWhiteSpace([string]$PriceData.FallbackReason)) {
+        $estimateCore['liveFallbackReason'] = [string]$PriceData.FallbackReason
     }
     $digestInput = [ordered]@{
         resolvedConfig = $Config
@@ -1719,10 +2626,11 @@ function Build-MissionLzFirewallRuleCollectionGroups {
         [Parameter(Mandatory)][System.Collections.IDictionary]$Config,
         [string]$LawPrivateEndpointIp,
         [string]$RepoRoot,
+        [string]$ContractRoot,
         [string]$ContractPath
     )
 
-    $bundle = Get-MissionLzContract -RepoRoot $RepoRoot -ContractPath $ContractPath
+    $bundle = Get-MissionLzContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot -ContractPath $ContractPath
     if ($null -eq $bundle.Contract -or -not $bundle.Contract.Contains('avdFirewallRulePresets')) {
         throw 'missionlz-contract.json with avdFirewallRulePresets is required to build firewall rule collection groups.'
     }
@@ -2066,6 +2974,7 @@ function New-MissionLzInertParametersFile {
         [System.Collections.IDictionary]$DiscoveredHubOutputs,
 
         [string]$RepoRoot,
+        [string]$ContractRoot,
         [string]$ContractPath
     )
 
@@ -2205,7 +3114,7 @@ function New-MissionLzInertParametersFile {
             # Cloud-aware AVD Firewall rule collection groups
             $enableAvdRules = if ($Config.Contains('enableAvdFirewallRules') -and $null -ne $Config['enableAvdFirewallRules']) { [bool]$Config['enableAvdFirewallRules'] } else { $true }
             if ($enableAvdRules) {
-                $rcgs = Build-MissionLzFirewallRuleCollectionGroups -Config $Config -RepoRoot $RepoRoot -ContractPath $ContractPath
+                $rcgs = Build-MissionLzFirewallRuleCollectionGroups -Config $Config -RepoRoot $RepoRoot -ContractRoot $ContractRoot -ContractPath $ContractPath
                 & $setParam 'customFirewallRuleCollectionGroups' $rcgs
             }
 
@@ -2233,7 +3142,8 @@ function New-MissionLzInertParametersFile {
                 throw 'natGateway stage requires discoveredHubOutputs.hubVirtualNetworkResourceId from mlzCore.'
             }
             $hubVnetId = $hubVnetIdRaw.Trim().TrimEnd('/')
-            [void](Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -RepoRoot $RepoRoot)
+            $fedArmSplat = Get-MlzFedRootSplat -RepoRoot $RepoRoot -ContractRoot $ContractRoot -CommandName 'Test-ArmResourceIdSemantic'
+            [void](Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' @fedArmSplat)
 
             # CRITICAL UPSTREAM QUIRK (src/add-ons/nat-gateway/solution.bicep line 43):
             # split(hubVirtualNetworkResourceId, '/')[10] requires the 11-segment AzureFirewallSubnet resource ID!
@@ -2262,7 +3172,8 @@ function New-MissionLzInertParametersFile {
                 throw 'vpnGateway stage requires discoveredHubOutputs.logAnalyticsWorkspaceResourceId from mlzCore.'
             }
             $hubVnetId = $hubVnetIdRaw.Trim().TrimEnd('/')
-            [void](Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -RepoRoot $RepoRoot)
+            $fedArmSplat = Get-MlzFedRootSplat -RepoRoot $RepoRoot -ContractRoot $ContractRoot -CommandName 'Test-ArmResourceIdSemantic'
+            [void](Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' @fedArmSplat)
             & $setParam 'hubVirtualNetworkResourceId' $hubVnetId
             & $setParam 'identifier' ([string]$Config['identifier'])
             & $setParam 'environmentAbbreviation' ([string]$Config['environmentAbbreviation'])
@@ -2352,6 +3263,8 @@ function Invoke-MissionLzStage {
 
         [string]$RepoRoot,
 
+        [string]$ContractRoot,
+
         [string]$ContractPath
     )
 
@@ -2385,7 +3298,7 @@ function Invoke-MissionLzStage {
 
     try {
         $paramFile = New-MissionLzInertParametersFile -Stage $Stage -Config $Config -StagingDirectory $stagingDir `
-            -DiscoveredHubOutputs $discovered -RepoRoot $RepoRoot -ContractPath $ContractPath
+            -DiscoveredHubOutputs $discovered -RepoRoot $RepoRoot -ContractRoot $ContractRoot -ContractPath $ContractPath
 
         # SecureString splat validation (zero plaintext secrets on disk or CLI)
         $secretSplat = @{}
@@ -2593,11 +3506,13 @@ function Invoke-MissionLzStage {
                 [int]$Config['logAnalyticsWorkspaceRetentionInDays']
             } else { 30 }
             $opsCtx = Get-MlzContextForSubscription -SubscriptionId $subs.Operations -PinnedContexts $PinnedContexts
+            $fedLaSplat = Get-MlzFedRootSplat -RepoRoot $RepoRoot -ContractRoot $ContractRoot -CommandName 'Set-DeployLogAnalyticsWorkspaceCap'
             [void](Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $lawId -ApprovedSubscriptions $approvedSubs `
-                -PinnedContext $opsCtx -DailyQuotaGb $targetLaQuota -RetentionInDays $laRetDays -RepoRoot $RepoRoot)
+                -PinnedContext $opsCtx -DailyQuotaGb $targetLaQuota -RetentionInDays $laRetDays @fedLaSplat)
 
             # 5b. Poll until async CMK temp VM(s) (customer-managed-keys.bicep Remove-VirtualMachine.ps1) are deleted
-            $parsedHubVnet = Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot
+            $fedArmSplat = Get-MlzFedRootSplat -RepoRoot $RepoRoot -ContractRoot $ContractRoot -CommandName 'Test-ArmResourceIdSemantic'
+            $parsedHubVnet = Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $approvedSubs @fedArmSplat
             $hubRgName = $parsedHubVnet.ResourceGroupName
             $cmkCleaned = $false
             for ($attempt = 1; $attempt -le $CmkPollMaxAttempts; $attempt++) {
@@ -2616,7 +3531,7 @@ function Invoke-MissionLzStage {
             }
 
             # 5c. Read-only Hub discovery: Azure Firewall ipconfig-client RFC1918 IP + Firewall Policy ID
-            $parsedFw = Test-ArmResourceIdSemantic -ResourceId $azfwId -ExpectedProviderAndType 'Microsoft.Network/azureFirewalls' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot
+            $parsedFw = Test-ArmResourceIdSemantic -ResourceId $azfwId -ExpectedProviderAndType 'Microsoft.Network/azureFirewalls' -ApprovedSubscriptions $approvedSubs @fedArmSplat
             $fwObj = Get-AzFirewall -ResourceGroupName $parsedFw.ResourceGroupName -Name $parsedFw.ResourceName -DefaultProfile $hubCtx -ErrorAction Stop
             if ($null -eq $fwObj) { throw "Failed to discover deployed Azure Firewall '$($parsedFw.ResourceName)'." }
 
@@ -2715,7 +3630,8 @@ function Export-MissionLzCafBinding {
         [Parameter(Mandatory)][string]$OutputPath,
         [string[]]$AvdApprovedSubscriptions = @(),
         [switch]$AllowInRepo,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     # Refuse export if pausedState.pausePhase == 'degraded' (AzFW IP drifted on resume!)
@@ -2841,7 +3757,7 @@ function Export-MissionLzCafBinding {
         }
     }
 
-    $bundle = Get-MissionLzContract -RepoRoot $RepoRoot
+    $bundle = Get-MissionLzContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     if ($null -ne $bundle.CafBindingSchema) {
         $schemaCheck = Test-DeployJsonSchema -Data $binding -Schema $bundle.CafBindingSchema
         if (-not $schemaCheck.Valid) {
@@ -2871,12 +3787,14 @@ function Invoke-MissionLzPause {
         [string[]]$ApprovedSubscriptions = @(),
         [switch]$Force,
         [string]$ForceRationale,
+        [switch]$LivePricing,
         [switch]$Unattended,
         [string]$HmacKeyDirectory,
         [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
         [scriptblock]$PromptFn,
         [scriptblock]$SleepFn,
         [string]$RepoRoot,
+        [string]$ContractRoot,
         [string]$RetailPricesPath
     )
 
@@ -2918,8 +3836,9 @@ function Invoke-MissionLzPause {
     } else {
         [string]$hub['hubVnetResourceId']
     }
-    $parsedFw = Test-ArmResourceIdSemantic -ResourceId $fwId -ExpectedProviderAndType 'Microsoft.Network/azureFirewalls' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot
-    $parsedVnet = Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot
+    $fedArmSplat = Get-MlzFedRootSplat -RepoRoot $RepoRoot -ContractRoot $ContractRoot -CommandName 'Test-ArmResourceIdSemantic'
+    $parsedFw = Test-ArmResourceIdSemantic -ResourceId $fwId -ExpectedProviderAndType 'Microsoft.Network/azureFirewalls' -ApprovedSubscriptions $approvedSubs @fedArmSplat
+    $parsedVnet = Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $approvedSubs @fedArmSplat
 
     $azfw = Get-AzFirewall -ResourceGroupName $parsedFw.ResourceGroupName -Name $parsedFw.ResourceName -DefaultProfile $hubCtx -ErrorAction Stop
 
@@ -3030,12 +3949,12 @@ function Invoke-MissionLzPause {
         pausedAtUtc              = $NowUtc.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
         firewallResourceId       = $fwId
         vnetResourceId           = $hubVnetId
-        managementIpResourceId   = $mgmtPipId
         priorPrivateIp           = $priorClientIp
         ipConfigurations         = @($capturedIpConfigs.ToArray())
         wasDeallocated           = $false
         deallocatedVmResourceIds = @()
     }
+    if (-not [string]::IsNullOrWhiteSpace($mgmtPipId)) { $ps['managementIpResourceId'] = $mgmtPipId }
     if (-not [string]::IsNullOrWhiteSpace($sanitizedRationale)) { $ps['forceRationale'] = $sanitizedRationale }
     $cpData['pausedState'] = $ps
     [void](Save-MissionLzCheckpoint -CheckpointPath $cpFull -CheckpointData $cpData -OutputPath $cpDir -HmacKeyDirectory $HmacKeyDirectory)
@@ -3060,16 +3979,33 @@ function Invoke-MissionLzPause {
     [void](Set-AzFirewall -AzureFirewall $azfw -DefaultProfile $hubCtx -ErrorAction Stop)
     $ps['wasDeallocated'] = $true
 
-    # Compute paused standing burn (excluding deallocated AzFW + VMs)
+    # Compute paused standing burn (excluding deallocated AzFW + VMs, including fixed monthly standing meters)
     $standingHourly = [decimal]0
+    $standingMonthly = [decimal]0
     try {
-        $fullEst = Get-MissionLzCostEstimate -Config $cfg -NowUtc $NowUtc -RepoRoot $RepoRoot -RetailPricesPath $RetailPricesPath
+        $mlzBundle = Get-MissionLzContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot -RetailPricesPath $RetailPricesPath
+        $aggByMeter = @{}
+        if ($null -ne $mlzBundle.Contract -and $mlzBundle.Contract.Contains('meterDefinitions') -and $null -ne $mlzBundle.Contract['meterDefinitions']) {
+            foreach ($md in @($mlzBundle.Contract['meterDefinitions'])) {
+                if ($null -ne $md -and $md.Contains('meterKey') -and $md.Contains('billingAggregation')) {
+                    $aggByMeter[[string]$md['meterKey']] = [string]$md['billingAggregation']
+                }
+            }
+        }
+        $fullEst = Get-MissionLzCostEstimate -Config $cfg -LivePricing:$LivePricing -Unattended:$Unattended -NowUtc $NowUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot -RetailPricesPath $RetailPricesPath
         foreach ($li in @($fullEst['lineItems'])) {
             if ([bool]$li['missing']) { continue }
             $mk = [string]$li['meterKey']
             if ($mk.StartsWith('firewall:') -or $mk.StartsWith('vm:') -or $mk.StartsWith('cmkTempVm:') -or $mk -eq 'nva:DataProcessed') { continue }
-            if ([string]$li['unit'] -eq '1 Hour') {
-                $standingHourly += ([decimal]$li['unitPriceUsd'] * [decimal]$li['quantity'])
+            $unitStr = [string]$li['unit']
+            $agg = if ($aggByMeter.ContainsKey($mk)) { $aggByMeter[$mk] } else { '' }
+            if ($unitStr -eq '1 Hour') {
+                $hr = [decimal]$li['unitPriceUsd'] * [decimal]$li['quantity']
+                $standingHourly += $hr
+                $standingMonthly += ($hr * [decimal]744)
+            }
+            elseif ($agg -eq 'fixedMonthly' -or $mk -in @('privateDnsZone:Zone', 'keyVault:HsmKey', 'disk:P10_LRS', 'storage:LRS', 'storage:GRS') -or $unitStr -in @('1/Month', '1 GB/Month', '1')) {
+                $standingMonthly += ([decimal]$li['unitPriceUsd'] * [decimal]$li['quantity'])
             }
         }
     }
@@ -3077,15 +4013,17 @@ function Invoke-MissionLzPause {
         Write-Warning "Paused standing burn calculation unavailable: $($_.Exception.Message)"
     }
     $ps['pausedStandingHourlyUsd'] = [math]::Round($standingHourly, 4)
+    $ps['pausedStandingMonthlyUsd'] = [math]::Round($standingMonthly, 2)
     $ps['pausePhase'] = 'paused'
     [void](Save-MissionLzCheckpoint -CheckpointPath $cpFull -CheckpointData $cpData -OutputPath $cpDir -HmacKeyDirectory $HmacKeyDirectory)
 
     return [pscustomobject]@{
-        ExitCode                = 0
-        PausePhase              = 'paused'
-        CapturedIpConfigCount   = $capturedIpConfigs.Count
-        PausedStandingHourlyUsd = $ps['pausedStandingHourlyUsd']
-        CheckpointData          = $cpData
+        ExitCode                 = 0
+        PausePhase               = 'paused'
+        CapturedIpConfigCount    = $capturedIpConfigs.Count
+        PausedStandingHourlyUsd  = $ps['pausedStandingHourlyUsd']
+        PausedStandingMonthlyUsd = $ps['pausedStandingMonthlyUsd']
+        CheckpointData           = $cpData
     }
 }
 
@@ -3098,7 +4036,8 @@ function Invoke-MissionLzResumePaused {
         [string[]]$ApprovedSubscriptions = @(),
         [string]$HmacKeyDirectory,
         [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     $cpFull = Assert-SafeLocalPath -Path $CheckpointPath -Purpose 'MissionLzCheckpointPath'
@@ -3124,8 +4063,9 @@ function Invoke-MissionLzResumePaused {
 
     $hubCtx = Get-MlzContextForSubscription -SubscriptionId $subs.Hub -PinnedContexts $PinnedContexts
     $snap = if ($ps.Contains('firewallSnapshot') -and $ps['firewallSnapshot'] -is [System.Collections.IDictionary]) { $ps['firewallSnapshot'] } else { $ps }
-    $parsedFw = Test-ArmResourceIdSemantic -ResourceId ([string]$snap['firewallResourceId']) -ExpectedProviderAndType 'Microsoft.Network/azureFirewalls' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot
-    $parsedVnet = Test-ArmResourceIdSemantic -ResourceId ([string]$snap['vnetResourceId']) -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot
+    $fedArmSplat = Get-MlzFedRootSplat -RepoRoot $RepoRoot -ContractRoot $ContractRoot -CommandName 'Test-ArmResourceIdSemantic'
+    $parsedFw = Test-ArmResourceIdSemantic -ResourceId ([string]$snap['firewallResourceId']) -ExpectedProviderAndType 'Microsoft.Network/azureFirewalls' -ApprovedSubscriptions $approvedSubs @fedArmSplat
+    $parsedVnet = Test-ArmResourceIdSemantic -ResourceId ([string]$snap['vnetResourceId']) -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $approvedSubs @fedArmSplat
 
     $azfw = Get-AzFirewall -ResourceGroupName $parsedFw.ResourceGroupName -Name $parsedFw.ResourceName -DefaultProfile $hubCtx -ErrorAction Stop
     $vnetObj = Get-AzVirtualNetwork -ResourceGroupName $parsedVnet.ResourceGroupName -Name $parsedVnet.ResourceName -DefaultProfile $hubCtx -ErrorAction Stop
@@ -3133,12 +4073,12 @@ function Invoke-MissionLzResumePaused {
     $clientPips = [System.Collections.Generic.List[object]]::new()
     foreach ($ipc in @($snap['ipConfigurations'])) {
         if ($null -eq $ipc -or [string]::IsNullOrWhiteSpace([string]$ipc['publicIpResourceId'])) { continue }
-        $pPip = Test-ArmResourceIdSemantic -ResourceId ([string]$ipc['publicIpResourceId']) -ExpectedProviderAndType 'Microsoft.Network/publicIPAddresses' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot
+        $pPip = Test-ArmResourceIdSemantic -ResourceId ([string]$ipc['publicIpResourceId']) -ExpectedProviderAndType 'Microsoft.Network/publicIPAddresses' -ApprovedSubscriptions $approvedSubs @fedArmSplat
         $clientPips.Add((Get-AzPublicIpAddress -ResourceGroupName $pPip.ResourceGroupName -Name $pPip.ResourceName -DefaultProfile $hubCtx -ErrorAction Stop))
     }
     $mgmtPipObj = $null
     if ($snap.Contains('managementIpResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$snap['managementIpResourceId'])) {
-        $pMgmt = Test-ArmResourceIdSemantic -ResourceId ([string]$snap['managementIpResourceId']) -ExpectedProviderAndType 'Microsoft.Network/publicIPAddresses' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot
+        $pMgmt = Test-ArmResourceIdSemantic -ResourceId ([string]$snap['managementIpResourceId']) -ExpectedProviderAndType 'Microsoft.Network/publicIPAddresses' -ApprovedSubscriptions $approvedSubs @fedArmSplat
         $mgmtPipObj = Get-AzPublicIpAddress -ResourceGroupName $pMgmt.ResourceGroupName -Name $pMgmt.ResourceName -DefaultProfile $hubCtx -ErrorAction Stop
     }
 
@@ -3222,18 +4162,40 @@ function Invoke-MissionLzTeardown {
         [string]$HmacKeyDirectory,
         [string]$LabSubscriptionsPath,
         [scriptblock]$PromptFn,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     $doPrompt = if ($null -ne $PromptFn) { $PromptFn } else { { param([string]$m) Read-Host $m } }
     $cpFull = Assert-SafeLocalPath -Path $CheckpointPath -Purpose 'MissionLzCheckpointPath'
     $cpDir = Split-Path -Parent $cpFull
     $cpData = Read-DeployJsonSafe -Path $cpFull
+    $fedArmSplat = Get-MlzFedRootSplat -RepoRoot $RepoRoot -ContractRoot $ContractRoot -CommandName 'Test-ArmResourceIdSemantic'
+    $notFoundRx = 'NotFound|ResourceNotFound|ResourceGroupNotFound|PolicyAssignmentNotFound|VaultNotFound|could not be found|404'
+
+    $getMlzTagValue = {
+        param($Obj, [string]$Key)
+        if ($null -eq $Obj) { return $null }
+        foreach ($propName in @('Tags', 'Tag')) {
+            if (-not $Obj.PSObject.Properties[$propName] -or $null -eq $Obj.$propName) { continue }
+            $tMap = $Obj.$propName
+            if ($tMap -is [System.Collections.Generic.IDictionary[string, string]]) {
+                [string]$tv = $null
+                if ($tMap.TryGetValue($Key, [ref]$tv)) { return $tv }
+            }
+            elseif ($tMap -is [System.Collections.IDictionary] -and $tMap.Contains($Key)) {
+                return [string]$tMap[$Key]
+            }
+        }
+        return $null
+    }
 
     # 1. Mandatory HMAC + resolvedConfigDigest + Tenant/ApprovedSubscriptions verification
     [void](Assert-MissionLzCheckpointIntegrity -CheckpointData $cpData -TenantId $TenantId -ApprovedSubscriptions $ApprovedSubscriptions -HmacKeyDirectory $HmacKeyDirectory)
 
     $cfg = $cpData['resolvedConfig']
+    $isLab = ($cfg.Contains('isLab') -and $cfg['isLab'] -eq $true)
+    $labRunId = if ($cfg.Contains('labRunId') -and -not [string]::IsNullOrWhiteSpace([string]$cfg['labRunId'])) { [string]$cfg['labRunId'] } else { '' }
     $subs = Get-MlzTargetSubscriptions -Config $cfg
     $approvedSubs = [string[]]@($cfg['approvedSubscriptions'] | ForEach-Object { [string]$_ })
 
@@ -3245,6 +4207,8 @@ function Invoke-MissionLzTeardown {
     # 2. Deployment-op ownership ONLY (NEVER tag-only!)
     $ownedResourceIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $ownedRgs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $ownedSubRgPairs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $bareOwnedRgs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $ownedVnets = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $deploymentNames = [System.Collections.Generic.List[string]]::new()
 
@@ -3281,6 +4245,10 @@ function Invoke-MissionLzTeardown {
                         if (-not [string]::IsNullOrWhiteSpace($ris)) {
                             [void]$ownedResourceIds.Add($ris)
                             if ($ris -imatch '/providers/Microsoft\.Network/virtualNetworks/[^/]+$') { [void]$ownedVnets.Add($ris) }
+                            if ($ris -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)(?:/|\z)' -and $Matches[2] -ine 'NetworkWatcherRG') {
+                                [void]$ownedRgs.Add($Matches[2])
+                                [void]$ownedSubRgPairs.Add("$($Matches[1].ToLowerInvariant()):$($Matches[2].ToLowerInvariant())")
+                            }
                         }
                     }
                 }
@@ -3289,8 +4257,21 @@ function Invoke-MissionLzTeardown {
                 if ($rec.PSObject.Properties[$rgProp]) {
                     foreach ($rg in @($rec.$rgProp)) {
                         $rgs = [string]$rg
-                        if ($rgs -match '\A/subscriptions/[^/]+/resourceGroups/([^/]+)\z') { $rgs = $Matches[1] }
-                        if (-not [string]::IsNullOrWhiteSpace($rgs)) { [void]$ownedRgs.Add($rgs) }
+                        if ($rgs -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)\z') {
+                            if ($Matches[2] -ine 'NetworkWatcherRG') {
+                                [void]$ownedRgs.Add($Matches[2])
+                                [void]$ownedSubRgPairs.Add("$($Matches[1].ToLowerInvariant()):$($Matches[2].ToLowerInvariant())")
+                            }
+                        }
+                        elseif (-not [string]::IsNullOrWhiteSpace($rgs) -and $rgs -ine 'NetworkWatcherRG') {
+                            [void]$ownedRgs.Add($rgs)
+                            if ($subs.IsSingleSub) {
+                                [void]$ownedSubRgPairs.Add("$($subs.Hub.ToLowerInvariant()):$($rgs.ToLowerInvariant())")
+                            }
+                            else {
+                                [void]$bareOwnedRgs.Add($rgs)
+                            }
+                        }
                     }
                 }
             }
@@ -3298,6 +4279,26 @@ function Invoke-MissionLzTeardown {
     }
     if ($ownedResourceIds.Count -eq 0 -and $ownedRgs.Count -eq 0) {
         throw 'Teardown refused: live deployment-operation lookup returned zero owned resources (tag-only teardown is strictly forbidden).'
+    }
+
+    $isRgOwnedInSub = {
+        param([string]$SubId, [string]$RgName, $SubCtx)
+        $pairKey = "$($SubId.ToLowerInvariant()):$($RgName.ToLowerInvariant())"
+        if ($ownedSubRgPairs.Contains($pairKey)) { return $true }
+        if ($bareOwnedRgs.Contains($RgName) -and $isLab -and -not [string]::IsNullOrWhiteSpace($labRunId)) {
+            try {
+                $rgCheck = Get-AzResourceGroup -Name $RgName -DefaultProfile $SubCtx -ErrorAction Stop
+                if ($null -ne $rgCheck) {
+                    $t = & $getMlzTagValue $rgCheck 'avdops-lab-run'
+                    return ($t -ceq $labRunId)
+                }
+            }
+            catch {
+                if ($_.Exception.Message -imatch $notFoundRx) { return $false }
+                throw
+            }
+        }
+        return $false
     }
 
     $hub = if ($cpData.Contains('discoveredHubOutputs') -and $cpData['discoveredHubOutputs'] -is [System.Collections.IDictionary]) { $cpData['discoveredHubOutputs'] } else { @{} }
@@ -3311,7 +4312,7 @@ function Invoke-MissionLzTeardown {
     # 3. External dependency refusal gate: Peerings (Connected vs Disconnected) + Private DNS VNet links + LAW external diagnostics
     $extPeerings = [System.Collections.Generic.List[pscustomobject]]::new()
     if (-not [string]::IsNullOrWhiteSpace($hubVnetId)) {
-        $pHubVnet = Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot
+        $pHubVnet = Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $approvedSubs @fedArmSplat
         $peerings = @(Get-AzVirtualNetworkPeering -ResourceGroupName $pHubVnet.ResourceGroupName -VirtualNetworkName $pHubVnet.ResourceName -DefaultProfile $hubCtx -ErrorAction SilentlyContinue)
         foreach ($p in $peerings) {
             if ($null -eq $p -or -not $p.PSObject.Properties['RemoteVirtualNetwork'] -or $null -eq $p.RemoteVirtualNetwork) { continue }
@@ -3374,9 +4375,9 @@ function Invoke-MissionLzTeardown {
         steps                    = $script:MissionLzTeardownSteps
         ownedResourceCount       = $ownedResourceIds.Count
         ownedResourceGroups      = @($ownedRgs)
-        externalPeerings         = @($extPeerings.ToArray())
-        externalDnsLinks         = @($extDnsLinks.ToArray())
-        externalLawConsumers     = @($extLawConsumers.ToArray())
+        externalPeerings         = [object[]]$extPeerings.ToArray()
+        externalDnsLinks         = [object[]]$extDnsLinks.ToArray()
+        externalLawConsumers     = [object[]]$extLawConsumers.ToArray()
         softDeletedKeyVaults     = @()
         executedSteps            = @()
     }
@@ -3443,7 +4444,7 @@ function Invoke-MissionLzTeardown {
             throw "External peering removal aborted: confirmation did not match 'REMOVE EXTERNAL HUB PEERINGS'."
         }
         foreach ($ep in $extPeerings) {
-            $pHubVnet = Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot
+            $pHubVnet = Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $approvedSubs @fedArmSplat
             [void](Remove-AzVirtualNetworkPeering -ResourceGroupName $pHubVnet.ResourceGroupName -VirtualNetworkName $pHubVnet.ResourceName -Name $ep.Name -Force -DefaultProfile $hubCtx -ErrorAction Stop)
         }
     }
@@ -3462,18 +4463,21 @@ function Invoke-MissionLzTeardown {
 
     $ownedResList = @($ownedResourceIds)
     $softDeletedKvs = [System.Collections.Generic.List[object]]::new()
+    $subUniqueSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($us in $subs.Unique) { [void]$subUniqueSet.Add($us) }
 
-    # Step M.1: Locks, owned Policy Assignments, and Defender pricing reset (fail closed on errors — do NOT mark M.1 complete if any mutation fails)
+    # Step M.1: Locks, owned Policy Assignments, and owned/configured Defender pricing reset (fail closed)
     if (-not $doneSteps.Contains('M.1')) {
         $m1Failures = [System.Collections.Generic.List[string]]::new()
         foreach ($rg in $ownedRgs) {
             foreach ($subId in $subs.Unique) {
                 $sCtx = Get-MlzContextForSubscription -SubscriptionId $subId -PinnedContexts $PinnedContexts
                 try {
+                    if (-not (& $isRgOwnedInSub $subId $rg $sCtx)) { continue }
                     $locks = @(Get-AzResourceLock -ResourceGroupName $rg -DefaultProfile $sCtx -ErrorAction Stop)
                 }
                 catch {
-                    if ($_.Exception.Message -imatch 'ResourceGroupNotFound|NotFound|could not be found') { continue }
+                    if ($_.Exception.Message -imatch $notFoundRx) { continue }
                     $m1Failures.Add("Get-AzResourceLock ($rg/$subId): $($_.Exception.Message)")
                     continue
                 }
@@ -3483,7 +4487,9 @@ function Invoke-MissionLzTeardown {
                             [void](Remove-AzResourceLock -LockId ([string]$lk.LockId) -Force -DefaultProfile $sCtx -ErrorAction Stop)
                         }
                         catch {
-                            $m1Failures.Add("Remove-AzResourceLock ($($lk.LockId)): $($_.Exception.Message)")
+                            if ($_.Exception.Message -notmatch $notFoundRx) {
+                                $m1Failures.Add("Remove-AzResourceLock ($($lk.LockId)): $($_.Exception.Message)")
+                            }
                         }
                     }
                 }
@@ -3497,23 +4503,54 @@ function Invoke-MissionLzTeardown {
                         [void](Remove-AzPolicyAssignment -Id $rid -DefaultProfile $pCtx -ErrorAction Stop)
                     }
                     catch {
-                        $m1Failures.Add("Remove-AzPolicyAssignment ($rid): $($_.Exception.Message)")
+                        if ($_.Exception.Message -notmatch $notFoundRx) {
+                            $m1Failures.Add("Remove-AzPolicyAssignment ($rid): $($_.Exception.Message)")
+                        }
                     }
                 }
             }
         }
+
+        # Reset ONLY run-owned Microsoft.Security/pricings/<plan> + configured deployDefenderPlans (else VirtualMachines when deployDefender=true)
+        $defenderPlansBySub = @{}
+        $addDefenderPlan = {
+            param([string]$TargetSub, [string]$PlanName)
+            if ([string]::IsNullOrWhiteSpace($TargetSub) -or [string]::IsNullOrWhiteSpace($PlanName)) { return }
+            $subKey = $TargetSub.Trim().ToLowerInvariant()
+            if (-not $defenderPlansBySub.ContainsKey($subKey)) {
+                $defenderPlansBySub[$subKey] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            }
+            [void]$defenderPlansBySub[$subKey].Add($PlanName.Trim())
+        }
+        foreach ($rid in $ownedResList) {
+            if ($rid -match '\A/subscriptions/([^/]+)/providers/Microsoft\.Security/pricings/([^/]+)\z') {
+                if ($subUniqueSet.Contains($Matches[1])) {
+                    & $addDefenderPlan $Matches[1] $Matches[2]
+                }
+            }
+        }
         if ($cfg.Contains('deployDefender') -and $cfg['deployDefender'] -eq $true) {
+            $cfgPlans = if ($cfg.Contains('deployDefenderPlans') -and $null -ne $cfg['deployDefenderPlans'] -and @($cfg['deployDefenderPlans']).Count -gt 0) {
+                @($cfg['deployDefenderPlans'] | ForEach-Object { [string]$_ })
+            } else { @('VirtualMachines') }
             foreach ($subId in $subs.Unique) {
-                $sCtx = Get-MlzContextForSubscription -SubscriptionId $subId -PinnedContexts $PinnedContexts
-                $freePayload = (@{ properties = @{ pricingTier = 'Free' } } | ConvertTo-Json -Compress)
+                foreach ($planName in $cfgPlans) { & $addDefenderPlan $subId $planName }
+            }
+        }
+        $freePayload = (@{ properties = @{ pricingTier = 'Free' } } | ConvertTo-Json -Compress)
+        foreach ($subKey in $defenderPlansBySub.Keys) {
+            $sCtx = Get-MlzContextForSubscription -SubscriptionId $subKey -PinnedContexts $PinnedContexts
+            foreach ($planName in $defenderPlansBySub[$subKey]) {
                 try {
-                    $defResp = Invoke-AzRestMethod -Method PUT -Path "/subscriptions/$subId/providers/Microsoft.Security/pricings/VirtualMachines?api-version=2024-01-01" -Payload $freePayload -DefaultProfile $sCtx -ErrorAction Stop
-                    if ($null -ne $defResp -and $defResp.PSObject.Properties['StatusCode'] -and [int]$defResp.StatusCode -ge 400) {
-                        $m1Failures.Add("Defender reset ($subId): HTTP $([int]$defResp.StatusCode)")
+                    $defResp = Invoke-AzRestMethod -Method PUT -Path "/subscriptions/$subKey/providers/Microsoft.Security/pricings/${planName}?api-version=2024-01-01" -Payload $freePayload -DefaultProfile $sCtx -ErrorAction Stop
+                    if ($null -ne $defResp -and $defResp.PSObject.Properties['StatusCode'] -and [int]$defResp.StatusCode -ge 400 -and [int]$defResp.StatusCode -ne 404) {
+                        $m1Failures.Add("Defender reset ($subKey/$planName): HTTP $([int]$defResp.StatusCode)")
                     }
                 }
                 catch {
-                    $m1Failures.Add("Defender reset ($subId): $($_.Exception.Message)")
+                    if ($_.Exception.Message -notmatch $notFoundRx) {
+                        $m1Failures.Add("Defender reset ($subKey/$planName): $($_.Exception.Message)")
+                    }
                 }
             }
         }
@@ -3523,180 +4560,412 @@ function Invoke-MissionLzTeardown {
         & $recordStep 'M.1'
     }
 
-    # Step M.2: VPN GW add-on (Connection, LNG, diagnostics, VNet GW + 2 PIPs, VGW RT/routes) + NAT GW detach BEFORE delete + PIP Prefix
+    # Step M.2: VPN GW add-on + NAT GW detach BEFORE delete + PIP Prefix (fail closed)
     if (-not $doneSteps.Contains('M.2')) {
+        $m2Failures = [System.Collections.Generic.List[string]]::new()
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/connections/([^/]+)\z') {
                 $cCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Remove-AzVirtualNetworkGatewayConnection -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction SilentlyContinue)
+                try {
+                    [void](Remove-AzVirtualNetworkGatewayConnection -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m2Failures.Add("Remove-AzVirtualNetworkGatewayConnection ($rid): $($_.Exception.Message)") }
+                }
             }
         }
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/localNetworkGateways/([^/]+)\z') {
                 $cCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Remove-AzLocalNetworkGateway -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction SilentlyContinue)
+                try {
+                    [void](Remove-AzLocalNetworkGateway -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m2Failures.Add("Remove-AzLocalNetworkGateway ($rid): $($_.Exception.Message)") }
+                }
             }
         }
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/virtualNetworkGateways/([^/]+)\z') {
                 $cCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Invoke-AzRestMethod -Method DELETE -Path "${rid}/providers/Microsoft.Insights/diagnosticSettings/default?api-version=2021-05-01-preview" -DefaultProfile $cCtx -ErrorAction SilentlyContinue)
-                [void](Remove-AzVirtualNetworkGateway -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction SilentlyContinue)
+                try {
+                    $dsResp = Invoke-AzRestMethod -Method DELETE -Path "${rid}/providers/Microsoft.Insights/diagnosticSettings/default?api-version=2021-05-01-preview" -DefaultProfile $cCtx -ErrorAction Stop
+                    if ($null -ne $dsResp -and $dsResp.PSObject.Properties['StatusCode'] -and [int]$dsResp.StatusCode -ge 400 -and [int]$dsResp.StatusCode -ne 404) {
+                        $m2Failures.Add("Delete VGW diagnosticSettings ($rid): HTTP $([int]$dsResp.StatusCode)")
+                    }
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m2Failures.Add("Delete VGW diagnosticSettings ($rid): $($_.Exception.Message)") }
+                }
+                try {
+                    [void](Remove-AzVirtualNetworkGateway -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m2Failures.Add("Remove-AzVirtualNetworkGateway ($rid): $($_.Exception.Message)") }
+                }
             }
         }
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/routeTables/([^/]+)\z' -and $Matches[3] -imatch 'vgw') {
                 $cCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Remove-AzRouteTable -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction SilentlyContinue)
+                try {
+                    [void](Remove-AzRouteTable -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m2Failures.Add("Remove-AzRouteTable ($rid): $($_.Exception.Message)") }
+                }
             }
         }
 
         # NAT Gateway MUST be detached from AzureFirewallSubnet BEFORE deleting NAT Gateway or PIP Prefix
         $natGws = @($ownedResList | Where-Object { $_ -imatch '/providers/Microsoft\.Network/natGateways/' })
         if ($natGws.Count -gt 0 -and -not [string]::IsNullOrWhiteSpace($hubVnetId)) {
-            $pHubVnet = Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot
-            $vnetObj = Get-AzVirtualNetwork -ResourceGroupName $pHubVnet.ResourceGroupName -Name $pHubVnet.ResourceName -DefaultProfile $hubCtx -ErrorAction SilentlyContinue
-            if ($null -ne $vnetObj -and $vnetObj.PSObject.Properties['Subnets'] -and $null -ne $vnetObj.Subnets) {
-                $fwSub = @($vnetObj.Subnets | Where-Object { [string]$_.Name -ieq 'AzureFirewallSubnet' }) | Select-Object -First 1
-                if ($null -ne $fwSub -and $fwSub.PSObject.Properties['NatGateway']) {
-                    $fwSub.NatGateway = $null
-                    [void](Set-AzVirtualNetwork -VirtualNetwork $vnetObj -DefaultProfile $hubCtx -ErrorAction Stop)
+            $pHubVnet = Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $approvedSubs @fedArmSplat
+            try {
+                $vnetObj = Get-AzVirtualNetwork -ResourceGroupName $pHubVnet.ResourceGroupName -Name $pHubVnet.ResourceName -DefaultProfile $hubCtx -ErrorAction Stop
+                if ($null -ne $vnetObj -and $vnetObj.PSObject.Properties['Subnets'] -and $null -ne $vnetObj.Subnets) {
+                    $fwSub = @($vnetObj.Subnets | Where-Object { [string]$_.Name -ieq 'AzureFirewallSubnet' }) | Select-Object -First 1
+                    if ($null -ne $fwSub -and $fwSub.PSObject.Properties['NatGateway']) {
+                        $fwSub.NatGateway = $null
+                        [void](Set-AzVirtualNetwork -VirtualNetwork $vnetObj -DefaultProfile $hubCtx -ErrorAction Stop)
+                    }
                 }
+            }
+            catch {
+                if ($_.Exception.Message -notmatch $notFoundRx) { $m2Failures.Add("Detach NAT Gateway ($hubVnetId): $($_.Exception.Message)") }
             }
         }
         foreach ($rid in $natGws) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/natGateways/([^/]+)\z') {
                 $cCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Remove-AzNatGateway -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction SilentlyContinue)
+                try {
+                    [void](Remove-AzNatGateway -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m2Failures.Add("Remove-AzNatGateway ($rid): $($_.Exception.Message)") }
+                }
             }
         }
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/publicIPPrefixes/([^/]+)\z') {
                 $cCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Remove-AzPublicIpPrefix -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction SilentlyContinue)
+                try {
+                    [void](Remove-AzPublicIpPrefix -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m2Failures.Add("Remove-AzPublicIpPrefix ($rid): $($_.Exception.Message)") }
+                }
             }
+        }
+        if ($m2Failures.Count -gt 0) {
+            throw "Teardown step M.2 failed ($($m2Failures.Count) error(s)); M.2 NOT marked complete so retry will re-run it: $($m2Failures -join '; ')"
         }
         & $recordStep 'M.2'
     }
 
-    # Step M.3: Bastion + jumpboxes + ADDS DCs + orphaned DC 128 GB disks + ALL 3 CMK RGs (hub, jumpBoxes, domainControllers) + deploymentScripts
+    # Step M.3: Bastion + jumpboxes + ADDS DCs + NICs + orphaned DC 128 GB disks + ALL CMK RGs (hub, jumpBoxes, domainControllers) + deploymentScripts (fail closed)
     if (-not $doneSteps.Contains('M.3')) {
+        $m3Failures = [System.Collections.Generic.List[string]]::new()
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/bastionHosts/([^/]+)\z') {
                 $cCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Remove-AzBastion -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction SilentlyContinue)
+                try {
+                    [void](Remove-AzBastion -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m3Failures.Add("Remove-AzBastion ($rid): $($_.Exception.Message)") }
+                }
             }
         }
-        # Sweep all owned RGs (covering hub, jumpBoxes, domainControllers CMK RGs) for VMs, deploymentScripts, NICs, and orphaned disks (incl. DC 128 GB P10)
         foreach ($rg in $ownedRgs) {
             foreach ($subId in $subs.Unique) {
                 $sCtx = Get-MlzContextForSubscription -SubscriptionId $subId -PinnedContexts $PinnedContexts
-                $vms = @(Get-AzVM -ResourceGroupName $rg -DefaultProfile $sCtx -ErrorAction SilentlyContinue)
-                foreach ($vm in $vms) {
-                    if ($null -ne $vm) {
-                        [void](Remove-AzVM -ResourceGroupName $rg -Name ([string]$vm.Name) -Force -DefaultProfile $sCtx -ErrorAction SilentlyContinue)
+                try {
+                    if (-not (& $isRgOwnedInSub $subId $rg $sCtx)) { continue }
+                }
+                catch {
+                    $m3Failures.Add("Get-AzResourceGroup ($rg/$subId): $($_.Exception.Message)")
+                    continue
+                }
+                try {
+                    $vms = @(Get-AzVM -ResourceGroupName $rg -DefaultProfile $sCtx -ErrorAction Stop)
+                    foreach ($vm in $vms) {
+                        if ($null -eq $vm) { continue }
+                        try {
+                            [void](Remove-AzVM -ResourceGroupName $rg -Name ([string]$vm.Name) -Force -DefaultProfile $sCtx -ErrorAction Stop)
+                        }
+                        catch {
+                            if ($_.Exception.Message -notmatch $notFoundRx) { $m3Failures.Add("Remove-AzVM ($rg/$($vm.Name)): $($_.Exception.Message)") }
+                        }
                     }
                 }
-                $depScripts = @(Get-AzResource -ResourceGroupName $rg -ResourceType 'Microsoft.Resources/deploymentScripts' -DefaultProfile $sCtx -ErrorAction SilentlyContinue)
-                foreach ($ds in $depScripts) {
-                    if ($null -ne $ds) {
-                        [void](Invoke-AzRestMethod -Method DELETE -Path "$($ds.ResourceId)?api-version=2023-08-01" -DefaultProfile $sCtx -ErrorAction SilentlyContinue)
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m3Failures.Add("Get-AzVM ($rg/$subId): $($_.Exception.Message)") }
+                }
+
+                try {
+                    $depScripts = @(Get-AzResource -ResourceGroupName $rg -ResourceType 'Microsoft.Resources/deploymentScripts' -DefaultProfile $sCtx -ErrorAction Stop)
+                    foreach ($ds in $depScripts) {
+                        if ($null -eq $ds) { continue }
+                        try {
+                            $dsDelResp = Invoke-AzRestMethod -Method DELETE -Path "$($ds.ResourceId)?api-version=2023-08-01" -DefaultProfile $sCtx -ErrorAction Stop
+                            if ($null -ne $dsDelResp -and $dsDelResp.PSObject.Properties['StatusCode'] -and [int]$dsDelResp.StatusCode -ge 400 -and [int]$dsDelResp.StatusCode -ne 404) {
+                                $m3Failures.Add("Delete deploymentScript ($($ds.ResourceId)): HTTP $([int]$dsDelResp.StatusCode)")
+                            }
+                        }
+                        catch {
+                            if ($_.Exception.Message -notmatch $notFoundRx) { $m3Failures.Add("Delete deploymentScript ($($ds.ResourceId)): $($_.Exception.Message)") }
+                        }
                     }
                 }
-                $disks = @(Get-AzDisk -ResourceGroupName $rg -DefaultProfile $sCtx -ErrorAction SilentlyContinue)
-                foreach ($dk in $disks) {
-                    if ($null -ne $dk) {
-                        [void](Remove-AzDisk -ResourceGroupName $rg -Name ([string]$dk.Name) -Force -DefaultProfile $sCtx -ErrorAction SilentlyContinue)
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m3Failures.Add("Get-AzResource deploymentScripts ($rg/$subId): $($_.Exception.Message)") }
+                }
+
+                try {
+                    $nics = @(Get-AzNetworkInterface -ResourceGroupName $rg -DefaultProfile $sCtx -ErrorAction Stop)
+                    foreach ($nic in $nics) {
+                        if ($null -eq $nic) { continue }
+                        try {
+                            [void](Remove-AzNetworkInterface -ResourceGroupName $rg -Name ([string]$nic.Name) -Force -DefaultProfile $sCtx -ErrorAction Stop)
+                        }
+                        catch {
+                            if ($_.Exception.Message -notmatch $notFoundRx) { $m3Failures.Add("Remove-AzNetworkInterface ($rg/$($nic.Name)): $($_.Exception.Message)") }
+                        }
                     }
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m3Failures.Add("Get-AzNetworkInterface ($rg/$subId): $($_.Exception.Message)") }
+                }
+
+                try {
+                    $disks = @(Get-AzDisk -ResourceGroupName $rg -DefaultProfile $sCtx -ErrorAction Stop)
+                    foreach ($dk in $disks) {
+                        if ($null -eq $dk) { continue }
+                        try {
+                            [void](Remove-AzDisk -ResourceGroupName $rg -Name ([string]$dk.Name) -Force -DefaultProfile $sCtx -ErrorAction Stop)
+                        }
+                        catch {
+                            if ($_.Exception.Message -notmatch $notFoundRx) { $m3Failures.Add("Remove-AzDisk ($rg/$($dk.Name)): $($_.Exception.Message)") }
+                        }
+                    }
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m3Failures.Add("Get-AzDisk ($rg/$subId): $($_.Exception.Message)") }
                 }
             }
+        }
+        if ($m3Failures.Count -gt 0) {
+            throw "Teardown step M.3 failed ($($m3Failures.Count) error(s)); M.3 NOT marked complete so retry will re-run it: $($m3Failures -join '; ')"
         }
         & $recordStep 'M.3'
     }
 
-    # Step M.4: Azure Firewall + Firewall Policy + all Firewall & VPN PIPs
+    # Step M.4: Azure Firewall + Firewall Policy + all Firewall & VPN PIPs (fail closed)
     if (-not $doneSteps.Contains('M.4')) {
+        $m4Failures = [System.Collections.Generic.List[string]]::new()
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/azureFirewalls/([^/]+)\z') {
                 $cCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Remove-AzFirewall -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction SilentlyContinue)
+                try {
+                    [void](Remove-AzFirewall -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m4Failures.Add("Remove-AzFirewall ($rid): $($_.Exception.Message)") }
+                }
             }
         }
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/firewallPolicies/([^/]+)\z') {
                 $cCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Remove-AzFirewallPolicy -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction SilentlyContinue)
+                try {
+                    [void](Remove-AzFirewallPolicy -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m4Failures.Add("Remove-AzFirewallPolicy ($rid): $($_.Exception.Message)") }
+                }
             }
         }
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/publicIPAddresses/([^/]+)\z') {
                 $cCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Remove-AzPublicIpAddress -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction SilentlyContinue)
+                try {
+                    [void](Remove-AzPublicIpAddress -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $cCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m4Failures.Add("Remove-AzPublicIpAddress ($rid): $($_.Exception.Message)") }
+                }
             }
+        }
+        if ($m4Failures.Count -gt 0) {
+            throw "Teardown step M.4 failed ($($m4Failures.Count) error(s)); M.4 NOT marked complete so retry will re-run it: $($m4Failures -join '; ')"
         }
         & $recordStep 'M.4'
     }
 
-    # Step M.5: NetworkWatcherRG Flow Logs per target subscription BEFORE diag storage + AMPLS + LAW (-ForceDelete)
+    # Step M.5: NetworkWatcherRG Flow Logs per target subscription BEFORE diag storage + AMPLS + LAW (-ForceDelete / REST fallback) (fail closed)
     if (-not $doneSteps.Contains('M.5')) {
+        $m5Failures = [System.Collections.Generic.List[string]]::new()
+        $deletedFlowLogIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/networkWatchers/([^/]+)/flowLogs/([^/]+)\z') {
                 $fCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Remove-AzNetworkWatcherFlowLog -ResourceGroupName $Matches[2] -NetworkWatcherName $Matches[3] -Name $Matches[4] -DefaultProfile $fCtx -ErrorAction SilentlyContinue)
+                try {
+                    [void](Remove-AzNetworkWatcherFlowLog -ResourceGroupName $Matches[2] -NetworkWatcherName $Matches[3] -Name $Matches[4] -DefaultProfile $fCtx -ErrorAction Stop)
+                    [void]$deletedFlowLogIds.Add($rid)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m5Failures.Add("Remove-AzNetworkWatcherFlowLog ($rid): $($_.Exception.Message)") }
+                }
+            }
+        }
+        if ($isLab -and -not [string]::IsNullOrWhiteSpace($labRunId)) {
+            foreach ($subId in $subs.Unique) {
+                $sCtx = Get-MlzContextForSubscription -SubscriptionId $subId -PinnedContexts $PinnedContexts
+                try {
+                    $nwFlows = @(Get-AzResource -ResourceGroupName 'NetworkWatcherRG' -ResourceType 'Microsoft.Network/networkWatchers/flowLogs' -DefaultProfile $sCtx -ErrorAction Stop | Where-Object { $null -ne $_ })
+                    foreach ($fl in $nwFlows) {
+                        $flId = if ($fl.PSObject.Properties['ResourceId'] -and -not [string]::IsNullOrWhiteSpace([string]$fl.ResourceId)) { [string]$fl.ResourceId } elseif ($fl.PSObject.Properties['Id']) { [string]$fl.Id } else { '' }
+                        if ([string]::IsNullOrWhiteSpace($flId) -or $deletedFlowLogIds.Contains($flId)) { continue }
+                        $flTag = & $getMlzTagValue $fl 'avdops-lab-run'
+                        if ($flTag -ceq $labRunId -and $flId -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/networkWatchers/([^/]+)/flowLogs/([^/]+)\z') {
+                            try {
+                                [void](Remove-AzNetworkWatcherFlowLog -ResourceGroupName $Matches[2] -NetworkWatcherName $Matches[3] -Name $Matches[4] -DefaultProfile $sCtx -ErrorAction Stop)
+                                [void]$deletedFlowLogIds.Add($flId)
+                            }
+                            catch {
+                                if ($_.Exception.Message -notmatch $notFoundRx) { $m5Failures.Add("Remove-AzNetworkWatcherFlowLog ($flId): $($_.Exception.Message)") }
+                            }
+                        }
+                    }
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m5Failures.Add("Get-AzResource NetworkWatcherRG flowLogs ($subId): $($_.Exception.Message)") }
+                }
             }
         }
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Insights/privateLinkScopes/([^/]+)\z') {
                 $aCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Invoke-AzRestMethod -Method DELETE -Path "${rid}?api-version=2021-07-01-preview" -DefaultProfile $aCtx -ErrorAction SilentlyContinue)
+                try {
+                    $apResp = Invoke-AzRestMethod -Method DELETE -Path "${rid}?api-version=2021-07-01-preview" -DefaultProfile $aCtx -ErrorAction Stop
+                    if ($null -ne $apResp -and $apResp.PSObject.Properties['StatusCode'] -and [int]$apResp.StatusCode -ge 400 -and [int]$apResp.StatusCode -ne 404) {
+                        $m5Failures.Add("Delete AMPLS ($rid): HTTP $([int]$apResp.StatusCode)")
+                    }
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m5Failures.Add("Delete AMPLS ($rid): $($_.Exception.Message)") }
+                }
             }
         }
+        $laDelCmd = Get-Command -Name 'Remove-AzOperationalInsightsWorkspace' -ErrorAction SilentlyContinue
+        $hasForceDelete = ($null -ne $laDelCmd -and $laDelCmd.Parameters.ContainsKey('ForceDelete'))
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.OperationalInsights/workspaces/([^/]+)\z') {
                 $lCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Remove-AzOperationalInsightsWorkspace -ResourceGroupName $Matches[2] -Name $Matches[3] -ForceDelete -Force -DefaultProfile $lCtx -ErrorAction SilentlyContinue)
+                try {
+                    if ($hasForceDelete) {
+                        [void](Remove-AzOperationalInsightsWorkspace -ResourceGroupName $Matches[2] -Name $Matches[3] -ForceDelete -Force -DefaultProfile $lCtx -ErrorAction Stop)
+                    }
+                    else {
+                        $laDelResp = Invoke-AzRestMethod -Method DELETE -Path "${rid}?api-version=2023-09-01&force=true" -DefaultProfile $lCtx -ErrorAction Stop
+                        if ($null -ne $laDelResp -and $laDelResp.PSObject.Properties['StatusCode'] -and [int]$laDelResp.StatusCode -ge 400 -and [int]$laDelResp.StatusCode -ne 404) {
+                            $m5Failures.Add("Delete LAW ($rid): HTTP $([int]$laDelResp.StatusCode)")
+                        }
+                    }
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m5Failures.Add("Remove-AzOperationalInsightsWorkspace ($rid): $($_.Exception.Message)") }
+                }
             }
+        }
+        if ($m5Failures.Count -gt 0) {
+            throw "Teardown step M.5 failed ($($m5Failures.Count) error(s)); M.5 NOT marked complete so retry will re-run it: $($m5Failures -join '; ')"
         }
         & $recordStep 'M.5'
     }
 
-    # Step M.6: Diag Storage Accounts + Private Endpoints + Private DNS VNet links & zones
+    # Step M.6: Diag Storage Accounts + Private Endpoints + Private DNS VNet links & zones (fail closed)
     if (-not $doneSteps.Contains('M.6')) {
+        $m6Failures = [System.Collections.Generic.List[string]]::new()
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/privateEndpoints/([^/]+)\z') {
                 $pCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Remove-AzPrivateEndpoint -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $pCtx -ErrorAction SilentlyContinue)
+                try {
+                    [void](Remove-AzPrivateEndpoint -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $pCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m6Failures.Add("Remove-AzPrivateEndpoint ($rid): $($_.Exception.Message)") }
+                }
             }
         }
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Storage/storageAccounts/([^/]+)\z') {
                 $sCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                [void](Remove-AzStorageAccount -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $sCtx -ErrorAction SilentlyContinue)
+                try {
+                    [void](Remove-AzStorageAccount -ResourceGroupName $Matches[2] -Name $Matches[3] -Force -DefaultProfile $sCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m6Failures.Add("Remove-AzStorageAccount ($rid): $($_.Exception.Message)") }
+                }
             }
         }
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.Network/privateDnsZones/([^/]+)\z') {
                 $zSub = $Matches[1]; $zRg = $Matches[2]; $zName = $Matches[3]
                 $zCtx = Get-MlzContextForSubscription -SubscriptionId $zSub -PinnedContexts $PinnedContexts
-                $links = @(Get-AzPrivateDnsVirtualNetworkLink -ResourceGroupName $zRg -ZoneName $zName -DefaultProfile $zCtx -ErrorAction SilentlyContinue)
+                try {
+                    $links = @(Get-AzPrivateDnsVirtualNetworkLink -ResourceGroupName $zRg -ZoneName $zName -DefaultProfile $zCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -imatch $notFoundRx) { continue }
+                    $m6Failures.Add("Get-AzPrivateDnsVirtualNetworkLink ($zRg/$zName): $($_.Exception.Message)")
+                    continue
+                }
+                $linkErr = $false
                 foreach ($lnk in $links) {
-                    if ($null -ne $lnk) {
-                        [void](Remove-AzPrivateDnsVirtualNetworkLink -ResourceGroupName $zRg -ZoneName $zName -Name ([string]$lnk.Name) -DefaultProfile $zCtx -ErrorAction SilentlyContinue)
+                    if ($null -eq $lnk) { continue }
+                    try {
+                        [void](Remove-AzPrivateDnsVirtualNetworkLink -ResourceGroupName $zRg -ZoneName $zName -Name ([string]$lnk.Name) -DefaultProfile $zCtx -ErrorAction Stop)
+                    }
+                    catch {
+                        if ($_.Exception.Message -notmatch $notFoundRx) {
+                            $m6Failures.Add("Remove-AzPrivateDnsVirtualNetworkLink ($zName/$($lnk.Name)): $($_.Exception.Message)")
+                            $linkErr = $true
+                        }
                     }
                 }
-                [void](Remove-AzPrivateDnsZone -ResourceGroupName $zRg -Name $zName -DefaultProfile $zCtx -ErrorAction SilentlyContinue)
+                if ($linkErr) { continue }
+                try {
+                    [void](Remove-AzPrivateDnsZone -ResourceGroupName $zRg -Name $zName -DefaultProfile $zCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m6Failures.Add("Remove-AzPrivateDnsZone ($zRg/$zName): $($_.Exception.Message)") }
+                }
             }
+        }
+        if ($m6Failures.Count -gt 0) {
+            throw "Teardown step M.6 failed ($($m6Failures.Count) error(s)); M.6 NOT marked complete so retry will re-run it: $($m6Failures -join '; ')"
         }
         & $recordStep 'M.6'
     }
 
-    # Step M.7: Key Vault soft-delete + non-fatal PurgeProtectionEnabled handling ($0 standing charge, 7-day dev/test name lock)
+    # Step M.7: Key Vault soft-delete + non-fatal PurgeProtectionEnabled handling (fail closed on non-NotFound errors)
     if (-not $doneSteps.Contains('M.7')) {
+        $m7Failures = [System.Collections.Generic.List[string]]::new()
         foreach ($rid in $ownedResList) {
             if ($rid -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft\.KeyVault/vaults/([^/]+)\z') {
                 $kvSub = $Matches[1]; $kvRg = $Matches[2]; $kvName = $Matches[3]
                 $kvCtx = Get-MlzContextForSubscription -SubscriptionId $kvSub -PinnedContexts $PinnedContexts
-                [void](Remove-AzKeyVault -VaultName $kvName -ResourceGroupName $kvRg -Force -DefaultProfile $kvCtx -ErrorAction SilentlyContinue)
+                try {
+                    [void](Remove-AzKeyVault -VaultName $kvName -ResourceGroupName $kvRg -Force -DefaultProfile $kvCtx -ErrorAction Stop)
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) {
+                        $m7Failures.Add("Remove-AzKeyVault ($rid): $($_.Exception.Message)")
+                        continue
+                    }
+                }
                 $purgeState = 'purged'
                 try {
                     [void](Remove-AzKeyVault -VaultName $kvName -Location ([string]$cfg['location']) -InRemovedState -Force -DefaultProfile $kvCtx -ErrorAction Stop)
@@ -3706,53 +4975,327 @@ function Invoke-MissionLzTeardown {
                         $purgeState = 'softDeletedPurgeProtected'
                         Write-Warning "Key Vault '$kvName' has PurgeProtectionEnabled (hardcoded by MissionLZ). Soft-deleted cleanly (USD 0 standing charge; vault name reserved for 7 days in dev/test)."
                     }
+                    elseif ($_.Exception.Message -match $notFoundRx) {
+                        $purgeState = 'purged'
+                    }
                     else {
-                        throw
+                        $m7Failures.Add("Purge KeyVault ($rid): $($_.Exception.Message)")
+                        continue
                     }
                 }
                 $softDeletedKvs.Add([ordered]@{
                     vaultName         = $kvName
                     resourceGroupName = $kvRg
                     subscriptionId    = $kvSub
+                    resourceId        = $rid
                     state             = $purgeState
                     standingChargeUsd = 0
                 })
             }
         }
+        if ($m7Failures.Count -gt 0) {
+            throw "Teardown step M.7 failed ($($m7Failures.Count) error(s)); M.7 NOT marked complete so retry will re-run it: $($m7Failures -join '; ')"
+        }
         $cpData['keyVaultsPurgeProtected'] = @($softDeletedKvs.ToArray())
         & $recordStep 'M.7'
     }
+    elseif ($cpData.Contains('keyVaultsPurgeProtected') -and $null -ne $cpData['keyVaultsPurgeProtected']) {
+        foreach ($prevKv in @($cpData['keyVaultsPurgeProtected'])) {
+            if ($null -ne $prevKv) { $softDeletedKvs.Add($prevKv) }
+        }
+    }
 
-    # Step M.8: Role assignments + deployment-op-verified MLZ Resource Groups
+    # Step M.8: Role assignments + deployment-op-verified MLZ Resource Groups (fail closed)
     if (-not $doneSteps.Contains('M.8')) {
+        $m8Failures = [System.Collections.Generic.List[string]]::new()
         foreach ($rid in $ownedResList) {
             if ($rid -imatch '/providers/Microsoft\.Authorization/roleAssignments/') {
                 if ($rid -match '\A/subscriptions/([^/]+)/') {
                     $rCtx = Get-MlzContextForSubscription -SubscriptionId $Matches[1] -PinnedContexts $PinnedContexts
-                    [void](Remove-AzRoleAssignment -Id $rid -DefaultProfile $rCtx -ErrorAction SilentlyContinue)
+                    try {
+                        [void](Remove-AzRoleAssignment -Id $rid -DefaultProfile $rCtx -ErrorAction Stop)
+                    }
+                    catch {
+                        if ($_.Exception.Message -notmatch $notFoundRx) { $m8Failures.Add("Remove-AzRoleAssignment ($rid): $($_.Exception.Message)") }
+                    }
                 }
             }
         }
         foreach ($rg in $ownedRgs) {
             foreach ($subId in $subs.Unique) {
                 $sCtx = Get-MlzContextForSubscription -SubscriptionId $subId -PinnedContexts $PinnedContexts
-                $rgObj = Get-AzResourceGroup -Name $rg -DefaultProfile $sCtx -ErrorAction SilentlyContinue
-                if ($null -ne $rgObj) {
-                    [void](Remove-AzResourceGroup -Name $rg -Force -DefaultProfile $sCtx -ErrorAction SilentlyContinue)
+                try {
+                    if (-not (& $isRgOwnedInSub $subId $rg $sCtx)) { continue }
+                    $rgObj = Get-AzResourceGroup -Name $rg -DefaultProfile $sCtx -ErrorAction Stop
+                    if ($null -ne $rgObj) {
+                        [void](Remove-AzResourceGroup -Name $rg -Force -DefaultProfile $sCtx -ErrorAction Stop)
+                    }
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) { $m8Failures.Add("Remove-AzResourceGroup ($rg/$subId): $($_.Exception.Message)") }
                 }
             }
+        }
+        if ($m8Failures.Count -gt 0) {
+            throw "Teardown step M.8 failed ($($m8Failures.Count) error(s)); M.8 NOT marked complete so retry will re-run it: $($m8Failures -join '; ')"
         }
         & $recordStep 'M.8'
     }
 
-    $plan['softDeletedKeyVaults'] = @($softDeletedKvs.ToArray())
-    $plan['executedSteps'] = @($doneSteps.ToArray())
+    # Post-M.8 cross-subscription residual sweep (0 = clean, 1 = unexpected residuals / query errors, 2 = known billing-blocked residuals)
+    $unexpectedResiduals = [System.Collections.Generic.List[string]]::new()
+    $unexpectedResidualSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $addUnexpected = {
+        param([string]$Val)
+        if (-not [string]::IsNullOrWhiteSpace($Val) -and $unexpectedResidualSet.Add($Val)) {
+            $unexpectedResiduals.Add($Val)
+        }
+    }
+
+    $blockedResources = [System.Collections.Generic.List[object]]::new()
+    $blockedResKeySet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $addBlockedKv = {
+        param([string]$ResId, [string]$KvName, [string]$SubId, [string]$Reason)
+        $dedupKey = if (-not [string]::IsNullOrWhiteSpace($ResId)) { $ResId } else { "${SubId}:${KvName}" }
+        if ($blockedResKeySet.Add($dedupKey)) {
+            $blockedResources.Add([ordered]@{
+                resourceId        = $ResId
+                vaultName         = $KvName
+                subscriptionId    = $SubId
+                state             = 'softDeletedPurgeProtected'
+                standingChargeUsd = 0
+                reason            = $Reason
+            })
+        }
+    }
+
+    $purgeProtectedByName = @{}
+    foreach ($skv in $softDeletedKvs) {
+        if ($null -eq $skv) { continue }
+        $sState = if ($skv -is [System.Collections.IDictionary]) { [string]$skv['state'] } elseif ($skv.PSObject.Properties['state']) { [string]$skv.state } else { '' }
+        $sName = if ($skv -is [System.Collections.IDictionary]) { [string]$skv['vaultName'] } elseif ($skv.PSObject.Properties['vaultName']) { [string]$skv.vaultName } else { '' }
+        $sSub = if ($skv -is [System.Collections.IDictionary]) { [string]$skv['subscriptionId'] } elseif ($skv.PSObject.Properties['subscriptionId']) { [string]$skv.subscriptionId } else { '' }
+        $sRg = if ($skv -is [System.Collections.IDictionary]) { [string]$skv['resourceGroupName'] } elseif ($skv.PSObject.Properties['resourceGroupName']) { [string]$skv.resourceGroupName } else { '' }
+        $sId = if ($skv -is [System.Collections.IDictionary] -and $skv.Contains('resourceId')) { [string]$skv['resourceId'] } elseif ($skv.PSObject.Properties['resourceId']) { [string]$skv.resourceId } elseif (-not [string]::IsNullOrWhiteSpace($sSub) -and -not [string]::IsNullOrWhiteSpace($sRg) -and -not [string]::IsNullOrWhiteSpace($sName)) { "/subscriptions/$sSub/resourceGroups/$sRg/providers/Microsoft.KeyVault/vaults/$sName" } else { '' }
+        if ($sState -ceq 'softDeletedPurgeProtected' -and -not [string]::IsNullOrWhiteSpace($sName)) {
+            $purgeProtectedByName[$sName.ToLowerInvariant()] = [pscustomobject]@{ Name = $sName; SubId = $sSub; ResourceId = $sId }
+            & $addBlockedKv $sId $sName $sSub 'Key Vault soft-deleted with PurgeProtectionEnabled (0 USD standing charge)'
+        }
+    }
+
+    foreach ($subId in $subs.Unique) {
+        $sCtx = Get-MlzContextForSubscription -SubscriptionId $subId -PinnedContexts $PinnedContexts
+
+        # 1. Owned Resource Groups + avdops-lab-run tagged RGs
+        foreach ($rg in $ownedRgs) {
+            try {
+                if (-not (& $isRgOwnedInSub $subId $rg $sCtx)) { continue }
+                $remRg = Get-AzResourceGroup -Name $rg -DefaultProfile $sCtx -ErrorAction Stop
+                if ($null -ne $remRg) {
+                    $rgId = if ($remRg.PSObject.Properties['ResourceId'] -and -not [string]::IsNullOrWhiteSpace([string]$remRg.ResourceId)) { [string]$remRg.ResourceId } else { "/subscriptions/$subId/resourceGroups/$rg" }
+                    & $addUnexpected $rgId
+                }
+            }
+            catch {
+                if ($_.Exception.Message -notmatch $notFoundRx) {
+                    & $addUnexpected "residual-query-failed:Get-AzResourceGroup:${subId}:${rg}"
+                }
+            }
+        }
+        if ($isLab -and -not [string]::IsNullOrWhiteSpace($labRunId)) {
+            try {
+                $taggedRgs = @(Get-AzResourceGroup -Tag @{ 'avdops-lab-run' = $labRunId } -DefaultProfile $sCtx -ErrorAction Stop | Where-Object { $null -ne $_ })
+                foreach ($trg in $taggedRgs) {
+                    $tVal = & $getMlzTagValue $trg 'avdops-lab-run'
+                    if ($null -ne $tVal -and $tVal -cne $labRunId) { continue }
+                    $trgName = if ($trg.PSObject.Properties['ResourceGroupName']) { [string]$trg.ResourceGroupName } else { '' }
+                    if ($trgName -ieq 'NetworkWatcherRG') { continue }
+                    $trgId = if ($trg.PSObject.Properties['ResourceId'] -and -not [string]::IsNullOrWhiteSpace([string]$trg.ResourceId)) { [string]$trg.ResourceId } else { "/subscriptions/$subId/resourceGroups/$trgName" }
+                    & $addUnexpected $trgId
+                }
+            }
+            catch {
+                if ($_.Exception.Message -notmatch $notFoundRx) {
+                    & $addUnexpected "residual-query-failed:Get-AzResourceGroup:${subId}"
+                }
+            }
+        }
+
+        # 2. CMK tier RGs & owned RGs: VMs, NICs (.Tag and .Tags), and Disks
+        foreach ($rg in $ownedRgs) {
+            $rgOwnedHere = $false
+            try {
+                $rgOwnedHere = (& $isRgOwnedInSub $subId $rg $sCtx)
+            }
+            catch {
+                & $addUnexpected "residual-query-failed:Get-AzResourceGroup:${subId}:${rg}"
+                continue
+            }
+            if (-not $rgOwnedHere) { continue }
+            foreach ($rgCheck in @(
+                @{ Name = 'Get-AzVM'; Fn = { Get-AzVM -ResourceGroupName $rg -DefaultProfile $sCtx -ErrorAction Stop }; Prop = 'Id' },
+                @{ Name = 'Get-AzNetworkInterface'; Fn = { Get-AzNetworkInterface -ResourceGroupName $rg -DefaultProfile $sCtx -ErrorAction Stop }; Prop = 'Id' },
+                @{ Name = 'Get-AzDisk'; Fn = { Get-AzDisk -ResourceGroupName $rg -DefaultProfile $sCtx -ErrorAction Stop }; Prop = 'Id' }
+            )) {
+                try {
+                    $items = @(& $rgCheck.Fn | Where-Object { $null -ne $_ })
+                    foreach ($it in $items) {
+                        $tagVal = & $getMlzTagValue $it 'avdops-lab-run'
+                        if ($null -ne $tagVal -and -not [string]::IsNullOrWhiteSpace($labRunId) -and $tagVal -cne $labRunId) { continue }
+                        $itId = if ($it.PSObject.Properties[$rgCheck.Prop] -and -not [string]::IsNullOrWhiteSpace([string]$it.($rgCheck.Prop))) { [string]$it.($rgCheck.Prop) } elseif ($it.PSObject.Properties['ResourceId'] -and -not [string]::IsNullOrWhiteSpace([string]$it.ResourceId)) { [string]$it.ResourceId } elseif ($it.PSObject.Properties['Name']) { "/subscriptions/$subId/resourceGroups/$rg/$($rgCheck.Name)/$($it.Name)" } else { '' }
+                        if (-not [string]::IsNullOrWhiteSpace($itId)) {
+                            & $addUnexpected $itId
+                        }
+                    }
+                }
+                catch {
+                    if ($_.Exception.Message -notmatch $notFoundRx) {
+                        & $addUnexpected "residual-query-failed:$($rgCheck.Name):${rg}"
+                    }
+                }
+            }
+        }
+
+        # 3. NetworkWatcherRG flow logs owned by this run
+        try {
+            $remFlows = @(Get-AzResource -ResourceGroupName 'NetworkWatcherRG' -ResourceType 'Microsoft.Network/networkWatchers/flowLogs' -DefaultProfile $sCtx -ErrorAction Stop | Where-Object { $null -ne $_ })
+            foreach ($fl in $remFlows) {
+                $flId = if ($fl.PSObject.Properties['ResourceId'] -and -not [string]::IsNullOrWhiteSpace([string]$fl.ResourceId)) { [string]$fl.ResourceId } elseif ($fl.PSObject.Properties['Id']) { [string]$fl.Id } else { '' }
+                if ([string]::IsNullOrWhiteSpace($flId)) { continue }
+                $flTag = & $getMlzTagValue $fl 'avdops-lab-run'
+                if ($ownedResourceIds.Contains($flId) -or ($isLab -and -not [string]::IsNullOrWhiteSpace($labRunId) -and $flTag -ceq $labRunId)) {
+                    & $addUnexpected $flId
+                }
+            }
+        }
+        catch {
+            if ($_.Exception.Message -notmatch $notFoundRx) {
+                & $addUnexpected "residual-query-failed:NetworkWatcherFlowLogs:${subId}"
+            }
+        }
+
+        # 4. Owned Role Assignments
+        $subRaFullSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        $subRaLeafSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($rid in $ownedResList) {
+            if ($rid -match "\A/subscriptions/$([regex]::Escape($subId))(?:/.+)?/providers/Microsoft\.Authorization/roleAssignments/([^/]+)\z") {
+                [void]$subRaFullSet.Add($rid)
+                [void]$subRaLeafSet.Add($Matches[1])
+            }
+        }
+        if ($subRaFullSet.Count -gt 0) {
+            try {
+                $liveRas = @(Get-AzRoleAssignment -Scope "/subscriptions/$subId" -DefaultProfile $sCtx -ErrorAction Stop | Where-Object { $null -ne $_ })
+                foreach ($lra in $liveRas) {
+                    $lraId = if ($lra.PSObject.Properties['RoleAssignmentId'] -and -not [string]::IsNullOrWhiteSpace([string]$lra.RoleAssignmentId)) { [string]$lra.RoleAssignmentId } elseif ($lra.PSObject.Properties['Id']) { [string]$lra.Id } else { '' }
+                    if ([string]::IsNullOrWhiteSpace($lraId)) { continue }
+                    if ($lraId -match '\A/subscriptions/') {
+                        if ($subRaFullSet.Contains($lraId)) { & $addUnexpected $lraId }
+                    }
+                    elseif ($subRaLeafSet.Contains($lraId)) {
+                        $matchedRa = @($subRaFullSet | Where-Object { $_ -match "/roleAssignments/$([regex]::Escape($lraId))\z" }) | Select-Object -First 1
+                        if (-not [string]::IsNullOrWhiteSpace($matchedRa)) { & $addUnexpected $matchedRa }
+                    }
+                }
+            }
+            catch {
+                & $addUnexpected "residual-query-failed:Get-AzRoleAssignment:${subId}"
+            }
+        }
+
+        # 5. Recoverable soft-deleted Key Vaults
+        $ownedKvNamesInSub = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($rid in $ownedResList) {
+            if ($rid -match "\A/subscriptions/$([regex]::Escape($subId))/resourceGroups/[^/]+/providers/Microsoft\.KeyVault/vaults/([^/]+)\z") {
+                [void]$ownedKvNamesInSub.Add($Matches[1])
+            }
+        }
+        foreach ($skv in $softDeletedKvs) {
+            if ($null -eq $skv) { continue }
+            $sName = if ($skv -is [System.Collections.IDictionary]) { [string]$skv['vaultName'] } elseif ($skv.PSObject.Properties['vaultName']) { [string]$skv.vaultName } else { '' }
+            $sSub = if ($skv -is [System.Collections.IDictionary]) { [string]$skv['subscriptionId'] } elseif ($skv.PSObject.Properties['subscriptionId']) { [string]$skv.subscriptionId } else { '' }
+            if ($sSub -ieq $subId -and -not [string]::IsNullOrWhiteSpace($sName)) { [void]$ownedKvNamesInSub.Add($sName) }
+        }
+        try {
+            $remKvs = @(Get-AzKeyVault -InRemovedState -DefaultProfile $sCtx -ErrorAction Stop | Where-Object { $null -ne $_ })
+            foreach ($rkv in $remKvs) {
+                $kvName = [string]$rkv.VaultName
+                if ([string]::IsNullOrWhiteSpace($kvName) -or -not $ownedKvNamesInSub.Contains($kvName)) { continue }
+                if ($purgeProtectedByName.ContainsKey($kvName.ToLowerInvariant())) {
+                    $pp = $purgeProtectedByName[$kvName.ToLowerInvariant()]
+                    & $addBlockedKv $pp.ResourceId $kvName $subId 'Key Vault soft-deleted with PurgeProtectionEnabled (0 USD standing charge)'
+                }
+                else {
+                    & $addUnexpected "soft-deleted-kv:$kvName"
+                }
+            }
+        }
+        catch {
+            & $addUnexpected "residual-query-failed:Get-AzKeyVault:${subId}"
+        }
+
+        # 6. Recoverable soft-deleted Managed HSMs
+        $ownedHsmNamesInSub = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($rid in $ownedResList) {
+            if ($rid -match "\A/subscriptions/$([regex]::Escape($subId))/resourceGroups/[^/]+/providers/Microsoft\.KeyVault/managedHSMs/([^/]+)\z") {
+                [void]$ownedHsmNamesInSub.Add($Matches[1])
+            }
+        }
+        $hsmCmd = Get-Command -Name 'Get-AzKeyVaultManagedHsm' -ErrorAction SilentlyContinue
+        if ($null -ne $hsmCmd -and $hsmCmd.Parameters.ContainsKey('InRemovedState')) {
+            try {
+                $remHsms = @(Get-AzKeyVaultManagedHsm -InRemovedState -DefaultProfile $sCtx -ErrorAction Stop | Where-Object { $null -ne $_ })
+                foreach ($rh in $remHsms) {
+                    $hName = [string]$rh.Name
+                    if (-not [string]::IsNullOrWhiteSpace($hName) -and $ownedHsmNamesInSub.Contains($hName)) {
+                        & $addUnexpected "soft-deleted-hsm:$hName"
+                    }
+                }
+            }
+            catch {
+                & $addUnexpected "residual-query-failed:Get-AzKeyVaultManagedHsm:${subId}"
+            }
+        }
+        else {
+            $hLoc = [string]$cfg['location']
+            try {
+                $restRes = Invoke-AzRestMethod -Method GET -Path "/subscriptions/$subId/providers/Microsoft.KeyVault/locations/$hLoc/deletedManagedHSMs?api-version=2023-07-01" -DefaultProfile $sCtx -ErrorAction Stop
+                if ($null -eq $restRes -or [int]$restRes.StatusCode -ne 200) {
+                    $sc = if ($null -eq $restRes) { 'null' } else { [string]$restRes.StatusCode }
+                    throw "ARM deletedManagedHSMs query returned HTTP $sc"
+                }
+                if (-not [string]::IsNullOrWhiteSpace([string]$restRes.Content)) {
+                    $parsedHsm = Read-DeployJsonSafe -RawText ([string]$restRes.Content)
+                    if ($parsedHsm -isnot [System.Collections.IDictionary]) {
+                        throw 'Unexpected non-object JSON payload from deletedManagedHSMs.'
+                    }
+                    foreach ($item in @($parsedHsm['value'])) {
+                        if ($null -eq $item) { continue }
+                        $hName = [string]$item['name']
+                        if (-not [string]::IsNullOrWhiteSpace($hName) -and $ownedHsmNamesInSub.Contains($hName)) {
+                            & $addUnexpected "soft-deleted-hsm:$hName"
+                        }
+                    }
+                }
+            }
+            catch {
+                & $addUnexpected "residual-query-failed:deletedManagedHSMs:${subId}:${hLoc}"
+            }
+        }
+    }
+
+    $exitCode = if ($unexpectedResiduals.Count -gt 0) { 1 } elseif ($blockedResources.Count -gt 0) { 2 } else { 0 }
+
+    $plan['softDeletedKeyVaults'] = [object[]]$softDeletedKvs.ToArray()
+    $plan['executedSteps'] = [object[]]$doneSteps.ToArray()
 
     return [pscustomobject]@{
-        ExitCode             = 0
+        ExitCode             = $exitCode
         DryRun               = $false
-        ExecutedSteps        = @($doneSteps.ToArray())
-        SoftDeletedKeyVaults = @($softDeletedKvs.ToArray())
+        ExecutedSteps        = [object[]]$doneSteps.ToArray()
+        SoftDeletedKeyVaults = [object[]]$softDeletedKvs.ToArray()
+        BlockedResources     = [object[]]$blockedResources.ToArray()
+        UnexpectedResiduals  = [object[]]$unexpectedResiduals.ToArray()
         Plan                 = $plan
         CheckpointData       = $cpData
     }
@@ -3798,6 +5341,8 @@ function Invoke-MissionLzCli {
         [switch]$ResumePaused,
         [string]$HmacKeyDirectory,
         [string]$LabSubscriptionsPath,
+        [switch]$LivePricing,
+        [string]$ContractRoot,
         [switch]$DebugRequested,
         [string]$RepoRoot
     )
@@ -3808,13 +5353,14 @@ function Invoke-MissionLzCli {
 
     if ($ParameterSetName -eq 'Config' -and $EstimateOnly) {
         $cfg = Read-DeployJsonSafe -Path $ConfigFile
-        $val = Test-MissionLzConfig -Config $cfg -RepoRoot $RepoRoot -AllowExtendedDeadline:$AllowExtendedDeadline `
+        $val = Test-MissionLzConfig -Config $cfg -RepoRoot $RepoRoot -ContractRoot $ContractRoot -AllowExtendedDeadline:$AllowExtendedDeadline `
             -ExtendedDeadlineJustification $ExtendedDeadlineJustification -NowUtc $NowUtc -ThrowOnError
-        $est = Get-MissionLzCostEstimate -Config $cfg -NowUtc $NowUtc -RepoRoot $RepoRoot
+        $est = Get-MissionLzCostEstimate -Config $cfg -LivePricing:$LivePricing -Unattended:$Unattended -NowUtc $NowUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         Write-Host ($est | ConvertTo-Json -Depth 20)
         return $(if ($est['canApproveGoBatch']) { 0 } else { 2 })
     }
 
+    $cpData = $null
     if ($ParameterSetName -in @('Resume', 'Teardown', 'Pause', 'ResumePaused')) {
         if ([string]::IsNullOrWhiteSpace($Resume)) {
             throw "Parameter set '$ParameterSetName' requires -Resume <checkpoint-path>."
@@ -3825,7 +5371,7 @@ function Invoke-MissionLzCli {
     }
     elseif ($ParameterSetName -eq 'Config') {
         $cfg = Read-DeployJsonSafe -Path $ConfigFile
-        [void](Test-MissionLzConfig -Config $cfg -RepoRoot $RepoRoot -AllowExtendedDeadline:$AllowExtendedDeadline `
+        [void](Test-MissionLzConfig -Config $cfg -RepoRoot $RepoRoot -ContractRoot $ContractRoot -AllowExtendedDeadline:$AllowExtendedDeadline `
             -ExtendedDeadlineJustification $ExtendedDeadlineJustification -NowUtc $NowUtc -ThrowOnError)
     }
     else {
@@ -3835,9 +5381,16 @@ function Invoke-MissionLzCli {
     # Build pinned contexts across all unique target subscriptions
     $subs = Get-MlzTargetSubscriptions -Config $cfg
     $pinnedContexts = @{}
+    $labRunIdForCtx = if ($null -ne $cpData -and $cpData.Contains('labRunId') -and -not [string]::IsNullOrWhiteSpace([string]$cpData['labRunId'])) {
+        [string]$cpData['labRunId']
+    } elseif ($cfg.Contains('labRunId') -and -not [string]::IsNullOrWhiteSpace([string]$cfg['labRunId'])) {
+        [string]$cfg['labRunId']
+    } else {
+        "mlz-$([string]$cfg['identifier'])"
+    }
     $azEnv = if ([string]$cfg['cloud'] -eq 'usgov') { 'AzureUSGovernment' } else { 'AzureCloud' }
     foreach ($subId in $subs.Unique) {
-        $ctx = Initialize-DeployAzContext -SubscriptionId $subId -TenantId ([string]$cfg['tenantId']) -Cloud ([string]$cfg['cloud']) -HeadlessDeviceCode:$HeadlessDeviceCode
+        $ctx = Initialize-DeployAzContext -LabRunId $labRunIdForCtx -SubscriptionId $subId -TenantId ([string]$cfg['tenantId']) -Cloud ([string]$cfg['cloud']) -HeadlessDeviceCode:$HeadlessDeviceCode
         $pinnedContexts[$subId] = $ctx
     }
 
@@ -3845,33 +5398,61 @@ function Invoke-MissionLzCli {
         'Pause' {
             $res = Invoke-MissionLzPause -CheckpointPath $Resume -PinnedContexts $pinnedContexts -TenantId $TenantId `
                 -ApprovedSubscriptions $ApprovedSubscriptions -Force:$Force -ForceRationale $ForceRationale `
-                -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -NowUtc $NowUtc -RepoRoot $RepoRoot
+                -LivePricing:$LivePricing -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -NowUtc $NowUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             return [int]$res.ExitCode
         }
         'ResumePaused' {
             $res = Invoke-MissionLzResumePaused -CheckpointPath $Resume -PinnedContexts $pinnedContexts -TenantId $TenantId `
-                -ApprovedSubscriptions $ApprovedSubscriptions -HmacKeyDirectory $HmacKeyDirectory -NowUtc $NowUtc -RepoRoot $RepoRoot
+                -ApprovedSubscriptions $ApprovedSubscriptions -HmacKeyDirectory $HmacKeyDirectory -NowUtc $NowUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             return [int]$res.ExitCode
         }
         'Teardown' {
             $res = Invoke-MissionLzTeardown -CheckpointPath $Resume -PinnedContexts $pinnedContexts -TenantId $TenantId `
                 -ApprovedSubscriptions $ApprovedSubscriptions -Execute:$Execute -DiscardLastCopy:$DiscardLastCopy `
                 -ForceRemoveExternalPeerings:$ForceRemoveExternalPeerings -ConfirmedExternalPeeringIds $ConfirmedExternalPeeringIds `
-                -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -LabSubscriptionsPath $LabSubscriptionsPath -RepoRoot $RepoRoot
-            return [int]$res.ExitCode
+                -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -LabSubscriptionsPath $LabSubscriptionsPath -RepoRoot $RepoRoot -ContractRoot $ContractRoot
+            $tdExit = [int]$res.ExitCode
+            if ($tdExit -ne 0) {
+                $redactDiag = {
+                    param([string]$Text)
+                    $safe = Protect-DeploySecrets -InputText $Text
+                    $safe = [regex]::Replace($safe, '[\x00-\x1F\x7F-\x9F]', '')
+                    $safe = [regex]::Replace($safe, '(?i)/subscriptions/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '/subscriptions/<subscription-id>')
+                    $safe = [regex]::Replace($safe, '(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', '<guid>')
+                    return $safe
+                }
+                $residualItems = @(if ($res.PSObject.Properties['UnexpectedResiduals'] -and $null -ne $res.UnexpectedResiduals) { $res.UnexpectedResiduals })
+                if ($residualItems.Count -gt 0) {
+                    $shownResiduals = @($residualItems | Select-Object -First 10 | ForEach-Object { & $redactDiag ([string]$_) })
+                    $extraResiduals = if ($residualItems.Count -gt 10) { " (+$($residualItems.Count - 10) more)" } else { '' }
+                    Write-Warning "MissionLZ teardown exited ${tdExit}: $($residualItems.Count) unexpected residual(s) found: $($shownResiduals -join ', ')${extraResiduals}"
+                }
+                $blockedItems = @(if ($res.PSObject.Properties['BlockedResources'] -and $null -ne $res.BlockedResources) { $res.BlockedResources })
+                if ($blockedItems.Count -gt 0) {
+                    $shownBlocked = @($blockedItems | Select-Object -First 10 | ForEach-Object {
+                        $bId = if ($_ -is [System.Collections.IDictionary]) { [string]$_['resourceId'] } elseif ($_.PSObject.Properties['resourceId']) { [string]$_.resourceId } else { [string]$_ }
+                        $bReason = if ($_ -is [System.Collections.IDictionary]) { [string]$_['reason'] } elseif ($_.PSObject.Properties['reason']) { [string]$_.reason } else { '' }
+                        $bIdSafe = & $redactDiag $bId
+                        if ([string]::IsNullOrWhiteSpace($bReason)) { $bIdSafe } else { "$bIdSafe ($(& $redactDiag $bReason))" }
+                    })
+                    $extraBlocked = if ($blockedItems.Count -gt 10) { " (+$($blockedItems.Count - 10) more)" } else { '' }
+                    Write-Warning "MissionLZ teardown exited ${tdExit}: $($blockedItems.Count) blocked resource(s): $($shownBlocked -join ', ')${extraBlocked}"
+                }
+            }
+            return $tdExit
         }
         default {
             $pf = Test-MissionLzPreflight -Config $cfg -PinnedContexts $pinnedContexts -ApprovedKeyVaults $ApprovedKeyVaults `
                 -UseKeyVaultLookup:$UseKeyVaultLookup -Log:$Log -DebugRequested:$DebugRequested -Unattended:$Unattended `
                 -AllowExtendedDeadline:$AllowExtendedDeadline -ExtendedDeadlineJustification $ExtendedDeadlineJustification `
-                -NowUtc $NowUtc -RepoRoot $RepoRoot
+                -NowUtc $NowUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             if (-not $pf.Passed) {
                 throw "MissionLZ preflight failed:`n - $($pf.Errors -join "`n - ")"
             }
             if ($PreflightOnly) { return 0 }
 
-            $checkout = Test-MissionLzCheckout -MissionLzPath $MissionLzPath -RepoRoot $RepoRoot
-            $est = Get-MissionLzCostEstimate -Config $cfg -NowUtc $NowUtc -RepoRoot $RepoRoot
+            $checkout = Test-MissionLzCheckout -MissionLzPath $MissionLzPath -RepoRoot $RepoRoot -ContractRoot $ContractRoot
+            $est = Get-MissionLzCostEstimate -Config $cfg -LivePricing:$LivePricing -Unattended:$Unattended -NowUtc $NowUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             if (-not $est['canApproveGoBatch']) {
                 throw "Cost estimate cannot approve go batch (missingMeters=$($est['missingMeters'] -join ','); isStale=$($est['isStaleSnapshot']))."
             }
@@ -3943,7 +5524,7 @@ function Invoke-MissionLzCli {
                 if ($alreadyDone) { continue }
                 [void](Invoke-MissionLzStage -Stage $st -Config $cfg -CheckoutInfo $checkout -PinnedContexts $pinnedContexts `
                     -OutputPath $outDir -CheckpointPath $cpPath -CheckpointData $cpObj -HmacKeyDirectory $HmacKeyDirectory `
-                    -WhatIfOnly:$WhatIfOnly -RepoRoot $RepoRoot)
+                    -WhatIfOnly:$WhatIfOnly -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
             }
 
             if (-not $WhatIfOnly) {
@@ -3954,7 +5535,7 @@ function Invoke-MissionLzCli {
                     }
                 }
                 $cliWritableSubs = [string[]]@($cfg['approvedSubscriptions'] | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) -and -not $cliRoSet.Contains($_.Trim()) })
-                [void](Export-MissionLzCafBinding -Config $cfg -CheckpointData $cpObj -OutputPath $outDir -AvdApprovedSubscriptions $cliWritableSubs -AllowInRepo:$AllowInRepo -RepoRoot $RepoRoot)
+                [void](Export-MissionLzCafBinding -Config $cfg -CheckpointData $cpObj -OutputPath $outDir -AvdApprovedSubscriptions $cliWritableSubs -AllowInRepo:$AllowInRepo -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
             }
             return 0
         }
@@ -3965,6 +5546,7 @@ function Invoke-MissionLzCli {
 
 Export-ModuleMember -Function @(
     'Get-MissionLzContract',
+    'Get-MissionLzPrices',
     'Test-MissionLzCheckout',
     'Test-MissionLzConfig',
     'Test-MissionLzPreflight',

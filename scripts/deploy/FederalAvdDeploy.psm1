@@ -431,32 +431,172 @@ function Read-DeployJsonSafe {
     }
 }
 
+function Resolve-DeployContractLayout {
+    param(
+        [string]$RepoRoot,
+        [string]$ContractRoot
+    )
+
+    if (-not [string]::IsNullOrWhiteSpace($ContractRoot)) {
+        $safeRoot = Assert-SafeLocalPath -Path $ContractRoot -Purpose 'ContractRoot'
+        if (-not (Test-Path -LiteralPath $safeRoot -PathType Container)) {
+            throw "ContractRoot directory does not exist: '$safeRoot'."
+        }
+        $rootItem = Get-Item -LiteralPath $safeRoot -Force
+        if ($rootItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw "Refusing symlink/reparse point ContractRoot directory: '$safeRoot'."
+        }
+
+        $siteDir = Join-Path $safeRoot 'site'
+        $siteDeployDir = Join-Path $siteDir 'deploy'
+        if (Test-Path -LiteralPath $siteDir) {
+            Assert-NoReparsePointInSubtree -BasePath $safeRoot -TargetPath $siteDir
+        }
+        if (Test-Path -LiteralPath $siteDeployDir -PathType Container) {
+            Assert-NoReparsePointInSubtree -BasePath $safeRoot -TargetPath $siteDeployDir
+            $pricingDir = Join-Path $safeRoot 'data/pricing'
+            if (Test-Path -LiteralPath $pricingDir) {
+                Assert-NoReparsePointInSubtree -BasePath $safeRoot -TargetPath $pricingDir
+            }
+            $probeDir = Join-Path $safeRoot 'scripts/deploy'
+            if (Test-Path -LiteralPath $probeDir) {
+                Assert-NoReparsePointInSubtree -BasePath $safeRoot -TargetPath $probeDir
+            }
+            return [pscustomobject]@{
+                Layout                 = 'repo'
+                RootPath               = $safeRoot
+                DeployDir              = [System.IO.Path]::GetFullPath($siteDeployDir)
+                PricingDir             = [System.IO.Path]::GetFullPath($pricingDir)
+                ProbeContractPath      = [System.IO.Path]::GetFullPath((Join-Path $safeRoot 'scripts/deploy/probe-contract.json'))
+                IsExplicitContractRoot = $true
+            }
+        }
+
+        return [pscustomobject]@{
+            Layout                 = 'flat'
+            RootPath               = $safeRoot
+            DeployDir              = $safeRoot
+            PricingDir             = $safeRoot
+            ProbeContractPath      = [System.IO.Path]::GetFullPath((Join-Path $safeRoot 'probe-contract.json'))
+            IsExplicitContractRoot = $true
+        }
+    }
+
+    $root = Get-RepoRootPath -RepoRoot $RepoRoot
+    $safeRoot = Assert-SafeLocalPath -Path $root -Purpose 'RepoRoot'
+    return [pscustomobject]@{
+        Layout                 = 'repo'
+        RootPath               = $safeRoot
+        DeployDir              = [System.IO.Path]::GetFullPath((Join-Path $safeRoot 'site/deploy'))
+        PricingDir             = [System.IO.Path]::GetFullPath((Join-Path $safeRoot 'data/pricing'))
+        ProbeContractPath      = [System.IO.Path]::GetFullPath((Join-Path $safeRoot 'scripts/deploy/probe-contract.json'))
+        IsExplicitContractRoot = $false
+    }
+}
+
+function Assert-DeployJsonLockValid {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$TargetPath,
+        [Parameter(Mandatory)][string]$LockPath,
+        [string]$BaseDirectory,
+        [string]$Purpose = 'E_CONTRACT_INTEGRITY'
+    )
+
+    $safeTarget = Assert-SafeLocalPath -Path $TargetPath -Purpose "$Purpose Target"
+    $safeLock = Assert-SafeLocalPath -Path $LockPath -Purpose "$Purpose Lockfile"
+    if (-not [string]::IsNullOrWhiteSpace($BaseDirectory) -and (Test-Path -LiteralPath $BaseDirectory -PathType Container)) {
+        Assert-NoReparsePointInSubtree -BasePath $BaseDirectory -TargetPath $safeTarget
+        Assert-NoReparsePointInSubtree -BasePath $BaseDirectory -TargetPath $safeLock
+    }
+
+    $hasTarget = Test-Path -LiteralPath $safeTarget -PathType Leaf
+    $hasLock = Test-Path -LiteralPath $safeLock -PathType Leaf
+    if (-not $hasTarget -or -not $hasLock) {
+        throw "${Purpose}: '$safeTarget' and '$safeLock' must both be present."
+    }
+
+    $targetItem = Get-Item -LiteralPath $safeTarget -Force
+    if ($targetItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw "${Purpose}: refusing symlink/reparse point target '$safeTarget'."
+    }
+    $lockItem = Get-Item -LiteralPath $safeLock -Force
+    if ($lockItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+        throw "${Purpose}: refusing symlink/reparse point lockfile '$safeLock'."
+    }
+
+    $lock = Read-DeployJsonSafe -Path $safeLock
+    if ($lock -isnot [System.Collections.IDictionary] -or ([string]$lock['schema'] -cne 'avd-pricing-catalog-lock/v1')) {
+        throw "${Purpose}: invalid lockfile schema in '$safeLock' (expected avd-pricing-catalog-lock/v1)."
+    }
+
+    $expectedSha = if ($lock.Contains('rawLfSha256')) { [string]$lock['rawLfSha256'] } else { '' }
+    if ($expectedSha -cnotmatch '\Asha256:[0-9a-f]{64}\z') {
+        throw "${Purpose}: lockfile '$safeLock' missing valid rawLfSha256."
+    }
+
+    $rawExpectedBytes = if ($lock.Contains('bytes')) { $lock['bytes'] } else { $null }
+    if ($null -eq $rawExpectedBytes -or $rawExpectedBytes -is [bool] -or $rawExpectedBytes -is [string] -or ([decimal]$rawExpectedBytes -ne [math]::Truncate([decimal]$rawExpectedBytes)) -or [int64]$rawExpectedBytes -le 0) {
+        throw "${Purpose}: lockfile '$safeLock' missing valid positive integer bytes."
+    }
+    $expectedBytes = [int64]$rawExpectedBytes
+
+    $rawBytes = [System.IO.File]::ReadAllBytes($safeTarget)
+    if ([System.Array]::IndexOf($rawBytes, [byte]0x0D) -ge 0) {
+        throw "${Purpose}: '$safeTarget' contains CR bytes; LF-only UTF-8 required."
+    }
+    if ($rawBytes.LongLength -ne $expectedBytes) {
+        throw "${Purpose}: '$safeTarget' byte length mismatch (actual=$($rawBytes.LongLength) lock=$expectedBytes)."
+    }
+
+    $actualHashBytes = [System.Security.Cryptography.SHA256]::HashData($rawBytes)
+    $actualSha = 'sha256:' + ([System.Convert]::ToHexString($actualHashBytes)).ToLowerInvariant()
+    $utf8 = [System.Text.UTF8Encoding]::new($false)
+    $actualShaBytes = $utf8.GetBytes($actualSha)
+    $expectedShaBytes = $utf8.GetBytes($expectedSha)
+    if (-not [System.Security.Cryptography.CryptographicOperations]::FixedTimeEquals($actualShaBytes, $expectedShaBytes)) {
+        throw "${Purpose}: '$safeTarget' rawLfSha256 mismatch (actual=$actualSha lock=$expectedSha)."
+    }
+}
+
 function Get-DeployContract {
     [CmdletBinding()]
     param(
         [string]$RepoRoot,
-        [switch]$ForceReload
+        [switch]$ForceReload,
+        [string]$ContractRoot
     )
 
-    $root = Get-RepoRootPath -RepoRoot $RepoRoot
-    if (-not $ForceReload -and $null -ne $script:CachedContractBundle -and $script:CachedContractBundle.RepoRoot -ieq $root) {
+    $layout = Resolve-DeployContractLayout -RepoRoot $RepoRoot -ContractRoot $ContractRoot
+    $deployDir = $layout.DeployDir
+    $cmpMode = if ($IsWindows) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+    if (-not $ForceReload -and $null -ne $script:CachedContractBundle -and $script:CachedContractBundle.PSObject.Properties['DeployDir'] -and [string]::Equals([string]$script:CachedContractBundle.DeployDir, $deployDir, $cmpMode)) {
         return $script:CachedContractBundle
     }
 
-    $deployDir = Join-Path $root 'site/deploy'
     $contractPath = Join-Path $deployDir 'deploy-contract.json'
+    $contractLockPath = Join-Path $deployDir 'deploy-contract.lock.json'
     $configSchemaPath = Join-Path $deployDir 'deploy-config.schema.json'
     $checkpointSchemaPath = Join-Path $deployDir 'deploy-checkpoint.schema.json'
     $handoffSchemaPath = Join-Path $deployDir 'federalavd-handoff.schema.json'
     $byoHandoffSchemaPath = Join-Path $deployDir 'byo-deployer-handoff.schema.json'
     $snapshotPath = Join-Path $deployDir 'federalavd-schema-snapshot.json'
     $pricesPath = Join-Path $deployDir 'retail-prices.snapshot.json'
+    $pricesLockPath = Join-Path $deployDir 'retail-prices.lock.json'
+
+    Assert-DeployJsonLockValid -TargetPath $contractPath -LockPath $contractLockPath -BaseDirectory $layout.RootPath -Purpose 'E_CONTRACT_INTEGRITY'
+    Assert-DeployJsonLockValid -TargetPath $pricesPath -LockPath $pricesLockPath -BaseDirectory $layout.RootPath -Purpose 'E_PRICING_INTEGRITY'
+
+    foreach ($reqFile in @($configSchemaPath, $checkpointSchemaPath, $handoffSchemaPath, $snapshotPath)) {
+        Assert-NoReparsePointInSubtree -BasePath $layout.RootPath -TargetPath $reqFile
+    }
 
     $contract = Read-DeployJsonSafe -Path $contractPath
     $configSchema = Read-DeployJsonSafe -Path $configSchemaPath
     $checkpointSchema = Read-DeployJsonSafe -Path $checkpointSchemaPath
     $handoffSchema = Read-DeployJsonSafe -Path $handoffSchemaPath
     $byoHandoffSchema = if (Test-Path -LiteralPath $byoHandoffSchemaPath -PathType Leaf) {
+        Assert-NoReparsePointInSubtree -BasePath $layout.RootPath -TargetPath $byoHandoffSchemaPath
         Read-DeployJsonSafe -Path $byoHandoffSchemaPath
     }
     else {
@@ -478,7 +618,11 @@ function Get-DeployContract {
     }
 
     $bundle = [pscustomobject]@{
-        RepoRoot         = $root
+        RepoRoot         = $layout.RootPath
+        ContractRoot     = if ($layout.IsExplicitContractRoot) { $layout.RootPath } else { $null }
+        ContractLayout   = $layout.Layout
+        DeployDir        = $deployDir
+        PricingDir       = $layout.PricingDir
         Contract         = $contract
         CompiledPatterns = $compiledPatterns
         ConfigSchema     = $configSchema
@@ -498,9 +642,10 @@ function Get-DeployContractRegex {
     param(
         [Parameter(Mandatory)]
         [string]$Name,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     if (-not $bundle.CompiledPatterns.Contains($Name)) {
         throw "Unknown contract pattern '$Name'."
     }
@@ -511,16 +656,28 @@ function Get-ProbeContract {
     [CmdletBinding()]
     param(
         [string]$RepoRoot,
-        [switch]$ForceReload
+        [switch]$ForceReload,
+        [string]$ContractRoot
     )
 
-    $root = Get-RepoRootPath -RepoRoot $RepoRoot
-    $candidate = Join-Path $root 'scripts/deploy/probe-contract.json'
-    if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+    $layout = Resolve-DeployContractLayout -RepoRoot $RepoRoot -ContractRoot $ContractRoot
+    $candidate = $layout.ProbeContractPath
+    if ($layout.IsExplicitContractRoot) {
+        Assert-NoReparsePointInSubtree -BasePath $layout.RootPath -TargetPath $candidate
+        if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+            throw "Missing required probe-contract.json at '$candidate' for -ContractRoot '$($layout.RootPath)'."
+        }
+        $probeItem = Get-Item -LiteralPath $candidate -Force
+        if ($probeItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw "Refusing symlink/reparse point probe-contract.json: '$candidate'."
+        }
+    }
+    elseif (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
         $candidate = Join-Path $PSScriptRoot 'probe-contract.json'
     }
     $resolvedPath = [System.IO.Path]::GetFullPath($candidate)
-    if (-not $ForceReload -and $null -ne $script:CachedProbeContract -and $script:CachedProbeContract.SourcePath -ieq $resolvedPath) {
+    $cmpMode = if ($IsWindows) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+    if (-not $ForceReload -and $null -ne $script:CachedProbeContract -and [string]::Equals([string]$script:CachedProbeContract.SourcePath, $resolvedPath, $cmpMode)) {
         return $script:CachedProbeContract.Contract
     }
 
@@ -1451,10 +1608,11 @@ function Test-ArmResourceIdSemantic {
         [string]$ResourceId,
         [string]$ExpectedProviderAndType,
         [string[]]$ApprovedSubscriptions = @(),
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
-    $rx = Get-DeployContractRegex -Name 'armResourceId' -RepoRoot $RepoRoot
+    $rx = Get-DeployContractRegex -Name 'armResourceId' -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     if (-not $rx.IsMatch($ResourceId)) {
         throw "Invalid ARM resource ID syntax: '$ResourceId'."
     }
@@ -2329,7 +2487,8 @@ function ConvertTo-PublicRedactedText {
         [string[]]$SubscriptionDisplayNames = @(),
         [string[]]$BareResourceGroupNames = @(),
         [string[]]$ExtraKnown = @(),
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     if ([string]::IsNullOrEmpty($Text)) {
@@ -2340,7 +2499,7 @@ function ConvertTo-PublicRedactedText {
         }
     }
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $dnsSuffixes = @($bundle.Contract['azureDnsSuffixes'])
     $suffixAlt = ($dnsSuffixes | ForEach-Object { [regex]::Escape([string]$_) }) -join '|'
 
@@ -2521,12 +2680,13 @@ function Assert-PublicRedactedBytes {
         [byte[]]$Bytes,
         [string[]]$KnownValues = @(),
         [string]$RepoRoot,
-        [string]$ContextLabel = 'public-redacted'
+        [string]$ContextLabel = 'public-redacted',
+        [string]$ContractRoot
     )
 
     $utf8 = [System.Text.UTF8Encoding]::new($false, $true)
     $text = $utf8.GetString($Bytes)
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $dnsSuffixes = @($bundle.Contract['azureDnsSuffixes'])
     $suffixAlt = ($dnsSuffixes | ForEach-Object { [regex]::Escape([string]$_) }) -join '|'
 
@@ -2596,10 +2756,11 @@ function Test-FederalAvdCheckout {
         [Parameter(Mandatory)]
         [string]$FederalAvdPath,
         [string]$RepoRoot,
-        [switch]$OfflineOnly
+        [switch]$OfflineOnly,
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $pinnedSha = [string]$bundle.Contract['pinnedSha40']
     $snapshot = $bundle.Snapshot
 
@@ -3004,10 +3165,11 @@ function Test-DeployPreflight {
         [hashtable]$ReadOnlyContexts = @{},
         [string]$LabSubscriptionsPath,
         [switch]$Unattended,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $pathKey = [string]$Config['path']
     $cloud = [string]$Config['cloud']
     $location = [string]$Config['location']
@@ -3328,7 +3490,7 @@ function Test-DeployPreflight {
     )) {
         if ($Config.Contains($refField.Key) -and -not [string]::IsNullOrWhiteSpace([string]$Config[$refField.Key])) {
             $resId = [string]$Config[$refField.Key]
-            $parsedId = Test-ArmResourceIdSemantic -ResourceId $resId -ExpectedProviderAndType $refField.Type -ApprovedSubscriptions $allowedRefSubs -RepoRoot $RepoRoot
+            $parsedId = Test-ArmResourceIdSemantic -ResourceId $resId -ExpectedProviderAndType $refField.Type -ApprovedSubscriptions $allowedRefSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             [void]$preExistingResSet.Add($resId)
             $refCtx = Get-ContextForSubscription -SubscriptionId $parsedId.SubscriptionId -PinnedContexts $PinnedContexts -ReadOnlyContexts $ReadOnlyContexts
             if ($null -eq $refCtx) {
@@ -3397,7 +3559,7 @@ function Test-DeployPreflight {
 
     if (-not [string]::IsNullOrWhiteSpace($vnetRefForCheck)) {
         try {
-            $parsedVnet = Test-ArmResourceIdSemantic -ResourceId $vnetRefForCheck -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $allowedRefSubs -RepoRoot $RepoRoot
+            $parsedVnet = Test-ArmResourceIdSemantic -ResourceId $vnetRefForCheck -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $allowedRefSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             $vnetCtx = Get-ContextForSubscription -SubscriptionId $parsedVnet.SubscriptionId -PinnedContexts $PinnedContexts -ReadOnlyContexts $ReadOnlyContexts
             if ($null -eq $vnetCtx) {
                 $errors.Add("Missing pinned or read-only context for referenced VNet subscription '$($parsedVnet.SubscriptionId)'.")
@@ -3441,7 +3603,7 @@ function Test-DeployPreflight {
     }
 
     if ($Config.Contains('existingSubnetResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['existingSubnetResourceId'])) {
-        $bfRes = Test-BrownfieldSubnetPreflight -Config $Config -PinnedContexts $PinnedContexts -ReadOnlyContexts $ReadOnlyContexts -RepoRoot $RepoRoot
+        $bfRes = Test-BrownfieldSubnetPreflight -Config $Config -PinnedContexts $PinnedContexts -ReadOnlyContexts $ReadOnlyContexts -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         foreach ($bfErr in @($bfRes.Errors)) { $errors.Add([string]$bfErr) }
         foreach ($bfWarn in @($bfRes.Warnings)) { $warnings.Add([string]$bfWarn) }
     }
@@ -4210,10 +4372,11 @@ function Get-DeployPrices {
         [System.Net.Http.HttpMessageHandler]$HttpHandler,
         [scriptblock]$ClockFn,
         [scriptblock]$SleepFn,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $contract = $bundle.Contract
     $snapshot = $bundle.RetailPrices
     $limits = $contract['safeLimits']
@@ -4362,8 +4525,8 @@ function Get-DeployPrices {
             $client.Timeout = [timespan]::FromSeconds(10)
         }
 
-        $regRx = Get-DeployContractRegex -Name 'region' -RepoRoot $RepoRoot
-        $vmRx = Get-DeployContractRegex -Name 'vmSize' -RepoRoot $RepoRoot
+        $regRx = Get-DeployContractRegex -Name 'region' -RepoRoot $RepoRoot -ContractRoot $ContractRoot
+        $vmRx = Get-DeployContractRegex -Name 'vmSize' -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         if (-not $regRx.IsMatch($region)) { throw "Invalid region '$region' for live pricing query." }
 
         foreach ($mk in $neededMeters.Keys) {
@@ -4654,10 +4817,11 @@ function Get-DeployCostEstimate {
         [switch]$AllowSmallUnknownCeiling,
         [string]$SmallCeilingJustification,
         [decimal]$RetryBufferUsd = 5.0,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $contract = $bundle.Contract
     $limits = $contract['safeLimits']
     $cleanup = $contract['cleanupDefaults']
@@ -5054,10 +5218,11 @@ function Confirm-SpendGate {
         [string]$SmallCeilingJustification,
         [switch]$Unattended,
         [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $limits = $bundle.Contract['safeLimits']
     $written = $EstimateResult.WrittenCostEstimate
     $totalCeiling = [decimal]$written['totalCeilingUsd']
@@ -5071,7 +5236,7 @@ function Confirm-SpendGate {
             if (-not $AllowSmallUnknownCeiling -or [string]::IsNullOrWhiteSpace($SmallCeilingJustification)) {
                 throw "Unknown meter ceiling is below pinned minFloorUsd ($($EstimateResult.SmallCeilingWarnings -join '; ')); unattended runs require -AllowSmallUnknownCeiling and -SmallCeilingJustification."
             }
-            $safeRx = Get-DeployContractRegex -Name 'safeText' -RepoRoot $RepoRoot
+            $safeRx = Get-DeployContractRegex -Name 'safeText' -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             if (-not $safeRx.IsMatch($SmallCeilingJustification)) {
                 throw 'SmallCeilingJustification contains disallowed characters or exceeds 240 chars.'
             }
@@ -5103,7 +5268,7 @@ function Confirm-SpendGate {
         if ($EstimateResult.HsmActive -and -not $ConfirmManagedHsmSoftDeleteBilling) {
             throw 'Resolved configuration activates CustomerManagedHSM soft-delete billing; -ConfirmManagedHsmSoftDeleteBilling is required.'
         }
-        $goRx = Get-DeployContractRegex -Name 'goBatchRef' -RepoRoot $RepoRoot
+        $goRx = Get-DeployContractRegex -Name 'goBatchRef' -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         if ([string]::IsNullOrWhiteSpace($GoBatchRef) -or -not $goRx.IsMatch($GoBatchRef)) {
             throw "Unattended runs require valid -GoBatchRef matching 'go batch <id> `$<amount>' (bare 'go' is rejected)."
         }
@@ -5125,7 +5290,7 @@ function Confirm-SpendGate {
         }
         if ([string]::IsNullOrWhiteSpace($GoBatchRef)) {
             $promptedGo = Read-Host "Enter 'go batch <id> `$<total>' to approve spend up to `$$totalCeiling USD"
-            $goRx = Get-DeployContractRegex -Name 'goBatchRef' -RepoRoot $RepoRoot
+            $goRx = Get-DeployContractRegex -Name 'goBatchRef' -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             if (-not $goRx.IsMatch($promptedGo)) {
                 throw 'Valid go batch attestation is required before deployment.'
             }
@@ -5285,10 +5450,12 @@ function New-InertParametersFile {
 
         [switch]$StrictNaming,
 
-        [string]$RepoRoot
+        [string]$RepoRoot,
+
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $contract = $bundle.Contract
     $stageSpec = $contract['stageTemplates'][$Stage]
     $tagShape = [string]$stageSpec['tagParamShape']
@@ -5472,7 +5639,7 @@ function New-InertParametersFile {
             }
             if ($Config.Contains('hubVnetResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$Config['hubVnetResourceId'])) {
                 $hubVnetId = ([string]$Config['hubVnetResourceId']).Trim()
-                $parsedHub = Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -RepoRoot $RepoRoot
+                $parsedHub = Test-ArmResourceIdSemantic -ResourceId $hubVnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -RepoRoot $RepoRoot -ContractRoot $ContractRoot
                 $hubSubWritable = (-not $netRoSet.Contains($parsedHub.SubscriptionId)) -and (($netApprovedSet.Count -eq 0) -or $netApprovedSet.Contains($parsedHub.SubscriptionId))
                 if ($hubSubWritable) {
                     & $setParam 'hubVnetResourceId' $hubVnetId
@@ -5523,7 +5690,7 @@ function New-InertParametersFile {
                 foreach ($zKey in $fedAvdZoneParamMap.Keys) {
                     if ($existingZoneMap.Contains($zKey) -and -not [string]::IsNullOrWhiteSpace([string]$existingZoneMap[$zKey])) {
                         $zId = ([string]$existingZoneMap[$zKey]).Trim()
-                        $parsedZ = Test-ArmResourceIdSemantic -ResourceId $zId -ExpectedProviderAndType 'Microsoft.Network/privateDnsZones' -RepoRoot $RepoRoot
+                        $parsedZ = Test-ArmResourceIdSemantic -ResourceId $zId -ExpectedProviderAndType 'Microsoft.Network/privateDnsZones' -RepoRoot $RepoRoot -ContractRoot $ContractRoot
                         if ($netRoSet.Contains($parsedZ.SubscriptionId)) {
                             $dnsSubIsReadOnly = $true
                             if ([string]::IsNullOrWhiteSpace($dnsSubId)) { $dnsSubId = $parsedZ.SubscriptionId }
@@ -5783,7 +5950,7 @@ function New-InertParametersFile {
                 throw "Stage '$Stage' requires virtualMachineSubnetResourceId from Config.existingSubnetResourceId or Step 3 networking outputs (fail-closed)."
             }
             $allowedSubnetSubs = [string[]]@(@($approvedSubs) + @($roSubs))
-            [void](Test-ArmResourceIdSemantic -ResourceId $subnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $allowedSubnetSubs -RepoRoot $RepoRoot)
+            [void](Test-ArmResourceIdSemantic -ResourceId $subnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $allowedSubnetSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
             & $setParam 'virtualMachineSubnetResourceId' $subnetId
             $diskMgmt = if ($Config.Contains('keyManagementDisks') -and -not [string]::IsNullOrWhiteSpace([string]$Config['keyManagementDisks'])) { [string]$Config['keyManagementDisks'] } else { [string]$mat['defaultKeyManagementDisks'] }
             if ($diskMgmt -notin @('PlatformManaged', 'CustomerManaged', 'CustomerManagedHSM')) {
@@ -6410,10 +6577,11 @@ function New-ProbeOnlyDeployCheckpoint {
         [string]$OutputPath,
         [DateTimeOffset]$StartedAtUtc = [DateTimeOffset]::UtcNow,
         [string]$HmacKeyDirectory,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $estDigest = [string]$WrittenCostEstimate['estimateDigest']
     $cpData = [ordered]@{
         schema                 = 'deploy-checkpoint/v1'
@@ -6579,10 +6747,11 @@ function Set-DeployLogAnalyticsWorkspaceCap {
         $PinnedContext,
         [string]$RepoRoot,
         [Nullable[decimal]]$DailyQuotaGb = [decimal]0.05,
-        [int]$RetentionInDays = 30
+        [int]$RetentionInDays = 30,
+        [string]$ContractRoot
     )
 
-    $parsedLa = Test-ArmResourceIdSemantic -ResourceId $WorkspaceResourceId -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions $ApprovedSubscriptions -RepoRoot $RepoRoot
+    $parsedLa = Test-ArmResourceIdSemantic -ResourceId $WorkspaceResourceId -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions $ApprovedSubscriptions -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $effectiveRetention = $RetentionInDays
     if ($effectiveRetention -lt 30) {
         Write-Warning "Requested Log Analytics workspace retention ($RetentionInDays days) is below Azure workspace minimum 30; clamping to 30 days."
@@ -6662,7 +6831,8 @@ function Invoke-FederalAvdStage {
         [string[]]$ApprovedKeyVaults = @(),
         [switch]$Unattended,
         [string]$HmacKeyDirectory,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     $subId = [string]$Config['targetSubscriptionId']
@@ -6694,7 +6864,7 @@ function Invoke-FederalAvdStage {
         throw "Refusing stage '$Stage' deployment: monitoringSubscriptionId '$($Config['monitoringSubscriptionId'])' is in readOnlyPlatformSubscriptions."
     }
 
-    $depRx = Get-DeployContractRegex -Name 'deploymentName' -RepoRoot $RepoRoot
+    $depRx = Get-DeployContractRegex -Name 'deploymentName' -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     if (-not $depRx.IsMatch($deployName)) {
         throw "Generated deploymentName '$deployName' violates deploymentName contract."
     }
@@ -6715,7 +6885,7 @@ function Invoke-FederalAvdStage {
     $paramFile = $null
     $chainedOut = if ($CheckpointData.Contains('outputs') -and $CheckpointData['outputs'] -is [System.Collections.IDictionary]) { $CheckpointData['outputs'] } else { $null }
     try {
-        $paramFile = New-InertParametersFile -Stage $Stage -Config $Config -StagingDirectory $stagingDir -ChainedOutputs $chainedOut -TemplateJson $tplInfo.TemplateJson -RepoRoot $RepoRoot
+        $paramFile = New-InertParametersFile -Stage $Stage -Config $Config -StagingDirectory $stagingDir -ChainedOutputs $chainedOut -TemplateJson $tplInfo.TemplateJson -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         $secretParams = Get-SecretParametersForStage -Stage $Stage -Config $Config -TemplateJson $tplInfo.TemplateJson -PinnedContext $PinnedContext `
             -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended
 
@@ -6981,7 +7151,7 @@ function Invoke-FederalAvdStage {
             $laErr = $null
             if (-not [string]::IsNullOrWhiteSpace($laId) -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true) {
                 try {
-                    $stageLimits = (Get-DeployContract -RepoRoot $RepoRoot).Contract['safeLimits']
+                    $stageLimits = (Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot).Contract['safeLimits']
                     $minLaQuota = [decimal]$stageLimits['minDailyQuotaGb']
                     $maxLaQuota = [decimal]$stageLimits['maxDailyQuotaGb']
                     $hasAuditRet = ($Config.Contains('auditRetentionDays') -and $null -ne $Config['auditRetentionDays'])
@@ -7027,7 +7197,7 @@ function Invoke-FederalAvdStage {
                         $mappedLaCtx = Get-ContextForSubscription -SubscriptionId $laSub -PinnedContexts $PinnedContexts
                         if ($null -ne $mappedLaCtx) { $laCtx = $mappedLaCtx }
                     }
-                    $parsedLa = Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laId -ApprovedSubscriptions @($Config['approvedSubscriptions']) -PinnedContext $laCtx -RepoRoot $RepoRoot -DailyQuotaGb $laDailyQuotaGb -RetentionInDays $laRetentionDays
+                    $parsedLa = Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laId -ApprovedSubscriptions @($Config['approvedSubscriptions']) -PinnedContext $laCtx -RepoRoot $RepoRoot -DailyQuotaGb $laDailyQuotaGb -RetentionInDays $laRetentionDays -ContractRoot $ContractRoot
                     $capWindowNote = if ($Stage -eq 'automated' -and $isLabStage) { 'UTC reset, soft-cap overrun, and brief uncapped pre-PATCH ingestion window caveats apply' } else { 'UTC reset and soft-cap overrun caveats apply' }
                     Write-DeployLog -Stage $Stage -Message "Verified Log Analytics dailyQuotaGb=$laDailyQuotaGb and retentionInDays=$laRetentionDays on $($parsedLa.ResourceName) ($capWindowNote)."
                 }
@@ -7043,7 +7213,7 @@ function Invoke-FederalAvdStage {
                 Write-Warning $laAlert
             }
             elseif ($null -ne $stageError) {
-                $stageBundle = Get-DeployContract -RepoRoot $RepoRoot
+                $stageBundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
                 $stageMat = if ($stageBundle.Contract['pathMatrix'].Contains($Stage)) { $stageBundle.Contract['pathMatrix'][$Stage] } else { $null }
                 $monActiveStage = if ($Config.Contains('enableMonitoring')) { [bool]$Config['enableMonitoring'] } elseif ($null -ne $stageMat -and $stageMat.Contains('defaultEnableMonitoring')) { [bool]$stageMat['defaultEnableMonitoring'] } else { $false }
                 if ($monActiveStage -and $Config['reuseExistingLogAnalyticsWorkspace'] -ne $true -and [string]::IsNullOrWhiteSpace($laId)) {
@@ -7120,10 +7290,11 @@ function Resume-FederalAvdDeploy {
         [scriptblock]$PinContextFn,
         [scriptblock]$HttpRequester,
         [scriptblock]$SleepFn,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $cpSafePath = Assert-SafeLocalPath -Path $CheckpointPath -Purpose 'ResumeCheckpoint'
     $cpDir = if (-not [string]::IsNullOrWhiteSpace($OutputPath)) { Assert-SafeLocalPath -Path $OutputPath -Purpose 'OutputPath' } else { Split-Path -Parent $cpSafePath }
     $cpData = Read-DeployJsonSafe -Path $cpSafePath
@@ -7186,15 +7357,15 @@ function Resume-FederalAvdDeploy {
 
     # Re-run Step 2 live-price TTL check / fallback and full spend gate
     $cachedLive = if ($cpData.Contains('cachedLivePrices')) { $cpData['cachedLivePrices'] } else { $null }
-    $prices = Get-DeployPrices -Config $resolvedCfg -LivePricing:$LivePricing -CachedLivePrices $cachedLive -NowUtc $NowUtc -HttpRequester $HttpRequester -SleepFn $SleepFn -RepoRoot $RepoRoot
+    $prices = Get-DeployPrices -Config $resolvedCfg -LivePricing:$LivePricing -CachedLivePrices $cachedLive -NowUtc $NowUtc -HttpRequester $HttpRequester -SleepFn $SleepFn -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     Assert-DeployLivePricingPolicy -PriceData $prices -Config $resolvedCfg -LivePricing:$LivePricing -Unattended:$Unattended
     $est = Get-DeployCostEstimate -Config $resolvedCfg -PriceData $prices -GoBatchRef $GoBatchRef `
-        -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -RepoRoot $RepoRoot
+        -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     [void](Confirm-SpendGate -EstimateResult $est -Config $resolvedCfg -ApproveEstimate $ApproveEstimate `
         -ApproveEstimateDigest $ApproveEstimateDigest -ApprovalExpiresUtc $ApprovalExpiresUtc `
         -ConfirmManagedHsmSoftDeleteBilling:$ConfirmManagedHsmSoftDeleteBilling -GoBatchRef $GoBatchRef `
         -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification `
-        -Unattended:$Unattended -NowUtc $NowUtc -RepoRoot $RepoRoot)
+        -Unattended:$Unattended -NowUtc $NowUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
 
     $subId = [string]$resolvedCfg['targetSubscriptionId']
     $tenId = [string]$cpData['tenantId']
@@ -7360,7 +7531,7 @@ function Resume-FederalAvdDeploy {
                                 $mappedLaCtx = Get-ContextForSubscription -SubscriptionId $laSub -PinnedContexts $pinnedContexts
                                 if ($null -ne $mappedLaCtx) { $laCtx = $mappedLaCtx }
                             }
-                            [void](Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laWs -ApprovedSubscriptions @($resolvedCfg['approvedSubscriptions']) -PinnedContext $laCtx -RepoRoot $RepoRoot -DailyQuotaGb $laDailyQuotaGb -RetentionInDays $laRetentionDays)
+                            [void](Set-DeployLogAnalyticsWorkspaceCap -WorkspaceResourceId $laWs -ApprovedSubscriptions @($resolvedCfg['approvedSubscriptions']) -PinnedContext $laCtx -RepoRoot $RepoRoot -DailyQuotaGb $laDailyQuotaGb -RetentionInDays $laRetentionDays -ContractRoot $ContractRoot)
                         }
                         catch {
                             $st['status'] = 'failed'
@@ -7443,18 +7614,18 @@ function Resume-FederalAvdDeploy {
         }
         $remaining = @($expectedStages | Where-Object { -not $succeededStages.Contains($_) })
         if ($remaining.Count -gt 0) {
-            $checkoutInfo = Test-FederalAvdCheckout -FederalAvdPath $FederalAvdPath -RepoRoot $RepoRoot
+            $checkoutInfo = Test-FederalAvdCheckout -FederalAvdPath $FederalAvdPath -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             foreach ($remStage in $remaining) {
                 [void](Invoke-FederalAvdStage -Stage $remStage -Config $resolvedCfg -CheckoutInfo $checkoutInfo -PinnedContext $pinnedCtx `
                     -OutputPath $cpDir -CheckpointPath $cpSafePath -CheckpointData $cpData -ReadOnlySubscriptions $roSubs -PinnedContexts $pinnedContexts `
-                    -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot)
+                    -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
             }
         }
         if (-not $AllowInRepo) {
-            [void](Export-FederalAvdHandoff -Config $resolvedCfg -CheckpointData $cpData -OutputPath $cpDir -AllowInRepo:$AllowInRepo -RepoRoot $RepoRoot)
+            [void](Export-FederalAvdHandoff -Config $resolvedCfg -CheckpointData $cpData -OutputPath $cpDir -AllowInRepo:$AllowInRepo -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
         }
         [void](Write-DeploySummaryReport -Config $resolvedCfg -CheckpointData $cpData -OutputPath $cpDir `
-            -StartUtc $NowUtc -GoBatchRef ($GoBatchRef ?? 'resume') -AllowInRepo:$AllowInRepo -RepoRoot $RepoRoot)
+            -StartUtc $NowUtc -GoBatchRef ($GoBatchRef ?? 'resume') -AllowInRepo:$AllowInRepo -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
     }
 
     return [pscustomobject]@{
@@ -7515,7 +7686,8 @@ function Remove-ProbeOrphansFromCheckpoint {
         [Parameter(Mandatory)][string[]]$ApprovedSubscriptions,
         [string]$HmacKeyDirectory,
         [scriptblock]$SleepFn,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     $orphans = @($CheckpointData['probeOrphans'] | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
@@ -7560,7 +7732,7 @@ function Remove-ProbeOrphansFromCheckpoint {
         $matchedType = $null
         foreach ($pt in $allowedProbeTypes) {
             try {
-                $parsed = Test-ArmResourceIdSemantic -ResourceId $idStr -ExpectedProviderAndType $pt -ApprovedSubscriptions $ApprovedSubscriptions -RepoRoot $RepoRoot
+                $parsed = Test-ArmResourceIdSemantic -ResourceId $idStr -ExpectedProviderAndType $pt -ApprovedSubscriptions $ApprovedSubscriptions -RepoRoot $RepoRoot -ContractRoot $ContractRoot
                 $matchedType = $pt
                 $orderIdx = switch ($pt) {
                     'Microsoft.DevTestLab/schedules'      { 0 }
@@ -7797,10 +7969,11 @@ function Invoke-FederalAvdTeardown {
         [string]$HmacKeyDirectory,
         [scriptblock]$PinContextFn,
         [scriptblock]$SleepFn,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
 
     if ([string]::IsNullOrWhiteSpace($CheckpointPath)) {
         if ($Unattended) {
@@ -7974,7 +8147,7 @@ function Invoke-FederalAvdTeardown {
 
     if ($isProbeOnlyCp) {
         $probeTd = Remove-ProbeOrphansFromCheckpoint -CheckpointData $cpData -CheckpointPath $CheckpointPath -OutputPath $cpDir `
-            -ContextBySub $ctxBySub -ApprovedSubscriptions $effSubs -HmacKeyDirectory $HmacKeyDirectory -SleepFn $SleepFn -RepoRoot $RepoRoot
+            -ContextBySub $ctxBySub -ApprovedSubscriptions $effSubs -HmacKeyDirectory $HmacKeyDirectory -SleepFn $SleepFn -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         $probeExit = if ($probeTd.Blocked.Count -gt 0 -or $probeTd.Remaining.Count -gt 0) { 2 } else { 0 }
         return [pscustomobject]@{
             ExitCode            = $probeExit
@@ -7987,7 +8160,7 @@ function Invoke-FederalAvdTeardown {
 
     if ($probeOrphans.Count -gt 0) {
         $preProbeTd = Remove-ProbeOrphansFromCheckpoint -CheckpointData $cpData -CheckpointPath $CheckpointPath -OutputPath $cpDir `
-            -ContextBySub $ctxBySub -ApprovedSubscriptions $effSubs -HmacKeyDirectory $HmacKeyDirectory -SleepFn $SleepFn -RepoRoot $RepoRoot
+            -ContextBySub $ctxBySub -ApprovedSubscriptions $effSubs -HmacKeyDirectory $HmacKeyDirectory -SleepFn $SleepFn -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         if ($preProbeTd.Blocked.Count -gt 0) {
             foreach ($pb in $preProbeTd.Blocked) {
                 $cpData['blockedResources'] = @(@($cpData['blockedResources']) + $pb)
@@ -8429,7 +8602,7 @@ function Invoke-FederalAvdTeardown {
             $laRgId = if ($laId -match '\A(/subscriptions/[^/]+/resourceGroups/[^/]+)/providers/') { $Matches[1] } else { '' }
             if ($laRgId -and $backupProtectedRgIds.Contains($laRgId)) { continue }
             try {
-                $parsedLa = Test-ArmResourceIdSemantic -ResourceId $laId -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions @($effSubs) -RepoRoot $RepoRoot
+                $parsedLa = Test-ArmResourceIdSemantic -ResourceId $laId -ExpectedProviderAndType 'Microsoft.OperationalInsights/workspaces' -ApprovedSubscriptions @($effSubs) -RepoRoot $RepoRoot -ContractRoot $ContractRoot
                 $ctx = & $getCtxForId $laId
                 $laDelCmd = Get-Command -Name 'Remove-AzOperationalInsightsWorkspace' -ErrorAction SilentlyContinue
                 if ($null -ne $laDelCmd -and $laDelCmd.Parameters.ContainsKey('ForceDelete')) {
@@ -8933,20 +9106,21 @@ function ConvertTo-PublicRedactedObject {
         [string[]]$SubscriptionDisplayNames = @(),
         [string[]]$BareResourceGroupNames = @(),
         [string[]]$ExtraKnown = @(),
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     if ($Value -is [string]) {
         return (ConvertTo-PublicRedactedText -Text $Value -Config $Config -VirtualMachineNames $VirtualMachineNames `
             -TenantDomains $TenantDomains -SubscriptionDisplayNames $SubscriptionDisplayNames `
-            -BareResourceGroupNames $BareResourceGroupNames -ExtraKnown $ExtraKnown -RepoRoot $RepoRoot).Text
+            -BareResourceGroupNames $BareResourceGroupNames -ExtraKnown $ExtraKnown -RepoRoot $RepoRoot -ContractRoot $ContractRoot).Text
     }
     if ($Value -is [System.Collections.IList]) {
         $arr = [System.Collections.Generic.List[object]]::new()
         foreach ($item in $Value) {
             $arr.Add((ConvertTo-PublicRedactedObject -Value $item -Config $Config -VirtualMachineNames $VirtualMachineNames `
                 -TenantDomains $TenantDomains -SubscriptionDisplayNames $SubscriptionDisplayNames `
-                -BareResourceGroupNames $BareResourceGroupNames -ExtraKnown $ExtraKnown -RepoRoot $RepoRoot))
+                -BareResourceGroupNames $BareResourceGroupNames -ExtraKnown $ExtraKnown -RepoRoot $RepoRoot -ContractRoot $ContractRoot))
         }
         return ,$arr.ToArray()
     }
@@ -8955,7 +9129,7 @@ function ConvertTo-PublicRedactedObject {
         foreach ($k in $Value.Keys) {
             $out[$k] = ConvertTo-PublicRedactedObject -Value $Value[$k] -Config $Config -VirtualMachineNames $VirtualMachineNames `
                 -TenantDomains $TenantDomains -SubscriptionDisplayNames $SubscriptionDisplayNames `
-                -BareResourceGroupNames $BareResourceGroupNames -ExtraKnown $ExtraKnown -RepoRoot $RepoRoot
+                -BareResourceGroupNames $BareResourceGroupNames -ExtraKnown $ExtraKnown -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         }
         return $out
     }
@@ -8975,10 +9149,11 @@ function Export-FederalAvdHandoff {
         [string[]]$TenantDomains = @(),
         [string[]]$SubscriptionDisplayNames = @(),
         [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $handoffSchema = $bundle.HandoffSchema
     $deployedAt = $NowUtc.ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
     $isLab = [bool]$Config['isLab']
@@ -9027,7 +9202,7 @@ function Export-FederalAvdHandoff {
     $bareRgs = @($CheckpointData['createdResourceGroups'] | ForEach-Object { ($_ -split '/')[-1] })
     $redOutputs = ConvertTo-PublicRedactedObject -Value $rawOutputs `
         -Config $Config -VirtualMachineNames $vmNames -TenantDomains $TenantDomains `
-        -SubscriptionDisplayNames $SubscriptionDisplayNames -BareResourceGroupNames $bareRgs -RepoRoot $RepoRoot
+        -SubscriptionDisplayNames $SubscriptionDisplayNames -BareResourceGroupNames $bareRgs -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $knownForGate = Build-KnownRedactionList -Config $Config -VirtualMachineNames $vmNames `
         -TenantDomains $TenantDomains -SubscriptionDisplayNames $SubscriptionDisplayNames -BareResourceGroupNames $bareRgs
 
@@ -9064,7 +9239,7 @@ function Export-FederalAvdHandoff {
     & $collectLeaves $redOutputs
     $leafText = ($leafValues.ToArray() -join "`n")
     $leafBytes = $utf8NoBom.GetBytes($leafText)
-    [void](Assert-PublicRedactedBytes -Bytes $leafBytes -KnownValues $knownForGate -RepoRoot $RepoRoot -ContextLabel 'federalavd-handoff-public-redacted.json#outputs')
+    [void](Assert-PublicRedactedBytes -Bytes $leafBytes -KnownValues $knownForGate -RepoRoot $RepoRoot -ContractRoot $ContractRoot -ContextLabel 'federalavd-handoff-public-redacted.json#outputs')
 
     $handoffSchemaKeys = @(
         'schema', 'exportMode', 'federalAvdRef', 'path', 'cloud', 'identitySolution', 'isLab',
@@ -9083,7 +9258,7 @@ function Export-FederalAvdHandoff {
 
     $pubJson = ($pubDoc | ConvertTo-Json -Depth 12)
     $pubBytes = $utf8NoBom.GetBytes($pubJson)
-    [void](Assert-PublicRedactedBytes -Bytes $pubBytes -KnownValues $knownForRawBytes -RepoRoot $RepoRoot -ContextLabel 'federalavd-handoff-public-redacted.json')
+    [void](Assert-PublicRedactedBytes -Bytes $pubBytes -KnownValues $knownForRawBytes -RepoRoot $RepoRoot -ContractRoot $ContractRoot -ContextLabel 'federalavd-handoff-public-redacted.json')
     $writtenFiles['publicRedacted'] = Write-AtomicHardenedFile -Path (Join-Path $OutputPath 'federalavd-handoff-public-redacted.json') -Content $pubJson -BaseDirectory $OutputPath
 
     return $writtenFiles
@@ -9106,7 +9281,8 @@ function Write-DeploySummaryReport {
         [switch]$AllowInRepo,
         [string[]]$TenantDomains = @(),
         [string[]]$SubscriptionDisplayNames = @(),
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     $elapsed = $EndUtc - $StartUtc
@@ -9194,9 +9370,9 @@ function Write-DeploySummaryReport {
     ) -join "`n"
 
     $redacted = ConvertTo-PublicRedactedText -Text $rawPublicDraft -Config $Config -VirtualMachineNames $vmNames `
-        -TenantDomains $TenantDomains -SubscriptionDisplayNames $SubscriptionDisplayNames -BareResourceGroupNames $bareRgs -RepoRoot $RepoRoot
+        -TenantDomains $TenantDomains -SubscriptionDisplayNames $SubscriptionDisplayNames -BareResourceGroupNames $bareRgs -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $redGoBatch = (ConvertTo-PublicRedactedText -Text $GoBatchRef -Config $Config -VirtualMachineNames $vmNames `
-        -TenantDomains $TenantDomains -SubscriptionDisplayNames $SubscriptionDisplayNames -BareResourceGroupNames $bareRgs -RepoRoot $RepoRoot).Text
+        -TenantDomains $TenantDomains -SubscriptionDisplayNames $SubscriptionDisplayNames -BareResourceGroupNames $bareRgs -RepoRoot $RepoRoot -ContractRoot $ContractRoot).Text
     $publicFooter = @(
         '## Provenance',
         '',
@@ -9216,7 +9392,7 @@ function Write-DeploySummaryReport {
 
     $publicFull = $redacted.Text + "`n`n" + $publicFooter
     $pubBytes = ([System.Text.UTF8Encoding]::new($false, $true)).GetBytes($publicFull)
-    [void](Assert-PublicRedactedBytes -Bytes $pubBytes -KnownValues $redacted.KnownValues -RepoRoot $RepoRoot -ContextLabel 'summary-public-redacted.md')
+    [void](Assert-PublicRedactedBytes -Bytes $pubBytes -KnownValues $redacted.KnownValues -RepoRoot $RepoRoot -ContractRoot $ContractRoot -ContextLabel 'summary-public-redacted.md')
     $written['summaryPublicRedacted'] = Write-AtomicHardenedFile -Path (Join-Path $OutputPath 'summary-public-redacted.md') -Content $publicFull -BaseDirectory $OutputPath
 
     return $written
@@ -9348,12 +9524,13 @@ function Invoke-FederalAvdCli {
         [switch]$ResumePaused,
         [string]$HmacKeyDirectory,
         [switch]$DebugRequested,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     $startUtc = $NowUtc.ToUniversalTime()
     $exitCode = 0
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
 
     try {
         # Mutual-exclusion & input guards
@@ -9409,14 +9586,14 @@ function Invoke-FederalAvdCli {
             $pauseOut = Invoke-FederalAvdPause -CheckpointPath $Resume -TenantId $TenantId -ApprovedSubscriptions $ApprovedSubscriptions `
                 -Force:$Force -ForceRationale $ForceRationale -KeepFirewall:$KeepFirewall -IncludeFirewall:$IncludeFirewall `
                 -LivePricing:$LivePricing -Unattended:$Unattended -OutputPath $OutputPath -AllowInRepo:$AllowInRepo `
-                -HeadlessDeviceCode:$HeadlessDeviceCode -HmacKeyDirectory $HmacKeyDirectory -NowUtc $startUtc -RepoRoot $RepoRoot
+                -HeadlessDeviceCode:$HeadlessDeviceCode -HmacKeyDirectory $HmacKeyDirectory -NowUtc $startUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             return [int]$pauseOut.ExitCode
         }
 
         if ($ParameterSetName -eq 'ResumePaused' -or $ResumePaused) {
             $rpOut = Invoke-FederalAvdResumePaused -CheckpointPath $Resume -TenantId $TenantId -ApprovedSubscriptions $ApprovedSubscriptions `
                 -Unattended:$Unattended -OutputPath $OutputPath -AllowInRepo:$AllowInRepo `
-                -HeadlessDeviceCode:$HeadlessDeviceCode -HmacKeyDirectory $HmacKeyDirectory -NowUtc $startUtc -RepoRoot $RepoRoot
+                -HeadlessDeviceCode:$HeadlessDeviceCode -HmacKeyDirectory $HmacKeyDirectory -NowUtc $startUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             return [int]$rpOut.ExitCode
         }
 
@@ -9429,7 +9606,7 @@ function Invoke-FederalAvdCli {
             }
             $tdRes = Invoke-FederalAvdTeardown -CheckpointPath $Resume -TenantId $TenantId -ApprovedSubscriptions $ApprovedSubscriptions `
                 -Execute:$Execute -DiscardLastCopy:$DiscardLastCopy -RequireHmac:$RequireHmac -Unattended:$Unattended `
-                -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot
+                -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             $tdExit = [int]$tdRes.ExitCode
             if ($tdExit -ne 0) {
                 $redactDiag = {
@@ -9473,7 +9650,7 @@ function Invoke-FederalAvdCli {
                 -ApproveEstimateDigest $ApproveEstimateDigest -ApprovalExpiresUtc $ApprovalExpiresUtc `
                 -ConfirmManagedHsmSoftDeleteBilling:$ConfirmManagedHsmSoftDeleteBilling -GoBatchRef $GoBatchRef `
                 -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification `
-                -HmacKeyDirectory $HmacKeyDirectory -NowUtc $startUtc -RepoRoot $RepoRoot
+                -HmacKeyDirectory $HmacKeyDirectory -NowUtc $startUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             return [int]$resOut.ExitCode
         }
 
@@ -9541,7 +9718,7 @@ function Invoke-FederalAvdCli {
                 throw '-ExtendedDeadlineJustification is required (non-empty) when -AllowExtendedDeadline is supplied.'
             }
             $cleanExtJust = (Strip-ControlAndAnsi -Text $ExtendedDeadlineJustification).Trim()
-            $safeTextRx = Get-DeployContractRegex -Name 'safeText' -RepoRoot $RepoRoot
+            $safeTextRx = Get-DeployContractRegex -Name 'safeText' -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             if (-not $safeTextRx.IsMatch($cleanExtJust)) {
                 throw '-ExtendedDeadlineJustification contains disallowed characters or exceeds 240 characters.'
             }
@@ -9581,13 +9758,13 @@ function Invoke-FederalAvdCli {
             if ($PreflightOnly -and $LiveEgressProbe) {
                 $probeEstOut = Invoke-BrownfieldLiveEgressProbe -Config $config -EstimateOnly -OutputPath $OutputPath -AllowInRepo:$AllowInRepo `
                     -ProbeResourceGroupName $ProbeResourceGroupName -ProbeImageVersion $ProbeImageVersion `
-                    -Unattended:$Unattended -NowUtc $startUtc -RepoRoot $RepoRoot
+                    -Unattended:$Unattended -NowUtc $startUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot
                 return [int]$probeEstOut.ExitCode
             }
-            $pricesEst = Get-DeployPrices -Config $config -LivePricing:$LivePricing -NowUtc $startUtc -RepoRoot $RepoRoot
+            $pricesEst = Get-DeployPrices -Config $config -LivePricing:$LivePricing -NowUtc $startUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             Assert-DeployLivePricingPolicy -PriceData $pricesEst -Config $config -LivePricing:$LivePricing -Unattended:$Unattended
             $estOnly = Get-DeployCostEstimate -Config $config -PriceData $pricesEst -GoBatchRef $GoBatchRef `
-                -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -RepoRoot $RepoRoot
+                -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             if ($estOnly.UnresolvedUnknowns.Count -gt 0) {
                 throw "Unresolved unknown cost meters lack positive ceiling: $($estOnly.UnresolvedUnknowns -join ', ')."
             }
@@ -9647,12 +9824,12 @@ function Invoke-FederalAvdCli {
                 $roCtxPf[$ro] = Initialize-DeployAzContext -LabRunId $runIdPf -SubscriptionId $ro -TenantId ([string]$config['tenantId']) -Cloud ([string]$config['cloud']) -HeadlessDeviceCode:$HeadlessDeviceCode
             }
 
-            $pfOnly = Test-DeployPreflight -Config $config -PinnedContexts $pinnedPf -ReadOnlyContexts $roCtxPf -Unattended:$Unattended -RepoRoot $RepoRoot
+            $pfOnly = Test-DeployPreflight -Config $config -PinnedContexts $pinnedPf -ReadOnlyContexts $roCtxPf -Unattended:$Unattended -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             if (-not $pfOnly.Passed) {
                 throw "Step 2 preflight failed: $($pfOnly.Errors -join '; ')"
             }
             if ($config.Contains('existingSubnetResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$config['existingSubnetResourceId'])) {
-                $bfStrict = Test-BrownfieldSubnetPreflight -Config $config -PinnedContexts $pinnedPf -ReadOnlyContexts $roCtxPf -FailOnMissingVnet -RepoRoot $RepoRoot
+                $bfStrict = Test-BrownfieldSubnetPreflight -Config $config -PinnedContexts $pinnedPf -ReadOnlyContexts $roCtxPf -FailOnMissingVnet -RepoRoot $RepoRoot -ContractRoot $ContractRoot
                 if (-not $bfStrict.Passed) {
                     throw "Tier 1 brownfield subnet preflight failed: $($bfStrict.Errors -join '; ')"
                 }
@@ -9663,7 +9840,7 @@ function Invoke-FederalAvdCli {
                     -OutputPath $effOutPf -AllowInRepo:$AllowInRepo -HmacKeyDirectory $HmacKeyDirectory `
                     -ApproveEstimate $ApproveEstimate -ApproveEstimateDigest $ApproveEstimateDigest `
                     -ApprovalExpiresUtc $ApprovalExpiresUtc -GoBatchRef $GoBatchRef `
-                    -Unattended:$Unattended -NowUtc $startUtc -RepoRoot $RepoRoot
+                    -Unattended:$Unattended -NowUtc $startUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot
                 return [int]$probeRes.ExitCode
             }
             return 0
@@ -9707,7 +9884,7 @@ function Invoke-FederalAvdCli {
             if ($Unattended) { throw '-FederalAvdPath is required in -Unattended mode.' }
             $FederalAvdPath = Read-Host 'Path to local Azure/FederalAVD checkout'
         }
-        $checkoutInfo = Test-FederalAvdCheckout -FederalAvdPath $FederalAvdPath -RepoRoot $RepoRoot
+        $checkoutInfo = Test-FederalAvdCheckout -FederalAvdPath $FederalAvdPath -RepoRoot $RepoRoot -ContractRoot $ContractRoot
 
         # Pin contexts for all approvedSubscriptions and readOnlyPlatformSubscriptions (disjoint)
         $readOnlySubs = if ($config.Contains('readOnlyPlatformSubscriptions') -and $null -ne $config['readOnlyPlatformSubscriptions']) {
@@ -9727,15 +9904,15 @@ function Invoke-FederalAvdCli {
         }
 
         # Step 2 Preflight, Pricing & Spend Gate
-        $pf = Test-DeployPreflight -Config $config -PinnedContexts $pinnedContexts -ReadOnlyContexts $readOnlyContexts -Unattended:$Unattended -RepoRoot $RepoRoot
+        $pf = Test-DeployPreflight -Config $config -PinnedContexts $pinnedContexts -ReadOnlyContexts $readOnlyContexts -Unattended:$Unattended -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         if (-not $pf.Passed) {
             throw "Step 2 preflight failed: $($pf.Errors -join '; ')"
         }
 
-        $prices = Get-DeployPrices -Config $config -LivePricing:$LivePricing -NowUtc $startUtc -RepoRoot $RepoRoot
+        $prices = Get-DeployPrices -Config $config -LivePricing:$LivePricing -NowUtc $startUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         Assert-DeployLivePricingPolicy -PriceData $prices -Config $config -LivePricing:$LivePricing -Unattended:$Unattended
         $est = Get-DeployCostEstimate -Config $config -PriceData $prices -GoBatchRef $GoBatchRef `
-            -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -RepoRoot $RepoRoot
+            -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         if ($ParameterSetName -eq 'Interactive' -and -not $Unattended -and $est.UnresolvedUnknowns.Count -gt 0) {
             if (-not $config.Contains('unknownCeilings') -or $null -eq $config['unknownCeilings']) {
                 $config['unknownCeilings'] = [ordered]@{}
@@ -9750,13 +9927,13 @@ function Invoke-FederalAvdCli {
             }
             [void](Test-DeployJsonSchema -Data $config -Schema $bundle.ConfigSchema -ThrowOnError)
             $est = Get-DeployCostEstimate -Config $config -PriceData $prices -GoBatchRef $GoBatchRef `
-                -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -RepoRoot $RepoRoot
+                -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         }
         [void](Confirm-SpendGate -EstimateResult $est -Config $config -ApproveEstimate $ApproveEstimate `
             -ApproveEstimateDigest $ApproveEstimateDigest -ApprovalExpiresUtc $ApprovalExpiresUtc `
             -ConfirmManagedHsmSoftDeleteBilling:$ConfirmManagedHsmSoftDeleteBilling -GoBatchRef $GoBatchRef `
             -AllowSmallUnknownCeiling:$AllowSmallUnknownCeiling -SmallCeilingJustification $SmallCeilingJustification `
-            -Unattended:$Unattended -NowUtc $startUtc -RepoRoot $RepoRoot)
+            -Unattended:$Unattended -NowUtc $startUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
 
         $cpData = [ordered]@{
             schema                  = 'deploy-checkpoint/v1'
@@ -9807,25 +9984,25 @@ function Invoke-FederalAvdCli {
             if ([bool]$mat['supportsNetworkingStep'] -and $config['deployNetworking'] -eq $true) {
                 [void](Invoke-FederalAvdStage -Stage 'networking' -Config $config -CheckoutInfo $checkoutInfo -PinnedContext $targetCtx `
                     -OutputPath $effOutputPath -CheckpointPath $cpPath -CheckpointData $cpData -ReadOnlySubscriptions $readOnlySubs -PinnedContexts $pinnedContexts `
-                    -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot)
+                    -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
             }
             if ([bool]$mat['supportsSharedServicesStep'] -and $config['deploySharedServices'] -eq $true) {
                 [void](Invoke-FederalAvdStage -Stage 'sharedServices' -Config $config -CheckoutInfo $checkoutInfo -PinnedContext $targetCtx `
                     -OutputPath $effOutputPath -CheckpointPath $cpPath -CheckpointData $cpData -ReadOnlySubscriptions $readOnlySubs -PinnedContexts $pinnedContexts `
-                    -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot)
+                    -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
             }
             [void](Invoke-FederalAvdStage -Stage $pathKey -Config $config -CheckoutInfo $checkoutInfo -PinnedContext $targetCtx `
                 -OutputPath $effOutputPath -CheckpointPath $cpPath -CheckpointData $cpData -ReadOnlySubscriptions $readOnlySubs -PinnedContexts $pinnedContexts `
-                -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot)
+                -UseKeyVaultLookup:$UseKeyVaultLookup -ApprovedKeyVaults $ApprovedKeyVaults -Unattended:$Unattended -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
 
-            [void](Export-FederalAvdHandoff -Config $config -CheckpointData $cpData -OutputPath $effOutputPath -AllowInRepo:$AllowInRepo -RepoRoot $RepoRoot)
+            [void](Export-FederalAvdHandoff -Config $config -CheckpointData $cpData -OutputPath $effOutputPath -AllowInRepo:$AllowInRepo -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
         }
         else {
             [void](New-HardenedDirectory -Path $effOutputPath)
         }
 
         [void](Write-DeploySummaryReport -Config $config -CheckpointData $cpData -OutputPath $effOutputPath `
-            -StartUtc $startUtc -WarningCount $pf.Warnings.Count -GoBatchRef ($GoBatchRef ?? 'interactive') -AllowInRepo:$AllowInRepo -RepoRoot $RepoRoot)
+            -StartUtc $startUtc -WarningCount $pf.Warnings.Count -GoBatchRef ($GoBatchRef ?? 'interactive') -AllowInRepo:$AllowInRepo -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
 
         if (-not $AllowInRepo) {
             Write-Host "Step 7 dry-run teardown command: pwsh -NoProfile -File scripts/deploy/Invoke-FederalAvdDeploy.ps1 -Teardown -Resume `"$cpPath`""
@@ -10551,12 +10728,13 @@ function ConvertTo-ByoDeployerHandoff {
         [Parameter(Mandatory)][ValidateSet('azure-files', 'anf', 'local-smb')][string]$ProfileStorageType,
         [Parameter(Mandatory)][ValidateSet('commercial', 'usgov')][string]$Cloud,
         [Parameter(Mandatory)][ValidateSet('connected', 'intermittent')][string]$Connectivity,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     if ($null -eq $bundle.ByoHandoffSchema) {
-        throw "Missing required schema 'site/deploy/byo-deployer-handoff.schema.json' under '$($bundle.RepoRoot)'."
+        throw "Missing required schema 'byo-deployer-handoff.schema.json' under '$($bundle.DeployDir)'."
     }
     $contract = $bundle.Contract
     $byoCat = $contract['byoDeployerHandoff']
@@ -10727,7 +10905,8 @@ function Test-BrownfieldSubnetPreflight {
         [hashtable]$ReadOnlyContexts = @{},
         [switch]$FailOnMissingVnet,
         [switch]$RequireShortpath,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     $errors = [System.Collections.Generic.List[string]]::new()
@@ -10748,7 +10927,7 @@ function Test-BrownfieldSubnetPreflight {
 
     $parsedSub = $null
     try {
-        $parsedSub = Test-ArmResourceIdSemantic -ResourceId $subnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $allowedSubs -RepoRoot $RepoRoot
+        $parsedSub = Test-ArmResourceIdSemantic -ResourceId $subnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $allowedSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     }
     catch {
         $errors.Add($_.Exception.Message)
@@ -10994,7 +11173,7 @@ function Test-BrownfieldSubnetPreflight {
             }
             else {
                 try {
-                    $probeContract = Get-ProbeContract -RepoRoot $RepoRoot
+                    $probeContract = Get-ProbeContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
                     $cloud = [string]$Config['cloud']
                     $expectedZones = @($probeContract['clouds'][$cloud]['privateDnsZones'])
                     $explicitDnsRg = if ($Config.Contains('resourceGroupOverrides') -and $Config['resourceGroupOverrides'] -is [System.Collections.IDictionary] -and $Config['resourceGroupOverrides'].Contains('privateDNSZonesResourceGroupName')) {
@@ -11097,16 +11276,17 @@ function Invoke-BrownfieldLiveEgressProbe {
         [scriptblock]$HttpRequester,
         [scriptblock]$ClockFn,
         [scriptblock]$SleepFn,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
-    $probeContract = Get-ProbeContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
+    $probeContract = Get-ProbeContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $cloud = [string]$Config['cloud']
     $location = [string]$Config['location']
 
     if (-not [string]::IsNullOrWhiteSpace($ProbeResourceGroupName)) {
-        $rgRx = Get-DeployContractRegex -Name 'rgName' -RepoRoot $RepoRoot
+        $rgRx = Get-DeployContractRegex -Name 'rgName' -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         if (-not $rgRx.IsMatch($ProbeResourceGroupName)) {
             throw "Invalid -ProbeResourceGroupName '$ProbeResourceGroupName'."
         }
@@ -11131,7 +11311,7 @@ function Invoke-BrownfieldLiveEgressProbe {
     })
     [void](Assert-WriteVsReadOnlyDisjoint -ApprovedSubscriptions $approvedSubs -ReadOnlyPlatformSubscriptions $roSubs)
 
-    $parsedSub = Test-ArmResourceIdSemantic -ResourceId $subnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot
+    $parsedSub = Test-ArmResourceIdSemantic -ResourceId $subnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks/subnets' -ApprovedSubscriptions $approvedSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $probeSub = $parsedSub.SubscriptionId
     if ($roSubs | Where-Object { $_ -ieq $probeSub }) {
         throw "Refusing Tier 2 -LiveEgressProbe: subnet subscription '$probeSub' is in readOnlyPlatformSubscriptions."
@@ -11181,7 +11361,7 @@ function Invoke-BrownfieldLiveEgressProbe {
         $probePriceCfg['diskSku'] = 'StandardSSD_LRS'
         $probePriceCfg['deployFSLogixStorage'] = $false
         $probePriceCfg['enableMonitoring'] = $false
-        $liveProbePrices = Get-DeployPrices -Config $probePriceCfg -LivePricing -NowUtc $NowUtc -HttpRequester $HttpRequester -SleepFn $SleepFn -RepoRoot $RepoRoot
+        $liveProbePrices = Get-DeployPrices -Config $probePriceCfg -LivePricing -NowUtc $NowUtc -HttpRequester $HttpRequester -SleepFn $SleepFn -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         if ($liveProbePrices.UsedLive -and $liveProbePrices.Items.Contains('disk:E10_LRS')) {
             $diskMonthlyUsd = [decimal]$liveProbePrices.Items['disk:E10_LRS']['retailPrice']
             $diskHourlyUsd = $diskMonthlyUsd / $diskDivisor
@@ -11435,7 +11615,7 @@ function Invoke-BrownfieldLiveEgressProbe {
     }
     [void](Confirm-SpendGate -EstimateResult $probeEstObj -Config $Config -ApproveEstimate $ApproveEstimate `
         -ApproveEstimateDigest $ApproveEstimateDigest -ApprovalExpiresUtc $ApprovalExpiresUtc `
-        -GoBatchRef $GoBatchRef -Unattended:$Unattended -NowUtc $NowUtc -RepoRoot $RepoRoot)
+        -GoBatchRef $GoBatchRef -Unattended:$Unattended -NowUtc $NowUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
     if (-not [string]::IsNullOrWhiteSpace($GoBatchRef)) {
         $writtenEst['goBatchRef'] = $GoBatchRef
     }
@@ -11480,7 +11660,7 @@ function Invoke-BrownfieldLiveEgressProbe {
     [void](New-HardenedDirectory -Path $cpDir)
     $cpPath = Join-Path $cpDir 'deploy-checkpoint.json'
     $cpData = New-ProbeOnlyDeployCheckpoint -Config $Config -ProbeRunId $probeRunId -ProbeOrphans @($schedId, $vmId, $nicId, $diskId) `
-        -WrittenCostEstimate $writtenEst -CheckpointPath $cpPath -OutputPath $cpDir -StartedAtUtc $NowUtc -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot
+        -WrittenCostEstimate $writtenEst -CheckpointPath $cpPath -OutputPath $cpDir -StartedAtUtc $NowUtc -HmacKeyDirectory $HmacKeyDirectory -RepoRoot $RepoRoot -ContractRoot $ContractRoot
 
     $ttlMin = [int]$probeContract['probeTtlMinutes']
     $probeExpiresIso = $NowUtc.ToUniversalTime().AddMinutes($ttlMin).ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture)
@@ -11818,7 +11998,7 @@ PYEOF
                 '> Note: Per-host FQDNs are omitted from this public-redacted summary; inspect local probe-report.json for host-level detail.'
             ) -join "`n"
             $pubBytes = ([System.Text.UTF8Encoding]::new($false, $true)).GetBytes($pubSummary)
-            [void](Assert-PublicRedactedBytes -Bytes $pubBytes -KnownValues @($probeRunId, $probeRg) -RepoRoot $RepoRoot -ContextLabel 'probe summary-public-redacted.md')
+            [void](Assert-PublicRedactedBytes -Bytes $pubBytes -KnownValues @($probeRunId, $probeRg) -RepoRoot $RepoRoot -ContractRoot $ContractRoot -ContextLabel 'probe summary-public-redacted.md')
             [void](Write-AtomicHardenedFile -Path (Join-Path $effOutPath 'summary-public-redacted.md') -Content $pubSummary -BaseDirectory $effOutPath)
         }
     }
@@ -11828,7 +12008,7 @@ PYEOF
         }
         $ctxMapCleanup = @{ $probeSub = $ctx }
         $cleanupRes = Remove-ProbeOrphansFromCheckpoint -CheckpointData $cpData -CheckpointPath $cpPath -OutputPath $cpDir `
-            -ContextBySub $ctxMapCleanup -ApprovedSubscriptions $approvedSubs -HmacKeyDirectory $HmacKeyDirectory -SleepFn $SleepFn -RepoRoot $RepoRoot
+            -ContextBySub $ctxMapCleanup -ApprovedSubscriptions $approvedSubs -HmacKeyDirectory $HmacKeyDirectory -SleepFn $SleepFn -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         if ($cleanupRes.Remaining.Count -gt 0 -or $cleanupRes.Blocked.Count -gt 0) {
             $blockedDetail = if ($cleanupRes.Blocked.Count -gt 0) {
                 ' Blocked: ' + (($cleanupRes.Blocked | ForEach-Object { [string]$_['reason'] }) -join '; ')
@@ -11863,10 +12043,11 @@ function Get-VerifiedCheckpointForLifecycle {
         [switch]$HeadlessDeviceCode,
         [string]$HmacKeyDirectory,
         [scriptblock]$PinContextFn,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $cpSafePath = Assert-SafeLocalPath -Path $CheckpointPath -Purpose 'LifecycleCheckpoint'
     $cpDir = Split-Path -Parent $cpSafePath
     $cpData = Read-DeployJsonSafe -Path $cpSafePath
@@ -11942,7 +12123,8 @@ function Resolve-CheckpointLifecycleResources {
     param(
         [Parameter(Mandatory)][System.Collections.IDictionary]$CheckpointData,
         [Parameter(Mandatory)][hashtable]$PinnedContexts,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     $cpSubs = [string[]]@($CheckpointData['approvedSubscriptions'] | ForEach-Object { [string]$_ })
@@ -12029,25 +12211,25 @@ function Resolve-CheckpointLifecycleResources {
 
     foreach ($id in $ownedSet) {
         if ($id -match '/providers/Microsoft\.Compute/virtualMachines/[^/]+\z') {
-            [void](Test-ArmResourceIdSemantic -ResourceId $id -ExpectedProviderAndType 'Microsoft.Compute/virtualMachines' -ApprovedSubscriptions $cpSubs -RepoRoot $RepoRoot)
+            [void](Test-ArmResourceIdSemantic -ResourceId $id -ExpectedProviderAndType 'Microsoft.Compute/virtualMachines' -ApprovedSubscriptions $cpSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
             $sub = ($id -split '/')[2]
             & $assertLabOwnership $id (Get-ContextForSubscription -SubscriptionId $sub -PinnedContexts $PinnedContexts)
             $vms.Add($id)
         }
         elseif ($id -match '/providers/Microsoft\.DesktopVirtualization/hostPools/[^/]+\z') {
-            [void](Test-ArmResourceIdSemantic -ResourceId $id -ExpectedProviderAndType 'Microsoft.DesktopVirtualization/hostPools' -ApprovedSubscriptions $cpSubs -RepoRoot $RepoRoot)
+            [void](Test-ArmResourceIdSemantic -ResourceId $id -ExpectedProviderAndType 'Microsoft.DesktopVirtualization/hostPools' -ApprovedSubscriptions $cpSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
             $sub = ($id -split '/')[2]
             & $assertLabOwnership $id (Get-ContextForSubscription -SubscriptionId $sub -PinnedContexts $PinnedContexts)
             $hostPools.Add($id)
         }
         elseif ($id -match '/providers/Microsoft\.DesktopVirtualization/scalingPlans/[^/]+\z') {
-            [void](Test-ArmResourceIdSemantic -ResourceId $id -ExpectedProviderAndType 'Microsoft.DesktopVirtualization/scalingPlans' -ApprovedSubscriptions $cpSubs -RepoRoot $RepoRoot)
+            [void](Test-ArmResourceIdSemantic -ResourceId $id -ExpectedProviderAndType 'Microsoft.DesktopVirtualization/scalingPlans' -ApprovedSubscriptions $cpSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
             $sub = ($id -split '/')[2]
             & $assertLabOwnership $id (Get-ContextForSubscription -SubscriptionId $sub -PinnedContexts $PinnedContexts)
             $scalingPlans.Add($id)
         }
         elseif ($id -match '/providers/Microsoft\.Network/azureFirewalls/[^/]+\z') {
-            [void](Test-ArmResourceIdSemantic -ResourceId $id -ExpectedProviderAndType 'Microsoft.Network/azureFirewalls' -ApprovedSubscriptions $cpSubs -RepoRoot $RepoRoot)
+            [void](Test-ArmResourceIdSemantic -ResourceId $id -ExpectedProviderAndType 'Microsoft.Network/azureFirewalls' -ApprovedSubscriptions $cpSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
             $sub = ($id -split '/')[2]
             & $assertLabOwnership $id (Get-ContextForSubscription -SubscriptionId $sub -PinnedContexts $PinnedContexts)
             $firewalls.Add($id)
@@ -12074,10 +12256,11 @@ function Get-DeployResidualBurnReport {
         [Parameter(Mandatory)]$PriceData,
         [System.Collections.IDictionary]$CheckpointData,
         [object[]]$FirewallSnapshots = @(),
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
-    $bundle = Get-DeployContract -RepoRoot $RepoRoot
+    $bundle = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $contract = $bundle.Contract
     $hoursPerMonth = [decimal]$contract['safeLimits']['ceilingMonthHours'] # 744
     $daysPerMonth = [decimal]$contract['safeLimits']['ceilingMonthDays']   # 31
@@ -12256,7 +12439,8 @@ function Invoke-FederalAvdPause {
         [scriptblock]$PinContextFn,
         [scriptblock]$HttpRequester,
         [scriptblock]$SleepFn,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     if ($KeepFirewall -and $IncludeFirewall) {
@@ -12278,7 +12462,7 @@ function Invoke-FederalAvdPause {
     }
 
     $ctxBundle = Get-VerifiedCheckpointForLifecycle -CheckpointPath $CheckpointPath -TenantId $TenantId -ApprovedSubscriptions $ApprovedSubscriptions `
-        -Unattended:$Unattended -HeadlessDeviceCode:$HeadlessDeviceCode -HmacKeyDirectory $HmacKeyDirectory -PinContextFn $PinContextFn -RepoRoot $RepoRoot
+        -Unattended:$Unattended -HeadlessDeviceCode:$HeadlessDeviceCode -HmacKeyDirectory $HmacKeyDirectory -PinContextFn $PinContextFn -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $cpData = $ctxBundle.CheckpointData
     $cpPath = $ctxBundle.CheckpointPath
     $cpDir = $ctxBundle.CheckpointDir
@@ -12293,8 +12477,8 @@ function Invoke-FederalAvdPause {
         param([object[]]$FwSnaps)
         try {
             $cachedLive = if ($cpData.Contains('cachedLivePrices')) { $cpData['cachedLivePrices'] } else { $null }
-            $prices = Get-DeployPrices -Config $resolvedCfg -LivePricing:$LivePricing -CachedLivePrices $cachedLive -NowUtc $NowUtc -HttpRequester $HttpRequester -SleepFn $SleepFn -RepoRoot $RepoRoot
-            return (Get-DeployResidualBurnReport -Config $resolvedCfg -PriceData $prices -CheckpointData $cpData -FirewallSnapshots $FwSnaps -RepoRoot $RepoRoot)
+            $prices = Get-DeployPrices -Config $resolvedCfg -LivePricing:$LivePricing -CachedLivePrices $cachedLive -NowUtc $NowUtc -HttpRequester $HttpRequester -SleepFn $SleepFn -RepoRoot $RepoRoot -ContractRoot $ContractRoot
+            return (Get-DeployResidualBurnReport -Config $resolvedCfg -PriceData $prices -CheckpointData $cpData -FirewallSnapshots $FwSnaps -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
         }
         catch {
             return [pscustomobject]@{
@@ -12355,7 +12539,7 @@ function Invoke-FederalAvdPause {
     }
 
     # 3. Resolve strictly checkpoint-owned resources
-    $owned = Resolve-CheckpointLifecycleResources -CheckpointData $cpData -PinnedContexts $pinnedContexts -RepoRoot $RepoRoot
+    $owned = Resolve-CheckpointLifecycleResources -CheckpointData $cpData -PinnedContexts $pinnedContexts -RepoRoot $RepoRoot -ContractRoot $ContractRoot
 
     # 4. Active session guard
     $ownedHps = @($owned.HostPools | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
@@ -12529,7 +12713,7 @@ function Invoke-FederalAvdPause {
             }
         }
     }
-    $probeContract = Get-ProbeContract -RepoRoot $RepoRoot
+    $probeContract = Get-ProbeContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $restrictedFwRegions = @($probeContract['capacityRestrictedFirewallRegions'])
 
     try {
@@ -12837,7 +13021,7 @@ function Invoke-FederalAvdPause {
     }
     finally {
         if ($midFlightFailed) {
-            $bundleForRate = Get-DeployContract -RepoRoot $RepoRoot
+            $bundleForRate = Get-DeployContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot
             $rateCloud = [string]$resolvedCfg['cloud']
             $rateLoc = [string]$resolvedCfg['location']
             $vmSkuCfg = if ($resolvedCfg.Contains('virtualMachineSize')) { [string]$resolvedCfg['virtualMachineSize'] } else { 'Standard_D4ads_v5' }
@@ -12907,11 +13091,12 @@ function Invoke-FederalAvdResumePaused {
         [DateTimeOffset]$NowUtc = [DateTimeOffset]::UtcNow,
         [scriptblock]$PinContextFn,
         [scriptblock]$SleepFn,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$ContractRoot
     )
 
     $ctxBundle = Get-VerifiedCheckpointForLifecycle -CheckpointPath $CheckpointPath -TenantId $TenantId -ApprovedSubscriptions $ApprovedSubscriptions `
-        -Unattended:$Unattended -HeadlessDeviceCode:$HeadlessDeviceCode -HmacKeyDirectory $HmacKeyDirectory -PinContextFn $PinContextFn -RepoRoot $RepoRoot
+        -Unattended:$Unattended -HeadlessDeviceCode:$HeadlessDeviceCode -HmacKeyDirectory $HmacKeyDirectory -PinContextFn $PinContextFn -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $cpData = $ctxBundle.CheckpointData
     $cpPath = $ctxBundle.CheckpointPath
     $cpDir = $ctxBundle.CheckpointDir
@@ -12945,7 +13130,7 @@ function Invoke-FederalAvdResumePaused {
         if (-not $needsAlloc) { continue }
 
         $fwId = [string]$snap['firewallResourceId']
-        $parsedFw = Test-ArmResourceIdSemantic -ResourceId $fwId -ExpectedProviderAndType 'Microsoft.Network/azureFirewalls' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot
+        $parsedFw = Test-ArmResourceIdSemantic -ResourceId $fwId -ExpectedProviderAndType 'Microsoft.Network/azureFirewalls' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot
         if ($roSubs | Where-Object { $_ -ieq $parsedFw.SubscriptionId }) {
             throw "Refusing Firewall allocation in read-only subscription '$($parsedFw.SubscriptionId)'."
         }
@@ -12964,26 +13149,26 @@ function Invoke-FederalAvdResumePaused {
         if (-not $hasIpConfigs -and -not $hasHubIps) {
             if ([bool]$snap['isSecuredHub']) {
                 $vhubId = [string]$snap['virtualHubId']
-                [void](Test-ArmResourceIdSemantic -ResourceId $vhubId -ExpectedProviderAndType 'Microsoft.Network/virtualHubs' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot)
+                [void](Test-ArmResourceIdSemantic -ResourceId $vhubId -ExpectedProviderAndType 'Microsoft.Network/virtualHubs' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot)
                 $azfw.Allocate($vhubId)
             }
             else {
                 $vnetId = [string]$snap['vnetResourceId']
-                $parsedVnet = Test-ArmResourceIdSemantic -ResourceId $vnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot
+                $parsedVnet = Test-ArmResourceIdSemantic -ResourceId $vnetId -ExpectedProviderAndType 'Microsoft.Network/virtualNetworks' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot
                 $vnetCtx = Get-ContextForSubscription -SubscriptionId $parsedVnet.SubscriptionId -PinnedContexts $pinnedContexts
                 $vnetObj = Get-AzVirtualNetwork -ResourceGroupName $parsedVnet.ResourceGroupName -Name $parsedVnet.ResourceName -DefaultProfile $vnetCtx -ErrorAction Stop
 
                 $dpPips = [System.Collections.Generic.List[object]]::new()
                 if ($snap.Contains('publicIpResourceIds') -and $null -ne $snap['publicIpResourceIds']) {
                     foreach ($pipId in @($snap['publicIpResourceIds'])) {
-                        $parsedPip = Test-ArmResourceIdSemantic -ResourceId ([string]$pipId) -ExpectedProviderAndType 'Microsoft.Network/publicIPAddresses' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot
+                        $parsedPip = Test-ArmResourceIdSemantic -ResourceId ([string]$pipId) -ExpectedProviderAndType 'Microsoft.Network/publicIPAddresses' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot
                         $pipCtx = Get-ContextForSubscription -SubscriptionId $parsedPip.SubscriptionId -PinnedContexts $pinnedContexts
                         $dpPips.Add((Get-AzPublicIpAddress -ResourceGroupName $parsedPip.ResourceGroupName -Name $parsedPip.ResourceName -DefaultProfile $pipCtx -ErrorAction Stop))
                     }
                 }
                 $mgmtPipObj = $null
                 if ($snap.Contains('managementIpResourceId') -and -not [string]::IsNullOrWhiteSpace([string]$snap['managementIpResourceId'])) {
-                    $parsedMgmt = Test-ArmResourceIdSemantic -ResourceId ([string]$snap['managementIpResourceId']) -ExpectedProviderAndType 'Microsoft.Network/publicIPAddresses' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot
+                    $parsedMgmt = Test-ArmResourceIdSemantic -ResourceId ([string]$snap['managementIpResourceId']) -ExpectedProviderAndType 'Microsoft.Network/publicIPAddresses' -ApprovedSubscriptions $writeSubs -RepoRoot $RepoRoot -ContractRoot $ContractRoot
                     $mgmtCtx = Get-ContextForSubscription -SubscriptionId $parsedMgmt.SubscriptionId -PinnedContexts $pinnedContexts
                     $mgmtPipObj = Get-AzPublicIpAddress -ResourceGroupName $parsedMgmt.ResourceGroupName -Name $parsedMgmt.ResourceName -DefaultProfile $mgmtCtx -ErrorAction Stop
                 }
