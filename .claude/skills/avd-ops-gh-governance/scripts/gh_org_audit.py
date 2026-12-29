@@ -49,18 +49,72 @@ def _load_hygiene_module(repo_dir: Path | None = None) -> Any | None:
     return None
 
 
-def _is_safe_pull_request_target_job(job: Any) -> bool:
-    if job.if_expr and "dependabot[bot]" in job.if_expr:
-        return True
-    runs_auto_merge = any(
-        step.run_text and "scripts/kb/auto_merge.py" in step.run_text
-        for step in job.steps
-    )
+_REQUIRED_DEPENDABOT_GUARDS = frozenset({"actor", "pr_user", "same_repo"})
+
+
+def _satisfied_dependabot_guards(node: Any, hygiene_mod: Any) -> frozenset[str]:
+    """Return the Dependabot pull_request_target guard IDs guaranteed on all truthy AST paths."""
+    if isinstance(node, hygiene_mod._AstOr):
+        if not node.children:
+            return frozenset()
+        common: set[str] | None = None
+        for child in node.children:
+            child_guards = set(_satisfied_dependabot_guards(child, hygiene_mod))
+            common = child_guards if common is None else (common & child_guards)
+        return frozenset(common or ())
+    if isinstance(node, hygiene_mod._AstAnd):
+        found: set[str] = set()
+        for child in node.children:
+            found.update(_satisfied_dependabot_guards(child, hygiene_mod))
+        return frozenset(found)
+    if isinstance(node, hygiene_mod._AstNot):
+        return frozenset()
+    if isinstance(node, hygiene_mod._AstCmp) and node.op == "==":
+        for left, right in ((node.left, node.right), (node.right, node.left)):
+            if isinstance(left, hygiene_mod._AstIdent) and isinstance(right, hygiene_mod._AstStr):
+                ident = left.name.lower()
+                if ident == "github.actor" and right.value == "dependabot[bot]":
+                    return frozenset({"actor"})
+                if ident == "github.event.pull_request.user.login" and right.value == "dependabot[bot]":
+                    return frozenset({"pr_user"})
+        if isinstance(node.left, hygiene_mod._AstIdent) and isinstance(node.right, hygiene_mod._AstIdent):
+            pair = {node.left.name.lower(), node.right.name.lower()}
+            if pair == {"github.event.pull_request.head.repo.full_name", "github.repository"}:
+                return frozenset({"same_repo"})
+    return frozenset()
+
+
+def _is_safe_pull_request_target_job(job: Any, top_permissions: Any = None) -> bool:
     checks_out_pr_head = any(
         co.ref_expr and PR_HEAD_REF_RE.search(co.ref_expr)
         for co in job.checkouts
     )
-    return runs_auto_merge and not checks_out_pr_head
+    if checks_out_pr_head:
+        return False
+    runs_auto_merge = any(
+        step.run_text and "scripts/kb/auto_merge.py" in step.run_text
+        for step in job.steps
+    )
+    if runs_auto_merge:
+        return True
+    if top_permissions is None or not getattr(top_permissions, "is_empty", False):
+        return False
+    if not job.if_expr:
+        return False
+    hygiene_mod = _load_hygiene_module()
+    if hygiene_mod is None:
+        return False
+    stripped = hygiene_mod._strip_outer_gha_wrapper(job.if_expr)
+    if not stripped or len(stripped) > hygiene_mod.MAX_EXPR_LENGTH:
+        return False
+    try:
+        tokens = hygiene_mod._tokenize_gha_expr(stripped)
+        if not tokens:
+            return False
+        ast = hygiene_mod._GhaExprParser(tokens).parse()
+    except hygiene_mod._ExprParseError:
+        return False
+    return _REQUIRED_DEPENDABOT_GUARDS <= _satisfied_dependabot_guards(ast, hygiene_mod)
 
 
 def _default_resolve_token() -> str:
@@ -234,7 +288,8 @@ def audit_repo_workflows_static(
 
         if "pull_request_target" in wf.triggers:
             unsafe_prt = (not wf.jobs) or any(
-                not _is_safe_pull_request_target_job(job) for job in wf.jobs.values()
+                not _is_safe_pull_request_target_job(job, top_permissions=wf.top_permissions)
+                for job in wf.jobs.values()
             )
             if unsafe_prt:
                 findings.append(
@@ -242,7 +297,10 @@ def audit_repo_workflows_static(
                         "repo": repo_name,
                         "severity": "high",
                         "check": "pull-request-target",
-                        "detail": f"{rel}: pull_request_target without explicit dependabot[bot] actor guard or base-branch-only auto_merge.py check",
+                        "detail": (
+                            f"{rel}: pull_request_target without top-level permissions: {{}} and strict "
+                            "dependabot[bot] actor/PR-author/same-repo guards, or base-branch-only auto_merge.py check"
+                        ),
                     }
                 )
 
@@ -281,6 +339,7 @@ def audit_repo_governance_online(
             }
         ]
 
+    is_private = False
     if isinstance(meta, dict):
         is_private = bool(meta.get("private"))
         if not meta.get("delete_branch_on_merge"):
@@ -308,13 +367,14 @@ def audit_repo_governance_online(
     try:
         rulesets = api_fn(f"/repos/{repo_full}/rulesets", token)
         if isinstance(rulesets, list):
-            active_branch = any(
-                r.get("target") == "branch" and r.get("enforcement") == "active" for r in rulesets if isinstance(r, dict)
-            )
+            active_branch_rulesets = [
+                r for r in rulesets
+                if isinstance(r, dict) and r.get("target") == "branch" and r.get("enforcement") == "active"
+            ]
             active_tag = any(
                 r.get("target") == "tag" and r.get("enforcement") == "active" for r in rulesets if isinstance(r, dict)
             )
-            if not active_branch:
+            if not active_branch_rulesets:
                 findings.append(
                     {
                         "repo": short,
@@ -323,6 +383,119 @@ def audit_repo_governance_online(
                         "detail": f"no active branch ruleset found for '{default_branch}'",
                     }
                 )
+            else:
+                for rs in active_branch_rulesets:
+                    rs_detail = rs
+                    if not isinstance(rs.get("rules"), list) and rs.get("id") is not None:
+                        try:
+                            fetched = api_fn(f"/repos/{repo_full}/rulesets/{rs['id']}", token)
+                            if isinstance(fetched, dict):
+                                rs_detail = fetched
+                        except urllib.error.HTTPError:
+                            pass
+                    rs_name = str(rs_detail.get("name") or rs.get("name") or rs_detail.get("id") or "default")
+                    bypass_actors = rs_detail.get("bypass_actors")
+                    if isinstance(bypass_actors, list) and bypass_actors:
+                        non_pr_bypass = [
+                            ba for ba in bypass_actors
+                            if isinstance(ba, dict) and ba.get("bypass_mode") != "pull_request"
+                        ]
+                        if non_pr_bypass:
+                            findings.append(
+                                {
+                                    "repo": short,
+                                    "severity": "warn",
+                                    "check": "ruleset-bypass",
+                                    "detail": (
+                                        f"ruleset '{rs_name}' has {len(non_pr_bypass)} bypass actor(s) "
+                                        "with bypass_mode != 'pull_request'"
+                                    ),
+                                }
+                            )
+                        else:
+                            findings.append(
+                                {
+                                    "repo": short,
+                                    "severity": "info",
+                                    "check": "ruleset-bypass",
+                                    "detail": (
+                                        f"ruleset '{rs_name}' has {len(bypass_actors)} "
+                                        "pull_request-only bypass actor(s)"
+                                    ),
+                                }
+                            )
+                    rules = rs_detail.get("rules")
+                    if isinstance(rules, list):
+                        required_contexts: set[str] = set()
+                        for rule in rules:
+                            if not isinstance(rule, dict):
+                                continue
+                            rtype = rule.get("type")
+                            params = rule.get("parameters")
+                            if not isinstance(params, dict):
+                                continue
+                            if rtype == "pull_request":
+                                if params.get("require_extra_approval_for_unattributed_changes") is False:
+                                    findings.append(
+                                        {
+                                            "repo": short,
+                                            "severity": "warn",
+                                            "check": "ruleset-unattributed-changes",
+                                            "detail": (
+                                                f"ruleset '{rs_name}' has "
+                                                "require_extra_approval_for_unattributed_changes=false"
+                                            ),
+                                        }
+                                    )
+                                if params.get("required_review_thread_resolution") is False:
+                                    findings.append(
+                                        {
+                                            "repo": short,
+                                            "severity": "info",
+                                            "check": "ruleset-thread-resolution",
+                                            "detail": (
+                                                f"ruleset '{rs_name}' has "
+                                                "required_review_thread_resolution=false"
+                                            ),
+                                        }
+                                    )
+                                if params.get("required_approving_review_count") == 0:
+                                    findings.append(
+                                        {
+                                            "repo": short,
+                                            "severity": "info",
+                                            "check": "ruleset-approving-reviews",
+                                            "detail": (
+                                                f"ruleset '{rs_name}' has "
+                                                "required_approving_review_count=0"
+                                            ),
+                                        }
+                                    )
+                            elif rtype == "required_status_checks":
+                                for chk in params.get("required_status_checks") or []:
+                                    if isinstance(chk, dict) and chk.get("context"):
+                                        required_contexts.add(str(chk["context"]).strip().lower())
+                        if not is_private:
+                            missing_checks = [
+                                req
+                                for req in ("gitleaks", "privacy")
+                                if not any(
+                                    ctx == req or ctx.endswith(f" / {req}")
+                                    for ctx in required_contexts
+                                )
+                            ]
+                            if missing_checks:
+                                findings.append(
+                                    {
+                                        "repo": short,
+                                        "severity": "warn",
+                                        "check": "ruleset-required-checks",
+                                        "detail": (
+                                            f"ruleset '{rs_name}' missing required status check(s): "
+                                            f"{', '.join(missing_checks)}"
+                                        ),
+                                    }
+                                )
             if not active_tag:
                 findings.append(
                     {
