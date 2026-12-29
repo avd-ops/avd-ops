@@ -1,7 +1,7 @@
 {
   "$comment": "The one list of credits on avd-ops.dev/credits.html, built by scripts/site/build-credits.mjs. Link upstream and say what we use it for in our own words; never restate the source. A license is what the repo's LICENSE file says, read on the date in 'checked'. Name a person only if they are a public contributor to these repos or have said yes. Neutral third-party names are allowed per decision 0036 (no endorsements or private repo names). Public sources only.",
   "org": "avd-ops",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "adopted": [
     {
       "name": "Azure Verified Modules",
@@ -196,6 +196,15 @@
       "url": "https://github.com/Azure/WindowsAppKiosk",
       "license": "MIT",
       "job": "Microsoft kiosk configuration reference for Windows App endpoints and the air-gapped government cloud Remote Desktop Client fallback",
+      "in": [
+        "avd-assess"
+      ]
+    },
+    {
+      "name": "MSRC Microsoft Security Updates API",
+      "url": "https://github.com/microsoft/MSRC-Microsoft-Security-Updates-API",
+      "license": "MIT",
+      "job": "Official MSRC CVRF/CSAF v3.0 API feed polled via stdlib Python in avd-assess/tools/threat_radar.py (ADR 0079)",
       "in": [
         "avd-assess"
       ]
@@ -551,6 +560,18 @@
       "url": "https://github.com/microsoft/WindowsCloudAcademy",
       "license": "MIT",
       "why": "Reference workshop labs for AVD and Windows 365; not a governed landing-zone orchestrator (ADR 0078, checked 2026-12-28)"
+    },
+    {
+      "name": "Azure Threat Research Matrix",
+      "url": "https://github.com/microsoft/Azure-Threat-Research-Matrix",
+      "license": "MIT",
+      "why": "Interop reference for official Azure AZT technique IDs cross-linked inside C38 (avd-threat-register/v1); lacks AVD multi-session, RDP redirection, and FSLogix specifics (ADR 0079, checked 2026-12-29)"
+    },
+    {
+      "name": "CISA KEV Data Mirror",
+      "url": "https://github.com/cisagov/kev-data",
+      "license": "Public Domain (US Government data; NOASSERTION mirror repo)",
+      "why": "Optional GitHub mirror of CISA's Known Exploited Vulnerabilities JSON catalog (primary feed: www.cisa.gov) polled by avd-assess/tools/threat_radar.py; kept in prior_art per tests/site.test.mjs OSI-license guard on adopted (ADR 0079, checked 2026-12-29)"
     }
   ],
   "references": {
