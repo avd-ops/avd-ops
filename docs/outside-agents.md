@@ -24,7 +24,7 @@ The live `avd-ops/avd-ops` `default` branch ruleset (`id: 30248739`, `enforcemen
   - `dismiss_stale_reviews_on_push`: `false`
   - `require_code_owner_review`: `false`
   - `require_last_push_approval`: `false`
-  - `required_review_thread_resolution`: `true` (Stage B active as of 2026-12-28; previously `false` during baseline and Stage A).
+  - `required_review_thread_resolution`: `false` (Stage B was live-tested on 2026-12-28 and rolled back to `false` at `2026-12-28T22:23:40.577-06:00` so advisory Copilot comments never lock solo-maintainer merges).
   - `require_extra_approval_for_unattributed_changes`: `true` (must be preserved on every future ruleset update).
   - `allowed_merge_methods`: `["merge", "squash", "rebase"]`
 - **`required_status_checks` (`strict_required_status_checks_policy: false`, `integration_id: 15368`, 8 contexts):**
@@ -45,7 +45,7 @@ Selective `@copilot` reviews requested by `scripts/ops/pr_review_gate.py` are st
 
 - `@copilot` never approves a PR, never unlocks or blocks via `required_approving_review_count`, and never waives deterministic CI gates (`test`, `engine`, `SBOM unit tests`, `hygiene`, `gates/*`, `gitleaks`, `privacy`, `kb-validate`, `tests/site.test.mjs`).
 - `classify` emits `recommended_effort: "lite"` as an advisory hint only (actual depth comes from account settings), excludes docs/generated churn (`docs/knowledge/**`, `docs/blog/**`, `site/docs/**`, `site/blog/**`, `site/sitemap.xml`, `site/releases.html`, `site/releases-feed.xml`, `site/data/releases.json`, `llms.txt`), and restricts `request` to public `avd-ops/avd-ops` human non-draft PRs.
-- Live `@copilot` PR review requests remain gated on confirming the three GitHub UI account prerequisites (`$0` overage cap, `Review new pushes = OFF`, and `Lite` effort).
+- Personal GitHub Copilot automatic PR review and `Review new pushes` are set to `OFF` (`https://github.com/settings/copilot/features`) so `scripts/ops/pr_review_gate.py` is the sole selective trigger; live `@copilot` requests also rely on the `$0` overage cap and `Lite` effort account settings.
 - Contributions to external upstream repositories (`Azure/*` or third-party OSS) stay excluded from `@copilot` PR requests and use local `red-team-workflow` + external Grok review instead.
 
 ### Staged ruleset `PUT` contract and verified rollbacks
@@ -54,8 +54,8 @@ Stage A, Stage B, and the 1-command surgical rollback were **live-tested and ver
 
 1. **GET-first baseline (mandatory before every `PUT`):** Fetch the live ruleset (`gh api repos/avd-ops/avd-ops/rulesets/30248739`) to a local file, modify only the targeted stage fields, preserve `require_extra_approval_for_unattributed_changes: true`, `required_approving_review_count: 0`, and `bypass_actors: []`, and pin `integration_id: 15368` on every `required_status_checks` entry.
 2. **Stage A (live, verified 2026-12-28):** Added `gitleaks` and `privacy` (each with `"integration_id": 15368`) to the existing 6 `required_status_checks` contexts while keeping `required_review_thread_resolution: false`.
-3. **Stage B (live, verified 2026-12-28):** Flipped `required_review_thread_resolution: true` while keeping all 8 Stage A checks, `require_extra_approval_for_unattributed_changes: true`, `required_approving_review_count: 0`, and `bypass_actors: []`.
-4. **Surgical Rollback B (live-tested and verified 2026-12-28):** `PUT` flipping `required_review_thread_resolution: false` independently while preserving all 8 required status checks (`gitleaks` and `privacy` included), `require_extra_approval_for_unattributed_changes: true`, `required_approving_review_count: 0`, and `bypass_actors: []`; Stage B (`required_review_thread_resolution: true`) was then re-applied and verified via re-`GET` and `gh_org_audit.py --online`.
+3. **Stage B (live-tested 2026-12-28, rolled back to `false`):** Flipped `required_review_thread_resolution: true` while keeping all 8 Stage A checks, `require_extra_approval_for_unattributed_changes: true`, `required_approving_review_count: 0`, and `bypass_actors: []`. Live pilot runs (PR `#531` and PR `#535`) showed asynchronous push-triggered Copilot comments re-locking Merge after CI completed.
+4. **Surgical Rollback B (active steady-state, verified `2026-12-28T22:23:40.577-06:00`):** `PUT` flipping `required_review_thread_resolution: false` independently while preserving all 8 required status checks (`gitleaks` and `privacy` included, all pinned to `integration_id: 15368`), `require_extra_approval_for_unattributed_changes: true`, `required_approving_review_count: 0`, and `bypass_actors: []`. Verified via live `PUT` response (`updated_at: 2026-12-28T22:23:40.577-06:00`) and `gh_org_audit.py --online` (which reports only the expected `info` finding on `required_approving_review_count=0`).
 
 ```bash
 # Reference GET-first inspection (read-only; PUT mutations are owner-only)
@@ -69,7 +69,7 @@ gh api repos/avd-ops/avd-ops/rulesets/30248739 > /tmp/ruleset-30248739.json
 1. **Triage safely without trusting raw text:** Run `python3 scripts/ops/pr_review_gate.py triage --pr <PR_NUMBER> --repo avd-ops/avd-ops` (or `py -3` on Windows) to inspect sanitized review threads (`[REDACTED_HYGIENE]` and random-nonce wrapping).
 2. **Separate check state from thread state:** Run `gh pr view <PR_NUMBER> --repo avd-ops/avd-ops --json mergeStateStatus,autoMergeRequest,statusCheckRollup` and `gh pr checks <PR_NUMBER> --repo avd-ops/avd-ops`. Never assume `BLOCKED` comes only from review threads.
 3. **Recover missing `on: pull_request` checks:** PRs opened with `secrets.GITHUB_TOKEN` do not auto-trigger `on: pull_request` workflows (`gitleaks`, `privacy`, `test`). Close and reopen the PR (or use a GitHub App token workflow such as `avd-ops-release`) so all required checks run legitimately—never waive checks. Note: after PR `#533` added `node scripts/site/build-agent-readiness.mjs` and staged its outputs in `blog-digest.yml`, live `workflow_dispatch` run `52440276861` (`2026-12-29T03:21:26Z`) succeeded in 41s, minted the `avd-ops-release` App token (`RELEASE_APP_ID` / `RELEASE_APP_PRIVATE_KEY`), and opened PR `#534` (`blog/weekly-2026-12-28`, `app/avd-ops-release`), where all 8 required checks (including `gitleaks` and `privacy`) auto-triggered and passed (`mergeStateStatus: CLEAN`, merged).
-4. **Resolve or fix threads:** If a thread reports a real defect, fix it on a branch or supersede the bot PR; if a stale or false-positive advisory thread blocks Stage B `required_review_thread_resolution: true`, the owner posts a brief rationale and resolves the thread so auto-merge or owner merge can proceed.
+4. **Resolve or fix threads:** If a thread reports a real defect, fix it on a branch or supersede the bot PR; if a stale or false-positive advisory thread appears (especially if Stage B `required_review_thread_resolution: true` is ever re-enabled), the owner posts a brief rationale and resolves the thread via `pr_review_gate.py resolve` so auto-merge or owner merge can proceed.
 
 ## Reviewing an outside agent's PR
 
