@@ -36,7 +36,7 @@ test('deploy-data.js matches contracts, schemas, and snapshots (build-deploy-dat
   assert.equal(rawDeployData.includes('"resourceTypes"'), false);
   const data = require(deployDataPath);
   assert.equal(data.contract.schema, 'avdops-deploy-contract/v1');
-  assert.equal(data.configSchema.$id, 'https://avd-ops.dev/schemas/deploy-config/v2.json');
+  assert.equal(data.configSchema.$id, 'https://assess.avd-ops.dev/schemas/deploy-config/v2.json');
   assert.equal(data.checkpointSchema.$id, 'https://avd-ops.dev/schemas/deploy-checkpoint/v1.json');
   assert.equal(data.snapshot.schema, 'federalavd-schema-snapshot/v1');
   assert.equal(data.retailPrices.schema, 'federalavd-retail-prices/v1');
