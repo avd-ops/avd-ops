@@ -1,4 +1,4 @@
-/* avd-ops theme and drawer v3.1.1 (https://avd-ops.dev/, avd-ops/avd-ops site/assets/theme.js). MIT.
+/* avd-ops theme and drawer v3.1.2 (https://avd-ops.dev/, avd-ops/avd-ops site/assets/theme.js). MIT.
    Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
    Load it in <head> without defer: it applies a saved theme and adopter palette before the page paints, then wires
    the shell's theme button (.theme), gear customizer (.customize), and menu button (.menu).
