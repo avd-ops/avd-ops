@@ -482,7 +482,15 @@ class SigmaJointEstateAndCostGuardTests(unittest.TestCase):
         self.assertIn("stamp-host-ceiling", violated_ids)
 
     def test_h64_cost_guard_floors_and_freshness(self) -> None:
-        snap = _load_default_rate_snapshot()
+        # Default non-AHUB basis fails closed when windowsPaygHourly is absent on centralus.
+        snap_default = _load_default_rate_snapshot()
+        self.assertEqual(snap_default["vmRateMeterName"], "windowsPaygHourly")
+        self.assertIsNone(snap_default["d8adsV5HourlyUsd"])
+        res_no_ahub = evaluate_cost_guard(200, 2, snap_default, now_date="2026-12-24", split_kind="pooled-to-pooled")
+        self.assertEqual(res_no_ahub["status"], "unknown")
+
+        snap = _load_default_rate_snapshot(ahub_eligible_attested=True)
+        self.assertEqual(snap["vmRateMeterName"], "ahbHourly")
 
         # Pooled-to-pooled off 200 users: u_sub=2 hits 100 GiB floor (75 < 100 -> deltaStorMo > 0)
         res_u2 = evaluate_cost_guard(200, 2, snap, now_date="2026-12-24", split_kind="pooled-to-pooled")
@@ -542,7 +550,7 @@ class SigmaJointEstateAndCostGuardTests(unittest.TestCase):
             "freshnessDays": 30,
             "missingOrStaleRatePolicy": "return-unknown",
         }
-        loaded = _load_default_rate_snapshot()
+        loaded = _load_default_rate_snapshot(ahub_eligible_attested=True)
         for k, expected in legacy_centralus_snapshot.items():
             self.assertEqual(loaded.get(k), expected, f"Mismatch on key {k}")
 

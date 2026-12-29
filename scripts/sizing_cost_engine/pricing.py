@@ -378,9 +378,23 @@ def extract_interrogation_rate_snapshot(
     files_v1 = _files_v1_gib_monthly()
 
     # Never substitute AHUB defaults for unavailable windowsPaygHourly rates (§1.4 #5, §4.2).
+    # Only when AHUB is explicitly attested for the catalog's default region with a priced
+    # Standard_D8ads_v5 AHUB meter may the labeled D4ads_v5 proxy default apply.
     snapshot["vmRateMeterName"] = vm_meter_key
     snapshot["d8adsV5HourlyUsd"] = d8_hr
-    snapshot["d4adsV5ProxyHourlyUsd"] = d4_hr
+    snapshot["d4adsV5ProxyHourlyUsd"] = (
+        d4_hr
+        if d4_hr is not None
+        else (
+            defaults.get("d4adsV5ProxyHourlyUsd")
+            if (
+                ahub_eligible_attested
+                and d8_hr is not None
+                and resolved_region_key == defaults.get("catalogRegionKey")
+            )
+            else None
+        )
+    )
     snapshot["p10OsDiskMonthlyUsd"] = (
         p10_mo if p10_mo is not None else snapshot.get("p10OsDiskMonthlyUsd")
     )
