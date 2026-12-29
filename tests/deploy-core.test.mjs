@@ -3286,6 +3286,17 @@ test('PR 3: MissionLZ config validator, cost estimator, inert params, paste-back
   assert.equal(estCom.lineItems.find((l) => l.meterKey === 'privateEndpoint:Standard').quantity, 14);
   assert.equal(estCom.lineItems.find((l) => l.meterKey === 'cmkTempVm:Standard_D2ds_v5').quantity, 1);
 
+  const estCentral = D.estimateMissionLzCost({
+    ...cfg,
+    location: 'centralus',
+    deployHubNatGateway: true,
+    natGatewayPublicIpPrefixLength: 31,
+  }, mlzPrices, { nowMs: fixedNow, informedConsentChecked: true });
+  assert.equal(estCentral.canApproveGoBatch, true);
+  assert.equal(estCentral.missingMeters.length, 0);
+  assert.ok(estCentral.lineItems.some((l) => l.meterKey === 'natGateway:Standard'));
+  assert.equal(estCentral.lineItems.find((l) => l.meterKey === 'cmkTempVm:Standard_D2ds_v5').unitPriceUsd, 0.22);
+
   const estGov = D.estimateMissionLzCost({
     ...cfg,
     cloud: 'usgov',

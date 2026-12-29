@@ -24,8 +24,8 @@
 (Default Greenfield Deployer)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f3e9;strokeColor=#18794e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="40" y="350" width="300" height="65" as="geometry"/></mxCell>
         <mxCell id="byo" value="Any Existing AVD IaC
 (Brownfield / Terraform / AVM)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf1f1;strokeColor=#4e5e62;dashed=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="370" y="350" width="290" height="65" as="geometry"/></mxCell>
-        <mxCell id="lz" value="avd-landing-zone (maintenance)
-Optional non-Azure planes/ overlays" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fbf0d9;strokeColor=#8a5a00;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="690" y="350" width="390" height="65" as="geometry"/></mxCell>
+        <mxCell id="lz" value="avd-landing-zone (active, ADR 0078)
+MissionLZ · FederalAVD · planes/ · Win365" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f3e9;strokeColor=#18794e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="690" y="350" width="390" height="65" as="geometry"/></mxCell>
         <mxCell id="estate" value="Any AVD Estate: Azure Subscription, Entra ID, Intune, Microsoft 365 &amp; Power Platform" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf1f1;strokeColor=#4e5e62;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="40" y="490" width="1040" height="60" as="geometry"/></mxCell>
         <mxCell id="e1" value="pinned" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4e5e62;fontColor=#0f1c1e;fontFamily=IBM Plex Mono;" edge="1" parent="1" source="sources" target="assess"><mxGeometry relative="1" as="geometry"/></mxCell>
         <mxCell id="e2" value="C20 rules" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4e5e62;fontColor=#0f1c1e;fontFamily=IBM Plex Mono;" edge="1" parent="1" source="assess" target="cs"><mxGeometry relative="1" as="geometry"/></mxCell>

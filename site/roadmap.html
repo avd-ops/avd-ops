@@ -116,10 +116,10 @@
 <div class="rm-layer-head"><h3>Deployer overlays (maintenance) <span class="mono">(2)</span></h3><p>Optional non-Azure control-plane overlays alongside Azure/FederalAVD or your existing IaC.</p></div>
 <div class="rm-repo-grid">
 <article class="card rm-repo-card" id="avd-landing-zone" data-layer="build">
-<div class="rm-top"><a href="family/avd-landing-zone.html">avd-landing-zone</a> <span class="mark-badge m-proven">Proven</span><span class="rm-stage">Maintenance / Overlays</span></div>
-<p class="rm-status"><b>Status:</b> Maintenance-mode cloud-native Bicep lab harness, deployment portal, and non-Azure control-plane overlays; Azure/FederalAVD is the default reference deployer (decision 0053).</p>
-<p class="rm-backlog"><b>Backlog:</b> Bug/security fixes for core Bicep, maintain non-Azure planes/ overlays and sandbox teardown safety, and keep contract handoffs aligned with Azure/FederalAVD.</p>
-<p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-landing-zone">1 later</button><a href="https://github.com/avd-ops/avd-landing-zone/issues">Issues</a> &middot; <a href="https://avd-ops.github.io/avd-landing-zone/portal/">Portal</a></p>
+<div class="rm-top"><a href="family/avd-landing-zone.html">avd-landing-zone</a> <span class="mark-badge m-proven">Proven</span><span class="rm-stage">Active (Front Door · ADR 0078)</span></div>
+<p class="rm-status"><b>Status:</b> AI-assisted AVD and Windows 365 landing-zone orchestration front door composing pinned Azure/missionlz, Azure/FederalAVD, and non-Azure planes/ overlays via contracts (ADR 0078). Legacy root bicep/ and site/portal/ stay frozen pending Wave 1 cleanup.</p>
+<p class="rm-backlog"><b>Backlog:</b> Wave 1 cleanup (remove frozen root bicep/ and site/portal/), Wave 2 MissionLZ prerequisite gate and CLI harness consolidation, and Win365 Cloud PC / planes/ orchestration.</p>
+<p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-landing-zone">1 later</button><a href="https://github.com/avd-ops/avd-landing-zone/issues">Issues</a> &middot; <a href="https://avd-ops.app/workbench/deploy/">Portal</a></p>
 </article>
 <article class="card rm-repo-card" id="avd-hcl" data-layer="build">
 <div class="rm-top"><a href="family/avd-hcl.html">avd-hcl</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Retired (Read-Only)</span></div>

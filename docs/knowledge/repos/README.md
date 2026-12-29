@@ -44,7 +44,7 @@ Optional non-Azure control-plane overlays alongside `Azure/FederalAVD` or your e
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-landing-zone](avd-landing-zone.md) | Maintenance-mode Bicep lab harness, portal, and optional non-Azure `planes/` overlays | Proven | [avd-ops.app/workbench/deploy](https://avd-ops.app/workbench/deploy/) |
+| [avd-landing-zone](avd-landing-zone.md) | Active AI-assisted AVD and Windows 365 landing-zone front door composing pinned `Azure/missionlz`, `Azure/FederalAVD`, and non-Azure `planes/` overlays (ADR 0078) | Proven | [avd-ops.app/workbench/deploy](https://avd-ops.app/workbench/deploy/) |
 | [avd-hcl](avd-hcl.md) | Retired read-only HCL IaC reference (no OpenTofu port; adopt `Azure/FederalAVD` or upstream AVM) | Parked | — |
 
 <!-- more -->

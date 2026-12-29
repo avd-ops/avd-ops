@@ -17,7 +17,7 @@ flowchart TB
   subgraph Deployers["Deployers & Optional Non-Azure Overlays"]
     Fed["Azure/FederalAVD\n(Default Greenfield Deployer)"]
     BYO["Any Existing AVD IaC\n(Brownfield / Terraform / AVM)"]
-    LZ["avd-landing-zone (Maintenance)\nOptional non-Azure planes/ Overlays:\nentra · intune · m365 · power-platform · security"]
+    LZ["avd-landing-zone (Active, ADR 0078)\nAI-assisted front door:\nMissionLZ · FederalAVD · planes/ · Win365"]
   end
 
   Estate[("Any AVD Estate: Azure Subscription, Entra ID, Intune, M365 & Power Platform")]
