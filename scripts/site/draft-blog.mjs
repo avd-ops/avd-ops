@@ -65,15 +65,19 @@ export function listDigestWindows(blogDir = BLOG_DIR) {
   return windows.sort((a, b) => a.end.localeCompare(b.end) || a.filename.localeCompare(b.filename));
 }
 
-export function latestDigestEndDate(blogDir = BLOG_DIR) {
+export function latestDigestEndDate(blogDir = BLOG_DIR, kind = 'weekly-digest') {
   const windows = listDigestWindows(blogDir);
   if (!windows.length) return null;
+  if (kind) {
+    const matching = windows.filter((w) => w.kind === kind);
+    if (matching.length) return matching[matching.length - 1].end;
+  }
   return windows[windows.length - 1].end;
 }
 
 export function defaultDigestRange(now = new Date(), blogDir = BLOG_DIR) {
   const end = defaultDate(now);
-  const prevEnd = latestDigestEndDate(blogDir);
+  const prevEnd = latestDigestEndDate(blogDir, 'weekly-digest');
   if (prevEnd) {
     const start = shiftIsoDate(prevEnd, 1);
     return { start, end, upToDate: start > end, prevEnd };
@@ -208,24 +212,33 @@ async function fetchJson(url, headers) {
   return res.json();
 }
 
-async function fetchPages(baseUrl, headers, opts = {}) {
+export async function fetchPages(baseUrl, headers, opts = {}) {
   const maxPages = typeof opts === 'number' ? opts : (opts.maxPages ?? 3);
   const stopWhen = typeof opts === 'object' && opts !== null ? opts.stopWhen : null;
+  const fetchPage = typeof opts === 'object' && opts !== null && opts.fetchPage ? opts.fetchPage : fetchJson;
   const out = [];
   for (let page = 1; page <= maxPages; page++) {
     const sep = baseUrl.includes('?') ? '&' : '?';
-    const batch = await fetchJson(`${baseUrl}${sep}per_page=100&page=${page}`, headers);
-    if (!Array.isArray(batch) || !batch.length) break;
+    const batch = await fetchPage(`${baseUrl}${sep}per_page=100&page=${page}`, headers);
+    if (!Array.isArray(batch) || !batch.length) return out;
     out.push(...batch);
-    if (batch.length < 100 || (stopWhen && stopWhen(batch))) break;
+    if (batch.length < 100 || (stopWhen && stopWhen(batch))) return out;
   }
-  return out;
+  throw new Error(`${baseUrl}: reached pagination cap (${maxPages} pages) before range boundary`);
 }
 
 export async function collectRangeUpdates({ start, end, repos, headers }) {
   const items = [];
   for (const r of repos) {
-    const releases = await fetchPages(`https://api.github.com/repos/${r.repo}/releases`, headers, { maxPages: 3 });
+    const releases = await fetchPages(`https://api.github.com/repos/${r.repo}/releases`, headers, {
+      maxPages: 10,
+      stopWhen: (batch) => {
+        const dates = batch
+          .filter((rel) => !rel.draft && rel.published_at)
+          .map((rel) => rel.published_at.slice(0, 10));
+        return dates.length > 0 && dates.every((d) => d < start);
+      },
+    });
     for (const rel of releases) {
       if (rel.draft) continue;
       const pub = (rel.published_at || '').slice(0, 10);

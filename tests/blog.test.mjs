@@ -18,6 +18,7 @@ import {
   listDigestWindows,
   latestDigestEndDate,
   defaultDigestRange,
+  fetchPages,
 } from '../scripts/site/draft-blog.mjs';
 import { loadPosts, buildFeedXml, inferAutoTags, inferAutoRepos, formatByline, parseFrontMatter } from '../scripts/site/build-blog.mjs';
 
@@ -306,6 +307,20 @@ test('draft-blog date helpers and contiguous defaultDigestRange handle gaps, cat
       prevEnd: '2026-12-17',
     });
 
+    // Stray daily update past latest weekly digest does not skip uncovered gap days.
+    writeFileSync(
+      join(tmp, '2026-12-20-daily-update.md'),
+      '---\ntitle: "Daily update: 2026-12-20"\ndate: "2026-12-20"\n---\n',
+    );
+    assert.equal(latestDigestEndDate(tmp), '2026-12-17');
+    assert.deepEqual(defaultDigestRange(now, tmp), {
+      start: '2026-12-18',
+      end: '2026-12-28',
+      upToDate: false,
+      prevEnd: '2026-12-17',
+    });
+    rmSync(join(tmp, '2026-12-20-daily-update.md'));
+
     // Prior digest ending yesterday marks upToDate: true.
     writeFileSync(
       join(tmp, '2026-12-28-weekly-digest.md'),
@@ -345,4 +360,23 @@ test('published weekly digests are non-overlapping and contiguous from 2026-11-1
       );
     }
   }
+});
+
+test('fetchPages fails closed when maxPages is exhausted before stopWhen fires', async () => {
+  const fullPage = Array.from({ length: 100 }, (_, i) => ({ id: i }));
+  await assert.rejects(
+    () => fetchPages('https://example.invalid/pulls', {}, { maxPages: 2, fetchPage: async () => fullPage }),
+    /pagination cap \(2 pages\)/,
+  );
+
+  let calls = 0;
+  const stopped = await fetchPages('https://example.invalid/pulls', {}, {
+    maxPages: 2,
+    stopWhen: () => calls === 2,
+    fetchPage: async () => {
+      calls += 1;
+      return fullPage;
+    },
+  });
+  assert.equal(stopped.length, 200);
 });
