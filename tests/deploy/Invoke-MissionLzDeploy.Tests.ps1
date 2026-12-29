@@ -1909,6 +1909,138 @@ Describe 'Wave 2A: Fail-Closed Teardown M.1-M.8, Defender Multi-Plan, NIC/FlowLo
             -ApprovedSubscriptions @($hSub) -Execute -DiscardLastCopy -Unattended -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot
         $tdAfterPause.ExitCode | Should -Be 0
     }
+
+    It 'does not delete unowned NICs in shared RGs inferred only from child ResourceIds while deleting owned NICs in M.3' {
+        $nicDir = Join-Path $script:SuiteTemp 'm3-shared-rg-nics'
+        [void](New-HardenedDirectory -Path $nicDir)
+        $cfg = New-BaseMlzConfig
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $nicDir
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+        $hSub = $script:SubHub
+        $sharedRg = 'rg-shared-net'
+        $createdRg = 'rg-mlz01-hub'
+        $hubVnetId = "/subscriptions/$hSub/resourceGroups/$sharedRg/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $ownedNicId = "/subscriptions/$hSub/resourceGroups/$sharedRg/providers/Microsoft.Network/networkInterfaces/nic-owned-id"
+        $taggedNicId = "/subscriptions/$hSub/resourceGroups/$sharedRg/providers/Microsoft.Network/networkInterfaces/nic-owned-tag"
+        $unownedSharedNicId = "/subscriptions/$hSub/resourceGroups/$sharedRg/providers/Microsoft.Network/networkInterfaces/nic-other-team"
+        $createdRgNicId = "/subscriptions/$hSub/resourceGroups/$createdRg/providers/Microsoft.Network/networkInterfaces/nic-in-created-rg"
+        $foreignInCreatedRgId = "/subscriptions/$hSub/resourceGroups/$createdRg/providers/Microsoft.Network/networkInterfaces/nic-foreign-tag"
+
+        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { [pscustomobject]@{ Verified = $true; Source = 'subscription-tag' } }
+        Mock -ModuleName MissionLzDeploy Get-RecursiveDeploymentResources {
+            # Note: $sharedRg is inferred ONLY via child ResourceIds ($hubVnetId, $ownedNicId), NOT CreatedResourceGroups
+            [pscustomobject]@{
+                ResourceGroups = @($createdRg)
+                ResourceIds    = @($hubVnetId, $ownedNicId)
+            }
+        }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzPrivateDnsVirtualNetworkLink { @() }
+        Mock -ModuleName MissionLzDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{}' } }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceLock { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzVM { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResource { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzDisk { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVault { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzKeyVaultManagedHsm { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzResourceGroup { $null }
+        Mock -ModuleName MissionLzDeploy Remove-AzResourceGroup { }
+        Mock -ModuleName MissionLzDeploy Remove-AzVirtualNetwork { }
+        $deletedNicLog = Join-Path $nicDir 'deleted-nics.txt'
+        [System.IO.File]::WriteAllText($deletedNicLog, '', [System.Text.UTF8Encoding]::new($false))
+        $env:MLZ_TEST_DELETED_NICS_LOG = $deletedNicLog
+        try {
+            Mock -ModuleName MissionLzDeploy Remove-AzNetworkInterface {
+                param($Name)
+                Add-Content -LiteralPath $env:MLZ_TEST_DELETED_NICS_LOG -Value $Name
+            }
+            Mock -ModuleName MissionLzDeploy Get-AzNetworkInterface {
+                param($ResourceGroupName)
+                $gone = @(Get-Content -LiteralPath $env:MLZ_TEST_DELETED_NICS_LOG -ErrorAction SilentlyContinue)
+                if ($ResourceGroupName -eq $sharedRg) {
+                    return @(
+                        [pscustomobject]@{ Name = 'nic-owned-id'; Id = $ownedNicId },
+                        [pscustomobject]@{ Name = 'nic-owned-tag'; Id = $taggedNicId; Tag = @{ 'avdops-lab-run' = 'mlz-lab-01' } },
+                        [pscustomobject]@{ Name = 'nic-other-team'; Id = $unownedSharedNicId }
+                    ) | Where-Object { $gone -notcontains $_.Name }
+                }
+                if ($ResourceGroupName -eq $createdRg) {
+                    return @(
+                        [pscustomobject]@{ Name = 'nic-in-created-rg'; Id = $createdRgNicId },
+                        [pscustomobject]@{ Name = 'nic-foreign-tag'; Id = $foreignInCreatedRgId; Tags = @{ 'avdops-lab-run' = 'other-run-99' } }
+                    ) | Where-Object { $gone -notcontains $_.Name }
+                }
+                return @()
+            }
+
+            $res = Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot
+            $res.ExitCode | Should -Be 0
+            Should -Invoke -ModuleName MissionLzDeploy Remove-AzNetworkInterface -ParameterFilter { $Name -eq 'nic-owned-id' } -Times 1
+            Should -Invoke -ModuleName MissionLzDeploy Remove-AzNetworkInterface -ParameterFilter { $Name -eq 'nic-owned-tag' } -Times 1
+            Should -Invoke -ModuleName MissionLzDeploy Remove-AzNetworkInterface -ParameterFilter { $Name -eq 'nic-in-created-rg' } -Times 1
+            Should -Invoke -ModuleName MissionLzDeploy Remove-AzNetworkInterface -ParameterFilter { $Name -eq 'nic-other-team' } -Times 0
+            Should -Invoke -ModuleName MissionLzDeploy Remove-AzNetworkInterface -ParameterFilter { $Name -eq 'nic-foreign-tag' } -Times 0
+        }
+        finally {
+            Remove-Item Env:MLZ_TEST_DELETED_NICS_LOG -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'fails closed in Invoke-MissionLzPause before deallocating VMs or Azure Firewall when standing pricing is tampered or missing' {
+        $failPauseDir = Join-Path $script:SuiteTemp 'pause-fail-before-dealloc'
+        [void](New-HardenedDirectory -Path $failPauseDir)
+        $hSub = $script:SubHub
+        $vmId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-adds/providers/Microsoft.Compute/virtualMachines/vm-dc-01"
+        $fwId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/azureFirewalls/afw-mlz01"
+        $hubVnetId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $pip1 = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/publicIPAddresses/pip-client-1"
+
+        $cfg = New-BaseMlzConfig
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $failPauseDir -Extra @{
+            ownershipManifest = [ordered]@{ resourceIds = @($vmId, $fwId) }
+        }
+        $ctxs = @{ $hSub = New-MockMlzContext -SubId $hSub }
+
+        $script:DeallocCalled = $false
+        $mockFw = [pscustomobject]@{
+            Name             = 'afw-mlz01'
+            IpConfigurations = @([pscustomobject]@{ Name = 'ipconfig-client'; PrivateIPAddress = '10.0.128.4'; Subnet = [pscustomobject]@{ Id = "$hubVnetId/subnets/AzureFirewallSubnet" }; PublicIPAddress = [pscustomobject]@{ Id = $pip1 } })
+        }
+        $mockFw | Add-Member -MemberType ScriptMethod -Name Deallocate -Value { $script:DeallocCalled = $true }
+        Mock -ModuleName MissionLzDeploy Get-AzFirewall { $mockFw }
+        Mock -ModuleName MissionLzDeploy Set-AzFirewall { }
+        Mock -ModuleName MissionLzDeploy Stop-AzVM { }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+
+        # 1. Tampered lockfile under -ContractRoot fails closed BEFORE Stop-AzVM / Deallocate() / Set-AzFirewall
+        $tamperRoot = Join-Path $failPauseDir 'tamper-croot'
+        [void][System.IO.Directory]::CreateDirectory($tamperRoot)
+        $realDeployDir = Join-Path $script:RepoRoot 'site/deploy'
+        foreach ($fn in @('missionlz-contract.json', 'missionlz-contract.lock.json', 'missionlz-retail-prices.snapshot.json', 'missionlz-retail-prices.lock.json', 'missionlz-config.schema.json', 'missionlz-checkpoint.schema.json', 'caf-binding.schema.json')) {
+            Copy-Item -LiteralPath (Join-Path $realDeployDir $fn) -Destination (Join-Path $tamperRoot $fn)
+        }
+        $snapPath = Join-Path $tamperRoot 'missionlz-retail-prices.snapshot.json'
+        $origSnap = [System.IO.File]::ReadAllText($snapPath)
+        [System.IO.File]::WriteAllText($snapPath, ($origSnap.TrimEnd() + " `n"), [System.Text.UTF8Encoding]::new($false))
+
+        { Invoke-MissionLzPause -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -Unattended -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -ContractRoot $tamperRoot } | Should -Throw '*E_CONTRACT_INTEGRITY*'
+        $script:DeallocCalled | Should -BeFalse
+        Should -Invoke -ModuleName MissionLzDeploy Stop-AzVM -Times 0
+        Should -Invoke -ModuleName MissionLzDeploy Set-AzFirewall -Times 0
+        (Read-DeployJsonSafe -Path $signed.Path).Contains('pausedState') | Should -BeFalse
+
+        # 2. Missing non-deallocated standing meter price (privateEndpoint:Standard) fails closed BEFORE Stop-AzVM / Deallocate()
+        $incompletePricesPath = Join-Path $failPauseDir 'incomplete-prices.json'
+        $snapObj = Read-DeployJsonSafe -Path (Join-Path $realDeployDir 'missionlz-retail-prices.snapshot.json')
+        $snapObj['items'] = @($snapObj['items'] | Where-Object { [string]$_['meterKey'] -ne 'privateEndpoint:Standard' })
+        [System.IO.File]::WriteAllText($incompletePricesPath, ($snapObj | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+
+        { Invoke-MissionLzPause -CheckpointPath $signed.Path -PinnedContexts $ctxs -TenantId $script:TenantId -ApprovedSubscriptions @($hSub) -Unattended -HmacKeyDirectory $script:HmacKeyDir -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot -RetailPricesPath $incompletePricesPath } | Should -Throw '*standing-burn meter*privateEndpoint:Standard*'
+        $script:DeallocCalled | Should -BeFalse
+        Should -Invoke -ModuleName MissionLzDeploy Stop-AzVM -Times 0
+        Should -Invoke -ModuleName MissionLzDeploy Set-AzFirewall -Times 0
+        (Read-DeployJsonSafe -Path $signed.Path).Contains('pausedState') | Should -BeFalse
+    }
 }
 
 Describe 'Wave 2A: -ContractRoot Dual-Layout, Lockfile Verification, Help Parity & $0 Child-pwsh CLI' {
@@ -1966,6 +2098,16 @@ Describe 'Wave 2A: -ContractRoot Dual-Layout, Lockfile Verification, Help Parity
         Copy-Item -LiteralPath $flatRoot -Destination $noLockDir -Recurse
         Remove-Item -LiteralPath (Join-Path $noLockDir 'missionlz-retail-prices.lock.json') -Force
         { Get-MissionLzContract -ContractRoot $noLockDir } | Should -Throw '*E_CONTRACT_INTEGRITY*'
+
+        # Mid-process tampering after initial cached load still fails closed without -ForceReload
+        $midTamperDir = Join-Path $script:SuiteTemp 'croot-mid-tamper'
+        Copy-Item -LiteralPath $flatRoot -Destination $midTamperDir -Recurse
+        $cachedLoad = Get-MissionLzContract -ContractRoot $midTamperDir
+        $cachedLoad.Contract['schema'] | Should -Be 'avdops-missionlz-contract/v1'
+        $midSnap = Join-Path $midTamperDir 'missionlz-retail-prices.snapshot.json'
+        $midSnapOrig = [System.IO.File]::ReadAllText($midSnap)
+        [System.IO.File]::WriteAllText($midSnap, ($midSnapOrig.TrimEnd() + " `n"), [System.Text.UTF8Encoding]::new($false))
+        { Get-MissionLzContract -ContractRoot $midTamperDir } | Should -Throw '*E_CONTRACT_INTEGRITY*'
     }
 
     It 'runs $0 child pwsh Invoke-MissionLzDeploy.ps1 -EstimateOnly with -ContractRoot and -LivePricing on usgovarizona, and passes Check-PsHelpParity.ps1' {

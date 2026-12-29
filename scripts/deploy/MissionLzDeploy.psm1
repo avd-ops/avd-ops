@@ -177,6 +177,8 @@ function Get-MlzFedRootSplat {
     return $splat
 }
 
+$script:CachedMlzContractBundle = $null
+
 function Get-MissionLzContract {
     [CmdletBinding()]
     param(
@@ -184,7 +186,8 @@ function Get-MissionLzContract {
         [string]$ContractRoot,
         [string]$ContractPath,
         [string]$RetailPricesPath,
-        [string]$SnapshotPath
+        [string]$SnapshotPath,
+        [switch]$ForceReload
     )
 
     $layout = Resolve-MlzContractLayout -RepoRoot $RepoRoot -ContractRoot $ContractRoot
@@ -198,7 +201,7 @@ function Get-MissionLzContract {
 
     $cPath = if (-not [string]::IsNullOrWhiteSpace($ContractPath)) { [System.IO.Path]::GetFullPath($ContractPath) } else { $defaultCPath }
     $pPath = if (-not [string]::IsNullOrWhiteSpace($RetailPricesPath)) { [System.IO.Path]::GetFullPath($RetailPricesPath) } else { $defaultPPath }
-    $sPath = if (-not [string]::IsNullOrWhiteSpace($SnapshotPath)) { $SnapshotPath } else { Join-Path $deployDir 'missionlz-schema-snapshot.json' }
+    $sPath = if (-not [string]::IsNullOrWhiteSpace($SnapshotPath)) { [System.IO.Path]::GetFullPath($SnapshotPath) } else { Join-Path $deployDir 'missionlz-schema-snapshot.json' }
     $cfgSchemaPath = Join-Path $deployDir 'missionlz-config.schema.json'
     $cpSchemaPath = Join-Path $deployDir 'missionlz-checkpoint.schema.json'
     $cafSchemaPath = Join-Path $deployDir 'caf-binding.schema.json'
@@ -222,6 +225,25 @@ function Get-MissionLzContract {
         }
     }
 
+    # Reparse-point check on all referenced files BEFORE checking cache
+    $stampParts = [System.Collections.Generic.List[string]]::new()
+    foreach ($fp in @($cPath, $pPath, $sPath, $cfgSchemaPath, $cpSchemaPath, $cafSchemaPath)) {
+        if (Test-Path -LiteralPath $fp -PathType Leaf) {
+            $fi = Get-Item -LiteralPath $fp -Force
+            if ($fi.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                throw "E_CONTRACT_INTEGRITY: refusing symlink/reparse point contract/schema file '$fp'."
+            }
+            $stampParts.Add("${fp}:$($fi.LastWriteTimeUtc.Ticks):$($fi.Length)")
+        }
+        else {
+            $stampParts.Add("${fp}:missing")
+        }
+    }
+    $cacheKey = "$deployDir|$($stampParts -join '|')"
+    if (-not $ForceReload -and $null -ne $script:CachedMlzContractBundle -and $script:CachedMlzContractBundle.PSObject.Properties['CacheKey'] -and [string]::Equals([string]$script:CachedMlzContractBundle.CacheKey, $cacheKey, $pathCmp)) {
+        return $script:CachedMlzContractBundle
+    }
+
     $contract = if (Test-Path -LiteralPath $cPath -PathType Leaf) { Read-DeployJsonSafe -Path $cPath -MaxDepth 24 } else { $null }
     $retailPrices = if (Test-Path -LiteralPath $pPath -PathType Leaf) { Read-DeployJsonSafe -Path $pPath -MaxDepth 24 } else { $null }
     $snapshot = if (Test-Path -LiteralPath $sPath -PathType Leaf) { Read-DeployJsonSafe -Path $sPath -MaxDepth 24 } else { $null }
@@ -229,10 +251,11 @@ function Get-MissionLzContract {
     $cpSchema = if (Test-Path -LiteralPath $cpSchemaPath -PathType Leaf) { Read-DeployJsonSafe -Path $cpSchemaPath -MaxDepth 24 } else { $null }
     $cafSchema = if (Test-Path -LiteralPath $cafSchemaPath -PathType Leaf) { Read-DeployJsonSafe -Path $cafSchemaPath -MaxDepth 24 } else { $null }
 
-    return [pscustomobject]@{
+    $bundle = [pscustomobject]@{
         RepoRoot         = $root
         ContractRoot     = $ContractRoot
         DeployDir        = $deployDir
+        CacheKey         = $cacheKey
         Contract         = $contract
         RetailPrices     = $retailPrices
         Snapshot         = $snapshot
@@ -240,6 +263,8 @@ function Get-MissionLzContract {
         CheckpointSchema = $cpSchema
         CafBindingSchema = $cafSchema
     }
+    $script:CachedMlzContractBundle = $bundle
+    return $bundle
 }
 
 #endregion
@@ -3915,6 +3940,37 @@ function Invoke-MissionLzPause {
         }
     }
 
+    # Compute paused standing burn BEFORE mutating Azure resources or checkpoint (fail closed on pricing/lockfile/missing-meter errors)
+    $standingHourly = [decimal]0
+    $standingMonthly = [decimal]0
+    $mlzBundle = Get-MissionLzContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot -RetailPricesPath $RetailPricesPath
+    $aggByMeter = @{}
+    if ($null -ne $mlzBundle.Contract -and $mlzBundle.Contract.Contains('meterDefinitions') -and $null -ne $mlzBundle.Contract['meterDefinitions']) {
+        foreach ($md in @($mlzBundle.Contract['meterDefinitions'])) {
+            if ($null -ne $md -and $md.Contains('meterKey') -and $md.Contains('billingAggregation')) {
+                $aggByMeter[[string]$md['meterKey']] = [string]$md['billingAggregation']
+            }
+        }
+    }
+    $fullEst = Get-MissionLzCostEstimate -Config $cfg -LivePricing:$LivePricing -Unattended:$Unattended -NowUtc $NowUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot -RetailPricesPath $RetailPricesPath
+    foreach ($li in @($fullEst['lineItems'])) {
+        $mk = [string]$li['meterKey']
+        if ($mk.StartsWith('firewall:') -or $mk.StartsWith('vm:') -or $mk.StartsWith('cmkTempVm:') -or $mk -eq 'nva:DataProcessed') { continue }
+        if ([bool]$li['missing']) {
+            throw "Refusing to pause: standing-burn meter '$mk' is missing pricing (cannot compute pausedStandingMonthlyUsd)."
+        }
+        $unitStr = [string]$li['unit']
+        $agg = if ($aggByMeter.ContainsKey($mk)) { $aggByMeter[$mk] } else { '' }
+        if ($unitStr -eq '1 Hour') {
+            $hr = [decimal]$li['unitPriceUsd'] * [decimal]$li['quantity']
+            $standingHourly += $hr
+            $standingMonthly += ($hr * [decimal]744)
+        }
+        elseif ($agg -eq 'fixedMonthly' -or $mk -in @('privateDnsZone:Zone', 'keyVault:HsmKey', 'disk:P10_LRS', 'storage:LRS', 'storage:GRS') -or $unitStr -in @('1/Month', '1 GB/Month', '1')) {
+            $standingMonthly += ([decimal]$li['unitPriceUsd'] * [decimal]$li['quantity'])
+        }
+    }
+
     # Capture ALL ipConfigurations (primary + additionalFwPipCount 0..10) + managementIpConfiguration BEFORE Deallocate()
     $capturedIpConfigs = [System.Collections.Generic.List[object]]::new()
     $priorClientIp = [string]$hub['nvaIpAddress']
@@ -3979,39 +4035,6 @@ function Invoke-MissionLzPause {
     [void](Set-AzFirewall -AzureFirewall $azfw -DefaultProfile $hubCtx -ErrorAction Stop)
     $ps['wasDeallocated'] = $true
 
-    # Compute paused standing burn (excluding deallocated AzFW + VMs, including fixed monthly standing meters)
-    $standingHourly = [decimal]0
-    $standingMonthly = [decimal]0
-    try {
-        $mlzBundle = Get-MissionLzContract -RepoRoot $RepoRoot -ContractRoot $ContractRoot -RetailPricesPath $RetailPricesPath
-        $aggByMeter = @{}
-        if ($null -ne $mlzBundle.Contract -and $mlzBundle.Contract.Contains('meterDefinitions') -and $null -ne $mlzBundle.Contract['meterDefinitions']) {
-            foreach ($md in @($mlzBundle.Contract['meterDefinitions'])) {
-                if ($null -ne $md -and $md.Contains('meterKey') -and $md.Contains('billingAggregation')) {
-                    $aggByMeter[[string]$md['meterKey']] = [string]$md['billingAggregation']
-                }
-            }
-        }
-        $fullEst = Get-MissionLzCostEstimate -Config $cfg -LivePricing:$LivePricing -Unattended:$Unattended -NowUtc $NowUtc -RepoRoot $RepoRoot -ContractRoot $ContractRoot -RetailPricesPath $RetailPricesPath
-        foreach ($li in @($fullEst['lineItems'])) {
-            if ([bool]$li['missing']) { continue }
-            $mk = [string]$li['meterKey']
-            if ($mk.StartsWith('firewall:') -or $mk.StartsWith('vm:') -or $mk.StartsWith('cmkTempVm:') -or $mk -eq 'nva:DataProcessed') { continue }
-            $unitStr = [string]$li['unit']
-            $agg = if ($aggByMeter.ContainsKey($mk)) { $aggByMeter[$mk] } else { '' }
-            if ($unitStr -eq '1 Hour') {
-                $hr = [decimal]$li['unitPriceUsd'] * [decimal]$li['quantity']
-                $standingHourly += $hr
-                $standingMonthly += ($hr * [decimal]744)
-            }
-            elseif ($agg -eq 'fixedMonthly' -or $mk -in @('privateDnsZone:Zone', 'keyVault:HsmKey', 'disk:P10_LRS', 'storage:LRS', 'storage:GRS') -or $unitStr -in @('1/Month', '1 GB/Month', '1')) {
-                $standingMonthly += ([decimal]$li['unitPriceUsd'] * [decimal]$li['quantity'])
-            }
-        }
-    }
-    catch {
-        Write-Warning "Paused standing burn calculation unavailable: $($_.Exception.Message)"
-    }
     $ps['pausedStandingHourlyUsd'] = [math]::Round($standingHourly, 4)
     $ps['pausedStandingMonthlyUsd'] = [math]::Round($standingMonthly, 2)
     $ps['pausePhase'] = 'paused'
@@ -4209,6 +4232,8 @@ function Invoke-MissionLzTeardown {
     $ownedRgs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $ownedSubRgPairs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $bareOwnedRgs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $createdSubRgPairs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $bareCreatedRgs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $ownedVnets = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $deploymentNames = [System.Collections.Generic.List[string]]::new()
 
@@ -4260,16 +4285,21 @@ function Invoke-MissionLzTeardown {
                         if ($rgs -match '\A/subscriptions/([^/]+)/resourceGroups/([^/]+)\z') {
                             if ($Matches[2] -ine 'NetworkWatcherRG') {
                                 [void]$ownedRgs.Add($Matches[2])
-                                [void]$ownedSubRgPairs.Add("$($Matches[1].ToLowerInvariant()):$($Matches[2].ToLowerInvariant())")
+                                $pair = "$($Matches[1].ToLowerInvariant()):$($Matches[2].ToLowerInvariant())"
+                                [void]$ownedSubRgPairs.Add($pair)
+                                [void]$createdSubRgPairs.Add($pair)
                             }
                         }
                         elseif (-not [string]::IsNullOrWhiteSpace($rgs) -and $rgs -ine 'NetworkWatcherRG') {
                             [void]$ownedRgs.Add($rgs)
                             if ($subs.IsSingleSub) {
-                                [void]$ownedSubRgPairs.Add("$($subs.Hub.ToLowerInvariant()):$($rgs.ToLowerInvariant())")
+                                $pair = "$($subs.Hub.ToLowerInvariant()):$($rgs.ToLowerInvariant())"
+                                [void]$ownedSubRgPairs.Add($pair)
+                                [void]$createdSubRgPairs.Add($pair)
                             }
                             else {
                                 [void]$bareOwnedRgs.Add($rgs)
+                                [void]$bareCreatedRgs.Add($rgs)
                             }
                         }
                     }
@@ -4724,13 +4754,26 @@ function Invoke-MissionLzTeardown {
 
                 try {
                     $nics = @(Get-AzNetworkInterface -ResourceGroupName $rg -DefaultProfile $sCtx -ErrorAction Stop)
+                    $pairKey = "$($subId.ToLowerInvariant()):$($rg.ToLowerInvariant())"
+                    $isCreatedRgHere = $createdSubRgPairs.Contains($pairKey) -or ($bareCreatedRgs.Contains($rg) -and (& $isRgOwnedInSub $subId $rg $sCtx))
                     foreach ($nic in $nics) {
                         if ($null -eq $nic) { continue }
+                        $nicName = [string]$nic.Name
+                        $nicId = if ($nic.PSObject.Properties['Id'] -and -not [string]::IsNullOrWhiteSpace([string]$nic.Id)) {
+                            [string]$nic.Id
+                        } else {
+                            "/subscriptions/$subId/resourceGroups/$rg/providers/Microsoft.Network/networkInterfaces/$nicName"
+                        }
+                        $nicRunTag = & $getMlzTagValue $nic 'avdops-lab-run'
+                        $isOwnedById = $ownedResourceIds.Contains($nicId)
+                        $isOwnedByTag = $isLab -and -not [string]::IsNullOrWhiteSpace($labRunId) -and ($nicRunTag -ceq $labRunId)
+                        $isOwnedByCreatedRg = $isCreatedRgHere -and ([string]::IsNullOrWhiteSpace($nicRunTag) -or (-not [string]::IsNullOrWhiteSpace($labRunId) -and ($nicRunTag -ceq $labRunId)))
+                        if (-not ($isOwnedById -or $isOwnedByTag -or $isOwnedByCreatedRg)) { continue }
                         try {
-                            [void](Remove-AzNetworkInterface -ResourceGroupName $rg -Name ([string]$nic.Name) -Force -DefaultProfile $sCtx -ErrorAction Stop)
+                            [void](Remove-AzNetworkInterface -ResourceGroupName $rg -Name $nicName -Force -DefaultProfile $sCtx -ErrorAction Stop)
                         }
                         catch {
-                            if ($_.Exception.Message -notmatch $notFoundRx) { $m3Failures.Add("Remove-AzNetworkInterface ($rg/$($nic.Name)): $($_.Exception.Message)") }
+                            if ($_.Exception.Message -notmatch $notFoundRx) { $m3Failures.Add("Remove-AzNetworkInterface ($rg/$nicName): $($_.Exception.Message)") }
                         }
                     }
                 }
@@ -5132,6 +5175,8 @@ function Invoke-MissionLzTeardown {
                 continue
             }
             if (-not $rgOwnedHere) { continue }
+            $pairKey = "$($subId.ToLowerInvariant()):$($rg.ToLowerInvariant())"
+            $isCreatedRgHere = $createdSubRgPairs.Contains($pairKey) -or ($bareCreatedRgs.Contains($rg) -and $rgOwnedHere)
             foreach ($rgCheck in @(
                 @{ Name = 'Get-AzVM'; Fn = { Get-AzVM -ResourceGroupName $rg -DefaultProfile $sCtx -ErrorAction Stop }; Prop = 'Id' },
                 @{ Name = 'Get-AzNetworkInterface'; Fn = { Get-AzNetworkInterface -ResourceGroupName $rg -DefaultProfile $sCtx -ErrorAction Stop }; Prop = 'Id' },
@@ -5143,6 +5188,13 @@ function Invoke-MissionLzTeardown {
                         $tagVal = & $getMlzTagValue $it 'avdops-lab-run'
                         if ($null -ne $tagVal -and -not [string]::IsNullOrWhiteSpace($labRunId) -and $tagVal -cne $labRunId) { continue }
                         $itId = if ($it.PSObject.Properties[$rgCheck.Prop] -and -not [string]::IsNullOrWhiteSpace([string]$it.($rgCheck.Prop))) { [string]$it.($rgCheck.Prop) } elseif ($it.PSObject.Properties['ResourceId'] -and -not [string]::IsNullOrWhiteSpace([string]$it.ResourceId)) { [string]$it.ResourceId } elseif ($it.PSObject.Properties['Name']) { "/subscriptions/$subId/resourceGroups/$rg/$($rgCheck.Name)/$($it.Name)" } else { '' }
+                        if ($rgCheck.Name -eq 'Get-AzNetworkInterface') {
+                            $nicSweepId = if (-not [string]::IsNullOrWhiteSpace($itId)) { $itId } elseif ($it.PSObject.Properties['Name']) { "/subscriptions/$subId/resourceGroups/$rg/providers/Microsoft.Network/networkInterfaces/$($it.Name)" } else { '' }
+                            $isNicOwnedById = -not [string]::IsNullOrWhiteSpace($nicSweepId) -and $ownedResourceIds.Contains($nicSweepId)
+                            $isNicOwnedByTag = $isLab -and -not [string]::IsNullOrWhiteSpace($labRunId) -and ($tagVal -ceq $labRunId)
+                            $isNicOwnedByCreatedRg = $isCreatedRgHere -and ([string]::IsNullOrWhiteSpace($tagVal) -or (-not [string]::IsNullOrWhiteSpace($labRunId) -and ($tagVal -ceq $labRunId)))
+                            if (-not ($isNicOwnedById -or $isNicOwnedByTag -or $isNicOwnedByCreatedRg)) { continue }
+                        }
                         if (-not [string]::IsNullOrWhiteSpace($itId)) {
                             & $addUnexpected $itId
                         }

@@ -569,10 +569,6 @@ function Get-DeployContract {
 
     $layout = Resolve-DeployContractLayout -RepoRoot $RepoRoot -ContractRoot $ContractRoot
     $deployDir = $layout.DeployDir
-    $cmpMode = if ($IsWindows) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
-    if (-not $ForceReload -and $null -ne $script:CachedContractBundle -and $script:CachedContractBundle.PSObject.Properties['DeployDir'] -and [string]::Equals([string]$script:CachedContractBundle.DeployDir, $deployDir, $cmpMode)) {
-        return $script:CachedContractBundle
-    }
 
     $contractPath = Join-Path $deployDir 'deploy-contract.json'
     $contractLockPath = Join-Path $deployDir 'deploy-contract.lock.json'
@@ -588,7 +584,18 @@ function Get-DeployContract {
     Assert-DeployJsonLockValid -TargetPath $pricesPath -LockPath $pricesLockPath -BaseDirectory $layout.RootPath -Purpose 'E_PRICING_INTEGRITY'
 
     foreach ($reqFile in @($configSchemaPath, $checkpointSchemaPath, $handoffSchemaPath, $snapshotPath)) {
+        if (-not (Test-Path -LiteralPath $reqFile -PathType Leaf)) {
+            throw "E_CONTRACT_INTEGRITY: required contract/schema file missing: '$reqFile'."
+        }
         Assert-NoReparsePointInSubtree -BasePath $layout.RootPath -TargetPath $reqFile
+    }
+    if (Test-Path -LiteralPath $byoHandoffSchemaPath) {
+        Assert-NoReparsePointInSubtree -BasePath $layout.RootPath -TargetPath $byoHandoffSchemaPath
+    }
+
+    $cmpMode = if ($IsWindows) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+    if (-not $ForceReload -and $null -ne $script:CachedContractBundle -and $script:CachedContractBundle.PSObject.Properties['DeployDir'] -and [string]::Equals([string]$script:CachedContractBundle.DeployDir, $deployDir, $cmpMode)) {
+        return $script:CachedContractBundle
     }
 
     $contract = Read-DeployJsonSafe -Path $contractPath
@@ -596,7 +603,6 @@ function Get-DeployContract {
     $checkpointSchema = Read-DeployJsonSafe -Path $checkpointSchemaPath
     $handoffSchema = Read-DeployJsonSafe -Path $handoffSchemaPath
     $byoHandoffSchema = if (Test-Path -LiteralPath $byoHandoffSchemaPath -PathType Leaf) {
-        Assert-NoReparsePointInSubtree -BasePath $layout.RootPath -TargetPath $byoHandoffSchemaPath
         Read-DeployJsonSafe -Path $byoHandoffSchemaPath
     }
     else {

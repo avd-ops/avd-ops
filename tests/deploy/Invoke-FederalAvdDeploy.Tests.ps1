@@ -5286,5 +5286,28 @@ Describe 'Wave 2A: -ContractRoot Dual-Layout Resolution & Fail-Closed SHA-256 Lo
             { Get-DeployContract -ContractRoot $linkDir -ForceReload } | Should -Throw '*reparse*'
             { Get-ProbeContract -ContractRoot $linkDir -ForceReload } | Should -Throw '*reparse*'
         }
+
+        # 8. Post-cache disk tamper fails closed on next Get-DeployContract call WITHOUT -ForceReload
+        $cachedTamperRoot = Join-Path $script:CrTemp 'neg-cached-tamper'
+        New-TestContractRoot -RootDir $cachedTamperRoot -Layout 'flat'
+        $warmBundle = Get-DeployContract -ContractRoot $cachedTamperRoot -ForceReload
+        $warmBundle.ContractLayout | Should -Be 'flat'
+        $cachedLockPath = Join-Path $cachedTamperRoot 'deploy-contract.lock.json'
+        $cachedLockDoc = Read-DeployJsonSafe -Path $cachedLockPath
+        $cachedLockDoc['rawLfSha256'] = 'sha256:' + ('f' * 64)
+        [System.IO.File]::WriteAllText($cachedLockPath, ((($cachedLockDoc | ConvertTo-Json -Depth 4) -replace "`r`n", "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+        { Get-DeployContract -ContractRoot $cachedTamperRoot } | Should -Throw '*rawLfSha256 mismatch*'
+
+        $cachedPriceTamperRoot = Join-Path $script:CrTemp 'neg-cached-price-tamper'
+        New-TestContractRoot -RootDir $cachedPriceTamperRoot -Layout 'flat'
+        $warmPriceBundle = Get-DeployContract -ContractRoot $cachedPriceTamperRoot -ForceReload
+        $warmPriceBundle.ContractLayout | Should -Be 'flat'
+        $cachedPriceTarget = Join-Path $cachedPriceTamperRoot 'retail-prices.snapshot.json'
+        $origPriceText = [System.IO.File]::ReadAllText($cachedPriceTarget, [System.Text.UTF8Encoding]::new($false))
+        [System.IO.File]::WriteAllText($cachedPriceTarget, ($origPriceText + ' '), [System.Text.UTF8Encoding]::new($false))
+        { Get-DeployContract -ContractRoot $cachedPriceTamperRoot } | Should -Throw '*E_PRICING_INTEGRITY*'
+
+        # Restore default cache cleanly
+        [void](Get-DeployContract -RepoRoot $script:RepoRoot -ForceReload)
     }
 }
