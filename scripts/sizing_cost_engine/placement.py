@@ -372,6 +372,13 @@ def _pareto_dominates(a: dict[str, Any], b: dict[str, Any]) -> bool:
     return weakly_better and strictly_better
 
 
+def _is_ux_gate_blocked(cand: dict[str, Any]) -> bool:
+    ux = cand.get("uxGate")
+    if not isinstance(ux, dict):
+        return False
+    return ux.get("uxGateBlocked") is True or ux.get("downsizeStatus") == "deferred-pending-ux-fix"
+
+
 def select_stage3_pareto_and_recommendation(
     candidates: list[dict[str, Any]],
     *,
@@ -382,20 +389,35 @@ def select_stage3_pareto_and_recommendation(
 ) -> dict[str, Any]:
     """Stage 3: 4D Pareto frontier (zero composite score), deterministic tie-break, callouts."""
     for cand in candidates:
-        if cand.get("recurringMonthlyTco") is None:
+        if cand.get("recurringMonthlyTco") is None or _is_ux_gate_blocked(cand):
             cand["isParetoOptimal"] = False
             continue
         dominated = any(
-            _pareto_dominates(other, cand) for other in candidates if other is not cand
+            _pareto_dominates(other, cand)
+            for other in candidates
+            if other is not cand and not _is_ux_gate_blocked(other)
         )
         cand["isParetoOptimal"] = not dominated
 
     priced = [
         c
         for c in candidates
-        if c.get("status") == "priced" and c.get("recurringMonthlyTco") is not None
+        if c.get("status") == "priced"
+        and c.get("recurringMonthlyTco") is not None
+        and not _is_ux_gate_blocked(c)
     ]
-    unpriced = [c for c in candidates if c not in priced]
+    ux_blocked = [
+        c
+        for c in candidates
+        if c.get("status") == "priced"
+        and c.get("recurringMonthlyTco") is not None
+        and _is_ux_gate_blocked(c)
+    ]
+    unpriced = [
+        c
+        for c in candidates
+        if c.get("status") != "priced" or c.get("recurringMonthlyTco") is None
+    ]
 
     def _tie_key(c: dict[str, Any]) -> tuple[Any, ...]:
         return (
@@ -412,8 +434,13 @@ def select_stage3_pareto_and_recommendation(
         return {
             "primaryCandidateId": None,
             "primaryStatus": "quote-required-only",
-            "rationale": "no-fully-priced-feasible-candidates",
-            "runnerUpCandidateIds": [c["candidateId"] for c in unpriced],
+            "rationale": (
+                "deferred-pending-ux-fix"
+                if ux_blocked
+                else "no-fully-priced-feasible-candidates"
+            ),
+            "runnerUpCandidateIds": [c["candidateId"] for c in ux_blocked]
+            + [c["candidateId"] for c in unpriced],
             "runnerUpSimplicityCallouts": [],
             "quoteRequiredAlternatives": [
                 _format_quote_alternative(
@@ -466,7 +493,11 @@ def select_stage3_pareto_and_recommendation(
                         }
                     )
 
-    runner_up_ids = [c["candidateId"] for c in priced[1:4]] + [c["candidateId"] for c in unpriced]
+    runner_up_ids = (
+        [c["candidateId"] for c in priced[1:4]]
+        + [c["candidateId"] for c in ux_blocked]
+        + [c["candidateId"] for c in unpriced]
+    )
     quote_alts = [
         _format_quote_alternative(
             c,

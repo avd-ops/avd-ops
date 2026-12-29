@@ -1275,6 +1275,53 @@ class TestEndToEndAndCli(unittest.TestCase):
             self.assertRegex(plan["planFingerprint"], r"^sha256:[0-9a-f]{64}$")
             self.assertEqual(len(plan["cohorts"]), 1)
 
+    def test_stage3_excludes_ux_blocked_candidates(self) -> None:
+        blocked = {
+            "candidateId": "avd-pooled:Standard_D4as_v5",
+            "target": "avd-pooled",
+            "status": "priced",
+            "opsOverheadTier": "azure-iaas-managed",
+            "uxIsolationFitRank": 1,
+            "sovereignFitRank": 1,
+            "sizing": {"sku": "Standard_D4as_v5", "densityBasis": "prior"},
+            "recurringMonthlyTco": 100.0,
+            "uxGate": {
+                "uxGateBlocked": True,
+                "uxBlockReasons": ["memory-tight"],
+                "remediationActions": ["Increase RAM headroom"],
+                "downsizeStatus": "deferred-pending-ux-fix",
+            },
+        }
+        unblocked = {
+            "candidateId": "avd-pooled:Standard_D8as_v5",
+            "target": "avd-pooled",
+            "status": "priced",
+            "opsOverheadTier": "azure-iaas-managed",
+            "uxIsolationFitRank": 1,
+            "sovereignFitRank": 1,
+            "sizing": {"sku": "Standard_D8as_v5", "densityBasis": "prior"},
+            "recurringMonthlyTco": 180.0,
+            "uxGate": {
+                "uxGateBlocked": False,
+                "uxBlockReasons": [],
+                "remediationActions": [],
+                "downsizeStatus": "allowed",
+            },
+        }
+        rec = select_stage3_pareto_and_recommendation([blocked, unblocked], user_count=20)
+        self.assertEqual(rec["primaryCandidateId"], "avd-pooled:Standard_D8as_v5")
+        self.assertEqual(rec["primaryStatus"], "priced")
+        self.assertFalse(blocked["isParetoOptimal"])
+        self.assertTrue(unblocked["isParetoOptimal"])
+        self.assertIn("avd-pooled:Standard_D4as_v5", rec["runnerUpCandidateIds"])
+
+        rec_all_blocked = select_stage3_pareto_and_recommendation([copy.deepcopy(blocked)], user_count=20)
+        self.assertIsNone(rec_all_blocked["primaryCandidateId"])
+        self.assertEqual(rec_all_blocked["primaryStatus"], "quote-required-only")
+        self.assertEqual(rec_all_blocked["rationale"], "deferred-pending-ux-fix")
+        self.assertEqual(rec_all_blocked["runnerUpCandidateIds"], ["avd-pooled:Standard_D4as_v5"])
+        self.assertEqual(rec_all_blocked["quoteRequiredAlternatives"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

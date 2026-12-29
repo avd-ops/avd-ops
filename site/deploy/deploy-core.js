@@ -5687,6 +5687,18 @@ jobs:
           }
         }
 
+        if (!customOverrides && cm && cm.models) {
+          for (const rowKey of ['payg', 'sp1y', 'sp3y', 'ri1y', 'ri3y']) {
+            const row = cm.models[rowKey];
+            if (!row || row.status === 'priced') continue;
+            for (const costField of ['effectiveHourlyUsd', 'commitmentHourlyUsd', 'monthlyUsd', 'annualUsd', 'partialMinActiveCommitmentMonthlyUsd']) {
+              if (typeof row[costField] === 'number') {
+                throw new WorkloadPlanError(`Forged cost model row: candidate "${cand.candidateId}" on cohort[${ci}] has non-priced status "${row.status}" with numeric "${costField}" on "${rowKey}".`);
+              }
+            }
+          }
+        }
+
         if (!customOverrides && sku && regionData && regionData.vms && Object.prototype.hasOwnProperty.call(regionData.vms, sku)) {
           const vmSpec = regionData.vms[sku];
           if (assertsPaygPriced) {
@@ -5710,7 +5722,7 @@ jobs:
           }
         }
 
-        if (!customOverrides && sku && paygRow && paygRow.status === 'priced') {
+        if (!customOverrides && sku && paygRow && assertsPaygPriced) {
           const verifiedRate = lookupVerifiedHourlyRate(sku, cm.computeMeterName, regionData, retailPrices, cloudKey, plan.region);
           if (verifiedRate !== null) {
             if (typeof paygRow.effectiveHourlyUsd === 'number' && paygRow.effectiveHourlyUsd + 0.0001 < roundUnitHour(verifiedRate)) {

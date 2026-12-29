@@ -165,6 +165,7 @@
       workloadPlan: null,
       workloadPlanMeta: null,
       workloadPlanComputeMeter: null,
+      selectedWorkloadSeedIndex: null,
       cafOrgBinding: null,
       cafStampBinding: null,
       config: {
@@ -1586,6 +1587,8 @@
       const badgesEl = $('workload-plan-badges');
       const kv = $('workload-plan-kv');
       const cohortsEl = $('workload-plan-cohorts');
+      const seedWrap = $('workload-plan-seed-wrap');
+      const seedSelect = $('workload-plan-seed-select');
       const applyBtn = $('workload-plan-apply');
       if (!preview) return;
       const plan = state.workloadPlan;
@@ -1595,10 +1598,17 @@
         if (badgesEl) clearEl(badgesEl);
         if (kv) clearEl(kv);
         if (cohortsEl) clearEl(cohortsEl);
+        if (seedSelect) {
+          clearEl(seedSelect);
+          seedSelect.value = '';
+        }
+        if (seedWrap) seedWrap.classList.add('hidden');
+        state.selectedWorkloadSeedIndex = null;
         if (applyBtn) applyBtn.disabled = true;
         return;
       }
       preview.classList.remove('hidden');
+      const seedCohorts = (plan.cohorts || []).filter((c) => c.handoff && c.handoff.type === 'deploy-config-seed');
       if (badgesEl) {
         clearEl(badgesEl);
         if (plan.customOverridesApplied || plan.exportable === false) {
@@ -1607,8 +1617,16 @@
         if (meta && meta.stalePriceSnapshot) {
           badgesEl.appendChild(makeEl('span', { class: 'pill warn-pill' }, 'stale_price_snapshot (pricing guard: unknown)'));
         }
+        if (seedCohorts.length > 1) {
+          badgesEl.appendChild(makeEl('span', { class: 'pill warn-pill' }, `Multiple IaaS seeds (${seedCohorts.length} cohorts) - select one cohort to apply (1 host pool per run)`));
+        }
         badgesEl.appendChild(makeEl('span', { class: plan.exportMode === 'local-attach' ? 'pill bad' : 'pill good' }, `exportMode: ${plan.exportMode}`));
       }
+      const ceilingLabel = !meta || !meta.recomputedEstimates || meta.recomputedEstimates.length === 0
+        ? 'n/a (non-IaaS or no seed)'
+        : (meta.stalePriceSnapshot || typeof meta.recomputedCeilingUsd !== 'number'
+            ? 'unknown (stale)'
+            : `$${meta.recomputedCeilingUsd.toFixed(2)}`);
       if (kv) {
         clearEl(kv);
         const rows = [
@@ -1617,7 +1635,7 @@
           ['Pricing basis', plan.pricingBasis],
           ['Small cohorts suppressed (k < 10)', String(Boolean(plan.hasSuppressedSmallCohorts))],
           ['Plan fingerprint', plan.planFingerprint],
-          ['Verified Step 2 ceiling (744h recomputed)', meta && meta.recomputedEstimates && meta.recomputedEstimates.length > 0 ? `$${meta.recomputedCeilingUsd.toFixed(2)}` : 'n/a (non-IaaS or no seed)'],
+          ['Verified Step 2 ceiling (744h recomputed)', ceilingLabel],
         ];
         for (const [k, v] of rows) {
           const box = makeEl('div', { class: 'kv-item' });
@@ -1626,17 +1644,39 @@
           kv.appendChild(box);
         }
       }
-      let hasSeed = false;
       if (cohortsEl) {
         clearEl(cohortsEl);
         for (const c of (plan.cohorts || [])) {
           const hType = c.handoff ? c.handoff.type : 'unknown';
-          if (hType === 'deploy-config-seed') hasSeed = true;
           const recId = c.recommendation ? (c.recommendation.primaryCandidateId || 'none') : 'none';
           cohortsEl.appendChild(makeEl('li', null, `${c.cohortId || 'cohort'} (${c.personaId}) -> ${recId} [${hType}]`));
         }
       }
-      if (applyBtn) applyBtn.disabled = !hasSeed;
+      if (seedSelect) clearEl(seedSelect);
+      if (seedCohorts.length === 0) {
+        if (seedWrap) seedWrap.classList.add('hidden');
+        if (seedSelect) seedSelect.value = '';
+        state.selectedWorkloadSeedIndex = null;
+        if (applyBtn) applyBtn.disabled = true;
+      } else if (seedCohorts.length === 1) {
+        if (seedWrap) seedWrap.classList.add('hidden');
+        if (seedSelect) seedSelect.value = '';
+        state.selectedWorkloadSeedIndex = 0;
+        if (applyBtn) applyBtn.disabled = false;
+      } else {
+        if (seedWrap) seedWrap.classList.remove('hidden');
+        if (seedSelect) {
+          seedSelect.appendChild(makeEl('option', { value: '' }, 'Choose a cohort seed to apply...'));
+          seedCohorts.forEach((c, idx) => {
+            const skuLabel = (c.handoff && c.handoff.vmSku) || 'SKU';
+            const hostLabel = (c.handoff && c.handoff.hostCount !== undefined && c.handoff.hostCount !== null) ? c.handoff.hostCount : '?';
+            seedSelect.appendChild(makeEl('option', { value: String(idx) }, `${c.cohortId || `cohort-${idx}`} (${c.personaId}) - ${skuLabel} x ${hostLabel}`));
+          });
+          seedSelect.value = '';
+        }
+        state.selectedWorkloadSeedIndex = null;
+        if (applyBtn) applyBtn.disabled = true;
+      }
     };
 
     const handleWorkloadPlanFile = async (file) => {
@@ -1674,6 +1714,7 @@
         state.workloadPlan = null;
         state.workloadPlanMeta = null;
         state.workloadPlanComputeMeter = null;
+        state.selectedWorkloadSeedIndex = null;
         if ($('workload-plan-error')) $('workload-plan-error').textContent = `Rejected workload plan: ${err.message}`;
         renderWorkloadPlanPreview();
       }
@@ -1686,12 +1727,29 @@
         return handleWorkloadPlanFile(f);
       });
     }
+    if ($('workload-plan-seed-select')) {
+      $('workload-plan-seed-select').addEventListener('change', (e) => {
+        const rawVal = e.target.value;
+        state.selectedWorkloadSeedIndex = rawVal === '' ? null : Number(rawVal);
+        if ($('workload-plan-apply')) {
+          $('workload-plan-apply').disabled = state.selectedWorkloadSeedIndex === null;
+        }
+      });
+    }
     if ($('workload-plan-apply')) {
       $('workload-plan-apply').addEventListener('click', () => {
         const plan = state.workloadPlan;
         if (!plan) return;
-        const seedCohort = (plan.cohorts || []).find((c) => c.handoff && c.handoff.type === 'deploy-config-seed');
-        if (!seedCohort) return;
+        const seedCohorts = (plan.cohorts || []).filter((c) => c.handoff && c.handoff.type === 'deploy-config-seed');
+        if (seedCohorts.length === 0) return;
+        const idx = seedCohorts.length === 1 ? 0 : state.selectedWorkloadSeedIndex;
+        if (typeof idx !== 'number' || !Number.isInteger(idx) || idx < 0 || idx >= seedCohorts.length) {
+          if ($('workload-plan-export-status')) {
+            $('workload-plan-export-status').textContent = 'Select a single IaaS seed cohort before applying; multi-cohort plans deploy one host pool per run.';
+          }
+          return;
+        }
+        const seedCohort = seedCohorts[idx];
         const seed = D.mapWorkloadCohortToDeploySeed(plan, seedCohort, {});
         const recEst = (state.workloadPlanMeta && Array.isArray(state.workloadPlanMeta.recomputedEstimates))
           ? state.workloadPlanMeta.recomputedEstimates.find((e) => e.cohortId === (seedCohort.cohortId || 'cohort-0'))
@@ -1704,7 +1762,8 @@
         state.config.sessionHostCount = seed.sessionHostCount;
         state.config.defaultRouting = seed.defaultRouting;
         if ($('workload-plan-export-status')) {
-          $('workload-plan-export-status').textContent = `Applied ${seedCohort.cohortId || 'cohort'} seed (${seed.virtualMachineSize} x ${seed.sessionHostCount}); Step 2 ceiling recomputed from verified catalog.`;
+          const multiNote = seedCohorts.length > 1 ? ` (${idx + 1} of ${seedCohorts.length} IaaS cohorts; repeat per cohort)` : '';
+          $('workload-plan-export-status').textContent = `Applied ${seedCohort.cohortId || 'cohort'} seed${multiNote} (${seed.virtualMachineSize} x ${seed.sessionHostCount}); Step 2 ceiling recomputed from verified catalog.`;
         }
         syncFormFromState();
         ensureVerifiedSliceForConfig(buildCoreConfig()).then(() => renderAll()).catch(() => {});
@@ -1750,6 +1809,7 @@
         state.workloadPlan = null;
         state.workloadPlanMeta = null;
         state.workloadPlanComputeMeter = null;
+        state.selectedWorkloadSeedIndex = null;
         if ($('workload-plan-file-name')) $('workload-plan-file-name').textContent = '';
         if ($('workload-plan-error')) $('workload-plan-error').textContent = '';
         if ($('workload-plan-export-status')) $('workload-plan-export-status').textContent = '';
@@ -2021,11 +2081,12 @@
         const el = $(id);
         if (el) el.textContent = '';
       });
-      ['intake-kv', 'caf-kv', 'workload-plan-kv', 'workload-plan-badges', 'workload-plan-cohorts', 'teardown-inventory', 'byo-billing-list', 'byo-teardown-list', 'byo-arc-checklist', 'byo-learn-links', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
+      ['intake-kv', 'caf-kv', 'workload-plan-kv', 'workload-plan-badges', 'workload-plan-cohorts', 'workload-plan-seed-select', 'teardown-inventory', 'byo-billing-list', 'byo-teardown-list', 'byo-arc-checklist', 'byo-learn-links', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
         const el = $(id);
         if (el) clearEl(el);
       });
-      ['intake-preview', 'caf-preview', 'workload-plan-preview', 'byo-handoff-panel', 'byo-l3-error', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
+      if ($('workload-plan-seed-select')) $('workload-plan-seed-select').value = '';
+      ['intake-preview', 'caf-preview', 'workload-plan-preview', 'workload-plan-seed-wrap', 'byo-handoff-panel', 'byo-l3-error', 'reply-preflight', 'reply-networking', 'reply-shared', 'reply-hostpool', 'reply-cleanup'].forEach((id) => {
         const el = $(id);
         if (el) el.classList.add('hidden');
       });
@@ -2039,6 +2100,7 @@
       state.workloadPlan = null;
       state.workloadPlanMeta = null;
       state.workloadPlanComputeMeter = null;
+      state.selectedWorkloadSeedIndex = null;
       verifiedRegionSlices = Object.create(null);
       verifiedRegionSlicePromises = Object.create(null);
       state.cafOrgBinding = null;

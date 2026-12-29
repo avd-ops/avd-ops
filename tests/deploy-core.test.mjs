@@ -3113,4 +3113,29 @@ test('PR #532 review regressions: serialized override guard, full dollar redacti
   const scopedWest = D.projectRegionDataToRetailSnapshot(verifiedPrices, null, 'commercial', 'westus2');
   const westCmp = D.buildCostComparison({ ...BASE_CFG, cloud: 'commercial', location: 'westus2', virtualMachineSize: 'Standard_D4ads_v5', sessionHostCount: 2 }, scopedWest);
   assert.equal(westCmp.models.find((m) => m.id === 'payg').hourlyPerHostUsd, 'unavailable');
+
+  // 11. Non-priced PAYG row with numeric zero rates/monthly cost is rejected.
+  const forgedUnknownPayg = makeValidWorkloadPlanFixture();
+  forgedUnknownPayg.cohorts[0].candidates[0].status = 'partial-quote-required';
+  forgedUnknownPayg.cohorts[0].candidates[0].recurringMonthlyTco = 0;
+  forgedUnknownPayg.cohorts[0].candidates[0].costModels.models.payg.status = 'unknown';
+  forgedUnknownPayg.cohorts[0].candidates[0].costModels.models.payg.effectiveHourlyUsd = 0;
+  forgedUnknownPayg.cohorts[0].candidates[0].costModels.models.payg.monthlyUsd = 0;
+  forgedUnknownPayg.planFingerprint = D.computePlanFingerprint(forgedUnknownPayg);
+  assert.throws(
+    () => D.parseWorkloadPlan(JSON.stringify(forgedUnknownPayg), { retailPrices: verifiedPrices, regionSlice: eastus2Slice }, { now: '2026-12-28T12:00:00Z' }),
+    (e) => e instanceof D.WorkloadPlanError && /Forged cost model row/.test(e.message)
+  );
+
+  // 12. Non-priced commitment row (sp1y) with numeric monthlyUsd is rejected.
+  const forgedUnknownSp1y = makeValidWorkloadPlanFixture();
+  forgedUnknownSp1y.cohorts[0].candidates[0].costModels.models.sp1y = {
+    status: 'unknown',
+    monthlyUsd: 0,
+  };
+  forgedUnknownSp1y.planFingerprint = D.computePlanFingerprint(forgedUnknownSp1y);
+  assert.throws(
+    () => D.parseWorkloadPlan(JSON.stringify(forgedUnknownSp1y), { retailPrices: verifiedPrices, regionSlice: eastus2Slice }, { now: '2026-12-28T12:00:00Z' }),
+    (e) => e instanceof D.WorkloadPlanError && /Forged cost model row.*sp1y/.test(e.message)
+  );
 });
