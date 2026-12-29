@@ -94,4 +94,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0074](0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md) | Unify workload assessment, rightsizing, full-stack cost modeling, and target placement across the 5-repo core | Accepted |
 | [0074](0074-unsigned-attested-release-posture-for-avd-current-state.md) | Unsigned, attested release posture for avd-current-state v2.0.0 | Accepted |
 | [0075](0075-outcome-first-mission-overview-and-swarm-ux-alignment.md) | Adopt outcome-first mission overview and swarm UX alignment for AVD Workbench and MCP | Accepted |
+| [0076](0076-automated-github-code-review-pilot.md) | Adopt selective, advisory GitHub Copilot PR review pilot for avd-ops | Accepted |
 <!-- END GENERATED: decision-index -->

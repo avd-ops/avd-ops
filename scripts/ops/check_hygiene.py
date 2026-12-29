@@ -553,6 +553,77 @@ def check_notices(
     return len(files), findings
 
 
+REDACTED_HYGIENE_PLACEHOLDER = "[REDACTED_HYGIENE]"
+
+
+def _classify_untrusted_char(ch: str) -> str | None:
+    if ch in BIDI_CONTROLS:
+        return f"bidi control {BIDI_CONTROLS[ch]}"
+    if ch in INVISIBLE_CHARS:
+        return f"invisible character {INVISIBLE_CHARS[ch]}"
+    if ch == "\ufeff":
+        return "byte order mark (U+FEFF)"
+    cp = ord(ch)
+    if 0xE0000 <= cp <= 0xE007F:
+        return f"Unicode Tag smuggling character (U+{cp:04X})"
+    if 0xFE00 <= cp <= 0xFE0F or 0xE0100 <= cp <= 0xE01EF:
+        return f"variation selector smuggling character (U+{cp:04X})"
+    if CONTROL_CHAR_RE.match(ch):
+        return f"control character (U+{cp:04X})"
+    if ch == REPLACEMENT_CHAR:
+        return "Unicode replacement character (U+FFFD)"
+    return None
+
+
+def scan_and_redact_untrusted_text(text: str) -> tuple[str, list[str]]:
+    """Scan untrusted text for smuggling/control/injection sequences and redact them."""
+    if not text:
+        return ("", [])
+
+    flags: list[str] = []
+
+    def _replace_html_comment(match: re.Match[str]) -> str:
+        body = match.group(1)
+        matched = False
+        for label, pattern in PROMPT_INJECTION_PATTERNS:
+            if pattern.search(body):
+                flags.append(f"hidden HTML comment contains {label}")
+                matched = True
+        return REDACTED_HYGIENE_PLACEHOLDER if matched else match.group(0)
+
+    def _replace_md_ref_comment(match: re.Match[str]) -> str:
+        body = match.group(1)
+        matched = False
+        for label, pattern in PROMPT_INJECTION_PATTERNS:
+            if pattern.search(body):
+                flags.append(f"hidden Markdown reference-link comment contains {label}")
+                matched = True
+        return REDACTED_HYGIENE_PLACEHOLDER if matched else match.group(0)
+
+    redacted = HTML_COMMENT_RE.sub(_replace_html_comment, text)
+    redacted = MD_REF_COMMENT_RE.sub(_replace_md_ref_comment, redacted)
+
+    if BARE_CR_RE.search(redacted):
+        flags.append("stray carriage return (U+000D)")
+        redacted = BARE_CR_RE.sub(REDACTED_HYGIENE_PLACEHOLDER, redacted)
+
+    out_parts: list[str] = []
+    in_flagged_run = False
+    for ch in redacted:
+        flag = _classify_untrusted_char(ch)
+        if flag is not None:
+            flags.append(flag)
+            if not in_flagged_run:
+                out_parts.append(REDACTED_HYGIENE_PLACEHOLDER)
+                in_flagged_run = True
+        else:
+            in_flagged_run = False
+            out_parts.append(ch)
+
+    deduped_flags = list(dict.fromkeys(flags))
+    return ("".join(out_parts), deduped_flags)
+
+
 def _scan_text_field(label: str, text: str, *, check_markdown_escapes: bool) -> list[str]:
     findings: list[str] = []
     if not text:

@@ -163,6 +163,57 @@ class PrPreflightTests(unittest.TestCase):
         self.assertEqual(len(hygiene_cmds), 1)
         self.assertIn("--check-workflows", hygiene_cmds[0])
 
+    def test_evaluate_review_gate_valid_and_fallbacks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            missing_root = Path(tmp)
+            missing = PR_PREFLIGHT.evaluate_review_gate(missing_root, base="origin/main")
+            self.assertFalse(missing["available"])
+            self.assertFalse(missing["request_copilot_review"])
+            self.assertIn("not present", missing["detail"])
+
+        # Valid output against real script via mocked subprocess.run
+        ok_payload = {
+            "request_copilot_review": True,
+            "reasons": ["sensitive_path:scripts/ops/pr_review_gate.py"],
+            "recommended_effort": "lite",
+        }
+        with mock.patch.object(
+            PR_PREFLIGHT.subprocess,
+            "run",
+            return_value=subprocess.CompletedProcess(
+                args=["py"], returncode=0, stdout=json.dumps(ok_payload), stderr=""
+            ),
+        ):
+            res_ok = PR_PREFLIGHT.evaluate_review_gate(ROOT, base="origin/main")
+        self.assertTrue(res_ok["available"])
+        self.assertTrue(res_ok["request_copilot_review"])
+        self.assertEqual(res_ok["recommended_effort"], "lite")
+
+        # Graceful fallback when base ref is missing / non-zero exit
+        with mock.patch.object(
+            PR_PREFLIGHT.subprocess,
+            "run",
+            return_value=subprocess.CompletedProcess(
+                args=["py"], returncode=1, stdout="", stderr='{"error": "missing base"}'
+            ),
+        ):
+            res_fail = PR_PREFLIGHT.evaluate_review_gate(ROOT, base="missing-base")
+        self.assertFalse(res_fail["available"])
+        self.assertFalse(res_fail["request_copilot_review"])
+        self.assertIn("missing base", res_fail["detail"])
+
+        # Graceful fallback on invalid JSON
+        with mock.patch.object(
+            PR_PREFLIGHT.subprocess,
+            "run",
+            return_value=subprocess.CompletedProcess(
+                args=["py"], returncode=0, stdout="not-json", stderr=""
+            ),
+        ):
+            res_bad_json = PR_PREFLIGHT.evaluate_review_gate(ROOT, base="origin/main")
+        self.assertFalse(res_bad_json["available"])
+        self.assertIn("invalid JSON", res_bad_json["detail"])
+
 
 class ReleasePreflightTests(unittest.TestCase):
     def test_inspect_changelog_variants(self):
@@ -344,6 +395,126 @@ class CadenceSnapshotTests(unittest.TestCase):
         self.assertIn("avd-ops Cadence Snapshot", md)
         self.assertIn("`avd-ops`", md)
         self.assertIn("None open.", md)
+
+    def test_fetch_review_stalls_empty_and_batched_graphql(self):
+        calls: list[tuple[str, str, dict[str, Any] | None]] = []
+
+        def fake_api(url: str, token: str, method: str = "GET", payload: dict[str, Any] | None = None):
+            calls.append((url, method, payload))
+            return {}
+
+        # Empty input makes 0 API calls
+        self.assertEqual(CADENCE_SNAPSHOT.fetch_review_stalls([], "tok", api_fn=fake_api), [])
+        self.assertEqual(CADENCE_SNAPSHOT.fetch_review_stalls(["invalid-slug"], "tok", api_fn=fake_api), [])
+        self.assertEqual(calls, [])
+
+        # Non-empty list issues exactly 1 batched GraphQL call
+        gql_response = {
+            "data": {
+                "r0": {
+                    "nameWithOwner": "avd-ops/avd-ops",
+                    "pullRequests": {
+                        "nodes": [
+                            {
+                                "number": 10,
+                                "title": "docs: no review yet",
+                                "url": "https://github.com/avd-ops/avd-ops/pull/10",
+                                "isDraft": False,
+                                "author": {"login": "octocat"},
+                                "autoMergeRequest": None,
+                                "reviews": {"totalCount": 0},
+                                "reviewThreads": {"totalCount": 0, "nodes": []},
+                            },
+                            {
+                                "number": 11,
+                                "title": "fix: clean reviewed pr",
+                                "url": "https://github.com/avd-ops/avd-ops/pull/11",
+                                "isDraft": False,
+                                "author": {"login": "octocat"},
+                                "autoMergeRequest": None,
+                                "reviews": {"totalCount": 2},
+                                "reviewThreads": {
+                                    "totalCount": 1,
+                                    "nodes": [{"isResolved": True}],
+                                },
+                            },
+                            {
+                                "number": 12,
+                                "title": "feat: stalled on threads",
+                                "url": "https://github.com/avd-ops/avd-ops/pull/12",
+                                "isDraft": False,
+                                "author": {"login": "octocat"},
+                                "autoMergeRequest": None,
+                                "reviews": {"totalCount": 1},
+                                "reviewThreads": {
+                                    "totalCount": 25,
+                                    "nodes": [{"isResolved": False}, {"isResolved": True}],
+                                },
+                            },
+                        ]
+                    },
+                },
+                "r1": {
+                    "nameWithOwner": "avd-ops/avd-swarm",
+                    "pullRequests": {
+                        "nodes": [
+                            {
+                                "number": 20,
+                                "title": "chore(deps): auto-merge armed",
+                                "url": "https://github.com/avd-ops/avd-swarm/pull/20",
+                                "isDraft": False,
+                                "author": {"login": "dependabot[bot]"},
+                                "autoMergeRequest": {"enabledAt": "2026-12-28T01:00:00Z"},
+                                "reviews": {"totalCount": 0},
+                                "reviewThreads": {"totalCount": 0, "nodes": []},
+                            }
+                        ]
+                    },
+                },
+            }
+        }
+
+        def fake_gql(url: str, token: str, method: str = "GET", payload: dict[str, Any] | None = None):
+            calls.append((url, method, payload))
+            return gql_response
+
+        stalls = CADENCE_SNAPSHOT.fetch_review_stalls(
+            ["avd-ops/avd-ops", "avd-ops/avd-swarm"],
+            "tok",
+            api_fn=fake_gql,
+        )
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][1], "POST")
+        req_payload = calls[0][2]
+        assert req_payload is not None
+        self.assertIn("r0: repository", req_payload["query"])
+        self.assertIn("r1: repository", req_payload["query"])
+        self.assertEqual(
+            req_payload["variables"],
+            {"o0": "avd-ops", "n0": "avd-ops", "o1": "avd-ops", "n1": "avd-swarm"},
+        )
+
+        self.assertEqual([(s["repo"], s["number"]) for s in stalls], [("avd-ops/avd-ops", 12), ("avd-ops/avd-swarm", 20)])
+        self.assertEqual(stalls[0]["unresolvedThreads"], 1)
+        self.assertTrue(stalls[0]["threadsTruncated"])
+        self.assertFalse(stalls[0]["autoMerge"])
+        self.assertTrue(stalls[1]["autoMerge"])
+        self.assertEqual(stalls[1]["unresolvedThreads"], 0)
+
+        md = CADENCE_SNAPSHOT.render_markdown(
+            {
+                "mode": "online",
+                "localRepos": [],
+                "trackingIssues": [],
+                "reviewStalls": stalls,
+                "sweep": None,
+            }
+        )
+        self.assertIn("### Review / Auto-Merge Stalls", md)
+        self.assertIn("#12 feat: stalled on threads", md)
+        self.assertIn("1+ unresolved thread(s)", md)
+        self.assertIn("#20 chore(deps): auto-merge armed", md)
+        self.assertIn("auto-merge armed", md)
 
 
 class WslRunnerDoctorTests(unittest.TestCase):
