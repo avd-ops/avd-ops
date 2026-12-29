@@ -2,11 +2,12 @@
 """Centralized advisory GitHub code review gate for avd-ops (ADR 0076, ADR 0046).
 
 Stdlib-only helper (Guardrail 6). Runs cleanly on Windows (py -3) and Linux/Cloud Shell (python3).
-Exposes three subcommands:
+Exposes four subcommands:
   - classify: Deterministic committed-diff or remote-PR classification.
   - request:  Fail-closed advisory Copilot review request with duplicate suppression.
   - triage:   Bounded check-watch + paginated GraphQL review thread triage with strict
               untrusted-input containment.
+  - resolve:  Fail-closed GraphQL review thread reply and resolution helper.
 
 Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
@@ -36,6 +37,7 @@ except ModuleNotFoundError:
 DEFAULT_ALLOW_REPOS: tuple[str, ...] = ("avd-ops/avd-ops",)
 DISABLE_ENV_VAR = "AVD_OPS_PR_REVIEW_GATE_DISABLED"
 REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+THREAD_ID_RE = re.compile(r"^PRRT_[A-Za-z0-9_-]+$")
 
 COPILOT_REVIEWER_LOGINS: frozenset[str] = frozenset(
     {
@@ -84,8 +86,15 @@ SENSITIVE_PATH_PATTERNS: tuple[str, ...] = (
     "repos.json",
     "lifecycle.json",
     "disclaimer.json",
-    ".claude/**",
-    ".agents/**",
+    ".claude/settings.json",
+    ".claude/**/*.py",
+    ".claude/**/*.ps1",
+    ".claude/**/*.mjs",
+    ".claude/**/*.json",
+    ".agents/**/*.py",
+    ".agents/**/*.ps1",
+    ".agents/**/*.mjs",
+    ".agents/**/*.json",
     "site/assets/**",
     "site/deploy/**",
     "site/privacy.html",
@@ -146,6 +155,37 @@ GRAPHQL_THREADS_QUERY = """query($owner: String!, $repo: String!, $pr: Int!, $cu
           }
         }
       }
+    }
+  }
+}"""
+
+GRAPHQL_THREAD_REPO_QUERY = """query($threadId: ID!) {
+  node(id: $threadId) {
+    ... on PullRequestReviewThread {
+      id
+      pullRequest {
+        repository {
+          nameWithOwner
+        }
+      }
+    }
+  }
+}"""
+
+GRAPHQL_REPLY_THREAD_MUTATION = """mutation($threadId: ID!, $body: String!) {
+  addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $threadId, body: $body}) {
+    comment {
+      id
+      url
+    }
+  }
+}"""
+
+GRAPHQL_RESOLVE_THREAD_MUTATION = """mutation($threadId: ID!) {
+  resolveReviewThread(input: {threadId: $threadId}) {
+    thread {
+      id
+      isResolved
     }
   }
 }"""
@@ -1089,6 +1129,140 @@ def triage_pr(
     return result, rc
 
 
+def _run_graphql_mutation(
+    cmd: list[str],
+    *,
+    action: str,
+) -> dict[str, Any]:
+    proc = _run_cmd(cmd)
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip() or f"exit {proc.returncode}"
+        raise ReviewGateError(f"gh api graphql {action} failed: {detail}")
+    try:
+        payload = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise ReviewGateError(f"invalid JSON from gh api graphql {action}: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise ReviewGateError(f"unexpected non-object JSON from gh api graphql {action}")
+    if payload.get("errors"):
+        raise ReviewGateError(f"GraphQL {action} error: {payload['errors']}")
+    return payload
+
+
+def resolve_review_thread(
+    *,
+    repo: str,
+    thread_id: str,
+    reply: str | None = None,
+    allow_repos: list[str] | None = None,
+) -> tuple[dict[str, Any], int]:
+    """Optionally reply to and resolve a PR review thread via fail-closed GraphQL mutations."""
+    owner, name = _split_repo(repo)
+    repo_slug = f"{owner}/{name}"
+    allowed = {
+        r.strip().lower()
+        for r in (allow_repos if allow_repos else list(DEFAULT_ALLOW_REPOS))
+        if r.strip()
+    }
+    if repo_slug.lower() not in allowed:
+        raise ReviewGateError(f"repository {repo_slug!r} is not in allowlist")
+
+    clean_thread_id = (thread_id or "").strip()
+    if not THREAD_ID_RE.match(clean_thread_id):
+        raise ReviewGateError(
+            f"invalid review thread ID {thread_id!r}; expected PRRT_<id>"
+        )
+
+    clean_reply: str | None = None
+    if reply is not None:
+        clean_reply = reply.strip()
+        if not clean_reply:
+            raise ReviewGateError("--reply must be non-empty when provided")
+
+    verify_payload = _run_graphql_mutation(
+        [
+            "gh",
+            "api",
+            "graphql",
+            "-f",
+            f"query={GRAPHQL_THREAD_REPO_QUERY}",
+            "-f",
+            f"threadId={clean_thread_id}",
+        ],
+        action="verifyReviewThreadRepo",
+    )
+    node = (verify_payload.get("data") or {}).get("node") or {}
+    pr_obj = node.get("pullRequest") or {} if isinstance(node, dict) else {}
+    repo_obj = pr_obj.get("repository") or {} if isinstance(pr_obj, dict) else {}
+    actual_repo = str(repo_obj.get("nameWithOwner") or "").strip() if isinstance(repo_obj, dict) else ""
+    if not actual_repo:
+        raise ReviewGateError(
+            f"could not resolve repository ownership for thread {clean_thread_id!r}"
+        )
+    if actual_repo.lower() != repo_slug.lower():
+        raise ReviewGateError(
+            f"thread {clean_thread_id!r} belongs to {actual_repo!r}, not {repo_slug!r}"
+        )
+
+    reply_url = ""
+    if clean_reply is not None:
+        reply_payload = _run_graphql_mutation(
+            [
+                "gh",
+                "api",
+                "graphql",
+                "-f",
+                f"query={GRAPHQL_REPLY_THREAD_MUTATION}",
+                "-f",
+                f"threadId={clean_thread_id}",
+                "-f",
+                f"body={clean_reply}",
+            ],
+            action="addPullRequestReviewThreadReply",
+        )
+        comment = (
+            (
+                ((reply_payload.get("data") or {}).get("addPullRequestReviewThreadReply") or {})
+            ).get("comment")
+            or {}
+        )
+        if not isinstance(comment, dict) or not comment.get("id"):
+            raise ReviewGateError(
+                "GraphQL addPullRequestReviewThreadReply returned no comment id"
+            )
+        reply_url = str(comment.get("url") or "")
+
+    resolve_payload = _run_graphql_mutation(
+        [
+            "gh",
+            "api",
+            "graphql",
+            "-f",
+            f"query={GRAPHQL_RESOLVE_THREAD_MUTATION}",
+            "-f",
+            f"threadId={clean_thread_id}",
+        ],
+        action="resolveReviewThread",
+    )
+    thread = (
+        (((resolve_payload.get("data") or {}).get("resolveReviewThread") or {})).get("thread")
+        or {}
+    )
+    if not isinstance(thread, dict) or not bool(thread.get("isResolved")):
+        raise ReviewGateError("GraphQL resolveReviewThread did not confirm isResolved=true")
+
+    return (
+        {
+            "repo": repo_slug,
+            "thread_id": clean_thread_id,
+            "replied": clean_reply is not None,
+            "resolved": True,
+            "reply_url": reply_url,
+        },
+        0,
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     subparsers = parser.add_subparsers(dest="subcommand", required=True)
@@ -1140,6 +1314,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_triage.add_argument("--max-excerpt-bytes", type=int, default=500, help="Max UTF-8 excerpt bytes.")
     p_triage.add_argument("--max-thread-pages", type=int, default=5, help="Max GraphQL thread pages.")
 
+    p_resolve = subparsers.add_parser(
+        "resolve",
+        help="Optionally reply to and resolve a PR review thread via GraphQL (-f safe args).",
+    )
+    p_resolve.add_argument("--repo", required=True, help="Target owner/repo slug.")
+    p_resolve.add_argument("--thread-id", required=True, help="GraphQL review thread ID (PRRT_...).")
+    p_resolve.add_argument("--reply", default=None, help="Optional evidence-backed reply body.")
+    p_resolve.add_argument(
+        "--allow-repo",
+        action="append",
+        default=None,
+        help="Allowed owner/repo slug (repeatable; defaults to avd-ops/avd-ops).",
+    )
+
     return parser
 
 
@@ -1182,6 +1370,16 @@ def main(argv: list[str] | None = None) -> int:
                 max_threads=args.max_threads,
                 max_excerpt_bytes=args.max_excerpt_bytes,
                 max_thread_pages=args.max_thread_pages,
+            )
+            print(json.dumps(payload, indent=2, ensure_ascii=False))
+            return rc
+
+        if args.subcommand == "resolve":
+            payload, rc = resolve_review_thread(
+                repo=args.repo,
+                thread_id=args.thread_id,
+                reply=args.reply,
+                allow_repos=args.allow_repo,
             )
             print(json.dumps(payload, indent=2, ensure_ascii=False))
             return rc

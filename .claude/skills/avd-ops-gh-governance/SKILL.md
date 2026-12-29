@@ -37,6 +37,7 @@ Dependabot bumps `.github/workflows/*.yml`, `package-lock.json`, or `requirement
 - Keep audits read-only by default; change rulesets, auto-merge, or branch protection **only** on repos the owner explicitly approves.
 - Active public repos target: `allow_auto_merge`, `delete_branch_on_merge`, secret scanning + push protection, active default-branch ruleset, `v*` tag protection ruleset (ADR 0029), and labels `no-kb` and `handoff`.
 - On **GitHub Free private repos**, rulesets, auto-merge, push protection, and Environment required reviewers are unavailable (ADR 0026).
+- On **GitHub Free orgs**, org-level rulesets (`orgs/<org>/rulesets`) return HTTP `403`. Apply repo-level ruleset `PUT`s strictly from a live `GET` baseline, preserving `require_extra_approval_for_unattributed_changes: true`, `bypass_actors: []`, and `integration_id: 15368` on Actions checks (see reference).
 
 ### 4. Failed Actions run triage & PowerShell-safe `gh` CLI (`runs`)
 
@@ -44,3 +45,4 @@ Dependabot bumps `.github/workflows/*.yml`, `package-lock.json`, or `requirement
 - Rerun only failed jobs: `gh run rerun <RUN_ID> --repo avd-ops/<REPO> --failed`.
 - Check API quota before big sweeps: `gh api rate_limit --jq .resources`.
 - On Windows PowerShell 5.1, prefer `--json ... | ConvertFrom-Json` over complex `--jq` format strings containing backslashes or quotes (see [gh CLI and governance reference](./references/gh-cli-and-governance.md)).
+- Note `gh pr checks` returns exit code `8` when checks are pending (not failed), and `gh pr view` has no `reviewThreads` field on `gh 2.94.0` (use `gh api graphql` with `-f` for strings and `-F` only for ints/bools).
