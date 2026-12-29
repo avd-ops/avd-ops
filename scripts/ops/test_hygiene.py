@@ -1248,6 +1248,127 @@ class TestLifecycleHygiene(unittest.TestCase):
                     )
                     self.assertTrue(f_hidden)
 
+    def test_rule_b_superseded_paths_enforced_on_active_repo(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = self._sample_manifest()
+            for entry in manifest["repos"]:
+                if entry["name"] == "avd-landing-zone":
+                    entry["lifecycle"] = "active"
+                    entry["lifecycle_adr"] = "0078"
+                    entry["superseded_paths"].extend(
+                        [
+                            "scripts/deploy/*Sandbox*.ps1",
+                            "scripts/runner/**",
+                            "infra/guard/**",
+                        ]
+                    )
+            lc_path = self._write_manifest(root, manifest)
+
+            cf_feat = self._write_changed_files(root, ["planes/intune/New-W365Policy.ps1"])
+            state, findings = check_hygiene.check_lifecycle(
+                lifecycle_path=lc_path,
+                repo="avd-ops/avd-landing-zone",
+                event_name="pull_request",
+                pr_title="feat: add win365 policy",
+                pr_body="Adds Windows 365 provisioning policy template.",
+                pr_author="contrib",
+                gh_actor="contrib",
+                changed_files_file=str(cf_feat),
+                commit_authors_file="",
+                has_explicit_pr_inputs=True,
+                check_workflows=False,
+            )
+            self.assertEqual(state, "active")
+            self.assertEqual(findings, [])
+
+            for blocked_path in (
+                "scripts/ops/New-AvdSandboxBatch.ps1",
+                "scripts/deploy/Invoke-AvdSandboxLab.ps1",
+                "scripts/runner/run.ps1",
+                "infra/guard/main.bicep",
+            ):
+                with self.subTest(fixture_blocked=blocked_path):
+                    cf_sup = self._write_changed_files(root, [blocked_path])
+                    state, findings = check_hygiene.check_lifecycle(
+                        lifecycle_path=lc_path,
+                        repo="avd-ops/avd-landing-zone",
+                        event_name="pull_request",
+                        pr_title="fix: touch superseded runner",
+                        pr_body="No override header.",
+                        pr_author="contrib",
+                        gh_actor="contrib",
+                        changed_files_file=str(cf_sup),
+                        commit_authors_file="",
+                        has_explicit_pr_inputs=True,
+                        check_workflows=False,
+                    )
+                    self.assertEqual(state, "active")
+                    self.assertTrue(
+                        any("superseded path(s) modified" in f for f in findings),
+                        f"Expected Rule B block for {blocked_path}, got {findings!r}",
+                    )
+
+            cf_override = self._write_changed_files(root, ["scripts/runner/run.ps1"])
+            _, findings = check_hygiene.check_lifecycle(
+                lifecycle_path=lc_path,
+                repo="avd-ops/avd-landing-zone",
+                event_name="pull_request",
+                pr_title="fix: emergency runner revert",
+                pr_body="Superseded-Path-Override: Emergency rollback for Wave 1 cleanup\n",
+                pr_author="contrib",
+                gh_actor="contrib",
+                changed_files_file=str(cf_override),
+                commit_authors_file="",
+                has_explicit_pr_inputs=True,
+                check_workflows=False,
+            )
+            self.assertEqual(findings, [])
+
+            # Also verify the real repository lifecycle.json enforces Rule B while active
+            real_lc = Path(__file__).resolve().parents[2] / "lifecycle.json"
+            state_real, findings_real = check_hygiene.check_lifecycle(
+                lifecycle_path=real_lc,
+                repo="avd-ops/avd-landing-zone",
+                event_name="pull_request",
+                pr_title="feat: add win365 policy",
+                pr_body="Normal active-repo feature PR.",
+                pr_author="contrib",
+                gh_actor="contrib",
+                changed_files_file=str(cf_feat),
+                commit_authors_file="",
+                has_explicit_pr_inputs=True,
+                check_workflows=False,
+            )
+            self.assertEqual(state_real, "active")
+            self.assertEqual(findings_real, [])
+
+            for real_blocked in (
+                "scripts/deploy/Invoke-AvdSandboxLab.ps1",
+                "scripts/runner/run.ps1",
+                "infra/guard/main.bicep",
+            ):
+                with self.subTest(real_blocked=real_blocked):
+                    cf_real_sup = self._write_changed_files(root, [real_blocked])
+                    state_r, findings_r = check_hygiene.check_lifecycle(
+                        lifecycle_path=real_lc,
+                        repo="avd-ops/avd-landing-zone",
+                        event_name="pull_request",
+                        pr_title="fix: touch runner",
+                        pr_body="",
+                        pr_author="contrib",
+                        gh_actor="contrib",
+                        changed_files_file=str(cf_real_sup),
+                        commit_authors_file="",
+                        has_explicit_pr_inputs=True,
+                        check_workflows=False,
+                    )
+                    self.assertEqual(state_r, "active")
+                    self.assertTrue(
+                        any("superseded path(s) modified" in f for f in findings_r),
+                        f"Expected live Rule B block for {real_blocked}, got {findings_r!r}",
+                    )
+
     def test_rule_c_maintenance_and_dormant_title_and_scope_allowlists(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

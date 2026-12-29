@@ -90,14 +90,14 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
 
 ## The family
 
-Authoritative lifecycle states and supersession paths for all 14 org repositories live in [`lifecycle.json`](lifecycle.json) (ADRs [0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0056](docs/knowledge/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0066](docs/knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md), and [0071](docs/knowledge/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md)):
+Authoritative lifecycle states and supersession paths for all 14 org repositories live in [`lifecycle.json`](lifecycle.json) (ADRs [0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0056](docs/knowledge/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0066](docs/knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md), [0071](docs/knowledge/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md), and [0078](docs/knowledge/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md)):
 
 - **avd-ops** (active) is the front door: the website, KB, and centralized reusable CI workflows at avd-ops.dev.
 - **avd-current-state** (active) collects and validates what is deployed (facts, drift, reports).
 - **avd-assess** (active) is the map and the dictionary: method, standards, and shared contracts.
 - **avd-benchmark** (active) owns the dual-ended benchmark harness, two-tier sandbox runner (`scripts/runner/`), and guard/fleet kit (`infra/guard/`, ADR 0066).
 - **avd-swarm** (active) acts only through human-approved plans and hosts the unified triage and workbench plane.
-- **avd-landing-zone** (maintenance mode, ADR 0053) keeps bug fixes, security fixes, demo parity, and non-Azure `planes/` overlays (`planes/security/` deterministic L1 containment per [decision 0047](docs/knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md)). `Azure/FederalAVD` is the default deployer, and `avd-benchmark` supersedes its legacy sandbox runner scripts (ADR 0066).
+- **avd-landing-zone** (active, [ADR 0078](docs/knowledge/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md)) is the AI-assisted AVD and Windows 365 landing-zone orchestration front door composing pinned `Azure/missionlz`, `Azure/FederalAVD`, and non-Azure `planes/` overlays (including `planes/security/` deterministic L1 containment per [decision 0047](docs/knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md)) via contracts. Legacy root `bicep/` and `site/portal/` stay frozen pending Wave 1 cleanup; `avd-benchmark` retains ADR 0066 `superseded_paths` enforcement.
 - **avd-liquidware** (dormant) is the optional Liquidware partner tier under maintenance-grade change discipline.
 - **avd-hcl**, **avd-second-brain**, **avd-remediate**, **avd-linecheck**, **avd-aws**, **avd-gcp**, and **avd-servicenow** are **archived** read-only references (do not open PRs against archived repositories).
 

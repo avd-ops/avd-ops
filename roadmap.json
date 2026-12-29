@@ -81,9 +81,9 @@
       "backlog": "Fail-closed guard restricting fixture arrays to OfflineFixture, first live ExternalAttach measurement producing real empirical C25 corpus records, and N >= 6 GPU vs. non-GPU trials."
     },
     "avd-landing-zone": {
-      "stage": "Maintenance / Overlays",
-      "status": "Maintenance-mode cloud-native Bicep lab harness, deployment portal, and non-Azure control-plane overlays; Azure/FederalAVD is the default reference deployer (decision 0053).",
-      "backlog": "Bug/security fixes for core Bicep, maintain non-Azure planes/ overlays and sandbox teardown safety, and keep contract handoffs aligned with Azure/FederalAVD."
+      "stage": "Active (Front Door · ADR 0078)",
+      "status": "AI-assisted AVD and Windows 365 landing-zone orchestration front door composing pinned Azure/missionlz, Azure/FederalAVD, and non-Azure planes/ overlays via contracts (ADR 0078). Legacy root bicep/ and site/portal/ stay frozen pending Wave 1 cleanup.",
+      "backlog": "Wave 1 cleanup (remove frozen root bicep/ and site/portal/), Wave 2 MissionLZ prerequisite gate and CLI harness consolidation, and Win365 Cloud PC / planes/ orchestration."
     },
     "avd-hcl": {
       "stage": "Retired (Read-Only)",

@@ -666,6 +666,22 @@ Describe 'Get-MissionLzCostEstimate Fail-Closed Snapshot Engine' {
         $diskLine['unitPriceUsd'] | Should -Be 23.66D
     }
 
+    It 'prices centralus Core lab with NAT GW (/31 prefix) cleanly with zero missing meters' {
+        $cfg = New-BaseMlzConfig @{
+            location                       = 'centralus'
+            deployHubNatGateway            = $true
+            natGatewayPublicIpPrefixLength = 31
+        }
+        $est = Get-MissionLzCostEstimate -Config $cfg -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
+        $est['canApproveGoBatch'] | Should -BeTrue
+        @($est['missingMeters']).Count | Should -Be 0
+        $cmkLine = @($est['lineItems'] | Where-Object { $_['meterKey'] -eq 'cmkTempVm:Standard_D2ds_v5' })[0]
+        $cmkLine['unitPriceUsd'] | Should -Be 0.22D
+        $natLine = @($est['lineItems'] | Where-Object { $_['meterKey'] -eq 'natGateway:Standard' })[0]
+        $natLine['unitPriceUsd'] | Should -Be 0.045D
+        $est['totalCeilingUsd'] | Should -BeGreaterThan 15
+    }
+
     It 'fails closed on missing region/meter and stale snapshot (>30 days)' {
         $cfgMiss = New-BaseMlzConfig @{ location = 'westus3' }
         $estMiss = Get-MissionLzCostEstimate -Config $cfgMiss -NowUtc $script:FixedNow -RepoRoot $script:TestRepoRoot
@@ -928,7 +944,7 @@ Describe 'Invoke-MissionLzTeardown Safety Gates & Ordered M.1..M.8 Execution' {
         $kvId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.KeyVault/vaults/kvmlz01cmk"
         $lawId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-ops/providers/Microsoft.OperationalInsights/workspaces/log-mlz01-ops"
 
-        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { $true }
+        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { [pscustomobject]@{ Verified = $true; Source = 'subscription-tag' } }
         Mock -ModuleName MissionLzDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{}' } }
 
         # 1. Refuses tag-only / zero deployment-op ownership
@@ -1032,7 +1048,7 @@ Describe 'Invoke-MissionLzTeardown Safety Gates & Ordered M.1..M.8 Execution' {
         # Teardown refuses external LAW diagnostic consumer
         $hSub = $script:SubHub
         $hubVnetId = "/subscriptions/$hSub/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
-        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { $true }
+        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { [pscustomobject]@{ Verified = $true; Source = 'subscription-tag' } }
         Mock -ModuleName MissionLzDeploy Get-RecursiveDeploymentResources { [pscustomobject]@{ ResourceGroups = @('rg-mlz01-hub'); ResourceIds = @($hubVnetId) } }
         Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
         Mock -ModuleName MissionLzDeploy Get-AzPrivateDnsVirtualNetworkLink { @() }
@@ -1138,7 +1154,7 @@ Describe 'PR #536 Copilot Review Regressions' {
         $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $mDir
         $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
         $hubVnetId = "/subscriptions/$($script:SubHub)/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
-        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { $true }
+        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription { [pscustomobject]@{ Verified = $true; Source = 'subscription-tag' } }
         Mock -ModuleName MissionLzDeploy Get-RecursiveDeploymentResources { [pscustomobject]@{ ResourceGroups = @('rg-mlz01-hub'); ResourceIds = @($hubVnetId) } }
         Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
         Mock -ModuleName MissionLzDeploy Get-AzPrivateDnsVirtualNetworkLink { @() }
@@ -1163,5 +1179,48 @@ Describe 'PR #536 Copilot Review Regressions' {
         $out = Export-MissionLzCafBinding -Config $cfg -CheckpointData $signed.Data -OutputPath $roDir -RepoRoot $script:TestRepoRoot
         $out.Binding['connectivitySubscription']['readOnlyPlatformSubscription'] | Should -BeTrue
         $out.Binding['privateDnsZonesSubscription']['readOnlyPlatformSubscription'] | Should -BeTrue
+    }
+
+    It 'runs Invoke-MissionLzDeploy.ps1 -EstimateOnly in a fresh child pwsh process without pre-importing FederalAvdDeploy.psm1' {
+        $cliDir = New-MlzTempDir -Prefix 'mlz-cli-smoke-'
+        try {
+            $cfg = New-BaseMlzConfig @{
+                location                       = 'centralus'
+                deployHubNatGateway            = $true
+                natGatewayPublicIpPrefixLength = 31
+            }
+            $cfgPath = Join-Path $cliDir 'missionlz-config.json'
+            [System.IO.File]::WriteAllText($cfgPath, ($cfg | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+            $rawOut = & pwsh -NoProfile -NonInteractive -File $script:EntryScriptPath -ConfigFile $cfgPath -EstimateOnly -NowUtc $script:FixedNow.ToString('o') 2>&1
+            $childExit = $LASTEXITCODE
+            $outText = ($rawOut | ForEach-Object { [string]$_ }) -join "`n"
+            $childExit | Should -Be 0 -Because "fresh child Invoke-MissionLzDeploy.ps1 failed: $outText"
+            $est = $outText | ConvertFrom-Json
+            $est.canApproveGoBatch | Should -BeTrue
+            @($est.missingMeters).Count | Should -Be 0
+        }
+        finally {
+            Remove-Item -LiteralPath $cliDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'fails closed on Teardown -Execute when Test-IsLabSubscription returns PSCustomObject Verified=false' {
+        $labDir = Join-Path $script:SuiteTemp 'lab-gate-deny-test'
+        [void](New-HardenedDirectory -Path $labDir)
+        $cfg = New-BaseMlzConfig
+        $signed = New-SignedMlzCheckpoint -Config $cfg -Dir $labDir
+        $ctxs = @{ $script:SubHub = New-MockMlzContext -SubId $script:SubHub }
+        $hubVnetId = "/subscriptions/$($script:SubHub)/resourceGroups/rg-mlz01-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-hub"
+        $script:SeenUnattendedFlag = $false
+        Mock -ModuleName MissionLzDeploy Get-RecursiveDeploymentResources { [pscustomobject]@{ ResourceGroups = @('rg-mlz01-hub'); ResourceIds = @($hubVnetId) } }
+        Mock -ModuleName MissionLzDeploy Get-AzVirtualNetworkPeering { @() }
+        Mock -ModuleName MissionLzDeploy Get-AzPrivateDnsVirtualNetworkLink { @() }
+        Mock -ModuleName MissionLzDeploy Invoke-AzRestMethod { [pscustomobject]@{ StatusCode = 200; Content = '{}' } }
+        Mock -ModuleName MissionLzDeploy Test-IsLabSubscription {
+            $script:SeenUnattendedFlag = [bool]$Unattended
+            [pscustomobject]@{ Verified = $false; Source = 'none' }
+        }
+        { Invoke-MissionLzTeardown -CheckpointPath $signed.Path -PinnedContexts $ctxs -Execute -DiscardLastCopy -Unattended -HmacKeyDirectory $script:HmacKeyDir -RepoRoot $script:TestRepoRoot } | Should -Throw '*failed out-of-band Test-IsLabSubscription check*'
+        $script:SeenUnattendedFlag | Should -BeTrue
     }
 }

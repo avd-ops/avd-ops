@@ -42,9 +42,9 @@
       "branch": "master",
       "maturity": "proven",
       "layer": "build",
-      "role": "Maintenance-mode cloud-native Bicep lab harness, legacy portal, and non-Azure control-plane overlays (Azure/FederalAVD is the default deployer; /deploy/ serves the avd-ops stepper)",
+      "role": "Active AI-assisted AVD and Windows 365 landing-zone front door composing pinned Azure/missionlz, Azure/FederalAVD, and non-Azure planes/ overlays via contracts (hosted browser UI at /workbench/deploy/)",
       "docs": "docs/knowledge/repos/avd-landing-zone.md",
-      "portal": "https://avd-ops.github.io/avd-landing-zone/portal/"
+      "portal": "https://avd-ops.app/workbench/deploy/"
     },
     {
       "name": "avd-hcl",

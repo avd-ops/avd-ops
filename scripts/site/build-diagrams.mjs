@@ -108,10 +108,10 @@ export const INLINE_SVGS = {
 <text class="d-sub" x="514" y="542" text-anchor="middle">brownfield · Terraform · AVM</text>
 <text class="d-sub" x="514" y="556" text-anchor="middle">hybrid or third-party managed</text>
 
-<rect class="d-caution" x="688" y="492" width="412" height="76" rx="8"/>
-<text class="d-name" x="894" y="522" text-anchor="middle">avd-landing-zone (maintenance)</text>
-<text class="d-sub" x="894" y="542" text-anchor="middle">optional non-Azure planes/ overlays:</text>
-<text class="d-sub" x="894" y="556" text-anchor="middle">entra · intune · m365 · power-platform · security</text>
+<rect class="d-good" x="688" y="492" width="412" height="76" rx="8"/>
+<text class="d-name" x="894" y="522" text-anchor="middle">avd-landing-zone (active)</text>
+<text class="d-sub" x="894" y="542" text-anchor="middle">AI-assisted front door (ADR 0078):</text>
+<text class="d-sub" x="894" y="556" text-anchor="middle">MissionLZ · FederalAVD · planes/ · Win365</text>
 
 <rect class="d-ground" x="20" y="646" width="1080" height="84" rx="8"/>
 <text class="d-gname" x="560" y="680" text-anchor="middle">Any AVD Estate: Azure Subscription, Microsoft Entra, Intune, Microsoft 365 &amp; Power Platform</text>
@@ -373,7 +373,7 @@ const MERMAID_FILES = {
   subgraph Deployers["Deployers & Optional Non-Azure Overlays"]
     Fed["Azure/FederalAVD\\n(Default Greenfield Deployer)"]
     BYO["Any Existing AVD IaC\\n(Brownfield / Terraform / AVM)"]
-    LZ["avd-landing-zone (Maintenance)\\nOptional non-Azure planes/ Overlays:\\nentra · intune · m365 · power-platform · security"]
+    LZ["avd-landing-zone (Active, ADR 0078)\\nAI-assisted front door:\\nMissionLZ · FederalAVD · planes/ · Win365"]
   end
 
   Estate[("Any AVD Estate: Azure Subscription, Entra ID, Intune, M365 & Power Platform")]
@@ -513,7 +513,7 @@ const DRAWIO_FILES = {
       { id: 'lc', label: 'avd-linecheck\n(Browser RTT Probe, 0056 Fold)', x: 900, y: 200, w: 180, h: 70 },
       { id: 'fed', label: 'Azure/FederalAVD\n(Default Greenfield Deployer)', x: 40, y: 350, w: 300, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;' },
       { id: 'byo', label: 'Any Existing AVD IaC\n(Brownfield / Terraform / AVM)', x: 370, y: 350, w: 290, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;' },
-      { id: 'lz', label: 'avd-landing-zone (maintenance)\nOptional non-Azure planes/ overlays', x: 690, y: 350, w: 390, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;' },
+      { id: 'lz', label: 'avd-landing-zone (active, ADR 0078)\nMissionLZ · FederalAVD · planes/ · Win365', x: 690, y: 350, w: 390, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;' },
       { id: 'estate', label: 'Any AVD Estate: Azure Subscription, Entra ID, Intune, Microsoft 365 & Power Platform', x: 40, y: 490, w: 1040, h: 60, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;' }
     ],
     [

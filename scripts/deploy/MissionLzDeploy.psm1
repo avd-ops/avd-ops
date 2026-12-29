@@ -3399,8 +3399,17 @@ function Invoke-MissionLzTeardown {
     }
     foreach ($subId in $subs.Unique) {
         $sCtx = Get-MlzContextForSubscription -SubscriptionId $subId -PinnedContexts $PinnedContexts
-        $isLabSub = Test-IsLabSubscription -SubscriptionId $subId -PinnedContext $sCtx -LabSubscriptionsPath $LabSubscriptionsPath
-        if (-not $isLabSub) {
+        $labCheck = Test-IsLabSubscription -SubscriptionId $subId -PinnedContext $sCtx -LabSubscriptionsPath $LabSubscriptionsPath -Unattended:$Unattended
+        $labVerified = if ($labCheck -is [bool]) {
+            $labCheck
+        }
+        elseif ($null -ne $labCheck -and $labCheck.PSObject.Properties['Verified']) {
+            [bool]$labCheck.Verified
+        }
+        else {
+            $false
+        }
+        if (-not $labVerified) {
             throw "Teardown -Execute refused: subscription '$subId' failed out-of-band Test-IsLabSubscription check."
         }
     }
@@ -3802,7 +3811,7 @@ function Invoke-MissionLzCli {
         $val = Test-MissionLzConfig -Config $cfg -RepoRoot $RepoRoot -AllowExtendedDeadline:$AllowExtendedDeadline `
             -ExtendedDeadlineJustification $ExtendedDeadlineJustification -NowUtc $NowUtc -ThrowOnError
         $est = Get-MissionLzCostEstimate -Config $cfg -NowUtc $NowUtc -RepoRoot $RepoRoot
-        Write-Output ($est | ConvertTo-Json -Depth 20)
+        Write-Host ($est | ConvertTo-Json -Depth 20)
         return $(if ($est['canApproveGoBatch']) { 0 } else { 2 })
     }
 
