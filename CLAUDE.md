@@ -23,6 +23,7 @@ Shared agent skills live in `.claude/skills/` and are shared directly across Cla
 - `avd-ops-org-cadence`: local/online org sweep, batched multi-PR checks, weekly blog digest drafting, tracking issue triage, and safe post-merge sync.
 - `avd-ops-wsl-runner`: private-repo-only WSL2 self-hosted GitHub Actions runner setup, Admin Protection/`systemd` diagnostics, recovery, and `AVD_RUNNER` switching.
 - `avd-ops-gh-governance`: static/online GitHub governance audits (rulesets, push protection, labels, Dependabot/SBOM sync, Actions hardening, rate limits, PS 5.1 safe `gh` patterns).
+- `avd-ops-blog-fact-check`: pre-publish verification, multi-model review triage, series-wide sweeps, 3-tier post-publication corrections, and `avd-assess` catalog parity for `docs/blog/` deep-dive and landscape posts.
 - `2ndbrain-kb` / `brand-profile`: KB curation conventions and `brand/profile.json` design guidance.
 
 ## Rules

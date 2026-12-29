@@ -216,6 +216,7 @@ Recurring release-cadence and PR workflows are packaged under `.claude/skills/` 
 - **`avd-ops-org-cadence`** (`cadence_snapshot.py`): combines local sibling checkout health with optional online `org_sweep.py` scorecards, tracking-issue triage, batched multi-PR checks, weekly blog digest steps, and safe `--ff-only` post-merge syncs.
 - **`avd-ops-wsl-runner`** (`runner_doctor.py`): diagnoses and hardens private-repo-only WSL2 self-hosted GitHub Actions runners (enforcing the private-repo boundary, detecting Windows Admin Protection distro-visibility warnings, checking `systemd` / `_work/` disk / toolchains, and switching `AVD_RUNNER`).
 - **`avd-ops-gh-governance`** (`gh_org_audit.py`): audits Dependabot/SBOM sync, unpinned actions, macOS PR runner burn, repo settings, branch/`v*` tag rulesets (ADR 0029), required labels, API rate limits, and Windows PowerShell 5.1 safe `gh` CLI patterns.
+- **`avd-ops-blog-fact-check`**: pre-publish fact-checking (API specs vs. provider pins, Learn contradiction pairs, sovereign-cloud boundaries, SHA-pinned upstream inventories, `lifecycle.json` and `avd-assess` parity), multi-model review triage ledgers, series-wide sweeps, PR splitting, and the 3-tier post-publication corrections policy for `docs/blog/`.
 
 Tests in [`scripts/ops/test_workflow_skills.py`](../../scripts/ops/test_workflow_skills.py) verify skill frontmatter, relative links, topological rebuild plans, workflow pin checks, and local checkout inspection using synthetic fixtures.
 
