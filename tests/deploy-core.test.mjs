@@ -17,6 +17,25 @@ const checkpointSchema = JSON.parse(readFileSync(join(root, 'site/deploy/deploy-
 const workloadPlanSchema = JSON.parse(readFileSync(join(root, 'site/deploy/workload-plan.schema.json'), 'utf8'));
 const retailSnapshot = JSON.parse(readFileSync(join(root, 'site/deploy/retail-prices.snapshot.json'), 'utf8'));
 const catalogPin = require(join(root, 'site/deploy/catalog-pin.js'));
+
+function runPython(args, opts = {}) {
+  const candidates = process.platform === 'win32'
+    ? [['py', ['-3', ...args]], ['python3', args], ['python', args]]
+    : [['python3', args], ['python', args]];
+  let lastErr;
+  for (const [cmd, cmdArgs] of candidates) {
+    try {
+      return execFileSync(cmd, cmdArgs, { encoding: 'utf8', ...opts });
+    } catch (err) {
+      if (err && err.code === 'ENOENT') {
+        lastErr = err;
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr || new Error('No Python 3 interpreter found.');
+}
 const catalogSlices = {
   retailPrices: require(join(root, 'site/deploy/catalog-slices/retail-prices.js')),
   meta: require(join(root, 'site/deploy/catalog-slices/catalog-meta.js')),
@@ -2420,20 +2439,20 @@ test('Wave 2 parseWorkloadPlan security boundaries, forged ceiling guard, egress
   assert.equal(pubExported.exportMode, 'public-redacted');
   assert.equal(pubExported.exportable, false);
 
-  // 7. Raw-HTML-free Markdown (https: only, zero images, < > & [ ] escaped) and CSV formula neutralization.
+  // 7. Raw-HTML-free Markdown (https: only, zero images, \ < > & [ ] escaped) and CSV formula neutralization.
   const hostilePlan = makeValidWorkloadPlanFixture();
   hostilePlan.cohorts[0].cohortId = 'ab12cd34';
-  hostilePlan.cohorts[0].recommendation.primaryCandidateId = '=cmd|"/C calc"!A0 <script>alert(1)</script> &[x]';
+  hostilePlan.cohorts[0].recommendation.primaryCandidateId = '=cmd|"/C calc"!A0 <script>alert(1)</script> &[x]\\y';
   hostilePlan.planFingerprint = D.computePlanFingerprint(hostilePlan);
   const md = D.buildWorkloadPlanMarkdown(hostilePlan);
   assert.equal(/!\[[^\]]*\]\(/.test(md), false, 'Markdown must contain zero images');
   assert.equal(/<script/i.test(md), false, 'Markdown must escape < > tags');
   assert.ok(md.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
-  assert.ok(md.includes('&amp;\\[x\\]'));
+  assert.ok(md.includes('&amp;\\[x\\]\\\\y'));
   assert.ok(md.includes('(https://learn.microsoft.com/'));
 
   const csv = D.buildWorkloadPlanCsv(hostilePlan);
-  assert.ok(csv.includes(`"'=cmd|""/C calc""!A0 <script>alert(1)</script> &[x]"`));
+  assert.ok(csv.includes(`"'=cmd|""/C calc""!A0 <script>alert(1)</script> &[x]\\y"`));
   for (const formulaCell of ['=1+1', '+2+3', '-4', '@SUM(A1)', '\t=1', ' =cmd']) {
     assert.ok(D.neutralizeCsvCell(formulaCell).startsWith(`"'`), `expected formula prefix for ${JSON.stringify(formulaCell)}`);
   }
@@ -2442,17 +2461,14 @@ test('Wave 2 parseWorkloadPlan security boundaries, forged ceiling guard, egress
   for (const planObj of [validPlan, strippedOverride]) {
     assert.equal(D.validateWorkloadPlanSchema(planObj), true);
   }
-  const pySchemaOut = execFileSync(
-    'py',
+  const pySchemaOut = runPython(
     [
-      '-3',
       '-c',
       'import json, sys, jsonschema; s=json.load(open(sys.argv[1], encoding="utf-8")); v=jsonschema.Draft202012Validator(s); [v.validate(p) for p in json.loads(sys.stdin.read())]; print("OK")',
       join(root, 'site/deploy/workload-plan.schema.json'),
     ],
     {
       input: JSON.stringify([validPlan, strippedOverride, pubExported]),
-      encoding: 'utf8',
     }
   ).trim();
   assert.equal(pySchemaOut, 'OK');
@@ -2556,7 +2572,7 @@ out = {
 }
 print(json.dumps(out))
 `;
-  const pyRes = JSON.parse(execFileSync('py', ['-3', '-c', pyScript], { cwd: root, encoding: 'utf8' }));
+  const pyRes = JSON.parse(runPython(['-c', pyScript], { cwd: root }));
 
   // 1. Scalar & JCS parity
   assert.deepEqual(
@@ -2573,15 +2589,13 @@ print(json.dumps(out))
   );
 
   // 2. Plan fingerprint, Draft 2020-12 schema, parseWorkloadPlan acceptance, and <= $0.01 TCO parity across all 4 cases
-  const schemaCheck = execFileSync(
-    'py',
+  const schemaCheck = runPython(
     [
-      '-3',
       '-c',
       'import json, sys, jsonschema; s=json.load(open(sys.argv[1], encoding="utf-8")); v=jsonschema.Draft202012Validator(s); [v.validate(x["plan"]) for x in json.loads(sys.stdin.read())]; print("VALID")',
       join(root, 'site/deploy/workload-plan.schema.json'),
     ],
-    { input: JSON.stringify(pyRes.plans), encoding: 'utf8' }
+    { input: JSON.stringify(pyRes.plans) }
   ).trim();
   assert.equal(schemaCheck, 'VALID');
 

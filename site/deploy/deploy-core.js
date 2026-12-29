@@ -5396,6 +5396,7 @@ jobs:
 
   function escapeMarkdownText(raw) {
     return stripAnsiAndControls(String(raw === undefined || raw === null ? '' : raw))
+      .replace(/\\/g, '\\\\')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
