@@ -6,6 +6,7 @@ Pure Python 3 standard library only (Guardrail 6).
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
@@ -45,7 +46,9 @@ from scripts.sizing_cost_engine import (
     load_bounded_json,
     load_pricing_overrides,
     map_cloud_environment,
+    normalize_nfc,
     resolve_meter,
+    round_half_away,
     round_unit_hour,
     round_usd,
     select_os_disk,
@@ -298,15 +301,19 @@ def _write_catalog_and_lock(tmp_dir: Path, catalog: dict) -> tuple[Path, Path]:
 class TestCanonicalAndBounds(unittest.TestCase):
     def test_half_away_from_zero_rounding(self) -> None:
         # Banker's rounding gives 1.00 / 2.00; ROUND_HALF_UP gives 1.01 / 2.01.
+        self.assertEqual(float(round_half_away("0.5", 0)), 1.0)
+        self.assertEqual(float(round_half_away("-0.5", 0)), -1.0)
         self.assertEqual(round_usd("1.005"), 1.01)
         self.assertEqual(round_usd("2.005"), 2.01)
         self.assertEqual(round_usd("-1.005"), -1.01)
+        self.assertEqual(round_usd("12.345"), 12.35)
         self.assertEqual(round_unit_hour("0.01235"), 0.0124)
+        self.assertEqual(round_unit_hour("-0.01235"), -0.0124)
         self.assertEqual(to_cents("10.005"), 1001)
         self.assertEqual(from_cents(1001), 10.01)
 
     def test_nfc_jcs_plan_fingerprint_determinism(self) -> None:
-        # NFD 'e' + combining acute vs NFC 'é' must produce identical JCS and fingerprint.
+        # NFD 'e' + combining acute vs NFC 'e-acute' must produce identical JCS and fingerprint.
         plan_nfc = {
             "schema": "avd-workload-plan/v1",
             "note": "caf\u00e9",
@@ -319,11 +326,25 @@ class TestCanonicalAndBounds(unittest.TestCase):
             "cohorts": [
                 {"userCount": 20, "cohortId": "a1b2c3d4"},
                 {"userCount": 5, "cohortId": "hidden01"},
+                {"userCount": 25, "cohortId": "sup00001", "_suppressed": True},
+                {"userCount": 30, "cohortId": "sup00002", "suppressed": True},
             ],
             "planFingerprint": "sha256:" + "b" * 64,
         }
+        self.assertEqual(
+            normalize_nfc({"cafe\u0301": "cafe\u0301"}),
+            {"caf\u00e9": "caf\u00e9"},
+        )
         self.assertEqual(jcs_dumps({"z": 1, "a": "cafe\u0301"}), jcs_dumps({"a": "caf\u00e9", "z": 1}))
         self.assertEqual(compute_plan_fingerprint(plan_nfc), compute_plan_fingerprint(plan_nfd))
+
+        # RFC 8785 UTF-16 code-unit sort order: \U00010000 (surrogate 0xD800) < \ue000 (BMP 0xE000)
+        jcs_utf16 = jcs_dumps({"\ue000": 1, "\U00010000": 2, "\u20ac": 3, "a": 4})
+        self.assertEqual(
+            jcs_utf16,
+            '{"a":4,"\u20ac":3,"\U00010000":2,"\ue000":1}'.encode("utf-8"),
+        )
+        self.assertEqual(jcs_dumps({"negZero": -0.0, "tiny": 1e-7}), b'{"negZero":0,"tiny":1e-7}')
 
     def test_numeric_guards_reject_invalid(self) -> None:
         for bad in (True, False, float("nan"), float("inf"), float("-inf"), 2**53, -(2**53)):
@@ -386,6 +407,20 @@ class TestCanonicalAndBounds(unittest.TestCase):
             "exportable": True,
             "cohorts": [{"costBreakdown": {"compute": 123.45}}],
         }
+        # local-attach permits exportable=False with override dollar fields, whereas public-redacted rejects it.
+        plan_local = enforce_export_policy(plan, export_mode="local-attach")
+        self.assertIs(plan_local["exportable"], False)
+        self.assertEqual(plan_local["exportMode"], "local-attach")
+
+        plan_unexportable = {
+            "schema": "avd-workload-plan/v1",
+            "customOverridesApplied": False,
+            "exportable": False,
+            "estateSummary": {"pricedCompleteTotalUsd": 500.0},
+        }
+        with self.assertRaises(OverrideEgressError):
+            enforce_export_policy(plan_unexportable, export_mode="public-redacted")
+
         with self.assertRaises(OverrideEgressError):
             enforce_export_policy(plan, export_mode="public-redacted")
         stripped = strip_override_dollars(plan)
@@ -398,6 +433,25 @@ class TestCanonicalAndBounds(unittest.TestCase):
         for bad_val in ("00000000-0000-0000-0000-000000000000", "user@contoso.com", "10.0.1.5"):
             with self.assertRaises(ValueError):
                 enforce_export_policy({"customOverridesApplied": False, "note": bad_val})
+
+    def test_codeql_clear_text_logging_guard_zero_billing_vars(self) -> None:
+        engine_dir = Path(__file__).resolve().parent.parent / "scripts" / "sizing_cost_engine"
+        finops_cli = Path(__file__).resolve().parent.parent / "scripts" / "finops" / "refresh_pricing_catalog.py"
+        for py_path in [*sorted(engine_dir.glob("*.py")), finops_cli]:
+            tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=str(py_path))
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                fn_src = ast.unparse(node.func)
+                if not any(tok in fn_src for tok in ("print", "stderr", "log", "warn", "error", "info", "debug")):
+                    continue
+                for arg in [*node.args, *(kw.value for kw in node.keywords)]:
+                    bad = [
+                        n.id
+                        for n in ast.walk(arg)
+                        if isinstance(n, ast.Name) and "billing" in n.id.lower()
+                    ]
+                    self.assertEqual(bad, [], f"{py_path.name}:{node.lineno} interpolates billing var: {bad}")
 
 
 class TestPricingCatalogAndOverrides(unittest.TestCase):
@@ -986,6 +1040,27 @@ class TestEndToEndAndCli(unittest.TestCase):
         self.assertTrue(lock_path.exists())
 
         catalog = verify_and_load_catalog(cat_path, lock_path, strict_stale=False)
+        # Verify repo catalog freshness boundaries (pricedAtUtc == 2026-12-28T00:00:00Z): 30d pass, 31d fail, -1d fail.
+        fresh_30d = verify_and_load_catalog(cat_path, lock_path, now_utc="2027-01-27T00:00:00Z", strict_stale=True)
+        self.assertFalse(fresh_30d["_stalePriceSnapshot"])
+        with self.assertRaises(StaleCatalogError):
+            verify_and_load_catalog(cat_path, lock_path, now_utc="2027-01-28T00:00:00Z", strict_stale=True)
+        with self.assertRaises(CatalogIntegrityError):
+            verify_and_load_catalog(cat_path, lock_path, now_utc="2026-12-27T00:00:00Z", strict_stale=False)
+
+        # Verify Learn-aligned NVads_A10_v5 specs across all 6 VM-bearing regions.
+        for rk in (
+            "commercial:centralus",
+            "commercial:eastus2",
+            "commercial:eastus",
+            "usgov:usgovvirginia",
+            "usgov:usgovarizona",
+            "usgov:usgovtexas",
+        ):
+            vms = catalog["regions"][rk]["vms"]
+            self.assertEqual(vms["Standard_NV12ads_A10_v5"]["tempDiskGiB"], 360, rk)
+            self.assertEqual(vms["Standard_NV12ads_A10_v5"]["gpuVramGiB"], 8, rk)
+            self.assertEqual(vms["Standard_NV36ads_A10_v5"]["tempDiskGiB"], 1440, rk)
         snap = extract_interrogation_rate_snapshot(catalog)
         expected_keys = (
             "snapshotId",

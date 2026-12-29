@@ -102,6 +102,7 @@
   const ASTRAL_TAG_TEST_RE = /[\u{E0000}-\u{E007F}]/u;
   const ASTRAL_TAG_GLOBAL_RE = /[\u{E0000}-\u{E007F}]/gu;
   const SMUGGLE_BMP_RE = /[\u0080-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+  const SMUGGLING_CHAR_RE_TEST = /[\u0080-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
   const STRICT_RG_NAME_RE = /^(?!\.\.?$)[A-Za-z0-9._()-]{0,89}[A-Za-z0-9_()-]$/;
   const KV_NAME_OVERRIDE_RE = /^[a-zA-Z](?!.*--)[a-zA-Z0-9-]{1,22}[a-zA-Z0-9]$/;
   const ALLOWED_NAMING_COMPONENTS = new Set([
@@ -302,13 +303,18 @@
         if (ch === '"') {
           const key = readStringToken();
           if (key === null) return; // let JSON.parse report syntax error
-          const lower = key.toLowerCase();
-          if (RESERVED_JSON_KEYS.has(lower)) {
+          const nfc = key.normalize('NFC');
+          const lower = nfc.toLowerCase();
+          if (RESERVED_JSON_KEYS.has(lower) || /^PS/.test(key)) {
             throw new Error(`Rejected disallowed JSON key "${key}" (prototype-pollution or PowerShell-reserved).`);
+          }
+          if (top.seenNfc.has(nfc)) {
+            throw new Error(`Rejected duplicate JSON key after Unicode NFC normalization: "${key}".`);
           }
           if (top.seen.has(lower)) {
             throw new Error(`Rejected duplicate JSON key "${key}" (case-insensitive).`);
           }
+          top.seenNfc.add(nfc);
           top.seen.add(lower);
           top.expect = 'colon';
           continue;
@@ -329,7 +335,7 @@
         if (stack.length + 1 > maxDepth) {
           throw new Error(`JSON nesting depth exceeds maximum (${maxDepth}).`);
         }
-        stack.push({ type: 'object', seen: new Set(), expect: 'key' });
+        stack.push({ type: 'object', seen: new Set(), seenNfc: new Set(), expect: 'key' });
         i++;
       } else if (ch === '[') {
         if (stack.length + 1 > maxDepth) {
@@ -358,27 +364,56 @@
     const o = opts || {};
     const maxBytes = typeof o.maxBytes === 'number' ? o.maxBytes : MAX_JSON_BYTES;
     const maxDepth = typeof o.maxDepth === 'number' ? o.maxDepth : MAX_JSON_DEPTH;
+    const rejectBom = Boolean(o.rejectBom);
+    const rejectSmuggling = Boolean(o.rejectSmuggling);
     const text = String(raw || '');
     if (utf8Bytes(text) > maxBytes) {
       throw new Error(`JSON input exceeds maximum size (${maxBytes} bytes).`);
+    }
+    if (rejectBom && text.charCodeAt(0) === 0xfeff) {
+      throw new Error('UTF-8 BOM rejected in JSON input.');
+    }
+    if (rejectSmuggling && (SMUGGLING_CHAR_RE_TEST.test(text) || ASTRAL_TAG_TEST_RE.test(text))) {
+      throw new Error('Rejected invisible or bidi-smuggling Unicode character in JSON input.');
     }
     scanJsonKeysAndDepth(text, maxDepth);
     const parsed = JSON.parse(text);
     const checkDepth = (val, d) => {
       if (d > maxDepth) throw new Error(`JSON nesting depth exceeds maximum (${maxDepth}).`);
+      if (typeof val === 'string') {
+        if (rejectSmuggling && (CONTROL_RE.test(val) || SMUGGLING_CHAR_RE_TEST.test(val) || ASTRAL_TAG_TEST_RE.test(val))) {
+          throw new Error('Rejected control or invisible Unicode character in JSON string.');
+        }
+        return;
+      }
+      if (typeof val === 'number') {
+        if (!Number.isFinite(val) || Math.abs(val) > 9007199254740991) {
+          throw new Error(`JSON number out of safe finite bounds: ${String(val)}`);
+        }
+        return;
+      }
       if (!val || typeof val !== 'object') return;
       if (Array.isArray(val)) {
         for (const item of val) checkDepth(item, d + 1);
       } else {
         const seen = new Set();
+        const seenNfc = new Set();
         for (const k of Object.keys(val)) {
-          const lower = k.toLowerCase();
-          if (RESERVED_JSON_KEYS.has(lower)) {
+          if (rejectSmuggling && (CONTROL_RE.test(k) || SMUGGLING_CHAR_RE_TEST.test(k) || ASTRAL_TAG_TEST_RE.test(k))) {
+            throw new Error(`Rejected control or invisible Unicode character in JSON key "${k}".`);
+          }
+          const nfc = k.normalize('NFC');
+          const lower = nfc.toLowerCase();
+          if (RESERVED_JSON_KEYS.has(lower) || /^PS/.test(k)) {
             throw new Error(`Rejected disallowed JSON key "${k}" (prototype-pollution or PowerShell-reserved).`);
+          }
+          if (seenNfc.has(nfc)) {
+            throw new Error(`Rejected duplicate JSON key after Unicode NFC normalization: "${k}".`);
           }
           if (seen.has(lower)) {
             throw new Error(`Rejected duplicate JSON key "${k}" (case-insensitive).`);
           }
+          seenNfc.add(nfc);
           seen.add(lower);
           checkDepth(val[k], d + 1);
         }
@@ -642,7 +677,6 @@
       }
     }
   }
-  const SMUGGLING_CHAR_RE_TEST = /[\u0080-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
 
   function validateNamingConventionObject(nc) {
     if (!nc || typeof nc !== 'object' || Array.isArray(nc)) {
@@ -1964,9 +1998,14 @@
     const o = opts || {};
     const now = o.now ? new Date(o.now) : new Date();
     const snap = retailSnapshot || { items: [], snapshotWarnDays: SAFE_LIMITS.snapshotWarnDays, pricedAtUtc: '', priceSource: 'retail-prices-snapshot' };
-    const pricedAt = snap.pricedAtUtc ? new Date(snap.pricedAtUtc) : null;
-    const ageDays = pricedAt && !Number.isNaN(pricedAt.getTime()) ? Math.floor((now - pricedAt) / 86400000) : Infinity;
-    const staleWarning = ageDays > (snap.snapshotWarnDays || SAFE_LIMITS.snapshotWarnDays);
+    const warnDays = snap.snapshotWarnDays !== undefined ? snap.snapshotWarnDays : SAFE_LIMITS.snapshotWarnDays;
+    let ageDays = Infinity;
+    let staleWarning = true;
+    if (snap.pricedAtUtc) {
+      const freshness = checkCatalogFreshness(snap.pricedAtUtc, warnDays, now);
+      ageDays = Math.floor(freshness.ageDays);
+      staleWarning = freshness.stalePriceSnapshot;
+    }
     const cloud = cfg.cloud === 'usgov' ? 'usgov' : 'commercial';
     const region = cfg.location || (cloud === 'usgov' ? 'usgovvirginia' : 'eastus2');
     const path = cfg.path || 'standard';
@@ -2406,7 +2445,10 @@
     const totalCeilingUsd = round2(horizonUsd + maxCleanupOverrunUsd);
 
     const unresolvedUnknowns = unknownKeys.filter((k) => !(Number(ceilings[k]) > 0));
-    const canProceed = unresolvedUnknowns.length === 0 && o.informedConsentChecked === true;
+    if (staleWarning) {
+      warnings.push(`stale_price_snapshot: Pinned retail snapshot is ${Number.isFinite(ageDays) ? ageDays : 'unknown'} days old (threshold: ${warnDays} days). Pricing guard failed closed to unknown.`);
+    }
+    const canProceed = unresolvedUnknowns.length === 0 && o.informedConsentChecked === true && !staleWarning;
 
     const writtenCostEstimate = {
       schema: 'written-cost-estimate/v2',
@@ -2442,6 +2484,8 @@
       ...writtenCostEstimate,
       ageDays,
       staleWarning,
+      stalePriceSnapshot: staleWarning,
+      pricingStatus: staleWarning ? 'unknown' : (unresolvedUnknowns.length === 0 ? 'priced' : 'unknown'),
       cloud,
       region,
       dailyQuotaGb,
@@ -3079,7 +3123,15 @@
 
   function buildIssueUrl(repoUrl, title, payloadOrText, context, opts) {
     const o = opts || {};
-    if (payloadOrText && typeof payloadOrText === 'object' && payloadOrText.exportMode === 'local-attach') {
+    if (payloadOrText && typeof payloadOrText === 'object') {
+      if (payloadOrText.exportMode === 'local-attach') {
+        throw new Error('Refusing to construct public issue URL from local-attach payload.');
+      }
+      if ((payloadOrText.customOverridesApplied === true || payloadOrText.exportable === false) && hasExactOverrideDollars(payloadOrText)) {
+        throw new OverrideEgressError('Refusing to construct public issue URL containing exact local-override dollar fields.');
+      }
+    }
+    if (typeof payloadOrText === 'string' && /"exportMode"\s*:\s*"local-attach"/.test(payloadOrText)) {
       throw new Error('Refusing to construct public issue URL from local-attach payload.');
     }
     const raw = typeof payloadOrText === 'string' ? payloadOrText : JSON.stringify(payloadOrText, null, 2);
@@ -3890,6 +3942,1553 @@ jobs:
     return `${lines.join('\n')}\n`;
   }
 
+  // ---------------------------------------------------------------------------
+  // Wave 2 (ADR 0074): Pre-parse WebCrypto raw-LF verification, freshness clock,
+  // canonical.py parity (roundHalfAway, NFC+JCS, planFingerprint), and untrusted
+  // avd-workload-plan/v1 import/export guards.
+  // ---------------------------------------------------------------------------
+  class CatalogIntegrityError extends Error {
+    constructor(message) {
+      super(message);
+      this.name = 'CatalogIntegrityError';
+    }
+  }
+
+  class StaleCatalogError extends Error {
+    constructor(message) {
+      super(message);
+      this.name = 'StaleCatalogError';
+    }
+  }
+
+  class BoundedJsonError extends Error {
+    constructor(message) {
+      super(message);
+      this.name = 'BoundedJsonError';
+    }
+  }
+
+  class OverrideEgressError extends Error {
+    constructor(message) {
+      super(message);
+      this.name = 'OverrideEgressError';
+    }
+  }
+
+  class WorkloadPlanError extends Error {
+    constructor(message) {
+      super(message);
+      this.name = 'WorkloadPlanError';
+    }
+  }
+
+  const JCS_MAX_SAFE_INT = 9007199254740991;
+  const EXACT_DOLLAR_KEYS = Object.freeze([
+    'currentMonthlyTco',
+    'rightsizedMonthlyTco',
+    'monthlySavingsUsd',
+    'costBreakdown',
+    'costModels',
+    'estateSummary',
+    'breakEvenUsdPerUserMonth',
+    'pricedCompleteTotalUsd',
+    'partialSubtotalUsd',
+    'forStandingLandingZoneMonthlyUsd',
+    'dualRunPeakMonthUsd',
+    'recurringMonthlyTco',
+    'monthlyUsd',
+    'annualUsd',
+  ]);
+  const EXACT_DOLLAR_KEY_SET = new Set(EXACT_DOLLAR_KEYS);
+  const WP_EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/;
+  const WP_IPV4_RE = /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/;
+  const WP_SHA256_PLAIN_RE = /^(?:sha256:)?([0-9a-f]{64})$/i;
+  const WP_UTC_TS_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,7})?Z$/;
+  const WP_REGION_RE = /^[A-Za-z0-9]{2,40}$/;
+  const WP_COHORT_ID_RE = /^[A-Za-z0-9]{4,12}$/;
+  const WP_ELIM_TARGET_RE = /^(avd-pooled|avd-personal|avd-remoteapp|win365-enterprise|win365-flex-dedicated|win365-flex-shared|win365-reserve|azure-local|avd-hybrid|retain-physical-pc|dev-box|avd-classic)(?::Standard_[A-Za-z0-9_]+)?$/;
+  const WP_LEARN_URL_RE = /^https:\/\/learn\.microsoft\.com\//;
+  const WP_EXE_URL_RE = /\.exe(?:$|[?#])/;
+  const WP_FORBIDDEN_FOR_PRE = new Set(['managedHsm:', 'anf:', 'ddos:', 'bastion:', 'logAnalytics:']);
+
+  const WP_TARGET_IDS = new Set([
+    'avd-pooled', 'avd-personal', 'avd-remoteapp',
+    'win365-enterprise', 'win365-flex-dedicated', 'win365-flex-shared', 'win365-reserve',
+    'azure-local', 'avd-hybrid', 'retain-physical-pc',
+  ]);
+  const WP_PERSONA_IDS = new Set([
+    'task-worker', 'knowledge-worker', 'heavy', 'developer', 'graphics-power',
+    'contact-center', 'external-contractor', 'external-customer', 'legacy-app',
+    'app-near-data', 'regulated-data', 'temporary-workforce',
+  ]);
+  const WP_OPS_TIERS = new Set(['saas-managed', 'azure-iaas-managed', 'customer-hci-hybrid', 'local-pc']);
+  const WP_CAPACITY_STATUSES = new Set(['available', 'constrained', 'quota-exceeded', 'unknown']);
+  const WP_FOR_PRESETS = new Set([
+    'none', 'nz_clean', 'nz_clean_with_jit_dr',
+    'ent_std_q3_floor', 'ent_std_q4_e5', 'ent_full_q4_e5_anf', 'nz_leaked',
+  ]);
+  const WP_CLOUD_ENVS = new Set(['commercial', 'gcc', 'gcch', 'dod', 'ussec', 'usnat']);
+
+  const SHA256_K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ]);
+
+  function assertNoLoneSurrogates(s) {
+    for (let i = 0; i < s.length; i++) {
+      const code = s.charCodeAt(i);
+      if (code >= 0xd800 && code <= 0xdbff) {
+        const next = i + 1 < s.length ? s.charCodeAt(i + 1) : 0;
+        if (next >= 0xdc00 && next <= 0xdfff) {
+          i += 1;
+        } else {
+          throw new RangeError(`Lone UTF-16 high surrogate U+${code.toString(16).toUpperCase()} rejected`);
+        }
+      } else if (code >= 0xdc00 && code <= 0xdfff) {
+        throw new RangeError(`Lone UTF-16 low surrogate U+${code.toString(16).toUpperCase()} rejected`);
+      }
+    }
+  }
+
+  function utf8EncodeStrict(str) {
+    const s = String(str);
+    assertNoLoneSurrogates(s);
+    if (typeof TextEncoder !== 'undefined') {
+      return new TextEncoder().encode(s);
+    }
+    const out = [];
+    for (let i = 0; i < s.length; i++) {
+      let cp = s.charCodeAt(i);
+      if (cp >= 0xd800 && cp <= 0xdbff) {
+        const lo = s.charCodeAt(++i);
+        cp = 0x10000 + ((cp - 0xd800) << 10) + (lo - 0xdc00);
+      }
+      if (cp < 0x80) {
+        out.push(cp);
+      } else if (cp < 0x800) {
+        out.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
+      } else if (cp < 0x10000) {
+        out.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+      } else {
+        out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+      }
+    }
+    return new Uint8Array(out);
+  }
+
+  function utf8DecodeStrict(bytes) {
+    if (typeof TextDecoder !== 'undefined') {
+      try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      } catch (err) {
+        throw new CatalogIntegrityError(`Invalid UTF-8 bytes: ${err.message}`);
+      }
+    }
+    let out = '';
+    let i = 0;
+    while (i < bytes.length) {
+      const b0 = bytes[i++];
+      if (b0 < 0x80) {
+        out += String.fromCharCode(b0);
+      } else if ((b0 & 0xe0) === 0xc0) {
+        if (i >= bytes.length) throw new CatalogIntegrityError('Truncated UTF-8 sequence');
+        const b1 = bytes[i++];
+        if ((b1 & 0xc0) !== 0x80) throw new CatalogIntegrityError('Invalid UTF-8 continuation byte');
+        const cp = ((b0 & 0x1f) << 6) | (b1 & 0x3f);
+        if (cp < 0x80) throw new CatalogIntegrityError('Overlong UTF-8 encoding');
+        out += String.fromCharCode(cp);
+      } else if ((b0 & 0xf0) === 0xe0) {
+        if (i + 1 >= bytes.length) throw new CatalogIntegrityError('Truncated UTF-8 sequence');
+        const b1 = bytes[i++];
+        const b2 = bytes[i++];
+        if ((b1 & 0xc0) !== 0x80 || (b2 & 0xc0) !== 0x80) throw new CatalogIntegrityError('Invalid UTF-8 continuation byte');
+        const cp = ((b0 & 0x0f) << 12) | ((b1 & 0x3f) << 6) | (b2 & 0x3f);
+        if (cp < 0x800 || (cp >= 0xd800 && cp <= 0xdfff)) throw new CatalogIntegrityError('Invalid UTF-8 code point');
+        out += String.fromCharCode(cp);
+      } else if ((b0 & 0xf8) === 0xf0) {
+        if (i + 2 >= bytes.length) throw new CatalogIntegrityError('Truncated UTF-8 sequence');
+        const b1 = bytes[i++];
+        const b2 = bytes[i++];
+        const b3 = bytes[i++];
+        if ((b1 & 0xc0) !== 0x80 || (b2 & 0xc0) !== 0x80 || (b3 & 0xc0) !== 0x80) throw new CatalogIntegrityError('Invalid UTF-8 continuation byte');
+        const cp = ((b0 & 0x07) << 18) | ((b1 & 0x3f) << 12) | ((b2 & 0x3f) << 6) | (b3 & 0x3f);
+        if (cp < 0x10000 || cp > 0x10ffff) throw new CatalogIntegrityError('Invalid UTF-8 supplementary code point');
+        const u = cp - 0x10000;
+        out += String.fromCharCode(0xd800 + (u >> 10), 0xdc00 + (u & 0x3ff));
+      } else {
+        throw new CatalogIntegrityError('Invalid UTF-8 leading byte');
+      }
+    }
+    return out;
+  }
+
+  function sha256HexSync(bytes) {
+    const u8 = bytes instanceof Uint8Array ? bytes : utf8EncodeStrict(bytes);
+    const bitLen = u8.length * 8;
+    const padLen = ((u8.length + 9 + 63) >> 6) << 6;
+    const padded = new Uint8Array(padLen);
+    padded.set(u8);
+    padded[u8.length] = 0x80;
+    const dv = new DataView(padded.buffer);
+    dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+    dv.setUint32(padLen - 4, bitLen >>> 0, false);
+
+    let h0 = 0x6a09e667;
+    let h1 = 0xbb67ae85;
+    let h2 = 0x3c6ef372;
+    let h3 = 0xa54ff53a;
+    let h4 = 0x510e527f;
+    let h5 = 0x9b05688c;
+    let h6 = 0x1f83d9ab;
+    let h7 = 0x5be0cd19;
+
+    const w = new Uint32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+    for (let off = 0; off < padLen; off += 64) {
+      for (let i = 0; i < 16; i++) {
+        w[i] = dv.getUint32(off + i * 4, false);
+      }
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      let a = h0;
+      let b = h1;
+      let c = h2;
+      let d = h3;
+      let e = h4;
+      let f = h5;
+      let g = h6;
+      let h = h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g;
+        g = f;
+        f = e;
+        e = (d + temp1) >>> 0;
+        d = c;
+        c = b;
+        b = a;
+        a = (temp1 + temp2) >>> 0;
+      }
+      h0 = (h0 + a) >>> 0;
+      h1 = (h1 + b) >>> 0;
+      h2 = (h2 + c) >>> 0;
+      h3 = (h3 + d) >>> 0;
+      h4 = (h4 + e) >>> 0;
+      h5 = (h5 + f) >>> 0;
+      h6 = (h6 + g) >>> 0;
+      h7 = (h7 + h) >>> 0;
+    }
+
+    const words = [h0, h1, h2, h3, h4, h5, h6, h7];
+    let hex = '';
+    for (let i = 0; i < words.length; i++) {
+      hex += words[i].toString(16).padStart(8, '0');
+    }
+    return hex;
+  }
+
+  async function sha256HexAsync(bytes) {
+    const u8 = bytes instanceof Uint8Array ? bytes : utf8EncodeStrict(bytes);
+    if (typeof globalThis !== 'undefined' && globalThis.crypto && globalThis.crypto.subtle && typeof globalThis.crypto.subtle.digest === 'function') {
+      const digest = await globalThis.crypto.subtle.digest('SHA-256', u8);
+      const arr = new Uint8Array(digest);
+      let hex = '';
+      for (let i = 0; i < arr.length; i++) hex += arr[i].toString(16).padStart(2, '0');
+      return hex;
+    }
+    return sha256HexSync(u8);
+  }
+
+  function constantTimeHexEqual(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+
+  function toRawJsonBytes(rawJsonOrBytes, rejectBom) {
+    if (rawJsonOrBytes instanceof Uint8Array) {
+      if (rejectBom && rawJsonOrBytes.length >= 3 && rawJsonOrBytes[0] === 0xef && rawJsonOrBytes[1] === 0xbb && rawJsonOrBytes[2] === 0xbf) {
+        throw new CatalogIntegrityError('UTF-8 BOM rejected before SHA-256 verification.');
+      }
+      return rawJsonOrBytes;
+    }
+    if (rawJsonOrBytes instanceof ArrayBuffer) {
+      const u8 = new Uint8Array(rawJsonOrBytes);
+      if (rejectBom && u8.length >= 3 && u8[0] === 0xef && u8[1] === 0xbb && u8[2] === 0xbf) {
+        throw new CatalogIntegrityError('UTF-8 BOM rejected before SHA-256 verification.');
+      }
+      return u8;
+    }
+    if (typeof rawJsonOrBytes === 'string') {
+      if (rejectBom && rawJsonOrBytes.charCodeAt(0) === 0xfeff) {
+        throw new CatalogIntegrityError('UTF-8 BOM rejected before SHA-256 verification.');
+      }
+      return utf8EncodeStrict(rawJsonOrBytes);
+    }
+    throw new CatalogIntegrityError('Expected raw JSON string, Uint8Array, or ArrayBuffer.');
+  }
+
+  function preVerifyRawBytes(rawJsonOrBytes, expectedSha256, opts) {
+    const o = opts || {};
+    const m = typeof expectedSha256 === 'string' ? WP_SHA256_PLAIN_RE.exec(expectedSha256.trim()) : null;
+    if (!m) {
+      throw new CatalogIntegrityError('Missing or invalid expected SHA-256 digest.');
+    }
+    const expectedHex = m[1].toLowerCase();
+    const rejectBom = o.rejectBom !== false;
+    const strictLf = o.strictLf !== false;
+    const maxBytes = typeof o.maxBytes === 'number' ? o.maxBytes : 8 * 1024 * 1024;
+    const bytes = toRawJsonBytes(rawJsonOrBytes, rejectBom);
+    if (bytes.length > maxBytes) {
+      throw new CatalogIntegrityError(`Payload size ${bytes.length} exceeds maxBytes=${maxBytes}.`);
+    }
+    if (o.expectedBytes !== undefined && bytes.length !== o.expectedBytes) {
+      throw new CatalogIntegrityError(`Payload byte length mismatch: actual=${bytes.length} expected=${o.expectedBytes}.`);
+    }
+    if (strictLf) {
+      for (let i = 0; i < bytes.length; i++) {
+        if (bytes[i] === 0x0d) {
+          throw new CatalogIntegrityError('Catalog payload contains CR bytes; strict LF required.');
+        }
+      }
+    }
+    return { bytes, expectedHex, maxBytes, maxDepth: typeof o.maxDepth === 'number' ? o.maxDepth : 16 };
+  }
+
+  async function verifyRawLfJson(rawJsonOrBytes, expectedSha256, opts) {
+    const { bytes, expectedHex, maxBytes, maxDepth } = preVerifyRawBytes(rawJsonOrBytes, expectedSha256, opts);
+    const actualHex = await sha256HexAsync(bytes);
+    if (!constantTimeHexEqual(actualHex, expectedHex)) {
+      throw new CatalogIntegrityError(`SHA-256 mismatch before JSON.parse: actual=sha256:${actualHex} expected=sha256:${expectedHex}.`);
+    }
+    const text = utf8DecodeStrict(bytes);
+    const parsed = parseJsonSafe(text, { maxBytes, maxDepth, rejectBom: true });
+    if (parsed && typeof parsed === 'object') {
+      Object.defineProperty(parsed, '_verifiedSha256', { value: `sha256:${actualHex}`, enumerable: false });
+      Object.defineProperty(parsed, '_verifiedBytes', { value: bytes.length, enumerable: false });
+    }
+    return parsed;
+  }
+
+  function checkCatalogFreshness(pricedAtUtc, warnDays, nowUtc) {
+    const effWarnDays = (warnDays === undefined || warnDays === null) ? SAFE_LIMITS.snapshotWarnDays : warnDays;
+    if (typeof effWarnDays === 'boolean' || typeof effWarnDays !== 'number' || !Number.isInteger(effWarnDays) || effWarnDays < 0) {
+      throw new StaleCatalogError(`Invalid snapshotWarnDays: ${String(warnDays)}`);
+    }
+    if (typeof pricedAtUtc !== 'string' || !WP_UTC_TS_RE.test(pricedAtUtc)) {
+      throw new StaleCatalogError(`Invalid catalog pricedAtUtc timestamp: ${String(pricedAtUtc)}`);
+    }
+    const pricedMs = Date.parse(pricedAtUtc);
+    if (Number.isNaN(pricedMs)) {
+      throw new StaleCatalogError(`Unparseable catalog pricedAtUtc timestamp: ${pricedAtUtc}`);
+    }
+    let nowMs;
+    if (nowUtc === undefined || nowUtc === null) {
+      nowMs = Date.now();
+    } else if (nowUtc instanceof Date) {
+      nowMs = nowUtc.getTime();
+    } else if (typeof nowUtc === 'string') {
+      nowMs = Date.parse(nowUtc);
+    } else {
+      throw new StaleCatalogError('Invalid nowUtc reference timestamp.');
+    }
+    if (!Number.isFinite(nowMs)) {
+      throw new StaleCatalogError(`Invalid nowUtc timestamp: ${String(nowUtc)}`);
+    }
+    const ageDays = (nowMs - pricedMs) / 86400000;
+    if (ageDays < 0) {
+      throw new StaleCatalogError(`Catalog timestamp is in the future (clock skew: ageDays=${ageDays.toFixed(4)}).`);
+    }
+    const stalePriceSnapshot = ageDays > effWarnDays;
+    return {
+      pricedAtUtc,
+      warnDays: effWarnDays,
+      ageDays,
+      stalePriceSnapshot,
+      pricingStatus: stalePriceSnapshot ? 'unknown' : 'priced',
+      warnings: stalePriceSnapshot ? ['stale_price_snapshot'] : [],
+    };
+  }
+
+  async function verifyRetailPricesSlice(slicesObj, pinObj, opts) {
+    if (!pinObj || typeof pinObj.RETAIL_PRICES_SHA256 !== 'string') {
+      throw new CatalogIntegrityError('Missing catalog-pin.js RETAIL_PRICES_SHA256.');
+    }
+    if (!slicesObj || typeof slicesObj.retailPrices !== 'string') {
+      throw new CatalogIntegrityError('Missing catalog-slices/retail-prices.js raw LF payload.');
+    }
+    const parsed = await verifyRawLfJson(slicesObj.retailPrices, pinObj.RETAIL_PRICES_SHA256, {
+      expectedBytes: pinObj.RETAIL_PRICES_BYTES,
+      strictLf: true,
+      rejectBom: true,
+      maxDepth: 8,
+    });
+    const freshness = checkCatalogFreshness(parsed.pricedAtUtc, parsed.snapshotWarnDays, opts && opts.now);
+    Object.defineProperty(parsed, '_freshness', { value: freshness, enumerable: false });
+    return parsed;
+  }
+
+  async function verifyCatalogRegionSlice(regionKey, slicesObj, pinObj, opts) {
+    if (!pinObj || !pinObj.SLICE_SHAS || !pinObj.SLICE_SHAS[regionKey]) {
+      throw new CatalogIntegrityError(`Missing pin entry for region slice "${regionKey}".`);
+    }
+    if (!slicesObj || !slicesObj.regions || typeof slicesObj.regions[regionKey] !== 'string') {
+      throw new CatalogIntegrityError(`Missing raw LF slice payload for "${regionKey}".`);
+    }
+    const pinEntry = pinObj.SLICE_SHAS[regionKey];
+    const parsed = await verifyRawLfJson(slicesObj.regions[regionKey], pinEntry.rawLfSha256, {
+      expectedBytes: pinEntry.bytes,
+      strictLf: true,
+      rejectBom: true,
+      maxDepth: 10,
+    });
+    if (parsed.regionKey !== regionKey) {
+      throw new CatalogIntegrityError(`Slice regionKey mismatch: expected "${regionKey}", got "${String(parsed.regionKey)}".`);
+    }
+    const freshness = checkCatalogFreshness(parsed.pricedAtUtc, parsed.snapshotWarnDays, opts && opts.now);
+    Object.defineProperty(parsed, '_freshness', { value: freshness, enumerable: false });
+    return parsed;
+  }
+
+  // Exact BigInt decimal half-away-from-zero rounding matching Python canonical.py round_half_away().
+  function roundHalfAway(val, places) {
+    if (typeof places !== 'number' || !Number.isInteger(places) || places < 0 || places > 12) {
+      throw new RangeError(`Invalid decimal places for roundHalfAway: ${String(places)}`);
+    }
+    if (typeof val === 'boolean' || val === null || val === undefined || typeof val === 'bigint') {
+      throw new TypeError(`Unsupported numeric value for roundHalfAway: ${typeof val}`);
+    }
+    let str;
+    if (typeof val === 'number') {
+      if (!Number.isFinite(val)) throw new RangeError(`Non-finite number rejected: ${String(val)}`);
+      if (Math.abs(val) > JCS_MAX_SAFE_INT) throw new RangeError(`Number exceeds safe integer range: ${String(val)}`);
+      str = Object.is(val, -0) ? '0' : String(val);
+    } else if (typeof val === 'string') {
+      str = val.trim();
+      if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(str)) {
+        throw new RangeError(`Invalid decimal string: ${val}`);
+      }
+    } else {
+      throw new TypeError(`Unsupported numeric type: ${typeof val}`);
+    }
+
+    let sign = 1;
+    if (str[0] === '-') {
+      sign = -1;
+      str = str.slice(1);
+    } else if (str[0] === '+') {
+      str = str.slice(1);
+    }
+
+    const parts = str.toLowerCase().split('e');
+    const mant = parts[0];
+    const exp = parts.length > 1 ? parseInt(parts[1], 10) : 0;
+    const dot = mant.indexOf('.');
+    const intPart = dot === -1 ? mant : mant.slice(0, dot);
+    const fracPart = dot === -1 ? '' : mant.slice(dot + 1);
+    const digitsStr = (intPart + fracPart).replace(/^0+/, '') || '0';
+    let scale = fracPart.length - exp;
+    let digits = BigInt(digitsStr);
+
+    if (scale < 0) {
+      digits *= 10n ** BigInt(-scale);
+      scale = 0;
+    }
+
+    let rounded;
+    if (scale <= places) {
+      rounded = digits * (10n ** BigInt(places - scale));
+    } else {
+      const drop = scale - places;
+      const div = 10n ** BigInt(drop);
+      const quot = digits / div;
+      const rem = digits % div;
+      rounded = rem * 2n >= div ? quot + 1n : quot;
+    }
+
+    if (rounded === 0n) return 0;
+    const rStr = rounded.toString();
+    let numStr;
+    if (places === 0) {
+      numStr = rStr;
+    } else if (rStr.length <= places) {
+      numStr = `0.${'0'.repeat(places - rStr.length)}${rStr}`;
+    } else {
+      numStr = `${rStr.slice(0, rStr.length - places)}.${rStr.slice(rStr.length - places)}`;
+    }
+    return Number(sign < 0 ? `-${numStr}` : numStr);
+  }
+
+  function roundUsd(val) {
+    return roundHalfAway(val, 2);
+  }
+
+  function roundUnitHour(val) {
+    return roundHalfAway(val, 4);
+  }
+
+  function utf16Compare(a, b) {
+    if (a < b) return -1;
+    if (a > b) return 1;
+    return 0;
+  }
+
+  function jcsDumps(value) {
+    if (value === null) return 'null';
+    if (typeof value === 'boolean') return value ? 'true' : 'false';
+    if (typeof value === 'number') {
+      if (!Number.isFinite(value)) {
+        throw new RangeError('Non-finite number rejected in JCS serialization.');
+      }
+      if (Math.abs(value) > JCS_MAX_SAFE_INT) {
+        throw new RangeError('Number exceeds 2^53 - 1 safe range in JCS serialization.');
+      }
+      if (Object.is(value, -0) || value === 0) return '0';
+      return JSON.stringify(value);
+    }
+    if (typeof value === 'bigint') {
+      throw new RangeError('BigInt rejected in JCS serialization.');
+    }
+    if (typeof value === 'string') {
+      assertNoLoneSurrogates(value);
+      return JSON.stringify(value.normalize('NFC'));
+    }
+    if (Array.isArray(value)) {
+      const items = [];
+      for (let i = 0; i < value.length; i++) {
+        if (value[i] === undefined) {
+          throw new TypeError(`Unsupported array element undefined at index ${i} in JCS serialization.`);
+        }
+        items.push(jcsDumps(value[i]));
+      }
+      return `[${items.join(',')}]`;
+    }
+    if (typeof value === 'object') {
+      const rawKeys = Object.keys(value);
+      const nfcMap = new Map();
+      for (const rawKey of rawKeys) {
+        if (value[rawKey] === undefined) continue;
+        assertNoLoneSurrogates(rawKey);
+        const nfcKey = rawKey.normalize('NFC');
+        if (nfcMap.has(nfcKey)) {
+          throw new BoundedJsonError(`Duplicate object key after Unicode NFC normalization: "${rawKey}".`);
+        }
+        nfcMap.set(nfcKey, value[rawKey]);
+      }
+      const sortedKeys = [...nfcMap.keys()].sort(utf16Compare);
+      const parts = sortedKeys.map((k) => `${JSON.stringify(k)}:${jcsDumps(nfcMap.get(k))}`);
+      return `{${parts.join(',')}}`;
+    }
+    throw new TypeError(`Unsupported type for JCS serialization: ${typeof value}`);
+  }
+
+  function jcsDumpsBytes(value) {
+    return utf8EncodeStrict(jcsDumps(value));
+  }
+
+  function deepClonePlain(val) {
+    if (val === null || typeof val !== 'object') return val;
+    if (Array.isArray(val)) return val.map(deepClonePlain);
+    const out = {};
+    for (const k of Object.keys(val)) {
+      if (PROTO_KEYS.has(k)) continue;
+      if (val[k] !== undefined) out[k] = deepClonePlain(val[k]);
+    }
+    return out;
+  }
+
+  function computePlanFingerprint(plan) {
+    if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+      throw new WorkloadPlanError('plan must be an object to compute planFingerprint.');
+    }
+    const projection = deepClonePlain(plan);
+    delete projection.planFingerprint;
+    if (Array.isArray(projection.cohorts)) {
+      projection.cohorts = projection.cohorts.filter((c) => {
+        if (!c || typeof c !== 'object' || Array.isArray(c)) return true;
+        if (c._suppressed || c.suppressed) return false;
+        if (c.userCount !== undefined && c.userCount !== null && typeof c.userCount !== 'boolean' && Number(c.userCount) < 10) {
+          return false;
+        }
+        return true;
+      });
+    }
+    const bytes = jcsDumpsBytes(projection);
+    return `sha256:${sha256HexSync(bytes)}`;
+  }
+
+  function containsNumericValue(obj) {
+    if (obj === null || typeof obj === 'boolean') return false;
+    if (typeof obj === 'number') return true;
+    if (Array.isArray(obj)) return obj.some(containsNumericValue);
+    if (obj && typeof obj === 'object') return Object.values(obj).some(containsNumericValue);
+    return false;
+  }
+
+  function hasExactOverrideDollars(obj) {
+    if (Array.isArray(obj)) return obj.some(hasExactOverrideDollars);
+    if (obj && typeof obj === 'object') {
+      for (const [k, v] of Object.entries(obj)) {
+        if (EXACT_DOLLAR_KEY_SET.has(k) && v !== null && v !== undefined) {
+          if (typeof v === 'number') return true;
+          if (typeof v === 'object' && containsNumericValue(v)) return true;
+        }
+        if (hasExactOverrideDollars(v)) return true;
+      }
+    }
+    return false;
+  }
+
+  function stripOverrideDollars(plan) {
+    const cleaned = deepClonePlain(plan);
+    cleaned.exportable = false;
+    cleaned.customOverridesApplied = true;
+    cleaned.pricingBasis = 'local-override';
+    const stripNode = (node) => {
+      if (Array.isArray(node)) return node.map(stripNode);
+      if (node && typeof node === 'object') {
+        const out = {};
+        for (const [k, v] of Object.entries(node)) {
+          if (EXACT_DOLLAR_KEY_SET.has(k)) continue;
+          out[k] = stripNode(v);
+        }
+        return out;
+      }
+      return node;
+    };
+    const stripped = stripNode(cleaned);
+    stripped.planFingerprint = computePlanFingerprint(stripped);
+    return stripped;
+  }
+
+  function scanPlanForPii(obj, path) {
+    const p = path || '$';
+    if (typeof obj === 'string') {
+      if (RAW_GUID_RE.test(obj)) throw new WorkloadPlanError(`${p}: UUID/GUID forbidden in public-redacted plan.`);
+      if (WP_EMAIL_RE.test(obj)) throw new WorkloadPlanError(`${p}: email/UPN forbidden in public-redacted plan.`);
+      if (WP_IPV4_RE.test(obj)) throw new WorkloadPlanError(`${p}: IPv4 address forbidden in public-redacted plan.`);
+      return;
+    }
+    if (Array.isArray(obj)) {
+      for (let i = 0; i < obj.length; i++) scanPlanForPii(obj[i], `${p}[${i}]`);
+      return;
+    }
+    if (obj && typeof obj === 'object') {
+      for (const [k, v] of Object.entries(obj)) {
+        if (RAW_GUID_RE.test(k) || WP_EMAIL_RE.test(k) || WP_IPV4_RE.test(k)) {
+          throw new WorkloadPlanError(`${p}.${k}: sensitive identifier forbidden in key.`);
+        }
+        scanPlanForPii(v, `${p}.${k}`);
+      }
+    }
+  }
+
+  function enforceExportPolicy(plan, exportMode) {
+    const mode = exportMode === undefined ? 'public-redacted' : exportMode;
+    if (mode !== 'local-attach' && mode !== 'public-redacted') {
+      throw new WorkloadPlanError(`Unsupported exportMode: ${String(mode)}.`);
+    }
+    const out = deepClonePlain(plan);
+    out.exportMode = mode;
+    if (out.customOverridesApplied === true || out.exportable === false) {
+      out.exportable = false;
+      if (mode === 'public-redacted' && hasExactOverrideDollars(out)) {
+        throw new OverrideEgressError('Plan with customOverridesApplied=true or exportable=false cannot export exact dollar fields in public-redacted mode.');
+      }
+    }
+    if (mode === 'public-redacted') {
+      scanPlanForPii(out, '$');
+    }
+    return out;
+  }
+
+  // Synchronous strict Draft 2020-12 schema enforcement matching site/deploy/workload-plan.schema.json (zero fetch()).
+  function validateWorkloadPlanSchema(plan) {
+    const fail = (msg) => { throw new WorkloadPlanError(`avd-workload-plan/v1 schema violation: ${msg}`); };
+    const isPlainObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+    const isInt = (v) => typeof v === 'number' && Number.isInteger(v);
+    const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+    const assertKeys = (obj, required, allowed, ctx) => {
+      if (!isPlainObj(obj)) fail(`${ctx} must be an object.`);
+      for (const req of required) {
+        if (!Object.prototype.hasOwnProperty.call(obj, req)) fail(`${ctx} missing required property "${req}".`);
+      }
+      for (const k of Object.keys(obj)) {
+        if (!allowed.has(k)) fail(`${ctx} contains disallowed additionalProperty "${k}".`);
+      }
+    };
+    const assertStr = (v, ctx, opts) => {
+      const o = opts || {};
+      if (typeof v !== 'string') fail(`${ctx} must be a string.`);
+      if (o.minLength !== undefined && v.length < o.minLength) fail(`${ctx} length < ${o.minLength}.`);
+      if (o.pattern && !o.pattern.test(v)) fail(`${ctx} failed pattern check.`);
+    };
+    const assertBool = (v, ctx) => { if (typeof v !== 'boolean') fail(`${ctx} must be a boolean.`); };
+    const assertNumOrNull = (v, ctx, minVal) => {
+      if (v === null) return;
+      if (!isNum(v) || (minVal !== undefined && v < minVal)) fail(`${ctx} must be null or number >= ${minVal}.`);
+    };
+    const assertIntOrNull = (v, ctx, minVal) => {
+      if (v === null) return;
+      if (!isInt(v) || (minVal !== undefined && v < minVal)) fail(`${ctx} must be null or integer >= ${minVal}.`);
+    };
+    const assertStrOrNull = (v, ctx) => {
+      if (v !== null && typeof v !== 'string') fail(`${ctx} must be string or null.`);
+    };
+
+    const ROOT_ALLOWED = new Set([
+      '$schema', 'schema', 'exportMode', 'exportable', 'planFingerprint', 'pricingCatalogSha256',
+      'pricedAtUtc', 'stalePriceSnapshot', 'pricingBasis', 'customOverridesApplied',
+      'hasSuppressedSmallCohorts', 'cloudEnvironment', 'region', 'sovereignNotice',
+      'designPhilosophy', 'inputConfidence', 'tcoDisclosure', 'cohorts', 'estateSummary',
+    ]);
+    const ROOT_REQ = [
+      'schema', 'exportMode', 'exportable', 'planFingerprint', 'pricingCatalogSha256',
+      'pricedAtUtc', 'stalePriceSnapshot', 'pricingBasis', 'customOverridesApplied',
+      'hasSuppressedSmallCohorts', 'cloudEnvironment', 'region', 'inputConfidence',
+      'tcoDisclosure', 'cohorts',
+    ];
+    assertKeys(plan, ROOT_REQ, ROOT_ALLOWED, '$');
+    if (plan.$schema !== undefined) assertStr(plan.$schema, '$.$schema');
+    if (plan.schema !== 'avd-workload-plan/v1') fail('$.schema must equal "avd-workload-plan/v1".');
+    if (!['local-attach', 'public-redacted'].includes(plan.exportMode)) fail('$.exportMode invalid.');
+    assertBool(plan.exportable, '$.exportable');
+    assertStr(plan.planFingerprint, '$.planFingerprint', { pattern: SHA256_PREFIXED_RE });
+    assertStr(plan.pricingCatalogSha256, '$.pricingCatalogSha256', { pattern: SHA256_PREFIXED_RE });
+    assertStr(plan.pricedAtUtc, '$.pricedAtUtc', { pattern: WP_UTC_TS_RE });
+    assertBool(plan.stalePriceSnapshot, '$.stalePriceSnapshot');
+    if (!['retail-list', 'local-override', 'mixed-with-quote-required'].includes(plan.pricingBasis)) fail('$.pricingBasis invalid.');
+    assertBool(plan.customOverridesApplied, '$.customOverridesApplied');
+    if (plan.customOverridesApplied === true && plan.exportable !== false) {
+      fail('$.exportable must be false when customOverridesApplied is true.');
+    }
+    assertBool(plan.hasSuppressedSmallCohorts, '$.hasSuppressedSmallCohorts');
+    if (!WP_CLOUD_ENVS.has(plan.cloudEnvironment)) fail('$.cloudEnvironment invalid.');
+    assertStr(plan.region, '$.region', { pattern: WP_REGION_RE });
+    if (plan.sovereignNotice !== undefined) assertStr(plan.sovereignNotice, '$.sovereignNotice', { minLength: 1 });
+    if (!['prior', 'observed', 'observed-external', 'mixed'].includes(plan.inputConfidence)) fail('$.inputConfidence invalid.');
+
+    if (plan.designPhilosophy !== undefined) {
+      const dp = plan.designPhilosophy;
+      assertKeys(dp, [], new Set(['licenseTier', 'infraPosture', 'forStandingPreset', 'ahubEligibleAttested', 'isReusedWorkspace', 'defaultRouting']), '$.designPhilosophy');
+      if (dp.licenseTier !== undefined) assertStr(dp.licenseTier, '$.designPhilosophy.licenseTier', { minLength: 1 });
+      if (dp.infraPosture !== undefined) assertStr(dp.infraPosture, '$.designPhilosophy.infraPosture', { minLength: 1 });
+      if (dp.forStandingPreset !== undefined && !WP_FOR_PRESETS.has(dp.forStandingPreset)) fail('$.designPhilosophy.forStandingPreset invalid.');
+      if (dp.ahubEligibleAttested !== undefined) assertBool(dp.ahubEligibleAttested, '$.designPhilosophy.ahubEligibleAttested');
+      if (dp.isReusedWorkspace !== undefined) assertBool(dp.isReusedWorkspace, '$.designPhilosophy.isReusedWorkspace');
+      if (dp.defaultRouting !== undefined) assertStr(dp.defaultRouting, '$.designPhilosophy.defaultRouting', { minLength: 1 });
+    }
+
+    const td = plan.tcoDisclosure;
+    assertKeys(
+      td,
+      ['includedForPreset', 'includedLicensingLayer', 'includedDualRunLayer', 'includedPhysicalPcBaseline', 'excludedMeters', 'unknownMeters', 'ceilingGateSeparate', 'survivingCohortsOnly', 'forStandingScope'],
+      new Set(['includedForPreset', 'includedLicensingLayer', 'includedDualRunLayer', 'includedPhysicalPcBaseline', 'excludedMeters', 'unknownMeters', 'ceilingGateSeparate', 'survivingCohortsOnly', 'forStandingScope']),
+      '$.tcoDisclosure'
+    );
+    if (!WP_FOR_PRESETS.has(td.includedForPreset)) fail('$.tcoDisclosure.includedForPreset invalid.');
+    assertBool(td.includedLicensingLayer, '$.tcoDisclosure.includedLicensingLayer');
+    assertBool(td.includedDualRunLayer, '$.tcoDisclosure.includedDualRunLayer');
+    assertBool(td.includedPhysicalPcBaseline, '$.tcoDisclosure.includedPhysicalPcBaseline');
+    if (!Array.isArray(td.excludedMeters) || td.excludedMeters.some((x) => typeof x !== 'string')) fail('$.tcoDisclosure.excludedMeters invalid.');
+    if (!Array.isArray(td.unknownMeters) || td.unknownMeters.some((x) => typeof x !== 'string')) fail('$.tcoDisclosure.unknownMeters invalid.');
+    if (td.ceilingGateSeparate !== true) fail('$.tcoDisclosure.ceilingGateSeparate must be true.');
+    if (td.survivingCohortsOnly !== true) fail('$.tcoDisclosure.survivingCohortsOnly must be true.');
+    if (td.forStandingScope !== 'landing-zone-estate') fail('$.tcoDisclosure.forStandingScope invalid.');
+
+    if (plan.estateSummary !== undefined) {
+      const es = plan.estateSummary;
+      assertKeys(
+        es,
+        ['pricedCompleteTotalUsd', 'partialSubtotalUsd', 'unpricedCohortCount', 'forStandingLandingZoneMonthlyUsd', 'hasQuoteRequiredTargets', 'hasUnknownMeters', 'dualRunPeakMonthUsd', 'writtenCostEstimateCeiling744Ref'],
+        new Set(['pricedCompleteTotalUsd', 'partialSubtotalUsd', 'unpricedCohortCount', 'forStandingLandingZoneMonthlyUsd', 'hasQuoteRequiredTargets', 'hasUnknownMeters', 'dualRunPeakMonthUsd', 'writtenCostEstimateCeiling744Ref']),
+        '$.estateSummary'
+      );
+      assertNumOrNull(es.pricedCompleteTotalUsd, '$.estateSummary.pricedCompleteTotalUsd', 0);
+      if (!isNum(es.partialSubtotalUsd) || es.partialSubtotalUsd < 0) fail('$.estateSummary.partialSubtotalUsd invalid.');
+      if (!isInt(es.unpricedCohortCount) || es.unpricedCohortCount < 0) fail('$.estateSummary.unpricedCohortCount invalid.');
+      assertNumOrNull(es.forStandingLandingZoneMonthlyUsd, '$.estateSummary.forStandingLandingZoneMonthlyUsd', 0);
+      assertBool(es.hasQuoteRequiredTargets, '$.estateSummary.hasQuoteRequiredTargets');
+      assertBool(es.hasUnknownMeters, '$.estateSummary.hasUnknownMeters');
+      if (!isNum(es.dualRunPeakMonthUsd) || es.dualRunPeakMonthUsd < 0) fail('$.estateSummary.dualRunPeakMonthUsd invalid.');
+      assertStr(es.writtenCostEstimateCeiling744Ref, '$.estateSummary.writtenCostEstimateCeiling744Ref', { minLength: 1 });
+    }
+
+    if (!Array.isArray(plan.cohorts)) fail('$.cohorts must be an array.');
+
+    const validateCostModelRow = (row, ctx) => {
+      assertKeys(
+        row,
+        ['status'],
+        new Set(['status', 'reason', 'computeMeterName', 'effectiveHourlyUsd', 'commitmentHourlyUsd', 'monthlyUsd', 'annualUsd', 'breakEvenUtilizationPct', 'riTrapDetected', 'partialMinActiveCommitmentMonthlyUsd']),
+        ctx
+      );
+      if (!['priced', 'unavailable', 'quote-required', 'unknown'].includes(row.status)) fail(`${ctx}.status invalid.`);
+      if (row.reason !== undefined) assertStr(row.reason, `${ctx}.reason`);
+      if (row.computeMeterName !== undefined) assertStr(row.computeMeterName, `${ctx}.computeMeterName`);
+      if (row.effectiveHourlyUsd !== undefined) assertNumOrNull(row.effectiveHourlyUsd, `${ctx}.effectiveHourlyUsd`, 0);
+      if (row.commitmentHourlyUsd !== undefined) assertNumOrNull(row.commitmentHourlyUsd, `${ctx}.commitmentHourlyUsd`, 0);
+      if (row.monthlyUsd !== undefined) assertNumOrNull(row.monthlyUsd, `${ctx}.monthlyUsd`, 0);
+      if (row.annualUsd !== undefined) assertNumOrNull(row.annualUsd, `${ctx}.annualUsd`, 0);
+      if (row.breakEvenUtilizationPct !== undefined) assertNumOrNull(row.breakEvenUtilizationPct, `${ctx}.breakEvenUtilizationPct`, 0);
+      if (row.riTrapDetected !== undefined) assertBool(row.riTrapDetected, `${ctx}.riTrapDetected`);
+      if (row.partialMinActiveCommitmentMonthlyUsd !== undefined) assertNumOrNull(row.partialMinActiveCommitmentMonthlyUsd, `${ctx}.partialMinActiveCommitmentMonthlyUsd`, 0);
+    };
+
+    const validateHandoff = (h, ctx) => {
+      if (!isPlainObj(h)) fail(`${ctx} must be an object.`);
+      let matched = 0;
+      const errors = [];
+      // 1. deployConfigSeedHandoff
+      try {
+        assertKeys(h, ['type', 'seedRef'], new Set(['type', 'seedRef', 'target', 'cloudEnvironment', 'region', 'vmSku', 'hostCount', 'maxSessionLimit', 'osDiskType', 'osDiskSku', 'deployer']), ctx);
+        if (h.type !== 'deploy-config-seed') throw new Error('type');
+        assertStr(h.seedRef, `${ctx}.seedRef`, { minLength: 1 });
+        if (h.target !== undefined && !WP_TARGET_IDS.has(h.target)) throw new Error('target');
+        if (h.cloudEnvironment !== undefined && !WP_CLOUD_ENVS.has(h.cloudEnvironment)) throw new Error('cloudEnvironment');
+        if (h.region !== undefined) assertStr(h.region, `${ctx}.region`, { minLength: 1 });
+        if (h.vmSku !== undefined) assertStrOrNull(h.vmSku, `${ctx}.vmSku`);
+        if (h.hostCount !== undefined) assertIntOrNull(h.hostCount, `${ctx}.hostCount`, 0);
+        if (h.maxSessionLimit !== undefined) assertIntOrNull(h.maxSessionLimit, `${ctx}.maxSessionLimit`, 1);
+        if (h.osDiskType !== undefined) assertStrOrNull(h.osDiskType, `${ctx}.osDiskType`);
+        if (h.osDiskSku !== undefined) assertStrOrNull(h.osDiskSku, `${ctx}.osDiskSku`);
+        if (h.deployer !== undefined) assertStr(h.deployer, `${ctx}.deployer`, { minLength: 1 });
+        matched++;
+      } catch (e) { errors.push(e.message); }
+
+      // 2. byoDeployerHandoff
+      try {
+        assertKeys(h, ['schema', 'type', 'handoffRef', 'target', 'cloudEnvironment', 'teardownDependencies', 'billingResiduals', 'guidanceLinks', 'candidateStatus'], new Set(['schema', 'type', 'handoffRef', 'target', 'cloudEnvironment', 'teardownDependencies', 'billingResiduals', 'guidanceLinks', 'candidateStatus']), ctx);
+        if (h.schema !== 'byo-deployer-handoff/v1' || h.type !== 'byo-deployer-handoff/v1') throw new Error('schema/type');
+        assertStr(h.handoffRef, `${ctx}.handoffRef`, { minLength: 1 });
+        if (!['azure-local', 'avd-hybrid'].includes(h.target)) throw new Error('target');
+        if (!WP_CLOUD_ENVS.has(h.cloudEnvironment)) throw new Error('cloudEnvironment');
+        if (!Array.isArray(h.teardownDependencies) || h.teardownDependencies.some((x) => typeof x !== 'string' || x.length < 1)) throw new Error('teardownDependencies');
+        if (!Array.isArray(h.billingResiduals) || h.billingResiduals.some((x) => typeof x !== 'string' || x.length < 1)) throw new Error('billingResiduals');
+        if (!Array.isArray(h.guidanceLinks) || h.guidanceLinks.some((x) => typeof x !== 'string' || !WP_LEARN_URL_RE.test(x) || WP_EXE_URL_RE.test(x))) throw new Error('guidanceLinks');
+        if (!['priced', 'partial-quote-required'].includes(h.candidateStatus)) throw new Error('candidateStatus');
+        matched++;
+      } catch (e) { errors.push(e.message); }
+
+      // 3. win365Handoff
+      try {
+        assertKeys(h, ['schema', 'cloudTopology', 'edition', 'sku', 'licenseCount', 'concurrencyMode', 'networkMode', 'prerequisites', 'policyStarter'], new Set(['schema', 'type', 'cloudTopology', 'edition', 'sku', 'licenseCount', 'concurrencyMode', 'networkMode', 'procurementChannel', 'prerequisites', 'guidanceLinks', 'notes', 'burstQuota', 'policyStarter']), ctx);
+        if (h.schema !== 'win365-handoff/v1') throw new Error('schema');
+        if (h.type !== undefined && h.type !== 'win365-handoff/v1') throw new Error('type');
+        if (!['commercial-global', 'gcc-fedramp', 'gcc-gov', 'gcch-native', 'verify-with-microsoft'].includes(h.cloudTopology)) throw new Error('cloudTopology');
+        if (!['enterprise', 'flex-dedicated', 'flex-shared', 'reserve'].includes(h.edition)) throw new Error('edition');
+        assertStr(h.sku, `${ctx}.sku`, { minLength: 1 });
+        if (!isInt(h.licenseCount) || h.licenseCount < 0) throw new Error('licenseCount');
+        if (!['dedicated-1-to-1', 'dedicated-3-to-1', 'shared-non-persistent-1-to-1', 'reserve-contingency'].includes(h.concurrencyMode)) throw new Error('concurrencyMode');
+        if (!['mhn', 'anc'].includes(h.networkMode)) throw new Error('networkMode');
+        if (h.procurementChannel !== undefined && !['EA/CSP/Web', 'EA(LSP)/AOS-G only'].includes(h.procurementChannel)) throw new Error('procurementChannel');
+        if (!Array.isArray(h.prerequisites) || h.prerequisites.some((x) => typeof x !== 'string' || x.length < 1)) throw new Error('prerequisites');
+        if (h.guidanceLinks !== undefined && (!Array.isArray(h.guidanceLinks) || h.guidanceLinks.some((x) => typeof x !== 'string' || !WP_LEARN_URL_RE.test(x) || WP_EXE_URL_RE.test(x)))) throw new Error('guidanceLinks');
+        if (h.notes !== undefined && (!Array.isArray(h.notes) || h.notes.some((x) => typeof x !== 'string'))) throw new Error('notes');
+        if (h.burstQuota !== undefined) {
+          assertKeys(h.burstQuota, ['burstDaysPerYear'], new Set(['burstDaysPerYear']), `${ctx}.burstQuota`);
+          if (!isInt(h.burstQuota.burstDaysPerYear) || h.burstQuota.burstDaysPerYear < 1) throw new Error('burstDaysPerYear');
+        }
+        const ps = h.policyStarter;
+        assertKeys(ps, ['displayName', 'provisioningType', 'microsoftManagedDesktop', 'domainJoinConfigurations', 'enableSingleSignOn'], new Set(['displayName', 'provisioningType', 'microsoftManagedDesktop', 'domainJoinConfigurations', 'enableSingleSignOn']), `${ctx}.policyStarter`);
+        assertStr(ps.displayName, `${ctx}.policyStarter.displayName`, { minLength: 1 });
+        if (!['dedicated', 'shared'].includes(ps.provisioningType)) throw new Error('provisioningType');
+        assertKeys(ps.microsoftManagedDesktop, [], new Set(['managedType']), `${ctx}.policyStarter.microsoftManagedDesktop`);
+        if (ps.microsoftManagedDesktop.managedType !== undefined) assertStr(ps.microsoftManagedDesktop.managedType, `${ctx}.policyStarter.microsoftManagedDesktop.managedType`, { minLength: 1 });
+        if (!Array.isArray(ps.domainJoinConfigurations) || ps.domainJoinConfigurations.length < 1) throw new Error('domainJoinConfigurations');
+        for (let di = 0; di < ps.domainJoinConfigurations.length; di++) {
+          const dj = ps.domainJoinConfigurations[di];
+          assertKeys(dj, ['domainJoinType', 'regionName'], new Set(['domainJoinType', 'regionName']), `${ctx}.policyStarter.domainJoinConfigurations[${di}]`);
+          if (!['azureADJoin', 'hybridAzureADJoin'].includes(dj.domainJoinType)) throw new Error('domainJoinType');
+          assertStr(dj.regionName, `${ctx}.policyStarter.domainJoinConfigurations[${di}].regionName`, { minLength: 1 });
+        }
+        assertBool(ps.enableSingleSignOn, `${ctx}.policyStarter.enableSingleSignOn`);
+        matched++;
+      } catch (e) { errors.push(e.message); }
+
+      // 4. retainLocalHandoff
+      try {
+        assertKeys(h, ['type', 'recordRef', 'reason'], new Set(['type', 'recordRef', 'reason']), ctx);
+        if (h.type !== 'retain-local') throw new Error('type');
+        assertStr(h.recordRef, `${ctx}.recordRef`, { minLength: 1 });
+        assertStr(h.reason, `${ctx}.reason`, { minLength: 1 });
+        matched++;
+      } catch (e) { errors.push(e.message); }
+
+      if (matched !== 1) fail(`${ctx} failed oneOf handoff validation (${errors.join('; ')})`);
+    };
+
+    for (let ci = 0; ci < plan.cohorts.length; ci++) {
+      const c = plan.cohorts[ci];
+      const cp = `$.cohorts[${ci}]`;
+      assertKeys(
+        c,
+        ['personaId', 'inputConfidence', 'regionalCapacityStatus', 'eliminatedTargets', 'candidates', 'recommendation', 'handoff'],
+        new Set(['cohortId', 'personaId', 'inputConfidence', 'regionalCapacityStatus', 'currentVsRightsized', 'eliminatedTargets', 'candidates', 'recommendation', 'handoff']),
+        cp
+      );
+      if (c.cohortId !== undefined) assertStr(c.cohortId, `${cp}.cohortId`, { pattern: WP_COHORT_ID_RE });
+      if (!WP_PERSONA_IDS.has(c.personaId)) fail(`${cp}.personaId invalid.`);
+      if (!['prior', 'observed', 'observed-external'].includes(c.inputConfidence)) fail(`${cp}.inputConfidence invalid.`);
+      if (!WP_CAPACITY_STATUSES.has(c.regionalCapacityStatus)) fail(`${cp}.regionalCapacityStatus invalid.`);
+
+      if (c.currentVsRightsized !== undefined) {
+        const cv = c.currentVsRightsized;
+        assertKeys(
+          cv,
+          ['currentTarget', 'rightsizedTarget', 'uxGateBlocked', 'uxBlockReasons'],
+          new Set(['currentTarget', 'currentVmSku', 'currentHostCount', 'currentMonthlyTco', 'rightsizedTarget', 'rightsizedVmSku', 'rightsizedHostCount', 'rightsizedMonthlyTco', 'monthlySavingsUsd', 'uxGateBlocked', 'uxBlockReasons', 'downsizeStatus']),
+          `${cp}.currentVsRightsized`
+        );
+        assertStr(cv.currentTarget, `${cp}.currentVsRightsized.currentTarget`, { minLength: 1 });
+        if (cv.currentVmSku !== undefined) assertStrOrNull(cv.currentVmSku, `${cp}.currentVsRightsized.currentVmSku`);
+        if (cv.currentHostCount !== undefined) assertIntOrNull(cv.currentHostCount, `${cp}.currentVsRightsized.currentHostCount`, 0);
+        if (cv.currentMonthlyTco !== undefined) assertNumOrNull(cv.currentMonthlyTco, `${cp}.currentVsRightsized.currentMonthlyTco`, 0);
+        assertStr(cv.rightsizedTarget, `${cp}.currentVsRightsized.rightsizedTarget`, { minLength: 1 });
+        if (cv.rightsizedVmSku !== undefined) assertStrOrNull(cv.rightsizedVmSku, `${cp}.currentVsRightsized.rightsizedVmSku`);
+        if (cv.rightsizedHostCount !== undefined) assertIntOrNull(cv.rightsizedHostCount, `${cp}.currentVsRightsized.rightsizedHostCount`, 0);
+        if (cv.rightsizedMonthlyTco !== undefined) assertNumOrNull(cv.rightsizedMonthlyTco, `${cp}.currentVsRightsized.rightsizedMonthlyTco`, 0);
+        if (cv.monthlySavingsUsd !== undefined && cv.monthlySavingsUsd !== null && !isNum(cv.monthlySavingsUsd)) fail(`${cp}.currentVsRightsized.monthlySavingsUsd invalid.`);
+        assertBool(cv.uxGateBlocked, `${cp}.currentVsRightsized.uxGateBlocked`);
+        if (!Array.isArray(cv.uxBlockReasons) || cv.uxBlockReasons.some((x) => typeof x !== 'string' || x.length < 1)) fail(`${cp}.currentVsRightsized.uxBlockReasons invalid.`);
+        if (cv.downsizeStatus !== undefined && !['allowed', 'deferred-pending-ux-fix'].includes(cv.downsizeStatus)) fail(`${cp}.currentVsRightsized.downsizeStatus invalid.`);
+      }
+
+      if (!Array.isArray(c.eliminatedTargets)) fail(`${cp}.eliminatedTargets must be an array.`);
+      for (let ei = 0; ei < c.eliminatedTargets.length; ei++) {
+        const el = c.eliminatedTargets[ei];
+        assertKeys(el, ['target', 'stage', 'ruleId', 'citationId', 'reason'], new Set(['target', 'stage', 'ruleId', 'citationId', 'reason']), `${cp}.eliminatedTargets[${ei}]`);
+        assertStr(el.target, `${cp}.eliminatedTargets[${ei}].target`, { pattern: WP_ELIM_TARGET_RE });
+        if (!['feasibility', 'sovereignty', 'entitlement', 'capacity'].includes(el.stage)) fail(`${cp}.eliminatedTargets[${ei}].stage invalid.`);
+        assertStr(el.ruleId, `${cp}.eliminatedTargets[${ei}].ruleId`, { minLength: 1 });
+        assertStr(el.citationId, `${cp}.eliminatedTargets[${ei}].citationId`, { minLength: 1 });
+        assertStr(el.reason, `${cp}.eliminatedTargets[${ei}].reason`, { minLength: 1 });
+      }
+
+      if (!Array.isArray(c.candidates)) fail(`${cp}.candidates must be an array.`);
+      for (let ki = 0; ki < c.candidates.length; ki++) {
+        const cand = c.candidates[ki];
+        const kctx = `${cp}.candidates[${ki}]`;
+        assertKeys(
+          cand,
+          ['candidateId', 'target', 'status', 'isParetoOptimal', 'opsOverheadTier'],
+          new Set(['candidateId', 'target', 'status', 'statusReason', 'isParetoOptimal', 'opsOverheadTier', 'uxIsolationFitRank', 'sovereignFitRank', 'sizing', 'osDisk', 'autoscaleSchedule', 'costModels', 'uxGate', 'recurringMonthlyTco', 'costBreakdown', 'costPerGoodUserHour', 'costPerModeledUserHour']),
+          kctx
+        );
+        assertStr(cand.candidateId, `${kctx}.candidateId`, { minLength: 1 });
+        if (!WP_TARGET_IDS.has(cand.target)) fail(`${kctx}.target invalid.`);
+        if (!['priced', 'partial-quote-required'].includes(cand.status)) fail(`${kctx}.status invalid.`);
+        if (cand.statusReason !== undefined) assertStrOrNull(cand.statusReason, `${kctx}.statusReason`);
+        assertBool(cand.isParetoOptimal, `${kctx}.isParetoOptimal`);
+        if (!WP_OPS_TIERS.has(cand.opsOverheadTier)) fail(`${kctx}.opsOverheadTier invalid.`);
+        if (cand.uxIsolationFitRank !== undefined && (!isInt(cand.uxIsolationFitRank) || cand.uxIsolationFitRank < 0)) fail(`${kctx}.uxIsolationFitRank invalid.`);
+        if (cand.sovereignFitRank !== undefined && (!isInt(cand.sovereignFitRank) || cand.sovereignFitRank < 0)) fail(`${kctx}.sovereignFitRank invalid.`);
+        if (cand.recurringMonthlyTco !== undefined) assertNumOrNull(cand.recurringMonthlyTco, `${kctx}.recurringMonthlyTco`, 0);
+        if (cand.costPerGoodUserHour !== undefined) assertNumOrNull(cand.costPerGoodUserHour, `${kctx}.costPerGoodUserHour`, 0);
+        if (cand.costPerModeledUserHour !== undefined) assertNumOrNull(cand.costPerModeledUserHour, `${kctx}.costPerModeledUserHour`, 0);
+
+        if (cand.sizing !== undefined) {
+          const sz = cand.sizing;
+          assertKeys(
+            sz,
+            ['sku', 'densityBasis'],
+            new Set(['valid', 'sku', 'vcpu', 'memoryGiB', 'usableRamGiB', 'quotaFamily', 'gpuCount', 'gridIncludedMaxUsers', 'caps', 'maxSessions', 'boundBy', 'densityBasis', 'deploymentProfile', 'baseHosts', 'stormBuffer', 'hosts', 'totalVcpu', 'licenseCount', 'concurrencyMode', 'sharding', 'storage', 'storageTier']),
+            `${kctx}.sizing`
+          );
+          assertStr(sz.sku, `${kctx}.sizing.sku`, { minLength: 1 });
+          if (!['prior', 'c25-pilot', 'c25-replicated'].includes(sz.densityBasis)) fail(`${kctx}.sizing.densityBasis invalid.`);
+          if (sz.valid !== undefined) assertBool(sz.valid, `${kctx}.sizing.valid`);
+          if (sz.vcpu !== undefined && (!isInt(sz.vcpu) || sz.vcpu < 1)) fail(`${kctx}.sizing.vcpu invalid.`);
+          if (sz.memoryGiB !== undefined && (!isNum(sz.memoryGiB) || sz.memoryGiB <= 0)) fail(`${kctx}.sizing.memoryGiB invalid.`);
+          if (sz.usableRamGiB !== undefined && (!isNum(sz.usableRamGiB) || sz.usableRamGiB < 0)) fail(`${kctx}.sizing.usableRamGiB invalid.`);
+          if (sz.quotaFamily !== undefined) assertStr(sz.quotaFamily, `${kctx}.sizing.quotaFamily`);
+          if (sz.gpuCount !== undefined && (!isInt(sz.gpuCount) || sz.gpuCount < 0)) fail(`${kctx}.sizing.gpuCount invalid.`);
+          if (sz.gridIncludedMaxUsers !== undefined && (!isInt(sz.gridIncludedMaxUsers) || sz.gridIncludedMaxUsers < 0)) fail(`${kctx}.sizing.gridIncludedMaxUsers invalid.`);
+          if (sz.caps !== undefined) {
+            if (!isPlainObj(sz.caps)) fail(`${kctx}.sizing.caps invalid.`);
+            for (const cv of Object.values(sz.caps)) if (!isInt(cv) || cv < 0) fail(`${kctx}.sizing.caps value invalid.`);
+          }
+          if (sz.maxSessions !== undefined && (!isInt(sz.maxSessions) || sz.maxSessions < 1)) fail(`${kctx}.sizing.maxSessions invalid.`);
+          if (sz.boundBy !== undefined) assertStr(sz.boundBy, `${kctx}.sizing.boundBy`);
+          if (sz.deploymentProfile !== undefined) assertStr(sz.deploymentProfile, `${kctx}.sizing.deploymentProfile`);
+          for (const ik of ['baseHosts', 'stormBuffer', 'hosts', 'totalVcpu', 'licenseCount']) {
+            if (sz[ik] !== undefined && (!isInt(sz[ik]) || sz[ik] < 0)) fail(`${kctx}.sizing.${ik} invalid.`);
+          }
+          if (sz.concurrencyMode !== undefined && !['dedicated-1-to-1', 'dedicated-3-to-1', 'shared-non-persistent-1-to-1', 'reserve-contingency'].includes(sz.concurrencyMode)) fail(`${kctx}.sizing.concurrencyMode invalid.`);
+          if (sz.sharding !== undefined) {
+            const sh = sz.sharding;
+            assertKeys(sh, ['maxHostsPerPool', 'maxConcurrentSessionsPerPool', 'maxHostsPerStamp', 'maxUsersPerStamp', 'poolsRequired', 'stampsRequired', 'exceedsPoolHostCap', 'exceedsPoolSessionCap', 'exceedsStampCap'], new Set(['maxHostsPerPool', 'maxConcurrentSessionsPerPool', 'maxHostsPerStamp', 'maxUsersPerStamp', 'poolsRequired', 'stampsRequired', 'exceedsPoolHostCap', 'exceedsPoolSessionCap', 'exceedsStampCap']), `${kctx}.sizing.sharding`);
+            for (const ik of ['maxHostsPerPool', 'maxConcurrentSessionsPerPool', 'maxHostsPerStamp', 'maxUsersPerStamp']) if (!isInt(sh[ik]) || sh[ik] < 1) fail(`${kctx}.sizing.sharding.${ik} invalid.`);
+            for (const ik of ['poolsRequired', 'stampsRequired']) if (!isInt(sh[ik]) || sh[ik] < 0) fail(`${kctx}.sizing.sharding.${ik} invalid.`);
+            for (const bk of ['exceedsPoolHostCap', 'exceedsPoolSessionCap', 'exceedsStampCap']) assertBool(sh[bk], `${kctx}.sizing.sharding.${bk}`);
+          }
+          if (sz.storage !== undefined) {
+            const st = sz.storage;
+            assertKeys(st, ['requiredGiB', 'packingFactorApplied', 'shareCount', 'shareCapGiB', 'peakStormIops', 'monthlyAvgIops'], new Set(['requiredGiB', 'packingFactorApplied', 'shareCount', 'shareCapGiB', 'peakStormIops', 'monthlyAvgIops']), `${kctx}.sizing.storage`);
+            if (!isInt(st.requiredGiB) || st.requiredGiB < 0) fail(`${kctx}.sizing.storage.requiredGiB invalid.`);
+            if (!isNum(st.packingFactorApplied) || st.packingFactorApplied < 1) fail(`${kctx}.sizing.storage.packingFactorApplied invalid.`);
+            if (!isInt(st.shareCount) || st.shareCount < 0) fail(`${kctx}.sizing.storage.shareCount invalid.`);
+            if (!isInt(st.shareCapGiB) || st.shareCapGiB < 1) fail(`${kctx}.sizing.storage.shareCapGiB invalid.`);
+            if (!isInt(st.peakStormIops) || st.peakStormIops < 0) fail(`${kctx}.sizing.storage.peakStormIops invalid.`);
+            if (!isNum(st.monthlyAvgIops) || st.monthlyAvgIops < 0) fail(`${kctx}.sizing.storage.monthlyAvgIops invalid.`);
+          }
+          if (sz.storageTier !== undefined && sz.storageTier !== null) {
+            const stt = sz.storageTier;
+            assertKeys(stt, ['tier', 'feasible', 'status'], new Set(['tier', 'feasible', 'status', 'reason', 'billableGiB', 'minGiB', 'floorDeltaUsd', 'maxIops', 'packIopsCeiling', 'sharesRequired', 'hoursPerMonthBasis', 'monthlyCostUsd', 'learnMinPoolTiB', 'federalAvdTemplateFloorTiB']), `${kctx}.sizing.storageTier`);
+            assertStr(stt.tier, `${kctx}.sizing.storageTier.tier`, { minLength: 1 });
+            assertBool(stt.feasible, `${kctx}.sizing.storageTier.feasible`);
+            assertStr(stt.status, `${kctx}.sizing.storageTier.status`, { minLength: 1 });
+            if (stt.reason !== undefined) assertStr(stt.reason, `${kctx}.sizing.storageTier.reason`);
+            if (stt.billableGiB !== undefined && (!isInt(stt.billableGiB) || stt.billableGiB < 0)) fail(`${kctx}.sizing.storageTier.billableGiB invalid.`);
+            if (stt.minGiB !== undefined && (!isInt(stt.minGiB) || stt.minGiB < 0)) fail(`${kctx}.sizing.storageTier.minGiB invalid.`);
+            if (stt.floorDeltaUsd !== undefined) assertNumOrNull(stt.floorDeltaUsd, `${kctx}.sizing.storageTier.floorDeltaUsd`, 0);
+            if (stt.maxIops !== undefined) assertIntOrNull(stt.maxIops, `${kctx}.sizing.storageTier.maxIops`, 0);
+            if (stt.packIopsCeiling !== undefined) assertIntOrNull(stt.packIopsCeiling, `${kctx}.sizing.storageTier.packIopsCeiling`, 0);
+            if (stt.sharesRequired !== undefined && (!isInt(stt.sharesRequired) || stt.sharesRequired < 0)) fail(`${kctx}.sizing.storageTier.sharesRequired invalid.`);
+            if (stt.hoursPerMonthBasis !== undefined && (!isInt(stt.hoursPerMonthBasis) || stt.hoursPerMonthBasis < 1)) fail(`${kctx}.sizing.storageTier.hoursPerMonthBasis invalid.`);
+            if (stt.monthlyCostUsd !== undefined) assertNumOrNull(stt.monthlyCostUsd, `${kctx}.sizing.storageTier.monthlyCostUsd`, 0);
+            if (stt.learnMinPoolTiB !== undefined && (!isInt(stt.learnMinPoolTiB) || stt.learnMinPoolTiB < 1)) fail(`${kctx}.sizing.storageTier.learnMinPoolTiB invalid.`);
+            if (stt.federalAvdTemplateFloorTiB !== undefined && (!isInt(stt.federalAvdTemplateFloorTiB) || stt.federalAvdTemplateFloorTiB < 1)) fail(`${kctx}.sizing.storageTier.federalAvdTemplateFloorTiB invalid.`);
+          }
+        }
+
+        if (cand.osDisk !== undefined) {
+          const od = cand.osDisk;
+          assertKeys(od, ['diskType', 'sku', 'osImageGiB', 'persistent24x7Billing'], new Set(['diskType', 'sku', 'osImageGiB', 'persistent24x7Billing', 'notes', 'ephemeralRejectedReason']), `${kctx}.osDisk`);
+          if (!['ephemeral', 'managed'].includes(od.diskType)) fail(`${kctx}.osDisk.diskType invalid.`);
+          assertStr(od.sku, `${kctx}.osDisk.sku`, { minLength: 1 });
+          if (!isInt(od.osImageGiB) || od.osImageGiB < 1) fail(`${kctx}.osDisk.osImageGiB invalid.`);
+          assertBool(od.persistent24x7Billing, `${kctx}.osDisk.persistent24x7Billing`);
+          if (od.notes !== undefined) assertStr(od.notes, `${kctx}.osDisk.notes`);
+          if (od.ephemeralRejectedReason !== undefined) assertStr(od.ephemeralRejectedReason, `${kctx}.osDisk.ephemeralRejectedReason`);
+        }
+
+        if (cand.autoscaleSchedule !== undefined) {
+          const as = cand.autoscaleSchedule;
+          assertKeys(as, ['totalHostHours', 'activeHostHours', 'deallocatedHostHours', 'autoscaleDutyCyclePct', 'activeHoursPerUserMonth', 'offHoursMonth', 'businessDays', 'scheduleSource', 'minActiveHosts', 'minActiveHostsOffhours'], new Set(['totalHostHours', 'activeHostHours', 'deallocatedHostHours', 'autoscaleDutyCyclePct', 'activeHoursPerUserMonth', 'offHoursMonth', 'businessDays', 'scheduleSource', 'minActiveHosts', 'minActiveHostsOffhours']), `${kctx}.autoscaleSchedule`);
+          for (const nk of ['totalHostHours', 'activeHostHours', 'deallocatedHostHours', 'activeHoursPerUserMonth']) {
+            if (!isNum(as[nk]) || as[nk] < 0) fail(`${kctx}.autoscaleSchedule.${nk} invalid.`);
+          }
+          if (!isNum(as.autoscaleDutyCyclePct) || as.autoscaleDutyCyclePct < 0 || as.autoscaleDutyCyclePct > 100) fail(`${kctx}.autoscaleSchedule.autoscaleDutyCyclePct invalid.`);
+          for (const ik of ['offHoursMonth', 'businessDays', 'minActiveHosts', 'minActiveHostsOffhours']) {
+            if (!isInt(as[ik]) || as[ik] < 0) fail(`${kctx}.autoscaleSchedule.${ik} invalid.`);
+          }
+          assertStr(as.scheduleSource, `${kctx}.autoscaleSchedule.scheduleSource`, { minLength: 1 });
+        }
+
+        if (cand.costModels !== undefined) {
+          const cm = cand.costModels;
+          assertKeys(cm, ['computeMeterName', 'ahubEligibleAttested', 'autoscaleDutyCyclePct', 'models'], new Set(['computeMeterName', 'ahubEligibleAttested', 'autoscaleDutyCyclePct', 'models']), `${kctx}.costModels`);
+          assertStr(cm.computeMeterName, `${kctx}.costModels.computeMeterName`, { minLength: 1 });
+          assertBool(cm.ahubEligibleAttested, `${kctx}.costModels.ahubEligibleAttested`);
+          if (!isNum(cm.autoscaleDutyCyclePct) || cm.autoscaleDutyCyclePct < 0 || cm.autoscaleDutyCyclePct > 100) fail(`${kctx}.costModels.autoscaleDutyCyclePct invalid.`);
+          assertKeys(cm.models, ['payg', 'sp1y', 'sp3y', 'ri1y', 'ri3y'], new Set(['payg', 'sp1y', 'sp3y', 'ri1y', 'ri3y']), `${kctx}.costModels.models`);
+          for (const mk of ['payg', 'sp1y', 'sp3y', 'ri1y', 'ri3y']) validateCostModelRow(cm.models[mk], `${kctx}.costModels.models.${mk}`);
+        }
+
+        if (cand.uxGate !== undefined) {
+          const ux = cand.uxGate;
+          assertKeys(ux, ['uxGateBlocked', 'uxBlockReasons', 'remediationActions', 'downsizeStatus'], new Set(['uxGateBlocked', 'uxBlockReasons', 'remediationActions', 'downsizeStatus', 'projectedRamUtilPct', 'projectedCpuUtilPct', 'stormIopsUtilPct']), `${kctx}.uxGate`);
+          assertBool(ux.uxGateBlocked, `${kctx}.uxGate.uxGateBlocked`);
+          if (!Array.isArray(ux.uxBlockReasons) || ux.uxBlockReasons.some((x) => typeof x !== 'string' || x.length < 1)) fail(`${kctx}.uxGate.uxBlockReasons invalid.`);
+          if (!Array.isArray(ux.remediationActions) || ux.remediationActions.some((x) => typeof x !== 'string' || x.length < 1)) fail(`${kctx}.uxGate.remediationActions invalid.`);
+          if (!['allowed', 'deferred-pending-ux-fix'].includes(ux.downsizeStatus)) fail(`${kctx}.uxGate.downsizeStatus invalid.`);
+          for (const nk of ['projectedRamUtilPct', 'projectedCpuUtilPct', 'stormIopsUtilPct']) {
+            if (ux[nk] !== undefined) assertNumOrNull(ux[nk], `${kctx}.uxGate.${nk}`, 0);
+          }
+        }
+
+        if (cand.costBreakdown !== undefined) {
+          const cb = cand.costBreakdown;
+          assertKeys(
+            cb,
+            ['compute', 'computeMeterName', 'osDisk', 'profileStorage', 'profileStorageFloor', 'backup', 'licensingDelta', 'externalUserAccess', 'dualRunOneTime', 'physicalPcBaseline'],
+            new Set(['compute', 'computeMeterName', 'osDisk', 'profileStorage', 'profileStorageFloor', 'backup', 'licensingDelta', 'externalUserAccess', 'dualRunOneTime', 'physicalPcBaseline', 'forStandingAllocatedInfo']),
+            `${kctx}.costBreakdown`
+          );
+          assertStr(cb.computeMeterName, `${kctx}.costBreakdown.computeMeterName`, { minLength: 1 });
+          for (const nk of ['compute', 'osDisk', 'profileStorage', 'profileStorageFloor', 'backup', 'licensingDelta', 'externalUserAccess', 'dualRunOneTime', 'physicalPcBaseline']) {
+            assertNumOrNull(cb[nk], `${kctx}.costBreakdown.${nk}`, 0);
+          }
+          if (cb.forStandingAllocatedInfo !== undefined) assertNumOrNull(cb.forStandingAllocatedInfo, `${kctx}.costBreakdown.forStandingAllocatedInfo`, 0);
+        }
+      }
+
+      const rec = c.recommendation;
+      assertKeys(rec, ['primaryCandidateId', 'primaryStatus', 'rationale', 'runnerUpCandidateIds', 'runnerUpSimplicityCallouts'], new Set(['primaryCandidateId', 'primaryStatus', 'rationale', 'runnerUpCandidateIds', 'runnerUpSimplicityCallouts', 'quoteRequiredAlternatives']), `${cp}.recommendation`);
+      assertStrOrNull(rec.primaryCandidateId, `${cp}.recommendation.primaryCandidateId`);
+      if (!['priced', 'quote-required-only'].includes(rec.primaryStatus)) fail(`${cp}.recommendation.primaryStatus invalid.`);
+      assertStr(rec.rationale, `${cp}.recommendation.rationale`, { minLength: 1 });
+      if (!Array.isArray(rec.runnerUpCandidateIds) || rec.runnerUpCandidateIds.some((x) => typeof x !== 'string' || x.length < 1)) fail(`${cp}.recommendation.runnerUpCandidateIds invalid.`);
+      if (!Array.isArray(rec.runnerUpSimplicityCallouts)) fail(`${cp}.recommendation.runnerUpSimplicityCallouts invalid.`);
+      for (let si = 0; si < rec.runnerUpSimplicityCallouts.length; si++) {
+        const sc = rec.runnerUpSimplicityCallouts[si];
+        assertKeys(sc, ['candidateId', 'target', 'opsOverheadTier', 'deltaMonthlyUsd', 'pctDelta', 'callout'], new Set(['candidateId', 'target', 'opsOverheadTier', 'deltaMonthlyUsd', 'pctDelta', 'callout']), `${cp}.recommendation.runnerUpSimplicityCallouts[${si}]`);
+        assertStr(sc.candidateId, `${cp}.recommendation.runnerUpSimplicityCallouts[${si}].candidateId`, { minLength: 1 });
+        if (!WP_TARGET_IDS.has(sc.target)) fail(`${cp}.recommendation.runnerUpSimplicityCallouts[${si}].target invalid.`);
+        if (!WP_OPS_TIERS.has(sc.opsOverheadTier)) fail(`${cp}.recommendation.runnerUpSimplicityCallouts[${si}].opsOverheadTier invalid.`);
+        if (!isNum(sc.deltaMonthlyUsd)) fail(`${cp}.recommendation.runnerUpSimplicityCallouts[${si}].deltaMonthlyUsd invalid.`);
+        if (sc.pctDelta !== null && !isNum(sc.pctDelta)) fail(`${cp}.recommendation.runnerUpSimplicityCallouts[${si}].pctDelta invalid.`);
+        assertStr(sc.callout, `${cp}.recommendation.runnerUpSimplicityCallouts[${si}].callout`, { minLength: 1 });
+      }
+      if (rec.quoteRequiredAlternatives !== undefined) {
+        if (!Array.isArray(rec.quoteRequiredAlternatives)) fail(`${cp}.recommendation.quoteRequiredAlternatives invalid.`);
+        for (let qi = 0; qi < rec.quoteRequiredAlternatives.length; qi++) {
+          const qa = rec.quoteRequiredAlternatives[qi];
+          assertKeys(qa, ['candidateId', 'target', 'status', 'billingUnit', 'breakEvenPerUnitUsd', 'guidance'], new Set(['candidateId', 'target', 'status', 'billingUnit', 'breakEvenPerUnitUsd', 'guidance']), `${cp}.recommendation.quoteRequiredAlternatives[${qi}]`);
+          assertStr(qa.candidateId, `${cp}.recommendation.quoteRequiredAlternatives[${qi}].candidateId`, { minLength: 1 });
+          if (!WP_TARGET_IDS.has(qa.target)) fail(`${cp}.recommendation.quoteRequiredAlternatives[${qi}].target invalid.`);
+          if (qa.status !== 'partial-quote-required') fail(`${cp}.recommendation.quoteRequiredAlternatives[${qi}].status invalid.`);
+          assertStr(qa.billingUnit, `${cp}.recommendation.quoteRequiredAlternatives[${qi}].billingUnit`, { minLength: 1 });
+          assertNumOrNull(qa.breakEvenPerUnitUsd, `${cp}.recommendation.quoteRequiredAlternatives[${qi}].breakEvenPerUnitUsd`, 0);
+          assertStr(qa.guidance, `${cp}.recommendation.quoteRequiredAlternatives[${qi}].guidance`, { minLength: 1 });
+        }
+      }
+
+      validateHandoff(c.handoff, `${cp}.handoff`);
+    }
+    return true;
+  }
+
+  function resolveCatalogInputsForPlan(verifiedCatalogOrSlices, plan) {
+    if (!verifiedCatalogOrSlices || typeof verifiedCatalogOrSlices !== 'object') {
+      throw new CatalogIntegrityError('Verified retail catalog or slice bundle is required before importing a workload plan.');
+    }
+    let retailPrices = null;
+    let regionData = null;
+    let catalogPricedAt = null;
+    let catalogWarnDays = SAFE_LIMITS.snapshotWarnDays;
+
+    if (verifiedCatalogOrSlices.schema === 'federalavd-retail-prices/v1') {
+      retailPrices = verifiedCatalogOrSlices;
+      catalogPricedAt = retailPrices.pricedAtUtc;
+      catalogWarnDays = retailPrices.snapshotWarnDays !== undefined ? retailPrices.snapshotWarnDays : SAFE_LIMITS.snapshotWarnDays;
+    } else if (verifiedCatalogOrSlices.schema === 'avd-pricing-catalog/v1') {
+      const cat = verifiedCatalogOrSlices;
+      catalogPricedAt = cat.pricedAtUtc;
+      catalogWarnDays = cat.snapshotWarnDays !== undefined ? cat.snapshotWarnDays : SAFE_LIMITS.snapshotWarnDays;
+      const cloudKey = ['gcch', 'dod', 'ussec', 'usnat'].includes(plan.cloudEnvironment) ? 'usgov' : 'commercial';
+      const regionKey = `${cloudKey}:${plan.region}`;
+      regionData = (cat.regions && cat.regions[regionKey]) || null;
+      const meta = cat.deploySnapshotMeta || {};
+      const items = Array.isArray(cat.deploySnapshotItems)
+        ? cat.deploySnapshotItems.filter((it) => it && !WP_FORBIDDEN_FOR_PRE.has(`${String(it.meterKey || '').split(':')[0]}:`))
+        : [];
+      retailPrices = {
+        schema: 'federalavd-retail-prices/v1',
+        pricedAtUtc: String(meta.pricedAtUtc || cat.pricedAtUtc || ''),
+        snapshotWarnDays: Number(meta.snapshotWarnDays !== undefined ? meta.snapshotWarnDays : catalogWarnDays),
+        currencyCode: String(meta.currencyCode || cat.currencyCode || 'USD'),
+        priceSource: String(meta.priceSource || 'retail-catalog-projection'),
+        regionScope: Array.isArray(meta.regionScope) ? meta.regionScope : [plan.region],
+        items,
+      };
+    } else {
+      if (verifiedCatalogOrSlices.retailPrices && verifiedCatalogOrSlices.retailPrices.schema === 'federalavd-retail-prices/v1') {
+        retailPrices = verifiedCatalogOrSlices.retailPrices;
+        catalogPricedAt = retailPrices.pricedAtUtc;
+        catalogWarnDays = retailPrices.snapshotWarnDays !== undefined ? retailPrices.snapshotWarnDays : SAFE_LIMITS.snapshotWarnDays;
+      }
+      if (verifiedCatalogOrSlices.regionSlice && verifiedCatalogOrSlices.regionSlice.regionData) {
+        regionData = verifiedCatalogOrSlices.regionSlice.regionData;
+        if (!catalogPricedAt && verifiedCatalogOrSlices.regionSlice.pricedAtUtc) {
+          catalogPricedAt = verifiedCatalogOrSlices.regionSlice.pricedAtUtc;
+        }
+      } else if (verifiedCatalogOrSlices.catalog && verifiedCatalogOrSlices.catalog.regions) {
+        const cloudKey = ['gcch', 'dod', 'ussec', 'usnat'].includes(plan.cloudEnvironment) ? 'usgov' : 'commercial';
+        regionData = verifiedCatalogOrSlices.catalog.regions[`${cloudKey}:${plan.region}`] || null;
+      }
+    }
+
+    if (!retailPrices || !Array.isArray(retailPrices.items)) {
+      throw new CatalogIntegrityError('Verified federalavd-retail-prices/v1 snapshot is required to recompute Step 2 ceiling.');
+    }
+    return { retailPrices, regionData, catalogPricedAt, catalogWarnDays };
+  }
+
+  function lookupVerifiedHourlyRate(sku, meterName, regionData, retailPrices, cloudKey, region) {
+    if (regionData && regionData.vms && regionData.vms[sku]) {
+      const spec = regionData.vms[sku];
+      const key = meterName === 'ahbHourly' ? 'ahbHourly' : 'windowsPaygHourly';
+      if (spec[key] && typeof spec[key].value === 'number') {
+        return spec[key].value;
+      }
+    }
+    // Fallback to retail-prices snapshot non-Windows/AHUB rate (always a lower bound for Windows PAYG).
+    if (retailPrices && Array.isArray(retailPrices.items)) {
+      const hit = retailPrices.items.find((i) => i.cloud === cloudKey && i.region === region && i.meterKey === `vm:${sku}`)
+        || retailPrices.items.find((i) => i.cloud === cloudKey && i.meterKey === `vm:${sku}`);
+      if (hit && typeof hit.retailPrice === 'number') return hit.retailPrice;
+    }
+    return null;
+  }
+
+  function mapWorkloadCohortToDeploySeed(plan, cohort, opts) {
+    const o = opts || {};
+    const cloud = ['gcch', 'dod', 'ussec', 'usnat'].includes(plan.cloudEnvironment) ? 'usgov' : 'commercial';
+    const handoff = cohort.handoff || {};
+    const primaryId = cohort.recommendation ? cohort.recommendation.primaryCandidateId : null;
+    const primaryCand = (cohort.candidates || []).find((c) => c.candidateId === primaryId) || (cohort.candidates || [])[0] || {};
+    const sizing = primaryCand.sizing || {};
+    const osDisk = primaryCand.osDisk || {};
+    const sku = handoff.vmSku || sizing.sku || 'Standard_D4ads_v5';
+    const hostCount = handoff.hostCount !== undefined && handoff.hostCount !== null
+      ? Math.max(1, Number(handoff.hostCount))
+      : Math.max(1, Number(sizing.hosts || 1));
+    const rawDiskSku = handoff.osDiskSku || osDisk.sku || 'Premium_LRS';
+    const diskSku = ['Premium_LRS', 'StandardSSD_LRS', 'Standard_LRS'].includes(rawDiskSku) ? rawDiskSku : 'Premium_LRS';
+    const dp = plan.designPhilosophy || {};
+    const defaultRouting = ['nat', 'nva', 'default'].includes(dp.defaultRouting) ? dp.defaultRouting : 'nat';
+    return {
+      path: o.path || 'standard',
+      cloud,
+      location: handoff.region || plan.region || (cloud === 'usgov' ? 'usgovvirginia' : 'eastus2'),
+      virtualMachineSize: sku,
+      sessionHostCount: hostCount,
+      diskSku,
+      defaultRouting,
+      nvaIpAddress: defaultRouting === 'nva' ? (o.nvaIpAddress || '10.0.0.4') : undefined,
+      isLab: o.isLab !== undefined ? Boolean(o.isLab) : true,
+      enableMonitoring: o.enableMonitoring !== undefined ? Boolean(o.enableMonitoring) : false,
+      deployFSLogixStorage: true,
+      storageBackend: o.storageBackend || 'azureFiles',
+      ...(o.horizonDays !== undefined ? { horizonDays: o.horizonDays } : {}),
+      ...(o.horizonHours !== undefined ? { horizonHours: o.horizonHours } : {}),
+      ...(o.unknownCeilings ? { unknownCeilings: o.unknownCeilings } : {}),
+    };
+  }
+
+  function parseWorkloadPlan(rawText, verifiedCatalogOrSlices, opts) {
+    const o = opts || {};
+    const maxBytes = typeof o.maxJsonBytes === 'number' ? o.maxJsonBytes : MAX_JSON_BYTES;
+    const maxDepth = typeof o.maxJsonDepth === 'number' ? o.maxJsonDepth : MAX_JSON_DEPTH;
+
+    let text;
+    if (rawText instanceof Uint8Array || rawText instanceof ArrayBuffer) {
+      const u8 = rawText instanceof ArrayBuffer ? new Uint8Array(rawText) : rawText;
+      if (u8.length > maxBytes) {
+        throw new BoundedJsonError(`JSON payload size ${u8.length} exceeds maxJsonBytes=${maxBytes}.`);
+      }
+      if (u8.length >= 3 && u8[0] === 0xef && u8[1] === 0xbb && u8[2] === 0xbf) {
+        throw new BoundedJsonError('UTF-8 BOM rejected in workload plan payload.');
+      }
+      text = utf8DecodeStrict(u8);
+    } else if (typeof rawText === 'string') {
+      if (rawText.charCodeAt(0) === 0xfeff) {
+        throw new BoundedJsonError('UTF-8 BOM rejected in workload plan payload.');
+      }
+      text = rawText;
+    } else {
+      throw new BoundedJsonError('Workload plan input must be a UTF-8 JSON string or Uint8Array.');
+    }
+
+    if (utf8Bytes(text) > maxBytes) {
+      throw new BoundedJsonError(`JSON payload size exceeds maxJsonBytes=${maxBytes}.`);
+    }
+
+    let plan;
+    try {
+      plan = parseJsonSafe(text, {
+        maxBytes,
+        maxDepth,
+        rejectBom: true,
+        rejectSmuggling: true,
+      });
+    } catch (err) {
+      throw new BoundedJsonError(err.message);
+    }
+
+    validateWorkloadPlanSchema(plan);
+
+    const expectedFp = computePlanFingerprint(plan);
+    if (plan.planFingerprint !== expectedFp) {
+      throw new WorkloadPlanError(`Workload plan planFingerprint mismatch: expected ${expectedFp}, got ${plan.planFingerprint}.`);
+    }
+
+    const customOverrides = plan.customOverridesApplied === true || plan.exportable === false;
+    if (customOverrides && plan.exportMode === 'public-redacted' && hasExactOverrideDollars(plan)) {
+      throw new OverrideEgressError('Imported workload plan violates override-egress guard: exact dollar fields forbidden when customOverridesApplied=true or exportable=false in public-redacted mode.');
+    }
+    if (plan.exportMode === 'public-redacted') {
+      scanPlanForPii(plan, '$');
+    }
+
+    const { retailPrices, regionData, catalogPricedAt, catalogWarnDays } = resolveCatalogInputsForPlan(verifiedCatalogOrSlices, plan);
+
+    const planFreshness = checkCatalogFreshness(plan.pricedAtUtc, catalogWarnDays, o.now);
+    const catalogFreshness = catalogPricedAt
+      ? checkCatalogFreshness(catalogPricedAt, catalogWarnDays, o.now)
+      : planFreshness;
+    const isStale = Boolean(plan.stalePriceSnapshot || planFreshness.stalePriceSnapshot || catalogFreshness.stalePriceSnapshot);
+    const warnings = [];
+    if (isStale) {
+      warnings.push('stale_price_snapshot');
+    }
+
+    const cloudKey = ['gcch', 'dod', 'ussec', 'usnat'].includes(plan.cloudEnvironment) ? 'usgov' : 'commercial';
+    let sumPrimaryTcos = 0;
+    let hasAllPrimaryTcos = true;
+    const recomputedEstimates = [];
+
+    for (let ci = 0; ci < plan.cohorts.length; ci++) {
+      const cohort = plan.cohorts[ci];
+      const primaryId = cohort.recommendation ? cohort.recommendation.primaryCandidateId : null;
+      let primaryTco = null;
+
+      for (const cand of (cohort.candidates || [])) {
+        const cm = cand.costModels;
+        const cb = cand.costBreakdown;
+        const sizing = cand.sizing || {};
+        const sched = cand.autoscaleSchedule;
+        const sku = sizing.sku || (
+          ['avd-pooled', 'avd-personal', 'avd-remoteapp'].includes(cand.target)
+          && typeof cand.candidateId === 'string'
+          && cand.candidateId.includes(':')
+            ? cand.candidateId.split(':')[1]
+            : null
+        );
+        const paygRow = cm && cm.models ? cm.models.payg : null;
+        const meterName = (cm && cm.computeMeterName) || (cb && cb.computeMeterName) || 'windowsPaygHourly';
+        const assertsPaygPriced = cand.status === 'priced' || Boolean(
+          paygRow && (
+            paygRow.status === 'priced'
+            || typeof paygRow.monthlyUsd === 'number'
+            || typeof paygRow.effectiveHourlyUsd === 'number'
+          )
+        );
+
+        if (!customOverrides && sku && regionData && regionData.vms && Object.prototype.hasOwnProperty.call(regionData.vms, sku)) {
+          const vmSpec = regionData.vms[sku];
+          if (assertsPaygPriced) {
+            const meterKey = meterName === 'ahbHourly' ? 'ahbHourly' : 'windowsPaygHourly';
+            const meterObj = vmSpec && vmSpec[meterKey];
+            const fallbackRate = lookupVerifiedHourlyRate(sku, meterName, regionData, retailPrices, cloudKey, plan.region);
+            if (fallbackRate === null && (!meterObj || typeof meterObj.value !== 'number')) {
+              throw new WorkloadPlanError(`Forged priced meter: candidate "${cand.candidateId}" on cohort[${ci}] asserts priced "${meterKey}" for "${sku}", which is "${(meterObj && meterObj.status) || 'unavailable'}" in the verified region catalog.`);
+            }
+          }
+          if (cm && cm.models) {
+            for (const [rowKey, specKey] of [['sp1y', 'sp1yHourly'], ['sp3y', 'sp3yHourly'], ['ri1y', 'ri1yTotal'], ['ri3y', 'ri3yTotal']]) {
+              const row = cm.models[rowKey];
+              if (row && (row.status === 'priced' || typeof row.monthlyUsd === 'number' || typeof row.commitmentHourlyUsd === 'number')) {
+                const cObj = vmSpec && vmSpec[specKey];
+                if (!cObj || typeof cObj.value !== 'number') {
+                  throw new WorkloadPlanError(`Forged priced meter: candidate "${cand.candidateId}" on cohort[${ci}] asserts priced "${rowKey}" ("${specKey}"), which is "${(cObj && cObj.status) || 'unavailable'}" in the verified region catalog.`);
+                }
+              }
+            }
+          }
+        }
+
+        if (!customOverrides && sku && paygRow && paygRow.status === 'priced') {
+          const verifiedRate = lookupVerifiedHourlyRate(sku, cm.computeMeterName, regionData, retailPrices, cloudKey, plan.region);
+          if (verifiedRate !== null) {
+            if (typeof paygRow.effectiveHourlyUsd === 'number' && paygRow.effectiveHourlyUsd + 0.0001 < roundUnitHour(verifiedRate)) {
+              throw new WorkloadPlanError(`Forged lower hourly rate detected on cohort[${ci}] candidate "${cand.candidateId}": ${paygRow.effectiveHourlyUsd} < ${roundUnitHour(verifiedRate)}.`);
+            }
+            if (sched && typeof sched.activeHostHours === 'number' && typeof paygRow.monthlyUsd === 'number') {
+              const minExpectedCompute = roundUsd(verifiedRate * sched.activeHostHours);
+              if (paygRow.monthlyUsd + 0.02 < minExpectedCompute) {
+                throw new WorkloadPlanError(`Forged lower compute ceiling detected on cohort[${ci}] candidate "${cand.candidateId}": ${paygRow.monthlyUsd} < ${minExpectedCompute}.`);
+              }
+            }
+          }
+        }
+
+        if (!customOverrides && cb && typeof cb.compute === 'number' && paygRow && typeof paygRow.monthlyUsd === 'number') {
+          if (cb.compute + 0.02 < paygRow.monthlyUsd) {
+            throw new WorkloadPlanError(`Forged lower costBreakdown.compute on cohort[${ci}] candidate "${cand.candidateId}": ${cb.compute} < ${paygRow.monthlyUsd}.`);
+          }
+        }
+
+        if (!customOverrides && typeof cand.recurringMonthlyTco === 'number' && cb) {
+          const minSum = (cb.compute || 0) + (cb.osDisk || 0) + (cb.profileStorage || 0) + (cb.backup || 0) + (cb.licensingDelta || 0) + (cb.externalUserAccess || 0);
+          if (cand.recurringMonthlyTco + 0.02 < minSum) {
+            throw new WorkloadPlanError(`Forged lower recurringMonthlyTco on cohort[${ci}] candidate "${cand.candidateId}": ${cand.recurringMonthlyTco} < ${roundUsd(minSum)}.`);
+          }
+        }
+
+        if (cand.candidateId === primaryId) {
+          if (typeof cand.recurringMonthlyTco === 'number') primaryTco = cand.recurringMonthlyTco;
+        }
+      }
+
+      if (primaryTco !== null) sumPrimaryTcos += primaryTco;
+      else if (primaryId !== null) hasAllPrimaryTcos = false;
+
+      if (cohort.handoff && cohort.handoff.type === 'deploy-config-seed') {
+        const seedCfg = mapWorkloadCohortToDeploySeed(plan, cohort, o);
+        const est = estimateCost(seedCfg, retailPrices, {
+          now: o.now,
+          unknownCeilings: o.unknownCeilings,
+          informedConsentChecked: o.informedConsentChecked,
+        });
+        recomputedEstimates.push({
+          cohortId: cohort.cohortId || `cohort-${ci}`,
+          seedConfig: seedCfg,
+          estimate: est,
+        });
+      }
+    }
+
+    if (!customOverrides && plan.estateSummary && typeof plan.estateSummary.pricedCompleteTotalUsd === 'number' && hasAllPrimaryTcos) {
+      if (plan.estateSummary.pricedCompleteTotalUsd + 0.02 < roundUsd(sumPrimaryTcos)) {
+        throw new WorkloadPlanError(`Forged lower estateSummary.pricedCompleteTotalUsd (${plan.estateSummary.pricedCompleteTotalUsd}) < cohort sum (${roundUsd(sumPrimaryTcos)}).`);
+      }
+    }
+
+    const totalRecomputedCeilingUsd = recomputedEstimates.reduce((acc, item) => acc + item.estimate.totalCeilingUsd, 0);
+    if (o.assertedCeilingUsd !== undefined && o.assertedCeilingUsd !== null) {
+      const asserted = Number(o.assertedCeilingUsd);
+      if (!Number.isFinite(asserted) || asserted + 0.02 < roundUsd(totalRecomputedCeilingUsd)) {
+        throw new WorkloadPlanError(`Imported workload plan asserts lower Step 2 ceiling ($${asserted}) than verified catalog recomputation ($${roundUsd(totalRecomputedCeilingUsd)}).`);
+      }
+    }
+
+    const meta = Object.freeze({
+      planFingerprint: plan.planFingerprint,
+      customOverridesApplied: plan.customOverridesApplied,
+      exportable: plan.exportable,
+      exportMode: plan.exportMode,
+      stalePriceSnapshot: isStale,
+      pricingGuardStatus: isStale ? 'unknown' : 'priced',
+      warnings,
+      recomputedEstimates,
+      recomputedCeilingUsd: roundUsd(totalRecomputedCeilingUsd),
+    });
+    Object.defineProperty(plan, '_workloadPlanMeta', { value: meta, enumerable: false });
+    return plan;
+  }
+
+  function getWorkloadPlanMeta(plan) {
+    return (plan && plan._workloadPlanMeta) || null;
+  }
+
+  function exportWorkloadPlanPublic(plan) {
+    if (!plan || typeof plan !== 'object') {
+      throw new WorkloadPlanError('Workload plan object is required.');
+    }
+    if (plan.exportMode === 'local-attach') {
+      throw new OverrideEgressError('Refusing public export of local-attach workload plan.');
+    }
+    let out = deepClonePlain(plan);
+    if (out.customOverridesApplied === true || out.exportable === false) {
+      out = stripOverrideDollars(out);
+    }
+    return enforceExportPolicy(out, 'public-redacted');
+  }
+
+  function escapeMarkdownText(raw) {
+    return stripAnsiAndControls(String(raw === undefined || raw === null ? '' : raw))
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\[/g, '\\[')
+      .replace(/\]/g, '\\]');
+  }
+
+  function formatSafeMarkdownLink(label, url) {
+    const safeUrl = String(url || '').trim();
+    if (!/^https:\/\/[^\s<>()]+$/i.test(safeUrl)) {
+      throw new WorkloadPlanError(`Refusing non-HTTPS or unsafe Markdown link URL: ${safeUrl}`);
+    }
+    return `[${escapeMarkdownText(label)}](${safeUrl})`;
+  }
+
+  function buildWorkloadPlanMarkdown(plan, opts) {
+    const o = opts || {};
+    if (!plan || typeof plan !== 'object') {
+      throw new WorkloadPlanError('Workload plan object is required.');
+    }
+    if (plan.exportMode === 'local-attach' && o.allowLocalAttach !== true) {
+      throw new OverrideEgressError('Refusing public Markdown export of local-attach workload plan.');
+    }
+    const omitDollars = plan.customOverridesApplied === true || plan.exportable === false;
+    const fmtDollar = (val) => {
+      if (omitDollars) return '[omitted: local-override]';
+      return typeof val === 'number' ? `$${val.toFixed(2)}` : 'n/a';
+    };
+
+    const lines = [
+      '# AVD Workload Plan Summary',
+      '',
+      `- Schema: \`${escapeMarkdownText(plan.schema)}\``,
+      `- Export Mode: \`${escapeMarkdownText(plan.exportMode)}\``,
+      `- Cloud / Region: \`${escapeMarkdownText(plan.cloudEnvironment)}\` / \`${escapeMarkdownText(plan.region)}\``,
+      `- Pricing Basis: \`${escapeMarkdownText(plan.pricingBasis)}\``,
+      `- Custom Overrides Applied: \`${String(Boolean(plan.customOverridesApplied))}\``,
+      `- Stale Price Snapshot: \`${String(Boolean(plan.stalePriceSnapshot))}\``,
+      `- Suppressed Small Cohorts (k < 10): \`${String(Boolean(plan.hasSuppressedSmallCohorts))}\``,
+      `- Plan Fingerprint: \`${escapeMarkdownText(plan.planFingerprint)}\``,
+    ];
+    if (plan.stalePriceSnapshot) {
+      lines.push('- Warning: `stale_price_snapshot` (pricing guard failed closed to `unknown`; refresh catalog before production decisions).');
+    }
+    if (omitDollars) {
+      lines.push('- Override Notice: `customOverridesApplied=true` (`exportable=false`); exact override-derived dollar figures are omitted.');
+    }
+    lines.push('', '## Cohorts', '', '| Cohort ID | Persona | Primary Candidate | Status | Monthly TCO |', '|---|---|---|---|---:|');
+    for (const c of (plan.cohorts || [])) {
+      const recId = c.recommendation ? c.recommendation.primaryCandidateId : null;
+      const cand = (c.candidates || []).find((x) => x.candidateId === recId) || (c.candidates || [])[0];
+      const tcoText = cand ? fmtDollar(cand.recurringMonthlyTco) : 'n/a';
+      lines.push(
+        `| ${escapeMarkdownText(c.cohortId || 'cohort')} | ${escapeMarkdownText(c.personaId)} | ${escapeMarkdownText(recId || 'none')} | ${escapeMarkdownText(c.recommendation ? c.recommendation.primaryStatus : 'unknown')} | ${escapeMarkdownText(tcoText)} |`
+      );
+    }
+    lines.push('', `Reference: ${formatSafeMarkdownLink('Microsoft Learn AVD Documentation', 'https://learn.microsoft.com/en-us/azure/virtual-desktop/')}`);
+    return `${lines.join('\n')}\n`;
+  }
+
+  function buildWorkloadPlanCsv(plan, opts) {
+    const o = opts || {};
+    if (!plan || typeof plan !== 'object') {
+      throw new WorkloadPlanError('Workload plan object is required.');
+    }
+    if (plan.exportMode === 'local-attach' && o.allowLocalAttach !== true) {
+      throw new OverrideEgressError('Refusing public CSV export of local-attach workload plan.');
+    }
+    const omitDollars = plan.customOverridesApplied === true || plan.exportable === false;
+    const rows = [
+      ['CohortId', 'PersonaId', 'PrimaryCandidateId', 'Target', 'Status', 'Sku', 'Hosts', 'MonthlyTcoUsd', 'CustomOverridesApplied', 'StalePriceSnapshot'],
+    ];
+    for (const c of (plan.cohorts || [])) {
+      const recId = c.recommendation ? c.recommendation.primaryCandidateId : null;
+      const cand = (c.candidates || []).find((x) => x.candidateId === recId) || (c.candidates || [])[0] || {};
+      const sz = cand.sizing || {};
+      const tcoCell = omitDollars ? 'omitted-local-override' : (typeof cand.recurringMonthlyTco === 'number' ? String(cand.recurringMonthlyTco) : 'n/a');
+      rows.push([
+        c.cohortId || '',
+        c.personaId || '',
+        recId || '',
+        cand.target || '',
+        c.recommendation ? c.recommendation.primaryStatus : '',
+        sz.sku || '',
+        sz.hosts !== undefined ? String(sz.hosts) : '',
+        tcoCell,
+        String(Boolean(plan.customOverridesApplied)),
+        String(Boolean(plan.stalePriceSnapshot)),
+      ]);
+    }
+    return `${rows.map((r) => r.map((cell) => neutralizeCsvCell(cell)).join(',')).join('\n')}\n`;
+  }
+
   return {
     CONTRACT,
     FEDERALAVD_REPO_URL,
@@ -3903,6 +5502,12 @@ jobs:
     PATH_MATRIX,
     STAGE_TEMPLATES,
     LEARN_LINKS,
+    EXACT_DOLLAR_KEYS,
+    CatalogIntegrityError,
+    StaleCatalogError,
+    BoundedJsonError,
+    OverrideEgressError,
+    WorkloadPlanError,
     checkArmResourceId,
     checkStrictSha40,
     checkLocalParamFile,
@@ -3938,5 +5543,26 @@ jobs:
     buildDeployWorkflowYaml,
     buildOidcBootstrapChecklist,
     buildDeploymentGuideMarkdown,
+    verifyRawLfJson,
+    verifyRetailPricesSlice,
+    verifyCatalogRegionSlice,
+    checkCatalogFreshness,
+    roundHalfAway,
+    roundUsd,
+    roundUnitHour,
+    utf16Compare,
+    jcsDumps,
+    jcsDumpsBytes,
+    computePlanFingerprint,
+    hasExactOverrideDollars,
+    stripOverrideDollars,
+    enforceExportPolicy,
+    validateWorkloadPlanSchema,
+    mapWorkloadCohortToDeploySeed,
+    parseWorkloadPlan,
+    getWorkloadPlanMeta,
+    exportWorkloadPlanPublic,
+    buildWorkloadPlanMarkdown,
+    buildWorkloadPlanCsv,
   };
 });

@@ -3,12 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { webcrypto } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { gzipSync } from 'node:zlib';
 import { assertDeployDataBudget, DEPLOY_DATA_MAX_BYTES } from '../scripts/deploy/build-deploy-data.mjs';
 import { buildOfflineArchive } from '../scripts/deploy/build-offline-archive.mjs';
 import { DISCLAIMER } from '../scripts/site/disclaimer.mjs';
@@ -37,6 +39,17 @@ test('deploy-data.js matches contracts, schemas, and snapshots (build-deploy-dat
   assert.equal(data.checkpointSchema.$id, 'https://avd-ops.dev/schemas/deploy-checkpoint/v1.json');
   assert.equal(data.snapshot.schema, 'federalavd-schema-snapshot/v1');
   assert.equal(data.retailPrices.schema, 'federalavd-retail-prices/v1');
+
+  // Verify Wave 2 catalog-pin.js + catalog-slices/*.js + deploy-data.js stay <= 80 KB gzipped (81920 bytes).
+  const sliceFiles = readdirSync(join(root, 'site/deploy/catalog-slices')).filter((f) => f.endsWith('.js')).sort();
+  assert.ok(sliceFiles.includes('retail-prices.js'));
+  assert.ok(sliceFiles.includes('catalog-meta.js'));
+  let dataAndCatalogGz = gzipSync(readFileSync(deployDataPath)).length
+    + gzipSync(readFileSync(join(root, 'site/deploy/catalog-pin.js'))).length;
+  for (const sf of sliceFiles) {
+    dataAndCatalogGz += gzipSync(readFileSync(join(root, 'site/deploy/catalog-slices', sf))).length;
+  }
+  assert.ok(dataAndCatalogGz <= 81920, `catalog/data JS gz (${dataAndCatalogGz}) exceeds 80 KB (81920 bytes)`);
 });
 
 test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, CLI bridge controls, and valid local links', () => {
@@ -79,8 +92,18 @@ test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, CLI br
   assert.doesNotMatch(html, /\.\.\/assets\/theme\.js/i);
   assert.doesNotMatch(html, /class="iconbtn customize"/i);
 
+  const scriptSrcs = [];
   for (const [tag] of html.matchAll(/<script\b[^>]*>/gi)) {
     assert.match(tag, /^<script src="[a-z0-9./_-]+\.js">$/i, `disallowed script tag: ${tag}`);
+    assert.doesNotMatch(tag, /\b(?:defer|type="module"|crossorigin)\b/i, `classic script invariant violated: ${tag}`);
+    const m = tag.match(/src="([^"]+)"/i);
+    if (m) scriptSrcs.push(m[1]);
+  }
+  assert.ok(scriptSrcs.includes('catalog-pin.js'), 'index.html must load catalog-pin.js');
+  assert.ok(scriptSrcs.includes('catalog-slices/retail-prices.js'), 'index.html must load catalog-slices/retail-prices.js');
+  assert.ok(scriptSrcs.includes('catalog-slices/catalog-meta.js'), 'index.html must load catalog-slices/catalog-meta.js');
+  for (const sf of readdirSync(join(root, 'site/deploy/catalog-slices')).filter((f) => f.endsWith('.js'))) {
+    assert.ok(scriptSrcs.includes(`catalog-slices/${sf}`), `index.html missing classic <script> for catalog-slices/${sf}`);
   }
 
   // Native <dialog> sheets must not duplicate role="dialog" or aria-modal
@@ -116,7 +139,11 @@ test('site/deploy/deploy.css uses design tokens only with zero raw hex colors or
 });
 
 test('site/deploy scripts make zero network calls, zero unsafe DOM sinks, and never persist IDs in localStorage', () => {
-  const scripts = ['deploy-theme.js', 'deploy-data.js', 'deploy-core.js', 'deploy-page.js'];
+  const sliceScripts = readdirSync(join(root, 'site/deploy/catalog-slices'))
+    .filter((f) => f.endsWith('.js'))
+    .sort()
+    .map((f) => `catalog-slices/${f}`);
+  const scripts = ['deploy-theme.js', 'catalog-pin.js', ...sliceScripts, 'deploy-data.js', 'deploy-core.js', 'deploy-page.js'];
   const banned = [
     /\bfetch\s*\(/,
     /\bXMLHttpRequest\b/,
@@ -150,11 +177,16 @@ test('buildOfflineArchive creates a self-contained multi-file archive including 
     const outDir = join(tmp, 'offline');
     const zipPath = join(tmp, 'offline.zip');
     const res = buildOfflineArchive(outDir, { zipPath });
-    assert.ok(res.fileCount >= 28, `expected >= 28 files, got ${res.fileCount}`);
+    assert.ok(res.fileCount >= 38, `expected >= 38 files, got ${res.fileCount}`);
     assert.ok(existsSync(join(outDir, 'index.html')));
     assert.ok(existsSync(join(outDir, 'deploy-contract.json')));
     assert.ok(existsSync(join(outDir, 'deploy-config.schema.json')));
     assert.ok(existsSync(join(outDir, 'deploy-checkpoint.schema.json')));
+    assert.ok(existsSync(join(outDir, 'workload-plan.schema.json')));
+    assert.ok(existsSync(join(outDir, 'catalog-pin.js')));
+    for (const sf of readdirSync(join(root, 'site/deploy/catalog-slices')).filter((f) => f.endsWith('.js'))) {
+      assert.ok(existsSync(join(outDir, 'catalog-slices', sf)), `archive missing catalog-slices/${sf}`);
+    }
     assert.ok(existsSync(join(outDir, 'federalavd-handoff.schema.json')));
     assert.ok(existsSync(join(outDir, 'byo-deployer-handoff.schema.json')));
     assert.ok(existsSync(join(outDir, 'caf-binding.schema.json')));
@@ -218,7 +250,9 @@ test('deploy-page.js scrubs sensitive fields on pagehide, wires CLI export, and 
     'cfg-nva-ip', 'cfg-appgroups', 'cfg-kv-name', 'cfg-kv-admin-user', 'cfg-kv-admin-pass',
     'cfg-caf-workload', 'cfg-caf-env', 'cfg-caf-req-tags', 'cfg-caf-tags', 'cfg-rg-overrides',
     'cfg-mon-sub', 'cfg-dns-sub', 'cfg-ro-subs', 'cfg-audit-retention', 'cfg-ingestion-gb',
-    'intake-file', 'state-load-file', 'caf-org-file', 'caf-stamp-file',
+    'intake-file', 'state-load-file', 'caf-org-file', 'caf-stamp-file', 'workload-plan-file',
+    'workload-plan-file-name', 'workload-plan-error', 'workload-plan-export-status',
+    'workload-plan-kv', 'workload-plan-badges', 'workload-plan-cohorts', 'workload-plan-preview',
   ]) {
     assert.ok(pageJs.includes(`'${id}'`), `deploy-page.js missing pagehide wipe for ${id}`);
   }
@@ -272,6 +306,9 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
       options: [],
       children,
       validity: { valid: true },
+      set innerHTML(_v) {
+        throw new Error('Forbidden innerHTML write detected in DOM rendering');
+      },
       get firstChild() { return children[0] || null; },
       get nextElementSibling() { return null; },
       classList: {
@@ -348,6 +385,12 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
     setTimeout,
     clearTimeout,
     requestAnimationFrame: (fn) => fn(),
+    Uint8Array,
+    ArrayBuffer,
+    DataView,
+    TextEncoder,
+    TextDecoder,
+    crypto: webcrypto,
     Blob: mockBlob,
     URL: {
       createObjectURL: (blob) => { lastDownloaded = blob.textContent; return 'blob:mock'; },
@@ -384,18 +427,25 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
     winListeners.get(evt).push(fn);
   };
   const context = vm.createContext(ctxObj);
+  const catalogSliceRels = readdirSync(join(root, 'site/deploy/catalog-slices'))
+    .filter((f) => f.endsWith('.js'))
+    .sort()
+    .map((f) => `site/deploy/catalog-slices/${f}`);
   for (const rel of [
     'site/assets/engine/core.js',
     'site/assets/engine/blocks.js',
     'site/assets/engine/runin.js',
     'site/assets/engine/statelines.js',
     'site/assets/engine/redact.js',
+    'site/deploy/catalog-pin.js',
+    ...catalogSliceRels,
     'site/deploy/deploy-data.js',
     'site/deploy/deploy-core.js',
     'site/deploy/deploy-page.js',
   ]) {
     vm.runInContext(read(rel), context, { filename: rel });
   }
+  await new Promise((r) => setTimeout(r, 25));
 
   const SUB = '11111111-1111-1111-1111-111111111111';
   const RO_SUB = '44444444-4444-4444-4444-444444444444';
@@ -544,9 +594,118 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
     assert.equal(elements.get(cmdId).textContent, '', `pagehide did not wipe #${cmdId}`);
   }
   for (const fn of (winListeners.get('pageshow') || [])) fn({ type: 'pageshow', persisted: true });
+  await new Promise((r) => setTimeout(r, 25));
   assert.equal(elements.get('cfg-sub').value, '');
   assert.equal(elements.get('cfg-caf-workload').value, '');
   assert.equal(elements.get('cfg-host-placement').value, 'azure');
+
+  // Wave 2 workload-plan UI flow: textContent-only rendering (no innerHTML XSS), apply seed, and pagehide/pageshow scrub
+  const catalogPin = require(join(root, 'site/deploy/catalog-pin.js'));
+  const deployCore = require(join(root, 'site/deploy/deploy-core.js'));
+  const xssPlan = {
+    schema: 'avd-workload-plan/v1',
+    exportMode: 'public-redacted',
+    exportable: true,
+    pricingCatalogSha256: catalogPin.CATALOG_SHA256,
+    pricedAtUtc: catalogPin.CATALOG_PRICED_AT_UTC,
+    stalePriceSnapshot: false,
+    pricingBasis: 'retail-list',
+    customOverridesApplied: false,
+    hasSuppressedSmallCohorts: false,
+    cloudEnvironment: 'commercial',
+    region: 'eastus2',
+    inputConfidence: 'observed',
+    tcoDisclosure: {
+      includedForPreset: 'none',
+      includedLicensingLayer: true,
+      includedDualRunLayer: true,
+      includedPhysicalPcBaseline: false,
+      excludedMeters: [],
+      unknownMeters: [],
+      ceilingGateSeparate: true,
+      survivingCohortsOnly: true,
+      forStandingScope: 'landing-zone-estate',
+    },
+    cohorts: [
+      {
+        cohortId: 'xss12345',
+        personaId: 'knowledge-worker',
+        inputConfidence: 'observed',
+        regionalCapacityStatus: 'available',
+        eliminatedTargets: [],
+        candidates: [
+          {
+            candidateId: 'avd-pooled:Standard_D4ads_v5',
+            target: 'avd-pooled',
+            status: 'priced',
+            isParetoOptimal: true,
+            opsOverheadTier: 'azure-iaas-managed',
+            sizing: { valid: true, sku: 'Standard_D4ads_v5', vcpu: 4, memoryGiB: 16, hosts: 2, densityBasis: 'prior' },
+            recurringMonthlyTco: 245.52,
+          },
+        ],
+        recommendation: {
+          primaryCandidateId: '<img src=x onerror=alert(1)>',
+          primaryStatus: 'priced',
+          rationale: '<script>alert(1)</script> & [link](javascript:alert(1))',
+          runnerUpCandidateIds: [],
+          runnerUpSimplicityCallouts: [],
+        },
+        handoff: {
+          type: 'deploy-config-seed',
+          seedRef: '<svg onload=alert(1)>',
+          target: 'avd-pooled',
+          cloudEnvironment: 'commercial',
+          region: 'eastus2',
+          vmSku: 'Standard_D4ads_v5',
+          hostCount: 2,
+          deployer: 'FederalAVD',
+        },
+      },
+    ],
+  };
+  xssPlan.planFingerprint = deployCore.computePlanFingerprint(xssPlan);
+  const xssPlanBytes = Buffer.from(JSON.stringify(xssPlan), 'utf8');
+  await elements.get('workload-plan-file').dispatchEvent({
+    type: 'change',
+    target: {
+      files: [{
+        name: 'xss-plan.json',
+        size: xssPlanBytes.length,
+        arrayBuffer: async () => xssPlanBytes.buffer.slice(xssPlanBytes.byteOffset, xssPlanBytes.byteOffset + xssPlanBytes.byteLength),
+      }],
+      value: 'C:\\fakepath\\xss-plan.json',
+    },
+  });
+  assert.equal(elements.get('workload-plan-error').textContent, '');
+  assert.equal(elements.get('workload-plan-preview').classList.contains('hidden'), false);
+  assert.equal(elements.get('workload-plan-cohorts').children.length, 1);
+  assert.ok(elements.get('workload-plan-cohorts').children[0].textContent.includes('<img src=x onerror=alert(1)>'));
+  assert.equal(elements.get('workload-plan-apply').disabled, false);
+
+  await elements.get('dl-workload-plan-md').dispatchEvent({ type: 'click' });
+  assert.equal(/<img|<script|<svg/i.test(lastDownloaded), false, 'exported Markdown must escape HTML tags');
+  assert.ok(lastDownloaded.includes('&lt;img src=x onerror=alert(1)&gt;'));
+
+  for (const fn of (winListeners.get('pagehide') || [])) fn({ type: 'pagehide' });
+  assert.equal(elements.get('workload-plan-file').value, '');
+  assert.equal(elements.get('workload-plan-file-name').textContent, '');
+  assert.equal(elements.get('workload-plan-error').textContent, '');
+  assert.equal(elements.get('workload-plan-export-status').textContent, '');
+  assert.equal(elements.get('workload-plan-kv').children.length, 0);
+  assert.equal(elements.get('workload-plan-badges').children.length, 0);
+  assert.equal(elements.get('workload-plan-cohorts').children.length, 0);
+  assert.equal(elements.get('workload-plan-preview').classList.contains('hidden'), true);
+
+  // Verify state.workloadPlan was wiped so export fails closed and apply is a no-op after pagehide + pageshow.
+  await elements.get('dl-workload-plan-json').dispatchEvent({ type: 'click' });
+  assert.match(elements.get('workload-plan-export-status').textContent, /Export blocked/);
+  const prevVmSize = elements.get('cfg-vmsize').value;
+  await elements.get('workload-plan-apply').dispatchEvent({ type: 'click' });
+  assert.equal(elements.get('cfg-vmsize').value, prevVmSize);
+  for (const fn of (winListeners.get('pageshow') || [])) fn({ type: 'pageshow', persisted: true });
+  await new Promise((r) => setTimeout(r, 25));
+  assert.equal(elements.get('workload-plan-preview').classList.contains('hidden'), true);
 
   // Wave 2A BYO-Deployer UI flow: non-Azure hostPlacement locks deploy-config export, renders static learnLinks, and scrubs on pagehide
   elements.get('cfg-host-placement').value = 'azure-local';
@@ -597,8 +756,15 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
 
 test('dedicated site/deploy/ HTML, URI, and JS XSS sink scan covers all site/deploy files (ADR 0069)', () => {
   const deployDir = join(root, 'site', 'deploy');
-  const files = readdirSync(deployDir).filter((f) => f.endsWith('.html') || f.endsWith('.js'));
+  const sliceDir = join(deployDir, 'catalog-slices');
+  const files = [
+    ...readdirSync(deployDir).filter((f) => f.endsWith('.html') || f.endsWith('.js')),
+    ...readdirSync(sliceDir).filter((f) => f.endsWith('.js')).map((f) => `catalog-slices/${f}`),
+  ];
   assert.ok(files.includes('index.html'));
+  assert.ok(files.includes('catalog-pin.js'));
+  assert.ok(files.includes('catalog-slices/retail-prices.js'));
+  assert.ok(files.includes('catalog-slices/catalog-meta.js'));
   assert.ok(files.includes('deploy-core.js'));
   assert.ok(files.includes('deploy-page.js'));
   const bannedJsSinks = [

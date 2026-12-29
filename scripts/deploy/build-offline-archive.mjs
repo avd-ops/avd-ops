@@ -15,12 +15,14 @@ const ASSETS_SRC = join(root, 'site', 'assets');
 const DEPLOY_FILES = [
   'deploy.css',
   'deploy-theme.js',
+  'catalog-pin.js',
   'deploy-data.js',
   'deploy-core.js',
   'deploy-page.js',
   'deploy-contract.json',
   'deploy-config.schema.json',
   'deploy-checkpoint.schema.json',
+  'workload-plan.schema.json',
   'federalavd-schema-snapshot.json',
   'retail-prices.snapshot.json',
   'federalavd-handoff.schema.json',
@@ -154,8 +156,17 @@ export function buildOfflineArchive(outDir, opts = {}) {
   }
   writeFileSync(join(outDir, 'index.html'), html, 'utf8');
 
+  mkdirSync(join(outDir, 'catalog-slices'), { recursive: true });
   for (const f of DEPLOY_FILES) {
     cpSync(join(DEPLOY_SRC, f), join(outDir, f));
+  }
+  const slicesSrc = join(DEPLOY_SRC, 'catalog-slices');
+  if (existsSync(slicesSrc)) {
+    for (const f of readdirSync(slicesSrc)) {
+      if (f.endsWith('.js')) {
+        cpSync(join(slicesSrc, f), join(outDir, 'catalog-slices', f));
+      }
+    }
   }
   for (const f of DS_CSS_FILES) {
     cpSync(join(ASSETS_SRC, f), join(outDir, 'assets', f));
