@@ -8,20 +8,24 @@
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
+    let mlzData = null;
+    try { mlzData = require('./missionlz-data.js'); } catch (e) { mlzData = null; }
     module.exports = factory(
       require('../assets/engine/core.js'),
       require('../assets/engine/blocks.js'),
       require('../assets/engine/runin.js'),
       require('../assets/engine/statelines.js'),
       require('../assets/engine/redact.js'),
-      require('./deploy-contract.json')
+      require('./deploy-contract.json'),
+      mlzData
     );
   } else {
     const e = root.AvdOpsEngine;
     const d = root.AvdOpsDeployData;
-    root.AvdOpsDeployCore = factory(e.core, e.blocks, e.runin, e.statelines, e.redact, d && d.contract);
+    const m = root.AvdOpsMissionLzData || null;
+    root.AvdOpsDeployCore = factory(e.core, e.blocks, e.runin, e.statelines, e.redact, d && d.contract, m);
   }
-})(typeof self !== 'undefined' ? self : this, function (core, blocks, runin, statelines, redact, CONTRACT) {
+})(typeof self !== 'undefined' ? self : this, function (core, blocks, runin, statelines, redact, CONTRACT, MLZ_DATA) {
   'use strict';
 
   if (!CONTRACT || CONTRACT.schema !== 'avdops-deploy-contract/v1') {
@@ -129,11 +133,94 @@
     'environment', 'workload', 'owner', 'costCenter', 'dataClassification', 'criticality', 'managedBy',
   ]);
   const CAF_BINDING_TOP_KEYS = new Set([
-    '$schema', 'schema', 'layer', 'profileName', 'tenantId', 'approvedSubscriptions',
+    '$schema', 'schema', 'layer', 'profileName', 'bindingOrigin', 'isLab', 'tenantId', 'approvedSubscriptions',
     'targetSubscriptionId', 'monitoringSubscription', 'privateDnsZonesSubscription',
     'connectivitySubscription', 'identifier', 'virtualMachineNamePrefix', 'naming',
     'tagging', 'resourceGroups', 'platformReferences', 'subscriptionGovernance',
   ]);
+  const CAF_BINDING_ORIGINS = new Set(['missionlz', 'alz', 'corporate', 'custom']);
+  const PRIVATE_DNS_UNION_KEYS = [
+    'agentSvc', 'azureAutomation', 'websites', 'websitesScm',
+    'avdFeed', 'avdGlobalFeed', 'file', 'queue', 'table',
+    'blob', 'vault', 'monitor', 'ods', 'oms', 'sql', 'backup',
+  ];
+  const PRIVATE_DNS_UNION_KEY_SET = new Set(PRIVATE_DNS_UNION_KEYS);
+  const FEDERALAVD_ZONE_PARAM_MAP = {
+    backup: 'backupPrivateDnsZoneResourceId',
+    blob: 'blobPrivateDnsZoneResourceId',
+    file: 'filePrivateDnsZoneResourceId',
+    queue: 'queuePrivateDnsZoneResourceId',
+    table: 'tablePrivateDnsZoneResourceId',
+    vault: 'vaultPrivateDnsZoneResourceId',
+    avdFeed: 'avdFeedZoneId',
+    avdGlobalFeed: 'avdGlobalFeedZoneId',
+    websites: 'websitesPrivateDnsZoneResourceId',
+  };
+  // Exact match of site/deploy/missionlz-config.schema.json $defs/publicIpv4
+  const MLZ_PUBLIC_IPV4_RE = /^(?!0\.)(?!10\.)(?!100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)(?!127\.)(?!169\.254\.)(?!172\.(?:1[6-9]|2\d|3[0-1])\.)(?!192\.0\.0\.)(?!192\.0\.2\.)(?!192\.168\.)(?!198\.(?:1[89])\.)(?!198\.51\.100\.)(?!203\.0\.113\.)(?!22[4-9]\.)(?!2[3-5]\d\.)(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+  const MLZ_SECRET_PARAM_NAMES = new Set([
+    'addsAdministratorPassword',
+    'addsSafeModeAdminPassword',
+    'windowsVmAdminPassword',
+    'linuxVmAdminPasswordOrKey',
+    'sharedKey',
+  ]);
+  const MLZ_SECRET_VALUE_PATTERNS = [
+    { name: 'PEM private key', re: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/i },
+    { name: 'SAS token', re: /[?&](?:sig|sv)=[^&\s"']{12,}/i },
+    { name: 'sharedKey assignment', re: /"sharedKey"\s*:\s*"[^"]{1,}"/i },
+    { name: 'password assignment', re: /"(?:addsAdministratorPassword|addsSafeModeAdminPassword|windowsVmAdminPassword|linuxVmAdminPasswordOrKey|password)"\s*:\s*"[^"]{1,}"/i },
+  ];
+  const MLZ_IDENTIFIER_RE = /^[a-z0-9]{1,5}$/;
+  const MLZ_ENV_ABBR_SET = new Set(['dev', 'test', 'prod']);
+  const MLZ_FW_SKUS = new Set(['Standard', 'Premium']);
+  const MLZ_IDPS_MODES = new Set(['Off', 'Alert', 'Deny']);
+  const MLZ_TI_MODES = new Set(['Off', 'Alert', 'Deny']);
+  const MLZ_POLICY_VALUES = new Set(['NISTRev4', 'NISTRev5', 'IL5', 'CMMC']);
+  const MLZ_VPN_SKUS = new Set(['VpnGw2', 'VpnGw3', 'VpnGw4', 'VpnGw5']);
+  const MLZ_LOG_STORAGE_SKUS = new Set(['Standard_LRS', 'Standard_GRS', 'Standard_ZRS', 'Standard_RAGRS']);
+  const MLZ_KV_NAME_RE = /^[a-zA-Z0-9-]{3,24}$/;
+  const MLZ_KV_SECRET_RE = /^[a-zA-Z0-9-]{1,127}$/;
+  const MLZ_ISO_UTC_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?Z$/;
+  const MLZ_LAB_RUN_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,47}$/;
+  const MLZ_FQDN_RE = /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
+  const MLZ_MAX_PASTE_BYTES = 512 * 1024;
+  const MLZ_MAX_PASTE_DEPTH = 12;
+
+  function validatePrivateDnsZoneMap(mapObj, fieldName) {
+    if (!mapObj || typeof mapObj !== 'object' || Array.isArray(mapObj)) {
+      throw new Error(`${fieldName} must be an object.`);
+    }
+    const entries = Object.entries(mapObj);
+    if (entries.length > 16) {
+      throw new Error(`${fieldName} exceeds maximum 16 Private DNS zone entries.`);
+    }
+    const out = {};
+    for (const [zk, zv] of entries) {
+      if (!PRIVATE_DNS_UNION_KEY_SET.has(zk)) {
+        throw new Error(`Unsupported Private DNS zone key "${zk}" in ${fieldName}.`);
+      }
+      out[zk] = checkArmProviderType(zv, `${fieldName}.${zk}`, 'Microsoft.Network', ['privateDnsZones']);
+    }
+    return out;
+  }
+
+  function validateIpv4List(arr, fieldName, minItems, maxItems) {
+    if (!Array.isArray(arr) || arr.length < minItems || arr.length > maxItems) {
+      throw new Error(`${fieldName} must be an array of ${minItems}..${maxItems} unique IPv4 addresses.`);
+    }
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < arr.length; i++) {
+      const ip = core.check(String(arr[i]).trim(), PATTERNS.ipv4, `${fieldName}[${i}]`);
+      if (seen.has(ip)) {
+        throw new Error(`Duplicate IPv4 address "${ip}" in ${fieldName}.`);
+      }
+      seen.add(ip);
+      out.push(ip);
+    }
+    return out;
+  }
   const CAF_PROFILE_NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
   const CAF_SECRET_KEY_SUBSTRINGS = [
     'virtualmachineadminusername', 'virtualmachineadminpassword',
@@ -826,10 +913,18 @@
     if (doc.profileName !== undefined && (typeof doc.profileName !== 'string' || !CAF_PROFILE_NAME_RE.test(doc.profileName))) {
       throw new Error('Invalid CAF binding profileName.');
     }
+    if (doc.bindingOrigin !== undefined && (typeof doc.bindingOrigin !== 'string' || !CAF_BINDING_ORIGINS.has(doc.bindingOrigin))) {
+      throw new Error(`Invalid CAF bindingOrigin "${String(doc.bindingOrigin)}".`);
+    }
+    if (doc.isLab !== undefined && typeof doc.isLab !== 'boolean') {
+      throw new Error('CAF binding isLab must be a boolean.');
+    }
 
     const out = { schema: 'avd-caf-binding/v1', layer: doc.layer };
     if (doc.$schema !== undefined) out.$schema = doc.$schema;
     if (doc.profileName !== undefined) out.profileName = doc.profileName;
+    if (doc.bindingOrigin !== undefined) out.bindingOrigin = doc.bindingOrigin;
+    if (doc.isLab !== undefined) out.isLab = doc.isLab;
 
     if (doc.tenantId !== undefined) {
       out.tenantId = core.check(doc.tenantId, PATTERNS.guid, 'tenantId');
@@ -1013,6 +1108,8 @@
       const allowedPr = new Set([
         'existingVnetResourceId', 'existingSubnetResourceId', 'hubVnetResourceId',
         'existingLogAnalyticsWorkspaceResourceId', 'existingKeyVaultResourceId',
+        'nvaIpAddress', 'hubDnsServers', 'virtualNetworkGatewayOnHub',
+        'firewallPolicyResourceId', 'privateLinkScopeResourceId', 'privateDnsZoneResourceIds',
         'managementGroupScopeNote',
       ]);
       const cleanPr = {};
@@ -1022,6 +1119,8 @@
         hubVnetResourceId: ['Microsoft.Network', ['virtualNetworks']],
         existingLogAnalyticsWorkspaceResourceId: ['Microsoft.OperationalInsights', ['workspaces']],
         existingKeyVaultResourceId: ['Microsoft.KeyVault', ['vaults']],
+        firewallPolicyResourceId: ['Microsoft.Network', ['firewallPolicies']],
+        privateLinkScopeResourceId: ['Microsoft.Insights', ['privateLinkScopes']],
       };
       for (const [pk, pv] of Object.entries(pr)) {
         if (!allowedPr.has(pk)) throw new Error(`Unsupported platformReferences.${pk} property.`);
@@ -1030,6 +1129,17 @@
             throw new Error('Invalid platformReferences.managementGroupScopeNote.');
           }
           cleanPr[pk] = pv;
+        } else if (pk === 'nvaIpAddress') {
+          cleanPr[pk] = core.check(String(pv).trim(), PATTERNS.ipv4, 'platformReferences.nvaIpAddress');
+        } else if (pk === 'hubDnsServers') {
+          cleanPr[pk] = validateIpv4List(pv, 'platformReferences.hubDnsServers', 1, 8);
+        } else if (pk === 'virtualNetworkGatewayOnHub') {
+          if (typeof pv !== 'boolean') {
+            throw new Error('platformReferences.virtualNetworkGatewayOnHub must be a boolean.');
+          }
+          cleanPr[pk] = pv;
+        } else if (pk === 'privateDnsZoneResourceIds') {
+          cleanPr[pk] = validatePrivateDnsZoneMap(pv, 'platformReferences.privateDnsZoneResourceIds');
         } else {
           const [provider, types] = platTypeMap[pk];
           cleanPr[pk] = checkArmProviderType(pv, `platformReferences.${pk}`, provider, types);
@@ -1352,7 +1462,7 @@
       ...((stamp && stamp.platformReferences) || {}),
     };
     const authorizedSubs = new Set([...seenApproved, ...seenRo]);
-    for (const armKey of ['existingVnetResourceId', 'existingSubnetResourceId', 'hubVnetResourceId', 'existingLogAnalyticsWorkspaceResourceId', 'existingKeyVaultResourceId']) {
+    for (const armKey of ['existingVnetResourceId', 'existingSubnetResourceId', 'hubVnetResourceId', 'existingLogAnalyticsWorkspaceResourceId', 'existingKeyVaultResourceId', 'firewallPolicyResourceId', 'privateLinkScopeResourceId']) {
       if (mergedPlat[armKey]) {
         const checkedArm = checkArmResourceId(mergedPlat[armKey], `platformReferences.${armKey}`);
         if (authorizedSubs.size > 0) {
@@ -1364,11 +1474,35 @@
         }
       }
     }
+    if (mergedPlat.privateDnsZoneResourceIds && typeof mergedPlat.privateDnsZoneResourceIds === 'object') {
+      const checkedZones = validatePrivateDnsZoneMap(mergedPlat.privateDnsZoneResourceIds, 'platformReferences.privateDnsZoneResourceIds');
+      if (authorizedSubs.size > 0) {
+        for (const [zk, zv] of Object.entries(checkedZones)) {
+          const segs = zv.split('/');
+          const zSub = segs[2] ? segs[2].toLowerCase() : '';
+          if (!authorizedSubs.has(zSub)) {
+            throw new Error(`C37 platformReferences.privateDnsZoneResourceIds.${zk} references unapproved subscription "${zSub}".`);
+          }
+        }
+      }
+      if (!base.existingPrivateDnsZoneResourceIds) {
+        base.existingPrivateDnsZoneResourceIds = checkedZones;
+      }
+    }
     if (mergedPlat.existingVnetResourceId && !base.existingVnetResourceId) {
       base.existingVnetResourceId = mergedPlat.existingVnetResourceId;
     }
     if (mergedPlat.hubVnetResourceId && !base.hubVnetResourceId) {
       base.hubVnetResourceId = mergedPlat.hubVnetResourceId;
+    }
+    if (mergedPlat.nvaIpAddress && !base.nvaIpAddress) {
+      base.nvaIpAddress = core.check(String(mergedPlat.nvaIpAddress).trim(), PATTERNS.ipv4, 'platformReferences.nvaIpAddress');
+    }
+    if (Array.isArray(mergedPlat.hubDnsServers) && mergedPlat.hubDnsServers.length > 0 && !base.customDnsServers) {
+      base.customDnsServers = validateIpv4List(mergedPlat.hubDnsServers, 'platformReferences.hubDnsServers', 1, 8);
+    }
+    if (typeof mergedPlat.virtualNetworkGatewayOnHub === 'boolean' && base.virtualNetworkGatewayOnHub === undefined) {
+      base.virtualNetworkGatewayOnHub = mergedPlat.virtualNetworkGatewayOnHub;
     }
     if (mergedPlat.existingSubnetResourceId && !base.existingSubnetResourceId && !base.virtualMachineSubnetResourceId) {
       base.existingSubnetResourceId = mergedPlat.existingSubnetResourceId;
@@ -1581,6 +1715,79 @@
       set('defaultRouting', routing);
       if (routing === 'nva') {
         set('nvaIpAddress', core.check(cfg.nvaIpAddress, PATTERNS.ipv4, 'nvaIpAddress'));
+      }
+      if (cfg.includeAvdBypassRoutes !== undefined && cfg.includeAvdBypassRoutes !== null) {
+        if (typeof cfg.includeAvdBypassRoutes !== 'boolean') {
+          throw new Error('includeAvdBypassRoutes must be a boolean.');
+        }
+        if (cfg.includeAvdBypassRoutes === true && routing !== 'nva') {
+          throw new Error(`includeAvdBypassRoutes=true requires defaultRouting='nva' (got '${routing}').`);
+        }
+        set('includeAvdBypassRoutes', cfg.includeAvdBypassRoutes);
+      }
+      const rawCustomDns = Array.isArray(cfg.customDnsServers)
+        ? cfg.customDnsServers
+        : (Array.isArray(cfg.customDNSServers) ? cfg.customDNSServers : null);
+      if (rawCustomDns && rawCustomDns.length > 0) {
+        // Exact uppercase DNS casing required by Azure/FederalAVD deployments/networking/networking.json
+        set('customDNSServers', validateIpv4List(rawCustomDns, 'customDnsServers', 1, 8));
+      }
+      if (typeof cfg.virtualNetworkGatewayOnHub === 'boolean') {
+        set('virtualNetworkGatewayOnHub', cfg.virtualNetworkGatewayOnHub);
+      }
+      const approvedSubSet = new Set(
+        (Array.isArray(cfg.approvedSubscriptions) ? cfg.approvedSubscriptions : [])
+          .map((s) => String(s || '').trim().toLowerCase())
+          .filter(Boolean)
+      );
+      const roSubSet = new Set(
+        (Array.isArray(cfg.readOnlyPlatformSubscriptions) ? cfg.readOnlyPlatformSubscriptions : [])
+          .map((s) => String(s || '').trim().toLowerCase())
+          .filter(Boolean)
+      );
+      const isSubWritable = (subId) => {
+        const low = String(subId || '').trim().toLowerCase();
+        if (!low) return false;
+        if (roSubSet.has(low)) return false;
+        return approvedSubSet.size === 0 || approvedSubSet.has(low);
+      };
+      if (typeof cfg.hubVnetResourceId === 'string' && cfg.hubVnetResourceId.trim()) {
+        const hubVnetId = checkArmProviderType(cfg.hubVnetResourceId.trim(), 'hubVnetResourceId', 'Microsoft.Network', ['virtualNetworks']);
+        const hubSubId = hubVnetId.split('/')[2] || '';
+        if (isSubWritable(hubSubId)) {
+          set('hubVnetResourceId', hubVnetId);
+        }
+      }
+      let dnsSubId = typeof cfg.privateDnsZonesSubscriptionId === 'string' ? cfg.privateDnsZonesSubscriptionId.trim() : '';
+      if (dnsSubId) {
+        dnsSubId = core.check(dnsSubId, PATTERNS.guid, 'privateDnsZonesSubscriptionId');
+      }
+      let dnsSubWritable = dnsSubId ? isSubWritable(dnsSubId) : true;
+      const zoneParams = {};
+      if (cfg.existingPrivateDnsZoneResourceIds && typeof cfg.existingPrivateDnsZoneResourceIds === 'object') {
+        const validatedZones = validatePrivateDnsZoneMap(cfg.existingPrivateDnsZoneResourceIds, 'existingPrivateDnsZoneResourceIds');
+        for (const [zKey, paramName] of Object.entries(FEDERALAVD_ZONE_PARAM_MAP)) {
+          if (!validatedZones[zKey]) continue;
+          const zId = validatedZones[zKey];
+          const zSub = (zId.split('/')[2] || '').toLowerCase();
+          if (roSubSet.has(zSub) || (approvedSubSet.size > 0 && !approvedSubSet.has(zSub))) {
+            dnsSubWritable = false;
+          } else {
+            zoneParams[paramName] = zId;
+          }
+        }
+      }
+      if (dnsSubWritable) {
+        if (dnsSubId) {
+          set('privateDNSZonesSubscriptionId', dnsSubId);
+        }
+        const zKeys = Object.keys(zoneParams);
+        if (zKeys.length > 0) {
+          for (const paramName of zKeys) {
+            set(paramName, zoneParams[paramName]);
+          }
+          set('linkPrivateDnsZonesToNewVnet', cfg.linkPrivateDnsZonesToNewVnet !== undefined ? Boolean(cfg.linkPrivateDnsZonesToNewVnet) : true);
+        }
       }
       if (cfg.vnetAddressPrefix) {
         const plan = deriveGreenfieldSubnets(cfg);
@@ -2902,6 +3109,28 @@
     if (typeof cfg.hubVnetResourceId === 'string' && cfg.hubVnetResourceId.trim()) {
       out.hubVnetResourceId = checkArmResourceId(cfg.hubVnetResourceId.trim(), 'hubVnetResourceId');
     }
+    if (cfg.customDnsServers !== undefined && cfg.customDnsServers !== null) {
+      if (Array.isArray(cfg.customDnsServers) && cfg.customDnsServers.length > 0) {
+        out.customDnsServers = validateIpv4List(cfg.customDnsServers, 'customDnsServers', 1, 8);
+      } else if (!Array.isArray(cfg.customDnsServers)) {
+        throw new Error('customDnsServers must be an array of 1..8 unique IPv4 addresses.');
+      }
+    }
+    if (cfg.includeAvdBypassRoutes !== undefined && cfg.includeAvdBypassRoutes !== null) {
+      if (typeof cfg.includeAvdBypassRoutes !== 'boolean') {
+        throw new Error('includeAvdBypassRoutes must be a boolean.');
+      }
+      if (cfg.includeAvdBypassRoutes === true && out.defaultRouting !== 'nva') {
+        throw new Error(`includeAvdBypassRoutes=true requires defaultRouting='nva' (got '${out.defaultRouting || 'default'}').`);
+      }
+      out.includeAvdBypassRoutes = cfg.includeAvdBypassRoutes;
+    }
+    if (cfg.existingPrivateDnsZoneResourceIds !== undefined && cfg.existingPrivateDnsZoneResourceIds !== null) {
+      const zMap = validatePrivateDnsZoneMap(cfg.existingPrivateDnsZoneResourceIds, 'existingPrivateDnsZoneResourceIds');
+      if (Object.keys(zMap).length > 0) {
+        out.existingPrivateDnsZoneResourceIds = zMap;
+      }
+    }
     if (cfg.expectedMonthlyActiveHoursPerHost !== undefined && cfg.expectedMonthlyActiveHoursPerHost !== null && cfg.expectedMonthlyActiveHoursPerHost !== '') {
       if (typeof cfg.expectedMonthlyActiveHoursPerHost === 'boolean') throw new Error('expectedMonthlyActiveHoursPerHost must be a number in (0, 744].');
       const hrs = Number(cfg.expectedMonthlyActiveHoursPerHost);
@@ -3352,7 +3581,7 @@
     }
     const addr = (((octs[0] << 24) | (octs[1] << 16) | (octs[2] << 8) | octs[3]) >>> 0);
     const mask = prefix === 0 ? 0 : ((0xFFFFFFFF << (32 - prefix)) >>> 0);
-    if ((addr & mask) !== addr) return null;
+    if (((addr & mask) >>> 0) !== addr) return null;
     return { addr, prefix, mask, size: Math.pow(2, 32 - prefix) };
   }
 
@@ -3588,7 +3817,7 @@
 
     if (cfg.defaultRouting === 'nva') {
       const natHr = findPrice('natGateway:Standard') ?? (cloud === 'usgov' ? 0.054 : 0.045);
-      const pipHr = findPrice('publicIp:Static') ?? 0.006;
+      const pipHr = findPrice('publicIp:Static') ?? 0.005;
       const dataGb = Number(ua.natGatewayDataProcessedGb || 0);
       const natDataRate = 0.045;
       const addedNatMonthly = round2((natHr + pipHr) * ANNUALIZED_MONTH_HOURS + dataGb * natDataRate);
@@ -5917,6 +6146,840 @@ jobs:
     return `${rows.map((r) => r.map((cell) => neutralizeCsvCell(cell)).join(',')).join('\n')}\n`;
   }
 
+  // =====================================================================
+  // MissionLZ Platform/Hub Landing Zone helpers (ADR 0077, PR 3)
+  // =====================================================================
+
+  function getMlzDataOrThrow(overrideData) {
+    const src = overrideData || MLZ_DATA;
+    if (!src || !src.contract || src.contract.schema !== 'avdops-missionlz-contract/v1') {
+      throw new Error('Missing or invalid missionlz-data.js (expected avdops-missionlz-contract/v1).');
+    }
+    return src;
+  }
+
+  function validateMissionLzConfig(config, opts) {
+    const data = getMlzDataOrThrow(opts && opts.mlzData);
+    const errors = [];
+    if (!config || typeof config !== 'object' || Array.isArray(config)) {
+      return { valid: false, errors: ['Config must be a JSON object.'] };
+    }
+    for (const secKey of MLZ_SECRET_PARAM_NAMES) {
+      if (Object.prototype.hasOwnProperty.call(config, secKey)) {
+        errors.push(`Forbidden plaintext secret key "${secKey}" in missionlz-config/v1.`);
+      }
+    }
+    if (config.schema !== 'missionlz-config/v1') {
+      errors.push(`Unsupported schema "${String(config.schema)}"; expected "missionlz-config/v1".`);
+    }
+    if (typeof config.missionLzRef !== 'string' || !PATTERNS.sha40.test(config.missionLzRef)) {
+      errors.push('missionLzRef must be a 40-character commit SHA.');
+    } else if (config.missionLzRef.toLowerCase() !== String(data.contract.pinnedSha40 || '').toLowerCase()) {
+      errors.push(`missionLzRef "${config.missionLzRef}" does not match pinned SHA "${data.contract.pinnedSha40}".`);
+    }
+    if (config.cloud !== 'commercial' && config.cloud !== 'usgov') {
+      errors.push(`Unsupported cloud "${String(config.cloud)}"; expected "commercial" or "usgov".`);
+    }
+    if (typeof config.location !== 'string' || !PATTERNS.region.test(config.location)) {
+      errors.push('location must be a lowercase Azure region name.');
+    }
+    if (typeof config.tenantId !== 'string' || !PATTERNS.guid.test(config.tenantId)) {
+      errors.push('tenantId must be a valid GUID.');
+    }
+    const approvedSet = new Set();
+    if (!Array.isArray(config.approvedSubscriptions) || config.approvedSubscriptions.length < 1 || config.approvedSubscriptions.length > 50) {
+      errors.push('approvedSubscriptions must contain 1..50 unique GUIDs.');
+    } else {
+      for (const s of config.approvedSubscriptions) {
+        if (typeof s !== 'string' || !PATTERNS.guid.test(s)) {
+          errors.push(`Invalid GUID in approvedSubscriptions: "${String(s)}".`);
+        } else {
+          const low = s.toLowerCase();
+          if (approvedSet.has(low)) errors.push(`Duplicate GUID in approvedSubscriptions: "${s}".`);
+          approvedSet.add(low);
+        }
+      }
+    }
+    const reqMultiSub = Boolean(opts && opts.topology === 'scca-multi-sub');
+    for (const subKey of ['hubSubscriptionId', 'operationsSubscriptionId', 'sharedServicesSubscriptionId', 'identitySubscriptionId']) {
+      const val = config[subKey];
+      const isRequiredSub = subKey === 'hubSubscriptionId'
+        || (reqMultiSub && (subKey === 'operationsSubscriptionId' || subKey === 'sharedServicesSubscriptionId' || (subKey === 'identitySubscriptionId' && config.deployIdentity === true)));
+      if (!isRequiredSub && (val === undefined || val === null || val === '')) continue;
+      if (typeof val !== 'string' || !PATTERNS.guid.test(val)) {
+        errors.push(`${subKey} must be a valid GUID.`);
+      } else if (approvedSet.size > 0 && !approvedSet.has(val.toLowerCase())) {
+        errors.push(`${subKey} "${val}" must appear in approvedSubscriptions.`);
+      }
+    }
+    if (typeof config.identifier !== 'string' || !MLZ_IDENTIFIER_RE.test(config.identifier)) {
+      errors.push('identifier must be 1..5 lowercase alphanumeric characters (^[a-z0-9]{1,5}$).');
+    }
+    if (!MLZ_ENV_ABBR_SET.has(config.environmentAbbreviation)) {
+      errors.push('environmentAbbreviation must be "dev", "test", or "prod".');
+    }
+    if (typeof config.isLab !== 'boolean') {
+      errors.push('isLab must be a boolean.');
+    }
+    if (!MLZ_FW_SKUS.has(config.firewallSkuTier)) {
+      errors.push('firewallSkuTier is required and must be "Standard" or "Premium".');
+    }
+    const idps = config.firewallIntrusionDetectionMode !== undefined ? config.firewallIntrusionDetectionMode : 'Off';
+    if (!MLZ_IDPS_MODES.has(idps)) {
+      errors.push('firewallIntrusionDetectionMode must be "Off", "Alert", or "Deny".');
+    } else if (config.firewallSkuTier === 'Standard' && idps !== 'Off') {
+      errors.push('firewallIntrusionDetectionMode must be "Off" when firewallSkuTier is "Standard".');
+    }
+    if (config.firewallThreatIntelMode !== undefined && !MLZ_TI_MODES.has(config.firewallThreatIntelMode)) {
+      errors.push('firewallThreatIntelMode must be "Off", "Alert", or "Deny".');
+    }
+    if (config.policy !== undefined) {
+      if (!MLZ_POLICY_VALUES.has(config.policy)) {
+        errors.push(`Unsupported policy "${String(config.policy)}".`);
+      } else if (config.policy === 'IL5' && config.cloud !== 'usgov') {
+        errors.push('policy "IL5" is restricted to cloud "usgov".');
+      }
+    }
+    if (config.enableAvdFirewallRules === true && config.enableProxy === false) {
+      errors.push('enableAvdFirewallRules=true requires enableProxy=true.');
+    }
+    const hasHours = config.horizonHours !== undefined && config.horizonHours !== null;
+    const hasDays = config.horizonDays !== undefined && config.horizonDays !== null;
+    if (hasHours && hasDays) {
+      errors.push('horizonHours and horizonDays are mutually exclusive.');
+    }
+    if (hasHours && (!Number.isInteger(config.horizonHours) || config.horizonHours < 1 || config.horizonHours > 336)) {
+      errors.push('horizonHours must be an integer between 1 and 336.');
+    }
+    if (hasDays && (!Number.isInteger(config.horizonDays) || config.horizonDays < 1 || config.horizonDays > 14)) {
+      errors.push('horizonDays must be an integer between 1 and 14.');
+    }
+    if (config.isLab === true) {
+      if (config.environmentAbbreviation === 'prod') {
+        errors.push('isLab=true requires environmentAbbreviation to be "dev" or "test" (not "prod").');
+      }
+      if (config.defenderSkuTier !== undefined && config.defenderSkuTier !== 'Free') {
+        errors.push('isLab=true locks defenderSkuTier to "Free".');
+      }
+      if (typeof config.labRunId !== 'string' || !MLZ_LAB_RUN_ID_RE.test(config.labRunId)) {
+        errors.push('isLab=true requires a valid labRunId.');
+      }
+      if (typeof config.teardownDeadlineUtc !== 'string' || !MLZ_ISO_UTC_RE.test(config.teardownDeadlineUtc)) {
+        errors.push('isLab=true requires teardownDeadlineUtc in ISO-8601 UTC format.');
+      }
+      if ((hasDays || (hasHours && config.horizonHours > 24)) && (typeof config.extendedDeadlineJustification !== 'string' || !config.extendedDeadlineJustification.trim())) {
+        errors.push('isLab=true with horizonDays or horizonHours > 24 requires extendedDeadlineJustification.');
+      }
+    }
+    if (config.additionalFwPipCount !== undefined && (!Number.isInteger(config.additionalFwPipCount) || config.additionalFwPipCount < 0 || config.additionalFwPipCount > 10)) {
+      errors.push('additionalFwPipCount must be an integer between 0 and 10.');
+    }
+    if (config.logStorageSkuName !== undefined && !MLZ_LOG_STORAGE_SKUS.has(config.logStorageSkuName)) {
+      errors.push(`Unsupported logStorageSkuName "${String(config.logStorageSkuName)}".`);
+    }
+    if (config.logAnalyticsDailyQuotaGb !== undefined && (typeof config.logAnalyticsDailyQuotaGb !== 'number' || config.logAnalyticsDailyQuotaGb < 0.023 || config.logAnalyticsDailyQuotaGb > 100)) {
+      errors.push('logAnalyticsDailyQuotaGb must be a number between 0.023 and 100.');
+    }
+    for (const cidrKey of ['firewallSupernetIPAddress', 'hubVirtualNetworkAddressPrefix', 'operationsVirtualNetworkAddressPrefix', 'sharedServicesVirtualNetworkAddressPrefix', 'identityVirtualNetworkAddressPrefix']) {
+      if (config[cidrKey] !== undefined && !isValidRfc1918Cidr(config[cidrKey])) {
+        errors.push(`${cidrKey} must be a strict RFC1918 IPv4 CIDR.`);
+      }
+    }
+    if (config.plannedAvdSpokePrefixes !== undefined) {
+      if (!Array.isArray(config.plannedAvdSpokePrefixes) || config.plannedAvdSpokePrefixes.length < 1 || config.plannedAvdSpokePrefixes.length > 16) {
+        errors.push('plannedAvdSpokePrefixes must contain 1..16 RFC1918 CIDRs.');
+      } else {
+        for (const p of config.plannedAvdSpokePrefixes) {
+          if (!isValidRfc1918Cidr(p)) errors.push(`Invalid CIDR in plannedAvdSpokePrefixes: "${String(p)}".`);
+        }
+      }
+    }
+    if (config.deployActiveDirectoryDomainServices === true) {
+      if (config.deployIdentity !== true) {
+        errors.push('deployActiveDirectoryDomainServices=true requires deployIdentity=true.');
+      }
+      if (typeof config.addsDomainName !== 'string' || !MLZ_FQDN_RE.test(config.addsDomainName)) {
+        errors.push('deployActiveDirectoryDomainServices=true requires a valid addsDomainName FQDN.');
+      }
+    }
+    if (config.deployVpnGateway === true) {
+      if (!MLZ_VPN_SKUS.has(config.vpnGatewaySku)) {
+        errors.push('deployVpnGateway=true requires vpnGatewaySku in VpnGw2|VpnGw3|VpnGw4|VpnGw5.');
+      }
+      if (typeof config.vpnLocalGatewayIpAddress !== 'string' || !MLZ_PUBLIC_IPV4_RE.test(config.vpnLocalGatewayIpAddress)) {
+        errors.push('deployVpnGateway=true requires a valid public IPv4 vpnLocalGatewayIpAddress (RFC1918/reserved/documentation ranges disallowed).');
+      }
+      if (!Array.isArray(config.vpnLocalAddressPrefixes) || config.vpnLocalAddressPrefixes.length < 1) {
+        errors.push('deployVpnGateway=true requires vpnLocalAddressPrefixes.');
+      }
+    }
+    if (config.keyVaultSecretRefs !== undefined) {
+      if (!config.keyVaultSecretRefs || typeof config.keyVaultSecretRefs !== 'object' || Array.isArray(config.keyVaultSecretRefs)) {
+        errors.push('keyVaultSecretRefs must be an object.');
+      } else {
+        const entries = Object.entries(config.keyVaultSecretRefs);
+        if (entries.length > 5) errors.push('keyVaultSecretRefs exceeds maximum 5 entries.');
+        for (const [k, v] of entries) {
+          if (!MLZ_SECRET_PARAM_NAMES.has(k)) {
+            errors.push(`Unsupported keyVaultSecretRefs key "${k}".`);
+          } else if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).length !== 2 || !MLZ_KV_NAME_RE.test(String(v.vaultName || '')) || !MLZ_KV_SECRET_RE.test(String(v.secretName || ''))) {
+            errors.push(`Invalid keyVaultSecretRefs.${k}; expected { vaultName, secretName }.`);
+          }
+        }
+      }
+    }
+
+    if (Object.keys(config).length > 72) {
+      errors.push('missionlz-config/v1 exceeds maxProperties (72).');
+    }
+    return { valid: errors.length === 0, errors };
+  }
+
+  function buildMissionLzConfig(stateConfig, opts) {
+    const data = getMlzDataOrThrow(opts && opts.mlzData);
+    const defaults = data.contract.defaultOverrides || {};
+    const c = stateConfig || {};
+    const isLab = c.isLab !== false;
+    const cloud = c.cloud === 'usgov' ? 'usgov' : 'commercial';
+    const location = String(c.location || (cloud === 'usgov' ? 'usgovvirginia' : 'eastus2')).trim();
+    const hubSub = String(c.hubSubscriptionId || '').trim();
+    const topology = c.topology === 'scca-multi-sub' ? 'scca-multi-sub' : 'single-sub';
+    const opsSub = topology === 'scca-multi-sub' ? String(c.operationsSubscriptionId || '').trim() : hubSub;
+    const svcsSub = topology === 'scca-multi-sub' ? String(c.sharedServicesSubscriptionId || '').trim() : hubSub;
+    const idSub = topology === 'scca-multi-sub' ? String(c.identitySubscriptionId || '').trim() : hubSub;
+
+    const rawApproved = Array.isArray(c.approvedSubscriptions)
+      ? c.approvedSubscriptions
+      : String(c.approvedSubscriptionsText || '').split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
+    const approvedSet = new Set();
+    const approvedSubscriptions = [];
+    for (const s of [...rawApproved, hubSub, opsSub, svcsSub, idSub]) {
+      if (!s) continue;
+      const low = s.toLowerCase();
+      if (!approvedSet.has(low)) {
+        approvedSet.add(low);
+        approvedSubscriptions.push(s);
+      }
+    }
+
+    const fwSku = c.firewallSkuTier === 'Premium' ? 'Premium' : 'Standard';
+    const enableAvdRules = c.enableAvdFirewallRules !== false;
+    const envAbbr = isLab && c.environmentAbbreviation === 'prod'
+      ? 'dev'
+      : (MLZ_ENV_ABBR_SET.has(c.environmentAbbreviation) ? c.environmentAbbreviation : (isLab ? 'dev' : 'prod'));
+
+    const plannedRaw = Array.isArray(c.plannedAvdSpokePrefixes)
+      ? c.plannedAvdSpokePrefixes
+      : String(c.plannedAvdSpokePrefixesText || c.plannedAvdSpokePrefix || '').split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
+    const plannedAvdSpokePrefixes = plannedRaw.length > 0
+      ? plannedRaw
+      : (defaults.defaultPlannedAvdSpokePrefixes || ['10.0.140.0/23']).slice();
+
+    const cfg = {
+      schema: 'missionlz-config/v1',
+      missionLzRef: data.contract.pinnedSha40,
+      cloud,
+      location,
+      tenantId: String(c.tenantId || '').trim(),
+      approvedSubscriptions,
+      hubSubscriptionId: hubSub,
+      operationsSubscriptionId: opsSub,
+      sharedServicesSubscriptionId: svcsSub,
+      ...(c.deployIdentity || (topology === 'scca-multi-sub' && idSub) ? { identitySubscriptionId: idSub } : {}),
+      identifier: String(c.identifier || 'mlz01').trim(),
+      environmentAbbreviation: envAbbr,
+      isLab,
+      ...(isLab ? { labRunId: String(c.labRunId || 'mlz-lab-001').trim() } : {}),
+      ...(isLab ? { teardownDeadlineUtc: String(c.teardownDeadlineUtc || new Date(Date.now() + (Number(c.horizonHours) || 4) * 3600 * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z')).trim() } : {}),
+      firewallSupernetIPAddress: String(c.firewallSupernetIPAddress || defaults.defaultSupernetCidr || '10.0.128.0/18').trim(),
+      hubVirtualNetworkAddressPrefix: String(c.hubVirtualNetworkAddressPrefix || defaults.defaultHubVnetCidr || '10.0.128.0/23').trim(),
+      operationsVirtualNetworkAddressPrefix: String(c.operationsVirtualNetworkAddressPrefix || defaults.defaultOperationsVnetCidr || '10.0.131.0/24').trim(),
+      sharedServicesVirtualNetworkAddressPrefix: String(c.sharedServicesVirtualNetworkAddressPrefix || defaults.defaultSharedServicesVnetCidr || '10.0.132.0/24').trim(),
+      plannedAvdSpokePrefixes,
+      firewallSkuTier: fwSku,
+      firewallIntrusionDetectionMode: fwSku === 'Standard' ? 'Off' : (MLZ_IDPS_MODES.has(c.firewallIntrusionDetectionMode) ? c.firewallIntrusionDetectionMode : 'Alert'),
+      firewallThreatIntelMode: MLZ_TI_MODES.has(c.firewallThreatIntelMode) ? c.firewallThreatIntelMode : 'Alert',
+      enableProxy: enableAvdRules ? true : c.enableProxy !== false,
+      dnsServers: Array.isArray(c.dnsServers) && c.dnsServers.length > 0 ? c.dnsServers.slice() : ['168.63.129.16'],
+      additionalFwPipCount: Number.isInteger(Number(c.additionalFwPipCount)) ? Number(c.additionalFwPipCount) : 0,
+      enableAvdFirewallRules: enableAvdRules,
+      enableEntraJoinRules: c.enableEntraJoinRules !== false,
+      enableShortpathTurnRule: c.enableShortpathTurnRule !== false,
+      enableWindowsUpdateRules: c.enableWindowsUpdateRules !== false,
+      deployBastion: Boolean(c.deployBastion),
+      deployWindowsVirtualMachine: Boolean(c.deployWindowsVirtualMachine),
+      deployLinuxVirtualMachine: Boolean(c.deployLinuxVirtualMachine),
+      deployIdentity: Boolean(c.deployIdentity || c.deployActiveDirectoryDomainServices),
+      deployActiveDirectoryDomainServices: Boolean(c.deployActiveDirectoryDomainServices),
+      deployPolicy: Boolean(c.deployPolicy),
+      policy: MLZ_POLICY_VALUES.has(c.policy) ? c.policy : 'NISTRev4',
+      deployDefender: Boolean(c.deployDefender),
+      defenderSkuTier: isLab ? 'Free' : (c.defenderSkuTier === 'Standard' ? 'Standard' : 'Free'),
+      deploySentinel: Boolean(c.deploySentinel),
+      deployNetworkWatcherTrafficAnalytics: Boolean(c.deployNetworkWatcherTrafficAnalytics),
+      logAnalyticsDailyQuotaGb: Number.isFinite(Number(c.logAnalyticsDailyQuotaGb)) && Number(c.logAnalyticsDailyQuotaGb) >= 0.023
+        ? Number(c.logAnalyticsDailyQuotaGb)
+        : (isLab ? 0.05 : 1.0),
+      logAnalyticsOverrunUsd: 5.0,
+      logStorageSkuName: MLZ_LOG_STORAGE_SKUS.has(c.logStorageSkuName)
+        ? c.logStorageSkuName
+        : (isLab ? 'Standard_LRS' : 'Standard_GRS'),
+      deployHubNatGateway: Boolean(c.deployHubNatGateway),
+      deployVpnGateway: Boolean(c.deployVpnGateway),
+      emitCafBindingReadOnlyPlatform: topology === 'scca-multi-sub',
+    };
+
+    if (c.horizonDays !== undefined && c.horizonDays !== null && c.horizonDays !== '') {
+      cfg.horizonDays = Number(c.horizonDays);
+      if (isLab && c.extendedDeadlineJustification) {
+        cfg.extendedDeadlineJustification = String(c.extendedDeadlineJustification).trim();
+      }
+    } else if (isLab) {
+      cfg.horizonHours = Number.isInteger(Number(c.horizonHours)) && Number(c.horizonHours) >= 1 && Number(c.horizonHours) <= 24
+        ? Number(c.horizonHours)
+        : 4;
+    }
+
+    if (cfg.deployActiveDirectoryDomainServices && c.addsDomainName) {
+      cfg.addsDomainName = String(c.addsDomainName).trim();
+    }
+    if (cfg.deployHubNatGateway) {
+      cfg.natGatewayPublicIpPrefixLength = Number.isInteger(Number(c.natGatewayPublicIpPrefixLength)) ? Number(c.natGatewayPublicIpPrefixLength) : 30;
+      cfg.natGatewayTcpIdleTimeout = Number.isInteger(Number(c.natGatewayTcpIdleTimeout)) ? Number(c.natGatewayTcpIdleTimeout) : 4;
+      cfg.natGatewayZone = ['1', '2', '3'].includes(String(c.natGatewayZone || '')) ? String(c.natGatewayZone) : '';
+    }
+    if (cfg.deployVpnGateway) {
+      cfg.vpnGatewaySku = MLZ_VPN_SKUS.has(c.vpnGatewaySku) ? c.vpnGatewaySku : 'VpnGw2';
+      if (c.vpnLocalGatewayIpAddress) cfg.vpnLocalGatewayIpAddress = String(c.vpnLocalGatewayIpAddress).trim();
+      const vpnPrefixes = Array.isArray(c.vpnLocalAddressPrefixes)
+        ? c.vpnLocalAddressPrefixes
+        : String(c.vpnLocalAddressPrefixesText || '').split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
+      if (vpnPrefixes.length > 0) cfg.vpnLocalAddressPrefixes = vpnPrefixes;
+    }
+    if (c.keyVaultSecretRefs && typeof c.keyVaultSecretRefs === 'object' && Object.keys(c.keyVaultSecretRefs).length > 0) {
+      cfg.keyVaultSecretRefs = c.keyVaultSecretRefs;
+    }
+
+    if (opts && opts.validate === true) {
+      const check = validateMissionLzConfig(cfg, { mlzData: data });
+      if (!check.valid) throw new Error(check.errors.join(' '));
+    }
+    return cfg;
+  }
+
+  function estimateMissionLzCost(config, retailPrices, opts) {
+    const o = opts || {};
+    const cfg = config || {};
+    const prices = retailPrices || (MLZ_DATA && MLZ_DATA.retailPrices) || { items: [] };
+    const cloud = cfg.cloud || 'commercial';
+    const region = cfg.location || (cloud === 'usgov' ? 'usgovvirginia' : 'eastus2');
+    const isLab = cfg.isLab !== false;
+    const horizonHours = cfg.horizonDays !== undefined && cfg.horizonDays !== null
+      ? Number(cfg.horizonDays) * 24
+      : (Number(cfg.horizonHours) > 0 ? Number(cfg.horizonHours) : (isLab ? 4 : 744));
+    const monthlyHours = 744;
+
+    const pricedAtStr = typeof prices.pricedAtUtc === 'string' ? prices.pricedAtUtc : '';
+    const warnDays = Number(prices.snapshotWarnDays) > 0 ? Number(prices.snapshotWarnDays) : 30;
+    const nowMs = o.nowMs !== undefined ? Number(o.nowMs) : Date.now();
+    const pricedMs = Date.parse(pricedAtStr);
+    const snapshotAgeDays = Number.isFinite(pricedMs) ? Math.max(0, (nowMs - pricedMs) / 86400000) : Infinity;
+    const isStaleSnapshot = !Number.isFinite(snapshotAgeDays) || snapshotAgeDays > warnDays;
+
+    const items = Array.isArray(prices.items) ? prices.items : [];
+    const lookup = Object.create(null);
+    for (const item of items) {
+      if (item && item.cloud === cloud && item.region === region && item.meterKey && Number.isFinite(Number(item.retailPrice))) {
+        lookup[item.meterKey] = item;
+      }
+    }
+
+    const round2 = (x) => Math.round(x * 100) / 100;
+    const round4 = (x) => Math.round(x * 10000) / 10000;
+    const lineItems = [];
+    const missingMeters = [];
+    const addLine = (name, meterKey, quantity, mode, burstHours = 1) => {
+      const m = lookup[meterKey];
+      if (!m) {
+        missingMeters.push(meterKey);
+        lineItems.push({ name, meterKey, quantity, unitPriceUsd: null, unit: '', horizonUsd: null, monthly744hUsd: null, missing: true });
+        return;
+      }
+      const rate = Number(m.retailPrice);
+      let hUsd = 0;
+      let mUsd = 0;
+      if (mode === 'Hourly') {
+        hUsd = round4(rate * quantity * horizonHours);
+        mUsd = round4(rate * quantity * monthlyHours);
+      } else if (mode === 'MonthlyFixed') {
+        hUsd = round4(rate * quantity);
+        mUsd = round4(rate * quantity);
+      } else if (mode === 'PerGb') {
+        hUsd = round4(rate * quantity);
+        mUsd = round4(rate * quantity * Math.max(1, Math.ceil(monthlyHours / Math.max(1, horizonHours))));
+      } else if (mode === 'OneTimeHours') {
+        hUsd = round4(rate * quantity * burstHours);
+        mUsd = round4(rate * quantity * burstHours);
+      }
+      lineItems.push({ name, meterKey, quantity, unitPriceUsd: rate, unit: String(m.unit || ''), horizonUsd: hUsd, monthly744hUsd: mUsd, missing: false });
+    };
+
+    const fwSku = cfg.firewallSkuTier === 'Premium' ? 'Premium' : 'Standard';
+    const fwDataGb = cfg.firewallDataProcessedGb !== undefined ? Number(cfg.firewallDataProcessedGb) : (isLab ? 10 : 500);
+    const addPipCount = Number.isInteger(Number(cfg.additionalFwPipCount)) ? Math.max(0, Number(cfg.additionalFwPipCount)) : 0;
+    const deployBastion = Boolean(cfg.deployBastion);
+    const deployWinVm = Boolean(cfg.deployWindowsVirtualMachine);
+    const deployLinVm = Boolean(cfg.deployLinuxVirtualMachine);
+    const deployIdentity = Boolean(cfg.deployIdentity);
+    const deployAdds = Boolean(cfg.deployActiveDirectoryDomainServices);
+    const deployNat = Boolean(cfg.deployHubNatGateway);
+    const deployVpn = Boolean(cfg.deployVpnGateway);
+    const deploySentinel = Boolean(cfg.deploySentinel);
+    const deployTrafficAnalytics = Boolean(cfg.deployNetworkWatcherTrafficAnalytics);
+    const logStorageSku = cfg.logStorageSkuName || (isLab ? 'Standard_LRS' : 'Standard_GRS');
+
+    addLine(`Azure Firewall (${fwSku})`, `firewall:${fwSku}`, 1, 'Hourly');
+    addLine('Azure Firewall Data Processed (GB)', 'nva:DataProcessed', fwDataGb, 'PerGb');
+
+    const peCount = 14 + (deployIdentity ? 4 : 0) + (deployWinVm || deployLinVm ? 1 : 0) + (deployAdds ? 1 : 0);
+    addLine(`Private Endpoints (${peCount})`, 'privateEndpoint:Standard', peCount, 'Hourly');
+    addLine('Private DNS Zones (15 MLZ zones)', 'privateDnsZone:Zone', 15, 'MonthlyFixed');
+
+    const pipCount = 2 + addPipCount + (deployBastion ? 1 : 0) + (deployVpn ? 2 : 0);
+    addLine(`Static Public IPs (${pipCount})`, 'publicIp:Static', pipCount, 'Hourly');
+
+    const cmkVmCount = 1 + (deployWinVm || deployLinVm ? 1 : 0) + (deployAdds ? 1 : 0);
+    addLine(`CMK Temp VM Burst (${cmkVmCount} x 1h)`, 'cmkTempVm:Standard_D2ds_v5', cmkVmCount, 'OneTimeHours', 1);
+    addLine(`Key Vault RSA-HSM Keys (${cmkVmCount})`, 'keyVault:HsmKey', cmkVmCount, 'MonthlyFixed');
+
+    const laDailyGb = Number(cfg.logAnalyticsDailyQuotaGb) >= 0.023 ? Number(cfg.logAnalyticsDailyQuotaGb) : (isLab ? 0.05 : 1.0);
+    const laIngestGb = cfg.logAnalyticsIngestionGb !== undefined
+      ? Number(cfg.logAnalyticsIngestionGb)
+      : round4(laDailyGb * Math.max(1, Math.ceil(horizonHours / 24)));
+    addLine('Log Analytics Ingestion (capped)', 'logAnalytics:PerGB2018', laIngestGb, 'PerGb');
+    if (deploySentinel) {
+      addLine('Microsoft Sentinel PAYG', 'sentinel:PerGB', cfg.sentinelIngestionGb !== undefined ? Number(cfg.sentinelIngestionGb) : laIngestGb, 'PerGb');
+    }
+
+    const flowGb = cfg.flowLogsGb !== undefined ? Number(cfg.flowLogsGb) : (isLab ? 1 : 20);
+    addLine('VNet Flow Logs', 'flowLogs:PerGB', flowGb, 'PerGb');
+    if (deployTrafficAnalytics) {
+      addLine('Network Watcher Traffic Analytics', 'trafficAnalytics:PerGB', cfg.trafficAnalyticsGb !== undefined ? Number(cfg.trafficAnalyticsGb) : flowGb, 'PerGb');
+    }
+
+    const storageMeter = logStorageSku === 'Standard_LRS' ? 'storage:LRS' : 'storage:GRS';
+    const diagStorageGb = cfg.diagStorageGb !== undefined ? Number(cfg.diagStorageGb) : (3 + (deployIdentity ? 1 : 0)) * 10;
+    addLine(`Diagnostic Storage (${logStorageSku})`, storageMeter, diagStorageGb, 'MonthlyFixed');
+
+    if (deployBastion) addLine('Azure Bastion (Standard)', 'bastion:Standard', 1, 'Hourly');
+    if (deployWinVm) addLine('Windows Jumpbox (Standard_DS1_v2)', 'vm:Standard_DS1_v2', 1, 'Hourly');
+    if (deployLinVm) addLine('Linux Jumpbox (Standard_D2s_v3)', 'vm:Standard_D2s_v3', 1, 'Hourly');
+    if (deployAdds) {
+      addLine('ADDS Domain Controllers (2x Standard_D2s_v3)', 'vm:Standard_D2s_v3', 2, 'Hourly');
+      addLine('ADDS Domain Controller Disks (2x 128 GB P10_LRS)', 'disk:P10_LRS', 2, 'MonthlyFixed');
+    }
+    if (deployNat) {
+      const pLen = Number.isInteger(Number(cfg.natGatewayPublicIpPrefixLength)) ? Number(cfg.natGatewayPublicIpPrefixLength) : 30;
+      const prefixIps = Math.pow(2, 32 - pLen);
+      addLine('Hub NAT Gateway (Standard)', 'natGateway:Standard', 1, 'Hourly');
+      addLine(`Hub NAT GW Public IP Prefix (/${pLen} = ${prefixIps} IPs)`, 'publicIpPrefix:Standard', prefixIps, 'Hourly');
+    }
+    if (deployVpn) {
+      const vpnSku = cfg.vpnGatewaySku || 'VpnGw2';
+      addLine(`VPN Gateway (${vpnSku})`, `vpnGateway:${vpnSku}`, 1, 'Hourly');
+      addLine('VPN S2S Connection', 'vpnGateway:S2SConnection', 1, 'Hourly');
+    }
+
+    const overrunUsd = (prices.defaults && Number.isFinite(Number(prices.defaults.logAnalyticsOverrunUsd)))
+      ? Number(prices.defaults.logAnalyticsOverrunUsd)
+      : 5.0;
+    let knownHorizon = 0;
+    let knownMonthly = 0;
+    for (const li of lineItems) {
+      if (!li.missing) {
+        knownHorizon += li.horizonUsd;
+        knownMonthly += li.monthly744hUsd;
+      }
+    }
+
+    const callouts = [];
+    callouts.push({
+      component: `Azure Firewall (${fwSku})`,
+      note: fwSku === 'Premium'
+        ? 'No Basic SKU exists in Azure/missionlz. Switch to Standard for labs to save ~$0.50/hr ($372/mo).'
+        : 'Azure Firewall has no Basic SKU in Azure/missionlz. Always use -Pause or -Teardown after lab runs.',
+    });
+    if (deployBastion) {
+      callouts.push({
+        component: 'Azure Bastion (Standard)',
+        note: 'Standing hourly gateway fee applies 24/7 while deployed. Disable in minimal labs if not needed.',
+      });
+    }
+    if (deployVpn) {
+      callouts.push({
+        component: `VPN Gateway (${cfg.vpnGatewaySku || 'VpnGw2'})`,
+        note: 'Starts at VpnGw2 (active-active uses 2 static Public IPs). Standing hourly fee applies 24/7.',
+      });
+    }
+
+    const uniqueMissing = [...new Set(missingMeters)];
+    const consentOk = o.informedConsentChecked !== undefined ? Boolean(o.informedConsentChecked) : true;
+    return {
+      schema: 'written-cost-estimate/v2',
+      workload: 'missionlz',
+      cloud,
+      region,
+      horizonHours,
+      pricedAtUtc: pricedAtStr,
+      snapshotAgeDays: Number.isFinite(snapshotAgeDays) ? round2(snapshotAgeDays) : null,
+      isStaleSnapshot,
+      lineItems,
+      knownTotalUsd: round2(knownHorizon),
+      knownMonthly744hUsd: round2(knownMonthly),
+      logAnalyticsOverrunUsd: overrunUsd,
+      totalCeilingUsd: round2(knownHorizon + overrunUsd),
+      monthly744hCeilingUsd: round2(knownMonthly + overrunUsd),
+      missingMeters: uniqueMissing,
+      expensiveCallouts: callouts,
+      canApproveGoBatch: uniqueMissing.length === 0 && !isStaleSnapshot,
+      canProceed: uniqueMissing.length === 0 && !isStaleSnapshot && consentOk,
+    };
+  }
+
+  function buildMissionLzParametersJson(stage, config, discovered) {
+    const cfg = config || {};
+    const disc = discovered || {};
+    const isLab = cfg.isLab !== false;
+    const p = {};
+    const set = (k, v) => {
+      if (MLZ_SECRET_PARAM_NAMES.has(k)) {
+        throw new Error(`Refusing to write secret parameter "${k}" into inert parameters file.`);
+      }
+      p[k] = { value: v };
+    };
+
+    const hubSub = cfg.hubSubscriptionId;
+    const opsSub = cfg.operationsSubscriptionId || hubSub;
+    const svcsSub = cfg.sharedServicesSubscriptionId || hubSub;
+    const idSub = cfg.identitySubscriptionId || hubSub;
+
+    if (stage === 'mlzCore') {
+      set('identifier', core.check(cfg.identifier, MLZ_IDENTIFIER_RE, 'identifier'));
+      set('environmentAbbreviation', cfg.environmentAbbreviation || (isLab ? 'dev' : 'prod'));
+      set('location', core.check(cfg.location, PATTERNS.region, 'location'));
+      set('hubSubscriptionId', core.check(hubSub, PATTERNS.guid, 'hubSubscriptionId'));
+      set('operationsSubscriptionId', core.check(opsSub, PATTERNS.guid, 'operationsSubscriptionId'));
+      set('sharedServicesSubscriptionId', core.check(svcsSub, PATTERNS.guid, 'sharedServicesSubscriptionId'));
+      set('identitySubscriptionId', core.check(idSub, PATTERNS.guid, 'identitySubscriptionId'));
+      // Explicit safe defaults overriding upstream mlz.bicep:100
+      set('deployDefender', Boolean(cfg.deployDefender));
+      set('defenderSkuTier', isLab ? 'Free' : (cfg.defenderSkuTier === 'Standard' ? 'Standard' : 'Free'));
+      // Positive integer 1 pre-PATCH (never -1!) before ARM REST PATCH to fractional dailyQuotaGb
+      set('logAnalyticsWorkspaceCappingDailyQuotaGb', 1);
+      set('logStorageSkuName', cfg.logStorageSkuName || (isLab ? 'Standard_LRS' : 'Standard_GRS'));
+      set('deployPolicy', Boolean(cfg.deployPolicy));
+      if (cfg.policy) set('policy', cfg.policy);
+      const fwSku = cfg.firewallSkuTier === 'Premium' ? 'Premium' : 'Standard';
+      set('firewallSkuTier', fwSku);
+      set('firewallIntrusionDetectionMode', fwSku === 'Standard' ? 'Off' : (cfg.firewallIntrusionDetectionMode || 'Alert'));
+      set('firewallThreatIntelMode', cfg.firewallThreatIntelMode || 'Alert');
+      set('enableProxy', cfg.enableAvdFirewallRules ? true : cfg.enableProxy !== false);
+      set('dnsServers', Array.isArray(cfg.dnsServers) && cfg.dnsServers.length > 0 ? cfg.dnsServers.slice() : ['168.63.129.16']);
+      if (Number.isInteger(Number(cfg.additionalFwPipCount))) set('additionalFwPipCount', Number(cfg.additionalFwPipCount));
+      for (const netKey of ['firewallSupernetIPAddress', 'hubVirtualNetworkAddressPrefix', 'operationsVirtualNetworkAddressPrefix', 'sharedServicesVirtualNetworkAddressPrefix', 'identityVirtualNetworkAddressPrefix']) {
+        if (cfg[netKey]) set(netKey, cfg[netKey]);
+      }
+      for (const boolKey of ['deployBastion', 'deployWindowsVirtualMachine', 'deployLinuxVirtualMachine', 'deployIdentity', 'deployActiveDirectoryDomainServices', 'deploySentinel', 'deployNetworkWatcherTrafficAnalytics']) {
+        if (typeof cfg[boolKey] === 'boolean') set(boolKey, cfg[boolKey]);
+      }
+      if (cfg.deployActiveDirectoryDomainServices && cfg.addsDomainName) set('addsDomainName', cfg.addsDomainName);
+      const tags = { ...(cfg.tags || {}) };
+      if (isLab) {
+        tags['avdops-lab-run'] = cfg.labRunId || 'mlz-lab-001';
+        if (cfg.teardownDeadlineUtc) tags.teardownDeadlineUtc = cfg.teardownDeadlineUtc;
+      }
+      set('tags', tags);
+    } else if (stage === 'natGateway') {
+      const rawHub = String(disc.hubVirtualNetworkResourceId || disc.hubVnetResourceId || '').trim().replace(/\/+$/, '');
+      if (!rawHub) {
+        throw new Error('natGateway stage requires discovered hubVirtualNetworkResourceId from mlzCore.');
+      }
+      const checkedHub = checkArmProviderType(rawHub, 'hubVirtualNetworkResourceId', 'Microsoft.Network', ['virtualNetworks']);
+      // Upstream src/add-ons/nat-gateway/solution.bicep:43 split(...)[10] requires 11-segment subnet ID
+      set('hubVirtualNetworkResourceId', `${checkedHub}/subnets/AzureFirewallSubnet`);
+      set('identifier', core.check(cfg.identifier, MLZ_IDENTIFIER_RE, 'identifier'));
+      set('environmentAbbreviation', cfg.environmentAbbreviation || (isLab ? 'dev' : 'prod'));
+      set('publicIpPrefixLength', Number.isInteger(Number(cfg.natGatewayPublicIpPrefixLength)) ? Number(cfg.natGatewayPublicIpPrefixLength) : 30);
+      set('tcpIdleTimeout', Number.isInteger(Number(cfg.natGatewayTcpIdleTimeout)) ? Number(cfg.natGatewayTcpIdleTimeout) : 4);
+      set('zone', ['1', '2', '3'].includes(String(cfg.natGatewayZone || '')) ? String(cfg.natGatewayZone) : '');
+    } else if (stage === 'vpnGateway') {
+      const rawHub = String(disc.hubVirtualNetworkResourceId || disc.hubVnetResourceId || '').trim().replace(/\/+$/, '');
+      if (!rawHub) {
+        throw new Error('vpnGateway stage requires discovered hubVirtualNetworkResourceId from mlzCore.');
+      }
+      const checkedHub = checkArmProviderType(rawHub, 'hubVirtualNetworkResourceId', 'Microsoft.Network', ['virtualNetworks']);
+      set('hubVirtualNetworkResourceId', checkedHub);
+      set('identifier', core.check(cfg.identifier, MLZ_IDENTIFIER_RE, 'identifier'));
+      set('environmentAbbreviation', cfg.environmentAbbreviation || (isLab ? 'dev' : 'prod'));
+      set('virtualNetworkGatewaySku', MLZ_VPN_SKUS.has(cfg.vpnGatewaySku) ? cfg.vpnGatewaySku : 'VpnGw2');
+      if (typeof cfg.vpnLocalGatewayIpAddress !== 'string' || !MLZ_PUBLIC_IPV4_RE.test(cfg.vpnLocalGatewayIpAddress)) {
+        throw new Error('vpnGateway stage requires a valid public IPv4 vpnLocalGatewayIpAddress (RFC1918/reserved/documentation ranges disallowed).');
+      }
+      set('localGatewayIpAddress', cfg.vpnLocalGatewayIpAddress);
+      if (!Array.isArray(cfg.vpnLocalAddressPrefixes) || cfg.vpnLocalAddressPrefixes.length < 1) {
+        throw new Error('vpnGateway stage requires at least one CIDR prefix in vpnLocalAddressPrefixes.');
+      }
+      for (const prefix of cfg.vpnLocalAddressPrefixes) {
+        if (!isValidRfc1918Cidr(prefix)) {
+          throw new Error(`Invalid RFC1918 CIDR in vpnLocalAddressPrefixes: "${String(prefix)}".`);
+        }
+      }
+      set('localAddressPrefixes', cfg.vpnLocalAddressPrefixes.slice());
+      if (!disc.logAnalyticsWorkspaceResourceId) {
+        throw new Error('vpnGateway stage requires discovered logAnalyticsWorkspaceResourceId from mlzCore paste-back.');
+      }
+      set('operationsLogAnalyticsWorkspaceResourceId', checkArmProviderType(disc.logAnalyticsWorkspaceResourceId, 'operationsLogAnalyticsWorkspaceResourceId', 'Microsoft.OperationalInsights', ['workspaces']));
+      set('virtualNetworkResourceIdList', [checkedHub]);
+    } else {
+      throw new Error(`Unknown MissionLZ stage "${stage}".`);
+    }
+
+    const doc = {
+      $schema: 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#',
+      contentVersion: '1.0.0.0',
+      parameters: p,
+    };
+    assertNoArmExpressionDeep(doc, '$');
+    return doc;
+  }
+
+  function assertJsonDepthAndNoProto(node, depth) {
+    if (depth > MLZ_MAX_PASTE_DEPTH) {
+      throw new Error(`Paste-back JSON exceeds maximum nesting depth (${MLZ_MAX_PASTE_DEPTH}).`);
+    }
+    if (Array.isArray(node)) {
+      for (const item of node) assertJsonDepthAndNoProto(item, depth + 1);
+      return;
+    }
+    if (node && typeof node === 'object') {
+      for (const key of Object.keys(node)) {
+        if (PROTO_KEYS.has(key) || RESERVED_JSON_KEYS.has(key.toLowerCase())) {
+          throw new Error(`Disallowed key "${key}" rejected in paste-back JSON.`);
+        }
+        assertJsonDepthAndNoProto(node[key], depth + 1);
+      }
+    }
+  }
+
+  function parseMissionLzPasteBack(text) {
+    const raw = String(text || '');
+    const byteLen = typeof TextEncoder !== 'undefined'
+      ? new TextEncoder().encode(raw).length
+      : raw.length;
+    if (byteLen > MLZ_MAX_PASTE_BYTES) {
+      throw new Error(`Paste-back exceeds maximum size (${byteLen} > ${MLZ_MAX_PASTE_BYTES} bytes).`);
+    }
+    const trimmed = raw.trim();
+    if (!trimmed) throw new Error('Paste-back text is empty.');
+    for (const pat of MLZ_SECRET_VALUE_PATTERNS) {
+      if (pat.re.test(trimmed)) {
+        throw new Error(`Paste-back rejected: detected potential secret (${pat.name}). Never paste secrets here.`);
+      }
+    }
+
+    let jsonText = trimmed;
+    const stateMatch = /<<<AVDOPS-STATE\s+([\s\S]+?)\s+AVDOPS-STATE>>>/.exec(trimmed);
+    if (stateMatch) jsonText = stateMatch[1].trim();
+
+    let parsed;
+    try {
+      parsed = JSON.parse(jsonText, (k, v) => {
+        if (k && (PROTO_KEYS.has(k) || RESERVED_JSON_KEYS.has(k.toLowerCase()))) {
+          throw new Error(`Disallowed key "${k}" rejected in paste-back JSON.`);
+        }
+        return v;
+      });
+    } catch (err) {
+      if (/Disallowed key/.test(err.message)) throw err;
+      throw new Error(`Invalid paste-back JSON: ${err.message}`);
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Paste-back JSON must be an object.');
+    }
+    assertJsonDepthAndNoProto(parsed, 1);
+
+    const disc = (parsed.discoveredHubOutputs && typeof parsed.discoveredHubOutputs === 'object')
+      ? parsed.discoveredHubOutputs
+      : ((parsed.outputs && typeof parsed.outputs === 'object') ? parsed.outputs : parsed);
+
+    const out = {};
+    const hubId = disc.hubVirtualNetworkResourceId || disc.hubVnetResourceId;
+    if (hubId) {
+      out.hubVnetResourceId = checkArmProviderType(String(hubId).trim(), 'hubVnetResourceId', 'Microsoft.Network', ['virtualNetworks']);
+    }
+    if (disc.nvaIpAddress) {
+      out.nvaIpAddress = core.check(String(disc.nvaIpAddress).trim(), PATTERNS.ipv4, 'nvaIpAddress');
+    }
+    if (Array.isArray(disc.hubDnsServers) && disc.hubDnsServers.length > 0) {
+      out.hubDnsServers = validateIpv4List(disc.hubDnsServers, 'hubDnsServers', 1, 8);
+    } else if (out.nvaIpAddress) {
+      out.hubDnsServers = [out.nvaIpAddress];
+    }
+    if (typeof disc.virtualNetworkGatewayOnHub === 'boolean') {
+      out.virtualNetworkGatewayOnHub = disc.virtualNetworkGatewayOnHub;
+    }
+    if (disc.firewallPolicyResourceId) {
+      out.firewallPolicyResourceId = checkArmProviderType(String(disc.firewallPolicyResourceId).trim(), 'firewallPolicyResourceId', 'Microsoft.Network', ['firewallPolicies']);
+    }
+    if (disc.logAnalyticsWorkspaceResourceId || disc.existingLogAnalyticsWorkspaceResourceId) {
+      out.logAnalyticsWorkspaceResourceId = checkArmProviderType(
+        String(disc.logAnalyticsWorkspaceResourceId || disc.existingLogAnalyticsWorkspaceResourceId).trim(),
+        'logAnalyticsWorkspaceResourceId',
+        'Microsoft.OperationalInsights',
+        ['workspaces']
+      );
+    }
+    if (disc.privateLinkScopeResourceId) {
+      out.privateLinkScopeResourceId = checkArmProviderType(String(disc.privateLinkScopeResourceId).trim(), 'privateLinkScopeResourceId', 'Microsoft.Insights', ['privateLinkScopes']);
+    }
+    if (disc.privateDnsZoneResourceIds && typeof disc.privateDnsZoneResourceIds === 'object') {
+      out.privateDnsZoneResourceIds = validatePrivateDnsZoneMap(disc.privateDnsZoneResourceIds, 'privateDnsZoneResourceIds');
+    }
+    if (Object.keys(out).length === 0) {
+      throw new Error('Paste-back JSON contained no recognized MissionLZ Hub outputs.');
+    }
+    return out;
+  }
+
+  function buildMissionLzCafBinding(config, discoveredHubOutputs, avdApprovedSubscriptions) {
+    const data = getMlzDataOrThrow();
+    const cfg = config || {};
+    const disc = discoveredHubOutputs || {};
+    const hubSub = core.check(cfg.hubSubscriptionId, PATTERNS.guid, 'hubSubscriptionId');
+    const opsSub = core.check(cfg.operationsSubscriptionId || hubSub, PATTERNS.guid, 'operationsSubscriptionId');
+    const tenantId = core.check(cfg.tenantId, PATTERNS.guid, 'tenantId');
+    const cloud = cfg.cloud === 'usgov' ? 'usgov' : 'commercial';
+    const isLab = cfg.isLab !== false;
+
+    const avdWritableSet = new Set(
+      (Array.isArray(avdApprovedSubscriptions) ? avdApprovedSubscriptions : [])
+        .map((s) => String(s || '').trim().toLowerCase())
+        .filter(Boolean)
+    );
+    // Strict rule: readOnlyPlatformSubscription is keyed ONLY on subscription writability, NEVER on isLab.
+    const resolveReadOnly = (subId) => {
+      const low = String(subId || '').trim().toLowerCase();
+      if (avdWritableSet.size > 0) return !avdWritableSet.has(low);
+      if (typeof cfg.emitCafBindingReadOnlyPlatform === 'boolean') return cfg.emitCafBindingReadOnlyPlatform;
+      return true;
+    };
+
+    const hubReadOnly = resolveReadOnly(hubSub);
+    const opsReadOnly = resolveReadOnly(opsSub);
+    const c37Approved = avdWritableSet.size > 0
+      ? avdApprovedSubscriptions.map((s) => core.check(String(s).trim(), PATTERNS.guid, 'avdApprovedSubscriptions'))
+      : (Array.isArray(cfg.approvedSubscriptions) && cfg.approvedSubscriptions.length > 0
+        ? cfg.approvedSubscriptions.filter((s) => {
+          const low = String(s).toLowerCase();
+          return !((low === hubSub.toLowerCase() && hubReadOnly) || (low === opsSub.toLowerCase() && opsReadOnly));
+        })
+        : [hubSub]);
+
+    const expectedZoneKeys = Object.keys((data.contract.privateDnsZoneNameTemplates && data.contract.privateDnsZoneNameTemplates[cloud]) || {});
+    const zoneMap = disc.privateDnsZoneResourceIds && typeof disc.privateDnsZoneResourceIds === 'object'
+      ? validatePrivateDnsZoneMap(disc.privateDnsZoneResourceIds, 'discoveredHubOutputs.privateDnsZoneResourceIds')
+      : {};
+    const missingZones = expectedZoneKeys.filter((zk) => !zoneMap[zk]);
+    if (Object.keys(zoneMap).length < expectedZoneKeys.length || missingZones.length > 0) {
+      throw new Error(`Cannot emit avd-caf-binding/v1: discoveredHubOutputs.privateDnsZoneResourceIds must contain all ${expectedZoneKeys.length} MissionLZ Private DNS zones (missing: ${missingZones.join(', ') || 'all'}). Paste complete mlzCore outputs in Step P3.`);
+    }
+
+    const hubVnetId = String(disc.hubVnetResourceId || disc.hubVirtualNetworkResourceId || '').trim();
+    if (!hubVnetId) {
+      throw new Error('Cannot emit avd-caf-binding/v1: discoveredHubOutputs.hubVnetResourceId is required. Paste complete mlzCore outputs in Step P3.');
+    }
+    const nvaIp = String(disc.nvaIpAddress || '').trim();
+    if (!nvaIp || !PATTERNS.ipv4.test(nvaIp)) {
+      throw new Error('Cannot emit avd-caf-binding/v1: discoveredHubOutputs.nvaIpAddress is required. Paste complete mlzCore outputs in Step P3.');
+    }
+    const dnsServers = Array.isArray(disc.hubDnsServers) && disc.hubDnsServers.length > 0
+      ? validateIpv4List(disc.hubDnsServers, 'discoveredHubOutputs.hubDnsServers', 1, 8)
+      : [nvaIp];
+
+    const platformReferences = {
+      hubVnetResourceId: checkArmProviderType(hubVnetId, 'hubVnetResourceId', 'Microsoft.Network', ['virtualNetworks']),
+      nvaIpAddress: core.check(nvaIp, PATTERNS.ipv4, 'nvaIpAddress'),
+      hubDnsServers: dnsServers,
+      virtualNetworkGatewayOnHub: Boolean(disc.virtualNetworkGatewayOnHub !== undefined ? disc.virtualNetworkGatewayOnHub : cfg.deployVpnGateway),
+      privateDnsZoneResourceIds: zoneMap,
+    };
+    if (disc.firewallPolicyResourceId) {
+      platformReferences.firewallPolicyResourceId = checkArmProviderType(disc.firewallPolicyResourceId, 'firewallPolicyResourceId', 'Microsoft.Network', ['firewallPolicies']);
+    }
+    if (disc.logAnalyticsWorkspaceResourceId) {
+      platformReferences.existingLogAnalyticsWorkspaceResourceId = checkArmProviderType(disc.logAnalyticsWorkspaceResourceId, 'logAnalyticsWorkspaceResourceId', 'Microsoft.OperationalInsights', ['workspaces']);
+    }
+    if (disc.privateLinkScopeResourceId) {
+      platformReferences.privateLinkScopeResourceId = checkArmProviderType(disc.privateLinkScopeResourceId, 'privateLinkScopeResourceId', 'Microsoft.Insights', ['privateLinkScopes']);
+    }
+
+    const binding = {
+      schema: 'avd-caf-binding/v1',
+      layer: 'org',
+      bindingOrigin: 'missionlz',
+      isLab,
+      profileName: `mlz-${cfg.identifier || 'mlz01'}-${cfg.environmentAbbreviation || 'dev'}`,
+      tenantId,
+      approvedSubscriptions: c37Approved.length > 0 ? c37Approved : [hubSub],
+      connectivitySubscription: { subscriptionId: hubSub, readOnlyPlatformSubscription: hubReadOnly },
+      privateDnsZonesSubscription: { subscriptionId: hubSub, readOnlyPlatformSubscription: hubReadOnly },
+      monitoringSubscription: { subscriptionId: opsSub, readOnlyPlatformSubscription: opsReadOnly },
+      platformReferences,
+    };
+    return validateCafBindingObject(binding, 'org');
+  }
+
+  function buildMissionLzCommands(config, opts) {
+    const o = opts || {};
+    const cfg = config || {};
+    const whatIf = Boolean(o.whatIf);
+    const cfgPath = String(o.configPath || './missionlz-config.json');
+    const cpPath = String(o.checkpointPath || './missionlz-checkpoint.json');
+    const c37Out = String(o.cafOutputPath || './missionlz-caf-binding.json');
+    const base = `pwsh -NoProfile -File scripts/deploy/Invoke-MissionLzDeploy.ps1 -ConfigFile ${blocks.psQuote(cfgPath)}`;
+    const preflight = `${base} -PreflightOnly`;
+    const deploy = whatIf ? `${base} -WhatIf` : base;
+    const deployWhatIf = `${base} -WhatIf`;
+    const pause = `pwsh -NoProfile -File scripts/deploy/Invoke-MissionLzDeploy.ps1 -Pause -CheckpointPath ${blocks.psQuote(cpPath)}`;
+    const resumePaused = `pwsh -NoProfile -File scripts/deploy/Invoke-MissionLzDeploy.ps1 -ResumePaused -CheckpointPath ${blocks.psQuote(cpPath)}`;
+    const teardownDryRun = `pwsh -NoProfile -File scripts/deploy/Invoke-MissionLzDeploy.ps1 -Teardown -CheckpointPath ${blocks.psQuote(cpPath)}`;
+    const teardownExecute = `${teardownDryRun} -Execute -DiscardLastCopy`;
+    const exportCaf = `pwsh -NoProfile -File scripts/deploy/Invoke-MissionLzDeploy.ps1 -ConfigFile ${blocks.psQuote(cfgPath)} -ExportCafBinding -OutputPath ${blocks.psQuote(c37Out)}`;
+
+    const cloudshellBase = [
+      "if (-not (Test-Path -LiteralPath ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }",
+      "Set-Location ~/avd-ops",
+      "git status -sb",
+      `$cfg = ${blocks.psQuote(cfgPath)}`,
+      `if (-not (Test-Path -LiteralPath $cfg -PathType Leaf)) { throw 'Upload missionlz-config.json first.' }`,
+      `./scripts/deploy/Invoke-MissionLzDeploy.ps1 -ConfigFile $cfg${whatIf ? ' -WhatIf' : ''}`,
+    ].join('\n');
+
+    return {
+      preflight,
+      deploy,
+      deployWhatIf,
+      cloudshellDeploy: cloudshellBase,
+      exportCaf,
+      pause,
+      resumePaused,
+      teardownDryRun,
+      teardownExecute,
+      cloudShellTimeoutAdvisory: 'Azure Cloud Shell terminates after 20 minutes of inactivity. For multi-stage MissionLZ deploys (which include CMK VM self-delete and Azure Firewall provisioning), prefer a local pwsh 7 terminal.',
+      isLab: cfg.isLab !== false,
+    };
+  }
+
   return {
     CONTRACT,
     FEDERALAVD_REPO_URL,
@@ -5936,6 +6999,8 @@ jobs:
     BoundedJsonError,
     OverrideEgressError,
     WorkloadPlanError,
+    PRIVATE_DNS_UNION_KEYS,
+    FEDERALAVD_ZONE_PARAM_MAP,
     checkArmResourceId,
     checkStrictSha40,
     checkLocalParamFile,
@@ -5995,5 +7060,12 @@ jobs:
     exportWorkloadPlanPublic,
     buildWorkloadPlanMarkdown,
     buildWorkloadPlanCsv,
+    validateMissionLzConfig,
+    buildMissionLzConfig,
+    estimateMissionLzCost,
+    buildMissionLzParametersJson,
+    parseMissionLzPasteBack,
+    buildMissionLzCafBinding,
+    buildMissionLzCommands,
   };
 });

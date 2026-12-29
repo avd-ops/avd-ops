@@ -17,6 +17,7 @@ const DEPLOY_FILES = [
   'deploy-theme.js',
   'catalog-pin.js',
   'deploy-data.js',
+  'missionlz-data.js',
   'deploy-core.js',
   'deploy-page.js',
   'deploy-contract.json',

@@ -40,7 +40,391 @@
   </div>
 </div>
 
-<main class="wz-layout" id="main">
+<div class="mode-switch-wrap">
+  <div class="mode-switch" role="tablist" aria-label="Deployment layer">
+    <button type="button" class="mode-tab" role="tab" id="mode-tab-mlz" aria-selected="false" aria-controls="mlz-workspace" tabindex="-1">Platform LZ (MissionLZ)</button>
+    <button type="button" class="mode-tab" role="tab" id="mode-tab-avd" aria-selected="true" aria-controls="main" tabindex="0">AVD Workload (FederalAVD)</button>
+  </div>
+</div>
+
+<section class="mlz-workspace hidden" id="mlz-workspace" role="tabpanel" aria-labelledby="mode-tab-mlz">
+  <div class="mlz-panel">
+    <h1>Platform LZ (Azure/missionlz)<span class="dev-tag">ADR 0077</span></h1>
+    <p class="purpose">Stand up a greenfield Hub/Platform Landing Zone (<code>src/mlz.json</code> + optional NAT/VPN add-ons + AVD Firewall preset), then hand off a local-only C37 (<code>avd-caf-binding/v1</code>) binding into AVD Workload.</p>
+    <div class="callout" role="note">
+      <p><strong>Already have a Commercial ALZ or corporate Hub?</strong> Skip Platform LZ and switch to <strong>AVD Workload &rarr; Step 0 C37 attach</strong>. <button type="button" class="linkbtn" id="mlz-jump-c37">Go to AVD Step 0 C37 attach</button></p>
+    </div>
+    <nav class="mlz-stepper-nav" aria-label="Platform LZ steps">
+      <button type="button" class="mlz-step-btn" id="mlz-step-btn-1" aria-current="step">P1 &middot; Scope &amp; topology</button>
+      <button type="button" class="mlz-step-btn" id="mlz-step-btn-2">P2 &middot; Modules &amp; cost gate</button>
+      <button type="button" class="mlz-step-btn" id="mlz-step-btn-3">P3 &middot; Deploy &amp; paste-back</button>
+      <button type="button" class="mlz-step-btn" id="mlz-step-btn-4">P4 &middot; C37 handoff &amp; teardown</button>
+    </nav>
+
+    <!-- Step P1: Scope & Topology -->
+    <div id="mlz-step-1" class="mlz-step-pane">
+      <h2>Step P1 &mdash; Scope &amp; topology</h2>
+      <p class="form-note">Choose cloud, region, single-sub vs. SCCA multi-sub topology, lowercase 1&ndash;5 character identifier, and CIDR plan. Nothing is stored in <code>localStorage</code>.</p>
+      <div class="stage-grid">
+        <label class="field" for="mlz-cloud">
+          <span>Cloud environment</span>
+          <select id="mlz-cloud">
+            <option value="commercial" selected>Azure Commercial (AzureCloud)</option>
+            <option value="usgov">Azure US Government (AzureUSGovernment)</option>
+          </select>
+        </label>
+        <label class="field" for="mlz-location">
+          <span>Azure region</span>
+          <input type="text" id="mlz-location" value="eastus2" autocomplete="off" spellcheck="false" placeholder="eastus2 or usgovvirginia">
+        </label>
+        <label class="field" for="mlz-topology">
+          <span>Subscription topology</span>
+          <select id="mlz-topology">
+            <option value="single-sub" selected>Single subscription (greenfield lab / compact)</option>
+            <option value="scca-multi-sub">SCCA multi-sub (hub / ops / svcs / identity)</option>
+          </select>
+        </label>
+        <label class="field" for="mlz-identifier">
+          <span>Identifier (1&ndash;5 lowercase alphanumeric)</span>
+          <input type="text" id="mlz-identifier" value="mlz01" maxlength="5" autocomplete="off" spellcheck="false" placeholder="mlz01">
+        </label>
+        <label class="field" for="mlz-env">
+          <span>Environment abbreviation</span>
+          <select id="mlz-env">
+            <option value="dev" selected>dev (7-day KV soft-delete)</option>
+            <option value="test">test (7-day KV soft-delete)</option>
+            <option value="prod">prod (90-day KV soft-delete; blocked in lab)</option>
+          </select>
+        </label>
+        <label class="field" for="mlz-tenant">
+          <span>Tenant ID</span>
+          <input type="text" id="mlz-tenant" autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
+        </label>
+        <label class="field" for="mlz-hub-sub">
+          <span>Hub subscription ID</span>
+          <input type="text" id="mlz-hub-sub" autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
+        </label>
+        <label class="field hidden" for="mlz-ops-sub" id="mlz-ops-sub-wrap">
+          <span>Operations subscription ID</span>
+          <input type="text" id="mlz-ops-sub" autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
+        </label>
+        <label class="field hidden" for="mlz-svcs-sub" id="mlz-svcs-sub-wrap">
+          <span>Shared Services subscription ID</span>
+          <input type="text" id="mlz-svcs-sub" autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
+        </label>
+        <label class="field hidden" for="mlz-id-sub" id="mlz-id-sub-wrap">
+          <span>Identity subscription ID</span>
+          <input type="text" id="mlz-id-sub" autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
+        </label>
+      </div>
+      <div class="stage-grid">
+        <label class="field" for="mlz-supernet">
+          <span>Firewall supernet CIDR</span>
+          <input type="text" id="mlz-supernet" value="10.0.128.0/18" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field" for="mlz-hub-cidr">
+          <span>Hub VNet CIDR</span>
+          <input type="text" id="mlz-hub-cidr" value="10.0.128.0/23" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field" for="mlz-spoke-cidr">
+          <span>Planned AVD spoke CIDR</span>
+          <input type="text" id="mlz-spoke-cidr" value="10.0.140.0/23" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field" for="mlz-lab-runid">
+          <span>Lab run ID</span>
+          <input type="text" id="mlz-lab-runid" value="mlz-lab-001" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field" for="mlz-horizon-hours">
+          <span>Lab TTL horizon (hours, 1&ndash;24)</span>
+          <input type="number" id="mlz-horizon-hours" min="1" max="24" value="4">
+        </label>
+      </div>
+      <label class="switch" for="mlz-is-lab">
+        <input type="checkbox" id="mlz-is-lab" checked>
+        <span><strong>Disposable lab mode (<code>isLab: true</code>)</strong><br><span class="muted">Locks environment to <code>dev</code>/<code>test</code>, Defender to <code>Free</code>, storage to <code>Standard_LRS</code>, and applies a 1&ndash;24h TTL.</span></span>
+      </label>
+      <div class="mlz-nav-row">
+        <span></span>
+        <button type="button" id="mlz-next-1">Next: Modules &amp; cost gate</button>
+      </div>
+    </div>
+
+    <!-- Step P2: Modules, AVD Firewall Preset & Cost Gate -->
+    <div id="mlz-step-2" class="mlz-step-pane hidden">
+      <h2>Step P2 &mdash; Modules, AVD Firewall preset &amp; cost gate</h2>
+      <div class="stage-grid">
+        <label class="field" for="mlz-fw-sku">
+          <span>Azure Firewall SKU (no Basic SKU upstream)</span>
+          <select id="mlz-fw-sku">
+            <option value="Standard" selected>Standard (lab default)</option>
+            <option value="Premium">Premium (required for IDPS)</option>
+          </select>
+        </label>
+        <label class="field" for="mlz-idps">
+          <span>IDPS mode (Premium only)</span>
+          <select id="mlz-idps" disabled>
+            <option value="Off" selected>Off</option>
+            <option value="Alert">Alert</option>
+            <option value="Deny">Deny</option>
+          </select>
+        </label>
+        <label class="field" for="mlz-add-fw-pips">
+          <span>Additional Firewall Public IPs (0&ndash;10)</span>
+          <input type="number" id="mlz-add-fw-pips" min="0" max="10" value="0">
+        </label>
+        <label class="field" for="mlz-policy">
+          <span>Governance policy baseline (<code>IL5</code> is US Gov only)</span>
+          <select id="mlz-policy">
+            <option value="NISTRev4" selected>NISTRev4</option>
+            <option value="NISTRev5">NISTRev5</option>
+            <option value="CMMC">CMMC</option>
+            <option value="IL5" disabled>IL5 (US Gov only)</option>
+          </select>
+        </label>
+      </div>
+      <fieldset>
+        <legend>AVD Firewall rule preset (requires DNS Proxy)</legend>
+        <div class="mlz-check-grid">
+          <label class="switch" for="mlz-avd-rules"><input type="checkbox" id="mlz-avd-rules" checked><span>Core AVD endpoints (couples <code>enableProxy: true</code>)</span></label>
+          <label class="switch" for="mlz-entra-rules"><input type="checkbox" id="mlz-entra-rules" checked><span>Entra ID Join</span></label>
+          <label class="switch" for="mlz-turn-rule"><input type="checkbox" id="mlz-turn-rule" checked><span>Shortpath TURN (UDP 3478)</span></label>
+          <label class="switch" for="mlz-wu-rules"><input type="checkbox" id="mlz-wu-rules" checked><span>Windows Update</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="gap-sm">
+        <legend>Optional MissionLZ modules &amp; add-ons</legend>
+        <div class="mlz-check-grid">
+          <label class="switch" for="mlz-bastion"><input type="checkbox" id="mlz-bastion"><span>Azure Bastion (Standard)</span></label>
+          <label class="switch" for="mlz-win-vm"><input type="checkbox" id="mlz-win-vm"><span>Windows jumpbox</span></label>
+          <label class="switch" for="mlz-lin-vm"><input type="checkbox" id="mlz-lin-vm"><span>Linux jumpbox</span></label>
+          <label class="switch" for="mlz-identity"><input type="checkbox" id="mlz-identity"><span>Identity spoke</span></label>
+          <label class="switch" for="mlz-adds"><input type="checkbox" id="mlz-adds"><span>ADDS Domain Controllers (2&times; D2s_v3 + P10)</span></label>
+          <label class="switch" for="mlz-policy-deploy"><input type="checkbox" id="mlz-policy-deploy"><span>Deploy policy assignments</span></label>
+          <label class="switch" for="mlz-sentinel"><input type="checkbox" id="mlz-sentinel"><span>Microsoft Sentinel PAYG</span></label>
+          <label class="switch" for="mlz-traffic-analytics"><input type="checkbox" id="mlz-traffic-analytics"><span>Traffic Analytics</span></label>
+          <label class="switch" for="mlz-nat-gw"><input type="checkbox" id="mlz-nat-gw"><span>Add-on: <code>nat-gateway</code></span></label>
+          <label class="switch" for="mlz-vpn-gw"><input type="checkbox" id="mlz-vpn-gw"><span>Add-on: <code>virtual-network-gateway</code></span></label>
+        </div>
+        <div class="stage-grid gap-sm">
+          <label class="field hidden" for="mlz-adds-domain" id="mlz-adds-domain-wrap">
+            <span>ADDS domain FQDN</span>
+            <input type="text" id="mlz-adds-domain" autocomplete="off" spellcheck="false" placeholder="corp.contoso.com">
+          </label>
+          <label class="field hidden" for="mlz-nat-prefix-len" id="mlz-nat-prefix-wrap">
+            <span>NAT GW Public IP Prefix length (28&ndash;31)</span>
+            <select id="mlz-nat-prefix-len">
+              <option value="31">/31 (2 IPs)</option>
+              <option value="30" selected>/30 (4 IPs)</option>
+              <option value="29">/29 (8 IPs)</option>
+              <option value="28">/28 (16 IPs)</option>
+            </select>
+          </label>
+          <label class="field hidden" for="mlz-nat-zone" id="mlz-nat-zone-wrap">
+            <span>NAT GW zone</span>
+            <select id="mlz-nat-zone">
+              <option value="" selected>Non-zonal</option>
+              <option value="1">Zone 1</option>
+              <option value="2">Zone 2</option>
+              <option value="3">Zone 3</option>
+            </select>
+          </label>
+          <label class="field hidden" for="mlz-vpn-sku" id="mlz-vpn-sku-wrap">
+            <span>VPN Gateway SKU (starts at VpnGw2)</span>
+            <select id="mlz-vpn-sku">
+              <option value="VpnGw2" selected>VpnGw2</option>
+              <option value="VpnGw3">VpnGw3</option>
+            </select>
+          </label>
+          <label class="field hidden" for="mlz-vpn-ip" id="mlz-vpn-ip-wrap">
+            <span>Local VPN Gateway public IPv4</span>
+            <input type="text" id="mlz-vpn-ip" autocomplete="off" spellcheck="false" placeholder="203.0.113.10">
+          </label>
+          <label class="field hidden" for="mlz-vpn-prefixes" id="mlz-vpn-prefixes-wrap">
+            <span>On-premises CIDR prefixes (comma-separated)</span>
+            <input type="text" id="mlz-vpn-prefixes" autocomplete="off" spellcheck="false" placeholder="192.168.0.0/16">
+          </label>
+        </div>
+      </fieldset>
+      <div class="panel gap-sm" id="mlz-cost-panel">
+        <div class="actions">
+          <h3>MissionLZ live-snapshot cost ceiling</h3>
+          <span class="pill" id="mlz-cost-snapshot-pill">Snapshot: checking</span>
+        </div>
+        <div class="cost-summary">
+          <div class="cost-kpi"><span class="lbl">Lab horizon ceiling (USD)</span><span class="val" id="mlz-cost-horizon">$0.00</span></div>
+          <div class="cost-kpi"><span class="lbl">744h monthly ceiling (USD)</span><span class="val" id="mlz-cost-744h">$0.00</span></div>
+          <div class="cost-kpi"><span class="lbl">LAW overrun reserve (USD)</span><span class="val" id="mlz-cost-overrun">$5.00</span></div>
+        </div>
+        <p class="caf-error" id="mlz-cost-missing-error" role="alert"></p>
+        <ul class="mlz-callout-list" id="mlz-cost-callouts"></ul>
+        <div class="table-wrap gap-sm">
+          <table class="kv">
+            <thead><tr><th scope="col">Component</th><th scope="col">Meter</th><th scope="col">Qty</th><th scope="col">Horizon USD</th><th scope="col">744h USD</th></tr></thead>
+            <tbody id="mlz-cost-rows"></tbody>
+          </table>
+        </div>
+        <label class="switch gap-sm" for="mlz-consent">
+          <input type="checkbox" id="mlz-consent">
+          <span><strong>I acknowledge these ceilings are an informed-consent estimate only</strong><br><span class="muted">Maintainer/agent live runs still require explicit <code>go batch &lt;id&gt; $&lt;total&gt;</code> approval.</span></span>
+        </label>
+        <div class="actions">
+          <button type="button" id="mlz-dl-config">Download missionlz-config.json</button>
+          <span class="muted" id="mlz-config-status" role="status" aria-live="polite"></span>
+        </div>
+        <div class="term gap-sm" data-shell="pwsh">
+          <div class="term-head">
+            <span class="term-label">Preflight command (local pwsh 7)</span>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn" command="--copy" commandfor="mlz-cmd-preflight" aria-label="Copy MissionLZ preflight command">Copy</button>
+              <span class="copy-tip" role="status"></span>
+            </span>
+          </div>
+          <pre id="mlz-cmd-preflight" tabindex="0"></pre>
+        </div>
+      </div>
+      <div class="mlz-nav-row">
+        <button type="button" class="secondary" id="mlz-back-2">Back: Scope</button>
+        <button type="button" id="mlz-next-2">Next: Deploy &amp; paste-back</button>
+      </div>
+    </div>
+
+    <!-- Step P3: Deploy & Paste-Back -->
+    <div id="mlz-step-3" class="mlz-step-pane hidden">
+      <h2>Step P3 &mdash; Deploy &amp; paste-back</h2>
+      <div class="callout caution" id="mlz-cloudshell-advisory" role="note">
+        <p><strong>20-minute Azure Cloud Shell timeout advisory:</strong> Cloud Shell disconnects after 20 minutes of inactivity. Multi-stage MissionLZ deployments (Azure Firewall + temporary CMK VM self-delete) routinely take longer &mdash; prefer a local <code>pwsh 7</code> terminal for attended runs.</p>
+      </div>
+      <label class="switch" for="mlz-whatif">
+        <input type="checkbox" id="mlz-whatif" checked>
+        <span><strong>Preview with <code>-WhatIf</code> first</strong></span>
+      </label>
+      <div class="mlz-stage-cards">
+        <div class="panel">
+          <h3>Stage 1: <code>mlzCore</code></h3>
+          <p class="form-note">Inert <code>{ value }</code> parameters with zero secrets and <code>dailyQuotaGb: 1</code> pre-PATCH.</p>
+          <button type="button" class="secondary" id="mlz-dl-params-core">Download mlzCore.parameters.json</button>
+        </div>
+        <div class="panel hidden" id="mlz-stage-nat">
+          <h3>Stage 2 (optional): <code>natGateway</code></h3>
+          <p class="form-note">Emits 11-segment <code>/subnets/AzureFirewallSubnet</code> ID for upstream line 43 quirk.</p>
+          <button type="button" class="secondary" id="mlz-dl-params-nat">Download natGateway.parameters.json</button>
+        </div>
+        <div class="panel hidden" id="mlz-stage-vpn">
+          <h3>Stage 3 (optional): <code>vpnGateway</code></h3>
+          <p class="form-note">Zero <code>sharedKey</code> in file; passed interactively via <code>[SecureString]</code>.</p>
+          <button type="button" class="secondary" id="mlz-dl-params-vpn">Download vpnGateway.parameters.json</button>
+        </div>
+      </div>
+      <div class="term gap-sm" data-shell="pwsh">
+        <div class="term-head">
+          <span class="term-label">Local pwsh 7 deploy</span>
+          <span class="copy-wrap">
+            <button type="button" class="copy-btn" command="--copy" commandfor="mlz-cmd-deploy-local" aria-label="Copy MissionLZ local deploy command">Copy</button>
+            <span class="copy-tip" role="status"></span>
+          </span>
+        </div>
+        <pre id="mlz-cmd-deploy-local" tabindex="0"></pre>
+      </div>
+      <div class="term gap-sm" data-shell="pwsh">
+        <div class="term-head">
+          <span class="term-label">Cloud Shell deploy (subject to 20-min timeout)</span>
+          <span class="copy-wrap">
+            <button type="button" class="copy-btn" command="--copy" commandfor="mlz-cmd-deploy-cloudshell" aria-label="Copy MissionLZ Cloud Shell command">Copy</button>
+            <span class="copy-tip" role="status"></span>
+          </span>
+        </div>
+        <pre id="mlz-cmd-deploy-cloudshell" tabindex="0"></pre>
+      </div>
+      <div class="gap">
+        <label class="field" for="mlz-paste-output">
+          <span>Paste MissionLZ Hub outputs JSON (in-memory only, &lt;= 512 KB, depth &lt;= 12)</span>
+          <textarea class="paste" id="mlz-paste-output" autocomplete="off" spellcheck="false" placeholder="Paste discoveredHubOutputs JSON or AVDOPS-STATE line (never paste secrets, sharedKey, SAS tokens, or PEM keys)."></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" id="mlz-parse-paste">Parse Hub outputs</button>
+          <button type="button" class="secondary" id="mlz-clear-paste">Clear box</button>
+        </div>
+        <p class="form-note" id="mlz-paste-status" role="status" aria-live="polite"></p>
+      </div>
+      <div class="mlz-nav-row">
+        <button type="button" class="secondary" id="mlz-back-3">Back: Modules</button>
+        <button type="button" id="mlz-next-3">Next: C37 handoff &amp; teardown</button>
+      </div>
+    </div>
+
+    <!-- Step P4: C37 Handoff & Teardown -->
+    <div id="mlz-step-4" class="mlz-step-pane hidden">
+      <h2>Step P4 &mdash; C37 handoff &amp; lab teardown</h2>
+      <p class="form-note">Export a local-only <code>avd-caf-binding/v1</code> JSON file or load it directly in-memory into AVD Workload Step 0. <code>readOnlyPlatformSubscription</code> is keyed strictly on subscription writability, never <code>isLab</code>.</p>
+      <div class="callout caution hidden" id="mlz-lab-handoff-notice" role="note">
+        <p><strong>Lab binding confirmation required (<code>isLab: true</code>):</strong> Loading this lab Platform LZ binding will <strong>not</strong> silently override your org defaults. Confirm Hub subscription ID <code id="mlz-lab-hub-sub-display"></code> before loading into AVD Workload.</p>
+        <label class="switch gap-sm" for="mlz-confirm-lab-handoff">
+          <input type="checkbox" id="mlz-confirm-lab-handoff">
+          <span>I confirm loading this lab Hub subscription binding into AVD Workload in-memory state.</span>
+        </label>
+      </div>
+      <div class="stage-grid gap-sm">
+        <label class="field" for="mlz-avd-target-sub">
+          <span>AVD Workload target subscription ID (required if Hub is read-only or multi-sub)</span>
+          <input type="text" id="mlz-avd-target-sub" autocomplete="off" spellcheck="false" placeholder="Defaults to Hub subscription when single-sub &amp; writable">
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" class="secondary" id="mlz-dl-caf">Download avd-caf-binding/v1 JSON</button>
+        <button type="button" id="mlz-load-into-avd">Load into AVD Workload &rarr;</button>
+        <span class="muted" id="mlz-handoff-status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="mlz-stage-cards">
+        <div class="term" data-shell="pwsh">
+          <div class="term-head">
+            <span class="term-label">Lab -Pause (deallocates AzFW)</span>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn" command="--copy" commandfor="mlz-cmd-pause" aria-label="Copy MissionLZ pause command">Copy</button>
+              <span class="copy-tip" role="status"></span>
+            </span>
+          </div>
+          <pre id="mlz-cmd-pause" tabindex="0"></pre>
+        </div>
+        <div class="term" data-shell="pwsh">
+          <div class="term-head">
+            <span class="term-label">Lab -ResumePaused</span>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn" command="--copy" commandfor="mlz-cmd-resume" aria-label="Copy MissionLZ resume command">Copy</button>
+              <span class="copy-tip" role="status"></span>
+            </span>
+          </div>
+          <pre id="mlz-cmd-resume" tabindex="0"></pre>
+        </div>
+        <div class="term" data-shell="pwsh">
+          <div class="term-head">
+            <span class="term-label">Lab -Teardown (dry-run)</span>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn" command="--copy" commandfor="mlz-cmd-teardown-dry" aria-label="Copy MissionLZ teardown dry-run command">Copy</button>
+              <span class="copy-tip" role="status"></span>
+            </span>
+          </div>
+          <pre id="mlz-cmd-teardown-dry" tabindex="0"></pre>
+        </div>
+        <div class="term" data-shell="pwsh">
+          <div class="term-head">
+            <span class="term-label">Lab -Teardown -Execute -DiscardLastCopy</span>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn" command="--copy" commandfor="mlz-cmd-teardown-exec" aria-label="Copy MissionLZ teardown execute command">Copy</button>
+              <span class="copy-tip" role="status"></span>
+            </span>
+          </div>
+          <pre id="mlz-cmd-teardown-exec" tabindex="0"></pre>
+        </div>
+      </div>
+      <div class="mlz-nav-row">
+        <button type="button" class="secondary" id="mlz-back-4">Back: Deploy</button>
+        <span></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main class="wz-layout" id="main" role="tabpanel" aria-labelledby="mode-tab-avd">
   <header class="top wz-rail">
     <div class="title">
       <h1>Azure/FederalAVD deploy stepper<span class="dev-tag">ADR 0064</span></h1>
@@ -597,6 +981,15 @@ pwsh -NoProfile -File $scriptPath -ConfigFile $cfgPath</pre>
             <input type="text" id="cfg-nva-ip" autocomplete="off" spellcheck="false" placeholder="10.0.0.4" data-error="cfg-nva-ip-error">
             <span class="field-error" id="cfg-nva-ip-error">Enter a valid IPv4 address for the existing NVA.</span>
           </label>
+          <label class="field" for="cfg-custom-dns-servers">
+            <span>Custom DNS servers (comma-separated IPv4s)</span>
+            <input type="text" id="cfg-custom-dns-servers" autocomplete="off" spellcheck="false" placeholder="10.0.128.4">
+            <small>Emitted as <code>customDNSServers</code> in <code>networking.parameters.json</code>.</small>
+          </label>
+          <label class="switch" for="cfg-include-avd-bypass">
+            <input type="checkbox" id="cfg-include-avd-bypass">
+            <span><strong>Include AVD bypass routes (<code>includeAvdBypassRoutes</code>)</strong><br><span class="muted">Valid only when <code>defaultRouting</code> is <code>nva</code>.</span></span>
+          </label>
           <label class="field" for="cfg-local-param-networking">
             <span>Local parameter file path (local pwsh mode)</span>
             <input type="text" id="cfg-local-param-networking" value="./networking.parameters.json" autocomplete="off" spellcheck="false">
@@ -1089,6 +1482,7 @@ Community research project. Use at your own risk. No warranty. Built on my own t
 <script src="catalog-slices/usgov-usgovtexas.js"></script>
 <script src="catalog-slices/usgov-global.js"></script>
 <script src="deploy-data.js"></script>
+<script src="missionlz-data.js"></script>
 <script src="deploy-core.js"></script>
 <script src="deploy-page.js"></script>
 </body>
