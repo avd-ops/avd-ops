@@ -30,6 +30,7 @@ jobs:
       - name: check deploy bundle and Draft 2020-12 schemas
         run: |
           node scripts/deploy/build-deploy-data.mjs --check
+          node scripts/deploy/build-missionlz-data.mjs --check
           python3 - <<'PY'
           import json
           import re

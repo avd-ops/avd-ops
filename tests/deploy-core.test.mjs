@@ -3139,3 +3139,290 @@ test('PR #532 review regressions: serialized override guard, full dollar redacti
     (e) => e instanceof D.WorkloadPlanError && /Forged cost model row.*sp1y/.test(e.message)
   );
 });
+
+test('PR 3: C37 extended hub references, 9-from-16 FederalAVD networking emission, customDNSServers casing, and publicIp:Static 0.005 fallback', () => {
+  const HUB_SUB = '33333333-3333-3333-3333-333333333333';
+  const AVD_SUB = '11111111-1111-1111-1111-111111111111';
+  const TEN = '22222222-2222-2222-2222-222222222222';
+  const hubVnet = `/subscriptions/${HUB_SUB}/resourceGroups/rg-hub/providers/Microsoft.Network/virtualNetworks/vnet-hub`;
+  const fwPolicy = `/subscriptions/${HUB_SUB}/resourceGroups/rg-hub/providers/Microsoft.Network/firewallPolicies/afwp-hub`;
+  const ampls = `/subscriptions/${HUB_SUB}/resourceGroups/rg-ops/providers/Microsoft.Insights/privateLinkScopes/ampls-ops`;
+  const zoneMap16 = {};
+  for (const zk of D.PRIVATE_DNS_UNION_KEYS) {
+    zoneMap16[zk] = `/subscriptions/${HUB_SUB}/resourceGroups/rg-dns/providers/Microsoft.Network/privateDnsZones/privatelink.${zk}.example`;
+  }
+
+  const binding = D.parseCafBinding(JSON.stringify({
+    schema: 'avd-caf-binding/v1',
+    layer: 'org',
+    bindingOrigin: 'missionlz',
+    isLab: true,
+    tenantId: TEN,
+    approvedSubscriptions: [AVD_SUB, HUB_SUB],
+    platformReferences: {
+      hubVnetResourceId: hubVnet,
+      nvaIpAddress: '10.0.128.4',
+      hubDnsServers: ['10.0.128.4', '10.0.128.5'],
+      virtualNetworkGatewayOnHub: false,
+      firewallPolicyResourceId: fwPolicy,
+      privateLinkScopeResourceId: ampls,
+      privateDnsZoneResourceIds: zoneMap16,
+    },
+  }));
+  assert.equal(binding.bindingOrigin, 'missionlz');
+  assert.equal(binding.isLab, true);
+  assert.equal(Object.keys(binding.platformReferences.privateDnsZoneResourceIds).length, 16);
+
+  // Rejects unknown DNS zone key, wrong provider, and duplicate hubDnsServers
+  assert.throws(() => D.parseCafBinding(JSON.stringify({
+    schema: 'avd-caf-binding/v1', layer: 'org', tenantId: TEN, approvedSubscriptions: [HUB_SUB],
+    platformReferences: { privateDnsZoneResourceIds: { bogusKey: zoneMap16.blob } },
+  })), /Unsupported Private DNS zone key/);
+  assert.throws(() => D.parseCafBinding(JSON.stringify({
+    schema: 'avd-caf-binding/v1', layer: 'org', tenantId: TEN, approvedSubscriptions: [HUB_SUB],
+    platformReferences: { firewallPolicyResourceId: hubVnet },
+  })), /firewallPolicies/);
+  assert.throws(() => D.parseCafBinding(JSON.stringify({
+    schema: 'avd-caf-binding/v1', layer: 'org', tenantId: TEN, approvedSubscriptions: [HUB_SUB],
+    platformReferences: { hubDnsServers: ['10.0.128.4', '10.0.128.4'] },
+  })), /Duplicate IPv4/);
+
+  // Writable hub sub -> emits hubVnetResourceId, exact customDNSServers casing, includeAvdBypassRoutes, and 9-from-16 DNS zones
+  const mergedWritable = D.mergeCafBindings(binding, null, {
+    ...BASE_CFG,
+    subscriptionId: AVD_SUB,
+    approvedSubscriptions: [AVD_SUB, HUB_SUB],
+    privateDnsZonesSubscriptionId: HUB_SUB,
+    defaultRouting: 'nva',
+    includeAvdBypassRoutes: true,
+  });
+  const netWritable = D.buildParametersJson('networking', mergedWritable);
+  assert.equal(netWritable.parameters.hubVnetResourceId.value, hubVnet);
+  assert.deepEqual(netWritable.parameters.customDNSServers.value, ['10.0.128.4', '10.0.128.5']);
+  assert.equal(netWritable.parameters.customDnsServers, undefined);
+  assert.equal(netWritable.parameters.includeAvdBypassRoutes.value, true);
+  assert.equal(netWritable.parameters.virtualNetworkGatewayOnHub.value, false);
+  assert.equal(netWritable.parameters.linkPrivateDnsZonesToNewVnet.value, true);
+  assert.equal(netWritable.parameters.privateDNSZonesSubscriptionId.value, HUB_SUB);
+  assert.equal(netWritable.parameters.avdFeedZoneId.value, zoneMap16.avdFeed);
+  assert.equal(netWritable.parameters.avdGlobalFeedZoneId.value, zoneMap16.avdGlobalFeed);
+  assert.equal(netWritable.parameters.backupPrivateDnsZoneResourceId.value, zoneMap16.backup);
+  assert.equal(netWritable.parameters.filePrivateDnsZoneResourceId.value, zoneMap16.file);
+  assert.equal(netWritable.parameters.agentSvcPrivateDnsZoneResourceId, undefined);
+  assert.equal(netWritable.parameters.monitorPrivateDnsZoneResourceId, undefined);
+
+  // Read-only hub/DNS sub -> omits hubVnetResourceId and cross-sub DNS write params
+  const netReadOnly = D.buildParametersJson('networking', {
+    ...mergedWritable,
+    approvedSubscriptions: [AVD_SUB],
+    readOnlyPlatformSubscriptions: [HUB_SUB],
+    privateDnsZonesSubscriptionId: HUB_SUB,
+  });
+  assert.equal(netReadOnly.parameters.hubVnetResourceId, undefined);
+  assert.equal(netReadOnly.parameters.privateDNSZonesSubscriptionId, undefined);
+  assert.equal(netReadOnly.parameters.filePrivateDnsZoneResourceId, undefined);
+  assert.equal(netReadOnly.parameters.linkPrivateDnsZonesToNewVnet, undefined);
+  assert.deepEqual(netReadOnly.parameters.customDNSServers.value, ['10.0.128.4', '10.0.128.5']);
+
+  // includeAvdBypassRoutes: true rejected when defaultRouting !== 'nva'
+  assert.throws(
+    () => D.buildParametersJson('networking', { ...BASE_CFG, defaultRouting: 'nat', includeAvdBypassRoutes: true }),
+    /includeAvdBypassRoutes=true requires defaultRouting='nva'/
+  );
+  assert.throws(
+    () => D.buildDeployConfig({ ...BASE_CFG, defaultRouting: 'nat', includeAvdBypassRoutes: true }),
+    /includeAvdBypassRoutes=true requires defaultRouting='nva'/
+  );
+
+  // publicIp:Static fallback is 0.005 (matching PR 2 retail-prices.snapshot.json fix)
+  const callouts = D.buildExpensiveComponentCallouts({ ...BASE_CFG, defaultRouting: 'nva' }, { items: [] });
+  assert.match(callouts[0].note, /publicIp:Static \(\$0\.005\/hr\)/);
+});
+
+test('PR 3: MissionLZ config validator, cost estimator, inert params, paste-back parser, C37 builder, and commands', () => {
+  const HUB_SUB = '33333333-3333-3333-3333-333333333333';
+  const AVD_SUB = '11111111-1111-1111-1111-111111111111';
+  const TEN = '22222222-2222-2222-2222-222222222222';
+  const mlzPrices = JSON.parse(readFileSync(join(root, 'site/deploy/missionlz-retail-prices.snapshot.json'), 'utf8'));
+  const mlzData = {
+    contract: JSON.parse(readFileSync(join(root, 'site/deploy/missionlz-contract.json'), 'utf8')),
+    retailPrices: mlzPrices,
+  };
+  const fixedNow = Date.parse('2026-12-29T00:00:00Z');
+
+  const cfg = D.buildMissionLzConfig({
+    cloud: 'commercial',
+    location: 'eastus2',
+    tenantId: TEN,
+    hubSubscriptionId: HUB_SUB,
+    identifier: 'mlz01',
+    environmentAbbreviation: 'dev',
+    isLab: true,
+    horizonHours: 4,
+    firewallSkuTier: 'Standard',
+    enableAvdFirewallRules: true,
+  }, { validate: true });
+  assert.equal(cfg.deployDefender, false);
+  assert.equal(cfg.defenderSkuTier, 'Free');
+  assert.equal(cfg.enableProxy, true);
+  assert.equal(cfg.logStorageSkuName, 'Standard_LRS');
+
+  // Validator negative cases
+  assert.equal(D.validateMissionLzConfig({ ...cfg, identifier: 'MLZ01' }).valid, false);
+  assert.equal(D.validateMissionLzConfig({ ...cfg, policy: 'IL5', cloud: 'commercial' }).valid, false);
+  assert.equal(D.validateMissionLzConfig({ ...cfg, firewallSkuTier: 'Standard', firewallIntrusionDetectionMode: 'Alert' }).valid, false);
+  assert.equal(D.validateMissionLzConfig({ ...cfg, enableAvdFirewallRules: true, enableProxy: false }).valid, false);
+  assert.equal(D.validateMissionLzConfig({ ...cfg, horizonHours: 4, horizonDays: 2, extendedDeadlineJustification: 'test' }).valid, false);
+  assert.equal(D.validateMissionLzConfig({ ...cfg, isLab: true, environmentAbbreviation: 'prod' }).valid, false);
+  assert.equal(D.validateMissionLzConfig({ ...cfg, isLab: true, defenderSkuTier: 'Standard' }).valid, false);
+  assert.equal(D.validateMissionLzConfig({ ...cfg, sharedKey: 'plaintext-secret' }).valid, false);
+  assert.equal(D.validateMissionLzConfig({ ...cfg, keyVaultSecretRefs: { bogus: { vaultName: 'kv-test', secretName: 's1' } } }).valid, false);
+  assert.equal(D.validateMissionLzConfig({ ...cfg, cloud: 'usgov', location: 'usgovvirginia', policy: 'IL5' }).valid, true);
+
+  // Cost estimator: commercial + usgovvirginia + optional add-ons + fail-closed missing/stale
+  const estCom = D.estimateMissionLzCost(cfg, mlzPrices, { nowMs: fixedNow, informedConsentChecked: true });
+  assert.equal(estCom.canApproveGoBatch, true);
+  assert.equal(estCom.logAnalyticsOverrunUsd, 5.0);
+  assert.equal(estCom.lineItems.find((l) => l.meterKey === 'privateEndpoint:Standard').quantity, 14);
+  assert.equal(estCom.lineItems.find((l) => l.meterKey === 'cmkTempVm:Standard_D2ds_v5').quantity, 1);
+
+  const estGov = D.estimateMissionLzCost({
+    ...cfg,
+    cloud: 'usgov',
+    location: 'usgovvirginia',
+    additionalFwPipCount: 2,
+    deploySentinel: true,
+    deployNetworkWatcherTrafficAnalytics: true,
+    logStorageSkuName: 'Standard_GRS',
+    deployIdentity: true,
+    deployActiveDirectoryDomainServices: true,
+    addsDomainName: 'corp.contoso.us',
+    deployVpnGateway: true,
+    vpnGatewaySku: 'VpnGw2',
+    vpnLocalGatewayIpAddress: '203.0.113.10',
+    vpnLocalAddressPrefixes: ['192.168.0.0/16'],
+    deployWindowsVirtualMachine: true,
+  }, mlzPrices, { nowMs: fixedNow, informedConsentChecked: true });
+  assert.equal(estGov.canApproveGoBatch, true);
+  assert.equal(estGov.lineItems.find((l) => l.meterKey === 'publicIp:Static').quantity, 6); // 2 + 2 add + 2 VPN GW
+  assert.equal(estGov.lineItems.find((l) => l.meterKey === 'cmkTempVm:Standard_D2ds_v5').quantity, 3);
+  assert.equal(estGov.lineItems.find((l) => l.meterKey === 'keyVault:HsmKey').quantity, 3);
+  assert.equal(estGov.lineItems.find((l) => l.meterKey === 'disk:P10_LRS').quantity, 2);
+  assert.ok(estGov.lineItems.some((l) => l.meterKey === 'sentinel:PerGB'));
+  assert.ok(estGov.lineItems.some((l) => l.meterKey === 'trafficAnalytics:PerGB'));
+  assert.ok(estGov.lineItems.some((l) => l.meterKey === 'storage:GRS'));
+
+  const estMissing = D.estimateMissionLzCost({ ...cfg, location: 'westus3' }, mlzPrices, { nowMs: fixedNow });
+  assert.equal(estMissing.canApproveGoBatch, false);
+  assert.ok(estMissing.missingMeters.length > 0);
+
+  const estStale = D.estimateMissionLzCost(cfg, { ...mlzPrices, pricedAtUtc: '2025-01-01T00:00:00Z' }, { nowMs: fixedNow });
+  assert.equal(estStale.isStaleSnapshot, true);
+  assert.equal(estStale.canApproveGoBatch, false);
+
+  // Copilot #4: vpnLocalGatewayIpAddress must satisfy publicIpv4 (reject RFC1918, reserved, TEST-NET)
+  assert.equal(D.validateMissionLzConfig({
+    ...cfg,
+    deployVpnGateway: true,
+    vpnGatewaySku: 'VpnGw2',
+    vpnLocalGatewayIpAddress: '10.1.2.3',
+    vpnLocalAddressPrefixes: ['192.168.0.0/16'],
+  }, { mlzData }).valid, false);
+  assert.equal(D.validateMissionLzConfig({
+    ...cfg,
+    deployVpnGateway: true,
+    vpnGatewaySku: 'VpnGw2',
+    vpnLocalGatewayIpAddress: '203.0.113.10',
+    vpnLocalAddressPrefixes: ['192.168.0.0/16'],
+  }, { mlzData }).valid, false);
+  assert.equal(D.validateMissionLzConfig({
+    ...cfg,
+    deployVpnGateway: true,
+    vpnGatewaySku: 'VpnGw2',
+    vpnLocalGatewayIpAddress: '1.1.1.1',
+    vpnLocalAddressPrefixes: ['192.168.0.0/16'],
+  }, { mlzData }).valid, true);
+
+  // Copilot #6: scca-multi-sub must NOT silently substitute hubSub for blank tier IDs
+  const multiCfgMissing = D.buildMissionLzConfig({
+    tenantId: TEN,
+    hubSubscriptionId: HUB_SUB,
+    topology: 'scca-multi-sub',
+    operationsSubscriptionId: '',
+    sharedServicesSubscriptionId: '',
+  }, { mlzData });
+  assert.equal(multiCfgMissing.operationsSubscriptionId, '');
+  assert.equal(D.validateMissionLzConfig(multiCfgMissing, { mlzData, topology: 'scca-multi-sub' }).valid, false);
+
+  // Copilot #7 & #8: vpnGateway parameters fail closed on missing/private IP, missing prefixes, or missing LAW ID
+  const hubVnetId = `/subscriptions/${HUB_SUB}/resourceGroups/rg-mlz01-dev-hub/providers/Microsoft.Network/virtualNetworks/vnet-mlz01-dev-hub`;
+  const lawId = `/subscriptions/${HUB_SUB}/resourceGroups/rg-mlz01-dev-ops/providers/Microsoft.OperationalInsights/workspaces/law-mlz01-dev`;
+  const fwPolicyId = `/subscriptions/${HUB_SUB}/resourceGroups/rg-mlz01-dev-hub/providers/Microsoft.Network/firewallPolicies/afwp-mlz01-dev-hub`;
+  assert.throws(() => D.buildMissionLzParametersJson('vpnGateway', { ...cfg, deployVpnGateway: true }, { hubVnetResourceId: hubVnetId, logAnalyticsWorkspaceResourceId: lawId }), /public IPv4/);
+  assert.throws(() => D.buildMissionLzParametersJson('vpnGateway', { ...cfg, deployVpnGateway: true, vpnLocalGatewayIpAddress: '10.1.2.3', vpnLocalAddressPrefixes: ['192.168.0.0/16'] }, { hubVnetResourceId: hubVnetId, logAnalyticsWorkspaceResourceId: lawId }), /public IPv4/);
+  assert.throws(() => D.buildMissionLzParametersJson('vpnGateway', { ...cfg, deployVpnGateway: true, vpnLocalGatewayIpAddress: '1.1.1.1', vpnLocalAddressPrefixes: [] }, { hubVnetResourceId: hubVnetId, logAnalyticsWorkspaceResourceId: lawId }), /vpnLocalAddressPrefixes/);
+  assert.throws(() => D.buildMissionLzParametersJson('vpnGateway', { ...cfg, deployVpnGateway: true, vpnLocalGatewayIpAddress: '1.1.1.1', vpnLocalAddressPrefixes: ['192.168.0.0/16'] }, { hubVnetResourceId: hubVnetId }), /logAnalyticsWorkspaceResourceId/);
+  const vpnParamsOk = D.buildMissionLzParametersJson('vpnGateway', { ...cfg, deployVpnGateway: true, vpnLocalGatewayIpAddress: '1.1.1.1', vpnLocalAddressPrefixes: ['192.168.0.0/16'] }, { hubVnetResourceId: hubVnetId, logAnalyticsWorkspaceResourceId: lawId });
+  assert.equal(vpnParamsOk.parameters.localGatewayIpAddress.value, '1.1.1.1');
+  assert.equal(vpnParamsOk.parameters.operationsLogAnalyticsWorkspaceResourceId.value, lawId);
+
+  // Inert parameter builder (incl. nat-gateway line 43 /subnets/AzureFirewallSubnet quirk)
+  const coreParams = D.buildMissionLzParametersJson('mlzCore', cfg);
+  assert.equal(coreParams.parameters.logAnalyticsWorkspaceCappingDailyQuotaGb.value, 1);
+  assert.equal(coreParams.parameters.deployDefender.value, false);
+  assert.equal(coreParams.parameters.sharedKey, undefined);
+
+  const natParams = D.buildMissionLzParametersJson('natGateway', { ...cfg, deployHubNatGateway: true }, { hubVnetResourceId: hubVnetId });
+  assert.equal(natParams.parameters.hubVirtualNetworkResourceId.value, `${hubVnetId}/subnets/AzureFirewallSubnet`);
+
+  // Paste-back parser guards
+  assert.throws(() => D.parseMissionLzPasteBack('x'.repeat(512 * 1024 + 1)), /maximum size/);
+  let deep = '{"a":1}';
+  for (let i = 0; i < 13; i++) deep = `{"x":${deep}}`;
+  assert.throws(() => D.parseMissionLzPasteBack(deep), /maximum nesting depth/);
+  assert.throws(() => D.parseMissionLzPasteBack('{"__proto__":{"polluted":true}}'), /Disallowed key/);
+  assert.throws(() => D.parseMissionLzPasteBack('{"sharedKey":"super-secret-value"}'), /secret/i);
+  assert.throws(() => D.parseMissionLzPasteBack('https://st.blob.core.windows.net/c?sv=2023-01-01&sig=abcdef1234567890'), /secret/i);
+  assert.throws(() => D.parseMissionLzPasteBack('-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----'), /secret/i);
+
+  const fullZones = {};
+  for (const [zk, zName] of Object.entries(mlzData.contract.privateDnsZoneNameTemplates.commercial)) {
+    fullZones[zk] = `/subscriptions/${HUB_SUB}/resourceGroups/rg-mlz01-dev-hub/providers/Microsoft.Network/privateDnsZones/${zName}`;
+  }
+  const parsedHub = D.parseMissionLzPasteBack(JSON.stringify({
+    discoveredHubOutputs: {
+      hubVnetResourceId: hubVnetId,
+      nvaIpAddress: '10.0.128.4',
+      firewallPolicyResourceId: fwPolicyId,
+      logAnalyticsWorkspaceResourceId: lawId,
+      privateDnsZoneResourceIds: fullZones,
+      virtualNetworkGatewayOnHub: false,
+    },
+  }));
+  assert.equal(parsedHub.hubVnetResourceId, hubVnetId);
+  assert.deepEqual(parsedHub.hubDnsServers, ['10.0.128.4']);
+
+  // Copilot #1 & #9: C37 builder MUST fail closed on missing Hub VNet, NVA IP, or incomplete 15-zone DNS map (zero fabricated fallbacks)
+  assert.throws(() => D.buildMissionLzCafBinding(cfg, { hubVnetResourceId: hubVnetId, nvaIpAddress: '10.0.128.4' }, [AVD_SUB]), /all 15 MissionLZ Private DNS zones/);
+  assert.throws(() => D.buildMissionLzCafBinding(cfg, { nvaIpAddress: '10.0.128.4', privateDnsZoneResourceIds: fullZones }, [AVD_SUB]), /hubVnetResourceId/);
+  assert.throws(() => D.buildMissionLzCafBinding(cfg, { hubVnetResourceId: hubVnetId, privateDnsZoneResourceIds: fullZones }, [AVD_SUB]), /nvaIpAddress/);
+
+  // C37 builder: readOnlyPlatformSubscription keyed strictly on writability (NEVER isLab!)
+  const roBinding = D.buildMissionLzCafBinding(cfg, parsedHub, [AVD_SUB]);
+  assert.equal(roBinding.bindingOrigin, 'missionlz');
+  assert.equal(roBinding.isLab, true);
+  assert.equal(roBinding.connectivitySubscription.readOnlyPlatformSubscription, true);
+  assert.equal(Object.keys(roBinding.platformReferences.privateDnsZoneResourceIds).length, 15);
+
+  const rwBinding = D.buildMissionLzCafBinding({ ...cfg, isLab: false }, parsedHub, [HUB_SUB]);
+  assert.equal(rwBinding.connectivitySubscription.readOnlyPlatformSubscription, false);
+  assert.equal(rwBinding.isLab, false);
+
+  // Command blocks include 20m Cloud Shell advisory, -Pause, -Teardown
+  const cmds = D.buildMissionLzCommands(cfg, { whatIf: true });
+  assert.match(cmds.preflight, /-PreflightOnly/);
+  assert.match(cmds.deploy, /-WhatIf/);
+  assert.match(cmds.pause, /-Pause/);
+  assert.match(cmds.teardownExecute, /-Teardown.*-Execute -DiscardLastCopy/);
+  assert.match(cmds.cloudShellTimeoutAdvisory, /20 minutes/);
+});

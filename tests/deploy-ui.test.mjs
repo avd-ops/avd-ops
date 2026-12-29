@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { gzipSync } from 'node:zlib';
 import { assertDeployDataBudget, DEPLOY_DATA_MAX_BYTES } from '../scripts/deploy/build-deploy-data.mjs';
+import { assertMissionLzDataBudget, MISSIONLZ_DATA_MAX_BYTES } from '../scripts/deploy/build-missionlz-data.mjs';
 import { buildOfflineArchive } from '../scripts/deploy/build-offline-archive.mjs';
 import { DISCLAIMER } from '../scripts/site/disclaimer.mjs';
 
@@ -50,6 +51,18 @@ test('deploy-data.js matches contracts, schemas, and snapshots (build-deploy-dat
     dataAndCatalogGz += gzipSync(readFileSync(join(root, 'site/deploy/catalog-slices', sf))).length;
   }
   assert.ok(dataAndCatalogGz <= 81920, `catalog/data JS gz (${dataAndCatalogGz}) exceeds 80 KB (81920 bytes)`);
+  assert.equal(rawDeployData.includes('avd-caf-binding/v1'), false);
+  assert.equal(rawDeployData.includes('federalavd-naming-snapshot/v1'), false);
+
+  execFileSync(process.execPath, [join(root, 'scripts/deploy/build-missionlz-data.mjs'), '--check'], { stdio: 'pipe' });
+  const mlzDataPath = join(root, 'site/deploy/missionlz-data.js');
+  const mlzSize = statSync(mlzDataPath).size;
+  assert.ok(mlzSize <= MISSIONLZ_DATA_MAX_BYTES, `missionlz-data.js (${mlzSize}) exceeds ${MISSIONLZ_DATA_MAX_BYTES} bytes`);
+  assert.equal(MISSIONLZ_DATA_MAX_BYTES, 262144);
+  assert.throws(() => assertMissionLzDataBudget('x'.repeat(MISSIONLZ_DATA_MAX_BYTES + 1)), /exceeds bundle budget/);
+  const mlzData = require(mlzDataPath);
+  assert.equal(mlzData.contract.schema, 'avdops-missionlz-contract/v1');
+  assert.equal(mlzData.retailPrices.schema, 'missionlz-retail-prices/v1');
 });
 
 test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, CLI bridge controls, and valid local links', () => {
@@ -143,7 +156,7 @@ test('site/deploy scripts make zero network calls, zero unsafe DOM sinks, and ne
     .filter((f) => f.endsWith('.js'))
     .sort()
     .map((f) => `catalog-slices/${f}`);
-  const scripts = ['deploy-theme.js', 'catalog-pin.js', ...sliceScripts, 'deploy-data.js', 'deploy-core.js', 'deploy-page.js'];
+  const scripts = ['deploy-theme.js', 'catalog-pin.js', ...sliceScripts, 'deploy-data.js', 'missionlz-data.js', 'deploy-core.js', 'deploy-page.js'];
   const banned = [
     /\bfetch\s*\(/,
     /\bXMLHttpRequest\b/,
@@ -179,6 +192,7 @@ test('buildOfflineArchive creates a self-contained multi-file archive including 
     const res = buildOfflineArchive(outDir, { zipPath });
     assert.ok(res.fileCount >= 38, `expected >= 38 files, got ${res.fileCount}`);
     assert.ok(existsSync(join(outDir, 'index.html')));
+    assert.ok(existsSync(join(outDir, 'missionlz-data.js')));
     assert.ok(existsSync(join(outDir, 'deploy-contract.json')));
     assert.ok(existsSync(join(outDir, 'deploy-config.schema.json')));
     assert.ok(existsSync(join(outDir, 'deploy-checkpoint.schema.json')));
@@ -440,6 +454,7 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
     'site/deploy/catalog-pin.js',
     ...catalogSliceRels,
     'site/deploy/deploy-data.js',
+    'site/deploy/missionlz-data.js',
     'site/deploy/deploy-core.js',
     'site/deploy/deploy-page.js',
   ]) {
@@ -1313,4 +1328,229 @@ test('dedicated site/deploy/ HTML, URI, and JS XSS sink scan covers all site/dep
       }
     }
   }
+});
+
+test('PR 3: MissionLZ mode switch, 4-step wizard, IL5/IDPS gates, paste-back, isLab handoff refusal, hub bindings, and pagehide wipe', async () => {
+  const html = read('site/deploy/index.html');
+  assert.match(html, /role="tablist" aria-label="Deployment layer"/);
+  assert.match(html, /role="tab"[^>]*id="mode-tab-mlz"/);
+  assert.match(html, /role="tab"[^>]*id="mode-tab-avd"/);
+  assert.match(html, /20-minute Azure Cloud Shell timeout advisory/i);
+  assert.match(html, /<script src="missionlz-data\.js"><\/script>/);
+
+  const elements = new Map();
+  const makeMockEl = (tag, id = '') => {
+    const classes = new Set();
+    const attrs = new Map();
+    const listeners = new Map();
+    const children = [];
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      type: '',
+      value: '',
+      checked: false,
+      disabled: false,
+      textContent: '',
+      dataset: {},
+      options: [],
+      children,
+      validity: { valid: true },
+      get firstChild() { return children[0] || null; },
+      get nextElementSibling() { return null; },
+      classList: {
+        add: (...cs) => cs.forEach((c) => classes.add(c)),
+        remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+        toggle: (c, force) => (force === undefined ? (classes.has(c) ? classes.delete(c) : classes.add(c)) : (force ? classes.add(c) : classes.delete(c))),
+        contains: (c) => classes.has(c),
+      },
+      setAttribute: (k, v) => { attrs.set(k, String(v)); },
+      getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+      removeAttribute: (k) => { attrs.delete(k); },
+      hasAttribute: (k) => attrs.has(k),
+      appendChild: (ch) => { children.push(ch); return ch; },
+      removeChild: (ch) => {
+        const idx = children.indexOf(ch);
+        if (idx >= 0) children.splice(idx, 1);
+        return ch;
+      },
+      addEventListener: (evt, fn) => {
+        if (!listeners.has(evt)) listeners.set(evt, []);
+        listeners.get(evt).push(fn);
+      },
+      dispatchEvent: async (ev) => {
+        const eventObj = ev || {};
+        if (!eventObj.target) eventObj.target = el;
+        for (const fn of (listeners.get(eventObj.type) || [])) await fn(eventObj);
+      },
+      querySelector: (sel) => optionMap[`${id}:${sel}`] || null,
+      querySelectorAll: () => [],
+      matches: () => false,
+      click: () => {},
+      remove: () => {},
+      focus: () => {},
+    };
+    return el;
+  };
+  const optionMap = {
+    'mlz-env:option[value="prod"]': makeMockEl('option'),
+    'mlz-policy:option[value="IL5"]': makeMockEl('option'),
+    'cfg-disk-keys:option[value="PlatformManaged"]': makeMockEl('option'),
+    'cfg-disk-keys:option[value="CustomerManaged"]': makeMockEl('option'),
+  };
+  for (const [, , tagName, attrs] of html.matchAll(/(<([a-z0-9-]+)\b([^>]*\bid="([^"]+)"[^>]*)>)/gi)) {
+    const id = (attrs.match(/\bid="([^"]+)"/i) || [])[1];
+    if (!id || elements.has(id)) continue;
+    const el = makeMockEl(tagName, id);
+    const typeMatch = attrs.match(/\btype="([^"]+)"/i);
+    if (typeMatch) el.type = typeMatch[1];
+    if (id === 'cfg-cloud') el.options = [{ value: 'commercial', disabled: false }, { value: 'usgov', disabled: false }];
+    if (id === 'cfg-identity') {
+      el.options = ['ActiveDirectoryDomainServices', 'EntraDomainServices', 'EntraKerberos-Hybrid', 'EntraKerberos-CloudOnly', 'EntraId']
+        .map((value) => ({ value, disabled: false }));
+    }
+    if (id === 'mlz-identifier') el.value = 'mlz01';
+    if (id === 'mlz-location') el.value = 'eastus2';
+    if (id === 'mlz-is-lab') el.checked = true;
+    elements.set(id, el);
+  }
+  const winListeners = new Map();
+  let revokedUrls = 0;
+  let lastBlobText = '';
+  const ctxObj = {
+    console,
+    setTimeout,
+    clearTimeout,
+    requestAnimationFrame: (fn) => fn(),
+    Blob: class { constructor(parts) { this.textContent = parts.join(''); } },
+    URL: {
+      createObjectURL: (b) => { lastBlobText = b.textContent; return 'blob:mock-1'; },
+      revokeObjectURL: () => { revokedUrls += 1; },
+    },
+    localStorage: { getItem: () => null, setItem: () => {} },
+    HTMLButtonElement: function HTMLButtonElement() {},
+    HTMLDialogElement: function HTMLDialogElement() {},
+    CSS: { supports: () => true },
+    document: {
+      getElementById: (id) => elements.get(id) || null,
+      createElement: (tag) => makeMockEl(tag),
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      body: { appendChild: () => {} },
+    },
+  };
+  ctxObj.window = ctxObj;
+  ctxObj.self = ctxObj;
+  ctxObj.location = { protocol: 'http:', hostname: 'localhost' };
+  ctxObj.scrollTo = () => {};
+  ctxObj.addEventListener = (evt, fn) => {
+    if (!winListeners.has(evt)) winListeners.set(evt, []);
+    winListeners.get(evt).push(fn);
+  };
+  const context = vm.createContext(ctxObj);
+  for (const rel of [
+    'site/assets/engine/core.js',
+    'site/assets/engine/blocks.js',
+    'site/assets/engine/runin.js',
+    'site/assets/engine/statelines.js',
+    'site/assets/engine/redact.js',
+    'site/deploy/deploy-data.js',
+    'site/deploy/missionlz-data.js',
+    'site/deploy/deploy-core.js',
+    'site/deploy/deploy-page.js',
+  ]) {
+    vm.runInContext(read(rel), context, { filename: rel });
+  }
+
+  const HUB_SUB = '33333333-3333-3333-3333-333333333333';
+  const TEN = '22222222-2222-2222-2222-222222222222';
+  const hubVnet = `/subscriptions/${HUB_SUB}/resourceGroups/rg-hub/providers/Microsoft.Network/virtualNetworks/vnet-hub`;
+
+  // Switch to Platform LZ mode
+  await elements.get('mode-tab-mlz').dispatchEvent({ type: 'click' });
+  assert.equal(elements.get('mode-tab-mlz').getAttribute('aria-selected'), 'true');
+  assert.equal(elements.get('mlz-workspace').classList.contains('hidden'), false);
+  assert.equal(elements.get('main').classList.contains('hidden'), true);
+
+  // IL5 disabled on commercial; IDPS disabled on Standard
+  assert.equal(optionMap['mlz-policy:option[value="IL5"]'].disabled, true);
+  assert.equal(elements.get('mlz-idps').disabled, true);
+  assert.equal(optionMap['mlz-env:option[value="prod"]'].disabled, true);
+
+  // Switch cloud to usgov -> IL5 enabled, location shifts to usgovvirginia
+  elements.get('mlz-cloud').value = 'usgov';
+  await elements.get('mlz-cloud').dispatchEvent({ type: 'change', target: elements.get('mlz-cloud') });
+  assert.equal(optionMap['mlz-policy:option[value="IL5"]'].disabled, false);
+  assert.equal(elements.get('mlz-location').value, 'usgovvirginia');
+
+  // Fill tenant + hub sub, paste secret (rejected), then valid output (accepted)
+  elements.get('mlz-tenant').value = TEN;
+  await elements.get('mlz-tenant').dispatchEvent({ type: 'input', target: elements.get('mlz-tenant') });
+  elements.get('mlz-hub-sub').value = HUB_SUB;
+  await elements.get('mlz-hub-sub').dispatchEvent({ type: 'input', target: elements.get('mlz-hub-sub') });
+
+  elements.get('mlz-paste-output').value = '{"sharedKey":"secret123"}';
+  await elements.get('mlz-parse-paste').dispatchEvent({ type: 'click' });
+  assert.equal(elements.get('mlz-paste-output').value, '');
+  assert.match(elements.get('mlz-paste-status').textContent, /secret/i);
+
+  // Copilot #5: goToMlzStep(3)/(4) blocked until informed consent is checked
+  await elements.get('mlz-step-btn-3').dispatchEvent({ type: 'click' });
+  assert.equal(elements.get('mlz-step-3').classList.contains('hidden'), true);
+  assert.match(elements.get('mlz-cost-missing-error').textContent, /informed-consent/i);
+  elements.get('mlz-consent').checked = true;
+  await elements.get('mlz-consent').dispatchEvent({ type: 'change', target: elements.get('mlz-consent') });
+  await elements.get('mlz-step-btn-3').dispatchEvent({ type: 'click' });
+  assert.equal(elements.get('mlz-step-3').classList.contains('hidden'), false);
+
+  const mlzDataLoaded = require(join(root, 'site/deploy/missionlz-data.js'));
+  const govZones = {};
+  for (const [zk, zName] of Object.entries(mlzDataLoaded.contract.privateDnsZoneNameTemplates.usgov)) {
+    govZones[zk] = `/subscriptions/${HUB_SUB}/resourceGroups/rg-hub/providers/Microsoft.Network/privateDnsZones/${zName}`;
+  }
+  elements.get('mlz-paste-output').value = JSON.stringify({
+    hubVnetResourceId: hubVnet,
+    nvaIpAddress: '10.0.128.4',
+    privateDnsZoneResourceIds: govZones,
+  });
+  await elements.get('mlz-parse-paste').dispatchEvent({ type: 'click' });
+  assert.match(elements.get('mlz-paste-status').textContent, /Parsed/);
+
+  // 1-click handoff with isLab: true MUST refuse silent override until confirmed
+  await elements.get('mlz-load-into-avd').dispatchEvent({ type: 'click' });
+  assert.match(elements.get('mlz-handoff-status').textContent, /Refused silent org-default override/);
+  assert.match(elements.get('mlz-handoff-status').textContent, new RegExp(HUB_SUB));
+  assert.equal(elements.get('mode-tab-mlz').getAttribute('aria-selected'), 'true');
+
+  // Confirm lab handoff -> switches to AVD Workload Step 0 with target sub, approved subs, isLab, hub/nva/DNS pre-wired (Copilot #2)
+  const AVD_TARGET_SUB = '44444444-4444-4444-4444-444444444444';
+  elements.get('mlz-avd-target-sub').value = AVD_TARGET_SUB;
+  await elements.get('mlz-avd-target-sub').dispatchEvent({ type: 'input', target: elements.get('mlz-avd-target-sub') });
+  elements.get('mlz-confirm-lab-handoff').checked = true;
+  await elements.get('mlz-confirm-lab-handoff').dispatchEvent({ type: 'change', target: elements.get('mlz-confirm-lab-handoff') });
+  await elements.get('mlz-load-into-avd').dispatchEvent({ type: 'click' });
+  assert.equal(elements.get('mode-tab-avd').getAttribute('aria-selected'), 'true');
+  assert.equal(elements.get('cfg-sub').value, AVD_TARGET_SUB);
+  assert.match(elements.get('cfg-approved-subs').value, new RegExp(AVD_TARGET_SUB));
+  assert.equal(elements.get('cfg-hub-vnet-id').value, hubVnet);
+  assert.equal(elements.get('cfg-nva-ip').value, '10.0.128.4');
+  assert.equal(elements.get('cfg-custom-dns-servers').value, '10.0.128.4');
+  assert.equal(elements.get('cfg-routing').value, 'nva');
+
+  // Trigger a download so a blob URL is tracked, then verify pagehide revokes & wipes everything
+  await elements.get('mlz-dl-config').dispatchEvent({ type: 'click' });
+  assert.match(lastBlobText, /"schema": "missionlz-config\/v1"/);
+  for (const fn of (winListeners.get('pagehide') || [])) fn({ type: 'pagehide' });
+  assert.ok(revokedUrls >= 1, 'pagehide must revoke active blob URLs');
+  for (const id of [
+    'cfg-hub-vnet-id', 'cfg-custom-dns-servers', 'mlz-tenant', 'mlz-hub-sub', 'mlz-avd-target-sub',
+    'mlz-paste-output', 'mlz-cmd-preflight', 'mlz-cmd-deploy-local', 'mlz-cmd-pause', 'mlz-cmd-teardown-exec',
+  ]) {
+    const el = elements.get(id);
+    assert.equal('value' in el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') ? el.value : el.textContent, '', `pagehide failed to wipe #${id}`);
+  }
+  assert.equal(elements.get('cfg-include-avd-bypass').checked, false);
+  assert.equal(elements.get('mlz-confirm-lab-handoff').checked, false);
+  assert.equal(elements.get('mode-tab-avd').getAttribute('aria-selected'), 'true');
 });
