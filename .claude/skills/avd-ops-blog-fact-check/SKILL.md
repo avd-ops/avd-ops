@@ -61,9 +61,10 @@ Never delete/reissue a published post and never leave inline `~~strikeouts~~` in
   > **Update (Month DD, YYYY):** <concise status change with ADR/PR link>.
   ```
 
-## Verification Before Opening PR
+## Verification & PR Review Gate
 
 1. Add `assistedBy: [...]` in front matter when another model/reviewer materially contributed (`docs/knowledge/curation.md`).
 2. Confirm the first paragraph directly under every `#` and `##` heading (including new `## Corrections and updates` footers) is `<= 200` characters (`tests/site.test.mjs` `<p class="bl">` rule), and preserve contiguous non-overlapping UTC windows (`tests/blog.test.mjs`) when touching weekly digests.
 3. Run `py -3 .claude/skills/avd-ops-pr-ship/scripts/pr_preflight.py --fix` and confirm `tests/site.test.mjs`, `tests/blog.test.mjs`, and `scripts/ops/test_workflow_skills.py` pass.
-4. Run 1 read-only pre-PR audit before opening the PR, and verify/resolve any Copilot advisory review threads via `scripts/ops/pr_review_gate.py`.
+4. Before opening the PR, run 1 read-only pre-PR audit.
+5. After opening the PR, triage and resolve any Copilot advisory review threads via `scripts/ops/pr_review_gate.py` (`triage` / `resolve`).
