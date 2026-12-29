@@ -63,6 +63,8 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
 
    Report `mergeStateStatus`, required-checks summary, and unresolved review threads (`Important` / `Unclassified` / `Nit`) independently—never waive deterministic CI failures behind advisory review output, and never assume `BLOCKED` comes solely from open review threads.
 
+   Verify every advisory review claim against live CI checks and source code before editing (Copilot can emit false positives such as `<workflow> / <job>` names for standalone workflows). For valid findings, push the fix and resolve the thread; for confirmed false positives under `required_review_thread_resolution: true`, reply with concrete evidence and resolve via GraphQL `addPullRequestReviewThreadReply` + `resolveReviewThread`. Note that personal GitHub Copilot auto-review settings can trigger reviews even when `pr_review_gate.py request` is skipped.
+
    PRs touching `scripts/deploy/FederalAvdDeploy.psm1`, `scripts/deploy/probe-contract.json`, `site/deploy/*.json`, `tests/deploy/fixtures/deploy-checkpoint.valid.json`, `tests/azure-double/**`, or `.github/workflows/azure-double-spike.yml` automatically run the advisory `Azure Double Spike` wire check alongside `deploy-pester`.
 
    If a check fails, inspect logs once with `gh run view <RUN_ID> --log-failed`, fix locally, re-run `pr_preflight.py --fix`, commit, and push.

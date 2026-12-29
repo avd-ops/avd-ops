@@ -14,15 +14,22 @@ $pr = gh pr view 123 --repo avd-ops/avd-ops --json state,mergeable,mergedAt | Co
 # Safe rate-limit check
 (gh api rate_limit | ConvertFrom-Json).resources | Select-Object core, graphql
 
-# Safe PR body authoring (never @"..."@ with backticks)
+# Safe PR body authoring (no-BOM UTF-8; never @"..."@ with backticks or Set-Content -Encoding utf8)
 $bodyFile = Join-Path $env:TEMP 'pr-body.md'
-@'
+$body = @'
 ## Summary
 - Change description with `code` spans preserved.
 
 No KB entry: <reason>.
-'@ | Set-Content -LiteralPath $bodyFile -Encoding utf8
+'@
+[System.IO.File]::WriteAllText($bodyFile, $body, [System.Text.UTF8Encoding]::new($false))
 gh pr create --title 'chore: example' --body-file $bodyFile
+
+# Safe GraphQL queries/mutations (gh 2.94.0 has no `gh pr view --json reviewThreads`)
+# Use -f for strings (never -F on strings that may start with @), -F only for ints/bools,
+# and manual $cursor pagination (never combine --paginate with $cursor).
+$q = 'mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{id,isResolved}}}'
+gh api graphql -f query="$q" -f id=PRRT_example | ConvertFrom-Json
 ```
 
 ## Dependabot + SBOM Sync Root Cause
@@ -44,6 +51,14 @@ Repositories with `sbom.spdx.json` and `check-sbom-sync: true` fail Dependabot P
 | Secret scanning + push protection | Enabled | Unavailable on personal Free |
 | Required labels | `no-kb`, `handoff` | Available |
 | `.github/dependabot.yml` | Present (weekly Actions/deps updates) | Present |
+
+## Ruleset `PUT` Safety & Check-Context Contract
+
+- **Repo-level only on GitHub Free orgs:** `orgs/<org>/rulesets` returns HTTP `403`; manage rulesets via `repos/<owner>/<repo>/rulesets/<id>`.
+- **GET-first full-object `PUT`:** `PUT` replaces the entire ruleset. Always `GET` the live ruleset to `$env:TEMP`, edit only targeted fields, assert the diff programmatically before `PUT`, and re-`GET` to verify. Always preserve `require_extra_approval_for_unattributed_changes: true`, `bypass_actors: []`, `required_approving_review_count`, and pin `integration_id: 15368` on every GitHub Actions `required_status_checks` entry.
+- **Stage checks before thread resolution:** Add required checks (Stage A) and flip `required_review_thread_resolution: true` (Stage B) in separate `PUT`s, and run a live surgical rollback drill (`required_review_thread_resolution: false` while keeping required checks intact) before marking rollback as tested.
+- **Exact required-check context names:** Standalone workflows emit `<job_id>` (for example `gitleaks`, `privacy`); reusable-workflow callers emit `<caller_job> / <callee_job>` (for example `hygiene / ...`, `gates / ...`). Verify against live `gh pr checks` rather than inferring `<workflow> / <job>`.
+- **Bot PRs & `on: pull_request` checks:** PRs created with `secrets.GITHUB_TOKEN` do not trigger `on: pull_request` workflows (`gitleaks`, `privacy`, `test`). Mint a GitHub App token (`actions/create-github-app-token`, noting `client-id` is replacing deprecated `app-id`) and ensure bot workflows run all downstream generators tested by `tests/*.test.mjs` (for example `build-blog.mjs` + `build-agent-readiness.mjs`) and stage all generated outputs.
 
 ## GitHub Actions Hardening Checklist
 
