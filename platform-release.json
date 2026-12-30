@@ -36,9 +36,9 @@
       "repo": "avd-ops/avd-landing-zone",
       "layer": "build",
       "maturity": "proven",
-      "tag": "v1.3.0",
+      "tag": "v1.4.0",
       "publishedAt": "2026-12-30",
-      "releaseUrl": "https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.3.0"
+      "releaseUrl": "https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.4.0"
     },
     {
       "name": "avd-swarm",

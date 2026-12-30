@@ -5,7 +5,27 @@
   <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/releases.html"/>
   <id>https://avd-ops.dev/releases.html</id>
-  <updated>2026-12-30T18:40:42Z</updated>
+  <updated>2026-12-30T19:30:44Z</updated>
+  <entry>
+    <title>avd-landing-zone v1.4.0</title>
+    <link href="https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.4.0"/>
+    <id>https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.4.0</id>
+    <updated>2026-12-30T19:30:44Z</updated>
+    <summary>avd-landing-zone v1.4.0 (build)</summary>
+    <content type="html">&lt;p&gt;avd-ops/avd-landing-zone &lt;code&gt;v1.4.0&lt;/code&gt;, built from &lt;code&gt;3c02f32b03075dc456300248f228b885e01d5e21&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
+&lt;h2&gt;What&amp;#39;s Changed&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;fix(m365,power-platform): use verified Intune schemas, Graph auth, filters, and BAP polling by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/330&quot;&gt;https://github.com/avd-ops/avd-landing-zone/pull/330&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;fix(m365): accept real M365 service plans and patch Settings Catalog metadata only by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/331&quot;&gt;https://github.com/avd-ops/avd-landing-zone/pull/331&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;docs(lessons): record M365 service plans and Settings Catalog PATCH quirks (0068) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/332&quot;&gt;https://github.com/avd-ops/avd-landing-zone/pull/332&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;docs(spec): add Tier 2 spec for m365-greenfield-handoff/v1 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/333&quot;&gt;https://github.com/avd-ops/avd-landing-zone/pull/333&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;feat(m365): implement m365-greenfield-handoff/v1 Phase 2 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/334&quot;&gt;https://github.com/avd-ops/avd-landing-zone/pull/334&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;chore(contracts): re-pin avd-assess v5.14.0 (C26 VNet regions and C38 threat register) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/335&quot;&gt;https://github.com/avd-ops/avd-landing-zone/pull/335&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/compare/v1.3.0...v1.4.0&quot;&gt;https://github.com/avd-ops/avd-landing-zone/compare/v1.3.0...v1.4.0&lt;/a&gt;&lt;/p&gt;
+</content>
+  </entry>
   <entry>
     <title>avd-assess v5.14.0 — avd-assess 5.14.0</title>
     <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.14.0"/>
@@ -1594,52 +1614,6 @@
 &lt;li&gt;feat: add offline C29 wave-plan consumer and owner approval gate by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/pull/295&quot;&gt;https://github.com/avd-ops/avd-landing-zone/pull/295&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-landing-zone/compare/v1.1.0...v1.2.0&quot;&gt;https://github.com/avd-ops/avd-landing-zone/compare/v1.1.0...v1.2.0&lt;/a&gt;&lt;/p&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-benchmark v0.2.0</title>
-    <link href="https://github.com/avd-ops/avd-benchmark/releases/tag/v0.2.0"/>
-    <id>https://github.com/avd-ops/avd-benchmark/releases/tag/v0.2.0</id>
-    <updated>2026-12-23T16:48:36Z</updated>
-    <summary>avd-benchmark v0.2.0 (assess)</summary>
-    <content type="html">&lt;p&gt;avd-ops/avd-benchmark &lt;code&gt;v0.2.0&lt;/code&gt;, built from &lt;code&gt;9b552f8603aab5d448c45d24b2555765b61eefb0&lt;/code&gt;.&lt;/p&gt;
-&lt;p&gt;Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
-&lt;h2&gt;What&amp;#39;s Changed&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;Add retirement notice banner to README by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/16&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/16&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore: remove retirement banner and reinstate avd-benchmark by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/17&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/17&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;ci(security): adopt avd-ops CVE, CodeQL SAST, and SBOM verification gates by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/18&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/18&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: add v2 offline contracts, scenario specs, and harness scaffolding by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/25&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/25&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/setup-dotnet from 4 to 6 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/22&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/22&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/attest-build-provenance from 2 to 4 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/19&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/19&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/setup-python from 5.6.0 to 7.1.0 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/20&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/20&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;Bump FlaUI.UIA3 from 4.0.0 to 5.0.0 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/23&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/23&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/checkout from 4 to 7 by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/21&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/21&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump avd-ops/avd-ops/.github/workflows/reusable-security.yml from bd876608b4d79072e5b1210adf2aee354b567d12 to dd7b5ecc050eb477c1ff33148b5c9a806011d71e by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/24&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/24&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore: adopt reusable-hygiene.yml, complete Invoke-AvdBenchmark help, and sync AGENTS.md (ADR 0046) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/26&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/26&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: align avd-benchmark v2/v1 with Azure/FederalAVD (ADR 0052) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/27&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/27&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: fail-close live modes and add DiskSpd, RPA JSONL, and Log Analytics runners by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/28&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/28&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: add avd-linux-broker-telemetry/v1 ExternalAttach adapter by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/29&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/29&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(portal): vendor avd-ops ds-v3.1.0 and drop left wizard rail by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/30&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/30&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix(portal): unify header tagline and switcher with avd-ops.dev by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/32&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/32&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(ci): adopt centralized reusable-kb-capture workflow by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/31&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/31&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(ci): pin reusable workflows, sync avd-assess v4.6.0 schema, refresh SBOM by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/36&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/36&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(ci): pin GitHub Actions SHAs, bump upload-pages-artifact, and refresh SBOM by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/37&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/37&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): switch Dependabot to monthly grouped updates (ADR 0056) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/38&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/38&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): ignore same-org avd-ops/* workflows in Dependabot (ADR 0056) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/43&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/43&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(ci): bump reusable-hygiene.yml pin to 84a0630c (Dependabot U+200B fix) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/44&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/44&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(rag): add optional fail-open C36 narrative sidecar enrichment by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/45&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/45&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(user-twin): add Phase 1 offline schemas, templates, ACL delta, and watchdog by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/46&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/46&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(c25): bump avd-assess to v5.0.0 and migrate to avd-benchmark-result/v2 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/47&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/47&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore: repoint kb-capture.toml to avd-ops/avd-ops by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/48&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/48&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: add v6 D/E-series VM SKUs to AllowedVmSkus by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/49&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/49&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(portal): add v6 D/E-series VM SKUs for harness parity by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/50&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/50&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;New Contributors&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;@dependabot[bot] made their first contribution in &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/pull/22&quot;&gt;https://github.com/avd-ops/avd-benchmark/pull/22&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-benchmark/compare/v0.1.0...v0.2.0&quot;&gt;https://github.com/avd-ops/avd-benchmark/compare/v0.1.0...v0.2.0&lt;/a&gt;&lt;/p&gt;
 </content>
   </entry>
 </feed>
