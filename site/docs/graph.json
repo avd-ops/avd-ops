@@ -674,6 +674,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0081-oss-cua-for-uat-architecture.md",
+   "title": "0081. Adopt a two-lane OSS CUA architecture for Web and AVD Canary UAT",
+   "url": "decisions/0081-oss-cua-for-uat-architecture.html",
+   "topic": "decisions",
+   "status": "proposed"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -3232,6 +3239,50 @@
    "target": "repos/avd-linecheck.md"
   },
   {
+   "source": "decisions/0081-oss-cua-for-uat-architecture.md",
+   "target": "decisions/0060-windows-user-digital-twin-workload-track.md"
+  },
+  {
+   "source": "decisions/0081-oss-cua-for-uat-architecture.md",
+   "target": "decisions/0033-open-source-rpa-workload-engine.md"
+  },
+  {
+   "source": "decisions/0081-oss-cua-for-uat-architecture.md",
+   "target": "decisions/0022-cua-external-executor-plumbing.md"
+  },
+  {
+   "source": "decisions/0081-oss-cua-for-uat-architecture.md",
+   "target": "decisions/0045-noca-external-cua-executor-prior-art.md"
+  },
+  {
+   "source": "decisions/0081-oss-cua-for-uat-architecture.md",
+   "target": "decisions/0080-adopter-azure-github-only-boundary.md"
+  },
+  {
+   "source": "decisions/0081-oss-cua-for-uat-architecture.md",
+   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
+  },
+  {
+   "source": "decisions/0081-oss-cua-for-uat-architecture.md",
+   "target": "decisions/0079-evidence-and-swarm-learn-skills.md"
+  },
+  {
+   "source": "decisions/0081-oss-cua-for-uat-architecture.md",
+   "target": "decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md"
+  },
+  {
+   "source": "decisions/0081-oss-cua-for-uat-architecture.md",
+   "target": "decisions/0059-formal-validation-mathematics-and-reproducibility.md"
+  },
+  {
+   "source": "decisions/0081-oss-cua-for-uat-architecture.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0081-oss-cua-for-uat-architecture.md",
+   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -3558,6 +3609,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0080-adopter-azure-github-only-boundary.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0081-oss-cua-for-uat-architecture.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",
