@@ -1,6 +1,6 @@
 # Sandbox Runner and Fleet Kit Specification (`avd-benchmark`)
 
-Status: accepted (2026-12-25, [Decision 0066](knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md); red-teamed read-only via internal 3-lens review + independent cross-family review; all findings folded; cross-cloud/EUC expansion boundaries hardened via multi-lab panel review). Extended with proposed sequential `sandbox-run/v1` queue-batch runner ([Decision 0083](knowledge/decisions/0083-sequential-sandbox-queue-batch-runner.md)). Extends [avd-benchmark-v2-spec.md](avd-benchmark-v2-spec.md) and aligns with [federalavd-cli-harness-spec.md](federalavd-cli-harness-spec.md), [Decision 0052](knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md), and [Decision 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md).
+Status: accepted (2026-12-25, [Decision 0066](knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md); red-teamed read-only via internal 3-lens review + independent cross-family review; all findings folded; cross-cloud/EUC expansion boundaries hardened via multi-lab panel review). Extended with accepted sequential `sandbox-run/v1` queue-batch runner ([Decision 0083](knowledge/decisions/0083-sequential-sandbox-queue-batch-runner.md), 2026-12-30; Wave 1b implementation planned in `avd-benchmark`). Extends [avd-benchmark-v2-spec.md](avd-benchmark-v2-spec.md) and aligns with [federalavd-cli-harness-spec.md](federalavd-cli-harness-spec.md), [Decision 0052](knowledge/decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md), and [Decision 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md).
 
 > **Community research project. Use at your own risk. No warranty.**
 >
@@ -242,7 +242,7 @@ H_planned_ceiling  = (T_stop - L) + schedulerJitterHours                       p
 
 ### 3.6 Sequential Multi-Group Queue Execution (`sandbox-run/v1` Queue-Batch Runner)
 
-Proposed in [Decision 0083](knowledge/decisions/0083-sequential-sandbox-queue-batch-runner.md) to remove per-group manual copy-paste and artificial `$10` batch slicing when draining waiting `sandbox-run/v1` queues from a thin SHA-pinned private companion queue repository:
+Accepted in [Decision 0083](knowledge/decisions/0083-sequential-sandbox-queue-batch-runner.md) (Wave 1b implementation planned in `avd-benchmark`) to remove per-group manual copy-paste and artificial `$10` batch slicing when draining waiting `sandbox-run/v1` queues from a thin SHA-pinned private companion queue repository:
 
 - **CLI surface (sharing `AvdBenchmarkRunner.psm1`):**
   - `New-AvdSandboxQueueBatch.ps1`: Scans ready `sandbox-run/v1` items and pricing sidecars, groups items sharing a `deploymentKey`, resolves dependencies topologically (cycles fail closed by aborting), enforces caps and required `-GuardBackend`, and writes one immutable `sandbox-queue-batch/v1` manifest plus Markdown summary.
@@ -314,7 +314,7 @@ Draft 2020-12 schema with `additionalProperties: false` on every object:
 
 ### `sandbox-queue-batch/v1` and `closeout-manifest/v1` Key Fields
 
-Distinct from `benchmark-batch/v1` and `sutEstimateDigest`, these Draft 2020-12 contracts (`additionalProperties: false` on every object) govern sequential `sandbox-run/v1` queue draining (§3.6, proposed [Decision 0083](knowledge/decisions/0083-sequential-sandbox-queue-batch-runner.md)):
+Distinct from `benchmark-batch/v1` and `sutEstimateDigest`, these Draft 2020-12 contracts (`additionalProperties: false` on every object) govern sequential `sandbox-run/v1` queue draining (§3.6, [Decision 0083](knowledge/decisions/0083-sequential-sandbox-queue-batch-runner.md), planned Wave 1b):
 
 | Contract / Field | Type / Constraint | Purpose |
 | --- | --- | --- |
@@ -456,7 +456,7 @@ avd-benchmark/
 ### Delivery Sequence
 
 1. **Wave 1 (`$0` offline build):** Schemas, `AvdBenchmarkRunner.psm1`, dual-mode batch scripts, hardened `entrypoint.sh`, `infra/guard/` Bicep (with Policy `Deny` for single-sub), Layer 3/4 runbooks, `Invoke-FederalAvdDeploy.ps1` chaining wrapper, `reusable-hygiene.yml` wiring, and offline Pester tests.
-2. **Wave 1b (`$0` offline build, proposed [Decision 0083](knowledge/decisions/0083-sequential-sandbox-queue-batch-runner.md)):** Canonical `sandbox-run/v1`, `sandbox-queue-batch/v1`, and `closeout-manifest/v1` Draft 2020-12 schemas, `GuardBackendAdapter.psm1` (`avdbm | avdlz`), `New-`/`Approve-`/`Invoke-AvdSandboxQueueBatch.ps1`, topological DAG planner, `batchClaim`/checkpointed `-Resume`, and `AvdSandboxQueueBatch.Tests.ps1`.
+2. **Wave 1b (`$0` offline build, accepted [Decision 0083](knowledge/decisions/0083-sequential-sandbox-queue-batch-runner.md)):** Canonical `sandbox-run/v1`, `sandbox-queue-batch/v1`, and `closeout-manifest/v1` Draft 2020-12 schemas, `GuardBackendAdapter.psm1` (`avdbm | avdlz`), `New-`/`Approve-`/`Invoke-AvdSandboxQueueBatch.ps1`, topological DAG planner, `batchClaim`/checkpointed `-Resume`, and `AvdSandboxQueueBatch.Tests.ps1`.
 3. **Wave 1 (live acceptance, approval-gated with `go batch`):** Execute G1–G3 plus combined fault-injection probes (§8.2).
 4. **Wave 2 (`$0` offline build):** `infra/driver-vm/` bootstrap harness, `infra/sidecar-vm/` Bicep + `customData` + `mock_responder.py` unit tests, mTLS CA/enrollment scripts, automated-pool VM App packager, and allowlisted in-batch redactor wired to `euc-benchmark-run/v2` (and `C25 v2` gated on `avd-assess` `PINS.json`).
 5. **Wave 2 (Phase 3 pre-flight, approval-gated with `go batch`):** Execute the 8-item pre-flight gate from [avd-benchmark-v2-spec.md](avd-benchmark-v2-spec.md) §8 over `Azure/FederalAVD` `ExternalAttach`.

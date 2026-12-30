@@ -2,7 +2,7 @@
 title: "0083. Sequential sandbox queue-batch runner in avd-benchmark"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0083-sequential-sandbox-queue-batch-runner.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0083-sequential-sandbox-queue-batch-runner.md
 ---

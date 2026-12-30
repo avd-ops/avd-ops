@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: "2026-12-30"
 decision-makers:
   - owner
@@ -8,6 +8,7 @@ consulted:
   - external-cold-review
 informed:
   - contributors
+review: "2027-06-30"
 ---
 
 # 0083. Sequential sandbox queue-batch runner in avd-benchmark

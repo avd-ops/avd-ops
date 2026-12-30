@@ -102,5 +102,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0080](0080-adopter-azure-github-only-boundary.md) | Adopter Azure, Entra, and GitHub-only hosting boundary | Accepted |
 | [0081](0081-oss-cua-for-uat-architecture.md) | Adopt a two-lane OSS CUA architecture for Web and AVD Canary UAT | Proposed |
 | [0082](0082-intelligent-avd-monitoring-and-telemetry-triage.md) | Intelligent AVD monitoring and telemetry triage in avd-swarm | Proposed |
-| [0083](0083-sequential-sandbox-queue-batch-runner.md) | Sequential sandbox queue-batch runner in avd-benchmark | Proposed |
+| [0083](0083-sequential-sandbox-queue-batch-runner.md) | Sequential sandbox queue-batch runner in avd-benchmark | Accepted |
 <!-- END GENERATED: decision-index -->

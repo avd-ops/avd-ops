@@ -692,7 +692,7 @@
    "title": "0083. Sequential sandbox queue-batch runner in avd-benchmark",
    "url": "decisions/0083-sequential-sandbox-queue-batch-runner.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/README.md",
