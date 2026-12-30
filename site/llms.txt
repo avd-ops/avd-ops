@@ -183,11 +183,12 @@ Base URL: https://avd-ops.dev/
 - [0081. Adopt a two-lane OSS CUA architecture for Web and AVD Canary UAT](https://avd-ops.dev/docs/decisions/0081-oss-cua-for-uat-architecture.md): proposed
 - [0082. Intelligent AVD monitoring and telemetry triage in avd-swarm](https://avd-ops.dev/docs/decisions/0082-intelligent-avd-monitoring-and-telemetry-triage.md): proposed
 - [0083. Sequential sandbox queue-batch runner in avd-benchmark](https://avd-ops.dev/docs/decisions/0083-sequential-sandbox-queue-batch-runner.md): accepted
+- [0084. Consolidate avd-ops to a three-active-repo core, archive vault, and component tags](https://avd-ops.dev/docs/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md): accepted
 
 ## Related knowledge bases
 
 - [AVD](https://github.com/avd-ops/avd-second-brain/tree/main/docs/knowledge): Desktop DevOps intelligence across Azure Virtual Desktop, Windows 365 and Microsoft Intune (assess, inventory, deploy, operate), and the memory layer behind avd-swarm. Source of truth for: Azure Virtual Desktop platform; Windows 365 Cloud PCs; Intune policy-as-code and assignment filters; FSLogix; session host and Cloud PC images; the AVD landing zone and its operations; the contracts between the AVD repos
-- [Liquidware](https://github.com/nickprignano/liquidware-ninja/tree/main/docs/knowledge): Liquidware products across virtual and physical desktops (Stratusphere UX, ProfileUnity, FlexApp, CommandCTRL). Source of truth for: Liquidware products (Stratusphere UX, ProfileUnity, FlexApp, CommandCTRL); the Stratusphere API and SpotCheck methodology; how they fit with AVD, Citrix, Horizon and FSLogix, and the avd-liquidware toolkit
+- [Liquidware](https://github.com/nickprignano/liquidware-ninja/tree/main/docs/knowledge): Liquidware products across virtual and physical desktops (Stratusphere UX, ProfileUnity, FlexApp, CommandCTRL). Source of truth for: Liquidware products (Stratusphere UX, ProfileUnity, FlexApp, CommandCTRL); the Stratusphere API and SpotCheck methodology; how they fit with AVD, Citrix, Horizon and FSLogix, and the lw-automation toolkit
 
 ## Optional
 

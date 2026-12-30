@@ -58,7 +58,7 @@ They are the same idea at different points of one lifecycle: **assess → invent
 | Stage | Repo (sensor or runtime) | Feeds the brain | Reads from the brain |
 |---|---|---|---|
 | Assess and design | Assessment producers (`avd-assess`, `avd-migrate`) | Engagement harvests; sizing evidence; the forensic facts tier for performance and sizing (C12); target-state manifests for the landing zone (C14), harvested as buckets only; lessons | Catalog, rules, calibration (pinned by commit); the fact register (C15) |
-| Instrument | [avd-liquidware](https://github.com/avd-ops/avd-liquidware) (the Stratusphere UX appliances and Connector ID Key rollout; the optional ProfileUnity tier) | Lessons; `liquidware.*` facts once built (proposed in C15) | Its block of the manifest (C14), later |
+| Instrument | [avd-liquidware](https://github.com/nickprignano/lw-automation) (the Stratusphere UX appliances and Connector ID Key rollout; the optional ProfileUnity tier) | Lessons; `liquidware.*` facts once built (proposed in C15) | Its block of the manifest (C14), later |
 | Inventory and validate | avd-current-state | Evidence packages into a customer vault (C1); the redacted facts snapshot the brain's agents read (C11) | The fact register (C15), for its manifest coverage line |
 | Deploy | avd-landing-zone | Lessons and decisions | Workload tiers and calibration for its sizing defaults; catalog for the image pipeline; approved manifests (C14) through its reader |
 | Operate | avd-landing-zone (operations brain, [spec](operations-spec.md)) | Sizing evidence from day-2 baselines; episodes that became lessons | The same, plus shared runbooks |

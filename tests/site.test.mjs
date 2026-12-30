@@ -474,7 +474,7 @@ test('lifecycle.json cross-validates against repos.json, ADRs, and ADR 0071 bott
   const reposDoc = JSON.parse(read('repos.json'));
   const lcDoc = JSON.parse(read('lifecycle.json'));
   assert.equal(lcDoc.schema, 'avd-ops-lifecycle/v1');
-  assert.ok(Array.isArray(lcDoc.repos) && lcDoc.repos.length >= 14);
+  assert.ok(Array.isArray(lcDoc.repos) && lcDoc.repos.length >= 13);
 
   const lcByName = new Map(lcDoc.repos.map((e) => [e.name, e]));
   assert.equal(lcByName.size, lcDoc.repos.length, 'lifecycle.json repo names are unique');

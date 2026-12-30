@@ -5,5 +5,4 @@ avd-ops/avd-current-state
 avd-ops/avd-assess
 avd-ops/avd-second-brain
 avd-ops/avd-swarm
-avd-ops/avd-liquidware
 avd-ops/avd-ops
