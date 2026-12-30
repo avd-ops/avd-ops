@@ -357,6 +357,42 @@ figure.flows{margin:var(--space-4) 0 0}
 .security .tbl th[scope="row"]{font-weight:400;color:var(--fg)} .security .tbl td[data-label="Repo"]{white-space:nowrap}
 .security .tbl td[data-label="Evidence"]{min-width:15rem} .security .ev .mono{overflow-wrap:anywhere}
 @media (max-width:44rem){.security .tbl td[data-label="Evidence"]{min-width:0} .security .tbl th[scope="row"]{font-weight:600}}
+.security .tr-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:var(--space-2) var(--space-4);margin:var(--space-3) 0 var(--space-4)}
+.security .tr-meta>div{display:grid;gap:.15rem;min-width:0}
+.security .tr-meta dt{font:600 var(--fs-xs) var(--mono);color:var(--muted)}
+.security .tr-meta dd{margin:0;font-size:var(--fs-sm);overflow-wrap:anywhere}
+.security .tr-hash{font-size:var(--fs-xs)}
+.security .tr-list{display:grid;gap:var(--space-4);margin-top:var(--space-3)}
+.security .tr-card{display:grid;gap:var(--space-3);scroll-margin-top:calc(var(--bar) + var(--space-3))}
+.security .tr-head{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:baseline}
+.security .tr-id{font-weight:700;font-size:var(--fs-sm);color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:var(--radius-xs);padding:.1rem var(--space-2)}
+.security .tr-head h3{margin:0;flex:1 1 18rem;font-size:var(--fs-md)}
+.security .tr-badges{display:flex;flex-wrap:wrap;gap:.35rem}
+.security .tr-badges .chip{font:500 var(--fs-xs) var(--mono);border:1px solid var(--line);border-radius:var(--pill);padding:.1rem var(--space-2);color:var(--muted);background:var(--sunken)}
+.security .tr-tags{margin:0;font-size:var(--fs-sm);color:var(--muted);overflow-wrap:anywhere}
+.security .tr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
+@media (max-width:52rem){.security .tr-grid{grid-template-columns:minmax(0,1fr)}}
+.security .tr-pane{background:var(--sunken);border:1px solid var(--hairline);border-radius:var(--radius-sm);padding:var(--space-3);display:grid;gap:var(--space-2);align-content:start;min-width:0}
+.security .tr-pane h4,.security .tr-ev h4{margin:0;font:600 var(--fs-xs) var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.security .tr-cloud-tbl{width:100%;font-size:var(--fs-sm)}
+.security .tr-cloud-tbl th,.security .tr-cloud-tbl td{padding:.35rem .45rem;vertical-align:top;white-space:normal}
+.security .tr-cloud-tbl th[scope="row"]{font-weight:600;color:var(--fg)}
+.security .tr-pill{display:inline-block;font:600 var(--fs-xs) var(--mono);padding:.1rem .45rem;border-radius:var(--radius-xs);white-space:nowrap}
+.security .tr-par-doc,.security .tr-pf-lab{background:var(--good-soft);color:var(--good)}
+.security .tr-par-ver,.security .tr-pf-static{background:var(--info-soft);color:var(--info)}
+.security .tr-par-part,.security .tr-par-unsup{background:var(--caution-soft);color:var(--caution)}
+.security .tr-par-unk,.security .tr-par-na,.security .tr-pf-none{background:var(--surface);color:var(--muted);border:1px solid var(--line)}
+.security .tr-pf-detail{display:block;font-size:var(--fs-xs);color:var(--muted);margin-top:.15rem;overflow-wrap:anywhere}
+.security .tr-list-compact{margin:0;padding-left:1.1rem;display:grid;gap:.35rem;font-size:var(--fs-sm);overflow-wrap:anywhere}
+.security .tr-ctrl-meta{color:var(--muted)}
+.security .tr-ac{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);padding-top:var(--space-2);border-top:1px solid var(--hairline)}
+@media (max-width:38rem){.security .tr-ac{grid-template-columns:minmax(0,1fr)}}
+.security .tr-kv{margin:.25rem 0 0;display:grid;gap:.2rem;font-size:var(--fs-xs)}
+.security .tr-kv>div{display:flex;flex-wrap:wrap;gap:.25rem .4rem;align-items:baseline}
+.security .tr-kv dt{font-weight:600;color:var(--muted)}
+.security .tr-kv dd{margin:0;overflow-wrap:anywhere}
+.security .tr-none,.security .tr-empty{margin:0;font-size:var(--fs-xs);color:var(--muted)}
+.security .tr-ev{display:grid;gap:var(--space-1);padding-top:var(--space-2);border-top:1px solid var(--hairline)}
 
 /* The owner's checklist (checklist.html): a progress bar, then numbered lines that say their state in words.
    Pills always carry a word; color only repeats it. */

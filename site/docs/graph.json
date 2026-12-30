@@ -2037,6 +2037,10 @@
   },
   {
    "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
+   "target": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md"
+  },
+  {
+   "source": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md",
    "target": "decisions/0040-serverless-avd-alz-alert-paging.md"
   },
   {

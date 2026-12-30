@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { syncFamilyReadme } from '../scripts/build-family-readme.mjs';
 import { DISCLAIMER } from '../scripts/site/disclaimer.mjs';
+import { buildSecurityHtml, validateHttpsNoUserinfoUrl } from '../scripts/site/build-security.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const walk = (d) => readdirSync(join(root, d)).flatMap((f) => (statSync(join(root, d, f)).isDirectory() ? walk(`${d}/${f}`) : [`${d}/${f}`]));
@@ -382,6 +383,65 @@ test('the security page renders avd-assess\'s security review map at its pin, an
   const sbom = JSON.parse(read('sbom.spdx.json'));
   assert.equal(sbom.spdxVersion, 'SPDX-2.3');
   assert.ok(Array.isArray(sbom.packages) && sbom.packages.length > 1);
+});
+
+test('the threat register matrix on site/security.html is SHA-256 locked and fails closed on unsafe evidence URLs', () => {
+  const threatLock = JSON.parse(read('site/data/threat-register.lock.json'));
+  assert.match(threatLock.commit, /^[0-9a-f]{40}$/, 'threat-register lock pins a full 40-char commit');
+  assert.match(threatLock.source, /^https:\/\/github\.com\/[\w-]+\/avd-assess$/, 'threat-register lock names avd-assess');
+  assert.equal(threatLock.path, 'threat-register.json', 'threat-register lock path');
+  const threatHash = createHash('sha256').update(readFileSync(join(root, 'site/data/threat-register.json'))).digest('hex');
+  assert.equal(threatHash, threatLock.sha256, 'site/data/threat-register.json matches the lock; copy it from avd-assess, never edit it');
+
+  const reg = JSON.parse(read('site/data/threat-register.json'));
+  assert.equal(reg.schema, 'avd-threat-register/v1');
+  assert.equal(reg.threats.length, 18);
+
+  const html = read('site/security.html');
+  assert.ok(html.includes('id="threat-register"'), 'threat-register section rendered');
+  assert.ok(html.includes(reg.version), 'c38Version rendered');
+  assert.ok(html.includes(threatLock.sha256), 'c38Sha256 rendered');
+  assert.ok(html.includes(reg.updated), 'updated date rendered');
+  assert.ok(html.includes(`${threatLock.source}/blob/${threatLock.commit}/threat-register.json`), 'pinned commit link rendered');
+  assert.ok(!/github\.com\/avd-ops\/avd-assess\/(blob|tree)\/main\//.test(html), 'no unpinned avd-assess link');
+  assert.doesNotMatch(html, /<pre\b/i, 'security.html has no <pre> blocks');
+
+  for (const t of reg.threats) {
+    assert.ok(html.includes(`id="tr-${t.id}"`), `${t.id} rendered`);
+    for (const profile of ['commercial', 'azure-usgov', 'm365-gcch', 'dod']) {
+      assert.ok(t.cloudParity[profile], `${t.id}: cloudParity.${profile}`);
+      assert.ok(t.proofByCloud[profile], `${t.id}: proofByCloud.${profile}`);
+    }
+    assert.equal(t.cloudParity.secretTopSecretNote, 'not publicly documented -- verify with Microsoft account team');
+  }
+  for (const label of ['Commercial', 'Azure US Gov', 'M365 GCC High', 'DoD', 'not_assessed', 'activeWaiverCount', 'expiredWaiverCount']) {
+    assert.ok(html.includes(label), `security.html includes ${label}`);
+  }
+
+  const mainHtml = (html.match(/<main id="main" class="security">[\s\S]*?<\/main>/) || [''])[0];
+  assert.ok(mainHtml.length > 0, 'main.security present');
+  for (const [tag] of mainHtml.matchAll(/<a\b[^>]*\bhref="https?:\/\/[^"]+"[^>]*>/gi)) {
+    assert.match(tag, /\brel="noopener noreferrer"/i, `external link missing rel="noopener noreferrer": ${tag}`);
+  }
+
+  // Fail-closed URL validation checks (dynamically assembled to avoid static literals).
+  const httpUrl = ['http', '://learn.microsoft.com/azure/virtual-desktop/'].join('');
+  const userinfoUrl = ['https://', 'reviewer', '@learn.microsoft.com/azure/virtual-desktop/'].join('');
+  const jsUrl = ['javascript', ':alert(1)'].join('');
+  assert.throws(() => validateHttpsNoUserinfoUrl(httpUrl, 'test-http'), /https:\/\//);
+  assert.throws(() => validateHttpsNoUserinfoUrl(userinfoUrl, 'test-userinfo'), /userinfo/);
+  assert.throws(() => validateHttpsNoUserinfoUrl(jsUrl, 'test-js'), /https:\/\//);
+  assert.equal(validateHttpsNoUserinfoUrl('https://learn.microsoft.com/azure/virtual-desktop/set-up-mfa', 'valid'), 'https://learn.microsoft.com/azure/virtual-desktop/set-up-mfa');
+
+  const map = JSON.parse(read('site/data/security-review.json'));
+  const lock = JSON.parse(read('site/data/security-review.lock.json'));
+  const badHttpReg = structuredClone(reg);
+  badHttpReg.threats[0].evidenceLinks[0].url = httpUrl;
+  assert.throws(() => buildSecurityHtml({ map, lock, threatRegister: badHttpReg, threatLock }), /https:\/\//);
+
+  const badUserinfoReg = structuredClone(reg);
+  badUserinfoReg.threats[0].evidenceLinks[0].url = userinfoUrl;
+  assert.throws(() => buildSecurityHtml({ map, lock, threatRegister: badUserinfoReg, threatLock }), /userinfo/);
 });
 
 test('repos.json lists every public repo with a docs page, and every page links its repo', () => {
