@@ -388,6 +388,9 @@
     <loc>https://avd-ops.dev/docs/decisions/0080-adopter-azure-github-only-boundary.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/docs/decisions/0081-intelligent-avd-monitoring-and-telemetry-triage.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/docs/decisions/</loc>
   </url>
   <url>

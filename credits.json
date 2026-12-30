@@ -169,6 +169,17 @@
       ]
     },
     {
+      "name": "Application Insights Workbooks (AVD Insights)",
+      "url": "https://github.com/microsoft/Application-Insights-Workbooks",
+      "license": "MIT",
+      "job": "Canonical AVD Insights workbook KQL definitions referenced by avd-assess and targeted for parameterized ports into avd-swarm (ADR 0081)",
+      "in": [
+        "avd-ops",
+        "avd-assess",
+        "avd-swarm"
+      ]
+    },
+    {
       "name": "Azure Sentinel",
       "url": "https://github.com/Azure/Azure-Sentinel",
       "license": "MIT",
