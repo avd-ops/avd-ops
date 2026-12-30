@@ -58,7 +58,7 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
    py -3 scripts/ops/pr_review_gate.py resolve --repo avd-ops/avd-ops --thread-id <PRRT_...> --reply "<evidence-backed reply>"
    ```
 
-   Note that personal GitHub Copilot auto-review settings can trigger reviews even when `pr_review_gate.py request` is skipped. Re-run `py -3 scripts/ops/pr_review_gate.py triage --pr $prNum --repo avd-ops/avd-ops --no-poll` to confirm `0` unresolved threads and `mergeStateStatus: CLEAN` before handing off.
+   Note that personal GitHub Copilot auto-review settings and `github-advanced-security[bot]` code-scanning reviews can trigger inline threads even when `pr_review_gate.py request` is skipped. Re-run `py -3 scripts/ops/pr_review_gate.py triage --pr $prNum --repo avd-ops/<repo> --no-poll` and check `gh api 'repos/avd-ops/<repo>/code-scanning/alerts?ref=refs/pull/$prNum/merge'` to confirm `0` unresolved review threads (fix, justify in `.trivyignore.yaml`, or explicitly surface any open GHAS/security alerts) and `mergeStateStatus: CLEAN` before handing off.
 
    PRs touching `scripts/deploy/FederalAvdDeploy.psm1`, `scripts/deploy/probe-contract.json`, `site/deploy/*.json`, `tests/deploy/fixtures/deploy-checkpoint.valid.json`, `tests/azure-double/**`, or `.github/workflows/azure-double-spike.yml` automatically run the advisory `Azure Double Spike` wire check alongside `deploy-pester`.
 

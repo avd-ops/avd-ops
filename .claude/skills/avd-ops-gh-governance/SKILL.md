@@ -35,7 +35,7 @@ Dependabot bumps `.github/workflows/*.yml`, `package-lock.json`, or `requirement
 ### 3. Rulesets & repository settings (`rulesets`)
 
 - Keep audits read-only by default; change rulesets, auto-merge, or branch protection **only** on repos the owner explicitly approves.
-- Active public repos target: `allow_auto_merge`, `delete_branch_on_merge`, secret scanning + push protection, active default-branch ruleset, `v*` tag protection ruleset (ADR 0029), and labels `no-kb` and `handoff`.
+- Active public repos target: `allow_auto_merge`, `delete_branch_on_merge`, secret scanning + push protection, active default-branch ruleset (including `required_review_thread_resolution: true` and a `code_scanning` rule with `security_alerts_threshold: "high_or_higher"` / `alerts_threshold: "errors"`), `v*` tag protection ruleset (ADR 0029), and labels `no-kb` and `handoff`.
 - On **GitHub Free private repos**, rulesets, auto-merge, push protection, and Environment required reviewers are unavailable (ADR 0026).
 - On **GitHub Free orgs**, org-level rulesets (`orgs/<org>/rulesets`) return HTTP `403`. Apply repo-level ruleset `PUT`s strictly from a live `GET` baseline, preserving `require_extra_approval_for_unattributed_changes: true`, `bypass_actors: []`, and `integration_id: 15368` on Actions checks (see reference).
 
