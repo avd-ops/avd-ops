@@ -648,6 +648,11 @@
       "text": "Measured results from your own lab that agree or disagree with a baseline. Aggregates only, no names or IDs."
     },
     {
+      "title": "Score a synthetic estate (SME replication)",
+      "url": "https://github.com/avd-ops/avd-assess/issues/new?template=sme-replication.yml",
+      "text": "30-45 minute offline exercise ($0 Azure spend): score 20 checks on a synthetic estate using only public avd-assess docs so we can measure clarity and independent agreement."
+    },
+    {
       "title": "Suggest an expert to follow",
       "url": "https://github.com/avd-ops/avd-second-brain/issues/new?template=kb-source.yml",
       "text": "Someone who publishes deep, original work on AVD. They are scored by the same method as everyone else."
