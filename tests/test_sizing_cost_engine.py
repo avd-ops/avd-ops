@@ -65,6 +65,7 @@ from scripts.sizing_cost_engine import (
     verify_and_load_catalog,
 )
 from scripts.sizing_cost_engine.__main__ import main as cli_main
+from scripts.sizing_cost_engine.placement import _build_win365_candidate
 
 
 def _m(val: float, unit: str = "perHour", sem: str = "hourly") -> dict:
@@ -1146,6 +1147,58 @@ class TestPlacementAndHandoffs(unittest.TestCase):
         byo = build_byo_deployer_handoff("abc12345", "azure-local", {}, "commercial")
         self.assertEqual(byo["schema"], "byo-deployer-handoff/v1")
         self.assertTrue(any("DoNotDelete" in dep for dep in byo["teardownDependencies"]))
+
+    def test_win365_flex_shared_c26_fail_closed_gate(self) -> None:
+        # Commercial allows win365-flex-shared via vendored C26.
+        feasible_comm, elim_comm = stage1_eliminate_targets({}, cloud_env="commercial")
+        self.assertIn("win365-flex-shared", feasible_comm)
+        self.assertNotIn("win365-flex-shared-global-only", {e["ruleId"] for e in elim_comm})
+
+        # Non-commercial clouds eliminate win365-flex-shared and fail closed.
+        for env in ("gcc", "gcch", "dod", "ussec", "usnat"):
+            feasible, elim = stage1_eliminate_targets({}, cloud_env=env)
+            self.assertNotIn("win365-flex-shared", feasible, env)
+            self.assertIn("win365-flex-shared-global-only", {e["ruleId"] for e in elim}, env)
+
+        # False, "unknown", or missing C26 capability fails closed even in commercial.
+        for caps in (
+            {"win365FrontlineShared": False},
+            {"win365FrontlineShared": "unknown"},
+            {},
+        ):
+            feasible_c, elim_c = stage1_eliminate_targets(
+                {}, cloud_env="commercial", cloud_capabilities=caps
+            )
+            self.assertNotIn("win365-flex-shared", feasible_c)
+            self.assertIn("win365-flex-shared-global-only", {e["ruleId"] for e in elim_c})
+
+        # Candidate builder and handoff fail closed on gcch and non-True capability values.
+        for kwargs in (
+            {"cloud_env": "gcch", "gcc_topology": "gcc-fedramp"},
+            {"cloud_env": "commercial", "cloud_capabilities": {"win365FrontlineShared": False}},
+            {"cloud_env": "commercial", "cloud_capabilities": {"win365FrontlineShared": "unknown"}},
+        ):
+            with self.assertRaises(ValueError):
+                _build_win365_candidate(
+                    "win365-flex-shared",
+                    {"userCount": 20},
+                    {},
+                    cloud_env=kwargs["cloud_env"],
+                    gcc_topology=kwargs.get("gcc_topology", "gcc-fedramp"),
+                    cloud_capabilities=kwargs.get("cloud_capabilities"),
+                )
+            with self.assertRaises(ValueError):
+                build_win365_handoff("flex-shared", "4vcpu_16gb_128gb", user_count=20, **kwargs)
+
+        # Dedicated mode remains allowed in gcch.
+        ho_ded = build_win365_handoff(
+            "flex-dedicated",
+            "4vcpu_16gb_128gb",
+            user_count=30,
+            cloud_env="gcch",
+            network_mode="anc",
+        )
+        self.assertEqual(ho_ded["edition"], "flex-dedicated")
 
 
 class TestEndToEndAndCli(unittest.TestCase):

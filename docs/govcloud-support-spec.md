@@ -52,7 +52,7 @@ This specification defines how the 12 public repositories support **Azure US Gov
 | **AVD Private DNS Zones** | `privatelink.wvd.microsoft.com`, `privatelink-global.wvd.microsoft.com` | `privatelink.wvd.azure.us`, `privatelink-global.wvd.azure.us` | `avd-azure` (Bicep), `avd-current-state` validator |
 | **Azure Files & Key Vault Private DNS Zones** | `privatelink.file.core.windows.net`, `privatelink.vaultcore.azure.net` | `privatelink.file.core.usgovcloudapi.net`, `privatelink.vaultcore.usgovcloudapi.net` | `avd-azure` (Bicep), `avd-current-state` validator |
 | **SharePoint / OneDrive Admin Suffix** | `.sharepoint.com` | `.sharepoint.us` | `avd-m365`, `avd-current-state`, `redact.js` |
-| **Power Platform BAP Endpoint** | `https://api.bap.microsoft.com` | `https://gov.api.bap.microsoft.us` | `avd-power-platform`, `avd-current-state` |
+| **Power Platform BAP Endpoint** | `https://api.bap.microsoft.com` | `https://high.api.bap.microsoft.us` | `avd-power-platform`, `avd-current-state` |
 | **Dataverse Environment Suffix** | `.crm.dynamics.com` (and regional `.crm*.dynamics.com`) | `.crm9.dynamics.com` | `avd-power-platform`, `avd-current-state`, `redact.js` |
 | **Supported AVD Regions** | Commercial AVD regions (`eastus`, `eastus2`, `westus2`, `westus3`, `centralus`, etc.) | `usgovvirginia`, `usgovarizona`, `usgovtexas` | `avd-landing-zone`, `avd-azure`, `avd-current-state`, `avd-linecheck` |
 
@@ -65,9 +65,10 @@ Each cloud profile in `contracts/cloud-environments.json` carries a `capabilitie
   "bastionDeveloperSku": false,
   "bastionFallbackSku": "Basic",
   "win365Supported": true,
-  "win365MicrosoftHostedNetwork": false,
-  "win365RequiresAnc": true,
-  "win365FrontlineSupported": false,
+  "win365MicrosoftHostedNetwork": true,
+  "win365RequiresAnc": false,
+  "win365Frontline": true,
+  "win365FrontlineShared": false,
   "teamsVdiOptimizationModes": ["WebRtc", "SlimCoreAndWebRtc"],
   "teamsVdiDefaultMode": "WebRtc",
   "powerPlatformVnetInjectionRegions": [],
@@ -152,7 +153,7 @@ Each cloud profile in `contracts/cloud-environments.json` carries a `capabilitie
 2. **ITAR / CUI Settings Catalog Baseline (`complianceProfile == "itar-cui"`):**
    - Deploy and assign the `ITAR-CUI-SessionLockdown` Settings Catalog profile enforcing session-host FIPS algorithm policy, TLS 1.2+, disabled client clipboard/drive/printer/USB redirection, mandatory screen capture protection (`fEnableScreenCaptureProtection = 1`), and session watermarking alongside the standard `FSLogix` and `DefenderVdiExclusions` profiles.
 3. **Windows 365 Government Adaptation (`-IncludeWin365` in `usgov`):**
-   - Read `C26.capabilities`: in `usgov`, require an Azure Network Connection (`ANC`) linked to `azure-outputs.json` (refusing `MHN` in preflight with a clear message when `win365MicrosoftHostedNetwork == false`), and block Frontline provisioning mode if `win365FrontlineSupported == false`.
+   - Read `C26.capabilities`: in `usgov`, enforce `win365RequiresAnc` strictly (`$val -ne $false`), honor `win365MicrosoftHostedNetwork` (refusing `MHN` when `$val -ne $true`), allow Frontline Dedicated only when `win365Frontline -eq $true`, and fail closed on Frontline Shared unless `win365FrontlineShared -eq $true` (both `false` and `"unknown"` block `frontlineShared`).
    - Stamp `"cloud": "commercial" | "usgov"` in `intune-manifest.json` and `intune-run-manifest.json`.
 
 ### 3.7 `avd-m365` (Greenfield M365, OneDrive KFM & Teams VDI Control Plane)
@@ -165,7 +166,7 @@ Each cloud profile in `contracts/cloud-environments.json` carries a `capabilitie
 ### 3.8 `avd-power-platform` (Power Platform & Power Automate Control Plane)
 
 1. **US Gov High BAP, Dataverse & PAC CLI (`Deploy-AvdPowerPlatform.ps1`, `Remove-AvdPowerPlatform.ps1`):**
-   - When `cloud == "usgov"`, authenticate `pac` with `--cloud UsGovHigh`, acquire BAP tokens for `https://gov.api.bap.microsoft.us`, and target Dataverse `*.crm9.dynamics.com` endpoints from `C26`.
+   - When `cloud == "usgov"`, authenticate `pac` with `--cloud UsGovHigh`, acquire BAP tokens for `https://high.api.bap.microsoft.us`, and target Dataverse `*.crm9.dynamics.com` endpoints from `C26`.
 2. **Graceful Parity Handling for VNet Enterprise Policies:**
    - Check `C26.capabilities.powerPlatformVnetInjectionRegions` before deploying `Microsoft.PowerPlatform/enterprisePolicies`. If the target `usgov*` region does not support Power Platform VNet injection, skip the Bicep enterprise policy resource, record `"enterprisePolicy": { "status": "skipped", "reason": "unsupported-in-usgov" }` in `power-platform-manifest.json`, and still deploy the GCC High environment and strict DLP policy cleanly.
 
@@ -183,7 +184,7 @@ Each cloud profile in `contracts/cloud-environments.json` carries a `capabilitie
 1. **`avd-second-brain` & `avd-swarm`:**
    - Propagate `"cloud": "commercial" | "usgov"` through `C9` (`avd-playbook-proposal/v1`), `C10` (`avd-playbook-outcome/v1`), and `C18` (`avd-environment-record/v1`).
    - `avd-swarm`'s governance gate verifies that the target estate's `"cloud"` in `C18` matches the approved `C9` plan and the runner's OIDC Azure/Graph cloud environment before issuing any token.
-   - `avd-second-brain` workload placement rules respect `C26` capability flags (for example, never recommending Windows 365 Frontline or MHN in a `usgov` estate while `C26` marks them unsupported).
+   - `avd-second-brain` workload placement rules respect `C26` capability flags (for example, never recommending Windows 365 Frontline Shared in a `usgov` estate while `C26` sets `win365FrontlineShared: false`).
 2. **`avd-linecheck`:**
    - Align the existing `avd-gov` pack (`site/packs/avd-gov.json`) with `C26` (`contracts/cloud-environments.json`) at the pinned `avd-assess` commit so the end-user portal, deployment portal, and `avd-current-state` read one US Gov endpoint list.
 

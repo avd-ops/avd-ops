@@ -106,8 +106,9 @@ This specification hardens [`avd-assess`](knowledge/repos/avd-assess.md) as the 
 | `C26` Field (`cloud-environments.json`) | `commercial` | `usgov` | Semantic Class | `evidence.py` Key / Rule |
 |---|---|---|---|---|
 | `capabilities.win365Supported` *(new additive)* | `true` | `true` | Availability | `win365Supported`; `unknown` blocks dependent writes. |
-| `capabilities.win365RequiresAnc` *(new additive)* | `false` | `true` | Requirement | `win365RequiresAnc`; `unknown` **never** defaults to `false` (blocks writes needing ANC-free assumption). |
-| `capabilities.win365Frontline` | `true` | `false` | Availability | `win365FrontlineSupported`; `unknown` blocks dependent writes. |
+| `capabilities.win365RequiresAnc` *(new additive)* | `false` | `false` | Requirement | `win365RequiresAnc`; `unknown` **never** defaults to `false` (blocks writes needing ANC-free assumption). |
+| `capabilities.win365Frontline` | `true` | `true` | Availability | `win365Frontline` (Dedicated mode); `unknown` blocks dependent writes. |
+| `capabilities.win365FrontlineShared` *(optional)* | `true` | `false` | Availability | `win365FrontlineShared` (Shared mode, Global Cloud only); `false`, `unknown`, or missing fails closed. |
 | `capabilities.entraKerberosAzureFiles` | `true` | `true` | Availability | New gate check; `unknown` blocks dependent writes. |
 | `armEndpoint` | `https://management.azure.com` | `https://management.usgovcloudapi.net` | Endpoint | `resourceManager` (exact string). |
 | `entraEnvironment` | `Global` | `USGov` | Environment | `mgGraphEnvironment` (exact string). |
