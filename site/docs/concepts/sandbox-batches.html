@@ -51,7 +51,8 @@ The repo that runs a test owns its steps, and the rules it builds on are the fam
 <a href="https://github.com/avd-ops/avd-landing-zone/blob/master/build/decisions/0020-sandbox-runs-in-the-package.md">decision 0020</a>.
 For benchmark and <code>Azure/FederalAVD</code> lab runs, those legacy scripts are superseded by
 <a href="../repos/avd-benchmark.html">avd-benchmark</a>&#39;s two-tier Sandbox Runner and Fleet Kit
-(<a href="../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.html">decision 0066</a>), enforced via the org lifecycle registry (<a href="../decisions/0071-org-repo-lifecycle-and-supersession-enforcement.html">decision 0071</a>).</p>
+(<a href="../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.html">decision 0066</a>), enforced via the org lifecycle registry (<a href="../decisions/0071-org-repo-lifecycle-and-supersession-enforcement.html">decision 0071</a>).
+Accepted <a href="../decisions/0083-sequential-sandbox-queue-batch-runner.html">decision 0083</a> (pending <code>avd-benchmark</code> Wave 1b implementation) extends <code>avd-benchmark</code>&#39;s runner kit to pack and execute all feasible waiting <code>sandbox-run/v1</code> groups sequentially in one invocation under one exact upfront <code>go batch</code> approval.</p>
 </details>
 </section>
 <section class="screen" id="the-shape">
@@ -69,7 +70,7 @@ what must survive, tear down, and leave evidence.</p>
 <li><strong>Run class and tenant isolation:</strong> Classify the run as zero-spend (read-only or free checks with no infra provisioning), control-plane smoke (no VMs), minimal AVD lab, or multi-plane. Treat a subscription as a management and billing boundary, never a tenant isolation boundary -- any test mutating Entra ID or Tenant Root RBAC requires a dedicated sandbox tenant (or stays read-only with synthetic IDs).</li>
 <li><strong>Reuse and live quota/pricing grounding:</strong> Check active reusable deployments first (never piggyback parked items), then query live regional vCPU quota and retail pricing meters instead of assuming popular VM SKUs have headroom.</li>
 <li><strong>Proving contract and runtime matrix:</strong> Pin an immutable source commit or release tag, name the exact <a href="../repos/avd-assess.html">avd-assess</a> claims or contracts to verify, pair positive checks with negative safety guards (zero leak findings, <code>-DiscardLastCopy</code> refusal, synthetic ID redaction), and scope the runtime matrix explicitly (local PowerShell 7 default, adding Windows PowerShell 5.1 or Cloud Shell only when adopter parity is in scope).</li>
-<li><strong>Worst-case deadline ceiling and prerequisites:</strong> Price the approval ceiling against the full deadline window (<code>rate x ceil(hours x 1.5) + fixed</code>) rather than expected runtime, and label prerequisite licensing or alert stacks (<code>Included</code>, <code>Free</code>, <code>Metered</code>, <code>Conditional</code>, or <code>Paid-only</code>).</li>
+<li><strong>Worst-case deadline ceiling and prerequisites:</strong> Price the approval ceiling against the full planned timeout ceiling (<code>H_planned_ceiling</code> in <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/sandbox-runner-kit-spec.md">sandbox-runner-kit-spec.md</a> <code>§3.4</code>: <code>deadlineHours = round(1.5 x hours, 2)</code> plus teardown, kill-grace, and scheduler-jitter headroom, plus fixed, runner, and overrun meters) rather than expected runtime, and label prerequisite licensing or alert stacks (<code>Included</code>, <code>Free</code>, <code>Metered</code>, <code>Conditional</code>, or <code>Paid-only</code>).</li>
 <li><strong>SOC deconfliction and teardown fallback:</strong> Notify security operators before broad read-only enumerators run (treat canary tags as metadata, not an enforceable third-party boundary), and prepare a synchronous Azure CLI teardown fallback alongside script teardown so missing local modules never delay stopping billed meters.</li>
 </ol>
 <div class="tbl"><table class="stacked">
@@ -127,9 +128,10 @@ Field">Teardown and closeout targets</td>
 <ul>
 <li><strong>Source</strong>, pinned to a commit, so what was approved is what runs.</li>
 <li><strong>Deployment key</strong>: which deployment it needs. Items with the same key can share one deployment.</li>
-<li><strong>Attended or unattended.</strong> An attended item needs a person in Cloud Shell, for example for a
-device code or a typed confirmation. An unattended item runs in CI with a federated identity (no
-stored secrets).</li>
+<li><strong>Attended or unattended.</strong> An attended item needs a person in Cloud Shell or local PowerShell 7,
+for example for a device code or a typed confirmation. An unattended item runs in CI with a
+federated identity (no stored secrets).</li>
+<li><strong>Sequential mode (<code>sequentialMode</code>, optional, accepted in <a href="../decisions/0083-sequential-sandbox-queue-batch-runner.html">decision 0083</a>).</strong> Pending <code>avd-benchmark</code> Wave 1b implementation, separates manual-priced scripts (<code>pricingSource: &quot;manual&quot;</code>) from truly interactive prompts or multi-day soak runs: <code>auto</code>, <code>interactive</code> (fail-closed default when omitted), or <code>soak</code>. Under decision 0083 (planned Wave 1b), local PowerShell 7 runs eligible <code>auto</code> items sequentially (including manual-priced items); CI/Detached runs only <code>unattended: true</code>, <code>sequentialMode: &quot;auto&quot;</code>, and <code>pricingSource != &quot;manual&quot;</code>.</li>
 <li><strong>Rate and hours</strong>: the hourly cost of what it deploys, and how long it holds it.</li>
 <li><strong>Keep</strong>: the paths whose output must survive teardown.</li>
 <li><strong>Depends on</strong>: items or merges that must land first.</li>
@@ -144,10 +146,8 @@ stored secrets).</li>
 <p>A builder reads the ready items and:</p>
 <ul>
 <li>groups items that can share one deployment, so one deploy serves several tests;</li>
-<li>prices each group from its highest hourly rate times its hours, plus fixed costs, and adds them
-up to a batch total;</li>
-<li>checks the total against a per-batch cap, and the month&#39;s actual spend against a monthly cap,
-before anyone is asked;</li>
+<li>under accepted <a href="../decisions/0083-sequential-sandbox-queue-batch-runner.html">decision 0083</a> (planned Wave 1b), resolves numeric <code>dependsOn</code> entries against both completed items (<code>queue/done/</code>) and earlier <code>auto</code> items in the same sequential manifest (topological sort; cycles fail closed), breaking ties in queue-number order (or dependency-aware cheapest-first when opted in);</li>
+<li>prices each group at its worst-case planned ceiling (<code>approvedCeilingUsd</code> covering <code>H_planned_ceiling</code>, fixed, runner, and overrun meters in <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/sandbox-runner-kit-spec.md">sandbox-runner-kit-spec.md</a> <code>§3.4</code> and <code>§4</code>; <code>estimateUsd</code> stays informational). Under decision 0083 (planned Wave 1b), packs all feasible ready groups into one sequential manifest bounded by per-group <code>RunCap</code> (<code>$10</code> default, enforced on <code>approvedCeilingUsd</code>) and <code>SessionCap</code> (defaulting to <code>T+3d</code>-aware <code>monthlyRemainingUsd</code>; explicit <code>-SessionCap</code> recommended) instead of slicing at <code>$10</code>, checking settled month-to-date spend plus unbilled last-72h run-store reservations before anyone is asked;</li>
 <li>writes the batch as one file with a stable hash.</li>
 </ul>
 </details>
@@ -172,13 +172,11 @@ price) voids it, and the batch is built and approved again.</li>
 
 <details class="more"><summary>More</summary>
 <ul>
-<li>Groups that use the same resource names run in sequence, with teardown evidence between them.
-Otherwise the second deploy collides with the first one&#39;s leftovers.</li>
-<li>Each group starts with a read-only health check (permissions, leftovers from an earlier run, the
-run store, the caps), and the runner checks the cost gate again. It stops on leftovers, a missed
-deadline or the monthly cap. Stopping is always safe, because nothing new is deployed.</li>
-<li>Before a group claims anything, it arms a deadline teardown on the run store, so a Cloud Shell
-that dies mid-run still leaves nothing billing (<a href="https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0026-runs-check-and-clean-before-they-spend.md">brain decision 0026</a>).</li>
+<li>Under accepted <a href="../decisions/0083-sequential-sandbox-queue-batch-runner.html">decision 0083</a> (planned Wave 1b), one runner invocation drains all approved groups sequentially in topological order, with verified Resource Graph and authoritative ARM teardown evidence between them. Otherwise the second deploy collides with the first one&#39;s leftovers.</li>
+<li>Planned Wave 1b exit codes: <code>exit 0</code> (passed, clean teardown) continues; <code>exit 3</code> (deploy/test failed, clean teardown, zero leftovers, run closed) continues to the next independent group and transitively skips descendants whose <code>dependsOn</code> includes the failed item; <code>exit 4</code> (clean pre-claim abort on cap exhaustion or expired approval, zero leftovers) stops cleanly; <code>exit 2</code> or any dirty state (leftovers, teardown error, unclosed run, deadline hit, auth refresh failure, reaper disarm failure, or missing keep-copy hash) hard-stops the entire sequential run immediately.</li>
+<li>Between consecutive groups (planned Wave 1b), the runner verifies zero open or leftover runs via bounded Resource Graph settle retries backed by authoritative ARM checks, refreshes Azure/OIDC sign-in when needed, re-checks <code>T+3d</code>-aware remaining monthly cap, and arms and disarms each group&#39;s deadline teardown independently (requiring an explicit <code>-GuardBackend avdbm|avdlz</code> flag with no implicit default until <code>aa-avdbm-runs</code> passes the live-reaper readiness gate; see
+<a href="https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0026-runs-check-and-clean-before-they-spend.md">brain decision 0026</a>).</li>
+<li>Under decision 0083 (planned Wave 1b), per-group checkpoints bound to <code>batchClaim</code> let operators re-run the same command with <code>-Resume</code> to skip cleanly closed groups, hard-stop on dirty or unverified state, and continue without silently re-deploying in-place.</li>
 </ul>
 </details>
 </section>
@@ -204,7 +202,7 @@ and hash-checked. A group that keeps private output refuses to run without a run
 <p>Each group leaves a record: estimate, actual cost once it settles, what ran at which commit, what
 was kept and where, and the teardown result. The landing zone&#39;s
 <a href="https://github.com/avd-ops/avd-landing-zone/blob/master/build/specs/run-recorder-spec.md">run recorder spec</a>
-defines the run record (contract C17).</p>
+defines the run record (contract C17). For sequential queue-batch runs (accepted <a href="../decisions/0083-sequential-sandbox-queue-batch-runner.html">decision 0083</a>, pending Wave 1b implementation), the runner will also emit a machine-readable <code>closeout-manifest/v1</code> file carrying <code>groupActualHours</code>, <code>estimatedAccruedUsd</code>, and residual dirty-state fields so a thin closeout helper can move verified passed items to <code>queue/done/</code> with single-line, pipe-free, redacted ASCII result summaries (blocking moves whenever <code>summaryOutcome</code> is <code>halted-dirty</code>) and open one consolidated closeout PR (never pushing to <code>main</code>).</p>
 </details>
 </section>
 <section class="screen" id="what-real-runs-taught">
@@ -224,8 +222,8 @@ results: rebase and retry before writing.</li>
 app role assignment instead.</li>
 </ul>
 </details>
-<details class="more linked"><summary>Linked from 11 pages</summary>
-<ul class="backlinks"><li><a href="digital-twin.html">Digital Twin</a></li><li><a href="glossary.html">Glossary</a></li><li><a href="../decisions/0019-multi-subscription-multi-tenant-lab-topology.html">0019. Multi-subscription and multi-tenant AVD lab topology</a></li><li><a href="../decisions/0031-digital-twin-architecture.html">0031. Contract-driven Digital Twin architecture</a></li><li><a href="../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.html">0066. Consolidate the sandbox runner and measurement fleet kit inside avd-benchmark</a></li><li><a href="../decisions/0071-org-repo-lifecycle-and-supersession-enforcement.html">0071. Enforce repository lifecycle, maintenance scopes, and supersession guardrails</a></li><li><a href="../decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.html">0079. AVD threat register, secure-by-default front door, threat radar, and governed swarm defense</a></li><li><a href="../getting-started/cloud-shell.html">Working from Cloud Shell</a></li><li><a href="../getting-started/multi-tenant-lab-bootstrap.html">Multi-tenant and multi-subscription lab bootstrap</a></li><li><a href="../getting-started/near-zero-security-validation.html">Near-zero security posture and detection validation</a></li><li><a href="../getting-started/shell-options.html">Cloud Shell and its alternatives</a></li></ul></details>
+<details class="more linked"><summary>Linked from 12 pages</summary>
+<ul class="backlinks"><li><a href="digital-twin.html">Digital Twin</a></li><li><a href="glossary.html">Glossary</a></li><li><a href="../decisions/0019-multi-subscription-multi-tenant-lab-topology.html">0019. Multi-subscription and multi-tenant AVD lab topology</a></li><li><a href="../decisions/0031-digital-twin-architecture.html">0031. Contract-driven Digital Twin architecture</a></li><li><a href="../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.html">0066. Consolidate the sandbox runner and measurement fleet kit inside avd-benchmark</a></li><li><a href="../decisions/0071-org-repo-lifecycle-and-supersession-enforcement.html">0071. Enforce repository lifecycle, maintenance scopes, and supersession guardrails</a></li><li><a href="../decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.html">0079. AVD threat register, secure-by-default front door, threat radar, and governed swarm defense</a></li><li><a href="../decisions/0083-sequential-sandbox-queue-batch-runner.html">0083. Sequential sandbox queue-batch runner in avd-benchmark</a></li><li><a href="../getting-started/cloud-shell.html">Working from Cloud Shell</a></li><li><a href="../getting-started/multi-tenant-lab-bootstrap.html">Multi-tenant and multi-subscription lab bootstrap</a></li><li><a href="../getting-started/near-zero-security-validation.html">Near-zero security posture and detection validation</a></li><li><a href="../getting-started/shell-options.html">Cloud Shell and its alternatives</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="rsi-fitness-contract.html" data-page="Estate fitness and outcome contract (C35)">Back</a><span class="where">Sandbox batches</span><a class="sc-next" href="secure-staff-ai-use-avd.html" data-page="Near-zero-cost controls for staff AI use in AVD">Next<span class="pg">: Near-zero-cost controls for staff AI use in AVD</span></a></div></nav>
 </article>

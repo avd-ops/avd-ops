@@ -1100,6 +1100,7 @@ The legacy scripts ship with avd-landing-zone and run from Cloud Shell alone: th
 For benchmark and `Azure/FederalAVD` lab runs, those legacy scripts are superseded by
 [avd-benchmark](../repos/avd-benchmark.md)'s two-tier Sandbox Runner and Fleet Kit
 ([decision 0066](../decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md)), enforced via the org lifecycle registry ([decision 0071](../decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md)).
+Accepted [decision 0083](../decisions/0083-sequential-sandbox-queue-batch-runner.md) (pending `avd-benchmark` Wave 1b implementation) extends `avd-benchmark`'s runner kit to pack and execute all feasible waiting `sandbox-run/v1` groups sequentially in one invocation under one exact upfront `go batch` approval.
 
 ## The shape
 
@@ -1115,7 +1116,7 @@ Use one pre-queue planning pass whenever a change needs live Azure proof so cost
 1. **Run class and tenant isolation:** Classify the run as zero-spend (read-only or free checks with no infra provisioning), control-plane smoke (no VMs), minimal AVD lab, or multi-plane. Treat a subscription as a management and billing boundary, never a tenant isolation boundary -- any test mutating Entra ID or Tenant Root RBAC requires a dedicated sandbox tenant (or stays read-only with synthetic IDs).
 2. **Reuse and live quota/pricing grounding:** Check active reusable deployments first (never piggyback parked items), then query live regional vCPU quota and retail pricing meters instead of assuming popular VM SKUs have headroom.
 3. **Proving contract and runtime matrix:** Pin an immutable source commit or release tag, name the exact [avd-assess](../repos/avd-assess.md) claims or contracts to verify, pair positive checks with negative safety guards (zero leak findings, `-DiscardLastCopy` refusal, synthetic ID redaction), and scope the runtime matrix explicitly (local PowerShell 7 default, adding Windows PowerShell 5.1 or Cloud Shell only when adopter parity is in scope).
-4. **Worst-case deadline ceiling and prerequisites:** Price the approval ceiling against the full deadline window (`rate x ceil(hours x 1.5) + fixed`) rather than expected runtime, and label prerequisite licensing or alert stacks (`Included`, `Free`, `Metered`, `Conditional`, or `Paid-only`).
+4. **Worst-case deadline ceiling and prerequisites:** Price the approval ceiling against the full planned timeout ceiling (`H_planned_ceiling` in [sandbox-runner-kit-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/sandbox-runner-kit-spec.md) `§3.4`: `deadlineHours = round(1.5 x hours, 2)` plus teardown, kill-grace, and scheduler-jitter headroom, plus fixed, runner, and overrun meters) rather than expected runtime, and label prerequisite licensing or alert stacks (`Included`, `Free`, `Metered`, `Conditional`, or `Paid-only`).
 5. **SOC deconfliction and teardown fallback:** Notify security operators before broad read-only enumerators run (treat canary tags as metadata, not an enforceable third-party boundary), and prepare a synchronous Azure CLI teardown fallback alongside script teardown so missing local modules never delay stopping billed meters.
 
 | Field | What to pin before queueing |
@@ -1135,9 +1136,10 @@ Each item is one test, written down before anything runs:
 
 - **Source**, pinned to a commit, so what was approved is what runs.
 - **Deployment key**: which deployment it needs. Items with the same key can share one deployment.
-- **Attended or unattended.** An attended item needs a person in Cloud Shell, for example for a
-  device code or a typed confirmation. An unattended item runs in CI with a federated identity (no
-  stored secrets).
+- **Attended or unattended.** An attended item needs a person in Cloud Shell or local PowerShell 7,
+  for example for a device code or a typed confirmation. An unattended item runs in CI with a
+  federated identity (no stored secrets).
+- **Sequential mode (`sequentialMode`, optional, accepted in [decision 0083](../decisions/0083-sequential-sandbox-queue-batch-runner.md)).** Pending `avd-benchmark` Wave 1b implementation, separates manual-priced scripts (`pricingSource: "manual"`) from truly interactive prompts or multi-day soak runs: `auto`, `interactive` (fail-closed default when omitted), or `soak`. Under decision 0083 (planned Wave 1b), local PowerShell 7 runs eligible `auto` items sequentially (including manual-priced items); CI/Detached runs only `unattended: true`, `sequentialMode: "auto"`, and `pricingSource != "manual"`.
 - **Rate and hours**: the hourly cost of what it deploys, and how long it holds it.
 - **Keep**: the paths whose output must survive teardown.
 - **Depends on**: items or merges that must land first.
@@ -1149,10 +1151,8 @@ A builder groups the tests that can share a deployment, prices them, and checks 
 A builder reads the ready items and:
 
 - groups items that can share one deployment, so one deploy serves several tests;
-- prices each group from its highest hourly rate times its hours, plus fixed costs, and adds them
-  up to a batch total;
-- checks the total against a per-batch cap, and the month's actual spend against a monthly cap,
-  before anyone is asked;
+- under accepted [decision 0083](../decisions/0083-sequential-sandbox-queue-batch-runner.md) (planned Wave 1b), resolves numeric `dependsOn` entries against both completed items (`queue/done/`) and earlier `auto` items in the same sequential manifest (topological sort; cycles fail closed), breaking ties in queue-number order (or dependency-aware cheapest-first when opted in);
+- prices each group at its worst-case planned ceiling (`approvedCeilingUsd` covering `H_planned_ceiling`, fixed, runner, and overrun meters in [sandbox-runner-kit-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/sandbox-runner-kit-spec.md) `§3.4` and `§4`; `estimateUsd` stays informational). Under decision 0083 (planned Wave 1b), packs all feasible ready groups into one sequential manifest bounded by per-group `RunCap` (`$10` default, enforced on `approvedCeilingUsd`) and `SessionCap` (defaulting to `T+3d`-aware `monthlyRemainingUsd`; explicit `-SessionCap` recommended) instead of slicing at `$10`, checking settled month-to-date spend plus unbilled last-72h run-store reservations before anyone is asked;
 - writes the batch as one file with a stable hash.
 
 ## 3. Approve once, at the exact total
@@ -1169,13 +1169,11 @@ A person types `go batch <id> $<total>`, exactly. A bare "go" is not an approval
 
 Groups that share resource names run in order, with teardown evidence between them.
 
-- Groups that use the same resource names run in sequence, with teardown evidence between them.
-  Otherwise the second deploy collides with the first one's leftovers.
-- Each group starts with a read-only health check (permissions, leftovers from an earlier run, the
-  run store, the caps), and the runner checks the cost gate again. It stops on leftovers, a missed
-  deadline or the monthly cap. Stopping is always safe, because nothing new is deployed.
-- Before a group claims anything, it arms a deadline teardown on the run store, so a Cloud Shell
-  that dies mid-run still leaves nothing billing ([brain decision 0026](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0026-runs-check-and-clean-before-they-spend.md)).
+- Under accepted [decision 0083](../decisions/0083-sequential-sandbox-queue-batch-runner.md) (planned Wave 1b), one runner invocation drains all approved groups sequentially in topological order, with verified Resource Graph and authoritative ARM teardown evidence between them. Otherwise the second deploy collides with the first one's leftovers.
+- Planned Wave 1b exit codes: `exit 0` (passed, clean teardown) continues; `exit 3` (deploy/test failed, clean teardown, zero leftovers, run closed) continues to the next independent group and transitively skips descendants whose `dependsOn` includes the failed item; `exit 4` (clean pre-claim abort on cap exhaustion or expired approval, zero leftovers) stops cleanly; `exit 2` or any dirty state (leftovers, teardown error, unclosed run, deadline hit, auth refresh failure, reaper disarm failure, or missing keep-copy hash) hard-stops the entire sequential run immediately.
+- Between consecutive groups (planned Wave 1b), the runner verifies zero open or leftover runs via bounded Resource Graph settle retries backed by authoritative ARM checks, refreshes Azure/OIDC sign-in when needed, re-checks `T+3d`-aware remaining monthly cap, and arms and disarms each group's deadline teardown independently (requiring an explicit `-GuardBackend avdbm|avdlz` flag with no implicit default until `aa-avdbm-runs` passes the live-reaper readiness gate; see
+  [brain decision 0026](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0026-runs-check-and-clean-before-they-spend.md)).
+- Under decision 0083 (planned Wave 1b), per-group checkpoints bound to `batchClaim` let operators re-run the same command with `-Resume` to skip cleanly closed groups, hard-stop on dirty or unverified state, and continue without silently re-deploying in-place.
 
 ## 5. Keep, then tear down
 
@@ -1194,7 +1192,7 @@ Each group leaves a record: the estimate, the actual cost, what ran, what was ke
 Each group leaves a record: estimate, actual cost once it settles, what ran at which commit, what
 was kept and where, and the teardown result. The landing zone's
 [run recorder spec](https://github.com/avd-ops/avd-landing-zone/blob/master/build/specs/run-recorder-spec.md)
-defines the run record (contract C17).
+defines the run record (contract C17). For sequential queue-batch runs (accepted [decision 0083](../decisions/0083-sequential-sandbox-queue-batch-runner.md), pending Wave 1b implementation), the runner will also emit a machine-readable `closeout-manifest/v1` file carrying `groupActualHours`, `estimatedAccruedUsd`, and residual dirty-state fields so a thin closeout helper can move verified passed items to `queue/done/` with single-line, pipe-free, redacted ASCII result summaries (blocking moves whenever `summaryOutcome` is `halted-dirty`) and open one consolidated closeout PR (never pushing to `main`).
 
 ## What real runs taught
 
@@ -6112,7 +6110,7 @@ Companion specifications, affected repositories, and related architecture decisi
 - Companion specification: [docs/sandbox-runner-kit-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/sandbox-runner-kit-spec.md).
 - Related specifications: [docs/avd-benchmark-v2-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/avd-benchmark-v2-spec.md) and [docs/federalavd-cli-harness-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/federalavd-cli-harness-spec.md).
 - Related pages and repos: [avd-benchmark](../repos/avd-benchmark.md), [avd-landing-zone](../repos/avd-landing-zone.md), and [Sandbox batches](../concepts/sandbox-batches.md).
-- Related decisions: [0003](0003-the-family-ends-at-its-contracts.md), [0006](0006-run-anywhere.md), [0041](0041-platform-agnostic-dual-ended-benchmark.md), [0046](0046-centralized-script-and-report-guardrails.md), [0052](0052-prioritize-avd-benchmark-and-align-with-federalavd.md), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0055](0055-avd-workbench-single-pane-of-glass.md), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0059](0059-formal-validation-mathematics-and-reproducibility.md), [0060](0060-windows-user-digital-twin-workload-track.md), and [0064](0064-federalavd-paste-back-deploy-stepper.md).
+- Related decisions: [0003](0003-the-family-ends-at-its-contracts.md), [0006](0006-run-anywhere.md), [0041](0041-platform-agnostic-dual-ended-benchmark.md), [0046](0046-centralized-script-and-report-guardrails.md), [0052](0052-prioritize-avd-benchmark-and-align-with-federalavd.md), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0055](0055-avd-workbench-single-pane-of-glass.md), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0059](0059-formal-validation-mathematics-and-reproducibility.md), [0060](0060-windows-user-digital-twin-workload-track.md), [0064](0064-federalavd-paste-back-deploy-stepper.md), and [0083](0083-sequential-sandbox-queue-batch-runner.md).
 
 ---
 
@@ -7799,6 +7797,105 @@ Related ADRs, specs, prior-art records, and guardrails governing avd-swarm telem
 
 ---
 
+<!-- source: https://avd-ops.dev/docs/decisions/0083-sequential-sandbox-queue-batch-runner.md -->
+---
+title: "0083. Sequential sandbox queue-batch runner in avd-benchmark"
+summary: ""
+topic: "decisions"
+status: "accepted"
+canonical: https://avd-ops.dev/docs/decisions/0083-sequential-sandbox-queue-batch-runner.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0083-sequential-sandbox-queue-batch-runner.md
+---
+
+# 0083. Sequential sandbox queue-batch runner in avd-benchmark
+
+Run all feasible waiting `sandbox-run/v1` queue groups sequentially in one `avd-benchmark` manifest under one exact upfront `go batch` approval.
+
+## Context and Problem Statement
+
+Two legacy batching seams force operators to rebuild, re-approve, and paste per-group commands repeatedly to drain waiting sandbox runs.
+
+In the legacy batch runner shipped in `avd-landing-zone` (`active` under [Decision 0078](0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md), with legacy root `bicep/` and `site/portal/` frozen pending Wave 1 cleanup, and legacy batch scripts blocked by [Decision 0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md) `superseded_paths` and [Decision 0071](0071-org-repo-lifecycle-and-supersession-enforcement.md) Rule B in `lifecycle.json`), draining a waiting `sandbox-run/v1` queue hits two friction points:
+
+1. **Per-group execution friction:** Local operator runs print one copy-paste block per group (`G1`, `G2`, ...), even when multiple non-interactive groups can run back-to-back with verified teardown between them.
+2. **Artificial `$10` batch slicing:** A fixed `$10` batch cap leaves feasible ready items in a "left out" list, forcing repeated manual build, approve, run, and closeout PR cycles to clear a single queue. In addition, numeric `dependsOn` entries cannot chain waiting items within the same run, and `pricingSource: "manual"` items are grouped with truly interactive or multi-day soak runs.
+
+Meanwhile, `avd-benchmark`'s runner kit (`scripts/runner/`) already consolidates Wave 1 control-plane execution for `benchmark-batch/v1` manifests ([Decision 0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md)). How should the family run all feasible waiting `sandbox-run/v1` groups sequentially per invocation while preserving single-use approval, per-group spend and teardown isolation, honest spend framing, and maintenance-mode boundaries?
+
+## Prior Art and Upstream Validation
+
+Checked official workflow orchestrators, Azure managed lab services, and existing family scripts on 2026-12-30 before drafting options.
+
+| Source / Repo | License | Checked / Spec | Verdict | Impact on Design |
+| :--- | :--- | :--- | :--- | :--- |
+| GitHub Actions `concurrency` and sequential jobs ([docs](https://docs.github.com/actions/writing-workflows/choosing-what-your-workflow-does/control-the-concurrency-of-workflows-and-jobs)) | Proprietary (hosted) | Checked 2026-12-30 | Borrow Pattern | Reuse single concurrency group for CI runs; cannot execute local attended PowerShell 7 manual-priced items or Azure deadline reapers. |
+| Azure Deployment Environments / DevTest Labs ([docs](https://learn.microsoft.com/azure/deployment-environments/)) | Proprietary (Azure service) | Checked 2026-12-30 | Exclude | Requires standing control-plane/catalog setup and lacks a single-use `go batch` approval gate or Resource Graph leftover closeout. |
+| Terragrunt `run-all` DAG orchestration ([gruntwork-io/terragrunt](https://github.com/gruntwork-io/terragrunt)) | MIT (legacy) / MPL-2.0 (v0.68+) | Checked 2026-12-30 | Borrow Pattern | Reuse topological dependency ordering and skip-dependents-on-failure semantics; HCL-only and lacks PowerShell/Bicep `sandbox-run/v1` and reaper cascade. |
+| `avd-landing-zone` legacy batch scripts / `avd-benchmark` runner kit ([avd-ops/avd-benchmark](https://github.com/avd-ops/avd-benchmark)) | MIT | Checked 2026-12-30 | Supersede / Extend | Leave `avd-landing-zone` superseded paths untouched (`lifecycle.json`) and extend `avd-benchmark/scripts/runner/` under [Decision 0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md). |
+
+- **Why build:** No active permissive upstream combines `sandbox-run/v1` pricing sidecars, single-use `go batch` approval hashes, topological queue draining across local PowerShell 7 and CI, per-group Azure deadline reapers, and Resource Graph leftover verification.
+- **Re-check trigger:** Revisit if GitHub Actions or an official Microsoft lab harness adds local-plus-CI approval-bound spend manifests with automated teardown reapers, or after >30 days with a major runner scope pivot.
+
+## Considered Options
+
+Three hosting and orchestration options were evaluated.
+
+- **Option 1 -- Extend superseded `avd-landing-zone` batch scripts:** Violates [Decision 0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md) `superseded_paths` and [Decision 0071](0071-org-repo-lifecycle-and-supersession-enforcement.md) Rule B in `lifecycle.json` (`avd-landing-zone` is `active` under [Decision 0078](0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md), with legacy root `bicep/` and `site/portal/` frozen pending Wave 1 cleanup).
+- **Option 2 -- Build a private wrapper inside companion queue repositories:** Duplicates orchestration logic across private repositories instead of keeping them thin 40-character SHA-pinned callers ([private-companion-repo.md](https://github.com/avd-ops/avd-ops/blob/main/docs/private-companion-repo.md)).
+- **Option 3 -- Add a sequential `sandbox-run/v1` queue-batch runner in `avd-benchmark/scripts/runner/` (chosen):** Consolidates planning, approval, sequential execution, checkpointed resume, and closeout manifest generation inside `avd-benchmark`, with a transitional `-GuardBackend avdbm|avdlz` adapter and zero edits to `avd-landing-zone`.
+
+## Decision Outcome
+
+Chosen option: "Option 3 -- Add a sequential `sandbox-run/v1` queue-batch runner in `avd-benchmark/scripts/runner/` with thin SHA-pinned companion callers".
+
+Why: Extending `avd-benchmark/scripts/runner/` eliminates both manual batching seams in one place, respects `lifecycle.json` `superseded_paths` rules on `avd-landing-zone`, keeps private companion queue repositories thin, and preserves every spend, teardown, and approval safety boundary.
+
+1. **Full-queue sequential manifest (`sandbox-queue-batch/v1`):** Pack all feasible ready `sandbox-run/v1` items into one ordered sequential manifest and execute every included group back-to-back in one runner invocation, eliminating both per-group copy-paste and artificial `$10` batch slicing. For CI runs, cap each sequential batch at `maxSessionHours` (default `4` h) and `maxGroups` (default `6`) so hosted job timeouts and GitHub Free private-repo quotas (`2,000` Actions min/mo, `500 MB` artifact storage per [private-companion-repo.md](https://github.com/avd-ops/avd-ops/blob/main/docs/private-companion-repo.md)) do not interrupt a group mid-run. For `DetachedAci`, launch **one ephemeral container group per queued group** (isolated UAMI RBAC, per-group `runnerMaxUsd`, independent `T_kill < D_fire < T_stop < H_planned_ceiling`).
+2. **Ownership and supersession boundary:** `avd-benchmark/scripts/runner/` owns the new planner, approver, and runner scripts (`New-`, `Approve-`, `Invoke-AvdSandboxQueueBatch.ps1`) plus canonical public Draft 2020-12 schemas (`sandbox-run.schema.json`, `sandbox-queue-batch.schema.json`, `closeout-manifest.schema.json`). `avd-landing-zone` remains `active` under [Decision 0078](0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md), with its legacy batch scripts untouched under [Decision 0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md) `superseded_paths` and [Decision 0071](0071-org-repo-lifecycle-and-supersession-enforcement.md) Rule B. Private companion queue repositories remain thin callers pinned to a 40-character `avd-benchmark` commit SHA.
+3. **Caps, canonical ceiling formula, honest spend framing, and single upfront approval:** Remove the `$10` batch cap and default `SessionCap` to `monthlyRemainingUsd` (explicit `-SessionCap` is recommended over defaulting to the full remaining monthly cap), while retaining per-group `RunCap` (`$10` default, overridable via `-RunCap`) and `MonthlyCap` (`T+3d` billing settlement awareness). Define:
+   - Canonical worst-case ceiling per group (matching [docs/sandbox-runner-kit-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/sandbox-runner-kit-spec.md) `§3.4` and `§4`): `deadlineHours = round(1.5 * groupEstimatedHours, 2)`, `H_planned_ceiling = S (0.25) + deadlineHours + max(1.0, 0.5 * groupEstimatedHours) + 0.5 + 0.083 + 0.75`, and `approvedCeilingUsd = max(hourlyRateUsd) * H_planned_ceiling + sum(fixedCostUsd) + runnerMaxUsd + standingAndMonitoringOverrunUsd` across all required `§4` meters (ACI pull-to-stop, NAT Gateway, Private Endpoints/DNS, ACR, Automation overage beyond 500 free min/mo, standing guard Storage, `0.05 GB/day` Log Analytics `DailyCap` overrun risk, and `preserve-and-alert` disk contingency). Enforce `RunCap` against `approvedCeilingUsd`.
+   - `T+3d`-aware remaining cap: `monthlyRemainingUsd = monthlyCapUsd - (settledMonthToDateUsd + unbilledRunStoreReservationsLast72h + inSessionExecutedGroupCeilingsIncludingExit3)`.
+   - Over-`RunCap` groups stay excluded with explicit reasons unless `-RunCap` is raised. Require one exact upfront `go batch <id> $<totalCeilingUsd>` bound strictly to `totalCeilingUsd = sum(orderedGroups[].approvedCeilingUsd)` (formatted to two decimal places `$0.00`; keep `estimateUsd` informational; single-quote in PowerShell so `$` is not expanded) and the canonical manifest hash in a single-use, expiring `approval.json`. This remains an **estimate-and-approval gate plus bounded runtime timeouts and Resource Graph/ARM leftover close checks** -- never a real-time hard dollar kill switch. Each group still opens and closes its own isolated spend/inventory run and arms and disarms its own deadline teardown independently.
+4. **Execution surfaces, fail-closed `sequentialMode`, and least-privilege CI isolation:** Add an optional `sequentialMode` field on `sandbox-run/v1` (`"auto" | "interactive" | "soak"`), **failing closed to `"interactive"` when omitted** so unmigrated legacy items are never silently auto-run. Local PowerShell 7 (primary per [Decision 0044](0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md)) drains all feasible `"auto"` groups sequentially, including `pricingSource: "manual"` items (which remain barred from CI/Detached). `"interactive"` and `"soak"` items are skipped by default unless opted in via separate `-IncludeInteractive` or `-IncludeSoak` flags (or `-Items`). GitHub Actions / `DetachedAci` (`ci-unattended`) drains only `unattended: true`, `sequentialMode: "auto"`, and `pricingSource != "manual"` groups sequentially, enforces Wave 1 `P1-P10` gates plus cryptographic `approval.json` (mandatory on GitHub Free private repos lacking Environment required reviewers), rejects `-IncludeInteractive`, `-IncludeSoak`, and non-eligible `-Items` overrides, and refuses `local` manifests. Split GitHub Actions into an execution job (`id-token: write`, `contents: read`, bound to branch/environment federated credentials) and a separate closeout PR job (`contents: write`, `pull-requests: write`, consuming only `closeout-manifest.json`), with per-group env/token reset and ephemeral role revocation between groups. `Invoke-` refuses any CLI flag, surface, or `runnerCommit` mismatching the approved manifest.
+5. **Failure handling, exit codes, and inter-group safety gates:**
+   - `exit 0` (`all-passed` when every group passes): passed, clean teardown; continue to the next group.
+   - `exit 3` (`partial-clean`): deploy/test failed, clean teardown, `0` leftovers, run closed; continue to the next independent group, **transitively** skip all descendants in `dependsOnGroups[]`, and skip unlinked groups sharing `deploymentKey` until clean teardown is independently verified. Overall batch process exits `3` so CI is not green.
+   - `exit 4` (`partial-clean` pre-claim abort): `monthlyRemainingUsd` exhausted or `approval.json` / `batchClaim` expired **before** claiming group `k + 1`, with `0` leftovers and prior runs closed.
+   - `exit 2` (`halted-dirty`): leftovers detected, teardown failure, unclosed run, deadline hit, failed Azure/OIDC auth refresh, failed prior-group reaper disarm, or missing keep-copy hash; **hard-stop** the entire sequential run immediately.
+   - Before claiming group `k + 1`, run: cross-process `targetSandbox` lease lock, dual-backend (`avdbm` + `avdlz`) zero open-run check during cutover, bounded Resource Graph settle wait/retry with authoritative ARM fallback (`Get-AzResourceGroup` / `Get-AzResource`), Entra `avd-bm-test-*` / device and soft-deleted Key Vault / Managed HSM slot checks, `P9` regional SKU availability and Automation `500` free min/mo budget check, same-UTC-day Log Analytics `0.05 GB/day` `DailyCap` tracking, Cost Management throttling backoff, auth refresh (fail -> `exit 2`), `monthlyRemainingUsd` re-check (exhausted -> `exit 4`), and verified prior-group reaper disarm (fail -> `exit 2`).
+6. **Topological dependency resolution, grouping, and deterministic ordering:** Group items by `deploymentKey` first using a strictest-value lattice (`unattended = all`, `sequentialMode = soak > interactive > auto`, `pricingSource = manual if any`) and explicit `excludedGroups[]` reason codes; compute multi-item group hold hours as `max(estimatedHours)` (or `sum` when declared sequential intra-group). Resolve numeric `dependsOn` entries against both `queue/done/` (already satisfied) and earlier `"auto"` items included in the same sequential manifest using topological sort (**cycles fail closed by aborting `New-`**; excluded dependencies fail closed so downstream cannot run; `-Items` cannot bypass cycles, unmerged PRs, or unmet `dependsOn`). Retain `owner/repo#N` PR-merged resolution restricted to an explicit owner/org allowlist (matching `P1`) and re-verified before invoke. Break ties deterministically in queue-number order by default; optional `-CheapestFirst` is dependency-aware (prices each candidate plus its unscheduled topological prerequisites before packing under `SessionCap`).
+7. **Required transitional guard/run-store adapter (`-GuardBackend avdbm | avdlz`):** Require `-GuardBackend avdbm | avdlz` **explicitly** on both `New-` and `Invoke-` during transition (no implicit default; fail closed if omitted; `Invoke-` enforces `manifest.guardBackend == -GuardBackend` with zero silent downgrade) inside `GuardBackendAdapter.psm1`. Define the objective live-reaper readiness gate for `aa-avdbm-runs` as passing Wave 1 `§8.2` probes `G1`, `G2`, `G4`, and `G5` plus Wave 1b sequential smoke (`G7`) per target cloud profile. Block `avdlz` on `ci-unattended` / `DetachedAci` or chained subscription-scope runs if `§3.3` invariants are absent, and fail closed to `exit 2` whenever `avdlz` cannot prove `0` leftovers, immutable RG ID, or a closed run. Note that the default `BasicRegionalAutomationAccounts` limit is `2` per subscription/region on Pay-as-you-go, Sponsored, MSDN, MPN, and Azure Pass offers (`10` on Enterprise/CSP, `1` on Free trial/Student, quota increases requestable per [Learn](https://learn.microsoft.com/azure/automation/automation-subscription-limits-faq#service-and-subscription-limits)), so `aa-avdbm-runs` + `aa-avdbm-guard` fill both default Pay-as-you-go slots and require an `automationLocation` override, quota increase, or separate subscription during `avdbm` + `avdlz` coexistence.
+8. **Checkpointed `-Resume` (`batchClaim`) and consolidated closeout (`closeout-manifest/v1`):** Add `manifestSchema` (`"benchmark-batch/v1" | "sandbox-queue-batch/v1"`) to `approval.json`; first launch transitions single-use `approval.json` into an immutable `batchClaim` (`batchHash` + `nonce`, TTL `>= sum(H_planned_ceiling) + launchGraceHours`) covering only unclosed groups. Re-running with `-Resume` binds to `batchClaim`, verifies `results-<groupId>.json` integrity/provenance against `batchClaim.nonce` and operator-protected storage, checks the Layer 3 reaper mutex, hard-stops (`exit 2`) on `preserve-and-alert` / unverified teardown / missing `redactedArtifactSha256`, never silently re-deploys in-place without a verified empty sandbox, and requires a fresh manifest + `go batch` before exceeding the approved ceiling. Emit `closeout-manifest/v1` (`closeout-manifest.json`) with residual billing fields (`groupActualHours`, `estimatedAccruedUsd`, `leftoverResourceIds[]`, `reaperArmedUntilUtc`) and enforce exact item bijection with `orderedGroups[].items[]`. Gate `queue/items/*.json -> queue/done/*.json` moves on `summaryOutcome != "halted-dirty"` (report-only when `halted-dirty`), `item.outcome == "passed"`, `teardownVerified == true`, non-empty `spendRunId`, and `redactedArtifactSha256` (when `keep` paths exist), emitting hold/disposition markers preventing re-packing of failed or halted items. Enforce `§5.3` allowlist-first redaction plus Markdown/HTML/backtick escaping on single-line, pipe-free, printable-ASCII `resultLine` strings for one consolidated closeout PR (never pushing to `main`; optional draft PR from the separate closeout job).
+
+### Consequences
+
+- Good, because operators clear all feasible ready queue items in one approval and one command instead of repeating build, approve, paste, and closeout loops.
+- Good, because per-group spend/inventory isolation, independent deadline teardown, fail-closed `sequentialMode` defaulting, explicit `-GuardBackend`, and hard-stop on dirty state (`exit 2`) prevent one failed run from stranding billed resources or silently executing unmigrated items.
+- Good, because explicit `-GuardBackend` avoids blocking adoption on the live-reaper readiness gate while preventing silent downgrade between backends.
+- Bad, because one larger `go batch` total increases blast radius of a single approval if `-SessionCap` is not set; operators who want smaller increments must pass `-SessionCap` or `-Items`.
+- Bad, because Local PowerShell 7 runs under the operator's broader Azure session credentials (unlike the scoped UAMI and separate CI closeout job in GitHub Actions / `DetachedAci`), so operators must review pinned scripts before executing locally.
+- Bad, because maintaining the transitional `avdlz` adapter adds temporary test surface (and requires `automationLocation` or separate-subscription coexistence under `BasicRegionalAutomationAccounts = 2`) until the live-reaper readiness gate passes and the legacy path is retired.
+- Bad, because single-run Azure token expiry or Resource Graph indexing lag between consecutive groups requires explicit refresh, retry, and ARM fallback logic in the sequential loop.
+
+## Cutover and Supersession Checklist
+
+Complete these steps across `avd-ops`, `avd-benchmark`, and private companion queue repositories before retiring the legacy adapter.
+
+- Leave `avd-landing-zone` legacy batch scripts untouched under `lifecycle.json` `superseded_paths` ([Decision 0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md) / [Decision 0071](0071-org-repo-lifecycle-and-supersession-enforcement.md) Rule B; repository remains `active` under [Decision 0078](0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md)).
+- Implement canonical public `contracts/sandbox-run.schema.json`, `sandbox-queue-batch/v1`, `closeout-manifest/v1`, required `-GuardBackend avdbm|avdlz`, and offline Pester tests in `avd-benchmark/scripts/runner/`.
+- Pin private companion queue repositories to the merged 40-character `avd-benchmark` commit SHA, update `queue/build_queue.py` to accept `sequentialMode` before emitting it, explicitly tag eligible legacy items `sequentialMode: "auto"` (under fail-closed `"interactive"` defaulting), and add a thin consolidated closeout helper respecting `halted-dirty` and move preconditions.
+- Pass the objective live-reaper readiness gate for `aa-avdbm-runs` (Wave 1 `§8.2` probes `G1`, `G2`, `G4`, `G5` plus Wave 1b sequential smoke `G7` per target cloud profile), then flip companion callers explicitly from `-GuardBackend avdlz` to `-GuardBackend avdbm` and retire the `avdlz` adapter in a follow-up PR.
+
+## More Information
+
+Companion specifications, concepts, and related architecture decisions.
+
+- Companion specification: [docs/sandbox-runner-kit-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/sandbox-runner-kit-spec.md) (`§3.6`, `§4`, `§7`, `§8.1`).
+- Related concept and repository pages: [Sandbox batches](../concepts/sandbox-batches.md), [avd-benchmark](../repos/avd-benchmark.md), and [private-companion-repo.md](https://github.com/avd-ops/avd-ops/blob/main/docs/private-companion-repo.md).
+- Related decisions: [0003](0003-the-family-ends-at-its-contracts.md), [0044](0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md), [0046](0046-centralized-script-and-report-guardrails.md), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md), [0071](0071-org-repo-lifecycle-and-supersession-enforcement.md), and [0078](0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md).
+
+---
+
 <!-- source: https://avd-ops.dev/docs/decisions/index.md -->
 ---
 title: "Decision records"
@@ -7904,6 +8001,7 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0080](0080-adopter-azure-github-only-boundary.md) | Adopter Azure, Entra, and GitHub-only hosting boundary | Accepted |
 | [0081](0081-oss-cua-for-uat-architecture.md) | Adopt a two-lane OSS CUA architecture for Web and AVD Canary UAT | Proposed |
 | [0082](0082-intelligent-avd-monitoring-and-telemetry-triage.md) | Intelligent AVD monitoring and telemetry triage in avd-swarm | Proposed |
+| [0083](0083-sequential-sandbox-queue-batch-runner.md) | Sequential sandbox queue-batch runner in avd-benchmark | Accepted |
 <!-- END GENERATED: decision-index -->
 
 ---
