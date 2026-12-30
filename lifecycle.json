@@ -148,16 +148,6 @@
       "github_archived": true,
       "in_repos_json": false,
       "lifecycle_note": "Archived read-only ServiceNow ITSM integration reference."
-    },
-    {
-      "name": "avd-liquidware",
-      "repo": "avd-ops/avd-liquidware",
-      "branch": "main",
-      "lifecycle": "dormant",
-      "lifecycle_adr": "0056",
-      "github_archived": false,
-      "in_repos_json": false,
-      "lifecycle_note": "Dormant optional partner tier; subject to maintenance-grade change discipline."
     }
   ]
 }

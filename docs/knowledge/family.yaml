@@ -34,6 +34,6 @@ projects:
   focus: Liquidware products across virtual and physical desktops (Stratusphere UX, ProfileUnity, FlexApp, CommandCTRL)
   # Its own row also names a private toolkit repo, which this public KB leaves out.
   owns: ['Liquidware products (Stratusphere UX, ProfileUnity, FlexApp, CommandCTRL)', the Stratusphere
-      API and SpotCheck methodology, 'how they fit with AVD, Citrix, Horizon and FSLogix, and the avd-liquidware
+      API and SpotCheck methodology, 'how they fit with AVD, Citrix, Horizon and FSLogix, and the lw-automation
       toolkit']
   format_version: 1

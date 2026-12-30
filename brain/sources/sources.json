@@ -3,7 +3,7 @@
   "sources": [
     {
       "name": "avd-liquidware",
-      "url": "https://github.com/avd-ops/avd-liquidware",
+      "url": "https://github.com/nickprignano/lw-automation",
       "ref": "main",
       "stage": "Deploy Liquidware products in Azure: the Stratusphere UX instrument, and the optional ProfileUnity, FlexApp and CommandCTRL tier",
       "index": [

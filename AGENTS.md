@@ -61,7 +61,7 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
 - **Stay in your lane.** Each repo has one job (below). Change another repo, or a pin a consumer
   reads, only with the owner's go; otherwise open an issue or PR there. The lane rules in CLAUDE.md
   say what does not belong here (most AVD repos take no Terraform, Packer or other HCL).
-  Liquidware and ServiceNow are the named partners (`avd-liquidware`, `avd-servicenow`); other vendors (such as Citrix, Nerdio, Omnissa, Login VSI, and Parallels) may be named neutrally as interoperability targets or prior art without implying endorsement or affiliation (`avd-ops` decision 0036).
+  Liquidware and ServiceNow are the named partners (`nickprignano/lw-automation`, formerly `avd-liquidware`; archived `avd-servicenow`); other vendors (such as Citrix, Nerdio, Omnissa, Login VSI, and Parallels) may be named neutrally as interoperability targets or prior art without implying endorsement or affiliation (`avd-ops` decision 0036).
 - **Adopt Microsoft and permissive open-source upstream first; don't compete ([build or adopt](docs/build-or-adopt.md), [decision 0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)).**
   Before designing or building a new tool, deployer, or check, inspect official Microsoft upstream
   repos (`Azure/*`, `microsoft/*`, `Azure-Samples/*`) and active permissive open-source projects
@@ -90,7 +90,7 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
 
 ## The family
 
-Authoritative lifecycle states and supersession paths for all 14 org repositories live in [`lifecycle.json`](lifecycle.json) (ADRs [0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0056](docs/knowledge/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0066](docs/knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md), [0071](docs/knowledge/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md), and [0078](docs/knowledge/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md)):
+Authoritative lifecycle states and supersession paths for all 13 org repositories live in [`lifecycle.json`](lifecycle.json) (ADRs [0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0056](docs/knowledge/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0066](docs/knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md), [0071](docs/knowledge/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md), [0078](docs/knowledge/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md), and [0084](docs/knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md), which approves staged consolidation to 3 active repos, `avd-archive`, and 5 archived stubs):
 
 - **avd-ops** (active) is the front door: the website, KB, and centralized reusable CI workflows at avd-ops.dev.
 - **avd-current-state** (active) collects and validates what is deployed (facts, drift, reports).
@@ -98,8 +98,7 @@ Authoritative lifecycle states and supersession paths for all 14 org repositorie
 - **avd-benchmark** (active) owns the dual-ended benchmark harness, two-tier sandbox runner (`scripts/runner/`), and guard/fleet kit (`infra/guard/`, ADR 0066).
 - **avd-swarm** (active) acts only through human-approved plans and hosts the unified triage and workbench plane.
 - **avd-landing-zone** (active, [ADR 0078](docs/knowledge/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md)) is the AI-assisted AVD and Windows 365 landing-zone orchestration front door composing pinned `Azure/missionlz`, `Azure/FederalAVD`, and non-Azure `planes/` overlays (including `planes/security/` deterministic L1 containment per [decision 0047](docs/knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md)) via contracts. Legacy root `bicep/` and `site/portal/` stay frozen pending Wave 1 cleanup; `avd-benchmark` retains ADR 0066 `superseded_paths` enforcement.
-- **avd-liquidware** (dormant) is the optional Liquidware partner tier under maintenance-grade change discipline.
-- **avd-hcl**, **avd-second-brain**, **avd-remediate**, **avd-linecheck**, **avd-aws**, **avd-gcp**, and **avd-servicenow** are **archived** read-only references (do not open PRs against archived repositories).
+- **avd-hcl**, **avd-second-brain**, **avd-remediate**, **avd-linecheck**, **avd-aws**, **avd-gcp**, and **avd-servicenow** are **archived** read-only references (do not open PRs against archived repositories). The optional Liquidware partner tier moved out of the org to public `nickprignano/lw-automation` ([ADR 0084](docs/knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
 
 ## This repo
 
@@ -159,5 +158,5 @@ python3 -m unittest discover -s scripts/kb
 
 - The docs in `docs/knowledge/` are the onboarding and user docs for every public AVD repo. Lessons
   learned while building a repo go in that repo's own knowledge base (avd-second-brain's for the AVD
-  repos, avd-liquidware's for the Liquidware tier); this one records what avd-ops itself learns.
+  repos, liquidware-ninja's for the Liquidware tier); this one records what avd-ops itself learns.
 - After editing `docs/knowledge/`, run `node scripts/site/build-docs.mjs` too (see [CLAUDE.md](CLAUDE.md)).
