@@ -5,7 +5,78 @@
   <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/releases.html"/>
   <id>https://avd-ops.dev/releases.html</id>
-  <updated>2026-12-30T04:10:23Z</updated>
+  <updated>2026-12-30T06:03:26Z</updated>
+  <entry>
+    <title>avd-swarm v0.4.0</title>
+    <link href="https://github.com/avd-ops/avd-swarm/releases/tag/v0.4.0"/>
+    <id>https://github.com/avd-ops/avd-swarm/releases/tag/v0.4.0</id>
+    <updated>2026-12-30T06:03:26Z</updated>
+    <summary>avd-swarm v0.4.0 (intelligence)</summary>
+    <content type="html">&lt;p&gt;avd-ops/avd-swarm &lt;code&gt;v0.4.0&lt;/code&gt;, built from &lt;code&gt;41f67a84f188aec6a3b8855413b9f612a3526cd0&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
+&lt;h3&gt;Added&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;ADR &lt;code&gt;0079&lt;/code&gt; Wave 3 security triage and playbooks (&lt;code&gt;#268&lt;/code&gt;): &lt;code&gt;C38&lt;/code&gt;/&lt;code&gt;C39&lt;/code&gt; threat triage, &lt;code&gt;S2&lt;/code&gt;-gated &lt;code&gt;P1&lt;/code&gt;-&lt;code&gt;P3&lt;/code&gt; containment/triage playbooks, Prompt Shields F0 &lt;code&gt;429&lt;/code&gt;/&lt;code&gt;403&lt;/code&gt; split, and 22 offline &lt;code&gt;agentops_eval.py&lt;/code&gt; regression cases (zero new tools beyond the frozen 12-tool allowlist).&lt;/li&gt;
+&lt;li&gt;ADR &lt;code&gt;0073&lt;/code&gt; AVD Assistant adaptive stances (&lt;code&gt;#251&lt;/code&gt;, &lt;code&gt;#253&lt;/code&gt;, &lt;code&gt;#255&lt;/code&gt;), ADR &lt;code&gt;0074&lt;/code&gt; Wave 3 workload placement (&lt;code&gt;#259&lt;/code&gt;), and ADR &lt;code&gt;0075&lt;/code&gt; Phase A/B mission overview, runtime persistence, and deploy/networking (&lt;code&gt;#254&lt;/code&gt;, &lt;code&gt;#256&lt;/code&gt;, &lt;code&gt;#257&lt;/code&gt;).&lt;/li&gt;
+&lt;li&gt;MCP &lt;code&gt;2026-07-28&lt;/code&gt; stateless primary and &lt;code&gt;AllowAnonymous&lt;/code&gt; Easy Auth hardening (&lt;code&gt;#249&lt;/code&gt;), read-only Win365 Graph handlers (&lt;code&gt;#250&lt;/code&gt;, &lt;code&gt;#260&lt;/code&gt;), &lt;code&gt;swarm-learn&lt;/code&gt; skill and 9th MCP prompt (&lt;code&gt;#267&lt;/code&gt;), and &lt;code&gt;mcp_server/**&lt;/code&gt; + &lt;code&gt;spikes/**&lt;/code&gt; protected-paths JSON sidecar guard (&lt;code&gt;#266&lt;/code&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Changed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Synced &lt;code&gt;avd-assess@v5.12.0&lt;/code&gt; contracts with fail-closed &lt;code&gt;win365FrontlineShared&lt;/code&gt; gate (&lt;code&gt;#270&lt;/code&gt;) and vendored sizing/pricing catalog (&lt;code&gt;#262&lt;/code&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Fixed&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Hardened Stage 3 &lt;code&gt;/synthesize&lt;/code&gt; window serialization (&lt;code&gt;#269&lt;/code&gt;), fanout pre-warm and timeouts (&lt;code&gt;#264&lt;/code&gt;, &lt;code&gt;#265&lt;/code&gt;), &lt;code&gt;appLogsConfiguration&lt;/code&gt; omission when KQL logs are disabled (&lt;code&gt;#263&lt;/code&gt;), Azure OpenAI tier/UAMI/ETag forwarding (&lt;code&gt;#261&lt;/code&gt;), GHCR image source label (&lt;code&gt;#258&lt;/code&gt;), and Entra cumulative delegated scope docs (&lt;code&gt;#252&lt;/code&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
+  <entry>
+    <title>avd-assess v5.13.0 — avd-assess 5.13.0</title>
+    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.13.0"/>
+    <id>https://github.com/avd-ops/avd-assess/releases/tag/v5.13.0</id>
+    <updated>2026-12-30T05:53:32Z</updated>
+    <summary>avd-assess v5.13.0 (assess)</summary>
+    <content type="html">&lt;p&gt;avd-assess 5.13.0, built from &lt;code&gt;ebc9c529b94b72d59ca844942247e9aabc111de9&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
+&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-5.13.0.zip -R avd-ops/avd-assess --signer-workflow avd-ops/avd-assess/.github/workflows/release.yml --source-ref refs/tags/v5.13.0 --predicate-type https://slsa.dev/provenance/v1&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
+&lt;p&gt;Required bump over 5.12.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2&gt;Added&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;contracts/schemas/threat-observation.schema.json added&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T01#avd-t01-learn-dod-overview added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T01#avd-t01-learn-intune-gov added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T02#avd-t02-learn-dod-overview added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T03#avd-t03-learn-dod-overview added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T04#avd-t04-learn-dod-auditscope added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T05#avd-t05-learn-dod-auditscope added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T05#avd-t05-learn-intune-gov added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T05#avd-t05-learn-win365-gov added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T06#avd-t06-learn-dod-auditscope added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T06#avd-t06-learn-intune-gov added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T07#avd-t07-learn-dod-auditscope added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T07#avd-t07-learn-intune-gov added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T08#avd-t08-learn-dod-auditscope added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T08#avd-t08-learn-intune-gov added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T09#avd-t09-learn-dod-auditscope added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T09#avd-t09-learn-intune-gov added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T10#avd-t10-learn-dod-auditscope added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T10#avd-t10-learn-intune-gov added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T11#avd-t11-learn-dod-overview added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T12#avd-t12-learn-dod-overview added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T13#avd-t13-learn-intune-gov added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T14#avd-t14-learn-dod-overview added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T15#avd-t15-learn-dod-overview added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T16#avd-t16-learn-dod-overview added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T16#avd-t16-learn-intune-gov added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T17#avd-t17-learn-dod-overview added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T18#avd-t18-learn-dod-overview added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;threat-register.json: ID AVD-T18#avd-t18-upstream-azure-policy added (/threats/&lt;em&gt;/evidenceLinks/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Other&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;contracts/README.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
   <entry>
     <title>avd-landing-zone v1.3.0</title>
     <link href="https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.3.0"/>
@@ -1580,103 +1651,6 @@
 &lt;ul&gt;
 &lt;li&gt;gaps/scale-and-sharding.md: content changed (no ID, field or method change found)&lt;/li&gt;
 &lt;li&gt;tools/verify_math.py: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;/ul&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-current-state v1.4.0</title>
-    <link href="https://github.com/avd-ops/avd-current-state/releases/tag/v1.4.0"/>
-    <id>https://github.com/avd-ops/avd-current-state/releases/tag/v1.4.0</id>
-    <updated>2026-12-23T16:45:31Z</updated>
-    <summary>avd-current-state v1.4.0 (assess)</summary>
-    <content type="html">&lt;h2&gt;What&amp;#39;s Changed&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;docs(brownfield): add companion discovery guide and close out Phase 2 readiness checklist by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/179&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/179&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): switch Dependabot to monthly grouped updates (ADR 0056) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/178&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/178&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): ignore same-org avd-ops/* workflows in Dependabot (ADR 0056) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/185&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/185&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(ci): bump reusable-hygiene.yml pin to 84a0630c (Dependabot U+200B fix) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/186&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/186&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(deps): bump actions/upload-pages-artifact from 5.0.0 to 5.0.1 in the actions-minor-patch group across 1 directory by @dependabot[bot] in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/180&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/180&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(rag): add optional fail-open C36 narrative sidecar enrichment by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/187&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/187&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(pins): bump avd-assess to v5.0.0 and support avd-assessment/v2 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/188&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/188&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(c25): migrate Tier 2 benchmark exporter to avd-benchmark-result/v2 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/189&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/189&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(assess): add H4.1 two-axis design-track evaluator (T4 / ADR 0058) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/191&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/191&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat: add opt-in Plane B Staff AI Governance posture checks by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/190&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/190&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix(facts): emit estate azureLocal counts at snapshot root per C11 schema by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/192&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/192&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(assess): pin avd-assess v5.1.0 and implement ADR 0061 constraint evaluator by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/193&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/193&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;fix(c25): warn when invalid RunRecordRef falls back to default by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/194&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/194&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(ci): repoint docs check to avd-ops reusable-docs-check (ADR 0056) by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/195&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/195&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore: repoint kb-capture.toml to avd-ops/avd-ops by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/196&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/196&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(ci): bump docs.yml to avd-ops/avd-ops brain/ by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/198&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/198&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;feat(interrogation): add Mode A C11 preload, browser ES module UI, and Gate 13 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/197&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/197&lt;/a&gt;&lt;/li&gt;
-&lt;li&gt;chore(release): promote CHANGELOG.md for v1.4.0 by @nickprignano in &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/pull/199&quot;&gt;https://github.com/avd-ops/avd-current-state/pull/199&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;&lt;strong&gt;Full Changelog&lt;/strong&gt;: &lt;a href=&quot;https://github.com/avd-ops/avd-current-state/compare/v1.3.1...v1.4.0&quot;&gt;https://github.com/avd-ops/avd-current-state/compare/v1.3.1...v1.4.0&lt;/a&gt;&lt;/p&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-assess v5.1.0 — avd-assess 5.1.0</title>
-    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.1.0"/>
-    <id>https://github.com/avd-ops/avd-assess/releases/tag/v5.1.0</id>
-    <updated>2026-12-23T05:14:00Z</updated>
-    <summary>avd-assess v5.1.0 (assess)</summary>
-    <content type="html">&lt;p&gt;avd-assess 5.1.0, built from &lt;code&gt;f6be4221dbf7ec4bcbacae2c18d26cfacdb47452&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer, Liquidware, ServiceNow or Microsoft.&lt;/p&gt;
-&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-5.1.0.zip -R avd-ops/avd-assess&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
-&lt;p&gt;Required bump over 5.0.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
-&lt;h2&gt;Added&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.entra.subscribedSkus added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.hostPool.sessionHosts.vmSkuMixed added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID c11.isolationEdges added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID intake.availabilityClass added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID intake.isolationClass added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID intake.legacyAuthRequired added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID intake.scopeDeclarations added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/fact-register.json: ID intake.waivers added (/facts/*/id)&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assess-map.schema.json#/: property &amp;#39;designConstraints&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assessment.schema.json#/: property &amp;#39;constraintResults&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assessment.schema.json#/: property &amp;#39;designScopes&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assessment.schema.json#/: property &amp;#39;provisional&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assessment.schema.json#/: property &amp;#39;trackFingerprint&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/results/items/properties/reason: enum value &amp;#39;not-applicable-structural&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/results/items/properties/reason: enum value &amp;#39;not-applicable-declared&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/results/items/properties/reason: enum value &amp;#39;satisfied-by-alternate&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assessment.schema.json#/properties/results/items/properties/reason: enum value &amp;#39;waived&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/: property &amp;#39;isolationEdges&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/entra: property &amp;#39;subscribedSkus&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/current-state-facts.schema.json#/properties/subscriptions/items/properties/hostPools/items/properties/sessionHosts: property &amp;#39;vmSkuMixed&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/intake.schema.json#/: property &amp;#39;availabilityClass&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/intake.schema.json#/: property &amp;#39;isolationClass&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/intake.schema.json#/: property &amp;#39;legacyAuthRequired&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/intake.schema.json#/: property &amp;#39;scopeDeclarations&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/intake.schema.json#/: property &amp;#39;waivers&amp;#39; added&lt;/li&gt;
-&lt;li&gt;index.json: ID maester-v3-minimal-scope-entitlement-skips added (/observations/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID prowler-azure-zero-avd-checks-commercial added (/observations/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID avd-azure-local#requires-azure-broker-not-standalone added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID avd-azure-local#usgov-preview-no-portal added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azure-government-roadmap#avd-ga-gov-and-secret added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azure-local-disconnected#dedicated-management-cluster added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azure-local-disconnected#supported-services-omit-avd added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID entra-kerberos-overview#cloud-only-supported-workloads added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azure-government-roadmap added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azure-local-disconnected added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID entra-kerberos-overview added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID avd-azure-local-disconnected added (/designConstraints/rules/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID cleanroom-cloud-ai-service added (/designConstraints/rules/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID cleanroom-shared-edge added (/designConstraints/rules/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID e5-sentinel-grant-misuse added (/designConstraints/rules/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID e7-gsa-multisession added (/designConstraints/rules/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID entra-only-legacy-ad-auth added (/designConstraints/rules/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID f1-ineligible added (/designConstraints/rules/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID f3-desktop-apps added (/designConstraints/rules/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID gpu-grid-25-user-cap added (/designConstraints/rules/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID near-zero-subhour-rto added (/designConstraints/rules/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID q3-cost-risk-inversion added (/designConstraints/rules/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID sovereign-enclave-portal-gate added (/designConstraints/rules/*/id)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Other&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;gaps/design-tracks.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;methods/design-tracks.md: content changed (no ID, field or method change found)&lt;/li&gt;
 &lt;/ul&gt;
 </content>
   </entry>
