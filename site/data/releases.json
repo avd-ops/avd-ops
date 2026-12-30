@@ -3,6 +3,21 @@
   "fetchedAt": "2026-12-30",
   "releases": [
     {
+      "repo": "avd-landing-zone",
+      "repoFull": "avd-ops/avd-landing-zone",
+      "layer": "build",
+      "maturity": "proven",
+      "tagName": "v1.4.0",
+      "name": "v1.4.0",
+      "prerelease": false,
+      "publishedAt": "2026-12-30",
+      "publishedAtRaw": "2026-12-30T19:30:44Z",
+      "url": "https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.4.0",
+      "author": "github-actions[bot]",
+      "body": "avd-ops/avd-landing-zone `v1.4.0`, built from `3c02f32b03075dc456300248f228b885e01d5e21`.\n\nPersonal project, not for production, as is; not affiliated with the author's employer or Microsoft.\n\n## What's Changed\n* fix(m365,power-platform): use verified Intune schemas, Graph auth, filters, and BAP polling by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/330\n* fix(m365): accept real M365 service plans and patch Settings Catalog metadata only by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/331\n* docs(lessons): record M365 service plans and Settings Catalog PATCH quirks (0068) by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/332\n* docs(spec): add Tier 2 spec for m365-greenfield-handoff/v1 by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/333\n* feat(m365): implement m365-greenfield-handoff/v1 Phase 2 by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/334\n* chore(contracts): re-pin avd-assess v5.14.0 (C26 VNet regions and C38 threat register) by @nickprignano in https://github.com/avd-ops/avd-landing-zone/pull/335\n\n\n**Full Changelog**: https://github.com/avd-ops/avd-landing-zone/compare/v1.3.0...v1.4.0",
+      "assets": []
+    },
+    {
       "repo": "avd-assess",
       "repoFull": "avd-ops/avd-assess",
       "layer": "assess",
