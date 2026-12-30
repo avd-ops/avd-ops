@@ -182,6 +182,7 @@ Base URL: https://avd-ops.dev/
 - [0080. Adopter Azure, Entra, and GitHub-only hosting boundary](https://avd-ops.dev/docs/decisions/0080-adopter-azure-github-only-boundary.md): accepted
 - [0081. Adopt a two-lane OSS CUA architecture for Web and AVD Canary UAT](https://avd-ops.dev/docs/decisions/0081-oss-cua-for-uat-architecture.md): proposed
 - [0082. Intelligent AVD monitoring and telemetry triage in avd-swarm](https://avd-ops.dev/docs/decisions/0082-intelligent-avd-monitoring-and-telemetry-triage.md): proposed
+- [0083. Sequential sandbox queue-batch runner in avd-benchmark](https://avd-ops.dev/docs/decisions/0083-sequential-sandbox-queue-batch-runner.md): proposed
 
 ## Related knowledge bases
 
