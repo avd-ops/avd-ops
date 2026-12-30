@@ -1,6 +1,6 @@
 ---
 title: "Intelligent AVD monitoring and telemetry triage prior art"
-summary: "Verified MIT and Apache-2.0 monitoring upstreams and commercial Azure AIOps comparison informing ADR 0081"
+summary: "Verified MIT and Apache-2.0 monitoring upstreams and commercial Azure AIOps comparison informing ADR 0082"
 topic: agents
 status: verified
 last_reviewed: 2026-12-29
@@ -25,11 +25,11 @@ sources:
 
 # Intelligent AVD monitoring and telemetry triage prior art
 
-Verified permissive monitoring upstreams and commercial Azure AIOps services evaluated on 2026-12-29 to inform ADR 0081.
+Verified permissive monitoring upstreams and commercial Azure AIOps services evaluated on 2026-12-29 to inform ADR 0082.
 
 <!-- more -->
 
-This record backs [ADR 0081](../decisions/0081-intelligent-avd-monitoring-and-telemetry-triage.md) and links into [AI agents in the AVD repos](../agents/README.md). No proprietary service code or unattributed upstream source code is copied into `avd-ops` or `avd-swarm`.
+This record backs [ADR 0082](../decisions/0082-intelligent-avd-monitoring-and-telemetry-triage.md) and links into [AI agents in the AVD repos](../agents/README.md). No proprietary service code or unattributed upstream source code is copied into `avd-ops` or `avd-swarm`.
 
 ## Adopted and borrowed permissive upstreams
 

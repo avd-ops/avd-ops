@@ -64,7 +64,7 @@ How the AVD repos separate Dev-loop coding agents, Operator AI harnesses (`avd-s
 - [avd-ops/brain/](../../../brain/README.md) (`avd-second-brain` folded into `avd-ops/brain/` per [decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md))
 - [avd-swarm spec](https://github.com/avd-ops/avd-swarm/blob/main/docs/spec.md), [workbench spec](https://github.com/avd-ops/avd-swarm/blob/main/docs/workbench-spec.md), [MCP server spec](https://github.com/avd-ops/avd-swarm/blob/main/docs/mcp-server-spec.md), and [identities](https://github.com/avd-ops/avd-swarm/blob/main/docs/identities.md)
 - [Decision 0079](../decisions/0079-evidence-and-swarm-learn-skills.md), [learning-capture skills spec](../../learn-skills-spec.md), and [prior-art record](../sources/learn-skills-prior-art.md) (`accepted`)
-- [Decision 0081](../decisions/0081-intelligent-avd-monitoring-and-telemetry-triage.md) and [monitoring prior-art record](../sources/avd-monitoring-agent-prior-art.md) (`proposed`): deterministic-first AVD Insights replacement and triage inside `avd-swarm`
+- [Decision 0082](../decisions/0082-intelligent-avd-monitoring-and-telemetry-triage.md) and [monitoring prior-art record](../sources/avd-monitoring-agent-prior-art.md) (`proposed`): deterministic-first AVD Insights replacement and triage inside `avd-swarm`
 - [How avd-swarm answers a question](https://github.com/avd-ops/avd-swarm/blob/main/docs/spec.md) (spec §4a): split, fan out, claim check, merge
 
 ## Human-invoked learning-capture skills (ADR 0079)

@@ -71,7 +71,7 @@
 </article>
 <article class="card rm-repo-card">
 <div class="rm-top"><a class="mono" href="family/avd-landing-zone.html"><strong>avd-landing-zone</strong></a> <span class="mark-badge m-proven">Proven</span> <span class="chip">build</span></div>
-<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.2.1-legacy-bicep">v1.2.1-legacy-bicep</a> &middot; 2026-12-29</span></p>
+<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.3.0">v1.3.0</a> &middot; 2026-12-30</span></p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-landing-zone/releases">GitHub Releases</a> &middot; <a href="https://github.com/avd-ops/avd-landing-zone/blob/master/CHANGELOG.md">Changelog</a></p>
 </article>
 <article class="card rm-repo-card">
@@ -107,7 +107,7 @@
 </div>
 </section>
 <section aria-labelledby="release-notes-heading">
-<h2 id="release-notes-heading">All releases (59)</h2>
+<h2 id="release-notes-heading">All releases (60)</h2>
 <div class="rm-filters" data-release-filters>
 <div class="rm-filter-row" role="group" aria-label="Filter by layer">
 <span class="rm-filter-label">Layer</span>
@@ -144,6 +144,53 @@
 </div>
 </div>
 <div class="rm-list">
+<article class="card rm-card" id="release-avd-landing-zone-v1.3.0" data-release-card data-layer="build" data-repo="avd-landing-zone" data-channel="stable">
+<div class="rm-top"><span class="chip mono">2026-12-30</span> <span class="chip mono">avd-landing-zone</span> <span class="chip">build</span> <span class="rm-stage">Stable</span></div>
+<h3><a href="https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.3.0">avd-landing-zone v1.3.0</a></h3>
+<div class="blog-post">
+<p>avd-ops/avd-landing-zone <code>v1.3.0</code>, built from <code>b7b258f1c8ad84600717bee0497f1c86a2ebfac3</code>.</p>
+<p>Personal project, not for production, as is; not affiliated with the author&#39;s employer or Microsoft.</p>
+<h2>What&#39;s Changed</h2>
+<ul>
+<li>fix(bicep): suppress 0.50 secure-inputs lint on non-secret inputs by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/296">https://github.com/avd-ops/avd-landing-zone/pull/296</a></li>
+<li>Simplify affiliation disclaimer to employer or Microsoft by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/297">https://github.com/avd-ops/avd-landing-zone/pull/297</a></li>
+<li>ci: remediate workflow hygiene, opt into check-workflows, and sync pins by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/298">https://github.com/avd-ops/avd-landing-zone/pull/298</a></li>
+<li>fix(ops): guard Git Bash MSYS2 path conversion in Invoke-Bash by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/299">https://github.com/avd-ops/avd-landing-zone/pull/299</a></li>
+<li>chore(ci): bump reusable-docs-check.yml pin to ec800dea by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/300">https://github.com/avd-ops/avd-landing-zone/pull/300</a></li>
+<li>docs: add root llms.txt for agent-readiness parity by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/301">https://github.com/avd-ops/avd-landing-zone/pull/301</a></li>
+<li>feat(deadline): match non-prefix RGs by batch-id tag and guard standing RGs by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/302">https://github.com/avd-ops/avd-landing-zone/pull/302</a></li>
+<li>chore: add ADR 0053/0066 maintenance banners, supersession headers, and cron throttling by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/303">https://github.com/avd-ops/avd-landing-zone/pull/303</a></li>
+<li>chore(ci): pin reusable-hygiene to fac0781b and enable check-lifecycle by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/304">https://github.com/avd-ops/avd-landing-zone/pull/304</a></li>
+<li>fix(intune): harden Win365 Graph guards and sync C26 contract by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/305">https://github.com/avd-ops/avd-landing-zone/pull/305</a></li>
+<li>fix(intune): strip compliance PATCH nav property and align Win365 Graph v1.0 payloads by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/306">https://github.com/avd-ops/avd-landing-zone/pull/306</a></li>
+<li>feat(front-door): execute ADR 0078 Wave 1 reframe by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/307">https://github.com/avd-ops/avd-landing-zone/pull/307</a></li>
+<li>fix(intune): assign Cloud PC compliance policy under -IncludeWin365 by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/308">https://github.com/avd-ops/avd-landing-zone/pull/308</a></li>
+<li>feat(ops): harden delegated Microsoft Graph operator auth (avd-opsbot + avd-opsbot-ro) by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/309">https://github.com/avd-ops/avd-landing-zone/pull/309</a></li>
+<li>fix(ops): accept opaque Graph IDs, detect Cloud Shell path, reload cross-path module by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/310">https://github.com/avd-ops/avd-landing-zone/pull/310</a></li>
+<li>feat(security): add cross-plane tenant and control-plane hardening sweep by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/311">https://github.com/avd-ops/avd-landing-zone/pull/311</a></li>
+<li>feat(deploy): execute ADR 0078 Wave 2B CLI harness and contract migration by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/312">https://github.com/avd-ops/avd-landing-zone/pull/312</a></li>
+<li>chore(dev): add pinned devcontainer and CODEOWNERS by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/313">https://github.com/avd-ops/avd-landing-zone/pull/313</a></li>
+<li>feat(ops): add sanitized Graph v1.0 fixtures and Test-AvdGraphSmoke.ps1 by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/314">https://github.com/avd-ops/avd-landing-zone/pull/314</a></li>
+<li>fix(deploy): sync MissionLZ PRs #550, #557, #558 from avd-ops@544e096b by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/315">https://github.com/avd-ops/avd-landing-zone/pull/315</a></li>
+<li>feat(security): Wave 1B secure defaults, waivers, and CI invariant gate (ADR 0079) by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/317">https://github.com/avd-ops/avd-landing-zone/pull/317</a></li>
+<li>fix(security): fix five real-run tenant hardening audit and apply bugs by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/316">https://github.com/avd-ops/avd-landing-zone/pull/316</a></li>
+<li>fix(security): handle Entra allowInvitesFrom recalculation, standalone ENTRA-09, and omitted SharePoint invite-match by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/318">https://github.com/avd-ops/avd-landing-zone/pull/318</a></li>
+<li>fix(deploy): raise MissionLZ ARM template read cap to 4 MiB / depth 64 by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/319">https://github.com/avd-ops/avd-landing-zone/pull/319</a></li>
+<li>fix(security): use per-platform Intune enrollment restrictions and guard real default singleton IDs by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/321">https://github.com/avd-ops/avd-landing-zone/pull/321</a></li>
+<li>fix(security): fix M365-03 403/usgov handling, Azure/DKIM redaction, and Markdown escaping by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/322">https://github.com/avd-ops/avd-landing-zone/pull/322</a></li>
+<li>fix(planes): sync C26 contracts, tighten physical-desktop filter, align M365 Teams VDI mode by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/323">https://github.com/avd-ops/avd-landing-zone/pull/323</a></li>
+<li>fix(security): handle Intune platformBlocked normalization on INTUNE-02 by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/324">https://github.com/avd-ops/avd-landing-zone/pull/324</a></li>
+<li>feat(security): Wave 3 IMDS fallback, L1 hold separation, and P4 checklist (ADR 0079) by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/325">https://github.com/avd-ops/avd-landing-zone/pull/325</a></li>
+<li>fix(security): skip no-op Teams federation or meeting writes in M365-05 apply by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/327">https://github.com/avd-ops/avd-landing-zone/pull/327</a></li>
+<li>fix(c26): repin avd-assess v5.12.0 and gate frontlineShared fail-closed by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/328">https://github.com/avd-ops/avd-landing-zone/pull/328</a></li>
+<li>docs(lessons): record live Graph, Intune, SharePoint, and Teams tenant-hardening quirks (0067) by @nickprignano in <a href="https://github.com/avd-ops/avd-landing-zone/pull/329">https://github.com/avd-ops/avd-landing-zone/pull/329</a></li>
+</ul>
+<p><strong>Full Changelog</strong>: <a href="https://github.com/avd-ops/avd-landing-zone/compare/v1.2.0...v1.3.0">https://github.com/avd-ops/avd-landing-zone/compare/v1.2.0...v1.3.0</a></p>
+
+</div>
+
+<p class="rm-meta"><a href="https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.3.0">View release on GitHub</a> &middot; <a href="family/avd-landing-zone.html">Repo guide</a></p>
+</article>
 <article class="card rm-card" id="release-avd-assess-v5.12.0" data-release-card data-layer="assess" data-repo="avd-assess" data-channel="stable">
 <div class="rm-top"><span class="chip mono">2026-12-30</span> <span class="chip mono">avd-assess</span> <span class="chip">assess</span> <span class="rm-stage">Stable</span></div>
 <h3><a href="https://github.com/avd-ops/avd-assess/releases/tag/v5.12.0">avd-assess v5.12.0 — avd-assess 5.12.0</a></h3>
