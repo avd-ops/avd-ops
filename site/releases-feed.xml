@@ -5,7 +5,36 @@
   <link href="https://avd-ops.dev/releases-feed.xml" rel="self"/>
   <link href="https://avd-ops.dev/releases.html"/>
   <id>https://avd-ops.dev/releases.html</id>
-  <updated>2026-12-29T19:48:17Z</updated>
+  <updated>2026-12-30T02:08:29Z</updated>
+  <entry>
+    <title>avd-assess v5.12.0 — avd-assess 5.12.0</title>
+    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.12.0"/>
+    <id>https://github.com/avd-ops/avd-assess/releases/tag/v5.12.0</id>
+    <updated>2026-12-30T02:08:29Z</updated>
+    <summary>avd-assess v5.12.0 (assess)</summary>
+    <content type="html">&lt;p&gt;avd-assess 5.12.0, built from &lt;code&gt;8d7ff694aa35e78b3f877d75eb81787ad004546e&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer or Microsoft.&lt;/p&gt;
+&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-5.12.0.zip -R avd-ops/avd-assess --signer-workflow avd-ops/avd-assess/.github/workflows/release.yml --source-ref refs/tags/v5.12.0 --predicate-type https://slsa.dev/provenance/v1&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
+&lt;p&gt;Required bump over 5.11.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2&gt;Added&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities: property &amp;#39;win365FrontlineShared&amp;#39; added&lt;/li&gt;
+&lt;li&gt;index.json: ID win365-flex-overview#flex-shared-global-cloud-only added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
+&lt;li&gt;index.json: ID win365-flex-overview added (/references/*/id)&lt;/li&gt;
+&lt;li&gt;ref:intune-advanced-capabilities#intune-suite-separate-addon: the claim&amp;#39;s words changed&lt;/li&gt;
+&lt;li&gt;ref:power-platform-usgov#usgov-bap-dataverse-endpoints: the claim&amp;#39;s words changed&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Other&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;README.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;benchmarks/corpus.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;benchmarks/deployment-landscape.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;benchmarks/deployment-landscape.md: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;contracts/c26-bindings.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;contracts/cloud-environments.json: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;li&gt;tools/verify_math.py: content changed (no ID, field or method change found)&lt;/li&gt;
+&lt;/ul&gt;
+</content>
+  </entry>
   <entry>
     <title>avd-assess v5.11.0 — avd-assess 5.11.0</title>
     <link href="https://github.com/avd-ops/avd-assess/releases/tag/v5.11.0"/>
@@ -1754,219 +1783,6 @@
 &lt;li&gt;tools/AvdAssessBundle.psm1: content changed (no ID, field or method change found)&lt;/li&gt;
 &lt;li&gt;tools/avd_assess_bundle.py: content changed (no ID, field or method change found)&lt;/li&gt;
 &lt;li&gt;tools/diff_bundle.py: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;/ul&gt;
-</content>
-  </entry>
-  <entry>
-    <title>avd-assess v4.7.0 — avd-assess 4.7.0</title>
-    <link href="https://github.com/avd-ops/avd-assess/releases/tag/v4.7.0"/>
-    <id>https://github.com/avd-ops/avd-assess/releases/tag/v4.7.0</id>
-    <updated>2026-12-23T00:27:27Z</updated>
-    <summary>avd-assess v4.7.0 (assess)</summary>
-    <content type="html">&lt;p&gt;avd-assess 4.7.0, built from &lt;code&gt;d773488f35f5b38e3f88d760459d82224519a345&lt;/code&gt;. Personal project, not for production, as is; not affiliated with the author&amp;#39;s employer, Liquidware, ServiceNow or Microsoft.&lt;/p&gt;
-&lt;p&gt;Check before use: &lt;code&gt;gh attestation verify avd-assess-4.7.0.zip -R avd-ops/avd-assess&lt;/code&gt;, then pin the SHA-256 of &lt;code&gt;datapackage.json&lt;/code&gt; (docs/distribution-spec.md section 9).&lt;/p&gt;
-&lt;p&gt;Required bump over 4.6.0: &lt;strong&gt;minor&lt;/strong&gt;.&lt;/p&gt;
-&lt;h2&gt;Added&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;contracts/c26-bindings.json added&lt;/li&gt;
-&lt;li&gt;contracts/estate-views.json added&lt;/li&gt;
-&lt;li&gt;contracts/examples/assess/pin-status.example.json added&lt;/li&gt;
-&lt;li&gt;contracts/examples/estate-rag/estate-card-host-pool.fixture.md added&lt;/li&gt;
-&lt;li&gt;contracts/examples/estate-rag/estate-card-snapshot-diff.fixture.md added&lt;/li&gt;
-&lt;li&gt;contracts/examples/estate-rag/estate-card.example.json added&lt;/li&gt;
-&lt;li&gt;contracts/examples/estate-rag/estate-index-response.example.json added&lt;/li&gt;
-&lt;li&gt;contracts/examples/estate-rag/estate-index.example.json added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/c26-bindings.schema.json added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/estate-card.schema.json added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/estate-index-response.schema.json added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/estate-index.schema.json added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/estate-views.schema.json added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/pin-status.schema.json added&lt;/li&gt;
-&lt;li&gt;gaps/safe-near-zero-security-validation.md added&lt;/li&gt;
-&lt;li&gt;tools/c36_validators.py added&lt;/li&gt;
-&lt;li&gt;tools/ingest_pin_status.py added&lt;/li&gt;
-&lt;li&gt;tools/verify_sot_claims.py added&lt;/li&gt;
-&lt;li&gt;benchmarks/corpus.json: ID bm-20261222-insights-observational-d2asv6 added (/records/*/id)&lt;/li&gt;
-&lt;li&gt;benchmarks/corpus.json: ID bm-20261222-insights-observational-d2asv6#insights-observational added (/records/*/profile/id)&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assess-index.schema.json#/properties/observations/items: property &amp;#39;clouds&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assess-index.schema.json#/properties/references/items: property &amp;#39;clouds&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assess-index.schema.json#/properties/references/items/properties/claims/items: property &amp;#39;anchor&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/assess-index.schema.json#/properties/references/items/properties/claims/items: property &amp;#39;clouds&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities: property &amp;#39;win365RequiresAnc&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities: property &amp;#39;win365Supported&amp;#39; added&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities/properties/bastionDeveloperSku: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;string&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities/properties/confidentialVms: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;string&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities/properties/entraKerberosAzureFiles: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;string&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities/properties/multimediaRedirection: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;string&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities/properties/screenCaptureProtection: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;string&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities/properties/udpShortpathPublicStun: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;string&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities/properties/watermarking: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;string&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities/properties/win365AzureNetworkConnection: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;string&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities/properties/win365CrossCloudAnc: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;string&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities/properties/win365Frontline: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;string&amp;#39;]&lt;/li&gt;
-&lt;li&gt;contracts/schemas/cloud-environments.schema.json#/$defs/capabilities/properties/win365MicrosoftHostedNetwork: type widened [&amp;#39;boolean&amp;#39;] -&amp;gt; [&amp;#39;boolean&amp;#39;, &amp;#39;string&amp;#39;]&lt;/li&gt;
-&lt;li&gt;index.json: ID safe-near-zero-security-validation added (/gaps/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID atomic-red-team#atomic-host-telemetry-validation added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID avd-clipboard-direction#directional-clipboard-policy added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azure-pen-testing#ddos-simulation-partners added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azure-pen-testing#msrc-stop-and-report added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azure-pen-testing#no-preapproval added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azure-pen-testing#permitted-testing added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azure-pen-testing#prohibited-activities added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azurehound#gpl3-external-boundary added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azurehound#readonly-graph-collection added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azurehound#sovereign-cloud-environments added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID defender-cloud-support-matrix#attack-path-commercial-only added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID defender-cloud-support-matrix#foundational-cspm-gov-ga added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID defender-cspm-plans#defender-cspm-paid added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID defender-cspm-plans#foundational-cspm-free added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID entra-tenant-restrictions-v2#block-consumer-msa added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID entra-tenant-restrictions-v2#client-side-enforcement added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID m365-copilot-edp#copilot-chat-included added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID m365-copilot-edp#edp-commercial-protection added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID maester#external-companion-boundary added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID maester#readonly-entra-and-ca-whatif added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID mcsb-posture-vulnerability-management#PV-7 added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID prowler-azure#readonly-substrate-checks added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID prowler-azure#sovereign-and-custom-clouds added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID purview-edge-inline-dlp#inline-edge-dlp added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID purview-edge-inline-dlp#unmanaged-app-scope-limits added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID purview-m365-copilot-dlp#copilot-dlp-location added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID scubagear#readonly-scuba-baselines added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID stratus-red-team#activity-log-correlation-id added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID stratus-red-team#reversible-cloud-emulation added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID stratus-red-team#sandbox-only-and-hcl-lane added (/references/&lt;em&gt;/claims/&lt;/em&gt;/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID atomic-red-team added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID avd-clipboard-direction added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azure-pen-testing added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID azurehound added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID defender-cloud-support-matrix added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID defender-cspm-plans added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID entra-tenant-restrictions-v2 added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID m365-copilot-edp added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID maester added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID mcsb-posture-vulnerability-management added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID prowler-azure added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID purview-edge-inline-dlp added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID purview-m365-copilot-dlp added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID scubagear added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;index.json: ID stratus-red-team added (/references/*/id)&lt;/li&gt;
-&lt;li&gt;ref:avd-admin-template#template-settings: the claim&amp;#39;s words changed&lt;/li&gt;
-&lt;li&gt;ref:avd-auto-reconnect#needs-multipath: the claim&amp;#39;s words changed&lt;/li&gt;
-&lt;li&gt;ref:azure-government-private-link#usgov-private-dns-zones: the claim&amp;#39;s words changed&lt;/li&gt;
-&lt;li&gt;ref:hostpool-api-changelog#private-link-udp-preview-only: the claim&amp;#39;s words changed&lt;/li&gt;
-&lt;li&gt;ref:hostpool-api-changelog#udp-switches-preview-only: the claim&amp;#39;s words changed&lt;/li&gt;
-&lt;li&gt;map.json: ID security.safe-near-zero-validation added (/dimensions/*/id)&lt;/li&gt;
-&lt;li&gt;map.json: ID security.staff-ai-copilot-governance added (/dimensions/*/id)&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2&gt;Other&lt;/h2&gt;
-&lt;ul&gt;
-&lt;li&gt;README.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;contracts/README.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;contracts/cloud-environments.json: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;endpoints.json: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;gaps/identity-scope.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;gaps/remote-protocols-scope.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;ref:accelerated-networking: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:activity-log: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:anf-ad-connections: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:arc-servers-run-command: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:arch-avd-design-guide: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:asr-zone-to-zone: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:autopatch-avd: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:availability-zones: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:avd-azure-local: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:avd-data-locations: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:avd-ephemeral-os-disks: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:avd-fabric-ips: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:avd-gpu-acceleration: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:avd-hybrid-deploy: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:avd-language-packs: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:avd-multimedia-redirection: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:avd-network-connectivity: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:avd-private-link-setup: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:avd-proxy: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:avd-service-resilience: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:azure-files-networking: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:azure-files-smb: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:capacity-reservation: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:compute-gallery: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:connection-monitor: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:contact-center-voice-avd: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:context-based-redirections: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:cost-management-budgets: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:default-outbound: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:defender-av-compatibility: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:defender-av-vdi: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:defender-cloud-edr-settings: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:defender-endpoint-avd: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:defender-endpoint-vdi: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:defender-side-by-side: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:disk-encryption-options: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:entra-device-identity-vdi: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:entra-kerberos-usgov: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:entra-recoverability: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:files-ad-ds-password: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:files-monitoring-alerts: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:files-redundancy: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:firewall-avd: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:firewall-fqdn-tags: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:fslogix-concurrent-connections: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:fslogix-container-types: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:fslogix-entra-profile: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:fslogix-gpo-templates: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:fslogix-logs: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:fslogix-storage-options: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:graphics-encoding: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:gsa-known-limitations: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:intune-avd-multisession: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:intune-avd-personal: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:intune-compliance: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:intune-device-actions: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:intune-group-policy-analytics: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:intune-reports: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:intune-security-baselines: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:intune-update-rings: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:intune-usgov-endpoints: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:kerberos-clock-skew: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:log-retention: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:mdm-wins-over-gp: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:multimedia-redirection: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:nat-gateway: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:policy-built-ins: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:power-platform-usgov: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:power-platform-vnet: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:private-endpoint-dns: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:rdp-bandwidth: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:rdp-printer-redirection: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:rdp-properties: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:rdp-qos: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:rdp-redirection: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:rdp-traffic-optimization: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:reliability-virtual-machines: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:reservations: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:resource-graph-tables: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:session-lock-behavior: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:teams-on-avd: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:troubleshoot-service-connection: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:virtual-wan: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:vnet-flow-logs: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:waf-continuous-performance: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:waf-disaster-recovery: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:waf-performance-targets: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:waf-performance-testing: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:windows-365-intune: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:windows-app-device-compliance: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:windows-app-platforms: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:windows-app-redirection-intune: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:windows-security-baselines: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;ref:windows-vm-time-sync: pin refreshed, same claims&lt;/li&gt;
-&lt;li&gt;methods/entra.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;methods/m365.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;methods/remote-protocols.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;methods/security.md: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;tools/AvdAssessBundle.psm1: content changed (no ID, field or method change found)&lt;/li&gt;
-&lt;li&gt;tools/avd_assess_bundle.py: content changed (no ID, field or method change found)&lt;/li&gt;
 &lt;/ul&gt;
 </content>
   </entry>
