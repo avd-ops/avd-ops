@@ -77,6 +77,7 @@ Base URL: https://avd-ops.dev/
 - [Operating an estate](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/operations/README.md): Day-2 operations: detections, playbooks, episodes, and the handoff to avd-swarm for anything that changes an estate (status: partial)
 - [Cross-tenant Azure subscription creation and directory transfer (MCA)](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/operations/cross-tenant-subscription-creation-and-transfer.md): Configure MCA billing and Entra tenant subscription policy exemptions to create and transfer subscriptions across tenants (status: verified)
 - [AI agents in the AVD repos](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/agents/README.md): How the AVD repos separate Dev-loop AI, Operator AI harnesses, and Staff AI in AVD across avd-ops/brain, avd-swarm, and M365 Copilot (status: partial)
+- [Intelligent AVD monitoring and telemetry triage prior art](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/avd-monitoring-agent-prior-art.md): Verified MIT and Apache-2.0 monitoring upstreams and commercial Azure AIOps comparison informing ADR 0082 (status: verified)
 - [Learning-capture skills prior art](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/learn-skills-prior-art.md): Verified permissive prior-art repositories and protocol specs informing ADR 0079, plus excluded unlicensed candidates (status: verified)
 - [OSS CUA for UAT prior art](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/oss-cua-uat-prior-art.md): Reviewed permissive prior-art repositories and docs informing proposed ADR 0081, plus excluded copyleft and archived candidates (status: partial)
 - [Cost and spend](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/cost/README.md): Estimating, pricing and capping AVD and sandbox spend: the retail price API, auto shutdown and run-cost evidence (status: partial)
@@ -180,6 +181,7 @@ Base URL: https://avd-ops.dev/
 - [0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm](https://avd-ops.dev/docs/decisions/0079-evidence-and-swarm-learn-skills.md): accepted
 - [0080. Adopter Azure, Entra, and GitHub-only hosting boundary](https://avd-ops.dev/docs/decisions/0080-adopter-azure-github-only-boundary.md): accepted
 - [0081. Adopt a two-lane OSS CUA architecture for Web and AVD Canary UAT](https://avd-ops.dev/docs/decisions/0081-oss-cua-for-uat-architecture.md): proposed
+- [0082. Intelligent AVD monitoring and telemetry triage in avd-swarm](https://avd-ops.dev/docs/decisions/0082-intelligent-avd-monitoring-and-telemetry-triage.md): proposed
 
 ## Related knowledge bases
 
