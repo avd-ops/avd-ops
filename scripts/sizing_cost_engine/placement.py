@@ -29,6 +29,7 @@ from .handoffs import (
 from .pricing import (
     SOVEREIGN_VERIFY_NOTICE,
     get_region_data,
+    is_win365_flex_shared_supported,
     map_cloud_environment,
     resolve_meter,
 )
@@ -141,11 +142,11 @@ def stage1_eliminate_targets(
     *,
     cloud_env: str,
     gcc_topology: str = "gcc-fedramp",
+    cloud_capabilities: dict[str, Any] | None = None,
 ) -> tuple[list[str], list[dict[str, Any]]]:
     """Stage 1: hard feasibility, sovereignty, and entitlement elimination across 10 targets."""
     mapping = map_cloud_environment(cloud_env, gcc_topology=gcc_topology)
     env = mapping["cloudEnvironment"]
-    is_non_commercial = env != "commercial"
     is_air_gapped = env in ("ussec", "usnat")
 
     eliminated: list[dict[str, Any]] = []
@@ -237,7 +238,11 @@ def stage1_eliminate_targets(
         )
 
     # Windows 365 rules.
-    if is_non_commercial:
+    if not is_win365_flex_shared_supported(
+        cloud_env,
+        gcc_topology=gcc_topology,
+        cloud_capabilities=cloud_capabilities,
+    ):
         _elim(
             "win365-flex-shared",
             "sovereignty",
@@ -246,7 +251,7 @@ def stage1_eliminate_targets(
             (
                 SOVEREIGN_VERIFY_NOTICE
                 if is_air_gapped
-                else "Windows 365 Flex Shared is Global Cloud only and unavailable in US Gov."
+                else "Windows 365 Flex Shared is Global Cloud only and unavailable in US Gov (C26 win365FrontlineShared must be true)."
             ),
         )
 
@@ -765,8 +770,18 @@ def _build_win365_candidate(
     *,
     cloud_env: str,
     gcc_topology: str,
+    cloud_capabilities: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     edition = target.removeprefix("win365-")
+    if edition == "flex-shared" and not is_win365_flex_shared_supported(
+        cloud_env,
+        gcc_topology=gcc_topology,
+        cloud_capabilities=cloud_capabilities,
+    ):
+        raise ValueError(
+            f"Windows 365 Flex Shared is not supported in cloud '{cloud_env}' "
+            "(C26 win365FrontlineShared must be true)."
+        )
     edition_key_map = {
         "enterprise": "enterprise",
         "flex-dedicated": "flexDedicated",

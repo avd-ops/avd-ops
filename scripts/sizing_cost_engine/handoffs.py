@@ -9,7 +9,11 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .pricing import SOVEREIGN_VERIFY_NOTICE, map_cloud_environment
+from .pricing import (
+    SOVEREIGN_VERIFY_NOTICE,
+    is_win365_flex_shared_supported,
+    map_cloud_environment,
+)
 
 LEARN_DOC_LINKS = {
     "win365Overview": "https://learn.microsoft.com/en-us/windows-365/enterprise/overview",
@@ -126,12 +130,22 @@ def build_win365_handoff(
     network_mode: str = "mhn",
     gcc_topology: str = "gcc-fedramp",
     burst_days_per_year: int = 10,
+    cloud_capabilities: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Emit inert win365-handoff/v1 matching spec §2.4 and §2.6 (zero GUIDs/secrets/.exe URLs)."""
     if network_mode not in ("mhn", "anc"):
         raise ValueError(f"Unsupported network_mode: {network_mode!r}")
 
     mapping = map_cloud_environment(cloud_env, gcc_topology=gcc_topology)
+    if edition == "flex-shared" and not is_win365_flex_shared_supported(
+        cloud_env,
+        gcc_topology=gcc_topology,
+        cloud_capabilities=cloud_capabilities,
+    ):
+        raise ValueError(
+            f"Windows 365 Flex Shared is not supported in cloud '{cloud_env}' "
+            "(C26 win365FrontlineShared must be true)."
+        )
     cloud_topology = mapping["win365CloudTopology"]
     license_count, concurrency_mode = calculate_win365_license_count(
         edition,

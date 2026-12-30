@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import math
 import os
 from datetime import UTC, datetime
@@ -302,6 +303,58 @@ def map_cloud_environment(
             "sovereignNotice": SOVEREIGN_VERIFY_NOTICE,
         }
     raise PricingError(f"Unsupported cloudEnvironment: {cloud_env!r}")
+
+
+_DEFAULT_C26_PATH = (
+    Path(__file__).resolve().parents[2] / "brain" / "contracts" / "cloud-environments.json"
+)
+
+
+def load_c26_cloud_capabilities(
+    cloud_env: str,
+    *,
+    gcc_topology: str = "gcc-fedramp",
+    c26_path: Path | None = None,
+) -> dict[str, Any]:
+    """Load Contract C26 cloud capabilities for cloud_env (fail closed to {} on error/air-gap)."""
+    mapping = map_cloud_environment(cloud_env, gcc_topology=gcc_topology)
+    env = mapping["cloudEnvironment"]
+    if env in ("ussec", "usnat"):
+        return {}
+    cloud_key = "commercial" if env == "commercial" else "usgov"
+    target = c26_path if c26_path is not None else _DEFAULT_C26_PATH
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    clouds = data.get("clouds")
+    if not isinstance(clouds, dict):
+        return {}
+    cloud_obj = clouds.get(cloud_key)
+    if not isinstance(cloud_obj, dict):
+        return {}
+    caps = cloud_obj.get("capabilities")
+    return dict(caps) if isinstance(caps, dict) else {}
+
+
+def is_win365_flex_shared_supported(
+    cloud_env: str,
+    *,
+    gcc_topology: str = "gcc-fedramp",
+    cloud_capabilities: dict[str, Any] | None = None,
+) -> bool:
+    """Return True iff C26 win365FrontlineShared is strictly True (false/unknown/missing fail closed)."""
+    mapping = map_cloud_environment(cloud_env, gcc_topology=gcc_topology)
+    if mapping["cloudEnvironment"] in ("ussec", "usnat"):
+        return False
+    caps = (
+        cloud_capabilities
+        if cloud_capabilities is not None
+        else load_c26_cloud_capabilities(cloud_env, gcc_topology=gcc_topology)
+    )
+    return isinstance(caps, dict) and caps.get("win365FrontlineShared") is True
 
 
 def get_region_data(

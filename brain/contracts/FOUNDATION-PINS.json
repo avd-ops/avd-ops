@@ -1,9 +1,9 @@
 {
     "description": "Foundation contracts (C11, C15, C17, C19, C20 with the assess map, C21, C22, C23, C24, C25, C26, C27, C28, C29, C30, C31, C35, C36) vendored from avd-assess, their authority since decision 0021. Each must be byte-identical to the file at assessCommit; tests/Connectors.Tests.ps1 checks the hashes. To update: copy the files from avd-assess at a new commit, then update assessCommit and the hashes in the same PR. The other files in contracts/ are this repo's own.",
     "source": "https://github.com/avd-ops/avd-assess",
-    "assessCommit": "56ca0d4a947218eeab4810cdcbcbde55e2d2e821",
+    "assessCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
     "files": {
-        "cloud-environments.json": "4d1c7eb82fbe44295da88b2ff0021ce10c0a06cfdd3b10238af77ceab228c34c",
+        "cloud-environments.json": "49cef352b93a46266087aaaf83bff7b97597ef2c387d4c8a364f4b7a87fd804b",
         "examples/assess/assessment.example.json": "0a6d93e29f74516340faaf55eed4f7d4c541e7a6d3ca86dbcf3bd1644f767bcf",
         "examples/assess/benchmark-result.example.json": "66d22f29d5af63d2694acc83d53b156f3fd529adbc1d36581ca997807368ee82",
         "examples/assess/index.example.json": "5db52e747ecad122fa24628e715d09413e7a6522754caaa727be89b1780dfb17",
@@ -25,7 +25,7 @@
         "schemas/assessment.schema.json": "05b04f5f4cae92d2795f54a4b5be7910b7ec05545c60c1bc4fb0bafa7a7bbf15",
         "schemas/benchmark-result.schema.json": "1f8e18c407cf1cc21368664ff4929ebddea2b4fa1f5d97d78c402e999cc6ed35",
         "schemas/check-catalog.schema.json": "7d04ba2eeb4333104ca3ba45f5a8548407c3ca5fa7af47ae73a3dda411c0ccb4",
-        "schemas/cloud-environments.schema.json": "7a3eb5ca42956b4fc7f59f3ca2678cf1a394627b5dd6c51b071ba85b24d57227",
+        "schemas/cloud-environments.schema.json": "255467b46b3139af5202cb545defbd69381ecb98382f2450aea38012df70f4c4",
         "schemas/current-state-facts.schema.json": "596cca36c0099e3d08785ec3507898b6df5e2c7deb765cc2e2d54232795c3bda",
         "schemas/fact-register.schema.json": "9d1174812123da87439595bb5f3727758655a89d1cf2ad4d9553861c4b328eb5",
         "schemas/intake.schema.json": "fa602fc39aae9154adc62ae42ae4f56a0019f64cbc7384be557eb27d3e3d84d0",
@@ -55,7 +55,7 @@
         "examples/estate-rag/estate-card.example.json": "50817764a02cbaad45b2613d2234567467edb72a76bc4b4ac973898926ee7b3b",
         "examples/estate-rag/estate-card-host-pool.fixture.md": "f0c465c7172f483985a7bab85b67aa2a958a3275eab3ee0114b44eb4ded30474",
         "examples/estate-rag/estate-card-snapshot-diff.fixture.md": "8a7a2c9859b306e190866b6d11c44c2ec23f11c98d9ca410df914bef5f6c79e9",
-        "c26-bindings.json": "aa935085aefcc6485b19ccd2bc477cde92fad7439c8d1f62480b38fbb954953b",
+        "c26-bindings.json": "108bbd4aa7b3c29d6db1950d179b234b0d8f29bbec8bd5eef4c1ba029a2c3081",
         "schemas/c26-bindings.schema.json": "c063bd3da455dda60f4bb348005bb166da15d3b1a014b00a68b3bb6a1157d0b7",
         "schemas/pin-status.schema.json": "6e68b5b08d129d9eb296b035903bc38674e6a4e3b304c214940e29026e6f6383",
         "examples/assess/pin-status.example.json": "c6e344f4bcb4914b4fd944ebb1254a65163a0cc8141a41b27353d524cbb0f7d9",
@@ -63,5 +63,5 @@
         "schemas/migration-scenarios.schema.json": "2b9d89f1856b7b2fcc432de4dbab73778e662d99dbff383559c084b231507a44",
         "examples/assess/migration-scenarios.example.json": "589e8dd66337a4daf00da471b7fc3193b6778b5e233ca21787902fb9fe2ec0d5"
     },
-    "commit": "56ca0d4a947218eeab4810cdcbcbde55e2d2e821"
+    "commit": "8d7ff694aa35e78b3f877d75eb81787ad004546e"
 }
