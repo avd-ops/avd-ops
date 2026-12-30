@@ -78,6 +78,7 @@ Base URL: https://avd-ops.dev/
 - [Cross-tenant Azure subscription creation and directory transfer (MCA)](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/operations/cross-tenant-subscription-creation-and-transfer.md): Configure MCA billing and Entra tenant subscription policy exemptions to create and transfer subscriptions across tenants (status: verified)
 - [AI agents in the AVD repos](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/agents/README.md): How the AVD repos separate Dev-loop AI, Operator AI harnesses, and Staff AI in AVD across avd-ops/brain, avd-swarm, and M365 Copilot (status: partial)
 - [Learning-capture skills prior art](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/learn-skills-prior-art.md): Verified permissive prior-art repositories and protocol specs informing ADR 0079, plus excluded unlicensed candidates (status: verified)
+- [OSS CUA for UAT prior art](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/oss-cua-uat-prior-art.md): Reviewed permissive prior-art repositories and docs informing proposed ADR 0081, plus excluded copyleft and archived candidates (status: partial)
 - [Cost and spend](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/cost/README.md): Estimating, pricing and capping AVD and sandbox spend: the retail price API, auto shutdown and run-cost evidence (status: partial)
 - [Upstream drafts](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/microsoft/drafts/README.md): Where an upstream issue, docs fix or pull request is drafted and reviewed before a person files it (status: plan)
 - [Upstream asks for Microsoft](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/microsoft/upstream-contributions.md): Gaps, API asks and doc fixes we could raise with Microsoft, with evidence (status: verified)
@@ -178,6 +179,7 @@ Base URL: https://avd-ops.dev/
 - [0079. AVD threat register, secure-by-default front door, threat radar, and governed swarm defense](https://avd-ops.dev/docs/decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md): accepted
 - [0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm](https://avd-ops.dev/docs/decisions/0079-evidence-and-swarm-learn-skills.md): accepted
 - [0080. Adopter Azure, Entra, and GitHub-only hosting boundary](https://avd-ops.dev/docs/decisions/0080-adopter-azure-github-only-boundary.md): accepted
+- [0081. Adopt a two-lane OSS CUA architecture for Web and AVD Canary UAT](https://avd-ops.dev/docs/decisions/0081-oss-cua-for-uat-architecture.md): proposed
 
 ## Related knowledge bases
 

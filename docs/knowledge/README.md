@@ -73,6 +73,7 @@ add it to the topic page it belongs to instead of starting a new file.
 | [operations/cross-tenant-subscription-creation-and-transfer.md](operations/cross-tenant-subscription-creation-and-transfer.md) | Configure MCA billing and Entra tenant subscription policy exemptions to create and transfer subscriptions across tenants | verified |
 | [agents/](agents/README.md) | How the AVD repos separate Dev-loop AI, Operator AI harnesses, and Staff AI in AVD across avd-ops/brain, avd-swarm, and M365 Copilot | partial |
 | [sources/learn-skills-prior-art.md](sources/learn-skills-prior-art.md) | Verified permissive prior-art repositories and protocol specs informing ADR 0079, plus excluded unlicensed candidates | verified |
+| [sources/oss-cua-uat-prior-art.md](sources/oss-cua-uat-prior-art.md) | Reviewed permissive prior-art repositories and docs informing proposed ADR 0081, plus excluded copyleft and archived candidates | partial |
 | [cost/](cost/README.md) | Estimating, pricing and capping AVD and sandbox spend: the retail price API, auto shutdown and run-cost evidence | partial |
 | [microsoft/drafts/](microsoft/drafts/README.md) | Where an upstream issue, docs fix or pull request is drafted and reviewed before a person files it | plan |
 | [microsoft/upstream-contributions.md](microsoft/upstream-contributions.md) | Gaps, API asks and doc fixes we could raise with Microsoft, with evidence | verified |

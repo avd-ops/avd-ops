@@ -100,4 +100,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0079](0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md) | AVD threat register, secure-by-default front door, threat radar, and governed swarm defense | Accepted |
 | [0079](0079-evidence-and-swarm-learn-skills.md) | Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm | Accepted |
 | [0080](0080-adopter-azure-github-only-boundary.md) | Adopter Azure, Entra, and GitHub-only hosting boundary | Accepted |
+| [0081](0081-oss-cua-for-uat-architecture.md) | Adopt a two-lane OSS CUA architecture for Web and AVD Canary UAT | Proposed |
 <!-- END GENERATED: decision-index -->
