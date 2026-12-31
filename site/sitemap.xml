@@ -403,6 +403,9 @@
     <loc>https://avd-ops.dev/docs/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/docs/decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/docs/decisions/</loc>
   </url>
   <url>
