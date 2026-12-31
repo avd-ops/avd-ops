@@ -37,6 +37,9 @@ export const ASSET_MINIMAL_CSP = "default-src 'none'; script-src 'none'; object-
 const MAX_REWRITE_BYTES = 1024 * 1024;
 const RAW_TEXT_TAGS = new Set(['script', 'style', 'textarea', 'pre']);
 const ASSET_PREFIX_RE = /^\/[a-z0-9-]+\/$/i;
+const SRI_ASSET_PATH_RE = /\.(?:css|m?js)$/i;
+const SRI_CONTENT_TYPE_RE = /^(?:text\/css|text\/javascript|application\/(?:x-)?javascript)\b/i;
+export const SRI_ASSET_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
 
 export const DEPLOY_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 
@@ -467,16 +470,28 @@ export async function handleRequest(request, fetchImpl = fetch) {
   const minimalCsp = resolved.assetCsp === 'minimal';
   const lowerPath = url.pathname.toLowerCase();
   const isAssetRoute = minimalCsp || lowerPath.startsWith('/assets/');
+  const isSriAssetPath = SRI_ASSET_PATH_RE.test(lowerPath);
+  const fetchHeaders = {
+    accept: request.headers.get('accept') || '*/*'
+  };
+  if (isSriAssetPath) {
+    const ifNoneMatch = request.headers.get('if-none-match');
+    const ifModifiedSince = request.headers.get('if-modified-since');
+    if (ifNoneMatch) fetchHeaders['if-none-match'] = ifNoneMatch;
+    if (ifModifiedSince) fetchHeaders['if-modified-since'] = ifModifiedSince;
+  }
   const fetchInit = {
     method: request.method,
-    headers: {
-      accept: request.headers.get('accept') || '*/*'
-    }
+    headers: fetchHeaders
   };
-  if (isAssetRoute) {
+  if (isSriAssetPath) {
+    fetchInit.cf = { cacheTtlByStatus: { '200-299': 0, '400-599': 0 } };
+  } else if (isAssetRoute) {
     fetchInit.cf = { cacheTtlByStatus: { '400-599': 0 } };
   }
   const upstream = await fetchImpl(resolved.targetUrl, fetchInit);
+  const contentType = upstream.headers.get('content-type') || '';
+  const isSriSubresource = isSriAssetPath || SRI_CONTENT_TYPE_RE.test(contentType);
 
   const zoneA = resolved.zone === 'A' || (url.hostname !== 'workbench.avd-ops.app' && isZoneAPath(url.pathname));
   const isWorkbench = resolved.zone === 'B';
@@ -494,12 +509,14 @@ export async function handleRequest(request, fetchImpl = fetch) {
     minimalCsp,
     preserveUpstreamCsp
   });
-  if (isAssetRoute && upstream.status >= 400) {
+  if ((isAssetRoute || isSriAssetPath) && upstream.status >= 400) {
     headers.set('cache-control', 'no-store');
     headers.delete('etag');
     headers.delete('expires');
+  } else if (isSriSubresource && (upstream.status === 200 || upstream.status === 304)) {
+    headers.set('cache-control', SRI_ASSET_CACHE_CONTROL);
+    headers.delete('expires');
   }
-  const contentType = upstream.headers.get('content-type') || '';
   if (resolved.rewriteAssetPrefix && upstream.status === 200 && /^text\/html\b/i.test(contentType)) {
     const rawLen = upstream.headers.get('content-length');
     if (rawLen !== null && Number(rawLen) > MAX_REWRITE_BYTES) {
@@ -536,7 +553,7 @@ export async function handleRequest(request, fetchImpl = fetch) {
       headers
     });
   }
-  return new Response(request.method === 'HEAD' ? null : upstream.body, {
+  return new Response(request.method === 'HEAD' || upstream.status === 304 ? null : upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
     headers

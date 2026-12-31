@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PORTAL_ROUTES, hasUnsafeRawPath, resolveTarget } from '../src/routes.mjs';
 import { renderHubHtml } from '../src/hub.mjs';
-import { ASSET_MINIMAL_CSP, BENCHMARK_CSP, DEPLOY_CSP, HUB_CUSTOMIZER_CSP, INTAKE_CSP, INTERROGATE_CSP, WORKBENCH_CSP, enforceFrameAncestorsNone, handleRequest, isZoneAPath, rewriteAssetRefs, rewriteInspectAssetRefs } from '../src/index.mjs';
+import { ASSET_MINIMAL_CSP, BENCHMARK_CSP, DEPLOY_CSP, HUB_CUSTOMIZER_CSP, INTAKE_CSP, INTERROGATE_CSP, SRI_ASSET_CACHE_CONTROL, WORKBENCH_CSP, enforceFrameAncestorsNone, handleRequest, isZoneAPath, rewriteAssetRefs, rewriteInspectAssetRefs } from '../src/index.mjs';
 import { prefersMarkdown } from '../src/agent.mjs';
 import { DISCLAIMER } from '../../../scripts/site/disclaimer.mjs';
 
@@ -1294,10 +1294,10 @@ test('rewriteAssetRefs rewrites /benchmark/ onto /toolkit-assets/ and validates 
 
 test('asset routes prevent caching 4xx/5xx responses while preserving 200/304 cache headers', async () => {
   const assetUrls = [
-    'https://avd-ops.app/assets/avd-ops.css',
-    'https://workbench.avd-ops.app/assets/avd-ops.css',
-    'https://avd-ops.app/inspect-assets/avd-ops.css',
-    'https://avd-ops.app/toolkit-assets/avd-ops.css'
+    'https://avd-ops.app/assets/brand/mark.svg',
+    'https://workbench.avd-ops.app/assets/brand/mark.svg',
+    'https://avd-ops.app/inspect-assets/brand/mark.svg',
+    'https://avd-ops.app/toolkit-assets/brand/mark.svg'
   ];
 
   for (const reqUrl of assetUrls) {
@@ -1320,6 +1320,7 @@ test('asset routes prevent caching 4xx/5xx responses while preserving 200/304 ca
       );
       assert.equal(res.status, status, `${reqUrl} (${status})`);
       assert.equal(seenInit?.cf?.cacheTtlByStatus?.['400-599'], 0, `${reqUrl} (${status}) cf TTL`);
+      assert.equal('200-299' in (seenInit?.cf?.cacheTtlByStatus || {}), false, `${reqUrl} (${status}) no 200-299 override`);
       assert.equal(res.headers.get('cache-control'), 'no-store', `${reqUrl} (${status}) cache-control`);
       assert.equal(res.headers.get('etag'), null, `${reqUrl} (${status}) etag stripped`);
       assert.equal(res.headers.get('expires'), null, `${reqUrl} (${status}) expires stripped`);
@@ -1334,7 +1335,7 @@ test('asset routes prevent caching 4xx/5xx responses while preserving 200/304 ca
           return new Response(status === 304 ? null : 'ok', {
             status,
             headers: {
-              'content-type': 'text/css; charset=utf-8',
+              'content-type': 'image/svg+xml',
               'cache-control': 'public, max-age=14400',
               etag: '"ok-etag"',
               expires: 'Wed, 01 Jan 2031 00:00:00 GMT'
@@ -1344,9 +1345,144 @@ test('asset routes prevent caching 4xx/5xx responses while preserving 200/304 ca
       );
       assert.equal(res.status, status, `${reqUrl} (${status})`);
       assert.equal(seenInit?.cf?.cacheTtlByStatus?.['400-599'], 0, `${reqUrl} (${status}) cf TTL`);
+      assert.equal('200-299' in (seenInit?.cf?.cacheTtlByStatus || {}), false, `${reqUrl} (${status}) no 200-299 override`);
       assert.equal(res.headers.get('cache-control'), 'public, max-age=14400', `${reqUrl} (${status}) cache-control preserved`);
       assert.equal(res.headers.get('etag'), '"ok-etag"', `${reqUrl} (${status}) etag preserved`);
       assert.equal(res.headers.get('expires'), 'Wed, 01 Jan 2031 00:00:00 GMT', `${reqUrl} (${status}) expires preserved`);
     }
+  }
+});
+
+test('SRI-pinned CSS/JS/MJS subresources enforce revalidation, forward validators, and block 4xx/5xx caching', async () => {
+  assert.equal(SRI_ASSET_CACHE_CONTROL, 'public, max-age=0, must-revalidate');
+
+  const sriUrls = [
+    'https://avd-ops.app/assets/avd-ops.css',
+    'https://workbench.avd-ops.app/assets/avd-ops.css',
+    'https://avd-ops.app/inspect-assets/avd-ops.css',
+    'https://avd-ops.app/toolkit-assets/avd-ops.css',
+    'https://workbench.avd-ops.app/app.css?v=18',
+    'https://workbench.avd-ops.app/workbench.js?v=9',
+    'https://avd-ops.app/benchmark/app.js',
+    'https://avd-ops.app/intake/interrogate-core.mjs',
+    'https://avd-ops.app/assess/app.css',
+    'https://avd-ops.app/status/status.js',
+    'https://avd-ops.app/deploy/deploy-page.js'
+  ];
+
+  for (const reqUrl of sriUrls) {
+    for (const status of [200, 304]) {
+      let seenInit = null;
+      const res = await handleRequest(
+        new Request(reqUrl, {
+          headers: {
+            'if-none-match': '"v1-etag"',
+            'if-modified-since': 'Thu, 31 Dec 2026 05:00:00 GMT'
+          }
+        }),
+        async (_targetUrl, init) => {
+          seenInit = init;
+          return new Response(status === 304 ? null : '/* asset */', {
+            status,
+            headers: {
+              'content-type': reqUrl.includes('.css') ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8',
+              'cache-control': 'max-age=14400',
+              etag: '"v1-etag"',
+              expires: 'Wed, 01 Jan 2031 00:00:00 GMT'
+            }
+          });
+        }
+      );
+      assert.equal(res.status, status, `${reqUrl} (${status})`);
+      assert.deepEqual(seenInit?.cf?.cacheTtlByStatus, { '200-299': 0, '400-599': 0 }, `${reqUrl} (${status}) cf TTL`);
+      assert.equal(seenInit?.headers?.['if-none-match'], '"v1-etag"', `${reqUrl} (${status}) forwards if-none-match`);
+      assert.equal(seenInit?.headers?.['if-modified-since'], 'Thu, 31 Dec 2026 05:00:00 GMT', `${reqUrl} (${status}) forwards if-modified-since`);
+      assert.equal(res.headers.get('cache-control'), SRI_ASSET_CACHE_CONTROL, `${reqUrl} (${status}) cache-control`);
+      assert.equal(res.headers.get('etag'), '"v1-etag"', `${reqUrl} (${status}) etag preserved`);
+      assert.equal(res.headers.get('expires'), null, `${reqUrl} (${status}) expires stripped`);
+      if (status === 304) {
+        assert.equal(await res.text(), '', `${reqUrl} (304) null body`);
+      }
+    }
+
+    // Validator headers are omitted when absent on incoming request.
+    let seenNoValidatorInit = null;
+    await handleRequest(new Request(reqUrl), async (_targetUrl, init) => {
+      seenNoValidatorInit = init;
+      return new Response('/* asset */', { status: 200, headers: { 'content-type': 'text/css; charset=utf-8' } });
+    });
+    assert.equal('if-none-match' in (seenNoValidatorInit?.headers || {}), false, `${reqUrl} omits absent if-none-match`);
+    assert.equal('if-modified-since' in (seenNoValidatorInit?.headers || {}), false, `${reqUrl} omits absent if-modified-since`);
+
+    for (const status of [404, 503]) {
+      let seenInit = null;
+      const res = await handleRequest(
+        new Request(reqUrl),
+        async (_targetUrl, init) => {
+          seenInit = init;
+          return new Response('missing', {
+            status,
+            headers: {
+              'content-type': 'text/html; charset=utf-8',
+              'cache-control': 'max-age=14400',
+              etag: '"err-etag"',
+              expires: 'Wed, 01 Jan 2031 00:00:00 GMT'
+            }
+          });
+        }
+      );
+      assert.equal(res.status, status, `${reqUrl} (${status})`);
+      assert.deepEqual(seenInit?.cf?.cacheTtlByStatus, { '200-299': 0, '400-599': 0 }, `${reqUrl} (${status}) cf TTL`);
+      assert.equal(res.headers.get('cache-control'), 'no-store', `${reqUrl} (${status}) cache-control`);
+      assert.equal(res.headers.get('etag'), null, `${reqUrl} (${status}) etag stripped`);
+      assert.equal(res.headers.get('expires'), null, `${reqUrl} (${status}) expires stripped`);
+    }
+  }
+
+  // Extensionless responses with CSS/JS content types also enforce SRI revalidation and strip Expires.
+  for (const contentType of ['text/css; charset=utf-8', 'application/javascript; charset=utf-8']) {
+    const res = await handleRequest(
+      new Request('https://avd-ops.app/toolkit-assets/bundle'),
+      async () => new Response('/* ext-less */', {
+        status: 200,
+        headers: {
+          'content-type': contentType,
+          'cache-control': 'max-age=14400',
+          etag: '"extless-etag"',
+          expires: 'Wed, 01 Jan 2031 00:00:00 GMT'
+        }
+      })
+    );
+    assert.equal(res.status, 200, contentType);
+    assert.equal(res.headers.get('cache-control'), SRI_ASSET_CACHE_CONTROL, contentType);
+    assert.equal(res.headers.get('etag'), '"extless-etag"', contentType);
+    assert.equal(res.headers.get('expires'), null, contentType);
+  }
+
+  // HTML portal responses preserve upstream cache-control and do not forward conditional validators.
+  for (const htmlUrl of ['https://workbench.avd-ops.app/', 'https://avd-ops.app/benchmark/']) {
+    let seenInit = null;
+    const res = await handleRequest(
+      new Request(htmlUrl, {
+        headers: {
+          'if-none-match': '"html-etag"',
+          'if-modified-since': 'Thu, 31 Dec 2026 05:00:00 GMT'
+        }
+      }),
+      async (_targetUrl, init) => {
+        seenInit = init;
+        return new Response('<!doctype html><title>ok</title>', {
+          status: 200,
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
+            'cache-control': 'max-age=600'
+          }
+        });
+      }
+    );
+    assert.equal(res.status, 200, htmlUrl);
+    assert.equal(res.headers.get('cache-control'), 'max-age=600', `${htmlUrl} preserves HTML cache-control`);
+    assert.equal('if-none-match' in (seenInit?.headers || {}), false, `${htmlUrl} does not forward if-none-match`);
+    assert.equal('if-modified-since' in (seenInit?.headers || {}), false, `${htmlUrl} does not forward if-modified-since`);
   }
 });
