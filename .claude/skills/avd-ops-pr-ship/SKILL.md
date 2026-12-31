@@ -37,16 +37,22 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
    py -3 .claude/skills/avd-ops-pr-ship/scripts/pr_preflight.py --fix --pr-title-file $titleFile --pr-body-file $bodyFile
    ```
 
-3. **Push, open PR, request review (when classified), and watch+triage in one chained command.** Check the diff, commit, and push the branch. Always run `pr_review_gate.py classify --root . --base origin/main` **after** committing (Step 2's pre-commit `pr_preflight.py` runs before `HEAD` moves and will log `review-gate: SKIP` on a fresh branch). Calling `request` immediately after `gh pr create` starts `@copilot` in parallel with CI (non-fatal, public-repo-only, skips drafts/bots/duplicates):
+3. **Push, open PR, request review (when classified), and watch+triage in one chained command.** Check the diff, commit, and push the branch. Always run `pr_review_gate.py classify --root . --base origin/main` **after** committing (Step 2's pre-commit `pr_preflight.py` runs before `HEAD` moves and will log `review-gate: SKIP` on a fresh branch). Calling `request` immediately after `gh pr create` starts `@copilot` in parallel with CI (non-fatal, public-repo-only, skips drafts/bots/duplicates); pass `--expect-copilot-review` to `triage` when `request` returns `requested` or `skipped_already_requested` so bounded polling bridges GitHub's mid-review window after `copilot_work_started` clears `reviewRequests`:
 
    ```powershell
    $prUrl = gh pr create --title (Get-Content -LiteralPath $titleFile -Raw) --body-file $bodyFile
    $prNum = [int]($prUrl.Trim().Split('/')[-1])
    $requestReview = (py -3 scripts/ops/pr_review_gate.py classify --root . --base origin/main | ConvertFrom-Json).request_copilot_review
+   $expectCopilot = $false
    if ($requestReview) {
-     py -3 scripts/ops/pr_review_gate.py request --pr $prNum --repo avd-ops/avd-ops
+     $reqOut = py -3 scripts/ops/pr_review_gate.py request --pr $prNum --repo avd-ops/avd-ops | ConvertFrom-Json
+     if ($reqOut.outcome -in @('requested', 'skipped_already_requested')) {
+       $expectCopilot = $true
+     }
    }
-   py -3 scripts/ops/pr_review_gate.py triage --pr $prNum --repo avd-ops/avd-ops --watch-checks
+   $triageArgs = @('triage', '--pr', $prNum, '--repo', 'avd-ops/avd-ops', '--watch-checks')
+   if ($expectCopilot) { $triageArgs += '--expect-copilot-review' }
+   py -3 scripts/ops/pr_review_gate.py @triageArgs
    ```
 
    Do not poll `gh pr checks` across separate turns.
