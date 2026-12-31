@@ -10,6 +10,8 @@ Stdlib-only (Guardrail 6) and reusable across avd-ops repositories (ADR 0046):
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import itertools
 import json
 import os
@@ -17,6 +19,7 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -550,6 +553,208 @@ def check_notices(
         if not any(phrase in text for phrase in required):
             findings.append(f"{rel}: missing required notice for profile '{notice_profile}'")
         findings.extend(_check_banned_notice_phrases(rel, text, notice_profile))
+    return len(files), findings
+
+
+SRI_SHA384_RE = re.compile(r"^sha384-[A-Za-z0-9+/]{64}$")
+SRI_EXTERNAL_PREFIXES = (
+    "http://",
+    "https://",
+    "//",
+    "data:",
+    "mailto:",
+    "javascript:",
+    "blob:",
+    "#",
+)
+SRI_SECURITY_ATTRS = frozenset({"href", "src", "rel", "integrity", "crossorigin"})
+
+
+class _SriHtmlParser(HTMLParser):
+    """Collect stylesheet, script, and integrity-bearing tags outside comments/raw text."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._textarea_depth = 0
+        self.tags: list[tuple[int, str, dict[str, str | None], list[str]]] = []
+
+    def _record_tag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self._textarea_depth > 0:
+            return
+        tag_lower = tag.lower()
+        attr_map: dict[str, str | None] = {}
+        duplicates: list[str] = []
+        for raw_name, raw_val in attrs:
+            name = raw_name.lower()
+            if name in attr_map:
+                if name in SRI_SECURITY_ATTRS:
+                    duplicates.append(name)
+                continue
+            attr_map[name] = raw_val
+        if tag_lower in ("link", "script") or "integrity" in attr_map:
+            line_no = self.getpos()[0]
+            self.tags.append((line_no, tag_lower, attr_map, duplicates))
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._record_tag(tag, attrs)
+        if tag.lower() == "textarea":
+            self._textarea_depth += 1
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._record_tag(tag, attrs)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "textarea" and self._textarea_depth > 0:
+            self._textarea_depth -= 1
+
+
+def _has_symlink_component(base: Path, rel_ref: str) -> bool:
+    cur = base
+    for part in Path(rel_ref).parts:
+        cur = cur / part
+        if cur.is_symlink():
+            return True
+    return False
+
+
+def check_html_sri(root: Path, patterns: list[str]) -> tuple[int, list[str]]:
+    """Verify local stylesheet/script tags carry strict SHA-384 SRI and crossorigin='anonymous'."""
+    files, findings = resolve_patterns(root, patterns, "sri-files")
+    root_resolved = root.resolve()
+    digest_cache: dict[Path, str] = {}
+
+    for file_path in files:
+        rel = file_path.relative_to(root).as_posix()
+        try:
+            text = file_path.read_bytes().decode("utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            findings.append(f"{rel}: unable to read UTF-8 HTML file ({exc})")
+            continue
+
+        parser = _SriHtmlParser()
+        parser.feed(text)
+        parser.close()
+
+        local_tags = 0
+        for line_no, tag, attr_map, duplicates in parser.tags:
+            for dup in dict.fromkeys(duplicates):
+                findings.append(
+                    f"{rel}:{line_no}: duplicate security attribute '{dup}' on <{tag}>"
+                )
+
+            rel_tokens = set((attr_map.get("rel") or "").lower().split())
+            has_integrity = "integrity" in attr_map
+            ref_attr: str | None = None
+
+            if (
+                tag == "link"
+                and "href" in attr_map
+                and (
+                    "stylesheet" in rel_tokens
+                    or (has_integrity and bool({"preload", "modulepreload"} & rel_tokens))
+                )
+            ):
+                ref_attr = "href"
+            elif tag == "script" and "src" in attr_map:
+                ref_attr = "src"
+            elif has_integrity:
+                findings.append(
+                    f"{rel}:{line_no}: unexpected or unverified integrity attribute on <{tag}>"
+                )
+                continue
+            else:
+                continue
+
+            raw_ref = (attr_map.get(ref_attr) or "").strip()
+            if not raw_ref:
+                findings.append(f"{rel}:{line_no}: empty '{ref_attr}' attribute on <{tag}>")
+                continue
+            if raw_ref.lower().startswith(SRI_EXTERNAL_PREFIXES):
+                continue
+
+            local_tags += 1
+            if "\\" in raw_ref or "%" in raw_ref:
+                findings.append(
+                    f"{rel}:{line_no}: local asset ref contains disallowed character ('\\' or '%'): {raw_ref!r}"
+                )
+                continue
+            if raw_ref.startswith("/"):
+                findings.append(
+                    f"{rel}:{line_no}: local asset ref must be relative, not root-absolute: {raw_ref!r}"
+                )
+                continue
+
+            clean_ref = raw_ref.split("#", 1)[0].split("?", 1)[0]
+            if not clean_ref:
+                findings.append(
+                    f"{rel}:{line_no}: local asset ref has empty path after stripping query/fragment: {raw_ref!r}"
+                )
+                continue
+
+            if _has_symlink_component(file_path.parent, clean_ref):
+                findings.append(
+                    f"{rel}:{line_no}: local asset ref traverses a symlink: {raw_ref!r}"
+                )
+                continue
+
+            candidate = file_path.parent / clean_ref
+            try:
+                resolved = candidate.resolve()
+            except OSError as exc:
+                findings.append(f"{rel}:{line_no}: unable to resolve local asset {raw_ref!r} ({exc})")
+                continue
+            if not resolved.is_relative_to(root_resolved):
+                findings.append(
+                    f"{rel}:{line_no}: local asset ref escapes repository root: {raw_ref!r}"
+                )
+                continue
+            if not resolved.is_file():
+                findings.append(
+                    f"{rel}:{line_no}: local asset file not found: {raw_ref!r}"
+                )
+                continue
+
+            integrity = (attr_map.get("integrity") or "").strip()
+            integrity_valid_format = bool(SRI_SHA384_RE.match(integrity))
+            if not has_integrity or not integrity:
+                findings.append(
+                    f"{rel}:{line_no}: missing integrity attribute on local <{tag} {ref_attr}={raw_ref!r}>"
+                )
+            elif not integrity_valid_format:
+                findings.append(
+                    f"{rel}:{line_no}: invalid integrity format {integrity!r} on <{tag} {ref_attr}={raw_ref!r}> (expected strict sha384-<64 base64 chars>)"
+                )
+
+            crossorigin = (attr_map.get("crossorigin") or "").strip().lower()
+            if crossorigin != "anonymous":
+                findings.append(
+                    f"{rel}:{line_no}: missing or invalid crossorigin={attr_map.get('crossorigin')!r} on local <{tag} {ref_attr}={raw_ref!r}> (expected 'anonymous')"
+                )
+
+            if integrity_valid_format:
+                expected = digest_cache.get(resolved)
+                if expected is None:
+                    try:
+                        asset_bytes = resolved.read_bytes()
+                    except OSError as exc:
+                        findings.append(
+                            f"{rel}:{line_no}: unable to read local asset {raw_ref!r} ({exc})"
+                        )
+                        continue
+                    expected = "sha384-" + base64.b64encode(
+                        hashlib.sha384(asset_bytes).digest()
+                    ).decode("ascii")
+                    digest_cache[resolved] = expected
+                if integrity != expected:
+                    findings.append(
+                        f"{rel}:{line_no}: SRI mismatch on <{tag} {ref_attr}={raw_ref!r}> (expected {expected}, got {integrity})"
+                    )
+
+        if local_tags == 0:
+            findings.append(
+                f"{rel}: matched --sri-files but contains zero local stylesheet/script tags"
+            )
+
     return len(files), findings
 
 
@@ -2713,6 +2918,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Notice profile enforced on --notice-files and --report-files (any, lab-only, or readonly).",
     )
     parser.add_argument(
+        "--sri-files",
+        default="",
+        help="Comma- or newline-separated HTML file paths or globs whose local stylesheet/script tags must carry valid SHA-384 SRI and crossorigin=\"anonymous\".",
+    )
+    parser.add_argument(
         "--check-pr-text",
         dest="check_pr_text",
         action="store_true",
@@ -3229,6 +3439,7 @@ def main(argv: list[str] | None = None) -> int:
     skip_paths = parse_list_arg(args.skip_paths)
     report_patterns = parse_list_arg(args.report_files)
     notice_patterns = parse_list_arg(args.notice_files)
+    sri_patterns = parse_list_arg(args.sri_files)
     if args.notice_profile != "any" and not report_patterns and not notice_patterns:
         parser.error("--notice-profile requires --notice-files or --report-files")
 
@@ -3259,6 +3470,11 @@ def main(argv: list[str] | None = None) -> int:
         count, findings = check_notices(root, notice_patterns, args.notice_profile)
         all_findings.extend(findings)
         summary_parts.append(f"notices={count} files")
+
+    if sri_patterns:
+        count, findings = check_html_sri(root, sri_patterns)
+        all_findings.extend(findings)
+        summary_parts.append(f"sri={count} files")
 
     if args.check_pr_text or args.pr_title_file or args.pr_body_file:
         explicit_files = bool(args.pr_title_file or args.pr_body_file)

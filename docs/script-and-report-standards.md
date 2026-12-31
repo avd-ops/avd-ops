@@ -143,6 +143,7 @@ jobs:
 | `report-files` | string | `''` | Optional comma- or newline-separated report paths or globs checked for `Report Complete`, UTC timestamp, and provenance fields. |
 | `notice-files` | string | `''` | Optional comma- or newline-separated paths or globs checked for the profile notice and retired/wrong-profile phrase bans. |
 | `notice-profile` | string | `'any'` | Notice profile enforced on `notice-files` and `report-files`: `'any'` (legacy default), `'lab-only'`, or `'readonly'`. Fails closed if non-`'any'` without targets or when `tools-ref` lacks `--notice-profile`. |
+| `sri-files` | string | `''` | Optional comma- or newline-separated HTML file paths or globs whose local stylesheet/script tags must carry strict SHA-384 SRI and `crossorigin="anonymous"`. Fails closed when `tools-ref` lacks `--sri-files`. |
 | `skip-paths` | string | `''` | Optional comma- or newline-separated relative path prefixes to skip in encoding/mojibake scans. |
 | `tools-ref` | string | `'main'` | Optional `avd-ops/avd-ops` ref used to sparse-checkout `scripts/ops/` checkers. Guarded fail-closed to a 40-char lowercase commit SHA or `'main'` (matching the `uses:` SHA is recommended). |
 | `use-local-tools` | boolean | `false` | Set `true` only inside non-fork `avd-ops/avd-ops` workflows; guarded fail-closed to reject non-`avd-ops` repositories and fork PRs. |
@@ -196,3 +197,19 @@ Workflow files under `.github/workflows/*.yml` and `.github/workflows/*.yaml` ar
 5. **Rule 4 — `persist-credentials: false` on `actions/checkout` (`checkout-persist-credentials`):** Every `actions/checkout` step (matched case-insensitively) must set `with.persist-credentials: false`, unless:
    - The job is explicitly allowlisted via `--allow-persist-credentials-jobs` / `allow-persist-credentials-jobs` using exact `<workflow_filename>:<job_id>` entries (bare `<job_id>` and path prefixes are rejected with exit code `2`); or
    - The workflow does **not** trigger on `pull_request` or `pull_request_target`, sets `persist-credentials: true` explicitly, and includes `# hygiene: allow-persist-credentials` on the step's `uses:` or `persist-credentials:` line.
+
+---
+
+## 10. HTML Subresource Integrity (SRI) drift checks (`--sri-files`)
+
+Repositories serving static portal HTML opt into centralized SHA-384 Subresource Integrity verification by passing `sri-files` in `.github/workflows/reusable-hygiene.yml` (default `''`). The check runs via Python stdlib only (`html.parser.HTMLParser`, `hashlib.sha384`, `base64`) in `scripts/ops/check_hygiene.py --sri-files`:
+
+- **Checked tags:** Every local `<link rel="stylesheet" href="...">` and `<script src="...">` tag, plus any `<link rel="preload"|"modulepreload">` that declares `integrity`. Comments and raw text inside `<script>`, `<style>`, and `<textarea>` are ignored. External/special URI prefixes (`http://`, `https://`, `//`, `data:`, `mailto:`, `javascript:`, `blob:`, `#`) are skipped offline.
+- **Strict format and CORS requirement:** Requires `integrity` matching `^sha384-[A-Za-z0-9+/]{64}$` (exact 48-byte SHA-384 base64 digest matching the target file bytes) and `crossorigin="anonymous"` (case-insensitive). Duplicate security attributes (`href`, `src`, `rel`, `integrity`, `crossorigin`) and unexpected `integrity` attributes on other tags fail closed.
+- **Path confinement and fail-closed bounds:** Rejects root-absolute `/...` paths, `\`, `%`, symlinks, missing files, and paths escaping the repository root. Patterns matching zero HTML files, and matched HTML files containing zero local stylesheet/script tags, fail closed.
+
+Run offline before opening a PR:
+
+```powershell
+python3 scripts/ops/check_hygiene.py --root . --no-check-encoding --no-check-agent-safety --sri-files "portals/*/index.html"
+```

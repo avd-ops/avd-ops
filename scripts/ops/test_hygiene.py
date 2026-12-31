@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import os
 import tempfile
@@ -1757,6 +1759,182 @@ class TestScanAndRedactUntrustedText(unittest.TestCase):
         self.assertTrue(any("pr-body:1: stray carriage return" in f for f in findings))
         self.assertTrue(any("pr-body:3: backslash-escaped backtick" in f for f in findings))
         self.assertTrue(any("pr-body:4: bidi control" in f for f in findings))
+
+
+class TestCheckHtmlSri(unittest.TestCase):
+    @staticmethod
+    def _sri(data: bytes) -> str:
+        return "sha384-" + base64.b64encode(hashlib.sha384(data).digest()).decode("ascii")
+
+    def test_valid_local_sri_and_external_skip_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            assets = root / "portals" / "assets"
+            portal = root / "portals" / "app"
+            assets.mkdir(parents=True)
+            portal.mkdir(parents=True)
+            css = b"body { color: #000; }\n"
+            js = b"console.log('ok');\n"
+            (assets / "style.css").write_bytes(css)
+            (portal / "app.js").write_bytes(js)
+            html = "\n".join(
+                [
+                    "<!doctype html>",
+                    "<html><head>",
+                    f'<link rel="stylesheet" href="../assets/style.css?v=1" integrity="{self._sri(css)}" crossorigin="anonymous">',
+                    '<link rel="stylesheet" href="https://cdn.example.com/ext.css">',
+                    f'<script src="./app.js?v=2#frag" integrity="{self._sri(js)}" crossorigin="ANONYMOUS" defer></script>',
+                    '<script src="https://cdn.example.com/ext.js"></script>',
+                    '<link rel="icon" href="../assets/favicon.svg">',
+                    "<!-- <script src=\"missing.js\"></script> -->",
+                    "<style>/* <link rel=\"stylesheet\" href=\"missing.css\"> */</style>",
+                    "</head><body>",
+                    '<textarea><script src="missing.js"></script></textarea>',
+                    '<script>const s = \'<link rel="stylesheet" href="missing.css">\';</script>',
+                    "</body></html>",
+                ]
+            )
+            (portal / "index.html").write_text(html, encoding="utf-8")
+
+            count, findings = check_hygiene.check_html_sri(root, ["portals/*/index.html"])
+            self.assertEqual(count, 1)
+            self.assertEqual(findings, [])
+
+            rc = check_hygiene.main(
+                [
+                    "--root",
+                    str(root),
+                    "--no-check-encoding",
+                    "--no-check-agent-safety",
+                    "--sri-files",
+                    "portals/*/index.html",
+                ]
+            )
+            self.assertEqual(rc, 0)
+
+    def test_preload_with_integrity_is_verified(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            js = b"export const x = 1;\n"
+            (root / "mod.js").write_bytes(js)
+            (root / "index.html").write_text(
+                f'<link rel="modulepreload" href="./mod.js" integrity="{self._sri(js)}" crossorigin="anonymous">\n',
+                encoding="utf-8",
+            )
+            count, findings = check_hygiene.check_html_sri(root, ["index.html"])
+            self.assertEqual(count, 1)
+            self.assertEqual(findings, [])
+
+    def test_mismatch_missing_invalid_algo_and_crossorigin_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            js = b"console.log('a');\n"
+            good_sri = self._sri(js)
+            wrong_sri = self._sri(b"console.log('b');\n")
+            sha256_sri = "sha256-" + base64.b64encode(hashlib.sha256(js).digest()).decode("ascii")
+            sha512_sri = "sha512-" + base64.b64encode(hashlib.sha512(js).digest()).decode("ascii")
+            (root / "a.js").write_bytes(js)
+            (root / "bad.html").write_text(
+                "\n".join(
+                    [
+                        f'<script src="./a.js" integrity="{wrong_sri}" crossorigin="anonymous"></script>',
+                        '<script src="./a.js" crossorigin="anonymous"></script>',
+                        f'<script src="./a.js" integrity="{sha256_sri}" crossorigin="anonymous"></script>',
+                        f'<script src="./a.js" integrity="{sha512_sri}" crossorigin="anonymous"></script>',
+                        '<script src="./a.js" integrity="sha384-short=" crossorigin="anonymous"></script>',
+                        f'<script src="./a.js" integrity="{good_sri}"></script>',
+                        f'<script src="./a.js" integrity="{good_sri}" crossorigin="use-credentials"></script>',
+                        f'<script src="./a.js" integrity="{good_sri}" crossorigin></script>',
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _, findings = check_hygiene.check_html_sri(root, ["bad.html"])
+            self.assertTrue(any("SRI mismatch" in f and good_sri in f and wrong_sri in f for f in findings))
+            self.assertTrue(any("missing integrity attribute" in f for f in findings))
+            self.assertTrue(any(sha256_sri in f for f in findings))
+            self.assertTrue(any(sha512_sri in f for f in findings))
+            self.assertTrue(any("sha384-short=" in f for f in findings))
+            self.assertEqual(sum("crossorigin" in f for f in findings), 3)
+
+    def test_path_escape_disallowed_chars_missing_and_symlink_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            outside = Path(tmp) / "outside.js"
+            outside.write_bytes(b"secret\n")
+            sub = root / "sub"
+            sub.mkdir(parents=True)
+            js = b"ok\n"
+            good_sri = self._sri(js)
+            (root / "real.js").write_bytes(js)
+            (sub / "index.html").write_text(
+                "\n".join(
+                    [
+                        f'<script src="../../outside.js" integrity="{good_sri}" crossorigin="anonymous"></script>',
+                        f'<script src="%2e%2e/outside.js" integrity="{good_sri}" crossorigin="anonymous"></script>',
+                        f'<script src="..\\real.js" integrity="{good_sri}" crossorigin="anonymous"></script>',
+                        f'<script src="/real.js" integrity="{good_sri}" crossorigin="anonymous"></script>',
+                        f'<script src="./missing.js" integrity="{good_sri}" crossorigin="anonymous"></script>',
+                        f'<script src="?v=1" integrity="{good_sri}" crossorigin="anonymous"></script>',
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _, findings = check_hygiene.check_html_sri(root, ["sub/index.html"])
+            self.assertTrue(any("escapes repository root" in f for f in findings))
+            self.assertTrue(any("%2e%2e" in f for f in findings))
+            self.assertTrue(any("disallowed character" in f and "real.js" in f for f in findings))
+            self.assertTrue(any("root-absolute" in f for f in findings))
+            self.assertTrue(any("file not found" in f for f in findings))
+            self.assertTrue(any("empty path" in f for f in findings))
+
+            link_path = sub / "linked.js"
+            try:
+                os.symlink(root / "real.js", link_path)
+            except OSError:
+                return
+            (sub / "sym.html").write_text(
+                f'<script src="./linked.js" integrity="{good_sri}" crossorigin="anonymous"></script>\n',
+                encoding="utf-8",
+            )
+            _, sym_findings = check_hygiene.check_html_sri(root, ["sub/sym.html"])
+            self.assertTrue(any("traverses a symlink" in f for f in sym_findings))
+
+    def test_duplicate_attrs_unexpected_integrity_empty_file_and_zero_glob_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            js = b"ok\n"
+            good_sri = self._sri(js)
+            (root / "a.js").write_bytes(js)
+            (root / "dup.html").write_text(
+                "\n".join(
+                    [
+                        f'<script src="./a.js" integrity="{good_sri}" integrity="{good_sri}" crossorigin="anonymous"></script>',
+                        f'<script integrity="{good_sri}">console.log(1);</script>',
+                        f'<img src="./a.png" integrity="{good_sri}">',
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _, dup_findings = check_hygiene.check_html_sri(root, ["dup.html"])
+            self.assertTrue(any("duplicate security attribute 'integrity'" in f for f in dup_findings))
+            self.assertTrue(any("unexpected or unverified integrity attribute on <script>" in f for f in dup_findings))
+            self.assertTrue(any("unexpected or unverified integrity attribute on <img>" in f for f in dup_findings))
+
+            (root / "empty.html").write_text(
+                '<link rel="stylesheet" href="https://cdn.example.com/a.css">\n',
+                encoding="utf-8",
+            )
+            _, empty_findings = check_hygiene.check_html_sri(root, ["empty.html"])
+            self.assertEqual(len(empty_findings), 1)
+            self.assertIn("zero local stylesheet/script tags", empty_findings[0])
+
+            _, zero_findings = check_hygiene.check_html_sri(root, ["nope/*.html"])
+            self.assertEqual(len(zero_findings), 1)
+            self.assertIn("matched zero files", zero_findings[0])
 
 
 if __name__ == "__main__":
