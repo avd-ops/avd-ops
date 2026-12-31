@@ -24,8 +24,17 @@ const WORKBENCH_APP_ORIGIN = 'https://workbench.avd-ops.app';
 
 const resolveAppUrl = (url, appOrigin) => {
   if (typeof url !== 'string' || appOrigin === DEFAULT_APP_ORIGIN) return url;
-  if (url.startsWith(WORKBENCH_APP_ORIGIN)) return `${appOrigin}/workbench${url.slice(WORKBENCH_APP_ORIGIN.length)}`;
-  if (url.startsWith(DEFAULT_APP_ORIGIN)) return `${appOrigin}${url.slice(DEFAULT_APP_ORIGIN.length)}`;
+  try {
+    const parsed = new URL(url);
+    if (parsed.origin === WORKBENCH_APP_ORIGIN) {
+      return `${appOrigin}/workbench${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+    if (parsed.origin === DEFAULT_APP_ORIGIN) {
+      return `${appOrigin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    return url;
+  }
   return url;
 };
 

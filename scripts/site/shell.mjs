@@ -13,8 +13,17 @@ const WORKBENCH_APP_ORIGIN = 'https://workbench.avd-ops.app';
 
 const resolvePortalHref = (href, appOrigin) => {
   if (typeof href !== 'string' || appOrigin === DEFAULT_APP_ORIGIN) return href;
-  if (href.startsWith(WORKBENCH_APP_ORIGIN)) return `${appOrigin}/workbench${href.slice(WORKBENCH_APP_ORIGIN.length)}`;
-  if (href.startsWith(DEFAULT_APP_ORIGIN)) return `${appOrigin}${href.slice(DEFAULT_APP_ORIGIN.length)}`;
+  try {
+    const parsed = new URL(href);
+    if (parsed.origin === WORKBENCH_APP_ORIGIN) {
+      return `${appOrigin}/workbench${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+    if (parsed.origin === DEFAULT_APP_ORIGIN) {
+      return `${appOrigin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    return href;
+  }
   return href;
 };
 
