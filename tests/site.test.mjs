@@ -146,8 +146,10 @@ test('the home page shows the system figure and the repo guides list every publi
   const home = read('site/index.html');
   const figure = (home.match(/<!-- family:figure -->([\s\S]*?)<!-- \/family:figure -->/) || [])[1] || '';
   assert.ok(figure, 'the system figure is written between its markers');
-  for (const layer of ['assess', 'build', 'intelligence']) {
-    assert.ok(figure.includes(`#layer-${layer}`), `system figure links layer-${layer}`);
+  assert.ok(figure.includes('<svg'), 'system figure renders inline SVG');
+  assert.ok(!/archived/i.test(figure), 'system figure omits archived repo clutter');
+  for (const target of ['architecture.html', 'docs/repos/avd-inspect.html', 'docs/repos/avd-toolkit.html']) {
+    assert.ok(figure.includes(`href="${target}"`), `system figure links ${target}`);
   }
   assert.ok(!figure.includes('0 repos'), 'system figure has no empty 0 repos layer');
   const side = (home.match(/<nav class="side"[\s\S]*?<\/nav>/) || [''])[0];

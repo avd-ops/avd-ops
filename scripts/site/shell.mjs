@@ -81,16 +81,94 @@ const role = (r) => r.role.replace(/^(Control plane|On top|Foundation): /, '').r
 // The home page's system figure: governed automation on top, the core measurement/remediation lifecycle under it,
 // and optional deployer overlays over any AVD estate. Pure; apply-shell.mjs writes it between <!-- family:figure --> markers.
 export function systemFigure(up) {
-  const block = (id, cls, sub) => {
-    const rs = members(id);
-    return `<a class="blk ${cls}" href="${up}docs/repos/index.html#layer-${id}"><span class="t">${title(id)}</span><span class="n">${count(rs)}</span><span class="sub">${sub}</span></a>`;
-  };
-  return `<figure class="sys" aria-label="The avd-ops system, by layer">
-<div class="sys-top">${block('intelligence', 'b-top', 'Estate memory &amp; gated agents')}</div>
-<p class="sys-rule">Reads redacted estate facts and benchmark evidence. Changes run only after human approval.</p>
-<div class="sys-flow">${block('assess', 'b-step b-core', 'Discover, score &amp; benchmark')}${block('build', 'b-step', 'Optional overlays &amp; lab')}</div>
-<p class="sys-rule">Works alongside Azure/FederalAVD (default deployer) or your existing infrastructure code.</p>
-<p class="sys-ground">Any AVD estate — Azure, Entra ID, Intune, Microsoft 365 &amp; Power Platform</p>
+  return `<figure class="sys" aria-label="The avd-ops system architecture">
+<svg class="sys-svg" viewBox="0 0 520 448" role="group" aria-label="The avd-ops system architecture: Inspect and benchmark feeds redacted facts upward to governed automation, which sends human-approved changes downward through deploy and remediate onto any AVD estate.">
+<defs>
+<marker id="sys-ah-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path class="sys-ah-accent" d="M0,1 L9,5 L0,9 z"/></marker>
+<marker id="sys-ah-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path class="sys-ah-muted" d="M0,1 L9,5 L0,9 z"/></marker>
+</defs>
+
+<rect class="sys-head-dot" x="16" y="23" width="8" height="8" rx="2"/>
+<text class="sys-head-lbl" x="31" y="31">See, then act</text>
+<rect class="sys-hdr-pill" x="356" y="16" width="148" height="22" rx="11"/>
+<text class="sys-hdr-pill-txt" x="430" y="30.5" text-anchor="middle">${activeRepos.length} active repos · MIT</text>
+
+<a class="sys-node" href="${up}architecture.html" aria-label="Governed automation and estate memory">
+<rect class="sys-card-top" x="16" y="50" width="488" height="108" rx="10"/>
+<rect class="sys-icon-box" x="30" y="66" width="32" height="32" rx="8"/>
+<path class="sys-icon" d="M46 73.5 L53 76.2 V81.8 C53 86.2 49.9 89.6 46 91 C42.1 89.6 39 86.2 39 81.8 V76.2 Z"/>
+<path class="sys-icon" d="M43 82 L45.2 84.2 L49.4 79.8"/>
+<text class="sys-title" x="74" y="82">Governed automation &amp; memory</text>
+<text class="sys-sub" x="74" y="101">Estate memory, L0–L3 rubric &amp; kill switch</text>
+<rect class="sys-chip" x="74" y="116" width="66" height="22" rx="5"/>
+<text class="sys-chip-txt" x="107" y="130.5" text-anchor="middle">avd-ops</text>
+<rect class="sys-chip" x="146" y="116" width="58" height="22" rx="5"/>
+<text class="sys-chip-txt" x="175" y="130.5" text-anchor="middle">brain/</text>
+<rect class="sys-chip" x="210" y="116" width="84" height="22" rx="5"/>
+<text class="sys-chip-txt" x="252" y="130.5" text-anchor="middle">workbench/</text>
+<text class="sys-ladder-lbl" x="431" y="74" text-anchor="middle">Autonomy tier</text>
+<rect class="sys-ladder-on" x="374" y="108" width="24" height="16" rx="3"/>
+<text class="sys-ladder-step-on" x="386" y="138" text-anchor="middle">L0</text>
+<rect class="sys-ladder-off" x="404" y="100" width="24" height="24" rx="3"/>
+<text class="sys-ladder-step" x="416" y="138" text-anchor="middle">L1</text>
+<rect class="sys-ladder-off" x="434" y="92" width="24" height="32" rx="3"/>
+<text class="sys-ladder-step" x="446" y="138" text-anchor="middle">L2</text>
+<rect class="sys-ladder-opt" x="464" y="84" width="24" height="40" rx="3"/>
+<text class="sys-ladder-step" x="476" y="138" text-anchor="middle">L3</text>
+</a>
+
+<path class="sys-edge-core" d="M133,216 V162" marker-end="url(#sys-ah-accent)"/>
+<rect class="sys-pill" x="24" y="177" width="218" height="24" rx="12"/>
+<text class="sys-pill-txt" x="133" y="192.5" text-anchor="middle">Redacted facts &amp; benchmarks</text>
+
+<path class="sys-edge-gate" d="M387,158 V212" marker-end="url(#sys-ah-accent)"/>
+<rect class="sys-pill-gate" x="286" y="177" width="202" height="24" rx="12"/>
+<path class="sys-icon-gate" d="M303 189 L306 192 L312 186"/>
+<text class="sys-pill-gate-txt" x="394" y="192.5" text-anchor="middle">Human approval gate</text>
+
+<a class="sys-node" href="${up}docs/repos/avd-inspect.html" aria-label="Inspect and benchmark">
+<rect class="sys-card-core" x="16" y="218" width="234" height="116" rx="10"/>
+<rect class="sys-bar-accent" x="28" y="218" width="210" height="3" rx="1.5"/>
+<rect class="sys-icon-box-soft" x="30" y="232" width="26" height="26" rx="6"/>
+<circle class="sys-icon" cx="42" cy="244" r="4.5"/>
+<path class="sys-icon" d="M45.5 247.5 L49 251"/>
+<text class="sys-title" x="64" y="250">Inspect &amp; benchmark</text>
+<text class="sys-sub" x="30" y="275">Read-only discovery, posture</text>
+<text class="sys-sub" x="30" y="291">scoring &amp; live host tests.</text>
+<rect class="sys-chip" x="30" y="302" width="88" height="20" rx="5"/>
+<text class="sys-chip-txt" x="74" y="315.5" text-anchor="middle">avd-inspect</text>
+<rect class="sys-chip-good" x="124" y="302" width="76" height="20" rx="5"/>
+<text class="sys-chip-good-txt" x="162" y="315.5" text-anchor="middle">Read-only</text>
+</a>
+
+<path class="sys-edge-muted" d="M251,276 H267" marker-end="url(#sys-ah-muted)"/>
+
+<a class="sys-node" href="${up}docs/repos/avd-toolkit.html" aria-label="Deploy and remediate">
+<rect class="sys-card" x="270" y="218" width="234" height="116" rx="10"/>
+<rect class="sys-icon-box-sunken" x="284" y="232" width="26" height="26" rx="6"/>
+<path class="sys-icon-muted" d="M297 239 L304 242.5 L297 246 L290 242.5 Z"/>
+<path class="sys-icon-muted" d="M290 246 L297 249.5 L304 246"/>
+<path class="sys-icon-muted" d="M290 249.5 L297 253 L304 249.5"/>
+<text class="sys-title" x="318" y="250">Deploy &amp; remediate</text>
+<text class="sys-sub" x="284" y="275">Approved fixes, deploy/ overlays</text>
+<text class="sys-sub" x="284" y="291">&amp; your existing IaC.</text>
+<rect class="sys-chip" x="284" y="302" width="84" height="20" rx="5"/>
+<text class="sys-chip-txt" x="326" y="315.5" text-anchor="middle">avd-toolkit</text>
+<rect class="sys-chip-muted" x="374" y="302" width="82" height="20" rx="5"/>
+<text class="sys-chip-muted-txt" x="415" y="315.5" text-anchor="middle">FederalAVD</text>
+</a>
+
+<path class="sys-edge-core" d="M133,370 V338" marker-end="url(#sys-ah-accent)"/>
+<text class="sys-conn-lbl" x="143" y="357">Reads any estate</text>
+
+<path class="sys-edge-muted-dash" d="M387,334 V366" marker-end="url(#sys-ah-muted)"/>
+<text class="sys-conn-lbl" x="377" y="357" text-anchor="end">Applies changes</text>
+
+<rect class="sys-ground-box" x="16" y="372" width="488" height="62" rx="10"/>
+<path class="sys-ground-rule" d="M24,372 H496"/>
+<text class="sys-ground-title" x="260" y="398" text-anchor="middle">Any AVD estate</text>
+<text class="sys-ground-sub" x="260" y="418" text-anchor="middle">Azure · Entra ID · Intune · Microsoft 365 · Power Platform</text>
+</svg>
 </figure>`;
 }
 
