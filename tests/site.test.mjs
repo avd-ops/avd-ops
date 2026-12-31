@@ -146,7 +146,7 @@ test('the home page shows the system figure and the repo guides list every publi
   const home = read('site/index.html');
   const figure = (home.match(/<!-- family:figure -->([\s\S]*?)<!-- \/family:figure -->/) || [])[1] || '';
   assert.ok(figure, 'the system figure is written between its markers');
-  for (const layer of ['assess', 'build', 'operate', 'intelligence']) {
+  for (const layer of ['assess', 'build', 'intelligence']) {
     assert.ok(figure.includes(`#layer-${layer}`), `system figure links layer-${layer}`);
   }
   assert.ok(!figure.includes('0 repos'), 'system figure has no empty 0 repos layer');

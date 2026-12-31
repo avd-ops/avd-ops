@@ -75,7 +75,6 @@
       "job": "The knowledge base format and tooling (scripts/kb/, schemas, hooks) every family KB is built on, and the knowledge capture and handoff hooks the other repos run",
       "in": [
         "avd-ops",
-        "avd-second-brain",
         "avd-landing-zone",
         "avd-swarm"
       ]
@@ -95,8 +94,7 @@
       "license": "MIT",
       "job": "Resolves current vendor download URIs, versions and hashes for core AVD and Cloud PC host applications without hand-rolled scrapers",
       "in": [
-        "avd-landing-zone",
-        "avd-hcl"
+        "avd-landing-zone"
       ]
     },
     {
@@ -105,8 +103,7 @@
       "license": "MIT",
       "job": "Resolves and silently installs supported Microsoft Visual C++ Redistributables on session hosts and golden images",
       "in": [
-        "avd-landing-zone",
-        "avd-hcl"
+        "avd-landing-zone"
       ]
     },
     {
@@ -115,7 +112,7 @@
       "license": "MIT",
       "job": "Multi-threaded VHD/VHDX compaction reference for reclaiming FSLogix profile container whitespace",
       "in": [
-        "avd-remediate",
+        "avd-toolkit",
         "avd-landing-zone"
       ]
     },
@@ -125,7 +122,7 @@
       "license": "MIT",
       "job": "Validates outbound SMB port 445 connectivity and Azure Files permissions for FSLogix profile shares",
       "in": [
-        "avd-remediate"
+        "avd-toolkit"
       ]
     },
     {
@@ -165,7 +162,7 @@
       "job": "Community KQL queries and workbook patterns extending AVD Insights telemetry",
       "in": [
         "avd-assess",
-        "avd-remediate"
+        "avd-toolkit"
       ]
     },
     {

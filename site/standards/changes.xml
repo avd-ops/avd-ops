@@ -3,16 +3,16 @@
   <channel>
     <title>avd-ops Upstream AVD SOT Changelog</title>
     <link>https://avd-ops.dev/standards/changes.html</link>
-    <description>Gold-standard transitions, field observations, and upstream Microsoft Learn pin updates from avd-toolkit standards (0d847a1).</description>
+    <description>Gold-standard transitions, field observations, and upstream Microsoft Learn pin updates from avd-toolkit standards (4908bc1).</description>
     <language>en-us</language>
     <lastBuildDate>Wed, 30 Dec 2026 00:00:00 GMT</lastBuildDate>
     <atom:link href="https://avd-ops.dev/standards/changes.xml" rel="self" type="application/rss+xml"/>
     <item>
-      <title>avd-toolkit standards edition 0d847a1 (2026-12-30)</title>
+      <title>avd-toolkit standards edition 4908bc1 (2026-12-30)</title>
       <link>https://avd-ops.dev/standards/changes.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:edition:0d847a10b828ce3948f8deaf4a776754654a7346</guid>
+      <guid isPermaLink="false">urn:avd-ops:standards:edition:4908bc1281fc5ffe727f9e59aa0705f3df0445bf</guid>
       <pubDate>Wed, 30 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Pinned avd-toolkit standards at 0d847a1: 352 sources, 1305 claims, 205 dimensions, 59 observations, 55 gaps, 42 endpoints, 81 checks.</description>
+      <description>Pinned avd-toolkit standards at 4908bc1: 352 sources, 1305 claims, 205 dimensions, 59 observations, 55 gaps, 42 endpoints, 81 checks.</description>
     </item>
     <item>
       <title>Source pin: Virtual Network support overview for Power Platform</title>
