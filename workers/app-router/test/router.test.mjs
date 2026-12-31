@@ -1486,3 +1486,147 @@ test('SRI-pinned CSS/JS/MJS subresources enforce revalidation, forward validator
     assert.equal('if-modified-since' in (seenInit?.headers || {}), false, `${htmlUrl} does not forward if-modified-since`);
   }
 });
+
+test('Trapman-inspired double-decode and traversal vectors fail closed while spoofed headers and obfuscated hosts never leak upstream', async () => {
+  // Multi-layer / double-encoded traversals and escapes (un-normalized wire URLs).
+  const doubleEncodedAndTraversal = [
+    'https://avd-ops.app/intake/%2527',
+    'https://avd-ops.app/deploy/..%252fsecret',
+    'https://avd-ops.app/assess/%2e%2e%2fsecret',
+    'https://avd-ops.app/assess/%2e%2e%5csecret',
+    'https://avd-ops.app/deploy/%2E./secret',
+    'https://avd-ops.app/benchmark/foo%2f..%2f..%2fetc/passwd',
+    'https://avd-ops.app/workbench/%2e/assess/',
+    'https://avd-ops.app/workbench/..%2f..%2f169.254.169.254/latest/meta-data/',
+    'https://workbench.avd-ops.app/workbench//169.254.169.254/'
+  ];
+  for (const rawUrl of doubleEncodedAndTraversal) {
+    assert.equal(hasUnsafeRawPath(rawUrl), true, `hasUnsafeRawPath(${rawUrl})`);
+    let fetched = false;
+    const res = await handleRequest(
+      { method: 'GET', url: rawUrl, headers: new Headers() },
+      async () => {
+        fetched = true;
+        return new Response('should not reach upstream');
+      }
+    );
+    assert.equal(fetched, false, `upstream must not be fetched for ${rawUrl}`);
+    assert.equal(res.status, 400, rawUrl);
+    assert.equal(res.headers.get('cache-control'), 'no-store', rawUrl);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff', rawUrl);
+    assert.equal(res.headers.get('referrer-policy'), 'no-referrer', rawUrl);
+    assert.equal(res.headers.get('content-security-policy'), DEPLOY_CSP, rawUrl);
+  }
+
+  // Header-based access-control, routing, and method-override smuggling.
+  let seenTarget = null;
+  let seenInit = null;
+  const spoofedRes = await handleRequest(
+    new Request('https://avd-ops.app/assess/', {
+      headers: {
+        'X-Original-URL': '/workbench/',
+        'X-Rewrite-URL': '/deploy/',
+        'X-Override-URL': '/status/',
+        'X-HTTP-Method-Override': 'POST',
+        'X-Method-Override': 'DELETE',
+        'X-Forwarded-Host': 'workbench.avd-ops.app',
+        'X-Host': 'evil.example',
+        'X-Forwarded-For': '127.0.0.1',
+        Forwarded: 'for=127.0.0.1',
+        'CF-Connecting-IP': '127.0.0.1',
+        'True-Client-IP': '127.0.0.1'
+      }
+    }),
+    async (targetUrl, init) => {
+      seenTarget = targetUrl;
+      seenInit = init;
+      return new Response('ok', { status: 200, headers: { 'content-type': 'text/html' } });
+    }
+  );
+  assert.equal(spoofedRes.status, 200);
+  assert.equal(seenTarget, 'https://avd-ops.github.io/avd-inspect/portal/');
+  assert.equal(seenInit.method, 'GET');
+  assert.deepEqual(Object.keys(seenInit.headers), ['accept']);
+  assert.equal(seenInit.headers.accept, '*/*');
+
+  // HEAD parity: double-encoded traversal fails closed and spoofed HEAD returns empty body.
+  let headFetched = false;
+  const headTraversalRes = await handleRequest(
+    { method: 'HEAD', url: 'https://avd-ops.app/deploy/..%252fsecret', headers: new Headers() },
+    async () => {
+      headFetched = true;
+      return new Response('should not reach upstream');
+    }
+  );
+  assert.equal(headFetched, false);
+  assert.equal(headTraversalRes.status, 400);
+  assert.equal(headTraversalRes.headers.get('cache-control'), 'no-store');
+
+  let seenHeadInit = null;
+  const headSpoofRes = await handleRequest(
+    new Request('https://avd-ops.app/assess/', {
+      method: 'HEAD',
+      headers: {
+        'X-Original-URL': '/workbench/',
+        'X-Forwarded-Host': 'workbench.avd-ops.app'
+      }
+    }),
+    async (_targetUrl, init) => {
+      seenHeadInit = init;
+      return new Response('ignored body on HEAD', { status: 200, headers: { 'content-type': 'text/html' } });
+    }
+  );
+  assert.equal(headSpoofRes.status, 200);
+  assert.equal(seenHeadInit.method, 'HEAD');
+  assert.deepEqual(Object.keys(seenHeadInit.headers), ['accept']);
+  assert.equal(seenHeadInit.headers.accept, '*/*');
+  assert.equal(await headSpoofRes.text(), '');
+
+  // Method-override headers must never bypass read-only method enforcement.
+  const overrideMethodRes = await handleRequest(
+    new Request('https://avd-ops.app/deploy/', {
+      method: 'POST',
+      headers: {
+        'X-HTTP-Method-Override': 'GET',
+        'X-Method-Override': 'GET'
+      }
+    }),
+    async () => {
+      throw new Error('upstream must not be fetched for POST with method override');
+    }
+  );
+  assert.equal(overrideMethodRes.status, 405);
+  assert.equal(overrideMethodRes.headers.get('allow'), 'GET, HEAD');
+
+  // Spoofed host headers must never be reflected in redirect Location headers.
+  const redirectSpoofRes = await handleRequest(
+    new Request('https://avd-ops.app/deploy', {
+      headers: {
+        'X-Forwarded-Host': '169.254.169.254',
+        'X-Host': '127.0.0.1.example'
+      }
+    })
+  );
+  assert.equal(redirectSpoofRes.status, 301);
+  assert.equal(redirectSpoofRes.headers.get('location'), 'https://avd-ops.app/deploy/');
+  assert.equal(redirectSpoofRes.headers.get('cache-control'), 'public, max-age=86400');
+
+  // Non-public / internal request hostnames still map strictly to static allowlisted upstreams
+  // without reflecting the request host into upstream URLs.
+  for (const [reqUrl, expectedUpstream] of [
+    ['https://169.254.169.254/deploy/', 'https://avd-ops.dev/deploy/'],
+    ['https://localhost/assess/', 'https://avd-ops.github.io/avd-inspect/portal/'],
+    ['https://[::1]/status/', 'https://avd-ops.github.io/avd-inspect/status/']
+  ]) {
+    let seenUpstream = null;
+    const res = await handleRequest(
+      new Request(reqUrl),
+      async (targetUrl) => {
+        seenUpstream = targetUrl;
+        return new Response('ok', { status: 200, headers: { 'content-type': 'text/html' } });
+      }
+    );
+    assert.equal(res.status, 200, reqUrl);
+    assert.equal(seenUpstream, expectedUpstream, reqUrl);
+  }
+});

@@ -98,4 +98,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0082](0082-intelligent-avd-monitoring-and-telemetry-triage.md) | Intelligent AVD monitoring and telemetry triage in avd-swarm | Proposed |
 | [0083](0083-sequential-sandbox-queue-batch-runner.md) | Sequential sandbox queue-batch runner in avd-benchmark | Accepted |
 | [0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) | Consolidate avd-ops to a three-active-repo core, archive vault, and component tags | Accepted |
+| [0085](0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md) | Deterministic canary lures, keyed redaction, and giveaway self-audits | Proposed |
 <!-- END GENERATED: decision-index -->

@@ -702,6 +702,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md",
+   "title": "0085. Deterministic canary lures, keyed redaction, and giveaway self-audits",
+   "url": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.html",
+   "topic": "decisions",
+   "status": "proposed"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -3510,6 +3517,42 @@
    "target": "decisions/0080-adopter-azure-github-only-boundary.md"
   },
   {
+   "source": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
+   "source": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md",
+   "target": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md"
+  },
+  {
+   "source": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md",
+   "target": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md"
+  },
+  {
+   "source": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md",
+   "target": "decisions/0064-federalavd-paste-back-deploy-stepper.md"
+  },
+  {
+   "source": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md",
+   "target": "decisions/0046-centralized-script-and-report-guardrails.md"
+  },
+  {
+   "source": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
+   "source": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md",
+   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
+  },
+  {
+   "source": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md",
+   "target": "concepts/dart-agentic-containment-recovery.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -3852,6 +3895,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",

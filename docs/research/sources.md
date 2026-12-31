@@ -294,6 +294,7 @@ Add rows freely. Keep one table per topic so a source that serves two topics app
 | [Governance §2 observers and kill switch](https://github.com/avd-ops/avd-swarm/blob/15dae8101c9bd9510f921d2f89aa43fa713197f4/docs/governance.md) (avd-swarm `docs/governance.md`) | family | verified path | | |
 | Spitzner (2003), honeytokens, and the honeypot literature | external | lead | | |
 | Search: deception for insider and agent detection | external | lead | | |
+| Champike Munasinghe, [colombo-77/Trapman](https://github.com/colombo-77/Trapman/tree/800ce6c856042445723629ff8dd1e4262d0eacf5) (Apache-2.0, commit `800ce6c856042445723629ff8dd1e4262d0eacf5`, checked 2026-12-31) | external | read | | Zero-LLM deterministic honeynet tested against ARTEX; patterns adapted clean-room in ADR 0085 (`scripts/suspect.js` giveaway self-audit, `src/capture.js` keyed-HMAC redaction, `src/seed.js` per-session lures); notes MCP/model-gateway decoys as future direction |
 
 ## Topic 19
 
