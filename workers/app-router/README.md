@@ -35,7 +35,9 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 
 Requests with unsafe raw paths (percent-encoded route-control prefixes `/workbench`, `/assess`, `/status`, `/deploy`, double-encoding `%25`, `%00`, backslashes, `..`, or malformed `%ZZ`) fail closed before routing with `HTTP 400`, `Cache-Control: no-store`, and Zone A `DEPLOY_CSP`.
 
-Error responses (`>= 400`) on asset routes (`/assets/*`, `/inspect-assets/*`, `/toolkit-assets/*`) set `Cache-Control: no-store`, strip `ETag` and `Expires`, and pass `cf.cacheTtlByStatus['400-599'] = 0` so transient `404`s are not cached.
+Proxied CSS/JS/MJS subresources (`.css`, `.js`, `.mjs` and `text/css`/`*javascript` responses) return `Cache-Control: public, max-age=0, must-revalidate`, strip `Expires`, forward `If-None-Match` and `If-Modified-Since` for `304` revalidation, and set `cf.cacheTtlByStatus['200-299'] = 0` so 4-hour browser cache and edge-cache TTLs cannot cause SRI skew after deploys.
+
+Error responses (`>= 400`) on asset routes (`/assets/*`, `/inspect-assets/*`, `/toolkit-assets/*`) and CSS/JS/MJS subresources set `Cache-Control: no-store`, strip `ETag` and `Expires`, and pass `cf.cacheTtlByStatus['400-599'] = 0` so transient `404`s are not cached.
 
 ## Test and deploy
 
