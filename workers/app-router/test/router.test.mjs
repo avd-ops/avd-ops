@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PORTAL_ROUTES, hasUnsafeRawPath, resolveTarget } from '../src/routes.mjs';
 import { renderHubHtml } from '../src/hub.mjs';
-import { BENCHMARK_CSP, DEPLOY_CSP, HUB_CUSTOMIZER_CSP, INTERROGATE_CSP, WORKBENCH_CSP, enforceFrameAncestorsNone, handleRequest, isZoneAPath } from '../src/index.mjs';
+import { BENCHMARK_CSP, DEPLOY_CSP, HUB_CUSTOMIZER_CSP, INTAKE_CSP, INTERROGATE_CSP, WORKBENCH_CSP, enforceFrameAncestorsNone, handleRequest, isZoneAPath } from '../src/index.mjs';
 import { prefersMarkdown } from '../src/agent.mjs';
 import { DISCLAIMER } from '../../../scripts/site/disclaimer.mjs';
 
@@ -68,10 +68,40 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
     zone: 'A',
     targetUrl: 'https://avd-ops.github.io/avd-inspect/status/status.js'
   });
-  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/interrogate')), { kind: 'redirect', location: '/interrogate/' });
-  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/interrogate/interrogate-core.mjs')), {
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/intake')), { kind: 'redirect', location: '/intake/' });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/intake/interrogate-core.mjs')), {
     kind: 'proxy',
     targetUrl: 'https://avd-ops.github.io/avd-inspect/interrogate/interrogate-core.mjs'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/interrogate')), {
+    kind: 'redirect',
+    location: '/intake/',
+    status: 301
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/interrogate/')), {
+    kind: 'redirect',
+    location: '/intake/',
+    status: 301
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/interrogate/interrogate-core.js?v=1')), {
+    kind: 'redirect',
+    location: '/intake/interrogate-core.js?v=1',
+    status: 301
+  });
+  assert.deepEqual(resolveTarget(new URL('https://workbench.avd-ops.app/interrogate/')), {
+    kind: 'redirect',
+    location: 'https://avd-ops.app/intake/',
+    status: 301
+  });
+  assert.deepEqual(resolveTarget(new URL('https://workbench.avd-ops.app/interrogate/foo')), {
+    kind: 'redirect',
+    location: 'https://avd-ops.app/intake/foo',
+    status: 301
+  });
+  assert.deepEqual(resolveTarget(new URL('https://workbench.avd-ops.app/intake/')), {
+    kind: 'redirect',
+    location: 'https://avd-ops.app/intake/',
+    status: 301
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assets/avd-ops.css')), {
     kind: 'proxy',
@@ -229,7 +259,7 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
   assert.equal(DEPLOY_CSP, EXPECTED_DEPLOY_CSP);
 
   const expectedSwitcher =
-    '<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="/interrogate/">Interrogate</a><a href="/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a></nav>';
+    '<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="/intake/">Intake</a><a href="/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a></nav>';
   assert.ok(html.includes(expectedSwitcher), 'hub HTML 5-tab switcher');
   assert.ok(custHtml.includes(expectedSwitcher), 'customizer HTML 5-tab switcher');
 
@@ -285,7 +315,7 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
   assert.equal(isZoneAPath('/status/'), true);
 
   const intRes = await handleRequest(
-    new Request('https://avd-ops.app/interrogate/'),
+    new Request('https://avd-ops.app/intake/'),
     async (targetUrl) => {
       assert.equal(targetUrl, 'https://avd-ops.github.io/avd-inspect/interrogate/');
       return new Response('ok', { status: 200, headers: { 'content-type': 'text/html' } });
@@ -293,7 +323,21 @@ test('handleRequest enforces read-only methods, strips cookies, and serves the h
   );
   assert.equal(intRes.headers.get('referrer-policy'), 'no-referrer');
   assert.equal(intRes.headers.get('content-security-policy-report-only'), null);
-  assert.equal(intRes.headers.get('content-security-policy'), INTERROGATE_CSP);
+  assert.equal(intRes.headers.get('content-security-policy'), INTAKE_CSP);
+  assert.equal(INTERROGATE_CSP, INTAKE_CSP);
+
+  for (const [reqUrl, expectedLocation] of [
+    ['https://avd-ops.app/interrogate', 'https://avd-ops.app/intake/'],
+    ['https://avd-ops.app/interrogate/', 'https://avd-ops.app/intake/'],
+    ['https://avd-ops.app/interrogate/interrogate-core.js?v=1', 'https://avd-ops.app/intake/interrogate-core.js?v=1'],
+    ['https://workbench.avd-ops.app/interrogate/', 'https://avd-ops.app/intake/'],
+    ['https://workbench.avd-ops.app/interrogate/foo', 'https://avd-ops.app/intake/foo']
+  ]) {
+    const redirRes = await handleRequest(new Request(reqUrl));
+    assert.equal(redirRes.status, 301, reqUrl);
+    assert.equal(redirRes.headers.get('location'), expectedLocation, reqUrl);
+    assert.equal(redirRes.headers.get('cache-control'), 'public, max-age=86400', reqUrl);
+  }
 
   const assistantNoSlashRes = await handleRequest(new Request('https://avd-ops.app/assistant'));
   assert.equal(assistantNoSlashRes.status, 301);
@@ -667,7 +711,7 @@ test('all older portals remain live via 301 or proxy and PORTAL_ROUTES uses 5 ac
   const archivedRepos = new Set(['avd-linecheck', 'avd-remediate', 'avd-second-brain']);
   const routeMap = new Map(PORTAL_ROUTES.map((r) => [r.prefix, r]));
   assert.equal(PORTAL_ROUTES.length, 5);
-  for (const prefix of ['/workbench', '/interrogate', '/benchmark', '/linecheck', '/customizer']) {
+  for (const prefix of ['/workbench', '/intake', '/benchmark', '/linecheck', '/customizer']) {
     assert.ok(routeMap.has(prefix), `missing portal route ${prefix}`);
     assert.ok(!archivedRepos.has(routeMap.get(prefix).repo), `${prefix} points to archived repo ${routeMap.get(prefix).repo}`);
   }
@@ -712,7 +756,7 @@ test('all older portals remain live via 301 or proxy and PORTAL_ROUTES uses 5 ac
   for (const [reqUrl, expectedTarget] of [
     ['https://workbench.avd-ops.app/', 'https://avd-ops.github.io/avd-toolkit/workbench/'],
     ['https://avd-ops.app/status/', 'https://avd-ops.github.io/avd-inspect/status/'],
-    ['https://avd-ops.app/interrogate/', 'https://avd-ops.github.io/avd-inspect/interrogate/'],
+    ['https://avd-ops.app/intake/', 'https://avd-ops.github.io/avd-inspect/interrogate/'],
     ['https://avd-ops.app/benchmark/', 'https://avd-ops.github.io/avd-toolkit/benchmark/'],
     ['https://avd-ops.app/linecheck/', 'https://avd-ops.dev/linecheck/']
   ]) {

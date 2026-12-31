@@ -1,6 +1,6 @@
 ---
 title: "avd-current-state"
-summary: "Archived read-only stub: standalone read-only collector, validator, and /interrogate/ portal moved to avd-inspect (ADR 0084)"
+summary: "Archived read-only stub: standalone read-only collector, validator, and /intake/ portal (Design Intake) moved to avd-inspect (ADR 0084)"
 topic: repos
 status: verified
 last_reviewed: 2026-12-31
@@ -8,7 +8,7 @@ last_reviewed: 2026-12-31
 
 # avd-current-state
 
-Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): the standalone read-only collector, validator, and `/interrogate/` portal now live in [avd-inspect](avd-inspect.md).
+Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): the standalone read-only collector, validator, and `/intake/` (Design Intake) portal now live in [avd-inspect](avd-inspect.md).
 
 <!-- more -->
 
@@ -25,10 +25,10 @@ Historically, it collected evidence, checked deployments read-only across select
 
 ## How it maps to avd-inspect
 
-All active scripts, tests, and Zone A portals (`/interrogate/`, `/assess/`, `/status/`) moved to [avd-inspect](avd-inspect.md) under ADR 0084.
+All active scripts, tests, and Zone A portals (`/intake/`, `/assess/`, `/status/`) moved to [avd-inspect](avd-inspect.md) under ADR 0084.
 
 - `C11` facts and `C21` assessment results feed [avd-toolkit](avd-toolkit.md) (`workbench/`, `standards/`, and `deploy/`) and `avd-ops/brain/`.
-- Zone A portals live at `https://avd-ops.app/interrogate/`, `https://avd-ops.app/assess/`, and `https://avd-ops.app/status/` (bare `*.github.io` origins emit no HTTP CSP and refuse portal boot).
+- Zone A portals live at `https://avd-ops.app/intake/` (Design Intake; `301` from `/interrogate/*`), `https://avd-ops.app/assess/`, and `https://avd-ops.app/status/` (bare `*.github.io` origins emit no HTTP CSP and refuse portal boot).
 
 ## Read more in the repo
 
@@ -36,6 +36,6 @@ Active scripts and portals are maintained in `avd-inspect`; the archived stub pr
 
 - [Active repo: avd-ops/avd-inspect](avd-inspect.md)
 - [Archived stub README](https://github.com/avd-ops/avd-current-state/blob/main/README.md)
-- [Interrogate portal](https://avd-ops.app/interrogate/)
+- [Design Intake portal](https://avd-ops.app/intake/)
 - [Estate status dashboard](https://avd-ops.app/status/)
 - [Assessment portal](https://avd-ops.app/assess/)

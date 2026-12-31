@@ -1,4 +1,4 @@
-// The avd-ops app shell (docs/design-system.md, "Shell"): the brand bar with the Docs, Workbench, Interrogate,
+// The avd-ops app shell (docs/design-system.md, "Shell"): the brand bar with the Docs, Workbench, Intake,
 // Benchmark and Blog switcher and the notice, the side list and the footer, as HTML strings. build-docs.mjs wraps every
 // docs page in it, and apply-shell.mjs writes it into the hand-written pages between their shell markers, so
 // every page on avd-ops.dev has one navigation. Pure: it takes a page's place and returns markup.
@@ -37,7 +37,6 @@ const portal = (name) => family.repos.find((r) => r.name === name)?.portal;
 // repos.json; a repo with a layer this list doesn't know fails the build.
 export const LAYERS = [
   ['assess', 'Assess and benchmark', 'Discover any AVD estate, score against pinned standards, and measure live host performance.'],
-  ['operate', 'Remediate and check', 'Deployment-agnostic remediation workflows and client-side network checks.'],
   ['intelligence', 'Governed automation', 'Organizational estate memory and human-gated automation on top.'],
   ['build', 'Deployer overlays (maintenance)', 'Optional non-Azure control-plane overlays alongside Azure/FederalAVD or your existing IaC.'],
 ];
@@ -71,7 +70,7 @@ export const GROUPS = [
 ];
 
 // The switcher: the site, the standalone/consolidated portals each repo publishes (repos.json "portal"), and the blog.
-export const SWITCHER = [['Docs', null], ['Workbench', portal('avd-toolkit')], ['Interrogate', portal('avd-inspect')], ['Benchmark', 'https://avd-ops.app/benchmark/'], ['Blog', 'blog/index.html']];
+export const SWITCHER = [['Docs', null], ['Workbench', portal('avd-toolkit')], ['Intake', portal('avd-inspect')], ['Benchmark', 'https://avd-ops.app/benchmark/'], ['Blog', 'blog/index.html']];
 
 // Maturity as the pill says it: a ring that fills as a repo matures (avd-ops.css .mark-badge).
 const MATURITY = { proven: 'Proven', 'pre-beta': 'Pre-beta', design: 'Design', parked: 'Parked' };
@@ -89,7 +88,7 @@ export function systemFigure(up) {
   return `<figure class="sys" aria-label="The avd-ops system, by layer">
 <div class="sys-top">${block('intelligence', 'b-top', 'Estate memory &amp; gated agents')}</div>
 <p class="sys-rule">Reads redacted estate facts and benchmark evidence. Changes run only after human approval.</p>
-<div class="sys-flow">${block('assess', 'b-step b-core', 'Discover, score &amp; benchmark')}${block('operate', 'b-step', 'Troubleshoot &amp; check clients')}${block('build', 'b-step', 'Optional overlays &amp; lab')}</div>
+<div class="sys-flow">${block('assess', 'b-step b-core', 'Discover, score &amp; benchmark')}${block('build', 'b-step', 'Optional overlays &amp; lab')}</div>
 <p class="sys-rule">Works alongside Azure/FederalAVD (default deployer) or your existing infrastructure code.</p>
 <p class="sys-ground">Any AVD estate — Azure, Entra ID, Intune, Microsoft 365 &amp; Power Platform</p>
 </figure>`;

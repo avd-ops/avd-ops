@@ -1,11 +1,11 @@
 ---
-name: avd-design-interrogate
-description: Run the zero-LLM deterministic T6 design interrogation engine to elicit C19 v2 intake decisions, detect constraint conflicts, and export redacted bundles.
+name: avd-design-intake
+description: Run the zero-LLM deterministic Design Intake engine to elicit C19 v2 decisions, detect constraint conflicts, and export redacted bundles.
 ---
 
-# Deterministic Design Interrogation (T6 / C19 v2)
+# Design Intake (T6 / C19 v2)
 
-Use this skill when guiding an operator through deterministic AVD design interrogation without LLM-driven default coercion or citation drift.
+Use this skill when guiding an operator through deterministic AVD Design Intake without LLM-driven default coercion or citation drift.
 
 ## Safety guardrails
 
@@ -17,7 +17,7 @@ Use this skill when guiding an operator through deterministic AVD design interro
 
 ## Deterministic engine workflow
 
-1. **Browser or CLI entry point:** Use the zero-auth static portal at `https://avd-ops.app/interrogate/` or run the local stdlib CLI `scripts/interrogation/interrogate.py` (`--constraints`, `--philosophy`, `--answers`, `--subset-splits`, `--ordering`, `--cohort-users`, `--now`, `--out`).
+1. **Browser or CLI entry point:** Use the zero-auth static portal at `https://avd-ops.app/intake/` or run the local stdlib CLI `scripts/interrogation/interrogate.py` (`--constraints`, `--philosophy`, `--answers`, `--subset-splits`, `--ordering`, `--cohort-users`, `--now`, `--out`).
 2. **Preserve epistemic honesty:** Keep `unknown` and `undecided` answers explicit—never coerce missing inputs into implicit defaults or suppress `costGuardOutcome` warnings.
 3. **Resolve conflicts deterministically:** Review QuickXPlain minimal unsatisfiable subsets (MUS) and FastDiag repairs against pinned `C11` observed facts before exporting `C19` (`avd-intake/v2`).
 4. **Verify redaction & waivers:** Confirm `cohortUsers >= 10` suppression, zero forbidden raw keys (`exactUserCount`, `evidenceSaltHex`), and explicit `approverRole` / `approvedOn` / `expiryDays` / `evidenceHash` on waivers.
@@ -26,4 +26,4 @@ Use this skill when guiding an operator through deterministic AVD design interro
 
 - [Decision 0062: Deterministic design interrogation engine](https://avd-ops.dev/docs/decisions/0062-deterministic-design-interrogation-engine.md)
 - [Decision 0065: Cross-repo interrogation integration](https://avd-ops.dev/docs/decisions/0065-cross-repo-interrogation-integration.md)
-- [Interactive interrogation portal](https://avd-ops.app/interrogate/)
+- [Design Intake portal](https://avd-ops.app/intake/)

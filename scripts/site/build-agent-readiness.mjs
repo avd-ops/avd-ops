@@ -145,7 +145,7 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 - [Deploy stepper (Zone A)](${appOrigin}/deploy/)
 - [Assessment portal (Zone A)](${appOrigin}/assess/)
 - [Estate status dashboard (Zone A)](${appOrigin}/status/)
-- [Design interrogation](${appOrigin}/interrogate/)
+- [Design Intake](${appOrigin}/intake/)
 - [Benchmark explorer](${appOrigin}/benchmark/)
 - [Client network check](${appOrigin}/linecheck/)
 
@@ -259,21 +259,21 @@ ${renderSkillSafetySection()}
 `;
 }
 
-function renderDesignInterrogateSkillMd({ siteOrigin, appOrigin }) {
+function renderDesignIntakeSkillMd({ siteOrigin, appOrigin }) {
   return `---
-name: avd-design-interrogate
-description: Run the zero-LLM deterministic T6 design interrogation engine to elicit C19 v2 intake decisions, detect constraint conflicts, and export redacted bundles.
+name: avd-design-intake
+description: Run the zero-LLM deterministic Design Intake engine to elicit C19 v2 decisions, detect constraint conflicts, and export redacted bundles.
 ---
 
-# Deterministic Design Interrogation (T6 / C19 v2)
+# Design Intake (T6 / C19 v2)
 
-Use this skill when guiding an operator through deterministic AVD design interrogation without LLM-driven default coercion or citation drift.
+Use this skill when guiding an operator through deterministic AVD Design Intake without LLM-driven default coercion or citation drift.
 
 ${renderSkillSafetySection()}
 
 ## Deterministic engine workflow
 
-1. **Browser or CLI entry point:** Use the zero-auth static portal at \`${appOrigin}/interrogate/\` or run the local stdlib CLI \`scripts/interrogation/interrogate.py\` (\`--constraints\`, \`--philosophy\`, \`--answers\`, \`--subset-splits\`, \`--ordering\`, \`--cohort-users\`, \`--now\`, \`--out\`).
+1. **Browser or CLI entry point:** Use the zero-auth static portal at \`${appOrigin}/intake/\` or run the local stdlib CLI \`scripts/interrogation/interrogate.py\` (\`--constraints\`, \`--philosophy\`, \`--answers\`, \`--subset-splits\`, \`--ordering\`, \`--cohort-users\`, \`--now\`, \`--out\`).
 2. **Preserve epistemic honesty:** Keep \`unknown\` and \`undecided\` answers explicit—never coerce missing inputs into implicit defaults or suppress \`costGuardOutcome\` warnings.
 3. **Resolve conflicts deterministically:** Review QuickXPlain minimal unsatisfiable subsets (MUS) and FastDiag repairs against pinned \`C11\` observed facts before exporting \`C19\` (\`avd-intake/v2\`).
 4. **Verify redaction & waivers:** Confirm \`cohortUsers >= 10\` suppression, zero forbidden raw keys (\`exactUserCount\`, \`evidenceSaltHex\`), and explicit \`approverRole\` / \`approvedOn\` / \`expiryDays\` / \`evidenceHash\` on waivers.
@@ -282,7 +282,7 @@ ${renderSkillSafetySection()}
 
 - [Decision 0062: Deterministic design interrogation engine](${siteOrigin}/docs/decisions/0062-deterministic-design-interrogation-engine.md)
 - [Decision 0065: Cross-repo interrogation integration](${siteOrigin}/docs/decisions/0065-cross-repo-interrogation-integration.md)
-- [Interactive interrogation portal](${appOrigin}/interrogate/)
+- [Design Intake portal](${appOrigin}/intake/)
 `;
 }
 
@@ -446,13 +446,13 @@ function buildFiles() {
       ],
     },
     {
-      name: 'avd-design-interrogate',
-      displayName: 'avd-ops Deterministic Design Interrogation Skill',
-      description: 'Run the zero-LLM deterministic T6 design interrogation engine to elicit C19 v2 intake decisions, detect constraint conflicts, and export redacted bundles.',
-      url: '/.well-known/agent-skills/avd-design-interrogate/SKILL.md',
-      content: renderDesignInterrogateSkillMd({ siteOrigin, appOrigin }),
+      name: 'avd-design-intake',
+      displayName: 'avd-ops Design Intake Skill',
+      description: 'Run the zero-LLM deterministic Design Intake engine to elicit C19 v2 decisions, detect constraint conflicts, and export redacted bundles.',
+      url: '/.well-known/agent-skills/avd-design-intake/SKILL.md',
+      content: renderDesignIntakeSkillMd({ siteOrigin, appOrigin }),
       representativeQueries: [
-        'how do I run the deterministic zero-LLM AVD design interrogation CLI',
+        'how do I run the deterministic zero-LLM AVD Design Intake CLI',
         'how does QuickXPlain and FastDiag resolve AVD constraint conflicts',
         'what redaction and waiver rules apply to C19 avd-intake/v2 exports',
       ],

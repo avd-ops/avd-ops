@@ -26,29 +26,33 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 - [Deploy stepper (Zone A)](https://avd-ops.app/deploy/)
 - [Assessment portal (Zone A)](https://avd-ops.app/assess/)
 - [Estate status dashboard (Zone A)](https://avd-ops.app/status/)
-- [Design interrogation](https://avd-ops.app/interrogate/)
+- [Design Intake](https://avd-ops.app/intake/)
 - [Benchmark explorer](https://avd-ops.app/benchmark/)
 - [Client network check](https://avd-ops.app/linecheck/)
 
 ## Repositories by layer
 
-### Active repositories (3)
+### Assess and benchmark
 
-- [avd-inspect](https://github.com/avd-ops/avd-inspect) (proven) — Standalone read-only PowerShell collector, validator, and /interrogate/ portal (replaces avd-current-state, ADR 0084) | Demo: https://avd-ops.app/interrogate/ | [Guide](https://avd-ops.dev/family/avd-inspect.html)
+Discover any AVD estate, score against pinned standards, and measure live host performance.
+
+- [avd-inspect](https://github.com/avd-ops/avd-inspect) (proven) — Standalone read-only PowerShell collector, validator, and /intake/ portal (Design Intake) (replaces avd-current-state, ADR 0084) | Demo: https://avd-ops.app/intake/ | [Guide](https://avd-ops.dev/family/avd-inspect.html)
+- [avd-current-state](https://github.com/avd-ops/avd-current-state) (parked) — Archived read-only stub; standalone read-only collector, validator, and /intake/ portal (Design Intake) moved to avd-ops/avd-inspect (ADR 0084) | Demo: https://avd-ops.app/intake/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
+- [avd-assess](https://github.com/avd-ops/avd-assess) (parked) — Archived read-only stub; standards, methods, and shared contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084) | [Guide](https://avd-ops.dev/family/avd-assess.html)
+- [avd-benchmark](https://github.com/avd-ops/avd-benchmark) (parked) — Archived read-only stub; benchmark harness, sandbox runner, and explorer moved to avd-ops/avd-toolkit (benchmark/, ADR 0084) | Demo: https://avd-ops.app/benchmark/ | [Guide](https://avd-ops.dev/family/avd-benchmark.html)
+
+### Governed automation
+
+Organizational estate memory and human-gated automation on top.
+
 - [avd-toolkit](https://github.com/avd-ops/avd-toolkit) (proven) — Unified toolkit monorepo: standards/, deploy/, benchmark/, workbench/, and portals/ (ADR 0084) | Demo: https://workbench.avd-ops.app/ | [Guide](https://avd-ops.dev/family/avd-toolkit.html)
-- [avd-ops](https://github.com/avd-ops/avd-ops) (pre-beta) — Front door | Demo: https://avd-ops.app/deploy/ | [Guide](https://avd-ops.dev/)
+- [avd-swarm](https://github.com/avd-ops/avd-swarm) (parked) — Archived read-only stub; governed Desktop DevOps agents and AVD Workbench moved to avd-ops/avd-toolkit (workbench/, ADR 0084) | Demo: https://workbench.avd-ops.app/ | [Guide](https://avd-ops.dev/family/avd-swarm.html)
 
-### Archived stubs (ADR 0084)
+### Deployer overlays (maintenance)
 
-- [avd-current-state](https://github.com/avd-ops/avd-current-state) (archived stub) — Archived read-only stub; standalone read-only collector, validator, and /interrogate/ portal moved to avd-ops/avd-inspect (ADR 0084) | [Guide](https://avd-ops.dev/family/avd-current-state.html)
-- [avd-assess](https://github.com/avd-ops/avd-assess) (archived stub) — Archived read-only stub; standards, methods, and shared contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084) | [Guide](https://avd-ops.dev/family/avd-assess.html)
-- [avd-benchmark](https://github.com/avd-ops/avd-benchmark) (archived stub) — Archived read-only stub; benchmark harness, sandbox runner, and explorer moved to avd-ops/avd-toolkit (benchmark/, ADR 0084) | [Guide](https://avd-ops.dev/family/avd-benchmark.html)
-- [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) (archived stub) — Archived read-only stub; AI-assisted AVD and Windows 365 landing-zone front door moved to avd-ops/avd-toolkit (deploy/, ADR 0084) | [Guide](https://avd-ops.dev/family/avd-landing-zone.html)
-- [avd-hcl](https://github.com/avd-ops/avd-hcl) (archived stub) — Retired read-only HCL IaC reference (no OpenTofu port; adopt Azure/FederalAVD or upstream AVM) | [Guide](https://avd-ops.dev/family/avd-hcl.html)
-- [avd-swarm](https://github.com/avd-ops/avd-swarm) (archived stub) — Archived read-only stub; governed Desktop DevOps agents and AVD Workbench moved to avd-ops/avd-toolkit (workbench/, ADR 0084) | [Guide](https://avd-ops.dev/family/avd-swarm.html)
-- [avd-second-brain](https://github.com/avd-ops/avd-second-brain) (archived stub) — Archived read-only; operational KB and runtime engine folded into avd-ops (docs/knowledge/ and brain/, ADR 0056) | [Guide](https://avd-ops.dev/family/avd-second-brain.html)
-- [avd-remediate](https://github.com/avd-ops/avd-remediate) (archived stub) — Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-toolkit (workbench/remediate/, ADR 0056 & ADR 0084) | [Guide](https://avd-ops.dev/family/avd-remediate.html)
-- [avd-linecheck](https://github.com/avd-ops/avd-linecheck) (archived stub) — Archived read-only; browser network check folded into avd-ops (live at https://avd-ops.app/linecheck/, ADR 0056) | [Guide](https://avd-ops.dev/family/avd-linecheck.html)
+Optional non-Azure control-plane overlays alongside Azure/FederalAVD or your existing IaC.
+
+- [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) (parked) — Archived read-only stub; AI-assisted AVD and Windows 365 landing-zone front door moved to avd-ops/avd-toolkit (deploy/, ADR 0084) | Demo: https://avd-ops.app/deploy/ | [Guide](https://avd-ops.dev/family/avd-landing-zone.html)
 
 ## Key documentation
 

@@ -105,8 +105,8 @@ test('every page opens in the one shell: same side list, switcher, notice and cr
     const h = read(f);
     assert.equal(nav(h), first, `${f}: a different side list`);
     const expectedSwitcher = f.startsWith('site/blog/')
-      ? /<nav class="switcher"[^>]*><a href="[^"]*index\.html">Docs<\/a><a href="https:\/\/workbench\.avd-ops\.app\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/interrogate\/">Interrogate<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html" aria-current="true">Blog<\/a><\/nav>/
-      : /<nav class="switcher"[^>]*><a href="[^"]*index\.html" aria-current="true">Docs<\/a><a href="https:\/\/workbench\.avd-ops\.app\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/interrogate\/">Interrogate<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html">Blog<\/a><\/nav>/;
+      ? /<nav class="switcher"[^>]*><a href="[^"]*index\.html">Docs<\/a><a href="https:\/\/workbench\.avd-ops\.app\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/intake\/">Intake<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html" aria-current="true">Blog<\/a><\/nav>/
+      : /<nav class="switcher"[^>]*><a href="[^"]*index\.html" aria-current="true">Docs<\/a><a href="https:\/\/workbench\.avd-ops\.app\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/intake\/">Intake<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html">Blog<\/a><\/nav>/;
     assert.match(h, expectedSwitcher, `${f}: switcher`);
     assert.equal((h.match(/aria-current="page"/g) || []).length <= 1, true, `${f}: more than one current page`);
     assert.match((h.match(/<header class="bar">[\s\S]*?<\/header>/) || [''])[0], /<details class="notice">/, `${f}: the notice sits in the brand bar`);
@@ -146,7 +146,7 @@ test('the home page shows the system figure and the repo guides list every publi
   const home = read('site/index.html');
   const figure = (home.match(/<!-- family:figure -->([\s\S]*?)<!-- \/family:figure -->/) || [])[1] || '';
   assert.ok(figure, 'the system figure is written between its markers');
-  for (const layer of ['assess', 'build', 'operate', 'intelligence']) {
+  for (const layer of ['assess', 'build', 'intelligence']) {
     assert.ok(figure.includes(`#layer-${layer}`), `system figure links layer-${layer}`);
   }
   assert.ok(!figure.includes('0 repos'), 'system figure has no empty 0 repos layer');

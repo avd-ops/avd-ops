@@ -1,6 +1,6 @@
 # avd-ops
 
-The front door for the three active `avd-ops` repositories published at **<https://avd-ops.dev/>**: `avd-ops` (front-door site, KB, blog, and edge router), [`avd-inspect`](https://github.com/avd-ops/avd-inspect) (physically isolated read-only collector, validator, and `/interrogate/` portal), and [`avd-toolkit`](https://github.com/avd-ops/avd-toolkit) (`standards/`, `deploy/`, `benchmark/`, `workbench/`, and `portals/`), alongside archived read-only reference stubs and `avd-archive`. Each repo stays the source of truth for itself; avd-ops explains how they fit together and links to them ([decision 0002](docs/knowledge/decisions/0002-avd-ops-is-the-front-door.md), [decision 0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [decision 0084](docs/knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
+The front door for the three active `avd-ops` repositories published at **<https://avd-ops.dev/>**: `avd-ops` (front-door site, KB, blog, and edge router), [`avd-inspect`](https://github.com/avd-ops/avd-inspect) (physically isolated read-only collector, validator, and `/intake/` Design Intake portal), and [`avd-toolkit`](https://github.com/avd-ops/avd-toolkit) (`standards/`, `deploy/`, `benchmark/`, `workbench/`, and `portals/`), alongside archived read-only reference stubs and `avd-archive`. Each repo stays the source of truth for itself; avd-ops explains how they fit together and links to them ([decision 0002](docs/knowledge/decisions/0002-avd-ops-is-the-front-door.md), [decision 0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [decision 0084](docs/knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
 
 <!-- generated:disclaimer begin -->
 > [!WARNING]
@@ -19,17 +19,15 @@ Three active public repos (`avd-ops`, `avd-inspect`, `avd-toolkit`) plus archive
 <!-- generated:family begin -->
 | Layer | Repo | Role | Docs |
 |---|---|---|---|
-| Assess | [avd-inspect](https://github.com/avd-ops/avd-inspect#readme) | Standalone read-only PowerShell collector, validator, and /interrogate/ portal (replaces avd-current-state, ADR 0084) | [page](docs/knowledge/repos/avd-inspect.md) |
+| Assess | [avd-inspect](https://github.com/avd-ops/avd-inspect#readme) | Standalone read-only PowerShell collector, validator, and /intake/ portal (Design Intake) (replaces avd-current-state, ADR 0084) | [page](docs/knowledge/repos/avd-inspect.md) |
 | Intelligence | [avd-toolkit](https://github.com/avd-ops/avd-toolkit#readme) | Unified toolkit monorepo: standards/, deploy/, benchmark/, workbench/, and portals/ (ADR 0084) | [page](docs/knowledge/repos/avd-toolkit.md) |
-| Assess | [avd-current-state](https://github.com/avd-ops/avd-current-state#readme) | Archived read-only stub; standalone read-only collector, validator, and /interrogate/ portal moved to avd-ops/avd-inspect (ADR 0084) | [page](docs/knowledge/repos/avd-current-state.md) |
+| Assess | [avd-current-state](https://github.com/avd-ops/avd-current-state#readme) | Archived read-only stub; standalone read-only collector, validator, and /intake/ portal (Design Intake) moved to avd-ops/avd-inspect (ADR 0084) | [page](docs/knowledge/repos/avd-current-state.md) |
 | Assess | [avd-assess](https://github.com/avd-ops/avd-assess#readme) | Archived read-only stub; standards, methods, and shared contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084) | [page](docs/knowledge/repos/avd-assess.md) |
 | Assess | [avd-benchmark](https://github.com/avd-ops/avd-benchmark#readme) | Archived read-only stub; benchmark harness, sandbox runner, and explorer moved to avd-ops/avd-toolkit (benchmark/, ADR 0084) | [page](docs/knowledge/repos/avd-benchmark.md) |
 | Operate | [avd-remediate](https://github.com/avd-ops/avd-remediate#readme) | Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-toolkit (workbench/remediate/, ADR 0056 & ADR 0084) | [page](docs/knowledge/repos/avd-remediate.md) |
 | Operate | [avd-linecheck](https://github.com/avd-ops/avd-linecheck#readme) | Archived read-only; browser network check folded into avd-ops (live at https://avd-ops.app/linecheck/, ADR 0056) | [page](docs/knowledge/repos/avd-linecheck.md) |
 | Intelligence | [avd-swarm](https://github.com/avd-ops/avd-swarm#readme) | Archived read-only stub; governed Desktop DevOps agents and AVD Workbench moved to avd-ops/avd-toolkit (workbench/, ADR 0084) | [page](docs/knowledge/repos/avd-swarm.md) |
-| Intelligence | [avd-second-brain](https://github.com/avd-ops/avd-second-brain#readme) | Archived read-only; operational KB and runtime engine folded into avd-ops (docs/knowledge/ and brain/, ADR 0056) | [page](docs/knowledge/repos/avd-second-brain.md) |
 | Build (maintenance) | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | Archived read-only stub; AI-assisted AVD and Windows 365 landing-zone front door moved to avd-ops/avd-toolkit (deploy/, ADR 0084) | [page](docs/knowledge/repos/avd-landing-zone.md) |
-| Build (maintenance) | [avd-hcl](https://github.com/avd-ops/avd-hcl#readme) | Retired read-only HCL IaC reference (no OpenTofu port; adopt Azure/FederalAVD or upstream AVM) | [page](docs/knowledge/repos/avd-hcl.md) |
 <!-- generated:family end -->
 
 ## Layout

@@ -21,7 +21,7 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 | `/deploy/*` | `https://avd-ops.dev/deploy/*` (Zone A `DEPLOY_CSP`) |
 | `/assess/*` | `https://avd-ops.github.io/avd-inspect/portal/*` (Zone A `DEPLOY_CSP`) |
 | `/status/*` | `https://avd-ops.github.io/avd-inspect/status/*` (Zone A `DEPLOY_CSP`) |
-| `/interrogate/*` | `https://avd-ops.github.io/avd-inspect/interrogate/*` (`INTERROGATE_CSP`) |
+| `/intake/*` | `https://avd-ops.github.io/avd-inspect/interrogate/*` (`INTAKE_CSP`; permanent `301` from `/interrogate/*` on both `avd-ops.app` and `workbench.avd-ops.app`) |
 | `/benchmark/*` | `https://avd-ops.github.io/avd-toolkit/benchmark/*` (`BENCHMARK_CSP`) |
 | `/linecheck/*` | `https://avd-ops.dev/linecheck/*` |
 | `https://workbench.avd-ops.app/*` | `https://avd-ops.github.io/avd-toolkit/workbench/*` (Zone B `WORKBENCH_CSP` Level 3; `/deploy/*`, `/assess/*`, `/status/*` 301-redirect to `https://avd-ops.app/...` with Zone A `DEPLOY_CSP`) |

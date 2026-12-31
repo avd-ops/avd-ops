@@ -17,7 +17,7 @@ Community research project, not for production, provided as is; not affiliated w
 
 ## 1. Browser and Cloud Shell path (near-$0, zero installs)
 
-Discover docs and skills directly from `avd-ops.dev`, collect read-only facts from Cloud Shell, run zero-LLM `T6` design interrogation, and step through `/deploy/` in any browser.
+Discover docs and skills directly from `avd-ops.dev`, collect read-only facts from Cloud Shell, run zero-LLM `T6` Design Intake, and step through `/deploy/` in any browser.
 
 This path follows [working from Cloud Shell](cloud-shell.md) (Guardrail 6) with zero local packages required:
 
@@ -31,7 +31,7 @@ Set-Location ~/avd-inspect; git checkout -q main; git pull -q --ff-only
 Get-Help ./avd_current_state.ps1 -Examples
 ```
 
-- **Zero-LLM `T6` design interrogation (`$0`):** Use the deterministic browser workbench at `https://avd-ops.app/interrogate/` (Mode B) or run `scripts/interrogation/interrogate.py` in Cloud Shell (`--constraints`, `--philosophy`, `--answers`, `--subset-splits`, `--ordering`, `--cohort-users`, `--now`, `--out`, plus `--out-intake`, `--estate`, `--answered-on`, `--existing-hub`, and `--preferred-regions` to emit `C19 avd-intake/v2` directly) per [decision 0062](../decisions/0062-deterministic-design-interrogation-engine.md) and [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md).
+- **Zero-LLM `T6` Design Intake (`$0`):** Use the deterministic browser portal at `https://avd-ops.app/intake/` (permanent `301` from `/interrogate/*`; Mode B) or run `scripts/interrogation/interrogate.py` in Cloud Shell (`--constraints`, `--philosophy`, `--answers`, `--subset-splits`, `--ordering`, `--cohort-users`, `--now`, `--out`, plus `--out-intake`, `--estate`, `--answered-on`, `--existing-hub`, and `--preferred-regions` to emit `C19 avd-intake/v2` directly) per [decision 0062](../decisions/0062-deterministic-design-interrogation-engine.md) and [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md).
 
 ```powershell
 if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }

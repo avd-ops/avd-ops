@@ -37,7 +37,7 @@
 <!-- shell:top -->
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><div class="bar-in"><a class="brand" href="../index.html"><img class="mark" src="../assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="../index.html">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/interrogate/">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="../blog/index.html" aria-current="true">Blog</a></nav>
+<nav class="switcher" aria-label="avd-ops tools"><a href="../index.html">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/intake/">Intake</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="../blog/index.html" aria-current="true">Blog</a></nav>
 <details class="notice"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
 <div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
 <li>Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first.</li>
@@ -47,7 +47,7 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="../index.html">Get started</a><a href="../architecture.html">Architecture</a><a href="../blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">3 active</span></summary><div class="side-links"><a href="../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Active repositories<span class="side-count">2</span></summary><div class="side-links"><a href="../family/avd-inspect.html">avd-inspect</a><a href="../family/avd-toolkit.html">avd-toolkit</a></div></details><details class="side-group"><summary class="group">Archived stubs (ADR 0084)<span class="side-count">9</span></summary><div class="side-links"><a href="../family/avd-current-state.html">avd-current-state</a><a href="../family/avd-assess.html">avd-assess</a><a href="../family/avd-benchmark.html">avd-benchmark</a><a href="../family/avd-landing-zone.html">avd-landing-zone</a><a href="../family/avd-hcl.html">avd-hcl</a><a href="../family/avd-swarm.html">avd-swarm</a><a href="../family/avd-second-brain.html">avd-second-brain</a><a href="../family/avd-remediate.html">avd-remediate</a><a href="../family/avd-linecheck.html">avd-linecheck</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">8</span></summary><div class="side-links"><a href="../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="../family/avd-inspect.html">avd-inspect</a><a href="../family/avd-current-state.html">avd-current-state</a><a href="../family/avd-assess.html">avd-assess</a><a href="../family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">2</span></summary><div class="side-links"><a href="../family/avd-toolkit.html">avd-toolkit</a><a href="../family/avd-swarm.html">avd-swarm</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">1</span></summary><div class="side-links"><a href="../family/avd-landing-zone.html">avd-landing-zone</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="../security.html">Security review</a><a href="../standards/index.html">Standards library</a><a href="../docs/decisions/index.html">Decisions</a><a href="../roadmap.html">Roadmap</a><a href="../docs/roadmap.html">Docs roadmap</a><a href="../research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="../docs/concepts.html">First principles</a><a href="../design/index.html">Design system</a><a href="../docs/graph.html">Graph</a><a href="../story.html">Story</a><a href="../releases.html">Release notes</a><a href="../metrics.html">Metrics</a><a href="../credits.html">Credits</a><a href="../legal.html">Legal notice</a><a href="../privacy.html">Privacy</a></div></details>
 </nav>
@@ -56,7 +56,7 @@
 <article class="blog-article">
 <p class="blog-back"><a href="index.html">&larr; All posts</a></p>
 <header class="blog-post-head">
-<div class="blog-meta"><span class="blog-cat">Engineering</span><time datetime="2026-12-23">2026-12-23</time><span>4 min read</span></div>
+<div class="blog-meta"><span class="blog-cat">Engineering</span><time datetime="2026-12-23">2026-12-23</time><span>3 min read</span></div>
 <h1>One-Click Multi-Repo Releases, Cron Drift, and Four Real-Run Lessons</h1>
 <p class="lede">How we replaced rolling release PRs and manual tag rituals with a central GitHub App release dispatcher, caught a 17-hour cron delay that skipped December's monthly train, and fixed four edge cases exposed by real runs.</p>
 <div class="blog-byline">
@@ -66,9 +66,6 @@
 </header>
 <figure class="blog-post-cover"><img src="covers/2026-12-23-one-click-org-releases-and-cron-drift.svg" alt="" width="1200" height="630"></figure>
 <div class="blog-post">
-<blockquote>
-<p><strong>Update (December 31, 2026):</strong> Under <a href="../docs/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">ADR 0084</a>, <code>avd-ops</code> consolidated from six active repos to a three-active-repo core (<code>avd-ops</code>, <code>avd-inspect</code>, and <code>avd-toolkit</code> with per-component SemVer tags <code>standards/v*</code>, <code>deploy/v*</code>, <code>benchmark/v*</code>, <code>workbench/v*</code>), plus <code>avd-archive</code> and five archived stubs (<code>avd-assess</code>, <code>avd-benchmark</code>, <code>avd-current-state</code>, <code>avd-landing-zone</code>, <code>avd-swarm</code>). Release, attestation, and Azure OIDC workflows now live inside the owning code repos (<code>avd-inspect</code> and <code>avd-toolkit</code>). The 2026-12-23 narrative below is preserved untouched.</p>
-</blockquote>
 <p>Cutting releases across six active repositories had accumulated too much friction. Every time a bundle changed in <code>avd-assess</code>, a rolling preparation workflow pushed <code>chore/release-prepare</code> using the default <code>GITHUB_TOKEN</code>, leaving five required pull request checks sitting in <code>action_required</code> under <code>github-actions[bot]</code> waiting for a maintainer to click <strong>Approve workflows to run</strong>. After that came a merge, a local annotated tag push to clear the <code>Protect release tags (v*)</code> ruleset, waiting for releases to publish, updating <code>platform-release.json</code> and <code>Makefile</code>, and rebuilding <code>releases.html</code>.</p>
 <p>Today we replaced that ceremony with a single owner-gated <code>Cut Release</code> dispatcher in <code>avd-ops</code> and immediately ran it live to catch up December&#39;s monthly platform train. Along the way, real runs caught a subtle scheduling bug and four concrete edge cases that no mock test would have flagged.</p>
 <h2>The central 1-click dispatcher</h2>
@@ -99,7 +96,7 @@
 </ol>
 <h2>Where things stand</h2>
 <p>By the end of the day, the 1-click dispatcher had published <code>avd-current-state v1.4.0</code>, <code>avd-assess v5.2.0</code> and <code>v5.3.0</code>, <code>avd-benchmark v0.2.0</code>, <code>avd-landing-zone v1.2.0</code>, <code>avd-swarm v0.2.0</code>, and <code>avd-ops platform-v2026.12.0</code> -- with <code>platform-release.json</code>, <code>Makefile</code>, and <a href="https://avd-ops.dev/releases.html">avd-ops.dev/releases.html</a> updated automatically via pull request. Future releases now take one click with full CI verification and zero manual tag juggling.</p>
-<p><em>Community research project, not for production, provided as is; not affiliated with the author&#39;s employer or Microsoft.</em></p>
+<p><em>Personal project, not for production, as is; not affiliated with the author&#39;s employer or Microsoft.</em></p>
 
 </div>
 <footer class="blog-foot">
@@ -113,7 +110,7 @@
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="../credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="../docs/repos/index.html">Browse active repos (3)</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="../docs/repos/index.html">Browse all 8 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="../legal.html">Legal notice &amp; trademarks</a><a href="../privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

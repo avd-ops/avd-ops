@@ -53,9 +53,9 @@ add it to the topic page it belongs to instead of starting a new file.
 | [repos/](repos/README.md) | Three active public AVD repos (avd-ops, avd-inspect, avd-toolkit), one archive vault, and read-only reference stubs (ADR 0084) | verified |
 | [repos/avd-assess.md](repos/avd-assess.md) | Archived read-only stub: AVD standards, citation graph, and shared contracts moved to avd-toolkit (standards/, ADR 0084) | verified |
 | [repos/avd-benchmark.md](repos/avd-benchmark.md) | Archived read-only stub: dual-ended benchmark harness, sandbox runner, and fleet kit moved to avd-toolkit (benchmark/, ADR 0084) | verified |
-| [repos/avd-current-state.md](repos/avd-current-state.md) | Archived read-only stub: standalone read-only collector, validator, and /interrogate/ portal moved to avd-inspect (ADR 0084) | verified |
+| [repos/avd-current-state.md](repos/avd-current-state.md) | Archived read-only stub: standalone read-only collector, validator, and /intake/ portal (Design Intake) moved to avd-inspect (ADR 0084) | verified |
 | [repos/avd-hcl.md](repos/avd-hcl.md) | Retired read-only HCL IaC reference (archived in avd-archive; adopt Azure/FederalAVD or upstream Azure Verified Modules) | verified |
-| [repos/avd-inspect.md](repos/avd-inspect.md) | Standalone read-only PowerShell collector, deployment validator, and /interrogate/ portal across all five AVD control planes (ADR 0084) | verified |
+| [repos/avd-inspect.md](repos/avd-inspect.md) | Standalone read-only PowerShell collector, deployment validator, and /intake/ portal (Design Intake) across all five AVD control planes (ADR 0084) | verified |
 | [repos/avd-landing-zone.md](repos/avd-landing-zone.md) | Archived read-only stub: AI-assisted AVD and Windows 365 landing-zone front door moved to avd-toolkit (deploy/, ADR 0084) | verified |
 | [repos/avd-linecheck.md](repos/avd-linecheck.md) | Archived read-only: browser network check folded into avd-ops (site/linecheck/, ADR 0056, ADR 0084) | verified |
 | [repos/avd-remediate.md](repos/avd-remediate.md) | Archived read-only: troubleshooting, host telemetry, and remediation moved to avd-toolkit (workbench/remediate/, ADR 0056, ADR 0084) | verified |
