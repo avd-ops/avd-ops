@@ -3,7 +3,7 @@
 // <!-- shell:foot --> before </body>, and the home page's <!-- family:figure --> and <!-- family:matrix -->. The
 // page keeps its own <main>. The docs pages get the same shell
 // from build-docs.mjs, so the whole site has one navigation.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/apply-shell.mjs           # rewrite the shell in every hand-written page
 //   node scripts/site/apply-shell.mjs --check   # fail if a page's shell is out of date (CI)

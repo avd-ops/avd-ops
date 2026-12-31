@@ -5,7 +5,7 @@
  "tagline": "See, then act",
  "summary": "Quietly authoritative, precision-engineered tooling for Azure Virtual Desktop: a cool teal-tinted neutral hierarchy drawn with 1px hairlines, the logo's teal as the one accent, Schibsted Grotesk headings over Inter reading text with IBM Plex Mono for code, and every page bottom line first, in plain words.",
  "visibility": "public",
- "updated": "2026-12-27",
+ "updated": "2026-12-31",
  "sourceOfTruth": {
   "tokens": "site/assets/avd-ops.css",
   "shell": "site/assets/avd-ops-shell.css",
@@ -14,8 +14,8 @@
   "disclaimer": "disclaimer.json"
  },
  "release": {
-  "version": "3.1.2",
-  "tag": "ds-v3.1.2",
+  "version": "3.1.3",
+  "tag": "ds-v3.1.3",
   "repo": "https://github.com/avd-ops/avd-ops"
  },
  "colors": {
@@ -413,6 +413,12 @@
    "kind": "mark",
    "background": "dark",
    "use": "One-color white shield for dark backgrounds, photos, stickers and slides."
+  },
+  {
+   "file": "site/assets/brand/avd-buddy-icon.svg",
+   "kind": "illustration",
+   "background": "any",
+   "use": "The avd-buddy paperclip and shield icon (character and shield only, no outer tile or frame), used in Workbench."
   },
   {
    "file": "site/assets/brand/lockup.svg",

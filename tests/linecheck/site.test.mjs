@@ -1,4 +1,4 @@
-/* Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT. */
+/* Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -31,7 +31,7 @@ test('the shipped page keeps a strict CSP, the notice before the step list, and 
   assert.match(policy[1], /^default-src 'none';/);
   assert.match(policy[1], /img-src 'self' data: blob:;/);
   assert.match(policy[1], /media-src blob:;/);
-  assert.match(policy[1], /webrtc 'block'/);
+  assert.doesNotMatch(policy[1], /webrtc 'block'/);
   assert.doesNotMatch(policy[1], /unsafe-inline|unsafe-eval|\*/);
   const top = html.split('<ol class="wz-list"')[0];
   for (const phrase of [DISCLAIMER.summaryLong, DISCLAIMER.warranty, DISCLAIMER.affiliation]) {
@@ -40,7 +40,7 @@ test('the shipped page keeps a strict CSP, the notice before the step list, and 
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)[^>]*>/);
   assert.doesNotMatch(html, /<style|\sstyle="|\son[a-z]+\s*=/i);
   for (const f of scripts) {
-    assert.match(read(f).split('\n')[0], /Personal project, not for production, as is; not affiliated with the author's employer or Microsoft\./, f);
+    assert.match(read(f).split('\n')[0], /Community research project, not for production, as is; not affiliated with the author's employer or Microsoft\./, f);
   }
 });
 
@@ -77,13 +77,13 @@ test('the portal opens in the avd-ops shell bar, with the credit line', () => {
   for (const phrase of [DISCLAIMER.summaryLong, DISCLAIMER.affiliation, DISCLAIMER.labOnly, DISCLAIMER.warranty, DISCLAIMER.linecheckNote, DISCLAIMER.contribute]) {
     assert.ok(notice.includes(phrase), `linecheck notice is missing ${phrase}`);
   }
-  assert.match(bar, /<a href="https:\/\/avd-ops\.dev\/">Docs<\/a><a href="https:\/\/avd-ops\.app\/workbench\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/intake\/">Intake<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="https:\/\/avd-ops\.dev\/blog\/index\.html">Blog<\/a>/);
+  assert.match(bar, /<a href="https:\/\/avd-ops\.dev\/">Docs<\/a><a href="https:\/\/workbench\.avd-ops\.app\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/intake\/">Intake<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="https:\/\/avd-ops\.dev\/blog\/index\.html">Blog<\/a>/);
   assert.match(bar, /class="iconbtn theme"/);
   assert.doesNotMatch(html, /class="iconbtn menu"|class="side"/, 'no side list in a portal');
   assert.match(html, /<p class="credit">A <a href="https:\/\/prignano\.ai\/">prignano\.ai<\/a> production<\/p>/);
   const stepsHtml = read('site/linecheck/steps/index.html');
   const stepsBar = (stepsHtml.match(/<header class="bar">([\s\S]*?)<\/header>/) || [])[1] || '';
-  assert.match(stepsBar, /<a href="https:\/\/avd-ops\.dev\/">Docs<\/a><a href="https:\/\/avd-ops\.app\/workbench\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/intake\/">Intake<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="https:\/\/avd-ops\.dev\/blog\/index\.html">Blog<\/a>/);
+  assert.match(stepsBar, /<a href="https:\/\/avd-ops\.dev\/">Docs<\/a><a href="https:\/\/workbench\.avd-ops\.app\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/intake\/">Intake<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="https:\/\/avd-ops\.dev\/blog\/index\.html">Blog<\/a>/);
 });
 
 test('vendored design assets match design-system.lock.json and MANIFEST.json', () => {

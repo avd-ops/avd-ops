@@ -30,7 +30,7 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="index.html">Get started</a><a href="architecture.html" aria-current="page">Architecture</a><a href="blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">8</span></summary><div class="side-links"><a href="docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="family/avd-inspect.html">avd-inspect</a><a href="family/avd-current-state.html">avd-current-state</a><a href="family/avd-assess.html">avd-assess</a><a href="family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-toolkit.html">avd-toolkit</a><a href="family/avd-swarm.html">avd-swarm</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">1</span></summary><div class="side-links"><a href="family/avd-landing-zone.html">avd-landing-zone</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">3 active</span></summary><div class="side-links"><a href="docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Active repositories<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-inspect.html">avd-inspect</a><a href="family/avd-toolkit.html">avd-toolkit</a></div></details><details class="side-group"><summary class="group">Archived stubs (ADR 0084)<span class="side-count">5</span></summary><div class="side-links"><a href="family/avd-current-state.html">avd-current-state</a><a href="family/avd-assess.html">avd-assess</a><a href="family/avd-benchmark.html">avd-benchmark</a><a href="family/avd-landing-zone.html">avd-landing-zone</a><a href="family/avd-swarm.html">avd-swarm</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="security.html">Security review</a><a href="standards/index.html">Standards library</a><a href="docs/decisions/index.html">Decisions</a><a href="roadmap.html">Roadmap</a><a href="docs/roadmap.html">Docs roadmap</a><a href="research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="docs/concepts.html">First principles</a><a href="design/index.html">Design system</a><a href="docs/graph.html">Graph</a><a href="story.html">Story</a><a href="releases.html">Release notes</a><a href="metrics.html">Metrics</a><a href="credits.html">Credits</a><a href="legal.html">Legal notice</a><a href="privacy.html">Privacy</a></div></details>
 </nav>
@@ -47,23 +47,23 @@
 
 <div class="layer l-top"><span class="eyebrow">Governed automation &amp; organizational memory</span>
 <div class="row2">
-<div class="piece"><p class="q">Remembers why: <a class="repo" href="family/avd-second-brain.html">avd-ops/brain/</a> (folded <code>avd-second-brain</code>)</p><p>Four-pillar estate vault (ADR 0049), C18 lifecycle records, and generalized knowledge across AVD, Windows 365 and Intune (folded into <code>avd-ops</code> under ADR 0056). It thinks; it never holds a write credential.</p></div>
-<div class="piece"><p class="q">Acts safely: <a class="repo" href="family/avd-swarm.html">avd-swarm</a> (<code>AVD Workbench</code>)</p><p>Deterministic offline L0-L3 oversight rubric, human-approved gate, hosted 3-pane AVD Workbench (<code>buddy/</code>, ADR 0055), and one kill switch only the owner resets. Past successes lower novelty only; confidence is always re-evaluated fresh.</p></div>
+<div class="piece"><p class="q">Remembers why: <a class="repo" href="index.html">avd-ops/brain/</a></p><p>Four-pillar estate vault (ADR 0049), C18 lifecycle records, and generalized knowledge across AVD, Windows 365 and Intune (folded into <code>avd-ops</code> under ADR 0056 and ADR 0084). It thinks; it never holds a write credential.</p></div>
+<div class="piece"><p class="q">Acts safely: <a class="repo" href="family/avd-toolkit.html">avd-toolkit/workbench/</a> (<code>AVD Workbench</code>)</p><p>Deterministic offline L0-L3 oversight rubric, human-approved gate, hosted 3-pane AVD Workbench (<code>buddy/</code>, ADR 0055), and one kill switch only the owner resets. Past successes lower novelty only; confidence is always re-evaluated fresh.</p></div>
 </div></div>
 
 <p class="reads">Changes move only through human-approved plans and target adapters. Discovery stays read-only.</p>
 
 <div class="layer l-base"><span class="eyebrow">Core stack: measure, benchmark &amp; remediate</span>
 <div class="row3">
-<div class="piece"><p class="q">What it is: <a class="repo" href="family/avd-current-state.html">avd-current-state</a></p><p>Read-only any-estate discovery and validation across greenfield, brownfield, and hybrid AVD estates, emitting redacted C11 facts and C21 reports.</p></div>
-<div class="piece"><p class="q">What it should be: <a class="repo" href="family/avd-assess.html">avd-assess</a></p><p>The target, and why: a research index that links out to Microsoft's published guidance, pinned, and writes new method only for a gap (C19, C20, C25, C35).</p></div>
-<div class="piece"><p class="q">How it performs: <a class="repo" href="family/avd-benchmark.html">avd-benchmark</a></p><p>Fail-closed live DiskSpd, RPA, and Log Analytics benchmarking emitting C25 measured results (offline fixtures strictly isolated).</p></div>
+<div class="piece"><p class="q">What it is: <a class="repo" href="family/avd-inspect.html">avd-inspect</a></p><p>Read-only any-estate discovery and validation across greenfield, brownfield, and hybrid AVD estates, emitting redacted C11 facts, C21 reports, and the <code>/intake/</code> (Design Intake) portal.</p></div>
+<div class="piece"><p class="q">What it should be: <a class="repo" href="family/avd-toolkit.html">avd-toolkit/standards/</a></p><p>The target, and why: a research index that links out to Microsoft's published guidance, pinned, and writes new method only for a gap (C19, C20, C25, C35).</p></div>
+<div class="piece"><p class="q">How it performs: <a class="repo" href="family/avd-toolkit.html">avd-toolkit/benchmark/</a></p><p>Fail-closed live DiskSpd, RPA, and Log Analytics benchmarking emitting C25 measured results (offline fixtures strictly isolated).</p></div>
 </div>
 <div class="row2">
-<div class="piece"><p class="q">How we fix it: <a class="repo" href="family/avd-remediate.html">avd-swarm/remediate/</a> (folded <code>avd-remediate</code>)</p><p>Deployment-agnostic C24 remediation adapters (<code>GenericAvd</code>, <code>FederalAvd</code>, <code>AvdSwarm</code>, <code>LandingZone</code>) with rollback snapshots and C35 fitness hooks (folded into <code>avd-swarm</code> under ADR 0056).</p></div>
-<div class="piece"><p class="q">What users feel: <a class="repo" href="family/avd-linecheck.html">avd-linecheck</a> (in <code>avd-ops</code>)</p><p>Client-side browser network check measuring reachability and round-trip latency from the user's own device (served at <code>/linecheck/</code>, ADR 0056).</p></div>
+<div class="piece"><p class="q">How we fix it: <a class="repo" href="family/avd-toolkit.html">avd-toolkit/workbench/</a> (<code>remediate/</code>)</p><p>Deployment-agnostic C24 remediation adapters (<code>GenericAvd</code>, <code>FederalAvd</code>, <code>AvdSwarm</code>, <code>LandingZone</code>) with rollback snapshots and C35 fitness hooks.</p></div>
+<div class="piece"><p class="q">What users feel: <a class="repo" href="https://avd-ops.app/linecheck/">avd-ops/linecheck</a></p><p>Client-side browser network check measuring reachability and round-trip latency from the user's own device (served from <code>avd-ops</code> at <code>/linecheck/</code>, ADR 0056).</p></div>
 </div>
-<p class="pairnote"><strong>Deployers &amp; optional overlays:</strong> adopt <a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a> as the default greenfield Bicep deployer, or bring any existing AVD IaC. <a href="family/avd-landing-zone.html">avd-landing-zone</a> remains in maintenance mode for lab testing and optional non-Azure <code>planes/</code> overlays (<code>entra</code>, <code>intune</code>, <code>m365</code>, <code>power-platform</code>, <code>security</code>).</p></div>
+<p class="pairnote"><strong>Deployers &amp; optional overlays:</strong> adopt <a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a> as the default greenfield Bicep deployer, or bring any existing AVD IaC. <a href="family/avd-toolkit.html">avd-toolkit/deploy/</a> orchestrates MissionLZ + FederalAVD and hosts optional non-Azure <code>planes/</code> overlays (<code>entra</code>, <code>intune</code>, <code>m365</code>, <code>power-platform</code>, <code>security</code>).</p></div>
 
 <div class="layer l-ground">Any AVD estate: Azure subscription, Microsoft Entra tenant, Intune, Microsoft 365 and Power Platform<span>greenfield, brownfield or hybrid: host pools, session hosts, storage, network, identities and device policies</span></div>
 </section>
@@ -89,7 +89,7 @@
 <text class="d-sub" x="440" y="122" text-anchor="middle">C18 lifecycle · zero write creds</text>
 
 <rect class="d-top" x="640" y="54" width="220" height="90" rx="8"/>
-<text class="d-name" x="750" y="86" text-anchor="middle">avd-swarm</text>
+<text class="d-name" x="750" y="86" text-anchor="middle">avd-toolkit/workbench/</text>
 <text class="d-sub" x="750" y="106" text-anchor="middle">L0-L3 oversight rubric</text>
 <text class="d-sub" x="750" y="122" text-anchor="middle">gate, kill switch, AVD Workbench</text>
 
@@ -98,27 +98,27 @@
 <text class="d-sub" x="1020" y="108" text-anchor="middle">optional add-on</text>
 
 <rect class="d-box" x="20" y="318" width="196" height="90" rx="8"/>
-<text class="d-name" x="118" y="350" text-anchor="middle">avd-assess</text>
+<text class="d-name" x="118" y="350" text-anchor="middle">avd-toolkit/standards/</text>
 <text class="d-sub" x="118" y="370" text-anchor="middle">what it should be</text>
 <text class="d-sub" x="118" y="386" text-anchor="middle">method · C19 · C20 rules</text>
 
 <rect class="d-box" x="236" y="318" width="206" height="90" rx="8"/>
-<text class="d-name" x="339" y="350" text-anchor="middle">avd-current-state</text>
+<text class="d-name" x="339" y="350" text-anchor="middle">avd-inspect</text>
 <text class="d-sub" x="339" y="370" text-anchor="middle">any-estate discovery</text>
-<text class="d-sub" x="339" y="386" text-anchor="middle">C11 facts · C21 report</text>
+<text class="d-sub" x="339" y="386" text-anchor="middle">C11 facts · C21 · Intake</text>
 
 <rect class="d-box" x="462" y="318" width="196" height="90" rx="8"/>
-<text class="d-name" x="560" y="350" text-anchor="middle">avd-benchmark</text>
+<text class="d-name" x="560" y="350" text-anchor="middle">avd-toolkit/benchmark/</text>
 <text class="d-sub" x="560" y="370" text-anchor="middle">live host &amp; storage</text>
 <text class="d-sub" x="560" y="386" text-anchor="middle">C25 measured results</text>
 
 <rect class="d-top" x="678" y="318" width="206" height="90" rx="8"/>
-<text class="d-name" x="781" y="350" text-anchor="middle">avd-swarm/remediate</text>
-<text class="d-sub" x="781" y="370" text-anchor="middle">C24 adapters (ADR 0056 fold)</text>
+<text class="d-name" x="781" y="350" text-anchor="middle">avd-toolkit/workbench/</text>
+<text class="d-sub" x="781" y="370" text-anchor="middle">remediate &amp; C24 adapters</text>
 <text class="d-sub" x="781" y="386" text-anchor="middle">C35 fitness · rollback</text>
 
 <rect class="d-info" x="904" y="318" width="196" height="90" rx="8"/>
-<text class="d-name" x="1002" y="350" text-anchor="middle">avd-linecheck</text>
+<text class="d-name" x="1002" y="350" text-anchor="middle">avd-ops/linecheck</text>
 <text class="d-sub" x="1002" y="370" text-anchor="middle">browser RTT probe (0056 fold)</text>
 <text class="d-sub" x="1002" y="386" text-anchor="middle">client reachability</text>
 
@@ -133,8 +133,8 @@
 <text class="d-sub" x="514" y="556" text-anchor="middle">hybrid or third-party managed</text>
 
 <rect class="d-good" x="688" y="492" width="412" height="76" rx="8"/>
-<text class="d-name" x="894" y="522" text-anchor="middle">avd-landing-zone (active)</text>
-<text class="d-sub" x="894" y="542" text-anchor="middle">AI-assisted front door (ADR 0078):</text>
+<text class="d-name" x="894" y="522" text-anchor="middle">avd-toolkit/deploy/ (maintenance)</text>
+<text class="d-sub" x="894" y="542" text-anchor="middle">AI-assisted front door (ADR 0078/0084):</text>
 <text class="d-sub" x="894" y="556" text-anchor="middle">MissionLZ · FederalAVD · planes/ · Win365</text>
 
 <rect class="d-ground" x="20" y="646" width="1080" height="84" rx="8"/>
@@ -173,7 +173,7 @@
 <text class="d-lbl" x="919" y="226" text-anchor="middle">plans</text>
 </svg>
 </div>
-<figcaption>Data moves up as redacted facts, assessment reports, and live benchmark results; remediation handoffs move out through deployment-agnostic C24 adapters (<code>GenericAvd</code>, <code>FederalAvd</code>, <code>AvdSwarm</code>, <code>LandingZone</code>). <code>avd-swarm</code> acts only on live reads and approved plans under the L0-L3 oversight rubric.</figcaption>
+<figcaption>Data moves up as redacted facts, assessment reports, and live benchmark results; remediation handoffs move out through deployment-agnostic C24 adapters (<code>GenericAvd</code>, <code>FederalAvd</code>, <code>AvdSwarm</code>, <code>LandingZone</code>). <code>avd-toolkit/workbench/</code> acts only on live reads and approved plans under the L0-L3 oversight rubric.</figcaption>
 <div class="actions">
 <a class="cta secondary" href="assets/diagrams/avd-logical-control-planes.svg" download>Download SVG</a>
 <a class="cta secondary" href="assets/diagrams/avd-logical-control-planes.mmd" download>Download Mermaid (.mmd)</a>
@@ -182,7 +182,7 @@
 </figure>
 
 <h2 id="network-diagram">2. Network, subnet and Private Link topology</h2>
-<p>This diagram shows the maintenance-mode <code>avd-landing-zone</code> cloud-native lab reference topology (alongside <a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a> as the default greenfield Bicep deployer). It deploys a segmented <code>10.100.0.0/22</code> virtual network across six resource groups; session hosts have no public IP addresses, and storage, Key Vault and AVD control-plane traffic stays on Private Endpoints in <code>10.100.2.0/27</code>.</p>
+<p>This diagram shows the <code>avd-toolkit/deploy/</code> cloud-native lab reference topology (alongside <a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a> as the default greenfield Bicep deployer). It deploys a segmented <code>10.100.0.0/22</code> virtual network across six resource groups; session hosts have no public IP addresses, and storage, Key Vault and AVD control-plane traffic stays on Private Endpoints in <code>10.100.2.0/27</code>.</p>
 <figure class="flows">
 <div class="scroll">
 <svg viewBox="0 0 1120 620" role="img" aria-label="Azure landing zone network, subnet, Private Link, and resource group topology.">
@@ -273,7 +273,7 @@
 <path class="d-opt" d="M457,410 L724,500" marker-end="url(#ah-net)"/>
 </svg>
 </div>
-<figcaption>In standalone mode, egress flows through the regional NAT Gateway; in hub-peered mode, a route table directs <code>0.0.0.0/0</code> to the hub firewall and Private DNS zones can link to central hub zones. Use the zero-network <a href="https://avd-ops.app/deploy/">Azure/FederalAVD deploy stepper</a> (ADR 0064) for guided greenfield deployment, or the legacy maintenance-mode <a href="https://avd-ops.github.io/avd-landing-zone/portal/">avd-landing-zone portal</a> for custom lab topology exports.</figcaption>
+<figcaption>In standalone mode, egress flows through the regional NAT Gateway; in hub-peered mode, a route table directs <code>0.0.0.0/0</code> to the hub firewall and Private DNS zones can link to central hub zones. Use the zero-network <a href="https://avd-ops.app/deploy/">Azure/FederalAVD deploy stepper</a> (ADR 0064) for guided greenfield deployment, or browse <a href="https://github.com/avd-ops/avd-toolkit/tree/main/deploy">avd-toolkit/deploy/</a> for non-Azure overlays.</figcaption>
 <div class="actions">
 <a class="cta secondary" href="assets/diagrams/avd-network-topology.svg" download>Download SVG</a>
 <a class="cta secondary" href="assets/diagrams/avd-network-topology.mmd" download>Download Mermaid (.mmd)</a>
@@ -352,7 +352,7 @@
 </figure>
 
 <h2 id="dag-diagram">4. Bicep deployment dependency graph (DAG)</h2>
-<p>In <code>avd-landing-zone</code>'s maintenance-mode lab harness (<code>bicep/main.bicep</code>), module dependencies come from explicit outputs so Azure Resource Manager sequences prerequisite stages and parallelizes independent ones.</p>
+<p>In <code>avd-toolkit/deploy/</code>'s legacy lab harness (archived reference from <code>avd-landing-zone/bicep/main.bicep</code>), module dependencies come from explicit outputs so Azure Resource Manager sequences prerequisite stages and parallelizes independent ones.</p>
 <figure class="flows">
 <div class="scroll">
 <svg viewBox="0 0 1120 340" role="img" aria-label="Bicep subscription deployment dependency graph.">
@@ -421,30 +421,30 @@
 <div class="tbl"><table>
 <thead><tr><th>Contract</th><th>From, to</th><th>What it carries</th><th>Today</th></tr></thead>
 <tbody>
-<tr><td>C11 facts</td><td>avd-current-state to avd-ops/brain/</td><td>A redacted snapshot of the estate across Azure, Entra ID, Intune, Microsoft 365 and Power Platform: counts, public values and pseudonyms, never names.</td><td>Built</td></tr>
-<tr><td>C14 target state</td><td>The target design to avd-landing-zone</td><td>The manifest of what to build. The landing zone reads it and refuses anything it doesn't list.</td><td>Built</td></tr>
-<tr><td>C17 run record</td><td>avd-landing-zone to avd-ops/brain/</td><td>What a deployment run did, what it cost, and where to resume.</td><td>Built</td></tr>
+<tr><td>C11 facts</td><td>avd-inspect to avd-ops/brain/</td><td>A redacted snapshot of the estate across Azure, Entra ID, Intune, Microsoft 365 and Power Platform: counts, public values and pseudonyms, never names.</td><td>Built</td></tr>
+<tr><td>C14 target state</td><td>The target design to avd-toolkit/deploy/</td><td>The manifest of what to build. The landing-zone front door reads it and refuses anything it doesn't list.</td><td>Built</td></tr>
+<tr><td>C17 run record</td><td>avd-toolkit/deploy/ to avd-ops/brain/</td><td>What a deployment run did, what it cost, and where to resume.</td><td>Built</td></tr>
 <tr><td>C18 lifecycle record</td><td>Inside avd-ops/brain/</td><td>One record per environment: use cases, decisions with the alternatives turned down, and every event from birth to retirement, linked to C14, C17 and C10.</td><td>Built</td></tr>
-<tr><td>C24 remediation plan</td><td>avd-current-state / avd-swarm/remediate/ to target adapters</td><td>Deployment-agnostic remediation plan emitted across <code>GenericAvd</code>, <code>FederalAvd</code>, <code>AvdSwarm</code>, or <code>LandingZone</code> adapters.</td><td>Built</td></tr>
-<tr><td>C25 benchmark result</td><td>avd-benchmark to avd-ops/brain/</td><td>Live DiskSpd, RPA, and Log Analytics measurements (offline fixture arrays isolated to <code>-Mode OfflineFixture</code>).</td><td>Built</td></tr>
-<tr><td>C35 fitness outcome</td><td>avd-swarm/remediate/ / avd-swarm to avd-ops/brain/</td><td>Pre/post-change fitness scoring with Pareto non-regression and hysteresis for <code>avd-swarm/remediate/</code> and <code>avd-swarm</code> (Decisions 0030 and 0031 remain deprecated under ADR 0053).</td><td>Built</td></tr>
-<tr><td>C9 plans, C10 outcomes</td><td>avd-ops/brain/ and avd-swarm</td><td>A proposed change with its evidence and its reason, and what happened after a person approved or refused it.</td><td>Built</td></tr>
-<tr><td>C19, C20, C21</td><td>avd-assess method, avd-current-state, avd-ops/brain/</td><td>Intake answers, check rules, and the assessment report.</td><td>Built</td></tr>
+<tr><td>C24 remediation plan</td><td>avd-inspect / avd-toolkit/workbench/ to target adapters</td><td>Deployment-agnostic remediation plan emitted across <code>GenericAvd</code>, <code>FederalAvd</code>, <code>AvdSwarm</code>, or <code>LandingZone</code> adapters.</td><td>Built</td></tr>
+<tr><td>C25 benchmark result</td><td>avd-toolkit/benchmark/ to avd-ops/brain/</td><td>Live DiskSpd, RPA, and Log Analytics measurements (offline fixture arrays isolated to <code>-Mode OfflineFixture</code>).</td><td>Built</td></tr>
+<tr><td>C35 fitness outcome</td><td>avd-toolkit/workbench/ to avd-ops/brain/</td><td>Pre/post-change fitness scoring with Pareto non-regression and hysteresis for <code>avd-toolkit/workbench/remediate/</code> (Decisions 0030 and 0031 remain deprecated under ADR 0053).</td><td>Built</td></tr>
+<tr><td>C9 plans, C10 outcomes</td><td>avd-ops/brain/ and avd-toolkit/workbench/</td><td>A proposed change with its evidence and its reason, and what happened after a person approved or refused it.</td><td>Built</td></tr>
+<tr><td>C19, C20, C21</td><td>avd-toolkit/standards/, avd-inspect, avd-ops/brain/</td><td>Intake answers, check rules, and the assessment report.</td><td>Built</td></tr>
 </tbody></table></div>
 <p>Full definitions: <a href="https://github.com/avd-ops/avd-ops/blob/HEAD/brain/docs/contracts.md">contracts</a> in <code>avd-ops/brain/</code> (folded from <code>avd-second-brain</code> per ADR 0056).</p>
 
 <h2>Upstream deployers &amp; optional pieces from outside</h2>
 <ul>
 <li><strong><a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a></strong> is the default upstream greenfield Bicep deployer adopted under <a href="docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">ADR 0053</a>. You can also use any existing AVD IaC or brownfield estate.</li>
-<li><strong>Microsoft's published guidance</strong> (Microsoft Learn, the Well-Architected Reliability Assessment, the AVD review checklist) is linked and pinned by avd-assess, not copied or rewritten.</li>
-<li><strong>Azure SRE Agent</strong> can run beside avd-swarm as an optional add-on. avd-swarm doesn't depend on it.</li>
+<li><strong>Microsoft's published guidance</strong> (Microsoft Learn, the Well-Architected Reliability Assessment, the AVD review checklist) is linked and pinned by <code>avd-toolkit/standards/</code>, not copied or rewritten.</li>
+<li><strong>Azure SRE Agent</strong> can run beside <code>avd-toolkit/workbench/</code> as an optional add-on. <code>avd-toolkit</code> doesn't depend on it.</li>
 </ul>
 </main>
 <!-- shell:foot -->
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="docs/repos/index.html">Browse all 8 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="docs/repos/index.html">Browse active repos (3)</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="legal.html">Legal notice &amp; trademarks</a><a href="privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

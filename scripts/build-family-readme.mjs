@@ -23,7 +23,11 @@ const LAYER_ORDER = ['assess', 'operate', 'intelligence', 'build'];
 export function renderFamilyTable(reposJson) {
   const members = reposJson.repos
     .filter((r) => r.name !== 'avd-ops')
-    .sort((a, b) => LAYER_ORDER.indexOf(a.layer) - LAYER_ORDER.indexOf(b.layer));
+    .sort((a, b) => {
+      const activeDiff = Number(a.maturity === 'parked') - Number(b.maturity === 'parked');
+      if (activeDiff !== 0) return activeDiff;
+      return LAYER_ORDER.indexOf(a.layer) - LAYER_ORDER.indexOf(b.layer);
+    });
 
   const rows = [
     '| Layer | Repo | Role | Docs |',

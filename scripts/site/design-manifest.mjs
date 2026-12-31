@@ -1,7 +1,7 @@
 // Writes site/assets/MANIFEST.json: the design system's version and a SHA-256 for every file another repo
 // vendors (docs/design-system.md, "Take a pinned copy"). A repo that takes a copy records the same hashes in its
 // own design-system.lock.json, and its test fails if a vendored file changes by hand.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/design-manifest.mjs           # write the manifest
 //   node scripts/site/design-manifest.mjs --check   # fail if it is out of date (CI)
@@ -13,7 +13,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const ASSETS = join(root, 'site/assets');
 // What a sibling repo vendors. site.css and graph.js are avd-ops.dev's own.
-export const VENDORED = ['avd-ops.css', 'avd-ops-shell.css', 'avd-ops-portal.css', 'theme.js', 'fonts', 'brand'];
+export const VENDORED = ['avd-ops.css', 'avd-ops-shell.css', 'avd-ops-portal.css', 'theme.js', 'portal-theme.js', 'adopter-palettes.css', 'fonts', 'brand'];
 
 const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).sort().flatMap((f) => walk(join(p, f))) : [p]);
 

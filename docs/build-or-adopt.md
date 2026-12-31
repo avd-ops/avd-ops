@@ -1,9 +1,8 @@
 # Build or adopt
 
-A convention for every repo in the family, next to [three questions, three repos](family-roles.md):
+A convention for every active repo in `avd-ops` ([three repositories, clear boundaries](family-roles.md)):
 when to use an outside tool and when to build our own. The decision record, with the reasons, is
-avd-second-brain decision 0023, `docs/knowledge/decisions/0023-family-format-best-open-source-or-build.md`
-([avd-second-brain #44](https://github.com/avd-ops/avd-second-brain/pull/44)).
+[Decision 0023](knowledge/decisions/0023-family-format-best-open-source-or-build.md) (folded from archived `avd-second-brain` per ADR 0056).
 
 ## The rule
 
@@ -11,8 +10,8 @@ avd-second-brain decision 0023, `docs/knowledge/decisions/0023-family-format-bes
 > that is open source instead." (Nick, 2026-10-20)
 
 1. **Check prior art and Microsoft upstream first.** Before building anything new, run
-   `python3 scripts/kb/prior_art.py "<topic>"`, read what the family's knowledge bases and
-   avd-assess already know, and inspect official Microsoft upstream repos (`Azure/*`,
+   `python3 scripts/kb/prior_art.py "<topic>"`, read what `docs/knowledge/` and
+   `avd-toolkit/standards/` already know, and inspect official Microsoft upstream repos (`Azure/*`,
    `microsoft/*`, `Azure-Samples/*`).
 2. **Adopt and chain upstream; don't compete when it fits our grounding values.** When an active
    Microsoft or permissive open-source upstream already solves most of the job (`>= 80%`) and
@@ -36,11 +35,11 @@ avd-second-brain decision 0023, `docs/knowledge/decisions/0023-family-format-bes
 - **Open source means the license file in the repo.** Read the file, not a package listing or a
   description. When the two disagree, settle it before anything is reused.
 - **Pin what you adopt** to a release or commit, and record it as a reference in
-  [avd-assess](https://github.com/avd-ops/avd-assess) so readers can see what we read and when.
+  [`avd-toolkit` (`standards/`)](https://github.com/avd-ops/avd-toolkit/tree/main/standards) so readers can see what we read and when.
 - **Azure itself is the platform**, not a tool this rule weighs: Resource Graph, Learn and the
   Azure MCP Server are what we build on.
 - The [roles convention](family-roles.md) still holds: an adopted tool never makes
-  avd-landing-zone or avd-current-state depend on the layer on top.
+  `avd-inspect` or `avd-toolkit/standards/` depend on the automation layer on top.
 
 ## How it played out
 

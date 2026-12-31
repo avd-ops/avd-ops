@@ -3,7 +3,7 @@
 // artifact.html, one self-contained file for a Claude artifact, with the tokens, the shell and theme.js inlined
 // and system fallback font stacks (zero external font CDN requests). Both are built from the same
 // stylesheets and shell pieces as avd-ops.dev, so they never drift from a release.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-kit.mjs           # write templates/
 //   node scripts/site/build-kit.mjs --check   # fail if templates/ is out of date (CI)
@@ -43,7 +43,7 @@ const SAMPLE = `<!-- page:start (replace from here to page:end with the page's o
 
 export function page() {
   return `<!doctype html>
-<!-- avd-ops page starter, design system v${VERSION} (avd-ops/avd-ops templates/page.html). Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. -->
+<!-- avd-ops page starter, design system v${VERSION} (avd-ops/avd-ops templates/page.html). Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. -->
 <!-- Needs a pinned copy of the design system in assets/ next to this page (docs/design-system.md, "Take a pinned copy"). No inline script or style, so it runs under a strict CSP. Page layout goes in the page's own stylesheet, built on the tokens. -->
 <html lang="en">
 <head>
@@ -78,7 +78,7 @@ const js = () => asset('theme.js').replace(/^\/\*[\s\S]*?\*\/\n/, '').trim();
 const dataUri = (f) => `data:image/svg+xml;base64,${Buffer.from(asset(f)).toString('base64')}`;
 
 export function artifact() {
-  return `<!-- avd-ops artifact starter, design system v${VERSION} (avd-ops/avd-ops templates/artifact.html). Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+  return `<!-- avd-ops artifact starter, design system v${VERSION} (avd-ops/avd-ops templates/artifact.html). Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
      Copy this file, rename the title, and replace the content between page:start and page:end. Keep the style and script blocks as they are: they are the release, inlined. -->
 <title>Page title</title>
 <meta name="claude:viewport-fit-sides" content="cover">

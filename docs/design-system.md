@@ -1,6 +1,6 @@
 # avd-ops design system
 
-One look and one frame for every public AVD page: avd-ops.dev, the deployment portal in avd-landing-zone, the assessment portal in avd-current-state, and any page a sibling repo adds later. It is a token stylesheet, the app shell every page opens in, a stylesheet for guided portal pages, a small theme script, the fonts and the brand files, in [`site/assets/`](../site/assets/), plus two starters in [`templates/`](../templates/): one for a new page in any repo, one for a Claude artifact. Version 3.1.2. Why it is a shell, and why other repos take a copy instead of a dependency: [decision 0005](knowledge/decisions/0005-one-app-shell-for-every-page.md). Every token and component, live in both themes: [avd-ops.dev/design/](https://avd-ops.dev/design/).
+One look and one frame for every public AVD page: `avd-ops.dev`, `/deploy/` and `/linecheck/` in `avd-ops`, `/interrogate/`, `/assess/`, and `/status/` in `avd-inspect`, and AVD Workbench (`workbench.avd-ops.app`) plus `/benchmark/` in `avd-toolkit`. It is a token stylesheet, the app shell every page opens in, a stylesheet for guided portal pages, theme and adopter-palette scripts (`theme.js`, `portal-theme.js`, `adopter-palettes.css`), the fonts, and the brand files (`brand/avd-buddy-icon.svg` included) in [`site/assets/`](../site/assets/), plus two starters in [`templates/`](../templates/): one for a new page in any repo, one for a Claude artifact. Version 3.1.3. Why it is a shell, and why other repos take a copy instead of a dependency: [decision 0005](knowledge/decisions/0005-one-app-shell-for-every-page.md). Every token and component, live in both themes: [avd-ops.dev/design/](https://avd-ops.dev/design/).
 
 ## Identity (3.1.0)
 
@@ -17,10 +17,9 @@ The bold element on a page is one figure, never decoration everywhere: on the ho
 
 | Repo | Pages | Uses |
 |---|---|---|
-| avd-ops | every page of avd-ops.dev: home, architecture, `family/`, `docs/`, `design/` | the current release: `avd-ops.css` + `avd-ops-shell.css` + `theme.js`, and `site.css` for its own layouts |
-| avd-landing-zone | `site/portal/` (the deployment portal), `site/region-latency/`, the redirect pages | a vendored copy in the shell; its `site/assets/design-system.lock.json` names the release |
-| avd-current-state | `site/portal/` (the assessment portal) | a vendored copy in the shell; its lock file names the release |
-| avd-swarm, avd-second-brain, avd-liquidware, avd-linecheck | none yet (READMEs and Markdown docs only) | start from [`templates/page.html`](../templates/page.html) when they add a page |
+| `avd-ops` | every page of `avd-ops.dev`, plus `/deploy/` and `/linecheck/` on `avd-ops.app` | live `site/assets/` (`avd-ops.css`, `avd-ops-shell.css`, `avd-ops-portal.css`, `theme.js`, `portal-theme.js`, `adopter-palettes.css`); `site/linecheck/assets/` holds a pinned copy |
+| `avd-inspect` | `/interrogate/`, `/assess/`, `/status/` (`portals/`) | a vendored copy of `site/assets/` pinned by `design-system.lock.json` |
+| `avd-toolkit` | `workbench/` (`AVD Workbench` on `workbench.avd-ops.app`) and `portals/benchmark/` | a vendored copy of `site/assets/` pinned by `design-system.lock.json` |
 
 Private repos stay out of it: the starters brand a page as avd-ops and say every repo is open source.
 
@@ -95,7 +94,7 @@ Private repos stay out of it: the starters brand a page as avd-ops and say every
 
 | Piece | What it is |
 |---|---|
-| `header.bar` | The brand bar, sticky, `--bar` tall (72px; two rows, 116px, below 60rem), following light and dark themes via `--shell` and `--shell-tag`: the brand as in the horizontal lockup (the mark at 44px, the word avd-ops and the tagline "See, then act"), then `nav.switcher` (Docs, Assess, Benchmark, Blog, Status; the current one carries `aria-current`), then the notice, the optional Developer Mode button (`.iconbtn.dev`), the theme button (`.iconbtn.theme`) and the menu button (`.iconbtn.menu`, shown whenever JavaScript is enabled). The tagline hides below 64rem. Below 60rem the switcher takes its own row under the brand, its tabs sharing the width at `--tap` each, and the bar grows to two rows (`--bar` 116px); the word hides only below 20rem, so the bar fits a 360px phone with every tab a full touch target (3.0.0). |
+| `header.bar` | The brand bar, sticky, `--bar` tall (72px; two rows, 116px, below 60rem), following light and dark themes via `--shell` and `--shell-tag`: the brand as in the horizontal lockup (the mark at 44px, the word avd-ops and the tagline "See, then act"), then `nav.switcher` (`Docs`, `Workbench`, `Interrogate`, `Benchmark`, `Blog`; the current one carries `aria-current`), then the notice, the optional Developer Mode button (`.iconbtn.dev`), the theme button (`.iconbtn.theme`) and the menu button (`.iconbtn.menu`, shown whenever JavaScript is enabled). The tagline hides below 64rem. Below 60rem the switcher takes its own row under the brand, its tabs sharing the width at `--tap` each, and the bar grows to two rows (`--bar` 116px); the word hides only below 20rem, so the bar fits a 360px phone with every tab a full touch target (3.0.0). |
 | `.iconbtn.dev`, `.dev-id`, `.dev-off` | The Developer Mode toggle (`devButton()` in `scripts/site/shell.mjs`). Off by default (`avd-ops-devmode` in `localStorage`). When active (`<html data-devmode="on">` and `.shell.dev-on`), `.dev-id` spans become visible, `.dev-off` spans hide, elements with `data-pub-text` and `data-dev-text` switch to their dev text, and `window.AvdOpsDev` (`{ isOn, set }`) dispatches `CustomEvent('avd-ops-devmode')`. |
 | `details.notice` | The research notice, inside the bar: a pill with the full line on wide screens, "Not for production" below 72rem and a round button with the warning dot (`--shell-warn`) below 44rem; a page from a 2.2.0 starter that keeps the notice under the bar still gets the row. It opens to the full text under the bar; a tap or click outside or Escape closes it (`theme.js`), and it scrolls on a short screen. The full text stays in the page (2.3.0; until 2.2.0 it was a row of its own under the bar). |
 | `nav.side` tiers | The pages drawer in four tiers (3.0.0): `summary.tier` (Overview, Ecosystem, Governance and standards, System) in the display face over a hairline; inside Ecosystem, `summary.group` labels one per architectural layer. Layers come from `layer` in [`repos.json`](../repos.json) through `LAYERS` in `scripts/site/shell.mjs`; a repo with an unknown layer fails the build. The current page is the accent on its soft field with an accent rule on the left. |
@@ -110,7 +109,7 @@ On avd-ops.dev, `scripts/site/shell.mjs` writes the shell: `build-docs.mjs` wrap
 
 ## Portal components
 
-`avd-ops-portal.css` holds what a guided, step-by-step page needs: the deployment portal drew these first, and they live here so the assessment portal and any later portal vendor one copy instead of copying each other (code flows one way between the landing zone and avd-current-state). Load it after `avd-ops.css` and put `class="portal"` on `<body>`; every rule is scoped to `.portal`, so the avd-ops.dev pages never change (a test checks the scoping, the tokens and that both files carry one version).
+`avd-ops-portal.css` holds what a guided, step-by-step page needs: the deployment portal drew these first, and they live here so every active portal (`avd-inspect`, `avd-toolkit`, `site/deploy/`, `site/linecheck/`) vendors one copy instead of drifting copies. Load it after `avd-ops.css` and put `class="portal"` on `<body>`; every rule is scoped to `.portal`, so the avd-ops.dev pages never change (a test checks the scoping, the tokens and that both files carry one version).
 
 | Class | What it is |
 |---|---|
@@ -157,7 +156,7 @@ Two starters in [`templates/`](../templates/), written by `scripts/site/build-ki
 From Azure Cloud Shell, in a clone of the repo that adds the page (after taking the pinned copy; it never overwrites a page that is there):
 
 ```bash
-TAG=ds-v3.1.2; PAGE=site/new-page.html; rm -rf /tmp/avd-ops && git clone -q --depth 1 --branch "$TAG" https://github.com/avd-ops/avd-ops.git /tmp/avd-ops && if [ -e "$PAGE" ]; then echo "$PAGE exists; pick another name"; else cp /tmp/avd-ops/templates/page.html "$PAGE" && echo "wrote $PAGE"; fi
+TAG=ds-v3.1.3; PAGE=site/new-page.html; rm -rf /tmp/avd-ops && git clone -q --depth 1 --branch "$TAG" https://github.com/avd-ops/avd-ops.git /tmp/avd-ops && if [ -e "$PAGE" ]; then echo "$PAGE exists; pick another name"; else cp /tmp/avd-ops/templates/page.html "$PAGE" && echo "wrote $PAGE"; fi
 ```
 
 A page keeps the notice and the credit line. A repo whose own notice says more keeps its wording (avd-liquidware also names Liquidware in the notice's first item). It keeps colors in tokens, and puts its own layout in its own stylesheet. An artifact follows the same rules except where the artifact host forbids them: its styles are inline and its fonts fall back to local system stacks (zero external font CDNs). Claude sessions use the `brand-profile` skill ([`.claude/skills/brand-profile/`](../.claude/skills/brand-profile/SKILL.md)), which reads `brand/profile.json` and starts every page or artifact from these files.
@@ -184,7 +183,8 @@ The mark is a shield holding a desktop with a cloud, and the >< of a remote sess
 | File | Use |
 |---|---|
 | `mark.svg` | Full-color square mark: teal field, ink shield. The bar shows it at 44px beside the word "avd-ops" and the tagline. |
-| `favicon.svg` | The same mark with rounded corners, for the browser tab. |
+| `avd-buddy-icon.svg` | Assistant mark for AVD Workbench headers and cards. |
+| `favicon.svg` | Browser tab icon. |
 | `mark-white.svg` | One-color white shield, for dark backgrounds (stickers, slides, social images). |
 | `lockup.svg`, `lockup-dark.svg`, `lockup-white.svg` | Mark, word and tagline for light, dark and one-color use, with the text outlined (`scripts/site/brand_lockups.py`), 2.2.0. |
 
@@ -194,25 +194,24 @@ On a page, the bar sets "avd-ops" in `--display` and the tagline in `--mono` bes
 
 ## Take a pinned copy
 
-Pages that can't load avd-ops.dev at run time (the portals make no requests to other sites) vendor a copy, and avd-landing-zone and avd-current-state must keep working with no other repo, so the copy is a copy, never a dependency: no runtime request, no fetch in CI, no package. [`site/assets/MANIFEST.json`](../site/assets/MANIFEST.json) lists every file to vendor with its SHA-256 (`scripts/site/design-manifest.mjs`; the tests fail if it is stale), and each release is tagged `ds-v<version>` on its merge commit in avd-ops (the owner tags it after the merge).
+Pages that can't load avd-ops.dev at run time (the portals make no requests to other sites) vendor a copy, and `avd-inspect` and `avd-toolkit` must keep working offline with no runtime dependency on `avd-ops.dev`: no runtime request, no fetch in CI, no package. [`site/assets/MANIFEST.json`](../site/assets/MANIFEST.json) lists every file to vendor with its SHA-256 (`scripts/site/design-manifest.mjs`; the tests fail if it is stale), and each release is tagged `ds-v<version>` on its merge commit in avd-ops (the owner tags it after the merge).
 
-A repo that takes a copy keeps it in `site/assets/` and records the tag and the manifest's hashes in `site/assets/design-system.lock.json`; its own design-system test checks the files still match, so local changes go in that repo's own stylesheet. Sibling repos vendor `site/assets/disclaimer.json` separately and pin it with `site/assets/disclaimer.lock.json` (independent of `ds-vX.Y.Z` CSS releases, matching `site/data/security-review.lock.json`). From Azure Cloud Shell, in a clone of the repo that adopts it (set the tag first):
+A repo that takes a copy keeps it in `site/assets/` (or `site/linecheck/assets/`) and records the tag and the manifest's hashes in `design-system.lock.json`; its own design-system test checks the files still match, so local changes go in that repo's own stylesheet. Sibling repos vendor `site/assets/disclaimer.json` separately and pin it with `site/assets/disclaimer.lock.json` (independent of `ds-vX.Y.Z` CSS releases, matching `site/data/security-review.lock.json`). From Azure Cloud Shell, in a clone of the repo that adopts it (set the tag first):
 
 ```bash
-TAG=ds-v3.1.2; rm -rf /tmp/avd-ops && git clone -q --depth 1 --branch "$TAG" https://github.com/avd-ops/avd-ops.git /tmp/avd-ops && mkdir -p site/assets && (cd /tmp/avd-ops/site/assets && cp -r avd-ops.css avd-ops-shell.css avd-ops-portal.css theme.js fonts brand "$OLDPWD/site/assets/") && jq --arg tag "$TAG" --arg commit "$(git -C /tmp/avd-ops rev-parse HEAD)" '{tag:$tag,commit:$commit,files:.files}' /tmp/avd-ops/site/assets/MANIFEST.json > site/assets/design-system.lock.json
+TAG=ds-v3.1.3; rm -rf /tmp/avd-ops && git clone -q --depth 1 --branch "$TAG" https://github.com/avd-ops/avd-ops.git /tmp/avd-ops && mkdir -p site/assets && (cd /tmp/avd-ops/site/assets && cp -r avd-ops.css avd-ops-shell.css avd-ops-portal.css adopter-palettes.css theme.js portal-theme.js fonts brand "$OLDPWD/site/assets/") && jq --arg tag "$TAG" --arg commit "$(git -C /tmp/avd-ops rev-parse HEAD)" '{tag:$tag,commit:$commit,files:.files}' /tmp/avd-ops/site/assets/MANIFEST.json > site/assets/design-system.lock.json
 ```
 
 Then link `assets/avd-ops.css`, `assets/avd-ops-shell.css` and `assets/theme.js` (relative to the page), drop the page's own `:root` palette and font faces, and keep only its own components. A portal page also links `assets/avd-ops-portal.css` and sets `class="portal shell"` on `<body>`. Bump in each repo with its own pull request, with before and after screenshots at 390, 820 and 1440 in both themes.
 
-Sibling-repo re-vendor checklist for `ds-v3.1.2`:
-- `avd-landing-zone`: re-vendor `site/assets/` and update `design-system.lock.json`.
-- `avd-current-state`: re-vendor `site/assets/` and update `design-system.lock.json`.
-- `avd-benchmark`: re-vendor `site/assets/` and update `design-system.lock.json`.
-- `avd-linecheck`: re-vendor `site/assets/` and update `design-system.lock.json`.
+Active re-vendor checklist for `ds-v3.1.3`:
+- `avd-ops` (`site/linecheck/assets/`): re-vendor from `site/assets/` and update `design-system.lock.json`.
+- `avd-inspect`: re-vendor `assets/` and update `design-system.lock.json`.
+- `avd-toolkit`: re-vendor `portals/` / `workbench/` `assets/` and update `design-system.lock.json`.
 
 ## Adopter Theme Customizer (v4.0.0)
 
-Forks and adopters of `avd-ops` and its vendored portals (`avd-landing-zone`, `avd-current-state`, `avd-benchmark`) can customize color palettes, typography pairings, and the `header.bar` brand slot without editing `avd-ops.css`, `avd-ops-shell.css`, or `avd-ops-portal.css`.
+Forks and adopters of `avd-ops`, `avd-inspect`, and `avd-toolkit` can customize color palettes, typography pairings, and the `header.bar` brand slot without editing `avd-ops.css`, `avd-ops-shell.css`, or `avd-ops-portal.css`.
 
 - **Token-only override contract:** Generate `adopter-theme.css` at [avd-ops.app/customizer/](https://avd-ops.app/customizer/) and save it beside `avd-ops.css` in `assets/`. The file overrides only CSS custom properties in `:root`, `@media (prefers-color-scheme: dark)` (`:root:not([data-theme="light"])`), and `:root[data-theme="dark"]`, so core stylesheets remain untouched and upgradable against `design-system.lock.json`.
 - **Load order:** Link `assets/adopter-theme.css` immediately after `assets/avd-ops.css` and before `assets/avd-ops-portal.css` / `assets/avd-ops-shell.css`:

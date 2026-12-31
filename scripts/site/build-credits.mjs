@@ -1,6 +1,6 @@
 // Builds site/credits.html (https://avd-ops.dev/credits.html) from credits.json, the one list of what
 // the family adopts, learns from and reads, and how help flows both ways: upstream and back to us.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-credits.mjs           # write site/credits.html
 //   node scripts/site/build-credits.mjs --check   # fail if site/credits.html is out of date (CI)

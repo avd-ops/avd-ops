@@ -72,35 +72,35 @@ test('CLI flags and parameters referenced in ai-ready-toolkit.md and estate-vaul
   assert.ok(vaultHarvestPs1.includes('$VaultPath'), 'Get-VaultHarvest.ps1 missing param -VaultPath');
 });
 
-test('avd-swarm paths and CLI flags referenced in remediate-and-swarm.md and ai-ready-toolkit.md exist when sibling checkout is present', () => {
-  const swarmCandidates = [
-    process.env.AVD_SWARM_ROOT,
-    join(root, '../avd-swarm'),
-    join(root, '../../avd-swarm'),
+test('avd-toolkit workbench paths and CLI flags referenced in remediate-and-swarm.md and ai-ready-toolkit.md exist when sibling checkout is present', () => {
+  const toolkitCandidates = [
+    process.env.AVD_TOOLKIT_ROOT,
+    join(root, '../avd-toolkit'),
+    join(root, '../../avd-toolkit'),
   ].filter(Boolean);
-  const swarmRoot = swarmCandidates.find((p) => existsSync(join(p, 'remediate/scripts/server.mjs')));
-  if (!swarmRoot) {
+  const toolkitRoot = toolkitCandidates.find((p) => existsSync(join(p, 'workbench/remediate/scripts/server.mjs')));
+  if (!toolkitRoot) {
     return;
   }
 
   const remediateMd = read('docs/knowledge/getting-started/remediate-and-swarm.md');
   const toolkitMd = read('docs/knowledge/getting-started/ai-ready-toolkit.md');
 
-  for (const rel of ['remediate/scripts/server.mjs', 'remediate/site/portal/index.html', 'spikes/s1a/Invoke-Spike.ps1', 'mcp_server/avd_swarm_mcp/__main__.py']) {
-    assert.ok(existsSync(join(swarmRoot, rel)), `missing avd-swarm file ${rel}`);
+  for (const rel of ['workbench/remediate/scripts/server.mjs', 'portals/remediate/index.html', 'workbench/spikes/s1a/Invoke-Spike.ps1', 'workbench/mcp_server/avd_swarm_mcp/__main__.py']) {
+    assert.ok(existsSync(join(toolkitRoot, rel)), `missing avd-toolkit file ${rel}`);
   }
 
-  const serverMjs = readFileSync(join(swarmRoot, 'remediate/scripts/server.mjs'), 'utf8');
+  const serverMjs = readFileSync(join(toolkitRoot, 'workbench/remediate/scripts/server.mjs'), 'utf8');
   for (const flag of ['--vault', '--port']) {
     assert.ok(remediateMd.includes(flag), `remediate-and-swarm.md should document ${flag}`);
-    assert.ok(serverMjs.includes(`'${flag}'`), `avd-swarm remediate/scripts/server.mjs missing ${flag}`);
+    assert.ok(serverMjs.includes(`'${flag}'`), `avd-toolkit workbench/remediate/scripts/server.mjs missing ${flag}`);
   }
 
-  const spikePs1 = readFileSync(join(swarmRoot, 'spikes/s1a/Invoke-Spike.ps1'), 'utf8');
+  const spikePs1 = readFileSync(join(toolkitRoot, 'workbench/spikes/s1a/Invoke-Spike.ps1'), 'utf8');
   assert.ok(remediateMd.includes('-Provider Anthropic'));
   assert.ok(spikePs1.includes('$Provider') && spikePs1.includes('Anthropic'));
 
-  const swarmMcpMain = readFileSync(join(swarmRoot, 'mcp_server/avd_swarm_mcp/__main__.py'), 'utf8');
+  const swarmMcpMain = readFileSync(join(toolkitRoot, 'workbench/mcp_server/avd_swarm_mcp/__main__.py'), 'utf8');
   for (const token of ['--egress-mode', 'redacted', '--vault', '--bundle-dir', '--switch-file', '--repo-root', 'approve-local']) {
     assert.ok(toolkitMd.includes(token), `ai-ready-toolkit.md should document avd-swarm-mcp token ${token}`);
     assert.ok(swarmMcpMain.includes(token), `avd_swarm_mcp/__main__.py missing ${token}`);

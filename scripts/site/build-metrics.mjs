@@ -1,5 +1,5 @@
 // Builds site/metrics.html (https://avd-ops.dev/metrics.html) from repos.json and site/data/metrics.json.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-metrics.mjs           # write site/metrics.html
 //   node scripts/site/build-metrics.mjs --check   # fail if site/metrics.html is out of date (CI)

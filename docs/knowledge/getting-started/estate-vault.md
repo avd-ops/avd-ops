@@ -1,9 +1,9 @@
 ---
 title: "Stand up and use an estate vault"
-summary: "Create a private companion repo, initialize an adopter estate vault from avd-ops/brain, ingest avd-current-state packages, and harvest generalized findings"
+summary: "Create a private companion repo, initialize an adopter estate vault from avd-ops/brain, ingest avd-inspect packages, and harvest generalized findings"
 topic: getting-started
 status: unverified
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-31
 ---
 
 # Stand up and use an estate vault
@@ -12,7 +12,7 @@ Keep unredacted environment history, validation snapshots, and runbooks in your 
 
 <!-- more -->
 
-This walkthrough connects [avd-current-state](../repos/avd-current-state.md) with the estate vault engine folded from `avd-second-brain` into `avd-ops/brain/` under [decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md) (see [avd-second-brain](../repos/avd-second-brain.md) for the consolidation map and [AI-ready AVD toolkit](ai-ready-toolkit.md) for the browser/MCP overview). It uses self-contained Azure Cloud Shell (PowerShell) blocks ([working from Cloud Shell](cloud-shell.md)). For the full four-pillar layout (`routing.yaml`, `recipes/`, `check_vault_health.py`, human-only `inbox/`, and `health-history/`), see [organizational second brain](../concepts/organizational-second-brain.md) and [decision 0049](../decisions/0049-organizational-second-brain-architecture.md).
+This walkthrough connects [avd-inspect](../repos/avd-inspect.md) with the estate vault engine in `avd-ops/brain/` ([decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md), [decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md); see [AI-ready AVD toolkit](ai-ready-toolkit.md) for the browser/MCP overview). It uses self-contained Azure Cloud Shell (PowerShell) blocks ([working from Cloud Shell](cloud-shell.md)). For the full four-pillar layout (`routing.yaml`, `recipes/`, `check_vault_health.py`, human-only `inbox/`, and `health-history/`), see [organizational second brain](../concepts/organizational-second-brain.md) and [decision 0049](../decisions/0049-organizational-second-brain-architecture.md).
 
 ## 1. Create a private companion repo ($0)
 
@@ -36,18 +36,18 @@ Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
 ./brain/vault/avd_second_brain.ps1 -BrainPath ~/avd-private/vault -Init -KnowledgePath ./brain/knowledge
 ```
 
-## 3. Ingest `avd-current-state` evidence ($0)
+## 3. Ingest `avd-inspect` evidence ($0)
 
 Feed collector or validator evidence packages into the vault so findings link automatically to matching runbooks via `resolves-checks`.
 
 <!-- more -->
 
-Run `avd-current-state` first, then pass its output folder or ZIP archive to `-PackagePath`.
+Run `avd-inspect` first, then pass its output folder or ZIP archive to `-PackagePath`.
 
 ```powershell
 if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
 Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
-./brain/vault/avd_second_brain.ps1 -BrainPath ~/avd-private/vault -PackagePath ~/avd-current-state/output
+./brain/vault/avd_second_brain.ps1 -BrainPath ~/avd-private/vault -PackagePath ~/avd-inspect/output
 ```
 
 ## 4. Search knowledge and propose generalized harvests ($0)

@@ -1,7 +1,7 @@
 // Renders the PNG exports in brand/png/ from the vector files in site/assets/brand/ (lockups, social cards).
 // The 1024px avatars and name tiles in brand/png/ are the owner's originals and are not rebuilt here.
 // Needs Playwright with a Chromium, which the tests don't: run it by hand after changing a brand file.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   npm i --no-save playwright@1.56.1 && npx playwright install chromium   # once; not a dependency of the site
 //   node scripts/site/brand-png.mjs

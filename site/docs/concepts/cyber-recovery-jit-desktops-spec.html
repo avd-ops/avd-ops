@@ -29,13 +29,13 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="../../index.html">Get started</a><a href="../../architecture.html">Architecture</a><a href="../../blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">8</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-toolkit.html">avd-toolkit</a><a href="../../family/avd-swarm.html">avd-swarm</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">1</span></summary><div class="side-links"><a href="../../family/avd-landing-zone.html">avd-landing-zone</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">3 active</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Active repositories<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-toolkit.html">avd-toolkit</a></div></details><details class="side-group"><summary class="group">Archived stubs (ADR 0084)<span class="side-count">5</span></summary><div class="side-links"><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-swarm.html">avd-swarm</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="../../security.html">Security review</a><a href="../../standards/index.html">Standards library</a><a href="../../docs/decisions/index.html">Decisions</a><a href="../../roadmap.html">Roadmap</a><a href="../../docs/roadmap.html">Docs roadmap</a><a href="../../research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="../../docs/concepts.html">First principles</a><a href="../../design/index.html">Design system</a><a href="../../docs/graph.html">Graph</a><a href="../../story.html">Story</a><a href="../../releases.html">Release notes</a><a href="../../metrics.html">Metrics</a><a href="../../credits.html">Credits</a><a href="../../legal.html">Legal notice</a><a href="../../privacy.html">Privacy</a></div></details>
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#near-zero-jit-cyber-recovery-desktops-specification" title="Near-zero JIT cyber recovery desktops specification"><span class="n">1</span><span class="t">Near-zero JIT cyber recovery desktops specification</span></a></li><li><a href="#isolation-tiers-and-cyber-recovery-threat-model" title="Isolation tiers and cyber-recovery threat model"><span class="n">2</span><span class="t">Isolation tiers and cyber-recovery threat model</span></a></li><li><a href="#composable-three-pattern-architecture-contract" title="Composable three-pattern architecture contract"><span class="n">3</span><span class="t">Composable three-pattern architecture contract</span></a></li><li><a href="#live-grounded-cost-floor-quota-and-separate-tenant-licensing-matrix" title="Live-grounded cost floor, quota, and separate-tenant licensing matrix"><span class="n">4</span><span class="t">Live-grounded cost floor, quota, and separate-tenant licensing matrix</span></a></li><li><a href="#hardened-clean-room-plumbing" title="Hardened clean-room plumbing"><span class="n">5</span><span class="t">Hardened clean-room plumbing</span></a></li><li><a href="#v1-reference-implementation-design-pattern-b-in-avd-landing-zone" title="v1 reference implementation design (Pattern B in avd-landing-zone)"><span class="n">6</span><span class="t">v1 reference implementation design (Pattern B in avd-landing-zone)</span></a></li><li><a href="#monthly-canary-drill-cross-repo-rollout-and-proving-checks" title="Monthly canary drill, cross-repo rollout, and proving checks"><span class="n">7</span><span class="t">Monthly canary drill, cross-repo rollout, and proving checks</span></a></li></ol></nav>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#near-zero-jit-cyber-recovery-desktops-specification" title="Near-zero JIT cyber recovery desktops specification"><span class="n">1</span><span class="t">Near-zero JIT cyber recovery desktops specification</span></a></li><li><a href="#isolation-tiers-and-cyber-recovery-threat-model" title="Isolation tiers and cyber-recovery threat model"><span class="n">2</span><span class="t">Isolation tiers and cyber-recovery threat model</span></a></li><li><a href="#composable-three-pattern-architecture-contract" title="Composable three-pattern architecture contract"><span class="n">3</span><span class="t">Composable three-pattern architecture contract</span></a></li><li><a href="#live-grounded-cost-floor-quota-and-separate-tenant-licensing-matrix" title="Live-grounded cost floor, quota, and separate-tenant licensing matrix"><span class="n">4</span><span class="t">Live-grounded cost floor, quota, and separate-tenant licensing matrix</span></a></li><li><a href="#hardened-clean-room-plumbing" title="Hardened clean-room plumbing"><span class="n">5</span><span class="t">Hardened clean-room plumbing</span></a></li><li><a href="#v1-reference-implementation-design-pattern-b-in-avd-toolkit" title="v1 reference implementation design (Pattern B in avd-toolkit)"><span class="n">6</span><span class="t">v1 reference implementation design (Pattern B in avd-toolkit)</span></a></li><li><a href="#monthly-canary-drill-cross-repo-rollout-and-proving-checks" title="Monthly canary drill, cross-repo rollout, and proving checks"><span class="n">7</span><span class="t">Monthly canary drill, cross-repo rollout, and proving checks</span></a></li></ol></nav>
 <section class="screen" id="near-zero-jit-cyber-recovery-desktops-specification">
 <h1 tabindex="-1">Near-zero JIT cyber recovery desktops specification</h1>
 <p class="bl">Composable near-zero AVD clean-room spec: Pattern B (<code>jit-ephemeral</code>) v1, with Pattern A (<code>stopped-pool</code>) and Pattern C (<code>pilot-burst</code>) on one Cold Foundation.</p>
@@ -119,7 +119,7 @@ Control"><strong>Prod CI/CD &amp; OIDC write paths</strong></td>
 </ul>
 </li>
 <li><strong>Forensic vs. zero-residue split:</strong> Use <strong>Ephemeral OS disks</strong> (Temp Disk placement on v5 SKUs) for stateless business-continuity desktops (guaranteed zero local residue on deletion; cannot be snapshotted or deallocated). Use <strong>Managed OS disks</strong> only on dedicated IR/forensics pools (<code>stopped-managed</code>) where responders must preserve live investigation state, hibernate, or capture disk snapshots.</li>
-<li><strong>Alignment with <code>Decision 0047</code> (deterministic L1 single-host containment):</strong> Accepted <a href="../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html">Decision 0047</a> defines opt-in, non-LLM L1 single-host isolation (<code>avd-quarantine-hold</code> tag, quarantine NSG swap, <code>allowNewSession = false</code>, 15-minute auto-revert) in <code>avd-landing-zone/planes/security/</code>. Clean-room hosts in Pattern A (<code>stopped-managed</code>) and Pattern C&#39;s <code>ir-pilot</code> may opt into <code>0047</code> L1 containment (excluding <code>0047</code> from modifying Layer 1 foundation resources by scoping <code>0047</code>&#39;s custom role to the compute RG/NIC only); stateless Pattern B (<code>ephemeral-burst</code>) hosts default to direct burn-down/replacement rather than quarantine-hold, and deterministic activation/burn-down scripts strictly preserve the <code>0043</code>/<code>0047</code> rule of zero LLMs in the write path.</li>
+<li><strong>Alignment with <code>Decision 0047</code> (deterministic L1 single-host containment):</strong> Accepted <a href="../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html">Decision 0047</a> defines opt-in, non-LLM L1 single-host isolation (<code>avd-quarantine-hold</code> tag, quarantine NSG swap, <code>allowNewSession = false</code>, 15-minute auto-revert) in <code>avd-toolkit/deploy/planes/security/</code>. Clean-room hosts in Pattern A (<code>stopped-managed</code>) and Pattern C&#39;s <code>ir-pilot</code> may opt into <code>0047</code> L1 containment (excluding <code>0047</code> from modifying Layer 1 foundation resources by scoping <code>0047</code>&#39;s custom role to the compute RG/NIC only); stateless Pattern B (<code>ephemeral-burst</code>) hosts default to direct burn-down/replacement rather than quarantine-hold, and deterministic activation/burn-down scripts strictly preserve the <code>0043</code>/<code>0047</code> rule of zero LLMs in the write path.</li>
 <li><strong>DART App-Plane token persistence &amp; hybrid reconnect alignment:</strong> Issued service principal bearer tokens remain valid for ~60 minutes even after App Registration deactivation or secret rotation (and CAE can be bypassed by omitting the <code>cp1</code> claim), which is why <strong>Tier 2 forbids shared prod SPNs</strong> and <strong>Tier 1</strong> must complete DART Isolation/App-Plane containment (including the <strong>90-minute deactivation window</strong>) before trusting same-tenant identities. Protect any Tier 0 assets restored from the clean room with <strong>immutable Recovery Services Vault backups</strong>, and rebuild compromised <strong>Entra Connect / AD FS</strong> connectors from <strong>net-new installations only</strong> (see <a href="dart-agentic-containment-recovery.html">DART agentic containment and recovery</a>).</li>
 </ul>
 </details>
@@ -443,7 +443,7 @@ Component / SKU"><strong>AVD control plane</strong></td>
 </ul>
 <h3 id="2-cloud-bound-vnet-outbound-egress-and-usgov-runtime-protection-c26">2. Cloud-bound VNet, outbound egress, and <code>usgov</code> runtime protection (<code>C26</code>)</h3>
 <ul>
-<li><strong>Cloud contract (<code>C26</code> / <code>avd-cloud-environments/v1</code>):</strong> Never hardcode commercial endpoints. Bind every script and Bicep module to <code>cloud = &#39;commercial&#39; | &#39;usgov&#39;</code> via <code>avd-assess</code>&#39;s canonical <code>contracts/cloud-environments.json</code> (<code>C26</code>):<ul>
+<li><strong>Cloud contract (<code>C26</code> / <code>avd-cloud-environments/v1</code>):</strong> Never hardcode commercial endpoints. Bind every script and Bicep module to <code>cloud = &#39;commercial&#39; | &#39;usgov&#39;</code> via <code>avd-toolkit</code>&#39;s canonical <code>standards/contracts/cloud-environments.json</code> (<code>C26</code>):<ul>
 <li><code>commercial</code>: <code>AzureCloud</code>, <code>graph.microsoft.com</code>, <code>login.microsoftonline.com</code>, <code>wvdhpustgr0prod.blob.core.windows.net</code> (Dynamic Autoscaling agent package), <code>privatelink.file.core.windows.net</code>, <code>privatelink.blob.core.windows.net</code>.</li>
 <li><code>usgov</code>: <code>AzureUSGovernment</code>, <code>graph.microsoft.us</code>, <code>login.microsoftonline.us</code>, <code>privatelink.wvd.azure.us</code>, <code>privatelink-global.wvd.azure.us</code>, <code>privatelink.file.core.usgovcloudapi.net</code>, <code>privatelink.blob.core.usgovcloudapi.net</code>, AVD agent/DSC download endpoints from <code>C26</code>, regions <code>usgovvirginia</code>, <code>usgovarizona</code>, <code>usgovtexas</code>.</li>
 <li><strong>Fail-closed cloud-boundary guard:</strong> Abort before the first network request if <code>Az</code>, <code>az</code> CLI, <code>MgGraph</code>, or handoff metadata disagree on the active cloud.</li>
@@ -476,12 +476,12 @@ Component / SKU"><strong>AVD control plane</strong></td>
 </ul>
 </details>
 </section>
-<section class="screen" id="v1-reference-implementation-design-pattern-b-in-avd-landing-zone">
-<h2 tabindex="-1">v1 reference implementation design (Pattern B in <code>avd-landing-zone</code>)</h2>
+<section class="screen" id="v1-reference-implementation-design-pattern-b-in-avd-toolkit">
+<h2 tabindex="-1">v1 reference implementation design (Pattern B in <code>avd-toolkit</code>)</h2>
 <p class="bl">Implement Pattern B as isolated Deployment Stacks (protected foundation plus two-phase ephemeral compute) and four single-<code>.ps1</code> scripts per Decisions 0006/0046 and Guardrail 8.</p>
 
 <details class="more"><summary>More</summary>
-<h3 id="target-repository-layout-avd-landing-zoneplanescyber-recovery">Target repository layout (<code>avd-landing-zone/planes/cyber-recovery/</code>)</h3>
+<h3 id="target-repository-layout-avd-toolkitdeployplanescyber-recovery">Target repository layout (<code>avd-toolkit/deploy/planes/cyber-recovery/</code>)</h3>
 <div class="tbl"><table class="stacked">
 <thead>
 <tr>
@@ -692,8 +692,8 @@ Parameter"><code>rdpHardeningProfile</code></td>
 <td data-label="Behavior">Aligns with <a href="../decisions/0013-azure-us-government-and-gcc-high-support.html">Decision 0013</a>: <code>itar-cui</code> applies the full hostile-endpoint RDP + screen-capture + watermarking + FIPS/TLS 1.2+ baseline; Bicep/preflight <strong>rejects <code>&#39;standard&#39;</code> when <code>cloud == &#39;usgov&#39;</code></strong></td>
 </tr>
 </tbody></table></div>
-<h3 id="planned-deployment-stack-contract-avd-landing-zone-pr-target">Planned Deployment Stack contract (<code>avd-landing-zone</code> PR target)</h3>
-<p>No copy-paste command block is published here until <code>avd-landing-zone/planes/cyber-recovery/</code> lands (honoring standalone Cloud Shell checks):</p>
+<h3 id="planned-deployment-stack-contract-avd-toolkit-pr-target">Planned Deployment Stack contract (<code>avd-toolkit</code> PR target)</h3>
+<p>No copy-paste command block is published here until <code>avd-toolkit/deploy/planes/cyber-recovery/</code> lands (honoring standalone Cloud Shell checks):</p>
 <div class="tbl"><table class="stacked">
 <thead>
 <tr>
@@ -782,35 +782,35 @@ Repo"><code>avd-ops</code></td>
 <tr>
 <td data-label="
 
-Repo"><code>avd-landing-zone</code></td>
-<td data-label="Artifact"><code>planes/cyber-recovery/</code> Bicep Deployment Stacks + 4 single-<code>.ps1</code> scripts (<code>platforms.json</code>, <code>reusable-hygiene.yml</code> per <code>Decisions 0006, 0046</code>)</td>
+Repo"><code>avd-toolkit</code> (<code>deploy/</code>)</td>
+<td data-label="Artifact"><code>deploy/planes/cyber-recovery/</code> Bicep Deployment Stacks + 4 single-<code>.ps1</code> scripts (<code>platforms.json</code>, <code>reusable-hygiene.yml</code> per <code>Decisions 0006, 0046</code>, folded per <a href="../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">Decision 0084</a>)</td>
 <td data-label="Status / gating">Primary active implementation (native-first per <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042</a>)</td>
 </tr>
 <tr>
 <td data-label="
 
-Repo"><code>avd-current-state</code></td>
+Repo"><code>avd-inspect</code></td>
 <td data-label="Artifact">Read-only readiness/drift collector (canary freshness, 4-vCPU Temp-Disk v5 quota headroom, RDP/screen-capture/FIPS hardening, <code>denyWriteAndDelete</code> lock)</td>
 <td data-label="Status / gating">Future PR aligned with <code>C11</code> facts contract</td>
 </tr>
 <tr>
 <td data-label="
 
-Repo"><code>avd-assess</code></td>
+Repo"><code>avd-toolkit</code> (<code>standards/</code>)</td>
 <td data-label="Artifact">Cyber-recovery readiness rubric checks &amp; <code>C26</code> endpoint/offline pricing snapshot parity</td>
-<td data-label="Status / gating">Future PR aligned with <code>avd-current-state</code></td>
+<td data-label="Status / gating">Future PR aligned with <code>avd-inspect</code></td>
 </tr>
 <tr>
 <td data-label="
 
-Repo"><code>avd-hcl</code></td>
+Repo"><code>avd-hcl</code> (archived)</td>
 <td data-label="Artifact">HCL reference archive</td>
-<td data-label="Status / gating">Retired read-only with no OpenTofu port planned under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">Decision 0053</a> <em>(amending <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042</a>)</em></td>
+<td data-label="Status / gating">Archived read-only with no OpenTofu port planned under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">Decision 0053</a> and <a href="../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">Decision 0084</a> <em>(amending <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042</a>)</em></td>
 </tr>
 <tr>
 <td data-label="
 
-Repo"><code>avd-landing-zone/planes/security/</code></td>
+Repo"><code>avd-toolkit/deploy/planes/security/</code></td>
 <td data-label="Artifact">Deterministic non-LLM L1 single-host isolation (<code>avd-quarantine-hold</code>)</td>
 <td data-label="Status / gating">Accepted <a href="../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html">Decision 0047</a> (opt-in on <code>ir-pilot</code> / Pattern A)</td>
 </tr>
@@ -835,7 +835,7 @@ Repo"><code>avd-landing-zone/planes/security/</code></td>
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="../../credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse all 8 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse active repos (3)</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="../../legal.html">Legal notice &amp; trademarks</a><a href="../../privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

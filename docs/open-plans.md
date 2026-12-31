@@ -4,7 +4,9 @@ Research project, not for production. Anyone may contribute or fork.
 
 The one list of plans that are designed or being built in the public avd-ops repos, with where each plan's detail lives. Each repo stays the source of truth for its own plan; this page only points. As of 2026-12-25.
 
-> **ADR 0053 realignment (merged 2026-12-21):** Moves 1–4 are now merged on `main` across the family — [ADR 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (`avd-ops#305`), fail-closed live `avd-benchmark` runners (`avd-benchmark#28`), any-estate `avd-current-state` discovery and brownfield rebuild maps (`avd-current-state#161`), offline L0–L3 oversight rubric (`avd-swarm#201`), deployment-agnostic C24 remediation adapters (`avd-remediate#18`), and ADR 0049 four-pillar vault reconciliation (`avd-second-brain#221`). `Azure/FederalAVD` is the default upstream deployer; `avd-landing-zone` core Bicep is in maintenance mode (optional non-Azure `planes/` overlays retained); `avd-hcl` is retired read-only.
+> **ADR 0084 consolidation (`avd-ops`, `avd-inspect`, `avd-toolkit`):** Under [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md), standalone `avd-current-state`, `avd-assess`, `avd-benchmark`, `avd-landing-zone`, `avd-swarm`, `avd-remediate`, `avd-linecheck`, `avd-second-brain`, and `avd-hcl` are frozen as read-only archived references. Active engineering lives in `avd-ops`, `avd-inspect`, and `avd-toolkit` (`standards/`, `deploy/`, `benchmark/`, `workbench/`, `portals/`). Historical pre-consolidation plan rows below are retained for traceability; track new work on the [public roadmap](https://avd-ops.dev/roadmap.html).
+
+> **ADR 0053 realignment (merged 2026-12-21):** Moves 1–4 consolidated on `Azure/FederalAVD` as the default upstream deployer with deployment-agnostic measurement, benchmarking, remediation, and governed automation now housed in `avd-inspect` and `avd-toolkit`.
 
 - **Rule:** a plan, spec or cost estimate for a public repo lives in that repo, never only in a chat or a private note. A PR that opens, finishes or parks a plan updates its row here in the same PR, or in a follow-up the same day.
 - **Who:** `owner` means only the repo owner can do the next step (a decision, a merge, a release tag, a costed run); `anyone` means a contributor or a Claude session can pick it up.
@@ -81,7 +83,7 @@ The owner's ask (2026-10-22): the square logo becomes the favicon in the design 
   {
     "name": "avd-ops",
     "short_name": "avd-ops",
-    "description": "Docs for the AVD repos. Personal project, research only, not for production.",
+    "description": "Docs for the AVD repos. Community research project. Use at your own risk. No warranty.",
     "start_url": "./",
     "scope": "./",
     "display": "standalone",

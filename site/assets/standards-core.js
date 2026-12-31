@@ -1,6 +1,6 @@
 /* avd-ops AVD Reference Atlas core: pure index builder, <50 ms facet filter, and 1-click issue URL builder.
    Zero DOM calls, zero network calls, zero storage so Node tests and browser modules share identical logic.
-   Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. */
+   Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. */
 
 const ISSUE_BASE = 'https://github.com/avd-ops/avd-toolkit/issues/new';
 const MAX_ISSUE_URL_LEN = 1980;

@@ -1,7 +1,7 @@
 // Fetches the public issues snapshot (site/data/issues.json) across repos.json (docs/roadmap-spec.md section 5.1).
 // If the API request fails or --offline is passed, keeps the committed snapshot so offline builds and CI
 // never fail on network hiccups.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';

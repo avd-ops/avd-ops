@@ -1,7 +1,7 @@
 /* avd-ops WebMCP browser tool registration for https://avd-ops.app/ (hub and customizer).
    Registers read-only discovery and adopter-theme CSS generation tools using window.toolManager
    with document.modelContext fallback. Makes zero network requests.
-   Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. */
+   Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. */
 import {
   PALETTE_PRESETS,
   FONT_PRESETS,

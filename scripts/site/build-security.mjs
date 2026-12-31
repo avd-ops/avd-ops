@@ -2,7 +2,7 @@
 // and site/data/threat-register.json (contract C38, avd-threat-register/v1), both SHA-256 locked copies from
 // avd-toolkit (standards/). avd-toolkit/standards is the map and register; this page only presents them, so changes are made there and
 // arrive here with a pin bump (site/data/security-review.lock.json, site/data/threat-register.lock.json).
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-security.mjs           # write site/security.html
 //   node scripts/site/build-security.mjs --check   # fail if site/security.html is out of date (CI)

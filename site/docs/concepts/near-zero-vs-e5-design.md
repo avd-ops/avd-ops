@@ -11,7 +11,7 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/concepts/nea
 
 Design an AVD estate by separating per-user Microsoft 365 licensing from standing Azure platform overhead over one shared security and UX floor.
 
-Most struggling Azure Virtual Desktop (AVD) estates do not fail because they chose the wrong end of the spectrum; they fail because they land in the **Muddy Middle** — either paying standing enterprise Azure taxes while running floor licensing (**Half-Built Enterprise**) or paying for Microsoft 365 E5/E7 while leaving paid controls unconfigured (**Shelfware Enterprise**). This guide summarizes the two-axis methodology implemented in `avd-assess` (`methods/design-tracks.md`, `tracks.yaml`) and decided in [Decision 0058](../decisions/0058-dual-track-avd-design-and-research-framework.md).
+Most struggling Azure Virtual Desktop (AVD) estates do not fail because they chose the wrong end of the spectrum; they fail because they land in the **Muddy Middle** — either paying standing enterprise Azure taxes while running floor licensing (**Half-Built Enterprise**) or paying for Microsoft 365 E5/E7 while leaving paid controls unconfigured (**Shelfware Enterprise**). This guide summarizes the two-axis methodology implemented in `avd-toolkit/standards/` (`methods/design-tracks.md`, `tracks.yaml`) and decided in [Decision 0058](../decisions/0058-dual-track-avd-design-and-research-framework.md).
 
 ## The two axes and four quadrants
 
@@ -57,8 +57,8 @@ Every quadrant runs five hard `gap` checks pinned to published Microsoft Learn c
 
 ## Where this lives across the repos
 
-Methodology, contracts, and observations stay in `avd-assess`, decisions and the public guide stay in `avd-ops`, and empirical benchmarks run in `avd-benchmark`.
+Methodology, contracts, and observations stay in `avd-toolkit/standards/`, decisions and the public guide stay in `avd-ops`, and empirical benchmarks run in `avd-toolkit/benchmark/`.
 
 - Decision record: [0058. Adopt a two-axis Near-Zero vs. E5 AVD design methodology and multi-thesis research framework](../decisions/0058-dual-track-avd-design-and-research-framework.md).
-- Methodology and registry: [avd-assess `methods/design-tracks.md`](https://github.com/avd-ops/avd-assess/blob/main/methods/design-tracks.md) and [`tracks.yaml`](https://github.com/avd-ops/avd-assess/blob/main/tracks.yaml) (`map.json` `designTracks`, optional `C15`/`C19`/`C21` contract fields).
+- Methodology and registry: [avd-toolkit `standards/methods/design-tracks.md`](https://github.com/avd-ops/avd-toolkit/blob/main/standards/methods/design-tracks.md) and [`tracks.yaml`](https://github.com/avd-ops/avd-toolkit/blob/main/standards/tracks.yaml) (`map.json` `designTracks`, optional `C15`/`C19`/`C21` contract fields).
 - Pre-registered research program (`T4`) and calibration tables: [`docs/thesis/T4-dual-track-avd-design.md`](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/T4-dual-track-avd-design.md) and [`docs/thesis/T4-calibration-sweep.md`](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/T4-calibration-sweep.md).

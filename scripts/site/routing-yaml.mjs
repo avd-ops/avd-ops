@@ -1,5 +1,5 @@
 // Zero-dependency parser for avd-assess's routing.yaml (schema: avd-brain-routing/v1).
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 
 function stripComment(line) {
   let quote = null;

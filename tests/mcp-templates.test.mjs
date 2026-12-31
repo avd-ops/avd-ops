@@ -77,7 +77,7 @@ test('templates/mcp files contain zero GUIDs, secrets, host paths, emails, or ba
   assert.match(readme, /enforced server-side/i);
   assert.match(readme, /<path-to-redacted-estate-rag-root>/);
   assert.match(readme, /<path-to-avd-ops-checkout>/);
-  assert.match(readme, /<path-to-avd-swarm-checkout>/);
+  assert.match(readme, /<path-to-avd-toolkit-checkout>/);
 });
 
 test('avd-estate-rag offline stdio JSON-RPC smoke test exposes exact 5 read-only tools and fails closed', () => {

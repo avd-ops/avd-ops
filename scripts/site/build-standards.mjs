@@ -2,7 +2,7 @@
 // a pinned copy of avd-toolkit's standards/ published files: index.json (contract C20: references, claims, observations, gaps),
 // map.json (205 dimensions, 23 pillars, goldStandards, designTracks, designConstraints), endpoints.json (42 endpoints),
 // routing.yaml (25 task/symptom routes), method.json (checks), contracts/fact-register.json, and methods/*.md.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-standards.mjs                                                   # write site/standards/ and site/data/library.json
 //   node scripts/site/build-standards.mjs --check                                           # fail if any of them is out of date (CI)

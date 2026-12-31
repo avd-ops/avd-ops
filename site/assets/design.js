@@ -1,6 +1,6 @@
 /* avd-ops.dev design page (site/design/): each swatch shows its token's value in the current theme and, for text
    and its grounds, the contrast against the page; a press copies var(--token). Reads computed styles only; makes no
-   requests and stores nothing. Personal project, not for production, as is; not affiliated with the author's
+   requests and stores nothing. Community research project, not for production, as is; not affiliated with the author's
    employer or Microsoft. */
 (function () {
   var live = document.querySelector('.ds-live');

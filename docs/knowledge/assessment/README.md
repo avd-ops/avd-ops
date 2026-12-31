@@ -3,23 +3,23 @@ title: "Assessment and sizing"
 summary: "How the AVD repos assess an estate and size host pools: the app catalog, workload tiers, sizing calibration and measured evidence"
 topic: assessment
 status: plan
-last_reviewed: 2026-11-11
+last_reviewed: 2026-12-31
 ---
 
 # Assessment and sizing
 
-How an estate is assessed and sized before and after a migration: the app catalog, workload tiers, the quality gate, sizing calibration from measured evidence, and how the current-state and forensic facts feed it. The engine's data lives in [`knowledge/`](https://github.com/avd-ops/avd-second-brain/blob/main/knowledge/README.md) and its design in [knowledge-spec.md](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge-spec.md). Facts about Liquidware Stratusphere itself belong to the Liquidware knowledge base. 
+How an estate is assessed and sized before and after a migration: the app catalog, workload tiers, the quality gate, sizing calibration from measured evidence, and how `avd-inspect` facts feed it. The engine's data lives in [`brain/knowledge/`](https://github.com/avd-ops/avd-ops/blob/main/brain/knowledge/README.md) and its design in [knowledge-spec.md](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/knowledge-spec.md). Facts about Liquidware Stratusphere itself belong to the Liquidware knowledge base.
 
 ## Where it lives today
 
-- [The knowledge base spec](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge-spec.md): catalog, rules, calibration and the harvest
-- [Contracts C4, C11 and C12](https://github.com/avd-ops/avd-second-brain/blob/main/docs/contracts.md): sizing evidence, current-state facts and forensic facts
-- [avd-assess spec](https://github.com/avd-ops/avd-second-brain/blob/main/docs/assess-spec.md): a research index of AVD assessment methodology (collection, assessment, benchmarks, scoring), pinned references validated by our own observations. Roles: avd-landing-zone is how an estate is built and changed from here, avd-current-state is what is there now, avd-assess is what it should be and why
-- [Contracts C19 to C21](https://github.com/avd-ops/avd-second-brain/blob/main/docs/contracts.md#c19-avd-intakev1): intake (`avd-intake/v1`), the method avd-assess publishes (`index.json` and `method.json`) and the report avd-current-state will write (`avd-assessment/v1`), with `Test-AssessMethod` and `Test-AssessmentReport`
+- [The knowledge base spec](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/knowledge-spec.md): catalog, rules, calibration and the harvest
+- [Contracts C4, C11 and C12](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/contracts.md): sizing evidence, current-state facts and forensic facts
+- [Assess spec](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/assess-spec.md): a research index of AVD assessment methodology (collection, assessment, benchmarks, scoring), pinned references validated by our own observations. Roles under [ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md): `avd-toolkit/deploy/` is the deployment front door, `avd-inspect` is the read-only collector/validator, and `avd-toolkit/standards/` is what it should be and why
+- [Contracts C19 to C21](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/contracts.md#c19-avd-intakev1): intake (`avd-intake/v1`), the method `avd-toolkit/standards/` publishes (`index.json` and `method.json`) and the report `avd-inspect` writes (`avd-assessment/v1`), with `Test-AssessMethod` and `Test-AssessmentReport`
 
 ## Upstream sources for a baseline assessment
 
-Checked 2026-10-20. Cite these by their own IDs and link them; don't restate them (decision [0011](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0011-family-format-upstream-sources.md)).
+Checked 2026-10-20. Cite these by their own IDs and link them; don't restate them (decision [0011](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/decisions/0011-family-format-upstream-sources.md)).
 
 - [Azure/review-checklists](https://github.com/Azure/review-checklists) (MIT) has an AVD checklist at `checklists/avd_checklist.en.json`, with a short ID (`A01.01`), pillar, severity and Learn link per item but no Resource Graph query, so the evidence for each item has to be mapped; cite the short ID, not the GUID.
 - The [Azure Proactive Resiliency Library v2](https://github.com/Azure/Azure-Proactive-Resiliency-Library-v2) (MIT) has AVD recommendations under `azure-resources/DesktopVirtualization/` (host pools, scaling plans, workspaces); the [WARA module](https://github.com/Azure/Well-Architected-Reliability-Assessment) runs it (Reliability only; `Start-WARACollector -AVD` writes JSON).
@@ -57,7 +57,7 @@ Checked 2026-10-20 for avd-current-state. Every ready-made generator draws real 
 
 ## Shared contracts that work with or without the upper layers
 
-Decided 2026-10-20 ([decision 0021](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0021-foundation-contracts-live-in-avd-assess.md)): the formats the foundation repos exchange (C11, C15, C17, C19 to C21) live in [avd-assess `contracts/`](https://github.com/avd-ops/avd-assess/tree/main/contracts), and this repo vendors them like every other consumer. What was learned in the design:
+Decided 2026-10-20 ([decision 0021](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/decisions/0021-foundation-contracts-live-in-avd-assess.md)): the shared formats (`C11`, `C15`, `C17`, `C19`–`C21`) live in [avd-toolkit `standards/contracts/`](https://github.com/avd-ops/avd-toolkit/tree/main/standards/contracts), and `avd-inspect` and `avd-ops` vendor them. What was learned in the design:
 
 - **Pinned copies weren't enough on their own.** The pair already ran without the brain, but its schemas' home was in the layer above, so the foundation couldn't evolve its formats without it. Putting the authority with the standards removed that authoring-time dependency.
 - **The model is Group Policy, local and domain.** The foundation's baseline is local policy and works alone, with the pinned copies as the cached policy; the brain's and avd-swarm's guidance is a domain GPO, applied on top when present and valid, skipped and logged when not. The operator's explicit choice wins over both, every applied value records its source, and guidance never lowers a floor (read-only collection, only the landing zone writes, secrets recreated, the swarm's gate).

@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 #requires -Version 7.2
 
 <#
@@ -84,14 +84,17 @@ param(
     [Parameter()]
     [string]$WorkspaceRoot = $HOME,
 
+    # Ref for avd-toolkit/deploy (parameter name kept for CLI/test parity).
     [Parameter()]
     [ValidatePattern('^[A-Za-z0-9._/-]+$')]
     [string]$LandingZoneRef = 'main',
 
+    # Ref for avd-inspect (parameter name kept for CLI/test parity).
     [Parameter()]
     [ValidatePattern('^[A-Za-z0-9._/-]+$')]
     [string]$CurrentStateRef = 'main',
 
+    # Ref for avd-toolkit/standards (parameter name kept for CLI/test parity).
     [Parameter()]
     [ValidatePattern('^[A-Za-z0-9._/-]+$')]
     [string]$AssessRef = 'main',
@@ -265,11 +268,12 @@ function Get-AvdReplicationPlan {
     $planeArg = ($Planes -join ',')
     $needsGraph = @($Planes | Where-Object { $_ -in @('entra', 'intune', 'm365') }).Count -gt 0
     $headroomHosts = $SessionHostCount * 2
-    $tkDir = "$WorkspaceRoot/avd-toolkit"
-    $lzDir = "$tkDir/deploy"
+    $tkDeployDir = if ($LandingZoneRef -eq $AssessRef) { "$WorkspaceRoot/avd-toolkit" } else { "$WorkspaceRoot/avd-toolkit-deploy" }
+    $tkStandardsDir = if ($LandingZoneRef -eq $AssessRef) { "$WorkspaceRoot/avd-toolkit" } else { "$WorkspaceRoot/avd-toolkit-standards" }
+    $lzDir = "$tkDeployDir/deploy"
     $csDir = "$WorkspaceRoot/avd-inspect"
     $opsDir = "$WorkspaceRoot/avd-ops"
-    $assessDir = "$tkDir/standards"
+    $assessDir = "$tkStandardsDir/standards"
     $privDir = "$WorkspaceRoot/$privateName"
     $rawOut = "$privDir/runs/raw"
     $redactedOut = "$privDir/runs/redacted"
@@ -318,8 +322,8 @@ function Get-AvdReplicationPlan {
             Stage    = '0-private-companion-and-c17'
             Title    = 'Pin release tags/refs, initialize public-safe replication repo, and start local C17 run recorder'
             Commands = @(
-                (Format-AvdRepoRefSync -RepoDir $tkDir -Ref $LandingZoneRef)
-                $(if ($AssessRef -ne $LandingZoneRef) { Format-AvdRepoRefSync -RepoDir $tkDir -Ref $AssessRef })
+                (Format-AvdRepoRefSync -RepoDir $tkDeployDir -Ref $LandingZoneRef)
+                $(if ($AssessRef -ne $LandingZoneRef) { Format-AvdRepoRefSync -RepoDir $tkStandardsDir -Ref $AssessRef })
                 (Format-AvdRepoRefSync -RepoDir $csDir -Ref $CurrentStateRef)
                 "Set-Location '$opsDir'"
                 "./scripts/ops/Initialize-AvdPrivateRepo.ps1 -RepoName '$privateName' -Owner '$privateOwner' -Path '$privDir' -PublicSafe"
@@ -393,10 +397,11 @@ if ($MyInvocation.InvocationName -ne '.') {
         exit 0
     }
 
-    $tkRoot = Join-Path $WorkspaceRoot 'avd-toolkit'
-    $lzRoot = Join-Path $tkRoot 'deploy'
+    $tkDeployRoot = if ($LandingZoneRef -eq $AssessRef) { Join-Path $WorkspaceRoot 'avd-toolkit' } else { Join-Path $WorkspaceRoot 'avd-toolkit-deploy' }
+    $tkStandardsRoot = if ($LandingZoneRef -eq $AssessRef) { Join-Path $WorkspaceRoot 'avd-toolkit' } else { Join-Path $WorkspaceRoot 'avd-toolkit-standards' }
+    $lzRoot = Join-Path $tkDeployRoot 'deploy'
     $csRoot = Join-Path $WorkspaceRoot 'avd-inspect'
-    $assessRoot = Join-Path $tkRoot 'standards'
+    $assessRoot = Join-Path $tkStandardsRoot 'standards'
     foreach ($reqDir in @($lzRoot, $csRoot, $assessRoot)) {
         if (-not (Test-Path -LiteralPath $reqDir -PathType Container)) {
             throw "Required sibling repo checkout not found at '$reqDir'. Clone avd-toolkit and avd-inspect under '$WorkspaceRoot'."

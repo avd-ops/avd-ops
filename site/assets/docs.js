@@ -1,5 +1,5 @@
 /* avd-ops docs: one screen at a time (docs/design-system.md, "One screen at a time"). MIT.
-   Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+   Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
    A docs page (scripts/site/build-docs.mjs) is an article.screens of section.screen, an "On this page" list
    and the Back and Next bar. This shows one screen, moves with Back and Next (the first and last screens go to
    the previous and next page), follows the address's #anchor and the browser's back button, and keeps the

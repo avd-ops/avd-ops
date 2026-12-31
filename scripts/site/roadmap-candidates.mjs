@@ -1,7 +1,7 @@
 // Weekly read-only helper (docs/roadmap-spec.md section 7.1): reads site/data/issues.json and lists open
 // public issues in repos.json repos, updated within the window, that carry no roadmap label and aren't bot
 // reports. Labels nothing, opens nothing and comments on nothing.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 import { readFileSync, appendFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';

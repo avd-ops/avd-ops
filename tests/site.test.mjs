@@ -444,11 +444,16 @@ test('the threat register matrix on site/security.html is SHA-256 locked and fai
   assert.throws(() => buildSecurityHtml({ map, lock, threatRegister: badUserinfoReg, threatLock }), /userinfo/);
 });
 
-test('repos.json lists every public repo with a docs page, and every page links its repo', () => {
+test('repos.json lists every public repo with a docs page, and every page links its repo or archive/successor', () => {
   const family = JSON.parse(read('repos.json'));
   for (const r of family.repos) {
     assert.ok(existsSync(join(root, r.docs)), `${r.name}: ${r.docs}`);
-    if (r.name !== 'avd-ops') assert.match(read(r.docs), new RegExp(`https://github\\.com/${r.repo}`), r.name);
+    if (r.name === 'avd-ops') continue;
+    if (r.maturity === 'parked') {
+      assert.match(read(r.docs), new RegExp(`https://github\\.com/(?:${r.repo}|avd-ops/avd-(?:archive|inspect|toolkit|ops))`), r.name);
+    } else {
+      assert.match(read(r.docs), new RegExp(`https://github\\.com/${r.repo}`), r.name);
+    }
   }
 });
 
@@ -529,19 +534,25 @@ test('lifecycle.json cross-validates against repos.json, ADRs, and ADR 0071 bott
   }
 });
 
-test('the architecture page renders logical, network, traffic and Bicep DAG diagrams with SVG, Mermaid and Draw.io exports (scripts/site/build-diagrams.mjs)', () => {
+test('the architecture page renders logical, network, traffic and Bicep DAG diagrams with SVG, Mermaid and Draw.io exports (scripts/site/build-diagrams.mjs)', async () => {
   execFileSync(process.execPath, [join(root, 'scripts/site/build-diagrams.mjs'), '--check'], { stdio: 'pipe' });
+  const { INLINE_SVGS } = await import('../scripts/site/build-diagrams.mjs');
   const html = read('site/architecture.html');
   for (const id of ['logical-diagram', 'network-diagram', 'traffic-diagram', 'dag-diagram']) {
     assert.ok(html.includes(`id="${id}"`), `architecture.html has #${id}`);
   }
-  for (const slug of ['avd-logical-control-planes', 'avd-network-topology', 'avd-traffic-flows', 'avd-bicep-dag']) {
+  const mainHtml = (html.match(/<main id="main"[\s\S]*?<\/main>/) || [''])[0];
+  const inlineSvgs = [...mainHtml.matchAll(/<svg\b[\s\S]*?<\/svg>/g)].map((m) => m[0]);
+  const expectedSlugs = ['avd-logical-control-planes', 'avd-network-topology', 'avd-traffic-flows', 'avd-bicep-dag'];
+  assert.equal(inlineSvgs.length, expectedSlugs.length, 'architecture.html has 4 inline diagram SVGs');
+  expectedSlugs.forEach((slug, i) => {
+    assert.equal(inlineSvgs[i], INLINE_SVGS[slug], `site/architecture.html inline SVG #${i + 1} (${slug}) matches build-diagrams.mjs INLINE_SVGS`);
     for (const ext of ['svg', 'mmd', 'drawio']) {
       const rel = `assets/diagrams/${slug}.${ext}`;
       assert.ok(html.includes(`href="${rel}"`), `architecture.html links ${rel}`);
       assert.ok(existsSync(join(root, 'site', rel)), `site/${rel} exists`);
     }
-  }
+  });
 });
 
 test('retiring repo blob/<sha> archival URLs only appear in allowlisted historical/pinned locations', () => {

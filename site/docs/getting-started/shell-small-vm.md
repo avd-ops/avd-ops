@@ -13,9 +13,9 @@ A VM keeps running whatever you start, for as long as it's on. Give it no public
 through free Bastion Developer, and let it shut itself down every night.
 
 This is the third of the [options](shell-options.md), and the only one that bills Azure by the hour.
-Use it when you need to reach private endpoints or run something for hours. If you already run the
-landing zone, its opt-in jumpbox is this same pattern inside your landing zone's network
-([landing zone decision 0019](https://github.com/avd-ops/avd-landing-zone/blob/master/build/decisions/0019-jumpbox-bastion-developer.md)).
+Use it when you need to reach private endpoints or run something for hours. If you already run
+`avd-toolkit/deploy/`, its opt-in jumpbox is this same pattern inside your landing zone's network
+([deploy decision 0019](https://github.com/avd-ops/avd-toolkit/blob/main/deploy/build/decisions/0019-jumpbox-bastion-developer.md)).
 
 ## What it costs
 

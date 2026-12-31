@@ -52,7 +52,13 @@ Describe 'Invoke-AvdReplication (H1.4 make replicate)' {
         $allCmds | Should -Not -Match 'azure/login'
 
         $overridden = Get-AvdReplicationPlan -SubscriptionName 'sub-clean' -Location 'centralus' -Planes @('azure') -PrivateRepo 'contoso/avd-replication' -RawArchiveRepo 'contoso/avd-private-raw' -LandingZoneRef 'deploy/v1.2.1-legacy-bicep'
-        ($overridden[0].Commands -join "`n") | Should -Match "git -C '.*avd-toolkit' fetch --tags.*checkout -q deploy/v1\.2\.1-legacy-bicep"
+        ($overridden[0].Commands -join "`n") | Should -Match "git -C '.*avd-toolkit-deploy' fetch --tags.*checkout -q deploy/v1\.2\.1-legacy-bicep"
+        ($overridden[0].Commands -join "`n") | Should -Match "git -C '.*avd-toolkit-standards' checkout -q main"
+        ($overridden[5].Commands -join "`n") | Should -Match 'avd-toolkit-standards/standards/scripts/check_evidence\.py'
         ($overridden[4].Commands -join "`n") | Should -Match "Stop-AvdRunRecorder\.ps1 -Local -Status torn-down -CopyTo github -PrivateRepo 'contoso/avd-private-raw'"
+
+        $aligned = Get-AvdReplicationPlan -SubscriptionName 'sub-clean' -Location 'centralus' -Planes @('azure') -PrivateRepo 'contoso/avd-replication' -LandingZoneRef 'v2.0.0' -AssessRef 'v2.0.0'
+        ($aligned[0].Commands -join "`n") | Should -Match "git -C '.*avd-toolkit' fetch --tags.*checkout -q v2\.0\.0"
+        ($aligned[0].Commands -join "`n") | Should -Not -Match 'avd-toolkit-deploy|avd-toolkit-standards'
     }
 }

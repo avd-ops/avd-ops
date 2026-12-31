@@ -1,7 +1,7 @@
 /* Page controller for site/deploy/index.html (ADR 0064).
  * Pure client-side logic with zero network calls, zero innerHTML sinks, and in-memory state only for
  * pasted outputs, imports, and resource IDs. localStorage holds ONLY non-sensitive UI preferences.
- * Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
+ * Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT.
  */
 (function () {
   'use strict';
@@ -111,7 +111,6 @@
   }
 
   const RUNIN_PREF_KEY = 'avd-ops-deploy-runin';
-  const LEGACY_PORTAL_URL = 'https://avd-ops.github.io/avd-landing-zone/portal/';
 
   const STEPS = [
     { id: 0, phase: 'Plan', label: 'Intake' },
@@ -2758,9 +2757,6 @@
         renderAll();
       }
     });
-
-    // Legacy portal reference sanity
-    if (!LEGACY_PORTAL_URL) return;
   }
 
   $('pinned-sha-label').textContent = (DATA.snapshot && DATA.snapshot.ref) || D.PINNED_SHA;

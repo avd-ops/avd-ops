@@ -1,6 +1,6 @@
 // Syncs disclaimer.json into brand/profile.json, README.md, site/legal.html, and the standalone portal pages
 // between their generated/shell disclaimer markers.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/sync-disclaimer.mjs           # update all targets
 //   node scripts/site/sync-disclaimer.mjs --check   # fail if any target is out of date (CI)
@@ -87,7 +87,7 @@ function syncDeploy(raw) {
     out,
     '<!-- shell:disclaimer-footer -->',
     '<!-- /shell:disclaimer-footer -->',
-    `${renderPortalFooterCore()} Zero network egress (<code>connect-src 'none'</code>). <a href="https://avd-ops.github.io/avd-landing-zone/portal/">Legacy avd-landing-zone portal</a> &middot; <a href="https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.html">ADR 0064</a>.`,
+    `${renderPortalFooterCore()} Zero network egress (<code>connect-src 'none'</code>). <a href="https://github.com/avd-ops/avd-toolkit/tree/main/deploy">avd-toolkit deploy</a> &middot; <a href="https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.html">ADR 0064</a>.`,
     'site/deploy/index.html',
   );
   return out;

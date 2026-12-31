@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 #Requires -Version 7.0
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '5.5.0'; MaximumVersion = '5.99.99' }
 
@@ -429,9 +429,9 @@ Describe 'RFC 8785 JCS Parity (PowerShell, Node.js, Python) and ADR 0065 Gate' {
         (ConvertTo-AvdJcsJson -InputObject $asObj) | Should -BeExactly $asVec['expectedJcs']
         (Get-AvdJcsSha256 -InputObject $asObj) | Should -BeExactly $asVec['expectedSha256']
 
-        # 2. Node.js RFC 8785 JCS parity (against sibling avd-current-state interrogate-core.mjs when present, plus standalone Node check in CI)
+        # 2. Node.js RFC 8785 JCS parity (against sibling avd-inspect interrogate-core.js when present, plus standalone Node check in CI)
         $nodeHelper = Join-Path $script:TestTempRoot 'jcs_node_check.mjs'
-        $siblingCore = Join-Path (Split-Path -Parent $script:RepoRoot) 'avd-current-state/site/interrogate/interrogate-core.mjs'
+        $siblingCore = Join-Path (Split-Path -Parent $script:RepoRoot) 'avd-inspect/site/interrogate/interrogate-core.js'
         $nodeScript = @'
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -483,8 +483,9 @@ let jcsFn = jcsLocal;
 let shaFn = async (o) => 'sha256:' + createHash('sha256').update(jcsLocal(o), 'utf8').digest('hex');
 if (siblingCorePath && existsSync(siblingCorePath)) {
   const core = await import(pathToFileURL(siblingCorePath).href);
-  jcsFn = core.jcsDumps;
-  shaFn = core.sha256JcsHex;
+  const mod = core.default ?? core;
+  jcsFn = mod.jcsDumps;
+  shaFn = mod.sha256JcsHex;
 }
 
 for (const ev of v.edgeVectors) {

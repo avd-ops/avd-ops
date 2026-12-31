@@ -146,3 +146,4 @@ Related decisions, family knowledge pages, and upstream Microsoft Learn referenc
 - [Microsoft Learn: Azure Virtual Desktop Hybrid overview](https://learn.microsoft.com/azure/virtual-desktop/hybrid-overview)
 - [Microsoft Learn: Deploy Azure Virtual Desktop Hybrid](https://learn.microsoft.com/azure/virtual-desktop/deploy-azure-virtual-desktop-hybrid)
 - [Microsoft Learn: Azure Arc-enabled servers Run command](https://learn.microsoft.com/azure/azure-arc/servers/run-command)
+- Amended by [Decision 0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) (consolidates `avd-current-state` into `avd-inspect` and `avd-assess`, `avd-benchmark`, `avd-swarm`, and `avd-landing-zone` into `avd-toolkit`).

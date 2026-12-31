@@ -259,10 +259,10 @@
       "platform": "Windows",
       "client": "windows-app",
       "where": "device",
-      "title": "Prepare files for the signed log bundle collector",
+      "title": "Prepare files for the log bundle collector",
       "actions": [
         "Download avd-linecheck-result.json (and optional comments.txt or captures) from the network check into your Downloads folder.",
-        "If your administrator gave you the signed avd-current-state client log collector script, run it on your device so it packages your result and client logs into one archive."
+        "If your administrator gave you the provenance-attested avd-inspect client log collector script, run it on your device so it packages your result and client logs into one archive."
       ],
       "whatYouShouldSee": "Your saved result files in Downloads ready for the collector script.",
       "done": "Review the resulting bundle before sending it to your helpdesk through its approved support channel.",

@@ -1,7 +1,7 @@
 /* avd-ops checklist core: pure functions behind checklist.html. They take what GitHub's public REST API returned
    and the checklist data (checklist.json) and return what each line shows. No DOM, no network, no storage, so
    tests/checklist.test.mjs runs them offline.
-   Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. */
+   Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. */
 
 export const API = 'https://api.github.com';
 

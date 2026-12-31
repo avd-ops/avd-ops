@@ -1,6 +1,6 @@
 // Builds site/roadmap.html (https://avd-ops.dev/roadmap.html) and site/data/roadmap.json from repos.json,
 // roadmap.json and site/data/issues.json (docs/roadmap-spec.md).
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-roadmap.mjs           # write site/roadmap.html and site/data/roadmap.json
 //   node scripts/site/build-roadmap.mjs --check   # fail if either file is out of date (CI)
@@ -243,14 +243,16 @@ ${list.length ? list.map(renderCard).join('\n') : '<p class="rm-empty">Nothing i
       ? `<button class="chip rm-filter-repo" type="button" data-filter-repo="${esc(r.name)}">${esc(countBits.join(' · '))}</button>`
       : '';
     return `<article class="card rm-repo-card" id="${esc(r.name)}" data-layer="${esc(r.layer)}">
-<div class="rm-top">${repoLink(r.name)} ${matMark(r.maturity)}${r.stage ? `<span class="rm-stage">${esc(r.stage)}</span>` : ''}</div>
+<div class="rm-top">${repoLink(r.name)} ${matMark(r.maturity)}${r.stage ? ` <span class="rm-stage">${esc(r.stage)}</span>` : ''}</div>
 <p class="rm-status"><b>Status:</b> ${esc(r.status)}</p>
 ${r.backlog ? `<p class="rm-backlog"><b>Backlog:</b> ${esc(r.backlog)}</p>` : ''}
 <p class="rm-links">${filterBtn}<a href="${esc(issuesUrl)}">Issues</a>${portalLink ? ` &middot; ${portalLink}` : ''}</p>
 </article>`;
   };
+  const activeRepos = data.repos.filter((r) => r.maturity !== 'parked');
+  const archivedRepos = data.repos.filter((r) => r.maturity === 'parked');
   const layerSections = allLayers.map(([id, title, what]) => {
-    const rs = data.repos.filter((r) => r.layer === id);
+    const rs = activeRepos.filter((r) => r.layer === id);
     if (!rs.length) return '';
     return `<section class="rm-layer" id="layer-${esc(id)}">
 <div class="rm-layer-head"><h3>${esc(title)} <span class="mono">(${rs.length})</span></h3><p>${esc(what)}</p></div>
@@ -259,6 +261,15 @@ ${rs.map(renderRepoCard).join('\n')}
 </div>
 </section>`;
   }).filter(Boolean).join('\n');
+  const archivedReposHtml = archivedRepos.length
+    ? `<details class="rm-parked" id="archived-repos">
+<summary>Archived stubs (${archivedRepos.length} &mdash; ADR 0084)</summary>
+<p>Read-only archived references whose active code and portals consolidated into <code>avd-inspect</code>, <code>avd-toolkit</code>, and <code>avd-ops</code>.</p>
+<div class="rm-repo-grid">
+${archivedRepos.map(renderRepoCard).join('\n')}
+</div>
+</details>`
+    : '';
 
   const doneList = colItems('done');
   const parkedList = colItems('parked');
@@ -267,11 +278,11 @@ ${rs.map(renderRepoCard).join('\n')}
 
   const content = `<p class="eyebrow">Roadmap</p>
 <h1>Backlog and status across the avd-ops project.</h1>
-<p class="lede">Where each of the ${reposDoc.repos.length} repositories stands today, what is in its backlog, and what is being built, explored and shipped. Direction, not a promise. No dates.</p>
+<p class="lede">Where each of the ${activeRepos.length} active repositories stands today (${archivedRepos.length} archived stubs per ADR 0084), what is in its backlog, and what is being built, explored and shipped. Direction, not a promise. No dates.</p>
 <p>Every board item below is a public GitHub issue approved with the <span class="mono">roadmap</span> and <span class="mono">accepted</span> labels, plus a <span class="mono">status:*</span> label. Snapshot as of <span class="mono">${esc(data.asOf)}</span>.</p>
 
 <nav class="rm-jump" aria-label="Page sections">
-<a class="chip" href="#repos">Repo status &amp; backlog (${reposDoc.repos.length})</a>
+<a class="chip" href="#repos">Repo status &amp; backlog (${activeRepos.length} active)</a>
 <a class="chip" href="#board">Feature board (${data.items.length})</a>
 <a class="chip" href="#col-now">Now (${colItems('now').length})</a>
 <a class="chip" href="#col-next">Next (${colItems('next').length})</a>
@@ -284,6 +295,7 @@ ${rs.map(renderRepoCard).join('\n')}
 <div class="rm-layers">
 ${layerSections}
 </div>
+${archivedReposHtml}
 
 <h2 id="board">Feature board</h2>
 <div class="rm-filters" data-rm-filters>

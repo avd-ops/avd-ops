@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>avd-hcl | avd-ops docs</title>
-<meta name="description" content="Retired read-only HCL IaC reference (no OpenTofu port planned; adopt Azure/FederalAVD or upstream Azure Verified Modules)">
+<meta name="description" content="Retired read-only HCL IaC reference (archived in avd-archive; adopt Azure/FederalAVD or upstream Azure Verified Modules)">
 <link rel="alternate" type="text/markdown" href="avd-hcl.md">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
@@ -29,7 +29,7 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="../../index.html">Get started</a><a href="../../architecture.html">Architecture</a><a href="../../blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">8</span></summary><div class="side-links"><a href="../../docs/repos/index.html" aria-current="true">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-toolkit.html">avd-toolkit</a><a href="../../family/avd-swarm.html">avd-swarm</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">1</span></summary><div class="side-links"><a href="../../family/avd-landing-zone.html">avd-landing-zone</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">3 active</span></summary><div class="side-links"><a href="../../docs/repos/index.html" aria-current="true">Repo guides</a><details class="side-group"><summary class="group">Active repositories<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-toolkit.html">avd-toolkit</a></div></details><details class="side-group"><summary class="group">Archived stubs (ADR 0084)<span class="side-count">5</span></summary><div class="side-links"><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-swarm.html">avd-swarm</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="../../security.html">Security review</a><a href="../../standards/index.html">Standards library</a><a href="../../docs/decisions/index.html">Decisions</a><a href="../../roadmap.html">Roadmap</a><a href="../../docs/roadmap.html">Docs roadmap</a><a href="../../research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="../../docs/concepts.html">First principles</a><a href="../../design/index.html">Design system</a><a href="../../docs/graph.html">Graph</a><a href="../../story.html">Story</a><a href="../../releases.html">Release notes</a><a href="../../metrics.html">Metrics</a><a href="../../credits.html">Credits</a><a href="../../legal.html">Legal notice</a><a href="../../privacy.html">Privacy</a></div></details>
 </nav>
@@ -38,37 +38,36 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#avd-hcl" title="avd-hcl"><span class="n">1</span><span class="t">avd-hcl</span></a></li><li><a href="#what-it-does" title="What it does"><span class="n">2</span><span class="t">What it does</span></a></li><li><a href="#how-it-fits" title="How it fits"><span class="n">3</span><span class="t">How it fits</span></a></li><li><a href="#read-more-in-the-repo" title="Read more in the repo"><span class="n">4</span><span class="t">Read more in the repo</span></a></li></ol></nav>
 <section class="screen" id="avd-hcl">
 <h1 tabindex="-1">avd-hcl</h1>
-<p class="bl">Retired read-only HCL IaC reference with no OpenTofu port planned (<a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>); adopt <code>Azure/FederalAVD</code> or upstream AVM.</p>
+<p class="bl">Retired read-only HCL IaC reference with no OpenTofu port planned (<a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>, <a href="../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">decision 0084</a>); adopt <code>Azure/FederalAVD</code> or upstream AVM.</p>
 
 <details class="more"><summary>More</summary>
-<p>Historically, Terraform offered enterprise platform teams multi-provider dependency graphs, explicit state diffs, and HCL policy-as-code tooling (<a href="../decisions/0016-terraform-as-enterprise-iac-option.html">decision 0016</a>). That work is now archived read-only under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>.</p>
-<p>The repo is the source of truth: <a href="https://github.com/avd-ops/avd-hcl">avd-ops/avd-hcl</a>. This page says where it fits.</p>
+<p>Historically, Terraform offered enterprise platform teams multi-provider dependency graphs, explicit state diffs, and HCL policy-as-code tooling (<a href="../decisions/0016-terraform-as-enterprise-iac-option.html">decision 0016</a>). That work is archived read-only under <code>avd-hcl/</code> in <code>avd-archive</code>.</p>
 </details>
 </section>
 <section class="screen" id="what-it-does">
 <h2 tabindex="-1">What it does</h2>
-<p class="bl">It deploys native AVD infrastructure and golden images using HashiCorp community editions (Terraform and Packer) with Azure Key Vault and managed identities for secrets.</p>
+<p class="bl">It preserves historical Terraform and Packer reference modules for the platform, FSLogix storage, Key Vault, monitoring, AVD control plane, session hosts, and Compute Gallery.</p>
 <ul>
-<li>Provides modular Terraform roots for the platform, FSLogix storage, Key Vault, monitoring, AVD control plane, session hosts, and Compute Gallery.</li>
-<li>Uses Packer with Windows Desktop Optimization Tool (WDOT) and optional EUCPilots <code>Evergreen</code> and <code>VcRedist</code> steps (<code>install_evergreen</code>, <code>install_vcredist</code>) for golden image builds.</li>
-<li>Keeps secrets out of Terraform state using ephemeral reads and write-only attributes.</li>
-<li>Supports pooled or personal Entra-joined host pools, autoscale, Start VM on Connect, and blue/green host rotation.</li>
+<li>Used Packer with Windows Desktop Optimization Tool (WDOT) and optional EUCPilots <code>Evergreen</code> and <code>VcRedist</code> steps for golden image builds.</li>
+<li>Kept secrets out of Terraform state using ephemeral reads and write-only attributes.</li>
+<li>Supported pooled or personal Entra-joined host pools, autoscale, Start VM on Connect, and blue/green host rotation.</li>
 </ul>
 </section>
 <section class="screen" id="how-it-fits">
 <h2 tabindex="-1">How it fits</h2>
-<p class="bl">It preserves the historical Terraform and Packer counterpart to <a href="avd-landing-zone.html">avd-landing-zone</a>.</p>
+<p class="bl">It preserves the historical Terraform and Packer counterpart to <code>avd-toolkit/deploy/</code>.</p>
 <ul>
-<li>Under accepted <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> (amending <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a>), <code>avd-hcl</code> is <strong>retired read-only</strong> with no OpenTofu port planned. Existing modules, tests, and git history stay preserved for reference.</li>
+<li>Under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> (amending <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a>) and <a href="../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">decision 0084</a>, <code>avd-hcl</code> is retired read-only with no OpenTofu port planned and consolidated into <code>avd-archive</code>.</li>
 <li>For new greenfield Azure deployments, adopt <a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a>; for enterprise HCL estates, use upstream Azure Verified Modules (AVM).</li>
-<li>Any deployed AVD estate can still be checked by <a href="avd-current-state.html">avd-current-state</a> and aligned with <a href="avd-assess.html">avd-assess</a> standards.</li>
+<li>Any deployed AVD estate can still be checked by <a href="avd-inspect.html">avd-inspect</a> and aligned with <code>avd-toolkit/standards/</code>.</li>
 </ul>
 </section>
 <section class="screen" id="read-more-in-the-repo">
 <h2 tabindex="-1">Read more in the repo</h2>
-<p class="bl">The repo has the full detail. Start here:</p>
+<p class="bl">Historical modules and git history are preserved in the archive vault.</p>
 <ul>
-<li><a href="https://github.com/avd-ops/avd-hcl/blob/main/README.md">README and layout</a></li>
+<li><a href="https://github.com/avd-ops/avd-archive">Archive vault: avd-ops/avd-archive</a></li>
+<li><a href="avd-toolkit.html">Active repo: avd-ops/avd-toolkit (<code>deploy/</code>)</a></li>
 </ul>
 <details class="more linked"><summary>Linked from 8 pages</summary>
 <ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../decisions/0016-terraform-as-enterprise-iac-option.html">0016. Position Terraform (avd-hcl) as the enterprise IaC option alongside Bicep</a></li><li><a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">0034. Consolidate control planes, keep Terraform as the enterprise IaC path, and park premature layers</a></li><li><a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">0042. Native-first IaC before OpenTofu HCL release ports; park avd-hcl</a></li><li><a href="../getting-started/control-planes.html">Control-plane modules</a></li><li><a href="../getting-started/multi-tenant-lab-bootstrap.html">Multi-tenant and multi-subscription lab bootstrap</a></li><li><a href="index.html">The repos</a></li><li><a href="../roadmap.html">Roadmap</a></li></ul></details>
@@ -80,7 +79,7 @@
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="../../credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse all 8 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse active repos (3)</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="../../legal.html">Legal notice &amp; trademarks</a><a href="../../privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

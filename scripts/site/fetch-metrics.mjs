@@ -3,7 +3,7 @@
 // Filters archived/parked repos before fetching, supports Link-header pagination, and handles zero-release repos.
 // If an API request fails or --offline is passed, keeps the committed snapshot so offline
 // builds and CI never fail on network hiccups.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/fetch-metrics.mjs            # fetch from api.github.com and write site/data/metrics.json
 //   node scripts/site/fetch-metrics.mjs --offline  # keep committed site/data/metrics.json

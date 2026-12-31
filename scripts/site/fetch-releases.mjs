@@ -3,7 +3,7 @@
 // fetching so retired repositories never trigger HTTP 404 failures. Supports Link-header pagination and zero-release repos.
 // If an API request fails or --offline is passed, keeps the committed snapshot so offline builds and CI
 // never fail on network hiccups.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/fetch-releases.mjs            # fetch from api.github.com and write site/data/releases.json
 //   node scripts/site/fetch-releases.mjs --offline  # keep committed site/data/releases.json
