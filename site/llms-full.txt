@@ -31,7 +31,7 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 - [Deploy stepper (Zone A)](https://avd-ops.app/deploy/)
 - [Assessment portal (Zone A)](https://avd-ops.app/assess/)
 - [Estate status dashboard (Zone A)](https://avd-ops.app/status/)
-- [Design interrogation](https://avd-ops.app/interrogate/)
+- [Design Intake](https://avd-ops.app/intake/)
 - [Benchmark explorer](https://avd-ops.app/benchmark/)
 - [Client network check](https://avd-ops.app/linecheck/)
 
@@ -46,27 +46,18 @@ Discover any AVD estate, score against pinned standards, and measure live host p
 - [avd-assess](https://github.com/avd-ops/avd-assess) (parked) — Archived read-only stub; standards, methods, and shared contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084) | [Guide](https://avd-ops.dev/family/avd-assess.html)
 - [avd-benchmark](https://github.com/avd-ops/avd-benchmark) (parked) — Archived read-only stub; benchmark harness, sandbox runner, and explorer moved to avd-ops/avd-toolkit (benchmark/, ADR 0084) | Demo: https://avd-ops.app/benchmark/ | [Guide](https://avd-ops.dev/family/avd-benchmark.html)
 
-### Remediate and check
-
-Deployment-agnostic remediation workflows and client-side network checks.
-
-- [avd-remediate](https://github.com/avd-ops/avd-remediate) (parked) — Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-toolkit (workbench/remediate/, ADR 0056 & ADR 0084) | [Guide](https://avd-ops.dev/family/avd-remediate.html)
-- [avd-linecheck](https://github.com/avd-ops/avd-linecheck) (parked) — Archived read-only; browser network check folded into avd-ops (live at https://avd-ops.app/linecheck/, ADR 0056) | Demo: https://avd-ops.app/linecheck/ | [Guide](https://avd-ops.dev/family/avd-linecheck.html)
-
 ### Governed automation
 
 Organizational estate memory and human-gated automation on top.
 
 - [avd-toolkit](https://github.com/avd-ops/avd-toolkit) (proven) — Unified toolkit monorepo: standards/, deploy/, benchmark/, workbench/, and portals/ (ADR 0084) | Demo: https://workbench.avd-ops.app/ | [Guide](https://avd-ops.dev/family/avd-toolkit.html)
 - [avd-swarm](https://github.com/avd-ops/avd-swarm) (parked) — Archived read-only stub; governed Desktop DevOps agents and AVD Workbench moved to avd-ops/avd-toolkit (workbench/, ADR 0084) | Demo: https://workbench.avd-ops.app/ | [Guide](https://avd-ops.dev/family/avd-swarm.html)
-- [avd-second-brain](https://github.com/avd-ops/avd-second-brain) (parked) — Archived read-only; operational KB and runtime engine folded into avd-ops (docs/knowledge/ and brain/, ADR 0056) | [Guide](https://avd-ops.dev/family/avd-second-brain.html)
 
 ### Deployer overlays (maintenance)
 
 Optional non-Azure control-plane overlays alongside Azure/FederalAVD or your existing IaC.
 
 - [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) (parked) — Archived read-only stub; AI-assisted AVD and Windows 365 landing-zone front door moved to avd-ops/avd-toolkit (deploy/, ADR 0084) | Demo: https://avd-ops.app/deploy/ | [Guide](https://avd-ops.dev/family/avd-landing-zone.html)
-- [avd-hcl](https://github.com/avd-ops/avd-hcl) (parked) — Retired read-only HCL IaC reference (no OpenTofu port; adopt Azure/FederalAVD or upstream AVM) | [Guide](https://avd-ops.dev/family/avd-hcl.html)
 
 ## Key documentation
 
@@ -9817,7 +9808,7 @@ Its redacted facts feed the brain, and its validator and assessment portal check
 
 - Its C11 facts feed [avd-second-brain](avd-second-brain.md); avd-swarm sees them only as cited evidence from the brain.
 - The validator checks a [avd-landing-zone](avd-landing-zone.md) deployment before and after across [avd-entra](avd-landing-zone.md), [avd-intune](avd-landing-zone.md), [avd-m365](avd-landing-zone.md), [avd-azure](avd-landing-zone.md) and [avd-power-platform](avd-landing-zone.md), and the assessment portal (`https://avd-ops.app/workbench/assess/`) and estate status dashboard (`https://avd-ops.app/workbench/status/`) render five-plane posture, as-is diagrams (exportable as SVG, Mermaid `.mmd` and Draw.io `.drawio`) and plane-grouped C24 remediation plans.
-- Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) (Eligible #2 Hybrid Split, PR 4b cutover `2026-12-27`), `avd-current-state` retains upstream ownership of `site/portal/`, `site/status/`, `site/assets/portal-theme.js`, and the `avdcs-portal-state/v1` and `avd-status-bundle/v1` schemas, while `/assess*` and `/status*` permanently `301`-redirect to `/workbench/assess*` and `/workbench/status*` under HTTP `DEPLOY_CSP` (`form-action 'none'`). `avd-current-state`'s standalone `/intake/` (Design Intake; `301` from `/interrogate/*`) portal holds the repo's header switcher tab. Bare `avd-ops.github.io` origins emit no HTTP CSP and no `frame-ancestors`, so canonical operator access uses header-enforcing `avd-ops.app`, loopback `buddy/server.py`, or operator-hosted Azure Static Web Apps.
+- Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) (Eligible #2 Hybrid Split, PR 4b cutover `2026-12-27`), `avd-current-state` originally held upstream ownership of `site/portal/`, `site/status/`, `site/assets/portal-theme.js`, and the `avdcs-portal-state/v1` and `avd-status-bundle/v1` schemas, while `/assess*` and `/status*` permanently `301`-redirect to `/workbench/assess*` and `/workbench/status*` under HTTP `DEPLOY_CSP` (`form-action 'none'`). Per [ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md), upstream ownership moved to [avd-inspect](avd-inspect.md), whose standalone `/intake/` (Design Intake; `301` from `/interrogate/*`) portal holds the header switcher tab. Bare `avd-ops.github.io` origins emit no HTTP CSP and no `frame-ancestors`, so canonical operator access uses header-enforcing `avd-ops.app`, loopback `buddy/server.py`, or operator-hosted Azure Static Web Apps.
 
 ## Read more in the repo
 

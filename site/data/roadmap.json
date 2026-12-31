@@ -121,22 +121,6 @@
       }
     },
     {
-      "name": "avd-hcl",
-      "repo": "avd-ops/avd-hcl",
-      "layer": "build",
-      "maturity": "parked",
-      "stage": "Retired (Read-Only)",
-      "status": "Retired read-only HCL IaC reference with no OpenTofu port planned (decision 0053); existing code and history preserved.",
-      "backlog": "No active work planned. Enterprise HCL adopters should use upstream Azure Verified Modules or Azure/FederalAVD.",
-      "portal": null,
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
       "name": "avd-swarm",
       "repo": "avd-ops/avd-swarm",
       "layer": "intelligence",
@@ -145,54 +129,6 @@
       "status": "Archived read-only stub preserving historical references; governance gate, observer, kill switch, and AVD Workbench moved to avd-ops/avd-toolkit (workbench/, ADR 0084).",
       "backlog": "Active L0-L3 oversight rubric and AVD Workbench work continues in avd-ops/avd-toolkit (workbench/).",
       "portal": "https://workbench.avd-ops.app/",
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
-      "name": "avd-second-brain",
-      "repo": "avd-ops/avd-second-brain",
-      "layer": "intelligence",
-      "maturity": "parked",
-      "stage": "Archived (Read-Only) · Folded into avd-ops (ADR 0056)",
-      "status": "Archived read-only; operational KB and runtime engine (estate_rag, concierge, contracts, vault) folded into avd-ops/docs/knowledge/ and avd-ops/brain/ (ADR 0056).",
-      "backlog": "Active C26 cloud registry, freshness sweeps, and second-brain-lineage/v1 integration continue inside avd-ops/brain/.",
-      "portal": null,
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
-      "name": "avd-remediate",
-      "repo": "avd-ops/avd-remediate",
-      "layer": "operate",
-      "maturity": "parked",
-      "stage": "Archived (Read-Only) · Consolidated into avd-toolkit/workbench/remediate/ (ADR 0056 & ADR 0084)",
-      "status": "Archived read-only; troubleshooting portal, C24 diagnostic probes, C35 fitness scoring, and playbooks live in avd-toolkit/workbench/remediate/.",
-      "backlog": "Active C24 remediation and closed-loop triage work continues inside avd-toolkit/workbench/remediate/ and AVD Workbench.",
-      "portal": null,
-      "counts": {
-        "now": 0,
-        "next": 0,
-        "later": 0,
-        "done": 0
-      }
-    },
-    {
-      "name": "avd-linecheck",
-      "repo": "avd-ops/avd-linecheck",
-      "layer": "operate",
-      "maturity": "parked",
-      "stage": "Archived (Read-Only) · Folded into avd-ops (ADR 0056)",
-      "status": "Archived read-only; end-user browser network check portal folded into avd-ops (live at avd-ops.app/linecheck/, ADR 0056).",
-      "backlog": "Standalone browser RTT probe maintenance continues in avd-ops/site/linecheck/ (remains standalone outside AVD Workbench per ADR 0055).",
-      "portal": "https://avd-ops.app/linecheck/",
       "counts": {
         "now": 0,
         "next": 0,

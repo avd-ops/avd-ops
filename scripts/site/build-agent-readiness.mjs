@@ -145,7 +145,7 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 - [Deploy stepper (Zone A)](${appOrigin}/deploy/)
 - [Assessment portal (Zone A)](${appOrigin}/assess/)
 - [Estate status dashboard (Zone A)](${appOrigin}/status/)
-- [Design interrogation](${appOrigin}/interrogate/)
+- [Design Intake](${appOrigin}/intake/)
 - [Benchmark explorer](${appOrigin}/benchmark/)
 - [Client network check](${appOrigin}/linecheck/)
 

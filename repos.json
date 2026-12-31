@@ -68,15 +68,6 @@
       "portal": "https://avd-ops.app/deploy/"
     },
     {
-      "name": "avd-hcl",
-      "repo": "avd-ops/avd-hcl",
-      "branch": "main",
-      "maturity": "parked",
-      "layer": "build",
-      "role": "Retired read-only HCL IaC reference (no OpenTofu port; adopt Azure/FederalAVD or upstream AVM)",
-      "docs": "docs/knowledge/repos/avd-hcl.md"
-    },
-    {
       "name": "avd-swarm",
       "repo": "avd-ops/avd-swarm",
       "branch": "main",
@@ -85,34 +76,6 @@
       "role": "Archived read-only stub; governed Desktop DevOps agents and AVD Workbench moved to avd-ops/avd-toolkit (workbench/, ADR 0084)",
       "docs": "docs/knowledge/repos/avd-swarm.md",
       "portal": "https://workbench.avd-ops.app/"
-    },
-    {
-      "name": "avd-second-brain",
-      "repo": "avd-ops/avd-second-brain",
-      "branch": "main",
-      "maturity": "parked",
-      "layer": "intelligence",
-      "role": "Archived read-only; operational KB and runtime engine folded into avd-ops (docs/knowledge/ and brain/, ADR 0056)",
-      "docs": "docs/knowledge/repos/avd-second-brain.md"
-    },
-    {
-      "name": "avd-remediate",
-      "repo": "avd-ops/avd-remediate",
-      "branch": "main",
-      "maturity": "parked",
-      "layer": "operate",
-      "role": "Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-toolkit (workbench/remediate/, ADR 0056 & ADR 0084)",
-      "docs": "docs/knowledge/repos/avd-remediate.md"
-    },
-    {
-      "name": "avd-linecheck",
-      "repo": "avd-ops/avd-linecheck",
-      "branch": "main",
-      "maturity": "parked",
-      "layer": "operate",
-      "role": "Archived read-only; browser network check folded into avd-ops (live at https://avd-ops.app/linecheck/, ADR 0056)",
-      "docs": "docs/knowledge/repos/avd-linecheck.md",
-      "portal": "https://avd-ops.app/linecheck/"
     },
     {
       "name": "avd-ops",

@@ -23,13 +23,9 @@ Three active public repos (`avd-ops`, `avd-inspect`, `avd-toolkit`) plus archive
 | Assess | [avd-current-state](https://github.com/avd-ops/avd-current-state#readme) | Archived read-only stub; standalone read-only collector, validator, and /intake/ portal (Design Intake) moved to avd-ops/avd-inspect (ADR 0084) | [page](docs/knowledge/repos/avd-current-state.md) |
 | Assess | [avd-assess](https://github.com/avd-ops/avd-assess#readme) | Archived read-only stub; standards, methods, and shared contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084) | [page](docs/knowledge/repos/avd-assess.md) |
 | Assess | [avd-benchmark](https://github.com/avd-ops/avd-benchmark#readme) | Archived read-only stub; benchmark harness, sandbox runner, and explorer moved to avd-ops/avd-toolkit (benchmark/, ADR 0084) | [page](docs/knowledge/repos/avd-benchmark.md) |
-| Operate | [avd-remediate](https://github.com/avd-ops/avd-remediate#readme) | Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-toolkit (workbench/remediate/, ADR 0056 & ADR 0084) | [page](docs/knowledge/repos/avd-remediate.md) |
-| Operate | [avd-linecheck](https://github.com/avd-ops/avd-linecheck#readme) | Archived read-only; browser network check folded into avd-ops (live at https://avd-ops.app/linecheck/, ADR 0056) | [page](docs/knowledge/repos/avd-linecheck.md) |
 | Intelligence | [avd-toolkit](https://github.com/avd-ops/avd-toolkit#readme) | Unified toolkit monorepo: standards/, deploy/, benchmark/, workbench/, and portals/ (ADR 0084) | [page](docs/knowledge/repos/avd-toolkit.md) |
 | Intelligence | [avd-swarm](https://github.com/avd-ops/avd-swarm#readme) | Archived read-only stub; governed Desktop DevOps agents and AVD Workbench moved to avd-ops/avd-toolkit (workbench/, ADR 0084) | [page](docs/knowledge/repos/avd-swarm.md) |
-| Intelligence | [avd-second-brain](https://github.com/avd-ops/avd-second-brain#readme) | Archived read-only; operational KB and runtime engine folded into avd-ops (docs/knowledge/ and brain/, ADR 0056) | [page](docs/knowledge/repos/avd-second-brain.md) |
 | Build (maintenance) | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | Archived read-only stub; AI-assisted AVD and Windows 365 landing-zone front door moved to avd-ops/avd-toolkit (deploy/, ADR 0084) | [page](docs/knowledge/repos/avd-landing-zone.md) |
-| Build (maintenance) | [avd-hcl](https://github.com/avd-ops/avd-hcl#readme) | Retired read-only HCL IaC reference (no OpenTofu port; adopt Azure/FederalAVD or upstream AVM) | [page](docs/knowledge/repos/avd-hcl.md) |
 <!-- generated:family end -->
 
 ## Layout
