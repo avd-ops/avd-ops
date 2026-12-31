@@ -40,6 +40,14 @@ Repositories with `sbom.spdx.json` and `check-sbom-sync: true` fail Dependabot P
 2. Verify: `py -3 ../avd-ops/scripts/ops/sbom.py --root . --check`
 3. Include the updated `sbom.spdx.json` in the PR and close any superseded Dependabot PRs after merge.
 
+### Stalled `@dependabot rebase` under strict branch protection
+
+When `strict_required_status_checks_policy: true` and `required_linear_history` are active and `@dependabot rebase` does not trigger promptly:
+
+- Verify PRs are in-repo (`head.repo == base.repo`) and conflict-free (`mergeable == MERGEABLE`), then rebase server-side one PR at a time: `gh pr update-branch <PR> --rebase --repo avd-ops/<REPO>`.
+- Do not batch-rebase multiple PRs concurrently; merging the first immediately resets the rest to `BEHIND`.
+- Wait with `gh pr checks <PR> --required --watch --fail-fast` (avoids tripping on non-blocking `hygiene` `U+200B` anti-mention failures in Dependabot PR bodies) and confirm ruleset-enforced `CodeQL` plus any relevant container smoke-test jobs pass before merging.
+
 ## Repository Governance Baseline
 
 | Control | Public active repo target | GitHub Free private repo (ADR 0026) |

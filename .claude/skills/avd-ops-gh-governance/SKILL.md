@@ -46,3 +46,4 @@ Dependabot bumps `.github/workflows/*.yml`, `package-lock.json`, or `requirement
 - Check API quota before big sweeps: `gh api rate_limit --jq .resources`.
 - On Windows PowerShell 5.1, prefer `--json ... | ConvertFrom-Json` over complex `--jq` format strings containing backslashes or quotes (see [gh CLI and governance reference](./references/gh-cli-and-governance.md)).
 - Note `gh pr checks` returns exit code `8` when checks are pending (not failed), and `gh pr view` has no `reviewThreads` field on `gh 2.94.0` (use `gh api graphql` with `-f` for strings and `-F` only for ints/bools).
+- For conflict-free in-repo Dependabot PRs stuck `BEHIND` after `@dependabot rebase` under `strict_required_status_checks_policy`, use `gh pr update-branch <PR> --rebase` one PR at a time (see [gh CLI and governance reference](./references/gh-cli-and-governance.md)).
