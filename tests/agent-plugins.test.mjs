@@ -22,7 +22,7 @@ const EXPECTED_SKILLS = [
   'avd-ops-docs',
   'avd-ops-lab-workflow',
   'avd-assess-estate',
-  'avd-design-interrogate',
+  'avd-design-intake',
   'avd-deploy-federalavd',
   'avd-query-estate-memory',
 ];

@@ -12,11 +12,11 @@ export const PORTAL_ROUTES = [
     summary: 'Single-pane-of-glass AVD operations workbench (Posture, Plan & Gate, Evidence, plus Zone A Deploy, Assess, and Status portals).'
   },
   {
-    prefix: '/interrogate',
+    prefix: '/intake',
     upstream: 'https://avd-ops.github.io/avd-inspect/interrogate',
-    title: 'Interrogate',
+    title: 'Intake',
     repo: 'avd-inspect',
-    summary: 'Run the zero-LLM deterministic AVD design interrogation workbench (WebCrypto SHA-256 verified rule pack).'
+    summary: 'Run the zero-LLM deterministic AVD Design Intake & constraint checker (WebCrypto SHA-256 verified rule pack).'
   },
   {
     prefix: '/benchmark',
@@ -139,7 +139,7 @@ export function resolveTarget(url) {
         return { kind: 'redirect', location: `${APP_ORIGIN}${prefix}${rest}${search}`, status: 301, deployCsp: true };
       }
     }
-    for (const prefix of ['/interrogate', '/benchmark', '/linecheck', '/customizer']) {
+    for (const prefix of ['/intake', '/benchmark', '/linecheck', '/customizer']) {
       if (lower === prefix || lower === `${prefix}/`) {
         return { kind: 'redirect', location: `${APP_ORIGIN}${prefix}/${search}`, status: 301 };
       }
@@ -147,6 +147,13 @@ export function resolveTarget(url) {
         const rest = normalizeSingleLeadingSlash(pathname.slice(prefix.length));
         return { kind: 'redirect', location: `${APP_ORIGIN}${prefix}${rest}${search}`, status: 301 };
       }
+    }
+    if (lower === '/interrogate' || lower === '/interrogate/') {
+      return { kind: 'redirect', location: `${APP_ORIGIN}/intake/${search}`, status: 301 };
+    }
+    if (lower.startsWith('/interrogate/')) {
+      const rest = normalizeSingleLeadingSlash(pathname.slice('/interrogate'.length));
+      return { kind: 'redirect', location: `${APP_ORIGIN}/intake${rest}${search}`, status: 301 };
     }
     if (lower === '/workbench' || lower === '/workbench/') {
       return { kind: 'redirect', location: `/${search}`, status: 301 };
@@ -212,6 +219,15 @@ export function resolveTarget(url) {
   }
 
   // Permanent 301 redirects for portals hosted on dedicated Zone A / Zone B origins.
+  if (lower === '/interrogate' || lower === '/interrogate/') {
+    return { kind: 'redirect', location: `/intake/${search}`, status: 301 };
+  }
+
+  if (lower.startsWith('/interrogate/')) {
+    const rest = normalizeSingleLeadingSlash(pathname.slice('/interrogate'.length));
+    return { kind: 'redirect', location: `/intake${rest}${search}`, status: 301 };
+  }
+
   if (lower === '/assistant' || lower === '/assistant/') {
     return { kind: 'redirect', location: `${WORKBENCH_ORIGIN}/${search}`, status: 301 };
   }

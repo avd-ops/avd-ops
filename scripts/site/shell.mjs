@@ -1,4 +1,4 @@
-// The avd-ops app shell (docs/design-system.md, "Shell"): the brand bar with the Docs, Workbench, Interrogate,
+// The avd-ops app shell (docs/design-system.md, "Shell"): the brand bar with the Docs, Workbench, Intake,
 // Benchmark and Blog switcher and the notice, the side list and the footer, as HTML strings. build-docs.mjs wraps every
 // docs page in it, and apply-shell.mjs writes it into the hand-written pages between their shell markers, so
 // every page on avd-ops.dev has one navigation. Pure: it takes a page's place and returns markup.
@@ -59,7 +59,7 @@ export const GROUPS = [
 ];
 
 // The switcher: the site, the standalone/consolidated portals each repo publishes (repos.json "portal"), and the blog.
-export const SWITCHER = [['Docs', null], ['Workbench', portal('avd-toolkit')], ['Interrogate', portal('avd-inspect')], ['Benchmark', 'https://avd-ops.app/benchmark/'], ['Blog', 'blog/index.html']];
+export const SWITCHER = [['Docs', null], ['Workbench', portal('avd-toolkit')], ['Intake', portal('avd-inspect')], ['Benchmark', 'https://avd-ops.app/benchmark/'], ['Blog', 'blog/index.html']];
 
 // Maturity as the pill says it: a ring that fills as a repo matures (avd-ops.css .mark-badge).
 const MATURITY = { proven: 'Proven', 'pre-beta': 'Pre-beta', design: 'Design', parked: 'Parked' };

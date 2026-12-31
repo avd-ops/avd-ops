@@ -49,7 +49,7 @@
   "repos": {
     "avd-inspect": {
       "stage": "Live / Proven (Active)",
-      "status": "Standalone read-only PowerShell collector, deployment validator, /interrogate/ portal, and redacted C11 facts snapshot across Azure, Entra ID, Intune, Microsoft 365, and Power Platform (ADR 0084).",
+      "status": "Standalone read-only PowerShell collector, deployment validator, /intake/ portal (Design Intake), and redacted C11 facts snapshot across Azure, Entra ID, Intune, Microsoft 365, and Power Platform (ADR 0084).",
       "backlog": "Expand -Cloud usgov parity (C26), generic any-estate drift baselines, and allowlisted ReadOnlyGuard coverage."
     },
     "avd-toolkit": {
@@ -60,7 +60,7 @@
     "avd-current-state": {
       "stage": "Archived (Read-Only) · Moved to avd-inspect (ADR 0084)",
       "status": "Archived read-only stub preserving historical pins and attestations; replaced by avd-ops/avd-inspect (ADR 0084).",
-      "backlog": "Active collector, validator, and /interrogate/ work continues in avd-ops/avd-inspect."
+      "backlog": "Active collector, validator, and /intake/ (Design Intake) work continues in avd-ops/avd-inspect."
     },
     "avd-assess": {
       "stage": "Archived (Read-Only) · Consolidated into avd-toolkit/standards/ (ADR 0084)",

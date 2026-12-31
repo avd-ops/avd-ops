@@ -338,7 +338,7 @@ test('applyShell rewrites site/customizer/index.html portal links when AVD_OPS_A
   try {
     const rewritten = applyShell(read('site/customizer/index.html'), 'customizer/index.html');
     assert.match(rewritten, /href="https:\/\/portal\.contoso\.example\/workbench\/"/);
-    assert.match(rewritten, /href="https:\/\/portal\.contoso\.example\/interrogate\/"/);
+    assert.match(rewritten, /href="https:\/\/portal\.contoso\.example\/intake\/"/);
     assert.match(rewritten, /href="https:\/\/portal\.contoso\.example\/benchmark\/"/);
     assert.doesNotMatch(rewritten, /https:\/\/avd-ops\.app\b/);
   } finally {

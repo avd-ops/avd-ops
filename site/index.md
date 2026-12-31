@@ -26,7 +26,7 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 - [Deploy stepper (Zone A)](https://avd-ops.app/deploy/)
 - [Assessment portal (Zone A)](https://avd-ops.app/assess/)
 - [Estate status dashboard (Zone A)](https://avd-ops.app/status/)
-- [Design interrogation](https://avd-ops.app/interrogate/)
+- [Design Intake](https://avd-ops.app/intake/)
 - [Benchmark explorer](https://avd-ops.app/benchmark/)
 - [Client network check](https://avd-ops.app/linecheck/)
 
@@ -36,8 +36,8 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 
 Discover any AVD estate, score against pinned standards, and measure live host performance.
 
-- [avd-inspect](https://github.com/avd-ops/avd-inspect) (proven) — Standalone read-only PowerShell collector, validator, and /interrogate/ portal (replaces avd-current-state, ADR 0084) | Demo: https://avd-ops.app/interrogate/ | [Guide](https://avd-ops.dev/family/avd-inspect.html)
-- [avd-current-state](https://github.com/avd-ops/avd-current-state) (parked) — Archived read-only stub; standalone read-only collector, validator, and /interrogate/ portal moved to avd-ops/avd-inspect (ADR 0084) | Demo: https://avd-ops.app/interrogate/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
+- [avd-inspect](https://github.com/avd-ops/avd-inspect) (proven) — Standalone read-only PowerShell collector, validator, and /intake/ portal (Design Intake) (replaces avd-current-state, ADR 0084) | Demo: https://avd-ops.app/intake/ | [Guide](https://avd-ops.dev/family/avd-inspect.html)
+- [avd-current-state](https://github.com/avd-ops/avd-current-state) (parked) — Archived read-only stub; standalone read-only collector, validator, and /intake/ portal (Design Intake) moved to avd-ops/avd-inspect (ADR 0084) | Demo: https://avd-ops.app/intake/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
 - [avd-assess](https://github.com/avd-ops/avd-assess) (parked) — Archived read-only stub; standards, methods, and shared contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084) | [Guide](https://avd-ops.dev/family/avd-assess.html)
 - [avd-benchmark](https://github.com/avd-ops/avd-benchmark) (parked) — Archived read-only stub; benchmark harness, sandbox runner, and explorer moved to avd-ops/avd-toolkit (benchmark/, ADR 0084) | Demo: https://avd-ops.app/benchmark/ | [Guide](https://avd-ops.dev/family/avd-benchmark.html)
 

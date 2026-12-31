@@ -72,12 +72,12 @@
       ]
     },
     {
-      "identifier": "urn:air:avd-ops.dev:agent-skills:avd-design-interrogate",
-      "displayName": "avd-ops Deterministic Design Interrogation Skill",
+      "identifier": "urn:air:avd-ops.dev:agent-skills:avd-design-intake",
+      "displayName": "avd-ops Design Intake Skill",
       "type": "text/markdown",
-      "url": "https://avd-ops.dev/.well-known/agent-skills/avd-design-interrogate/SKILL.md",
+      "url": "https://avd-ops.dev/.well-known/agent-skills/avd-design-intake/SKILL.md",
       "representativeQueries": [
-        "how do I run the deterministic zero-LLM AVD design interrogation CLI",
+        "how do I run the deterministic zero-LLM AVD Design Intake CLI",
         "how does QuickXPlain and FastDiag resolve AVD constraint conflicts",
         "what redaction and waiver rules apply to C19 avd-intake/v2 exports"
       ]

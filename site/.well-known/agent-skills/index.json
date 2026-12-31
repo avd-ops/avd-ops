@@ -23,11 +23,11 @@
       "digest": "sha256:60b22f00e4974879bcae863fbbf1512fa1e04ce66ed5ad9b8a2882e65905174c"
     },
     {
-      "name": "avd-design-interrogate",
+      "name": "avd-design-intake",
       "type": "skill-md",
-      "description": "Run the zero-LLM deterministic T6 design interrogation engine to elicit C19 v2 intake decisions, detect constraint conflicts, and export redacted bundles.",
-      "url": "/.well-known/agent-skills/avd-design-interrogate/SKILL.md",
-      "digest": "sha256:a76215ee172d6a8cd8254b9325c3aa9f5a611b731f9d86f2026a60adf1be4c5d"
+      "description": "Run the zero-LLM deterministic Design Intake engine to elicit C19 v2 decisions, detect constraint conflicts, and export redacted bundles.",
+      "url": "/.well-known/agent-skills/avd-design-intake/SKILL.md",
+      "digest": "sha256:296fecac1229ad36d17ad0ee6cdfea2dd09213777f39d0e254e081154be46027"
     },
     {
       "name": "avd-deploy-federalavd",
