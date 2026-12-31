@@ -1339,6 +1339,32 @@ class TriageTests(unittest.TestCase):
         self.assertEqual(sleeps, [])
         self.assertIn("PR timeline", stderr_buf.getvalue())
 
+        def fake_cmd_timeout(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            if cmd[:3] == ["gh", "pr", "view"]:
+                return _completed(cmd, stdout=json.dumps(self._pr_view()))
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                raise subprocess.TimeoutExpired(cmd=cmd, timeout=60.0)
+            return _completed(cmd, stdout=json.dumps(gql_resp))
+
+        timeout_stderr = io.StringIO()
+        with (
+            mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd_timeout),
+            mock.patch.object(pr_review_gate.time, "sleep", side_effect=sleeps.append),
+            redirect_stderr(timeout_stderr),
+        ):
+            res_to, rc_to = pr_review_gate.triage_pr(
+                repo="avd-ops/avd-ops",
+                pr_number=58,
+                poll_timeout=10.0,
+                poll_interval=4.0,
+            )
+
+        self.assertEqual(rc_to, 0)
+        self.assertFalse(res_to["copilot_review_pending"])
+        self.assertEqual(res_to["unresolved_observed"], 1)
+        self.assertEqual(sleeps, [])
+        self.assertIn("timed out", timeout_stderr.getvalue())
+
 
 class ResolveTests(unittest.TestCase):
     def test_disallowed_repo_malformed_id_and_empty_reply_fail_closed(self) -> None:

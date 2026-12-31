@@ -573,15 +573,22 @@ def _has_copilot_review_for_head(pr_data: dict[str, Any]) -> bool:
 
 
 def _is_copilot_work_in_progress_timeline(owner: str, repo_name: str, pr_number: int) -> bool:
-    proc = _run_cmd(
-        [
-            "gh",
-            "api",
-            "--paginate",
-            "--slurp",
-            f"repos/{owner}/{repo_name}/issues/{pr_number}/timeline?per_page=100",
-        ]
-    )
+    try:
+        proc = _run_cmd(
+            [
+                "gh",
+                "api",
+                "--paginate",
+                "--slurp",
+                f"repos/{owner}/{repo_name}/issues/{pr_number}/timeline?per_page=100",
+            ]
+        )
+    except subprocess.TimeoutExpired as exc:
+        print(
+            f"WARNING: unable to inspect PR timeline for Copilot review status: timed out after {exc.timeout}s",
+            file=sys.stderr,
+        )
+        return False
     if proc.returncode != 0:
         detail = (proc.stderr or proc.stdout).strip() or f"exit {proc.returncode}"
         print(
