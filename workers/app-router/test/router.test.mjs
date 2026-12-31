@@ -1044,6 +1044,7 @@ test('rewriteInspectAssetRefs rewrites HTML asset tags on /intake/, /assess/, an
     "<script src='../assets/portal-theme.js' defer></script>",
     '<img alt="logo" src="../assets/brand/mark.svg" width="24">',
     '<img data-src="../assets/ignored.svg" data-href="../assets/ignored.css">',
+    '<img data-note=\' src="../assets/inside-attr.svg"\' src="../assets/real.svg">',
     '<!-- <img src="../assets/comment.svg"> -->',
     '<pre><code>&lt;img src="../assets/code.svg"&gt;<img src="../assets/pre.svg"></code></pre>',
     '<script>const ex = "<img src=\'../assets/in-script.svg\'>";</script>',
@@ -1058,6 +1059,7 @@ test('rewriteInspectAssetRefs rewrites HTML asset tags on /intake/, /assess/, an
   assert.ok(rewritten.includes("src='/inspect-assets/portal-theme.js' defer"));
   assert.ok(rewritten.includes('src="/inspect-assets/brand/mark.svg" width="24"'));
   assert.ok(rewritten.includes('data-src="../assets/ignored.svg" data-href="../assets/ignored.css"'));
+  assert.ok(rewritten.includes('<img data-note=\' src="../assets/inside-attr.svg"\' src="/inspect-assets/real.svg">'));
   assert.ok(rewritten.includes('<!-- <img src="../assets/comment.svg"> -->'));
   assert.ok(rewritten.includes('<img src="../assets/pre.svg">'));
   assert.ok(rewritten.includes("const ex = \"<img src='../assets/in-script.svg'>\";"));
@@ -1103,7 +1105,7 @@ test('rewriteInspectAssetRefs rewrites HTML asset tags on /intake/, /assess/, an
     assert.equal(body, rewritten, reqUrl);
   }
 
-  // Oversized HTML on rewrite route fails closed with HTTP 502.
+  // Oversized HTML on rewrite route fails closed with HTTP 502 (with and without content-length).
   const hugeRes = await handleRequest(
     new Request('https://avd-ops.app/assess/'),
     async () => new Response('ok', {
@@ -1116,6 +1118,30 @@ test('rewriteInspectAssetRefs rewrites HTML asset tags on /intake/, /assess/, an
   );
   assert.equal(hugeRes.status, 502);
   assert.equal(hugeRes.headers.get('cache-control'), 'no-store');
+
+  let readerCancelled = false;
+  const chunk = new Uint8Array(600 * 1024);
+  let pulls = 0;
+  const stream = new ReadableStream({
+    pull(controller) {
+      pulls += 1;
+      controller.enqueue(chunk);
+    },
+    cancel() {
+      readerCancelled = true;
+    }
+  });
+  const streamedHugeRes = await handleRequest(
+    new Request('https://avd-ops.app/intake/'),
+    async () => new Response(stream, {
+      status: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' }
+    })
+  );
+  assert.equal(streamedHugeRes.status, 502);
+  assert.equal(streamedHugeRes.headers.get('cache-control'), 'no-store');
+  assert.equal(readerCancelled, true);
+  assert.ok(pulls <= 3, `expected early abort, got ${pulls} pulls`);
 
   // HEAD on 200 text/html returns null body and strips content-length/content-encoding/etag.
   const headRes = await handleRequest(

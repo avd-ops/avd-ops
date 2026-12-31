@@ -94,13 +94,85 @@ function isBenchmarkPath(pathname) {
 }
 
 function rewriteTagAssetAttrs(tag) {
-  return tag.replace(
-    /(\s(?:href|src)\s*=\s*)(["'])\.\.\/assets\/([^"']*)\2/gi,
-    (match, prefix, quote, rest) => {
-      if (/(?:^|\/)\.\.(?:\/|$)/.test(rest)) return match;
-      return `${prefix}${quote}/inspect-assets/${rest}${quote}`;
+  let i = 0;
+  const len = tag.length;
+  while (i < len && tag[i] !== ' ' && tag[i] !== '\t' && tag[i] !== '\n' && tag[i] !== '\r' && tag[i] !== '>' && tag[i] !== '/') {
+    i += 1;
+  }
+  let out = tag.slice(0, i);
+  while (i < len) {
+    const wsStart = i;
+    while (i < len && /\s/.test(tag[i])) i += 1;
+    out += tag.slice(wsStart, i);
+    if (i >= len || tag[i] === '>' || tag[i] === '/') {
+      out += tag.slice(i);
+      break;
     }
-  );
+    const nameStart = i;
+    while (i < len && !/[\s=/>]/.test(tag[i])) i += 1;
+    const attrName = tag.slice(nameStart, i);
+    out += attrName;
+    const afterNameStart = i;
+    while (i < len && /\s/.test(tag[i])) i += 1;
+    if (tag[i] !== '=') {
+      out += tag.slice(afterNameStart, i);
+      continue;
+    }
+    i += 1;
+    while (i < len && /\s/.test(tag[i])) i += 1;
+    out += tag.slice(afterNameStart, i);
+    if (i >= len) break;
+    const quote = tag[i] === '"' || tag[i] === "'" ? tag[i] : '';
+    const isTargetAttr = /^(?:href|src)$/i.test(attrName);
+    if (quote) {
+      i += 1;
+      const valStart = i;
+      while (i < len && tag[i] !== quote) i += 1;
+      const val = tag.slice(valStart, i);
+      const rewritten =
+        isTargetAttr && val.startsWith('../assets/') && !/(?:^|\/)\.\.(?:\/|$)/.test(val.slice('../assets/'.length))
+          ? `/inspect-assets/${val.slice('../assets/'.length)}`
+          : val;
+      out += `${quote}${rewritten}${i < len ? quote : ''}`;
+      if (i < len) i += 1;
+    } else {
+      const valStart = i;
+      while (i < len && !/[\s>]/.test(tag[i])) i += 1;
+      out += tag.slice(valStart, i);
+    }
+  }
+  return out;
+}
+
+async function readTextWithLimit(response, maxBytes) {
+  if (!response.body || typeof response.body.getReader !== 'function') {
+    const text = await response.text();
+    return new TextEncoder().encode(text).byteLength > maxBytes ? null : text;
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
 }
 
 export function rewriteInspectAssetRefs(html) {
@@ -433,8 +505,8 @@ export async function handleRequest(request, fetchImpl = fetch) {
         headers
       });
     }
-    const text = await upstream.text();
-    if (text.length > MAX_REWRITE_BYTES) {
+    const text = await readTextWithLimit(upstream, MAX_REWRITE_BYTES);
+    if (text === null) {
       return new Response('Bad Gateway', {
         status: 502,
         headers: withSecurityHeaders({ 'cache-control': 'no-store' }, 'text/plain; charset=utf-8', { csp: MINIMAL_CSP })
