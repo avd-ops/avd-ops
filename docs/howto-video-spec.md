@@ -1,0 +1,200 @@
+# Technical Specification: How-To Videos from a Runbook
+
+Status: proposed (`2026-12-31`; no decision record yet, open for review). Nothing in this spec has run against the Azure portal.
+
+> Community research project. Use at your own risk. No warranty. Built on personal time for research and learning; not affiliated with, endorsed by, or supported by the author's employer or Microsoft. Test in a dedicated lab subscription and tenant first. Third-party product names appear for neutral technical identification only ([Decision 0036](knowledge/decisions/0036-relax-vendor-and-greenfield-stance-for-research.md)).
+
+This specification defines how one runbook file becomes a short, narrated, captioned how-to video for Azure Virtual Desktop (AVD) admins. [Playwright](https://github.com/microsoft/playwright) performs the documented procedure on camera. A computer use agent (CUA) is optional and never performs on camera.
+
+---
+
+## 1. Purpose and scope
+
+An admin video goes stale when a portal label changes, and re-recording by hand is slow. If the runbook is the source and the video is a build output, a changed label becomes a failed step to fix and a new build.
+
+**In scope:** one web procedure per video, 60 to 120 seconds, recorded in a lab subscription, with a synthetic voice and captions.
+
+**Out of scope:** desktop apps, unattended recording, production tenants, publishing or hosting, and any new avd-ops service.
+
+**Relationship to other specs.** [oss-cua-uat-spec.md](oss-cua-uat-spec.md) ([Decision 0081](knowledge/decisions/0081-oss-cua-for-uat-architecture.md), proposed) uses Playwright to test web pages. This spec uses it to demonstrate one. [cua-executor-spec.md](cua-executor-spec.md) governs agents that carry out real operational tasks. Nothing here is an operational task: every change is made to a disposable lab resource.
+
+---
+
+## 2. Requirements
+
+| ID | Requirement |
+| :--- | :--- |
+| R1 | One runbook file holds the words, the actions and the expected results. The video, voice and captions are built from it. |
+| R2 | The performer is a deterministic Playwright script. No model runs while recording. |
+| R3 | Click targets are found by role, label or visible text, never by screen position or generated element ID. |
+| R4 | A click target that matches nothing, or more than one visible element, stops the run with a message and a screenshot. |
+| R5 | Every action that changes the screen has an explicit expected result. The script waits for it, up to a limit, and never uses a fixed sleep as proof. |
+| R6 | A visible pointer moves to each target. Each step lasts at least as long as its spoken sentence, and typing is key by key. |
+| R7 | A person completes sign-in and MFA in a separate browser profile before the script starts. The script never handles a password or an MFA code. |
+| R8 | The browser profile is treated as a credential: it stays local, is ignored by git, and is deleted after the session. |
+| R9 | The portal picture is not cropped, zoomed, blurred or annotated. Captions go below it. |
+| R10 | The end state is proved outside the browser, for example with Azure CLI. A success message on the screen is not proof. |
+| R11 | Every tool is open source and runs locally. No paid service is required. |
+| R12 | No run touches Azure without a written cost estimate and the owner's exact `go batch <id> $<total>`. |
+
+---
+
+## 3. Design
+
+### 3.1 Runbook format
+
+```json
+{
+  "title": "Turn off clipboard and drive redirection",
+  "start": "https://portal.azure.com/",
+  "ready": { "role": "link", "name": "${HOST_POOL}" },
+  "steps": [
+    {
+      "id": "s4",
+      "say": "Open the Device redirection tab.",
+      "click": { "role": "tab", "name": "Device redirection" },
+      "expect": { "label": "Clipboard redirection", "exact": false }
+    }
+  ]
+}
+```
+
+A target is one of `role` plus `name`, `label`, or `text`. Matching is exact unless `exact` is `false`. `${NAME}` is read from an environment variable, so no resource name is saved in the file.
+
+### 3.2 Pipeline
+
+1. **Sign in.** Open Edge with a separate profile (`launchPersistentContext`). A person signs in, completes MFA, and closes any welcome message.
+2. **Check.** Run every step without recording. This is the rehearsal, and it makes the real change in the lab.
+3. **Repair, if needed.** Read the failure message and screenshot. `npx playwright codegen` with the same profile shows the role and label of anything a person clicks.
+4. **Voice.** Generate one clip per step with a local model, and record its length and a hash of the words.
+5. **Record.** Reset the lab resource, then replay the steps with Playwright's [screencast API](https://playwright.dev/docs/api/class-screencast) at 1280x720. Refuse to start if the words changed after the voice was made.
+6. **Build.** Use ffmpeg to cut long loading waits, align each clip to its step, add a caption bar below the picture, and write an MP4 and an SRT file. Add a title card and an end card with the notices.
+
+### 3.3 Locators and waits
+
+The Azure portal draws some pages inside frames, so the script searches every frame. It keeps looking until exactly one visible match exists or 45 seconds pass. An expected result may match more than one element, but a click target may not.
+
+### 3.4 Pointer and pace
+
+Playwright draws the pointer (`screencast.showActions` with `cursor: 'pointer'`). Its element highlight and action label stay off, to respect R9. The step waits for the sentence to finish, then the pointer moves and clicks, and the result stays on screen for just over a second. When a page takes longer to load, the build keeps the click and the result and removes the wait between them.
+
+### 3.5 Optional agent
+
+An agent such as Claude Code with [`playwright-cli`](https://github.com/microsoft/playwright-cli) may help in two cases: to find the steps of a procedure nobody has written down, and to propose a repair after the portal changes. When it is used:
+
+- It runs only after a person has signed in, only with a least-privilege demo account, and never with an admin account.
+- It stops before any save and asks.
+- Its output is a change to the runbook file that a person reviews.
+- It treats text on the page as data, never as instructions.
+
+---
+
+## 4. Tool choices and prior art
+
+Checked `2026-12-31` against [Build or adopt](build-or-adopt.md).
+
+| Tool | License | Verdict | Reason |
+| :--- | :--- | :--- | :--- |
+| [`microsoft/playwright`](https://github.com/microsoft/playwright) `1.66.1` | Apache-2.0 | Adopt | Microsoft-maintained. Performs, waits, draws the pointer and records |
+| [`microsoft/playwright-cli`](https://github.com/microsoft/playwright-cli) | Apache-2.0 | Adopt, optional | Lets an agent read page structure and return reusable locators |
+| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) through `kokoro-js` `1.2.1` | Apache-2.0 | Adopt | Local voice; no text leaves the machine |
+| ffmpeg | LGPL or GPL, by build | Use as an installed tool, never bundled | Cuts, captions and encodes |
+| [`argo`](https://github.com/shreyaskarnik/argo) | MIT | Evaluate next | Closest match: Playwright, local voice, overlays and export. Its docs don't mention a signed-in profile, and its zoom and overlay effects conflict with R9 |
+| DemoHunter, showpilot | MIT | Watch | Similar and very small projects |
+| Guidde, Clueso, Trupeer | Closed, paid | Prior art only | Fails R11 |
+| Computer use agent as the performer | n/a | Rejected for documented procedures | Takes vary, model cost repeats on every recording, and the agent holds a signed-in session while filming |
+
+A prototype of one script, about 200 lines, exists to answer the question. If the portal test passes, `argo` gets a fair trial before that script grows.
+
+---
+
+## 5. Evidence so far
+
+Tested `2026-12-31` on Linux with headless Chromium. The prototype isn't in this repository, so a reviewer can't reproduce these results yet.
+
+| Check | Result |
+| :--- | :--- |
+| Check, narrate, record and build a video of the live avd-ops.dev site | Worked: 37 seconds with voice and captions |
+| A practice page with slow loads, a frame and dropdown lists | Worked: all 10 steps, 79 seconds, 8 seconds of waiting cut |
+| A button renamed on purpose | Stopped at that step with a screenshot |
+| Words changed after the voice was made | Refused to record |
+| Windows, Edge, the sign-in step, the Azure portal, any agent | **Not tested** |
+
+The first avd-ops.dev runbook had two wrong labels, and the check caught both.
+
+---
+
+## 6. First portal test
+
+**Procedure:** turn off clipboard and drive redirection on a host pool, under **Azure Virtual Desktop > Host pools >** the pool **> RDP Properties > Device redirection**, following Microsoft's pages for [clipboard](https://learn.microsoft.com/azure/virtual-desktop/redirection-configure-clipboard) and [drive](https://learn.microsoft.com/azure/virtual-desktop/redirection-configure-drives-storage) redirection.
+
+It needs one empty host pool and no session hosts. It covers a slow page, tabs, dropdown lists and a save, and one command proves the result. New host pools already have both settings off, so the setup turns them on first. The video shows a simple full-off switch. It isn't the avd-ops default for the clipboard, which [Secure staff AI use on AVD](knowledge/concepts/secure-staff-ai-use-avd.md) handles by policy and direction.
+
+### 6.1 Lab setup
+
+These commands are for a local PowerShell 7 terminal and have not been run. They come from [customize RDP properties](https://learn.microsoft.com/azure/virtual-desktop/customize-rdp-properties) and [deploy Azure Virtual Desktop](https://learn.microsoft.com/azure/virtual-desktop/deploy-azure-virtual-desktop).
+
+```powershell
+$batch = '<batch-id>'
+$demo  = '<demo-user-sign-in-name>'
+$rg = "rg-howto-$batch"
+$hp = "hp-howto-$batch"
+az account show --query name --output tsv   # must be the lab subscription
+az extension add --name desktopvirtualization --upgrade
+az group create --name $rg --location centralus --output none
+az desktopvirtualization hostpool create --name $hp --resource-group $rg --location centralus --host-pool-type Pooled --load-balancer-type BreadthFirst --preferred-app-group-type Desktop --max-session-limit 2 --output none
+az desktopvirtualization hostpool update --name $hp --resource-group $rg --custom-rdp-property "drivestoredirect:s:*;redirectclipboard:i:1" --output none
+$scope = az group show --name $rg --query id --output tsv
+az role assignment create --assignee $demo --role "Desktop Virtualization Host Pool Contributor" --scope $scope --output none
+```
+
+The last `hostpool update` line is also the reset between takes. `az desktopvirtualization hostpool show --query customRdpProperty` proves the end state. Teardown lists the resource group's contents, deletes the group, confirms it is gone, deletes the browser profile, and disables the demo account.
+
+### 6.2 Cost
+
+| Item | Estimate | Basis |
+| :--- | :--- | :--- |
+| One resource group and one empty host pool | $0.00 | No machines, disks, network or logs. The [pricing page](https://azure.microsoft.com/en-us/pricing/details/virtual-desktop/) lists those as the costs, but doesn't say outright that an empty host pool is free |
+| Local tools | $0.00 | Open source |
+| **Total** | **$0.00** | |
+
+### 6.3 Pass marks
+
+| Measure | Pass | Otherwise |
+| :--- | :--- | :--- |
+| End state in Azure | Correct after two takes | Any wrong state stops the work |
+| Second take | No runbook edits | The locators are too fragile |
+| Labels fixed in rehearsal | 5 or fewer of 10 steps | Start runbooks from the recorder, not from the docs |
+| Private details on screen | None | Never publish that take |
+| Useful to an admin | The owner would send it to one | Record whether voice, pace or picture failed |
+| Owner time, setup to teardown | Under 2 hours | Stop and review |
+
+---
+
+## 7. Risks
+
+| Risk | Control | What remains |
+| :--- | :--- | :--- |
+| The signed-in session is misused | One [built-in role](https://learn.microsoft.com/azure/virtual-desktop/rbac) on one resource group; the script does only the runbook steps | The profile holds live tokens until it is deleted |
+| [Portal MFA](https://learn.microsoft.com/entra/identity/authentication/concept-mandatory-multifactor-authentication) blocks automation | A person signs in for each session | No scheduled re-recording |
+| Names, emails or IDs show on screen | Neutral demo identity; watch every frame; record again instead of blurring | Human review can miss something |
+| An expected result is already on the screen, so a step passes too early | Choose results that only the action can produce; prove the end state with R10 | A weak `expect` can still cut a scene early |
+| The portal changes | The check stops at the changed step | Wording can change meaning while the label stays the same |
+
+### 7.1 Publishing portal footage
+
+[Microsoft's screenshot terms](https://www.microsoft.com/en-us/legal/intellectualproperty/permissions/default), read `2026-12-31`, allow screenshots in videos and tutorials. They also say not to alter a screenshot except to resize it, not to use portions of one, and to include "Used with permission from Microsoft." R9 and the end card follow from that.
+
+The drawn pointer is a gray area under those terms. The first video stays private until that point is settled. This is a plain reading, not legal advice.
+
+---
+
+## 8. Open questions for reviewers
+
+1. Is Playwright the right performer for a portal that uses frames and changes often, or is there a stronger open source choice?
+2. Are role, label and text locators with a "one visible match" rule enough, or does the runbook need a scope, such as "inside this panel"?
+3. Does a drawn pointer count as altering a screenshot under Microsoft's terms? Would recording the real operating system pointer be safer?
+4. Is a saved browser profile acceptable for a lab account, or should each session start from an empty profile?
+5. Is adopting `argo` now better than running the prototype first?
+6. Which failure would these pass marks miss?
+7. If this goes ahead, should the kit live in `avd-toolkit`, or stay a local tool that only produces videos for avd-ops.dev?
