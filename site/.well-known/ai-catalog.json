@@ -56,7 +56,7 @@
       "url": "https://avd-ops.dev/.well-known/agent-skills/avd-ops-lab-workflow/SKILL.md",
       "representativeQueries": [
         "what is the safe read-only-first sequence for testing avd-ops in a lab",
-        "how do avd-current-state, avd-assess, avd-benchmark, and avd-swarm fit together",
+        "how do avd-inspect and avd-toolkit fit together across discovery, standards, benchmark, and workbench",
         "what guardrails govern lab spend and remediation in avd-ops"
       ]
     },

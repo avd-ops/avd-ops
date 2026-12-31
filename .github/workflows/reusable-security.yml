@@ -62,6 +62,16 @@ on:
         type: string
         required: false
         default: 'node_modules,.git,.cache'
+      tools-ref:
+        description: '40-char commit SHA in avd-ops/avd-ops used to sparse-checkout scripts/ops/sbom.py'
+        type: string
+        required: false
+        default: '0d35793ce98474b78ec8d53bc75b1a4789f43865'
+      runs-on:
+        description: 'Runner label for CodeQL SAST job (ubuntu-latest or windows-latest)'
+        type: string
+        required: false
+        default: 'ubuntu-latest'
 
 permissions: {}
 
@@ -163,18 +173,30 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Guard tools-ref provenance input
+        if: ${{ inputs.check-sbom-sync && hashFiles('scripts/ops/sbom.py') == '' }}
+        shell: bash
+        env:
+          INPUT_TOOLS_REF: ${{ inputs.tools-ref }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$INPUT_TOOLS_REF" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::tools-ref must be a 40-character lowercase commit SHA"
+            exit 1
+          fi
+
       - name: Fetch avd-ops SBOM tool (when not in local repo)
         if: ${{ inputs.check-sbom-sync && hashFiles('scripts/ops/sbom.py') == '' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 'avd-ops/avd-ops'
-          ref: 'main'
+          ref: '0d35793ce98474b78ec8d53bc75b1a4789f43865'
           path: '.avd-ops-tools'
           sparse-checkout: 'scripts/ops/sbom.py'
           persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: ${{ inputs.npm-audit && hashFiles('package-lock.json') != '' }}
+        if: ${{ inputs.npm-audit && hashFiles('**/package-lock.json') != '' }}
         with:
           node-version: 22
 
@@ -194,9 +216,20 @@ jobs:
           fi
 
       - name: npm audit (high/critical)
-        if: ${{ inputs.npm-audit && hashFiles('package-lock.json') != '' }}
+        if: ${{ inputs.npm-audit && hashFiles('**/package-lock.json') != '' }}
         shell: bash
-        run: npm audit --audit-level=high
+        run: |
+          set -euo pipefail
+          mapfile -t locks < <(find . -type f -name 'package-lock.json' \
+            -not -path './.git/*' -not -path '*/node_modules/*' -not -path './.venv/*' -not -path './.cache/*' | sort)
+          if [ "${#locks[@]}" -eq 0 ]; then
+            echo "No package-lock.json files found."
+            exit 0
+          fi
+          for lock in "${locks[@]}"; do
+            echo "Auditing $lock"
+            (cd "$(dirname "$lock")" && npm audit --audit-level=high)
+          done
 
       - name: pip-audit on requirements files
         if: ${{ inputs.pip-audit && hashFiles('**/requirements*.txt') != '' }}
@@ -236,8 +269,32 @@ jobs:
 
   codeql:
     name: CodeQL SAST (${{ inputs.codeql-languages }})
-    if: ${{ inputs.codeql-languages != '' && !github.event.repository.private }}
+    if: ${{ inputs.codeql-languages != '' && !github.event.repository.private && inputs.runs-on != 'windows-latest' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ inputs.codeql-languages }}
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:${{ inputs.codeql-languages }}"
+          upload: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork != true) && 'always' || 'never' }}
+
+  codeql-windows:
+    name: CodeQL SAST Windows (${{ inputs.codeql-languages }})
+    if: ${{ inputs.codeql-languages != '' && !github.event.repository.private && inputs.runs-on == 'windows-latest' }}
+    runs-on: windows-latest
     permissions:
       contents: read
       security-events: write

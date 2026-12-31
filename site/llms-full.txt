@@ -27,10 +27,10 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 ## Interactive demos (static Contoso sample data)
 
 - [Demo hub](https://avd-ops.app/) — zero sign-in, zero backend storage, zero Azure spend
-- [AVD Workbench](https://avd-ops.app/workbench/)
-  - [Deploy stepper (Zone A)](https://avd-ops.app/workbench/deploy/)
-  - [Assessment portal (Zone A)](https://avd-ops.app/workbench/assess/)
-  - [Estate status dashboard (Zone A)](https://avd-ops.app/workbench/status/)
+- [AVD Workbench](https://workbench.avd-ops.app/)
+- [Deploy stepper (Zone A)](https://avd-ops.app/deploy/)
+- [Assessment portal (Zone A)](https://avd-ops.app/assess/)
+- [Estate status dashboard (Zone A)](https://avd-ops.app/status/)
 - [Design interrogation](https://avd-ops.app/interrogate/)
 - [Benchmark explorer](https://avd-ops.app/benchmark/)
 - [Client network check](https://avd-ops.app/linecheck/)
@@ -41,29 +41,31 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 
 Discover any AVD estate, score against pinned standards, and measure live host performance.
 
-- [avd-current-state](https://github.com/avd-ops/avd-current-state) (proven) — Discovery collector, validator, and standalone /interrogate/ portal (Assess & Status folded into AVD Workbench) | Demo: https://avd-ops.app/interrogate/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
-- [avd-assess](https://github.com/avd-ops/avd-assess) (proven) — Standards, methods, and shared contracts (zero Azure calls; published as the Standards library) | [Guide](https://avd-ops.dev/family/avd-assess.html)
-- [avd-benchmark](https://github.com/avd-ops/avd-benchmark) (pre-beta) — Active Tier 1 benchmark harness and interactive explorer | Demo: https://avd-ops.app/benchmark/ | [Guide](https://avd-ops.dev/family/avd-benchmark.html)
+- [avd-inspect](https://github.com/avd-ops/avd-inspect) (proven) — Standalone read-only PowerShell collector, validator, and /interrogate/ portal (replaces avd-current-state, ADR 0084) | Demo: https://avd-ops.app/interrogate/ | [Guide](https://avd-ops.dev/family/avd-inspect.html)
+- [avd-current-state](https://github.com/avd-ops/avd-current-state) (parked) — Archived read-only stub; standalone read-only collector, validator, and /interrogate/ portal moved to avd-ops/avd-inspect (ADR 0084) | Demo: https://avd-ops.app/interrogate/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
+- [avd-assess](https://github.com/avd-ops/avd-assess) (parked) — Archived read-only stub; standards, methods, and shared contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084) | [Guide](https://avd-ops.dev/family/avd-assess.html)
+- [avd-benchmark](https://github.com/avd-ops/avd-benchmark) (parked) — Archived read-only stub; benchmark harness, sandbox runner, and explorer moved to avd-ops/avd-toolkit (benchmark/, ADR 0084) | Demo: https://avd-ops.app/benchmark/ | [Guide](https://avd-ops.dev/family/avd-benchmark.html)
 
 ### Remediate and check
 
 Deployment-agnostic remediation workflows and client-side network checks.
 
-- [avd-remediate](https://github.com/avd-ops/avd-remediate) (parked) — Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-swarm/remediate/ (ADR 0056) | [Guide](https://avd-ops.dev/family/avd-remediate.html)
+- [avd-remediate](https://github.com/avd-ops/avd-remediate) (parked) — Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-toolkit (workbench/remediate/, ADR 0056 & ADR 0084) | [Guide](https://avd-ops.dev/family/avd-remediate.html)
 - [avd-linecheck](https://github.com/avd-ops/avd-linecheck) (parked) — Archived read-only; browser network check folded into avd-ops (live at https://avd-ops.app/linecheck/, ADR 0056) | Demo: https://avd-ops.app/linecheck/ | [Guide](https://avd-ops.dev/family/avd-linecheck.html)
 
 ### Governed automation
 
 Organizational estate memory and human-gated automation on top.
 
-- [avd-swarm](https://github.com/avd-ops/avd-swarm) (pre-beta) — On top: Desktop DevOps agents across AVD, Windows 365 and Intune | Demo: https://avd-ops.app/workbench/ | [Guide](https://avd-ops.dev/family/avd-swarm.html)
+- [avd-toolkit](https://github.com/avd-ops/avd-toolkit) (proven) — Unified toolkit monorepo: standards/, deploy/, benchmark/, workbench/, and portals/ (ADR 0084) | Demo: https://workbench.avd-ops.app/ | [Guide](https://avd-ops.dev/family/avd-toolkit.html)
+- [avd-swarm](https://github.com/avd-ops/avd-swarm) (parked) — Archived read-only stub; governed Desktop DevOps agents and AVD Workbench moved to avd-ops/avd-toolkit (workbench/, ADR 0084) | Demo: https://workbench.avd-ops.app/ | [Guide](https://avd-ops.dev/family/avd-swarm.html)
 - [avd-second-brain](https://github.com/avd-ops/avd-second-brain) (parked) — Archived read-only; operational KB and runtime engine folded into avd-ops (docs/knowledge/ and brain/, ADR 0056) | [Guide](https://avd-ops.dev/family/avd-second-brain.html)
 
 ### Deployer overlays (maintenance)
 
 Optional non-Azure control-plane overlays alongside Azure/FederalAVD or your existing IaC.
 
-- [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) (proven) — Active AI-assisted AVD and Windows 365 landing-zone front door composing pinned Azure/missionlz, Azure/FederalAVD, and non-Azure planes/ overlays via contracts (hosted browser UI at /workbench/deploy/) | Demo: https://avd-ops.app/workbench/deploy/ | [Guide](https://avd-ops.dev/family/avd-landing-zone.html)
+- [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) (parked) — Archived read-only stub; AI-assisted AVD and Windows 365 landing-zone front door moved to avd-ops/avd-toolkit (deploy/, ADR 0084) | Demo: https://avd-ops.app/deploy/ | [Guide](https://avd-ops.dev/family/avd-landing-zone.html)
 - [avd-hcl](https://github.com/avd-ops/avd-hcl) (parked) — Retired read-only HCL IaC reference (no OpenTofu port; adopt Azure/FederalAVD or upstream AVM) | [Guide](https://avd-ops.dev/family/avd-hcl.html)
 
 ## Key documentation
@@ -9693,13 +9695,9 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-as
 
 # avd-assess
 
-What an estate should be, and why: the map and the dictionary every other repo reads across all five control planes.
+Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): the standards library, citation graph, and shared contracts now live in [avd-toolkit](avd-toolkit.md) (`standards/`).
 
-An open methodology for assessing Azure Virtual Desktop estates across Azure, Entra ID, Intune, Microsoft 365 and Power Platform: what to collect, how to judge it, what good looks like and how to score it ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md)), plus the benchmark profile definitions and public evidence corpus for the benchmark platform (proposed [decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md)). It is a research index, not a tool.
-
-> **Naming note:** `avd-assess` owns the standards, methods, maps, and shared contracts (`avd-ops.dev/standards/`) with zero Azure or Graph calls. The interactive **`/assess/`** portal and **`/status/`** dashboard live in [avd-current-state](avd-current-state.md).
-
-The repo is the source of truth: [avd-ops/avd-assess](https://github.com/avd-ops/avd-assess). This page says where it fits.
+The historical [avd-ops/avd-assess](https://github.com/avd-ops/avd-assess) repository stays archived read-only to preserve historical pins and attestations. Active standards, methods, `C25`/`C26` contracts, and `C38` threat register updates ship in [avd-ops/avd-toolkit](https://github.com/avd-ops/avd-toolkit) under `standards/` (`standards/v*` tags).
 
 ## What it does
 
@@ -9749,11 +9747,9 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-be
 
 # avd-benchmark
 
-Active priority Tier 1 and v2 dual-ended benchmark harness for AVD, prioritizing live `ExternalAttach` `C25` runs ([decision 0052](../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md), [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)).
+Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): the benchmark harness, sandbox runner, and fleet kit now live in [avd-toolkit](avd-toolkit.md) (`benchmark/`).
 
-Reinstated by [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md). It runs versioned synthetic and control-plane benchmark profiles (`storage-fslogix-io`, `host-logon-storm`, `multisession-density`, `rpa-ui-responsiveness`, `control-plane-autoscale` and `bcdr-profile-recovery`) and hosts the browser-based Benchmark Explorer and `C25` evidence validator, with the accepted v2 architecture ([decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md), [decision 0052](../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md)) adding dual-ended scenarios (`gpu-remoting-ux` and `knowledge-worker-multiapp`), four-cloud support (`commercial`, `usgov`, `ussec`, `usnat`), air-gapped offline artifact staging (`packaging/federalavd/`), and contract-chained `ExternalAttach` for `Azure/FederalAVD` lab host pools (Standard and Automated).
-
-The repo is the source of truth: [avd-ops/avd-benchmark](https://github.com/avd-ops/avd-benchmark). This page says where it fits.
+The historical [avd-ops/avd-benchmark](https://github.com/avd-ops/avd-benchmark) repository stays archived read-only to preserve historical pins and attestations. Active Tier 1 dual-ended benchmarking and `benchmark/v*` releases continue in [avd-ops/avd-toolkit](https://github.com/avd-ops/avd-toolkit) under `benchmark/`.
 
 ## What it does
 
@@ -9800,13 +9796,9 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-cu
 
 # avd-current-state
 
-What is in an estate right now, read-only: the collector and the validator across all five control planes.
+Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): the standalone read-only collector, validator, and `/interrogate/` portal now live in [avd-inspect](avd-inspect.md).
 
-Read-only PowerShell that answers what is in an AVD environment today across Azure, Entra ID, Intune, Microsoft 365 and Power Platform, whether an estate is ready for a deployment, and whether the deployment landed correctly ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md)).
-
-> **Portal note:** This repo owns the standalone **`/interrogate/`** header tab and remains upstream source for the **`/workbench/assess/`** paste-back portal and read-only **`/workbench/status/`** estate dashboard (permanent `301` from `/assess/` and `/status/`). The standards, methods, and shared contracts they score against live in [avd-assess](avd-assess.md) (published at `avd-ops.dev/standards/`).
-
-The repo is the source of truth: [avd-ops/avd-current-state](https://github.com/avd-ops/avd-current-state). This page says where it fits.
+The historical [avd-ops/avd-current-state](https://github.com/avd-ops/avd-current-state) repository stays archived read-only so existing release attestations and commit references remain intact. Active development continues in [avd-ops/avd-inspect](https://github.com/avd-ops/avd-inspect).
 
 ## What it does
 
@@ -9881,6 +9873,50 @@ The repo has the full detail. Start here:
 
 ---
 
+<!-- source: https://avd-ops.dev/docs/repos/avd-inspect.md -->
+---
+title: "avd-inspect"
+summary: "Standalone read-only PowerShell collector, deployment validator, and /interrogate/ portal across all five AVD control planes (ADR 0084)"
+topic: "repos"
+status: "verified"
+canonical: https://avd-ops.dev/docs/repos/avd-inspect.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-inspect.md
+---
+
+# avd-inspect
+
+Standalone read-only PowerShell collector, validator, and `/interrogate/` portal across all five AVD control planes ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
+
+`avd-ops/avd-inspect` replaces `avd-current-state` while preserving a physical repository-level trust boundary: zero shared `GITHUB_TOKEN`, zero Azure OIDC, and zero Actions cache shared with write, spend, or AI subtrees. It owns the standalone **`/interrogate/`** header tab and upstream **`/assess/`** and **`/status/`** portals, and embeds `profiles.readonly` in every release zip.
+
+The repo is the source of truth: [avd-ops/avd-inspect](https://github.com/avd-ops/avd-inspect). This page says where it fits alongside [avd-toolkit](avd-toolkit.md).
+
+## What it does
+
+It inspects any AVD or Windows 365 estate read-only across Azure, Entra ID, Intune, Microsoft 365, and Power Platform and emits redacted `C11` facts and `C21` reports.
+
+- Runs `avd_current_state_collector.ps1`, `avd_deployment_validator.ps1`, `avd_current_state_facts.ps1`, and companion `Export-Avd*` reporting scripts using an allowlist-enforced `ReadOnlyGuard.Tests.ps1` suite.
+- Vendors or digest-pins the minimal `standards/` schema subset from [avd-toolkit](avd-toolkit.md) with zero runtime coupling to `avd-toolkit`.
+- Publishes unsigned, SLSA/provenance-attested (`$0/mo`) release zips from a single isolated `--no-cache` job (`gh attestation verify ... --repo avd-ops/avd-inspect --deny-self-hosted-runners`) with `profiles.readonly` disclaimer validation.
+
+## How it fits
+
+Its redacted `C11` snapshots feed [avd-toolkit](avd-toolkit.md) (`workbench/` and `benchmark/`) and validate `deploy/` outcomes without holding any write credentials.
+
+- Replaces [avd-current-state](avd-current-state.md) (archived stub) while keeping the standalone `/interrogate/` portal on `avd-ops.app/interrogate/` and refusing boot on `*.github.io`.
+- Uses the standards, citation graph, and schemas published in `avd-toolkit/standards/` (rendered on [avd-ops.dev/standards/](https://avd-ops.dev/standards/)).
+
+## Read more in the repo
+
+The repository holds the full scripts, Pester tests, and attestation verification commands.
+
+- [README and quick start](https://github.com/avd-ops/avd-inspect/blob/main/README.md)
+- [Interrogate portal](https://avd-ops.app/interrogate/)
+- [Assessment portal](https://avd-ops.app/assess/)
+- [Estate status dashboard](https://avd-ops.app/status/)
+
+---
+
 <!-- source: https://avd-ops.dev/docs/repos/avd-landing-zone.md -->
 ---
 title: "avd-landing-zone"
@@ -9893,9 +9929,9 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-la
 
 # avd-landing-zone
 
-Active CLI, read-only agent, and subordinated stdio MCP orchestration front door over `Azure/missionlz`, `Azure/FederalAVD`, and `planes/` including Windows 365 ([decision 0078](../decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md)).
+Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): the AI-assisted AVD and Windows 365 landing-zone front door now lives in [avd-toolkit](avd-toolkit.md) (`deploy/`).
 
-The repo is the source of truth: [avd-ops/avd-landing-zone](https://github.com/avd-ops/avd-landing-zone). This page says where it fits in the six-repo active core.
+The historical [avd-ops/avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) repository stays archived read-only to preserve historical pins and references. Active `deploy/` orchestration (`deploy/v*` tags, `Azure/missionlz`, `Azure/FederalAVD`, and `planes/`) continues in [avd-ops/avd-toolkit](https://github.com/avd-ops/avd-toolkit).
 
 ## What it does
 
@@ -10086,11 +10122,9 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-sw
 
 # avd-swarm
 
-Unparked under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md): governed Desktop DevOps agents across AVD, Windows 365, and Intune with human approval and a kill switch.
+Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): governed Desktop DevOps agents, AVD Workbench, and `remediate/` now live in [avd-toolkit](avd-toolkit.md) (`workbench/`).
 
-Agents that manage Azure Virtual Desktop, Windows 365 Cloud PCs and Microsoft Intune policy-as-code without portal click-ops ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)). They read freely and change nothing until a person approves the exact plan.
-
-The repo is the source of truth: [avd-ops/avd-swarm](https://github.com/avd-ops/avd-swarm). This page says where it fits.
+The historical [avd-ops/avd-swarm](https://github.com/avd-ops/avd-swarm) repository stays archived read-only to preserve historical references. Active `workbench/` development and `workbench/v*` releases continue in [avd-ops/avd-toolkit](https://github.com/avd-ops/avd-toolkit) alongside the Zone B portal at [workbench.avd-ops.app](https://workbench.avd-ops.app/).
 
 ## What it does
 
@@ -10126,10 +10160,57 @@ The repo has the full detail. Start here:
 
 ---
 
+<!-- source: https://avd-ops.dev/docs/repos/avd-toolkit.md -->
+---
+title: "avd-toolkit"
+summary: "Unified AVD toolkit monorepo holding standards/, deploy/, benchmark/, workbench/, and portals/ with V2 component releases (ADR 0084)"
+topic: "repos"
+status: "verified"
+canonical: https://avd-ops.dev/docs/repos/avd-toolkit.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-toolkit.md
+---
+
+# avd-toolkit
+
+Unified AVD toolkit monorepo consolidating `standards/`, `deploy/`, `benchmark/`, `workbench/`, and `portals/` behind per-component SemVer tags ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
+
+`avd-ops/avd-toolkit` unifies the four coupled engineering repositories into one monorepo (`main` default branch) while keeping [avd-inspect](avd-inspect.md) physically isolated for read-only collection.
+
+The repo is the source of truth: [avd-ops/avd-toolkit](https://github.com/avd-ops/avd-toolkit). This page explains how its five subdirectories fit together.
+
+## What it holds
+
+Five clear subdirectories separate standards, deployment orchestration, live benchmarking, governed workbench automation, and static browser portals.
+
+- **`standards/`** (formerly [avd-assess](avd-assess.md)): zero-Azure assessment method, JSON schemas, `C20` citation graph, `C25`/`C26` contracts, `C38` threat register, and `security-review.yaml`.
+- **`deploy/`** (formerly [avd-landing-zone](avd-landing-zone.md)): [ADR 0078](../decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md) orchestration front door composing pinned `Azure/missionlz`, `Azure/FederalAVD`, and non-Azure `planes/` overlays.
+- **`benchmark/`** (formerly [avd-benchmark](avd-benchmark.md)): dual-ended `net48` RPA/DriverCapture/FixtureApp harness and spend-gated sandbox runner (`scripts/runner/`, `infra/guard/`).
+- **`workbench/`** (formerly [avd-swarm](avd-swarm.md)): AVD Workbench Zone B app (`buddy/`), `avd-swarm-mcp`, L0-L3 policy `gate/`, `remediate/`, and ACA runner.
+- **`portals/`**: consolidated browser portals refusing boot on `*.github.io` and served behind `avd-ops.app` (Zone A) and `workbench.avd-ops.app` (Zone B).
+
+## Releases and governance
+
+Each component ships independent V2 component tags (`standards/v*`, `deploy/v*`, `benchmark/v*`, `workbench/v*`) with fail-closed `ci-gate.yml` checks.
+
+- `standards/`, `deploy/`, and `benchmark/` release artifacts are **unsigned, SLSA/provenance-attested (`$0/mo`)** with `.sha256` checksums and CycloneDX SBOMs embedding the `standards/` digest.
+- `workbench/` releases omit `id-token: write` per W1 governance rules and verify via `.sha256` checksums.
+- Spend-bearing `benchmark/` runs require the `benchmark-live` Environment reviewer, OIDC `job_workflow_ref` pinning, and `go batch <id> $<total>` approval ([ADR 0083](../decisions/0083-sequential-sandbox-queue-batch-runner.md)).
+
+## Read more in the repo
+
+Start in the repository root README or jump directly to the subdirectory you need.
+
+- [README and V2 release guide](https://github.com/avd-ops/avd-toolkit/blob/main/README.md)
+- [AVD Workbench (Zone B)](https://workbench.avd-ops.app/)
+- [Benchmark Explorer (Zone A)](https://avd-ops.app/benchmark/)
+- [Deploy Stepper (Zone A)](https://avd-ops.app/deploy/)
+
+---
+
 <!-- source: https://avd-ops.dev/docs/repos/index.md -->
 ---
 title: "The repos"
-summary: "Each AVD repo, its lifecycle stage and where to read more; every repo is the source of truth for itself"
+summary: "Three active public AVD repos (avd-ops, avd-inspect, avd-toolkit), one archive vault, and read-only reference stubs (ADR 0084)"
 topic: "repos"
 status: "verified"
 canonical: https://avd-ops.dev/docs/repos/index.html
@@ -10138,47 +10219,57 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/README
 
 # The repos
 
-Nine sibling public repos across four layers ([decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)), each its own source of truth.
+Three active public repositories (`avd-ops`, `avd-inspect`, `avd-toolkit`) plus archived reference stubs and `avd-archive` ([decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)), each its own source of truth.
+
+## Active core (ADR 0084) {#layer-active}
+
+One front-door site/KB repo (`avd-ops`), one physically isolated read-only collector (`avd-inspect`), and one unified toolkit monorepo (`avd-toolkit`).
+
+| Repo | Role | Maturity | Portal |
+|---|---|---|---|
+| [avd-inspect](avd-inspect.md) | Standalone read-only collector, validator, and `/interrogate/` portal | Proven | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
+| [avd-toolkit](avd-toolkit.md) | Unified toolkit (`standards/`, `deploy/`, `benchmark/`, `workbench/`, `portals/`) | Proven | [workbench.avd-ops.app](https://workbench.avd-ops.app/) |
 
 ## Assess and benchmark {#layer-assess}
 
-Discover any AVD estate, score against pinned standards, and measure live host performance.
+Discover any AVD estate read-only, score against pinned standards, and measure live host performance.
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-current-state](avd-current-state.md) | Any-estate read-only discovery and validation | Proven | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
-| [avd-assess](avd-assess.md) | What it should be, and why (pinned standards & contracts) | Pre-beta | — |
-| [avd-benchmark](avd-benchmark.md) | Fail-closed live Tier 1 benchmark harness (`C25`) and explorer | Pre-beta | [avd-ops.app/benchmark](https://avd-ops.app/benchmark/) |
+| [avd-inspect](avd-inspect.md) | Active standalone read-only collector, validator, and `/interrogate/` portal | Proven | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
+| [avd-current-state](avd-current-state.md) | Archived read-only stub; moved to `avd-inspect` | Parked | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
+| [avd-assess](avd-assess.md) | Archived read-only stub; moved to `avd-toolkit/standards/` | Parked | — |
+| [avd-benchmark](avd-benchmark.md) | Archived read-only stub; moved to `avd-toolkit/benchmark/` | Parked | [avd-ops.app/benchmark](https://avd-ops.app/benchmark/) |
 
 ## Remediate and check {#layer-operate}
 
-Deployment-agnostic remediation workflows and client-side network checks.
+Deployment-agnostic remediation workflows (in `avd-toolkit/workbench/remediate/`) and client-side network checks (in `avd-ops/site/linecheck/`).
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-remediate](avd-remediate.md) | Deployment-agnostic C24 remediation workbench (`GenericAvd`, `FederalAvd`, `AvdSwarm`, `LandingZone`) | Pre-beta | — |
-| [avd-linecheck](avd-linecheck.md) | End-user browser network check | Pre-beta | [avd-ops.app/linecheck](https://avd-ops.app/linecheck/) |
+| [avd-remediate](avd-remediate.md) | Archived read-only; folded into `avd-toolkit/workbench/remediate/` | Parked | — |
+| [avd-linecheck](avd-linecheck.md) | Archived read-only; browser network check folded into `avd-ops` | Parked | [avd-ops.app/linecheck](https://avd-ops.app/linecheck/) |
 
 ## Governed automation {#layer-intelligence}
 
-Organizational estate memory and L0-L3 human-gated automation on top.
-
-| Repo | Role | Maturity |
-|---|---|---|
-| [avd-swarm](avd-swarm.md) | Deterministic L0-L3 oversight rubric, gate, and kill switch | Pre-beta |
-| [avd-second-brain](avd-second-brain.md) | Four-pillar estate vault (ADR 0049) and generalized KB | Pre-beta |
-
-## Deployer overlays (maintenance) {#layer-build}
-
-Optional non-Azure control-plane overlays alongside `Azure/FederalAVD` or your existing IaC.
+Organizational estate memory (`avd-ops/brain/`) and L0-L3 human-gated automation (`avd-toolkit/workbench/`).
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-landing-zone](avd-landing-zone.md) | Active AI-assisted AVD and Windows 365 landing-zone front door composing pinned `Azure/missionlz`, `Azure/FederalAVD`, and non-Azure `planes/` overlays (ADR 0078) | Proven | [avd-ops.app/workbench/deploy](https://avd-ops.app/workbench/deploy/) |
-| [avd-hcl](avd-hcl.md) | Retired read-only HCL IaC reference (no OpenTofu port; adopt `Azure/FederalAVD` or upstream AVM) | Parked | — |
+| [avd-toolkit](avd-toolkit.md) | Unified toolkit hosting `workbench/`, `standards/`, `deploy/`, `benchmark/`, `portals/` | Proven | [workbench.avd-ops.app](https://workbench.avd-ops.app/) |
+| [avd-swarm](avd-swarm.md) | Archived read-only stub; moved to `avd-toolkit/workbench/` | Parked | [workbench.avd-ops.app](https://workbench.avd-ops.app/) |
+| [avd-second-brain](avd-second-brain.md) | Archived read-only; folded into `avd-ops/docs/knowledge/` and `avd-ops/brain/` | Parked | — |
 
-The list lives in [repos.json](https://github.com/avd-ops/avd-ops/blob/main/repos.json), which the site
-and the family check both read ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)).
+## Deployer overlays {#layer-build}
+
+Active landing-zone orchestration front door in `avd-toolkit/deploy/` composing `Azure/missionlz`, `Azure/FederalAVD`, and `planes/`.
+
+| Repo | Role | Maturity | Portal |
+|---|---|---|---|
+| [avd-landing-zone](avd-landing-zone.md) | Archived read-only stub; moved to `avd-toolkit/deploy/` (ADR 0078, ADR 0084) | Parked | [avd-ops.app/deploy](https://avd-ops.app/deploy/) |
+| [avd-hcl](avd-hcl.md) | Retired read-only HCL IaC reference (adopt `Azure/FederalAVD` or AVM) | Parked | — |
+
+The list lives in [repos.json](https://github.com/avd-ops/avd-ops/blob/main/repos.json) and [lifecycle.json](https://github.com/avd-ops/avd-ops/blob/main/lifecycle.json), which the site, CI, and family checks read ([decision 0071](../decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md), [decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
 
 ## Walkthroughs and guides
 

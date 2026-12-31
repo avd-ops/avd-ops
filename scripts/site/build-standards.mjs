@@ -1,12 +1,12 @@
 // Builds the AVD Reference Atlas & standards library (https://avd-ops.dev/standards/) from site/data/standards/,
-// a pinned copy of avd-assess's own published files: index.json (contract C20: references, claims, observations, gaps),
-// map.json (205 dimensions, 22 pillars, goldStandards, designTracks, designConstraints), endpoints.json (42 endpoints),
-// routing.yaml (9 task/symptom routes), method.json (74 checks), contracts/fact-register.json, and methods/*.md.
+// a pinned copy of avd-toolkit's standards/ published files: index.json (contract C20: references, claims, observations, gaps),
+// map.json (205 dimensions, 23 pillars, goldStandards, designTracks, designConstraints), endpoints.json (42 endpoints),
+// routing.yaml (25 task/symptom routes), method.json (checks), contracts/fact-register.json, and methods/*.md.
 // Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
-//   node scripts/site/build-standards.mjs                                      # write site/standards/ and site/data/library.json
-//   node scripts/site/build-standards.mjs --check                              # fail if any of them is out of date (CI)
-//   node scripts/site/build-standards.mjs --pin <avd-assess> [--ref <sha>]     # copy avd-assess's files at ref/HEAD and lock them
+//   node scripts/site/build-standards.mjs                                                   # write site/standards/ and site/data/library.json
+//   node scripts/site/build-standards.mjs --check                                           # fail if any of them is out of date (CI)
+//   node scripts/site/build-standards.mjs --pin <avd-toolkit> [--subdir standards] [--ref <sha>]  # copy files at ref/HEAD and lock them
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync, copyFileSync } from 'node:fs';
 import { join, dirname, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,19 +20,22 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const DATA = 'site/data/standards';
 const LOCK = `${DATA}/standards.lock.json`;
 const FILES = ['index.json', 'method.json', 'contracts/fact-register.json', 'map.json', 'endpoints.json', 'routing.yaml'];
-// The security page renders another avd-assess file; one edition of avd-assess for the whole site, so --pin moves both.
+// The security page renders another avd-toolkit standards/ file; one edition for the whole site, so --pin moves both.
 const SECURITY = { file: 'security-review.json', to: 'site/data/security-review.json', lock: 'site/data/security-review.lock.json' };
 const shaBuf = (buf) => createHash('sha256').update(buf).digest('hex');
 const sha = (f) => shaBuf(readFileSync(f));
 
-// --pin: take avd-assess's files at --ref <commit-ish> (via git show/ls-tree, read-only) or clean HEAD working tree.
+// --pin: take standards files at --ref <commit-ish> (via git show/ls-tree, read-only) or clean HEAD working tree.
 const pinAt = process.argv.indexOf('--pin');
 if (pinAt > -1) {
   const src = process.argv[pinAt + 1];
-  if (!src || src.startsWith('--')) throw new Error('--pin needs the path of an avd-assess checkout');
+  if (!src || src.startsWith('--')) throw new Error('--pin needs the path of an avd-toolkit checkout');
   const refAt = process.argv.indexOf('--ref');
   const ref = refAt > -1 ? process.argv[refAt + 1] : null;
   if (refAt > -1 && (!ref || ref.startsWith('--'))) throw new Error('--ref needs a commit-ish');
+  const subdirAt = process.argv.indexOf('--subdir');
+  let subdir = subdirAt > -1 ? process.argv[subdirAt + 1] : null;
+  if (subdirAt > -1 && (subdir === undefined || subdir.startsWith('--'))) throw new Error('--subdir needs a subdirectory path');
 
   const git = (...a) => execFileSync('git', ['-C', src, ...a], { encoding: 'utf8' }).trim();
   const gitBuf = (...a) => execFileSync('git', ['-C', src, ...a], { maxBuffer: 64 * 1024 * 1024 });
@@ -40,19 +43,30 @@ if (pinAt > -1) {
   if (ref) {
     const commit = git('rev-parse', '--verify', `${ref}^{commit}`);
     const date = git('log', '-1', '--format=%cd', '--date=short', commit);
-    const methods = git('ls-tree', '--name-only', commit, 'methods/')
+    if (subdir === null) {
+      try {
+        git('cat-file', '-e', `${commit}:standards/index.json`);
+        subdir = 'standards';
+      } catch {
+        subdir = '';
+      }
+    }
+    const cleanSubdir = subdir.replace(/^\/+|\/+$/g, '');
+    const subPrefix = cleanSubdir ? `${cleanSubdir}/` : '';
+    const methods = git('ls-tree', '--name-only', commit, `${subPrefix}methods/`)
       .split(/\r?\n/)
       .filter((f) => f.endsWith('.md'))
+      .map((f) => (subPrefix && f.startsWith(subPrefix) ? f.slice(subPrefix.length) : f))
       .sort();
-    if (!methods.length) throw new Error(`${src}@${commit.slice(0, 7)}: methods/ has no .md files`);
+    if (!methods.length) throw new Error(`${src}@${commit.slice(0, 7)}: ${subPrefix}methods/ has no .md files`);
 
     // Read and verify all required blobs before modifying site/data/.
     const blobs = new Map();
     for (const f of [...FILES, ...methods, SECURITY.file]) {
       try {
-        blobs.set(f, gitBuf('show', `${commit}:${f}`));
+        blobs.set(f, gitBuf('show', `${commit}:${subPrefix}${f}`));
       } catch {
-        throw new Error(`${src}@${commit.slice(0, 7)}: missing ${f}; is it avd-assess?`);
+        throw new Error(`${src}@${commit.slice(0, 7)}: missing ${subPrefix}${f}; is it avd-toolkit?`);
       }
     }
 
@@ -66,8 +80,9 @@ if (pinAt > -1) {
       files[f] = shaBuf(buf);
     }
     const lock = {
-      description: 'site/data/standards/ holds byte-identical copies of these avd-assess files at commit (contracts/fact-register.json is stored as fact-register.json); tests/standards.test.mjs checks every hash. To update, run node scripts/site/build-standards.mjs --pin <avd-assess checkout> [--ref <commit>], then node scripts/site/build-standards.mjs, in one PR.',
-      source: 'https://github.com/avd-ops/avd-assess',
+      description: 'site/data/standards/ holds byte-identical copies of these avd-toolkit standards/ files at commit (contracts/fact-register.json is stored as fact-register.json); tests/standards.test.mjs checks every hash. To update, run node scripts/site/build-standards.mjs --pin <avd-toolkit checkout> [--subdir standards] [--ref <commit>], then node scripts/site/build-standards.mjs, in one PR.',
+      source: 'https://github.com/avd-ops/avd-toolkit',
+      subdir: cleanSubdir,
       commit,
       date,
       files,
@@ -76,36 +91,41 @@ if (pinAt > -1) {
     const secBuf = blobs.get(SECURITY.file);
     writeFileSync(join(root, SECURITY.to), secBuf);
     const sec = JSON.parse(readFileSync(join(root, SECURITY.lock), 'utf8'));
-    writeFileSync(join(root, SECURITY.lock), `${JSON.stringify({ ...sec, source: lock.source, commit: lock.commit, sha256: shaBuf(secBuf) }, null, 2)}\n`);
-    console.log(`pinned avd-assess ${lock.commit.slice(0, 7)} from ref ${ref} (${Object.keys(files).length} files); now run node scripts/site/build-standards.mjs and node scripts/site/build-security.mjs`);
+    writeFileSync(join(root, SECURITY.lock), `${JSON.stringify({ ...sec, source: lock.source, path: `${subPrefix}${SECURITY.file}`, commit: lock.commit, sha256: shaBuf(secBuf) }, null, 2)}\n`);
+    console.log(`pinned avd-toolkit ${lock.commit.slice(0, 7)} from ref ${ref} (${Object.keys(files).length} files); now run node scripts/site/build-standards.mjs and node scripts/site/build-security.mjs`);
     process.exit(0);
   }
 
-  if (!existsSync(join(src, 'index.json'))) throw new Error('--pin needs the path of an avd-assess checkout');
+  if (subdir === null) subdir = existsSync(join(src, 'standards', 'index.json')) ? 'standards' : '';
+  const cleanSubdir = subdir.replace(/^\/+|\/+$/g, '');
+  const subPrefix = cleanSubdir ? `${cleanSubdir}/` : '';
+  const srcRoot = cleanSubdir ? join(src, cleanSubdir) : src;
+  if (!existsSync(join(srcRoot, 'index.json'))) throw new Error('--pin needs the path of an avd-toolkit checkout');
   if (git('status', '--porcelain')) throw new Error(`${src} has uncommitted changes; pin a clean commit or pass --ref <commit>`);
-  for (const f of [...FILES, 'methods', SECURITY.file]) if (!existsSync(join(src, f))) throw new Error(`${src}: no ${f}; is it avd-assess?`);
-  const methods = readdirSync(join(src, 'methods')).filter((f) => f.endsWith('.md')).sort().map((f) => `methods/${f}`);
-  if (!methods.length) throw new Error(`${src}: methods/ has no .md files`);
+  for (const f of [...FILES, 'methods', SECURITY.file]) if (!existsSync(join(srcRoot, f))) throw new Error(`${srcRoot}: no ${f}; is it avd-toolkit?`);
+  const methods = readdirSync(join(srcRoot, 'methods')).filter((f) => f.endsWith('.md')).sort().map((f) => `methods/${f}`);
+  if (!methods.length) throw new Error(`${srcRoot}: methods/ has no .md files`);
   rmSync(join(root, DATA), { recursive: true, force: true });
   const files = {};
   for (const f of [...FILES, ...methods]) {
     const to = join(root, DATA, f.replace(/^contracts\//, ''));
     mkdirSync(dirname(to), { recursive: true });
-    copyFileSync(join(src, f), to);
+    copyFileSync(join(srcRoot, f), to);
     files[f] = sha(to);
   }
   const lock = {
-    description: 'site/data/standards/ holds byte-identical copies of these avd-assess files at commit (contracts/fact-register.json is stored as fact-register.json); tests/standards.test.mjs checks every hash. To update, run node scripts/site/build-standards.mjs --pin <avd-assess checkout> [--ref <commit>], then node scripts/site/build-standards.mjs, in one PR.',
-    source: 'https://github.com/avd-ops/avd-assess',
+    description: 'site/data/standards/ holds byte-identical copies of these avd-toolkit standards/ files at commit (contracts/fact-register.json is stored as fact-register.json); tests/standards.test.mjs checks every hash. To update, run node scripts/site/build-standards.mjs --pin <avd-toolkit checkout> [--subdir standards] [--ref <commit>], then node scripts/site/build-standards.mjs, in one PR.',
+    source: 'https://github.com/avd-ops/avd-toolkit',
+    subdir: cleanSubdir,
     commit: git('rev-parse', 'HEAD'),
     date: git('log', '-1', '--format=%cd', '--date=short'),
     files,
   };
   writeFileSync(join(root, LOCK), `${JSON.stringify(lock, null, 2)}\n`);
-  copyFileSync(join(src, SECURITY.file), join(root, SECURITY.to));
+  copyFileSync(join(srcRoot, SECURITY.file), join(root, SECURITY.to));
   const sec = JSON.parse(readFileSync(join(root, SECURITY.lock), 'utf8'));
-  writeFileSync(join(root, SECURITY.lock), `${JSON.stringify({ ...sec, source: lock.source, commit: lock.commit, sha256: sha(join(root, SECURITY.to)) }, null, 2)}\n`);
-  console.log(`pinned avd-assess ${lock.commit.slice(0, 7)} (${Object.keys(files).length} files); now run node scripts/site/build-standards.mjs and node scripts/site/build-security.mjs`);
+  writeFileSync(join(root, SECURITY.lock), `${JSON.stringify({ ...sec, source: lock.source, path: `${subPrefix}${SECURITY.file}`, commit: lock.commit, sha256: sha(join(root, SECURITY.to)) }, null, 2)}\n`);
+  console.log(`pinned avd-toolkit ${lock.commit.slice(0, 7)} (${Object.keys(files).length} files); now run node scripts/site/build-standards.mjs and node scripts/site/build-security.mjs`);
   process.exit(0);
 }
 
@@ -120,12 +140,16 @@ const endpointsData = json('endpoints.json');
 const routing = parseRoutingYaml(readFileSync(local('routing.yaml'), 'utf8'));
 const securityReview = existsSync(join(root, SECURITY.to)) ? JSON.parse(readFileSync(join(root, SECURITY.to), 'utf8')) : null;
 const SHORT = lock.commit.slice(0, 7);
+const SUB_DIR = lock.subdir ? String(lock.subdir).replace(/^\/+|\/+$/g, '') : '';
+const SUB_PREFIX = SUB_DIR ? `${SUB_DIR}/` : '';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-const assess = (path) => `${lock.source}/blob/${lock.commit}/${path}`;
-const pinAssessUrl = (u) => String(u).replace(/^(https:\/\/github\.com\/[^/]+\/avd-assess\/(?:blob|tree|commits)\/)[0-9a-f]{40}(\/|$)/i, `$1${lock.commit}$2`);
-const cite = (path, id) => `avd-assess@${SHORT}:${path}${id ? `#${id}` : ''}`;
+const assess = (path) => `${lock.source}/blob/${lock.commit}/${SUB_PREFIX}${path}`;
+const assessTree = (sub = '') => `${lock.source}/tree/${lock.commit}${SUB_DIR ? `/${SUB_DIR}` : ''}${sub ? `/${sub}` : ''}`;
+const assessCommits = (sub = '') => `${lock.source}/commits/${lock.commit}${SUB_DIR ? `/${SUB_DIR}` : ''}${sub ? `/${sub}` : ''}`;
+const pinAssessUrl = (u) => String(u).replace(/^https:\/\/github\.com\/[^/]+\/avd-(?:assess|toolkit)\/(blob|tree|commits)\/[0-9a-f]{40}\/(?:standards\/)?/i, `${lock.source}/$1/${lock.commit}/${SUB_PREFIX}`);
+const cite = (path, id) => `avd-toolkit@${SHORT}:${SUB_PREFIX}${path}${id ? `#${id}` : ''}`;
 const known = (table, key, what) => {
   if (!(key in table)) throw new Error(`standards: unknown ${what} ${JSON.stringify(key)}; teach build-standards.mjs its label`);
   return table[key];
@@ -149,7 +173,7 @@ const TOKEN = /`(ref|obs|gap):([A-Za-z0-9._-]+)(?:#([A-Za-z0-9.:_-]+))?`/g;
 const INLINE_TOKEN = /\b(ref|obs|gap):([A-Za-z0-9._-]+)(?:#([A-Za-z0-9.:_-]+))?/g;
 const resolve = (kind, id, claim, where) => {
   const table = { ref: refs, obs, gap: gaps }[kind];
-  if (!table.has(id)) throw new Error(`${where}: ${kind}:${id} is not in avd-assess index.json at ${SHORT}`);
+  if (!table.has(id)) throw new Error(`${where}: ${kind}:${id} is not in avd-toolkit standards index.json at ${SHORT}`);
   if (kind === 'ref' && claim && !refs.get(id).claims.some((c) => c.id === claim)) throw new Error(`${where}: ref:${id}#${claim} names no claim of ${id}`);
 };
 
@@ -492,15 +516,15 @@ function issueUrl(kind, targetId, meta = {}) {
   if (kind === 'drift') {
     params.set('labels', 'drift');
     params.set('title', `Drift: ${targetId}`);
-    params.set('body', `Target: ${targetId}\nEdition: avd-assess@${SHORT}\n${refLine}What changed or drifted:\n\n${safety}`);
+    params.set('body', `Target: ${targetId}\nEdition: avd-toolkit@${SHORT}\n${refLine}What changed or drifted:\n\n${safety}`);
   } else if (kind === 'obs') {
     params.set('labels', 'evidence');
     params.set('title', `Observation: ${targetId}`);
-    params.set('body', `Claim/Target: ${targetId}\nVerdict: agrees | extends | disagrees\nEvidenceKind: design | operational | measured\nReplication: none | single | replicated\nEdition: avd-assess@${SHORT}\n${refLine}Summary of what your lab or run showed:\n\n${safety}`);
+    params.set('body', `Claim/Target: ${targetId}\nVerdict: agrees | extends | disagrees\nEvidenceKind: design | operational | measured\nReplication: none | single | replicated\nEdition: avd-toolkit@${SHORT}\n${refLine}Summary of what your lab or run showed:\n\n${safety}`);
   } else if (kind === 'gap') {
     params.set('labels', 'gap');
     params.set('title', `Gap: ${targetId}`);
-    params.set('body', `Target: ${targetId}\nEdition: avd-assess@${SHORT}\n${refLine}What is missing:\n\n${safety}`);
+    params.set('body', `Target: ${targetId}\nEdition: avd-toolkit@${SHORT}\n${refLine}What is missing:\n\n${safety}`);
   } else {
     throw new Error(`unknown issue kind: ${kind}`);
   }
@@ -571,8 +595,8 @@ function render(m) {
 }
 
 const citeBox = (text, up = '../') => `<div class="card cite-box"><p class="eyebrow">Cite this</p><p class="cite-line"><code>${esc(text)}</code></p>
-<p class="note">Cite a claim as <span class="mono">avd-assess@&lt;commit&gt;:references/&lt;source&gt;.yaml#&lt;claim&gt;</span>. <a href="${up}how-to-cite.html">How to cite</a></p></div>`;
-const edition = (up, file) => `<p class="edition">${file ? `<a class="mono" href="${esc(assess(file))}">${esc(file)}</a> &middot; ` : ''}Edition <a class="mono" href="${esc(`${lock.source}/tree/${lock.commit}`)}">${SHORT}</a> of avd-assess, ${esc(lock.date)}. <a href="${up}changes.html">What changed</a></p>`;
+<p class="note">Cite a claim as <span class="mono">avd-toolkit@&lt;commit&gt;:standards/references/&lt;source&gt;.yaml#&lt;claim&gt;</span>. <a href="${up}how-to-cite.html">How to cite</a></p></div>`;
+const edition = (up, file) => `<p class="edition">${file ? `<a class="mono" href="${esc(assess(file))}">${esc(file)}</a> &middot; ` : ''}Edition <a class="mono" href="${esc(assessTree())}">${SHORT}</a> of avd-toolkit standards, ${esc(lock.date)}. <a href="${up}changes.html">What changed</a></p>`;
 const marks = (s) => `<span class="states" aria-label="Node state">${[
   ['mapped', s.mapped, 'A pinned source states it'],
   ['measurable', s.measurable, 'A check reads it from built facts'],
@@ -595,11 +619,11 @@ function page(path, title, description, main, extraHead = '') {
 ${extraHead}<!-- shell:head --><!-- /shell:head -->
 </head>
 <body class="shell">
-<!-- Generated by scripts/site/build-standards.mjs from site/data/standards/ (avd-assess at ${SHORT}). Do not edit; change avd-assess and bump the pin. -->
+<!-- Generated by scripts/site/build-standards.mjs from site/data/standards/ (avd-toolkit at ${SHORT}). Do not edit; change avd-toolkit/standards and bump the pin. -->
 <!-- shell:top --><!-- /shell:top -->
 <main id="main" class="standards">
 ${main}
-<p class="built">Built from avd-assess at <a class="mono" href="${esc(`${lock.source}/tree/${lock.commit}`)}">${SHORT}</a>. Something wrong or missing? Open an issue or a pull request in <a href="${esc(lock.source)}/issues">avd-assess</a>.</p>
+<p class="built">Built from avd-toolkit standards at <a class="mono" href="${esc(assessTree())}">${SHORT}</a>. Something wrong or missing? Open an issue or a pull request in <a href="${esc(lock.source)}/issues">avd-toolkit</a>.</p>
 </main>
 <!-- shell:foot --><!-- /shell:foot -->
 </body>
@@ -834,7 +858,7 @@ for (const m of methods) {
   const r = render(m);
   const used = r.order.map((id) => refs.get(id));
   const claimsCited = (id) => [...new Set([...m.md.matchAll(TOKEN)].filter(([, k, s, c]) => k === 'ref' && s === id && c).map(([, , , c]) => c))];
-  out.set(`standards/methods/${m.id}.html`, page(`standards/methods/${m.id}.html`, m.title, `${m.title} from the avd-assess standards, with every citation numbered and linked to its pinned source.`, `<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Standards library</a> / Methods</nav>
+  out.set(`standards/methods/${m.id}.html`, page(`standards/methods/${m.id}.html`, m.title, `${m.title} from the avd-toolkit standards, with every citation numbered and linked to its pinned source.`, `<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Standards library</a> / Methods</nav>
 <h1>${esc(m.title)}</h1>
 ${edition('../', `methods/${m.id}.md`)}
 <div class="abstract prose">${r.lead}</div>
@@ -849,7 +873,7 @@ ${r.oOrder.length ? `<h2 id="observations">Our observations</h2>
 ${r.oOrder.map((id, i) => { const o = obs.get(id); const [, s, c] = o.claim.match(/^ref:([^#]+)(?:#(.+))?$/) || []; return `<li id="obs-${id}"><span class="n">[O${i + 1}]</span><span>${verdict(o.verdict)} ${axesBadge(o)} <a href="../field-reality.html#obs-${esc(id)}">${esc(id)}</a> (<a href="${esc(assess(`observations/${id}.yaml`))}">YAML</a>), on ${s ? `<a href="../sources/${s}.html${c ? `#${esc(c)}` : ''}">${esc(s)}${c ? `#${esc(c)}` : ''}</a>` : esc(o.claim)}, ${esc(o.date)}. ${esc(o.observed)}</span></li>`; }).join('\n')}
 </ol>` : ''}
 ${r.gOrder.length ? `<h2 id="gaps">Our own method (gaps)</h2>
-<p>Where no published source covers a step, avd-assess writes the method and says what was searched and not found.</p>
+<p>Where no published source covers a step, avd-toolkit standards write the method and say what was searched and not found.</p>
 <ol class="refs">
 ${r.gOrder.map((id, i) => `<li id="gap-${id}"><span class="n">[G${i + 1}]</span><span><a href="${esc(assess(`gaps/${id}.md`))}">${esc(id)}</a>: ${esc(gaps.get(id).title)}.</span></li>`).join('\n')}
 </ol>` : ''}
@@ -858,7 +882,7 @@ ${citeBox(cite(`methods/${m.id}.md`))}`));
 
 // Source pages.
 for (const s of index.references) {
-  out.set(`standards/sources/${s.id}.html`, page(`standards/sources/${s.id}.html`, s.title, `${s.title}: the claims avd-assess takes from it, in its own words, with the pin and read date.`, `<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Standards library</a> / <a href="index.html">Sources</a></nav>
+  out.set(`standards/sources/${s.id}.html`, page(`standards/sources/${s.id}.html`, s.title, `${s.title}: the claims avd-toolkit standards take from it, in its own words, with the pin and read date.`, `<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Standards library</a> / <a href="index.html">Sources</a></nav>
 <h1>${esc(s.title)}</h1>
 ${edition('../', `references/${s.id}.yaml`)}
 <p class="prose">${entry(s)} ${esc(s.license)}. We keep one line in our own words per claim and link the source; its text stays with its publisher.${s.notes ? ` ${esc(s.notes)}` : ''}</p>
@@ -887,7 +911,7 @@ ${citeBox(cite(`references/${s.id}.yaml`))}`));
 // All sources, as a bibliography.
 const claimCount = index.references.reduce((n, r) => n + r.claims.length, 0);
 const sorted = [...index.references].sort((a, b) => a.title.localeCompare(b.title));
-out.set('standards/sources/index.html', page('standards/sources/index.html', 'Sources', `Every source the avd-assess standards cite: ${index.references.length} pinned sources and ${claimCount} claims.`, `<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Standards library</a> / Sources</nav>
+out.set('standards/sources/index.html', page('standards/sources/index.html', 'Sources', `Every source the avd-toolkit standards cite: ${index.references.length} pinned sources and ${claimCount} claims.`, `<nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Standards library</a> / Sources</nav>
 <h1>Sources</h1>
 ${edition('../')}
 <p class="lede">${index.references.length} published sources, each pinned to the version we read, with ${claimCount} claims taken from them in our own words. Sorted by title.</p>
@@ -898,16 +922,16 @@ ${sorted.map((s) => `<li><span>${entry(s)} <a href="${s.id}.html">${s.claims.len
 // How to cite.
 const exRef = index.references.find((r) => r.claims.length);
 const ex = [
-  ['A claim from a source', 'avd-assess@&lt;commit&gt;:references/&lt;source&gt;.yaml#&lt;claim&gt;', exRef && cite(`references/${exRef.id}.yaml`, exRef.claims[0].id)],
-  ['An observation', 'avd-assess@&lt;commit&gt;:observations/&lt;id&gt;.yaml', index.observations[0] && cite(`observations/${index.observations[0].id}.yaml`)],
-  ['A gap (our own method)', 'avd-assess@&lt;commit&gt;:gaps/&lt;id&gt;.md', index.gaps[0] && cite(`gaps/${index.gaps[0].id}.md`)],
-  ['A check', 'avd-assess@&lt;commit&gt;:method.json#&lt;check&gt;', method.checks[0] && cite('method.json', method.checks[0].id)],
-  ['A method', 'avd-assess@&lt;commit&gt;:methods/&lt;id&gt;.md', methods[0] && cite(`methods/${methods[0].id}.md`)],
+  ['A claim from a source', 'avd-toolkit@&lt;commit&gt;:standards/references/&lt;source&gt;.yaml#&lt;claim&gt;', exRef && cite(`references/${exRef.id}.yaml`, exRef.claims[0].id)],
+  ['An observation', 'avd-toolkit@&lt;commit&gt;:standards/observations/&lt;id&gt;.yaml', index.observations[0] && cite(`observations/${index.observations[0].id}.yaml`)],
+  ['A gap (our own method)', 'avd-toolkit@&lt;commit&gt;:standards/gaps/&lt;id&gt;.md', index.gaps[0] && cite(`gaps/${index.gaps[0].id}.md`)],
+  ['A check', 'avd-toolkit@&lt;commit&gt;:standards/method.json#&lt;check&gt;', method.checks[0] && cite('method.json', method.checks[0].id)],
+  ['A method', 'avd-toolkit@&lt;commit&gt;:standards/methods/&lt;id&gt;.md', methods[0] && cite(`methods/${methods[0].id}.md`)],
 ];
-out.set('standards/how-to-cite.html', page('standards/how-to-cite.html', 'How to cite', 'How to cite the avd-assess standards: a claim, an observation, a gap or a check, at a commit.', `<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Standards library</a> / How to cite</nav>
+out.set('standards/how-to-cite.html', page('standards/how-to-cite.html', 'How to cite', 'How to cite the avd-toolkit standards: a claim, an observation, a gap or a check, at a commit.', `<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Standards library</a> / How to cite</nav>
 <h1>How to cite</h1>
 ${edition('')}
-<p class="lede">Cite avd-assess at a commit, so a reader sees exactly what the standard said when you read it. This edition is <span class="mono">${SHORT}</span>.</p>
+<p class="lede">Cite avd-toolkit standards at a commit, so a reader sees exactly what the standard said when you read it. This edition is <span class="mono">${SHORT}</span>.</p>
 <h2 id="forms">Forms</h2>
 <div class="tbl"><table>
 <thead><tr><th scope="col">What</th><th scope="col">Form</th><th scope="col">Example</th></tr></thead>
@@ -917,7 +941,7 @@ ${ex.map(([what, form, eg]) => `<tr><th scope="row">${what}</th><td class="mono"
 <h2 id="upstream">Citing the sources themselves</h2>
 <p>Our claims are one line in our own words. When your point rests on what Microsoft or another publisher says, cite their page too, with the pin and read date from its entry here, and read it yourself: the live page may have changed since we read it.</p>
 <h2 id="data">As data</h2>
-<p>For tools: <a href="../data/library.json">library.json</a> holds every source, claim, observation, gap, endpoint, route, check, and pre-resolved dimension facet of this edition, and the pinned avd-assess files it is built from are in <a href="${esc(`${lock.source}/tree/${lock.commit}`)}">avd-assess at ${SHORT}</a> (contract C20).</p>`));
+<p>For tools: <a href="../data/library.json">library.json</a> holds every source, claim, observation, gap, endpoint, route, check, and pre-resolved dimension facet of this edition, and the pinned avd-toolkit files it is built from are in <a href="${esc(assessTree())}">avd-toolkit standards at ${SHORT}</a> (contract C20).</p>`));
 
 // Docs vs. Field Reality view.
 const dimsByObs = new Map();
@@ -997,7 +1021,7 @@ const sortedRefsByDate = [...libReferences]
 const deprecatedRefs = libReferences.filter((r) => r.deprecated);
 
 const changesHead = '<link rel="alternate" type="application/rss+xml" title="avd-ops Upstream AVD SOT Changelog" href="changes.xml">\n';
-out.set('standards/changes.html', page('standards/changes.html', 'Upstream AVD SOT Changelog', 'Gold-standard transitions, empirical field observations, and upstream Microsoft Learn pin updates in this edition of avd-assess.', `<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Standards library</a> / What changed</nav>
+out.set('standards/changes.html', page('standards/changes.html', 'Upstream AVD SOT Changelog', 'Gold-standard transitions, empirical field observations, and upstream Microsoft Learn pin updates in this edition of avd-toolkit standards.', `<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Standards library</a> / What changed</nav>
 <h1>Upstream AVD SOT Changelog</h1>
 ${edition('')}
 <p class="lede">Pinned edition <span class="mono">${SHORT}</span> (${esc(lock.date)}), security review checked ${esc(securityReview?.checked || lock.date)}: ${index.references.length} sources, ${claimCount} claims, ${mapData.dimensions.length} dimensions, ${index.observations.length} observations, ${index.gaps.length} gaps, ${endpointsData.endpoints.length} endpoints, ${method.checks.length} checks. <a href="changes.xml">RSS 2.0 feed</a> &middot; <a href="field-reality.html">Docs vs. Field Reality</a></p>
@@ -1034,8 +1058,8 @@ ${sortedRefsByDate.map((r) => `<tr><th scope="row"><a href="sources/${esc(r.id)}
 
 <h2 id="history">Repository commit history</h2>
 <ul>
-<li><a href="${esc(`${lock.source}/commits/${lock.commit}`)}">avd-assess history up to ${SHORT}</a>: sources added or re-pinned, claims changed, observations and gaps.</li>
-<li><a href="${esc(`${lock.source}/commits/${lock.commit}/references`)}">Changes to the sources</a> and <a href="${esc(`${lock.source}/commits/${lock.commit}/gold-standards.yaml`)}">to the gold-standard registry</a>.</li>
+<li><a href="${esc(assessCommits())}">avd-toolkit standards history up to ${SHORT}</a>: sources added or re-pinned, claims changed, observations and gaps.</li>
+<li><a href="${esc(assessCommits('references'))}">Changes to the sources</a> and <a href="${esc(assessCommits('gold-standards.yaml'))}">to the gold-standard registry</a>.</li>
 </ul>`, changesHead));
 
 // Build deterministic RSS 2.0 feed (changes.xml).
@@ -1044,9 +1068,9 @@ const feedCandidates = [
     date: lock.date,
     sortKey: `0-edition-${lock.commit}`,
     guid: `urn:avd-ops:standards:edition:${lock.commit}`,
-    title: `avd-assess edition ${SHORT} (${lock.date})`,
+    title: `avd-toolkit standards edition ${SHORT} (${lock.date})`,
     link: 'https://avd-ops.dev/standards/changes.html',
-    description: `Pinned avd-assess at ${SHORT}: ${index.references.length} sources, ${claimCount} claims, ${mapData.dimensions.length} dimensions, ${index.observations.length} observations, ${index.gaps.length} gaps, ${endpointsData.endpoints.length} endpoints, ${method.checks.length} checks.`,
+    description: `Pinned avd-toolkit standards at ${SHORT}: ${index.references.length} sources, ${claimCount} claims, ${mapData.dimensions.length} dimensions, ${index.observations.length} observations, ${index.gaps.length} gaps, ${endpointsData.endpoints.length} endpoints, ${method.checks.length} checks.`,
   },
   ...mapData.goldStandards.map((g, i) => ({
     date: g.since,
@@ -1081,7 +1105,7 @@ const changesXml = `<?xml version="1.0" encoding="utf-8"?>
   <channel>
     <title>avd-ops Upstream AVD SOT Changelog</title>
     <link>https://avd-ops.dev/standards/changes.html</link>
-    <description>Gold-standard transitions, field observations, and upstream Microsoft Learn pin updates from avd-assess (${SHORT}).</description>
+    <description>Gold-standard transitions, field observations, and upstream Microsoft Learn pin updates from avd-toolkit standards (${SHORT}).</description>
     <language>en-us</language>
     <lastBuildDate>${xmlEsc(rfc822(lock.date))}</lastBuildDate>
     <atom:link href="https://avd-ops.dev/standards/changes.xml" rel="self" type="application/rss+xml"/>
@@ -1192,10 +1216,10 @@ const epRowsHtml = libEndpoints.map((e) => {
 
 const totalAtlasCount = counts.claims + counts.dimensions + counts.observations + counts.gaps + counts.endpoints + counts.checks;
 const atlasHead = '<script type="module" src="../assets/standards.js" defer></script>\n';
-out.set('standards/index.html', page('standards/index.html', 'Standards library', `AVD Reference Atlas: task routing, instant search across ${totalAtlasCount.toLocaleString('en-US')} AVD standards records, ${counts.dimensions}-row Dimension Atlas, ${counts.endpoints}-row Endpoint Matrix, and ${methods.length} method essays from avd-assess.`, `<h1>AVD Reference Atlas &mdash; Standards library</h1>
+out.set('standards/index.html', page('standards/index.html', 'Standards library', `AVD Reference Atlas: task routing, instant search across ${totalAtlasCount.toLocaleString('en-US')} AVD standards records, ${counts.dimensions}-row Dimension Atlas, ${counts.endpoints}-row Endpoint Matrix, and ${methods.length} method essays from avd-toolkit standards.`, `<h1>AVD Reference Atlas &mdash; Standards library</h1>
 ${edition('')}
 <p class="lede">Every Azure Virtual Desktop design decision mapped from task or symptom to pinned Microsoft documentation, empirical field reality, automated checks, and IaC parameters.</p>
-<p>Built from <a href="${esc(lock.source)}">avd-assess</a> at commit <span class="mono">${SHORT}</span>; these pages present the pinned standards without adding unpinned claims. Explore <a href="field-reality.html">Docs vs. Field Reality</a> or follow the <a href="changes.html">Upstream AVD SOT Changelog</a> (<a href="changes.xml">RSS</a>).</p>
+<p>Built from <a href="${esc(assessTree())}">avd-toolkit standards</a> at commit <span class="mono">${SHORT}</span>; these pages present the pinned standards without adding unpinned claims. Explore <a href="field-reality.html">Docs vs. Field Reality</a> or follow the <a href="changes.html">Upstream AVD SOT Changelog</a> (<a href="changes.xml">RSS</a>).</p>
 
 <div class="atlas-kpis" aria-label="Edition summary">
 <div class="card atlas-kpi"><span class="atlas-kpi-n">${counts.sources}</span><span class="atlas-kpi-l">Pinned sources</span></div>
@@ -1309,9 +1333,9 @@ ${byTitle.map((m) => `<li><a href="methods/${m.id}.html">${esc(m.title)}</a><spa
 
 // The enriched data file for Atlas search, tools, and credits.
 const library = {
-  $comment: 'Generated by scripts/site/build-standards.mjs from avd-assess at edition.commit. Do not edit.',
+  $comment: 'Generated by scripts/site/build-standards.mjs from avd-toolkit standards at edition.commit. Do not edit.',
   schema: 'avd-ops-library/v1',
-  edition: { source: lock.source, commit: lock.commit, date: lock.date },
+  edition: { source: lock.source, subdir: SUB_DIR, commit: lock.commit, date: lock.date },
   references: libReferences,
   observations: libObservations,
   gaps: libGaps,
@@ -1343,14 +1367,14 @@ const existing = ['standards', 'standards/methods', 'standards/sources'].flatMap
 const stale = [...out].filter(([p, text]) => !existsSync(join(root, 'site', p)) || readFileSync(join(root, 'site', p), 'utf8') !== text).map(([p]) => p);
 const orphan = existing.filter((p) => !produced.has(p));
 if (process.argv.includes('--check')) {
-  for (const [f, h] of Object.entries(lock.files)) if (sha(local(f)) !== h) { console.error(`${DATA}: ${f} does not match the lock; copy it from avd-assess with --pin, never edit it`); process.exit(1); }
+  for (const [f, h] of Object.entries(lock.files)) if (sha(local(f)) !== h) { console.error(`${DATA}: ${f} does not match the lock; copy it from avd-toolkit with --pin, never edit it`); process.exit(1); }
   if (stale.length || orphan.length) {
     console.error(`the standards library is out of date (${[...stale, ...orphan].slice(0, 5).join(', ')}${stale.length + orphan.length > 5 ? ', ...' : ''}); run node scripts/site/build-standards.mjs`);
     process.exit(1);
   }
-  console.log(`the standards library is up to date (${out.size} files, avd-assess ${SHORT})`);
+  console.log(`the standards library is up to date (${out.size} files, avd-toolkit ${SHORT})`);
 } else {
   for (const p of orphan) rmSync(join(root, 'site', p));
   for (const p of stale) { mkdirSync(dirname(join(root, 'site', p)), { recursive: true }); writeFileSync(join(root, 'site', p), out.get(p)); }
-  console.log(`wrote ${stale.length} of ${out.size} files and removed ${orphan.length} under site/ (avd-assess ${SHORT})`);
+  console.log(`wrote ${stale.length} of ${out.size} files and removed ${orphan.length} under site/ (avd-toolkit ${SHORT})`);
 }

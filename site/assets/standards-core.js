@@ -2,7 +2,7 @@
    Zero DOM calls, zero network calls, zero storage so Node tests and browser modules share identical logic.
    Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. */
 
-const ISSUE_BASE = 'https://github.com/avd-ops/avd-assess/issues/new';
+const ISSUE_BASE = 'https://github.com/avd-ops/avd-toolkit/issues/new';
 const MAX_ISSUE_URL_LEN = 1980;
 
 const VALID_PLANES = new Set(['azure', 'entra', 'intune', 'm365', 'power-platform']);
@@ -153,7 +153,7 @@ function claimStandings(state) {
 export function buildAtlasIndex(library, map) {
   const lib = library || {};
   const m = map || {};
-  const editionSource = lib.edition?.source || 'https://github.com/avd-ops/avd-assess';
+  const editionSource = lib.edition?.source || 'https://github.com/avd-ops/avd-toolkit';
   const editionCommit = lib.edition?.commit || '';
   const shortCommit = editionCommit ? editionCommit.slice(0, 7) : 'pinned';
   const assessBlob = (rel) => `${editionSource}/blob/${editionCommit || 'main'}/${rel}`;
@@ -671,14 +671,14 @@ export function filterAtlas(index, filters = {}) {
 }
 
 /**
- * Build a deterministic, <2,000-char GitHub issue URL on avd-ops/avd-assess carrying the pinned edition
+ * Build a deterministic, <2,000-char GitHub issue URL on avd-ops/avd-toolkit carrying the pinned edition
  * and exact target ID (never pointing at an unpinned main branch).
  */
 export function buildIssueUrl(kind, targetId, meta = {}) {
   const normKind = kind === 'observation' ? 'evidence' : kind;
-  const rawEdition = String(meta.commit || meta.edition || '').replace(/^avd-assess@/, '');
+  const rawEdition = String(meta.commit || meta.edition || '').replace(/^avd-(?:assess|toolkit)@/, '');
   const short = rawEdition ? rawEdition.slice(0, 7) : 'pinned';
-  const editionLine = `Edition: avd-assess@${short}`;
+  const editionLine = `Edition: avd-toolkit@${short}`;
   const target = String(targetId || '').trim();
   const dimLine = meta.dimId && !target.includes(meta.dimId) ? `Dimension: dimension:${meta.dimId}` : '';
   const urlLine = meta.url ? `Upstream URL: ${meta.url}` : '';

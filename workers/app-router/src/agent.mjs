@@ -2,11 +2,15 @@
 // Pure functions using Web Crypto so both Cloudflare Workers and Node tests execute identically.
 // Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 
-import { PORTAL_ROUTES } from './routes.mjs';
+import { PORTAL_ROUTES, WORKBENCH_ORIGIN } from './routes.mjs';
 import { DISCLAIMER, renderMarkdownNotice } from '../../../scripts/site/disclaimer.mjs';
 
 export const APP_ORIGIN = 'https://avd-ops.app';
 export const DEV_ORIGIN = 'https://avd-ops.dev';
+
+function portalHref(route) {
+  return route.origin ? `${route.origin}/` : `${APP_ORIGIN}${route.prefix}/`;
+}
 
 export const DISCOVERY_LINK_HEADER =
   '</llms.txt>; rel="describedby"; type="text/plain", </.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/ai-catalog+json", </index.md>; rel="alternate"; type="text/markdown"';
@@ -90,7 +94,7 @@ export function renderRobotsTxt() {
 export function renderSitemapXml() {
   const urls = [
     `${APP_ORIGIN}/`,
-    ...PORTAL_ROUTES.map((r) => `${APP_ORIGIN}${r.prefix}/`),
+    ...PORTAL_ROUTES.filter((r) => !r.origin).map((r) => `${APP_ORIGIN}${r.prefix}/`),
   ];
   const entries = urls.map((loc) => `  <url>\n    <loc>${loc}</loc>\n  </url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
@@ -98,7 +102,7 @@ export function renderSitemapXml() {
 
 export function renderHubMarkdown() {
   const portalLines = PORTAL_ROUTES.map(
-    (r) => `- [${r.title}](${APP_ORIGIN}${r.prefix}/) (\`${r.repo}\`) — ${r.summary}`
+    (r) => `- [${r.title}](${portalHref(r)}) (\`${r.repo}\`) — ${r.summary}`
   ).join('\n');
   return `---
 title: "avd-ops public demo"
@@ -159,7 +163,7 @@ When opened in a WebMCP-compatible browser, this page exposes \`list_theme_prese
 
 export function renderLlmsTxt() {
   const portalLines = PORTAL_ROUTES.map(
-    (r) => `- [${r.title}](${APP_ORIGIN}${r.prefix}/): ${r.summary} (repo: https://github.com/avd-ops/${r.repo})`
+    (r) => `- [${r.title}](${portalHref(r)}): ${r.summary} (repo: https://github.com/avd-ops/${r.repo})`
   ).join('\n');
   return `# avd-ops public demo
 
@@ -201,7 +205,7 @@ Use this skill when exploring or automating browser interactions on \`https://av
 
 ## Available portals
 
-${PORTAL_ROUTES.map((r) => `- \`${APP_ORIGIN}${r.prefix}/\` — **${r.title}**: ${r.summary}`).join('\n')}
+${PORTAL_ROUTES.map((r) => `- \`${portalHref(r)}\` — **${r.title}**: ${r.summary}`).join('\n')}
 
 ## Machine-readable endpoints
 
@@ -297,36 +301,42 @@ export function renderWorkbenchDeployManifestJson({ deployCsp, workbenchCsp }) {
     tier: 0,
     trustZone: 'A+B',
     canonicalOrigin: APP_ORIGIN,
+    workbenchOrigin: WORKBENCH_ORIGIN,
     soakRedirects: [],
     permanentRedirects: [
       {
         from: '/assistant/*',
-        to: '/workbench/*',
+        to: `${WORKBENCH_ORIGIN}/*`,
         status: 301,
       },
       {
-        from: '/deploy/*',
-        to: '/workbench/deploy/*',
+        from: '/workbench/*',
+        to: `${WORKBENCH_ORIGIN}/*`,
         status: 301,
       },
       {
-        from: '/assess/*',
-        to: '/workbench/assess/*',
+        from: '/workbench/deploy/*',
+        to: '/deploy/*',
         status: 301,
       },
       {
-        from: '/status/*',
-        to: '/workbench/status/*',
+        from: '/workbench/assess/*',
+        to: '/assess/*',
+        status: 301,
+      },
+      {
+        from: '/workbench/status/*',
+        to: '/status/*',
         status: 301,
       },
     ],
     cspProfiles: {
       zoneA: {
-        routes: ['/deploy/*', '/assess/*', '/status/*', '/workbench/deploy/*', '/workbench/assess/*', '/workbench/status/*'],
+        routes: ['/deploy/*', '/assess/*', '/status/*'],
         contentSecurityPolicy: deployCsp,
       },
       zoneB: {
-        routes: ['/workbench/*'],
+        routes: [`${WORKBENCH_ORIGIN}/*`],
         contentSecurityPolicy: workbenchCsp,
       },
     },

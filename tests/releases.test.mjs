@@ -71,6 +71,28 @@ test('buildReleasesHtml and buildReleasesFeedXml render coverage, platform relea
   for (const r of reposDoc.repos) {
     assert.ok(html.includes(r.name), `releases.html includes ${r.name}`);
   }
+  // V2 component tag anchors must sanitize '/' so fragment IDs remain valid CSS selectors.
+  const v2Html = buildReleasesHtml(reposDoc, {
+    fetchedAt: '2026-12-31',
+    releases: [
+      {
+        repo: 'avd-toolkit',
+        repoFull: 'avd-ops/avd-toolkit',
+        layer: 'intelligence',
+        maturity: 'proven',
+        tagName: 'standards/v5.14.0',
+        name: 'standards v5.14.0',
+        prerelease: false,
+        publishedAt: '2026-12-31',
+        publishedAtRaw: '2026-12-31T00:00:00Z',
+        url: 'https://github.com/avd-ops/avd-toolkit/releases/tag/standards%2Fv5.14.0',
+        body: 'Standards release.',
+        assets: [],
+      },
+    ],
+  }, platformDoc);
+  assert.ok(v2Html.includes('id="release-avd-toolkit-standards-v5.14.0"'));
+  assert.doesNotMatch(v2Html, /id="release-avd-toolkit-standards\//);
   assert.match(html, /data-release-filters/);
   assert.match(feed, /^<\?xml version="1\.0" encoding="utf-8"\?>/);
   assert.match(feed, /<feed xmlns="http:\/\/www\.w3\.org\/2005\/Atom">/);

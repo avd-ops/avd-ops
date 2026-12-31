@@ -9,11 +9,23 @@ import { fileURLToPath } from 'node:url';
 import { renderNoticeHtml } from './disclaimer.mjs';
 import { DEFAULT_APP_ORIGIN, getSiteOrigins } from './origin.mjs';
 
-const resolvePortalHref = (href, appOrigin) => (
-  typeof href === 'string' && href.startsWith(DEFAULT_APP_ORIGIN) && appOrigin !== DEFAULT_APP_ORIGIN
-    ? `${appOrigin}${href.slice(DEFAULT_APP_ORIGIN.length)}`
-    : href
-);
+const WORKBENCH_APP_ORIGIN = 'https://workbench.avd-ops.app';
+
+const resolvePortalHref = (href, appOrigin) => {
+  if (typeof href !== 'string' || appOrigin === DEFAULT_APP_ORIGIN) return href;
+  try {
+    const parsed = new URL(href);
+    if (parsed.origin === WORKBENCH_APP_ORIGIN) {
+      return `${appOrigin}/workbench${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+    if (parsed.origin === DEFAULT_APP_ORIGIN) {
+      return `${appOrigin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    return href;
+  }
+  return href;
+};
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const family = JSON.parse(readFileSync(join(root, 'repos.json'), 'utf8'));
@@ -48,10 +60,10 @@ export const GROUPS = [
 ];
 
 // The switcher: the site, the standalone/consolidated portals each repo publishes (repos.json "portal"), and the blog.
-export const SWITCHER = [['Docs', null], ['Workbench', portal('avd-swarm')], ['Interrogate', portal('avd-current-state')], ['Benchmark', portal('avd-benchmark')], ['Blog', 'blog/index.html']];
+export const SWITCHER = [['Docs', null], ['Workbench', portal('avd-toolkit')], ['Interrogate', portal('avd-inspect')], ['Benchmark', 'https://avd-ops.app/benchmark/'], ['Blog', 'blog/index.html']];
 
 // Maturity as the pill says it: a ring that fills as a repo matures (avd-ops.css .mark-badge).
-const MATURITY = { proven: 'Proven', 'pre-beta': 'Pre-beta', design: 'Design' };
+const MATURITY = { proven: 'Proven', 'pre-beta': 'Pre-beta', design: 'Design', parked: 'Parked' };
 const badge = (m) => `<span class="mark-badge m-${m}">${MATURITY[m] || m}</span>`;
 // A repo's role without the layer prefix the matrix already shows ("Control plane: ", "On top: ").
 const role = (r) => r.role.replace(/^(Control plane|On top|Foundation): /, '').replace(/^./, (c) => c.toUpperCase());

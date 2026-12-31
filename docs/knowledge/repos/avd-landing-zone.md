@@ -8,11 +8,11 @@ last_reviewed: 2026-12-28
 
 # avd-landing-zone
 
-Active CLI, read-only agent, and subordinated stdio MCP orchestration front door over `Azure/missionlz`, `Azure/FederalAVD`, and `planes/` including Windows 365 ([decision 0078](../decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md)).
+Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): the AI-assisted AVD and Windows 365 landing-zone front door now lives in [avd-toolkit](avd-toolkit.md) (`deploy/`).
 
 <!-- more -->
 
-The repo is the source of truth: [avd-ops/avd-landing-zone](https://github.com/avd-ops/avd-landing-zone). This page says where it fits in the six-repo active core.
+The historical [avd-ops/avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) repository stays archived read-only to preserve historical pins and references. Active `deploy/` orchestration (`deploy/v*` tags, `Azure/missionlz`, `Azure/FederalAVD`, and `planes/`) continues in [avd-ops/avd-toolkit](https://github.com/avd-ops/avd-toolkit).
 
 ## What it does
 

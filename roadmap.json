@@ -42,48 +42,40 @@
       "issue": "https://github.com/avd-ops/avd-ops/issues/52",
       "theme": "front-door",
       "order": 3,
-      "summary": "Render avd-assess methods, claims and sources like a paper with numbered citations and dispute links."
-    },
-    {
-      "issue": "https://github.com/avd-ops/avd-assess/issues/61",
-      "theme": "foundation",
-      "order": 1,
-      "summary": "Add contract C26 (avd-cloud-environments/v1), sovereign pins, and GCC High checks to avd-assess."
-    },
-    {
-      "issue": "https://github.com/avd-ops/avd-current-state/issues/67",
-      "theme": "foundation",
-      "order": 2,
-      "summary": "Add -Cloud usgov support to the current-state collector, validator and assessment portal."
-    },
-    {
-      "issue": "https://github.com/avd-ops/avd-landing-zone/issues/131",
-      "theme": "control-planes",
-      "order": 1,
-      "summary": "Orchestrate Azure US Government and GCC High deployments across Azure, Entra ID, Intune, Microsoft 365, and Power Platform."
+      "summary": "Render standards methods, claims and sources like a paper with numbered citations and dispute links."
     }
   ],
   "parked": [],
   "repos": {
+    "avd-inspect": {
+      "stage": "Live / Proven (Active)",
+      "status": "Standalone read-only PowerShell collector, deployment validator, /interrogate/ portal, and redacted C11 facts snapshot across Azure, Entra ID, Intune, Microsoft 365, and Power Platform (ADR 0084).",
+      "backlog": "Expand -Cloud usgov parity (C26), generic any-estate drift baselines, and allowlisted ReadOnlyGuard coverage."
+    },
+    "avd-toolkit": {
+      "stage": "Live / Proven (Active)",
+      "status": "Unified toolkit monorepo holding standards/, deploy/ (ADR 0078), benchmark/ (dual-ended v2 harness & sandbox runner), workbench/ (AVD Workbench & L0-L3 gate), and portals/ with V2 component SemVer tags (ADR 0084).",
+      "backlog": "Wave 2 MissionLZ prerequisite live proof, ExternalAttach C25 empirical corpus runs, and L0-L3 S2 kill-switch drill on a FederalAVD lab pool."
+    },
     "avd-current-state": {
-      "stage": "Live / Proven",
-      "status": "Read-only PowerShell collector, validator, and redacted C11 facts snapshot across Azure, Entra ID, Intune, Microsoft 365, and Power Platform; any-estate expansion unblocked (decision 0053).",
-      "backlog": "Remove remaining avdlz-* / vdpool- coupling, ship joinModel and signatures/vendors.json, generic drift baselines, and -Cloud usgov (C26)."
+      "stage": "Archived (Read-Only) · Moved to avd-inspect (ADR 0084)",
+      "status": "Archived read-only stub preserving historical pins and attestations; replaced by avd-ops/avd-inspect (ADR 0084).",
+      "backlog": "Active collector, validator, and /interrogate/ work continues in avd-ops/avd-inspect."
     },
     "avd-assess": {
-      "stage": "Live / Proven",
-      "status": "Open AVD assessment methodology across Azure, Entra ID, Intune, Microsoft 365, and Power Platform, with pinned sources, C25/C26 contracts, and the first empirical C25 observational corpus record (bm-20261222-insights-observational-d2asv6.json).",
-      "backlog": "Expand GCC High checks (C26), benchmark corpus coverage, and sovereign pin verification."
+      "stage": "Archived (Read-Only) · Consolidated into avd-toolkit/standards/ (ADR 0084)",
+      "status": "Archived read-only stub preserving historical pins and attestations; standards, citation graph, and contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084).",
+      "backlog": "Active standards, GCC High C26 checks, and C25 corpus work continues in avd-ops/avd-toolkit (standards/)."
     },
     "avd-benchmark": {
-      "stage": "Active (Priority)",
-      "status": "Correlated dual-ended v2 harness, C25 explorer, and contract-chained Azure/FederalAVD alignment across Commercial, US Gov, Secret, and Top Secret clouds (decisions 0041, 0052, 0053).",
-      "backlog": "Fail-closed guard restricting fixture arrays to OfflineFixture, first live ExternalAttach measurement producing real empirical C25 corpus records, and N >= 6 GPU vs. non-GPU trials."
+      "stage": "Archived (Read-Only) · Consolidated into avd-toolkit/benchmark/ (ADR 0084)",
+      "status": "Archived read-only stub preserving historical pins and attestations; dual-ended v2 harness, sandbox runner, and fleet kit moved to avd-ops/avd-toolkit (benchmark/, ADR 0084).",
+      "backlog": "Active ExternalAttach C25 runs and Wave 1.5 guard cleanup continue in avd-ops/avd-toolkit (benchmark/)."
     },
     "avd-landing-zone": {
-      "stage": "Active (Front Door · ADR 0078)",
-      "status": "AI-assisted AVD and Windows 365 landing-zone orchestration front door composing pinned Azure/missionlz, Azure/FederalAVD, and non-Azure planes/ overlays via contracts (ADR 0078). Legacy root bicep/ and site/portal/ stay frozen pending Wave 1 cleanup.",
-      "backlog": "Wave 1 cleanup (remove frozen root bicep/ and site/portal/), Wave 2 MissionLZ prerequisite gate and CLI harness consolidation, and Win365 Cloud PC / planes/ orchestration."
+      "stage": "Archived (Read-Only) · Consolidated into avd-toolkit/deploy/ (ADR 0084)",
+      "status": "Archived read-only stub preserving historical pins and references; AI-assisted AVD and Windows 365 front door moved to avd-ops/avd-toolkit (deploy/, ADR 0078 & ADR 0084).",
+      "backlog": "Active deploy/ front-door, planes/ overlays, and Win365 orchestration work continues in avd-ops/avd-toolkit (deploy/)."
     },
     "avd-hcl": {
       "stage": "Retired (Read-Only)",
@@ -91,9 +83,9 @@
       "backlog": "No active work planned. Enterprise HCL adopters should use upstream Azure Verified Modules or Azure/FederalAVD."
     },
     "avd-remediate": {
-      "stage": "Archived (Read-Only) · Folded into avd-swarm (ADR 0056)",
-      "status": "Archived read-only; troubleshooting portal, C24 diagnostic probes, C35 fitness scoring, and playbooks folded into avd-swarm/remediate/ (ADR 0056).",
-      "backlog": "Active C24 remediation and closed-loop triage work continues inside avd-swarm/remediate/ and AVD Workbench (ADR 0055)."
+      "stage": "Archived (Read-Only) · Consolidated into avd-toolkit/workbench/remediate/ (ADR 0056 & ADR 0084)",
+      "status": "Archived read-only; troubleshooting portal, C24 diagnostic probes, C35 fitness scoring, and playbooks live in avd-toolkit/workbench/remediate/.",
+      "backlog": "Active C24 remediation and closed-loop triage work continues inside avd-toolkit/workbench/remediate/ and AVD Workbench."
     },
     "avd-linecheck": {
       "stage": "Archived (Read-Only) · Folded into avd-ops (ADR 0056)",
@@ -101,9 +93,9 @@
       "backlog": "Standalone browser RTT probe maintenance continues in avd-ops/site/linecheck/ (remains standalone outside AVD Workbench per ADR 0055)."
     },
     "avd-swarm": {
-      "stage": "Active (Thin Loop)",
-      "status": "Unparked (decision 0053): governance gate, independent observer, kill switch, Desktop DevOps agents, AVD Workbench (buddy/, ADR 0055), and folded remediate/ (ADR 0056).",
-      "backlog": "Implement thesis.md section 5 L0-L3 oversight rubric in gate/avd_gate/policy.py, deliver AVD Workbench Phases 1-4, and execute one live S2 write, auto-revert, and kill-switch drill on a FederalAVD lab pool."
+      "stage": "Archived (Read-Only) · Consolidated into avd-toolkit/workbench/ (ADR 0084)",
+      "status": "Archived read-only stub preserving historical references; governance gate, observer, kill switch, and AVD Workbench moved to avd-ops/avd-toolkit (workbench/, ADR 0084).",
+      "backlog": "Active L0-L3 oversight rubric and AVD Workbench work continues in avd-ops/avd-toolkit (workbench/)."
     },
     "avd-second-brain": {
       "stage": "Archived (Read-Only) · Folded into avd-ops (ADR 0056)",
@@ -112,7 +104,7 @@
     },
     "avd-ops": {
       "stage": "Active",
-      "status": "Front-door site (avd-ops.dev), standards library, security review, architecture diagrams, and onboarding docs.",
+      "status": "Front-door site (avd-ops.dev), standards library, security review, Cloudflare app-router worker, architecture diagrams, and onboarding docs.",
       "backlog": "Automated issue-board sync, operator walkthroughs, and cross-repo roadmap coverage."
     }
   }

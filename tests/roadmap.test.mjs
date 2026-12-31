@@ -188,7 +188,33 @@ test('roadmap renders repo status and backlog for every repo in repos.json group
 });
 
 test('research projects page shows only accepted research-request issues and links the submission intake', () => {
-  const projects = resolveResearch(reposDoc, roadmapDoc, issuesDoc);
+  const researchFixture = {
+    schema: 'avd-ops-issues/v1',
+    fetchedAt: '2026-12-31',
+    issues: [
+      {
+        repo: 'avd-ops',
+        number: 999,
+        url: 'https://github.com/avd-ops/avd-ops/issues/999',
+        title: 'Research request: sample multi-session memory baseline',
+        state: 'open',
+        stateReason: null,
+        private: false,
+        updatedAt: '2026-12-30',
+        closedAt: null,
+        lastTitleChange: null,
+        closingPr: null,
+        requester: null,
+        gap: 'gap:sample-check',
+        labels: [
+          { name: 'research-request', by: 'nickprignano', at: '2026-12-30T00:00:00Z' },
+          { name: 'call-for-help', by: 'nickprignano', at: '2026-12-30T00:00:00Z' },
+          { name: 'accepted', by: 'nickprignano', at: '2026-12-30T00:00:00Z' },
+        ],
+      },
+    ],
+  };
+  const projects = resolveResearch(reposDoc, roadmapDoc, researchFixture);
   assert.ok(projects.length >= 1);
   for (const p of projects) {
     assert.ok(reposDoc.repos.some((r) => r.name === p.repo), p.repo);

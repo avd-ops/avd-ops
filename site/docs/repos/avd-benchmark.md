@@ -9,11 +9,9 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-be
 
 # avd-benchmark
 
-Active priority Tier 1 and v2 dual-ended benchmark harness for AVD, prioritizing live `ExternalAttach` `C25` runs ([decision 0052](../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md), [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)).
+Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): the benchmark harness, sandbox runner, and fleet kit now live in [avd-toolkit](avd-toolkit.md) (`benchmark/`).
 
-Reinstated by [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md). It runs versioned synthetic and control-plane benchmark profiles (`storage-fslogix-io`, `host-logon-storm`, `multisession-density`, `rpa-ui-responsiveness`, `control-plane-autoscale` and `bcdr-profile-recovery`) and hosts the browser-based Benchmark Explorer and `C25` evidence validator, with the accepted v2 architecture ([decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md), [decision 0052](../decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md)) adding dual-ended scenarios (`gpu-remoting-ux` and `knowledge-worker-multiapp`), four-cloud support (`commercial`, `usgov`, `ussec`, `usnat`), air-gapped offline artifact staging (`packaging/federalavd/`), and contract-chained `ExternalAttach` for `Azure/FederalAVD` lab host pools (Standard and Automated).
-
-The repo is the source of truth: [avd-ops/avd-benchmark](https://github.com/avd-ops/avd-benchmark). This page says where it fits.
+The historical [avd-ops/avd-benchmark](https://github.com/avd-ops/avd-benchmark) repository stays archived read-only to preserve historical pins and attestations. Active Tier 1 dual-ended benchmarking and `benchmark/v*` releases continue in [avd-ops/avd-toolkit](https://github.com/avd-ops/avd-toolkit) under `benchmark/`.
 
 ## What it does
 

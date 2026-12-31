@@ -16,7 +16,7 @@
         recovery (-Fix), and explicit Graph consent vs -Planes azure.
       - Enforces -SubscriptionNames <target> and explicit -Planes on avd_current_state_collector.ps1 so
         sibling subscriptions or unrelated tenant policies do not bleed into C21 scores.
-      - Wires avd-assess/scripts/check_evidence.py and a full-history leak check before open sourcing.
+      - Wires avd-toolkit/standards/scripts/check_evidence.py and a full-history leak check before open sourcing.
 
     Default mode prints the $0 preflight checklist and exact runnable commands. Pass -Execute to run
     the workflow interactively in Cloud Shell / local pwsh (supports -WhatIf).
@@ -86,15 +86,15 @@ param(
 
     [Parameter()]
     [ValidatePattern('^[A-Za-z0-9._/-]+$')]
-    [string]$LandingZoneRef = 'master',
+    [string]$LandingZoneRef = 'main',
 
     [Parameter()]
     [ValidatePattern('^[A-Za-z0-9._/-]+$')]
-    [string]$CurrentStateRef = 'v1.1.0',
+    [string]$CurrentStateRef = 'main',
 
     [Parameter()]
     [ValidatePattern('^[A-Za-z0-9._/-]+$')]
-    [string]$AssessRef = 'v4.3.0',
+    [string]$AssessRef = 'main',
 
     [Parameter()]
     [switch]$Execute,
@@ -118,9 +118,9 @@ function Test-AvdReplicationConfig {
         [string]$TeardownLogs = 'Keep',
         [string]$PrivateRepo = '',
         [string]$RawArchiveRepo = '',
-        [string]$LandingZoneRef = 'master',
-        [string]$CurrentStateRef = 'v1.1.0',
-        [string]$AssessRef = 'v4.3.0',
+        [string]$LandingZoneRef = 'main',
+        [string]$CurrentStateRef = 'main',
+        [string]$AssessRef = 'main',
         [switch]$RequireConcrete
     )
     if ([string]::IsNullOrWhiteSpace($SubscriptionName)) {
@@ -255,9 +255,9 @@ function Get-AvdReplicationPlan {
         [string]$PrivateRepo = '<owner>/avd-private',
         [string]$RawArchiveRepo = '',
         [string]$WorkspaceRoot = '$HOME',
-        [string]$LandingZoneRef = 'master',
-        [string]$CurrentStateRef = 'v1.1.0',
-        [string]$AssessRef = 'v4.3.0'
+        [string]$LandingZoneRef = 'main',
+        [string]$CurrentStateRef = 'main',
+        [string]$AssessRef = 'main'
     )
     $repoParts = $PrivateRepo -split '/', 2
     $privateOwner = if ($repoParts.Count -eq 2) { $repoParts[0] } else { '<owner>' }
@@ -265,10 +265,11 @@ function Get-AvdReplicationPlan {
     $planeArg = ($Planes -join ',')
     $needsGraph = @($Planes | Where-Object { $_ -in @('entra', 'intune', 'm365') }).Count -gt 0
     $headroomHosts = $SessionHostCount * 2
-    $lzDir = "$WorkspaceRoot/avd-landing-zone"
-    $csDir = "$WorkspaceRoot/avd-current-state"
+    $tkDir = "$WorkspaceRoot/avd-toolkit"
+    $lzDir = "$tkDir/deploy"
+    $csDir = "$WorkspaceRoot/avd-inspect"
     $opsDir = "$WorkspaceRoot/avd-ops"
-    $assessDir = "$WorkspaceRoot/avd-assess"
+    $assessDir = "$tkDir/standards"
     $privDir = "$WorkspaceRoot/$privateName"
     $rawOut = "$privDir/runs/raw"
     $redactedOut = "$privDir/runs/redacted"
@@ -317,9 +318,9 @@ function Get-AvdReplicationPlan {
             Stage    = '0-private-companion-and-c17'
             Title    = 'Pin release tags/refs, initialize public-safe replication repo, and start local C17 run recorder'
             Commands = @(
-                (Format-AvdRepoRefSync -RepoDir $lzDir -Ref $LandingZoneRef)
+                (Format-AvdRepoRefSync -RepoDir $tkDir -Ref $LandingZoneRef)
+                $(if ($AssessRef -ne $LandingZoneRef) { Format-AvdRepoRefSync -RepoDir $tkDir -Ref $AssessRef })
                 (Format-AvdRepoRefSync -RepoDir $csDir -Ref $CurrentStateRef)
-                (Format-AvdRepoRefSync -RepoDir $assessDir -Ref $AssessRef)
                 "Set-Location '$opsDir'"
                 "./scripts/ops/Initialize-AvdPrivateRepo.ps1 -RepoName '$privateName' -Owner '$privateOwner' -Path '$privDir' -PublicSafe"
                 "Set-Location '$lzDir'"
@@ -372,7 +373,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         Write-Host "  Location      : $Location"
         Write-Host "  TeardownLogs  : $($cfg.TeardownLogs)"
         Write-Host "  PrivateRepo   : $effectivePrivateRepo"
-        Write-Host "  Pins          : avd-landing-zone=$LandingZoneRef, avd-current-state=$CurrentStateRef, avd-assess=$AssessRef"
+        Write-Host "  Pins          : avd-toolkit/deploy=$LandingZoneRef, avd-inspect=$CurrentStateRef, avd-toolkit/standards=$AssessRef"
         Write-Host ''
         Write-Host 'Explicit Preflight Checks:' -ForegroundColor Cyan
         foreach ($item in $checklist) {
@@ -392,12 +393,13 @@ if ($MyInvocation.InvocationName -ne '.') {
         exit 0
     }
 
-    $lzRoot = Join-Path $WorkspaceRoot 'avd-landing-zone'
-    $csRoot = Join-Path $WorkspaceRoot 'avd-current-state'
-    $assessRoot = Join-Path $WorkspaceRoot 'avd-assess'
+    $tkRoot = Join-Path $WorkspaceRoot 'avd-toolkit'
+    $lzRoot = Join-Path $tkRoot 'deploy'
+    $csRoot = Join-Path $WorkspaceRoot 'avd-inspect'
+    $assessRoot = Join-Path $tkRoot 'standards'
     foreach ($reqDir in @($lzRoot, $csRoot, $assessRoot)) {
         if (-not (Test-Path -LiteralPath $reqDir -PathType Container)) {
-            throw "Required sibling repo checkout not found at '$reqDir'. Clone avd-landing-zone, avd-current-state, and avd-assess under '$WorkspaceRoot'."
+            throw "Required sibling repo checkout not found at '$reqDir'. Clone avd-toolkit and avd-inspect under '$WorkspaceRoot'."
         }
     }
 

@@ -12,6 +12,10 @@
     {
       "pattern": "avd-ops.app/*",
       "zone_name": "avd-ops.app"
+    },
+    {
+      "pattern": "workbench.avd-ops.app/*",
+      "zone_name": "avd-ops.app"
     }
   ]
 }

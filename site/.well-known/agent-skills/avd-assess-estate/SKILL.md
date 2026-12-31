@@ -1,11 +1,11 @@
 ---
 name: avd-assess-estate
-description: Collect read-only C11 estate facts and evaluate C21 AVD posture assessments using avd-current-state, avd-assess, and scoped read-only Azure MCP tools.
+description: Collect read-only C11 estate facts and evaluate C21 AVD posture assessments using avd-inspect, avd-toolkit/standards, and scoped read-only Azure MCP tools.
 ---
 
 # Assess an AVD Estate (Read-Only)
 
-Use this skill when helping an operator collect redacted `C11` facts, validate an estate against `avd-assess` `C21` standards, or inspect read-only Virtual Desktop posture.
+Use this skill when helping an operator collect redacted `C11` facts, validate an estate against `avd-toolkit` `C21` standards, or inspect read-only Virtual Desktop posture.
 
 ## Safety guardrails
 
@@ -17,13 +17,13 @@ Use this skill when helping an operator collect redacted `C11` facts, validate a
 
 ## Workflow
 
-1. **Collect redacted `C11` facts (`avd-current-state`):** Run the read-only PowerShell collector in a lab subscription or inspect the static Contoso sample demo at `https://avd-ops.app/workbench/assess/`.
-2. **Validate `C21` assessment posture (`avd-assess`):** Check findings, pillar coverage, `inputProvenance` (`observed` vs `declared-confirmed` vs `declared-prior` vs `mixed`), and drift against pinned standards.
+1. **Collect redacted `C11` facts (`avd-inspect`):** Run the read-only PowerShell collector in a lab subscription or inspect the static Contoso sample demo at `https://avd-ops.app/assess/`.
+2. **Validate `C21` assessment posture (`avd-toolkit/standards/`):** Check findings, pillar coverage, `inputProvenance` (`observed` vs `declared-confirmed` vs `declared-prior` vs `mixed`), and drift against pinned standards.
 3. **Optional desktop `azure-mcp` companion (read-only):** When using a local MCP client with `npx -y @azure/mcp@4.0.0-beta.14 --mode all --read-only --namespace virtualdesktop`, verify queries stay read-only and **remember that Azure `Reader` still returns real tenant resource metadata into the connected model context**.
 
 ## References
 
-- [avd-current-state guide](https://avd-ops.dev/docs/repos/avd-current-state.md)
-- [avd-assess guide](https://avd-ops.dev/docs/repos/avd-assess.md)
+- [avd-inspect guide](https://avd-ops.dev/docs/repos/avd-inspect.md)
+- [avd-toolkit guide](https://avd-ops.dev/docs/repos/avd-toolkit.md)
 - [Lab walkthrough](https://avd-ops.dev/docs/getting-started/lab-walkthrough.md)
 - [Near-zero security validation](https://avd-ops.dev/docs/getting-started/near-zero-security-validation.md)

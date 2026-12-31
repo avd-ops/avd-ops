@@ -22,7 +22,7 @@
 <!-- shell:top -->
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><div class="bar-in"><a class="brand" href="index.html"><img class="mark" src="assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="index.html" aria-current="true">Docs</a><a href="https://avd-ops.app/workbench/">Workbench</a><a href="https://avd-ops.app/interrogate/">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="blog/index.html">Blog</a></nav>
+<nav class="switcher" aria-label="avd-ops tools"><a href="index.html" aria-current="true">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/interrogate/">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="blog/index.html">Blog</a></nav>
 <details class="notice"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
 <div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
 <li>Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first.</li>
@@ -32,7 +32,7 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="index.html">Get started</a><a href="architecture.html">Architecture</a><a href="blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">10</span></summary><div class="side-links"><a href="docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">3</span></summary><div class="side-links"><a href="family/avd-current-state.html">avd-current-state</a><a href="family/avd-assess.html">avd-assess</a><a href="family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Remediate and check<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-remediate.html">avd-remediate</a><a href="family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-swarm.html">avd-swarm</a><a href="family/avd-second-brain.html">avd-second-brain</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-landing-zone.html">avd-landing-zone</a><a href="family/avd-hcl.html">avd-hcl</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">12</span></summary><div class="side-links"><a href="docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="family/avd-inspect.html">avd-inspect</a><a href="family/avd-current-state.html">avd-current-state</a><a href="family/avd-assess.html">avd-assess</a><a href="family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Remediate and check<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-remediate.html">avd-remediate</a><a href="family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">3</span></summary><div class="side-links"><a href="family/avd-toolkit.html">avd-toolkit</a><a href="family/avd-swarm.html">avd-swarm</a><a href="family/avd-second-brain.html">avd-second-brain</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-landing-zone.html">avd-landing-zone</a><a href="family/avd-hcl.html">avd-hcl</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="security.html">Security review</a><a href="standards/index.html">Standards library</a><a href="docs/decisions/index.html">Decisions</a><a href="roadmap.html" aria-current="page">Roadmap</a><a href="docs/roadmap.html">Docs roadmap</a><a href="research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="docs/concepts.html">First principles</a><a href="design/index.html">Design system</a><a href="docs/graph.html">Graph</a><a href="story.html">Story</a><a href="releases.html">Release notes</a><a href="metrics.html">Metrics</a><a href="credits.html">Credits</a><a href="legal.html">Legal notice</a><a href="privacy.html">Privacy</a></div></details>
 </nav>
@@ -40,15 +40,15 @@
 <main id="main" class="roadmap">
 <p class="eyebrow">Roadmap</p>
 <h1>Backlog and status across the avd-ops project.</h1>
-<p class="lede">Where each of the 10 repositories stands today, what is in its backlog, and what is being built, explored and shipped. Direction, not a promise. No dates.</p>
-<p>Every board item below is a public GitHub issue approved with the <span class="mono">roadmap</span> and <span class="mono">accepted</span> labels, plus a <span class="mono">status:*</span> label. Snapshot as of <span class="mono">2026-11-09</span>.</p>
+<p class="lede">Where each of the 12 repositories stands today, what is in its backlog, and what is being built, explored and shipped. Direction, not a promise. No dates.</p>
+<p>Every board item below is a public GitHub issue approved with the <span class="mono">roadmap</span> and <span class="mono">accepted</span> labels, plus a <span class="mono">status:*</span> label. Snapshot as of <span class="mono">2026-12-31</span>.</p>
 
 <nav class="rm-jump" aria-label="Page sections">
-<a class="chip" href="#repos">Repo status &amp; backlog (10)</a>
-<a class="chip" href="#board">Feature board (6)</a>
+<a class="chip" href="#repos">Repo status &amp; backlog (12)</a>
+<a class="chip" href="#board">Feature board (3)</a>
 <a class="chip" href="#col-now">Now (2)</a>
-<a class="chip" href="#col-next">Next (2)</a>
-<a class="chip" href="#col-later">Later (1)</a>
+<a class="chip" href="#col-next">Next (0)</a>
+<a class="chip" href="#col-later">Later (0)</a>
 <a class="chip" href="#recently-done">Recently done (1)</a>
 </nav>
 
@@ -56,24 +56,30 @@
 <p>Maturity is separate from task progress: an in-progress item in a design-stage repo is still early design work. Select any repo with board items to filter the feature board below, or open its GitHub issues for the full backlog.</p>
 <div class="rm-layers">
 <section class="rm-layer" id="layer-assess">
-<div class="rm-layer-head"><h3>Assess and benchmark <span class="mono">(3)</span></h3><p>Discover any AVD estate, score against pinned standards, and measure live host performance.</p></div>
+<div class="rm-layer-head"><h3>Assess and benchmark <span class="mono">(4)</span></h3><p>Discover any AVD estate, score against pinned standards, and measure live host performance.</p></div>
 <div class="rm-repo-grid">
+<article class="card rm-repo-card" id="avd-inspect" data-layer="assess">
+<div class="rm-top"><a href="family/avd-inspect.html">avd-inspect</a> <span class="mark-badge m-proven">Proven</span><span class="rm-stage">Live / Proven (Active)</span></div>
+<p class="rm-status"><b>Status:</b> Standalone read-only PowerShell collector, deployment validator, /interrogate/ portal, and redacted C11 facts snapshot across Azure, Entra ID, Intune, Microsoft 365, and Power Platform (ADR 0084).</p>
+<p class="rm-backlog"><b>Backlog:</b> Expand -Cloud usgov parity (C26), generic any-estate drift baselines, and allowlisted ReadOnlyGuard coverage.</p>
+<p class="rm-links"><a href="https://github.com/avd-ops/avd-inspect/issues">Issues</a> &middot; <a href="https://avd-ops.app/interrogate/">Portal</a></p>
+</article>
 <article class="card rm-repo-card" id="avd-current-state" data-layer="assess">
-<div class="rm-top"><a href="family/avd-current-state.html">avd-current-state</a> <span class="mark-badge m-proven">Proven</span><span class="rm-stage">Live / Proven</span></div>
-<p class="rm-status"><b>Status:</b> Read-only PowerShell collector, validator, and redacted C11 facts snapshot across Azure, Entra ID, Intune, Microsoft 365, and Power Platform; any-estate expansion unblocked (decision 0053).</p>
-<p class="rm-backlog"><b>Backlog:</b> Remove remaining avdlz-* / vdpool- coupling, ship joinModel and signatures/vendors.json, generic drift baselines, and -Cloud usgov (C26).</p>
-<p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-current-state">1 next</button><a href="https://github.com/avd-ops/avd-current-state/issues">Issues</a> &middot; <a href="https://avd-ops.app/interrogate/">Portal</a></p>
+<div class="rm-top"><a href="family/avd-current-state.html">avd-current-state</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Archived (Read-Only) · Moved to avd-inspect (ADR 0084)</span></div>
+<p class="rm-status"><b>Status:</b> Archived read-only stub preserving historical pins and attestations; replaced by avd-ops/avd-inspect (ADR 0084).</p>
+<p class="rm-backlog"><b>Backlog:</b> Active collector, validator, and /interrogate/ work continues in avd-ops/avd-inspect.</p>
+<p class="rm-links"><a href="https://github.com/avd-ops/avd-current-state/issues">Issues</a> &middot; <a href="https://avd-ops.app/interrogate/">Portal</a></p>
 </article>
 <article class="card rm-repo-card" id="avd-assess" data-layer="assess">
-<div class="rm-top"><a href="family/avd-assess.html">avd-assess</a> <span class="mark-badge m-proven">Proven</span><span class="rm-stage">Live / Proven</span></div>
-<p class="rm-status"><b>Status:</b> Open AVD assessment methodology across Azure, Entra ID, Intune, Microsoft 365, and Power Platform, with pinned sources, C25/C26 contracts, and the first empirical C25 observational corpus record (bm-20261222-insights-observational-d2asv6.json).</p>
-<p class="rm-backlog"><b>Backlog:</b> Expand GCC High checks (C26), benchmark corpus coverage, and sovereign pin verification.</p>
-<p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-assess">1 next</button><a href="https://github.com/avd-ops/avd-assess/issues">Issues</a></p>
+<div class="rm-top"><a href="family/avd-assess.html">avd-assess</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Archived (Read-Only) · Consolidated into avd-toolkit/standards/ (ADR 0084)</span></div>
+<p class="rm-status"><b>Status:</b> Archived read-only stub preserving historical pins and attestations; standards, citation graph, and contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084).</p>
+<p class="rm-backlog"><b>Backlog:</b> Active standards, GCC High C26 checks, and C25 corpus work continues in avd-ops/avd-toolkit (standards/).</p>
+<p class="rm-links"><a href="https://github.com/avd-ops/avd-assess/issues">Issues</a></p>
 </article>
 <article class="card rm-repo-card" id="avd-benchmark" data-layer="assess">
-<div class="rm-top"><a href="family/avd-benchmark.html">avd-benchmark</a> <span class="mark-badge m-pre-beta">Pre-beta</span><span class="rm-stage">Active (Priority)</span></div>
-<p class="rm-status"><b>Status:</b> Correlated dual-ended v2 harness, C25 explorer, and contract-chained Azure/FederalAVD alignment across Commercial, US Gov, Secret, and Top Secret clouds (decisions 0041, 0052, 0053).</p>
-<p class="rm-backlog"><b>Backlog:</b> Fail-closed guard restricting fixture arrays to OfflineFixture, first live ExternalAttach measurement producing real empirical C25 corpus records, and N &gt;= 6 GPU vs. non-GPU trials.</p>
+<div class="rm-top"><a href="family/avd-benchmark.html">avd-benchmark</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Archived (Read-Only) · Consolidated into avd-toolkit/benchmark/ (ADR 0084)</span></div>
+<p class="rm-status"><b>Status:</b> Archived read-only stub preserving historical pins and attestations; dual-ended v2 harness, sandbox runner, and fleet kit moved to avd-ops/avd-toolkit (benchmark/, ADR 0084).</p>
+<p class="rm-backlog"><b>Backlog:</b> Active ExternalAttach C25 runs and Wave 1.5 guard cleanup continue in avd-ops/avd-toolkit (benchmark/).</p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-benchmark/issues">Issues</a> &middot; <a href="https://avd-ops.app/benchmark/">Portal</a></p>
 </article>
 </div>
@@ -82,9 +88,9 @@
 <div class="rm-layer-head"><h3>Remediate and check <span class="mono">(2)</span></h3><p>Deployment-agnostic remediation workflows and client-side network checks.</p></div>
 <div class="rm-repo-grid">
 <article class="card rm-repo-card" id="avd-remediate" data-layer="operate">
-<div class="rm-top"><a href="family/avd-remediate.html">avd-remediate</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Archived (Read-Only) · Folded into avd-swarm (ADR 0056)</span></div>
-<p class="rm-status"><b>Status:</b> Archived read-only; troubleshooting portal, C24 diagnostic probes, C35 fitness scoring, and playbooks folded into avd-swarm/remediate/ (ADR 0056).</p>
-<p class="rm-backlog"><b>Backlog:</b> Active C24 remediation and closed-loop triage work continues inside avd-swarm/remediate/ and AVD Workbench (ADR 0055).</p>
+<div class="rm-top"><a href="family/avd-remediate.html">avd-remediate</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Archived (Read-Only) · Consolidated into avd-toolkit/workbench/remediate/ (ADR 0056 &amp; ADR 0084)</span></div>
+<p class="rm-status"><b>Status:</b> Archived read-only; troubleshooting portal, C24 diagnostic probes, C35 fitness scoring, and playbooks live in avd-toolkit/workbench/remediate/.</p>
+<p class="rm-backlog"><b>Backlog:</b> Active C24 remediation and closed-loop triage work continues inside avd-toolkit/workbench/remediate/ and AVD Workbench.</p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-remediate/issues">Issues</a></p>
 </article>
 <article class="card rm-repo-card" id="avd-linecheck" data-layer="operate">
@@ -96,13 +102,19 @@
 </div>
 </section>
 <section class="rm-layer" id="layer-intelligence">
-<div class="rm-layer-head"><h3>Governed automation <span class="mono">(2)</span></h3><p>Organizational estate memory and human-gated automation on top.</p></div>
+<div class="rm-layer-head"><h3>Governed automation <span class="mono">(3)</span></h3><p>Organizational estate memory and human-gated automation on top.</p></div>
 <div class="rm-repo-grid">
+<article class="card rm-repo-card" id="avd-toolkit" data-layer="intelligence">
+<div class="rm-top"><a href="family/avd-toolkit.html">avd-toolkit</a> <span class="mark-badge m-proven">Proven</span><span class="rm-stage">Live / Proven (Active)</span></div>
+<p class="rm-status"><b>Status:</b> Unified toolkit monorepo holding standards/, deploy/ (ADR 0078), benchmark/ (dual-ended v2 harness &amp; sandbox runner), workbench/ (AVD Workbench &amp; L0-L3 gate), and portals/ with V2 component SemVer tags (ADR 0084).</p>
+<p class="rm-backlog"><b>Backlog:</b> Wave 2 MissionLZ prerequisite live proof, ExternalAttach C25 empirical corpus runs, and L0-L3 S2 kill-switch drill on a FederalAVD lab pool.</p>
+<p class="rm-links"><a href="https://github.com/avd-ops/avd-toolkit/issues">Issues</a> &middot; <a href="https://workbench.avd-ops.app/">Portal</a></p>
+</article>
 <article class="card rm-repo-card" id="avd-swarm" data-layer="intelligence">
-<div class="rm-top"><a href="family/avd-swarm.html">avd-swarm</a> <span class="mark-badge m-pre-beta">Pre-beta</span><span class="rm-stage">Active (Thin Loop)</span></div>
-<p class="rm-status"><b>Status:</b> Unparked (decision 0053): governance gate, independent observer, kill switch, Desktop DevOps agents, AVD Workbench (buddy/, ADR 0055), and folded remediate/ (ADR 0056).</p>
-<p class="rm-backlog"><b>Backlog:</b> Implement thesis.md section 5 L0-L3 oversight rubric in gate/avd_gate/policy.py, deliver AVD Workbench Phases 1-4, and execute one live S2 write, auto-revert, and kill-switch drill on a FederalAVD lab pool.</p>
-<p class="rm-links"><a href="https://github.com/avd-ops/avd-swarm/issues">Issues</a> &middot; <a href="https://avd-ops.app/workbench/">Portal</a></p>
+<div class="rm-top"><a href="family/avd-swarm.html">avd-swarm</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Archived (Read-Only) · Consolidated into avd-toolkit/workbench/ (ADR 0084)</span></div>
+<p class="rm-status"><b>Status:</b> Archived read-only stub preserving historical references; governance gate, observer, kill switch, and AVD Workbench moved to avd-ops/avd-toolkit (workbench/, ADR 0084).</p>
+<p class="rm-backlog"><b>Backlog:</b> Active L0-L3 oversight rubric and AVD Workbench work continues in avd-ops/avd-toolkit (workbench/).</p>
+<p class="rm-links"><a href="https://github.com/avd-ops/avd-swarm/issues">Issues</a> &middot; <a href="https://workbench.avd-ops.app/">Portal</a></p>
 </article>
 <article class="card rm-repo-card" id="avd-second-brain" data-layer="intelligence">
 <div class="rm-top"><a href="family/avd-second-brain.html">avd-second-brain</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Archived (Read-Only) · Folded into avd-ops (ADR 0056)</span></div>
@@ -116,10 +128,10 @@
 <div class="rm-layer-head"><h3>Deployer overlays (maintenance) <span class="mono">(2)</span></h3><p>Optional non-Azure control-plane overlays alongside Azure/FederalAVD or your existing IaC.</p></div>
 <div class="rm-repo-grid">
 <article class="card rm-repo-card" id="avd-landing-zone" data-layer="build">
-<div class="rm-top"><a href="family/avd-landing-zone.html">avd-landing-zone</a> <span class="mark-badge m-proven">Proven</span><span class="rm-stage">Active (Front Door · ADR 0078)</span></div>
-<p class="rm-status"><b>Status:</b> AI-assisted AVD and Windows 365 landing-zone orchestration front door composing pinned Azure/missionlz, Azure/FederalAVD, and non-Azure planes/ overlays via contracts (ADR 0078). Legacy root bicep/ and site/portal/ stay frozen pending Wave 1 cleanup.</p>
-<p class="rm-backlog"><b>Backlog:</b> Wave 1 cleanup (remove frozen root bicep/ and site/portal/), Wave 2 MissionLZ prerequisite gate and CLI harness consolidation, and Win365 Cloud PC / planes/ orchestration.</p>
-<p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-landing-zone">1 later</button><a href="https://github.com/avd-ops/avd-landing-zone/issues">Issues</a> &middot; <a href="https://avd-ops.app/workbench/deploy/">Portal</a></p>
+<div class="rm-top"><a href="family/avd-landing-zone.html">avd-landing-zone</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Archived (Read-Only) · Consolidated into avd-toolkit/deploy/ (ADR 0084)</span></div>
+<p class="rm-status"><b>Status:</b> Archived read-only stub preserving historical pins and references; AI-assisted AVD and Windows 365 front door moved to avd-ops/avd-toolkit (deploy/, ADR 0078 &amp; ADR 0084).</p>
+<p class="rm-backlog"><b>Backlog:</b> Active deploy/ front-door, planes/ overlays, and Win365 orchestration work continues in avd-ops/avd-toolkit (deploy/).</p>
+<p class="rm-links"><a href="https://github.com/avd-ops/avd-landing-zone/issues">Issues</a> &middot; <a href="https://avd-ops.app/deploy/">Portal</a></p>
 </article>
 <article class="card rm-repo-card" id="avd-hcl" data-layer="build">
 <div class="rm-top"><a href="family/avd-hcl.html">avd-hcl</a> <span class="mark-badge m-parked">Parked</span><span class="rm-stage">Retired (Read-Only)</span></div>
@@ -134,9 +146,9 @@
 <div class="rm-repo-grid">
 <article class="card rm-repo-card" id="avd-ops" data-layer="front-door">
 <div class="rm-top"><a href="index.html">avd-ops</a> <span class="mark-badge m-pre-beta">Pre-beta</span><span class="rm-stage">Active</span></div>
-<p class="rm-status"><b>Status:</b> Front-door site (avd-ops.dev), standards library, security review, architecture diagrams, and onboarding docs.</p>
+<p class="rm-status"><b>Status:</b> Front-door site (avd-ops.dev), standards library, security review, Cloudflare app-router worker, architecture diagrams, and onboarding docs.</p>
 <p class="rm-backlog"><b>Backlog:</b> Automated issue-board sync, operator walkthroughs, and cross-repo roadmap coverage.</p>
-<p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-ops">2 now · 1 done</button><a href="https://github.com/avd-ops/avd-ops/issues">Issues</a> &middot; <a href="https://avd-ops.app/workbench/deploy/">Portal</a></p>
+<p class="rm-links"><button class="chip rm-filter-repo" type="button" data-filter-repo="avd-ops">2 now · 1 done</button><a href="https://github.com/avd-ops/avd-ops/issues">Issues</a> &middot; <a href="https://avd-ops.app/deploy/">Portal</a></p>
 </article>
 </div>
 </section>
@@ -189,36 +201,17 @@
 </div>
 </section>
 <section class="rm-col" id="col-next">
-<h2>Next <span class="mono rm-col-count" data-total="2">(2)</span></h2>
+<h2>Next <span class="mono rm-col-count" data-total="0">(0)</span></h2>
 <p class="rm-sub">Planned: decided and designed, not started yet.</p>
 <div class="rm-list">
-<article class="card rm-card" id="item-avd-assess-61" data-repo="avd-assess" data-layer="assess" data-theme="foundation">
-<div class="rm-top"><a href="family/avd-assess.html">avd-assess</a> <span class="mark-badge m-proven">Proven</span> <span class="status s-planned">Planned</span></div>
-<h3><a href="https://github.com/avd-ops/avd-assess/issues/61">Handoff: Azure US Government &amp; Microsoft 365 GCC High (usgov) - Phase 2</a></h3>
-<p>Add contract C26 (avd-cloud-environments/v1), sovereign pins, and GCC High checks to avd-assess.</p>
-
-<p class="rm-foot"><span class="chip">Measurement, standards &amp; benchmarks</span> <a class="mono" href="https://github.com/avd-ops/avd-assess/issues/61">avd-assess#61</a> &middot; updated 2026-11-08</p>
-</article>
-<article class="card rm-card" id="item-avd-current-state-67" data-repo="avd-current-state" data-layer="assess" data-theme="foundation">
-<div class="rm-top"><a href="family/avd-current-state.html">avd-current-state</a> <span class="mark-badge m-proven">Proven</span> <span class="status s-planned">Planned</span></div>
-<h3><a href="https://github.com/avd-ops/avd-current-state/issues/67">Handoff: Azure US Government &amp; Microsoft 365 GCC High (usgov) - Phase 3</a></h3>
-<p>Add -Cloud usgov support to the current-state collector, validator and assessment portal.</p>
-
-<p class="rm-foot"><span class="chip">Measurement, standards &amp; benchmarks</span> <a class="mono" href="https://github.com/avd-ops/avd-current-state/issues/67">avd-current-state#67</a> &middot; updated 2026-11-08</p>
-</article>
+<p class="rm-empty">Nothing in this column right now.</p>
 </div>
 </section>
 <section class="rm-col" id="col-later">
-<h2>Later <span class="mono rm-col-count" data-total="1">(1)</span></h2>
+<h2>Later <span class="mono rm-col-count" data-total="0">(0)</span></h2>
 <p class="rm-sub">Exploring: looking at the question and prior art before deciding.</p>
 <div class="rm-list">
-<article class="card rm-card" id="item-avd-landing-zone-131" data-repo="avd-landing-zone" data-layer="build" data-theme="control-planes">
-<div class="rm-top"><a href="family/avd-landing-zone.html">avd-landing-zone</a> <span class="mark-badge m-proven">Proven</span> <span class="status s-exploring">Exploring</span></div>
-<h3><a href="https://github.com/avd-ops/avd-landing-zone/issues/131">Handoff: Azure US Government &amp; Microsoft 365 GCC High (usgov) - Phase 4</a></h3>
-<p>Orchestrate Azure US Government and GCC High deployments across Azure, Entra ID, Intune, Microsoft 365, and Power Platform.</p>
-
-<p class="rm-foot"><span class="chip">Deployer overlays &amp; sovereign parity</span> <a class="mono" href="https://github.com/avd-ops/avd-landing-zone/issues/131">avd-landing-zone#131</a> &middot; updated 2026-11-08</p>
-</article>
+<p class="rm-empty">Nothing in this column right now.</p>
 </div>
 </section>
 </div>
@@ -229,7 +222,7 @@
 <article class="card rm-card" id="item-avd-ops-52" data-repo="avd-ops" data-layer="front-door" data-theme="front-door">
 <div class="rm-top"><a href="index.html">avd-ops</a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="status s-done">Done</span></div>
 <h3><a href="https://github.com/avd-ops/avd-ops/issues/52">Standards library on avd-ops.dev</a></h3>
-<p>Render avd-assess methods, claims and sources like a paper with numbered citations and dispute links.</p>
+<p>Render standards methods, claims and sources like a paper with numbered citations and dispute links.</p>
 <p class="rm-meta">Built, not yet proven in a real run.</p>
 <p class="rm-foot"><span class="chip">Front door</span> <a class="mono" href="https://github.com/avd-ops/avd-ops/issues/52">avd-ops#52</a> &middot; closed 2026-10-25 &middot; <a href="https://github.com/avd-ops/avd-ops/pull/55">Shipped PR</a></p>
 </article>
@@ -256,7 +249,7 @@
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="docs/repos/index.html">Browse all 10 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="docs/repos/index.html">Browse all 12 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="legal.html">Legal notice &amp; trademarks</a><a href="privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

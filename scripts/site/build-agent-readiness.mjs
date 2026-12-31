@@ -20,11 +20,23 @@ import { DEFAULT_APP_ORIGIN, getSiteOrigins } from './origin.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const SITE = join(root, 'site');
 
-const resolveAppUrl = (url, appOrigin) => (
-  typeof url === 'string' && url.startsWith(DEFAULT_APP_ORIGIN) && appOrigin !== DEFAULT_APP_ORIGIN
-    ? `${appOrigin}${url.slice(DEFAULT_APP_ORIGIN.length)}`
-    : url
-);
+const WORKBENCH_APP_ORIGIN = 'https://workbench.avd-ops.app';
+
+const resolveAppUrl = (url, appOrigin) => {
+  if (typeof url !== 'string' || appOrigin === DEFAULT_APP_ORIGIN) return url;
+  try {
+    const parsed = new URL(url);
+    if (parsed.origin === WORKBENCH_APP_ORIGIN) {
+      return `${appOrigin}/workbench${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+    if (parsed.origin === DEFAULT_APP_ORIGIN) {
+      return `${appOrigin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    return url;
+  }
+  return url;
+};
 
 const AI_SEARCH_BOTS = [
   'OAI-SearchBot',
@@ -129,10 +141,10 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 ## Interactive demos (static Contoso sample data)
 
 - [Demo hub](${appOrigin}/) — zero sign-in, zero backend storage, zero Azure spend
-- [AVD Workbench](${appOrigin}/workbench/)
-  - [Deploy stepper (Zone A)](${appOrigin}/workbench/deploy/)
-  - [Assessment portal (Zone A)](${appOrigin}/workbench/assess/)
-  - [Estate status dashboard (Zone A)](${appOrigin}/workbench/status/)
+- [AVD Workbench](${resolveAppUrl('https://workbench.avd-ops.app/', appOrigin)})
+- [Deploy stepper (Zone A)](${appOrigin}/deploy/)
+- [Assessment portal (Zone A)](${appOrigin}/assess/)
+- [Estate status dashboard (Zone A)](${appOrigin}/status/)
 - [Design interrogation](${appOrigin}/interrogate/)
 - [Benchmark explorer](${appOrigin}/benchmark/)
 - [Client network check](${appOrigin}/linecheck/)
@@ -204,11 +216,11 @@ ${renderSkillSafetySection()}
 
 ## Recommended sequence
 
-1. **Read-only discovery (\`avd-current-state\`):** Collect redacted \`C11\` estate facts across Entra, Intune, M365, Azure, and Power Platform.
-2. **Standards assessment (\`avd-assess\`):** Compare facts against pinned, versioned standards and shared contracts (\`C11\`, \`C21\`, \`C25\`, \`C26\`, \`C34\`).
-3. **Empirical validation (\`avd-benchmark\`):** Run offline or lab benchmarks and validate \`C25\` evidence before sizing changes.
+1. **Read-only discovery (\`avd-inspect\`):** Collect redacted \`C11\` estate facts across Entra, Intune, M365, Azure, and Power Platform.
+2. **Standards assessment (\`avd-toolkit/standards/\`):** Compare facts against pinned, versioned standards and shared contracts (\`C11\`, \`C21\`, \`C25\`, \`C26\`, \`C34\`).
+3. **Empirical validation (\`avd-toolkit/benchmark/\`):** Run offline or lab benchmarks and validate \`C25\` evidence before sizing changes.
 4. **Client network check (\`/linecheck/\`):** Test user reachability, RTT, jitter, and download throughput in the browser at \`${appOrigin}/linecheck/\` with zero sign-in (folded from archived \`avd-linecheck\` per Decision 0056).
-5. **Human-gated remediation (\`avd-swarm\`):** Review plans via \`avd-swarm\` (\`remediate/\` playbooks and \`avd-swarm-mcp\`, folded per Decision 0056) before any state change; use \`Azure/FederalAVD\` or existing IaC as the deployer.
+5. **Human-gated remediation (\`avd-toolkit/workbench/\`):** Review plans via \`avd-toolkit\` (\`workbench/\` playbooks and \`avd-swarm-mcp\`, consolidated per Decision 0084) before any state change; use \`Azure/FederalAVD\` or existing IaC as the deployer.
 
 ## References
 
@@ -223,25 +235,25 @@ ${renderSkillSafetySection()}
 function renderAssessEstateSkillMd({ siteOrigin, appOrigin }) {
   return `---
 name: avd-assess-estate
-description: Collect read-only C11 estate facts and evaluate C21 AVD posture assessments using avd-current-state, avd-assess, and scoped read-only Azure MCP tools.
+description: Collect read-only C11 estate facts and evaluate C21 AVD posture assessments using avd-inspect, avd-toolkit/standards, and scoped read-only Azure MCP tools.
 ---
 
 # Assess an AVD Estate (Read-Only)
 
-Use this skill when helping an operator collect redacted \`C11\` facts, validate an estate against \`avd-assess\` \`C21\` standards, or inspect read-only Virtual Desktop posture.
+Use this skill when helping an operator collect redacted \`C11\` facts, validate an estate against \`avd-toolkit\` \`C21\` standards, or inspect read-only Virtual Desktop posture.
 
 ${renderSkillSafetySection()}
 
 ## Workflow
 
-1. **Collect redacted \`C11\` facts (\`avd-current-state\`):** Run the read-only PowerShell collector in a lab subscription or inspect the static Contoso sample demo at \`${appOrigin}/workbench/assess/\`.
-2. **Validate \`C21\` assessment posture (\`avd-assess\`):** Check findings, pillar coverage, \`inputProvenance\` (\`observed\` vs \`declared-confirmed\` vs \`declared-prior\` vs \`mixed\`), and drift against pinned standards.
+1. **Collect redacted \`C11\` facts (\`avd-inspect\`):** Run the read-only PowerShell collector in a lab subscription or inspect the static Contoso sample demo at \`${appOrigin}/assess/\`.
+2. **Validate \`C21\` assessment posture (\`avd-toolkit/standards/\`):** Check findings, pillar coverage, \`inputProvenance\` (\`observed\` vs \`declared-confirmed\` vs \`declared-prior\` vs \`mixed\`), and drift against pinned standards.
 3. **Optional desktop \`azure-mcp\` companion (read-only):** When using a local MCP client with \`npx -y @azure/mcp@4.0.0-beta.14 --mode all --read-only --namespace virtualdesktop\`, verify queries stay read-only and **remember that Azure \`Reader\` still returns real tenant resource metadata into the connected model context**.
 
 ## References
 
-- [avd-current-state guide](${siteOrigin}/docs/repos/avd-current-state.md)
-- [avd-assess guide](${siteOrigin}/docs/repos/avd-assess.md)
+- [avd-inspect guide](${siteOrigin}/docs/repos/avd-inspect.md)
+- [avd-toolkit guide](${siteOrigin}/docs/repos/avd-toolkit.md)
 - [Lab walkthrough](${siteOrigin}/docs/getting-started/lab-walkthrough.md)
 - [Near-zero security validation](${siteOrigin}/docs/getting-started/near-zero-security-validation.md)
 `;
@@ -277,7 +289,7 @@ ${renderSkillSafetySection()}
 function renderDeployFederalAvdSkillMd({ siteOrigin, appOrigin }) {
   return `---
 name: avd-deploy-federalavd
-description: Prepare and verify pinned Azure/FederalAVD lab deployments using the /workbench/deploy/ paste-back stepper, PowerShell CLI harness, written cost estimates, and ordered teardown.
+description: Prepare and verify pinned Azure/FederalAVD lab deployments using the /deploy/ paste-back stepper, PowerShell CLI harness, written cost estimates, and ordered teardown.
 ---
 
 # Deploy via Azure/FederalAVD Harness
@@ -288,7 +300,7 @@ ${renderSkillSafetySection()}
 
 ## Deployment & teardown guardrails
 
-1. **Generate and validate config:** Use the static zero-egress stepper at \`${appOrigin}/workbench/deploy/\` or the PowerShell 7+ CLI harness \`scripts/deploy/Invoke-FederalAvdDeploy.ps1\` (\`-ConfigFile\`, \`-FederalAvdPath\`, \`-OutputPath\`, \`-NowUtc\`). Keep \`isLab = true\` by default.
+1. **Generate and validate config:** Use the static zero-egress stepper at \`${appOrigin}/deploy/\` or the PowerShell 7+ CLI harness \`scripts/deploy/Invoke-FederalAvdDeploy.ps1\` (\`-ConfigFile\`, \`-FederalAvdPath\`, \`-OutputPath\`, \`-NowUtc\`). Keep \`isLab = true\` by default.
 2. **Enforce commit pin & spend gate:** Verify \`Azure/FederalAVD\` matches the pinned 40-character commit SHA and require an explicit written cost estimate (\`written-cost-estimate/v2\`) plus owner \`-GoBatchRef "go batch <id> $<amount>"\` before any deployment mutation.
 3. **Confine outputs & help parity:** Write checkpoints outside git working trees via hardened directories, and verify any PowerShell entry-point edits with \`scripts/ops/Check-PsHelpParity.ps1\`.
 4. **Order teardown cleanly:** Run \`-Teardown\` in dry-run first; supply \`-Execute\` and \`-DiscardLastCopy\` only when intentionally deleting lab evidence/logs after backup verification.
@@ -297,7 +309,7 @@ ${renderSkillSafetySection()}
 
 - [Decision 0064: Azure/FederalAVD paste-back deploy stepper](${siteOrigin}/docs/decisions/0064-federalavd-paste-back-deploy-stepper.md)
 - [Decision 0051: FederalAVD alignment chaining and universal documentation](${siteOrigin}/docs/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md)
-- [Deploy stepper (AVD Workbench Zone A)](${appOrigin}/workbench/deploy/)
+- [Deploy stepper (Zone A)](${appOrigin}/deploy/)
 `;
 }
 
@@ -417,14 +429,14 @@ function buildFiles() {
       content: renderLabWorkflowSkillMd({ siteOrigin, appOrigin }),
       representativeQueries: [
         'what is the safe read-only-first sequence for testing avd-ops in a lab',
-        'how do avd-current-state, avd-assess, avd-benchmark, and avd-swarm fit together',
+        'how do avd-inspect and avd-toolkit fit together across discovery, standards, benchmark, and workbench',
         'what guardrails govern lab spend and remediation in avd-ops',
       ],
     },
     {
       name: 'avd-assess-estate',
       displayName: 'avd-ops Read-Only Estate Assessment Skill',
-      description: 'Collect read-only C11 estate facts and evaluate C21 AVD posture assessments using avd-current-state, avd-assess, and scoped read-only Azure MCP tools.',
+      description: 'Collect read-only C11 estate facts and evaluate C21 AVD posture assessments using avd-inspect, avd-toolkit/standards, and scoped read-only Azure MCP tools.',
       url: '/.well-known/agent-skills/avd-assess-estate/SKILL.md',
       content: renderAssessEstateSkillMd({ siteOrigin, appOrigin }),
       representativeQueries: [

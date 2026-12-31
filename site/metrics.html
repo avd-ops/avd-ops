@@ -22,7 +22,7 @@
 <!-- shell:top -->
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><div class="bar-in"><a class="brand" href="index.html"><img class="mark" src="assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="index.html" aria-current="true">Docs</a><a href="https://avd-ops.app/workbench/">Workbench</a><a href="https://avd-ops.app/interrogate/">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="blog/index.html">Blog</a></nav>
+<nav class="switcher" aria-label="avd-ops tools"><a href="index.html" aria-current="true">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/interrogate/">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="blog/index.html">Blog</a></nav>
 <details class="notice"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
 <div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
 <li>Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first.</li>
@@ -32,7 +32,7 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="index.html">Get started</a><a href="architecture.html">Architecture</a><a href="blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">10</span></summary><div class="side-links"><a href="docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">3</span></summary><div class="side-links"><a href="family/avd-current-state.html">avd-current-state</a><a href="family/avd-assess.html">avd-assess</a><a href="family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Remediate and check<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-remediate.html">avd-remediate</a><a href="family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-swarm.html">avd-swarm</a><a href="family/avd-second-brain.html">avd-second-brain</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-landing-zone.html">avd-landing-zone</a><a href="family/avd-hcl.html">avd-hcl</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">12</span></summary><div class="side-links"><a href="docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="family/avd-inspect.html">avd-inspect</a><a href="family/avd-current-state.html">avd-current-state</a><a href="family/avd-assess.html">avd-assess</a><a href="family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Remediate and check<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-remediate.html">avd-remediate</a><a href="family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">3</span></summary><div class="side-links"><a href="family/avd-toolkit.html">avd-toolkit</a><a href="family/avd-swarm.html">avd-swarm</a><a href="family/avd-second-brain.html">avd-second-brain</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-landing-zone.html">avd-landing-zone</a><a href="family/avd-hcl.html">avd-hcl</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="security.html">Security review</a><a href="standards/index.html">Standards library</a><a href="docs/decisions/index.html">Decisions</a><a href="roadmap.html">Roadmap</a><a href="docs/roadmap.html">Docs roadmap</a><a href="research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="docs/concepts.html">First principles</a><a href="design/index.html">Design system</a><a href="docs/graph.html">Graph</a><a href="story.html">Story</a><a href="releases.html">Release notes</a><a href="metrics.html" aria-current="page">Metrics</a><a href="credits.html">Credits</a><a href="legal.html">Legal notice</a><a href="privacy.html">Privacy</a></div></details>
 </nav>
@@ -40,7 +40,7 @@
 <main id="main" class="roadmap">
 <p class="eyebrow">Activity &amp; leaderboard</p>
 <h1>Platform activity and repo leaderboard.</h1>
-<p class="lede" data-metrics-lede>Live 30-day engineering velocity, release cadence, and CI health across all 19 public repositories in <code>repos.json</code> (snapshot as of 2026-11-20).</p>
+<p class="lede" data-metrics-lede>Live 30-day engineering velocity, release cadence, and CI health across all 3 public repositories in <code>repos.json</code> (snapshot as of 2026-12-31).</p>
 <div class="actions" data-metrics-live>
 <button class="cta ghost" type="button" id="metrics-refresh">Refresh live GitHub stats</button>
 <span class="rm-meta" id="metrics-status" aria-live="polite">Showing the committed snapshot from <code>data/metrics.json</code>.</span>
@@ -49,34 +49,34 @@
 <section aria-labelledby="metrics-kpi-heading">
 <h2 id="metrics-kpi-heading">Platform scoreboard</h2>
 <div class="mx-kpis" data-metrics-kpis>
-<article class="card rm-mat-card"><span class="rm-role">Platform XP (30d)</span><b>10001 XP</b></article>
-<article class="card rm-mat-card"><span class="rm-role">Merged PRs (30d)</span><b>689</b></article>
-<article class="card rm-mat-card"><span class="rm-role">Commits (30d)</span><b>843</b></article>
-<article class="card rm-mat-card"><span class="rm-role">Published Releases</span><b>21</b></article>
-<article class="card rm-mat-card"><span class="rm-role">Green CI Rate</span><b>95% (18/19)</b></article>
-<article class="card rm-mat-card"><span class="rm-role">Active Repos (7d)</span><b>19 of 19</b></article>
+<article class="card rm-mat-card"><span class="rm-role">Platform XP (30d)</span><b>5854 XP</b></article>
+<article class="card rm-mat-card"><span class="rm-role">Merged PRs (30d)</span><b>349</b></article>
+<article class="card rm-mat-card"><span class="rm-role">Commits (30d)</span><b>1082</b></article>
+<article class="card rm-mat-card"><span class="rm-role">Published Releases</span><b>4</b></article>
+<article class="card rm-mat-card"><span class="rm-role">Green CI Rate</span><b>67% (2/3)</b></article>
+<article class="card rm-mat-card"><span class="rm-role">Active Repos (7d)</span><b>3 of 3</b></article>
 </div>
 </section>
 <section aria-labelledby="metrics-podium-heading">
 <h2 id="metrics-podium-heading">Top 3 repositories (30-day XP)</h2>
 <div class="mx-podium" data-metrics-podium>
 <article class="card rm-card mx-podium-card">
-<div class="rm-top"><span class="mx-rank">#1</span> <span class="chip mono">1275 XP</span> <span class="chip mx-ci-pass">CI passing</span></div>
+<div class="rm-top"><span class="mx-rank">#1</span> <span class="chip mono">4480 XP</span> <span class="chip mx-ci-pass">CI passing</span></div>
 <h3><a class="mono" href="index.html">avd-ops</a></h3>
-<p class="rm-meta">100 merged PRs &middot; 100 commits &middot; 1 release</p>
+<p class="rm-meta">349 merged PRs &middot; 420 commits &middot; 4 releases</p>
 <div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span></div>
 </article>
 <article class="card rm-card mx-podium-card">
-<div class="rm-top"><span class="mx-rank">#2</span> <span class="chip mono">1265 XP</span> <span class="chip mx-ci-pass">CI passing</span></div>
-<h3><a class="mono" href="family/avd-second-brain.html">avd-second-brain</a></h3>
-<p class="rm-meta">99 merged PRs &middot; 100 commits &middot; 1 release</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span></div>
+<div class="rm-top"><span class="mx-rank">#2</span> <span class="chip mono">1022 XP</span> <span class="chip mx-ci-fail">CI failing</span></div>
+<h3><a class="mono" href="family/avd-toolkit.html">avd-toolkit</a></h3>
+<p class="rm-meta">0 merged PRs &middot; 511 commits &middot; 0 releases</p>
+<div class="rm-top"><span class="chip">Proven</span></div>
 </article>
 <article class="card rm-card mx-podium-card">
-<div class="rm-top"><span class="mx-rank">#3</span> <span class="chip mono">1265 XP</span> <span class="chip mx-ci-pass">CI passing</span></div>
-<h3><a class="mono" href="family/avd-swarm.html">avd-swarm</a></h3>
-<p class="rm-meta">99 merged PRs &middot; 100 commits &middot; 1 release</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <span class="chip">Zero Backlog</span></div>
+<div class="rm-top"><span class="mx-rank">#3</span> <span class="chip mono">352 XP</span> <span class="chip mx-ci-pass">CI passing</span></div>
+<h3><a class="mono" href="family/avd-inspect.html">avd-inspect</a></h3>
+<p class="rm-meta">0 merged PRs &middot; 151 commits &middot; 0 releases</p>
+<div class="rm-top"><span class="chip">Proven</span> <span class="chip">Green CI</span></div>
 </article>
 </div>
 </section>
@@ -84,34 +84,19 @@
 <h2 id="metrics-layers-heading">Layer standings</h2>
 <div class="rm-repo-grid" data-metrics-layers>
 <article class="card rm-repo-card">
-<div class="rm-top"><span class="mx-rank">#1</span> <strong>Assess and benchmark</strong> <span class="chip mono">2691 XP</span></div>
-<progress max="2691" value="2691"></progress>
-<p class="rm-meta">5 repos &middot; 173 PRs &middot; 243 commits &middot; 9 releases</p>
+<div class="rm-top"><span class="mx-rank">#1</span> <strong>Front door</strong> <span class="chip mono">4480 XP</span></div>
+<progress max="4480" value="4480"></progress>
+<p class="rm-meta">1 repo &middot; 349 PRs &middot; 420 commits &middot; 4 releases</p>
 </article>
 <article class="card rm-repo-card">
-<div class="rm-top"><span class="mx-rank">#2</span> <strong>Governed automation</strong> <span class="chip mono">2530 XP</span></div>
-<progress max="2691" value="2530"></progress>
-<p class="rm-meta">2 repos &middot; 198 PRs &middot; 200 commits &middot; 2 releases</p>
+<div class="rm-top"><span class="mx-rank">#2</span> <strong>Governed automation</strong> <span class="chip mono">1022 XP</span></div>
+<progress max="4480" value="1022"></progress>
+<p class="rm-meta">1 repo &middot; 0 PRs &middot; 511 commits &middot; 0 releases</p>
 </article>
 <article class="card rm-repo-card">
-<div class="rm-top"><span class="mx-rank">#3</span> <strong>Deployer overlays (maintenance)</strong> <span class="chip mono">1536 XP</span></div>
-<progress max="2691" value="1536"></progress>
-<p class="rm-meta">2 repos &middot; 111 PRs &middot; 138 commits &middot; 2 releases</p>
-</article>
-<article class="card rm-repo-card">
-<div class="rm-top"><span class="mx-rank">#4</span> <strong>control</strong> <span class="chip mono">1381 XP</span></div>
-<progress max="2691" value="1381"></progress>
-<p class="rm-meta">7 repos &middot; 73 PRs &middot; 113 commits &middot; 5 releases</p>
-</article>
-<article class="card rm-repo-card">
-<div class="rm-top"><span class="mx-rank">#5</span> <strong>Front door</strong> <span class="chip mono">1275 XP</span></div>
-<progress max="2691" value="1275"></progress>
-<p class="rm-meta">1 repo &middot; 100 PRs &middot; 100 commits &middot; 1 releases</p>
-</article>
-<article class="card rm-repo-card">
-<div class="rm-top"><span class="mx-rank">#6</span> <strong>Remediate and check</strong> <span class="chip mono">588 XP</span></div>
-<progress max="2691" value="588"></progress>
-<p class="rm-meta">2 repos &middot; 34 PRs &middot; 49 commits &middot; 2 releases</p>
+<div class="rm-top"><span class="mx-rank">#3</span> <strong>Assess and benchmark</strong> <span class="chip mono">352 XP</span></div>
+<progress max="4480" value="352"></progress>
+<p class="rm-meta">1 repo &middot; 0 PRs &middot; 151 commits &middot; 0 releases</p>
 </article>
 </div>
 </section>
@@ -128,11 +113,8 @@
 <span class="rm-filter-label">Layer</span>
 <button class="chip rm-chip-btn" type="button" data-filter-layer="all" aria-pressed="true">All layers</button>
 <button class="chip rm-chip-btn" type="button" data-filter-layer="assess" aria-pressed="false">Assess and benchmark</button>
-<button class="chip rm-chip-btn" type="button" data-filter-layer="build" aria-pressed="false">Deployer overlays (maintenance)</button>
-<button class="chip rm-chip-btn" type="button" data-filter-layer="control" aria-pressed="false">control</button>
 <button class="chip rm-chip-btn" type="button" data-filter-layer="front-door" aria-pressed="false">Front door</button>
 <button class="chip rm-chip-btn" type="button" data-filter-layer="intelligence" aria-pressed="false">Governed automation</button>
-<button class="chip rm-chip-btn" type="button" data-filter-layer="operate" aria-pressed="false">Remediate and check</button>
 </div>
 <div class="rm-filter-row" role="group" aria-label="Filter by maturity">
 <span class="rm-filter-label">Maturity</span>
@@ -155,100 +137,20 @@
 </div>
 </div>
 <div class="rm-list" data-metrics-list>
-<article class="card rm-card" data-metrics-card data-layer="front-door" data-maturity="pre-beta" data-score="1275" data-prs="100" data-commits="100" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#1</span> <a class="mono" href="index.html"><strong>avd-ops</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">Front door</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">1275 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 100 merged PRs (80 in 7d) &middot; 100 commits &middot; 1 published release (Latest: <code>pe-v1.0.0</code>) &middot; 3 open issues</p>
+<article class="card rm-card" data-metrics-card data-layer="front-door" data-maturity="pre-beta" data-score="4480" data-prs="349" data-commits="420" data-releases="4">
+<div class="rm-top"><span class="mx-rank">#1</span> <a class="mono" href="index.html"><strong>avd-ops</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">Front door</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">4480 XP</span></div>
+<p class="rm-meta"><strong>30d:</strong> 349 merged PRs (177 in 7d) &middot; 420 commits &middot; 4 published releases (Latest: <code>platform-v2026.12.1</code>) &middot; 4 open issues</p>
 <div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-ops">GitHub</a></div>
 </article>
-<article class="card rm-card" data-metrics-card data-layer="intelligence" data-maturity="pre-beta" data-score="1265" data-prs="99" data-commits="100" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#2</span> <a class="mono" href="family/avd-second-brain.html"><strong>avd-second-brain</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">Governed automation</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">1265 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 99 merged PRs (23 in 7d) &middot; 100 commits &middot; 1 published release (Latest: <code>v0.1.0</code>) &middot; 8 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-second-brain">GitHub</a></div>
+<article class="card rm-card" data-metrics-card data-layer="intelligence" data-maturity="proven" data-score="1022" data-prs="0" data-commits="511" data-releases="0">
+<div class="rm-top"><span class="mx-rank">#2</span> <a class="mono" href="family/avd-toolkit.html"><strong>avd-toolkit</strong></a> <span class="mark-badge m-proven">Proven</span> <span class="chip">Governed automation</span> <span class="chip mx-ci-fail">CI failing</span> <span class="chip mono">1022 XP</span></div>
+<p class="rm-meta"><strong>30d:</strong> 0 merged PRs (0 in 7d) &middot; 511 commits &middot; 0 published releases (No release yet) &middot; 13 open issues</p>
+<div class="rm-top"><span class="chip">Proven</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-toolkit">GitHub</a></div>
 </article>
-<article class="card rm-card" data-metrics-card data-layer="intelligence" data-maturity="design" data-score="1265" data-prs="99" data-commits="100" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#3</span> <a class="mono" href="family/avd-swarm.html"><strong>avd-swarm</strong></a> <span class="mark-badge m-design">Design</span> <span class="chip">Governed automation</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">1265 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 99 merged PRs (57 in 7d) &middot; 100 commits &middot; 1 published release (Latest: <code>v0.1.0</code>) &middot; 0 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <span class="chip">Zero Backlog</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-swarm">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="build" data-maturity="proven" data-score="1125" data-prs="85" data-commits="100" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#4</span> <a class="mono" href="family/avd-landing-zone.html"><strong>avd-landing-zone</strong></a> <span class="mark-badge m-proven">Proven</span> <span class="chip">Deployer overlays (maintenance)</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">1125 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 85 merged PRs (38 in 7d) &middot; 100 commits &middot; 1 published release (Latest: <code>v1.0.0</code>) &middot; 3 open issues</p>
-<div class="rm-top"><span class="chip">Proven</span> <span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-landing-zone">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="assess" data-maturity="pre-beta" data-score="1090" data-prs="69" data-commits="100" data-releases="6">
-<div class="rm-top"><span class="mx-rank">#5</span> <a class="mono" href="family/avd-assess.html"><strong>avd-assess</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">Assess and benchmark</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">1090 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 69 merged PRs (19 in 7d) &middot; 100 commits &middot; 6 published releases (Latest: <code>v4.0.0</code>) &middot; 1 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-assess">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="assess" data-maturity="proven" data-score="1000" data-prs="75" data-commits="100" data-releases="0">
-<div class="rm-top"><span class="mx-rank">#6</span> <a class="mono" href="family/avd-current-state.html"><strong>avd-current-state</strong></a> <span class="mark-badge m-proven">Proven</span> <span class="chip">Assess and benchmark</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">1000 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 75 merged PRs (22 in 7d) &middot; 100 commits &middot; 0 published releases (No release yet) &middot; 4 open issues</p>
-<div class="rm-top"><span class="chip">Proven</span> <span class="chip">Green CI</span> <span class="chip">High Velocity</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-current-state">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="build" data-maturity="parked" data-score="411" data-prs="26" data-commits="38" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#7</span> <a class="mono" href="family/avd-hcl.html"><strong>avd-hcl</strong></a> <span class="mark-badge m-parked">Parked</span> <span class="chip">Deployer overlays (maintenance)</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">411 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 26 merged PRs (17 in 7d) &middot; 38 commits &middot; 1 published release (Latest: <code>v0.1.0</code>) &middot; 0 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <span class="chip">Zero Backlog</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-hcl">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="operate" data-maturity="pre-beta" data-score="339" data-prs="20" data-commits="32" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#8</span> <a class="mono" href="family/avd-linecheck.html"><strong>avd-linecheck</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">Remediate and check</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">339 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 20 merged PRs (6 in 7d) &middot; 32 commits &middot; 1 published release (Latest: <code>v0.1.0</code>) &middot; 0 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <span class="chip">Zero Backlog</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-linecheck">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="control" data-maturity="pre-beta" data-score="327" data-prs="20" data-commits="26" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#9</span> <a class="mono" href="docs/decisions/0034-consolidate-control-planes-and-park-layers.html"><strong>avd-intune</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">control</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">327 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 20 merged PRs (15 in 7d) &middot; 26 commits &middot; 1 published release (Latest: <code>v0.1.0</code>) &middot; 0 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <span class="chip">Zero Backlog</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-intune">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="control" data-maturity="pre-beta" data-score="283" data-prs="16" data-commits="24" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#10</span> <a class="mono" href="docs/decisions/0034-consolidate-control-planes-and-park-layers.html"><strong>avd-azure</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">control</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">283 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 16 merged PRs (12 in 7d) &middot; 24 commits &middot; 1 published release (Latest: <code>v0.1.0</code>) &middot; 0 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <span class="chip">Zero Backlog</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-azure">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="assess" data-maturity="pre-beta" data-score="265" data-prs="15" data-commits="20" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#11</span> <a class="mono" href="family/avd-benchmark.html"><strong>avd-benchmark</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">Assess and benchmark</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">265 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 15 merged PRs (10 in 7d) &middot; 20 commits &middot; 1 published release (Latest: <code>v0.1.0</code>) &middot; 0 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <span class="chip">Zero Backlog</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-benchmark">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="operate" data-maturity="pre-beta" data-score="249" data-prs="14" data-commits="17" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#12</span> <a class="mono" href="family/avd-remediate.html"><strong>avd-remediate</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">Remediate and check</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">249 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 14 merged PRs (13 in 7d) &middot; 17 commits &middot; 1 published release (Latest: <code>v0.1.0</code>) &middot; 0 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <span class="chip">Zero Backlog</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-remediate">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="assess" data-maturity="pre-beta" data-score="221" data-prs="12" data-commits="13" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#13</span> <a class="mono" href="docs/decisions/0034-consolidate-control-planes-and-park-layers.html"><strong>avd-migrate</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">Assess and benchmark</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">221 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 12 merged PRs (10 in 7d) &middot; 13 commits &middot; 1 published release (Latest: <code>v0.1.0</code>) &middot; 0 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <span class="chip">Zero Backlog</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-migrate">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="control" data-maturity="pre-beta" data-score="203" data-prs="10" data-commits="14" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#14</span> <a class="mono" href="docs/decisions/0034-consolidate-control-planes-and-park-layers.html"><strong>avd-networking</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">control</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">203 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 10 merged PRs (10 in 7d) &middot; 14 commits &middot; 1 published release (Latest: <code>v0.1.0</code>) &middot; 0 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <span class="chip">Zero Backlog</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-networking">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="control" data-maturity="pre-beta" data-score="203" data-prs="9" data-commits="19" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#15</span> <a class="mono" href="docs/decisions/0034-consolidate-control-planes-and-park-layers.html"><strong>avd-m365</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">control</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">203 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 9 merged PRs (3 in 7d) &middot; 19 commits &middot; 1 published release (Latest: <code>v0.1.0</code>) &middot; 0 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <span class="chip">Zero Backlog</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-m365">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="control" data-maturity="pre-beta" data-score="181" data-prs="8" data-commits="13" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#16</span> <a class="mono" href="docs/decisions/0034-consolidate-control-planes-and-park-layers.html"><strong>avd-power-platform</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">control</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">181 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 8 merged PRs (4 in 7d) &middot; 13 commits &middot; 1 published release (Latest: <code>v0.1.0</code>) &middot; 0 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <span class="chip">High Velocity</span> <span class="chip">Zero Backlog</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-power-platform">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="control" data-maturity="pre-beta" data-score="118" data-prs="9" data-commits="14" data-releases="0">
-<div class="rm-top"><span class="mx-rank">#17</span> <a class="mono" href="docs/decisions/0034-consolidate-control-planes-and-park-layers.html"><strong>avd-entra</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">control</span> <span class="chip mx-ci-fail">CI failing</span> <span class="chip mono">118 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 9 merged PRs (4 in 7d) &middot; 14 commits &middot; 0 published releases (No release yet) &middot; 2 open issues</p>
-<div class="rm-top"><span class="chip">High Velocity</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-entra">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="assess" data-maturity="pre-beta" data-score="115" data-prs="2" data-commits="10" data-releases="1">
-<div class="rm-top"><span class="mx-rank">#18</span> <a class="mono" href="docs/decisions/0034-consolidate-control-planes-and-park-layers.html"><strong>avd-learn</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">Assess and benchmark</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">115 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 2 merged PRs (2 in 7d) &middot; 10 commits &middot; 1 published release (Latest: <code>v0.1.0</code>) &middot; 1 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <span class="chip">Shipped</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-learn">GitHub</a></div>
-</article>
-<article class="card rm-card" data-metrics-card data-layer="control" data-maturity="pre-beta" data-score="66" data-prs="1" data-commits="3" data-releases="0">
-<div class="rm-top"><span class="mx-rank">#19</span> <a class="mono" href="docs/decisions/0034-consolidate-control-planes-and-park-layers.html"><strong>avd-security</strong></a> <span class="mark-badge m-pre-beta">Pre-beta</span> <span class="chip">control</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">66 XP</span></div>
-<p class="rm-meta"><strong>30d:</strong> 1 merged PRs (1 in 7d) &middot; 3 commits &middot; 0 published releases (No release yet) &middot; 1 open issues</p>
-<div class="rm-top"><span class="chip">Green CI</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-security">GitHub</a></div>
+<article class="card rm-card" data-metrics-card data-layer="assess" data-maturity="proven" data-score="352" data-prs="0" data-commits="151" data-releases="0">
+<div class="rm-top"><span class="mx-rank">#3</span> <a class="mono" href="family/avd-inspect.html"><strong>avd-inspect</strong></a> <span class="mark-badge m-proven">Proven</span> <span class="chip">Assess and benchmark</span> <span class="chip mx-ci-pass">CI passing</span> <span class="chip mono">352 XP</span></div>
+<p class="rm-meta"><strong>30d:</strong> 0 merged PRs (0 in 7d) &middot; 151 commits &middot; 0 published releases (No release yet) &middot; 1 open issues</p>
+<div class="rm-top"><span class="chip">Proven</span> <span class="chip">Green CI</span> <a class="rm-meta" href="https://github.com/avd-ops/avd-inspect">GitHub</a></div>
 </article>
 </div>
 </section>
@@ -257,7 +159,7 @@
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="docs/repos/index.html">Browse all 10 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="docs/repos/index.html">Browse all 12 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="legal.html">Legal notice &amp; trademarks</a><a href="privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

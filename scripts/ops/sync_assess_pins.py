@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Synchronize vendored avd-assess files and PINS.json manifests across consumer repos.
+"""Synchronize vendored standards files and PINS.json manifests across consumer repos.
 
-Standard library only (Guardrail 6). Supports all three PINS.json shapes in the family:
-  - Shape 1 (avd-current-state): top-level source, commit, optional release/manifest, files: {name: sha256}
-  - Shape 2 (avd-benchmark):     top-level source, release, commit, pinnedAt, hashes: {relPath: sha256}
-  - Shape 3 (avd-landing-zone / avd-remediate): sources.avd-assess.{url|repository, commit, files: list|dict}
+Standard library only (Guardrail 6). Supports all three PINS.json shapes in the ecosystem:
+  - Shape 1 (avd-inspect): top-level source, commit, optional release/manifest, files: {name: sha256}
+  - Shape 2 (benchmark/):  top-level source, release, commit, pinnedAt, hashes: {relPath: sha256}
+  - Shape 3 (deploy/ / remediate/): sources.{avd-toolkit|avd-assess}.{url|repository, commit, files: list|dict}
 
 When fetching from GitHub Releases (default), verifies Sigstore provenance via
-`gh attestation verify` against avd-ops/avd-assess on both the zip archive and
-datapackage.json before reading any file from the release. Use --bundle-dir for
-offline testing against an already-extracted bundle.
+`gh attestation verify` against avd-ops/avd-toolkit (release-standards.yml) on both
+the zip archive and datapackage.json before reading any file from the release. Use
+--bundle-dir for offline testing against an already-extracted bundle.
 
 Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 """
@@ -27,10 +27,11 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-ASSESS_REPO = "avd-ops/avd-assess"
+ASSESS_REPO = "avd-ops/avd-toolkit"
 ASSESS_URL = f"https://github.com/{ASSESS_REPO}"
+STANDARDS_SIGNER_WORKFLOW = f"{ASSESS_REPO}/.github/workflows/release-standards.yml"
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".terraform", "site"}
-SEMVER_RE = re.compile(r"^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
+SEMVER_RE = re.compile(r"^(?:standards/)?v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -66,7 +67,25 @@ def is_assess_source(value: str | None) -> bool:
     if not value:
         return False
     norm = value.strip().rstrip("/").lower()
-    return norm.endswith("avd-ops/avd-assess")
+    return (
+        norm.endswith("avd-ops/avd-toolkit")
+        or norm.endswith("avd-ops/avd-toolkit/standards")
+        or norm.endswith("avd-ops/avd-assess")
+    )
+
+
+def _get_sources_entry(data: dict) -> dict | None:
+    sources = data.get("sources")
+    if not isinstance(sources, dict):
+        return None
+    for key in ("avd-toolkit", "avd-assess"):
+        entry = sources.get(key)
+        if isinstance(entry, dict) and (
+            is_assess_source(entry.get("url"))
+            or is_assess_source(entry.get("repository"))
+        ):
+            return entry
+    return None
 
 
 def discover_pins_files(root: Path) -> list[Path]:
@@ -81,14 +100,8 @@ def discover_pins_files(root: Path) -> list[Path]:
         if is_assess_source(data.get("source")):
             found.append(path)
             continue
-        sources = data.get("sources")
-        if isinstance(sources, dict):
-            entry = sources.get("avd-assess")
-            if isinstance(entry, dict) and (
-                is_assess_source(entry.get("url"))
-                or is_assess_source(entry.get("repository"))
-            ):
-                found.append(path)
+        if _get_sources_entry(data) is not None:
+            found.append(path)
     return found
 
 
@@ -230,9 +243,10 @@ def sync_single_pins_file(
         else:
             raise ValueError(f"Unsupported PINS.json shape in {pins_path}")
 
-    # Shape 3: sources.avd-assess
-    elif isinstance(data.get("sources"), dict) and isinstance(data["sources"].get("avd-assess"), dict):
-        entry = data["sources"]["avd-assess"]
+    # Shape 3: sources.avd-toolkit / sources.avd-assess
+    elif _get_sources_entry(data) is not None:
+        entry = _get_sources_entry(data)
+        assert entry is not None
         prev_release = entry.get("release")
         if entry.get("commit") != target_commit:
             entry["commit"] = target_commit
@@ -290,17 +304,21 @@ def fetch_attested_release(target_release: str | None, work_dir: Path) -> tuple[
             text=True,
             check=True,
         )
-        tags = [r["tagName"] for r in json.loads(res.stdout) if parse_semver(r["tagName"]) is not None]
+        tags = [
+            r["tagName"]
+            for r in json.loads(res.stdout)
+            if r["tagName"].startswith("standards/v") and parse_semver(r["tagName"]) is not None
+        ]
         if not tags:
-            raise RuntimeError(f"No published semver releases found in {ASSESS_REPO}")
+            raise RuntimeError(f"No published standards/v* releases found in {ASSESS_REPO}")
         tags.sort(key=lambda t: parse_semver(t) or (0, 0, 0))
         target_release = tags[-1]
 
     if parse_semver(target_release) is None:
         raise ValueError(f"Invalid release tag: {target_release!r}")
 
-    ver = target_release[1:]
-    zip_name = f"avd-assess-{ver}.zip"
+    ver = target_release.removeprefix("standards/").lstrip("v")
+    zip_name = f"avd-toolkit-standards-{ver}.zip"
     subprocess.run(
         ["gh", "release", "download", target_release, "-R", ASSESS_REPO, "-p", zip_name, "-p", "datapackage.json", "-D", str(work_dir)],
         check=True,
@@ -308,8 +326,14 @@ def fetch_attested_release(target_release: str | None, work_dir: Path) -> tuple[
     zip_path = work_dir / zip_name
     dp_path = work_dir / "datapackage.json"
     # Fail-closed Sigstore attestation verification before extracting or reading any file
-    subprocess.run(["gh", "attestation", "verify", str(zip_path), "-R", ASSESS_REPO], check=True)
-    subprocess.run(["gh", "attestation", "verify", str(dp_path), "-R", ASSESS_REPO], check=True)
+    verify_args = [
+        "-R", ASSESS_REPO,
+        "--signer-workflow", STANDARDS_SIGNER_WORKFLOW,
+        "--source-ref", f"refs/tags/{target_release}",
+        "--deny-self-hosted-runners",
+    ]
+    subprocess.run(["gh", "attestation", "verify", str(zip_path), *verify_args], check=True)
+    subprocess.run(["gh", "attestation", "verify", str(dp_path), *verify_args], check=True)
 
     extract_dir = work_dir / "bundle"
     extract_dir.mkdir(parents=True, exist_ok=True)
@@ -317,7 +341,7 @@ def fetch_attested_release(target_release: str | None, work_dir: Path) -> tuple[
         zf.extractall(extract_dir)
     dp_bytes = dp_path.read_bytes()
     datapackage = json.loads(dp_bytes.decode("utf-8"))
-    commit = str((datapackage.get("avdAssess") or {}).get("commit") or "").strip()
+    commit = str(((datapackage.get("avdAssess") or datapackage.get("avdToolkit")) or {}).get("commit") or "").strip()
     if not re.match(r"^[0-9a-f]{40}$", commit):
         raise ValueError(f"datapackage.json missing valid 40-char commit: {commit!r}")
     return extract_dir, datapackage, dp_bytes, target_release, commit
@@ -331,7 +355,7 @@ def load_local_bundle(bundle_dir: Path, release_override: str | None) -> tuple[P
     datapackage = json.loads(dp_bytes.decode("utf-8"))
     version = str(datapackage.get("version") or "").strip()
     target_release = release_override or (f"v{version}" if not version.startswith("v") else version)
-    commit = str((datapackage.get("avdAssess") or {}).get("commit") or "").strip()
+    commit = str(((datapackage.get("avdAssess") or datapackage.get("avdToolkit")) or {}).get("commit") or "").strip()
     if not re.match(r"^[0-9a-f]{40}$", commit):
         raise ValueError(f"datapackage.json missing valid 40-char commit: {commit!r}")
     return bundle_dir, datapackage, dp_bytes, target_release, commit

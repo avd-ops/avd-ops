@@ -11,9 +11,9 @@ import {
 } from './customizer-core.js';
 
 const DEFAULT_PORTALS = [
-  { prefix: '/workbench/', title: 'AVD Workbench', repo: 'avd-swarm', summary: 'Single-pane-of-glass AVD operations workbench (Posture, Plan & Gate, Evidence, plus Zone A Deploy, Assess, and Status portals).' },
-  { prefix: '/interrogate/', title: 'Interrogate', repo: 'avd-current-state', summary: 'Run the zero-LLM deterministic AVD design interrogation workbench (WebCrypto SHA-256 verified rule pack).' },
-  { prefix: '/benchmark/', title: 'Benchmark', repo: 'avd-benchmark', summary: 'Explore Tier 1 AVD benchmark profiles and reference corpus results.' },
+  { prefix: '/workbench/', origin: 'https://workbench.avd-ops.app', title: 'AVD Workbench', repo: 'avd-toolkit', summary: 'Single-pane-of-glass AVD operations workbench (Posture, Plan & Gate, Evidence, plus Zone A Deploy, Assess, and Status portals).' },
+  { prefix: '/interrogate/', title: 'Interrogate', repo: 'avd-inspect', summary: 'Run the zero-LLM deterministic AVD design interrogation workbench (WebCrypto SHA-256 verified rule pack).' },
+  { prefix: '/benchmark/', title: 'Benchmark', repo: 'avd-toolkit', summary: 'Explore Tier 1 AVD benchmark profiles and reference corpus results.' },
   { prefix: '/linecheck/', title: 'Linecheck', repo: 'avd-ops', summary: 'Run the browser-only network reachability, RTT, jitter, and download check.' },
   { prefix: '/customizer/', title: 'Customizer', repo: 'avd-ops', summary: 'Customize color palettes, typography pairings, and brand marks, then export adopter-theme.css.' },
 ];
@@ -72,7 +72,7 @@ function buildTools({ portals = DEFAULT_PORTALS, includeCustomizer = false } = {
       execute: async () => ({
         mode: 'static-sample',
         portals: portals.map((p) => ({
-          url: `https://avd-ops.app${p.prefix}`,
+          url: p.origin ? `${p.origin}/` : `https://avd-ops.app${p.prefix}`,
           title: p.title,
           repo: `https://github.com/avd-ops/${p.repo}`,
           summary: p.summary,

@@ -1,6 +1,6 @@
 ---
 name: avd-deploy-federalavd
-description: Prepare and verify pinned Azure/FederalAVD lab deployments using the /workbench/deploy/ paste-back stepper, PowerShell CLI harness, written cost estimates, and ordered teardown.
+description: Prepare and verify pinned Azure/FederalAVD lab deployments using the /deploy/ paste-back stepper, PowerShell CLI harness, written cost estimates, and ordered teardown.
 ---
 
 # Deploy via Azure/FederalAVD Harness
@@ -17,7 +17,7 @@ Use this skill when preparing a lab deployment configuration (`deploy-config/v1`
 
 ## Deployment & teardown guardrails
 
-1. **Generate and validate config:** Use the static zero-egress stepper at `https://avd-ops.app/workbench/deploy/` or the PowerShell 7+ CLI harness `scripts/deploy/Invoke-FederalAvdDeploy.ps1` (`-ConfigFile`, `-FederalAvdPath`, `-OutputPath`, `-NowUtc`). Keep `isLab = true` by default.
+1. **Generate and validate config:** Use the static zero-egress stepper at `https://avd-ops.app/deploy/` or the PowerShell 7+ CLI harness `scripts/deploy/Invoke-FederalAvdDeploy.ps1` (`-ConfigFile`, `-FederalAvdPath`, `-OutputPath`, `-NowUtc`). Keep `isLab = true` by default.
 2. **Enforce commit pin & spend gate:** Verify `Azure/FederalAVD` matches the pinned 40-character commit SHA and require an explicit written cost estimate (`written-cost-estimate/v2`) plus owner `-GoBatchRef "go batch <id> $<amount>"` before any deployment mutation.
 3. **Confine outputs & help parity:** Write checkpoints outside git working trees via hardened directories, and verify any PowerShell entry-point edits with `scripts/ops/Check-PsHelpParity.ps1`.
 4. **Order teardown cleanly:** Run `-Teardown` in dry-run first; supply `-Execute` and `-DiscardLastCopy` only when intentionally deleting lab evidence/logs after backup verification.
@@ -26,4 +26,4 @@ Use this skill when preparing a lab deployment configuration (`deploy-config/v1`
 
 - [Decision 0064: Azure/FederalAVD paste-back deploy stepper](https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.md)
 - [Decision 0051: FederalAVD alignment chaining and universal documentation](https://avd-ops.dev/docs/decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md)
-- [Deploy stepper (AVD Workbench Zone A)](https://avd-ops.app/workbench/deploy/)
+- [Deploy stepper (Zone A)](https://avd-ops.app/deploy/)

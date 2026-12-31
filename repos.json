@@ -1,5 +1,5 @@
 {
-  "$comment": "The AVD repos avd-ops fronts (decision 0002). The site, the docs and scripts/family-check.mjs read this list. Public repos only; private repos stay unbranded and off the site.",
+  "$comment": "The AVD repos avd-ops fronts (decision 0002, ADR 0084). The site, the docs and scripts/family-check.mjs read this list. Public repos only; private repos stay unbranded and off the site.",
   "brand_line": "Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desktop.",
   "banned": [
     "ai-brain",
@@ -7,12 +7,33 @@
   ],
   "repos": [
     {
-      "name": "avd-current-state",
-      "repo": "avd-ops/avd-current-state",
+      "name": "avd-inspect",
+      "repo": "avd-ops/avd-inspect",
       "branch": "main",
       "maturity": "proven",
       "layer": "assess",
-      "role": "Discovery collector, validator, and standalone /interrogate/ portal (Assess & Status folded into AVD Workbench)",
+      "role": "Standalone read-only PowerShell collector, validator, and /interrogate/ portal (replaces avd-current-state, ADR 0084)",
+      "docs": "docs/knowledge/repos/avd-inspect.md",
+      "portal": "https://avd-ops.app/interrogate/",
+      "notice_profile": "readonly"
+    },
+    {
+      "name": "avd-toolkit",
+      "repo": "avd-ops/avd-toolkit",
+      "branch": "main",
+      "maturity": "proven",
+      "layer": "intelligence",
+      "role": "Unified toolkit monorepo: standards/, deploy/, benchmark/, workbench/, and portals/ (ADR 0084)",
+      "docs": "docs/knowledge/repos/avd-toolkit.md",
+      "portal": "https://workbench.avd-ops.app/"
+    },
+    {
+      "name": "avd-current-state",
+      "repo": "avd-ops/avd-current-state",
+      "branch": "main",
+      "maturity": "parked",
+      "layer": "assess",
+      "role": "Archived read-only stub; standalone read-only collector, validator, and /interrogate/ portal moved to avd-ops/avd-inspect (ADR 0084)",
       "docs": "docs/knowledge/repos/avd-current-state.md",
       "portal": "https://avd-ops.app/interrogate/",
       "notice_profile": "readonly"
@@ -21,18 +42,18 @@
       "name": "avd-assess",
       "repo": "avd-ops/avd-assess",
       "branch": "main",
-      "maturity": "proven",
+      "maturity": "parked",
       "layer": "assess",
-      "role": "Standards, methods, and shared contracts (zero Azure calls; published as the Standards library)",
+      "role": "Archived read-only stub; standards, methods, and shared contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084)",
       "docs": "docs/knowledge/repos/avd-assess.md"
     },
     {
       "name": "avd-benchmark",
       "repo": "avd-ops/avd-benchmark",
       "branch": "main",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "layer": "assess",
-      "role": "Active Tier 1 benchmark harness and interactive explorer",
+      "role": "Archived read-only stub; benchmark harness, sandbox runner, and explorer moved to avd-ops/avd-toolkit (benchmark/, ADR 0084)",
       "docs": "docs/knowledge/repos/avd-benchmark.md",
       "portal": "https://avd-ops.app/benchmark/"
     },
@@ -40,11 +61,11 @@
       "name": "avd-landing-zone",
       "repo": "avd-ops/avd-landing-zone",
       "branch": "master",
-      "maturity": "proven",
+      "maturity": "parked",
       "layer": "build",
-      "role": "Active AI-assisted AVD and Windows 365 landing-zone front door composing pinned Azure/missionlz, Azure/FederalAVD, and non-Azure planes/ overlays via contracts (hosted browser UI at /workbench/deploy/)",
+      "role": "Archived read-only stub; AI-assisted AVD and Windows 365 landing-zone front door moved to avd-ops/avd-toolkit (deploy/, ADR 0084)",
       "docs": "docs/knowledge/repos/avd-landing-zone.md",
-      "portal": "https://avd-ops.app/workbench/deploy/"
+      "portal": "https://avd-ops.app/deploy/"
     },
     {
       "name": "avd-hcl",
@@ -59,11 +80,11 @@
       "name": "avd-swarm",
       "repo": "avd-ops/avd-swarm",
       "branch": "main",
-      "maturity": "pre-beta",
+      "maturity": "parked",
       "layer": "intelligence",
-      "role": "On top: Desktop DevOps agents across AVD, Windows 365 and Intune",
+      "role": "Archived read-only stub; governed Desktop DevOps agents and AVD Workbench moved to avd-ops/avd-toolkit (workbench/, ADR 0084)",
       "docs": "docs/knowledge/repos/avd-swarm.md",
-      "portal": "https://avd-ops.app/workbench/"
+      "portal": "https://workbench.avd-ops.app/"
     },
     {
       "name": "avd-second-brain",
@@ -80,7 +101,7 @@
       "branch": "main",
       "maturity": "parked",
       "layer": "operate",
-      "role": "Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-swarm/remediate/ (ADR 0056)",
+      "role": "Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-toolkit (workbench/remediate/, ADR 0056 & ADR 0084)",
       "docs": "docs/knowledge/repos/avd-remediate.md"
     },
     {
@@ -101,7 +122,7 @@
       "layer": "front-door",
       "role": "Front door",
       "docs": "docs/knowledge/getting-started/README.md",
-      "portal": "https://avd-ops.app/workbench/deploy/"
+      "portal": "https://avd-ops.app/deploy/"
     }
   ]
 }

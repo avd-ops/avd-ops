@@ -25,6 +25,25 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 REST_URL = "https://api.github.com"
 TRAIN_HASH_RE = re.compile(r"<!--\s*release-train-hash:([a-f0-9]+)\s*-->")
+TOOLKIT_COMPONENTS = ("standards", "deploy", "benchmark", "workbench")
+
+
+def extract_component_tags(
+    releases: list[dict[str, Any]],
+    components: tuple[str, ...] = TOOLKIT_COMPONENTS,
+) -> dict[str, str | None]:
+    """Return latest non-draft tag per V2 component prefix (<component>/vMAJOR.MINOR.PATCH)."""
+    out: dict[str, str | None] = {c: None for c in components}
+    for rel in releases:
+        if not isinstance(rel, dict) or rel.get("draft"):
+            continue
+        tag = str(rel.get("tag_name") or "")
+        for comp in components:
+            if out[comp] is not None:
+                continue
+            if re.match(rf"^{re.escape(comp)}/v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$", tag):
+                out[comp] = tag
+    return out
 
 
 def third_tuesday_of_month(year: int, month: int) -> date:
@@ -132,7 +151,13 @@ def inspect_repo(
     full = entry["repo"]
     branch = entry.get("branch") or "main"
     latest = github_get(f"/repos/{full}/releases/latest", token)
-    if not latest:
+    components: dict[str, str | None] | None = None
+    if entry.get("name") == "avd-toolkit":
+        all_rels = github_get(f"/repos/{full}/releases?per_page=100", token) or []
+        components = extract_component_tags(all_rels)
+        if not latest and all_rels:
+            latest = all_rels[0]
+    elif not latest:
         rels = github_get(f"/repos/{full}/releases?per_page=1", token) or []
         latest = rels[0] if rels else None
 
@@ -157,7 +182,7 @@ def inspect_repo(
         else (suggest_next_tag(tag) if (ahead_by is None or ahead_by > 0) else tag)
     )
 
-    return {
+    result = {
         "name": entry["name"],
         "repo": full,
         "layer": entry.get("layer", ""),
@@ -172,6 +197,9 @@ def inspect_repo(
         "hasChangelog": has_changelog,
         "hasReleaseWorkflow": has_release_wf,
     }
+    if components is not None:
+        result["components"] = components
+    return result
 
 
 def render_report(results: list[dict[str, Any]], platform_version: str, train_date: str) -> str:
@@ -291,6 +319,7 @@ def main(argv: list[str] | None = None) -> int:
                     "tag": r["tag"],
                     "publishedAt": r["publishedAt"],
                     "releaseUrl": r["releaseUrl"],
+                    **({"components": r["components"]} if "components" in r else {}),
                 }
                 for r in results
             ],

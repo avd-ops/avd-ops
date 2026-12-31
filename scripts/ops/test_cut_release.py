@@ -23,6 +23,8 @@ import cut_release  # type: ignore[import-not-found]
 class CutReleaseTests(unittest.TestCase):
     def test_parse_semver(self) -> None:
         self.assertEqual(cut_release.parse_semver("v5.2.0"), (5, 2, 0))
+        self.assertEqual(cut_release.parse_semver("standards/v5.14.0", prefix="standards/"), (5, 14, 0))
+        self.assertIsNone(cut_release.parse_semver("deploy/v1.0.0", prefix="standards/"))
         self.assertIsNone(cut_release.parse_semver("5.2.0"))
         self.assertIsNone(cut_release.parse_semver("v5.2.0-rc.1"))
         self.assertIsNone(cut_release.parse_semver(None))
@@ -48,6 +50,18 @@ class CutReleaseTests(unittest.TestCase):
         self.assertEqual(
             cut_release.compute_next_tag("v5.1.0", [], version_override="v6.0.0"),
             "v6.0.0",
+        )
+        self.assertEqual(
+            cut_release.compute_next_tag(None, ["feat: init"], tag_prefix="standards/"),
+            "standards/v0.1.0",
+        )
+        self.assertEqual(
+            cut_release.compute_next_tag("standards/v5.14.0", ["feat: c26"], tag_prefix="standards/"),
+            "standards/v5.15.0",
+        )
+        self.assertEqual(
+            cut_release.compute_next_tag("deploy/v1.4.0", ["fix: nsg"], tag_prefix="deploy/"),
+            "deploy/v1.4.1",
         )
         with self.assertRaises(ValueError):
             cut_release.compute_next_tag("v5.1.0", [], version_override="v5.1.0")
@@ -206,6 +220,50 @@ class CutReleaseTests(unittest.TestCase):
         self.assertIn("LZ_REF ?= v1.2.0", out)
         self.assertIn("CS_REF ?= v1.4.0", out)
         self.assertIn("ASSESS_REF ?= v5.2.0", out)
+
+        v2_manifest = {
+            "repos": [
+                {"name": "avd-inspect", "tag": "v1.8.0"},
+                {
+                    "name": "avd-toolkit",
+                    "tag": "standards/v5.15.0",
+                    "components": {
+                        "standards": "standards/v5.15.0",
+                        "deploy": "deploy/v1.5.0",
+                        "benchmark": "benchmark/v0.4.0",
+                        "workbench": "workbench/v0.5.0",
+                    },
+                },
+            ]
+        }
+        v2_out = cut_release.update_makefile_refs(mk, v2_manifest)
+        self.assertIn("LZ_REF ?= deploy/v1.5.0", v2_out)
+        self.assertIn("CS_REF ?= v1.8.0", v2_out)
+        self.assertIn("ASSESS_REF ?= standards/v5.15.0", v2_out)
+
+    def test_select_repos_expands_avd_toolkit_v2_components(self) -> None:
+        repos_doc = {
+            "repos": [
+                {"name": "avd-inspect", "repo": "avd-ops/avd-inspect", "maturity": "proven"},
+                {"name": "avd-toolkit", "repo": "avd-ops/avd-toolkit", "maturity": "proven"},
+                {"name": "avd-ops", "repo": "avd-ops/avd-ops", "maturity": "pre-beta"},
+            ]
+        }
+        all_targets = cut_release.select_repos(repos_doc, "all-changed")
+        self.assertEqual(
+            [t["name"] for t in all_targets],
+            [
+                "avd-inspect",
+                "avd-toolkit:standards",
+                "avd-toolkit:deploy",
+                "avd-toolkit:benchmark",
+                "avd-toolkit:workbench",
+            ],
+        )
+        single = cut_release.select_repos(repos_doc, "avd-toolkit:standards")
+        self.assertEqual(len(single), 1)
+        self.assertEqual(single[0]["tag_prefix"], "standards/")
+        self.assertEqual(single[0]["component"], "standards")
 
     def test_create_annotated_tag_success_and_ruleset_hint(self) -> None:
         with mock.patch.object(

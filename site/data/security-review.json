@@ -1263,7 +1263,7 @@
             },
             {
               "repo": "avd-assess",
-              "path": ".github/workflows/secrets.yml",
+              "path": ".github/workflows/ci-gate.yml",
               "kind": "ci"
             },
             {
@@ -1342,12 +1342,12 @@
             },
             {
               "repo": "avd-assess",
-              "path": ".github/workflows/check.yml",
+              "path": ".github/workflows/ci-gate.yml",
               "kind": "ci"
             },
             {
               "repo": "avd-assess",
-              "path": ".github/workflows/evidence-intake.yml",
+              "path": ".github/workflows/release-standards.yml",
               "kind": "ci"
             },
             {
@@ -1388,7 +1388,7 @@
           "evidence": [
             {
               "repo": "avd-assess",
-              "path": ".github/workflows/pins.yml",
+              "path": ".github/workflows/ci-gate.yml",
               "kind": "ci"
             },
             {

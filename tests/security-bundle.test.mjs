@@ -33,7 +33,7 @@ test('security review --bundle writes a self-contained offline HTML file with ze
     const threatLock = JSON.parse(read('site/data/threat-register.lock.json'));
     const reg = JSON.parse(read('site/data/threat-register.json'));
 
-    assert.match(html, new RegExp(`Offline review bundle · built \\d{4}-\\d{2}-\\d{2} · avd-assess commit <span class="mono">${lock.commit.slice(0, 7)}<\\/span>`), 'offline provenance note');
+    assert.match(html, new RegExp(`Offline review bundle · built \\d{4}-\\d{2}-\\d{2} · avd-toolkit commit <span class="mono">${lock.commit.slice(0, 7)}<\\/span>`), 'offline provenance note');
     assert.match(html, /generatedUtc <span class="mono">\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z<\/span>/, 'bundle generatedUtc provenance');
     assert.ok(html.includes(reg.version), 'c38Version present in bundle');
     assert.ok(html.includes(threatLock.sha256), 'c38Sha256 present in bundle');

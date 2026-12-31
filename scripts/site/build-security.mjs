@@ -1,6 +1,6 @@
 // Builds site/security.html (https://avd-ops.dev/security.html) from site/data/security-review.json (contract C20)
 // and site/data/threat-register.json (contract C38, avd-threat-register/v1), both SHA-256 locked copies from
-// avd-assess. avd-assess is the map and register; this page only presents them, so changes are made there and
+// avd-toolkit (standards/). avd-toolkit/standards is the map and register; this page only presents them, so changes are made there and
 // arrive here with a pin bump (site/data/security-review.lock.json, site/data/threat-register.lock.json).
 // Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
@@ -155,7 +155,9 @@ function renderContainBlock(contain) {
 }
 
 function renderThreatRegisterSection(threatRegister, threatLock) {
+  const threatSub = threatLock.path && threatLock.path.includes('/') ? threatLock.path.slice(0, threatLock.path.lastIndexOf('/') + 1) : '';
   const threatBlob = (path) => `${threatLock.source}/blob/${threatLock.commit}/${path}`;
+  const threatSubBlob = (path) => threatBlob(`${threatSub}${path}`);
   if (!/^[0-9a-f]{40}$/.test(threatLock.commit)) {
     throw new Error(`threat-register.lock.json: commit must be a 40-char SHA, got ${JSON.stringify(threatLock.commit)}`);
   }
@@ -219,13 +221,13 @@ ${t.deprecated ? `<span class="chip">deprecated since ${esc(t.deprecated.since)}
   }).join('\n');
 
   return `<h2 id="threat-register">Threat register matrix</h2>
-<p>Pinned snapshot of ${link(threatBlob('threat-register.yaml'), 'threat-register.yaml')} (<span class="mono">${esc(threatRegister.schema)}</span>) from avd-assess. Each cloud profile reports its own <span class="mono">cloudParity</span> and <span class="mono">proofByCloud</span> status independently: <span class="mono">not_assessed</span> and <span class="mono">static_verified</span> are never collapsed into <span class="mono">lab_verified</span>, and no headline pass percentage or score is fabricated. Any estate waiver rollup across C38 controls is aggregate-only (<span class="mono">activeWaiverCount</span> and <span class="mono">expiredWaiverCount</span>; never per-control weakness maps).</p>
+<p>Pinned snapshot of ${link(threatSubBlob('threat-register.yaml'), 'threat-register.yaml')} (<span class="mono">${esc(threatRegister.schema)}</span>) from avd-toolkit standards. Each cloud profile reports its own <span class="mono">cloudParity</span> and <span class="mono">proofByCloud</span> status independently: <span class="mono">not_assessed</span> and <span class="mono">static_verified</span> are never collapsed into <span class="mono">lab_verified</span>, and no headline pass percentage or score is fabricated. Any estate waiver rollup across C38 controls is aggregate-only (<span class="mono">activeWaiverCount</span> and <span class="mono">expiredWaiverCount</span>; never per-control weakness maps).</p>
 <dl class="tr-meta card">
 <div><dt>c38Version</dt><dd class="mono">${esc(threatRegister.version)}</dd></div>
 <div><dt>updated</dt><dd class="mono">${esc(threatRegister.updated)}</dd></div>
 <div><dt>Pinned commit</dt><dd>${link(threatBlob(threatLock.path), `<span class="mono">${esc(threatLock.commit)}</span>`)}</dd></div>
 <div><dt>c38Sha256</dt><dd class="mono tr-hash">${esc(threatLock.sha256)}</dd></div>
-<div><dt>Data &amp; schema</dt><dd>${link('data/threat-register.json', 'threat-register.json')} &middot; ${link(threatBlob('contracts/schemas/threat-register.schema.json'), 'threat-register.schema.json')}</dd></div>
+<div><dt>Data &amp; schema</dt><dd>${link('data/threat-register.json', 'threat-register.json')} &middot; ${link(threatSubBlob('contracts/schemas/threat-register.schema.json'), 'threat-register.schema.json')}</dd></div>
 </dl>
 <div class="tr-list">
 ${cards}
@@ -239,7 +241,9 @@ export function buildSecurityHtml({
   threatLock = readJson('site/data/threat-register.lock.json'),
   familyRepos = new Set(readJson('repos.json').repos.map((r) => r.name).filter((n) => n !== 'avd-ops')),
 } = {}) {
-  const assess = (path) => `${lock.source}/blob/${lock.commit}/${path}`;
+  const secSub = lock.path && lock.path.includes('/') ? lock.path.slice(0, lock.path.lastIndexOf('/') + 1) : '';
+  const threatSub = threatLock.path && threatLock.path.includes('/') ? threatLock.path.slice(0, threatLock.path.lastIndexOf('/') + 1) : '';
+  const assess = (path) => `${lock.source}/blob/${lock.commit}/${secSub}${path}`;
   const repoLink = (r) => (familyRepos.has(r) ? `<a href="family/${r}.html">${r}</a>` : `<a href="index.html">${r}</a>`);
   const evUrl = (ev) => ev.url || assess(ev.path);
   const evLabel = (ev) => {
@@ -271,7 +275,7 @@ export function buildSecurityHtml({
   const content = `<p class="eyebrow kicker">Security review</p>
 <h1>What a security reviewer needs, in one map.</h1>
 <p class="lede">Approving an Azure Virtual Desktop deployment built with the avd-ops repos? This page lists what each repo does for security, links the file that does it or proves it at a pinned commit, and says how strong that proof is, what you still own, and what is missing.</p>
-<p>It is a map, not a copy and not an audit: every line points at the repo that holds the detail. The map itself lives in avd-assess (${link(assess('security-review.yaml'), 'security-review.yaml')}), and this page renders it at commit <span class="mono">${esc(lock.commit.slice(0, 7))}</span>, checked ${esc(map.checked)}. Nothing here is a security audit, a compliance attestation or a penetration test.</p>
+<p>It is a map, not a copy and not an audit: every line points at the repo that holds the detail. The map itself lives in avd-toolkit standards (${link(assess('security-review.yaml'), 'security-review.yaml')}), and this page renders it at commit <span class="mono">${esc(lock.commit.slice(0, 7))}</span>, checked ${esc(map.checked)}. Nothing here is a security audit, a compliance attestation or a penetration test.</p>
 
 <h2 id="maturity">How far each repo has been proven</h2>
 <p>The owner's call, recorded in the ${link(map.maturity.source.url, 'roadmap spec')}. A claim below never makes its repo more proven than this.</p>
@@ -288,7 +292,7 @@ ${map.checklist.map((q) => `<li id="q-${q.id}"><strong>${esc(q.ask)}</strong> ${
 </ol>
 
 ${map.areas.map((a) => `<h2 id="${a.id}">${esc(a.title)}</h2>
-<p class="pillars">Standards: ${a.pillars.map((p) => `<span class="chip">${esc(p)}</span>`).join(' ')} in ${link(assess('pillars.yaml'), 'the avd-assess pillars')}.</p>
+<p class="pillars">Standards: ${a.pillars.map((p) => `<span class="chip">${esc(p)}</span>`).join(' ')} in ${link(assess('pillars.yaml'), 'the avd-toolkit standards pillars')}.</p>
 ${table(['Claim', 'Repo', 'Standing', 'Evidence'], a.claims.map((c) => row(`c-${c.id}`, [
   `${esc(c.says)}${c.note ? `<span class="note">${esc(c.note)}</span>` : ''}`,
   repoLink(c.repo),
@@ -309,7 +313,7 @@ ${map.threats.map((t) => `<div class="card"><h3>${repoLink(t.repo)}</h3><p>${esc
 ${threatMatrixHtml}
 
 <h2 id="standards">The standards</h2>
-<p>To judge an estate rather than the tools, use the avd-assess ${link(assess(map.standards.method), 'security method')} and ${link(citeUrl(map.standards.scope), 'its scope')}, the pillars ${map.standards.pillars.map((p) => `<span class="chip">${esc(p)}</span>`).join(' ')}, and these pinned Microsoft sources: ${map.standards.references.map((r) => link(citeUrl(r), esc(r.slice(4)))).join(', ')}.</p>
+<p>To judge an estate rather than the tools, use the avd-toolkit standards ${link(assess(map.standards.method), 'security method')} and ${link(citeUrl(map.standards.scope), 'its scope')}, the pillars ${map.standards.pillars.map((p) => `<span class="chip">${esc(p)}</span>`).join(' ')}, and these pinned Microsoft sources: ${map.standards.references.map((r) => link(citeUrl(r), esc(r.slice(4)))).join(', ')}.</p>
 
 <h2 id="gaps">What the review found missing</h2>
 <p>Gaps the map found, each for the repos named to fix${map.gaps.some((g) => g.issue) ? '; an issue link means one is open' : ''}.</p>
@@ -319,7 +323,7 @@ ${table(['Gap', 'Repos'], map.gaps.map((g) => row(`g-${g.id}`, [`${esc(g.says)}$
 <p>Privately, through <strong>Report a vulnerability</strong> on the affected repo's Security tab. ${(() => { const g = map.gaps.find((x) => x.id === 'security-policy'); return g ? `Where a repo has no security policy yet (${g.repos.map(repoLink).join(', ')}) and the button isn't there, open an issue that asks for a private contact and holds no details.` : 'Each repo\'s <span class="mono">SECURITY.md</span> says how.'; })()} Never put secrets, IDs, names or estate data in a public issue.</p>
 
 <h2 id="data">The map as data</h2>
-<p>For tools: ${link('data/security-review.json', 'security-review.json')} (<span class="mono">${esc(map.schema)}</span>), byte-identical to avd-assess at <span class="mono">${esc(lock.commit.slice(0, 7))}</span>, with its ${link(assess('contracts/schemas/assess-security-review.schema.json'), 'schema')}; and ${link('data/threat-register.json', 'threat-register.json')} (<span class="mono">${esc(threatRegister.schema)}</span>, v${esc(threatRegister.version)}), byte-identical to avd-assess at <span class="mono">${esc(threatLock.commit.slice(0, 7))}</span>.</p>`;
+<p>For tools: ${link('data/security-review.json', 'security-review.json')} (<span class="mono">${esc(map.schema)}</span>), byte-identical to avd-toolkit standards at <span class="mono">${esc(lock.commit.slice(0, 7))}</span>, with its ${link(assess('contracts/schemas/assess-security-review.schema.json'), 'schema')}; and ${link('data/threat-register.json', 'threat-register.json')} (<span class="mono">${esc(threatRegister.schema)}</span>, v${esc(threatRegister.version)}), byte-identical to avd-toolkit standards at <span class="mono">${esc(threatLock.commit.slice(0, 7))}</span>.</p>`;
 
   return applyShell(`<!doctype html>
 <html lang="en">
@@ -331,11 +335,11 @@ ${table(['Gap', 'Repos'], map.gaps.map((g) => row(`g-${g.id}`, [`${esc(g.says)}$
 <!-- shell:head --><!-- /shell:head -->
 </head>
 <body class="shell">
-<!-- Generated by scripts/site/build-security.mjs from site/data/security-review.json and site/data/threat-register.json. Do not edit; change the map or register in avd-assess and bump the pin. -->
+<!-- Generated by scripts/site/build-security.mjs from site/data/security-review.json and site/data/threat-register.json. Do not edit; change the map or register in avd-toolkit/standards and bump the pin. -->
 <!-- shell:top --><!-- /shell:top -->
 <main id="main" class="security">
 ${content}
-<p class="built">This page is built from avd-assess's ${link(assess('security-review.yaml'), 'security review map')} and ${link(`${threatLock.source}/blob/${threatLock.commit}/threat-register.yaml`, 'threat register')}. Something wrong or missing? Open an issue or a pull request in ${link(`${lock.source}/issues`, 'avd-assess')}.</p>
+<p class="built">This page is built from avd-toolkit standards' ${link(assess('security-review.yaml'), 'security review map')} and ${link(`${threatLock.source}/blob/${threatLock.commit}/${threatSub}threat-register.yaml`, 'threat register')}. Something wrong or missing? Open an issue or a pull request in ${link(`${lock.source}/issues`, 'avd-toolkit')}.</p>
 </main>
 <!-- shell:foot --><!-- /shell:foot -->
 </body>
@@ -354,7 +358,7 @@ function buildBundle({ lock, threatRegister, threatLock, html }) {
   ].join('\n');
   const generatedUtc = new Date().toISOString();
   const builtDate = generatedUtc.slice(0, 10);
-  const provenance = `<p class="note">Offline review bundle · built ${esc(builtDate)} · avd-assess commit <span class="mono">${esc(lock.commit.slice(0, 7))}</span> · generatedUtc <span class="mono">${esc(generatedUtc)}</span> · c38Version <span class="mono">${esc(threatRegister.version)}</span> · updated <span class="mono">${esc(threatRegister.updated)}</span> · c38Sha256 <span class="mono">${esc(threatLock.sha256)}</span> · opens from disk with no server or network requests.</p>`;
+  const provenance = `<p class="note">Offline review bundle · built ${esc(builtDate)} · avd-toolkit commit <span class="mono">${esc(lock.commit.slice(0, 7))}</span> · generatedUtc <span class="mono">${esc(generatedUtc)}</span> · c38Version <span class="mono">${esc(threatRegister.version)}</span> · updated <span class="mono">${esc(threatRegister.updated)}</span> · c38Sha256 <span class="mono">${esc(threatLock.sha256)}</span> · opens from disk with no server or network requests.</p>`;
   return html
     .replace('<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">', () => `<link rel="icon" href="${dataUri('brand/favicon.svg')}" type="image/svg+xml">`)
     .replace('<link rel="stylesheet" href="assets/avd-ops.css">\n<link rel="stylesheet" href="assets/avd-ops-shell.css">\n<link rel="stylesheet" href="assets/site.css">', () => `<style>\n${css}\n</style>`)

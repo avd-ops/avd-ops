@@ -1,10 +1,8 @@
 name: reusable-docs-check
 
-# Centralized reusable docs consistency check (ADR 0046, ADR 0056 Fold 2 Step 2A).
-# Checks D1 to D11 on one calling repository against the brain's facts of record.
-# Preserves the avd-second-brain/docs-check.yml caller contract (repo-name, brain-ref, enforce)
-# and adds optional brain-repo / brain-subdir inputs so callers repoint once now and switch
-# seamlessly when avd-second-brain content folds into avd-ops.
+# Centralized reusable docs consistency check (ADR 0046, ADR 0056 Fold 2 Step 2A, ADR 0084).
+# Checks D1 to D11 on one calling repository (avd-inspect, avd-toolkit) against the brain's facts of record.
+# Preserves the caller contract (repo-name, brain-ref, enforce, brain-repo, brain-subdir).
 #
 # Read-only: checks out code, parses scripts (never runs them), and uploads doc-findings.json
 # (avd-doc-findings/v1, contract C13). No model, no Azure.
@@ -50,7 +48,7 @@ jobs:
           persist-credentials: false
 
       - name: Check out brain repository at the pinned commit
-        if: inputs.repo-name != '' && inputs.repo-name != 'avd-second-brain' && inputs.repo-name != 'avd-ops'
+        if: inputs.repo-name != '' && inputs.repo-name != 'avd-ops'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ inputs.brain-repo }}
@@ -59,7 +57,7 @@ jobs:
           persist-credentials: false
 
       - name: Check out the connected repos
-        if: inputs.repo-name == '' || inputs.repo-name == 'avd-second-brain' || inputs.repo-name == 'avd-ops'
+        if: inputs.repo-name == '' || inputs.repo-name == 'avd-ops'
         shell: pwsh
         env:
           BRAIN_SUBDIR: ${{ inputs.brain-subdir }}
@@ -70,7 +68,7 @@ jobs:
       - name: Check
         shell: pwsh
         env:
-          REPO_NAME: ${{ inputs.repo-name || 'avd-second-brain' }}
+          REPO_NAME: ${{ inputs.repo-name || 'avd-ops' }}
           BRAIN_SUBDIR: ${{ inputs.brain-subdir }}
           ENFORCE: ${{ inputs.enforce }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

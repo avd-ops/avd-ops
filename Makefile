@@ -10,9 +10,9 @@ ENV ?= dev
 PARAM ?= parameters/dev.bicepparam
 HOSTS ?= 1
 VM_SIZE ?= Standard_E4as_v5
-LZ_REF ?= v1.4.0
-CS_REF ?= v1.7.0
-ASSESS_REF ?= v5.14.0
+LZ_REF ?= main
+CS_REF ?= main
+ASSESS_REF ?= main
 
 .PHONY: replicate
 replicate:

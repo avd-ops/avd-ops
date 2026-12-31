@@ -20,10 +20,10 @@ projects:
   format_version: 1
 - id: avd
   name: AVD
-  repo: avd-ops/avd-second-brain
+  repo: avd-ops/avd-ops
   kb_path: docs/knowledge
   role: member
-  focus: Desktop DevOps intelligence across Azure Virtual Desktop, Windows 365 and Microsoft Intune (assess, inventory, deploy, operate), and the memory layer behind avd-swarm
+  focus: Desktop DevOps intelligence across Azure Virtual Desktop, Windows 365 and Microsoft Intune (assess, inventory, deploy, operate), and the memory layer behind avd-toolkit (workbench/)
   owns: [Azure Virtual Desktop platform, Windows 365 Cloud PCs, Intune policy-as-code and assignment filters, FSLogix, session host and Cloud PC images, the AVD landing zone and its operations, the contracts between the AVD repos]
   format_version: 1
 - id: liquidware

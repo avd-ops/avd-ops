@@ -8,15 +8,11 @@ last_reviewed: 2026-12-27
 
 # avd-current-state
 
-What is in an estate right now, read-only: the collector and the validator across all five control planes.
+Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): the standalone read-only collector, validator, and `/interrogate/` portal now live in [avd-inspect](avd-inspect.md).
 
 <!-- more -->
 
-Read-only PowerShell that answers what is in an AVD environment today across Azure, Entra ID, Intune, Microsoft 365 and Power Platform, whether an estate is ready for a deployment, and whether the deployment landed correctly ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md)).
-
-> **Portal note:** This repo owns the standalone **`/interrogate/`** header tab and remains upstream source for the **`/workbench/assess/`** paste-back portal and read-only **`/workbench/status/`** estate dashboard (permanent `301` from `/assess/` and `/status/`). The standards, methods, and shared contracts they score against live in [avd-assess](avd-assess.md) (published at `avd-ops.dev/standards/`).
-
-The repo is the source of truth: [avd-ops/avd-current-state](https://github.com/avd-ops/avd-current-state). This page says where it fits.
+The historical [avd-ops/avd-current-state](https://github.com/avd-ops/avd-current-state) repository stays archived read-only so existing release attestations and commit references remain intact. Active development continues in [avd-ops/avd-inspect](https://github.com/avd-ops/avd-inspect).
 
 ## What it does
 

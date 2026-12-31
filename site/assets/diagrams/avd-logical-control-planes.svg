@@ -38,7 +38,7 @@
 <text class="d-sub" x="440" y="122" text-anchor="middle">C18 lifecycle · zero write creds</text>
 
 <rect class="d-top" x="640" y="54" width="220" height="90" rx="8"/>
-<text class="d-name" x="750" y="86" text-anchor="middle">avd-swarm</text>
+<text class="d-name" x="750" y="86" text-anchor="middle">avd-toolkit/workbench/</text>
 <text class="d-sub" x="750" y="106" text-anchor="middle">L0-L3 oversight rubric</text>
 <text class="d-sub" x="750" y="122" text-anchor="middle">gate, kill switch, AVD Workbench</text>
 
@@ -47,27 +47,27 @@
 <text class="d-sub" x="1020" y="108" text-anchor="middle">optional add-on</text>
 
 <rect class="d-box" x="20" y="318" width="196" height="90" rx="8"/>
-<text class="d-name" x="118" y="350" text-anchor="middle">avd-assess</text>
+<text class="d-name" x="118" y="350" text-anchor="middle">avd-toolkit/standards/</text>
 <text class="d-sub" x="118" y="370" text-anchor="middle">what it should be</text>
 <text class="d-sub" x="118" y="386" text-anchor="middle">method · C19 · C20 rules</text>
 
 <rect class="d-box" x="236" y="318" width="206" height="90" rx="8"/>
-<text class="d-name" x="339" y="350" text-anchor="middle">avd-current-state</text>
+<text class="d-name" x="339" y="350" text-anchor="middle">avd-inspect</text>
 <text class="d-sub" x="339" y="370" text-anchor="middle">any-estate discovery</text>
-<text class="d-sub" x="339" y="386" text-anchor="middle">C11 facts · C21 report</text>
+<text class="d-sub" x="339" y="386" text-anchor="middle">C11 facts · C21 · Interrogate</text>
 
 <rect class="d-box" x="462" y="318" width="196" height="90" rx="8"/>
-<text class="d-name" x="560" y="350" text-anchor="middle">avd-benchmark</text>
+<text class="d-name" x="560" y="350" text-anchor="middle">avd-toolkit/benchmark/</text>
 <text class="d-sub" x="560" y="370" text-anchor="middle">live host &amp; storage</text>
 <text class="d-sub" x="560" y="386" text-anchor="middle">C25 measured results</text>
 
 <rect class="d-top" x="678" y="318" width="206" height="90" rx="8"/>
-<text class="d-name" x="781" y="350" text-anchor="middle">avd-swarm/remediate</text>
-<text class="d-sub" x="781" y="370" text-anchor="middle">C24 adapters (ADR 0056 fold)</text>
+<text class="d-name" x="781" y="350" text-anchor="middle">avd-toolkit/workbench/</text>
+<text class="d-sub" x="781" y="370" text-anchor="middle">remediate &amp; C24 adapters</text>
 <text class="d-sub" x="781" y="386" text-anchor="middle">C35 fitness · rollback</text>
 
 <rect class="d-info" x="904" y="318" width="196" height="90" rx="8"/>
-<text class="d-name" x="1002" y="350" text-anchor="middle">avd-linecheck</text>
+<text class="d-name" x="1002" y="350" text-anchor="middle">avd-ops/linecheck</text>
 <text class="d-sub" x="1002" y="370" text-anchor="middle">browser RTT probe (0056 fold)</text>
 <text class="d-sub" x="1002" y="386" text-anchor="middle">client reachability</text>
 
@@ -82,8 +82,8 @@
 <text class="d-sub" x="514" y="556" text-anchor="middle">hybrid or third-party managed</text>
 
 <rect class="d-good" x="688" y="492" width="412" height="76" rx="8"/>
-<text class="d-name" x="894" y="522" text-anchor="middle">avd-landing-zone (active)</text>
-<text class="d-sub" x="894" y="542" text-anchor="middle">AI-assisted front door (ADR 0078):</text>
+<text class="d-name" x="894" y="522" text-anchor="middle">avd-toolkit/deploy/ (maintenance)</text>
+<text class="d-sub" x="894" y="542" text-anchor="middle">AI-assisted front door (ADR 0078/0084):</text>
 <text class="d-sub" x="894" y="556" text-anchor="middle">MissionLZ · FederalAVD · planes/ · Win365</text>
 
 <rect class="d-ground" x="20" y="646" width="1080" height="84" rx="8"/>

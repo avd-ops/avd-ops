@@ -17,11 +17,11 @@ Use this skill when guiding an operator through evaluating or testing `avd-ops` 
 
 ## Recommended sequence
 
-1. **Read-only discovery (`avd-current-state`):** Collect redacted `C11` estate facts across Entra, Intune, M365, Azure, and Power Platform.
-2. **Standards assessment (`avd-assess`):** Compare facts against pinned, versioned standards and shared contracts (`C11`, `C21`, `C25`, `C26`, `C34`).
-3. **Empirical validation (`avd-benchmark`):** Run offline or lab benchmarks and validate `C25` evidence before sizing changes.
+1. **Read-only discovery (`avd-inspect`):** Collect redacted `C11` estate facts across Entra, Intune, M365, Azure, and Power Platform.
+2. **Standards assessment (`avd-toolkit/standards/`):** Compare facts against pinned, versioned standards and shared contracts (`C11`, `C21`, `C25`, `C26`, `C34`).
+3. **Empirical validation (`avd-toolkit/benchmark/`):** Run offline or lab benchmarks and validate `C25` evidence before sizing changes.
 4. **Client network check (`/linecheck/`):** Test user reachability, RTT, jitter, and download throughput in the browser at `https://avd-ops.app/linecheck/` with zero sign-in (folded from archived `avd-linecheck` per Decision 0056).
-5. **Human-gated remediation (`avd-swarm`):** Review plans via `avd-swarm` (`remediate/` playbooks and `avd-swarm-mcp`, folded per Decision 0056) before any state change; use `Azure/FederalAVD` or existing IaC as the deployer.
+5. **Human-gated remediation (`avd-toolkit/workbench/`):** Review plans via `avd-toolkit` (`workbench/` playbooks and `avd-swarm-mcp`, consolidated per Decision 0084) before any state change; use `Azure/FederalAVD` or existing IaC as the deployer.
 
 ## References
 

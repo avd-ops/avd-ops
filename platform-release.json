@@ -2,52 +2,31 @@
   "schema": "avd-ops-platform-release/v1",
   "platformVersion": "2026.12.1",
   "cadence": "patch-tuesday-plus-7",
-  "releasedAt": "2026-12-29",
+  "releasedAt": "2026-12-31",
   "repos": [
     {
-      "name": "avd-current-state",
-      "repo": "avd-ops/avd-current-state",
+      "name": "avd-inspect",
+      "repo": "avd-ops/avd-inspect",
       "layer": "assess",
       "maturity": "proven",
-      "tag": "v1.7.0",
-      "publishedAt": "2026-12-28",
-      "releaseUrl": "https://github.com/avd-ops/avd-current-state/releases/tag/v1.7.0"
+      "tag": null,
+      "publishedAt": null,
+      "releaseUrl": null
     },
     {
-      "name": "avd-assess",
-      "repo": "avd-ops/avd-assess",
-      "layer": "assess",
-      "maturity": "proven",
-      "tag": "v5.14.0",
-      "publishedAt": "2026-12-30",
-      "releaseUrl": "https://github.com/avd-ops/avd-assess/releases/tag/v5.14.0"
-    },
-    {
-      "name": "avd-benchmark",
-      "repo": "avd-ops/avd-benchmark",
-      "layer": "assess",
-      "maturity": "pre-beta",
-      "tag": "v0.3.0",
-      "publishedAt": "2026-12-28",
-      "releaseUrl": "https://github.com/avd-ops/avd-benchmark/releases/tag/v0.3.0"
-    },
-    {
-      "name": "avd-landing-zone",
-      "repo": "avd-ops/avd-landing-zone",
-      "layer": "build",
-      "maturity": "proven",
-      "tag": "v1.4.0",
-      "publishedAt": "2026-12-30",
-      "releaseUrl": "https://github.com/avd-ops/avd-landing-zone/releases/tag/v1.4.0"
-    },
-    {
-      "name": "avd-swarm",
-      "repo": "avd-ops/avd-swarm",
+      "name": "avd-toolkit",
+      "repo": "avd-ops/avd-toolkit",
       "layer": "intelligence",
-      "maturity": "pre-beta",
-      "tag": "v0.4.0",
-      "publishedAt": "2026-12-30",
-      "releaseUrl": "https://github.com/avd-ops/avd-swarm/releases/tag/v0.4.0"
+      "maturity": "proven",
+      "tag": null,
+      "publishedAt": null,
+      "releaseUrl": null,
+      "components": {
+        "standards": null,
+        "deploy": null,
+        "benchmark": null,
+        "workbench": null
+      }
     },
     {
       "name": "avd-ops",

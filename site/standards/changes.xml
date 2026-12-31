@@ -3,10 +3,227 @@
   <channel>
     <title>avd-ops Upstream AVD SOT Changelog</title>
     <link>https://avd-ops.dev/standards/changes.html</link>
-    <description>Gold-standard transitions, field observations, and upstream Microsoft Learn pin updates from avd-assess (f8bb90a).</description>
+    <description>Gold-standard transitions, field observations, and upstream Microsoft Learn pin updates from avd-toolkit standards (0d847a1).</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 25 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 00:00:00 GMT</lastBuildDate>
     <atom:link href="https://avd-ops.dev/standards/changes.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>avd-toolkit standards edition 0d847a1 (2026-12-30)</title>
+      <link>https://avd-ops.dev/standards/changes.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:edition:0d847a10b828ce3948f8deaf4a776754654a7346</guid>
+      <pubDate>Wed, 30 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Pinned avd-toolkit standards at 0d847a1: 352 sources, 1305 claims, 205 dimensions, 59 observations, 55 gaps, 42 endpoints, 81 checks.</description>
+    </item>
+    <item>
+      <title>Source pin: Virtual Network support overview for Power Platform</title>
+      <link>https://avd-ops.dev/standards/sources/power-platform-vnet.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:power-platform-vnet:2026-12-30</guid>
+      <pubDate>Wed, 30 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-30, Learn updated 2026-11-18. Pin: Learn git_commit_id 11a1f364a3132b0dfaaf47f068d2dcde1e8f2d45, updated_at 2026-11-18</description>
+    </item>
+    <item>
+      <title>Source pin: Set up virtual network support for Power Platform</title>
+      <link>https://avd-ops.dev/standards/sources/power-platform-vnet-setup.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:power-platform-vnet-setup:2026-12-30</guid>
+      <pubDate>Wed, 30 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-30, Learn updated 2026-08-14. Pin: Learn git_commit_id 904b8f779f3a21b6ce63faed1a339c0c33e591c3, updated_at 2026-08-14</description>
+    </item>
+    <item>
+      <title>Source pin: Migrate manually from Azure Virtual Desktop (classic)</title>
+      <link>https://avd-ops.dev/standards/sources/avd-classic-retirement.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:avd-classic-retirement:2026-12-29</guid>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-29, Learn updated 2026-11-17. Pin: Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17</description>
+    </item>
+    <item>
+      <title>Source pin: Microsoft Dev Box retirement guide</title>
+      <link>https://avd-ops.dev/standards/sources/devbox-retirement.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:devbox-retirement:2026-12-29</guid>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-29, Learn updated 2026-12-22. Pin: Learn git_commit_id ec994f7ae9cfb0bf8854d17bee3c9d182d75525e, updated_at 2026-12-22</description>
+    </item>
+    <item>
+      <title>Source pin: Microsoft Intune advanced capabilities</title>
+      <link>https://avd-ops.dev/standards/sources/intune-advanced-capabilities.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:intune-advanced-capabilities:2026-12-29</guid>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-29, Learn updated 2026-11-12. Pin: Learn git_commit_id e016b1047d75681f1ca9b61f505e3834757e2584, updated_at 2026-11-12</description>
+    </item>
+    <item>
+      <title>Source pin: Power Platform US Government (GCC, GCC High and DoD) service description</title>
+      <link>https://avd-ops.dev/standards/sources/power-platform-usgov.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:power-platform-usgov:2026-12-29</guid>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-29, Learn updated 2026-12-10. Pin: Learn git_commit_id df994913ec797a352533b816f660dffe1f04210c, updated_at 2026-12-10</description>
+    </item>
+    <item>
+      <title>Source pin: What is Windows 365 Enterprise?</title>
+      <link>https://avd-ops.dev/standards/sources/win365-enterprise-overview.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:win365-enterprise-overview:2026-12-29</guid>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-29, Learn updated 2026-02-10. Pin: Learn git_commit_id 2522ef4e9be8b01a197a193dc4b25b57f9926367, updated_at 2026-02-10</description>
+    </item>
+    <item>
+      <title>Source pin: What is Windows 365 Flex</title>
+      <link>https://avd-ops.dev/standards/sources/win365-flex-overview.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:win365-flex-overview:2026-12-29</guid>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-29, Learn updated 2026-12-15. Pin: Learn git_commit_id b9d20e0a5b1589cb95aec76d6a836ff46ccccac0, updated_at 2026-12-15</description>
+    </item>
+    <item>
+      <title>Source pin: GPU Cloud PCs in Windows 365</title>
+      <link>https://avd-ops.dev/standards/sources/win365-gpu-cloud-pc.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:win365-gpu-cloud-pc:2026-12-29</guid>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-29, Learn updated 2026-12-10. Pin: Learn git_commit_id 8665458bca69674dd16d02615ca343ebf33b99c5, updated_at 2026-12-10</description>
+    </item>
+    <item>
+      <title>Source pin: Understanding Windows 365 Network Flows - Direct Stream</title>
+      <link>https://avd-ops.dev/standards/sources/win365-rdp-connectivity.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:win365-rdp-connectivity:2026-12-29</guid>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-29, Learn updated 2026-11-17. Pin: Learn git_commit_id 68238b96239c4f497652b9bf42d7a7225cb9f92b, updated_at 2026-11-17</description>
+    </item>
+    <item>
+      <title>Source pin: What is Azure Arc-enabled servers?</title>
+      <link>https://avd-ops.dev/standards/sources/arc-servers-overview.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:arc-servers-overview:2026-12-28</guid>
+      <pubDate>Mon, 28 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-28, Learn updated 2026-07-27. Pin: Learn git_commit_id fff57502de0ce17a36606368322f03c2823ac046, updated_at 2026-07-27</description>
+    </item>
+    <item>
+      <title>Source pin: Azure Local hyperconverged baseline reference architecture</title>
+      <link>https://avd-ops.dev/standards/sources/azure-local-baseline.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-local-baseline:2026-12-28</guid>
+      <pubDate>Mon, 28 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-28, Learn updated 2026-11-03. Pin: Learn git_commit_id e25e9f37541461eace85c8a7158e35ee2f8e85fc, updated_at 2026-11-03</description>
+    </item>
+    <item>
+      <title>Source pin: Azure Local billing and payment</title>
+      <link>https://avd-ops.dev/standards/sources/azure-local-billing.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-local-billing:2026-12-28</guid>
+      <pubDate>Mon, 28 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-28, Learn updated 2026-11-23. Pin: Learn git_commit_id 54a1119fbd66a53157e4960d744d1d91df80bf94, updated_at 2026-11-23</description>
+    </item>
+    <item>
+      <title>Source pin: Disconnected operations for Azure Local</title>
+      <link>https://avd-ops.dev/standards/sources/azure-local-disconnected.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-local-disconnected:2026-12-28</guid>
+      <pubDate>Mon, 28 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-28, Learn updated 2026-11-30. Pin: Learn git_commit_id 0ea320fc9892f255325e2151664dcc41f0379cd1, updated_at 2026-11-30</description>
+    </item>
+    <item>
+      <title>Source pin: OEM license for Azure Local overview</title>
+      <link>https://avd-ops.dev/standards/sources/azure-local-oem-license.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-local-oem-license:2026-12-28</guid>
+      <pubDate>Mon, 28 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-28, Learn updated 2026-11-23. Pin: Learn git_commit_id 84bcb126dfcc862dd9abb6d3ad7cfa6c5c8002eb, updated_at 2026-11-23</description>
+    </item>
+    <item>
+      <title>Source pin: Azure Local release information</title>
+      <link>https://avd-ops.dev/standards/sources/azure-local-releases.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-local-releases:2026-12-28</guid>
+      <pubDate>Mon, 28 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-28, Learn updated 2026-12-21. Pin: Learn git_commit_id 8455b95788dbf1a6737bba8606115263edfce177, updated_at 2026-12-21</description>
+    </item>
+    <item>
+      <title>Source pin: Data locations for Azure Virtual Desktop</title>
+      <link>https://avd-ops.dev/standards/sources/avd-data-locations.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:avd-data-locations:2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-27, Learn updated 2026-12-23. Pin: Learn git_commit_id 303ca71ed97ac6384f915faee8011e024d595289, updated_at 2026-12-23</description>
+    </item>
+    <item>
+      <title>Source pin: Deploy Azure Virtual Desktop Hybrid</title>
+      <link>https://avd-ops.dev/standards/sources/avd-hybrid-deploy.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:avd-hybrid-deploy:2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-27, Learn updated 2026-11-17. Pin: Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17</description>
+    </item>
+    <item>
+      <title>Source pin: AVD Operator</title>
+      <link>https://avd-ops.dev/standards/sources/avd-operator.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:avd-operator:2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/avd-operator. Read 2026-12-27. Pin: https://github.com/Azure/avd-operator/tree/8b2d12bcb91b1ac99072ba19a2a9a8109297435a</description>
+    </item>
+    <item>
+      <title>Source pin: Azure Virtual Desktop REST API specification, stable 2026-04-16</title>
+      <link>https://avd-ops.dev/standards/sources/avd-rest-api.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:avd-rest-api:2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/azure-rest-api-specs. Read 2026-12-27. Pin: https://github.com/Azure/azure-rest-api-specs/blob/576567681111c3faa71473c4c912a33f05093457/specification/desktopvirtualization/resource-manager/Microsoft.DesktopVirtualization/DesktopVirtualization/stable/2026-04-16/desktopvirtualization.json</description>
+    </item>
+    <item>
+      <title>Source pin: Azure Governance Visualizer (AzGovViz)</title>
+      <link>https://avd-ops.dev/standards/sources/azgovviz.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:azgovviz:2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/Azure-Governance-Visualizer. Read 2026-12-27. Pin: https://github.com/Azure/Azure-Governance-Visualizer/tree/f7159f27a9851235da23ae2ca88028e575b7e247</description>
+    </item>
+    <item>
+      <title>Source pin: Azure Quick Review (azqr)</title>
+      <link>https://avd-ops.dev/standards/sources/azqr.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:azqr:2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/azqr. Read 2026-12-27. Pin: https://github.com/Azure/azqr/tree/5e096d0e95da9dd58d6d437801957e7821c364d2</description>
+    </item>
+    <item>
+      <title>Source pin: AgentOps Accelerator (Azure/agentops)</title>
+      <link>https://avd-ops.dev/standards/sources/azure-agentops.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-agentops:2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/agentops. Read 2026-12-27. Pin: https://github.com/Azure/agentops/tree/91b49bbee46eb4440dabae5974d564eb5e459a21</description>
+    </item>
+    <item>
+      <title>Source pin: Migrate your Standard HDD OS disks by September 08, 2028</title>
+      <link>https://avd-ops.dev/standards/sources/azure-hdd-os-disk-retirement.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-hdd-os-disk-retirement:2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2026-12-27, Learn updated 2026-11-20. Pin: Learn git_commit_id 59b79ab9d306aaa18546120b32ad2c82b05ed15f, updated_at 2026-11-20</description>
+    </item>
+    <item>
+      <title>Source pin: Azure Policy built-in definitions repository (Desktop Virtualization and Mission)</title>
+      <link>https://avd-ops.dev/standards/sources/azure-policy-avd.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-policy-avd:2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/azure-policy. Read 2026-12-27. Pin: https://github.com/Azure/azure-policy/tree/f00a11fea9d0ed9db48f9eed7d1fa04ff7a9810e/built-in-policies</description>
+    </item>
+    <item>
+      <title>Source pin: Azure Resiliency Agent</title>
+      <link>https://avd-ops.dev/standards/sources/azure-resiliency-agent.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-resiliency-agent:2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/azure-resiliency-agent. Read 2026-12-27. Pin: https://github.com/Azure/azure-resiliency-agent/tree/b6290b4886fc0adaa55526cbb80d1572b5631012</description>
+    </item>
+    <item>
+      <title>Source pin: Enterprise Azure Policy as Code (EPAC)</title>
+      <link>https://avd-ops.dev/standards/sources/epac.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:epac:2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/enterprise-azure-policy-as-code. Read 2026-12-27. Pin: https://github.com/Azure/enterprise-azure-policy-as-code/tree/ee90ac263af9e41868ccc73d977b81c7fc099be4</description>
+    </item>
+    <item>
+      <title>Source pin: Azure SRE Agent Plugins</title>
+      <link>https://avd-ops.dev/standards/sources/sre-agent-plugins.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:sre-agent-plugins:2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/sre-agent-plugins. Read 2026-12-27. Pin: https://github.com/Azure/sre-agent-plugins/tree/647dc2f4af5b36d5cd25717ac6a251871a456102</description>
+    </item>
+    <item>
+      <title>Source pin: Azure Virtual Desktop and Windows 365 Client Kiosk Solutions (WindowsAppKiosk)</title>
+      <link>https://avd-ops.dev/standards/sources/windows-app-kiosk.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:windows-app-kiosk:2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/WindowsAppKiosk. Read 2026-12-27. Pin: https://github.com/Azure/WindowsAppKiosk/tree/965ae7a88ebc76145728fe69e09ab7f0a7e8b7fb</description>
+    </item>
+    <item>
+      <title>Observation azure-files-provisioned-v2-smb-tier-cliff (extends)</title>
+      <link>https://avd-ops.dev/standards/field-reality.html#obs-azure-files-provisioned-v2-smb-tier-cliff</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:obs:azure-files-provisioned-v2-smb-tier-cliff:2026-12-26</guid>
+      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+      <description>ref:azure-files-vdi#users-per-share (measured/single): Pilot N=1/tier on Standard_D2as_v6 (100 GiB Provisioned v2 SMB 3.1.1, VNet service endpoint, n=6): at QD=1 4 KiB random, reads are RTT-bound across StandardV2_LRS HDD (563.1 IOPS, 1.777 ms p50 / 2.565 ms p95) and PremiumV2_LRS SSD (538.75 IOPS, 1.859 ms p50 / 2.021 ms p95), whereas HDD writes incur commit overhead (321.75 vs 445.55 IOPS, -28%; 3.108 vs 2.244 ms p50, +38.5%; 5.031 vs 3.240 ms p95, +55.3%). Multi-stream StandardV2_LRS ramp (1020 IOPS / 62 MiB/s cap) hits a saturation cliff: QD=1 411.5 R / 307.3 W (2.43 / 3.26 ms) -&gt; QD=16 986.7 R / 685.1 W (16.22 / 23.35 ms, 6.7x-7.2x) -&gt; QD=32 1143.9 R / 805.9 W (27.98 / 39.71 ms, 11.5x-12.2x).</description>
+    </item>
     <item>
       <title>Observation federalavd-poc-monitoring-quota-rest-patch (extends)</title>
       <link>https://avd-ops.dev/standards/field-reality.html#obs-federalavd-poc-monitoring-quota-rest-patch</link>
@@ -29,151 +246,11 @@
       <description>GitHub, Azure/Azure-Proactive-Resiliency-Library-v2. Read 2026-12-26. Pin: https://github.com/Azure/Azure-Proactive-Resiliency-Library-v2/tree/78db959ac5d70f09953e7bd50e7261f0168fbece/azure-resources/DesktopVirtualization</description>
     </item>
     <item>
-      <title>Source pin: Azure Virtual Desktop Landing Zone Accelerator (Azure/avdaccelerator)</title>
-      <link>https://avd-ops.dev/standards/sources/avdaccelerator.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:avdaccelerator:2026-12-26</guid>
-      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
-      <description>GitHub, Azure/avdaccelerator. Read 2026-12-26. Pin: https://github.com/Azure/avdaccelerator/tree/9b253190637bb394e41a881f6d6b3ca4e7d3100f</description>
-    </item>
-    <item>
-      <title>Source pin: Azure FederalAVD (AVD Landing Zone Accelerator reference templates)</title>
-      <link>https://avd-ops.dev/standards/sources/azure-federalavd.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-federalavd:2026-12-26</guid>
-      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
-      <description>GitHub, Azure/FederalAVD. Read 2026-12-26. Pin: https://github.com/Azure/FederalAVD/tree/c14ad92291c83b05949767d5864adcf1eaf47ebc</description>
-    </item>
-    <item>
-      <title>Source pin: EUC Score Freeware and Methodology (eucscore.com)</title>
-      <link>https://avd-ops.dev/standards/sources/euc-score.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:euc-score:2026-12-26</guid>
-      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
-      <description>eucscore.com. Read 2026-12-26. Pin: https://web.archive.org/web/20250618150305/https://eucscore.com/freeware/index.html</description>
-    </item>
-    <item>
-      <title>Source pin: NVIDIA-Labs Open Computer Agent (NVIDIA/NOCA)</title>
-      <link>https://avd-ops.dev/standards/sources/nvidia-noca.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:nvidia-noca:2026-12-26</guid>
-      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
-      <description>GitHub, NVIDIA/NOCA. Read 2026-12-26. Pin: https://github.com/NVIDIA/NOCA/tree/0807956d52a0da2664259973ceb5d1e9122dd00f</description>
-    </item>
-    <item>
-      <title>Source pin: OSWorld-V2 Desktop Agent Benchmark (xlang-ai/OSWorld-V2)</title>
-      <link>https://avd-ops.dev/standards/sources/osworld-v2.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:osworld-v2:2026-12-26</guid>
-      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
-      <description>GitHub, xlang-ai/OSWorld-V2. Read 2026-12-26. Pin: https://github.com/xlang-ai/OSWorld-V2/tree/d1f4b375a118065825e157b940282bcde0af6cd5</description>
-    </item>
-    <item>
-      <title>Source pin: Phoronix Test Suite (phoronix-test-suite/phoronix-test-suite)</title>
-      <link>https://avd-ops.dev/standards/sources/phoronix-test-suite.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:phoronix-test-suite:2026-12-26</guid>
-      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
-      <description>GitHub, phoronix-test-suite/phoronix-test-suite. Read 2026-12-26. Pin: https://github.com/phoronix-test-suite/phoronix-test-suite/tree/30d8c85fe95db91ac830f4cfebf80e1716983578</description>
-    </item>
-    <item>
-      <title>Source pin: Azure review checklists, Azure Virtual Desktop</title>
-      <link>https://avd-ops.dev/standards/sources/review-checklists-avd.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:review-checklists-avd:2026-12-26</guid>
-      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
-      <description>GitHub, Azure/review-checklists. Read 2026-12-26. Pin: https://github.com/Azure/review-checklists/blob/e193027afbdd1d4adf19ad3f09e6e67057b13bfe/checklists/avd_checklist.en.json</description>
-    </item>
-    <item>
-      <title>avd-assess edition f8bb90a (2026-12-25)</title>
-      <link>https://avd-ops.dev/standards/changes.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:edition:f8bb90a7852847f1366da1997096773056efa541</guid>
-      <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Pinned avd-assess at f8bb90a: 330 sources, 1255 claims, 205 dimensions, 58 observations, 55 gaps, 42 endpoints, 74 checks.</description>
-    </item>
-    <item>
       <title>Observation usgov-capability-gaps-not-applicable (extends)</title>
       <link>https://avd-ops.dev/standards/field-reality.html#obs-usgov-capability-gaps-not-applicable</link>
       <guid isPermaLink="false">urn:avd-ops:standards:obs:usgov-capability-gaps-not-applicable:2026-12-25</guid>
       <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
       <description>ref:win365-gov-requirements#gcc-gcch-regions-enterprise-flex-dedicated (design/none): When assessing an Azure US Government (usgov, GCC High) estate, checks for features that are unavailable in Azure Government (such as Multimedia Redirection, Bastion Developer SKU, Confidential VMs, and Windows 365 Flex Shared mode where not listed for GCC/GCCH) evaluate to not-applicable with reason unsupported-in-cloud so sovereign estates are not penalized in pillar or plane scores. Windows 365 Enterprise, Flex Dedicated mode, and Microsoft Hosted Network (MHN) are supported in GCC High and are evaluated normally.</description>
-    </item>
-    <item>
-      <title>Source pin: Microsoft.App/containerApps/authConfigs (2024-03-01) template reference</title>
-      <link>https://avd-ops.dev/standards/sources/aca-auth-configs.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:aca-auth-configs:2026-12-25</guid>
-      <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-25, Learn updated 2026-10-20. Pin: Learn git_commit_id 34186641da814105fd2729b572f9fe866f2cc961, updated_at 2026-10-20</description>
-    </item>
-    <item>
-      <title>Source pin: Authentication and authorization in Azure Container Apps</title>
-      <link>https://avd-ops.dev/standards/sources/aca-authentication.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:aca-authentication:2026-12-25</guid>
-      <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-25, Learn updated 2026-12-01. Pin: Learn git_commit_id 6158e16a3f9971ac62dab6d51ccc20794a1ca85a, updated_at 2026-12-01</description>
-    </item>
-    <item>
-      <title>Source pin: Microsoft Entra Kerberos authentication for Azure Files in Azure Government</title>
-      <link>https://avd-ops.dev/standards/sources/entra-kerberos-usgov.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:entra-kerberos-usgov:2026-12-25</guid>
-      <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-25, Learn updated 2026-11-26. Pin: Learn git_commit_id a8cb63811efc91b0376718adcc72740c70cfc558, updated_at 2026-11-26</description>
-    </item>
-    <item>
-      <title>Source pin: Configure printer redirection over the Remote Desktop Protocol</title>
-      <link>https://avd-ops.dev/standards/sources/rdp-printer-redirection.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:rdp-printer-redirection:2026-12-25</guid>
-      <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-25, Learn updated 2026-12-22. Pin: Learn git_commit_id a8ba69719e43e1fa71868ed458352bb79eb39753, updated_at 2026-12-22</description>
-    </item>
-    <item>
-      <title>Source pin: Windows 365 Government overview and networking requirements</title>
-      <link>https://avd-ops.dev/standards/sources/win365-gov.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:win365-gov:2026-12-25</guid>
-      <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-25, Learn updated 2025-01-17. Pin: Learn git_commit_id 4c7b203f6d6a8a7b51a186cfc079da1c62d93adf, updated_at 2025-01-17</description>
-    </item>
-    <item>
-      <title>Source pin: What is Windows 365 Government</title>
-      <link>https://avd-ops.dev/standards/sources/win365-gov-overview.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:win365-gov-overview:2026-12-25</guid>
-      <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-25, Learn updated 2026-08-26. Pin: Learn git_commit_id c50abd7897178d991555572bbd3143bf77ac8094, updated_at 2026-08-26</description>
-    </item>
-    <item>
-      <title>Source pin: Requirements for Windows 365 (including Windows 365 Government)</title>
-      <link>https://avd-ops.dev/standards/sources/win365-gov-requirements.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:win365-gov-requirements:2026-12-25</guid>
-      <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-25, Learn updated 2026-10-15. Pin: Learn git_commit_id 86ad7dff1efc212b09e59e501b123c85dc17b3f6, updated_at 2026-10-15</description>
-    </item>
-    <item>
-      <title>Source pin: What is new in Windows 365 Enterprise and Windows 365 Flex</title>
-      <link>https://avd-ops.dev/standards/sources/win365-whats-new-gov-mhn.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:win365-whats-new-gov-mhn:2026-12-25</guid>
-      <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-25, Learn updated 2026-12-22. Pin: Learn git_commit_id a8ba69719e43e1fa71868ed458352bb79eb39753, updated_at 2026-12-22</description>
-    </item>
-    <item>
-      <title>Source pin: Deliver applications from partner solutions to Azure Virtual Desktop with App Attach</title>
-      <link>https://avd-ops.dev/standards/sources/avd-app-attach-partners.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:avd-app-attach-partners:2026-12-24</guid>
-      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-24, Learn updated 2026-11-17. Pin: Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17</description>
-    </item>
-    <item>
-      <title>Source pin: Move Azure Virtual Desktop resources between regions</title>
-      <link>https://avd-ops.dev/standards/sources/avd-move-resources.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:avd-move-resources:2026-12-24</guid>
-      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-24, Learn updated 2025-06-25. Pin: Learn git_commit_id ec0c680142f45947b0691d842131822e8708beac, updated_at 2025-06-25</description>
-    </item>
-    <item>
-      <title>Source pin: Transfer an Azure subscription to a different Microsoft Entra directory</title>
-      <link>https://avd-ops.dev/standards/sources/azure-sub-tenant-transfer.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-sub-tenant-transfer:2026-12-24</guid>
-      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-24, Learn updated 2026-12-18. Pin: Learn git_commit_id d9cecb42b2ece3013e83d668c0de34bdaf1e245e, updated_at 2026-12-18</description>
-    </item>
-    <item>
-      <title>Source pin: Migration to Windows 365 (Migration API)</title>
-      <link>https://avd-ops.dev/standards/sources/win365-migration-api.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:win365-migration-api:2026-12-24</guid>
-      <pubDate>Thu, 24 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-24, Learn updated 2025-10-21. Pin: Learn git_commit_id f5d60b87978dc12f91b478c4c441f3f7670662cf, updated_at 2025-10-21</description>
     </item>
     <item>
       <title>Observation aca-easy-auth-return401-options-preflight (extends)</title>
@@ -216,76 +293,6 @@
       <guid isPermaLink="false">urn:avd-ops:standards:obs:win11-multisession-pilot-intune-enrollment-and-sxs:2026-12-23</guid>
       <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
       <description>ref:intune-avd-multisession#enrollment-prerequisites (operational/single): Live Win11 multi-session AVD pilot (Standard_D2as_v6, Entra-joined, Available, dynamic device group member, login.microsoftonline.com and graph.microsoft.com reachable) found 4 AVD SxS binaries under C:\Program Files\Microsoft RDInfra (rdpinit.exe, rdpshell.exe, rdpstartup.exe, rdpstartuplauncher.exe; rdpvchost.exe, rdpclipcdv.exe, rdpinputcdv.exe absent). Within a ~7-minute poll and sync window, Graph managedDevices and dsregcmd MdmUrl stayed false and TenantRestrictions (TRv2) keys had not landed despite Edge policy keys and fDisableClip=1 being present. Confirming Intune MDM enrollment and TRv2 landing requires an explicit managedDevices / MdmUrl gate.</description>
-    </item>
-    <item>
-      <title>Source pin: Azure Container Apps built-in authentication (Easy Auth) for hosted MCP servers</title>
-      <link>https://avd-ops.dev/standards/sources/aca-mcp-authentication.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:aca-mcp-authentication:2026-12-23</guid>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-23, Learn updated 2026-11-17. Pin: Learn git_commit_id 1acac1c9b036dd746d12434c153d93413cd8ad82, updated_at 2026-11-17</description>
-    </item>
-    <item>
-      <title>Source pin: About Azure Catalyst (formerly Azure Migrate)</title>
-      <link>https://avd-ops.dev/standards/sources/azure-catalyst-overview.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-catalyst-overview:2026-12-23</guid>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-23, Learn updated 2026-11-24. Pin: Learn git_commit_id 0b1e89a72d16084da5fb45aa91ec63b1a788076c, updated_at 2026-11-24</description>
-    </item>
-    <item>
-      <title>Source pin: Cloud Adoption Framework, Assess cloud risks (risk register fields and review cadence)</title>
-      <link>https://avd-ops.dev/standards/sources/caf-assess-cloud-risks.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:caf-assess-cloud-risks:2026-12-23</guid>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-23, Learn updated 2026-12-01. Pin: Learn git_commit_id f2041ecd9edef4dcdb441c4a399aaf9ca03ad40a, updated_at 2026-12-01</description>
-    </item>
-    <item>
-      <title>Source pin: Cloud Adoption Framework, Migration execution (cutover, validation, stabilization)</title>
-      <link>https://avd-ops.dev/standards/sources/caf-migration-execution.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:caf-migration-execution:2026-12-23</guid>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-23, Learn updated 2026-12-01. Pin: Learn git_commit_id 03e79cb5b0c5052f4c94bd1bc1c7a152e13a2896, updated_at 2026-12-01</description>
-    </item>
-    <item>
-      <title>Source pin: Cloud Adoption Framework, Migration roadmap (waves, downtime, data path, failure plan)</title>
-      <link>https://avd-ops.dev/standards/sources/caf-migration-roadmap.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:caf-migration-roadmap:2026-12-23</guid>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-23, Learn updated 2026-12-01. Pin: Learn git_commit_id 03e79cb5b0c5052f4c94bd1bc1c7a152e13a2896, updated_at 2026-12-01</description>
-    </item>
-    <item>
-      <title>Source pin: Microsoft FastTrack, Windows 365 and App Assure scope</title>
-      <link>https://avd-ops.dev/standards/sources/fasttrack-win365-app-assure.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:fasttrack-win365-app-assure:2026-12-23</guid>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-23, Learn updated 2026-08-18. Pin: Learn git_commit_id 19b2277aae2a7a40d772dac006657c6393f96e80, updated_at 2026-08-18</description>
-    </item>
-    <item>
-      <title>Source pin: Azure Architecture Center, Get started with virtual desktop architecture design</title>
-      <link>https://avd-ops.dev/standards/sources/vdi-get-started-readiness.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:vdi-get-started-readiness:2026-12-23</guid>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-23, Learn updated 2026-12-01. Pin: Learn git_commit_id 90c39c3b51d3f885166ba5bf608ad09e207fcd8b, updated_at 2026-12-01</description>
-    </item>
-    <item>
-      <title>Source pin: Well-Architected Framework, Safe deployment practices (OE:11)</title>
-      <link>https://avd-ops.dev/standards/sources/waf-safe-deployments.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:waf-safe-deployments:2026-12-23</guid>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-23, Learn updated 2026-12-18. Pin: Learn git_commit_id f6e2afbcd70b96e8b25b4c6e25c326257539fd0a, updated_at 2026-12-18</description>
-    </item>
-    <item>
-      <title>Source pin: Windows 365 operations guide (daily ownership, cadences, runbook templates)</title>
-      <link>https://avd-ops.dev/standards/sources/win365-operations-guide.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:win365-operations-guide:2026-12-23</guid>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-23, Learn updated 2026-11-23. Pin: Learn git_commit_id ee9e74ba30ededdcd61af05e787fec555b0e0221, updated_at 2026-11-23</description>
-    </item>
-    <item>
-      <title>Source pin: Windows 365 Enterprise planning guide (rollout phases, communications, help desk)</title>
-      <link>https://avd-ops.dev/standards/sources/win365-planning-guide.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:win365-planning-guide:2026-12-23</guid>
-      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Microsoft Learn. Read 2026-12-23, Learn updated 2026-02-10. Pin: Learn git_commit_id 3c2a17ccae148716fcff2f949ce41dd33574605e, updated_at 2026-02-10</description>
     </item>
     <item>
       <title>Observation for-scale-curve-calibration (extends)</title>
@@ -349,13 +356,6 @@
       <guid isPermaLink="false">urn:avd-ops:standards:obs:az-rest-bap-unknown-audience:2026-11-09</guid>
       <pubDate>Mon, 09 Nov 2026 00:00:00 GMT</pubDate>
       <description>ref:troubleshoot-overview#insights-or-kql (operational/single): In GitHub Actions using azure/login@v2 with enable-AzPSSession: true, Get-AzContext().Account.Type is AccessToken rather than ServicePrincipal. Additionally, Invoke-AzRestMethod throws a terminating unknown-audience error on api.bap.microsoft.com because that endpoint is not in Az environment metadata.</description>
-    </item>
-    <item>
-      <title>Observation usgov-itar-redirection-default (extends)</title>
-      <link>https://avd-ops.dev/standards/field-reality.html#obs-usgov-itar-redirection-default</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:obs:usgov-itar-redirection-default:2026-11-09</guid>
-      <pubDate>Mon, 09 Nov 2026 00:00:00 GMT</pubDate>
-      <description>ref:avd-security-guide#device-redirection (design/none): While commercial estates keep clipboard, printer, smart card, WebAuthn and camera redirection enabled by default for usability and score them as warn, estates with complianceProfile set to itar-cui disable clipboard, drive, USB and printer redirection by default and evaluate enabled redirection as a high-severity gap.</description>
     </item>
   </channel>
 </rss>

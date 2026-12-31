@@ -199,6 +199,10 @@ class SyncAssessPinsTests(unittest.TestCase):
         self.assertEqual(sync_assess_pins.classify_bump("v4.6.0", "v4.6.1"), "patch")
         self.assertEqual(sync_assess_pins.classify_bump("v4.6.0", "v4.7.0"), "minor")
         self.assertEqual(sync_assess_pins.classify_bump("v4.6.0", "v5.0.0"), "major")
+        self.assertEqual(sync_assess_pins.classify_bump("standards/v5.14.0", "standards/v5.15.0"), "minor")
+        self.assertTrue(sync_assess_pins.is_assess_source("https://github.com/avd-ops/avd-toolkit"))
+        self.assertTrue(sync_assess_pins.is_assess_source("https://github.com/avd-ops/avd-toolkit/standards"))
+        self.assertEqual(sync_assess_pins.ASSESS_REPO, "avd-ops/avd-toolkit")
 
 
 if __name__ == "__main__":
