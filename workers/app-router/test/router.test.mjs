@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PORTAL_ROUTES, hasUnsafeRawPath, resolveTarget } from '../src/routes.mjs';
 import { renderHubHtml } from '../src/hub.mjs';
-import { BENCHMARK_CSP, DEPLOY_CSP, HUB_CUSTOMIZER_CSP, INTAKE_CSP, INTERROGATE_CSP, WORKBENCH_CSP, enforceFrameAncestorsNone, handleRequest, isZoneAPath } from '../src/index.mjs';
+import { ASSET_MINIMAL_CSP, BENCHMARK_CSP, DEPLOY_CSP, HUB_CUSTOMIZER_CSP, INTAKE_CSP, INTERROGATE_CSP, WORKBENCH_CSP, enforceFrameAncestorsNone, handleRequest, isZoneAPath, rewriteInspectAssetRefs } from '../src/index.mjs';
 import { prefersMarkdown } from '../src/agent.mjs';
 import { DISCLAIMER } from '../../../scripts/site/disclaimer.mjs';
 
@@ -45,11 +45,13 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess/')), {
     kind: 'proxy',
     zone: 'A',
+    rewriteInspectAssets: true,
     targetUrl: 'https://avd-ops.github.io/avd-inspect/portal/'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess/app.js?v=1')), {
     kind: 'proxy',
     zone: 'A',
+    rewriteInspectAssets: true,
     targetUrl: 'https://avd-ops.github.io/avd-inspect/portal/app.js?v=1'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status')), {
@@ -61,16 +63,19 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status/')), {
     kind: 'proxy',
     zone: 'A',
+    rewriteInspectAssets: true,
     targetUrl: 'https://avd-ops.github.io/avd-inspect/status/'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status/status.js')), {
     kind: 'proxy',
     zone: 'A',
+    rewriteInspectAssets: true,
     targetUrl: 'https://avd-ops.github.io/avd-inspect/status/status.js'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/intake')), { kind: 'redirect', location: '/intake/' });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/intake/interrogate-core.mjs')), {
     kind: 'proxy',
+    rewriteInspectAssets: true,
     targetUrl: 'https://avd-ops.github.io/avd-inspect/interrogate/interrogate-core.mjs'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/interrogate')), {
@@ -735,6 +740,7 @@ test('all older portals remain live via 301 or proxy and PORTAL_ROUTES uses 5 ac
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess/')), {
     kind: 'proxy',
     zone: 'A',
+    rewriteInspectAssets: true,
     targetUrl: 'https://avd-ops.github.io/avd-inspect/portal/'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status')), {
@@ -746,6 +752,7 @@ test('all older portals remain live via 301 or proxy and PORTAL_ROUTES uses 5 ac
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status/')), {
     kind: 'proxy',
     zone: 'A',
+    rewriteInspectAssets: true,
     targetUrl: 'https://avd-ops.github.io/avd-inspect/status/'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/benchmark/')), {
@@ -925,5 +932,254 @@ test('ADR 0070 privacy/legal redirects, footer links, observability opt-out, and
     assert.equal(res.headers.get('strict-transport-security'), expectedHsts, reqUrl);
     assert.equal(res.headers.get('permissions-policy'), expectedPermissions, reqUrl);
     assert.doesNotMatch(res.headers.get('permissions-policy') || '', /display-capture/, reqUrl);
+  }
+});
+
+test('per-repo vendored asset routing enforces ASSET_MINIMAL_CSP and preserves avd-ops.dev upstream CSP', async () => {
+  const expectedAssetMinimalCsp =
+    "default-src 'none'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  assert.equal(ASSET_MINIMAL_CSP, expectedAssetMinimalCsp);
+
+  assert.deepEqual(resolveTarget(new URL('https://workbench.avd-ops.app/assets/portal-theme.js')), {
+    kind: 'proxy',
+    assetCsp: 'minimal',
+    targetUrl: 'https://avd-ops.github.io/avd-toolkit/assets/portal-theme.js'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://workbench.avd-ops.app/assets/brand/avd-buddy-icon.svg?v=1')), {
+    kind: 'proxy',
+    assetCsp: 'minimal',
+    targetUrl: 'https://avd-ops.github.io/avd-toolkit/assets/brand/avd-buddy-icon.svg?v=1'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/inspect-assets/avd-ops.css')), {
+    kind: 'proxy',
+    assetCsp: 'minimal',
+    targetUrl: 'https://avd-ops.github.io/avd-inspect/assets/avd-ops.css'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/inspect-assets/fonts/inter.woff2?v=2')), {
+    kind: 'proxy',
+    assetCsp: 'minimal',
+    targetUrl: 'https://avd-ops.github.io/avd-inspect/assets/fonts/inter.woff2?v=2'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/ASSETS/avd-ops.css')), {
+    kind: 'proxy',
+    targetUrl: 'https://avd-ops.dev/assets/avd-ops.css'
+  });
+
+  for (const [reqUrl, expectedTarget] of [
+    [
+      'https://workbench.avd-ops.app/assets/portal-theme.js',
+      'https://avd-ops.github.io/avd-toolkit/assets/portal-theme.js'
+    ],
+    [
+      'https://avd-ops.app/inspect-assets/avd-ops.css',
+      'https://avd-ops.github.io/avd-inspect/assets/avd-ops.css'
+    ]
+  ]) {
+    const res = await handleRequest(
+      new Request(reqUrl),
+      async (targetUrl) => {
+        assert.equal(targetUrl, expectedTarget);
+        return new Response('asset-body', {
+          status: 200,
+          headers: {
+            'content-type': 'text/javascript',
+            'content-security-policy': "default-src 'unsafe-inline' *"
+          }
+        });
+      }
+    );
+    assert.equal(res.status, 200, reqUrl);
+    assert.equal(res.headers.get('content-security-policy'), expectedAssetMinimalCsp, reqUrl);
+    assert.equal(res.headers.get('referrer-policy'), 'no-referrer', reqUrl);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff', reqUrl);
+    assert.equal(await res.text(), 'asset-body', reqUrl);
+  }
+
+  // Uppercase /ASSETS/ on avd-ops.app still proxies to avd-ops.dev and preserves upstream CSP.
+  const upperRes = await handleRequest(
+    new Request('https://avd-ops.app/ASSETS/avd-ops.css'),
+    async (targetUrl) => {
+      assert.equal(targetUrl, 'https://avd-ops.dev/assets/avd-ops.css');
+      return new Response('css-body', {
+        status: 200,
+        headers: {
+          'content-type': 'text/css',
+          'content-security-policy': "default-src 'self'; style-src 'self'; frame-ancestors https://example.com"
+        }
+      });
+    }
+  );
+  assert.equal(upperRes.status, 200);
+  assert.equal(
+    upperRes.headers.get('content-security-policy'),
+    "default-src 'self'; style-src 'self'; frame-ancestors 'none'"
+  );
+
+  // Traversal attempts on the new asset routes fail closed with HTTP 400 (raw request object avoids WHATWG URL normalization in Node).
+  for (const rawUrl of [
+    'https://avd-ops.app/inspect-assets/%2e%2e/portal/',
+    'https://avd-ops.app/inspect-assets/%2E%2E/portal/',
+    'https://avd-ops.app/inspect-assets/%2e%2e%2fportal/',
+    'https://avd-ops.app/inspect-assets/a%5cb.css',
+    'https://workbench.avd-ops.app/assets/%2e%2e/deploy/',
+    'https://workbench.avd-ops.app/assets/%2E%2E/deploy/',
+    'https://workbench.avd-ops.app/assets/a%5cb.js'
+  ]) {
+    assert.equal(hasUnsafeRawPath(rawUrl), true, `hasUnsafeRawPath(${rawUrl})`);
+    let fetched = false;
+    const res = await handleRequest({ method: 'GET', url: rawUrl, headers: new Headers() }, async () => {
+      fetched = true;
+      return new Response('must not reach upstream');
+    });
+    assert.equal(fetched, false, rawUrl);
+    assert.equal(res.status, 400, rawUrl);
+    assert.equal(res.headers.get('cache-control'), 'no-store', rawUrl);
+    assert.equal(res.headers.get('content-security-policy'), DEPLOY_CSP, rawUrl);
+  }
+});
+
+test('rewriteInspectAssetRefs rewrites HTML asset tags on /intake/, /assess/, and /status/ safely', async () => {
+  const sampleHtml = [
+    '<link rel="stylesheet" href="../assets/avd-ops.css" integrity="sha384-abc" crossorigin="anonymous">',
+    "<script src='../assets/portal-theme.js' defer></script>",
+    '<img alt="logo" src="../assets/brand/mark.svg" width="24">',
+    '<img data-src="../assets/ignored.svg" data-href="../assets/ignored.css">',
+    '<img data-note=\' src="../assets/inside-attr.svg"\' src="../assets/real.svg">',
+    '<!-- <img src="../assets/comment.svg"> -->',
+    '<pre><code>&lt;img src="../assets/code.svg"&gt;<img src="../assets/pre.svg"></code></pre>',
+    '<script>const ex = "<img src=\'../assets/in-script.svg\'>";</script>',
+    '<textarea><img src="../assets/in-textarea.svg"></textarea>',
+    '<style>/* <img src="../assets/in-style.svg"> */</style>',
+    '<img src="../assets/../../deploy/escape.svg">',
+    '<p>Prose example mentioning ../assets/portal-theme.js stays untouched.</p>'
+  ].join('\n');
+
+  const rewritten = rewriteInspectAssetRefs(sampleHtml);
+  assert.ok(rewritten.includes('href="/inspect-assets/avd-ops.css" integrity="sha384-abc" crossorigin="anonymous"'));
+  assert.ok(rewritten.includes("src='/inspect-assets/portal-theme.js' defer"));
+  assert.ok(rewritten.includes('src="/inspect-assets/brand/mark.svg" width="24"'));
+  assert.ok(rewritten.includes('data-src="../assets/ignored.svg" data-href="../assets/ignored.css"'));
+  assert.ok(rewritten.includes('<img data-note=\' src="../assets/inside-attr.svg"\' src="/inspect-assets/real.svg">'));
+  assert.ok(rewritten.includes('<!-- <img src="../assets/comment.svg"> -->'));
+  assert.ok(rewritten.includes('<img src="../assets/pre.svg">'));
+  assert.ok(rewritten.includes("const ex = \"<img src='../assets/in-script.svg'>\";"));
+  assert.ok(rewritten.includes('<textarea><img src="../assets/in-textarea.svg"></textarea>'));
+  assert.ok(rewritten.includes('<style>/* <img src="../assets/in-style.svg"> */</style>'));
+  assert.ok(rewritten.includes('<img src="../assets/../../deploy/escape.svg">'));
+  assert.ok(rewritten.includes('Prose example mentioning ../assets/portal-theme.js stays untouched.'));
+
+  // Linear-time behavior on repeated unclosed tags (no catastrophic regex backtracking).
+  const unclosed = '<img '.repeat(15000);
+  const startMs = Date.now();
+  assert.equal(rewriteInspectAssetRefs(unclosed), unclosed);
+  assert.ok(Date.now() - startMs < 250, 'rewriteInspectAssetRefs exceeded linear-time budget');
+
+  for (const [reqUrl, expectedCsp] of [
+    ['https://avd-ops.app/intake/', INTAKE_CSP],
+    ['https://avd-ops.app/assess/', DEPLOY_CSP],
+    ['https://avd-ops.app/status/', DEPLOY_CSP]
+  ]) {
+    const res = await handleRequest(
+      new Request(reqUrl),
+      async () => new Response(sampleHtml, {
+        status: 200,
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'content-length': '12',
+          'content-encoding': 'gzip',
+          etag: '"orig-etag"',
+          'content-md5': 'orig',
+          'content-digest': 'sha-256=:orig:',
+          'repr-digest': 'sha-256=:orig:',
+          'content-location': '/orig.html',
+          link: '<../assets/avd-ops.css>; rel=preload'
+        }
+      })
+    );
+    assert.equal(res.status, 200, reqUrl);
+    assert.equal(res.headers.get('content-security-policy'), expectedCsp, reqUrl);
+    for (const h of ['content-length', 'content-encoding', 'etag', 'content-md5', 'content-digest', 'repr-digest', 'content-location', 'link']) {
+      assert.equal(res.headers.get(h), null, `${reqUrl} should strip ${h}`);
+    }
+    const body = await res.text();
+    assert.equal(body, rewritten, reqUrl);
+  }
+
+  // Oversized HTML on rewrite route fails closed with HTTP 502 (with and without content-length).
+  const hugeRes = await handleRequest(
+    new Request('https://avd-ops.app/assess/'),
+    async () => new Response('ok', {
+      status: 200,
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'content-length': String(2 * 1024 * 1024)
+      }
+    })
+  );
+  assert.equal(hugeRes.status, 502);
+  assert.equal(hugeRes.headers.get('cache-control'), 'no-store');
+
+  let readerCancelled = false;
+  const chunk = new Uint8Array(600 * 1024);
+  let pulls = 0;
+  const stream = new ReadableStream({
+    pull(controller) {
+      pulls += 1;
+      controller.enqueue(chunk);
+    },
+    cancel() {
+      readerCancelled = true;
+    }
+  });
+  const streamedHugeRes = await handleRequest(
+    new Request('https://avd-ops.app/intake/'),
+    async () => new Response(stream, {
+      status: 200,
+      headers: { 'content-type': 'text/html; charset=utf-8' }
+    })
+  );
+  assert.equal(streamedHugeRes.status, 502);
+  assert.equal(streamedHugeRes.headers.get('cache-control'), 'no-store');
+  assert.equal(readerCancelled, true);
+  assert.ok(pulls <= 3, `expected early abort, got ${pulls} pulls`);
+
+  // HEAD on 200 text/html returns null body and strips content-length/content-encoding/etag.
+  const headRes = await handleRequest(
+    new Request('https://avd-ops.app/assess/', { method: 'HEAD' }),
+    async () => new Response(null, {
+      status: 200,
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'content-length': '999',
+        'content-encoding': 'br',
+        etag: '"head-etag"'
+      }
+    })
+  );
+  assert.equal(headRes.status, 200);
+  assert.equal(headRes.headers.get('content-length'), null);
+  assert.equal(headRes.headers.get('content-encoding'), null);
+  assert.equal(headRes.headers.get('etag'), null);
+  assert.equal(await headRes.text(), '');
+
+  // Non-HTML (JS/CSS) and non-200 HTML responses are passed through untouched.
+  for (const [reqUrl, status, contentType, body] of [
+    ['https://avd-ops.app/intake/app.js', 200, 'application/javascript', 'const p = "<img src=\\"../assets/x.svg\\">";'],
+    ['https://avd-ops.app/assess/app.css', 200, 'text/css', '/* ../assets/a.css */'],
+    ['https://avd-ops.app/status/missing.html', 404, 'text/html; charset=utf-8', '<link href="../assets/a.css">']
+  ]) {
+    const res = await handleRequest(
+      new Request(reqUrl),
+      async () => new Response(body, {
+        status,
+        headers: {
+          'content-type': contentType,
+          etag: '"keep-me"'
+        }
+      })
+    );
+    assert.equal(res.status, status, reqUrl);
+    assert.equal(res.headers.get('etag'), '"keep-me"', reqUrl);
+    assert.equal(await res.text(), body, reqUrl);
   }
 });

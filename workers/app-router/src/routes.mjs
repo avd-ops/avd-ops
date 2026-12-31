@@ -14,6 +14,7 @@ export const PORTAL_ROUTES = [
   {
     prefix: '/intake',
     upstream: 'https://avd-ops.github.io/avd-inspect/interrogate',
+    rewriteInspectAssets: true,
     title: 'Intake',
     repo: 'avd-inspect',
     summary: 'Run the zero-LLM deterministic AVD Design Intake & constraint checker (WebCrypto SHA-256 verified rule pack).'
@@ -44,6 +45,8 @@ export const PORTAL_ROUTES = [
 export const APP_ORIGIN = 'https://avd-ops.app';
 export const WORKBENCH_ORIGIN = 'https://workbench.avd-ops.app';
 export const ASSET_UPSTREAM = 'https://avd-ops.dev/assets';
+export const TOOLKIT_ASSET_UPSTREAM = 'https://avd-ops.github.io/avd-toolkit/assets';
+export const INSPECT_ASSET_UPSTREAM = 'https://avd-ops.github.io/avd-inspect/assets';
 export const DEPLOY_UPSTREAM = 'https://avd-ops.dev/deploy';
 export const ASSESS_UPSTREAM = 'https://avd-ops.github.io/avd-inspect/portal';
 export const STATUS_UPSTREAM = 'https://avd-ops.github.io/avd-inspect/status';
@@ -117,7 +120,7 @@ export function resolveTarget(url) {
   if (hostname === 'workbench.avd-ops.app') {
     if (lower.startsWith('/assets/')) {
       const rest = pathname.slice('/assets'.length);
-      return { kind: 'proxy', targetUrl: `${ASSET_UPSTREAM}${rest}${search}` };
+      return { kind: 'proxy', assetCsp: 'minimal', targetUrl: `${TOOLKIT_ASSET_UPSTREAM}${rest}${search}` };
     }
     if (lower === '/privacy' || lower === '/privacy/' || lower === '/privacy.html') {
       return { kind: 'redirect', location: 'https://avd-ops.dev/privacy.html', status: 301 };
@@ -204,6 +207,11 @@ export function resolveTarget(url) {
   if (lower.startsWith('/assets/')) {
     const rest = pathname.slice('/assets'.length);
     return { kind: 'proxy', targetUrl: `${ASSET_UPSTREAM}${rest}${search}` };
+  }
+
+  if (lower.startsWith('/inspect-assets/')) {
+    const rest = pathname.slice('/inspect-assets'.length);
+    return { kind: 'proxy', assetCsp: 'minimal', targetUrl: `${INSPECT_ASSET_UPSTREAM}${rest}${search}` };
   }
 
   if (lower === '/customizer') {
@@ -335,6 +343,7 @@ export function resolveTarget(url) {
     return {
       kind: 'proxy',
       zone: 'A',
+      rewriteInspectAssets: true,
       targetUrl: `${ASSESS_UPSTREAM}${rest}${search}`
     };
   }
@@ -353,6 +362,7 @@ export function resolveTarget(url) {
     return {
       kind: 'proxy',
       zone: 'A',
+      rewriteInspectAssets: true,
       targetUrl: `${STATUS_UPSTREAM}${rest}${search}`
     };
   }
@@ -387,7 +397,11 @@ export function resolveTarget(url) {
     }
     if (lower.startsWith(`${route.prefix}/`)) {
       const rest = pathname.slice(route.prefix.length);
-      return { kind: 'proxy', targetUrl: `${route.upstream}${rest}${search}` };
+      const result = { kind: 'proxy', targetUrl: `${route.upstream}${rest}${search}` };
+      if (route.rewriteInspectAssets) {
+        result.rewriteInspectAssets = true;
+      }
+      return result;
     }
   }
 

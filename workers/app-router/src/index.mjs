@@ -32,6 +32,11 @@ export const HUB_CUSTOMIZER_CSP = "default-src 'none'; script-src 'self'; style-
 
 const MINIMAL_CSP = "default-src 'none'; frame-ancestors 'none'";
 
+export const ASSET_MINIMAL_CSP = "default-src 'none'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+const MAX_REWRITE_BYTES = 1024 * 1024;
+const RAW_TEXT_TAGS = new Set(['script', 'style', 'textarea', 'pre']);
+
 export const DEPLOY_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 
 export const WORKBENCH_CSP = "default-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types default";
@@ -88,6 +93,152 @@ function isBenchmarkPath(pathname) {
   return lower === '/benchmark' || lower.startsWith('/benchmark/');
 }
 
+function rewriteTagAssetAttrs(tag) {
+  let i = 0;
+  const len = tag.length;
+  while (i < len && tag[i] !== ' ' && tag[i] !== '\t' && tag[i] !== '\n' && tag[i] !== '\r' && tag[i] !== '>' && tag[i] !== '/') {
+    i += 1;
+  }
+  let out = tag.slice(0, i);
+  while (i < len) {
+    const wsStart = i;
+    while (i < len && /\s/.test(tag[i])) i += 1;
+    out += tag.slice(wsStart, i);
+    if (i >= len || tag[i] === '>' || tag[i] === '/') {
+      out += tag.slice(i);
+      break;
+    }
+    const nameStart = i;
+    while (i < len && !/[\s=/>]/.test(tag[i])) i += 1;
+    const attrName = tag.slice(nameStart, i);
+    out += attrName;
+    const afterNameStart = i;
+    while (i < len && /\s/.test(tag[i])) i += 1;
+    if (tag[i] !== '=') {
+      out += tag.slice(afterNameStart, i);
+      continue;
+    }
+    i += 1;
+    while (i < len && /\s/.test(tag[i])) i += 1;
+    out += tag.slice(afterNameStart, i);
+    if (i >= len) break;
+    const quote = tag[i] === '"' || tag[i] === "'" ? tag[i] : '';
+    const isTargetAttr = /^(?:href|src)$/i.test(attrName);
+    if (quote) {
+      i += 1;
+      const valStart = i;
+      while (i < len && tag[i] !== quote) i += 1;
+      const val = tag.slice(valStart, i);
+      const rewritten =
+        isTargetAttr && val.startsWith('../assets/') && !/(?:^|\/)\.\.(?:\/|$)/.test(val.slice('../assets/'.length))
+          ? `/inspect-assets/${val.slice('../assets/'.length)}`
+          : val;
+      out += `${quote}${rewritten}${i < len ? quote : ''}`;
+      if (i < len) i += 1;
+    } else {
+      const valStart = i;
+      while (i < len && !/[\s>]/.test(tag[i])) i += 1;
+      out += tag.slice(valStart, i);
+    }
+  }
+  return out;
+}
+
+async function readTextWithLimit(response, maxBytes) {
+  if (!response.body || typeof response.body.getReader !== 'function') {
+    const text = await response.text();
+    return new TextEncoder().encode(text).byteLength > maxBytes ? null : text;
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
+export function rewriteInspectAssetRefs(html) {
+  let out = '';
+  let i = 0;
+  const len = html.length;
+  while (i < len) {
+    const lt = html.indexOf('<', i);
+    if (lt === -1) {
+      out += html.slice(i);
+      break;
+    }
+    out += html.slice(i, lt);
+    if (html.startsWith('<!--', lt)) {
+      const endComment = html.indexOf('-->', lt + 4);
+      if (endComment === -1) {
+        out += html.slice(lt);
+        break;
+      }
+      out += html.slice(lt, endComment + 3);
+      i = endComment + 3;
+      continue;
+    }
+    const nameMatch = /^<([a-zA-Z][a-zA-Z0-9-]*)(?=[\s/>])/.exec(html.slice(lt, lt + 32));
+    if (!nameMatch) {
+      out += '<';
+      i = lt + 1;
+      continue;
+    }
+    const tagName = nameMatch[1].toLowerCase();
+    let j = lt + nameMatch[0].length;
+    let quote = '';
+    while (j < len) {
+      const ch = html[j];
+      if (quote) {
+        if (ch === quote) quote = '';
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === '>') {
+        break;
+      }
+      j += 1;
+    }
+    if (j >= len) {
+      out += html.slice(lt);
+      break;
+    }
+    const rawTag = html.slice(lt, j + 1);
+    const shouldRewriteTag = tagName === 'link' || tagName === 'script' || tagName === 'img';
+    out += shouldRewriteTag ? rewriteTagAssetAttrs(rawTag) : rawTag;
+    i = j + 1;
+    if (RAW_TEXT_TAGS.has(tagName) && !rawTag.endsWith('/>')) {
+      const closeRe = new RegExp(`</${tagName}\\s*>`, 'gi');
+      closeRe.lastIndex = i;
+      const closeMatch = closeRe.exec(html);
+      if (!closeMatch) {
+        out += html.slice(i);
+        break;
+      }
+      out += html.slice(i, closeMatch.index + closeMatch[0].length);
+      i = closeMatch.index + closeMatch[0].length;
+    }
+  }
+  return out;
+}
+
 export function enforceFrameAncestorsNone(upstreamCsp) {
   if (!upstreamCsp || typeof upstreamCsp !== 'string' || !upstreamCsp.trim()) {
     return "frame-ancestors 'none'";
@@ -127,7 +278,7 @@ function withSecurityHeaders(headersInit, contentType, opts = {}) {
   if (opts.csp) {
     headers.set('content-security-policy', opts.csp);
   }
-  if (opts.preserveUpstreamCsp) {
+  if (opts.preserveUpstreamCsp && !opts.minimalCsp) {
     headers.set('content-security-policy', enforceFrameAncestorsNone(upstreamCsp));
   }
   if (opts.deployCsp) {
@@ -140,6 +291,10 @@ function withSecurityHeaders(headersInit, contentType, opts = {}) {
   }
   if (opts.intakeCsp) {
     headers.set('content-security-policy', INTAKE_CSP);
+    headers.set('referrer-policy', 'no-referrer');
+  }
+  if (opts.minimalCsp) {
+    headers.set('content-security-policy', ASSET_MINIMAL_CSP);
     headers.set('referrer-policy', 'no-referrer');
   }
   if (opts.benchmarkCsp) {
@@ -312,20 +467,61 @@ export async function handleRequest(request, fetchImpl = fetch) {
   const isWorkbench = resolved.zone === 'B';
   const isIntake = url.hostname !== 'workbench.avd-ops.app' && isIntakePath(url.pathname);
   const isBenchmark = url.hostname !== 'workbench.avd-ops.app' && isBenchmarkPath(url.pathname);
-  const preserveUpstreamCsp = !zoneA && !isWorkbench && !isIntake && !isBenchmark && (
-    url.pathname.startsWith('/linecheck/') ||
-    url.pathname.startsWith('/assets/')
+  const minimalCsp = resolved.assetCsp === 'minimal';
+  const lowerPath = url.pathname.toLowerCase();
+  const preserveUpstreamCsp = !zoneA && !isWorkbench && !isIntake && !isBenchmark && !minimalCsp && (
+    lowerPath.startsWith('/linecheck/') ||
+    lowerPath.startsWith('/assets/')
   );
+  const headers = withSecurityHeaders(upstream.headers, null, {
+    deployCsp: zoneA,
+    workbenchCsp: isWorkbench,
+    intakeCsp: isIntake,
+    benchmarkCsp: isBenchmark,
+    minimalCsp,
+    preserveUpstreamCsp
+  });
+  const contentType = upstream.headers.get('content-type') || '';
+  if (resolved.rewriteInspectAssets && upstream.status === 200 && /^text\/html\b/i.test(contentType)) {
+    const rawLen = upstream.headers.get('content-length');
+    if (rawLen !== null && Number(rawLen) > MAX_REWRITE_BYTES) {
+      return new Response('Bad Gateway', {
+        status: 502,
+        headers: withSecurityHeaders({ 'cache-control': 'no-store' }, 'text/plain; charset=utf-8', { csp: MINIMAL_CSP })
+      });
+    }
+    headers.delete('content-length');
+    headers.delete('content-encoding');
+    headers.delete('etag');
+    headers.delete('content-md5');
+    headers.delete('content-digest');
+    headers.delete('repr-digest');
+    headers.delete('content-location');
+    headers.delete('link');
+    if (request.method === 'HEAD') {
+      return new Response(null, {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers
+      });
+    }
+    const text = await readTextWithLimit(upstream, MAX_REWRITE_BYTES);
+    if (text === null) {
+      return new Response('Bad Gateway', {
+        status: 502,
+        headers: withSecurityHeaders({ 'cache-control': 'no-store' }, 'text/plain; charset=utf-8', { csp: MINIMAL_CSP })
+      });
+    }
+    return new Response(rewriteInspectAssetRefs(text), {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers
+    });
+  }
   return new Response(request.method === 'HEAD' ? null : upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
-    headers: withSecurityHeaders(upstream.headers, null, {
-      deployCsp: zoneA,
-      workbenchCsp: isWorkbench,
-      intakeCsp: isIntake,
-      benchmarkCsp: isBenchmark,
-      preserveUpstreamCsp
-    })
+    headers
   });
 }
 
