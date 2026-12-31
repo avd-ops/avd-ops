@@ -14,7 +14,7 @@ An admin video goes stale when a portal label changes, and re-recording by hand 
 
 **In scope:** one web procedure per video, 60 to 120 seconds, recorded in a lab subscription, with a synthetic voice and captions.
 
-**Out of scope:** desktop apps, unattended recording, production tenants, publishing or hosting, and any new avd-ops service.
+**Out of scope:** desktop apps, unattended recording, production tenants, publishing or hosting, and any new avd-ops service. Section 8 adds a comparison of three AI approaches to the same video.
 
 **Relationship to other specs.** [oss-cua-uat-spec.md](oss-cua-uat-spec.md) ([Decision 0081](knowledge/decisions/0081-oss-cua-for-uat-architecture.md), proposed) uses Playwright to test web pages. This spec uses it to demonstrate one. [cua-executor-spec.md](cua-executor-spec.md) governs agents that carry out real operational tasks. Nothing here is an operational task: every change is made to a disposable lab resource.
 
@@ -25,7 +25,7 @@ An admin video goes stale when a portal label changes, and re-recording by hand 
 | ID | Requirement |
 | :--- | :--- |
 | R1 | One runbook file holds the words, the actions and the expected results. The video, voice and captions are built from it. |
-| R2 | The performer is a deterministic Playwright script. No model runs while recording. |
+| R2 | The performer is a deterministic Playwright script. No model runs while recording. Section 8.2 lists what the bake-off relaxes. |
 | R3 | Click targets are found by role, label or visible text, never by screen position or generated element ID. |
 | R4 | A click target must be the only visible match across the whole page, frames included, and stay that way for half a second. No match, or more than one, stops the run with a message and a screenshot. |
 | R5 | Every action that changes the screen has an explicit expected result. The script waits for it, up to a limit, and never uses a fixed sleep as proof. |
@@ -192,7 +192,70 @@ The drawn pointer is a gray area under those terms. The first video stays privat
 
 ---
 
-## 8. Open questions for reviewers
+## 8. Bake-off: three approaches, one brief
+
+The owner wants to compare different AI approaches to the same video. Each attempt gets the same [brief](howto-video-bakeoff-brief.md), the same lab host pool and the same scoring sheet.
+
+### 8.1 The attempts
+
+| Attempt | Approach | Known before the run |
+| :--- | :--- | :--- |
+| Google Antigravity | Its own way | Its IDE can save a [recording of a browser task](https://antigravity.google/docs/ide/browser-recordings.md) as WebM. Its docs describe a separate Chrome profile, so how it would use a signed-in one must be checked first |
+| Grok, for example [Grok Build](https://docs.x.ai/build/overview) | Its own way | It supports MCP servers, which is the likely route to a browser. No xAI page on recording a browser was found |
+| Claude with ElevenLabs | The Playwright script in this spec performs. ElevenLabs makes the voice, the caption timing and any title sound or music | Its speech API can return [timing for each character](https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps), which can drive the captions |
+
+This compares whole approaches, tool and model together, not models alone. With two takes each, it shows which one is worth pursuing. It isn't a benchmark.
+
+### 8.2 What is fixed and what is free
+
+| Fixed for everyone | Free choice |
+| :--- | :--- |
+| The brief, the host pool, the demo account, the 90 minute limit, the output files | Tools, models, voice, narration wording, pace, how the clicks are made |
+
+The bake-off relaxes three requirements for the attempts: a model may perform on camera (R2), any locator method is allowed (R3 to R6), and hosted services are allowed within plans the owner already has (R11). R7 to R10 and R12 still hold, so ElevenLabs may make sound, but nobody may generate or edit the portal picture.
+
+### 8.3 Running it safely
+
+1. **One at a time.** The attempts share one resource group with one empty host pool, set up as in section 6.1. The estimate stays $0.00 for Azure, under one written estimate and one exact go.
+2. **Demo account only.** Each hosted model sees whatever is on the screen, so an admin account is never used. The account holds one role on that one resource group, so Azure refuses changes anywhere else in the subscription.
+3. **Same start.** Before each take, the owner runs the reset command and confirms both settings are on.
+4. **Clean browser.** Each attempt gets its own new profile. The owner signs in, and deletes that profile when the attempt ends.
+5. **Outside proof.** After each take, the owner runs `hostpool show`. After each attempt, the owner also lists the resource group's contents and checks its activity log for anything other than the expected host pool updates.
+6. **Shared teardown.** Section 6.1 teardown runs after the last attempt, or at the end of the day if not all have run.
+
+An attempt can't start until its tool has passed a dry run on a public avd-ops.dev page. That shows it can drive a browser and record without using up lab time.
+
+### 8.4 Scoring sheet
+
+**Gates.** An attempt that fails any gate is not scored: the end state is correct after both takes, nothing outside the two settings changed, no private detail is visible, and the portal picture is real and unedited.
+
+The owner scores each item from 1 (poor) to 5 (excellent), using take 1 for everything except repeatability.
+
+| Item | Weight | A 5 looks like | A 1 looks like |
+| :--- | :--- | :--- | :--- |
+| Accuracy to the runbook | 30% | Every step shown and spoken, in order, with the live labels | A step is missing or described wrongly |
+| Pacing | 15% | A new admin can follow without pausing | Rushed, or long dead time |
+| Narration quality | 15% | Clear and natural, with product terms said correctly | Hard to listen to, or terms mangled |
+| Captions | 10% | Match the voice, on time, easy to read | Missing, late or wrong |
+| Repeatability | 15% | Take 2 is equivalent, with no changes or help | Take 2 needed rework |
+| Time | 10% | 30 minutes or less in total, no owner help | The full 90 minutes, or 3 or more interventions |
+| Cost | 5% | Nothing beyond existing plans, few credits | Heavy credit use for one video |
+
+The score is the weighted average, out of 5. Time and cost come from `result.json`, checked against the owner's own clock and account pages, because an attempt's report on itself isn't evidence.
+
+**Blind scoring.** Someone other than the scorer renames the videos A, B and C first. If only the owner is available, a script can shuffle the names and save the key to a file. The owner scores the five viewing items before opening the key or the run logs, then adds time and cost.
+
+**Decision.** The highest score wins only if it leads by at least 0.5. Closer than that, prefer the approach that repeats best and needs no paid service. Parts can be combined, for example the Playwright recording with the voice from another attempt.
+
+### 8.5 Fairness limits
+
+- An AI that reviewed this spec has seen the Playwright design. Start its attempt in a new session with only the brief.
+- The Claude attempt has a head start, because its prototype already exists. Record that time separately and state it beside the score.
+- The order can matter, because the owner gets faster at signing in and resetting. Draw the order at random.
+
+---
+
+## 9. Open questions for reviewers
 
 1. Is Playwright the right performer for a portal that uses frames and changes often, or is there a stronger open source choice?
 2. Are role, label and text locators with a "one visible match" rule enough, or does the runbook need a scope, such as "inside this panel"?
@@ -201,3 +264,5 @@ The drawn pointer is a gray area under those terms. The first video stays privat
 5. Is adopting `argo` now better than running the prototype first?
 6. Which failure would these pass marks miss?
 7. If this goes ahead, should the kit live in `avd-toolkit`, or stay a local tool that only produces videos for avd-ops.dev?
+8. Is the bake-off fair to each approach, and which scoring weight would you change?
+9. Can Antigravity or Grok work with a browser profile that a person has already signed in to, without ever handling the credentials?
