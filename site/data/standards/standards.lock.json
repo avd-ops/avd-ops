@@ -2,7 +2,7 @@
   "description": "site/data/standards/ holds byte-identical copies of these avd-toolkit standards/ files at commit (contracts/fact-register.json is stored as fact-register.json); tests/standards.test.mjs checks every hash. To update, run node scripts/site/build-standards.mjs --pin <avd-toolkit checkout> [--subdir standards] [--ref <commit>], then node scripts/site/build-standards.mjs, in one PR.",
   "source": "https://github.com/avd-ops/avd-toolkit",
   "subdir": "standards",
-  "commit": "0d847a10b828ce3948f8deaf4a776754654a7346",
+  "commit": "4908bc1281fc5ffe727f9e59aa0705f3df0445bf",
   "date": "2026-12-30",
   "files": {
     "index.json": "eae900919f3a37a1a6dbb7817cb85a41deaf0082919d171ea1b93275ecf20ded",

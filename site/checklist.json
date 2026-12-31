@@ -7,7 +7,6 @@
     { "name": "avd-current-state", "branch": "main" },
     { "name": "avd-assess", "branch": "main" },
     { "name": "avd-swarm", "branch": "main" },
-    { "name": "avd-second-brain", "branch": "main" },
     { "name": "avd-ops", "branch": "main" }
   ],
   "sections": [
@@ -19,8 +18,8 @@
         { "id": "lz-ids-secrets-pr", "kind": "pr", "prs": [{ "repo": "avd-landing-zone", "number": 109 }], "note": "The landing zone's workflows read Azure and Entra IDs from Actions secrets, so a run can't print them in a public log." },
         { "id": "lz-ids-secrets", "kind": "manual", "text": "After that merge: any landing zone ID kept as an Actions variable (repo or environment) is recreated as a secret, and the variable deleted. You type the values; they never go in a chat.", "link": "https://github.com/avd-ops/avd-landing-zone/settings/variables/actions" },
         { "id": "secret-scanning", "kind": "manual", "text": "Secret scanning and push protection on for every repo: org Code security, Configurations, GitHub recommended, apply to all repositories.", "link": "https://github.com/organizations/avd-ops/settings/security_products" },
-        { "id": "pvr", "kind": "pvr", "text": "Private vulnerability reporting on, so the Security tab offers Report a vulnerability.", "repos": ["avd-landing-zone", "avd-current-state", "avd-assess", "avd-swarm", "avd-second-brain", "avd-ops"] },
-        { "id": "rulesets", "kind": "ruleset", "text": "A default-branch ruleset: restrict deletions, block force pushes, require a pull request. Export avd-second-brain's and import it.", "link": "https://github.com/avd-ops/avd-second-brain/settings/rules", "repos": ["avd-landing-zone", "avd-current-state", "avd-assess", "avd-swarm", "avd-second-brain", "avd-ops"] },
+        { "id": "pvr", "kind": "pvr", "text": "Private vulnerability reporting on, so the Security tab offers Report a vulnerability.", "repos": ["avd-landing-zone", "avd-current-state", "avd-assess", "avd-swarm", "avd-ops"] },
+        { "id": "rulesets", "kind": "ruleset", "text": "A default-branch ruleset: restrict deletions, block force pushes, require a pull request. Export avd-second-brain's and import it.", "link": "https://github.com/avd-ops/avd-second-brain/settings/rules", "repos": ["avd-landing-zone", "avd-current-state", "avd-assess", "avd-swarm", "avd-ops"] },
         { "id": "actions-settings", "kind": "manual", "text": "Actions, General, in each repo: fork pull requests from external contributors need approval, and the default workflow token only reads.", "link": "https://github.com/avd-ops/avd-landing-zone/settings/actions" },
         { "id": "email-privacy", "kind": "manual", "text": "Keep my email address private, and block command line pushes that expose it.", "link": "https://github.com/settings/emails" }
       ]
@@ -33,12 +32,12 @@
         { "id": "m-text-width", "kind": "pr", "prs": [{ "repo": "avd-ops", "number": 65 }, { "repo": "avd-landing-zone", "number": 120 }, { "repo": "avd-current-state", "number": 53 }], "note": "Text fills its box on desktop: design system 2.7.0 first, then both portals take the copy." },
         { "id": "m-text-width-tag", "kind": "manual", "text": "After avd-ops #65 merges: tag ds-v2.7.0 on its merge commit (the tag block in docs/design-system.md). If it was squashed, ask the AI pair programmer to re-pin the two portals' lock files.", "link": "https://github.com/avd-ops/avd-ops/tags" },
         { "id": "m-security-map", "kind": "pr", "prs": [{ "repo": "avd-assess", "number": 38 }, { "repo": "avd-ops", "number": 30 }], "note": "The security review map, then the page that renders it." },
-        { "id": "m-swarm-core", "kind": "pr", "prs": [{ "repo": "avd-swarm", "number": 39 }, { "repo": "avd-second-brain", "number": 85 }], "note": "avd-swarm's open-source core and its brain pair." },
-        { "id": "m-wdot", "kind": "pr", "prs": [{ "repo": "avd-landing-zone", "number": 98 }, { "repo": "avd-second-brain", "number": 82 }], "note": "Verify every image optimization run, and its KB page." },
+        { "id": "m-swarm-core", "kind": "pr", "prs": [{ "repo": "avd-swarm", "number": 39 }], "note": "avd-swarm's open-source core and its brain pair." },
+        { "id": "m-wdot", "kind": "pr", "prs": [{ "repo": "avd-landing-zone", "number": 98 }], "note": "Verify every image optimization run, and its KB page." },
         { "id": "m-collector", "kind": "pr", "prs": [{ "repo": "avd-current-state", "number": 42 }], "note": "Local collector spec: the owner's answers." },
         { "id": "m-drift", "kind": "pr", "prs": [{ "repo": "avd-current-state", "number": 39 }], "note": "Drift spec v3: the owner's answers." },
         { "id": "m-portal-prompt", "kind": "pr", "prs": [{ "repo": "avd-landing-zone", "number": 103 }, { "repo": "avd-current-state", "number": 35 }], "note": "Both portals name the Cloud Shell prompt each command expects." },
-        { "id": "m-org-move", "kind": "pr", "prs": [{ "repo": "avd-second-brain", "number": 84 }, { "repo": "avd-assess", "number": 37 }], "note": "What is left of the move to the avd-ops organization." },
+        { "id": "m-org-move", "kind": "pr", "prs": [{ "repo": "avd-assess", "number": 37 }], "note": "What is left of the move to the avd-ops organization." },
         { "id": "m-cloudshell-docs", "kind": "pr", "prs": [{ "repo": "avd-ops", "number": 23 }], "note": "Cloud Shell conventions and the sandbox batch method." },
         { "id": "m-signing-note", "kind": "pr", "prs": [{ "repo": "avd-ops", "number": 35 }], "note": "Code signing: the log bundle collector moved to avd-current-state." }
       ]
@@ -64,7 +63,7 @@
         { "id": "h-wiki-pair", "kind": "pr", "prs": [{ "repo": "avd-swarm", "number": 34 }], "note": "Needs a rebase." },
         { "id": "h-logos", "kind": "pr", "prs": [{ "repo": "avd-ops", "number": 17 }], "note": "Needs a rebase." },
         { "id": "h-device-cleanup", "kind": "pr", "prs": [{ "repo": "avd-landing-zone", "number": 91 }], "note": "Older; ask before merging." },
-        { "id": "h-auto-merge", "kind": "pr", "prs": [{ "repo": "avd-landing-zone", "number": 70 }, { "repo": "avd-second-brain", "number": 33 }], "note": "Older; ask before merging." }
+        { "id": "h-auto-merge", "kind": "pr", "prs": [{ "repo": "avd-landing-zone", "number": 70 }], "note": "Older; ask before merging." }
       ]
     },
     {
