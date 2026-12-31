@@ -27,14 +27,14 @@ An admin video goes stale when a portal label changes, and re-recording by hand 
 | R1 | One runbook file holds the words, the actions and the expected results. The video, voice and captions are built from it. |
 | R2 | The performer is a deterministic Playwright script. No model runs while recording. |
 | R3 | Click targets are found by role, label or visible text, never by screen position or generated element ID. |
-| R4 | A click target that matches nothing, or more than one visible element, stops the run with a message and a screenshot. |
+| R4 | A click target must be the only visible match across the whole page, frames included, and stay that way for half a second. No match, or more than one, stops the run with a message and a screenshot. |
 | R5 | Every action that changes the screen has an explicit expected result. The script waits for it, up to a limit, and never uses a fixed sleep as proof. |
 | R6 | A visible pointer moves to each target. Each step lasts at least as long as its spoken sentence, and typing is key by key. |
 | R7 | A person completes sign-in and MFA in a separate browser profile before the script starts. The script never handles a password or an MFA code. |
-| R8 | The browser profile is treated as a credential: it stays local, is ignored by git, and is deleted after the session. |
+| R8 | The browser profile is treated as a credential. The profile, failure screenshots, raw recordings and rejected takes stay local, are ignored by git, and are deleted after the session. |
 | R9 | The portal picture is not cropped, zoomed, blurred or annotated. Captions go below it. |
 | R10 | The end state is proved outside the browser, for example with Azure CLI. A success message on the screen is not proof. |
-| R11 | Every tool is open source and runs locally. No paid service is required. |
+| R11 | Every required tool is open source and runs locally, and no paid service is required. The optional agent (section 3.5) is the one exception. |
 | R12 | No run touches Azure without a written cost estimate and the owner's exact `go batch <id> $<total>`. |
 
 ---
@@ -46,7 +46,7 @@ An admin video goes stale when a portal label changes, and re-recording by hand 
 ```json
 {
   "title": "Turn off clipboard and drive redirection",
-  "start": "https://portal.azure.com/",
+  "start": "https://portal.azure.com/#view/Microsoft_Azure_WVD/WvdManagerMenuBlade/~/hostpools",
   "ready": { "role": "link", "name": "${HOST_POOL}" },
   "steps": [
     {
@@ -64,15 +64,15 @@ A target is one of `role` plus `name`, `label`, or `text`. Matching is exact unl
 ### 3.2 Pipeline
 
 1. **Sign in.** Open Edge with a separate profile (`launchPersistentContext`). A person signs in, completes MFA, and closes any welcome message.
-2. **Check.** Run every step without recording. This is the rehearsal, and it makes the real change in the lab.
-3. **Repair, if needed.** Read the failure message and screenshot. `npx playwright codegen` with the same profile shows the role and label of anything a person clicks.
+2. **Check.** Reset the lab resource, then run every step without recording. This is the rehearsal, and it makes the real change in the lab.
+3. **Repair, if needed.** Read the failure message and screenshot. `npx playwright codegen` with the same profile shows the role and label of anything a person clicks. Then reset and check again, so no check starts from an already finished state.
 4. **Voice.** Generate one clip per step with a local model, and record its length and a hash of the words.
 5. **Record.** Reset the lab resource, then replay the steps with Playwright's [screencast API](https://playwright.dev/docs/api/class-screencast) at 1280x720. Refuse to start if the words changed after the voice was made.
 6. **Build.** Use ffmpeg to cut long loading waits, align each clip to its step, add a caption bar below the picture, and write an MP4 and an SRT file. Add a title card and an end card with the notices.
 
 ### 3.3 Locators and waits
 
-The Azure portal draws some pages inside frames, so the script searches every frame. It keeps looking until exactly one visible match exists or 45 seconds pass. An expected result may match more than one element, but a click target may not.
+The Azure portal draws some pages inside frames, so the script searches every frame. It keeps looking until one match, counted across all frames, has held for half a second, or until 45 seconds pass. The hold matters because a page that is still loading can briefly show only the wrong Save button. An expected result may match more than one element, but a click target may not.
 
 ### 3.4 Pointer and pace
 
@@ -86,6 +86,7 @@ An agent such as Claude Code with [`playwright-cli`](https://github.com/microsof
 - It stops before any save and asks.
 - Its output is a change to the runbook file that a person reviews.
 - It treats text on the page as data, never as instructions.
+- Page text goes to the model provider, including the sign-in name, resource names and any ID on the screen. Use it only where that is acceptable, or use a local model.
 
 ---
 
@@ -117,6 +118,7 @@ Tested `2026-12-31` on Linux with headless Chromium. The prototype isn't in this
 | Check, narrate, record and build a video of the live avd-ops.dev site | Worked: 37 seconds with voice and captions |
 | A practice page with slow loads, a frame and dropdown lists | Worked: all 10 steps, 79 seconds, 8 seconds of waiting cut |
 | A button renamed on purpose | Stopped at that step with a screenshot |
+| A second Save button that appears late, in a frame | Stopped as ambiguous and clicked nothing |
 | Words changed after the voice was made | Refused to record |
 | Windows, Edge, the sign-in step, the Azure portal, any agent | **Not tested** |
 
@@ -135,20 +137,20 @@ It needs one empty host pool and no session hosts. It covers a slow page, tabs, 
 These commands are for a local PowerShell 7 terminal and have not been run. They come from [customize RDP properties](https://learn.microsoft.com/azure/virtual-desktop/customize-rdp-properties) and [deploy Azure Virtual Desktop](https://learn.microsoft.com/azure/virtual-desktop/deploy-azure-virtual-desktop).
 
 ```powershell
+$sub   = '<lab-subscription-name>'
 $batch = '<batch-id>'
 $demo  = '<demo-user-sign-in-name>'
 $rg = "rg-howto-$batch"
 $hp = "hp-howto-$batch"
-az account show --query name --output tsv   # must be the lab subscription
 az extension add --name desktopvirtualization --upgrade
-az group create --name $rg --location centralus --output none
-az desktopvirtualization hostpool create --name $hp --resource-group $rg --location centralus --host-pool-type Pooled --load-balancer-type BreadthFirst --preferred-app-group-type Desktop --max-session-limit 2 --output none
-az desktopvirtualization hostpool update --name $hp --resource-group $rg --custom-rdp-property "drivestoredirect:s:*;redirectclipboard:i:1" --output none
-$scope = az group show --name $rg --query id --output tsv
-az role assignment create --assignee $demo --role "Desktop Virtualization Host Pool Contributor" --scope $scope --output none
+az group create --subscription $sub --name $rg --location centralus --output none
+az desktopvirtualization hostpool create --subscription $sub --name $hp --resource-group $rg --location centralus --host-pool-type Pooled --load-balancer-type BreadthFirst --preferred-app-group-type Desktop --max-session-limit 2 --output none
+az desktopvirtualization hostpool update --subscription $sub --name $hp --resource-group $rg --custom-rdp-property "drivestoredirect:s:*;redirectclipboard:i:1" --output none
+$scope = az group show --subscription $sub --name $rg --query id --output tsv
+az role assignment create --subscription $sub --assignee $demo --role "Desktop Virtualization Host Pool Contributor" --scope $scope --output none
 ```
 
-The last `hostpool update` line is also the reset between takes. `az desktopvirtualization hostpool show --query customRdpProperty` proves the end state. Teardown lists the resource group's contents, deletes the group, confirms it is gone, deletes the browser profile, and disables the demo account.
+Every command names the lab subscription, so the block doesn't depend on which one is active. The `hostpool update` line is also the reset before each check and each take. `az desktopvirtualization hostpool show --query customRdpProperty` proves the end state. Teardown lists the resource group's contents, deletes the group, confirms it is gone, deletes the browser profile, screenshots and raw recordings, and disables the demo account.
 
 ### 6.2 Cost
 
@@ -177,6 +179,7 @@ The last `hostpool update` line is also the reset between takes. `az desktopvirt
 | :--- | :--- | :--- |
 | The signed-in session is misused | One [built-in role](https://learn.microsoft.com/azure/virtual-desktop/rbac) on one resource group; the script does only the runbook steps | The profile holds live tokens until it is deleted |
 | [Portal MFA](https://learn.microsoft.com/entra/identity/authentication/concept-mandatory-multifactor-authentication) blocks automation | A person signs in for each session | No scheduled re-recording |
+| An optional agent sends page content to a hosted model | Off by default; demo account only; the person decides each time | Whatever was on the screen has left the machine |
 | Names, emails or IDs show on screen | Neutral demo identity; watch every frame; record again instead of blurring | Human review can miss something |
 | An expected result is already on the screen, so a step passes too early | Choose results that only the action can produce; prove the end state with R10 | A weak `expect` can still cut a scene early |
 | The portal changes | The check stops at the changed step | Wording can change meaning while the label stays the same |
