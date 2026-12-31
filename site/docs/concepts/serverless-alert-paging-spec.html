@@ -29,7 +29,7 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="../../index.html">Get started</a><a href="../../architecture.html">Architecture</a><a href="../../blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">8</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-toolkit.html">avd-toolkit</a><a href="../../family/avd-swarm.html">avd-swarm</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">1</span></summary><div class="side-links"><a href="../../family/avd-landing-zone.html">avd-landing-zone</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">3 active</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Active repositories<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-toolkit.html">avd-toolkit</a></div></details><details class="side-group"><summary class="group">Archived stubs (ADR 0084)<span class="side-count">5</span></summary><div class="side-links"><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-swarm.html">avd-swarm</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="../../security.html">Security review</a><a href="../../standards/index.html">Standards library</a><a href="../../docs/decisions/index.html">Decisions</a><a href="../../roadmap.html">Roadmap</a><a href="../../docs/roadmap.html">Docs roadmap</a><a href="../../research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="../../docs/concepts.html">First principles</a><a href="../../design/index.html">Design system</a><a href="../../docs/graph.html">Graph</a><a href="../../story.html">Story</a><a href="../../releases.html">Release notes</a><a href="../../metrics.html">Metrics</a><a href="../../credits.html">Credits</a><a href="../../legal.html">Legal notice</a><a href="../../privacy.html">Privacy</a></div></details>
 </nav>
@@ -168,7 +168,7 @@ Component"><strong>Key Vault</strong></td>
 <li>The <code>ack-events</code> consumer in <code>func-paging-intake</code> asserts <code>lock.instanceId == msg.instanceId</code> on every <code>412</code> retry: if <code>lock.state in (&quot;open&quot;, &quot;escalated_max&quot;)</code>, it commits <code>IncidentLocks</code> (<strong><code>state = &quot;acked&quot;</code>, <code>expiresAtUtc = now + 14h</code></strong>) via <code>ETag</code> <strong>first</strong>, then emits <code>raise_event(instanceId, &quot;Ack&quot;)</code>, and finally updates <code>AckNonces</code> to <code>status = &quot;consumed&quot;</code>; if <code>lock.state == &quot;acked&quot;</code> and <code>AckNonces.status != &quot;consumed&quot;</code> (recovery from a crash after commit before <code>raise_event</code>), it re-emits <code>raise_event(instanceId, &quot;Ack&quot;)</code> before marking <code>&quot;consumed&quot;</code>, otherwise discarding stale acks as no-ops.</li>
 </ul>
 </li>
-<li><strong>Future paid channels &amp; <code>0027</code> hook gating:</strong> Paid third-party paging services (Pushover, Twilio, ACS PSTN numbers) are <strong>excluded from v1</strong> and require a future MADR record under <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision">Guardrail 5</a>. Any optional redacted outbound event to the <a href="itsm-change-gate-adapter.html">ITSM and Change-Gate adapter</a> (<a href="../decisions/0027-helpdesk-simulator-and-ticket-adapter.html">Decision 0027</a>) writes to a dead-letter audit table on failure without blocking paging, and <code>avd-remediate</code> stays disabled until <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">Decision 0034</a> unfreeze criteria are met.</li>
+<li><strong>Future paid channels &amp; <code>0027</code> hook gating:</strong> Paid third-party paging services (Pushover, Twilio, ACS PSTN numbers) are <strong>excluded from v1</strong> and require a future MADR record under <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision">Guardrail 5</a>. Any optional redacted outbound event to the <a href="itsm-change-gate-adapter.html">ITSM and Change-Gate adapter</a> (<a href="../decisions/0027-helpdesk-simulator-and-ticket-adapter.html">Decision 0027</a>) writes to a dead-letter audit table on failure without blocking paging, and autonomous remediation stays disabled per <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">Decision 0034</a> (<code>avd-remediate</code> is archived under <a href="../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">Decision 0084</a>).</li>
 </ol>
 </details>
 </section>
@@ -319,7 +319,7 @@ Resource"><strong>OSS Notification Channels</strong></td>
 </section>
 <section class="screen" id="cross-repo-rollout-and-proving-checks">
 <h2 tabindex="-1">Cross-repo rollout and proving checks</h2>
-<p class="bl"><code>avd-ops</code> owns this spec; <code>avd-landing-zone</code> (<code>planes/platform/</code>) owns the canonical Python Flex Consumption apps alongside Bicep/PowerShell, and <code>avd-hcl</code> stays parked (<a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042</a>).</p>
+<p class="bl"><code>avd-ops</code> owns this spec; <code>avd-toolkit</code> (<code>deploy/planes/platform/</code>) owns the canonical Python Flex Consumption apps alongside Bicep/PowerShell, and <code>avd-hcl</code> stays archived (<a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042</a>).</p>
 
 <details class="more"><summary>More</summary>
 <div class="tbl"><table class="stacked">
@@ -340,23 +340,23 @@ Repo"><code>avd-ops</code></td>
 <tr>
 <td data-label="
 
-Repo"><code>avd-landing-zone</code></td>
-<td data-label="Artifact"><code>planes/platform/</code> Bicep + PowerShell Cloud Shell + canonical Python Flex Consumption Function Apps (<code>intake</code>, <code>ack</code>, <code>guard</code>) + <code>workload-paging-bridge</code></td>
+Repo"><code>avd-toolkit</code> (<code>deploy/</code>)</td>
+<td data-label="Artifact"><code>deploy/planes/platform/</code> Bicep + PowerShell Cloud Shell + canonical Python Flex Consumption Function Apps (<code>intake</code>, <code>ack</code>, <code>guard</code>) + <code>workload-paging-bridge</code></td>
 <td data-label="Status &amp; gating">Primary active Bicep + Python implementation in <code>platform-management</code> (retiring <code>contracts/paging-python-pin.json</code> in follow-up PR); live spend gated on Proving Checks 1–6</td>
 </tr>
 <tr>
 <td data-label="
 
-Repo"><code>avd-hcl</code></td>
+Repo"><code>avd-hcl</code> (archived)</td>
 <td data-label="Artifact">HCL reference archive</td>
-<td data-label="Status &amp; gating">Retired read-only with no OpenTofu port planned under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">Decision 0053</a> <em>(amending <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042</a>)</em></td>
+<td data-label="Status &amp; gating">Archived read-only with no OpenTofu port planned under <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">Decision 0053</a> and <a href="../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">Decision 0084</a> <em>(amending <a href="../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">Decision 0042</a>)</em></td>
 </tr>
 <tr>
 <td data-label="
 
-Repo"><code>avd-remediate</code></td>
+Repo"><code>avd-remediate</code> (archived)</td>
 <td data-label="Artifact">Optional <code>0027</code> webhook consumer</td>
-<td data-label="Status &amp; gating">Gated behind <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">Decision 0034</a> unfreeze criteria (<code>parked</code> in <code>repos.json</code>)</td>
+<td data-label="Status &amp; gating">Archived under <a href="../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">Decision 0084</a>; gated behind <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">Decision 0034</a> unfreeze criteria</td>
 </tr>
 </tbody></table></div>
 <ul>
@@ -375,7 +375,7 @@ Repo"><code>avd-remediate</code></td>
 
 <details class="more"><summary>More</summary>
 <ul>
-<li>Excluded paid third-party paging SaaS (<code>Guardrail 5</code>) and parked <code>avd-remediate</code> dependencies (<code>Decision 0034</code>) via <a href="../decisions/0040-serverless-avd-alz-alert-paging.html">Decision 0040 (proposed)</a>.</li>
+<li>Excluded paid third-party paging SaaS (<code>Guardrail 5</code>) and archived <code>avd-remediate</code> dependencies (<code>Decision 0034</code>, <code>Decision 0084</code>) via <a href="../decisions/0040-serverless-avd-alz-alert-paging.html">Decision 0040 (proposed)</a>.</li>
 <li>Round-12 edits resolved: changed <code>ag-paging-budget-stop</code> to a <code>useAadAuth = true</code> <code>WebhookReceiver</code> on dedicated-<code>aud</code> <code>func-paging-guard</code>; split fallback into <code>ag-paging-fallback-free</code> and optional <code>ag-paging-fallback-pstn</code> paired with <code>apr-budget-halt</code> + <code>apr-budget-halt-fallback</code>; removed <code>TimerTrigger</code> and automated teardown from <code>func-paging-guard</code> (keeping expiry and circuit-breaker reset in owner-approved ephemeral Cloud Shell runbooks); separated <code>test-notifications create</code> from live <code>paging-canary</code> archival via direct Table Storage helper; committed <code>IncidentLocks.state = &quot;acked&quot;</code> before <code>raise_event(&quot;Ack&quot;)</code> and specified <code>Resolved</code> handling in Steps 3–4; fixed Hot LRS <code>Blob Class 2 Read</code> to <code>$0.004/10K</code>; tightened Check 2 <code>AppServiceHTTPLogs</code> disabled verification, <code>csrfKid</code>/<code>csrfExp</code> validation, Check 4/5 retry-multiplier and <code>VmHWM</code> profiling math, teardown ordering (<code>ag-paging-budget-*</code> in Step 6, <code>--force</code> LA purge, external run-store tracking), and <code>4</code>-series <code>Guard-job-failure</code> Metric Alert accounting.</li>
 </ul>
 </details>
@@ -389,7 +389,7 @@ Repo"><code>avd-remediate</code></td>
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="../../credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse all 8 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse active repos (3)</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="../../legal.html">Legal notice &amp; trademarks</a><a href="../../privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

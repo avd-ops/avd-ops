@@ -9,22 +9,16 @@ A convention for every active repo in `avd-ops` ([Decision 0008](knowledge/decis
 - **Optional enterprise Authenticode:** Azure Artifact Signing (~$9.99/mo) is deferred/optional rather than required before shipping. Organizations enforcing `AllSigned` or App Control on managed endpoints should verify the downloaded release attestation and re-sign with their own enterprise code-signing certificate.
 - **Do not sign scripts in place inside git.** Appended signature blocks break byte-identical pins and line-ending consistency (section 6).
 
-## 2. What we do now (audit, 2026-10-21)
+## 2. Historical audit (2026-10-21) vs. current release posture (ADR 0074 / ADR 0084)
 
-Read from the repos, not assumed:
+Historical 2026-10-21 baseline before immutable releases and consolidation (when standalone `avd-landing-zone`, `avd-current-state`, `avd-swarm`, and `avd-second-brain` were active):
 
-| Path a script takes | Where | What protects it now |
+| Path a script takes | Historical note | Current posture (ADR 0074 / ADR 0084) |
 | --- | --- | --- |
-| Cloud Shell block: `git clone` or `git pull` of the default branch | Every operator doc and both portals | HTTPS to github.com. No pin: a block run twice can run different code |
-| Portal block with a ref: `git fetch --tags; git checkout <ref>` | avd-landing-zone portal (`portal-core.js`) | A pin, when the operator gives one. No repo has a tag yet |
-| Host scripts embedded in the template (`loadTextContent`) into Run Commands and image builder steps | avd-landing-zone `bicep/modules/sessionHosts.bicep`, `jumpbox.bicep`, `bicep/images/build.bicep` | The commit that was deployed. Nothing is fetched at run time |
-| Automation runbook fetched by URL from `raw.githubusercontent.com` | avd-landing-zone `bicep/main.bicep` `autoShutdownRunbookUri` | `deploy.sh` pins it to the deployed commit SHA when GitHub has that commit; otherwise it falls back to the default branch, and the parameter files' default still names the repo's pre-move owner (a redirect) |
-| `iwr ... \| iex` one-liners | None found in any public repo | Nothing to change. The portal tests already refuse `irm`/`iex` in generated commands. Files fetched with `Invoke-WebRequest`, `Invoke-RestMethod` or `curl.exe` carry no Mark of the Web, so `RemoteSigned` would never check them anyway |
-| Release assets, tags, attestations | None in avd-landing-zone, avd-current-state, avd-swarm, avd-ops | avd-swarm's v1 review (gap G6) and the brain's operations spec already ask for attested releases |
-| Authenticode signatures | No `.ps1`, `.psm1` or `.psd1` in any public repo carries one | |
-
-About 100 PowerShell files would be in scope across the public repos (landing zone 52,
-liquidware tier 18, brain 12, current state 8, swarm 7, not counting tests).
+| Cloud Shell block: `git clone` / `git pull` | No release tag pins | Commands pin release tags or verified `avd-inspect` / `avd-toolkit` refs |
+| `iwr ... \| iex` one-liners | None found in any public repo | Still banned across CI/tests |
+| Release assets, tags, attestations | None at 2026-10-21 | Active `avd-inspect` (`v*`) and `avd-toolkit` (`standards/v*`, `deploy/v*`, `benchmark/v*`, `workbench/v*`) releases ship immutable zip bundles + SLSA provenance via `.github/workflows/reusable-release.yml` |
+| Authenticode signatures | None | Releases are unsigned; enterprise adopters re-sign locally after verifying SLSA provenance |
 
 ## 3. What signing would add, and for whom
 
@@ -46,59 +40,37 @@ Two different promises are often both called "signing":
 | Intune platform script with "Enforce script signature check" | Yes, the signer must be in Trusted Publishers (same leaf-certificate problem as `AllSigned`; nobody can answer a prompt in system context). Platform scripts must stay under 200 KB | The organization re-signs, or pushes that release's certificate |
 | Run Command, image builder step, Automation runbook | No. Azure runs the content it was given | The pinned commit or tag the template was built from |
 
-Execution policy is not a security boundary (Microsoft says so); App Control is. So Authenticode
-pays off where an organization's own policy demands it: a helpdesk pushing the avd-current-state log
-bundle to managed PCs is the one case the family has today. Operators of the landing zone work in
-Cloud Shell and gain nothing from it.
+Execution policy is not a security boundary (Microsoft says so); App Control is. Organizations whose policy enforces `AllSigned` or App Control for Business on managed endpoints verify the SLSA build-provenance attestation on the downloaded `avd-inspect` / `avd-toolkit` bundle and re-sign with their own enterprise CA (section 5).
 
 ## 4. Options
 
 Family rules applied: open source or Microsoft platform only, keyless where possible, no secret
 in any repo, and the owner pays for anything that bills.
 
-| Option | Kind | Keyless from Actions | Cost | Verdict |
+| Option | Kind | Keyless from Actions | Cost | verdict |
 | --- | --- | --- | --- | --- |
-| **GitHub immutable releases** (tag locked to a commit, assets can't change, release attestation) | Provenance | Yes, nothing to manage | $0 | **Adopt now** |
-| **GitHub artifact attestations** (`actions/attest-build-provenance`, Sigstore public-good instance for public repos, SLSA build provenance) | Provenance | Yes, the workflow's OIDC token | $0 for public repos | **Adopt now**, for files a workflow builds (the assembled log bundle script) |
-| **Azure Artifact Signing** (formerly Trusted Signing; Microsoft-managed keys in an HSM, certificates renewed daily and valid 72 hours, a durable per-profile EKU) | Authenticode, publicly trusted | Yes: `azure/login` with a federated credential, then Microsoft's signing action or `ArtifactSigning` module on a Windows runner | Basic $9.99 a month (5,000 signatures; billed for the full month, not prorated) | **Adopt for the log bundle collector only**, when it ships, on the owner's go |
-| Sigstore `cosign sign-blob` on its own | Provenance | Yes | $0 | Not needed: the attestation above is the same Sigstore service with GitHub's identity built in. Reference only |
-| SignPath Foundation (free for OSI-licensed projects) | Authenticode | Yes | $0 | Prior art only: a third-party service that is neither open source nor Microsoft, and the publisher on every signature would be the foundation, not the family |
-| Organization validation (OV) certificate from a commercial CA | Authenticode | Possible: since 2023 the key must live in hardware, and a cloud HSM (Key Vault Premium or Managed HSM) reached with OIDC qualifies | About $150 to $300 a year, plus the HSM and a CA relationship | Reject: more money and more moving parts than Artifact Signing for the same result |
-| minisign or GPG signatures | Detached signature | No: a long-lived private key is a secret to guard and rotate | $0 | Reject: no OS checks it, and it adds a secret |
-| Self-signed certificate | Authenticode, untrusted | n/a | $0 | Reject for publishing. Still the right tool **for an organization that re-signs** our script with its own enterprise CA (section 5) |
+| **GitHub immutable releases** (tag locked to a commit, assets can't change, release attestation) | Provenance | Yes, nothing to manage | $0 | **Adopted** |
+| **GitHub artifact attestations** (`actions/attest-build-provenance`, Sigstore public-good instance for public repos, SLSA build provenance) | Provenance | Yes, the workflow's OIDC token | $0 for public repos | **Adopted** (`reusable-release.yml`) |
+| **Azure Artifact Signing** (formerly Trusted Signing; Microsoft-managed keys in an HSM, certificates renewed daily and valid 72 hours, a durable per-profile EKU) | Authenticode, publicly trusted | Yes: `azure/login` with a federated credential, then Microsoft's signing action | Basic $9.99 a month | **Deferred / optional** (`ADR 0074` unsigned attested posture; adopters re-sign locally if required) |
+| Sigstore `cosign sign-blob` on its own | Provenance | Yes | $0 | Not needed: GitHub attestations wrap the same Sigstore service |
+| SignPath Foundation (free for OSI-licensed projects) | Authenticode | Yes | $0 | Prior art only |
+| Organization validation (OV) certificate from a commercial CA | Authenticode | Possible via cloud HSM | ~$150–300/yr + HSM | Reject |
+| minisign or GPG signatures | Detached signature | No: long-lived private key | $0 | Reject |
+| Self-signed / enterprise CA re-signing | Authenticode | n/a | $0 | **Recommended for adopter `AllSigned` / App Control orgs** |
 
-## 5. Recommendation
+## 5. Standard release & verification flow
 
-### 5.1 Every repo with scripts: releases and pins ($0)
+### 5.1 Active repositories (`avd-inspect`, `avd-toolkit`) ($0)
 
-1. Turn on **immutable releases** for the repo **before the first tag** (a repository setting the
-   owner flips; the org can set it for all its repos). Releases made earlier stay mutable.
-2. Add a free **tag ruleset** on `refs/tags/v*` (no update, no delete), because a tag without a
-   release is not protected by immutability.
-3. Cut releases as tags (`vMAJOR.MINOR.PATCH`). An immutable release locks its tag to a commit and
-   gets a release attestation over its assets. Which fields `gh release verify` reports (assets
-   and digests for sure; the commit is to be confirmed on the first release) gets written here
-   after the first real run.
-4. Command blocks and portals take the **latest release tag by default**, with the default branch
-   as an explicit "newest, unreleased" choice. The landing zone's portal already accepts a ref.
-5. A person can check a release on any OS, including Cloud Shell. Draft, to be finalized on the
-   first real release (`v0.1.0` is a placeholder; `gh` needs one `gh auth login` per Cloud Shell
-   session):
+1. **Immutable releases + tag rulesets (`v*`, `<component>/v*`):** Protected by ADR 0029 tag rulesets and `reusable-release.yml`.
+2. **Release verification from Cloud Shell or local `pwsh`:**
 
 ```bash
-gh auth status >/dev/null 2>&1 || gh auth login; gh release verify v0.1.0 -R avd-ops/avd-landing-zone && { [ -d ~/avd-landing-zone ] || git clone https://github.com/avd-ops/avd-landing-zone.git ~/avd-landing-zone; } && cd ~/avd-landing-zone && git remote set-url origin https://github.com/avd-ops/avd-landing-zone.git && git fetch -q --tags origin && git checkout -q v0.1.0 && git rev-parse 'v0.1.0^{commit}'
+gh auth status >/dev/null 2>&1 || gh auth login
+gh release verify vX.Y.Z -R avd-ops/avd-inspect
 ```
 
-   The release is verified before the checkout, an existing folder is pointed back at the right
-   remote, and nothing hides a failed step. The printed commit is the one the release page shows.
-
-6. The landing zone's runbook URL pins to the release tag, or to a commit SHA, never to the
-   default branch: `AVD_RUNBOOK_URI` becomes required, and `deploy.sh` fails when the deployed
-   commit is not on the remote instead of falling back to the default branch.
-
-No Authenticode for these repos until someone shows an `AllSigned` or App Control environment
-that runs operator scripts locally. If that day comes, the signed copies go **into a release
-asset** (a zip), never back into git.
+3. **Unsigned attested zips:** All active release zips ship unsigned with SLSA provenance (`actions/attest-build-provenance`) and SHA-256 checksums; no Authenticode signatures are committed to git.
 
 ### 5.2 The log bundle collector (`avd-inspect`): attested and optionally enterprise-signed
 
@@ -119,7 +91,7 @@ For optional future Azure Artifact Signing setup ($9.99/mo, deferred), see [arti
 | Check | Offline? |
 | --- | --- |
 | Authenticode on Windows | The chain and timestamp, yes. Revocation needs the network or a cached list |
-| Artifact attestation | Yes, after fetching two files while online: `gh attestation download <file> -R <repo>` and `gh attestation trusted-root > trusted_root.jsonl`, then `gh attestation verify <file> -R <repo> --signer-workflow <owner>/<repo>/.github/workflows/<workflow>.yml --source-ref refs/tags/vX.Y.Z --bundle <bundle> --custom-trusted-root trusted_root.jsonl` (`gh >= 2.50`; `avd-assess` `release.yml` pins `--signer-workflow avd-ops/avd-assess/.github/workflows/release.yml --source-ref refs/tags/v5.4.0 --predicate-type https://slsa.dev/provenance/v1`). The trusted root is good until Sigstore rotates keys, a few times a year, and a revoked key is unknown offline until the root is fetched again |
+| Artifact attestation | Yes, after fetching two files while online: `gh attestation download <file> -R <repo>` and `gh attestation trusted-root > trusted_root.jsonl`, then `gh attestation verify <file> -R <repo> --signer-workflow <owner>/<repo>/.github/workflows/<workflow>.yml --source-ref refs/tags/<tag> --bundle <bundle> --custom-trusted-root trusted_root.jsonl` (`gh >= 2.50`; `avd-toolkit` `release.yml` pins `--signer-workflow avd-ops/avd-toolkit/.github/workflows/release.yml --predicate-type https://slsa.dev/provenance/v1`). The trusted root is good until Sigstore rotates keys, a few times a year, and a revoked key is unknown offline until the root is fetched again |
 | A SHA-256 hash | Yes, but a hash published on the same site as the file proves nothing if that site is compromised; it is a convenience, not evidence |
 
 ## 6. Things that break if done carelessly
@@ -152,60 +124,26 @@ For optional future Azure Artifact Signing setup ($9.99/mo, deferred), see [arti
 | Item | Monthly | When |
 | --- | --- | --- |
 | Immutable releases, attestations, Actions on public repos (Windows runner included) | $0 | Now |
-| Artifact Signing, Basic | $9.99 (the family would use well under 100 of the 5,000 signatures) | Only when the log bundle is ready to ship |
+| Artifact Signing, Basic (optional future Authenticode) | $9.99/mo when enabled | Deferred under ADR 0074/0084 unsigned SLSA-attested posture |
 | Anything else (OV certificate, HSM, Premium tier at $99.99) | Not planned | |
 
-The Artifact Signing account would live in the owner's own subscription and bills for a whole
-month from the day it is created. Delete the account when nothing is being signed; existing
-signatures stay valid.
+If Azure Artifact Signing is ever enabled later, the account lives in the owner's own subscription and bills for a whole month from the day it is created. Delete the account when nothing is being signed; existing signatures stay valid.
 
-## 8. What needs the owner's go
+## 8. Operational checks & optional owner path
 
-1. Turn on immutable releases (avd-landing-zone and avd-linecheck first, or the whole avd-ops
-   org) and cut the first landing zone release.
-2. Make release tags the default in command blocks and portals.
-3. Create the Artifact Signing account, run individual identity validation, and accept the
-   validated legal name as the visible publisher, at $9.99 a month, when the log bundle is ready.
-4. Add the federated credential and the `release` environment in avd-current-state.
+1. Keep immutable releases and ADR 0029 tag rulesets active on `avd-ops`, `avd-inspect`, and `avd-toolkit`.
+2. Ship release zips via `avd-ops/avd-ops/.github/workflows/reusable-release.yml` with `$0/mo` SLSA provenance attestations.
+3. If an enterprise Authenticode signature is explicitly requested later, follow [runbooks/artifact-signing-setup.md](runbooks/artifact-signing-setup.md) in `avd-inspect` with an OIDC `release` environment.
 
-Follow the executable runbook in [runbooks/artifact-signing-setup.md](runbooks/artifact-signing-setup.md).
+## 9. Open questions (settled in ADR 0074 / ADR 0084)
 
-## 9. Open questions
-
-1. Is the owner comfortable with their legal name (and possibly city and state) as the
-   publisher on signed files, or should signing wait until there is an organization to validate
-   instead?
-2. Release tags by default, or keep the default branch as the default and offer tags as an
-   option? Tags are safer; the default branch gets fixes to people sooner.
-3. Immutable releases per repo or for the whole avd-ops org at once?
-4. Should the landing zone publish a signed zip for `AllSigned` environments now, or only when
-   someone asks? (Recommended: when someone asks.)
-5. Is the helpdesk path right as ordered (re-sign first, App Control EKU rule second, hash
-   third)? It is the honest answer for `AllSigned` and Intune, but it means our signature mostly
-   serves App Control and browser downloads.
-
-Answered while writing: artifact attestations on GitHub Free, Pro and Team plans exist only for
-public repositories (private ones need GitHub Enterprise Cloud), so private repos get immutable
-releases and tag rulesets only.
+- **Unsigned SLSA-attested posture (`$0/mo`):** Settled in [ADR 0074](knowledge/decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md) and [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md). Active `avd-inspect` and `avd-toolkit` releases ship immutable zips with SLSA attestations; helpdesks under `AllSigned` or Intune enforcement verify provenance and re-sign with their own enterprise certificate.
+- **Private repositories:** GitHub artifact attestations on Free/Pro/Team plans cover public repositories only; private companion repositories (`avd-private`) rely on tag rulesets and immutable releases.
 
 ## 10. Review
 
-Red-teamed with Fable before this version. Fixed from it: `gh release verify`'s output is not
-assumed; the verify block no longer hides a failed clone and verifies before checkout; daily leaf
-certificates break `AllSigned` and Intune trust per release, so re-signing comes first;
-AppLocker has no EKU rule and scripts need the root in the device store; an OV key can be
-keyless through a cloud HSM; tag rulesets and environment scoping added; the private-plan fact
-answered; the certificate's address fields flagged.
+Red-teamed before initial acceptance (`2026-10-21`) and updated (`2026-12-31`) to reflect ADR 0074/0084 unsigned SLSA-attested releases across `avd-inspect` and `avd-toolkit`.
 
 ## 11. Sources
 
-Microsoft Learn: Artifact Signing overview, certificate management (short-lived certificates,
-durable EKU, timestamping, trust list note), trust models, signing integrations, FAQ (pricing,
-billing, eligibility: individuals in the USA and Canada); code-signing options for Windows app
-developers; SmartScreen reputation; App Control script enforcement; Intune platform scripts; `about_Execution_Policies`, `Set-ExecutionPolicy` (non-Windows
-is `Unrestricted`), `Get-AuthenticodeSignature` (Windows only), `about_Language_Modes`; Azure
-Cloud Shell features (GitHub CLI preinstalled). GitHub Docs: artifact attestations, verifying
-attestations offline, immutable releases (generally available 2025-10-28). Family: avd-linecheck
-`docs/spec.md` sections 17.5 and Q11; avd-landing-zone `scripts/deploy/deploy.sh`,
-`bicep/main.bicep`, `site/portal/portal-core.js`; avd-swarm `docs/v1-review.md` (G6);
-avd-second-brain `docs/operations-spec.md` (releases carry attestations).
+Microsoft Learn: Artifact Signing overview, certificate management, trust models, signing integrations, FAQ; code-signing options for Windows app developers; SmartScreen reputation; App Control script enforcement; Intune platform scripts; `about_Execution_Policies`, `Set-ExecutionPolicy`, `Get-AuthenticodeSignature`, `about_Language_Modes`; Azure Cloud Shell features. GitHub Docs: artifact attestations, verifying attestations offline, immutable releases. Family: [ADR 0029](knowledge/decisions/0029-platform-release-standard.md), [ADR 0074](knowledge/decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md), [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md).

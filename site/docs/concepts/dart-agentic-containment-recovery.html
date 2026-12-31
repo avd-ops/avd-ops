@@ -29,7 +29,7 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="../../index.html">Get started</a><a href="../../architecture.html">Architecture</a><a href="../../blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">8</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-toolkit.html">avd-toolkit</a><a href="../../family/avd-swarm.html">avd-swarm</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">1</span></summary><div class="side-links"><a href="../../family/avd-landing-zone.html">avd-landing-zone</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">3 active</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Active repositories<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-toolkit.html">avd-toolkit</a></div></details><details class="side-group"><summary class="group">Archived stubs (ADR 0084)<span class="side-count">5</span></summary><div class="side-links"><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-swarm.html">avd-swarm</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="../../security.html">Security review</a><a href="../../standards/index.html">Standards library</a><a href="../../docs/decisions/index.html">Decisions</a><a href="../../roadmap.html">Roadmap</a><a href="../../docs/roadmap.html">Docs roadmap</a><a href="../../research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="../../docs/concepts.html">First principles</a><a href="../../design/index.html">Design system</a><a href="../../docs/graph.html">Graph</a><a href="../../story.html">Story</a><a href="../../releases.html">Release notes</a><a href="../../metrics.html">Metrics</a><a href="../../credits.html">Credits</a><a href="../../legal.html">Legal notice</a><a href="../../privacy.html">Privacy</a></div></details>
 </nav>
@@ -41,7 +41,7 @@
 <p class="bl">Align AVD containment, identity recovery, and clean-room isolation with Microsoft DART guidance (<code>4582026</code>) while keeping all LLMs strictly at L2/L3.</p>
 
 <details class="more"><summary>More</summary>
-<p>Microsoft&#39;s Detection and Response Team (DART) advisory <a href="https://techcommunity.microsoft.com/blog/microsoft-defender-experts/containment-and-recovery-operation-guidance-in-the-fight-against-agentic-intrusi/4582026"><em>Containment and Recovery Operation Guidance in the Fight Against Agentic Intrusions</em></a> (co-authored by Ron Arestia and Carly Sherrod; companion TTP summary at <a href="https://aka.ms/AgenticTargetingGuide">aka.ms/AgenticTargetingGuide</a>) documents threat actors using open-source agentic offensive frameworks (ARTEX, AntiFox, Hexstrike, and CAIRN) to move from initial targeting to privileged cloud access in under three hours. This page summarizes those recommendations in our own words (reference only) and maps them onto the active <code>avd-ops</code> control planes, complementing <a href="../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html">Decision 0047</a>, <a href="../decisions/0048-near-zero-jit-cyber-recovery-desktops.html">Decision 0048</a>, and <a href="defensive-minimalism-lasr.html">defensive minimalism and LASR</a>. All automated LLM, coding-agent, and <code>avd-swarm</code> workflows remain strictly at <strong>L2</strong> (propose, human approves) or <strong>L3</strong> (person-only) per <a href="../decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.html">Decision 0043</a>.</p>
+<p>Microsoft&#39;s Detection and Response Team (DART) advisory <a href="https://techcommunity.microsoft.com/blog/microsoft-defender-experts/containment-and-recovery-operation-guidance-in-the-fight-against-agentic-intrusi/4582026"><em>Containment and Recovery Operation Guidance in the Fight Against Agentic Intrusions</em></a> (co-authored by Ron Arestia and Carly Sherrod; companion TTP summary at <a href="https://aka.ms/AgenticTargetingGuide">aka.ms/AgenticTargetingGuide</a>) documents threat actors using open-source agentic offensive frameworks (ARTEX, AntiFox, Hexstrike, and CAIRN) to move from initial targeting to privileged cloud access in under three hours. This page summarizes those recommendations in our own words (reference only) and maps them onto the active <code>avd-ops</code> control planes, complementing <a href="../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html">Decision 0047</a>, <a href="../decisions/0048-near-zero-jit-cyber-recovery-desktops.html">Decision 0048</a>, and <a href="defensive-minimalism-lasr.html">defensive minimalism and LASR</a>. All automated LLM, coding-agent, and <code>avd-toolkit</code> (<code>workbench/</code>) workflows remain strictly at <strong>L2</strong> (propose, human approves) or <strong>L3</strong> (person-only) per <a href="../decisions/0043-foundry-is-an-optional-host-for-avd-swarm-agents.html">Decision 0043</a>.</p>
 <blockquote>
 <p>[!NOTE]
 DART stresses that aggressive containment actions intentionally disrupt service and must be run by qualified operators who weigh business risk before acting.</p>
@@ -138,13 +138,13 @@ Layer / Owner"><strong><code>avd-ops</code></strong></td>
 <tr>
 <td data-label="
 
-Layer / Owner"><strong><code>avd-landing-zone</code></strong></td>
+Layer / Owner"><strong><code>avd-toolkit</code> (<code>deploy/</code>)</strong></td>
 <td data-label="In-lane DART 4582026 responsibility">Deterministic non-LLM L1 single-host containment &amp; Ghost Trap Snap-Shut runbooks (emitting L3 checklists covering App/SP 90-min containment and Control-phase audits), dedicated session-host / Tier 0 RG separation, and JIT clean-room stacks.</td>
 </tr>
 <tr>
 <td data-label="
 
-Layer / Owner"><strong><code>avd-assess</code> &amp; <code>avd-current-state</code></strong></td>
+Layer / Owner"><strong><code>avd-toolkit</code> (<code>standards/</code>) &amp; <code>avd-inspect</code></strong></td>
 <td data-label="In-lane DART 4582026 responsibility">Pinned reference entry for DART <code>4582026</code>, AVD-scoped gap/dimension mapping, and future read-only <code>C11</code>/<code>C34</code> posture checks for Tenant Root KV SP roles, Automation/Bastion/Arc hygiene, and Tier 0 immutable backups.</td>
 </tr>
 <tr>
@@ -171,20 +171,20 @@ Layer / Owner"><strong>Companion M365 / Maester (<a href="../decisions/0037-maes
 <tbody><tr>
 <td data-label="
 
-Repository"><strong><code>avd-assess</code></strong></td>
-<td data-label="Follow-up work (separate PR per repo)">Add pinned reference entry for DART <code>4582026</code> (and <code>aka.ms/AgenticTargetingGuide</code>), update <code>gaps/aof-defensible-architecture.md</code> with App/SP 90-min containment, Billing/Tenant Root/Automation/Bastion/Arc audits, and Tier 0 cloud isolation + immutable backups; evaluate additive <code>dimensions.yaml</code> and <code>C11</code>/<code>C34</code> checks.</td>
+Repository"><strong><code>avd-toolkit</code> (<code>standards/</code>)</strong></td>
+<td data-label="Follow-up work (separate PR per repo)">Add pinned reference entry for DART <code>4582026</code> (and <code>aka.ms/AgenticTargetingGuide</code>), update <code>standards/gaps/aof-defensible-architecture.md</code> with App/SP 90-min containment, Billing/Tenant Root/Automation/Bastion/Arc audits, and Tier 0 cloud isolation + immutable backups; evaluate additive <code>dimensions.yaml</code> and <code>C11</code>/<code>C34</code> checks.</td>
 </tr>
 <tr>
 <td data-label="
 
-Repository"><strong><code>avd-landing-zone</code></strong></td>
-<td data-label="Follow-up work (separate PR per repo)">Expand <code>l3Handoff</code> in <code>planes/security/scripts/Invoke-AvdHostContainment.ps1</code> (and Snap-Shut checklist in <code>Invoke-AvdGhostTrapSnapShut.ps1</code>) to include SP/App 90-min containment (Enterprise App sign-in off, App Registration deactivate + remove owners, secret rotation preferring certs/federated creds, Tenant Root KV SP RBAC check), Control-phase persistence audit (Automation, Bastion, Storage keys, Arc, Intune, MDE, Billing/Tenant Root), and DART CAP 6/7/8 escalation pointers.</td>
+Repository"><strong><code>avd-toolkit</code> (<code>deploy/</code>)</strong></td>
+<td data-label="Follow-up work (separate PR per repo)">Expand <code>l3Handoff</code> in <code>deploy/planes/security/scripts/Invoke-AvdHostContainment.ps1</code> (and Snap-Shut checklist in <code>Invoke-AvdGhostTrapSnapShut.ps1</code>) to include SP/App 90-min containment (Enterprise App sign-in off, App Registration deactivate + remove owners, secret rotation preferring certs/federated creds, Tenant Root KV SP RBAC check), Control-phase persistence audit (Automation, Bastion, Storage keys, Arc, Intune, MDE, Billing/Tenant Root), and DART CAP 6/7/8 escalation pointers.</td>
 </tr>
 <tr>
 <td data-label="
 
-Repository"><strong><code>avd-current-state</code></strong></td>
-<td data-label="Follow-up work (separate PR per repo)">After <code>avd-assess</code> contract bump, add optional read-only posture collection covering Tenant Root Key Vault SP assignments, <code>Azure Bastion</code> inventory, <code>Azure Automation</code> RBAC/local-auth checks, and Tier 0 Recovery Services Vault immutability flags (keeping zero-write read-only bounds).</td>
+Repository"><strong><code>avd-inspect</code></strong></td>
+<td data-label="Follow-up work (separate PR per repo)">After <code>avd-toolkit</code> (<code>standards/</code>) contract bump, add optional read-only posture collection covering Tenant Root Key Vault SP assignments, <code>Azure Bastion</code> inventory, <code>Azure Automation</code> RBAC/local-auth checks, and Tier 0 Recovery Services Vault immutability flags (keeping zero-write read-only bounds).</td>
 </tr>
 </tbody></table></div>
 </details>
@@ -198,7 +198,7 @@ Repository"><strong><code>avd-current-state</code></strong></td>
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="../../credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse all 8 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse active repos (3)</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="../../legal.html">Legal notice &amp; trademarks</a><a href="../../privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

@@ -2,7 +2,7 @@
 // whether it makes requests (network) and the engine files it needs (docs/portal-engine-spec.md, section 4). A
 // portal that takes a copy records the hashes of the files it takes in its own engine.lock.json. `released` keeps
 // the hashes of each released version, so one version never means two contents (a test checks it).
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/engine-manifest.mjs             # write the manifest
 //   node scripts/site/engine-manifest.mjs --check     # fail if it is out of date (CI)

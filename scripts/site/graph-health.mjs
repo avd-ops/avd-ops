@@ -2,7 +2,7 @@
 // nobody links to, which can't be reached from the nav, which pages most others lean on, and which
 // links still point at a superseded decision. Pure: it takes the graph and returns findings, so the
 // tests run it on fixtures and on the real graph.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 
 export function graphHealth({ nodes, links }, { hubs = 5 } = {}) {
   const ids = new Set(nodes.map((n) => n.id));

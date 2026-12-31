@@ -1,7 +1,7 @@
 // Renders the link preview card (1200x630) for the AVD deployment landscape post, from the brand profile's
 // colors, fonts and logo. The post names the card in its front matter (image, imageAlt).
 // Needs Playwright with a Chromium, which the tests don't: run it by hand after changing the card or the title.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   npm i --no-save playwright@1.56.1 && npx playwright install chromium   # once; not a dependency of the site
 //   node scripts/site/blog-card.mjs

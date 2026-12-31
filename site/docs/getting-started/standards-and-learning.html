@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Standards and learning | avd-ops docs</title>
-<meta name="description" content="How avd-assess holds the shared standards and contracts, and how avd-learn walks through them interactively">
+<meta name="description" content="How avd-toolkit (standards/) holds the shared AVD assessment standards and JSON contracts, with avd-learn retired">
 <link rel="alternate" type="text/markdown" href="standards-and-learning.md">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
@@ -29,41 +29,35 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="../../index.html">Get started</a><a href="../../architecture.html">Architecture</a><a href="../../blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">8</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-toolkit.html">avd-toolkit</a><a href="../../family/avd-swarm.html">avd-swarm</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">1</span></summary><div class="side-links"><a href="../../family/avd-landing-zone.html">avd-landing-zone</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">3 active</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Active repositories<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-toolkit.html">avd-toolkit</a></div></details><details class="side-group"><summary class="group">Archived stubs (ADR 0084)<span class="side-count">5</span></summary><div class="side-links"><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-swarm.html">avd-swarm</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="../../security.html">Security review</a><a href="../../standards/index.html">Standards library</a><a href="../../docs/decisions/index.html">Decisions</a><a href="../../roadmap.html">Roadmap</a><a href="../../docs/roadmap.html">Docs roadmap</a><a href="../../research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="../../docs/concepts.html">First principles</a><a href="../../design/index.html">Design system</a><a href="../../docs/graph.html">Graph</a><a href="../../story.html">Story</a><a href="../../releases.html">Release notes</a><a href="../../metrics.html">Metrics</a><a href="../../credits.html">Credits</a><a href="../../legal.html">Legal notice</a><a href="../../privacy.html">Privacy</a></div></details>
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#standards-and-learning" title="Standards and learning"><span class="n">1</span><span class="t">Standards and learning</span></a></li><li><a href="#1-read-the-shared-standards-and-contracts-avd-assess-0" title="1. Read the shared standards and contracts (avd-assess) ($0)"><span class="n">2</span><span class="t">1. Read the shared standards and contracts (avd-assess) ($0)</span></a></li><li><a href="#2-guided-learning-path-avd-learn-retired" title="2. Guided learning path (avd-learn, retired)"><span class="n">3</span><span class="t">2. Guided learning path (avd-learn, retired)</span></a></li></ol></nav>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#standards-and-learning" title="Standards and learning"><span class="n">1</span><span class="t">Standards and learning</span></a></li><li><a href="#1-read-the-shared-standards-and-contracts-avd-toolkitstandards-0" title="1. Read the shared standards and contracts (avd-toolkit/standards/) ($0)"><span class="n">2</span><span class="t">1. Read the shared standards and contracts (avd-toolkit/standards/) ($0)</span></a></li><li><a href="#2-guided-learning-path-avd-learn-retired" title="2. Guided learning path (avd-learn, retired)"><span class="n">3</span><span class="t">2. Guided learning path (avd-learn, retired)</span></a></li></ol></nav>
 <section class="screen" id="standards-and-learning">
 <h1 tabindex="-1">Standards and learning</h1>
-<p class="bl">Explore the family&#39;s assessment rules and JSON contracts through <a href="../repos/avd-assess.html">avd-assess</a> (<code>avd-learn</code> is retired per <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>).</p>
+<p class="bl">Explore the family&#39;s assessment rules and JSON contracts through <a href="../repos/avd-toolkit.html">avd-toolkit (<code>standards/</code>)</a> and the <a href="https://avd-ops.dev/standards/">AVD Reference Atlas</a> (<code>avd-learn</code> is retired per <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>).</p>
 
 <details class="more"><summary>More</summary>
 </details>
 </section>
-<section class="screen" id="1-read-the-shared-standards-and-contracts-avd-assess-0">
-<h2 tabindex="-1">1. Read the shared standards and contracts (<code>avd-assess</code>) ($0)</h2>
-<p class="bl"><a href="../repos/avd-assess.html">avd-assess</a> is the source of truth for assessment methods, cited Microsoft Learn claims, and versioned JSON schemas (<code>C11</code>–<code>C35</code>) pinned across the family.</p>
+<section class="screen" id="1-read-the-shared-standards-and-contracts-avd-toolkitstandards-0">
+<h2 tabindex="-1">1. Read the shared standards and contracts (<code>avd-toolkit/standards/</code>) ($0)</h2>
+<p class="bl"><a href="../repos/avd-toolkit.html">avd-toolkit (<code>standards/</code>)</a> is the source of truth for assessment methods, cited Microsoft Learn claims, and versioned JSON schemas (<code>C11</code>–<code>C38</code>) pinned across the family.</p>
 
 <details class="more"><summary>More</summary>
-<pre><code class="language-powershell">if (-not (Test-Path ~/avd-assess/.git)) { git clone https://github.com/avd-ops/avd-assess.git ~/avd-assess }
-Set-Location ~/avd-assess; git checkout -q main; git pull -q --ff-only
+<pre><code class="language-powershell">if (-not (Test-Path ~/avd-toolkit/.git)) { git clone https://github.com/avd-ops/avd-toolkit.git ~/avd-toolkit }
+Set-Location ~/avd-toolkit; git checkout -q main; git pull -q --ff-only
+Set-Location ./standards
 Get-ChildItem contracts/
 </code></pre>
 </details>
 </section>
 <section class="screen" id="2-guided-learning-path-avd-learn-retired">
 <h2 tabindex="-1">2. Guided learning path (<code>avd-learn</code>, retired)</h2>
-<p class="bl"><code>avd-learn</code> has been parked/retired per <a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>. Use <a href="../repos/avd-assess.html">avd-assess</a> for the live standards and contracts.</p>
-
-<details class="more"><summary>More</summary>
-<pre><code class="language-powershell">if (-not (Test-Path ~/avd-learn/.git)) { git clone https://github.com/avd-ops/avd-learn.git ~/avd-learn }
-Set-Location ~/avd-learn; git checkout -q main; git pull -q --ff-only
-Get-ChildItem
-</code></pre>
-</details>
+<p class="bl"><code>avd-learn</code> is archived read-only inside <code>avd-archive</code> (<a href="../decisions/0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>, <a href="../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">decision 0084</a>). Browse the live standards and contracts at <a href="https://avd-ops.dev/standards/">avd-ops.dev/standards/</a> or in <a href="../repos/avd-toolkit.html">avd-toolkit (<code>standards/</code>)</a>.</p>
 <details class="more linked"><summary>Linked from one page</summary>
 <ul class="backlinks"><li><a href="../repos/index.html">The repos</a></li></ul></details>
 </section>
@@ -74,7 +68,7 @@ Get-ChildItem
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="../../credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse all 8 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse active repos (3)</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="../../legal.html">Legal notice &amp; trademarks</a><a href="../../privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

@@ -40,7 +40,7 @@ test('the shipped page keeps a strict CSP, the notice before the step list, and 
   assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)[^>]*>/);
   assert.doesNotMatch(html, /<style|\sstyle="|\son[a-z]+\s*=/i);
   for (const f of scripts) {
-    assert.match(read(f).split('\n')[0], /Personal project, not for production, as is; not affiliated with the author's employer or Microsoft\./, f);
+    assert.match(read(f).split('\n')[0], /Community research project, not for production, as is; not affiliated with the author's employer or Microsoft\./, f);
   }
 });
 

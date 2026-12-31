@@ -12,7 +12,7 @@ Where each repository stands today, in one line each ([decision 0053](../decisio
 
 | Repo | Today |
 |---|---|
-| [avd-inspect](../repos/avd-inspect.md) | Active (Proven): standalone read-only collector, validator, drift attribution, and `/interrogate/` portal (`C11`, `C21`) |
+| [avd-inspect](../repos/avd-inspect.md) | Active (Proven): standalone read-only collector, validator, drift attribution, and `/intake/` (Design Intake) portal (`C11`, `C21`) |
 | [avd-toolkit](../repos/avd-toolkit.md) | Active (Proven): unified toolkit monorepo (`standards/`, `deploy/`, `benchmark/`, `workbench/`, `portals/`) |
 | [avd-current-state](../repos/avd-current-state.md) | Archived stub: moved to `avd-inspect` |
 | [avd-assess](../repos/avd-assess.md) | Archived stub: moved to `avd-toolkit/standards/` |

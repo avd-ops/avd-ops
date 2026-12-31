@@ -30,7 +30,7 @@ All active Workbench, `avd-swarm-mcp`, `gate/`, and `remediate/` code moved to `
 <!-- more -->
 
 - Consumes redacted `C11`/`C12` facts from `avd-ops/brain/` and [avd-inspect](avd-inspect.md) and checks live state before any proposed write.
-- Serves Zone B (`https://workbench.avd-ops.app/`) on its own origin while Zone A static portals (`/interrogate/`, `/assess/`, `/status/`, `/deploy/`, `/benchmark/`) stay on `https://avd-ops.app/`.
+- Serves Zone B (`https://workbench.avd-ops.app/`) on its own origin while Zone A static portals (`/intake/`, `/assess/`, `/status/`, `/deploy/`, `/benchmark/`) stay on `https://avd-ops.app/`.
 
 ## Read more in the repo
 

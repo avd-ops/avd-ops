@@ -8,7 +8,7 @@ last_reviewed: 2026-12-31
 
 # Assessment and sizing
 
-How an estate is assessed and sized before and after a migration: the app catalog, workload tiers, the quality gate, sizing calibration from measured evidence, and how `avd-inspect` facts feed it. The engine's data lives in [`brain/knowledge/`](https://github.com/avd-ops/avd-ops/blob/main/brain/knowledge/README.md) and its design in [knowledge-spec.md](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/knowledge-spec.md). Facts about Liquidware Stratusphere itself belong to the Liquidware knowledge base. 
+How an estate is assessed and sized before and after a migration: the app catalog, workload tiers, the quality gate, sizing calibration from measured evidence, and how `avd-inspect` facts feed it. The engine's data lives in [`brain/knowledge/`](https://github.com/avd-ops/avd-ops/blob/main/brain/knowledge/README.md) and its design in [knowledge-spec.md](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/knowledge-spec.md). Facts about Liquidware Stratusphere itself belong to the Liquidware knowledge base.
 
 ## Where it lives today
 

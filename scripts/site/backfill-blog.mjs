@@ -1,7 +1,7 @@
 // One-time historical backfill: crawls public releases, merged PRs, closed accepted issues,
 // and local decision records across all repos in repos.json prior to 2026-11-20, grouped into
 // weekly digests in docs/blog/YYYY-MM-DD-weekly-digest.md.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/backfill-blog.mjs
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';

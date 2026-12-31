@@ -17,7 +17,7 @@ Three active public repositories (`avd-ops`, `avd-inspect`, `avd-toolkit`) keep 
 | Question | Repo | Role |
 |---|---|---|
 | How it's built and changed from here | [Azure/FederalAVD](https://github.com/Azure/FederalAVD) & [avd-toolkit (`deploy/`)](../repos/avd-toolkit.md) | Default upstream greenfield Bicep deployer, plus `Azure/missionlz` and non-Azure `planes/` overlays ([decision 0078](../decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md)) |
-| What is there now | [avd-inspect](../repos/avd-inspect.md) | Isolated read-only collector, validator, and `/interrogate/` portal |
+| What is there now | [avd-inspect](../repos/avd-inspect.md) | Isolated read-only collector, validator, and `/intake/` (Design Intake) portal |
 | What it should be, and why | [avd-toolkit (`standards/`)](../repos/avd-toolkit.md) | The map, citation graph, and shared contracts |
 
 The roles are set in [family roles](https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md). For how pre/post-change scoring works, see the [C35 fitness and outcome contract](rsi-fitness-contract.md) and [ITSM and Change-Gate adapter specification](itsm-change-gate-adapter.md); note that [decision 0030](../decisions/0030-bounded-rsi-loop.md) (`bounded-rsi-loop`) remains deprecated under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md).

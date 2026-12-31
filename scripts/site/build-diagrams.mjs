@@ -81,7 +81,7 @@ export const INLINE_SVGS = {
 <rect class="d-box" x="236" y="318" width="206" height="90" rx="8"/>
 <text class="d-name" x="339" y="350" text-anchor="middle">avd-inspect</text>
 <text class="d-sub" x="339" y="370" text-anchor="middle">any-estate discovery</text>
-<text class="d-sub" x="339" y="386" text-anchor="middle">C11 facts · C21 · Interrogate</text>
+<text class="d-sub" x="339" y="386" text-anchor="middle">C11 facts · C21 · Intake</text>
 
 <rect class="d-box" x="462" y="318" width="196" height="90" rx="8"/>
 <text class="d-name" x="560" y="350" text-anchor="middle">avd-toolkit/benchmark/</text>

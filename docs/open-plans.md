@@ -83,7 +83,7 @@ The owner's ask (2026-10-22): the square logo becomes the favicon in the design 
   {
     "name": "avd-ops",
     "short_name": "avd-ops",
-    "description": "Docs for the AVD repos. Personal project, research only, not for production.",
+    "description": "Docs for the AVD repos. Community research project. Use at your own risk. No warranty.",
     "start_url": "./",
     "scope": "./",
     "display": "standalone",

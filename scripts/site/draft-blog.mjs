@@ -1,7 +1,7 @@
 // Collects public updates (releases, merged PRs, closed findings/issues, and new decisions)
 // across all repos in repos.json and drafts a weekly (or single-day) Markdown post in docs/blog/.
 // Intended for .github/workflows/blog-digest.yml to open a reviewable PR before publishing.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/draft-blog.mjs                                    # weekly digest (day after latest digest through yesterday UTC; 7-day fallback)
 //   node scripts/site/draft-blog.mjs --since 2026-11-13 --until 2026-11-19
