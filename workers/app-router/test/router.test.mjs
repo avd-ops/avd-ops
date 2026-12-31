@@ -471,7 +471,10 @@ test('H1 pre-routing raw-URL guard fails closed with HTTP 400 on percent-encoded
     'https://avd-ops.app/assess/%00',
     'https://avd-ops.app/status/foo%5cbar',
     'https://avd-ops.app/deploy/..%2Fsecret',
-    'https://avd-ops.app/%77orkbench/assess/'
+    'https://avd-ops.app/%77orkbench/assess/',
+    'https://workbench.avd-ops.app/workbench//evil.com',
+    'https://workbench.avd-ops.app/workbench/%2f/evil.com',
+    'https://workbench.avd-ops.app/workbench/%2f%2fevil.com'
   ];
   for (const rawUrl of blockedUrls) {
     assert.equal(hasUnsafeRawPath(rawUrl), true, `hasUnsafeRawPath(${rawUrl})`);
@@ -485,10 +488,36 @@ test('H1 pre-routing raw-URL guard fails closed with HTTP 400 on percent-encoded
     );
     assert.equal(fetched, false, `upstream must not be fetched for ${rawUrl}`);
     assert.equal(res.status, 400, rawUrl);
+    assert.equal(res.headers.get('location'), null, rawUrl);
     assert.equal(res.headers.get('cache-control'), 'no-store', rawUrl);
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff', rawUrl);
     assert.equal(res.headers.get('content-security-policy'), DEPLOY_CSP, rawUrl);
     assert.equal(res.headers.get('referrer-policy'), 'no-referrer', rawUrl);
+  }
+
+  // Defense-in-depth: direct resolveTarget on //evil.com never emits a protocol-relative or cross-origin redirect.
+  const directEvil = resolveTarget(new URL('https://workbench.avd-ops.app/workbench//evil.com'));
+  assert.equal(directEvil.kind, 'redirect');
+  assert.equal(directEvil.location, '/evil.com');
+  assert.equal(new URL(directEvil.location, 'https://workbench.avd-ops.app').origin, 'https://workbench.avd-ops.app');
+
+  // Case-insensitive Zone A routing: uppercase /DEPLOY/ on workbench.avd-ops.app redirects to Zone A with DEPLOY_CSP (never WORKBENCH_CSP).
+  for (const [reqUrl, expectedLoc] of [
+    ['https://workbench.avd-ops.app/DEPLOY/', 'https://avd-ops.app/deploy/'],
+    ['https://workbench.avd-ops.app/DEPLOY/app.js', 'https://avd-ops.app/deploy/app.js'],
+    ['https://workbench.avd-ops.app/ASSESS/', 'https://avd-ops.app/assess/'],
+    ['https://workbench.avd-ops.app/STATUS/', 'https://avd-ops.app/status/'],
+    ['https://workbench.avd-ops.app/WORKBENCH/DEPLOY/', 'https://avd-ops.app/deploy/']
+  ]) {
+    let fetched = false;
+    const res = await handleRequest(new Request(reqUrl), async () => {
+      fetched = true;
+      return new Response('should not reach upstream');
+    });
+    assert.equal(fetched, false, reqUrl);
+    assert.equal(res.status, 301, reqUrl);
+    assert.equal(res.headers.get('location'), expectedLoc, reqUrl);
+    assert.equal(res.headers.get('content-security-policy'), DEPLOY_CSP, reqUrl);
   }
 
   for (const rawTraversal of [

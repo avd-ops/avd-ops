@@ -41,26 +41,29 @@ export const INTERROGATE_CSP = "default-src 'none'; script-src 'self'; style-src
 export const BENCHMARK_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 
 function isDeployPath(pathname) {
-  return pathname === '/deploy' || pathname.startsWith('/deploy/');
+  const lower = pathname.toLowerCase();
+  return lower === '/deploy' || lower.startsWith('/deploy/');
 }
 
 function isAssessOrStatusPath(pathname) {
+  const lower = pathname.toLowerCase();
   return (
-    pathname === '/assess' ||
-    pathname.startsWith('/assess/') ||
-    pathname === '/status' ||
-    pathname.startsWith('/status/')
+    lower === '/assess' ||
+    lower.startsWith('/assess/') ||
+    lower === '/status' ||
+    lower.startsWith('/status/')
   );
 }
 
 function isWorkbenchZoneAPath(pathname) {
+  const lower = pathname.toLowerCase();
   return (
-    pathname === '/workbench/deploy' ||
-    pathname.startsWith('/workbench/deploy/') ||
-    pathname === '/workbench/assess' ||
-    pathname.startsWith('/workbench/assess/') ||
-    pathname === '/workbench/status' ||
-    pathname.startsWith('/workbench/status/')
+    lower === '/workbench/deploy' ||
+    lower.startsWith('/workbench/deploy/') ||
+    lower === '/workbench/assess' ||
+    lower.startsWith('/workbench/assess/') ||
+    lower === '/workbench/status' ||
+    lower.startsWith('/workbench/status/')
   );
 }
 
@@ -69,15 +72,18 @@ export function isZoneAPath(pathname) {
 }
 
 function isWorkbenchPath(pathname) {
-  return pathname === '/workbench' || pathname.startsWith('/workbench/');
+  const lower = pathname.toLowerCase();
+  return lower === '/workbench' || lower.startsWith('/workbench/');
 }
 
 function isInterrogatePath(pathname) {
-  return pathname === '/interrogate' || pathname.startsWith('/interrogate/');
+  const lower = pathname.toLowerCase();
+  return lower === '/interrogate' || lower.startsWith('/interrogate/');
 }
 
 function isBenchmarkPath(pathname) {
-  return pathname === '/benchmark' || pathname.startsWith('/benchmark/');
+  const lower = pathname.toLowerCase();
+  return lower === '/benchmark' || lower.startsWith('/benchmark/');
 }
 
 export function enforceFrameAncestorsNone(upstreamCsp) {
@@ -253,7 +259,24 @@ export async function handleRequest(request, fetchImpl = fetch) {
 
   if (resolved.kind === 'redirect') {
     const status = resolved.status || 301;
-    const location = new URL(resolved.location, url.origin).toString();
+    const resolvedTarget = new URL(resolved.location, url.origin);
+    const allowedOrigins = new Set([
+      url.origin,
+      'https://avd-ops.app',
+      'https://workbench.avd-ops.app',
+      'https://avd-ops.dev'
+    ]);
+    if (!allowedOrigins.has(resolvedTarget.origin)) {
+      return new Response('Bad Request', {
+        status: 400,
+        headers: withSecurityHeaders(
+          { 'cache-control': 'no-store' },
+          'text/plain; charset=utf-8',
+          { deployCsp: true }
+        )
+      });
+    }
+    const location = resolvedTarget.toString();
     const cacheControl = resolved.noStore
       ? 'no-store'
       : status === 301

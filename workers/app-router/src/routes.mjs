@@ -92,9 +92,15 @@ export function hasUnsafeRawPath(rawUrl) {
     return true;
   }
   if (decoded.includes('\0') || decoded.includes('\\')) return true;
+  if (/\/\/|%2f%2f/i.test(rawPath) || decoded.includes('//')) return true;
   if (/(?:^|\/)\.\.(?:$|\/)/.test(decoded)) return true;
   if (rawPath.includes('%') && isRouteControlPath(decoded)) return true;
   return false;
+}
+
+function normalizeSingleLeadingSlash(rest) {
+  const stripped = String(rest || '').replace(/^\/+/, '');
+  return stripped ? `/${stripped}` : '/';
 }
 
 /**
@@ -106,45 +112,47 @@ export function hasUnsafeRawPath(rawUrl) {
  */
 export function resolveTarget(url) {
   const { hostname, pathname, search } = url;
+  const lower = pathname.toLowerCase();
 
   if (hostname === 'workbench.avd-ops.app') {
-    if (pathname.startsWith('/assets/')) {
+    if (lower.startsWith('/assets/')) {
       const rest = pathname.slice('/assets'.length);
       return { kind: 'proxy', targetUrl: `${ASSET_UPSTREAM}${rest}${search}` };
     }
-    if (pathname === '/privacy' || pathname === '/privacy/' || pathname === '/privacy.html') {
+    if (lower === '/privacy' || lower === '/privacy/' || lower === '/privacy.html') {
       return { kind: 'redirect', location: 'https://avd-ops.dev/privacy.html', status: 301 };
     }
-    if (pathname === '/legal' || pathname === '/legal/' || pathname === '/legal.html') {
+    if (lower === '/legal' || lower === '/legal/' || lower === '/legal.html') {
       return { kind: 'redirect', location: 'https://avd-ops.dev/legal.html', status: 301 };
     }
     for (const prefix of ['/deploy', '/assess', '/status']) {
       const wbPrefix = `/workbench${prefix}`;
-      if (pathname === prefix || pathname === `${prefix}/` || pathname === wbPrefix || pathname === `${wbPrefix}/`) {
+      if (lower === prefix || lower === `${prefix}/` || lower === wbPrefix || lower === `${wbPrefix}/`) {
         return { kind: 'redirect', location: `${APP_ORIGIN}${prefix}/${search}`, status: 301, deployCsp: true };
       }
-      if (pathname.startsWith(`${prefix}/`)) {
-        const rest = pathname.slice(prefix.length);
+      if (lower.startsWith(`${prefix}/`)) {
+        const rest = normalizeSingleLeadingSlash(pathname.slice(prefix.length));
         return { kind: 'redirect', location: `${APP_ORIGIN}${prefix}${rest}${search}`, status: 301, deployCsp: true };
       }
-      if (pathname.startsWith(`${wbPrefix}/`)) {
-        const rest = pathname.slice(wbPrefix.length);
+      if (lower.startsWith(`${wbPrefix}/`)) {
+        const rest = normalizeSingleLeadingSlash(pathname.slice(wbPrefix.length));
         return { kind: 'redirect', location: `${APP_ORIGIN}${prefix}${rest}${search}`, status: 301, deployCsp: true };
       }
     }
     for (const prefix of ['/interrogate', '/benchmark', '/linecheck', '/customizer']) {
-      if (pathname === prefix || pathname === `${prefix}/`) {
+      if (lower === prefix || lower === `${prefix}/`) {
         return { kind: 'redirect', location: `${APP_ORIGIN}${prefix}/${search}`, status: 301 };
       }
-      if (pathname.startsWith(`${prefix}/`)) {
-        return { kind: 'redirect', location: `${APP_ORIGIN}${pathname}${search}`, status: 301 };
+      if (lower.startsWith(`${prefix}/`)) {
+        const rest = normalizeSingleLeadingSlash(pathname.slice(prefix.length));
+        return { kind: 'redirect', location: `${APP_ORIGIN}${prefix}${rest}${search}`, status: 301 };
       }
     }
-    if (pathname === '/workbench' || pathname === '/workbench/') {
+    if (lower === '/workbench' || lower === '/workbench/') {
       return { kind: 'redirect', location: `/${search}`, status: 301 };
     }
-    if (pathname.startsWith('/workbench/')) {
-      const rest = pathname.slice('/workbench'.length);
+    if (lower.startsWith('/workbench/')) {
+      const rest = normalizeSingleLeadingSlash(pathname.slice('/workbench'.length));
       return { kind: 'redirect', location: `${rest}${search}`, status: 301 };
     }
     return { kind: 'proxy', zone: 'B', targetUrl: `${WORKBENCH_UPSTREAM}${pathname}${search}` };
@@ -186,34 +194,34 @@ export function resolveTarget(url) {
     return { kind: 'workbench_manifest' };
   }
 
-  if (pathname.startsWith('/assets/')) {
+  if (lower.startsWith('/assets/')) {
     const rest = pathname.slice('/assets'.length);
     return { kind: 'proxy', targetUrl: `${ASSET_UPSTREAM}${rest}${search}` };
   }
 
-  if (pathname === '/customizer') {
+  if (lower === '/customizer') {
     return { kind: 'redirect', location: `/customizer/${search}` };
   }
 
-  if (pathname === '/customizer/' || pathname === '/customizer/index.html') {
+  if (lower === '/customizer/' || lower === '/customizer/index.html') {
     return { kind: 'customizer' };
   }
 
-  if (pathname === '/customizer/index.md') {
+  if (lower === '/customizer/index.md') {
     return { kind: 'customizer_md' };
   }
 
   // Permanent 301 redirects for portals hosted on dedicated Zone A / Zone B origins.
-  if (pathname === '/assistant' || pathname === '/assistant/') {
+  if (lower === '/assistant' || lower === '/assistant/') {
     return { kind: 'redirect', location: `${WORKBENCH_ORIGIN}/${search}`, status: 301 };
   }
 
-  if (pathname.startsWith('/assistant/')) {
-    const rest = pathname.slice('/assistant'.length);
+  if (lower.startsWith('/assistant/')) {
+    const rest = normalizeSingleLeadingSlash(pathname.slice('/assistant'.length));
     return { kind: 'redirect', location: `${WORKBENCH_ORIGIN}${rest}${search}`, status: 301 };
   }
 
-  if (pathname === '/workbench/deploy' || pathname === '/workbench/deploy/') {
+  if (lower === '/workbench/deploy' || lower === '/workbench/deploy/') {
     return {
       kind: 'redirect',
       location: `/deploy/${search}`,
@@ -222,8 +230,8 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname.startsWith('/workbench/deploy/')) {
-    const rest = pathname.slice('/workbench/deploy'.length);
+  if (lower.startsWith('/workbench/deploy/')) {
+    const rest = normalizeSingleLeadingSlash(pathname.slice('/workbench/deploy'.length));
     return {
       kind: 'redirect',
       location: `/deploy${rest}${search}`,
@@ -232,7 +240,7 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname === '/workbench/assess' || pathname === '/workbench/assess/') {
+  if (lower === '/workbench/assess' || lower === '/workbench/assess/') {
     return {
       kind: 'redirect',
       location: `/assess/${search}`,
@@ -241,8 +249,8 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname.startsWith('/workbench/assess/')) {
-    const rest = pathname.slice('/workbench/assess'.length);
+  if (lower.startsWith('/workbench/assess/')) {
+    const rest = normalizeSingleLeadingSlash(pathname.slice('/workbench/assess'.length));
     return {
       kind: 'redirect',
       location: `/assess${rest}${search}`,
@@ -251,7 +259,7 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname === '/workbench/status' || pathname === '/workbench/status/') {
+  if (lower === '/workbench/status' || lower === '/workbench/status/') {
     return {
       kind: 'redirect',
       location: `/status/${search}`,
@@ -260,8 +268,8 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname.startsWith('/workbench/status/')) {
-    const rest = pathname.slice('/workbench/status'.length);
+  if (lower.startsWith('/workbench/status/')) {
+    const rest = normalizeSingleLeadingSlash(pathname.slice('/workbench/status'.length));
     return {
       kind: 'redirect',
       location: `/status${rest}${search}`,
@@ -270,16 +278,16 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname === '/workbench' || pathname === '/workbench/') {
+  if (lower === '/workbench' || lower === '/workbench/') {
     return { kind: 'redirect', location: `${WORKBENCH_ORIGIN}/${search}`, status: 301 };
   }
 
-  if (pathname.startsWith('/workbench/')) {
-    const rest = pathname.slice('/workbench'.length);
+  if (lower.startsWith('/workbench/')) {
+    const rest = normalizeSingleLeadingSlash(pathname.slice('/workbench'.length));
     return { kind: 'redirect', location: `${WORKBENCH_ORIGIN}${rest}${search}`, status: 301 };
   }
 
-  if (pathname === '/deploy') {
+  if (lower === '/deploy') {
     return {
       kind: 'redirect',
       location: `/deploy/${search}`,
@@ -288,7 +296,7 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname.startsWith('/deploy/')) {
+  if (lower.startsWith('/deploy/')) {
     const rest = pathname.slice('/deploy'.length);
     return {
       kind: 'proxy',
@@ -297,7 +305,7 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname === '/assess') {
+  if (lower === '/assess') {
     return {
       kind: 'redirect',
       location: `/assess/${search}`,
@@ -306,7 +314,7 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname.startsWith('/assess/')) {
+  if (lower.startsWith('/assess/')) {
     const rest = pathname.slice('/assess'.length);
     return {
       kind: 'proxy',
@@ -315,7 +323,7 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname === '/status') {
+  if (lower === '/status') {
     return {
       kind: 'redirect',
       location: `/status/${search}`,
@@ -324,7 +332,7 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname.startsWith('/status/')) {
+  if (lower.startsWith('/status/')) {
     const rest = pathname.slice('/status'.length);
     return {
       kind: 'proxy',
@@ -333,7 +341,7 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname === '/privacy' || pathname === '/privacy/' || pathname === '/privacy.html') {
+  if (lower === '/privacy' || lower === '/privacy/' || lower === '/privacy.html') {
     return {
       kind: 'redirect',
       location: 'https://avd-ops.dev/privacy.html',
@@ -341,7 +349,7 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname === '/legal' || pathname === '/legal/' || pathname === '/legal.html') {
+  if (lower === '/legal' || lower === '/legal/' || lower === '/legal.html') {
     return {
       kind: 'redirect',
       location: 'https://avd-ops.dev/legal.html',
@@ -349,7 +357,7 @@ export function resolveTarget(url) {
     };
   }
 
-  if (pathname === '/migrate' || pathname.startsWith('/migrate/')) {
+  if (lower === '/migrate' || lower.startsWith('/migrate/')) {
     return {
       kind: 'redirect',
       location: 'https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html'
@@ -358,10 +366,10 @@ export function resolveTarget(url) {
 
   for (const route of PORTAL_ROUTES) {
     if (!route.upstream || route.origin) continue;
-    if (pathname === route.prefix) {
+    if (lower === route.prefix) {
       return { kind: 'redirect', location: `${route.prefix}/${search}` };
     }
-    if (pathname.startsWith(`${route.prefix}/`)) {
+    if (lower.startsWith(`${route.prefix}/`)) {
       const rest = pathname.slice(route.prefix.length);
       return { kind: 'proxy', targetUrl: `${route.upstream}${rest}${search}` };
     }
