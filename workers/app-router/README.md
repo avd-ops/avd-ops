@@ -17,15 +17,16 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 | `/.well-known/agent-skills/avd-ops-demo-hub/SKILL.md` | Public-safe skill for navigating the zero-auth demo hub |
 | `/.well-known/ai-catalog.json` (alias `/.well-known/ard.json`) | ARD v0.9 capability manifest (`application/ai-catalog+json`) |
 | `/.well-known/workbench-deploy-manifest.json` | Tier 0 Trust Zone A/B deploy, redirect, and CSP manifest (`src/agent.mjs`) |
-| `/assets/*` | `https://avd-ops.dev/assets/*` |
-| `/workbench/*` | `https://avd-ops.github.io/avd-swarm/*` (Zone B CSP Level 3 on core shell; Zone A `DEPLOY_CSP` on `/workbench/{deploy,assess,status}/*`) |
-| `/intake/*` | `https://avd-ops.github.io/avd-inspect/interrogate/*` (`INTAKE_CSP`; permanent `301` from `/interrogate/*` on both `avd-ops.app` and `workbench.avd-ops.app`) |
-| `/benchmark/*` | `https://avd-ops.github.io/avd-benchmark/portal/*` |
+| `/assets/*` | `https://avd-ops.dev/assets/*` on `avd-ops.app` (preserves upstream CSP with `frame-ancestors 'none'`); `https://avd-ops.github.io/avd-toolkit/assets/*` on `workbench.avd-ops.app` (`ASSET_MINIMAL_CSP`: `default-src 'none'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `referrer-policy: no-referrer`) |
+| `/inspect-assets/*` | `https://avd-ops.github.io/avd-inspect/assets/*` on `avd-ops.app` (`ASSET_MINIMAL_CSP`, `referrer-policy: no-referrer`) |
+| `/workbench/*` | Permanent `301` redirect to `https://workbench.avd-ops.app/*`; `workbench.avd-ops.app/*` proxies `https://avd-ops.github.io/avd-toolkit/workbench/*` (Zone B CSP Level 3 on core shell) |
+| `/intake/*` | `https://avd-ops.github.io/avd-inspect/interrogate/*` (`INTAKE_CSP`; rewrites `../assets/` HTML tag refs to `/inspect-assets/` on `200 text/html`; permanent `301` from `/interrogate/*` on both `avd-ops.app` and `workbench.avd-ops.app`) |
+| `/benchmark/*` | `https://avd-ops.github.io/avd-toolkit/benchmark/*` (`BENCHMARK_CSP`; still loads `/assets/*` from `avd-ops.dev/assets/*` until a follow-up decoupling PR ahead of `avd-toolkit` `ds-v3.1.3` SRI pins) |
 | `/linecheck/*` | `https://avd-ops.dev/linecheck/*` |
-| `/assistant/*` | Permanent `301` redirect to `/workbench/*` |
-| `/deploy/*` | Permanent `301` redirect to `/workbench/deploy/*` (Zone A `DEPLOY_CSP` preserved) |
-| `/assess/*` | Permanent `301` redirect to `/workbench/assess/*` (Zone A `DEPLOY_CSP` preserved) |
-| `/status/*` | Permanent `301` redirect to `/workbench/status/*` (Zone A `DEPLOY_CSP` preserved) |
+| `/assistant/*` | Permanent `301` redirect to `https://workbench.avd-ops.app/*` |
+| `/deploy/*` | `https://avd-ops.dev/deploy/*` (Zone A `DEPLOY_CSP`) |
+| `/assess/*` | `https://avd-ops.github.io/avd-inspect/portal/*` (Zone A `DEPLOY_CSP`; rewrites `../assets/` HTML tag refs to `/inspect-assets/`) |
+| `/status/*` | `https://avd-ops.github.io/avd-inspect/status/*` (Zone A `DEPLOY_CSP`; rewrites `../assets/` HTML tag refs to `/inspect-assets/`) |
 | `/privacy`, `/privacy/`, `/privacy.html` | Permanent `301` redirect to `https://avd-ops.dev/privacy.html` |
 | `/legal`, `/legal/`, `/legal.html` | Permanent `301` redirect to `https://avd-ops.dev/legal.html` |
 | `/migrate/*` | Redirects to Decision `0034` (`https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html`) |
