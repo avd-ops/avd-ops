@@ -60,7 +60,7 @@ test('site/.well-known/agent-skills/index.json conforms to RFC v0.2.0 with 6 AVD
     'avd-ops-docs',
     'avd-ops-lab-workflow',
     'avd-assess-estate',
-    'avd-design-interrogate',
+    'avd-design-intake',
     'avd-deploy-federalavd',
     'avd-query-estate-memory',
   ];
@@ -95,7 +95,7 @@ test('site/.well-known/ai-catalog.json conforms to ARD v0.9', () => {
     'avd-ops-docs',
     'avd-ops-lab-workflow',
     'avd-assess-estate',
-    'avd-design-interrogate',
+    'avd-design-intake',
     'avd-deploy-federalavd',
     'avd-query-estate-memory',
   ]) {

@@ -20,7 +20,7 @@
 <!-- shell:top -->
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><div class="bar-in"><a class="brand" href="index.html"><img class="mark" src="assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="index.html" aria-current="true">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/interrogate/">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="blog/index.html">Blog</a></nav>
+<nav class="switcher" aria-label="avd-ops tools"><a href="index.html" aria-current="true">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/intake/">Intake</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="blog/index.html">Blog</a></nav>
 <details class="notice"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
 <div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
 <li>Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first.</li>
@@ -48,7 +48,7 @@
 
 <h2>Scope boundary</h2>
 <p>This notice covers the websites hosted at <code>avd-ops.dev</code> and <code>avd-ops.app</code>. It does not govern external platforms you choose to visit, and adopters who run open-source <code>avd-ops</code> scripts, templates, or self-hosted portals inside their own Azure tenants or infrastructure act as independent data controllers for their own environments.</p>
-<p>The key-by-key <code>localStorage</code> inventory below applies strictly to pages owned and maintained directly by <code>avd-ops</code>: <code>avd-ops.dev</code> (including the static <a href="customizer/index.html"><code>/customizer/</code></a> page) and the <code>avd-ops.app</code> routes <code>/</code>, <code>/customizer/</code>, <code>/deploy/</code>, and <code>/linecheck/</code>. Proxied sibling demo routes sharing the <code>avd-ops.app</code> origin (<code>/workbench/*</code>, <code>/interrogate/*</code>, and <code>/benchmark/*</code>) are maintained in sibling repositories and are tracked for a follow-up sibling privacy audit. On <code>avd-ops.app</code>, the router Worker enforces a <code>connect-src 'self'</code> Content Security Policy on <code>/workbench/*</code> and <code>/interrogate/*</code>.</p>
+<p>The key-by-key <code>localStorage</code> inventory below applies strictly to pages owned and maintained directly by <code>avd-ops</code>: <code>avd-ops.dev</code> (including the static <a href="customizer/index.html"><code>/customizer/</code></a> page) and the <code>avd-ops.app</code> routes <code>/</code>, <code>/customizer/</code>, <code>/deploy/</code>, and <code>/linecheck/</code>. Proxied sibling demo routes sharing the <code>avd-ops.app</code> origin (<code>/workbench/*</code>, <code>/intake/*</code> (permanent <code>301</code> from <code>/interrogate/*</code>), and <code>/benchmark/*</code>) are maintained in sibling repositories and are tracked for a follow-up sibling privacy audit. On <code>avd-ops.app</code>, the router Worker enforces a <code>connect-src 'self'</code> Content Security Policy on <code>/workbench/*</code> and <code>/intake/*</code>.</p>
 
 <h2>Lawful bases</h2>
 <ul>

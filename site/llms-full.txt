@@ -41,8 +41,8 @@ Open-source toolkit for measuring, validating, benchmarking, and safely automati
 
 Discover any AVD estate, score against pinned standards, and measure live host performance.
 
-- [avd-inspect](https://github.com/avd-ops/avd-inspect) (proven) — Standalone read-only PowerShell collector, validator, and /interrogate/ portal (replaces avd-current-state, ADR 0084) | Demo: https://avd-ops.app/interrogate/ | [Guide](https://avd-ops.dev/family/avd-inspect.html)
-- [avd-current-state](https://github.com/avd-ops/avd-current-state) (parked) — Archived read-only stub; standalone read-only collector, validator, and /interrogate/ portal moved to avd-ops/avd-inspect (ADR 0084) | Demo: https://avd-ops.app/interrogate/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
+- [avd-inspect](https://github.com/avd-ops/avd-inspect) (proven) — Standalone read-only PowerShell collector, validator, and /intake/ portal (Design Intake) (replaces avd-current-state, ADR 0084) | Demo: https://avd-ops.app/intake/ | [Guide](https://avd-ops.dev/family/avd-inspect.html)
+- [avd-current-state](https://github.com/avd-ops/avd-current-state) (parked) — Archived read-only stub; standalone read-only collector, validator, and /intake/ portal (Design Intake) moved to avd-ops/avd-inspect (ADR 0084) | Demo: https://avd-ops.app/intake/ | [Guide](https://avd-ops.dev/family/avd-current-state.html)
 - [avd-assess](https://github.com/avd-ops/avd-assess) (parked) — Archived read-only stub; standards, methods, and shared contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084) | [Guide](https://avd-ops.dev/family/avd-assess.html)
 - [avd-benchmark](https://github.com/avd-ops/avd-benchmark) (parked) — Archived read-only stub; benchmark harness, sandbox runner, and explorer moved to avd-ops/avd-toolkit (benchmark/, ADR 0084) | Demo: https://avd-ops.app/benchmark/ | [Guide](https://avd-ops.dev/family/avd-benchmark.html)
 
@@ -8134,7 +8134,7 @@ Everything here is a personal research project: not for production, provided as 
 
 ## 1. Browser and Cloud Shell path (near-$0, zero installs)
 
-Discover docs and skills directly from `avd-ops.dev`, collect read-only facts from Cloud Shell, run zero-LLM `T6` design interrogation, and step through `/deploy/` in any browser.
+Discover docs and skills directly from `avd-ops.dev`, collect read-only facts from Cloud Shell, run zero-LLM `T6` Design Intake, and step through `/deploy/` in any browser.
 
 This path follows [working from Cloud Shell](cloud-shell.md) (Guardrail 6) with zero local packages required:
 
@@ -8148,7 +8148,7 @@ Set-Location ~/avd-current-state; git checkout -q main; git pull -q --ff-only
 Get-Help ./avd_current_state.ps1 -Examples
 ```
 
-- **Zero-LLM `T6` design interrogation (`$0`):** Use the deterministic browser workbench at `https://avd-ops.app/interrogate/` (Mode B) or run `scripts/interrogation/interrogate.py` in Cloud Shell (`--constraints`, `--philosophy`, `--answers`, `--subset-splits`, `--ordering`, `--cohort-users`, `--now`, `--out`, plus `--out-intake`, `--estate`, `--answered-on`, `--existing-hub`, and `--preferred-regions` to emit `C19 avd-intake/v2` directly) per [decision 0062](../decisions/0062-deterministic-design-interrogation-engine.md) and [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md).
+- **Zero-LLM `T6` Design Intake (`$0`):** Use the deterministic browser portal at `https://avd-ops.app/intake/` (permanent `301` from `/interrogate/*`; Mode B) or run `scripts/interrogation/interrogate.py` in Cloud Shell (`--constraints`, `--philosophy`, `--answers`, `--subset-splits`, `--ordering`, `--cohort-users`, `--now`, `--out`, plus `--out-intake`, `--estate`, `--answered-on`, `--existing-hub`, and `--preferred-regions` to emit `C19 avd-intake/v2` directly) per [decision 0062](../decisions/0062-deterministic-design-interrogation-engine.md) and [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md).
 
 ```powershell
 if (-not (Test-Path ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
@@ -9666,7 +9666,7 @@ Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md), 
 | **Posture, Plan & Gate, Evidence** | `/workbench/` (Zone B) | In core | Native zero-write 3-pane Workbench shell |
 | **Deploy** (`Azure/FederalAVD` stepper) | `/workbench/deploy/` (Zone A, `301` from `/deploy/`) | Folded in Zone A ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md)) | Preserves `connect-src 'none'` and classic-script offline `.zip` |
 | **Assess & Status** (`avd-current-state`) | `/workbench/assess/`, `/workbench/status/` (Zone A, `301` from `/assess/`, `/status/`) | Folded in Zone A ([decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md)) | Hybrid Split: static Zone A portals + `.zip` archives; live `Posture` in Zone B |
-| **Interrogate** (`avd-current-state`) | `/interrogate/` | Separate (header tab, Gate blocked) | Surfaced in top switcher while [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md) stays `proposed` |
+| **Intake** (`avd-inspect`, Design Intake) | `/intake/` (`301` from `/interrogate/*`) | Separate (header tab, Gate blocked) | Surfaced in top switcher while [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md) stays `proposed` |
 | **Benchmark** (`avd-benchmark`) | `/benchmark/` | Separate (permanent) | Heavy empirical corpus explorer outside the lightweight shell budget |
 | **Linecheck** | `/linecheck/` | Separate (permanent) | Browser RTT probe requiring distinct `connect-src` reachability |
 | **Customizer** | `/customizer/` (and static `customizer/index.html`) | Separate (permanent) | Generate-and-download theme exporter with CSP-safe CSSOM live preview on adopter origins ([decision 0080](../decisions/0080-adopter-azure-github-only-boundary.md)) |
@@ -9796,7 +9796,7 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-cu
 
 # avd-current-state
 
-Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): the standalone read-only collector, validator, and `/interrogate/` portal now live in [avd-inspect](avd-inspect.md).
+Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): the standalone read-only collector, validator, and `/intake/` (Design Intake) portal now live in [avd-inspect](avd-inspect.md).
 
 The historical [avd-ops/avd-current-state](https://github.com/avd-ops/avd-current-state) repository stays archived read-only so existing release attestations and commit references remain intact. Active development continues in [avd-ops/avd-inspect](https://github.com/avd-ops/avd-inspect).
 
@@ -9817,14 +9817,14 @@ Its redacted facts feed the brain, and its validator and assessment portal check
 
 - Its C11 facts feed [avd-second-brain](avd-second-brain.md); avd-swarm sees them only as cited evidence from the brain.
 - The validator checks a [avd-landing-zone](avd-landing-zone.md) deployment before and after across [avd-entra](avd-landing-zone.md), [avd-intune](avd-landing-zone.md), [avd-m365](avd-landing-zone.md), [avd-azure](avd-landing-zone.md) and [avd-power-platform](avd-landing-zone.md), and the assessment portal (`https://avd-ops.app/workbench/assess/`) and estate status dashboard (`https://avd-ops.app/workbench/status/`) render five-plane posture, as-is diagrams (exportable as SVG, Mermaid `.mmd` and Draw.io `.drawio`) and plane-grouped C24 remediation plans.
-- Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) (Eligible #2 Hybrid Split, PR 4b cutover `2026-12-27`), `avd-current-state` retains upstream ownership of `site/portal/`, `site/status/`, `site/assets/portal-theme.js`, and the `avdcs-portal-state/v1` and `avd-status-bundle/v1` schemas, while `/assess*` and `/status*` permanently `301`-redirect to `/workbench/assess*` and `/workbench/status*` under HTTP `DEPLOY_CSP` (`form-action 'none'`). `avd-current-state`'s standalone `/interrogate/` portal holds the repo's header switcher tab. Bare `avd-ops.github.io` origins emit no HTTP CSP and no `frame-ancestors`, so canonical operator access uses header-enforcing `avd-ops.app`, loopback `buddy/server.py`, or operator-hosted Azure Static Web Apps.
+- Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) (Eligible #2 Hybrid Split, PR 4b cutover `2026-12-27`), `avd-current-state` retains upstream ownership of `site/portal/`, `site/status/`, `site/assets/portal-theme.js`, and the `avdcs-portal-state/v1` and `avd-status-bundle/v1` schemas, while `/assess*` and `/status*` permanently `301`-redirect to `/workbench/assess*` and `/workbench/status*` under HTTP `DEPLOY_CSP` (`form-action 'none'`). `avd-current-state`'s standalone `/intake/` (Design Intake; `301` from `/interrogate/*`) portal holds the repo's header switcher tab. Bare `avd-ops.github.io` origins emit no HTTP CSP and no `frame-ancestors`, so canonical operator access uses header-enforcing `avd-ops.app`, loopback `buddy/server.py`, or operator-hosted Azure Static Web Apps.
 
 ## Read more in the repo
 
 The repo has the full detail. Start here:
 
 - [README and quick start](https://github.com/avd-ops/avd-current-state/blob/main/README.md)
-- [Interrogate portal](https://avd-ops.app/interrogate/)
+- [Design Intake portal](https://avd-ops.app/intake/)
 - [Estate status dashboard](https://avd-ops.app/workbench/status/)
 - [Assessment portal](https://avd-ops.app/workbench/assess/)
 
@@ -9876,7 +9876,7 @@ The repo has the full detail. Start here:
 <!-- source: https://avd-ops.dev/docs/repos/avd-inspect.md -->
 ---
 title: "avd-inspect"
-summary: "Standalone read-only PowerShell collector, deployment validator, and /interrogate/ portal across all five AVD control planes (ADR 0084)"
+summary: "Standalone read-only PowerShell collector, deployment validator, and /intake/ portal (Design Intake) across all five AVD control planes (ADR 0084)"
 topic: "repos"
 status: "verified"
 canonical: https://avd-ops.dev/docs/repos/avd-inspect.html
@@ -9885,9 +9885,9 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-in
 
 # avd-inspect
 
-Standalone read-only PowerShell collector, validator, and `/interrogate/` portal across all five AVD control planes ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
+Standalone read-only PowerShell collector, validator, and `/intake/` portal (Design Intake) across all five AVD control planes ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
 
-`avd-ops/avd-inspect` replaces `avd-current-state` while preserving a physical repository-level trust boundary: zero shared `GITHUB_TOKEN`, zero Azure OIDC, and zero Actions cache shared with write, spend, or AI subtrees. It owns the standalone **`/interrogate/`** header tab and upstream **`/assess/`** and **`/status/`** portals, and embeds `profiles.readonly` in every release zip.
+`avd-ops/avd-inspect` replaces `avd-current-state` while preserving a physical repository-level trust boundary: zero shared `GITHUB_TOKEN`, zero Azure OIDC, and zero Actions cache shared with write, spend, or AI subtrees. It owns the standalone **`/intake/`** (**Design Intake**) header tab (permanent `301` redirects from `/interrogate/*`) and upstream **`/assess/`** and **`/status/`** portals, and embeds `profiles.readonly` in every release zip.
 
 The repo is the source of truth: [avd-ops/avd-inspect](https://github.com/avd-ops/avd-inspect). This page says where it fits alongside [avd-toolkit](avd-toolkit.md).
 
@@ -9903,7 +9903,7 @@ It inspects any AVD or Windows 365 estate read-only across Azure, Entra ID, Intu
 
 Its redacted `C11` snapshots feed [avd-toolkit](avd-toolkit.md) (`workbench/` and `benchmark/`) and validate `deploy/` outcomes without holding any write credentials.
 
-- Replaces [avd-current-state](avd-current-state.md) (archived stub) while keeping the standalone `/interrogate/` portal on `avd-ops.app/interrogate/` and refusing boot on `*.github.io`.
+- Replaces [avd-current-state](avd-current-state.md) (archived stub) while keeping the standalone `/intake/` (Design Intake) portal on `avd-ops.app/intake/` (with permanent `301` redirects from `/interrogate/*`) and refusing boot on `*.github.io`.
 - Uses the standards, citation graph, and schemas published in `avd-toolkit/standards/` (rendered on [avd-ops.dev/standards/](https://avd-ops.dev/standards/)).
 
 ## Read more in the repo
@@ -9911,7 +9911,7 @@ Its redacted `C11` snapshots feed [avd-toolkit](avd-toolkit.md) (`workbench/` an
 The repository holds the full scripts, Pester tests, and attestation verification commands.
 
 - [README and quick start](https://github.com/avd-ops/avd-inspect/blob/main/README.md)
-- [Interrogate portal](https://avd-ops.app/interrogate/)
+- [Design Intake portal](https://avd-ops.app/intake/)
 - [Assessment portal](https://avd-ops.app/assess/)
 - [Estate status dashboard](https://avd-ops.app/status/)
 
@@ -10227,7 +10227,7 @@ One front-door site/KB repo (`avd-ops`), one physically isolated read-only colle
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-inspect](avd-inspect.md) | Standalone read-only collector, validator, and `/interrogate/` portal | Proven | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
+| [avd-inspect](avd-inspect.md) | Standalone read-only collector, validator, and `/intake/` (Design Intake) portal | Proven | [avd-ops.app/intake](https://avd-ops.app/intake/) |
 | [avd-toolkit](avd-toolkit.md) | Unified toolkit (`standards/`, `deploy/`, `benchmark/`, `workbench/`, `portals/`) | Proven | [workbench.avd-ops.app](https://workbench.avd-ops.app/) |
 
 ## Assess and benchmark {#layer-assess}
@@ -10236,8 +10236,8 @@ Discover any AVD estate read-only, score against pinned standards, and measure l
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-inspect](avd-inspect.md) | Active standalone read-only collector, validator, and `/interrogate/` portal | Proven | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
-| [avd-current-state](avd-current-state.md) | Archived read-only stub; moved to `avd-inspect` | Parked | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
+| [avd-inspect](avd-inspect.md) | Active standalone read-only collector, validator, and `/intake/` (Design Intake) portal | Proven | [avd-ops.app/intake](https://avd-ops.app/intake/) |
+| [avd-current-state](avd-current-state.md) | Archived read-only stub; moved to `avd-inspect` | Parked | [avd-ops.app/intake](https://avd-ops.app/intake/) |
 | [avd-assess](avd-assess.md) | Archived read-only stub; moved to `avd-toolkit/standards/` | Parked | — |
 | [avd-benchmark](avd-benchmark.md) | Archived read-only stub; moved to `avd-toolkit/benchmark/` | Parked | [avd-ops.app/benchmark](https://avd-ops.app/benchmark/) |
 

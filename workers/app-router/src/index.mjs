@@ -36,7 +36,9 @@ export const DEPLOY_CSP = "default-src 'none'; script-src 'self'; style-src 'sel
 
 export const WORKBENCH_CSP = "default-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types default";
 
-export const INTERROGATE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+export const INTAKE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+export const INTERROGATE_CSP = INTAKE_CSP;
 
 export const BENCHMARK_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 
@@ -76,9 +78,9 @@ function isWorkbenchPath(pathname) {
   return lower === '/workbench' || lower.startsWith('/workbench/');
 }
 
-function isInterrogatePath(pathname) {
+function isIntakePath(pathname) {
   const lower = pathname.toLowerCase();
-  return lower === '/interrogate' || lower.startsWith('/interrogate/');
+  return lower === '/intake' || lower.startsWith('/intake/');
 }
 
 function isBenchmarkPath(pathname) {
@@ -136,8 +138,8 @@ function withSecurityHeaders(headersInit, contentType, opts = {}) {
     headers.set('content-security-policy', WORKBENCH_CSP);
     headers.set('referrer-policy', 'no-referrer');
   }
-  if (opts.interrogateCsp) {
-    headers.set('content-security-policy', INTERROGATE_CSP);
+  if (opts.intakeCsp) {
+    headers.set('content-security-policy', INTAKE_CSP);
     headers.set('referrer-policy', 'no-referrer');
   }
   if (opts.benchmarkCsp) {
@@ -308,9 +310,9 @@ export async function handleRequest(request, fetchImpl = fetch) {
 
   const zoneA = resolved.zone === 'A' || (url.hostname !== 'workbench.avd-ops.app' && isZoneAPath(url.pathname));
   const isWorkbench = resolved.zone === 'B';
-  const isInterrogate = url.hostname !== 'workbench.avd-ops.app' && isInterrogatePath(url.pathname);
+  const isIntake = url.hostname !== 'workbench.avd-ops.app' && isIntakePath(url.pathname);
   const isBenchmark = url.hostname !== 'workbench.avd-ops.app' && isBenchmarkPath(url.pathname);
-  const preserveUpstreamCsp = !zoneA && !isWorkbench && !isInterrogate && !isBenchmark && (
+  const preserveUpstreamCsp = !zoneA && !isWorkbench && !isIntake && !isBenchmark && (
     url.pathname.startsWith('/linecheck/') ||
     url.pathname.startsWith('/assets/')
   );
@@ -320,7 +322,7 @@ export async function handleRequest(request, fetchImpl = fetch) {
     headers: withSecurityHeaders(upstream.headers, null, {
       deployCsp: zoneA,
       workbenchCsp: isWorkbench,
-      interrogateCsp: isInterrogate,
+      intakeCsp: isIntake,
       benchmarkCsp: isBenchmark,
       preserveUpstreamCsp
     })

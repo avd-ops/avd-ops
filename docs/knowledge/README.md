@@ -55,7 +55,7 @@ add it to the topic page it belongs to instead of starting a new file.
 | [repos/avd-benchmark.md](repos/avd-benchmark.md) | Active priority Tier 1 benchmark harness, v2 dual-ended explorer, sandbox runner and fleet kit, and FederalAVD contract-chained runs across four clouds | verified |
 | [repos/avd-current-state.md](repos/avd-current-state.md) | What is there now: read-only PowerShell that collects an AVD environment across all five control planes, validates it and writes redacted C11 facts | verified |
 | [repos/avd-hcl.md](repos/avd-hcl.md) | Retired read-only HCL IaC reference (no OpenTofu port planned; adopt Azure/FederalAVD or upstream Azure Verified Modules) | verified |
-| [repos/avd-inspect.md](repos/avd-inspect.md) | Standalone read-only PowerShell collector, deployment validator, and /interrogate/ portal across all five AVD control planes (ADR 0084) | verified |
+| [repos/avd-inspect.md](repos/avd-inspect.md) | Standalone read-only PowerShell collector, deployment validator, and /intake/ portal (Design Intake) across all five AVD control planes (ADR 0084) | verified |
 | [repos/avd-landing-zone.md](repos/avd-landing-zone.md) | Active AI-assisted AVD and Windows 365 landing-zone front door composing pinned Azure/missionlz, Azure/FederalAVD, and planes/ overlays via contracts | verified |
 | [repos/avd-linecheck.md](repos/avd-linecheck.md) | End-user browser network check: measures reachability, regional latency, jitter, setup overhead and download sufficiency from the user's device with zero sign-in | verified |
 | [repos/avd-remediate.md](repos/avd-remediate.md) | Troubleshooting, host-level telemetry collection, and human-approved remediation workbench (folded into avd-swarm/remediate/, ADR 0056) | verified |

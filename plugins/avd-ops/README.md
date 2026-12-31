@@ -12,7 +12,7 @@ Designed for read-only inspection of live or lab AVD estates. This output is rea
   1. `avd-ops-docs` — navigate `avd-ops.dev` docs, ADRs, and Markdown companions
   2. `avd-ops-lab-workflow` — safe read-only-first lab evaluation sequence
   3. `avd-assess-estate` — collect redacted `C11` facts and evaluate `C21` posture
-  4. `avd-design-interrogate` — zero-LLM deterministic `T6` / `C19` v2 design interrogation
+  4. `avd-design-intake` — zero-LLM deterministic `T6` / `C19` v2 Design Intake
   5. `avd-deploy-federalavd` — pinned `Azure/FederalAVD` config prep, spend gate (`go batch <id> $<amount>`), and ordered teardown
   6. `avd-query-estate-memory` — redacted `C36` SQLite queries via `avd-estate-rag` and redacted `avd-swarm-mcp` triage
 - **3 read-only stdio MCP servers** in [`mcp.json`](mcp.json) (1:1 with [`templates/mcp/avd-admin.mcp.example.json`](../../templates/mcp/avd-admin.mcp.example.json)):

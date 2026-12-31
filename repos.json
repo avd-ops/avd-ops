@@ -12,9 +12,9 @@
       "branch": "main",
       "maturity": "proven",
       "layer": "assess",
-      "role": "Standalone read-only PowerShell collector, validator, and /interrogate/ portal (replaces avd-current-state, ADR 0084)",
+      "role": "Standalone read-only PowerShell collector, validator, and /intake/ portal (Design Intake) (replaces avd-current-state, ADR 0084)",
       "docs": "docs/knowledge/repos/avd-inspect.md",
-      "portal": "https://avd-ops.app/interrogate/",
+      "portal": "https://avd-ops.app/intake/",
       "notice_profile": "readonly"
     },
     {
@@ -33,9 +33,9 @@
       "branch": "main",
       "maturity": "parked",
       "layer": "assess",
-      "role": "Archived read-only stub; standalone read-only collector, validator, and /interrogate/ portal moved to avd-ops/avd-inspect (ADR 0084)",
+      "role": "Archived read-only stub; standalone read-only collector, validator, and /intake/ portal (Design Intake) moved to avd-ops/avd-inspect (ADR 0084)",
       "docs": "docs/knowledge/repos/avd-current-state.md",
-      "portal": "https://avd-ops.app/interrogate/",
+      "portal": "https://avd-ops.app/intake/",
       "notice_profile": "readonly"
     },
     {

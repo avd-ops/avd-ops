@@ -16,7 +16,7 @@ One front-door site/KB repo (`avd-ops`), one physically isolated read-only colle
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-inspect](avd-inspect.md) | Standalone read-only collector, validator, and `/interrogate/` portal | Proven | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
+| [avd-inspect](avd-inspect.md) | Standalone read-only collector, validator, and `/intake/` (Design Intake) portal | Proven | [avd-ops.app/intake](https://avd-ops.app/intake/) |
 | [avd-toolkit](avd-toolkit.md) | Unified toolkit (`standards/`, `deploy/`, `benchmark/`, `workbench/`, `portals/`) | Proven | [workbench.avd-ops.app](https://workbench.avd-ops.app/) |
 
 ## Assess and benchmark {#layer-assess}
@@ -25,8 +25,8 @@ Discover any AVD estate read-only, score against pinned standards, and measure l
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-inspect](avd-inspect.md) | Active standalone read-only collector, validator, and `/interrogate/` portal | Proven | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
-| [avd-current-state](avd-current-state.md) | Archived read-only stub; moved to `avd-inspect` | Parked | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
+| [avd-inspect](avd-inspect.md) | Active standalone read-only collector, validator, and `/intake/` (Design Intake) portal | Proven | [avd-ops.app/intake](https://avd-ops.app/intake/) |
+| [avd-current-state](avd-current-state.md) | Archived read-only stub; moved to `avd-inspect` | Parked | [avd-ops.app/intake](https://avd-ops.app/intake/) |
 | [avd-assess](avd-assess.md) | Archived read-only stub; moved to `avd-toolkit/standards/` | Parked | — |
 | [avd-benchmark](avd-benchmark.md) | Archived read-only stub; moved to `avd-toolkit/benchmark/` | Parked | [avd-ops.app/benchmark](https://avd-ops.app/benchmark/) |
 

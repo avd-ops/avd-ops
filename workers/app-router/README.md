@@ -19,7 +19,7 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 | `/.well-known/workbench-deploy-manifest.json` | Tier 0 Trust Zone A/B deploy, redirect, and CSP manifest (`src/agent.mjs`) |
 | `/assets/*` | `https://avd-ops.dev/assets/*` |
 | `/workbench/*` | `https://avd-ops.github.io/avd-swarm/*` (Zone B CSP Level 3 on core shell; Zone A `DEPLOY_CSP` on `/workbench/{deploy,assess,status}/*`) |
-| `/interrogate/*` | `https://avd-ops.github.io/avd-current-state/interrogate/*` (`INTERROGATE_CSP`) |
+| `/intake/*` | `https://avd-ops.github.io/avd-inspect/interrogate/*` (`INTAKE_CSP`; permanent `301` from `/interrogate/*` on both `avd-ops.app` and `workbench.avd-ops.app`) |
 | `/benchmark/*` | `https://avd-ops.github.io/avd-benchmark/portal/*` |
 | `/linecheck/*` | `https://avd-ops.dev/linecheck/*` |
 | `/assistant/*` | Permanent `301` redirect to `/workbench/*` |
