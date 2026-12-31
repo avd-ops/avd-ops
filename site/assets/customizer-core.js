@@ -1,7 +1,7 @@
 /* avd-ops Adopter Theme Customizer core (v4.0.0): pure presets, WCAG 2.1 contrast math, token derivation,
    SVG sanitization, and adopter-theme.css generation. No DOM, no network, no storage, so tests/customizer.test.mjs
    runs offline.
-   Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. */
+   Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. */
 
 export const CUSTOMIZER_VERSION = '4.0.0';
 
@@ -505,7 +505,7 @@ export function generateAdopterCss(config = {}) {
   return `/* avd-ops adopter-theme.css (v${CUSTOMIZER_VERSION}) — token-only override layer.
    Load AFTER avd-ops.css (and before avd-ops-portal.css / avd-ops-shell.css).
    Keeps core stylesheets untouched and upgradable. Zero external requests.
-   Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. */
+   Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. */
 
 :root {
 ${formatDeclBlock(resolved.light)}

@@ -27,7 +27,7 @@ created on a repo, and it reads its setup from that repo.
   and the Az sign-in, Graph sign-in, Pester and PSScriptAnalyzer modules, on a 2-core machine.
   Source: [templates/codespaces](https://github.com/avd-ops/avd-ops/tree/main/templates/codespaces).
 - **Where:** copy its `.devcontainer` folder to the root of a repo in your personal account, such as
-  your fork of avd-landing-zone or your
+  your fork of `avd-toolkit` or your
   [private companion repo](https://github.com/avd-ops/avd-ops/blob/main/docs/private-companion-repo.md).
 - **Why your own account:** the free allowance belongs to personal accounts. Organization plans
   don't include one, so a codespace on an organization's repo can bill that organization or you.
@@ -55,7 +55,8 @@ first build takes a few minutes.
 
 - **Clone the AVD repos into `/workspaces`.** Files there survive a rebuild; anything else outside
   `/workspaces` doesn't. For example,
-  `git clone https://github.com/avd-ops/avd-landing-zone.git /workspaces/avd-landing-zone`.
+  `git clone https://github.com/avd-ops/avd-toolkit.git /workspaces/avd-toolkit` and
+  `git clone https://github.com/avd-ops/avd-inspect.git /workspaces/avd-inspect`.
 - **Sign in with a device code:** `Connect-AzAccount -UseDeviceAuthentication` for the PowerShell
   scripts and `az login --use-device-code` for the CLI. Unlike Cloud Shell, a codespace isn't signed
   in to Azure for you.

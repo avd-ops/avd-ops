@@ -3,7 +3,7 @@ title: "Near-zero JIT cyber recovery desktops specification"
 summary: "Composable three-pattern AVD cyber recovery clean-room spec (Pattern B ephemeral v1, A stopped-pool, C pilot-burst) with Bicep and runbook contracts"
 topic: concepts
 status: plan
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-31
 ---
 
 # Near-zero JIT cyber recovery desktops specification
@@ -45,7 +45,7 @@ A peacetime-idle clean room fails if it shares a blast radius with compromised p
   - `enablerdsaadauth:i:1` (enables Entra ID SSO for RDP—**not** screen-capture protection)
   - **Screen-capture protection, watermarking & FIPS/TLS 1.2+:** Enforce `fEnableScreenCaptureProtect` (`REG_DWORD = 2` for client + server blocking; server-side requires Windows 11 22H2+ — note the exact ADMX value name has no `-ion` suffix), `fEnableWatermarking`, and **FIPS 140 / TLS 1.2+** via Local Group Policy / registry defaults baked into the golden image (mandatory for air-gapped Tier 2 and Windows Server 2022/2025, which **does not support Intune MDM enrollment**) **plus** Intune Settings Catalog when enrolled on Windows 11 client pools.
 - **Forensic vs. zero-residue split:** Use **Ephemeral OS disks** (Temp Disk placement on v5 SKUs) for stateless business-continuity desktops (guaranteed zero local residue on deletion; cannot be snapshotted or deallocated). Use **Managed OS disks** only on dedicated IR/forensics pools (`stopped-managed`) where responders must preserve live investigation state, hibernate, or capture disk snapshots.
-- **Alignment with `Decision 0047` (deterministic L1 single-host containment):** Accepted [Decision 0047](../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md) defines opt-in, non-LLM L1 single-host isolation (`avd-quarantine-hold` tag, quarantine NSG swap, `allowNewSession = false`, 15-minute auto-revert) in `avd-landing-zone/planes/security/`. Clean-room hosts in Pattern A (`stopped-managed`) and Pattern C's `ir-pilot` may opt into `0047` L1 containment (excluding `0047` from modifying Layer 1 foundation resources by scoping `0047`'s custom role to the compute RG/NIC only); stateless Pattern B (`ephemeral-burst`) hosts default to direct burn-down/replacement rather than quarantine-hold, and deterministic activation/burn-down scripts strictly preserve the `0043`/`0047` rule of zero LLMs in the write path.
+- **Alignment with `Decision 0047` (deterministic L1 single-host containment):** Accepted [Decision 0047](../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md) defines opt-in, non-LLM L1 single-host isolation (`avd-quarantine-hold` tag, quarantine NSG swap, `allowNewSession = false`, 15-minute auto-revert) in `avd-toolkit/deploy/planes/security/`. Clean-room hosts in Pattern A (`stopped-managed`) and Pattern C's `ir-pilot` may opt into `0047` L1 containment (excluding `0047` from modifying Layer 1 foundation resources by scoping `0047`'s custom role to the compute RG/NIC only); stateless Pattern B (`ephemeral-burst`) hosts default to direct burn-down/replacement rather than quarantine-hold, and deterministic activation/burn-down scripts strictly preserve the `0043`/`0047` rule of zero LLMs in the write path.
 - **DART App-Plane token persistence & hybrid reconnect alignment:** Issued service principal bearer tokens remain valid for ~60 minutes even after App Registration deactivation or secret rotation (and CAE can be bypassed by omitting the `cp1` claim), which is why **Tier 2 forbids shared prod SPNs** and **Tier 1** must complete DART Isolation/App-Plane containment (including the **90-minute deactivation window**) before trusting same-tenant identities. Protect any Tier 0 assets restored from the clean room with **immutable Recovery Services Vault backups**, and rebuild compromised **Entra Connect / AD FS** connectors from **net-new installations only** (see [DART agentic containment and recovery](dart-agentic-containment-recovery.md)).
 
 ## Composable three-pattern architecture contract
@@ -144,7 +144,7 @@ Refresh images in-tenant with AIB guards, bind all endpoints to `C26`, secure `u
 
 ### 2. Cloud-bound VNet, outbound egress, and `usgov` runtime protection (`C26`)
 
-- **Cloud contract (`C26` / `avd-cloud-environments/v1`):** Never hardcode commercial endpoints. Bind every script and Bicep module to `cloud = 'commercial' | 'usgov'` via `avd-assess`'s canonical `contracts/cloud-environments.json` (`C26`):
+- **Cloud contract (`C26` / `avd-cloud-environments/v1`):** Never hardcode commercial endpoints. Bind every script and Bicep module to `cloud = 'commercial' | 'usgov'` via `avd-toolkit`'s canonical `standards/contracts/cloud-environments.json` (`C26`):
   - `commercial`: `AzureCloud`, `graph.microsoft.com`, `login.microsoftonline.com`, `wvdhpustgr0prod.blob.core.windows.net` (Dynamic Autoscaling agent package), `privatelink.file.core.windows.net`, `privatelink.blob.core.windows.net`.
   - `usgov`: `AzureUSGovernment`, `graph.microsoft.us`, `login.microsoftonline.us`, `privatelink.wvd.azure.us`, `privatelink-global.wvd.azure.us`, `privatelink.file.core.usgovcloudapi.net`, `privatelink.blob.core.usgovcloudapi.net`, AVD agent/DSC download endpoints from `C26`, regions `usgovvirginia`, `usgovarizona`, `usgovtexas`.
   - **Fail-closed cloud-boundary guard:** Abort before the first network request if `Az`, `az` CLI, `MgGraph`, or handoff metadata disagree on the active cloud.
@@ -167,13 +167,13 @@ Refresh images in-tenant with AIB guards, bind all endpoints to `C26`, secure `u
   - When Private Endpoints are active, add the `C26` `privatelink` identifier URI (`privatelink.file.core.windows.net` or `privatelink.file.core.usgovcloudapi.net`) to the storage app registration and assign the Private DNS Zone to `stack-cr-files`.
   - **Compensating controls for MFA exclusion:** Excluding the storage account's Entra enterprise app from interactive MFA Conditional Access **must** be paired with Conditional Access constraints requiring compliant/Entra-joined clean-room devices and clean-room VNet egress (requiring **Entra ID P1** in the recovery tenant per [Decision 0019](../decisions/0019-multi-subscription-multi-tenant-lab-topology.md) — included in Option 1, licensed separately for Options 2/3), plus storage-account `defaultAction = Deny` with Private Endpoint / VNet-only access.
 
-## v1 reference implementation design (Pattern B in `avd-landing-zone`)
+## v1 reference implementation design (Pattern B in `avd-toolkit`)
 
 Implement Pattern B as isolated Deployment Stacks (protected foundation plus two-phase ephemeral compute) and four single-`.ps1` scripts per Decisions 0006/0046 and Guardrail 8.
 
 <!-- more -->
 
-### Target repository layout (`avd-landing-zone/planes/cyber-recovery/`)
+### Target repository layout (`avd-toolkit/deploy/planes/cyber-recovery/`)
 
 | Path | Responsibility | Lifecycle / Stack |
 |---|---|---|
@@ -208,9 +208,9 @@ Implement Pattern B as isolated Deployment Stacks (protected foundation plus two
 | `enableCleanRoomFiles` | `bool` | `false` | Deploys optional isolated `stack-cr-files` (`rg-cr-files`, `go batch` gated) with Entra Kerberos + MFA compensating controls |
 | `rdpHardeningProfile` | `hostile-endpoint` \| `itar-cui` \| `standard` | `hostile-endpoint` (`commercial`); `itar-cui` (`usgov`) | Aligns with [Decision 0013](../decisions/0013-azure-us-government-and-gcc-high-support.md): `itar-cui` applies the full hostile-endpoint RDP + screen-capture + watermarking + FIPS/TLS 1.2+ baseline; Bicep/preflight **rejects `'standard'` when `cloud == 'usgov'`** |
 
-### Planned Deployment Stack contract (`avd-landing-zone` PR target)
+### Planned Deployment Stack contract (`avd-toolkit` PR target)
 
-No copy-paste command block is published here until `avd-landing-zone/planes/cyber-recovery/` lands (honoring standalone Cloud Shell checks):
+No copy-paste command block is published here until `avd-toolkit/deploy/planes/cyber-recovery/` lands (honoring standalone Cloud Shell checks):
 
 | Stack operation | Command & target | Key flags / guardrails |
 |---|---|---|
@@ -249,11 +249,11 @@ Run a monthly `go batch`-gated 1-VM canary drill to prevent clean-room rot, and 
 | Repo | Artifact | Status / gating |
 |---|---|---|
 | `avd-ops` | This spec + [Decision 0048 (proposed)](../decisions/0048-near-zero-jit-cyber-recovery-desktops.md) | `plan` / `proposed` pending maintainer review & approval |
-| `avd-landing-zone` | `planes/cyber-recovery/` Bicep Deployment Stacks + 4 single-`.ps1` scripts (`platforms.json`, `reusable-hygiene.yml` per `Decisions 0006, 0046`) | Primary active implementation (native-first per [Decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)) |
-| `avd-current-state` | Read-only readiness/drift collector (canary freshness, 4-vCPU Temp-Disk v5 quota headroom, RDP/screen-capture/FIPS hardening, `denyWriteAndDelete` lock) | Future PR aligned with `C11` facts contract |
-| `avd-assess` | Cyber-recovery readiness rubric checks & `C26` endpoint/offline pricing snapshot parity | Future PR aligned with `avd-current-state` |
-| `avd-hcl` | HCL reference archive | Retired read-only with no OpenTofu port planned under [Decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) *(amending [Decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md))* |
-| `avd-landing-zone/planes/security/` | Deterministic non-LLM L1 single-host isolation (`avd-quarantine-hold`) | Accepted [Decision 0047](../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md) (opt-in on `ir-pilot` / Pattern A) |
+| `avd-toolkit` (`deploy/`) | `deploy/planes/cyber-recovery/` Bicep Deployment Stacks + 4 single-`.ps1` scripts (`platforms.json`, `reusable-hygiene.yml` per `Decisions 0006, 0046`, folded per [Decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)) | Primary active implementation (native-first per [Decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)) |
+| `avd-inspect` | Read-only readiness/drift collector (canary freshness, 4-vCPU Temp-Disk v5 quota headroom, RDP/screen-capture/FIPS hardening, `denyWriteAndDelete` lock) | Future PR aligned with `C11` facts contract |
+| `avd-toolkit` (`standards/`) | Cyber-recovery readiness rubric checks & `C26` endpoint/offline pricing snapshot parity | Future PR aligned with `avd-inspect` |
+| `avd-hcl` (archived) | HCL reference archive | Archived read-only with no OpenTofu port planned under [Decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) and [Decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md) *(amending [Decision 0042](../decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md))* |
+| `avd-toolkit/deploy/planes/security/` | Deterministic non-LLM L1 single-host isolation (`avd-quarantine-hold`) | Accepted [Decision 0047](../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md) (opt-in on `ir-pilot` / Pattern A) |
 
 ### Six proving checks (falsifiable acceptance criteria before calling v1 done)
 

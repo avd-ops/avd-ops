@@ -1,6 +1,6 @@
 // Strict HTTPS origin validation and environment override helpers for self-hosted builds (ADR 0080).
 // Defaults to https://avd-ops.dev and https://avd-ops.app when AVD_OPS_SITE_ORIGIN / AVD_OPS_APP_ORIGIN are unset.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 
 export const DEFAULT_SITE_ORIGIN = 'https://avd-ops.dev';
 export const DEFAULT_APP_ORIGIN = 'https://avd-ops.app';

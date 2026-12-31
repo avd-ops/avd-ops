@@ -1,25 +1,24 @@
 ---
 title: "avd-second-brain"
-summary: "Desktop DevOps intelligence: the runtime engine now folded into avd-ops/brain/, with standalone repo slated for archival (ADR 0056)"
+summary: "Archived read-only: Desktop DevOps intelligence and runtime engine folded into avd-ops/brain/ and docs/knowledge/ (ADR 0056, ADR 0084)"
 topic: repos
 status: verified
-last_reviewed: 2026-12-23
+last_reviewed: 2026-12-31
 ---
 
 # avd-second-brain
 
-Unparked under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) and folded into `avd-ops/avd-ops` under [decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md) (Fold 2): Desktop DevOps intelligence, contracts, and estate memory across AVD, Windows 365, and Intune.
+Archived read-only ([ADR 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md), [ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): Desktop DevOps intelligence and estate memory now live in `avd-ops` (`brain/` and `docs/knowledge/`).
 
 <!-- more -->
 
-One memory across the cloud desktop lifecycle: what each estate looked like across Azure Virtual Desktop, Windows 365 Cloud PCs and Microsoft Intune, what broke, what was learned, and why each rule and policy is what it is ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)).
+One memory across the cloud desktop lifecycle: what each estate looked like across Azure Virtual Desktop, Windows 365 Cloud PCs, and Microsoft Intune, what broke, what was learned, and why each rule and policy is what it is ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)).
 
-Under **Decision 0056 (Fold 2 Steps 2C-1 and 2C-2)**:
+Under **Decision 0056 (Fold 2)** and **Decision 0084**:
 
-- `avd-second-brain`'s operational KB topic pages (`landing-zone`, `identity`, `fslogix`, `images`, `assessment`, `operations`, `agents`, `cost`, `microsoft`) and merged `troubleshooting/known-errors.yaml` catalog live directly in `avd-ops/docs/knowledge/`.
-- The runtime engine (`knowledge/`, `sources/`, `vault/`, `estate_rag/`, `concierge/`, `contracts/`, `build/`, `scripts/`, `docs/`, and `tests/`, plus historical `docs/decisions/` 0001..0030) now lives under `avd-ops/brain/`, validated by `.github/workflows/brain-validate.yml`.
-- `.github/workflows/reusable-docs-check.yml` defaults to `brain-repo: avd-ops/avd-ops` and `brain-subdir: brain`, and sibling `.claude/kb-capture.toml` configs repoint to `avd-ops/avd-ops`.
-- The standalone [avd-ops/avd-second-brain](https://github.com/avd-ops/avd-second-brain) repo is slated for a deprecation README and owner read-only archival once the `avd-ops/brain/` fold PR merges.
+- Operational KB topic pages and `troubleshooting/known-errors.yaml` live directly in `avd-ops/docs/knowledge/`.
+- The runtime engine (`knowledge/`, `sources/`, `vault/`, `estate_rag/`, `concierge/`, `contracts/`, `build/`, `scripts/`, `docs/`, and `tests/`) lives under `avd-ops/brain/`, validated by `.github/workflows/brain-validate.yml`.
+- Sibling `.claude/kb-capture.toml` configs and `reusable-docs-check.yml` target `avd-ops/avd-ops`, and the standalone repository is archived in `avd-archive`.
 
 ## What it does
 
@@ -27,28 +26,23 @@ A Desktop DevOps knowledge base, private vaults for each estate, and the contrac
 
 <!-- more -->
 
-- A knowledge base of generalized Desktop DevOps facts: workload placement rules (pooled AVD vs. personal AVD vs. Windows 365 Enterprise vs. Frontline), Intune policy-as-code and assignment filter rules, app catalog, sizing calibration and shared runbooks.
-- Estate vaults keep one adopter's estate in that adopter's own private repo. Tenant data never comes back here.
-- The contract registry and fact register (`C9`, `C10`, `C11`, `C14`, `C15`, `C18`, `C19`, `C35` `avd-fitness-outcome/v1`) that every repo boundary uses across AVD, Windows 365 and Intune.
-- `contracts/FOUNDATION-PINS.json` pins `avd-assess v4.7.0` (`avd-second-brain#236`), aligning `C20` (`clouds` subset rule, `anchor`, rolling `pin-status.json`), `C26` (3-state capabilities + `c26-bindings.json`), `C9` (fail-closed `plan.cloud` and 3-state `C26` write-gates), and the `C7`/`C8` closed public export contract for SOT drift/gap signals.
-- Operational runbooks and known-error records, including cross-tenant MCA subscription creation and billing transfer guidance (`avd-second-brain` KB).
-- Per [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (amending [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)), `avd-second-brain` is unparked to reconcile the organizational second brain ([decision 0049](../decisions/0049-organizational-second-brain-architecture.md)) into one canonical layout across `avd-second-brain`, `avd-ops`, and `avd-assess`.
-- A docs consistency check every repo calls. Each repo's page lives here on avd-ops; the brain's old generated handbook is retired.
+- Generalized Desktop DevOps facts: workload placement rules, Intune policy-as-code and assignment filter rules, app catalog, sizing calibration, and shared runbooks (`avd-ops/brain/knowledge/runbooks/`).
+- Private estate vaults keep one adopter's estate in that adopter's own private repo; tenant data never enters public repos.
+- The contract registry (`C9`, `C10`, `C11`, `C14`, `C15`, `C18`, `C19`, `C35`) and `FOUNDATION-PINS.json` validate boundaries across AVD, Windows 365, and Intune.
 
 ## How it fits
 
-It thinks for avd-swarm and reads from the foundation repos across all five control planes.
+It supplies cited estate memory for `avd-toolkit/workbench/` and reads redacted facts from `avd-inspect`.
 
 <!-- more -->
 
-- Thinks for [avd-swarm](avd-swarm.md), which acts; the brain never holds a write credential ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)).
-- Reads facts from [avd-current-state](avd-current-state.md) and lessons from [avd-landing-zone](avd-landing-zone.md) and [avd-intune](avd-landing-zone.md).
+- Supplies cited `C11` and `C12` evidence to [avd-toolkit](avd-toolkit.md) (`workbench/`), while never holding a write credential ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)).
+- Reads redacted facts from [avd-inspect](avd-inspect.md) and standards from `avd-toolkit/standards/`.
 
 ## Read more in the repo
 
-The repo has the full detail. Start here:
+Active runtime code and KB files live in `avd-ops/brain/` and `avd-ops/docs/knowledge/`.
 
-- [README](https://github.com/avd-ops/avd-second-brain/blob/main/README.md)
-- [Architecture](https://github.com/avd-ops/avd-second-brain/blob/main/docs/architecture.md)
-- [Contracts](https://github.com/avd-ops/avd-second-brain/blob/main/docs/contracts.md)
-- [Knowledge base](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/README.md)
+- [avd-ops Brain runtime](https://github.com/avd-ops/avd-ops/tree/main/brain)
+- [Knowledge base index](../README.md)
+- [Archive snapshot in avd-archive](https://github.com/avd-ops/avd-archive)

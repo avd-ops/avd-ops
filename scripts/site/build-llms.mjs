@@ -1,7 +1,7 @@
 // Builds site/llms.txt (rewriting repo-local docs/knowledge/ links to live avd-ops.dev Markdown URLs
 // or GitHub links for unpublished files) and site/llms-full.txt (concatenated Markdown for all
 // published docs pages plus site/index.md).
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-llms.mjs           # write site/llms.txt and site/llms-full.txt
 //   node scripts/site/build-llms.mjs --check   # fail if out of date (CI)

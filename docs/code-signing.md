@@ -1,28 +1,13 @@
 # Code signing and release provenance for family scripts
 
-A convention for every repo in the family, next to [run anywhere](run-anywhere.md),
-[never delete the last copy](never-delete-the-last-copy.md) and
-[never leave the meter running](never-leave-the-meter-running.md). The decision record is
-[avd-ops decision 0008](knowledge/decisions/0008-code-signing.md). Status: **accepted**
-2026-10-21 (the owner said go to all three items in section 8). Artifact Signing is still created
-only when the log bundle is ready to ship, as section 5.2 says.
+A convention for every active repo in `avd-ops` ([Decision 0008](knowledge/decisions/0008-code-signing.md), superseded in release mechanics by [ADR 0074](knowledge/decisions/0074-finops-sizing-and-placement-engine-for-avd-workbench.md) and [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
 
 ## 1. Short answer
 
-- **Today nothing in the family is signed, tagged or attested** (section 2). That is mostly fine,
-  because almost every script runs in Azure Cloud Shell or from a `git clone`, and neither checks
-  a signature.
-- **Do first, for $0: immutable GitHub releases with attestations, and commands pinned to a
-  release tag.** That answers the question most people actually have ("is this the code the
-  family published, at the version I think?") on every OS, Cloud Shell included.
-- **Add Authenticode only where Windows enforces it**, which today means one artifact: the
-  log bundle collector, which ships only signed (it moved from avd-linecheck to avd-current-state
-  on 2026-10-21, tracked in avd-current-state issue 41). Use Azure
-  Artifact Signing from a GitHub Actions job with OIDC (no secret), about $9.99 a month, started
-  when that script is ready to ship and not before.
-- **Do not sign the landing zone's scripts in place.** No one who runs them today gains from it,
-  and signing every file in git would break byte-identical pins and line-ending handling
-  (section 6).
+- **Active `avd-ops` releases are unsigned, immutable GitHub Releases with `$0/mo` SLSA build-provenance attestations (`actions/attest-build-provenance`).** Neither Cloud Shell, macOS, Linux, nor a local `git clone` checks Authenticode signatures.
+- **Verify provenance via GitHub CLI (`gh attestation verify`) and SHA-256 digests.** Active `avd-inspect` and `avd-toolkit` (`standards/v*`, `deploy/v*`, `benchmark/v*`, `workbench/v*`) releases ship immutable zip bundles + SLSA provenance attestations via `.github/workflows/reusable-release.yml`.
+- **Optional enterprise Authenticode:** Azure Artifact Signing (~$9.99/mo) is deferred/optional rather than required before shipping. Organizations enforcing `AllSigned` or App Control on managed endpoints should verify the downloaded release attestation and re-sign with their own enterprise code-signing certificate.
+- **Do not sign scripts in place inside git.** Appended signature blocks break byte-identical pins and line-ending consistency (section 6).
 
 ## 2. What we do now (audit, 2026-10-21)
 
@@ -115,46 +100,19 @@ No Authenticode for these repos until someone shows an `AllSigned` or App Contro
 that runs operator scripts locally. If that day comes, the signed copies go **into a release
 asset** (a zip), never back into git.
 
-### 5.2 The log bundle collector (avd-current-state): signed and attested
+### 5.2 The log bundle collector (`avd-inspect`): attested and optionally enterprise-signed
 
-When the collector exists (first specified in avd-linecheck's spec, section 17, which makes signing a
-prerequisite; avd-current-state now owns it):
-
-1. A release workflow on a Windows runner assembles the one `.ps1` from the tested module,
-   signs it with **Artifact Signing** (Public Trust, timestamped with Microsoft's timestamp
-   service, because the certificate itself expires after 72 hours), and attests the signed file
-   with `actions/attest-build-provenance`.
-2. The workflow signs into Azure with **OIDC**: a federated credential whose subject is exactly
-   `repo:avd-ops/avd-current-state:environment:release`, an environment limited to `v*` tags, and one
-   role (Artifact Signing Certificate Profile Signer) on one certificate profile. Workflow
-   permissions: `id-token: write`, `attestations: write`, `contents: read`. No secret anywhere.
-   With one maintainer, the environment's required reviewer is the person who pushed the tag, so
-   the approval is a self-check; the subject, tag and role scoping are what bind. The first dry
-   run uses a Public Trust Test profile (not publicly trusted, no identity validation) to prove
-   `.ps1` signing with `files-folder-filter: ps1` on `windows-2025`.
-3. The release is immutable. The README gives three ways for a helpdesk to trust it, in order:
-   - **re-sign with their own code-signing certificate** after checking ours, which is what many
-     organizations already do for any script they deploy, and the only option that also works
-     for `AllSigned` and Intune's signature check without per-release work;
-   - an **App Control signer rule on the profile's durable EKU** (survives the daily certificate
-     renewals; a new profile means a new EKU and a new rule). App Control only: AppLocker rules
-     have no EKU condition. For scripts the signing root must be in the device's trusted root
-     store; where automatic root updates are off, deploy the Microsoft Identity Verification
-     root first;
-   - a **hash rule** for that one release.
-4. Checks a person can run:
-
-```powershell
-pwsh -NoLogo -Command 'Get-AuthenticodeSignature ./Get-AvdLogBundle.ps1 | Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate'
-```
+The client log bundle collector lives in [`avd-inspect`](https://github.com/avd-ops/avd-inspect) and ships as an unsigned, immutable release zip with `$0/mo` SLSA build-provenance attestations (`actions/attest-build-provenance`) via `reusable-release.yml` (ADR 0074/0084):
 
 ```bash
-gh attestation verify ./Get-AvdLogBundle.ps1 -R avd-ops/avd-current-state --signer-workflow avd-ops/avd-current-state/.github/workflows/release.yml --source-ref refs/tags/vX.Y.Z
+gh attestation verify ./avd-inspect-<version>.zip -R avd-ops/avd-inspect --signer-workflow avd-ops/avd-inspect/.github/workflows/release.yml --source-ref refs/tags/vX.Y.Z
 ```
 
-Step-by-step setup (including exact `az artifact-signing` commands, mandatory Portal identity
-validation, OIDC scoping, and GitHub release protections):
-[artifact-signing-setup.md](runbooks/artifact-signing-setup.md).
+Helpdesks deploying to endpoints under `AllSigned` or App Control for Business can verify the SLSA provenance first and then:
+- **re-sign with their own enterprise code-signing certificate** (recommended for `AllSigned` and Intune signature enforcement); or
+- deploy an explicit App Control hash rule for that release.
+
+For optional future Azure Artifact Signing setup ($9.99/mo, deferred), see [artifact-signing-setup.md](runbooks/artifact-signing-setup.md).
 
 ### 5.3 What a person can verify offline
 

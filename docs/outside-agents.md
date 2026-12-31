@@ -12,7 +12,7 @@ How the owner lets coding agents other than Claude Code (GitHub Copilot, Gemini 
 4. **Agent settings.** Each agent's terminal and browser permissions on ask, never auto-approve. Point the agent at `AGENTS.md` (Gemini CLI reads it through `GEMINI.md`). GitHub Copilot (IDE chat, CLI, Coding Agent, and Code Review) has Tier 1 repository integration via `.github/copilot-instructions.md`, `.github/instructions/`, `.github/agents/`, `.github/prompts/`, `.github/hooks/avd-ops.json`, `.github/workflows/copilot-setup-steps.yml`, and native discovery of `.claude/skills/`. Automated `@copilot` PR review gating is governed by [ADR 0076](knowledge/decisions/0076-automated-github-code-review-pilot.md) and `scripts/ops/pr_review_gate.py`.
 5. **Actions approval.** In `avd-ops/avd-ops`: Settings, Actions, General, "Approval for running fork pull request workflows from contributors": require approval for all external contributors.
 
-Agents never get Azure credentials, sandbox access or access to any other repo, avd-swarm included.
+Agents never get Azure credentials, sandbox access or access to any other repo, `avd-toolkit` (`workbench/`) included.
 
 ## The main branch ruleset
 

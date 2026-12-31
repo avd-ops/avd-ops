@@ -3,7 +3,7 @@ title: "AVD Hybrid and Azure Arc"
 summary: "Platform-agnostic architecture, OS/identity constraints, networking, storage, and Arc onboarding learnings for running AVD Hybrid session hosts on non-Azure clouds and on-premises hypervisors"
 topic: landing-zone
 status: verified
-last_reviewed: 2026-12-28
+last_reviewed: 2026-12-31
 sources:
   - https://learn.microsoft.com/azure/virtual-desktop/hybrid-overview
   - https://learn.microsoft.com/azure/virtual-desktop/deploy-azure-virtual-desktop-hybrid
@@ -38,13 +38,13 @@ Platform-agnostic reference for running Azure Virtual Desktop (AVD) Hybrid sessi
 
 ## Reusable onboarding & contract pattern
 
-- **Onboarding script**: Keep `azcmagent` installation and connection idempotent (`azcmagent show --json` check before `azcmagent connect`), parameterized by subscription, Arc resource group, tenant, location, scoped service principal, and host pool name (see archived historical reference [avd-gcp `scripts/arc-onboard.ps1`](https://github.com/avd-ops/avd-gcp/blob/main/scripts/arc-onboard.ps1), retired under [ADR 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md)).
-- **Handoff contract**: Use redacted JSON output contracts (such as C32 `avd-gcp-outputs/v1` in `avd-assess`) to feed `avd-current-state` and the 5-repo core. Under [Decision 0069](../decisions/0069-avd-azure-local-and-hybrid-family-support.md), the active family remains strictly BYO-deployer ([ADR 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [ADR 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md)) while providing full read, assess, benchmark, and governed-operation support for both AVD on Azure Local and AVD Hybrid.
+- **Onboarding script**: Keep `azcmagent` installation and connection idempotent (`azcmagent show --json` check before `azcmagent connect`), parameterized by subscription, Arc resource group, tenant, location, scoped service principal, and host pool name (see archived historical reference in `avd-archive/avd-gcp/scripts/arc-onboard.ps1`, retired under [ADR 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md) and [ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
+- **Handoff contract**: Use redacted JSON output contracts (such as C32 `avd-gcp-outputs/v1` in `avd-toolkit/standards/`) to feed [avd-inspect](../repos/avd-inspect.md) and the 3-active-repo core (`avd-ops`, `avd-inspect`, `avd-toolkit`). Under [Decision 0069](../decisions/0069-avd-azure-local-and-hybrid-family-support.md), the active family remains strictly BYO-deployer ([ADR 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [ADR 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md)) while providing full read, assess, benchmark, and governed-operation support for both AVD on Azure Local and AVD Hybrid.
 
 ## Wave 2A BYO-Deployer handoff (`byo-deployer-handoff/v1`)
 
 Non-Azure `hostPlacement` values (`azure-local`, `avd-hybrid`, `mixed`) emit `byo-deployer-handoff/v1` (`deployerContract: "none"`) instead of `deploy-config/v2`.
 
 - **Exit codes & stale-file safety**: `compile_deploy_config.py` and `ConvertFrom-AvdIntakeToDeployConfig.ps1` exit `3` by default when emitting `byo-deployer-handoff/v1` (`0` with `--allow-byo-handoff` / `-AllowByoHandoff`, `1` on errors or `L3` disconnected / `azure` + `local-smb` / `--out == --handoff-out`), never write `--out` / `-OutputPath`, and leave pre-existing `--out` files untouched.
-- **Disclosures & `/deploy/` lock**: Both CLI compilers and `/workbench/deploy/` surface 5 non-Azure billing disclosures (never `$0`), 10 Azure Local/Arc teardown disclosures, static `learnLinks` from `deploy-contract.json`, and lock out Steps 3–5 FederalAVD Bicep generation.
-- **Assessment & benchmark quarantine**: `avd-current-state` emits `hostPlacement: "avd-hybrid"` and evaluates 6 `avd-assess` hybrid/Azure Local checks (`C11`/`C20`), while `avd-benchmark` keeps C25 `benchmark-result.schema.json` (`/v2`) byte-frozen (`ADR 0059`) and quarantines `observational-only` and `OfflineFixture` runs out of `corpus.json`.
+- **Disclosures & `/deploy/` lock**: Both CLI compilers and `https://avd-ops.app/deploy/` surface 5 non-Azure billing disclosures (never `$0`), 10 Azure Local/Arc teardown disclosures, static `learnLinks` from `deploy-contract.json`, and lock out Steps 3–5 FederalAVD Bicep generation.
+- **Assessment & benchmark quarantine**: `avd-inspect` emits `hostPlacement: "avd-hybrid"` and evaluates 6 `avd-toolkit/standards/` hybrid/Azure Local checks (`C11`/`C20`), while `avd-toolkit/benchmark/` keeps C25 `benchmark-result.schema.json` (`/v2`) byte-frozen (`ADR 0059`) and quarantines `observational-only` and `OfflineFixture` runs out of `corpus.json`.

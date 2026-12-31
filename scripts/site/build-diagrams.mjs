@@ -1,6 +1,6 @@
 // Writes site/assets/diagrams/*.{svg,mmd,drawio}: exportable network, traffic, logical control-plane
 // and Bicep deployment DAG diagrams linked from site/architecture.html.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-diagrams.mjs           # write the diagram files
 //   node scripts/site/build-diagrams.mjs --check   # fail if any file is out of date (CI)

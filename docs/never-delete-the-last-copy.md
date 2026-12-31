@@ -1,8 +1,7 @@
 # Never delete the last copy
 
-A convention for every repo in the family: avd-landing-zone, avd-current-state, avd-swarm,
-avd-second-brain and avd-liquidware. The decision record, with the reasons, is
-[avd-second-brain decision 0016](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0016-never-delete-the-last-copy.md).
+A convention for every active repo in `avd-ops` (`avd-ops`, `avd-inspect`, `avd-toolkit`; optional Liquidware tooling moved to `nickprignano/lw-automation`). Historical decision record:
+[avd-second-brain decision 0016 (archived)](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0016-never-delete-the-last-copy.md).
 
 ## The rule
 
@@ -23,11 +22,11 @@ assessment data, configuration and packages someone built, and user data such as
 - **One preference decides what happens to those logs: `-TeardownLogs Keep|Ask|Delete`.** The
   default is `Keep`. `Delete` works only after a checked copy exists, and anything with no copy
   asks you to type a confirmation.
-- **Data that lives inside a deployment needs `-DiscardLastCopy`.** Profiles and their backups,
-  the Stratusphere Hub's assessment data, the Liquidware tier's configuration and packages. Without
+- **Data that lives inside a deployment needs `-DiscardLastCopy`.** Profiles, diagnostic
+  archives, and any external appliance configuration or packages. Without
   the switch, the teardown stops before it deletes anything. `-Force` skips questions; it never
   means `-DiscardLastCopy`.
-- **Agents never opt in for you.** An avd-swarm plan that would discard a last copy says so, and
+- **Agents never opt in for you.** An `avd-toolkit` (`workbench/`) plan that would discard a last copy says so, and
   the person approving the plan approves that.
 - **Old data moves to a cheaper storage tier instead of being deleted**, and soft delete stays on.
 

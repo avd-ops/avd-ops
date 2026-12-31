@@ -1,6 +1,6 @@
 # Security policy
 
-avd-ops is a personal research project, not for production, provided as is, and not affiliated with the author's employer or Microsoft. There is no support agreement and no response time, but reports are welcome and read.
+avd-ops is a community research project, not for production, provided as is, and not affiliated with the author's employer or Microsoft. There is no support agreement and no response time, but reports are welcome and read.
 
 ## Reporting a vulnerability
 
@@ -10,4 +10,4 @@ avd-ops is a personal research project, not for production, provided as is, and 
 
 ## What is in scope here
 
-This repo is the static site at avd-ops.dev and the scripts that build it; it has no Azure access. A flaw in a repo that runs against Azure belongs to that repo. The [security review page](https://avd-ops.dev/security.html), rendered from avd-assess's security review map, says which repo does what.
+This repo is the static site at avd-ops.dev and the scripts that build it; it has no Azure access. A flaw in a repo that runs against Azure belongs to that repo (`avd-inspect` or `avd-toolkit`). The [security review page](https://avd-ops.dev/security.html), rendered from `avd-toolkit` (`standards/`) security review map, says which repo does what.

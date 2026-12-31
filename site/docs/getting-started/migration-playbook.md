@@ -14,30 +14,30 @@ Plan, gate, communicate, cut over, and verify an Azure Virtual Desktop migration
 This playbook implements the **Adopt -> Bridge -> Gate** pattern accepted in [decision 0063](../decisions/0063-open-source-near-zero-avd-migration-factory.md). It unifies Microsoft's free prose guidance with the open `avd-ops` toolkit so organizations do not have to buy a commercial migration platform just to connect discovery, wave readiness, change approvals, cutover runbooks, and verification.
 
 > [!NOTE]
-> Personal research project, not for production, provided as is, and not affiliated with the author's employer or Microsoft. Test every wave workflow offline or in a dedicated lab subscription first.
+> Community research project, not for production, provided as is; not affiliated with the author's employer or Microsoft. Test every wave workflow offline or in a dedicated lab subscription first.
 
 ## 1. Zero-reinvention baseline (Adopt -> Bridge -> Gate)
 
 Adopt Microsoft's free guidance as-is, bridge human-led workflows with composable templates, and gate only the seven AVD-specific failure modes Microsoft leaves open.
 
-- **Adopt free Microsoft starting points:** Normative pins live in [avd-assess](../repos/avd-assess.md) (`caf-migration-roadmap`, `caf-migration-execution`, `caf-assess-cloud-risks`, `waf-safe-deployments`, `vdi-get-started-readiness`, `win365-planning-guide`, `win365-operations-guide`, `fasttrack-win365-app-assure`, and `azure-catalyst-overview`).
+- **Adopt free Microsoft starting points:** Normative pins live in [avd-toolkit (`standards/`)](../repos/avd-toolkit.md) (`caf-migration-roadmap`, `caf-migration-execution`, `caf-assess-cloud-risks`, `waf-safe-deployments`, `vdi-get-started-readiness`, `win365-planning-guide`, `win365-operations-guide`, `fasttrack-win365-app-assure`, and `azure-catalyst-overview`).
 - **Scope boundary:** FastTrack explicitly excludes Azure Virtual Desktop onboarding, and Azure Catalyst (formerly Azure Migrate) focuses on servers, databases, and web apps.
 - **Bridge with existing tools:** Send communications through M365/Teams/Email, track RAID in Azure DevOps, GitHub Issues, or Jira using CAF risk fields, and route approvals through the [5+2 ITSM Change-Gate adapter](../concepts/itsm-change-gate-adapter.md).
-- **Gate the seven AVD gaps:** `avd-assess/gaps/migration-delivery.md` defines the seven deterministic rules implemented in `migration-factory/`: app-readiness backward scheduling with an explicit unclassified-app default, three-state capacity tracking (`quota-granted` -> `capacity-validated` -> `capacity-consumed`), step-function dual-run FinOps sensitivity, auditable expiring waivers, first-target-write Point of No Return (PONR), partial-wave carry-over with zombie dual-access revocation, and `C30` drift-vs-prediction separation.
+- **Gate the seven AVD gaps:** `avd-toolkit/standards/gaps/migration-delivery.md` defines the seven deterministic rules implemented in `migration-factory/`: app-readiness backward scheduling with an explicit unclassified-app default, three-state capacity tracking (`quota-granted` -> `capacity-validated` -> `capacity-consumed`), step-function dual-run FinOps sensitivity, auditable expiring waivers, first-target-write Point of No Return (PONR), partial-wave carry-over with zombie dual-access revocation, and `C30` drift-vs-prediction separation.
 
 ## 2. End-to-end delivery flow across `avd-ops`
 
-Every migration stage reuses an existing `avd-ops` component or contract from discovery through BAU handoff.
+Every migration stage reuses an existing `avd-ops`, `avd-inspect`, or `avd-toolkit` component or contract from discovery through BAU handoff.
 
 | Stage | Primary tool / contract | Output |
 |---|---|---|
-| 1. Discovery & baseline | [avd-current-state](../repos/avd-current-state.md) (`C11`, `C21`, `C27`) and read-only collectors | Pseudonymous source inventory and measured usage |
-| 2. Standards & gaps | [avd-assess](../repos/avd-assess.md) (`C15`, `C19`, `gaps/migration-delivery.md`) | Pinned readiness rules, persona baselines, and delivery gaps |
+| 1. Discovery & baseline | [avd-inspect](../repos/avd-inspect.md) (`C11`, `C21`, `C27`) and read-only collectors | Pseudonymous source inventory and measured usage |
+| 2. Standards & gaps | [avd-toolkit (`standards/`)](../repos/avd-toolkit.md) (`C15`, `C19`, `gaps/migration-delivery.md`) | Pinned readiness rules, persona baselines, and delivery gaps |
 | 3. Design & wave planning | [`migration-factory/`](https://github.com/avd-ops/avd-ops/tree/main/migration-factory) (`C14`, `avd-wave-plan/v1`) | Sharded target-state manifest, cost estimates, and wave schedule |
-| 4. Human approval | `avdmf approve` + [ITSM Change-Gate adapter](../concepts/itsm-change-gate-adapter.md) | SHA-256 signed `manifest.approval.json` and CAB ticket reference |
+| 4. Human approval | `avdmf approve` + [ITSM Change-Gate adapter](../concepts/itsm-change-gate-adapter.md) | SHA-256 checksummed `manifest.approval.json` and CAB ticket reference |
 | 5. Layer B binding & runbooks | `avdmf bind` / `avdmf runbooks` + [`templates/migration-runbooks/`](https://github.com/avd-ops/avd-ops/tree/main/templates/migration-runbooks) | `.bicepparam` files, wave PowerShell scripts, and Wave Runbook Packages |
-| 6. Client pre-check & host proof | [avd-linecheck](../repos/avd-linecheck.md) and [avd-benchmark](migrate-and-benchmark.md) (`C25`) | Self-service RTT/jitter check and lab benchmark evidence |
-| 7. Target deployment | `Azure/FederalAVD` (default) or [avd-landing-zone](../repos/avd-landing-zone.md) | Approved target AVD stamps |
+| 6. Client pre-check & host proof | [linecheck](../repos/avd-linecheck.md) and [benchmark](migrate-and-benchmark.md) (`C25`) | Self-service RTT/jitter check and lab benchmark evidence |
+| 7. Target deployment | `Azure/FederalAVD` (default) or [avd-toolkit (`deploy/`)](../repos/avd-toolkit.md) | Approved target AVD stamps |
 | 8. Post-wave parity & BAU exit | `avdmf verify` (`C30`, `C4`, `C12`) + `hypercare-bau-handoff.md` | Drift-vs-prediction verdict and service-owner BAU sign-off |
 
 ## 3. Wave Runbook Package (four standard artifacts)
@@ -86,9 +86,9 @@ Keep all identifiers, credentials, emails, and operational contacts out of Layer
 
 ## 6. Composable migration scenarios and graduated `C28`
 
-`avd-assess` (`31d984f`) graduates the expanded `C28` (`avd-source-inventory/v1`) schema and adds a composable `avd-assess-migration-scenarios/v1` catalog pinned in `migration-factory/`.
+`avd-toolkit/standards/` graduates the expanded `C28` (`avd-source-inventory/v1`) schema and adds a composable `avd-assess-migration-scenarios/v1` catalog pinned in `migration-factory/`.
 
-- **Graduated `C28` (`avd-source-inventory/v1`):** `migration-factory/` now pins `contracts/pinned/avd-assess/contracts/schemas/source-inventory.schema.json` directly (covering `avd-classic`, `avd-managed`, `avd-brokered`, `windows-365`, `aws-workspaces`, `aws-appstream`, `gcp-vdi`, `vsphere-rvtools`, `hyper-v`, `physical-pc`, and `multi-tenant-avd`, plus cloud SMB/S3/`cloudpc-local` profile formats and optional sovereignty/latency/shift metadata).
+- **Graduated `C28` (`avd-source-inventory/v1`):** `migration-factory/` pins `contracts/schemas/source-inventory.schema.json` directly (covering `avd-classic`, `avd-managed`, `avd-brokered`, `windows-365`, `aws-workspaces`, `aws-appstream`, `gcp-vdi`, `vsphere-rvtools`, `hyper-v`, `physical-pc`, and `multi-tenant-avd`, plus cloud SMB/S3/`cloudpc-local` profile formats and optional sovereignty/latency/shift metadata).
 - **Composable scenario catalog (`avd-assess-migration-scenarios/v1`):** Instead of enumerating thousands of flat combinations, `migration-scenarios.yaml` models migrations across **9 orthogonal axes**, **12 flat deterministic rules (arity 1..3)** with positive/negative fixtures, and **10 `seed`-maturity starter archetypes** covering physical PCs, brokered AVD, managed overlays, bidirectional AVD and Windows 365, tenant-to-tenant, Commercial to US Government, other-cloud VDI, on-premises RDS/VDI, and native to vendor-managed or brokered deployments.
-- **Aligned profile transition paths:** `avd-assess/gaps/migration-readiness.md` and `C29` (`avd-wave-plan/v1`) both document and accept all five paths (`path-1-fresh-kfm` through `path-5-cloudpc-intune-reset`), alongside live-pinned Microsoft Learn references (`avd-move-resources`, `win365-migration-api`, `avd-app-attach-partners`, and `azure-sub-tenant-transfer`).
+- **Aligned profile transition paths:** `avd-toolkit/standards/gaps/migration-readiness.md` and `C29` (`avd-wave-plan/v1`) both document and accept all five paths (`path-1-fresh-kfm` through `path-5-cloudpc-intune-reset`), alongside live-pinned Microsoft Learn references (`avd-move-resources`, `win365-migration-api`, `avd-app-attach-partners`, and `azure-sub-tenant-transfer`).
 - **Fail-open expansion:** New scenario combinations expand additively through axis values, rules, archetypes, and optional `extensions` without changing `C28`/`C29` required fields.

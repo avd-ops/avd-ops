@@ -759,7 +759,7 @@
   },
   {
    "id": "getting-started/migrate-and-benchmark.md",
-   "title": "Benchmark with avd-benchmark and check client networks (avd-migrate retired)",
+   "title": "Benchmark with avd-toolkit and check client networks (avd-migrate retired)",
    "url": "getting-started/migrate-and-benchmark.html",
    "topic": "getting-started",
    "status": "unverified"
@@ -787,7 +787,7 @@
   },
   {
    "id": "getting-started/remediate-and-swarm.md",
-   "title": "Stand up avd-remediate and avd-swarm in a lab",
+   "title": "Stand up remediate and Workbench in a lab",
    "url": "getting-started/remediate-and-swarm.html",
    "topic": "getting-started",
    "status": "unverified"
@@ -931,19 +931,19 @@
  "links": [
   {
    "source": "concepts/README.md",
-   "target": "repos/avd-landing-zone.md"
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "concepts/README.md",
-   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "concepts/README.md",
-   "target": "repos/avd-current-state.md"
+   "target": "decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md"
   },
   {
    "source": "concepts/README.md",
-   "target": "repos/avd-assess.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "concepts/README.md",
@@ -959,15 +959,11 @@
   },
   {
    "source": "concepts/README.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "concepts/README.md",
    "target": "decisions/0012-desktop-devops-for-avd-win365-and-intune.md"
-  },
-  {
-   "source": "concepts/README.md",
-   "target": "repos/avd-second-brain.md"
-  },
-  {
-   "source": "concepts/README.md",
-   "target": "repos/avd-swarm.md"
   },
   {
    "source": "concepts/README.md",
@@ -1111,6 +1107,10 @@
   },
   {
    "source": "concepts/cyber-recovery-jit-desktops-spec.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
+   "source": "concepts/cyber-recovery-jit-desktops-spec.md",
    "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
@@ -1143,7 +1143,7 @@
   },
   {
    "source": "concepts/defensive-minimalism-lasr.md",
-   "target": "repos/avd-assess.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "concepts/defensive-minimalism-lasr.md",
@@ -1155,19 +1155,7 @@
   },
   {
    "source": "concepts/defensive-minimalism-lasr.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
-   "source": "concepts/defensive-minimalism-lasr.md",
-   "target": "repos/avd-second-brain.md"
-  },
-  {
-   "source": "concepts/defensive-minimalism-lasr.md",
-   "target": "repos/avd-swarm.md"
-  },
-  {
-   "source": "concepts/defensive-minimalism-lasr.md",
-   "target": "repos/avd-landing-zone.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "concepts/defensive-minimalism-lasr.md",
@@ -1195,7 +1183,7 @@
   },
   {
    "source": "concepts/digital-twin.md",
-   "target": "repos/avd-current-state.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "concepts/digital-twin.md",
@@ -1203,19 +1191,7 @@
   },
   {
    "source": "concepts/digital-twin.md",
-   "target": "repos/avd-benchmark.md"
-  },
-  {
-   "source": "concepts/digital-twin.md",
-   "target": "repos/avd-assess.md"
-  },
-  {
-   "source": "concepts/digital-twin.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "concepts/digital-twin.md",
-   "target": "repos/avd-second-brain.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "concepts/digital-twin.md",
@@ -1223,11 +1199,11 @@
   },
   {
    "source": "concepts/digital-twin.md",
-   "target": "repos/avd-remediate.md"
+   "target": "decisions/0063-open-source-near-zero-avd-migration-factory.md"
   },
   {
    "source": "concepts/digital-twin.md",
-   "target": "repos/avd-swarm.md"
+   "target": "repos/avd-second-brain.md"
   },
   {
    "source": "concepts/glossary.md",
@@ -1239,7 +1215,7 @@
   },
   {
    "source": "concepts/glossary.md",
-   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+   "target": "decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md"
   },
   {
    "source": "concepts/glossary.md",
@@ -1267,7 +1243,7 @@
   },
   {
    "source": "concepts/itsm-change-gate-adapter.md",
-   "target": "repos/avd-landing-zone.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "concepts/itsm-change-gate-adapter.md",
@@ -1291,7 +1267,7 @@
   },
   {
    "source": "concepts/organizational-second-brain.md",
-   "target": "repos/avd-assess.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "concepts/organizational-second-brain.md",
@@ -1300,6 +1276,10 @@
   {
    "source": "concepts/organizational-second-brain.md",
    "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "concepts/organizational-second-brain.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
   },
   {
    "source": "concepts/rsi-fitness-contract.md",
@@ -1327,7 +1307,7 @@
   },
   {
    "source": "concepts/sandbox-batches.md",
-   "target": "repos/avd-benchmark.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "concepts/sandbox-batches.md",
@@ -1342,16 +1322,12 @@
    "target": "decisions/0083-sequential-sandbox-queue-batch-runner.md"
   },
   {
-   "source": "concepts/sandbox-batches.md",
-   "target": "repos/avd-assess.md"
-  },
-  {
    "source": "concepts/secure-staff-ai-use-avd.md",
    "target": "concepts/defensive-minimalism-lasr.md"
   },
   {
    "source": "concepts/secure-staff-ai-use-avd.md",
-   "target": "repos/avd-landing-zone.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "concepts/secure-staff-ai-use-avd.md",
@@ -1360,6 +1336,10 @@
   {
    "source": "concepts/secure-staff-ai-use-avd.md",
    "target": "decisions/0057-m365-copilot-tier1-integration.md"
+  },
+  {
+   "source": "concepts/secure-staff-ai-use-avd.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "concepts/serverless-alert-paging-spec.md",
@@ -1384,6 +1364,10 @@
   {
    "source": "concepts/serverless-alert-paging-spec.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "concepts/serverless-alert-paging-spec.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "concepts/serverless-alert-paging-spec.md",
@@ -1488,6 +1472,10 @@
   {
    "source": "decisions/0018-split-project-site-and-public-demo-domains.md",
    "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
+  },
+  {
+   "source": "decisions/0018-split-project-site-and-public-demo-domains.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "decisions/0019-multi-subscription-multi-tenant-lab-topology.md",
@@ -2322,6 +2310,10 @@
    "target": "decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md"
   },
   {
+   "source": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
    "source": "decisions/0054-agent-readiness-for-avd-ops-sites.md",
    "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
   },
@@ -2448,6 +2440,10 @@
   {
    "source": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md",
    "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
+  },
+  {
+   "source": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "decisions/0057-m365-copilot-tier1-integration.md",
@@ -2762,6 +2758,10 @@
    "target": "decisions/0083-sequential-sandbox-queue-batch-runner.md"
   },
   {
+   "source": "decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
    "source": "decisions/0067-caf-naming-tagging-and-governance-bindings.md",
    "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
@@ -2826,6 +2826,10 @@
    "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
   },
   {
+   "source": "decisions/0069-avd-azure-local-and-hybrid-family-support.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
    "source": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.md",
    "target": "decisions/0007-starters-not-a-theme-repo.md"
   },
@@ -2884,6 +2888,10 @@
   {
    "source": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md",
    "target": "concepts/sandbox-batches.md"
+  },
+  {
+   "source": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "decisions/0072-enhance-avd-design-engine-front-door.md",
@@ -2992,6 +3000,10 @@
   {
    "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
    "target": "decisions/0072-enhance-avd-design-engine-front-door.md"
+  },
+  {
+   "source": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md",
@@ -3158,6 +3170,10 @@
    "target": "decisions/0069-avd-azure-local-and-hybrid-family-support.md"
   },
   {
+   "source": "decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
    "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
    "target": "decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md"
   },
@@ -3222,6 +3238,10 @@
    "target": "decisions/0067-caf-naming-tagging-and-governance-bindings.md"
   },
   {
+   "source": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
    "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
    "target": "decisions/0039-avd-assess-self-maintenance-loop.md"
   },
@@ -3244,6 +3264,10 @@
   {
    "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
    "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "decisions/0080-adopter-azure-github-only-boundary.md",
@@ -3847,7 +3871,7 @@
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",
-   "target": "repos/avd-current-state.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",
@@ -3915,7 +3939,7 @@
   },
   {
    "source": "getting-started/brownfield-and-accelerator.md",
-   "target": "repos/avd-current-state.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "getting-started/brownfield-and-accelerator.md",
@@ -3935,11 +3959,11 @@
   },
   {
    "source": "getting-started/cloud-shell.md",
-   "target": "repos/avd-current-state.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "getting-started/control-planes.md",
-   "target": "repos/avd-landing-zone.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "getting-started/control-planes.md",
@@ -3954,8 +3978,12 @@
    "target": "repos/avd-hcl.md"
   },
   {
+   "source": "getting-started/control-planes.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
    "source": "getting-started/estate-vault.md",
-   "target": "repos/avd-current-state.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "getting-started/estate-vault.md",
@@ -3963,7 +3991,7 @@
   },
   {
    "source": "getting-started/estate-vault.md",
-   "target": "repos/avd-second-brain.md"
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "getting-started/estate-vault.md",
@@ -3983,15 +4011,11 @@
   },
   {
    "source": "getting-started/lab-walkthrough.md",
-   "target": "repos/avd-landing-zone.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "getting-started/lab-walkthrough.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
-   "source": "getting-started/lab-walkthrough.md",
-   "target": "repos/avd-assess.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "getting-started/lab-walkthrough.md",
@@ -4007,11 +4031,15 @@
   },
   {
    "source": "getting-started/lab-walkthrough.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+   "target": "decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md"
   },
   {
    "source": "getting-started/migrate-and-benchmark.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "getting-started/migrate-and-benchmark.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "getting-started/migrate-and-benchmark.md",
@@ -4043,7 +4071,7 @@
   },
   {
    "source": "getting-started/migration-playbook.md",
-   "target": "repos/avd-assess.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "getting-started/migration-playbook.md",
@@ -4051,7 +4079,7 @@
   },
   {
    "source": "getting-started/migration-playbook.md",
-   "target": "repos/avd-current-state.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "getting-started/migration-playbook.md",
@@ -4062,12 +4090,12 @@
    "target": "getting-started/migrate-and-benchmark.md"
   },
   {
-   "source": "getting-started/migration-playbook.md",
-   "target": "repos/avd-landing-zone.md"
+   "source": "getting-started/multi-tenant-lab-bootstrap.md",
+   "target": "decisions/0019-multi-subscription-multi-tenant-lab-topology.md"
   },
   {
    "source": "getting-started/multi-tenant-lab-bootstrap.md",
-   "target": "decisions/0019-multi-subscription-multi-tenant-lab-topology.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "getting-started/multi-tenant-lab-bootstrap.md",
@@ -4075,19 +4103,11 @@
   },
   {
    "source": "getting-started/multi-tenant-lab-bootstrap.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "getting-started/multi-tenant-lab-bootstrap.md",
-   "target": "decisions/0016-terraform-as-enterprise-iac-option.md"
-  },
-  {
-   "source": "getting-started/multi-tenant-lab-bootstrap.md",
    "target": "concepts/sandbox-batches.md"
   },
   {
    "source": "getting-started/near-zero-security-validation.md",
-   "target": "repos/avd-assess.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "getting-started/near-zero-security-validation.md",
@@ -4111,7 +4131,7 @@
   },
   {
    "source": "getting-started/near-zero-security-validation.md",
-   "target": "repos/avd-current-state.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "getting-started/remediate-and-swarm.md",
@@ -4119,11 +4139,11 @@
   },
   {
    "source": "getting-started/remediate-and-swarm.md",
-   "target": "repos/avd-remediate.md"
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "getting-started/remediate-and-swarm.md",
-   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "getting-started/remediate-and-swarm.md",
@@ -4187,11 +4207,15 @@
   },
   {
    "source": "getting-started/standards-and-learning.md",
-   "target": "repos/avd-assess.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "getting-started/standards-and-learning.md",
    "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "getting-started/standards-and-learning.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "getting-started/workbench-adopter-onboarding.md",
@@ -4207,7 +4231,15 @@
   },
   {
    "source": "getting-started/workbench-adopter-onboarding.md",
-   "target": "repos/avd-swarm.md"
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "repos/avd-inspect.md"
+  },
+  {
+   "source": "getting-started/workbench-adopter-onboarding.md",
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "getting-started/workbench-adopter-onboarding.md",
@@ -4331,19 +4363,7 @@
   },
   {
    "source": "repos/avd-assess.md",
-   "target": "decisions/0049-organizational-second-brain-architecture.md"
-  },
-  {
-   "source": "repos/avd-assess.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
-   "source": "repos/avd-assess.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "repos/avd-assess.md",
-   "target": "repos/avd-second-brain.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "repos/avd-assess.md",
@@ -4363,35 +4383,11 @@
   },
   {
    "source": "repos/avd-benchmark.md",
-   "target": "repos/avd-assess.md"
+   "target": "decisions/0083-sequential-sandbox-queue-batch-runner.md"
   },
   {
    "source": "repos/avd-benchmark.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
-   "source": "repos/avd-benchmark.md",
-   "target": "repos/avd-remediate.md"
-  },
-  {
-   "source": "repos/avd-benchmark.md",
-   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
-  },
-  {
-   "source": "repos/avd-benchmark.md",
-   "target": "repos/avd-second-brain.md"
-  },
-  {
-   "source": "repos/avd-benchmark.md",
-   "target": "decisions/0041-platform-agnostic-dual-ended-benchmark.md"
-  },
-  {
-   "source": "repos/avd-benchmark.md",
-   "target": "decisions/0052-prioritize-avd-benchmark-and-align-with-federalavd.md"
-  },
-  {
-   "source": "repos/avd-benchmark.md",
-   "target": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "repos/avd-benchmark.md",
@@ -4407,31 +4403,15 @@
   },
   {
    "source": "repos/avd-current-state.md",
-   "target": "decisions/0036-relax-vendor-and-greenfield-stance-for-research.md"
-  },
-  {
-   "source": "repos/avd-current-state.md",
-   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
-  },
-  {
-   "source": "repos/avd-current-state.md",
-   "target": "decisions/0051-federalavd-alignment-chaining-and-universal-documentation.md"
-  },
-  {
-   "source": "repos/avd-current-state.md",
-   "target": "repos/avd-second-brain.md"
-  },
-  {
-   "source": "repos/avd-current-state.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "repos/avd-current-state.md",
-   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "repos/avd-hcl.md",
    "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "repos/avd-hcl.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "repos/avd-hcl.md",
@@ -4439,19 +4419,15 @@
   },
   {
    "source": "repos/avd-hcl.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "repos/avd-hcl.md",
    "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
   },
   {
    "source": "repos/avd-hcl.md",
-   "target": "repos/avd-current-state.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "repos/avd-hcl.md",
-   "target": "repos/avd-assess.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "repos/avd-inspect.md",
@@ -4483,43 +4459,11 @@
   },
   {
    "source": "repos/avd-landing-zone.md",
-   "target": "decisions/0003-the-family-ends-at-its-contracts.md"
-  },
-  {
-   "source": "repos/avd-landing-zone.md",
-   "target": "decisions/0012-desktop-devops-for-avd-win365-and-intune.md"
-  },
-  {
-   "source": "repos/avd-landing-zone.md",
-   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
-  },
-  {
-   "source": "repos/avd-landing-zone.md",
-   "target": "decisions/0040-serverless-avd-alz-alert-paging.md"
-  },
-  {
-   "source": "repos/avd-landing-zone.md",
-   "target": "decisions/0013-azure-us-government-and-gcc-high-support.md"
-  },
-  {
-   "source": "repos/avd-landing-zone.md",
-   "target": "decisions/0072-enhance-avd-design-engine-front-door.md"
-  },
-  {
-   "source": "repos/avd-landing-zone.md",
-   "target": "decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md"
-  },
-  {
-   "source": "repos/avd-landing-zone.md",
-   "target": "repos/avd-assess.md"
-  },
-  {
-   "source": "repos/avd-landing-zone.md",
    "target": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md"
   },
   {
    "source": "repos/avd-landing-zone.md",
-   "target": "repos/avd-current-state.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "repos/avd-landing-zone.md",
@@ -4528,10 +4472,6 @@
   {
    "source": "repos/avd-landing-zone.md",
    "target": "decisions/0050-brownfield-hooks-and-entra-joined-hybrid-identity-boundary.md"
-  },
-  {
-   "source": "repos/avd-landing-zone.md",
-   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
   },
   {
    "source": "repos/avd-landing-zone.md",
@@ -4547,19 +4487,15 @@
   },
   {
    "source": "repos/avd-linecheck.md",
-   "target": "decisions/0080-adopter-azure-github-only-boundary.md"
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "repos/avd-linecheck.md",
-   "target": "repos/avd-landing-zone.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "repos/avd-linecheck.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
-   "source": "repos/avd-linecheck.md",
-   "target": "repos/avd-assess.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "repos/avd-remediate.md",
@@ -4567,43 +4503,23 @@
   },
   {
    "source": "repos/avd-remediate.md",
-   "target": "repos/avd-swarm.md"
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "repos/avd-remediate.md",
-   "target": "repos/avd-current-state.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "repos/avd-remediate.md",
-   "target": "repos/avd-assess.md"
-  },
-  {
-   "source": "repos/avd-remediate.md",
-   "target": "repos/avd-second-brain.md"
-  },
-  {
-   "source": "repos/avd-remediate.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
-  },
-  {
-   "source": "repos/avd-remediate.md",
-   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
-  },
-  {
-   "source": "repos/avd-remediate.md",
-   "target": "repos/avd-landing-zone.md"
-  },
-  {
-   "source": "repos/avd-remediate.md",
-   "target": "decisions/0025-unify-remediate-and-swarm-assistants.md"
-  },
-  {
-   "source": "repos/avd-second-brain.md",
-   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "repos/avd-second-brain.md",
    "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "repos/avd-second-brain.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "repos/avd-second-brain.md",
@@ -4611,23 +4527,11 @@
   },
   {
    "source": "repos/avd-second-brain.md",
-   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+   "target": "repos/avd-toolkit.md"
   },
   {
    "source": "repos/avd-second-brain.md",
-   "target": "decisions/0049-organizational-second-brain-architecture.md"
-  },
-  {
-   "source": "repos/avd-second-brain.md",
-   "target": "repos/avd-swarm.md"
-  },
-  {
-   "source": "repos/avd-second-brain.md",
-   "target": "repos/avd-current-state.md"
-  },
-  {
-   "source": "repos/avd-second-brain.md",
-   "target": "repos/avd-landing-zone.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "repos/avd-swarm.md",
@@ -4639,35 +4543,7 @@
   },
   {
    "source": "repos/avd-swarm.md",
-   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
-  },
-  {
-   "source": "repos/avd-swarm.md",
-   "target": "repos/avd-second-brain.md"
-  },
-  {
-   "source": "repos/avd-swarm.md",
-   "target": "decisions/0012-desktop-devops-for-avd-win365-and-intune.md"
-  },
-  {
-   "source": "repos/avd-swarm.md",
-   "target": "repos/avd-remediate.md"
-  },
-  {
-   "source": "repos/avd-swarm.md",
-   "target": "decisions/0025-unify-remediate-and-swarm-assistants.md"
-  },
-  {
-   "source": "repos/avd-swarm.md",
-   "target": "decisions/0073-adaptive-avd-assistant-and-rename.md"
-  },
-  {
-   "source": "repos/avd-swarm.md",
-   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
-  },
-  {
-   "source": "repos/avd-swarm.md",
-   "target": "decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.md"
+   "target": "repos/avd-inspect.md"
   },
   {
    "source": "repos/avd-toolkit.md",
@@ -4707,6 +4583,18 @@
   },
   {
    "source": "roadmap/README.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
+   "source": "roadmap/README.md",
+   "target": "repos/avd-inspect.md"
+  },
+  {
+   "source": "roadmap/README.md",
+   "target": "repos/avd-toolkit.md"
+  },
+  {
+   "source": "roadmap/README.md",
    "target": "repos/avd-current-state.md"
   },
   {
@@ -4719,6 +4607,14 @@
   },
   {
    "source": "roadmap/README.md",
+   "target": "repos/avd-landing-zone.md"
+  },
+  {
+   "source": "roadmap/README.md",
+   "target": "repos/avd-swarm.md"
+  },
+  {
+   "source": "roadmap/README.md",
    "target": "repos/avd-remediate.md"
   },
   {
@@ -4728,14 +4624,6 @@
   {
    "source": "roadmap/README.md",
    "target": "repos/avd-second-brain.md"
-  },
-  {
-   "source": "roadmap/README.md",
-   "target": "repos/avd-swarm.md"
-  },
-  {
-   "source": "roadmap/README.md",
-   "target": "repos/avd-landing-zone.md"
   },
   {
    "source": "roadmap/README.md",

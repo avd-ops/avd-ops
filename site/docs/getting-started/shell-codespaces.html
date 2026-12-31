@@ -29,7 +29,7 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="../../index.html">Get started</a><a href="../../architecture.html">Architecture</a><a href="../../blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">12</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Remediate and check<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-remediate.html">avd-remediate</a><a href="../../family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">3</span></summary><div class="side-links"><a href="../../family/avd-toolkit.html">avd-toolkit</a><a href="../../family/avd-swarm.html">avd-swarm</a><a href="../../family/avd-second-brain.html">avd-second-brain</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-hcl.html">avd-hcl</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">3 active</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Active repositories<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-toolkit.html">avd-toolkit</a></div></details><details class="side-group"><summary class="group">Archived stubs (ADR 0084)<span class="side-count">9</span></summary><div class="side-links"><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-hcl.html">avd-hcl</a><a href="../../family/avd-swarm.html">avd-swarm</a><a href="../../family/avd-second-brain.html">avd-second-brain</a><a href="../../family/avd-remediate.html">avd-remediate</a><a href="../../family/avd-linecheck.html">avd-linecheck</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="../../security.html">Security review</a><a href="../../standards/index.html">Standards library</a><a href="../../docs/decisions/index.html">Decisions</a><a href="../../roadmap.html">Roadmap</a><a href="../../docs/roadmap.html">Docs roadmap</a><a href="../../research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="../../docs/concepts.html">First principles</a><a href="../../design/index.html">Design system</a><a href="../../docs/graph.html">Graph</a><a href="../../story.html">Story</a><a href="../../releases.html">Release notes</a><a href="../../metrics.html">Metrics</a><a href="../../credits.html">Credits</a><a href="../../legal.html">Legal notice</a><a href="../../privacy.html">Privacy</a></div></details>
 </nav>
@@ -60,7 +60,7 @@ created on a repo, and it reads its setup from that repo.</p>
 and the Az sign-in, Graph sign-in, Pester and PSScriptAnalyzer modules, on a 2-core machine.
 Source: <a href="https://github.com/avd-ops/avd-ops/tree/main/templates/codespaces">templates/codespaces</a>.</li>
 <li><strong>Where:</strong> copy its <code>.devcontainer</code> folder to the root of a repo in your personal account, such as
-your fork of avd-landing-zone or your
+your fork of <code>avd-toolkit</code> or your
 <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/private-companion-repo.md">private companion repo</a>.</li>
 <li><strong>Why your own account:</strong> the free allowance belongs to personal accounts. Organization plans
 don&#39;t include one, so a codespace on an organization&#39;s repo can bill that organization or you.</li>
@@ -96,7 +96,8 @@ first build takes a few minutes.</p>
 <ul>
 <li><strong>Clone the AVD repos into <code>/workspaces</code>.</strong> Files there survive a rebuild; anything else outside
 <code>/workspaces</code> doesn&#39;t. For example,
-<code>git clone https://github.com/avd-ops/avd-landing-zone.git /workspaces/avd-landing-zone</code>.</li>
+<code>git clone https://github.com/avd-ops/avd-toolkit.git /workspaces/avd-toolkit</code> and
+<code>git clone https://github.com/avd-ops/avd-inspect.git /workspaces/avd-inspect</code>.</li>
 <li><strong>Sign in with a device code:</strong> <code>Connect-AzAccount -UseDeviceAuthentication</code> for the PowerShell
 scripts and <code>az login --use-device-code</code> for the CLI. Unlike Cloud Shell, a codespace isn&#39;t signed
 in to Azure for you.</li>
@@ -134,7 +135,7 @@ history, are there when you start it again
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="../../credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse all 12 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse active repos (3)</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="../../legal.html">Legal notice &amp; trademarks</a><a href="../../privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

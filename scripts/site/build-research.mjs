@@ -1,6 +1,6 @@
 // Builds site/research.html (https://avd-ops.dev/research.html) from site/data/issues.json, repos.json and
 // submissions/routing.json (docs/submissions-spec.md section 5.3a).
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-research.mjs           # write site/research.html
 //   node scripts/site/build-research.mjs --check   # fail if site/research.html is out of date (CI)
@@ -72,7 +72,8 @@ export function buildResearchHtml(reposDoc, roadmapDoc, issuesDoc, routingDoc) {
 </article>`;
   }).join('\n');
 
-  const repoLinks = reposDoc.repos.map((r) => `<li><a href="https://github.com/${esc(r.repo)}/issues?q=is%3Aopen+label%3Aresearch-request+label%3Aaccepted">${esc(r.name)} open research requests</a></li>`).join('\n');
+  const activeRepos = (reposDoc.repos || []).filter((r) => r.maturity !== 'parked');
+  const repoLinks = activeRepos.map((r) => `<li><a href="https://github.com/${esc(r.repo)}/issues?q=is%3Aopen+label%3Aresearch-request+label%3Aaccepted">${esc(r.name)} open research requests</a></li>`).join('\n');
 
   const content = `<p class="eyebrow">Research projects</p>
 <h1>Open questions we need sources, measurements or runs to answer.</h1>

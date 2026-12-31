@@ -1,6 +1,6 @@
 // Builds site/releases.html (https://avd-ops.dev/releases.html) and site/releases-feed.xml
 // from repos.json and site/data/releases.json.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-releases.mjs           # write site/releases.html and site/releases-feed.xml
 //   node scripts/site/build-releases.mjs --check   # fail if either file is out of date (CI)
@@ -55,8 +55,11 @@ export function buildReleasesHtml(reposDoc, releasesDoc, platformDoc = null) {
 </section>`
     : '';
 
-  const releasedReposCount = latestByRepo.size;
-  const coverageCards = repos.map((repo) => {
+  const activeRepos = repos.filter((r) => r.maturity !== 'parked');
+  const archivedRepos = repos.filter((r) => r.maturity === 'parked');
+  const activeNames = new Set(activeRepos.map((r) => r.name));
+  const releasedActiveCount = activeRepos.filter((r) => latestByRepo.has(r.name)).length;
+  const renderCoverageCard = (repo) => {
     const latest = latestByRepo.get(repo.name);
     const guide = repoGuideHref(repo.name);
     const statusHtml = latest
@@ -67,10 +70,19 @@ export function buildReleasesHtml(reposDoc, releasesDoc, platformDoc = null) {
 <p>${statusHtml}</p>
 <p class="rm-links"><a href="https://github.com/${esc(repo.repo)}/releases">GitHub Releases</a> &middot; <a href="https://github.com/${esc(repo.repo)}/blob/${esc(repo.branch || 'main')}/CHANGELOG.md">Changelog</a></p>
 </article>`;
-  }).join('\n');
+  };
+  const coverageCards = activeRepos.map(renderCoverageCard).join('\n');
+  const archivedCoverageHtml = archivedRepos.length
+    ? `<details class="rm-parked"><summary>Archived stubs (${archivedRepos.length} &mdash; ADR 0084)</summary>
+<p class="rm-meta">Historical tags remain read-only; active development lives in <code>avd-ops</code>, <code>avd-inspect</code>, and <code>avd-toolkit</code>.</p>
+<div class="rm-repo-grid">
+${archivedRepos.map(renderCoverageCard).join('\n')}
+</div>
+</details>`
+    : '';
 
   const releaseLayers = [...new Set(releases.map((r) => r.layer))].sort();
-  const releaseRepos = [...new Set(releases.map((r) => r.repo))].sort();
+  const releaseRepos = [...new Set(releases.filter((r) => activeNames.has(r.repo)).map((r) => r.repo))].sort();
   const layerLabels = new Map(LAYERS.map(([id, label]) => [id, label]));
   layerLabels.set('front-door', 'Front door');
 
@@ -122,15 +134,16 @@ ${assetsHtml}
 
   const bodyHtml = `<p class="eyebrow">Release notes</p>
 <h1>Published releases across avd-ops.</h1>
-<p class="lede">Versioned releases, provenance-attested bundles, and changelogs across the ${repos.length} public repositories in the avd-ops platform. ${releasedReposCount} of ${repos.length} repositories currently have published GitHub Releases.</p>
+<p class="lede">Versioned releases, provenance-attested bundles, and changelogs across the ${activeRepos.length} active repositories in the avd-ops platform (${archivedRepos.length} archived stubs per ADR 0084). ${releasedActiveCount} of ${activeRepos.length} active repositories currently have published GitHub Releases.</p>
 <p class="actions"><a class="chip" href="releases-feed.xml">Atom feed (releases-feed.xml)</a> <a class="chip" href="docs/decisions/0029-platform-release-standard.html">Platform release standard (ADR 0029)</a></p>
 ${platformHtml}
 <section aria-labelledby="release-coverage-heading">
 <h2 id="release-coverage-heading">Platform release coverage</h2>
-<p class="rm-meta">Latest published release per repository from <code>repos.json</code> (snapshot as of ${esc(releasesDoc.fetchedAt || 'unknown')}).</p>
+<p class="rm-meta">Latest published release per active repository from <code>repos.json</code> (snapshot as of ${esc(releasesDoc.fetchedAt || 'unknown')}).</p>
 <div class="rm-repo-grid">
 ${coverageCards}
 </div>
+${archivedCoverageHtml}
 </section>
 <section aria-labelledby="release-notes-heading">
 <h2 id="release-notes-heading">All releases (${releases.length})</h2>

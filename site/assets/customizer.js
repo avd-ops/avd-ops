@@ -2,7 +2,7 @@
    Live-previews palette presets, custom colors, typography pairings, and brand slot overrides across the page,
    computes WCAG AA contrast warnings, and exports adopter-theme.css + drop-in instructions.
    Makes zero external requests and uploads nothing.
-   Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. */
+   Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. */
 import {
   PALETTE_PRESETS,
   FONT_PRESETS,

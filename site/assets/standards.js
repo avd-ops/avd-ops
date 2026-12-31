@@ -1,7 +1,7 @@
 /* avd-ops AVD Reference Atlas browser controller (site/standards/index.html).
    Fetches library.json + map.json in parallel, builds the pure atlas index, and drives instant search,
    facet filtering, task-card routing, safe DOM result rendering, and table row filtering.
-   Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. */
+   Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. */
 import { buildAtlasIndex, filterAtlas, buildIssueUrl } from './standards-core.js';
 
 const PAGE_LIMIT = 60;

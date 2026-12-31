@@ -18,14 +18,15 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 | `/.well-known/ai-catalog.json` (alias `/.well-known/ard.json`) | ARD v0.9 capability manifest (`application/ai-catalog+json`) |
 | `/.well-known/workbench-deploy-manifest.json` | Tier 0 Trust Zone A/B deploy, redirect, and CSP manifest (`src/agent.mjs`) |
 | `/assets/*` | `https://avd-ops.dev/assets/*` |
-| `/workbench/*` | `https://avd-ops.github.io/avd-swarm/*` (Zone B CSP Level 3 on core shell; Zone A `DEPLOY_CSP` on `/workbench/{deploy,assess,status}/*`) |
-| `/interrogate/*` | `https://avd-ops.github.io/avd-current-state/interrogate/*` (`INTERROGATE_CSP`) |
-| `/benchmark/*` | `https://avd-ops.github.io/avd-benchmark/portal/*` |
+| `/deploy/*` | `https://avd-ops.dev/deploy/*` (Zone A `DEPLOY_CSP`) |
+| `/assess/*` | `https://avd-ops.github.io/avd-inspect/portal/*` (Zone A `DEPLOY_CSP`) |
+| `/status/*` | `https://avd-ops.github.io/avd-inspect/status/*` (Zone A `DEPLOY_CSP`) |
+| `/interrogate/*` | `https://avd-ops.github.io/avd-inspect/interrogate/*` (`INTERROGATE_CSP`) |
+| `/benchmark/*` | `https://avd-ops.github.io/avd-toolkit/benchmark/*` (`BENCHMARK_CSP`) |
 | `/linecheck/*` | `https://avd-ops.dev/linecheck/*` |
-| `/assistant/*` | Permanent `301` redirect to `/workbench/*` |
-| `/deploy/*` | Permanent `301` redirect to `/workbench/deploy/*` (Zone A `DEPLOY_CSP` preserved) |
-| `/assess/*` | Permanent `301` redirect to `/workbench/assess/*` (Zone A `DEPLOY_CSP` preserved) |
-| `/status/*` | Permanent `301` redirect to `/workbench/status/*` (Zone A `DEPLOY_CSP` preserved) |
+| `https://workbench.avd-ops.app/*` | `https://avd-ops.github.io/avd-toolkit/workbench/*` (Zone B `WORKBENCH_CSP` Level 3; `/deploy/*`, `/assess/*`, `/status/*` 301-redirect to `https://avd-ops.app/...` with Zone A `DEPLOY_CSP`) |
+| `/workbench/*` | Permanent `301` redirect to `https://workbench.avd-ops.app/*` (`/workbench/{deploy,assess,status}/*` redirect `301` to `/{deploy,assess,status}/*` with Zone A `DEPLOY_CSP` preserved) |
+| `/assistant/*` | Permanent `301` redirect to `https://workbench.avd-ops.app/*` |
 | `/privacy`, `/privacy/`, `/privacy.html` | Permanent `301` redirect to `https://avd-ops.dev/privacy.html` |
 | `/legal`, `/legal/`, `/legal.html` | Permanent `301` redirect to `https://avd-ops.dev/legal.html` |
 | `/migrate/*` | Redirects to Decision `0034` (`https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html`) |

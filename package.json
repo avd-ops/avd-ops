@@ -1,7 +1,7 @@
 {
   "name": "avd-ops",
   "private": true,
-  "description": "avd-ops.dev: the front door for the AVD repos. Personal project, not for production, as is.",
+  "description": "avd-ops.dev: the front door for the avd-ops repositories. Community research project, not for production, as is.",
   "license": "MIT",
   "type": "module",
   "scripts": {

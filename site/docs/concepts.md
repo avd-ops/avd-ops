@@ -11,53 +11,52 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/concepts/REA
 
 A handful of ideas run through every repo. Each screen here is the short version, with a link to the full one.
 
-## Three questions, three repos, and a layer on top
+## Three questions, three active repos, and a toolkit monorepo
 
-Three repos measure and define any estate; Azure/FederalAVD deploys greenfield; memory and human-gated automation sit on top.
+Three active public repositories (`avd-ops`, `avd-inspect`, `avd-toolkit`) keep read-only discovery isolated from standards, deployment orchestration, benchmarking, and governed automation ([ADR 0084](decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
 
 | Question | Repo | Role |
 |---|---|---|
-| How it's built and changed from here | [Azure/FederalAVD](https://github.com/Azure/FederalAVD) & [avd-landing-zone](repos/avd-landing-zone.md) | Default upstream greenfield Bicep deployer, plus maintenance-mode lab harness and optional non-Azure `planes/` overlays ([decision 0053](decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)) |
-| What is there now | [avd-current-state](repos/avd-current-state.md) | Any-estate read-only collector and validator |
-| What it should be, and why | [avd-assess](repos/avd-assess.md) | The map and the dictionary |
+| How it's built and changed from here | [Azure/FederalAVD](https://github.com/Azure/FederalAVD) & [avd-toolkit (`deploy/`)](repos/avd-toolkit.md) | Default upstream greenfield Bicep deployer, plus `Azure/missionlz` and non-Azure `planes/` overlays ([decision 0078](decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md)) |
+| What is there now | [avd-inspect](repos/avd-inspect.md) | Isolated read-only collector, validator, and `/interrogate/` portal |
+| What it should be, and why | [avd-toolkit (`standards/`)](repos/avd-toolkit.md) | The map, citation graph, and shared contracts |
 
 The roles are set in [family roles](https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md). For how pre/post-change scoring works, see the [C35 fitness and outcome contract](concepts/rsi-fitness-contract.md) and [ITSM and Change-Gate adapter specification](concepts/itsm-change-gate-adapter.md); note that [decision 0030](decisions/0030-bounded-rsi-loop.md) (`bounded-rsi-loop`) remains deprecated under [decision 0053](decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md).
 
 On top of those sits a Desktop DevOps intelligence and execution layer across AVD, Windows 365 and Intune ([decision 0012](decisions/0012-desktop-devops-for-avd-win365-and-intune.md)):
-[avd-second-brain](repos/avd-second-brain.md) is the why and memory over the desktop estate's whole life, and
-[avd-swarm](repos/avd-swarm.md) is the agentic operating layer that proposes GitHub-gated plans.
+`avd-ops/brain/` is the why and memory over the desktop estate's whole life, and
+`avd-toolkit/workbench/` is the agentic operating layer that proposes GitHub-gated plans.
 
-Dependencies point down, never up: avd-landing-zone and avd-current-state are a self-contained pair
-that keeps working with no second brain and no avd-swarm.
+Dependencies point down, never up: `avd-inspect` and `avd-toolkit/deploy/` keep working with no `avd-ops/brain/` and no `avd-toolkit/workbench/`.
 
 ## Contracts, not shared code
 
 The repos hand each other versioned, redacted files, never each other's code.
 
 The repos pass versioned, redacted files to each other instead of importing each other's code.
-Each format has a number (C6 knowledge, C11 current-state facts, C14 target state, C15 the fact
-register and so on) and one JSON Schema. avd-assess holds the foundation contracts (C11, C15 and
-the others the foundation reads), avd-second-brain holds the upper layers' own (C14 among them), and
+Each format has a number (`C6` knowledge, `C11` current-state facts, `C14` target state, `C15` the fact
+register and so on) and one JSON Schema. `avd-toolkit/standards/` holds the foundation contracts (`C11`, `C15` and
+the others `avd-inspect` reads), `avd-ops/brain/` holds the upper layers' own (`C14` among them), and
 repos that read a format keep a byte-identical copy pinned to a commit
-([brain decision 0021](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0021-foundation-contracts-live-in-avd-assess.md)). See avd-assess
-[contracts](https://github.com/avd-ops/avd-assess/blob/main/contracts/README.md) and avd-second-brain
-[contracts](https://github.com/avd-ops/avd-second-brain/blob/main/docs/contracts.md).
+([brain decision 0021](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/decisions/0021-foundation-contracts-live-in-avd-assess.md)). See `avd-toolkit/standards/`
+[contracts](https://github.com/avd-ops/avd-toolkit/blob/main/standards/contracts/README.md) and `avd-ops/brain/`
+[contracts](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/contracts.md).
 
 ## Architecture and network diagrams
 
 Reference and estate-specific diagrams export as SVG, Mermaid and Draw.io for design reviews and decision records.
 
-The architecture page publishes four reference diagrams: the five-control-plane logical and contract flow, the `10.100.0.0/22` virtual network and Private Link subnet layout, the end-to-end session and FSLogix traffic paths, and the Bicep module dependency graph. Both the [avd-landing-zone](repos/avd-landing-zone.md) deployment portal and the [avd-current-state](repos/avd-current-state.md) assessment portal also generate live diagrams from your configured `C14` target topology or collected `C11`/`C21` assessment state and export them as `.svg`, `.mmd` (Mermaid) and `.drawio` (Draw.io XML) with zero tenant identifiers.
+The architecture page publishes four reference diagrams: the five-control-plane logical and contract flow, the `10.100.0.0/22` virtual network and Private Link subnet layout, the end-to-end session and FSLogix traffic paths, and the Bicep module dependency graph. Both the [avd-ops.app/deploy/](https://avd-ops.app/deploy/) stepper and the [avd-inspect](repos/avd-inspect.md) assessment portal also generate live diagrams from your configured `C14` target topology or collected `C11`/`C21` assessment state and export them as `.svg`, `.mmd` (Mermaid) and `.drawio` (Draw.io XML) with zero tenant identifiers.
 
-## The brain thinks, the swarm acts
+## The brain thinks, the workbench acts
 
 The brain can't change anything. Every change is a plan a person approves, with one kill switch.
 
-avd-second-brain never holds a write credential. Every change to an estate is a plan that
-avd-swarm proposes, a person approves in a GitHub environment, and a governance gate checks against
+`avd-ops/brain/` never holds a write credential. Every change to an estate is a plan that
+`avd-toolkit/workbench/` proposes, a person approves in a GitHub environment, and a governance gate checks against
 live state. One layered kill switch stops it, and only the owner resets it. See
-[decision 0003](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0003-brain-thinks-swarm-acts.md)
-and [avd-swarm's governance](https://github.com/avd-ops/avd-swarm/blob/main/docs/governance.md).
+[decision 0003](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/decisions/0003-brain-thinks-swarm-acts.md)
+and [workbench governance](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/governance.md).
 
 ## Tenant data stays with the tenant
 
@@ -82,12 +81,12 @@ Teardown removes what a redeploy recreates and keeps the data. Logs and teardown
 store outside the deployment, kept by default (`-TeardownLogs Keep`), and deleting data with no
 checked copy elsewhere needs `-DiscardLastCopy`, which `-Force` never implies
 ([never delete the last copy](https://github.com/avd-ops/avd-ops/blob/main/docs/never-delete-the-last-copy.md),
-avd-second-brain [decision 0016](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0016-never-delete-the-last-copy.md)).
+[decision 0016](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/decisions/0016-never-delete-the-last-copy.md)).
 Anything that bills by time is removed, stopped or scheduled at the end of a run unless you opt in
 with `-KeepRunning <until>`, and recurring commitments such as licenses and Marketplace offers are
 recorded with their cancel windows, never bought by a script
 ([never leave the meter running](https://github.com/avd-ops/avd-ops/blob/main/docs/never-leave-the-meter-running.md),
-[decision 0017](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0017-never-leave-the-meter-running.md)).
+[decision 0017](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/decisions/0017-never-leave-the-meter-running.md)).
 Your own copies go to a separate
 [private companion repo](https://github.com/avd-ops/avd-ops/blob/main/docs/private-companion-repo.md).
 
@@ -108,21 +107,21 @@ Every change records what it taught, or says why there's nothing to record.
 
 Each repo records what a change taught in a knowledge base in the shared format, or says why
 there's nothing to record, and a pull request check asks for it. The format comes from the
-[2ndbrain](https://github.com/nickprignano/2ndbrain) template; the AVD lessons live in
-[avd-second-brain's knowledge base](https://github.com/avd-ops/avd-second-brain/tree/main/docs/knowledge).
+[2ndbrain](https://github.com/nickprignano/2ndbrain) template; the AVD operational KB lives in
+[avd-ops docs/knowledge/](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/README.md).
 These docs use the same format.
 
 ## Toolchain lanes
 
 Native-first Bicep and PowerShell for Azure; `avd-hcl` is retired read-only with no OpenTofu port planned.
 
-The core Azure repos use Bicep, PowerShell, and native Azure, Entra, and Microsoft 365 tooling only (with a scoped exception under [decision 0042](decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md) for the canonical [decision 0040](decisions/0040-serverless-avd-alz-alert-paging.md) Python Flex Consumption paging bundle inside `avd-landing-zone/planes/platform/`). Under accepted [decision 0053](decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (amending [decision 0042](decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)), [avd-hcl](repos/avd-hcl.md) is **retired read-only** with no OpenTofu port planned; existing modules and git history stay preserved, and HCL adopters should use upstream Azure Verified Modules or [Azure/FederalAVD](https://github.com/Azure/FederalAVD).
+The core Azure repos use Bicep, PowerShell, and native Azure, Entra, and Microsoft 365 tooling only (with a scoped exception under [decision 0042](decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md) for the canonical [decision 0040](decisions/0040-serverless-avd-alz-alert-paging.md) Python Flex Consumption paging bundle inside `avd-toolkit/deploy/planes/platform/`). Under accepted [decision 0053](decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (amending [decision 0042](decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md)), [avd-hcl](repos/avd-hcl.md) is **retired read-only** with no OpenTofu port planned; existing modules and git history stay preserved in `avd-archive`, and HCL adopters should use upstream Azure Verified Modules or [Azure/FederalAVD](https://github.com/Azure/FederalAVD).
 
 ## Time zones and time sync
 
 Windows time zone IDs govern Azure schedules, `fEnableTimeZoneRedirection` follows the user, and `W32Time` keeps clocks aligned.
 
-Intake (`intake.workingHours.timeZone`) uses IANA time zone names, while Azure scaling plans, auto-shutdown schedules, and `target-state` manifests use DST-aware Windows time zone IDs; `avd-landing-zone` refuses deployment on mismatch. Golden images and `avd-intune`'s multi-session baseline enable `fEnableTimeZoneRedirection = 1` so sessions reflect the client's local time zone, and `W32Time` stays protected from WDOT (`NT5DS` for AD-joined hosts, `VMICTimeProvider` or `NTP` for Entra-joined hosts). See [avd-assess](https://github.com/avd-ops/avd-assess/blob/main/dimensions.yaml) and [avd-second-brain's operations guide](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/operations/README.md).
+Intake (`intake.workingHours.timeZone`) uses IANA time zone names, while Azure scaling plans, auto-shutdown schedules, and `target-state` manifests use DST-aware Windows time zone IDs; `avd-toolkit/deploy/` refuses deployment on mismatch. Golden images and `deploy/planes/intune/`'s multi-session baseline enable `fEnableTimeZoneRedirection = 1` so sessions reflect the client's local time zone, and `W32Time` stays protected from WDOT (`NT5DS` for AD-joined hosts, `VMICTimeProvider` or `NTP` for Entra-joined hosts). See [avd-toolkit `standards/`](https://github.com/avd-ops/avd-toolkit/blob/main/standards/dimensions.yaml) and [operations guide](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/operations/README.md).
 
 ## Digital Twin
 
@@ -140,7 +139,7 @@ The [serverless AVD and ALZ alert paging specification](concepts/serverless-aler
 
 A starting-point attack-surface-reduction lens that complements baseline compliance checks and inspires single-file offline review bundles.
 
-Read [defensive minimalism and LASR](concepts/defensive-minimalism-lasr.md) for how Nextron Labs' Layered Attack Surface Reduction (LASR) maps onto three AVD attacker starting points, four high-leverage attack-surface gaps in [avd-assess](repos/avd-assess.md), and the offline security review bundle mode.
+Read [defensive minimalism and LASR](concepts/defensive-minimalism-lasr.md) for how Nextron Labs' Layered Attack Surface Reduction (LASR) maps onto three AVD attacker starting points, four high-leverage attack-surface gaps in `avd-toolkit/standards/`, and the offline security review bundle mode.
 
 ## DART agentic containment and recovery
 
@@ -158,13 +157,13 @@ Read [near-zero-cost controls for staff AI use in AVD](concepts/secure-staff-ai-
 
 A composable AVD clean-room architecture shipping ephemeral zero-idle desktops (Pattern B) in v1 alongside Patterns A and C on one Cold Foundation.
 
-Read the [near-zero JIT cyber recovery desktops specification](concepts/cyber-recovery-jit-desktops-spec.md) ([decision 0048](decisions/0048-near-zero-jit-cyber-recovery-desktops.md)) for the two isolation tiers, three-pattern compute contract, live-grounded cost/quota and separate-tenant licensing matrix, clean-room network/image plumbing, v1 Deployment Stack implementation design for `avd-landing-zone`, and five proving checks.
+Read the [near-zero JIT cyber recovery desktops specification](concepts/cyber-recovery-jit-desktops-spec.md) ([decision 0048](decisions/0048-near-zero-jit-cyber-recovery-desktops.md)) for the two isolation tiers, three-pattern compute contract, live-grounded cost/quota and separate-tenant licensing matrix, clean-room network/image plumbing, v1 Deployment Stack implementation design for `avd-toolkit/deploy/`, and five proving checks.
 
 ## Organizational second brain
 
 Plain-Git knowledge, deterministic routing, reasoning recipes, and offline checks for `avd-ops` and adopter `avd-private` vaults.
 
-Read [organizational second brain](concepts/organizational-second-brain.md) ([decision 0049](decisions/0049-organizational-second-brain-architecture.md)) for how the project applies Meta's four-pillar model across `avd-ops`, `avd-assess`, and `avd-private` — unparked under [decision 0053](decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) for thin-loop estate memory while reserving `C36` for the future estate RAID log.
+Read [organizational second brain](concepts/organizational-second-brain.md) ([decision 0049](decisions/0049-organizational-second-brain-architecture.md)) for how the project applies Meta's four-pillar model across `avd-ops`, `avd-toolkit/standards/`, and `avd-private` — unparked under [decision 0053](decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md) for thin-loop estate memory while reserving `C36` for the future estate RAID log.
 
 ## Near-Zero vs. E5 two-axis design
 

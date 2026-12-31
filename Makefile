@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 SHELL := /bin/sh
 
 SUB ?= <target-subscription>
@@ -10,6 +10,7 @@ ENV ?= dev
 PARAM ?= parameters/dev.bicepparam
 HOSTS ?= 1
 VM_SIZE ?= Standard_E4as_v5
+# Pinned component/repo refs synced from platform-release.json (avd-toolkit deploy/, avd-inspect, avd-toolkit standards/):
 LZ_REF ?= main
 CS_REF ?= main
 ASSESS_REF ?= main

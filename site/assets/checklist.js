@@ -2,7 +2,7 @@
    public API what each line's pull requests and settings look like. Check results and rate-limit state are kept
    in browser memory only. The owner's manual ticks are checkboxes kept in this browser (avd-ops-checklist-ticks).
    Nothing is sent anywhere but api.github.com, and no sign-in or cookies are used.
-   Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. */
+   Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. */
 import {
   API, validate, planRequests, budget, applyResult, nextCheckAt, itemPrStatus, itemSettingStatus,
   settingsFor, progress, lineDone, prKey, currentRate, readRate,

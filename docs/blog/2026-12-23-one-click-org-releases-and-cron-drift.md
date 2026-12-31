@@ -10,6 +10,8 @@ author: "Nick Prignano"
 assistedBy: ["Claude"]
 ---
 
+> **Update (December 31, 2026):** Under [ADR 0084](../docs/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html), `avd-ops` consolidated from six active repos to a three-active-repo core (`avd-ops`, `avd-inspect`, and `avd-toolkit` with per-component SemVer tags `standards/v*`, `deploy/v*`, `benchmark/v*`, `workbench/v*`), plus `avd-archive` and five archived stubs (`avd-assess`, `avd-benchmark`, `avd-current-state`, `avd-landing-zone`, `avd-swarm`). Release, attestation, and Azure OIDC workflows now live inside the owning code repos (`avd-inspect` and `avd-toolkit`). The 2026-12-23 narrative below is preserved untouched.
+
 Cutting releases across six active repositories had accumulated too much friction. Every time a bundle changed in `avd-assess`, a rolling preparation workflow pushed `chore/release-prepare` using the default `GITHUB_TOKEN`, leaving five required pull request checks sitting in `action_required` under `github-actions[bot]` waiting for a maintainer to click **Approve workflows to run**. After that came a merge, a local annotated tag push to clear the `Protect release tags (v*)` ruleset, waiting for releases to publish, updating `platform-release.json` and `Makefile`, and rebuilding `releases.html`.
 
 Today we replaced that ceremony with a single owner-gated `Cut Release` dispatcher in `avd-ops` and immediately ran it live to catch up December's monthly platform train. Along the way, real runs caught a subtle scheduling bug and four concrete edge cases that no mock test would have flagged.
@@ -49,4 +51,4 @@ Running the new dispatcher live against real repositories exposed four gaps imme
 
 By the end of the day, the 1-click dispatcher had published `avd-current-state v1.4.0`, `avd-assess v5.2.0` and `v5.3.0`, `avd-benchmark v0.2.0`, `avd-landing-zone v1.2.0`, `avd-swarm v0.2.0`, and `avd-ops platform-v2026.12.0` -- with `platform-release.json`, `Makefile`, and [avd-ops.dev/releases.html](https://avd-ops.dev/releases.html) updated automatically via pull request. Future releases now take one click with full CI verification and zero manual tag juggling.
 
-*Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.*
+*Community research project, not for production, provided as is; not affiliated with the author's employer or Microsoft.*

@@ -5,7 +5,7 @@
 //   - site/.well-known/agent-skills/<name>/SKILL.md (6 AVD-admin skills)
 //   - site/.well-known/agent-skills/index.json
 //   - site/.well-known/ai-catalog.json
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-agent-readiness.mjs           # write artifacts
 //   node scripts/site/build-agent-readiness.mjs --check   # fail if out of date (CI)
@@ -13,7 +13,6 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LAYERS } from './shell.mjs';
 import { DISCLAIMER, renderMarkdownNotice } from './disclaimer.mjs';
 import { DEFAULT_APP_ORIGIN, getSiteOrigins } from './origin.mjs';
 
@@ -108,14 +107,15 @@ function renderSitemapXml({ siteOrigin }) {
 
 function renderIndexMarkdown({ siteOrigin, appOrigin }) {
   const family = JSON.parse(readFileSync(join(root, 'repos.json'), 'utf8'));
-  const layerSections = LAYERS.map(([id, title, summary]) => {
-    const members = family.repos.filter((r) => r.layer === id);
-    const items = members.map((r) => {
-      const portal = r.portal ? ` | Demo: ${resolveAppUrl(r.portal, appOrigin)}` : '';
-      return `- [${r.name}](https://github.com/${r.repo}) (${r.maturity}) — ${r.role}${portal} | [Guide](${siteOrigin}/family/${r.name}.html)`;
-    }).join('\n');
-    return `### ${title}\n\n${summary}\n\n${items}`;
-  }).join('\n\n');
+  const activeList = family.repos.filter((r) => r.maturity !== 'parked').map((r) => {
+    const portal = r.portal ? ` | Demo: ${resolveAppUrl(r.portal, appOrigin)}` : '';
+    const guide = r.name === 'avd-ops' ? `${siteOrigin}/` : `${siteOrigin}/family/${r.name}.html`;
+    return `- [${r.name}](https://github.com/${r.repo}) (${r.maturity}) — ${r.role}${portal} | [Guide](${guide})`;
+  }).join('\n');
+  const archivedList = family.repos.filter((r) => r.maturity === 'parked').map((r) =>
+    `- [${r.name}](https://github.com/${r.repo}) (archived stub) — ${r.role} | [Guide](${siteOrigin}/family/${r.name}.html)`
+  ).join('\n');
+  const layerSections = `### Active repositories (3)\n\n${activeList}\n\n### Archived stubs (ADR 0084)\n\n${archivedList}`;
 
   return `---
 title: "avd-ops"

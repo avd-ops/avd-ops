@@ -2,7 +2,7 @@
 // Benchmark and Blog switcher and the notice, the side list and the footer, as HTML strings. build-docs.mjs wraps every
 // docs page in it, and apply-shell.mjs writes it into the hand-written pages between their shell markers, so
 // every page on avd-ops.dev has one navigation. Pure: it takes a page's place and returns markup.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,19 +42,30 @@ export const LAYERS = [
   ['build', 'Deployer overlays (maintenance)', 'Optional non-Azure control-plane overlays alongside Azure/FederalAVD or your existing IaC.'],
 ];
 const OFF_LIST = new Set(['front-door']);
-const members = (id) => family.repos.filter((r) => r.layer === id);
+const isActive = (r) => r.maturity !== 'parked';
+const activeRepos = family.repos.filter(isActive);
+const archivedRepos = family.repos.filter((r) => !isActive(r));
+const members = (id) => family.repos.filter((r) => r.layer === id).sort((a, b) => Number(!isActive(a)) - Number(!isActive(b)));
 const title = (id) => LAYERS.find(([x]) => x === id)[1];
-const count = (rs) => `${rs.length} ${rs.length === 1 ? 'repo' : 'repos'}`;
+const count = (rs) => {
+  const active = rs.filter(isActive).length;
+  const archived = rs.length - active;
+  if (active && archived) return `${active} active · ${archived} archived`;
+  if (active) return `${active} active`;
+  return `${archived} archived (in avd-toolkit)`;
+};
 for (const r of family.repos) {
   if (!OFF_LIST.has(r.layer) && !LAYERS.some(([id]) => id === r.layer)) throw new Error(`repos.json: ${r.name} has layer "${r.layer}"; use one of ${LAYERS.map(([id]) => id).join(', ')}`);
 }
 
-// The side list, the same on every page, in four tiers: the platform, the ecosystem by layer, governance and
-// standards, and the system itself. Each tier holds groups of [label, path]; a group without a title sits
+// The side list, the same on every page, in four tiers: the platform, the ecosystem (active repos vs archived stubs),
+// governance and standards, and the system itself. Each tier holds groups of [label, path]; a group without a title sits
 // straight under its tier. Paths are relative to site/.
+const activeNavRepos = activeRepos.filter((r) => !OFF_LIST.has(r.layer)).map((r) => [r.name, `family/${r.name}.html`]);
+const archivedNavRepos = archivedRepos.map((r) => [r.name, `family/${r.name}.html`]);
 export const GROUPS = [
   ['Overview', [[null, [['Get started', 'index.html'], ['Architecture', 'architecture.html'], ['Blog', 'blog/index.html']]]]],
-  ['Ecosystem', [[null, [['Repo guides', 'docs/repos/index.html']]], ...LAYERS.map(([id, title]) => [title, members(id).map((r) => [r.name, `family/${r.name}.html`])])]],
+  ['Ecosystem', [[null, [['Repo guides', 'docs/repos/index.html']]], ['Active repositories', activeNavRepos], ['Archived stubs (ADR 0084)', archivedNavRepos]]],
   ['Governance and standards', [[null, [['Security review', 'security.html'], ['Standards library', 'standards/index.html'], ['Decisions', 'docs/decisions/index.html'], ['Roadmap', 'roadmap.html'], ['Docs roadmap', 'docs/roadmap.html'], ['Research projects', 'research.html']]]]],
   ['System', [[null, [['First principles', 'docs/concepts.html'], ['Design system', 'design/index.html'], ['Graph', 'docs/graph.html'], ['Story', 'story.html'], ['Release notes', 'releases.html'], ['Metrics', 'metrics.html'], ['Credits', 'credits.html'], ['Legal notice', 'legal.html'], ['Privacy', 'privacy.html']]]]],
 ];
@@ -150,10 +161,11 @@ export function shellTop(up, current) {
   const links = (items) => items.map(([t, href]) => `<a href="${up}${href}"${mark(href, current)}>${t}</a>`).join('');
   const side = GROUPS.map(([tier, groups]) => {
     const total = groups.reduce((n, [, xs]) => n + xs.length, 0);
+    const tierCount = tier === 'Ecosystem' ? `${activeRepos.length} active` : total;
     const inner = groups.map(([g, items]) => (g
       ? `<details class="side-group"><summary class="group">${g}<span class="side-count">${items.length}</span></summary><div class="side-links">${links(items)}</div></details>`
       : links(items))).join('');
-    return `<details class="side-group tier-group"><summary class="tier">${tier}<span class="side-count">${total}</span></summary><div class="side-links">${inner}</div></details>`;
+    return `<details class="side-group tier-group"><summary class="tier">${tier}<span class="side-count">${tierCount}</span></summary><div class="side-links">${inner}</div></details>`;
   }).join('\n');
   return `${SKIP}
 <header class="bar"><div class="bar-in">${brand(`${up}index.html`, `${up}assets/brand/mark.svg`)}
@@ -170,7 +182,7 @@ export function shellFoot(_extra, up = '') {
   return `</div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="${up}credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="${up}docs/repos/index.html">Browse all ${family.repos.length} repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="${up}docs/repos/index.html">Browse active repos (${activeRepos.length})</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="${up}legal.html">Legal notice &amp; trademarks</a><a href="${up}privacy.html">Privacy</a></span>${CREDIT}</div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>`;

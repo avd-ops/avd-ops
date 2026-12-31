@@ -1,6 +1,6 @@
 // Standalone Adopter Theme Customizer (v4.0.0) page for https://avd-ops.app/customizer/.
 // Uses the shared avd-ops design system served via /assets/* (proxied from avd-ops.dev) so avd-ops.dev stays pure Brand v3.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 
 import { DISCLAIMER, renderNoticeHtml } from '../../../scripts/site/disclaimer.mjs';
 
@@ -87,7 +87,7 @@ ${renderNoticeHtml('https://avd-ops.dev/', { extraBullets: [DISCLAIMER.demoNote]
 <div class="cust-out">
 <div class="cust-actions">
 <span class="cust-copy"><button class="cust-btn ghost" type="button" data-copy-target="adopter-dropin-out">Copy 3-line drop-in</button><span class="cust-tip" role="status"></span></span>
-<span class="note">For <code>templates/page.html</code> and vendored portals (<code>avd-landing-zone</code>, <code>avd-current-state</code>). Load portals' <code>avd-ops-portal.css</code> before <code>avd-ops-shell.css</code>.</span>
+<span class="note">For <code>templates/page.html</code> and vendored portals (<code>avd-toolkit</code>, <code>avd-inspect</code>). Load portals' <code>avd-ops-portal.css</code> before <code>avd-ops-shell.css</code>.</span>
 </div>
 <textarea id="adopter-dropin-out" class="cust-code cust-code-sm" readonly aria-label="Drop-in HTML snippet"></textarea>
 </div>

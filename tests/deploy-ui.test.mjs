@@ -74,7 +74,8 @@ test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, CLI br
   for (const phrase of [DISCLAIMER.summaryLong, DISCLAIMER.affiliation, DISCLAIMER.labOnly, DISCLAIMER.warranty, DISCLAIMER.contribute]) {
     assert.ok(html.includes(phrase), `site/deploy/index.html is missing ${phrase}`);
   }
-  assert.match(html, /https:\/\/avd-ops\.github\.io\/avd-landing-zone\/portal\//);
+  assert.match(html, /https:\/\/github\.com\/avd-ops\/avd-toolkit\/tree\/main\/deploy/);
+  assert.doesNotMatch(html, /avd-ops\.github\.io\/avd-landing-zone\/portal/);
   assert.match(html, /id="public-host-banner"/);
 
   for (let i = 0; i <= 7; i++) {
@@ -460,7 +461,13 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
   ]) {
     vm.runInContext(read(rel), context, { filename: rel });
   }
-  await new Promise((r) => setTimeout(r, 25));
+  for (let i = 0; i < 200; i++) {
+    const cfgErr = elements.get('caf-config-error').textContent || '';
+    const costErr = (elements.get('cost-error') && elements.get('cost-error').textContent) || '';
+    const priced = (elements.get('cost-priced') && elements.get('cost-priced').textContent) || '';
+    if (priced !== '' && !/verification pending/i.test(cfgErr) && !/verification pending/i.test(costErr)) break;
+    await new Promise((r) => setTimeout(r, 10));
+  }
 
   const SUB = '11111111-1111-1111-1111-111111111111';
   const RO_SUB = '44444444-4444-4444-4444-444444444444';
@@ -609,7 +616,13 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
     assert.equal(elements.get(cmdId).textContent, '', `pagehide did not wipe #${cmdId}`);
   }
   for (const fn of (winListeners.get('pageshow') || [])) fn({ type: 'pageshow', persisted: true });
-  await new Promise((r) => setTimeout(r, 25));
+  for (let i = 0; i < 200; i++) {
+    const cfgErr = elements.get('caf-config-error').textContent || '';
+    const costErr = (elements.get('cost-error') && elements.get('cost-error').textContent) || '';
+    const priced = (elements.get('cost-priced') && elements.get('cost-priced').textContent) || '';
+    if (priced !== '' && !/verification pending/i.test(cfgErr) && !/verification pending/i.test(costErr)) break;
+    await new Promise((r) => setTimeout(r, 10));
+  }
   assert.equal(elements.get('cfg-sub').value, '');
   assert.equal(elements.get('cfg-caf-workload').value, '');
   assert.equal(elements.get('cfg-host-placement').value, 'azure');
@@ -731,7 +744,13 @@ test('deploy-page.js C37 import, inline auditRetentionDays error resilience, pub
   await elements.get('workload-plan-apply').dispatchEvent({ type: 'click' });
   assert.equal(elements.get('cfg-vmsize').value, prevVmSize);
   for (const fn of (winListeners.get('pageshow') || [])) fn({ type: 'pageshow', persisted: true });
-  await new Promise((r) => setTimeout(r, 25));
+  for (let i = 0; i < 200; i++) {
+    const cfgErr = elements.get('caf-config-error').textContent || '';
+    const costErr = (elements.get('cost-error') && elements.get('cost-error').textContent) || '';
+    const priced = (elements.get('cost-priced') && elements.get('cost-priced').textContent) || '';
+    if (priced !== '' && !/verification pending/i.test(cfgErr) && !/verification pending/i.test(costErr)) break;
+    await new Promise((r) => setTimeout(r, 10));
+  }
   assert.equal(elements.get('workload-plan-preview').classList.contains('hidden'), true);
 
   // Wave 2 PR #532 UI regressions: centralus regional-slice-only SKU succeeds on first import,
@@ -1076,7 +1095,13 @@ test('deploy-page.js PR #532 round 3 regressions: stale snapshot fails closed in
     ]) {
       vm.runInContext(read(rel), context, { filename: rel });
     }
-    await new Promise((r) => setTimeout(r, 40));
+    for (let i = 0; i < 200; i++) {
+      const cfgErr = elements.get('caf-config-error').textContent || '';
+      const costErr = (elements.get('cost-error') && elements.get('cost-error').textContent) || '';
+      const priced = (elements.get('cost-priced') && elements.get('cost-priced').textContent) || '';
+      if (priced !== '' && !/verification pending/i.test(cfgErr) && !/verification pending/i.test(costErr)) break;
+      await new Promise((r) => setTimeout(r, 10));
+    }
     return { elements, getLastDownloaded: () => lastDownloaded };
   };
 

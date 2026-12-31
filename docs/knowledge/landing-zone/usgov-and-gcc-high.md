@@ -3,7 +3,7 @@ title: "Azure US Government and GCC High"
 summary: "Sovereign cloud endpoints, Private DNS zones, ITAR/CUI redirection defaults, workload placement, and CI verification for Azure US Government and Microsoft 365 GCC High"
 topic: landing-zone
 status: verified
-last_reviewed: 2026-12-29
+last_reviewed: 2026-12-31
 sources:
   - https://learn.microsoft.com/azure/virtual-desktop/overview-gov
   - https://learn.microsoft.com/azure/virtual-desktop/Compare-us-gov-commercial
@@ -20,11 +20,11 @@ sources:
 
 # Azure US Government and GCC High
 
-How the five control planes ([avd-entra](https://github.com/avd-ops/avd-entra), [avd-intune](https://github.com/avd-ops/avd-intune), [avd-m365](https://github.com/avd-ops/avd-m365), [avd-azure](https://github.com/avd-ops/avd-azure), and [avd-power-platform](https://github.com/avd-ops/avd-power-platform)), the orchestrator ([avd-landing-zone](https://github.com/avd-ops/avd-landing-zone)), the collector and assessment engine ([avd-current-state](https://github.com/avd-ops/avd-current-state)), and the browser linecheck ([avd-linecheck](https://github.com/avd-ops/avd-linecheck)) support **Azure US Government (`AzureUSGovernment`)** paired with **Microsoft 365 GCC High** (`cloud = 'usgov'`) and **ITAR / CUI** (`complianceProfile = 'itar-cui'`) estates ([avd-ops decision 0013](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0013-azure-us-government-and-gcc-high-support.md)).
+How the deployment front door and `planes/` overlays ([avd-toolkit `deploy/`](../repos/avd-toolkit.md)), the standalone collector and assessment engine ([avd-inspect](../repos/avd-inspect.md)), and the browser linecheck (`avd-ops` `site/linecheck/`) support **Azure US Government (`AzureUSGovernment`)** paired with **Microsoft 365 GCC High** (`cloud = 'usgov'`) and **ITAR / CUI** (`complianceProfile = 'itar-cui'`) estates ([avd-ops decision 0013](../decisions/0013-azure-us-government-and-gcc-high-support.md)).
 
 ## Cloud environment contract (`C26: avd-cloud-environments/v1`)
 
-All cloud-specific endpoints, DNS suffixes, Private Link zone names, allowed regions (`usgovvirginia`, `usgovarizona`, `usgovtexas`), and capability flags are defined once in [avd-assess `contracts/cloud-environments.json`](https://github.com/avd-ops/avd-assess/blob/main/contracts/cloud-environments.json) (`contracts/schemas/cloud-environments.schema.json`) and vendored across the family:
+All cloud-specific endpoints, DNS suffixes, Private Link zone names, allowed regions (`usgovvirginia`, `usgovarizona`, `usgovtexas`), and capability flags are defined once in [avd-toolkit `standards/contracts/cloud-environments.json`](https://github.com/avd-ops/avd-toolkit/blob/main/standards/contracts/cloud-environments.json) (`standards/contracts/schemas/cloud-environments.schema.json`) and vendored across the family:
 
 | Surface | Commercial (`commercial`) | US Government / GCC High (`usgov`) |
 |---|---|---|
@@ -40,10 +40,10 @@ All cloud-specific endpoints, DNS suffixes, Private Link zone names, allowed reg
 
 ## Desktop DevOps workload placement and sizing rules in `usgov`
 
-When evaluating or designing an estate with `cloud == "usgov"` (`C14`, `C18`, `C21`, and [decision 0027](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0027-desktop-devops-across-avd-win365-and-intune.md)), placement and cost rules respect the sovereign capability flags in `C26`:
+When evaluating or designing an estate with `cloud == "usgov"` (`C14`, `C18`, `C21`, and [decision 0027](https://github.com/avd-ops/avd-ops/blob/main/brain/docs/decisions/0027-desktop-devops-across-avd-win365-and-intune.md)), placement and cost rules respect the sovereign capability flags in `C26`:
 
-- **Windows 365 Government supports Microsoft Hosted Network (`win365MicrosoftHostedNetwork: true`, `win365RequiresAnc: false`).** Provisioning policies in `usgov` may use Microsoft Hosted Network or attach an optional passing `onPremisesConnectionId` (`win365AzureNetworkConnection: true`, Entra hybrid join or Entra join over an ANC VNet subnet in `usgovvirginia` or `usgovarizona`; note public Learn Windows 365 Government network docs mirror Commercial phrasing without explicitly confirming or denying MHN in GCC/GCCH, so `avd-ops` tracks the authoritative `avd-assess` `C26` contract).
-- **Windows 365 Frontline Dedicated is enabled in `C26` (`win365Frontline: true`), while Frontline Shared is Global Cloud only (`win365FrontlineShared: false`).** Both `avd-landing-zone` and the `avd-ops` sizing/cost engine fail closed when `win365FrontlineShared` is `false`, `"unknown"`, or missing. Where Frontline licensing or Cloud PC allocations are unavailable or excluded by customer policy in `usgov`, shift and part-time multi-user personas fall back to **AVD Pooled multi-session** host pools with autoscale.
+- **Windows 365 Government supports Microsoft Hosted Network (`win365MicrosoftHostedNetwork: true`, `win365RequiresAnc: false`).** Provisioning policies in `usgov` may use Microsoft Hosted Network or attach an optional passing `onPremisesConnectionId` (`win365AzureNetworkConnection: true`, Entra hybrid join or Entra join over an ANC VNet subnet in `usgovvirginia` or `usgovarizona`; note public Learn Windows 365 Government network docs mirror Commercial phrasing without explicitly confirming or denying MHN in GCC/GCCH, so `avd-ops` tracks the authoritative `avd-toolkit` `standards/` `C26` contract).
+- **Windows 365 Frontline Dedicated is enabled in `C26` (`win365Frontline: true`), while Frontline Shared is Global Cloud only (`win365FrontlineShared: false`).** Both `avd-toolkit` (`deploy/`) and the `avd-ops` sizing/cost engine fail closed when `win365FrontlineShared` is `false`, `"unknown"`, or missing. Where Frontline licensing or Cloud PC allocations are unavailable or excluded by customer policy in `usgov`, shift and part-time multi-user personas fall back to **AVD Pooled multi-session** host pools with autoscale.
 - **Bastion `Developer` SKU is unavailable in `AzureUSGovernment` (`bastionDeveloperSku: false`).** When the opt-in jumpbox is enabled in `usgov`, the landing zone provisions **Azure Bastion `Basic`** (with `AzureBastionSubnet` `/26` and a Standard Public IP) instead of the zero-cost `Developer` SKU, and preflight cost estimates include the hourly Bastion Basic meter.
 - **Service parity gaps are scored `not-applicable` (`reason: "unsupported-in-cloud"`), never `gap`.** Teams Multimedia Redirection (`multimediaRedirection: false`, check `asm-m365-mmr`) and confidential VMs (`confidentialVms: false`) are not supported in `AzureUSGovernment` / GCC High; new Teams VDI uses SlimCore media optimization, and session protection uses screen capture protection (`screenCaptureProtection: true`) plus watermarking (`watermarking: true`) and hardened RDP redirection controls.
 - **Cross-cloud combinations are rejected.** An Azure US Government AVD deployment paired with a commercial Microsoft Entra ID / M365 tenant (or vice versa) requires Entra B2B / cross-cloud collaboration and breaks native single-tenant Entra join, Intune automatic MDM enrollment, and Windows Cloud Login SSO. All five control planes must share the same sovereign cloud boundary (`asm-gov-sovereign-cloud-alignment`).
@@ -59,7 +59,7 @@ When evaluating or designing an estate with `cloud == "usgov"` (`C14`, `C18`, `C
 
 ## Built-in Azure Policy governance bindings (`C26` / `C11`)
 
-`avd-assess` maps 40 `Azure/azure-policy` built-in AVD definitions and initiatives (`35` definitions + `5` initiatives) across Commercial and US Government / Mission using official names only, never GUIDs.
+`avd-toolkit/standards/` maps 40 `Azure/azure-policy` built-in AVD definitions and initiatives (`35` definitions + `5` initiatives) across Commercial and US Government / Mission using official names only, never GUIDs.
 
 Under `C26` (`policyBuiltIns` in `contracts/cloud-environments.json`), `C11` (`c11.policy.builtInDefinitions`), and [decision 0067](../decisions/0067-caf-naming-tagging-and-governance-bindings.md), built-in Azure Policy governance bindings keep `caf-binding.schema.json` and `deploy-config.schema.json` (`maxProperties: 80`) untouched while tracking cloud-appropriate policy coverage:
 

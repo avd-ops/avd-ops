@@ -1,6 +1,6 @@
 // Single source of truth for the avd-ops research disclaimer, rendered from disclaimer.json.
 // Pure ESM with zero Node-only builtins so both site build scripts and Cloudflare Workers can import it.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 import DISCLAIMER from '../../disclaimer.json' with { type: 'json' };
 
 export { DISCLAIMER };

@@ -29,7 +29,7 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="../../index.html">Get started</a><a href="../../architecture.html">Architecture</a><a href="../../blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">12</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Remediate and check<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-remediate.html">avd-remediate</a><a href="../../family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">3</span></summary><div class="side-links"><a href="../../family/avd-toolkit.html">avd-toolkit</a><a href="../../family/avd-swarm.html">avd-swarm</a><a href="../../family/avd-second-brain.html">avd-second-brain</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-hcl.html">avd-hcl</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">3 active</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Active repositories<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-toolkit.html">avd-toolkit</a></div></details><details class="side-group"><summary class="group">Archived stubs (ADR 0084)<span class="side-count">9</span></summary><div class="side-links"><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-hcl.html">avd-hcl</a><a href="../../family/avd-swarm.html">avd-swarm</a><a href="../../family/avd-second-brain.html">avd-second-brain</a><a href="../../family/avd-remediate.html">avd-remediate</a><a href="../../family/avd-linecheck.html">avd-linecheck</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="../../security.html">Security review</a><a href="../../standards/index.html">Standards library</a><a href="../../docs/decisions/index.html">Decisions</a><a href="../../roadmap.html">Roadmap</a><a href="../../docs/roadmap.html">Docs roadmap</a><a href="../../research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="../../docs/concepts.html">First principles</a><a href="../../design/index.html">Design system</a><a href="../../docs/graph.html">Graph</a><a href="../../story.html">Story</a><a href="../../releases.html">Release notes</a><a href="../../metrics.html">Metrics</a><a href="../../credits.html">Credits</a><a href="../../legal.html">Legal notice</a><a href="../../privacy.html">Privacy</a></div></details>
 </nav>
@@ -41,8 +41,8 @@
 <p class="bl">Establish repeatable AVD security posture assurance and gated sandbox detection validation at near-zero incremental cost. Not a penetration test or compliance attestation.</p>
 
 <details class="more"><summary>More</summary>
-<p>Personal research project, not for production, provided as is, and not affiliated with the author&#39;s employer or Microsoft. Test in a dedicated lab subscription (and a dedicated lab tenant for identity or Tenant Root drills). Contributions, corrections, and forks are welcome on <a href="https://github.com/avd-ops/avd-ops">GitHub</a>.</p>
-<p>The normative source-of-truth references, gap definition, and methodology step live in <a href="../repos/avd-assess.html">avd-assess</a> (<code>gaps/safe-near-zero-security-validation.md</code> and <code>methods/security.md</code> step 14). For threat starting points and active defense design, see <a href="../concepts/defensive-minimalism-lasr.html">defensive minimalism and LASR</a>, <a href="../concepts/dart-agentic-containment-recovery.html">DART agentic containment and recovery</a>, and <a href="../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html">Decision 0047</a>.</p>
+<p>Community research project, not for production, provided as is; not affiliated with the author&#39;s employer or Microsoft. Test in a dedicated lab subscription (and a dedicated lab tenant for identity or Tenant Root drills). Contributions, corrections, and forks are welcome on <a href="https://github.com/avd-ops/avd-ops">GitHub</a>.</p>
+<p>The normative source-of-truth references, gap definition, and methodology step live in <a href="../repos/avd-toolkit.html">avd-toolkit (<code>standards/</code>)</a> (<code>gaps/safe-near-zero-security-validation.md</code> and <code>methods/security.md</code> step 14). For threat starting points and active defense design, see <a href="../concepts/defensive-minimalism-lasr.html">defensive minimalism and LASR</a>, <a href="../concepts/dart-agentic-containment-recovery.html">DART agentic containment and recovery</a>, and <a href="../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html">Decision 0047</a>.</p>
 </details>
 </section>
 <section class="screen" id="incremental-cost-and-entitlement-taxonomy">
@@ -71,7 +71,7 @@
 <tbody><tr>
 <td data-label="
 
-Component"><code>avd-current-state</code></td>
+Component"><code>avd-inspect</code></td>
 <td data-label="Class">Core (read-only)</td>
 <td data-label="License">MIT</td>
 <td data-label="Cost state"><code>Free</code></td>
@@ -84,7 +84,7 @@ Component"><code>PSRule for Azure</code></td>
 <td data-label="Class">Core (shift-left IaC)</td>
 <td data-label="License">MIT</td>
 <td data-label="Cost state"><code>Free</code></td>
-<td data-label="Notes">Runs in CI on <code>avd-landing-zone</code> templates before deployment.</td>
+<td data-label="Notes">Runs in CI on <code>avd-toolkit/deploy/</code> templates before deployment.</td>
 </tr>
 <tr>
 <td data-label="
@@ -190,7 +190,7 @@ Component">Defender CSPM / Defender for Servers / Sentinel</td>
 
 Threat / Surface">AVD control-plane and host-pool posture</td>
 <td data-label="Control">Trusted Launch, Encryption at Host, Private Link, RDP properties, diagnostics</td>
-<td data-label="Tool(s)"><code>avd-current-state</code> (<code>C11</code>/<code>C34</code>) + <code>PSRule for Azure</code> (pre-deploy)</td>
+<td data-label="Tool(s)"><code>avd-inspect</code> (<code>C11</code>/<code>C34</code>) + <code>PSRule for Azure</code> (pre-deploy)</td>
 <td data-label="Evidence">Redacted <code>C11</code>/<code>C34</code> snapshot and CI pass</td>
 <td data-label="Residual gap (not proven)">Inside-OS host drift not visible to control-plane <code>GET</code> calls.</td>
 </tr>
@@ -208,7 +208,7 @@ Threat / Surface">Azure subscription substrate</td>
 
 Threat / Surface">Entra ID, Conditional Access, break-glass, and M365 baselines</td>
 <td data-label="Control">MFA, break-glass exclusions, legacy auth blocks, SCuBA baselines</td>
-<td data-label="Tool(s)"><code>avd-current-state</code> (static Graph <code>GET</code>) + optional <code>Maester</code> OR <code>ScubaGear</code></td>
+<td data-label="Tool(s)"><code>avd-inspect</code> (static Graph <code>GET</code>) + optional <code>Maester</code> OR <code>ScubaGear</code></td>
 <td data-label="Evidence">Redacted <code>C11</code> + local report (pick one authoritative Entra owner)</td>
 <td data-label="Residual gap (not proven)"><code>Conditional</code> on Entra ID P1/P2; What-If proves sampled personas only.</td>
 </tr>
@@ -284,7 +284,7 @@ Threat / Surface">Unassessed AVD exploitation surfaces</td>
 <tbody><tr>
 <td data-label="
 
-Tool / Capability"><code>avd-current-state</code></td>
+Tool / Capability"><code>avd-inspect</code></td>
 <td data-label="Azure Commercial"><code>Verified</code></td>
 <td data-label="Azure Government"><code>Documented</code></td>
 <td data-label="M365 GCC High"><code>Documented</code></td>
@@ -392,18 +392,19 @@ Tool / Capability"><code>Atomic Red Team</code> (guest OS)</td>
 </section>
 <section class="screen" id="start-with-the-core-read-only-check-0">
 <h2 tabindex="-1">Start with the core read-only check ($0)</h2>
-<p class="bl">Review the pinned methodology and gap record from <a href="../repos/avd-assess.html">avd-assess</a> before selecting any optional external companion, then run <a href="../repos/avd-current-state.html">avd-current-state</a> for your redacted <code>C11</code> and <code>C34</code> snapshot.</p>
+<p class="bl">Review the pinned methodology and gap record from <a href="../repos/avd-toolkit.html">avd-toolkit (<code>standards/</code>)</a> before selecting any optional external companion, then run <a href="../repos/avd-inspect.html">avd-inspect</a> for your redacted <code>C11</code> and <code>C34</code> snapshot.</p>
 
 <details class="more"><summary>More</summary>
-<pre><code class="language-powershell">if (-not (Test-Path ~/avd-assess/.git)) { git clone https://github.com/avd-ops/avd-assess.git ~/avd-assess }
-Set-Location ~/avd-assess; git checkout -q main; git pull -q --ff-only
+<pre><code class="language-powershell">if (-not (Test-Path ~/avd-toolkit/.git)) { git clone https://github.com/avd-ops/avd-toolkit.git ~/avd-toolkit }
+Set-Location ~/avd-toolkit; git checkout -q main; git pull -q --ff-only
+Set-Location ./standards
 Get-Content gaps/safe-near-zero-security-validation.md
 </code></pre>
 </details>
 </section>
 <section class="screen" id="external-tool-intake-and-decay-policy">
 <h2 tabindex="-1">External tool intake and decay policy</h2>
-<p class="bl">Every external companion referenced here requires an owner, a pinned commit in <a href="../repos/avd-assess.html">avd-assess</a>, a last-verified date per cloud environment, and an automatic removal trigger.</p>
+<p class="bl">Every external companion referenced here requires an owner, a pinned commit in <a href="../repos/avd-toolkit.html">avd-toolkit (<code>standards/</code>)</a>, a last-verified date per cloud environment, and an automatic removal trigger.</p>
 
 <details class="more"><summary>More</summary>
 <div class="tbl"><table class="stacked">
@@ -412,7 +413,7 @@ Get-Content gaps/safe-near-zero-security-validation.md
 <th>Tool</th>
 <th>Class and status</th>
 <th>License</th>
-<th><code>avd-assess</code> reference</th>
+<th><code>standards/</code> reference</th>
 <th>Last verified (Commercial / Gov)</th>
 <th>Owner</th>
 <th>Removal trigger</th>
@@ -424,7 +425,7 @@ Get-Content gaps/safe-near-zero-security-validation.md
 Tool"><code>Prowler</code></td>
 <td data-label="Class and status">Class A -- optional</td>
 <td data-label="License">Apache-2.0</td>
-<td data-label="avd-assess reference"><code>prowler-azure</code></td>
+<td data-label="standards/ reference"><code>prowler-azure</code></td>
 <td data-label="Last verified (Commercial / Gov)"><code>Verified</code> (<code>v5.55.0</code>, 2026-12-22) / Gov not lab-verified</td>
 <td data-label="Owner">Repo maintainer</td>
 <td data-label="Removal trigger">Unmaintained &gt; 12 months, incompatible license change, unresolved auth/API break &gt; 90 days, or superseded by native free capability.</td>
@@ -435,7 +436,7 @@ Tool"><code>Prowler</code></td>
 Tool"><code>Maester</code></td>
 <td data-label="Class and status">Class A -- optional</td>
 <td data-label="License">MIT (core)</td>
-<td data-label="avd-assess reference"><code>maester</code></td>
+<td data-label="standards/ reference"><code>maester</code></td>
 <td data-label="Last verified (Commercial / Gov)"><code>Verified</code> (<code>v3.0.0</code>, 2026-12-22) / GCC High not lab-verified</td>
 <td data-label="Owner">Repo maintainer</td>
 <td data-label="Removal trigger">Same decay trigger, or default telemetry/scope becomes non-disableable.</td>
@@ -446,7 +447,7 @@ Tool"><code>Maester</code></td>
 Tool"><code>CISA ScubaGear</code></td>
 <td data-label="Class and status">Class A -- optional</td>
 <td data-label="License">CC0-1.0</td>
-<td data-label="avd-assess reference"><code>scubagear</code></td>
+<td data-label="standards/ reference"><code>scubagear</code></td>
 <td data-label="Last verified (Commercial / Gov)"><code>Documented</code> (pin read 2026-12-22) / not lab-verified</td>
 <td data-label="Owner">Repo maintainer</td>
 <td data-label="Removal trigger">Same decay trigger, or SCuBA baseline superseded.</td>
@@ -457,7 +458,7 @@ Tool"><code>CISA ScubaGear</code></td>
 Tool"><code>AzureHound</code> + <code>BloodHound CE</code></td>
 <td data-label="Class and status">Class A -- opt-in analyst</td>
 <td data-label="License">GPL-3.0-or-later CLI / Apache-2.0 UI</td>
-<td data-label="avd-assess reference"><code>azurehound</code></td>
+<td data-label="standards/ reference"><code>azurehound</code></td>
 <td data-label="Last verified (Commercial / Gov)"><code>Documented</code> (pin read 2026-12-22) / not lab-verified</td>
 <td data-label="Owner">Repo maintainer</td>
 <td data-label="Removal trigger">Same decay trigger, or redistribution/license risk changes.</td>
@@ -468,7 +469,7 @@ Tool"><code>AzureHound</code> + <code>BloodHound CE</code></td>
 Tool"><code>Stratus Red Team</code></td>
 <td data-label="Class and status">Class B -- gated Commercial sandbox</td>
 <td data-label="License">Apache-2.0</td>
-<td data-label="avd-assess reference"><code>stratus-red-team</code></td>
+<td data-label="standards/ reference"><code>stratus-red-team</code></td>
 <td data-label="Last verified (Commercial / Gov)"><code>Documented</code> (pin read 2026-12-22) / <code>Unsupported</code></td>
 <td data-label="Owner">Repo maintainer</td>
 <td data-label="Removal trigger">Same decay trigger, or loss of correlation-ID / cleanup guarantees.</td>
@@ -479,7 +480,7 @@ Tool"><code>Stratus Red Team</code></td>
 Tool"><code>Atomic Red Team</code></td>
 <td data-label="Class and status">Class B -- gated sandbox host</td>
 <td data-label="License">MIT</td>
-<td data-label="avd-assess reference"><code>atomic-red-team</code></td>
+<td data-label="standards/ reference"><code>atomic-red-team</code></td>
 <td data-label="Last verified (Commercial / Gov)"><code>Documented</code> (pin read 2026-12-22) / <code>Documented</code></td>
 <td data-label="Owner">Repo maintainer</td>
 <td data-label="Removal trigger">Same decay trigger, or technique cleanup stops restoring baseline state.</td>
@@ -495,20 +496,20 @@ Tool"><code>Atomic Red Team</code></td>
 <ul>
 <li>Free read-only control-plane tools do not replace continuous agentless VM disk CVE and secrets scanning (paid Defender CSPM or commercial CNAPP; the near-zero alternative is scheduled guest-side image and OS scanning).</li>
 <li>Automated tools (free or paid) do not replace an independent human third-party penetration test when formal compliance attestation requires one (<code>ref:mcsb-posture-vulnerability-management#PV-7</code>).</li>
-<li>Excluded or superseded prior art (<code>ROADtools</code>, <code>ScoutSuite</code>, <code>Stormspotter</code>, <code>MicroBurst</code>, <code>PowerZure</code>, <code>AADInternals</code>, <code>Nuclei</code>, <code>OWASP ZAP</code>) is tracked in <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/build-or-adopt.md">build-or-adopt</a> and <code>avd-assess</code>.</li>
+<li>Excluded or superseded prior art (<code>ROADtools</code>, <code>ScoutSuite</code>, <code>Stormspotter</code>, <code>MicroBurst</code>, <code>PowerZure</code>, <code>AADInternals</code>, <code>Nuclei</code>, <code>OWASP ZAP</code>) is tracked in <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/build-or-adopt.md">build-or-adopt</a> and <code>avd-toolkit/standards/</code>.</li>
 </ul>
 </details>
 <details class="more linked"><summary>Linked from 2 pages</summary>
 <ul class="backlinks"><li><a href="../concepts/defensive-minimalism-lasr.html">Defensive minimalism and LASR</a></li><li><a href="../decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.html">0079. AVD threat register, secure-by-default front door, threat radar, and governed swarm defense</a></li></ul></details>
 </section>
-<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="multi-tenant-lab-bootstrap.html" data-page="Multi-tenant and multi-subscription lab bootstrap">Back</a><span class="where">Near-zero security posture and detection validation</span><a class="sc-next" href="remediate-and-swarm.html" data-page="Stand up avd-remediate and avd-swarm in a lab">Next<span class="pg">: Stand up avd-remediate and avd-swarm in a lab</span></a></div></nav>
+<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="multi-tenant-lab-bootstrap.html" data-page="Multi-tenant and multi-subscription lab bootstrap">Back</a><span class="where">Near-zero security posture and detection validation</span><a class="sc-next" href="remediate-and-swarm.html" data-page="Stand up remediate and Workbench in a lab">Next<span class="pg">: Stand up remediate and Workbench in a lab</span></a></div></nav>
 </article>
 <script src="../../assets/docs.js" defer></script>
 </div></main>
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="../../credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse all 12 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse active repos (3)</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="../../legal.html">Legal notice &amp; trademarks</a><a href="../../privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

@@ -1,20 +1,20 @@
 ---
 title: "Adopt AVD Workbench (.app)"
-summary: "Progressive Tier 0, Tier 1, and Tier 2 onboarding guide for running AVD Workbench under one codebase with zero UI write roles."
+summary: "Progressive Tier 0, Tier 1, and Tier 2 onboarding guide for running AVD Workbench under avd-toolkit/workbench/ with zero UI write roles."
 topic: getting-started
 status: verified
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-31
 ---
 
 # Adopt AVD Workbench (.app)
 
-Run one codebase (`avd-swarm/buddy/`) from a zero-spend browser demo up to a scale-to-zero Azure Container App with Entra Easy Auth and zero write roles in the UI.
+Run one codebase (`avd-toolkit/workbench/buddy/`) from a zero-spend browser demo up to a scale-to-zero Azure Container App with Entra Easy Auth and zero write roles in the UI.
 
 <!-- more -->
 
-This guide implements [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md), [decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md), and [decision 0073](../decisions/0073-adaptive-avd-assistant-and-rename.md) (**AVD Assistant** — Chief of Staff role, 3 deterministic adaptive stances `brief`/`challenge`/`explain`, and `light` dry wit on routine turns). Every tier keeps mutations out of the browser: read-only inspection stays in the UI, while approved changes run out of band via PowerShell, CLI, or ITSM.
+This guide implements [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md), [decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md), [decision 0073](../decisions/0073-adaptive-avd-assistant-and-rename.md), and [decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md) (**AVD Assistant** — Chief of Staff role, 3 deterministic adaptive stances `brief`/`challenge`/`explain`, and `light` dry wit on routine turns). Every tier keeps mutations out of the browser: read-only inspection stays in the UI, while approved changes run out of band via PowerShell, CLI, or ITSM.
 
-Everything here is a personal research project: not for production, provided as is, and not affiliated with the author's employer or Microsoft. Use a dedicated lab subscription and tenant.
+Community research project, not for production, provided as is; not affiliated with the author's employer or Microsoft. Use a dedicated lab subscription and tenant.
 
 ## Tier 0: Public demo, Static Web Apps, and offline ZIP ($0)
 
@@ -22,16 +22,17 @@ Try AVD Workbench in any browser at `$0` with zero backend state, or export veri
 
 <!-- more -->
 
-- **Public demo (Zone B):** Open `https://avd-ops.app/workbench/` for the 3-pane shell (Posture, Plan & Gate, Evidence) backed by static sample data under strict CSP Level 3 (`connect-src 'self'`, `require-trusted-types-for 'script'`, `img-src 'self'`, no root `sw.js`).
-- **Folded Deploy stepper (Zone A):** Open `https://avd-ops.app/workbench/deploy/` (permanent `301` from `/deploy/`) for the zero-network `Azure/FederalAVD` paste-back stepper under `connect-src 'none'`.
-- **Folded Assess & Status (Zone A):** Open `https://avd-ops.app/workbench/assess/` and `https://avd-ops.app/workbench/status/` (permanent `301` from `/assess/` and `/status/`).
-- **Machine-readable manifest:** `https://avd-ops.app/.well-known/workbench-deploy-manifest.json` declares `tier: 0`, Trust Zones `A+B`, `soakRedirects: []`, `permanentRedirects` (`301` for `/assistant/*`, `/deploy/*`, `/assess/*`, `/status/*`), and exact CSP profiles.
+- **Public demo (Zone B):** Open `https://workbench.avd-ops.app/` for the 3-pane shell (Posture, Plan & Gate, Evidence) backed by static sample data under strict CSP Level 3 (`connect-src 'self'`, `require-trusted-types-for 'script'`, `img-src 'self'`, no root `sw.js`).
+- **Deploy stepper (Zone A):** Open `https://avd-ops.app/deploy/` for the zero-network `Azure/FederalAVD` paste-back stepper under `connect-src 'none'`.
+- **Assess & Status (Zone A):** Open `https://avd-ops.app/assess/` and `https://avd-ops.app/status/` hosted from [avd-inspect](../repos/avd-inspect.md).
+- **Machine-readable manifest:** `https://workbench.avd-ops.app/.well-known/workbench-deploy-manifest.json` declares `tier: 0`, Trust Zones `A+B`, and exact CSP profiles.
 
-Build the verified Static Web Apps bundle (`swa/` with `staticwebapp.config.json` and SHA-256 `deploy-manifest.json`) and classic-script `file://` archive (`federalavd-deploy-offline.zip`) from a checkout of [avd-swarm](../repos/avd-swarm.md):
+Build the verified Static Web Apps bundle (`swa/` with `staticwebapp.config.json` and SHA-256 `deploy-manifest.json`) and classic-script `file://` archive (`federalavd-deploy-offline.zip`) from a checkout of [avd-toolkit](../repos/avd-toolkit.md):
 
 ```powershell
-if (-not (Test-Path ~/avd-swarm/.git)) { git clone https://github.com/avd-ops/avd-swarm.git ~/avd-swarm }
-Set-Location ~/avd-swarm; git checkout -q main; git pull -q --ff-only
+if (-not (Test-Path ~/avd-toolkit/.git)) { git clone https://github.com/avd-ops/avd-toolkit.git ~/avd-toolkit }
+Set-Location ~/avd-toolkit; git checkout -q main; git pull -q --ff-only
+Set-Location ./workbench
 python3 buddy/build_artifacts.py --out ~/wb-artifacts --verify
 ```
 
@@ -39,7 +40,7 @@ Azure Static Web Apps serves `/deploy` and `/deploy/*` (Zone A) ahead of `/*` (Z
 
 ## Tier 1: Local desktop Workbench ($0, Python 3.11+)
 
-Run `buddy/server.py` on `127.0.0.1` to inspect your local estate vault and folded `avd-swarm/remediate/` diagnostics with zero Azure hosting and zero GitHub Actions dependency.
+Run `buddy/server.py` on `127.0.0.1` to inspect your local estate vault and `workbench/remediate/` diagnostics with zero Azure hosting and zero GitHub Actions dependency.
 
 <!-- more -->
 
@@ -51,12 +52,13 @@ Tier 1 requires Python 3.11+ locally and enforces loopback-only isolation:
 - Serves both Zone B (`/`) and Zone A (`/deploy/`) with per-route HTTP CSP headers.
 
 ```powershell
-if (-not (Test-Path ~/avd-swarm/.git)) { git clone https://github.com/avd-ops/avd-swarm.git ~/avd-swarm }
-Set-Location ~/avd-swarm; git checkout -q main; git pull -q --ff-only
+if (-not (Test-Path ~/avd-toolkit/.git)) { git clone https://github.com/avd-ops/avd-toolkit.git ~/avd-toolkit }
+Set-Location ~/avd-toolkit; git checkout -q main; git pull -q --ff-only
+Set-Location ./workbench
 python3 buddy/server.py
 ```
 
-For working in PowerShell outside Cloud Shell (where the 20-minute timeout interrupts long local sessions), see [Cloud Shell and its alternatives](shell-options.md). For troubleshooting workflows and the companion S1a spike, see [avd-remediate and avd-swarm](remediate-and-swarm.md).
+For working in PowerShell outside Cloud Shell (where the 20-minute timeout interrupts long local sessions), see [Cloud Shell and its alternatives](shell-options.md). For troubleshooting workflows and the companion S1a spike, see [Stand up remediate and Workbench in a lab](remediate-and-swarm.md).
 
 ## Tier 2: Hosted Azure Container Apps (`<= $1.00/mo` idle)
 
@@ -64,7 +66,7 @@ Deploy `templates/buddy/main.bicep` into a disposable lab or private companion e
 
 <!-- more -->
 
-Key cost and security invariants enforced by `templates/buddy/main.bicep` and documented in `avd-swarm`'s [`standing-cost-ledger.json`](https://github.com/avd-ops/avd-swarm/blob/main/docs/standing-cost-ledger.json):
+Key cost and security invariants enforced by `templates/buddy/main.bicep` and documented in `avd-toolkit/workbench`'s [`standing-cost-ledger.json`](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/standing-cost-ledger.json):
 
 - **Scale to zero:** Consumption plan, `0.25 vCPU`, `0.5 GiB`, `minReplicas: 0`, `maxReplicas: 2`, `APPINSIGHTS_DISABLED=true`, and ACA add-on meters disabled (`Environment Private Endpoint`, `Planned Maintenance`, `Environment Management`, `Dedicated Plan Management` all `false`).
 - **Free-grant caveat:** The monthly ACA Consumption grant (`180,000` vCPU-s, `360,000` GiB-s, `2M` requests) is shared across every Container App in the subscription; modeled post-grant worst-case scanner noise stays under `$1.00/mo` idle.
@@ -77,26 +79,27 @@ Key cost and security invariants enforced by `templates/buddy/main.bicep` and do
 Pull or deploy only digest-pinned public images from `ghcr.io/avd-ops/avd-buddy`:
 
 ```powershell
-if (-not (Test-Path ~/avd-swarm/.git)) { git clone https://github.com/avd-ops/avd-swarm.git ~/avd-swarm }
-Set-Location ~/avd-swarm; git checkout -q main; git pull -q --ff-only
+if (-not (Test-Path ~/avd-toolkit/.git)) { git clone https://github.com/avd-ops/avd-toolkit.git ~/avd-toolkit }
+Set-Location ~/avd-toolkit; git checkout -q main; git pull -q --ff-only
+Set-Location ./workbench
 Get-Content docs/workbench-parity-checklist.md -TotalCount 40
 ```
 
 ## What stays separate (7-point Workbench Fold Gate)
 
-Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md), no external portal folds into AVD Workbench unless it passes all seven Fold Gate checks.
+Under [decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md) and [decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md), Zone B runs on `workbench.avd-ops.app` while Zone A portals stay on `avd-ops.app`.
 
 <!-- more -->
 
 | Tool or portal | Current route | Status | Reason |
 |---|---|---|---|
-| **Posture, Plan & Gate, Evidence** | `/workbench/` (Zone B) | In core | Native zero-write 3-pane Workbench shell |
-| **Deploy** (`Azure/FederalAVD` stepper) | `/workbench/deploy/` (Zone A, `301` from `/deploy/`) | Folded in Zone A ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md)) | Preserves `connect-src 'none'` and classic-script offline `.zip` |
-| **Assess & Status** (`avd-current-state`) | `/workbench/assess/`, `/workbench/status/` (Zone A, `301` from `/assess/`, `/status/`) | Folded in Zone A ([decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md)) | Hybrid Split: static Zone A portals + `.zip` archives; live `Posture` in Zone B |
-| **Interrogate** (`avd-current-state`) | `/interrogate/` | Separate (header tab, Gate blocked) | Surfaced in top switcher while [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md) stays `proposed` |
-| **Benchmark** (`avd-benchmark`) | `/benchmark/` | Separate (permanent) | Heavy empirical corpus explorer outside the lightweight shell budget |
-| **Linecheck** | `/linecheck/` | Separate (permanent) | Browser RTT probe requiring distinct `connect-src` reachability |
-| **Customizer** | `/customizer/` (and static `customizer/index.html`) | Separate (permanent) | Generate-and-download theme exporter with CSP-safe CSSOM live preview on adopter origins ([decision 0080](../decisions/0080-adopter-azure-github-only-boundary.md)) |
+| **Posture, Plan & Gate, Evidence** | `https://workbench.avd-ops.app/` (Zone B) | In core | Isolated Zone B origin for zero-write 3-pane Workbench shell |
+| **Deploy** (`Azure/FederalAVD` stepper) | `https://avd-ops.app/deploy/` (Zone A) | Zone A static stepper ([decision 0064](../decisions/0064-federalavd-paste-back-deploy-stepper.md)) | Preserves `connect-src 'none'` and classic-script offline `.zip` |
+| **Assess & Status** (`avd-inspect`) | `https://avd-ops.app/assess/`, `https://avd-ops.app/status/` (Zone A) | Zone A static portals ([decision 0055](../decisions/0055-avd-workbench-single-pane-of-glass.md)) | Hybrid Split: static Zone A portals in `avd-inspect`; live `Posture` in Zone B |
+| **Interrogate** (`avd-inspect`) | `https://avd-ops.app/interrogate/` | Separate (header tab, Gate blocked) | Surfaced in top switcher while [decision 0065](../decisions/0065-cross-repo-interrogation-integration.md) stays `proposed` |
+| **Benchmark** (`avd-toolkit/benchmark/`) | `https://avd-ops.app/benchmark/` | Separate (permanent) | Heavy empirical corpus explorer outside the lightweight shell budget |
+| **Linecheck** (`avd-ops`) | `https://avd-ops.app/linecheck/` | Separate (permanent) | Browser RTT probe requiring distinct `connect-src` reachability |
+| **Customizer** (`avd-ops`) | `https://avd-ops.app/customizer/` (and static `customizer/index.html`) | Separate (permanent) | Generate-and-download theme exporter with CSP-safe CSSOM live preview on adopter origins ([decision 0080](../decisions/0080-adopter-azure-github-only-boundary.md)) |
 
 ## Adopter Azure and GitHub-only hosting parity
 
@@ -108,4 +111,4 @@ Under [decision 0080](../decisions/0080-adopter-azure-github-only-boundary.md), 
 - **Single-tenant Entra ID authentication:** Use Tier 2 Azure Container Apps Easy Auth (`templates/buddy/main.bicep`) or SWA Standard (`$9/mo`) with a custom `azureActiveDirectory` `openIdIssuer` pinned to your `<TENANT_ID>`. SWA Free built-in `/.auth/login/aad` accepts any Microsoft tenant or MSA and conflicts with `credentials: 'omit'` probes.
 - **Standalone `/customizer/` and self-hosted origins:** `site/customizer/index.html` runs completely statically on any Azure SWA or GitHub Pages host while `site/assets/theme.js` uses CSP-safe CSSOM updates (`setProperty`) on non-`avd-ops.dev` origins. Set `AVD_OPS_SITE_ORIGIN` and `AVD_OPS_APP_ORIGIN` (validated HTTPS origins via `scripts/site/origin.mjs`) before running site or offline-archive builds so canonical, switcher, and `/deploy/` -> `/linecheck/` links point to your own deployment.
 
-See [Get started](README.md) for other repo entry points, and [avd-swarm](../repos/avd-swarm.md) for governance and release specs.
+See [Get started](README.md) for other repo entry points, and [avd-toolkit](../repos/avd-toolkit.md) for governance and release specs.

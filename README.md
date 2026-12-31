@@ -20,12 +20,12 @@ Three active public repos (`avd-ops`, `avd-inspect`, `avd-toolkit`) plus archive
 | Layer | Repo | Role | Docs |
 |---|---|---|---|
 | Assess | [avd-inspect](https://github.com/avd-ops/avd-inspect#readme) | Standalone read-only PowerShell collector, validator, and /interrogate/ portal (replaces avd-current-state, ADR 0084) | [page](docs/knowledge/repos/avd-inspect.md) |
+| Intelligence | [avd-toolkit](https://github.com/avd-ops/avd-toolkit#readme) | Unified toolkit monorepo: standards/, deploy/, benchmark/, workbench/, and portals/ (ADR 0084) | [page](docs/knowledge/repos/avd-toolkit.md) |
 | Assess | [avd-current-state](https://github.com/avd-ops/avd-current-state#readme) | Archived read-only stub; standalone read-only collector, validator, and /interrogate/ portal moved to avd-ops/avd-inspect (ADR 0084) | [page](docs/knowledge/repos/avd-current-state.md) |
 | Assess | [avd-assess](https://github.com/avd-ops/avd-assess#readme) | Archived read-only stub; standards, methods, and shared contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084) | [page](docs/knowledge/repos/avd-assess.md) |
 | Assess | [avd-benchmark](https://github.com/avd-ops/avd-benchmark#readme) | Archived read-only stub; benchmark harness, sandbox runner, and explorer moved to avd-ops/avd-toolkit (benchmark/, ADR 0084) | [page](docs/knowledge/repos/avd-benchmark.md) |
 | Operate | [avd-remediate](https://github.com/avd-ops/avd-remediate#readme) | Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-toolkit (workbench/remediate/, ADR 0056 & ADR 0084) | [page](docs/knowledge/repos/avd-remediate.md) |
 | Operate | [avd-linecheck](https://github.com/avd-ops/avd-linecheck#readme) | Archived read-only; browser network check folded into avd-ops (live at https://avd-ops.app/linecheck/, ADR 0056) | [page](docs/knowledge/repos/avd-linecheck.md) |
-| Intelligence | [avd-toolkit](https://github.com/avd-ops/avd-toolkit#readme) | Unified toolkit monorepo: standards/, deploy/, benchmark/, workbench/, and portals/ (ADR 0084) | [page](docs/knowledge/repos/avd-toolkit.md) |
 | Intelligence | [avd-swarm](https://github.com/avd-ops/avd-swarm#readme) | Archived read-only stub; governed Desktop DevOps agents and AVD Workbench moved to avd-ops/avd-toolkit (workbench/, ADR 0084) | [page](docs/knowledge/repos/avd-swarm.md) |
 | Intelligence | [avd-second-brain](https://github.com/avd-ops/avd-second-brain#readme) | Archived read-only; operational KB and runtime engine folded into avd-ops (docs/knowledge/ and brain/, ADR 0056) | [page](docs/knowledge/repos/avd-second-brain.md) |
 | Build (maintenance) | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | Archived read-only stub; AI-assisted AVD and Windows 365 landing-zone front door moved to avd-ops/avd-toolkit (deploy/, ADR 0084) | [page](docs/knowledge/repos/avd-landing-zone.md) |
@@ -63,13 +63,13 @@ tests/site.test.mjs        # notice on every page, links resolve, avd-ops name, 
 
 Family conventions: [never delete the last copy](docs/never-delete-the-last-copy.md), for every teardown, cleanup and agent step that deletes data, [never leave the meter running](docs/never-leave-the-meter-running.md), for anything that bills, and your [private companion repo](docs/private-companion-repo.md) for run records.
 
-The overview and repo pages are plain HTML. The docs are Markdown in `docs/knowledge/`: after editing one, run `npm ci` once, then `node scripts/site/build-docs.mjs` and `python3 scripts/kb/build.py`, and commit what they write. Every page uses the shared [design system](docs/design-system.md), which the deployment portal vendors too. The deployment portal stays with the code it drives, in [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) ([demo](https://avd-ops.app/deploy/)).
+The overview and repo pages are plain HTML. The docs are Markdown in `docs/knowledge/`: after editing one, run `npm ci` once, then `node scripts/site/build-docs.mjs` and `python3 scripts/kb/build.py`, and commit what they write. Every page uses the shared [design system](docs/design-system.md), which the portals in `avd-inspect` and `avd-toolkit` (`portals/`) vendor too. The zero-egress `Azure/FederalAVD` deployment stepper lives in `site/deploy/` ([demo](https://avd-ops.app/deploy/)), alongside the `deploy/` front door in [avd-toolkit](https://github.com/avd-ops/avd-toolkit/tree/main/deploy).
 
 ## Docs and the graph
 
 The docs use the same knowledge base format as the other AVD repos, from the [2ndbrain](https://github.com/nickprignano/2ndbrain) template: front matter checked by `scripts/kb/validate.py`, decision records in MADR, and ordinary relative Markdown links. Open `docs/knowledge/` in Obsidian and its graph view shows the pages and their links (keep **Settings > Files and links > Use [[Wikilinks]]** off so new links stay Markdown). The site draws the same graph at [avd-ops.dev/docs/graph.html](https://avd-ops.dev/docs/graph.html) and lists backlinks on every page.
 
-A page here explains and links; a detail belongs in the repo that owns it. Every public AVD repo carries this line under its README title, and the weekly `family` workflow checks it:
+A page here explains and links; a detail belongs in the repo that owns it. Every active AVD repo carries this line under its README title, and the weekly `family` workflow checks it:
 
 > Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desktop.
 

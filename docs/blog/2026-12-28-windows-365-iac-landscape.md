@@ -9,6 +9,8 @@ author: "Nick Prignano"
 assistedBy: ["Claude", "Grok"]
 ---
 
+> **Update (December 31, 2026):** Under [ADR 0084](../docs/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html), `avd-ops` consolidated into three active repos (`avd-ops`, `avd-inspect`, and `avd-toolkit`, where `standards/`, `deploy/`, `benchmark/`, and `workbench/` now live), plus `avd-archive` and five archived stubs (`avd-assess`, `avd-benchmark`, `avd-current-state`, `avd-landing-zone`, `avd-swarm`). Historical repo references below are preserved as published on December 28, 2026.
+
 If you want to deploy Windows 365 as code in late 2026, the short answer is blunt: **there is no official Microsoft ARM/Bicep accelerator for Windows 365.**
 
 This post is the fourth companion in the December 2026 landscape series, alongside [AVD Deployment Landscape: Where We Are Today](./2026-12-21-avd-deployment-landscape.html), [AVD IaC Deployment Landscape: Bicep, Terraform, and Everything Else](./2026-12-27-avd-iac-deployment-landscape.html), and [AVD App Packaging and Delivery Landscape: Images, App Attach, Intune, and Layering](./2026-12-27-avd-app-delivery-landscape.html). Those covered Azure Virtual Desktop's ecosystem, ARM/Bicep/HCL control plane, and application delivery; this one maps **Windows 365 IaC and automation**—Microsoft Graph Cloud PC APIs, Unified Tenant Configuration Management (UTCM), Terraform providers, Microsoft365DSC, Intune backup tools, PowerShell, the Migration API, and commercial overlays—verified against upstream source and Microsoft Learn in December 2026.

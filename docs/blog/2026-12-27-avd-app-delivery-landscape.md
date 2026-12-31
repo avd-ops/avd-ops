@@ -9,6 +9,8 @@ author: "Nick Prignano"
 assistedBy: ["Claude"]
 ---
 
+> **Update (December 31, 2026):** Under [ADR 0084](../docs/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html), `avd-ops` consolidated its active engineering repos to `avd-ops`, `avd-inspect` (formerly `avd-current-state`), and `avd-toolkit` (housing `standards/`, `deploy/`, `benchmark/`, and `workbench/`), with `avd-archive` and five archived stubs (`avd-assess`, `avd-benchmark`, `avd-current-state`, `avd-landing-zone`, `avd-swarm`). Historical repo references below (including `avd-assess` schema notes) are preserved as published on December 27, 2026.
+
 If you want to deliver apps on Azure Virtual Desktop (AVD) in late 2026, **there is no single silver bullet across pooled, persistent, and sovereign estates.**
 
 This post is the companion to [AVD Deployment Landscape: Where We Are Today](./2026-12-21-avd-deployment-landscape.html) and [AVD IaC Deployment Landscape: Bicep, Terraform, and Everything Else](./2026-12-27-avd-iac-deployment-landscape.html). Those mapped the 61-solution deployment ecosystem and the IaC control-plane layer; this one zooms into **application packaging and delivery**—golden images, AVD App Attach, FSLogix Application Masking, Intune Win32, Enterprise App Management (EAM), Microsoft Store (new) / WinGet, open-source packagers (including WinTuner and EUCPilots), commercial orchestrators, and third-party app layering—verified against upstream source and Microsoft Learn in December 2026.

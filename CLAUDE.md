@@ -2,7 +2,7 @@
 
 # CLAUDE.md
 
-avd-ops: the front door for the AVD repos (decision 0002). It holds the website, published from `site/` to https://avd-ops.dev/ by `.github/workflows/pages.yml`, the onboarding and user docs for every public AVD repo, and platform/cross-repo governance decisions (decision 0017), as a knowledge base in `docs/knowledge/` (2ndbrain format, an Obsidian vault) that `scripts/site/build-docs.mjs` renders to `site/docs/`. Each repo stays the source of truth for its own code and implementation lessons; pages here explain and link. The zero-credential `Azure/FederalAVD` paste-back deployment stepper lives in `site/deploy/` (ADR 0064); `avd-landing-zone` is the active CLI, agent, and MCP orchestration front door (ADR 0078) while its legacy `site/portal/` retires to a `/workbench/deploy/` redirect in Wave 1.
+avd-ops: the front door for the three active `avd-ops` repositories (`avd-ops`, `avd-inspect`, `avd-toolkit`, decision 0002, ADR 0084). It holds the website, published from `site/` to https://avd-ops.dev/ by `.github/workflows/pages.yml`, the onboarding and user docs, and platform/cross-repo governance decisions (decision 0017) as a knowledge base in `docs/knowledge/` (2ndbrain format, an Obsidian vault) that `scripts/site/build-docs.mjs` renders to `site/docs/`. Each active repo stays the source of truth for its own code and implementation lessons; pages here explain and link. The zero-credential `Azure/FederalAVD` paste-back deployment stepper lives in `site/deploy/` (ADR 0064); `avd-toolkit` (`deploy/`) hosts the active CLI, agent, and MCP landing-zone front door (ADR 0078, ADR 0084).
 
 ## Validate before pushing
 ```bash
@@ -23,7 +23,7 @@ Shared agent skills live in `.claude/skills/` and are shared directly across Cla
 - `avd-ops-org-cadence`: local/online org sweep, batched multi-PR checks, weekly blog digest drafting, tracking issue triage, and safe post-merge sync.
 - `avd-ops-wsl-runner`: private-repo-only WSL2 self-hosted GitHub Actions runner setup, Admin Protection/`systemd` diagnostics, recovery, and `AVD_RUNNER` switching.
 - `avd-ops-gh-governance`: static/online GitHub governance audits (rulesets, push protection, labels, Dependabot/SBOM sync, Actions hardening, rate limits, PS 5.1 safe `gh` patterns).
-- `avd-ops-blog-fact-check`: pre-publish verification, multi-model review triage, series-wide sweeps, 3-tier post-publication corrections, and `avd-assess` catalog parity for `docs/blog/` deep-dive and landscape posts.
+- `avd-ops-blog-fact-check`: pre-publish verification, multi-model review triage, series-wide sweeps, 3-tier post-publication corrections, and `avd-toolkit` (`standards/`) catalog parity for `docs/blog/` deep-dive and landscape posts.
 - `2ndbrain-kb` / `brand-profile`: KB curation conventions and `brand/profile.json` design guidance.
 
 ## Rules

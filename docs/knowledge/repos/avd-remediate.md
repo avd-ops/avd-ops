@@ -1,48 +1,44 @@
 ---
 title: "avd-remediate"
-summary: "Troubleshooting, host-level telemetry collection, and human-approved remediation workbench (folded into avd-swarm/remediate/, ADR 0056)"
+summary: "Archived read-only: troubleshooting, host telemetry, and remediation moved to avd-toolkit (workbench/remediate/, ADR 0056, ADR 0084)"
 topic: repos
 status: verified
-last_reviewed: 2026-12-23
+last_reviewed: 2026-12-31
 ---
 
 # avd-remediate
 
-Folded into `avd-ops/avd-swarm` (`remediate/`, `avd-swarm#228`) under [decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md) (Fold 3): AVD troubleshooting, telemetry, and gated remediation.
+Archived read-only ([ADR 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md), [ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): troubleshooting, host telemetry, and gated remediation now live in [avd-toolkit](avd-toolkit.md) (`workbench/remediate/`).
 
 <!-- more -->
 
-It combines a 5-step guided portal (`site/portal/`) in the `avd-ops` design system with a deterministic + redacted BYO-LLM troubleshooting assistant, read-only diagnostic probes (`rebuild/scope.json`), and human-gated remediation plans across all five control planes.
-
-The active source now lives in [avd-ops/avd-swarm/tree/main/remediate](https://github.com/avd-ops/avd-swarm/tree/main/remediate), with `remediate/**` protected in `governance/protected-paths.yml` and read-only `C24` diagnosis kept strictly separated from gated `C9` execution. The standalone [avd-ops/avd-remediate](https://github.com/avd-ops/avd-remediate) repo is slated for read-only archival.
+The active source lives in [avd-ops/avd-toolkit/tree/main/workbench/remediate](https://github.com/avd-ops/avd-toolkit/tree/main/workbench/remediate) (with the consolidated UI under `portals/remediate/`), keeping read-only `C24` diagnosis strictly separated from gated `C9` execution. The standalone `avd-remediate` repo is archived in `avd-archive`.
 
 ## What it does
 
-It diagnoses session, FSLogix, host health, identity and control-plane issues, collects host-level event and performance telemetry, and never executes blind writes.
+It diagnoses session, FSLogix, host health, identity, and control-plane issues, collects host-level telemetry, and never executes blind writes.
 
 <!-- more -->
 
-- Correlates `C11` facts, `C21` assessment checks, `C25` benchmark results and pasted or probed Windows Event Logs (`FSLogix-Apps/Operational`, `TerminalServices`) and host performance counters (`% Processor Time`, `Available MBytes`, `Current Disk Queue Length`, `User Input Delay`).
-- Runs allowlisted read-only probes (`scripts/Invoke-AvdDiagnosticProbe.ps1`) and scrubs all tenant identifiers via `redact.js` before any optional BYO-LLM call or upstream KB draft.
-- Produces three human-approved remediation outputs: Day-2 PowerShell/Bash fix blocks with preflight and rollback snapshots (Path A), plane-routed `C24` (`avd-remediation-plan/v1`) plans (Path B), and [avd-swarm](avd-swarm.md) plan handoff packages (Path C).
+- Correlates `C11` facts, `C21` assessment checks, `C25` benchmark results, Windows Event Logs (`FSLogix-Apps/Operational`, `TerminalServices`), and host performance counters.
+- Runs allowlisted read-only probes (`workbench/remediate/scripts/Invoke-AvdDiagnosticProbe.ps1`) and scrubs tenant identifiers via `redact.js` before any optional BYO-LLM call.
+- Produces human-approved remediation outputs: Day-2 fix blocks with preflight and rollback snapshots, plane-routed `C24` (`avd-remediation-plan/v1`) plans, and `workbench/` plan handoff packages.
 
 ## How it fits
 
-It keeps [avd-current-state](avd-current-state.md) strictly control-plane and `Reader`-only while handling host-level incident triage, native performance collection and human-approved remediation.
+It keeps [avd-inspect](avd-inspect.md) strictly control-plane and `Reader`-only while handling host-level incident triage and human-approved remediation inside `avd-toolkit`.
 
 <!-- more -->
 
-- Consumes pinned schemas and claims from [avd-assess](avd-assess.md), [avd-current-state](avd-current-state.md) and [avd-second-brain](avd-second-brain.md), and feeds native host-level telemetry into [avd-benchmark](../decisions/0034-consolidate-control-planes-and-park-layers.md).
-- Under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), `avd-remediate` is unparked to decouple its `C24` bridge from `../avd-landing-zone` toward deployment-agnostic actions and `avd-swarm` `C9` plans for one thin closed-loop drill.
-- Bridges `C24` remediation plans directly to [avd-landing-zone](avd-landing-zone.md) overlays (`avd-entra`, `avd-intune`, `avd-m365`, `avd-azure`, `avd-power-platform`) and [avd-swarm](avd-swarm.md), while writing unredacted incident bundles only to an adopter's private companion vault (`--vault`).
-- Unifies its docked assistant protocol, modes, and verdict guardrails with `avd-swarm`'s `avd-assistant` while staying `$0` offline-first locally ([decision 0025](../decisions/0025-unify-remediate-and-swarm-assistants.md)).
+- Consumes pinned schemas and claims from `avd-toolkit/standards/`, `C11` facts from [avd-inspect](avd-inspect.md), and `avd-ops/brain/` estate memory.
+- Bridges `C24` remediation plans to `avd-toolkit/deploy/` overlays and `avd-toolkit/workbench/`, writing unredacted incident bundles only to an adopter's private companion vault (`--vault`).
 
 ## Read more in the repo
 
-The repo has the full detail. Start here:
+Active code and documentation live in `avd-toolkit/workbench/remediate/`.
 
 <!-- more -->
 
-- [README and quick start](https://github.com/avd-ops/avd-swarm/blob/main/remediate/README.md)
-- [Design specification](https://github.com/avd-ops/avd-swarm/blob/main/remediate/docs/spec.md)
-- [Guardrails](https://github.com/avd-ops/avd-swarm/blob/main/remediate/docs/guardrails.md)
+- [README and quick start](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/remediate/README.md)
+- [Design specification](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/remediate/docs/spec.md)
+- [Guardrails](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/remediate/docs/guardrails.md)

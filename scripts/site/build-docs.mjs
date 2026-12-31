@@ -1,7 +1,7 @@
 // Builds site/docs/ (https://avd-ops.dev/docs/) from the knowledge base in docs/knowledge/, which is
 // also an Obsidian vault: the pages link to each other with ordinary relative Markdown links, and
 // the graph on the site is drawn from those same links (decision 0002).
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-docs.mjs           # write site/docs/
 //   node scripts/site/build-docs.mjs --check   # fail if site/docs/ is out of date (CI)

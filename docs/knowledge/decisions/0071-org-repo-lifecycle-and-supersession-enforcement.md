@@ -67,3 +67,4 @@ Related governance decisions, repository guides, and operational specifications.
 - Implements lifecycle boundaries from [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [Decision 0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md), and [Decision 0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md).
 - Extends centralized hygiene guardrails under [Decision 0046](0046-centralized-script-and-report-guardrails.md).
 - Related pages: [avd-landing-zone](../repos/avd-landing-zone.md), [avd-benchmark](../repos/avd-benchmark.md), and [Sandbox batches](../concepts/sandbox-batches.md).
+- Amended by [Decision 0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) (updates `lifecycle.json` for `avd-ops`, `avd-inspect`, `avd-toolkit`, `avd-archive`, and five archived stubs, and remaps Rule B `superseded_paths` to `avd-toolkit` `deploy/`).

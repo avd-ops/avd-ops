@@ -21,6 +21,8 @@ When Microsoft launched WVD (now AVD) and folded access rights and multi-session
 
 > **Update (December 29, 2026):** Under [ADR 0078](../docs/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.html), `avd-landing-zone` returned to `active` status as an AI-assisted front door coordinating `Azure/missionlz`, `Azure/FederalAVD`, and non-Azure `planes/` overlays—legacy root Bicep stays frozen/retired and we still do not build a competing deployer. The 61-solution table below remains pinned to the December 21 `avd-assess` snapshot pending a separate catalog sync PR in `avd-assess`.
 
+> **Update (December 31, 2026):** Under [ADR 0084](../docs/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html), `avd-ops` consolidated into three active repos (`avd-ops`, `avd-inspect`, and `avd-toolkit`, where `standards/`, `deploy/`, `benchmark/`, and `workbench/` now live), plus `avd-archive` and five archived stubs (`avd-assess`, `avd-benchmark`, `avd-current-state`, `avd-landing-zone`, `avd-swarm`). Historical repo names and pinned snapshot links below are preserved for reference.
+
 ## Landscape series reading guide
 
 This hub introduces the five-tier model and 61-solution catalog; use the companion deep dives below for architecture, licensing, pricing, and sovereign-cloud specifics.

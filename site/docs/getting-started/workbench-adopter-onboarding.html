@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Adopt AVD Workbench (.app) | avd-ops docs</title>
-<meta name="description" content="Progressive Tier 0, Tier 1, and Tier 2 onboarding guide for running AVD Workbench under one codebase with zero UI write roles.">
+<meta name="description" content="Progressive Tier 0, Tier 1, and Tier 2 onboarding guide for running AVD Workbench under avd-toolkit/workbench/ with zero UI write roles.">
 <link rel="alternate" type="text/markdown" href="workbench-adopter-onboarding.md">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
@@ -29,7 +29,7 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="../../index.html">Get started</a><a href="../../architecture.html">Architecture</a><a href="../../blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">12</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Remediate and check<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-remediate.html">avd-remediate</a><a href="../../family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">3</span></summary><div class="side-links"><a href="../../family/avd-toolkit.html">avd-toolkit</a><a href="../../family/avd-swarm.html">avd-swarm</a><a href="../../family/avd-second-brain.html">avd-second-brain</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-hcl.html">avd-hcl</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">3 active</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Active repositories<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-toolkit.html">avd-toolkit</a></div></details><details class="side-group"><summary class="group">Archived stubs (ADR 0084)<span class="side-count">9</span></summary><div class="side-links"><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-hcl.html">avd-hcl</a><a href="../../family/avd-swarm.html">avd-swarm</a><a href="../../family/avd-second-brain.html">avd-second-brain</a><a href="../../family/avd-remediate.html">avd-remediate</a><a href="../../family/avd-linecheck.html">avd-linecheck</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="../../security.html">Security review</a><a href="../../standards/index.html">Standards library</a><a href="../../docs/decisions/index.html">Decisions</a><a href="../../roadmap.html">Roadmap</a><a href="../../docs/roadmap.html">Docs roadmap</a><a href="../../research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="../../docs/concepts.html">First principles</a><a href="../../design/index.html">Design system</a><a href="../../docs/graph.html">Graph</a><a href="../../story.html">Story</a><a href="../../releases.html">Release notes</a><a href="../../metrics.html">Metrics</a><a href="../../credits.html">Credits</a><a href="../../legal.html">Legal notice</a><a href="../../privacy.html">Privacy</a></div></details>
 </nav>
@@ -38,11 +38,11 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#adopt-avd-workbench-app" title="Adopt AVD Workbench (.app)"><span class="n">1</span><span class="t">Adopt AVD Workbench (.app)</span></a></li><li><a href="#tier-0-public-demo-static-web-apps-and-offline-zip-0" title="Tier 0: Public demo, Static Web Apps, and offline ZIP ($0)"><span class="n">2</span><span class="t">Tier 0: Public demo, Static Web Apps, and offline ZIP ($0)</span></a></li><li><a href="#tier-1-local-desktop-workbench-0-python-311" title="Tier 1: Local desktop Workbench ($0, Python 3.11+)"><span class="n">3</span><span class="t">Tier 1: Local desktop Workbench ($0, Python 3.11+)</span></a></li><li><a href="#tier-2-hosted-azure-container-apps-" title="Tier 2: Hosted Azure Container Apps (&lt;= $1.00/mo idle)"><span class="n">4</span><span class="t">Tier 2: Hosted Azure Container Apps (&lt;= $1.00/mo idle)</span></a></li><li><a href="#what-stays-separate-7-point-workbench-fold-gate" title="What stays separate (7-point Workbench Fold Gate)"><span class="n">5</span><span class="t">What stays separate (7-point Workbench Fold Gate)</span></a></li><li><a href="#adopter-azure-and-github-only-hosting-parity" title="Adopter Azure and GitHub-only hosting parity"><span class="n">6</span><span class="t">Adopter Azure and GitHub-only hosting parity</span></a></li></ol></nav>
 <section class="screen" id="adopt-avd-workbench-app">
 <h1 tabindex="-1">Adopt AVD Workbench (.app)</h1>
-<p class="bl">Run one codebase (<code>avd-swarm/buddy/</code>) from a zero-spend browser demo up to a scale-to-zero Azure Container App with Entra Easy Auth and zero write roles in the UI.</p>
+<p class="bl">Run one codebase (<code>avd-toolkit/workbench/buddy/</code>) from a zero-spend browser demo up to a scale-to-zero Azure Container App with Entra Easy Auth and zero write roles in the UI.</p>
 
 <details class="more"><summary>More</summary>
-<p>This guide implements <a href="../decisions/0055-avd-workbench-single-pane-of-glass.html">decision 0055</a>, <a href="../decisions/0064-federalavd-paste-back-deploy-stepper.html">decision 0064</a>, and <a href="../decisions/0073-adaptive-avd-assistant-and-rename.html">decision 0073</a> (<strong>AVD Assistant</strong> — Chief of Staff role, 3 deterministic adaptive stances <code>brief</code>/<code>challenge</code>/<code>explain</code>, and <code>light</code> dry wit on routine turns). Every tier keeps mutations out of the browser: read-only inspection stays in the UI, while approved changes run out of band via PowerShell, CLI, or ITSM.</p>
-<p>Everything here is a personal research project: not for production, provided as is, and not affiliated with the author&#39;s employer or Microsoft. Use a dedicated lab subscription and tenant.</p>
+<p>This guide implements <a href="../decisions/0055-avd-workbench-single-pane-of-glass.html">decision 0055</a>, <a href="../decisions/0064-federalavd-paste-back-deploy-stepper.html">decision 0064</a>, <a href="../decisions/0073-adaptive-avd-assistant-and-rename.html">decision 0073</a>, and <a href="../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">decision 0084</a> (<strong>AVD Assistant</strong> — Chief of Staff role, 3 deterministic adaptive stances <code>brief</code>/<code>challenge</code>/<code>explain</code>, and <code>light</code> dry wit on routine turns). Every tier keeps mutations out of the browser: read-only inspection stays in the UI, while approved changes run out of band via PowerShell, CLI, or ITSM.</p>
+<p>Community research project, not for production, provided as is; not affiliated with the author&#39;s employer or Microsoft. Use a dedicated lab subscription and tenant.</p>
 </details>
 </section>
 <section class="screen" id="tier-0-public-demo-static-web-apps-and-offline-zip-0">
@@ -51,14 +51,15 @@
 
 <details class="more"><summary>More</summary>
 <ul>
-<li><strong>Public demo (Zone B):</strong> Open <code>https://avd-ops.app/workbench/</code> for the 3-pane shell (Posture, Plan &amp; Gate, Evidence) backed by static sample data under strict CSP Level 3 (<code>connect-src &#39;self&#39;</code>, <code>require-trusted-types-for &#39;script&#39;</code>, <code>img-src &#39;self&#39;</code>, no root <code>sw.js</code>).</li>
-<li><strong>Folded Deploy stepper (Zone A):</strong> Open <code>https://avd-ops.app/workbench/deploy/</code> (permanent <code>301</code> from <code>/deploy/</code>) for the zero-network <code>Azure/FederalAVD</code> paste-back stepper under <code>connect-src &#39;none&#39;</code>.</li>
-<li><strong>Folded Assess &amp; Status (Zone A):</strong> Open <code>https://avd-ops.app/workbench/assess/</code> and <code>https://avd-ops.app/workbench/status/</code> (permanent <code>301</code> from <code>/assess/</code> and <code>/status/</code>).</li>
-<li><strong>Machine-readable manifest:</strong> <code>https://avd-ops.app/.well-known/workbench-deploy-manifest.json</code> declares <code>tier: 0</code>, Trust Zones <code>A+B</code>, <code>soakRedirects: []</code>, <code>permanentRedirects</code> (<code>301</code> for <code>/assistant/*</code>, <code>/deploy/*</code>, <code>/assess/*</code>, <code>/status/*</code>), and exact CSP profiles.</li>
+<li><strong>Public demo (Zone B):</strong> Open <code>https://workbench.avd-ops.app/</code> for the 3-pane shell (Posture, Plan &amp; Gate, Evidence) backed by static sample data under strict CSP Level 3 (<code>connect-src &#39;self&#39;</code>, <code>require-trusted-types-for &#39;script&#39;</code>, <code>img-src &#39;self&#39;</code>, no root <code>sw.js</code>).</li>
+<li><strong>Deploy stepper (Zone A):</strong> Open <code>https://avd-ops.app/deploy/</code> for the zero-network <code>Azure/FederalAVD</code> paste-back stepper under <code>connect-src &#39;none&#39;</code>.</li>
+<li><strong>Assess &amp; Status (Zone A):</strong> Open <code>https://avd-ops.app/assess/</code> and <code>https://avd-ops.app/status/</code> hosted from <a href="../repos/avd-inspect.html">avd-inspect</a>.</li>
+<li><strong>Machine-readable manifest:</strong> <code>https://workbench.avd-ops.app/.well-known/workbench-deploy-manifest.json</code> declares <code>tier: 0</code>, Trust Zones <code>A+B</code>, and exact CSP profiles.</li>
 </ul>
-<p>Build the verified Static Web Apps bundle (<code>swa/</code> with <code>staticwebapp.config.json</code> and SHA-256 <code>deploy-manifest.json</code>) and classic-script <code>file://</code> archive (<code>federalavd-deploy-offline.zip</code>) from a checkout of <a href="../repos/avd-swarm.html">avd-swarm</a>:</p>
-<pre><code class="language-powershell">if (-not (Test-Path ~/avd-swarm/.git)) { git clone https://github.com/avd-ops/avd-swarm.git ~/avd-swarm }
-Set-Location ~/avd-swarm; git checkout -q main; git pull -q --ff-only
+<p>Build the verified Static Web Apps bundle (<code>swa/</code> with <code>staticwebapp.config.json</code> and SHA-256 <code>deploy-manifest.json</code>) and classic-script <code>file://</code> archive (<code>federalavd-deploy-offline.zip</code>) from a checkout of <a href="../repos/avd-toolkit.html">avd-toolkit</a>:</p>
+<pre><code class="language-powershell">if (-not (Test-Path ~/avd-toolkit/.git)) { git clone https://github.com/avd-ops/avd-toolkit.git ~/avd-toolkit }
+Set-Location ~/avd-toolkit; git checkout -q main; git pull -q --ff-only
+Set-Location ./workbench
 python3 buddy/build_artifacts.py --out ~/wb-artifacts --verify
 </code></pre>
 <p>Azure Static Web Apps serves <code>/deploy</code> and <code>/deploy/*</code> (Zone A) ahead of <code>/*</code> (Zone B) and excludes static assets and <code>/api/*</code> from <code>navigationFallback</code>. The offline <code>.zip</code> uses classic <code>&lt;script defer&gt;</code> tags with zero remote CDNs so it runs directly from <code>file://</code>.</p>
@@ -66,7 +67,7 @@ python3 buddy/build_artifacts.py --out ~/wb-artifacts --verify
 </section>
 <section class="screen" id="tier-1-local-desktop-workbench-0-python-311">
 <h2 tabindex="-1">Tier 1: Local desktop Workbench ($0, Python 3.11+)</h2>
-<p class="bl">Run <code>buddy/server.py</code> on <code>127.0.0.1</code> to inspect your local estate vault and folded <code>avd-swarm/remediate/</code> diagnostics with zero Azure hosting and zero GitHub Actions dependency.</p>
+<p class="bl">Run <code>buddy/server.py</code> on <code>127.0.0.1</code> to inspect your local estate vault and <code>workbench/remediate/</code> diagnostics with zero Azure hosting and zero GitHub Actions dependency.</p>
 
 <details class="more"><summary>More</summary>
 <p>Tier 1 requires Python 3.11+ locally and enforces loopback-only isolation:</p>
@@ -76,11 +77,12 @@ python3 buddy/build_artifacts.py --out ~/wb-artifacts --verify
 <li>Keeps BYO-LLM egress <strong>off by default</strong> (opt-in per session) using an allowlist egress model so only typed Artifact fields marked <code>llmEgress: allowed</code> leave your workstation.</li>
 <li>Serves both Zone B (<code>/</code>) and Zone A (<code>/deploy/</code>) with per-route HTTP CSP headers.</li>
 </ul>
-<pre><code class="language-powershell">if (-not (Test-Path ~/avd-swarm/.git)) { git clone https://github.com/avd-ops/avd-swarm.git ~/avd-swarm }
-Set-Location ~/avd-swarm; git checkout -q main; git pull -q --ff-only
+<pre><code class="language-powershell">if (-not (Test-Path ~/avd-toolkit/.git)) { git clone https://github.com/avd-ops/avd-toolkit.git ~/avd-toolkit }
+Set-Location ~/avd-toolkit; git checkout -q main; git pull -q --ff-only
+Set-Location ./workbench
 python3 buddy/server.py
 </code></pre>
-<p>For working in PowerShell outside Cloud Shell (where the 20-minute timeout interrupts long local sessions), see <a href="shell-options.html">Cloud Shell and its alternatives</a>. For troubleshooting workflows and the companion S1a spike, see <a href="remediate-and-swarm.html">avd-remediate and avd-swarm</a>.</p>
+<p>For working in PowerShell outside Cloud Shell (where the 20-minute timeout interrupts long local sessions), see <a href="shell-options.html">Cloud Shell and its alternatives</a>. For troubleshooting workflows and the companion S1a spike, see <a href="remediate-and-swarm.html">Stand up remediate and Workbench in a lab</a>.</p>
 </details>
 </section>
 <section class="screen" id="tier-2-hosted-azure-container-apps-">
@@ -88,7 +90,7 @@ python3 buddy/server.py
 <p class="bl">Deploy <code>templates/buddy/main.bicep</code> into a disposable lab or private companion environment for zero-install access from any browser with single-tenant Entra ID Easy Auth.</p>
 
 <details class="more"><summary>More</summary>
-<p>Key cost and security invariants enforced by <code>templates/buddy/main.bicep</code> and documented in <code>avd-swarm</code>&#39;s <a href="https://github.com/avd-ops/avd-swarm/blob/main/docs/standing-cost-ledger.json"><code>standing-cost-ledger.json</code></a>:</p>
+<p>Key cost and security invariants enforced by <code>templates/buddy/main.bicep</code> and documented in <code>avd-toolkit/workbench</code>&#39;s <a href="https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/standing-cost-ledger.json"><code>standing-cost-ledger.json</code></a>:</p>
 <ul>
 <li><strong>Scale to zero:</strong> Consumption plan, <code>0.25 vCPU</code>, <code>0.5 GiB</code>, <code>minReplicas: 0</code>, <code>maxReplicas: 2</code>, <code>APPINSIGHTS_DISABLED=true</code>, and ACA add-on meters disabled (<code>Environment Private Endpoint</code>, <code>Planned Maintenance</code>, <code>Environment Management</code>, <code>Dedicated Plan Management</code> all <code>false</code>).</li>
 <li><strong>Free-grant caveat:</strong> The monthly ACA Consumption grant (<code>180,000</code> vCPU-s, <code>360,000</code> GiB-s, <code>2M</code> requests) is shared across every Container App in the subscription; modeled post-grant worst-case scanner noise stays under <code>$1.00/mo</code> idle.</li>
@@ -99,15 +101,16 @@ python3 buddy/server.py
 <li><strong>Live Tier 2 verification:</strong> Validated in a disposable Azure Container Apps lab (<code>templates/buddy/main.bicep</code> with a digest-pinned <code>ghcr.io/avd-ops/avd-buddy</code> image): Easy Auth (<code>tokenStore.enabled=false</code>, zero client secrets, <code>AzureADMyOrg</code>, <code>appRoleAssignmentRequired=true</code>, UAMI federated credential, zero Azure RBAC roles), unauthenticated <code>401</code>, blocked <code>/.auth/me</code> (<code>403</code>), fail-closed <code>GET /api/artifacts/posture</code> (<code>502</code> <code>tier2-posture-unavailable</code> with no sample fallback), per-route Zone A/B HTTP CSP headers, and clean teardown including <code>CanNotDelete</code> lock retry.</li>
 </ul>
 <p>Pull or deploy only digest-pinned public images from <code>ghcr.io/avd-ops/avd-buddy</code>:</p>
-<pre><code class="language-powershell">if (-not (Test-Path ~/avd-swarm/.git)) { git clone https://github.com/avd-ops/avd-swarm.git ~/avd-swarm }
-Set-Location ~/avd-swarm; git checkout -q main; git pull -q --ff-only
+<pre><code class="language-powershell">if (-not (Test-Path ~/avd-toolkit/.git)) { git clone https://github.com/avd-ops/avd-toolkit.git ~/avd-toolkit }
+Set-Location ~/avd-toolkit; git checkout -q main; git pull -q --ff-only
+Set-Location ./workbench
 Get-Content docs/workbench-parity-checklist.md -TotalCount 40
 </code></pre>
 </details>
 </section>
 <section class="screen" id="what-stays-separate-7-point-workbench-fold-gate">
 <h2 tabindex="-1">What stays separate (7-point Workbench Fold Gate)</h2>
-<p class="bl">Under <a href="../decisions/0055-avd-workbench-single-pane-of-glass.html">decision 0055</a>, no external portal folds into AVD Workbench unless it passes all seven Fold Gate checks.</p>
+<p class="bl">Under <a href="../decisions/0055-avd-workbench-single-pane-of-glass.html">decision 0055</a> and <a href="../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">decision 0084</a>, Zone B runs on <code>workbench.avd-ops.app</code> while Zone A portals stay on <code>avd-ops.app</code>.</p>
 
 <details class="more"><summary>More</summary>
 <div class="tbl"><table class="stacked">
@@ -123,55 +126,55 @@ Get-Content docs/workbench-parity-checklist.md -TotalCount 40
 <td data-label="
 
 Tool or portal"><strong>Posture, Plan &amp; Gate, Evidence</strong></td>
-<td data-label="Current route"><code>/workbench/</code> (Zone B)</td>
+<td data-label="Current route"><code>https://workbench.avd-ops.app/</code> (Zone B)</td>
 <td data-label="Status">In core</td>
-<td data-label="Reason">Native zero-write 3-pane Workbench shell</td>
+<td data-label="Reason">Isolated Zone B origin for zero-write 3-pane Workbench shell</td>
 </tr>
 <tr>
 <td data-label="
 
 Tool or portal"><strong>Deploy</strong> (<code>Azure/FederalAVD</code> stepper)</td>
-<td data-label="Current route"><code>/workbench/deploy/</code> (Zone A, <code>301</code> from <code>/deploy/</code>)</td>
-<td data-label="Status">Folded in Zone A (<a href="../decisions/0064-federalavd-paste-back-deploy-stepper.html">decision 0064</a>)</td>
+<td data-label="Current route"><code>https://avd-ops.app/deploy/</code> (Zone A)</td>
+<td data-label="Status">Zone A static stepper (<a href="../decisions/0064-federalavd-paste-back-deploy-stepper.html">decision 0064</a>)</td>
 <td data-label="Reason">Preserves <code>connect-src &#39;none&#39;</code> and classic-script offline <code>.zip</code></td>
 </tr>
 <tr>
 <td data-label="
 
-Tool or portal"><strong>Assess &amp; Status</strong> (<code>avd-current-state</code>)</td>
-<td data-label="Current route"><code>/workbench/assess/</code>, <code>/workbench/status/</code> (Zone A, <code>301</code> from <code>/assess/</code>, <code>/status/</code>)</td>
-<td data-label="Status">Folded in Zone A (<a href="../decisions/0055-avd-workbench-single-pane-of-glass.html">decision 0055</a>)</td>
-<td data-label="Reason">Hybrid Split: static Zone A portals + <code>.zip</code> archives; live <code>Posture</code> in Zone B</td>
+Tool or portal"><strong>Assess &amp; Status</strong> (<code>avd-inspect</code>)</td>
+<td data-label="Current route"><code>https://avd-ops.app/assess/</code>, <code>https://avd-ops.app/status/</code> (Zone A)</td>
+<td data-label="Status">Zone A static portals (<a href="../decisions/0055-avd-workbench-single-pane-of-glass.html">decision 0055</a>)</td>
+<td data-label="Reason">Hybrid Split: static Zone A portals in <code>avd-inspect</code>; live <code>Posture</code> in Zone B</td>
 </tr>
 <tr>
 <td data-label="
 
-Tool or portal"><strong>Interrogate</strong> (<code>avd-current-state</code>)</td>
-<td data-label="Current route"><code>/interrogate/</code></td>
+Tool or portal"><strong>Interrogate</strong> (<code>avd-inspect</code>)</td>
+<td data-label="Current route"><code>https://avd-ops.app/interrogate/</code></td>
 <td data-label="Status">Separate (header tab, Gate blocked)</td>
 <td data-label="Reason">Surfaced in top switcher while <a href="../decisions/0065-cross-repo-interrogation-integration.html">decision 0065</a> stays <code>proposed</code></td>
 </tr>
 <tr>
 <td data-label="
 
-Tool or portal"><strong>Benchmark</strong> (<code>avd-benchmark</code>)</td>
-<td data-label="Current route"><code>/benchmark/</code></td>
+Tool or portal"><strong>Benchmark</strong> (<code>avd-toolkit/benchmark/</code>)</td>
+<td data-label="Current route"><code>https://avd-ops.app/benchmark/</code></td>
 <td data-label="Status">Separate (permanent)</td>
 <td data-label="Reason">Heavy empirical corpus explorer outside the lightweight shell budget</td>
 </tr>
 <tr>
 <td data-label="
 
-Tool or portal"><strong>Linecheck</strong></td>
-<td data-label="Current route"><code>/linecheck/</code></td>
+Tool or portal"><strong>Linecheck</strong> (<code>avd-ops</code>)</td>
+<td data-label="Current route"><code>https://avd-ops.app/linecheck/</code></td>
 <td data-label="Status">Separate (permanent)</td>
 <td data-label="Reason">Browser RTT probe requiring distinct <code>connect-src</code> reachability</td>
 </tr>
 <tr>
 <td data-label="
 
-Tool or portal"><strong>Customizer</strong></td>
-<td data-label="Current route"><code>/customizer/</code> (and static <code>customizer/index.html</code>)</td>
+Tool or portal"><strong>Customizer</strong> (<code>avd-ops</code>)</td>
+<td data-label="Current route"><code>https://avd-ops.app/customizer/</code> (and static <code>customizer/index.html</code>)</td>
 <td data-label="Status">Separate (permanent)</td>
 <td data-label="Reason">Generate-and-download theme exporter with CSP-safe CSSOM live preview on adopter origins (<a href="../decisions/0080-adopter-azure-github-only-boundary.html">decision 0080</a>)</td>
 </tr>
@@ -188,10 +191,10 @@ Tool or portal"><strong>Customizer</strong></td>
 <li><strong>Single-tenant Entra ID authentication:</strong> Use Tier 2 Azure Container Apps Easy Auth (<code>templates/buddy/main.bicep</code>) or SWA Standard (<code>$9/mo</code>) with a custom <code>azureActiveDirectory</code> <code>openIdIssuer</code> pinned to your <code>&lt;TENANT_ID&gt;</code>. SWA Free built-in <code>/.auth/login/aad</code> accepts any Microsoft tenant or MSA and conflicts with <code>credentials: &#39;omit&#39;</code> probes.</li>
 <li><strong>Standalone <code>/customizer/</code> and self-hosted origins:</strong> <code>site/customizer/index.html</code> runs completely statically on any Azure SWA or GitHub Pages host while <code>site/assets/theme.js</code> uses CSP-safe CSSOM updates (<code>setProperty</code>) on non-<code>avd-ops.dev</code> origins. Set <code>AVD_OPS_SITE_ORIGIN</code> and <code>AVD_OPS_APP_ORIGIN</code> (validated HTTPS origins via <code>scripts/site/origin.mjs</code>) before running site or offline-archive builds so canonical, switcher, and <code>/deploy/</code> -&gt; <code>/linecheck/</code> links point to your own deployment.</li>
 </ul>
-<p>See <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-started/README.md">Get started</a> for other repo entry points, and <a href="../repos/avd-swarm.html">avd-swarm</a> for governance and release specs.</p>
+<p>See <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-started/README.md">Get started</a> for other repo entry points, and <a href="../repos/avd-toolkit.html">avd-toolkit</a> for governance and release specs.</p>
 </details>
 <details class="more linked"><summary>Linked from 3 pages</summary>
-<ul class="backlinks"><li><a href="../decisions/0080-adopter-azure-github-only-boundary.html">0080. Adopter Azure, Entra, and GitHub-only hosting boundary</a></li><li><a href="ai-ready-toolkit.html">AI-ready AVD toolkit</a></li><li><a href="remediate-and-swarm.html">Stand up avd-remediate and avd-swarm in a lab</a></li></ul></details>
+<ul class="backlinks"><li><a href="../decisions/0080-adopter-azure-github-only-boundary.html">0080. Adopter Azure, Entra, and GitHub-only hosting boundary</a></li><li><a href="ai-ready-toolkit.html">AI-ready AVD toolkit</a></li><li><a href="remediate-and-swarm.html">Stand up remediate and Workbench in a lab</a></li></ul></details>
 </section>
 <nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="standards-and-learning.html" data-page="Standards and learning">Back</a><span class="where">Adopt AVD Workbench (.app)</span><a class="sc-next" hidden>Next</a></div></nav>
 </article>
@@ -200,7 +203,7 @@ Tool or portal"><strong>Customizer</strong></td>
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="../../credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse all 12 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse active repos (3)</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="../../legal.html">Legal notice &amp; trademarks</a><a href="../../privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

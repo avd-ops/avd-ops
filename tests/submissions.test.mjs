@@ -40,8 +40,8 @@ test('every route names a type, a repo in repos.json and a form that exists', ()
   }
 });
 
-test('each of the three foundation repos gets bug, feature, feedback and dispute routes', () => {
-  for (const [repo, area] of [['avd-landing-zone', 'landing-zone'], ['avd-current-state', 'current-state'], ['avd-assess', 'assess']]) {
+test('each of the three active repos gets bug, feature, feedback and dispute routes', () => {
+  for (const [repo, area] of [['avd-toolkit', 'landing-zone'], ['avd-inspect', 'current-state'], ['avd-toolkit', 'assess'], ['avd-ops', 'site']]) {
     for (const [type, a] of [['bug', area], ['feature', area], ['feedback', area], ['feedback', `${area}.dispute`]]) {
       assert.ok(routing.routes.some((r) => r.type === type && r.area === a && r.repo === repo), `${repo} ${type} ${a}`);
     }

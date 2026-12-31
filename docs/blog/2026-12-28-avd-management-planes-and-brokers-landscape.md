@@ -9,6 +9,8 @@ author: "Nick Prignano"
 assistedBy: ["Claude"]
 ---
 
+> **Update (December 31, 2026):** Under [ADR 0084](../docs/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html), `avd-ops` consolidated into three active repos (`avd-ops`, `avd-inspect`, and `avd-toolkit`, where `standards/`, `deploy/`, `benchmark/`, and `workbench/` now live), plus `avd-archive` and five archived stubs (`avd-assess`, `avd-benchmark`, `avd-current-state`, `avd-landing-zone`, `avd-swarm`). Historical repo names and pinned snapshot references below are preserved as published on December 28, 2026.
+
 Tiers 2, 3, and 4 cover the commercial and broker half of the AVD ecosystem—ranging from lean tenant-resident management overlays to full VDI stacks that replace RDP and the broker.
 
 This post is the sixth companion in the December 2026 landscape series, filling the gap between the [AVD Deployment Landscape overview](./2026-12-21-avd-deployment-landscape.html) and the deep dives on [AVD IaC (Tiers 1 & 5)](./2026-12-27-avd-iac-deployment-landscape.html), [App Packaging and Delivery](./2026-12-27-avd-app-delivery-landscape.html), [Windows 365 IaC](./2026-12-28-windows-365-iac-landscape.html), and [AVD vs. Windows 365](./2026-12-28-avd-vs-windows-365-landscape.html). Rather than duplicating the full 61-row catalog maintained in [`avd-ops/avd-assess`](https://github.com/avd-ops/avd-assess/blob/e7723db22f70eb7c0674f747e777953dcdb24006/benchmarks/deployment-landscape.md) (pinned snapshot), this guide compares **all 7 Tier 2 overlays**, **flagship Tier 3 brokers**, and **Tier 4 browser-first/HTML5 platforms** across architecture, Microsoft multi-session licensing, sovereign-cloud posture, TCO, and exit lock-in.

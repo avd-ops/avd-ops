@@ -3,7 +3,7 @@
 // artifact.html, one self-contained file for a Claude artifact, with the tokens, the shell and theme.js inlined
 // and system fallback font stacks (zero external font CDN requests). Both are built from the same
 // stylesheets and shell pieces as avd-ops.dev, so they never drift from a release.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-kit.mjs           # write templates/
 //   node scripts/site/build-kit.mjs --check   # fail if templates/ is out of date (CI)

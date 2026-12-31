@@ -13,7 +13,7 @@ Set up a single-tenant or 4-subscription ALZ hub-and-spoke lab (with an optional
 
 > **Single-tenant default:** All of `avd-ops` deploys into a **single Azure / Entra ID tenant** (and can start in a single subscription). The secondary Entra tenant (`t2t-lab`) below is **optional**—only needed if you are testing cross-tenant (T2T), Azure Lighthouse, or cross-tenant Private Link boundaries.
 
-This runbook implements [decision 0019](../decisions/0019-multi-subscription-multi-tenant-lab-topology.md). It uses Terraform ([avd-hcl](../repos/avd-hcl.md)) as the primary IaC standard for cross-provider orchestration across Azure, Entra ID, Lighthouse, Policy, and Budgets, while keeping Bicep ([avd-landing-zone](../repos/avd-landing-zone.md)) in its own lane per [decision 0016](../decisions/0016-terraform-as-enterprise-iac-option.md). Never commit tenant, subscription, or object IDs to any repository.
+This runbook implements [decision 0019](../decisions/0019-multi-subscription-multi-tenant-lab-topology.md). For new Azure landing-zone deployments, use `Azure/missionlz` and `Azure/FederalAVD` via [avd-toolkit (`deploy/`)](../repos/avd-toolkit.md) (or upstream Azure Verified Modules if using Terraform; [avd-hcl](../repos/avd-hcl.md) is archived read-only). Never commit tenant, subscription, or object IDs to any repository.
 
 ## 1. Topology and base cost (\$0/mo idle)
 
@@ -53,7 +53,7 @@ Three setup actions cannot be automated via Terraform or CLI and must be complet
 
 Everything after the three Portal steps is 100% scriptable and repeatable across environments.
 
-Use Terraform (`avd-hcl`)—or Bicep (`avd-landing-zone` / `avd-networking`) paired with PowerShell/Microsoft Graph (`avd-entra`) for Bicep-only shops—to provision and maintain:
+Use upstream Azure Verified Modules (or `Azure/missionlz`, `Azure/FederalAVD`, and `avd-toolkit/deploy/planes/` for Bicep/Graph) to provision and maintain:
 
 - **Management Group tree:** Create `platform`, `platform/connectivity`, `platform/management`, `landing-zones`, `sandbox`, and `decommissioned` under the Tenant Root Group.
 - **Subscription vending & placement:** Create subscriptions via `azurerm_subscription` / `az account alias create` (MCA) and associate each with its target Management Group.

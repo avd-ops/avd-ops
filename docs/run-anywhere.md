@@ -98,11 +98,12 @@ then fails on `$'\r'`.
 with `pathlib` or `node:path` and compare them as POSIX; call `git` with an argument list, never a
 shell string.
 
-## 3. Who runs what (audit, 2026-10-21)
+## 3. Who runs what (historical 2026-10-21 audit; ADR 0084 active mapping)
 
-Audited at avd-landing-zone `e66d866`, avd-current-state `f914918`, avd-swarm `c81fbcb`,
-avd-assess `3593941`, avd-second-brain `f59a1c5`, avd-ops `37977cb`. Every CI job in all six
-repos runs on `ubuntu-latest` only, so nothing is yet proven on Windows or macOS.
+> **ADR 0084 consolidation:** Standalone `avd-current-state` moved to `avd-inspect`; `avd-landing-zone`, `avd-assess`, `avd-benchmark`, `avd-remediate`, and `avd-swarm` moved into `avd-toolkit` (`deploy/`, `standards/`, `benchmark/`, `workbench/`); `avd-second-brain` folded into `avd-ops` (`docs/knowledge/` and `brain/`).
+
+Historical baseline audited at avd-landing-zone `e66d866`, avd-current-state `f914918`, avd-swarm `c81fbcb`,
+avd-assess `3593941`, avd-second-brain `f59a1c5`, avd-ops `37977cb`:
 
 | Repo | Scripts | Who runs them, where | Language | State |
 |---|---|---|---|---|

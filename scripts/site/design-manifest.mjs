@@ -13,7 +13,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const ASSETS = join(root, 'site/assets');
 // What a sibling repo vendors. site.css and graph.js are avd-ops.dev's own.
-export const VENDORED = ['avd-ops.css', 'avd-ops-shell.css', 'avd-ops-portal.css', 'theme.js', 'fonts', 'brand'];
+export const VENDORED = ['avd-ops.css', 'avd-ops-shell.css', 'avd-ops-portal.css', 'theme.js', 'portal-theme.js', 'adopter-palettes.css', 'fonts', 'brand'];
 
 const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).sort().flatMap((f) => walk(join(p, f))) : [p]);
 

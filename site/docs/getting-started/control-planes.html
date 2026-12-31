@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Control-plane modules | avd-ops docs</title>
-<meta name="description" content="How the modular control-plane repos (Entra, Intune, M365, Azure, networking, security, and Power Platform) compose behind avd-landing-zone">
+<meta name="description" content="How the modular control-plane overlays (Entra, Intune, M365, networking, security, and Power Platform) compose inside avd-toolkit/deploy/">
 <link rel="alternate" type="text/markdown" href="control-planes.md">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
@@ -29,7 +29,7 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="../../index.html">Get started</a><a href="../../architecture.html">Architecture</a><a href="../../blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">12</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Remediate and check<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-remediate.html">avd-remediate</a><a href="../../family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">3</span></summary><div class="side-links"><a href="../../family/avd-toolkit.html">avd-toolkit</a><a href="../../family/avd-swarm.html">avd-swarm</a><a href="../../family/avd-second-brain.html">avd-second-brain</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-hcl.html">avd-hcl</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">3 active</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Active repositories<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-toolkit.html">avd-toolkit</a></div></details><details class="side-group"><summary class="group">Archived stubs (ADR 0084)<span class="side-count">9</span></summary><div class="side-links"><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-hcl.html">avd-hcl</a><a href="../../family/avd-swarm.html">avd-swarm</a><a href="../../family/avd-second-brain.html">avd-second-brain</a><a href="../../family/avd-remediate.html">avd-remediate</a><a href="../../family/avd-linecheck.html">avd-linecheck</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="../../security.html">Security review</a><a href="../../standards/index.html">Standards library</a><a href="../../docs/decisions/index.html">Decisions</a><a href="../../roadmap.html">Roadmap</a><a href="../../docs/roadmap.html">Docs roadmap</a><a href="../../research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="../../docs/concepts.html">First principles</a><a href="../../design/index.html">Design system</a><a href="../../docs/graph.html">Graph</a><a href="../../story.html">Story</a><a href="../../releases.html">Release notes</a><a href="../../metrics.html">Metrics</a><a href="../../credits.html">Credits</a><a href="../../legal.html">Legal notice</a><a href="../../privacy.html">Privacy</a></div></details>
 </nav>
@@ -38,10 +38,10 @@
 <nav class="sc-steps" aria-label="On this page"><ol><li><a href="#control-plane-modules" title="Control-plane modules"><span class="n">1</span><span class="t">Control-plane modules</span></a></li><li><a href="#1-identity-endpoints-and-m365-productivity" title="1. Identity, endpoints, and M365 productivity"><span class="n">2</span><span class="t">1. Identity, endpoints, and M365 productivity</span></a></li><li><a href="#2-azure-infrastructure-networking-and-security" title="2. Azure infrastructure, networking, and security"><span class="n">3</span><span class="t">2. Azure infrastructure, networking, and security</span></a></li><li><a href="#3-power-platform-governance" title="3. Power Platform governance"><span class="n">4</span><span class="t">3. Power Platform governance</span></a></li></ol></nav>
 <section class="screen" id="control-plane-modules">
 <h1 tabindex="-1">Control-plane modules</h1>
-<p class="bl">Deploy and validate individual AVD control planes in a throwaway lab, or let <a href="../repos/avd-landing-zone.html">avd-landing-zone</a> orchestrate them together from Azure Cloud Shell (<a href="cloud-shell.html">working from Cloud Shell</a>).</p>
+<p class="bl">Deploy and validate individual non-Azure AVD control-plane overlays inside <a href="../repos/avd-toolkit.html">avd-toolkit (<code>deploy/planes/</code>)</a> from Azure Cloud Shell (<a href="cloud-shell.html">working from Cloud Shell</a>).</p>
 
 <details class="more"><summary>More</summary>
-<p>Use the <a href="lab-walkthrough.html">Lab walkthrough</a> when you want one end-to-end deployment. Open the individual control-plane repos below when you want to inspect, customize, or run a single plane on its own.</p>
+<p>Use the <a href="lab-walkthrough.html">Lab walkthrough</a> when you want one end-to-end deployment. Open the individual <code>deploy/planes/</code> overlays below when you want to inspect, customize, or run a single control plane alongside <code>Azure/missionlz</code> and <code>Azure/FederalAVD</code>.</p>
 </details>
 </section>
 <section class="screen" id="1-identity-endpoints-and-m365-productivity">
@@ -50,21 +50,21 @@
 
 <details class="more"><summary>More</summary>
 <ul>
-<li><strong><code>planes/entra</code> (<a href="../repos/avd-landing-zone.html">avd-landing-zone</a>):</strong> Creates security groups, user/admin RBAC assignments, and Conditional Access baselines before hosts register.</li>
-<li><strong><code>planes/intune</code> (<a href="../repos/avd-landing-zone.html">avd-landing-zone</a>):</strong> Deploys VDI-tuned Windows 11 settings catalog, Defender AV/ASR/FSLogix exclusions, compliance policies, and platform assignment filters (<code>avd-multisession</code>, <code>avd-personal</code>).</li>
-<li><strong><code>planes/m365</code> (<a href="../repos/avd-landing-zone.html">avd-landing-zone</a>):</strong> Applies Microsoft 365 Apps shared computer activation, OneDrive Known Folder Move, and Teams VDI media optimization policies.</li>
+<li><strong><code>deploy/planes/entra</code> (<a href="../repos/avd-toolkit.html">avd-toolkit</a>):</strong> Creates security groups, user/admin RBAC assignments, and Conditional Access baselines before hosts register.</li>
+<li><strong><code>deploy/planes/intune</code> (<a href="../repos/avd-toolkit.html">avd-toolkit</a>):</strong> Deploys VDI-tuned Windows 11 settings catalog, Defender AV/ASR/FSLogix exclusions, compliance policies, and platform assignment filters (<code>avd-multisession</code>, <code>avd-personal</code>).</li>
+<li><strong><code>deploy/planes/m365</code> (<a href="../repos/avd-toolkit.html">avd-toolkit</a>):</strong> Applies Microsoft 365 Apps shared computer activation, OneDrive Known Folder Move, and Teams VDI media optimization policies.</li>
 </ul>
 </details>
 </section>
 <section class="screen" id="2-azure-infrastructure-networking-and-security">
 <h2 tabindex="-1">2. Azure infrastructure, networking, and security</h2>
-<p class="bl">Deploy the AVD host pool, hub-and-spoke networking, and subscription security controls in Azure.</p>
+<p class="bl">Compose upstream Azure IaC with minimal networking and subscription security overlays.</p>
 
 <details class="more"><summary>More</summary>
 <ul>
-<li><strong>Azure Bicep (<a href="../repos/avd-landing-zone.html">avd-landing-zone</a>) / Terraform (<a href="../repos/avd-hcl.html">avd-hcl</a>):</strong> Deploys the AVD control plane (host pool, application groups, workspace, scaling plan, FSLogix storage, and Azure or <code>azure-local</code> session hosts).</li>
-<li><strong><code>planes/networking</code> (<a href="../repos/avd-landing-zone.html">avd-landing-zone</a>):</strong> Stands up hub-and-spoke VNets, Private DNS zones, Azure Firewall/NVA egress, and private endpoints when deploying into a hub topology.</li>
-<li><strong><code>planes/security</code> (<a href="../repos/avd-landing-zone.html">avd-landing-zone</a>):</strong> Configures Microsoft Defender for Cloud, Key Vault posture, and security baselines across the AVD subscription.</li>
+<li><strong>Upstream Azure IaC (<code>Azure/missionlz</code> + <code>Azure/FederalAVD</code>) / Terraform (<a href="../repos/avd-hcl.html">avd-hcl</a>, retired):</strong> Orchestrated via <a href="../repos/avd-toolkit.html">avd-toolkit (<code>deploy/</code>)</a> without competing Azure AVD templates.</li>
+<li><strong><code>deploy/planes/networking</code> (<a href="../repos/avd-toolkit.html">avd-toolkit</a>):</strong> Stands up minimal <code>anc-mini</code> hub-and-spoke VNets, Private DNS zones, and private endpoints when needed (<code>networkOwner: anc-mini</code>).</li>
+<li><strong><code>deploy/planes/security</code> (<a href="../repos/avd-toolkit.html">avd-toolkit</a>):</strong> Configures Microsoft Defender for Cloud, Key Vault posture, and deterministic L1 containment baselines (<a href="../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.html">decision 0047</a>).</li>
 </ul>
 </details>
 </section>
@@ -74,10 +74,11 @@
 
 <details class="more"><summary>More</summary>
 <ul>
-<li><strong><code>planes/power-platform</code> (<a href="../repos/avd-landing-zone.html">avd-landing-zone</a>):</strong> Applies Power Platform DLP policies and environment isolation when VDI users access Power Apps or Power Automate inside AVD sessions.</li>
+<li><strong><code>deploy/planes/power-platform</code> (<a href="../repos/avd-toolkit.html">avd-toolkit</a>):</strong> Applies Power Platform DLP policies and environment isolation when VDI users access Power Apps or Power Automate inside AVD sessions.</li>
 </ul>
-<pre><code class="language-powershell">if (-not (Test-Path ~/avd-landing-zone/.git)) { git clone https://github.com/avd-ops/avd-landing-zone.git ~/avd-landing-zone }
-Set-Location ~/avd-landing-zone; git checkout -q master; git pull -q --ff-only
+<pre><code class="language-powershell">if (-not (Test-Path ~/avd-toolkit/.git)) { git clone https://github.com/avd-ops/avd-toolkit.git ~/avd-toolkit }
+Set-Location ~/avd-toolkit; git checkout -q main; git pull -q --ff-only
+Set-Location ./deploy
 Get-ChildItem planes/
 </code></pre>
 </details>
@@ -91,7 +92,7 @@ Get-ChildItem planes/
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="../../credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse all 12 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse active repos (3)</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="../../legal.html">Legal notice &amp; trademarks</a><a href="../../privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- avd-ops FederalAVD paste-back deployment stepper (ADR 0064). Design system v3.1.0, Portal Engine v1.2.0.
-     Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT. -->
+<!-- avd-ops FederalAVD paste-back deployment stepper (ADR 0064). Design system v3.1.3, Portal Engine v1.2.0.
+     Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. MIT. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -36,7 +36,7 @@
   <div class="warn" role="note">
     <strong>Public host warning: do not paste production IDs here</strong>
     <p>This page has zero network access (<code>connect-src 'none'</code>), stores pasted outputs only in memory, and never uploads anything. Still, avoid pasting real production tenant, subscription, or resource IDs on a public host. For sensitive runs, <a href="federalavd-deploy-offline.zip" download="federalavd-deploy-offline.zip">download the offline archive (.zip)</a> and open <code>index.html</code> locally.</p>
-    <p>Looking for the legacy maintenance-mode landing zone portal? <a href="https://avd-ops.github.io/avd-landing-zone/portal/">Open legacy avd-landing-zone portal</a>.</p>
+    <p>Need CLI templates or non-Azure overlays? Browse <a href="https://github.com/avd-ops/avd-toolkit/tree/main/deploy">avd-toolkit (deploy/)</a>.</p>
   </div>
 </div>
 
@@ -449,7 +449,7 @@
       <label class="filedrop" id="intake-drop" for="intake-file">
         <input type="file" id="intake-file" accept=".json,application/json">
         <span class="what">Drop an intake or brownfield facts JSON file, or choose a file</span>
-        <span class="hint">Supports avd-assess interrogation/intake JSON or avd-current-state redacted facts (&lt;= 512 KB, depth &lt;= 12). Read in browser memory only.</span>
+        <span class="hint">Supports avd-toolkit (standards/) interrogation/intake JSON or avd-inspect redacted C11 facts (&lt;= 512 KB, depth &lt;= 12). Read in browser memory only.</span>
         <span class="file" id="intake-file-name"></span>
         <span class="error" id="intake-error" role="alert"></span>
       </label>
@@ -1296,9 +1296,9 @@ pwsh -NoProfile -File $scriptPath -ConfigFile $cfgPath</pre>
           <h3>Next steps across avd-ops</h3>
           <p class="muted">Use your exported <code>local-attach</code> bundle offline with sibling repos:</p>
           <ul class="reply-list">
-            <li><strong>Non-Azure overlays:</strong> Apply optional <code>avd-landing-zone/planes/</code> Entra, Intune, or monitoring overlays.</li>
-            <li><strong>Baseline discovery:</strong> Run read-only <code>avd-current-state</code> collection to record post-deploy <code>C11</code> facts.</li>
-            <li><strong>Benchmarking (lab only):</strong> Pass <code>local-attach</code> to non-production <code>avd-benchmark</code> <code>ExternalAttach</code> (never against production pools).</li>
+            <li><strong>Non-Azure overlays:</strong> Apply optional <code>avd-toolkit/deploy/planes/</code> Entra, Intune, or monitoring overlays.</li>
+            <li><strong>Baseline discovery:</strong> Run read-only <code>avd-inspect</code> collection to record post-deploy <code>C11</code> facts.</li>
+            <li><strong>Benchmarking (lab only):</strong> Pass <code>local-attach</code> to non-production <code>avd-toolkit</code> (<code>benchmark/</code>) <code>ExternalAttach</code> (never against production pools).</li>
           </ul>
         </div>
       </div>
@@ -1362,7 +1362,7 @@ pwsh -NoProfile -File $scriptPath -ConfigFile $cfgPath</pre>
 <footer class="disclaimer">
   <div class="wrap">
     <p><!-- shell:disclaimer-footer -->
-Community research project. Use at your own risk. No warranty. Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft. Provided "as is", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs. Zero network egress (<code>connect-src 'none'</code>). <a href="https://avd-ops.github.io/avd-landing-zone/portal/">Legacy avd-landing-zone portal</a> &middot; <a href="https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.html">ADR 0064</a>.
+Community research project. Use at your own risk. No warranty. Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft. Provided "as is", without warranty of any kind, under each repo's license. You use it at your own risk and own the Azure charges it incurs. Zero network egress (<code>connect-src 'none'</code>). <a href="https://github.com/avd-ops/avd-toolkit/tree/main/deploy">avd-toolkit deploy</a> &middot; <a href="https://avd-ops.dev/docs/decisions/0064-federalavd-paste-back-deploy-stepper.html">ADR 0064</a>.
 <!-- /shell:disclaimer-footer --></p>
     <p><a href="https://avd-ops.dev/legal.html">Legal</a> &middot; <a href="https://avd-ops.dev/privacy.html">Privacy</a></p>
   </div>

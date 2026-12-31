@@ -3,7 +3,7 @@ title: "A small Linux VM as your shell"
 summary: "Stand up a B2ats v2 Linux VM with no public IP, reached through Bastion Developer and shut down nightly, for long runs and private network access"
 topic: getting-started
 status: partial
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-31
 sources:
   - https://learn.microsoft.com/azure/virtual-machines/linux/quick-create-portal
   - https://learn.microsoft.com/azure/bastion/quickstart-host-portal
@@ -19,9 +19,9 @@ through free Bastion Developer, and let it shut itself down every night.
 <!-- more -->
 
 This is the third of the [options](shell-options.md), and the only one that bills Azure by the hour.
-Use it when you need to reach private endpoints or run something for hours. If you already run the
-landing zone, its opt-in jumpbox is this same pattern inside your landing zone's network
-([landing zone decision 0019](https://github.com/avd-ops/avd-landing-zone/blob/master/build/decisions/0019-jumpbox-bastion-developer.md)).
+Use it when you need to reach private endpoints or run something for hours. If you already run
+`avd-toolkit/deploy/`, its opt-in jumpbox is this same pattern inside your landing zone's network
+([deploy decision 0019](https://github.com/avd-ops/avd-toolkit/blob/main/deploy/build/decisions/0019-jumpbox-bastion-developer.md)).
 
 ## What it costs
 

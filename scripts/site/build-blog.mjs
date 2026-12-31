@@ -1,6 +1,6 @@
 // Builds site/blog/ (https://avd-ops.dev/blog/), SVG cover cards (site/blog/covers/*.svg),
 // and site/blog/feed.xml from docs/blog/*.md.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 //
 //   node scripts/site/build-blog.mjs           # write site/blog/
 //   node scripts/site/build-blog.mjs --check   # fail if site/blog/ is out of date (CI)

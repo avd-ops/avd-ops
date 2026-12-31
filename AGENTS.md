@@ -80,7 +80,7 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
   not (`no-kb` label and a `No KB entry: <reason>` line where the repo asks for it).
 - **Keep runbooks and walkthroughs in step.** Any PR adding a new CLI/portal entry point or
   validator check should update or draft its walkthrough (`docs/knowledge/getting-started/`) or
-  remediation runbook (`avd-second-brain/knowledge/runbooks/`), or queue an issue for it.
+  remediation runbook (`avd-toolkit` `workbench/remediate/`), or queue an issue for it.
 - **Hooks run automatically for Claude Code and Copilot; the steps are everyone's.**
   `.claude/settings.json` (Claude Code) and `.github/hooks/avd-ops.json` (GitHub Copilot) wire
   open `handoff` issues at session start and the knowledge check at session end; other agents run
@@ -90,14 +90,13 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
 
 ## The family
 
-Authoritative lifecycle states and supersession paths for all 13 org repositories live in [`lifecycle.json`](lifecycle.json) (ADRs [0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0056](docs/knowledge/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0066](docs/knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md), [0071](docs/knowledge/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md), [0078](docs/knowledge/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md), and [0084](docs/knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md), which approves staged consolidation to 3 active repos, `avd-archive`, and 5 archived stubs):
+Authoritative lifecycle states and supersession paths for all org repositories live in [`lifecycle.json`](lifecycle.json) (ADRs [0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0056](docs/knowledge/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0066](docs/knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md), [0071](docs/knowledge/decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md), [0078](docs/knowledge/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md), and [0084](docs/knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md), which consolidates the org into 3 active repos, `avd-archive`, and archived read-only stubs):
 
-- **avd-ops** (active) is the front door: the website, KB, and centralized reusable CI workflows at avd-ops.dev.
-- **avd-current-state** (active) collects and validates what is deployed (facts, drift, reports).
-- **avd-assess** (active) is the map and the dictionary: method, standards, and shared contracts.
-- **avd-benchmark** (active) owns the dual-ended benchmark harness, two-tier sandbox runner (`scripts/runner/`), and guard/fleet kit (`infra/guard/`, ADR 0066).
-- **avd-swarm** (active) acts only through human-approved plans and hosts the unified triage and workbench plane.
-- **avd-landing-zone** (active, [ADR 0078](docs/knowledge/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md)) is the AI-assisted AVD and Windows 365 landing-zone orchestration front door composing pinned `Azure/missionlz`, `Azure/FederalAVD`, and non-Azure `planes/` overlays (including `planes/security/` deterministic L1 containment per [decision 0047](docs/knowledge/decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md)) via contracts. Legacy root `bicep/` and `site/portal/` stay frozen pending Wave 1 cleanup; `avd-benchmark` retains ADR 0066 `superseded_paths` enforcement.
+- **avd-ops** (active) is the front door: the website, KB (`docs/knowledge/`), blog (`docs/blog/`), Edge router (`workers/app-router/`), and centralized reusable CI workflows at `avd-ops.dev`.
+- **avd-inspect** (active; replaces archived `avd-current-state`) is the physically isolated standalone read-only estate collector, validator, and `/interrogate/`, `/assess/`, `/status/` portals.
+- **avd-toolkit** (active; consolidates archived `avd-assess`, `avd-landing-zone`, `avd-benchmark`, `avd-swarm`, and `avd-remediate`) is the unified toolkit monorepo holding `standards/`, `deploy/` ([ADR 0078](docs/knowledge/decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md)), `benchmark/` ([ADR 0066](docs/knowledge/decisions/0066-avd-benchmark-sandbox-runner-and-fleet-kit.md)), `workbench/`, and `portals/` behind V2 component SemVer tags.
+- **avd-archive** (archived) is the read-only vault consolidating the 16 older archived public repositories under `<repo-name>/`.
+- **avd-current-state**, **avd-assess**, **avd-benchmark**, **avd-swarm**, and **avd-landing-zone** are **archived** read-only stubs pointing to `avd-inspect` and `avd-toolkit` ([ADR 0084](docs/knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
 - **avd-hcl**, **avd-second-brain**, **avd-remediate**, **avd-linecheck**, **avd-aws**, **avd-gcp**, and **avd-servicenow** are **archived** read-only references (do not open PRs against archived repositories). The optional Liquidware partner tier moved out of the org to public `nickprignano/lw-automation` ([ADR 0084](docs/knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
 
 ## This repo
@@ -156,7 +155,5 @@ python3 -m unittest discover -s scripts/kb
 
 ### This repo
 
-- The docs in `docs/knowledge/` are the onboarding and user docs for every public AVD repo. Lessons
-  learned while building a repo go in that repo's own knowledge base (avd-second-brain's for the AVD
-  repos, liquidware-ninja's for the Liquidware tier); this one records what avd-ops itself learns.
+- The docs in `docs/knowledge/` are the onboarding and user docs for the `avd-ops` repositories. Operational knowledge folded into `avd-ops` (`docs/knowledge/` and `brain/`) per ADR 0056, while each active repo (`avd-inspect`, `avd-toolkit`) stays the source of truth for its own code and implementation lessons.
 - After editing `docs/knowledge/`, run `node scripts/site/build-docs.mjs` too (see [CLAUDE.md](CLAUDE.md)).

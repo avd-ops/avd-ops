@@ -29,20 +29,20 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="../index.html">Get started</a><a href="../architecture.html">Architecture</a><a href="../blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">12</span></summary><div class="side-links"><a href="../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="../family/avd-inspect.html">avd-inspect</a><a href="../family/avd-current-state.html">avd-current-state</a><a href="../family/avd-assess.html">avd-assess</a><a href="../family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Remediate and check<span class="side-count">2</span></summary><div class="side-links"><a href="../family/avd-remediate.html">avd-remediate</a><a href="../family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">3</span></summary><div class="side-links"><a href="../family/avd-toolkit.html">avd-toolkit</a><a href="../family/avd-swarm.html">avd-swarm</a><a href="../family/avd-second-brain.html">avd-second-brain</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">2</span></summary><div class="side-links"><a href="../family/avd-landing-zone.html">avd-landing-zone</a><a href="../family/avd-hcl.html">avd-hcl</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">3 active</span></summary><div class="side-links"><a href="../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Active repositories<span class="side-count">2</span></summary><div class="side-links"><a href="../family/avd-inspect.html">avd-inspect</a><a href="../family/avd-toolkit.html">avd-toolkit</a></div></details><details class="side-group"><summary class="group">Archived stubs (ADR 0084)<span class="side-count">9</span></summary><div class="side-links"><a href="../family/avd-current-state.html">avd-current-state</a><a href="../family/avd-assess.html">avd-assess</a><a href="../family/avd-benchmark.html">avd-benchmark</a><a href="../family/avd-landing-zone.html">avd-landing-zone</a><a href="../family/avd-hcl.html">avd-hcl</a><a href="../family/avd-swarm.html">avd-swarm</a><a href="../family/avd-second-brain.html">avd-second-brain</a><a href="../family/avd-remediate.html">avd-remediate</a><a href="../family/avd-linecheck.html">avd-linecheck</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="../security.html">Security review</a><a href="../standards/index.html">Standards library</a><a href="../docs/decisions/index.html">Decisions</a><a href="../roadmap.html">Roadmap</a><a href="../docs/roadmap.html">Docs roadmap</a><a href="../research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="../docs/concepts.html" aria-current="page">First principles</a><a href="../design/index.html">Design system</a><a href="../docs/graph.html">Graph</a><a href="../story.html">Story</a><a href="../releases.html">Release notes</a><a href="../metrics.html">Metrics</a><a href="../credits.html">Credits</a><a href="../legal.html">Legal notice</a><a href="../privacy.html">Privacy</a></div></details>
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#first-principles" title="First principles"><span class="n">1</span><span class="t">First principles</span></a></li><li><a href="#three-questions-three-repos-and-a-layer-on-top" title="Three questions, three repos, and a layer on top"><span class="n">2</span><span class="t">Three questions, three repos, and a layer on top</span></a></li><li><a href="#contracts-not-shared-code" title="Contracts, not shared code"><span class="n">3</span><span class="t">Contracts, not shared code</span></a></li><li><a href="#architecture-and-network-diagrams" title="Architecture and network diagrams"><span class="n">4</span><span class="t">Architecture and network diagrams</span></a></li><li><a href="#the-brain-thinks-the-swarm-acts" title="The brain thinks, the swarm acts"><span class="n">5</span><span class="t">The brain thinks, the swarm acts</span></a></li><li><a href="#tenant-data-stays-with-the-tenant" title="Tenant data stays with the tenant"><span class="n">6</span><span class="t">Tenant data stays with the tenant</span></a></li><li><a href="#read-first-change-with-approval" title="Read first, change with approval"><span class="n">7</span><span class="t">Read first, change with approval</span></a></li><li><a href="#keep-the-last-copy-stop-the-meter" title="Keep the last copy, stop the meter"><span class="n">8</span><span class="t">Keep the last copy, stop the meter</span></a></li><li><a href="#runs-anywhere" title="Runs anywhere"><span class="n">9</span><span class="t">Runs anywhere</span></a></li><li><a href="#knowledge-capture" title="Knowledge capture"><span class="n">10</span><span class="t">Knowledge capture</span></a></li><li><a href="#toolchain-lanes" title="Toolchain lanes"><span class="n">11</span><span class="t">Toolchain lanes</span></a></li><li><a href="#time-zones-and-time-sync" title="Time zones and time sync"><span class="n">12</span><span class="t">Time zones and time sync</span></a></li><li><a href="#digital-twin" title="Digital Twin"><span class="n">13</span><span class="t">Digital Twin</span></a></li><li><a href="#serverless-alert-paging" title="Serverless alert paging"><span class="n">14</span><span class="t">Serverless alert paging</span></a></li><li><a href="#defensive-minimalism" title="Defensive minimalism"><span class="n">15</span><span class="t">Defensive minimalism</span></a></li><li><a href="#dart-agentic-containment-and-recovery" title="DART agentic containment and recovery"><span class="n">16</span><span class="t">DART agentic containment and recovery</span></a></li><li><a href="#securing-staff-ai-use" title="Securing staff AI use"><span class="n">17</span><span class="t">Securing staff AI use</span></a></li><li><a href="#cyber-recovery-jit-desktops" title="Cyber recovery JIT desktops"><span class="n">18</span><span class="t">Cyber recovery JIT desktops</span></a></li><li><a href="#organizational-second-brain" title="Organizational second brain"><span class="n">19</span><span class="t">Organizational second brain</span></a></li><li><a href="#near-zero-vs-e5-two-axis-design" title="Near-Zero vs. E5 two-axis design"><span class="n">20</span><span class="t">Near-Zero vs. E5 two-axis design</span></a></li></ol></nav>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#first-principles" title="First principles"><span class="n">1</span><span class="t">First principles</span></a></li><li><a href="#three-questions-three-active-repos-and-a-toolkit-monorepo" title="Three questions, three active repos, and a toolkit monorepo"><span class="n">2</span><span class="t">Three questions, three active repos, and a toolkit monorepo</span></a></li><li><a href="#contracts-not-shared-code" title="Contracts, not shared code"><span class="n">3</span><span class="t">Contracts, not shared code</span></a></li><li><a href="#architecture-and-network-diagrams" title="Architecture and network diagrams"><span class="n">4</span><span class="t">Architecture and network diagrams</span></a></li><li><a href="#the-brain-thinks-the-workbench-acts" title="The brain thinks, the workbench acts"><span class="n">5</span><span class="t">The brain thinks, the workbench acts</span></a></li><li><a href="#tenant-data-stays-with-the-tenant" title="Tenant data stays with the tenant"><span class="n">6</span><span class="t">Tenant data stays with the tenant</span></a></li><li><a href="#read-first-change-with-approval" title="Read first, change with approval"><span class="n">7</span><span class="t">Read first, change with approval</span></a></li><li><a href="#keep-the-last-copy-stop-the-meter" title="Keep the last copy, stop the meter"><span class="n">8</span><span class="t">Keep the last copy, stop the meter</span></a></li><li><a href="#runs-anywhere" title="Runs anywhere"><span class="n">9</span><span class="t">Runs anywhere</span></a></li><li><a href="#knowledge-capture" title="Knowledge capture"><span class="n">10</span><span class="t">Knowledge capture</span></a></li><li><a href="#toolchain-lanes" title="Toolchain lanes"><span class="n">11</span><span class="t">Toolchain lanes</span></a></li><li><a href="#time-zones-and-time-sync" title="Time zones and time sync"><span class="n">12</span><span class="t">Time zones and time sync</span></a></li><li><a href="#digital-twin" title="Digital Twin"><span class="n">13</span><span class="t">Digital Twin</span></a></li><li><a href="#serverless-alert-paging" title="Serverless alert paging"><span class="n">14</span><span class="t">Serverless alert paging</span></a></li><li><a href="#defensive-minimalism" title="Defensive minimalism"><span class="n">15</span><span class="t">Defensive minimalism</span></a></li><li><a href="#dart-agentic-containment-and-recovery" title="DART agentic containment and recovery"><span class="n">16</span><span class="t">DART agentic containment and recovery</span></a></li><li><a href="#securing-staff-ai-use" title="Securing staff AI use"><span class="n">17</span><span class="t">Securing staff AI use</span></a></li><li><a href="#cyber-recovery-jit-desktops" title="Cyber recovery JIT desktops"><span class="n">18</span><span class="t">Cyber recovery JIT desktops</span></a></li><li><a href="#organizational-second-brain" title="Organizational second brain"><span class="n">19</span><span class="t">Organizational second brain</span></a></li><li><a href="#near-zero-vs-e5-two-axis-design" title="Near-Zero vs. E5 two-axis design"><span class="n">20</span><span class="t">Near-Zero vs. E5 two-axis design</span></a></li></ol></nav>
 <section class="screen" id="first-principles">
 <h1 tabindex="-1">First principles</h1>
 <p class="bl">A handful of ideas run through every repo. Each screen here is the short version, with a link to the full one.</p>
 </section>
-<section class="screen" id="three-questions-three-repos-and-a-layer-on-top">
-<h2 tabindex="-1">Three questions, three repos, and a layer on top</h2>
-<p class="bl">Three repos measure and define any estate; Azure/FederalAVD deploys greenfield; memory and human-gated automation sit on top.</p>
+<section class="screen" id="three-questions-three-active-repos-and-a-toolkit-monorepo">
+<h2 tabindex="-1">Three questions, three active repos, and a toolkit monorepo</h2>
+<p class="bl">Three active public repositories (<code>avd-ops</code>, <code>avd-inspect</code>, <code>avd-toolkit</code>) keep read-only discovery isolated from standards, deployment orchestration, benchmarking, and governed automation (<a href="decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">ADR 0084</a>).</p>
 <div class="tbl"><table class="stacked">
 <thead>
 <tr>
@@ -55,56 +55,55 @@
 <td data-label="
 
 Question">How it&#39;s built and changed from here</td>
-<td data-label="Repo"><a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a> &amp; <a href="repos/avd-landing-zone.html">avd-landing-zone</a></td>
-<td data-label="Role">Default upstream greenfield Bicep deployer, plus maintenance-mode lab harness and optional non-Azure <code>planes/</code> overlays (<a href="decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>)</td>
+<td data-label="Repo"><a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a> &amp; <a href="repos/avd-toolkit.html">avd-toolkit (<code>deploy/</code>)</a></td>
+<td data-label="Role">Default upstream greenfield Bicep deployer, plus <code>Azure/missionlz</code> and non-Azure <code>planes/</code> overlays (<a href="decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.html">decision 0078</a>)</td>
 </tr>
 <tr>
 <td data-label="
 
 Question">What is there now</td>
-<td data-label="Repo"><a href="repos/avd-current-state.html">avd-current-state</a></td>
-<td data-label="Role">Any-estate read-only collector and validator</td>
+<td data-label="Repo"><a href="repos/avd-inspect.html">avd-inspect</a></td>
+<td data-label="Role">Isolated read-only collector, validator, and <code>/interrogate/</code> portal</td>
 </tr>
 <tr>
 <td data-label="
 
 Question">What it should be, and why</td>
-<td data-label="Repo"><a href="repos/avd-assess.html">avd-assess</a></td>
-<td data-label="Role">The map and the dictionary</td>
+<td data-label="Repo"><a href="repos/avd-toolkit.html">avd-toolkit (<code>standards/</code>)</a></td>
+<td data-label="Role">The map, citation graph, and shared contracts</td>
 </tr>
 </tbody></table></div>
 <p>The roles are set in <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md">family roles</a>. For how pre/post-change scoring works, see the <a href="concepts/rsi-fitness-contract.html">C35 fitness and outcome contract</a> and <a href="concepts/itsm-change-gate-adapter.html">ITSM and Change-Gate adapter specification</a>; note that <a href="decisions/0030-bounded-rsi-loop.html">decision 0030</a> (<code>bounded-rsi-loop</code>) remains deprecated under <a href="decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>.</p>
 <p>On top of those sits a Desktop DevOps intelligence and execution layer across AVD, Windows 365 and Intune (<a href="decisions/0012-desktop-devops-for-avd-win365-and-intune.html">decision 0012</a>):
-<a href="repos/avd-second-brain.html">avd-second-brain</a> is the why and memory over the desktop estate&#39;s whole life, and
-<a href="repos/avd-swarm.html">avd-swarm</a> is the agentic operating layer that proposes GitHub-gated plans.</p>
-<p>Dependencies point down, never up: avd-landing-zone and avd-current-state are a self-contained pair
-that keeps working with no second brain and no avd-swarm.</p>
+<code>avd-ops/brain/</code> is the why and memory over the desktop estate&#39;s whole life, and
+<code>avd-toolkit/workbench/</code> is the agentic operating layer that proposes GitHub-gated plans.</p>
+<p>Dependencies point down, never up: <code>avd-inspect</code> and <code>avd-toolkit/deploy/</code> keep working with no <code>avd-ops/brain/</code> and no <code>avd-toolkit/workbench/</code>.</p>
 </section>
 <section class="screen" id="contracts-not-shared-code">
 <h2 tabindex="-1">Contracts, not shared code</h2>
 <p class="bl">The repos hand each other versioned, redacted files, never each other&#39;s code.</p>
 <p>The repos pass versioned, redacted files to each other instead of importing each other&#39;s code.
-Each format has a number (C6 knowledge, C11 current-state facts, C14 target state, C15 the fact
-register and so on) and one JSON Schema. avd-assess holds the foundation contracts (C11, C15 and
-the others the foundation reads), avd-second-brain holds the upper layers&#39; own (C14 among them), and
+Each format has a number (<code>C6</code> knowledge, <code>C11</code> current-state facts, <code>C14</code> target state, <code>C15</code> the fact
+register and so on) and one JSON Schema. <code>avd-toolkit/standards/</code> holds the foundation contracts (<code>C11</code>, <code>C15</code> and
+the others <code>avd-inspect</code> reads), <code>avd-ops/brain/</code> holds the upper layers&#39; own (<code>C14</code> among them), and
 repos that read a format keep a byte-identical copy pinned to a commit
-(<a href="https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0021-foundation-contracts-live-in-avd-assess.md">brain decision 0021</a>). See avd-assess
-<a href="https://github.com/avd-ops/avd-assess/blob/main/contracts/README.md">contracts</a> and avd-second-brain
-<a href="https://github.com/avd-ops/avd-second-brain/blob/main/docs/contracts.md">contracts</a>.</p>
+(<a href="https://github.com/avd-ops/avd-ops/blob/main/brain/docs/decisions/0021-foundation-contracts-live-in-avd-assess.md">brain decision 0021</a>). See <code>avd-toolkit/standards/</code>
+<a href="https://github.com/avd-ops/avd-toolkit/blob/main/standards/contracts/README.md">contracts</a> and <code>avd-ops/brain/</code>
+<a href="https://github.com/avd-ops/avd-ops/blob/main/brain/docs/contracts.md">contracts</a>.</p>
 </section>
 <section class="screen" id="architecture-and-network-diagrams">
 <h2 tabindex="-1">Architecture and network diagrams</h2>
 <p class="bl">Reference and estate-specific diagrams export as SVG, Mermaid and Draw.io for design reviews and decision records.</p>
-<p>The architecture page publishes four reference diagrams: the five-control-plane logical and contract flow, the <code>10.100.0.0/22</code> virtual network and Private Link subnet layout, the end-to-end session and FSLogix traffic paths, and the Bicep module dependency graph. Both the <a href="repos/avd-landing-zone.html">avd-landing-zone</a> deployment portal and the <a href="repos/avd-current-state.html">avd-current-state</a> assessment portal also generate live diagrams from your configured <code>C14</code> target topology or collected <code>C11</code>/<code>C21</code> assessment state and export them as <code>.svg</code>, <code>.mmd</code> (Mermaid) and <code>.drawio</code> (Draw.io XML) with zero tenant identifiers.</p>
+<p>The architecture page publishes four reference diagrams: the five-control-plane logical and contract flow, the <code>10.100.0.0/22</code> virtual network and Private Link subnet layout, the end-to-end session and FSLogix traffic paths, and the Bicep module dependency graph. Both the <a href="https://avd-ops.app/deploy/">avd-ops.app/deploy/</a> stepper and the <a href="repos/avd-inspect.html">avd-inspect</a> assessment portal also generate live diagrams from your configured <code>C14</code> target topology or collected <code>C11</code>/<code>C21</code> assessment state and export them as <code>.svg</code>, <code>.mmd</code> (Mermaid) and <code>.drawio</code> (Draw.io XML) with zero tenant identifiers.</p>
 </section>
-<section class="screen" id="the-brain-thinks-the-swarm-acts">
-<h2 tabindex="-1">The brain thinks, the swarm acts</h2>
+<section class="screen" id="the-brain-thinks-the-workbench-acts">
+<h2 tabindex="-1">The brain thinks, the workbench acts</h2>
 <p class="bl">The brain can&#39;t change anything. Every change is a plan a person approves, with one kill switch.</p>
-<p>avd-second-brain never holds a write credential. Every change to an estate is a plan that
-avd-swarm proposes, a person approves in a GitHub environment, and a governance gate checks against
+<p><code>avd-ops/brain/</code> never holds a write credential. Every change to an estate is a plan that
+<code>avd-toolkit/workbench/</code> proposes, a person approves in a GitHub environment, and a governance gate checks against
 live state. One layered kill switch stops it, and only the owner resets it. See
-<a href="https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0003-brain-thinks-swarm-acts.md">decision 0003</a>
-and <a href="https://github.com/avd-ops/avd-swarm/blob/main/docs/governance.md">avd-swarm&#39;s governance</a>.</p>
+<a href="https://github.com/avd-ops/avd-ops/blob/main/brain/docs/decisions/0003-brain-thinks-swarm-acts.md">decision 0003</a>
+and <a href="https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/governance.md">workbench governance</a>.</p>
 </section>
 <section class="screen" id="tenant-data-stays-with-the-tenant">
 <h2 tabindex="-1">Tenant data stays with the tenant</h2>
@@ -126,12 +125,12 @@ after a person approves it, and every sandbox run comes with a cost estimate and
 store outside the deployment, kept by default (<code>-TeardownLogs Keep</code>), and deleting data with no
 checked copy elsewhere needs <code>-DiscardLastCopy</code>, which <code>-Force</code> never implies
 (<a href="https://github.com/avd-ops/avd-ops/blob/main/docs/never-delete-the-last-copy.md">never delete the last copy</a>,
-avd-second-brain <a href="https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0016-never-delete-the-last-copy.md">decision 0016</a>).
+<a href="https://github.com/avd-ops/avd-ops/blob/main/brain/docs/decisions/0016-never-delete-the-last-copy.md">decision 0016</a>).
 Anything that bills by time is removed, stopped or scheduled at the end of a run unless you opt in
 with <code>-KeepRunning &lt;until&gt;</code>, and recurring commitments such as licenses and Marketplace offers are
 recorded with their cancel windows, never bought by a script
 (<a href="https://github.com/avd-ops/avd-ops/blob/main/docs/never-leave-the-meter-running.md">never leave the meter running</a>,
-<a href="https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0017-never-leave-the-meter-running.md">decision 0017</a>).
+<a href="https://github.com/avd-ops/avd-ops/blob/main/brain/docs/decisions/0017-never-leave-the-meter-running.md">decision 0017</a>).
 Your own copies go to a separate
 <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/private-companion-repo.md">private companion repo</a>.</p>
 </section>
@@ -150,19 +149,19 @@ gaps are in <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/run-anywh
 <p class="bl">Every change records what it taught, or says why there&#39;s nothing to record.</p>
 <p>Each repo records what a change taught in a knowledge base in the shared format, or says why
 there&#39;s nothing to record, and a pull request check asks for it. The format comes from the
-<a href="https://github.com/nickprignano/2ndbrain">2ndbrain</a> template; the AVD lessons live in
-<a href="https://github.com/avd-ops/avd-second-brain/tree/main/docs/knowledge">avd-second-brain&#39;s knowledge base</a>.
+<a href="https://github.com/nickprignano/2ndbrain">2ndbrain</a> template; the AVD operational KB lives in
+<a href="https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/README.md">avd-ops docs/knowledge/</a>.
 These docs use the same format.</p>
 </section>
 <section class="screen" id="toolchain-lanes">
 <h2 tabindex="-1">Toolchain lanes</h2>
 <p class="bl">Native-first Bicep and PowerShell for Azure; <code>avd-hcl</code> is retired read-only with no OpenTofu port planned.</p>
-<p>The core Azure repos use Bicep, PowerShell, and native Azure, Entra, and Microsoft 365 tooling only (with a scoped exception under <a href="decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a> for the canonical <a href="decisions/0040-serverless-avd-alz-alert-paging.html">decision 0040</a> Python Flex Consumption paging bundle inside <code>avd-landing-zone/planes/platform/</code>). Under accepted <a href="decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> (amending <a href="decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a>), <a href="repos/avd-hcl.html">avd-hcl</a> is <strong>retired read-only</strong> with no OpenTofu port planned; existing modules and git history stay preserved, and HCL adopters should use upstream Azure Verified Modules or <a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a>.</p>
+<p>The core Azure repos use Bicep, PowerShell, and native Azure, Entra, and Microsoft 365 tooling only (with a scoped exception under <a href="decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a> for the canonical <a href="decisions/0040-serverless-avd-alz-alert-paging.html">decision 0040</a> Python Flex Consumption paging bundle inside <code>avd-toolkit/deploy/planes/platform/</code>). Under accepted <a href="decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> (amending <a href="decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.html">decision 0042</a>), <a href="repos/avd-hcl.html">avd-hcl</a> is <strong>retired read-only</strong> with no OpenTofu port planned; existing modules and git history stay preserved in <code>avd-archive</code>, and HCL adopters should use upstream Azure Verified Modules or <a href="https://github.com/Azure/FederalAVD">Azure/FederalAVD</a>.</p>
 </section>
 <section class="screen" id="time-zones-and-time-sync">
 <h2 tabindex="-1">Time zones and time sync</h2>
 <p class="bl">Windows time zone IDs govern Azure schedules, <code>fEnableTimeZoneRedirection</code> follows the user, and <code>W32Time</code> keeps clocks aligned.</p>
-<p>Intake (<code>intake.workingHours.timeZone</code>) uses IANA time zone names, while Azure scaling plans, auto-shutdown schedules, and <code>target-state</code> manifests use DST-aware Windows time zone IDs; <code>avd-landing-zone</code> refuses deployment on mismatch. Golden images and <code>avd-intune</code>&#39;s multi-session baseline enable <code>fEnableTimeZoneRedirection = 1</code> so sessions reflect the client&#39;s local time zone, and <code>W32Time</code> stays protected from WDOT (<code>NT5DS</code> for AD-joined hosts, <code>VMICTimeProvider</code> or <code>NTP</code> for Entra-joined hosts). See <a href="https://github.com/avd-ops/avd-assess/blob/main/dimensions.yaml">avd-assess</a> and <a href="https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/operations/README.md">avd-second-brain&#39;s operations guide</a>.</p>
+<p>Intake (<code>intake.workingHours.timeZone</code>) uses IANA time zone names, while Azure scaling plans, auto-shutdown schedules, and <code>target-state</code> manifests use DST-aware Windows time zone IDs; <code>avd-toolkit/deploy/</code> refuses deployment on mismatch. Golden images and <code>deploy/planes/intune/</code>&#39;s multi-session baseline enable <code>fEnableTimeZoneRedirection = 1</code> so sessions reflect the client&#39;s local time zone, and <code>W32Time</code> stays protected from WDOT (<code>NT5DS</code> for AD-joined hosts, <code>VMICTimeProvider</code> or <code>NTP</code> for Entra-joined hosts). See <a href="https://github.com/avd-ops/avd-toolkit/blob/main/standards/dimensions.yaml">avd-toolkit <code>standards/</code></a> and <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/operations/README.md">operations guide</a>.</p>
 </section>
 <section class="screen" id="digital-twin">
 <h2 tabindex="-1">Digital Twin</h2>
@@ -185,7 +184,7 @@ These docs use the same format.</p>
 <p class="bl">A starting-point attack-surface-reduction lens that complements baseline compliance checks and inspires single-file offline review bundles.</p>
 
 <details class="more"><summary>More</summary>
-<p>Read <a href="concepts/defensive-minimalism-lasr.html">defensive minimalism and LASR</a> for how Nextron Labs&#39; Layered Attack Surface Reduction (LASR) maps onto three AVD attacker starting points, four high-leverage attack-surface gaps in <a href="repos/avd-assess.html">avd-assess</a>, and the offline security review bundle mode.</p>
+<p>Read <a href="concepts/defensive-minimalism-lasr.html">defensive minimalism and LASR</a> for how Nextron Labs&#39; Layered Attack Surface Reduction (LASR) maps onto three AVD attacker starting points, four high-leverage attack-surface gaps in <code>avd-toolkit/standards/</code>, and the offline security review bundle mode.</p>
 </details>
 </section>
 <section class="screen" id="dart-agentic-containment-and-recovery">
@@ -209,7 +208,7 @@ These docs use the same format.</p>
 <p class="bl">A composable AVD clean-room architecture shipping ephemeral zero-idle desktops (Pattern B) in v1 alongside Patterns A and C on one Cold Foundation.</p>
 
 <details class="more"><summary>More</summary>
-<p>Read the <a href="concepts/cyber-recovery-jit-desktops-spec.html">near-zero JIT cyber recovery desktops specification</a> (<a href="decisions/0048-near-zero-jit-cyber-recovery-desktops.html">decision 0048</a>) for the two isolation tiers, three-pattern compute contract, live-grounded cost/quota and separate-tenant licensing matrix, clean-room network/image plumbing, v1 Deployment Stack implementation design for <code>avd-landing-zone</code>, and five proving checks.</p>
+<p>Read the <a href="concepts/cyber-recovery-jit-desktops-spec.html">near-zero JIT cyber recovery desktops specification</a> (<a href="decisions/0048-near-zero-jit-cyber-recovery-desktops.html">decision 0048</a>) for the two isolation tiers, three-pattern compute contract, live-grounded cost/quota and separate-tenant licensing matrix, clean-room network/image plumbing, v1 Deployment Stack implementation design for <code>avd-toolkit/deploy/</code>, and five proving checks.</p>
 </details>
 </section>
 <section class="screen" id="organizational-second-brain">
@@ -217,7 +216,7 @@ These docs use the same format.</p>
 <p class="bl">Plain-Git knowledge, deterministic routing, reasoning recipes, and offline checks for <code>avd-ops</code> and adopter <code>avd-private</code> vaults.</p>
 
 <details class="more"><summary>More</summary>
-<p>Read <a href="concepts/organizational-second-brain.html">organizational second brain</a> (<a href="decisions/0049-organizational-second-brain-architecture.html">decision 0049</a>) for how the project applies Meta&#39;s four-pillar model across <code>avd-ops</code>, <code>avd-assess</code>, and <code>avd-private</code> — unparked under <a href="decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> for thin-loop estate memory while reserving <code>C36</code> for the future estate RAID log.</p>
+<p>Read <a href="concepts/organizational-second-brain.html">organizational second brain</a> (<a href="decisions/0049-organizational-second-brain-architecture.html">decision 0049</a>) for how the project applies Meta&#39;s four-pillar model across <code>avd-ops</code>, <code>avd-toolkit/standards/</code>, and <code>avd-private</code> — unparked under <a href="decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> for thin-loop estate memory while reserving <code>C36</code> for the future estate RAID log.</p>
 </details>
 </section>
 <section class="screen" id="near-zero-vs-e5-two-axis-design">
@@ -237,7 +236,7 @@ These docs use the same format.</p>
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="../credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="../docs/repos/index.html">Browse all 12 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="../docs/repos/index.html">Browse active repos (3)</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="../legal.html">Legal notice &amp; trademarks</a><a href="../privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

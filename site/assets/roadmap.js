@@ -1,5 +1,5 @@
 // Progressive-enhancement filter controls for site/roadmap.html.
-// Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
+// Community research project, not for production, as is; not affiliated with the author's employer or Microsoft.
 (() => {
   const root = document.querySelector('[data-rm-filters]');
   if (!root) return;

@@ -1,4 +1,4 @@
-# Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+# Community research project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
 #requires -Version 7.2
 
 <#
@@ -84,14 +84,17 @@ param(
     [Parameter()]
     [string]$WorkspaceRoot = $HOME,
 
+    # Ref for avd-toolkit/deploy (parameter name kept for CLI/test parity).
     [Parameter()]
     [ValidatePattern('^[A-Za-z0-9._/-]+$')]
     [string]$LandingZoneRef = 'main',
 
+    # Ref for avd-inspect (parameter name kept for CLI/test parity).
     [Parameter()]
     [ValidatePattern('^[A-Za-z0-9._/-]+$')]
     [string]$CurrentStateRef = 'main',
 
+    # Ref for avd-toolkit/standards (parameter name kept for CLI/test parity).
     [Parameter()]
     [ValidatePattern('^[A-Za-z0-9._/-]+$')]
     [string]$AssessRef = 'main',

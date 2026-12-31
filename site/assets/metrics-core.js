@@ -1,7 +1,7 @@
 /* Pure and dependency-injected client logic for site/metrics.html (GDPR/ePrivacy ADR 0070).
    Initial page load reads ONLY same-origin data/metrics.json. api.github.com is fetched ONLY when the user
    clicks Refresh, with credentials omitted and referrer disabled, and rate-limit state kept in memory only.
-   Personal project, not for production, as is; not affiliated with the author's employer or Microsoft. */
+   Community research project, not for production, as is; not affiliated with the author's employer or Microsoft. */
 
 export const GITHUB_REPOS_URL = 'https://api.github.com/orgs/avd-ops/repos?per_page=100&type=public';
 export const FULL_NAME_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;

@@ -29,7 +29,7 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="../../index.html">Get started</a><a href="../../architecture.html">Architecture</a><a href="../../blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">12</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Remediate and check<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-remediate.html">avd-remediate</a><a href="../../family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">3</span></summary><div class="side-links"><a href="../../family/avd-toolkit.html">avd-toolkit</a><a href="../../family/avd-swarm.html">avd-swarm</a><a href="../../family/avd-second-brain.html">avd-second-brain</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-hcl.html">avd-hcl</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">3 active</span></summary><div class="side-links"><a href="../../docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Active repositories<span class="side-count">2</span></summary><div class="side-links"><a href="../../family/avd-inspect.html">avd-inspect</a><a href="../../family/avd-toolkit.html">avd-toolkit</a></div></details><details class="side-group"><summary class="group">Archived stubs (ADR 0084)<span class="side-count">9</span></summary><div class="side-links"><a href="../../family/avd-current-state.html">avd-current-state</a><a href="../../family/avd-assess.html">avd-assess</a><a href="../../family/avd-benchmark.html">avd-benchmark</a><a href="../../family/avd-landing-zone.html">avd-landing-zone</a><a href="../../family/avd-hcl.html">avd-hcl</a><a href="../../family/avd-swarm.html">avd-swarm</a><a href="../../family/avd-second-brain.html">avd-second-brain</a><a href="../../family/avd-remediate.html">avd-remediate</a><a href="../../family/avd-linecheck.html">avd-linecheck</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="../../security.html">Security review</a><a href="../../standards/index.html">Standards library</a><a href="../../docs/decisions/index.html">Decisions</a><a href="../../roadmap.html">Roadmap</a><a href="../../docs/roadmap.html">Docs roadmap</a><a href="../../research.html">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="../../docs/concepts.html">First principles</a><a href="../../design/index.html">Design system</a><a href="../../docs/graph.html">Graph</a><a href="../../story.html">Story</a><a href="../../releases.html">Release notes</a><a href="../../metrics.html">Metrics</a><a href="../../credits.html">Credits</a><a href="../../legal.html">Legal notice</a><a href="../../privacy.html">Privacy</a></div></details>
 </nav>
@@ -46,7 +46,7 @@
 </section>
 <section class="screen" id="dual-loop-architecture">
 <h2 tabindex="-1">Dual-loop architecture</h2>
-<p class="bl">RSI operates as two coupled, human-gated loops: a private <strong>Estate Loop</strong> per adopter and a public <strong>Platform Loop</strong> across <code>avd-ops</code> and <code>avd-second-brain</code>.</p>
+<p class="bl">RSI operates as two coupled, human-gated loops: a private <strong>Estate Loop</strong> per adopter and a public <strong>Platform Loop</strong> across <code>avd-ops</code> (<code>docs/knowledge/</code> and <code>brain/</code>).</p>
 
 <details class="more"><summary>More</summary>
 <div class="tbl"><table class="stacked">
@@ -64,7 +64,7 @@
 
 Loop"><strong>Estate Loop</strong></td>
 <td data-label="Where it runs">Adopter&#39;s private companion repo and vault</td>
-<td data-label="Inputs"><code>C11</code>, <code>C21</code>, <code>C25</code>, <code>avd-remediate</code> probes, ITSM tickets</td>
+<td data-label="Inputs"><code>C11</code>, <code>C21</code>, <code>C25</code>, <code>workbench/remediate/</code> probes, ITSM tickets</td>
 <td data-label="Outputs">Single-variable <code>C9</code>/<code>C24</code> deltas, <code>C35</code> outcomes</td>
 <td data-label="Fitness gate"><code>C35</code> pre/simulated/post verdict + owner gate (CLI/PIM or optional GitHub Environment) + ITSM Change-Gate</td>
 </tr>
@@ -72,9 +72,9 @@ Loop"><strong>Estate Loop</strong></td>
 <td data-label="
 
 Loop"><strong>Platform Loop</strong></td>
-<td data-label="Where it runs">Public <code>avd-ops</code>, <code>avd-second-brain</code>, <code>avd-assess</code></td>
+<td data-label="Where it runs">Public <code>avd-ops</code>, <code>avd-toolkit/standards/</code></td>
 <td data-label="Inputs"><code>Get-VaultHarvest.ps1</code>, <code>avd-assistant</code> plan edits, <code>kb-curator</code></td>
-<td data-label="Outputs"><code>kb-feedback</code> PRs, <code>known-errors.yaml</code>, <code>avd-assess</code> checks, <code>Guru</code> playbooks</td>
+<td data-label="Outputs"><code>kb-feedback</code> PRs, <code>known-errors.yaml</code>, <code>standards/</code> checks, <code>Guru</code> playbooks</td>
 <td data-label="Fitness gate"><code>redact.js</code>, <code>scripts/kb/validate.py</code>, <code>tests/*.test.mjs</code>, <code>kb-accepted</code></td>
 </tr>
 </tbody></table></div>
@@ -134,7 +134,7 @@ Stage"><strong>Ring 2 (Fleet)</strong></td>
 <details class="more"><summary>More</summary>
 <ol>
 <li><strong>Signal capture:</strong> When an operator edits a <code>C9</code>/<code>C24</code> plan before approval or <code>avd-assistant</code> falls back to BYO-LLM, the diff is flagged in the private vault as a deterministic rule gap.</li>
-<li><strong>Sanitized harvest:</strong> <code>Get-VaultHarvest.ps1</code> and <code>redact.js</code> strip all tenant identifiers and propose a <code>kb-feedback</code> or <code>known-errors.yaml</code> issue in <code>avd-ops</code> or <code>avd-second-brain</code>.</li>
+<li><strong>Sanitized harvest:</strong> <code>Get-VaultHarvest.ps1</code> and <code>redact.js</code> strip all tenant identifiers and propose a <code>kb-feedback</code> or <code>known-errors.yaml</code> issue in <code>avd-ops</code>.</li>
 <li><strong>Fitness &amp; acceptance:</strong> <code>scripts/kb/validate.py</code>, <code>tests/*.test.mjs</code>, and <code>kb-freshness</code> verify zero leaks, valid schemas, and primary-source citations before a maintainer applies <code>kb-accepted</code>.</li>
 </ol>
 </details>
@@ -156,43 +156,36 @@ Stage"><strong>Ring 2 (Fleet)</strong></td>
 <td data-label="
 
 Repo"><code>avd-ops</code></td>
-<td data-label="Responsibility in RSI">MADR <code>0030</code>, <code>C35</code> spec, 5+2 ITSM spec, Digital Twin tie-in, walkthroughs</td>
+<td data-label="Responsibility in RSI">MADR <code>0030</code>, <code>C35</code> spec, 5+2 ITSM spec, Digital Twin tie-in, walkthroughs, <code>brain/</code> vault &amp; <code>Get-VaultHarvest.ps1</code></td>
 <td data-label="Rollout order">1</td>
 </tr>
 <tr>
 <td data-label="
 
-Repo"><code>avd-assess</code></td>
+Repo"><code>avd-toolkit/standards/</code></td>
 <td data-label="Responsibility in RSI">Canonical <code>C35</code> JSON Schema and updated <code>C21</code> checks</td>
 <td data-label="Rollout order">2</td>
 </tr>
 <tr>
 <td data-label="
 
-Repo"><code>avd-second-brain</code></td>
-<td data-label="Responsibility in RSI">Pin <code>C35</code>, store vault outcome history, <code>Get-VaultHarvest.ps1</code> <code>C35</code> support</td>
+Repo"><code>avd-toolkit/workbench/remediate/</code></td>
+<td data-label="Responsibility in RSI">Compute <code>preFitness</code>/<code>postFitness</code>, run 5+2 adapter, <code>redact.js</code> outbound gate</td>
 <td data-label="Rollout order">3</td>
 </tr>
 <tr>
 <td data-label="
 
-Repo"><code>avd-remediate</code></td>
-<td data-label="Responsibility in RSI">Compute <code>preFitness</code>/<code>postFitness</code>, run 5+2 adapter, <code>redact.js</code> outbound gate</td>
+Repo"><code>avd-toolkit/workbench/</code></td>
+<td data-label="Responsibility in RSI">Enforce Ring 0/1/2 state machine, pool mutex, circuit breaker, and <code>C9</code> rollback plans</td>
 <td data-label="Rollout order">4</td>
 </tr>
 <tr>
 <td data-label="
 
-Repo"><code>avd-swarm</code></td>
-<td data-label="Responsibility in RSI">Enforce Ring 0/1/2 state machine, pool mutex, circuit breaker, and <code>C9</code> rollback plans</td>
-<td data-label="Rollout order">5</td>
-</tr>
-<tr>
-<td data-label="
-
-Repo"><code>avd-landing-zone</code> / <code>avd-servicenow</code></td>
+Repo"><code>avd-toolkit/deploy/</code> / <code>workbench/adapters/servicenow/</code></td>
 <td data-label="Responsibility in RSI">Execute approved <code>C9</code>/<code>C24</code> plans and enforce CMDB maintenance windows</td>
-<td data-label="Rollout order">6</td>
+<td data-label="Rollout order">5</td>
 </tr>
 </tbody></table></div>
 </details>
@@ -236,7 +229,7 @@ Attack / failure mode"><strong>Delayed / slow-burn regression</strong></td>
 
 Attack / failure mode"><strong>Vault poisoning from external outages</strong></td>
 <td data-label="How it breaks RSI">An upstream Azure or ISP outage during Ring 0 falsely labels a valid <code>changeVariable</code> as <code>regressed</code> in vault memory</td>
-<td data-label="Mandatory mitigation in this spec">Pre-flight platform health check (<code>avd-linecheck</code> / Azure status); degraded external health forces <code>neutral</code> and aborts scoring</td>
+<td data-label="Mandatory mitigation in this spec">Pre-flight platform health check (<code>avd-ops</code> linecheck / Azure status); degraded external health forces <code>neutral</code> and aborts scoring</td>
 </tr>
 <tr>
 <td data-label="
@@ -264,7 +257,7 @@ Attack / failure mode"><strong>Hallucination amplification in Platform RSI</stro
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="../../credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse all 12 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="../../docs/repos/index.html">Browse active repos (3)</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="../../legal.html">Legal notice &amp; trademarks</a><a href="../../privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>
