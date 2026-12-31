@@ -1603,7 +1603,7 @@ test('Trapman-inspired double-decode and traversal vectors fail closed while spo
     new Request('https://avd-ops.app/deploy', {
       headers: {
         'X-Forwarded-Host': '169.254.169.254',
-        'X-Host': '127.0.0.1.nip.io'
+        'X-Host': '127.0.0.1.example'
       }
     })
   );
@@ -1615,7 +1615,7 @@ test('Trapman-inspired double-decode and traversal vectors fail closed while spo
   // without reflecting the request host into upstream URLs.
   for (const [reqUrl, expectedUpstream] of [
     ['https://169.254.169.254/deploy/', 'https://avd-ops.dev/deploy/'],
-    ['https://127.0.0.1.nip.io/assess/', 'https://avd-ops.github.io/avd-inspect/portal/'],
+    ['https://localhost/assess/', 'https://avd-ops.github.io/avd-inspect/portal/'],
     ['https://[::1]/status/', 'https://avd-ops.github.io/avd-inspect/status/']
   ]) {
     let seenUpstream = null;
